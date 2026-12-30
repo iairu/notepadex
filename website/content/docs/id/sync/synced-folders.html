@@ -1,0 +1,37 @@
+<!--
+title: Folder tersinkron
+seo: Sinkronkan seluruh folder antarkomputer
+description: Jaga seluruh folder sama di setiap komputer lewat Dropbox, Google Drive, atau OneDrive; perubahan digabung dan versi lama disimpan.
+-->
+<p>Cloud Sync menyimpan dokumen yang <i>terbuka</i> di setiap perangkat, dan menutup satu menghapusnya dari awan. <b>Folder tersinkron</b> ditujukan untuk berkas yang Anda inginkan ada di mana saja sepanjang waktu: folder catatan, sekumpulan skrip. Semuanya disinkronkan, terbuka atau tidak. Fitur ini berfungsi di program desktop, bukan di aplikasi web.</p>
+<figure><img src="/docs-img/synced-folders.webp" alt="Jendela Cloud Sync dengan dua folder tersinkron: Notes, yang sudah mutakhir di perangkat ini, dan Shapes, yang dibagikan komputer lain dan bisa diambil yang ini dengan Sync Here"><figcaption>Dua folder tersinkron di jendela Cloud Sync.</figcaption></figure>
+
+<h2 id="add">Menyinkronkan folder</h2>
+<ol class="steps" data-howto="Menyinkronkan folder antarkomputer dengan NotepadEX">
+<li>Tautkan layanan di <b>Pengaturan &gt; Cloud Sync...</b>, seperti dijelaskan di <a href="/docs/sync/dropbox-sync/">Sinkronisasi Dropbox</a> atau <a href="/docs/sync/google-drive-onedrive/">Google Drive dan OneDrive</a>.</li>
+<li>Di bawah <b>Synced Folders</b>, klik <b>Tambah Folder...</b> lalu pilih folder.</li>
+<li>Di komputer Anda yang lain, yang tertaut ke akun yang sama, folder terdaftar di jendela yang sama. Klik <b>Sync Here...</b> lalu pilih ke mana ia diletakkan. Bila tempat itu berisi berkas lain, folder mendapat folder baru sendiri di sana.</li>
+</ol>
+<p>Berkas disinkronkan selama NotepadEX berjalan. Folder besar perlu waktu pada kali pertama; jendela menyebutkan berapa berkas tersisa.</p>
+
+<h2 id="both">Perubahan di dua komputer</h2>
+<p>Perubahan di baris berbeda dari sebuah teks digabung. Saat kedua komputer mengubah baris yang sama, tidak ada yang hilang: satu versi mempertahankan nama, dan yang lain ada di sampingnya sebagai <code>name (conflicted copy, computer)</code>. Berkas yang diubah di satu komputer dan dihapus di komputer lain tetap ada.</p>
+<p>Bila berkas sedang terbuka, tabnya mengambil teks baru tanpa bertanya, dan menggabungkannya dengan yang belum Anda simpan.</p>
+
+<h2 id="versions">Versi lama</h2>
+<p><b>Older Versions...</b> mendaftar berkas di folder, termasuk yang terhapus. Pilih satu untuk membuka versi lama, membandingkannya dengan berkas, atau memulihkannya. Versi disimpan di tiap komputer selama 30 hari, hingga 50 per berkas. Berkas di atas 4 MB dan berkas bukan teks hanya disimpan sebelum diganti atau dihapus.</p>
+
+<h2 id="left-out">Yang tidak ikut</h2>
+<ul>
+<li>Folder <code>.git</code>, <code>.hg</code>, <code>.svn</code>, <code>.jj</code>, dan <code>node_modules</code>, serta semua yang disebut <code>.gitignore</code> di folder itu.</li>
+<li>Berkas di atas batas ukuran yang diatur di jendela, dan nama yang tidak diizinkan semua sistem, seperti <code>a:b.txt</code>. Jendela mendaftarnya di bawah <b>Not synced</b>.</li>
+<li>Folder kosong dan tautan.</li>
+</ul>
+
+<h2 id="stop">Berhenti sinkron</h2>
+<ul>
+<li><b>Stop Syncing</b> mengakhirinya di komputer ini. Berkas tetap ada di sini dan di awan.</li>
+<li><b>Hapus...</b> mengeluarkan folder dari awan. Setiap komputer mempertahankan berkasnya dan berhenti menyinkronkannya.</li>
+<li><b>Unlink</b> menghentikan semua folder tersinkron di komputer ini.</li>
+</ul>
+<p>Bila sebuah drive tidak terhubung, tidak ada yang dihapus. Bila semua berkas di folder tiba-tiba hilang, NotepadEX bertanya apakah memulihkannya atau menghapusnya di mana-mana.</p>

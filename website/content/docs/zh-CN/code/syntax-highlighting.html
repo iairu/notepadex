@@ -1,7 +1,7 @@
 <!--
 title: 语法高亮和语言
 nav: 语法高亮
-seo: 支持 90 多种语言的语法高亮
+seo: 支持 120 多种语言的语法高亮
 description: NotepadEX 如何用 tree-sitter 为 Notepad++ 支持的所有语言以及扩展提供的语法进行高亮，如何设置文档语言，以及如何修改颜色。
 -->
 <p>NotepadEX 使用 tree-sitter 语法（与 Zed 使用的解析器相同）来高亮代码，几乎覆盖 Notepad++ 支持的所有语言，还可以通过 Zed 扩展支持更多语言。解析器能理解代码的结构，因此函数名、类型和关键字都有各自的颜色；嵌套在其他代码中的代码，例如 HTML 页面中的 JavaScript 和 CSS，或者 Markdown 中的代码块，也会按其自身的语言高亮显示。</p>
@@ -10,7 +10,7 @@ description: NotepadEX 如何用 tree-sitter 为 Notepad++ 支持的所有语言
 <h2>文档的语言</h2>
 <p>NotepadEX 根据文件扩展名，或者 <code>Makefile</code>、<code>CMakeLists.txt</code> 和 <code>Gemfile</code> 等常见文件名来选择语言。状态栏左侧会显示当前语言。</p>
 <ul>
-<li>要更改语言，请在<b>语言</b>菜单中选择，菜单按首字母排序。</li>
+<li>要更改语言，请在按首字母排序的 <b>语言</b> 菜单中选择，或在命令面板（<kbd>Ctrl+Shift+P</kbd>）中输入其名称。</li>
 <li>要让某种语言用于它不认识的扩展名，请在<b>设置 &gt; 语言样式配置器</b>中，将该扩展名添加到这种语言的<b>自定义扩展名</b>字段。</li>
 <li><b>首选项 &gt; 语言</b>可以从菜单中隐藏你从不使用的语言，可以把菜单变成一个平铺列表，还可以为每种语言设置制表符大小以及使用制表符还是空格。</li>
 <li>在命令行中，<code>-l&lt;language&gt;</code> 会以指定语言打开文件。</li>
@@ -25,7 +25,7 @@ description: NotepadEX 如何用 tree-sitter 为 Notepad++ 支持的所有语言
 <figure><img src="/docs-img/highlight-rust.webp" alt="深色模式下的 Rust 代码，宏、属性、生命周期、类型和字符串各有不同的颜色"><figcaption>深色模式下的 Rust。</figcaption></figure>
 
 <h2>通过扩展支持更多语言</h2>
-<p>从 <b>Zed Extensions &gt; Zed Extensions Manager</b> 安装提供某种语言的 Zed 扩展，例如 Kotlin、Zig、Elixir 或 Svelte。第一次打开该语言的文件时会编译它的语法，之后这种语言就会出现在语言菜单中。</p>
+<p>除 Notepad++ 的语言外，NotepadEX 还内置了 Markdown、Kotlin、Zig、Elixir、Dart、Scala、Svelte、Vue、Astro、SCSS、Terraform、Dockerfile、GraphQL 等。其他语言（例如 Roc 或 Racket）可从 <b>Zed Extensions &gt; Zed Extensions Manager</b> 安装提供它的 Zed 扩展。其语法定义在首次打开该语言的文件时编译，然后该语言会出现在“语言”菜单中。</p>
 <figure><img src="/docs-img/highlight-kotlin-extension.webp" alt="一个用 zedex kotlin 扩展的语法高亮显示的 Kotlin 文件"><figcaption>由扩展语法高亮显示的 Kotlin。</figcaption></figure>
 
 <h2>你自己的语言</h2>
@@ -33,7 +33,17 @@ description: NotepadEX 如何用 tree-sitter 为 Notepad++ 支持的所有语言
 
 <h2>语法错误</h2>
 <p>输入时，NotepadEX 会在错误的语法（例如没有闭合的括号）下画红色波浪线，并在滚动条上标出红色标记。将鼠标停在上面即可查看哪里有错。大多数语言无需语言服务器即可使用，包括 JavaScript、TypeScript、Python、Java、C#、PHP、Go、Rust、Ruby、HTML、CSS、JSON、XML 和 YAML。在 C、C++、SQL、Pascal、PowerShell 以及扩展提供的语言中，只标记不成对的括号和引号，C 和 C++ 还会标记部分缺少的分号。</p>
-<p>要关闭它，请取消勾选 <b>首选项 &gt; Highlighting &gt; Underline incorrect syntax while typing</b>，或在 <a href="/docs/customize/settings-json/">settings.json</a> 中为某种语言设置 <code>"syntax_errors": false</code>。超过 16 MB 的文件不检查。</p>
+<p>要关闭它，请取消勾选 <b>首选项 &gt; 高亮 &gt; Underline incorrect syntax while typing</b>，或在 <a href="/docs/customize/settings-json/">settings.json</a> 中为某种语言设置 <code>"syntax_errors": false</code>。超过 16 MB 的文件不检查。</p>
+
+<h2>迷惑性字符</h2>
+<p>某些字符会让代码看起来与实际不符。NotepadEX 会在每个文档中标记它们，窗口底部的栏显示其数量：</p>
+<ul>
+<li><b>改变文本顺序的隐藏字符</b>在其位置显示红条。NotepadEX 按书写顺序显示它们周围的代码，除非该行含有阿拉伯语或希伯来语文本。</li>
+<li><b>不可见字符</b>也显示红条。当它们隐藏了文本时，工具提示会显示该文本。</li>
+<li><b>仅外形像拉丁字母的字母</b>（例如名称中的西里尔字母“а”）会被加框。</li>
+</ul>
+<p>将鼠标停在标记上可查看那里是什么；右键点击可删除该字符或替换为拉丁字母。在底栏中，<b>Show Next</b> 逐个跳转，<b>Fix All</b> 一步全部修正（可用 <b>撤消</b> 撤回），<b>Not Now</b> 关闭该栏。其他语言的普通文本和表情符号不会被标记。</p>
+<p>要关闭此功能，请取消勾选 <b>首选项 &gt; 高亮 &gt; Mark hidden and look-alike characters</b>，或在 <a href="/docs/customize/settings-json/">settings.json</a> 中为某种语言设置 <code>"deceptive_characters": false</code>。超过 <b>首选项 &gt; 性能</b> 中设定大小（200 MB）的文件不检查，网页版中超过 4 MB 的文件也不检查。</p>
 
 <h2>关闭语法高亮</h2>
 <p><b>视图 &gt; Syntax Highlighting</b> 可以为所有文档关闭或开启语法高亮。大文件也会高亮：超过 16 MB 时，只读取屏幕上各行附近的部分，以保持流畅。</p>

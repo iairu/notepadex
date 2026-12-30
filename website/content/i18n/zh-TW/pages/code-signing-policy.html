@@ -1,0 +1,53 @@
+title: 程式碼簽署政策
+summary: 說明 NotepadEX 各版本如何建置、核准與簽署，哪些人有權執行這些工作，以及使用者如何逐步查驗自己下載到的檔案確實是正版、內容未遭任何竄改。
+seotitle: NotepadEX 程式碼簽署政策
+updated: 2026-12-25
+---
+<h1 class="title">程式碼簽署政策</h1>
+<p>本頁說明誰能發布 NotepadEX、套件如何建置與簽署，以及你如何查驗下載內容。</p>
+
+<div class="notice">
+  <p class="label">狀態：申請中</p>
+  <p>NotepadEX 正向 SignPath Foundation 申請為其 Windows 套件簽章。在獲得接受前，這些套件沒有 Windows 簽章，Windows 會警告發行者不明。下述更新簽章不依賴它。</p>
+</div>
+
+<h2 class="heading" id="windows">Windows 套件上的簽章</h2>
+<p>已簽署的套件：由 <a href="https://signpath.io/">SignPath.io</a> 提供免費程式碼簽署，憑證由 <a href="https://signpath.org/">SignPath Foundation</a> 提供。Windows 屆時顯示 SignPath Foundation 為發行者。</p>
+<ul>
+  <li>簽署對象為安裝程式（<code>.msi</code>）、安裝程式和可攜版 <code>.zip</code> 中的 <code>notepadex.exe</code>，以及 <code>notepadex_shell.dll</code>（檔案總管選單中的項目）。</li>
+  <li>只簽署由 GitHub Actions 從<a href="{{repo}}">公開存放庫</a>原始碼建置的檔案。<a href="{{repo}}/blob/develop/.github/workflows/release.yml">發布工作流程</a>是該存放庫的一部分。</li>
+  <li>每個版本簽署前都經人工核准。</li>
+  <li>NotepadEX 只簽署自己的程式，不簽署其他專案的程式。</li>
+</ul>
+
+<h2 class="heading" id="roles">團隊角色</h2>
+<ul>
+  <li>提交者與審查者：<a href="https://github.com/iairu">iairu</a>。其他任何人提議的變更在合併前經審查。</li>
+  <li>核准者：<a href="https://github.com/iairu">iairu</a></li>
+</ul>
+<p>擔任上述任一角色者必須對 GitHub 和 SignPath 使用多重要素驗證。</p>
+
+<h2 class="heading" id="source">如何監看原始碼</h2>
+<p>版本由公開存放庫建置，因此問題應先在那裡被發現。已啟用下列項目：</p>
+<ul>
+  <li><b>程式碼掃描。</b>CodeQL 在每次推送到 <code>main</code> 時，於程式、網頁版、本網站和發布工作流程的程式碼中尋找安全錯誤。</li>
+  <li><b>相依套件警示。</b>Dependabot 回報 NotepadEX 使用之套件中的已知漏洞。每個版本也對照已知漏洞清單檢查，檢查失敗則不發布。</li>
+  <li><b>機密掃描。</b>GitHub 在存放庫中尋找密碼和金鑰，並阻擋含有其能辨識者的推送。</li>
+  <li><b>私密回報。</b>任何人都可<a href="{{repo}}/security/advisories/new">私下回報漏洞</a>。<a href="{{repo}}/security/policy">安全政策</a>說明之後的處理，已修正的問題以<a href="{{repo}}/security/advisories">安全公告</a>發布。</li>
+</ul>
+
+<h2 class="heading" id="updates">更新的簽章</h2>
+<p>每個套件的檢查碼也以另一把金鑰簽署，適用於 Windows、macOS 和 Linux。該金鑰在維護者自己的電腦上而非 GitHub，因此接管 GitHub 帳戶的人無法用它簽署。0.6.8 之後的版本在安裝更新前檢查此簽章。</p>
+
+<h2 class="heading" id="check">查驗下載內容</h2>
+<p>每個套件旁有 <code>.sha256</code> 檔案，該檔案有以 <code>.minisig</code> 結尾的簽章。使用 <a href="https://jedisct1.github.io/minisign/">minisign</a> 先檢查簽章：</p>
+<pre><code>minisign -Vm NotepadEX-&lt;version&gt;-windows-x64.msi.sha256 -P RWSJJGLBWtgQ3107W/uXwVUZ1sirJ/nlj/pmID5oI1Xfp+JXYRWLt/iJ</code></pre>
+<p>再將套件的檢查碼與檔案中的比對。在 PowerShell 中：</p>
+<pre><code>Get-FileHash .\NotepadEX-&lt;version&gt;-windows-x64.msi -Algorithm SHA256</code></pre>
+<p>這些簽章自 0.6.8 版起提供。</p>
+
+<h2 class="heading" id="privacy">隱私</h2>
+<p>NotepadEX 沒有帳戶、沒有廣告、沒有遙測。<a href="/privacy/">隱私權政策</a>列出它傳送什麼以及何時傳送。</p>
+
+<h2 class="heading" id="report">回報問題</h2>
+<p>若某檔案聲稱是 NotepadEX 但簽章不符，請勿執行，並<a href="{{repo}}/issues/new/choose">開立議題</a>。要回報 SignPath Foundation 憑證遭濫用，請寫信給 SignPath：<a href="mailto:support@signpath.io">support@signpath.io</a>。</p>

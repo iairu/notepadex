@@ -1,0 +1,49 @@
+<!--
+title: 性能分析器
+seo: 用火焰图找出慢代码
+description: 在 NotepadEX 中记录程序或测试的运行，在编辑器和火焰图中查看慢的代码行，支持 Python、JavaScript、Ruby、Java、Go、Rust、C 和 C++。无需修改代码。
+-->
+<p><b>运行 &gt; Profiler &gt; Profile Program at Caret</b> 运行活动文件中的程序，并记录时间消耗在哪里。结束后，编辑器中每个慢行显示它占用的时间比例，Profiler 面板显示火焰图。无需对代码做任何改动。</p>
+<figure><img src="/docs-img/profiler.webp" alt="一个 Python 程序，慢行以橙色着色并显示时间占比，下方是带火焰图的 Profiler 面板"><figcaption>代码旁标出的慢行，以及火焰图。</figcaption></figure>
+<table>
+<thead><tr><th>语言</th><th>记录方式</th><th>需要</th></tr></thead>
+<tbody>
+<tr><td>Python 3</td><td>自身，约每 2 毫秒一次</td><td>无需任何东西</td></tr>
+<tr><td>JavaScript 和 TypeScript（Node.js）</td><td>自身（V8），每 1 毫秒一次</td><td>无需任何东西</td></tr>
+<tr><td>Ruby</td><td>自身，每 10 毫秒一次（Ruby 3.4 之前为每 100 毫秒）</td><td>无需任何东西</td></tr>
+<tr><td>Java 及其他 JVM 语言</td><td>自身（Flight Recorder），每 10 毫秒一次</td><td>JDK 11 或更新版本</td></tr>
+<tr><td>Go 测试</td><td><code>go test -cpuprofile</code></td><td>无需任何东西</td></tr>
+<tr><td>Rust、C、C++、Go 及其他编译型程序</td><td>Linux：<code>perf</code>。Windows：NotepadEX 本身。macOS：<code>sample</code></td><td>Linux：<code>perf</code> 以及使用它的权限</td></tr>
+</tbody>
+</table>
+<p>当 Linux 上缺少某样东西时，面板会说明，并提供一个在终端中运行该命令的按钮。</p>
+
+<h2>记录什么</h2>
+<ul>
+<li><b>Profile Program at Caret</b> 运行光标处 ▶ 会运行的内容，或整个文件。</li>
+<li><b>Profile Task…</b> 记录列表中的任意任务，包括 <a href="/docs/code/tasks/"><code>tasks.json</code></a> 中的任务。它依赖的任务会先运行，但不被记录。</li>
+<li><b>Profile Last Program Again</b> 用于修改之后。最近十次记录保留在面板中以便比较。</li>
+<li><b>运行 &gt; Tests &gt; Profile Test at Caret</b> 或<a href="/docs/code/test-explorer/">测试资源管理器</a>右键菜单中的 Profile Test 可记录测试。</li>
+<li><b>Open Profile…</b> 读取其他工具写出的内容：Node.js 或 Chrome 的 <code>.cpuprofile</code>、<code>pprof</code> 文件、<code>perf script</code> 的文本输出或折叠堆栈。</li>
+</ul>
+<p><b>Stop</b> 像 Ctrl+C 一样结束持续运行的程序（例如服务器），并显示到那时为止记录的内容。第二次点击立即结束；此时 Python 和 Ruby 可能什么都没写出。</p>
+
+<h2>阅读结果</h2>
+<ul>
+<li><b>在编辑器中：</b><code>38% · 1.2 s</code> 是该行及其调用的库所花费的时间占比。<code>100% · 3.1 s in calls</code> 表示主要在等待项目中其他函数的行。着色越深，该行本身越慢。标记随你的编辑移动，被修改的行失去标记，<b>Show Slow Lines in Editor</b> 可隐藏它们。</li>
+<li><b>火焰图：</b> 每个条形是一个函数，位于调用它的函数下方，宽度对应其耗时。橙色条是你的代码，越深表示函数自身耗时越多；灰色是库。点击条形使其占满宽度，双击转到源代码，搜索可框出匹配项。<b>My code</b> 略去运行时或测试运行器在到达你的代码之前所做的事。</li>
+<li><b>Slow Lines</b> 和 <b>Slow Functions</b> 列出相同的时间。点击列标题排序，点击行跳到该处。</li>
+</ul>
+<p>这些时间是对程序多次采样得出的估计值，因此只运行了几毫秒的内容可能缺失。对于 Python 和 Ruby，时间包含等待（磁盘、网络或 <code>sleep</code>）；其他语言只计算运算时间。面板会说明是哪一种。</p>
+<p>未优化的 Rust、C 和 C++ 慢得多，慢的行也可能不同：请记录 <code>cargo run --release</code> 以反映用户实际得到的版本。NotepadEX 让 Cargo 在发布构建中保留行号。对你自己的 C 和 C++ 构建，请添加 <code>-g</code>。</p>
+
+<h2>限制</h2>
+<ul>
+<li>.NET 和 PHP 程序无法记录。</li>
+<li>服务器、容器和 WSL 中的程序和测试暂时无法记录。</li>
+<li>Python 只允许分析器在特定位置查看，因此循环的时间可能显示在其中某一行而不是每一行上。函数的时间是准确的。</li>
+<li>在<b>Restricted Mode</b>中运行的内容（例如你尚未信任的文件夹中的代码）无法记录。如果你信任该项目，请在 <b>运行 &gt; Restricted Mode</b> 中允许。</li>
+<li>对于 JavaScript，一行只有它自身的时间，因为 V8 不告知调用发生在哪一行。</li>
+<li>记录期间 Gradle 不使用守护进程运行，启动时间更长。</li>
+<li>网页版没有性能分析器，因为它无法启动程序。</li>
+</ul>

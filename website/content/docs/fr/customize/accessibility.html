@@ -15,18 +15,42 @@ description: NotepadEX fonctionne avec les lecteurs d’écran (Narrateur, NVDA,
 </div><!-- /os -->
 <p>Les boutons, cases à cocher, champs de saisie et menus se décrivent eux-mêmes. NotepadEX décrit aussi ce qu’il dessine lui-même : le texte et le curseur de l’éditeur, les onglets, les boutons de la fenêtre et les textes des boîtes de dialogue. La description n’est construite que lorsqu’un lecteur d’écran la demande : elle ne coûte rien quand aucun n’est lancé.</p>
 
+<h2 id="reading">Lire un document</h2>
+<p>Un lecteur d’écran reçoit tout le document, pas seulement ce qui est à l’écran : il poursuit sa lecture dans le fichier, et par caractère, mot, ligne ou paragraphe avec ses propres touches.</p>
+<ul>
+<li><kbd>Alt+Page Down</kbd> va au titre ou à la fonction suivante et <kbd>Alt+Page Up</kbd> à la précédente, et son nom et sa ligne sont annoncés. Cela fonctionne dans tout document qui a un <a href="/docs/code/outline-and-breadcrumbs/">plan</a>, avec ou sans lecteur d’écran.</li>
+<li>Dans l’application web, les titres et fonctions sont aussi des titres de la page, pour les touches de titres propres au lecteur d’écran. Activer une ligne y place le curseur.</li>
+<li>D’un très long document (200 000 lignes ; 50 000 dans l’application web), le lecteur d’écran reçoit la partie autour du curseur, qui se déplace avec lui.</li>
+</ul>
+
 <h2 id="keyboard">Clavier</h2>
 <ul>
 <li>Chaque commande de menu, chaque paramètre des Préférences et chaque document ouvert est accessible depuis la <a href="/docs/customize/title-bar-and-palette/">palette de commandes</a> (<kbd>Ctrl+Shift+P</kbd>).</li>
-<li><kbd>Alt</kbd> ou <kbd>F10</kbd> ouvre la barre de menus, et les lettres soulignées fonctionnent comme dans Notepad++.</li>
+<li><kbd>F10</kbd>, ou <kbd>Alt</kbd> avec la lettre d’un menu, amène le clavier à la barre de menus. Tous les menus fonctionnent avec les touches fléchées et les lettres soulignées ; voir <a href="/docs/customize/preferences/#menu-bar">La barre de menus et le clavier</a>.</li>
+<li><kbd>F6</kbd> passe du texte aux panneaux, l’un après l’autre, et une ligne orange indique celui qui a le clavier. On peut ancrer, redimensionner et fermer les panneaux sans souris ; voir <a href="/docs/files/windows-and-tabs/#panels-by-keyboard">Les panneaux au clavier</a>.</li>
 <li>Tout raccourci peut être modifié dans le <a href="/docs/customize/keyboard-shortcuts/">Gestionnaire de raccourcis clavier</a>.</li>
 </ul>
 
 <h2 id="seeing">Bien voir le texte</h2>
 <ul>
 <li>Agrandissez le texte avec <kbd>Ctrl</kbd> et la molette de la souris, ou avec <b>Affichage &gt; Zoom</b> ; <b>Restaurer zoom</b> revient à la taille d’origine.</li>
+<li>Agrandissez les menus, onglets, panneaux et boîtes de dialogue avec <b>Affichage &gt; Interface Zoom</b> (<kbd>Ctrl+Alt+PageUp</kbd>), jusqu’à 300 %.</li>
+<li>NotepadEX suit la taille du texte et le réglage de réduction des animations de votre système, voir <a href="#system">ci-dessous</a>.</li>
 <li>Choisissez une police plus grande dans <b>Paramètres &gt; Configurateur de coloration syntaxique</b> (Global Styles, Global override), et une police de boîte de dialogue plus grande sur la page <b>Général</b> des Préférences.</li>
 <li>Élargissez le curseur et modifiez sa vitesse de clignotement dans <b>Préférences &gt; Zones d’édition 1</b>, et mettez en évidence la ligne actuelle avec un arrière-plan ou un cadre.</li>
 <li>Choisissez le mode clair ou sombre, ou vos propres couleurs à fort contraste, dans le <a href="/docs/customize/dark-mode-and-styles/">Mode sombre</a>.</li>
 </ul>
+
+<h2 id="system">Ce que votre système a réglé</h2>
+<p>NotepadEX reprend deux réglages de votre système, même lorsque vous les modifiez pendant qu’il fonctionne. Pour les définir pour NotepadEX seul, décochez-les sur la page <b>Divers</b> des Préférences.</p>
+<ul>
+<li><b>Follow the system's text size</b> : les menus, les panneaux, les boîtes de dialogue et le texte de vos documents sont agrandis autant que le système l’indique. <b>Affichage &gt; Zoom</b> et <b>Affichage &gt; Interface Zoom</b> s’ajoutent à cela. Si vous aviez zoomé avant que NotepadEX suive le système, cette case est décochée, pour que rien ne soit agrandi deux fois.</li>
+<li><b>Follow the system's reduced motion setting</b> : lorsque le système demande moins de mouvement, rien dans NotepadEX ne bouge de lui-même, même si <a href="/docs/customize/preferences/#animations">Disable all animations</a> est décoché. Power Mode Effects et Pixel Cats bougent encore si vous les activez.</li>
+</ul>
+<div class="os">
+<div data-os="windows" data-label="Windows"><p>La taille du texte se trouve dans <b>Paramètres &gt; Accessibility &gt; Text size</b>, et le mouvement correspond à <b>Animation effects</b> dans <b>Accessibility &gt; Visual effects</b>.</p></div><!-- /panel -->
+<div data-os="mac" data-label="macOS"><p>Le mouvement correspond à <b>Reduce motion</b> dans les réglages d’Accessibilité. macOS n’indique pas sa taille de texte aux autres programmes : utilisez plutôt <b>Affichage &gt; Interface Zoom</b> et <b>Affichage &gt; Zoom</b>.</p></div><!-- /panel -->
+<div data-os="linux" data-label="Linux"><p>Le réglage du mouvement est suivi sous GNOME, sous KDE Plasma et sur les autres bureaux dont le portail des réglages le fournit. La taille du texte est la mise à l’échelle du texte de GNOME (<b>Large Text</b>).</p></div><!-- /panel -->
+<div data-os="web" data-label="Application web"><p>Le mouvement est ce que votre navigateur transmet du système. La taille du texte est la taille de police définie dans les réglages du navigateur et, sur iPhone et iPad, la taille du texte du système.</p></div><!-- /panel -->
+</div><!-- /os -->
 <p>Quelque chose que vous ne pouvez pas atteindre ou entendre ? <a href="{{newissue}}">Ouvrez un ticket</a> : les problèmes d’accessibilité sont des bogues.</p>

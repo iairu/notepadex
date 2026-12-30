@@ -1,0 +1,37 @@
+<!--
+title: Synchronizowane foldery
+seo: Synchronizacja folderów między komputerami
+description: Miej całe foldery takie same na każdym komputerze przez Dropbox, Google Drive lub OneDrive, ze scalaniem zmian i zachowaniem starszych wersji.
+-->
+<p>Cloud Sync trzyma na każdym urządzeniu <i>otwarte</i> dokumenty, a zamknięcie usuwa dokument z chmury. <b>Synchronizowane foldery</b> są na pliki, które chcesz mieć wszędzie i zawsze: folder notatek, zestaw skryptów. Są synchronizowane, otwarte czy nie. Działa to w programie na komputer, nie w aplikacji webowej.</p>
+<figure><img src="/docs-img/synced-folders.webp" alt="Okno Cloud Sync z dwoma synchronizowanymi folderami: Notes, aktualnym na tym urządzeniu, i Shapes, który udostępnia inny komputer, a to urządzenie może pobrać przez Sync Here"><figcaption>Dwa synchronizowane foldery w oknie Cloud Sync.</figcaption></figure>
+
+<h2 id="add">Synchronizowanie folderu</h2>
+<ol class="steps" data-howto="Synchronizacja folderu między komputerami z NotepadEX">
+<li>Powiąż usługę w <b>Ustawienia &gt; Cloud Sync...</b>, jak opisano w <a href="/docs/sync/dropbox-sync/">synchronizacji z Dropbox</a> lub <a href="/docs/sync/google-drive-onedrive/">Google Drive i OneDrive</a>.</li>
+<li>W sekcji <b>Synced Folders</b> kliknij <b>Dodaj folder...</b> i wybierz folder.</li>
+<li>Na pozostałych komputerach powiązanych z tym samym kontem folder jest na liście w tym samym oknie. Kliknij <b>Sync Here...</b> i wskaż, gdzie ma trafić. Jeśli w tym miejscu są inne pliki, folder dostaje tam własny nowy folder.</li>
+</ol>
+<p>Pliki są synchronizowane, gdy NotepadEX działa. Duży folder za pierwszym razem zajmuje chwilę; okno podaje, ile plików zostało.</p>
+
+<h2 id="both">Zmiany na dwóch komputerach</h2>
+<p>Zmiany w różnych liniach tekstu są scalane. Gdy oba komputery zmieniły te same linie, nic nie ginie: jedna wersja zachowuje nazwę, a druga leży obok jako <code>name (conflicted copy, computer)</code>. Plik zmieniony na jednym komputerze i usunięty na drugim zostaje.</p>
+<p>Jeśli plik jest otwarty, jego karta bez pytania przyjmuje nowy tekst i scala go z tym, czego jeszcze nie zapisano.</p>
+
+<h2 id="versions">Starsze wersje</h2>
+<p><b>Older Versions...</b> wyświetla pliki folderu, także usunięte. Wybierz jeden, aby otworzyć starszą wersję, porównać ją z plikiem lub ją przywrócić. Wersje są trzymane na każdym komputerze przez 30 dni, do 50 na plik. Pliki powyżej 4 MB i pliki nietekstowe są zachowywane tylko przed zastąpieniem lub usunięciem.</p>
+
+<h2 id="left-out">Co nie jest synchronizowane</h2>
+<ul>
+<li>Foldery <code>.git</code>, <code>.hg</code>, <code>.svn</code>, <code>.jj</code> i <code>node_modules</code> oraz wszystko, co wymienia <code>.gitignore</code> folderu.</li>
+<li>Pliki powyżej limitu rozmiaru ustawionego w oknie i nazwy niedozwolone w niektórych systemach, takie jak <code>a:b.txt</code>. Okno wymienia je pod <b>Not synced</b>.</li>
+<li>Puste foldery i dowiązania.</li>
+</ul>
+
+<h2 id="stop">Zatrzymywanie synchronizacji</h2>
+<ul>
+<li><b>Stop Syncing</b> kończy ją na tym komputerze. Pliki zostają tutaj i w chmurze.</li>
+<li><b>Usuń...</b> usuwa folder z chmury. Każdy komputer zachowuje pliki i przestaje je synchronizować.</li>
+<li><b>Unlink</b> zatrzymuje wszystkie synchronizowane foldery tego komputera.</li>
+</ul>
+<p>Jeśli dysk nie jest podłączony, nic nie jest usuwane. Jeśli nagle znikną wszystkie pliki folderu, NotepadEX pyta, czy je przywrócić, czy usunąć wszędzie.</p>

@@ -1,7 +1,7 @@
 <!--
 title: Zvýrazňování syntaxe a jazyky
 nav: Zvýrazňování syntaxe
-seo: Zvýrazňování syntaxe pro více než 90 jazyků
+seo: Zvýrazňování syntaxe pro více než 120 jazyků
 description: Jak NotepadEX zvýrazňuje kód pomocí tree-sitter pro všechny jazyky Notepad++ i gramatiky z rozšíření, jak nastavit jazyk a jak změnit barvy.
 -->
 <p>NotepadEX zvýrazňuje kód pomocí gramatik tree-sitter, stejných parserů, jaké používá Zed, pro téměř každý jazyk, který zná Notepad++, a pro další jazyky z rozšíření Zed. Parser rozumí struktuře kódu, takže název funkce, typ i klíčové slovo dostanou každý svou barvu, a kód uvnitř jiného kódu, například JavaScript a CSS na stránce HTML nebo bloky kódu v Markdownu, se zvýrazní ve svém vlastním jazyce.</p>
@@ -10,7 +10,7 @@ description: Jak NotepadEX zvýrazňuje kód pomocí tree-sitter pro všechny ja
 <h2>Jazyk dokumentu</h2>
 <p>NotepadEX vybere jazyk podle přípony názvu souboru, nebo podle známých názvů jako <code>Makefile</code>, <code>CMakeLists.txt</code> a <code>Gemfile</code>. Stavový řádek ho ukazuje vlevo.</p>
 <ul>
-<li>Chcete-li ho změnit, vyberte jiný v menu <b>Syntaxe</b>, seřazeném podle prvního písmene.</li>
+<li>Chcete-li ho změnit, vyberte jiný v menu <b>Syntaxe</b>, řazeném podle prvního písmene, nebo napište jeho název do palety příkazů (<kbd>Ctrl+Shift+P</kbd>).</li>
 <li>Chcete-li použít jazyk pro příponu, kterou nezná, přidejte příponu do pole <b>Vlastní přípona</b> daného jazyka v <b>Nastavení &gt; Upravit styl</b>.</li>
 <li><b>Volby &gt; Syntaxe</b> skryje z menu jazyky, které nikdy nepoužíváte, umí udělat z menu jeden plochý seznam a nastavuje velikost tabulátoru a tabulátory nebo mezery pro každý jazyk.</li>
 <li>Na příkazovém řádku otevře <code>-l&lt;language&gt;</code> soubor v daném jazyce.</li>
@@ -25,7 +25,7 @@ description: Jak NotepadEX zvýrazňuje kód pomocí tree-sitter pro všechny ja
 <figure><img src="/docs-img/highlight-rust.webp" alt="Kód v Rustu v tmavém režimu s makry, atributy, životnostmi, typy a řetězci v odlišných barvách"><figcaption>Rust v tmavém režimu.</figcaption></figure>
 
 <h2>Další jazyky z rozšíření</h2>
-<p>Nainstalujte rozšíření Zed, které přináší jazyk, například Kotlin, Zig, Elixir nebo Svelte, přes <b>Zed Extensions &gt; Zed Extensions Manager</b>. Jeho gramatika se zkompiluje při prvním otevření souboru v daném jazyce a jazyk se objeví v menu Syntaxe.</p>
+<p>Kromě jazyků z Notepad++ má NotepadEX vestavěné Markdown, Kotlin, Zig, Elixir, Dart, Scala, Svelte, Vue, Astro, SCSS, Terraform, Dockerfile, GraphQL a další. Pro jiný nainstalujte z <b>Zed Extensions &gt; Zed Extensions Manager</b> rozšíření Zed, které ho přináší, například Roc nebo Racket. Jeho gramatika se zkompiluje při prvním otevření souboru v tomto jazyce a jazyk se objeví v menu Syntaxe.</p>
 <figure><img src="/docs-img/highlight-kotlin-extension.webp" alt="Soubor v Kotlinu zvýrazněný gramatikou rozšíření zedex kotlin"><figcaption>Kotlin zvýrazněný gramatikou z rozšíření.</figcaption></figure>
 
 <h2>Vlastní jazyk</h2>
@@ -33,7 +33,17 @@ description: Jak NotepadEX zvýrazňuje kód pomocí tree-sitter pro všechny ja
 
 <h2>Chybná syntaxe</h2>
 <p>NotepadEX při psaní podtrhává chybnou syntaxi, například neuzavřenou závorku, červenou vlnovkou a označí ji i na posuvníku. Co je špatně, zjistíte, když na ni najedete myší. Ve většině jazyků to funguje bez jazykového serveru, mimo jiné v JavaScriptu, TypeScriptu, Pythonu, Javě, C#, PHP, Go, Rustu, Ruby, HTML, CSS, JSON, XML a YAML. V C, C++, SQL, Pascalu, PowerShellu a v jazycích z rozšíření se označují jen závorky a uvozovky bez protějšku, v C a C++ také některé chybějící středníky.</p>
-<p>Vypnete to zrušením volby <b>Volby &gt; Highlighting &gt; Underline incorrect syntax while typing</b>, nebo pro jeden jazyk pomocí <code>"syntax_errors": false</code> v souboru <a href="/docs/customize/settings-json/">settings.json</a>. Soubory nad 16 MB se nekontrolují.</p>
+<p>Vypnete to zrušením volby <b>Volby &gt; Zvýrazňování &gt; Underline incorrect syntax while typing</b>, nebo pro jeden jazyk pomocí <code>"syntax_errors": false</code> v souboru <a href="/docs/customize/settings-json/">settings.json</a>. Soubory nad 16 MB se nekontrolují.</p>
+
+<h2>Klamavé znaky</h2>
+<p>Některé znaky způsobují, že kód vypadá jako něco, čím není. NotepadEX je označuje v každém dokumentu a lišta dole v okně říká, kolik jich je:</p>
+<ul>
+<li><b>Skryté znaky, které mění pořadí textu</b>, mají na svém místě červený pruh. NotepadEX ukazuje kód okolo v pořadí, v jakém je zapsán, pokud řádek neobsahuje arabský nebo hebrejský text.</li>
+<li><b>Neviditelné znaky</b> mají také červený pruh. Když skrývají text, ukáže ho bublinová nápověda.</li>
+<li><b>Písmena, která jen vypadají jako latinská</b>, například cyrilské „а“ v názvu, mají rámeček.</li>
+</ul>
+<p>Ukažte myší na značku a uvidíte, co tam je, nebo klikněte pravým tlačítkem a znak smažte či nahraďte latinským písmenem. V liště <b>Show Next</b> přechází od jedné ke druhé, <b>Fix All</b> je všechny opraví v jednom kroku, který <b>Zpět</b> vrátí, a <b>Not Now</b> lištu zavře. Běžný text v jiných jazycích a emoji se neoznačují.</p>
+<p>Vypnout to lze zrušením zaškrtnutí <b>Volby &gt; Zvýrazňování &gt; Mark hidden and look-alike characters</b>, nebo pro jeden jazyk nastavením <code>"deceptive_characters": false</code> v <a href="/docs/customize/settings-json/">settings.json</a>. Soubory větší, než je velikost v <b>Volby &gt; Výkon</b> (200 MB), se nekontrolují, ve webové aplikaci ani soubory nad 4 MB.</p>
 
 <h2>Vypnutí</h2>
 <p><b>Zobrazit &gt; Syntax Highlighting</b> vypne a zapne zvýrazňování pro všechny dokumenty. Zvýrazňují se i velké soubory: nad 16 MB se čte jen část kolem zobrazených řádků, aby zůstaly rychlé.</p>

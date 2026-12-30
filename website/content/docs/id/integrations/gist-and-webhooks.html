@@ -5,6 +5,7 @@ seo: Berbagi kode sebagai GitHub Gist atau ke Slack
 description: Bagikan pilihan atau dokumen sebagai gist GitHub, atau kirim ke Slack, Discord, Mattermost, Google Chat, atau webhook JSON apa pun, langsung dari NotepadEX.
 -->
 <p>Dua integrasi mengirim teks keluar dari NotepadEX dalam satu langkah: <b>Share as GitHub Gist</b> dan <b>Send to Chat Webhook</b>, keduanya ada di <b>Alat &gt; Integrations</b> dan di palet perintah. Masing-masing mengirim pilihan, atau seluruh dokumen bila tidak ada yang dipilih.</p>
+<p>Bila teks tampak berisi kata sandi atau key, NotepadEX bertanya dulu: <b>Hide and Share</b> menaruh <code>********</code> sebagai gantinya, <b>Share Anyway</b> mengirim teks apa adanya.</p>
 <figure><img src="/docs-img/prefs-integrations.webp" alt="Halaman Integrations di Preferensi dengan token GitHub yang sudah diisi dan URL webhook Slack"><figcaption>Bagian GitHub Gist dan Chat Webhook di Preferensi &gt; Integrations.</figcaption></figure>
 
 <h2 id="gist">Berbagi sebagai GitHub Gist</h2>
@@ -24,5 +25,5 @@ description: Bagikan pilihan atau dokumen sebagai gist GitHub, atau kirim ke Sla
 <li>Pilih sebagian teks, atau jangan pilih apa pun untuk seluruh dokumen, lalu pilih <b>Alat &gt; Integrations &gt; Send to Chat Webhook</b>.</li>
 </ol>
 <p>Slack, Discord, Mattermost, dan Google Chat menerima teks sebagai blok kode di bawah nama dokumen, dipotong sesuai batas satu pesan. <b>Other (JSON)</b> mengirim <code>{"source": "NotepadEX", "name": ..., "text": ...}</code> ke URL apa pun, untuk otomatisasi Anda sendiri.</p>
-<div class="callout warn"><p>Token dan URL webhook disimpan di folder pengaturan Anda. Siapa pun yang memilikinya bisa membuat gist atas nama Anda atau mengirim pesan ke kanal Anda, jadi perlakukan keduanya seperti kata sandi.</p></div>
+<div class="callout warn"><p>Token dan URL webhook disimpan terenkripsi di komputer ini, dengan kunci di penyimpanan kredensial sistem, dan Settings Sync tidak mengirimnya ke perangkat Anda yang lain. Di sistem tanpa penyimpanan kredensial, disimpan di berkas yang hanya bisa dibaca oleh Anda. Siapa pun yang memilikinya bisa membuat gist atas nama Anda atau memposting ke kanal Anda, jadi perlakukan seperti kata sandi.</p></div>
 <div class="callout"><p>Keduanya hanya ada di program desktop: peramban tidak mengizinkan halaman web mengirim ke webhook, atau menyimpan token GitHub untuk API.</p></div>

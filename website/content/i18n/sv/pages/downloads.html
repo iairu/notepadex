@@ -1,13 +1,13 @@
 title: Nedladdningar
 summary: Ladda ner NotepadEX för Windows, macOS och Linux: installationsprogram, portabla paket och SHA-256-kontrollsummor, eller kör webbappen i webbläsaren.
 seotitle: Ladda ner NotepadEX för Windows, macOS och Linux | NotepadEX
-updated: 2026-12-10
+updated: 2026-12-30
 ---
 <h1 class="title">Nedladdningar</h1>
 <div class="notice">
   <p class="label">Aktuell version: {{version}}</p>
   <p class="actions">{{buttons}}</p>
-  <p class="small">Portabla paket, webbappens paket och SHA-256-kontrollsummorna finns på <a href="{{latest}}">versionssidan för v{{version}}</a>. Den första versionen är inte kodsignerad eller notariserad än, så Windows och macOS frågar en gång innan den öppnas.</p>
+  <p class="small">Portabla paket, webbappens paket och SHA-256-kontrollsummorna finns på <a href="{{latest}}">utgåvesidan för v{{version}}</a>. Paketen är inte kodsignerade eller notariserade än, så Windows och macOS frågar en gång innan de öppnas.</p>
 </div>
 
 <h2 class="heading">Alla versioner</h2>
@@ -24,12 +24,18 @@ updated: 2026-12-10
     <tr><td><code>NotepadEX-&lt;version&gt;-macos-universal.dmg</code>, <code>.zip</code></td><td>macOS-appen för Mac med Apple silicon och Intel. Dra den till Program.</td></tr>
     <tr><td><code>notepadex_&lt;version&gt;_amd64.deb</code></td><td>Paket för 64-bitars Debian, Ubuntu och deras derivat.</td></tr>
     <tr><td><code>NotepadEX-&lt;version&gt;-linux-x64.tar.gz</code></td><td>Portabelt paket för 64-bitars Linux med GTK 3.</td></tr>
+    <tr><td><code>NotepadEX-&lt;version&gt;-linux-x64.AppImage</code></td><td>En enda fil som körs på de flesta 64-bitars Linuxsystem, utan något att installera.</td></tr>
     <tr><td><code>NotepadEX-&lt;version&gt;-web.zip</code></td><td>Webbappen som statiska filer, att lägga på din egen server.</td></tr>
     <tr><td><code>*.sha256</code></td><td>SHA-256-kontrollsumman för varje fil ovan, för att kontrollera nedladdningen.</td></tr>
+    <tr><td><code>*.sha256.minisig</code></td><td>Signaturen för varje kontrollsumma. Se <a href="/code-signing-policy/#check">Kontrollera en nedladdning</a>.</td></tr>
+    <tr><td><code>*.patch</code></td><td>Det som har ändrats sedan en tidigare version. NotepadEX hämtar den själv för att uppdatera.</td></tr>
     <tr><td>Källkod</td><td>Den taggade källkoden, som zip och tar.gz, från GitHub.</td></tr>
   </tbody>
 </table>
 </div>
+<h2 class="heading" id="code-signing-policy">Policy för kodsignering</h2>
+<p>NotepadEX ansöker hos SignPath Foundation om att få sina Windows-paket signerade: kostnadsfri kodsignering tillhandahållen av <a href="https://signpath.io/">SignPath.io</a>, certifikat från <a href="https://signpath.org/">SignPath Foundation</a>. Tills dess är de inte signerade. <a href="/code-signing-policy/">Policyn för kodsignering</a> säger vem som godkänner utgåvor och hur du kontrollerar en nedladdning, och <a href="/privacy/">integritetspolicyn</a> vad NotepadEX skickar över internet.</p>
+
 <p class="muted small">Versioner för 32-bitars x86 och ARM64 finns inte än.</p>
 
 <h2 class="heading" id="web-app">Webbapp</h2>

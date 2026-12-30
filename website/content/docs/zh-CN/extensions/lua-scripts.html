@@ -1,0 +1,126 @@
+<!--
+title: Lua 脚本
+seo: 用 Lua 脚本自动化 NotepadEX
+description: 在 NotepadEX 中编写 Lua 脚本来编辑文档、运行菜单命令和响应事件，在脚本控制台中试验，并绑定到快捷键。脚本适合超出宏和查找替换能力的编辑任务。
+-->
+<p>NotepadEX 内置脚本语言 Lua 5.4，用于<a href="/docs/editing/macros/">宏</a>或查找替换难以胜任的编辑。脚本可读取和修改文档、运行任何菜单命令、向你提问，并在文件打开、修改或保存时做出响应。它在 Windows、macOS 和 Linux 上完成 PythonScript 和 LuaScript 插件为 Notepad++ 所做的事，无需安装任何东西。</p>
+<figure><img src="/docs-img/lua-scripts.webp" alt="编辑器中打开一个按长度排序行的 Lua 脚本，下方是脚本控制台，含输出、一行输入内容和一条错误"><figcaption>一个脚本和脚本控制台。</figcaption></figure>
+<div class="callout"><p>脚本需要桌面版程序。它们以你的权限运行，可像任何程序一样读取和修改你的文件：只运行你信任的脚本。</p></div>
+
+<h2>编写并运行脚本</h2>
+<ol class="steps" data-howto="在 NotepadEX 中编写 Lua 脚本">
+<li>选择 <b>插件 &gt; Lua Scripts &gt; New Script...</b> 并为其命名。它会打开一个将选中文本转为大写的小脚本。</li>
+<li>修改它，并在同一菜单中选择 <b>Run Current Document as Script</b> 试运行。任何打开的文档（无论是否已保存）都可以这样运行。</li>
+<li>保存。它现在列在 <b>插件 &gt; Lua Scripts</b> 和<a href="/docs/customize/title-bar-and-palette/">命令面板</a>（<kbd>Ctrl+Shift+P</kbd>）中。</li>
+</ol>
+<p>脚本对文档的所有修改算作一步：<kbd>Ctrl+Z</kbd> 可全部撤回。<b>Add Example Scripts</b> 在菜单中加入几个供学习的脚本。</p>
+<p>脚本是设置文件夹的 <code>scripts</code> 文件夹中的 <code>.lua</code> 文件；<b>Open Scripts Folder</b> 打开它。其中的文件夹成为子菜单。<code>scripts/lib</code> 中的文件不列出：它们是脚本用 <code>require</code> 加载的模块。</p>
+
+<h2>将脚本绑定到快捷键</h2>
+<p>选择 <b>插件 &gt; Lua Scripts &gt; Modify Shortcut...</b>，或打开 <b>设置 &gt; 管理快捷键</b> 的 <b>插件命令</b> 标签页，双击脚本。更多内容见<a href="/docs/customize/keyboard-shortcuts/">键盘快捷键</a>。</p>
+
+<h2>脚本控制台</h2>
+<p><b>插件 &gt; Lua Scripts &gt; Show Script Console</b> 显示脚本的 <code>print</code> 输出及错误：点击错误可跳到对应行。在底部一行输入 Lua 并按 <kbd>Enter</kbd> 运行；表达式的值会打印出来，<kbd>Up</kbd> 调出之前输入的行。<b>Stop</b> 结束运行过久的脚本。</p>
+
+<h2>将宏转为脚本</h2>
+<p><b>宏 &gt; Convert Macro to Script</b> 列出已录制的宏和已保存的宏，并将你选的宏作为脚本打开。其步骤变成如下的行，可按需修改：</p>
+<pre><code>local function macro()
+  editor:type("- ")
+  editor:key("Down")
+  editor:key("Home")
+end
+
+npp.until_end(macro)</code></pre>
+
+<h2>响应事件</h2>
+<p>脚本 <code>startup.lua</code> 在 NotepadEX 启动时运行：选择 <b>Edit Startup Script</b> 创建它。在这里放置事件发生时运行的函数。下例在每次保存 Python 文件时删除行尾空格：</p>
+<pre><code>npp.on("beforesave", function(doc)
+  if doc:name():match("%.py$") then
+    doc:replace("[ \\t]+$", "", { regex = true })
+  end
+end)</code></pre>
+<p>脚本结束后函数仍保持注册。再次运行脚本会替换它们，<b>Remove Event Handlers and Timers</b> 全部移除，出错的函数会被移除并在控制台显示错误。用 <code>-noPlugin</code> 启动 NotepadEX 会跳过 <code>startup.lua</code>。</p>
+<table>
+<thead><tr><th>事件</th><th>适用情况</th><th>函数接收</th></tr></thead>
+<tbody>
+<tr><td><code>open</code>, <code>new</code></td><td>打开了文件、新建了文档</td><td>文档</td></tr>
+<tr><td><code>close</code></td><td>关闭了文档</td><td>其名称</td></tr>
+<tr><td><code>activate</code></td><td>另一个标签页切到前台</td><td>文档</td></tr>
+<tr><td><code>change</code></td><td>你修改了活动文档</td><td>文档</td></tr>
+<tr><td><code>select</code></td><td>光标或选区移动</td><td>文档、起点、终点</td></tr>
+<tr><td><code>char</code></td><td>输入了一个字符</td><td>文档、字符</td></tr>
+<tr><td><code>beforesave</code></td><td>文档保存之前。其修改也会保存；不能显示对话框</td><td>文档</td></tr>
+<tr><td><code>save</code></td><td>文档已保存</td><td>文档</td></tr>
+<tr><td><code>shutdown</code></td><td>NotepadEX 关闭</td><td>无</td></tr>
+</tbody>
+</table>
+
+<h2>参考：<code>npp</code></h2>
+<p><code>npp</code> 代表 NotepadEX。其函数用点号调用。</p>
+<table>
+<thead><tr><th>函数</th><th>作用</th></tr></thead>
+<tbody>
+<tr><td><code>npp.command(name)</code></td><td>运行菜单命令，按路径（<code>"Edit &gt; Convert Case to &gt; UPPERCASE"</code>）、Notepad++ 名称（<code>"IDM_EDIT_UPPERCASE"</code>）或编号。当命令为灰色时返回 <code>false</code></td></tr>
+<tr><td><code>npp.search(button, options)</code></td><td>按下查找对话框中的某个按钮，例如 <code>npp.search("replace_all", { find = "a", replace = "b", case = true })</code>，对话框保持原样。当 <code>find</code> 或 <code>replace</code> 未找到任何内容时返回 <code>false</code></td></tr>
+<tr><td><code>npp.commands(filter)</code></td><td>路径中含某段文字的命令</td></tr>
+<tr><td><code>npp.current()</code>, <code>npp.documents()</code></td><td>活动文档；所有文档的列表</td></tr>
+<tr><td><code>npp.open(path)</code>, <code>npp.new(text)</code></td><td>打开文件或新建文档并返回它</td></tr>
+<tr><td><code>npp.save_all()</code></td><td>保存所有文档</td></tr>
+<tr><td><code>npp.message(text, title)</code></td><td>显示消息</td></tr>
+<tr><td><code>npp.confirm(question, title)</code></td><td>询问是或否：<code>true</code> 或 <code>false</code></td></tr>
+<tr><td><code>npp.prompt(question, value, title)</code></td><td>请求输入文本；取消时返回 <code>nil</code></td></tr>
+<tr><td><code>npp.choose(list, title)</code></td><td>让你从列表中选择：返回其序号或 <code>nil</code></td></tr>
+<tr><td><code>npp.status(text)</code></td><td>在状态栏显示文字</td></tr>
+<tr><td><code>npp.clipboard()</code>, <code>npp.set_clipboard(text)</code></td><td>剪贴板中的文本</td></tr>
+<tr><td><code>npp.run(command_line)</code></td><td>启动程序，与 <b>运行 &gt; 运行</b> 相同</td></tr>
+<tr><td><code>npp.until_end(f)</code></td><td>反复运行函数直到光标到达文档末尾</td></tr>
+<tr><td><code>npp.sleep(ms)</code></td><td>等待；NotepadEX 保持可用</td></tr>
+<tr><td><code>npp.on(event, f)</code></td><td>在事件发生时运行函数</td></tr>
+<tr><td><code>npp.after(ms, f)</code>, <code>npp.every(ms, f)</code></td><td>稍后运行一次函数，或反复运行</td></tr>
+<tr><td><code>npp.off(handler)</code></td><td>移除 <code>on</code>、<code>after</code> 或 <code>every</code> 返回的内容</td></tr>
+<tr><td><code>npp.languages()</code>, <code>npp.workspace_folders()</code>, <code>npp.config_dir()</code></td><td>语言名称、“文件夹作为工作区”的文件夹、设置文件夹</td></tr>
+<tr><td><code>npp.version</code>, <code>npp.scripts_dir</code></td><td>版本和脚本文件夹（文本）</td></tr>
+</tbody>
+</table>
+
+<h2>参考：文档</h2>
+<p><code>editor</code> 是当时的活动文档。<code>npp.current()</code>、<code>npp.open()</code> 和事件给出某个确定的文档。函数用冒号调用，两者相同。</p>
+<p>位置从 0 开始计字符，因此 <code>editor:slice(0, 3)</code> 是前三个字符。行和列从 1 计，与状态栏一致。换行写作 <code>\n</code>：它会变成文档自身的换行符。</p>
+<table>
+<thead><tr><th>函数</th><th>作用</th></tr></thead>
+<tbody>
+<tr><td><code>text()</code>, <code>set_text(text)</code></td><td>全部文本</td></tr>
+<tr><td><code>length()</code>, <code>line_count()</code></td><td>字符数和行数</td></tr>
+<tr><td><code>line(n)</code>, <code>set_line(n, text)</code>, <code>delete_line(n)</code></td><td>单行，不含换行符</td></tr>
+<tr><td><code>lines(first, last)</code>, <code>set_lines(first, last, list)</code></td><td>以列表返回若干行；不带编号时返回全部</td></tr>
+<tr><td><code>map_lines(f)</code></td><td>对每个选中行（无选中时对每一行）调用 <code>f(text, number)</code>。它返回新文本，返回 <code>false</code> 删除该行，返回 <code>nil</code> 保持不变</td></tr>
+<tr><td><code>change_lines(f)</code></td><td>将这些行的列表交给 <code>f</code> 进行排序、过滤或替换</td></tr>
+<tr><td><code>map_selections(f)</code></td><td>对每个选区（无选区时对全部文本）调用 <code>f(text)</code>，并将返回值放回原处</td></tr>
+<tr><td><code>line_range()</code></td><td>选中的首行和末行</td></tr>
+<tr><td><code>slice(start, stop)</code></td><td>两个位置之间的文本</td></tr>
+<tr><td><code>insert(text)</code>, <code>append(text)</code>, <code>insert_at(pos, text)</code></td><td>在每个光标处插入（替换选区）、在末尾插入，或在某位置插入</td></tr>
+<tr><td><code>replace_range(start, stop, text)</code>, <code>delete_range(start, stop)</code></td><td>修改部分文本</td></tr>
+<tr><td><code>type(text)</code>, <code>key("Ctrl+Right")</code></td><td>像你操作一样输入文本或按键</td></tr>
+<tr><td><code>cut()</code>, <code>copy()</code></td><td>剪切或复制选区</td></tr>
+<tr><td><code>caret()</code>, <code>goto_pos(pos)</code>, <code>goto_line(line, column)</code></td><td>光标位置及其移动</td></tr>
+<tr><td><code>selected_text()</code>, <code>selection()</code>, <code>select(start, stop)</code>, <code>select_all()</code></td><td>选区：其文本、起点和终点</td></tr>
+<tr><td><code>selections()</code>, <code>set_selections(list)</code></td><td>所有选区，以 <code>{start, stop}</code> 列表返回</td></tr>
+<tr><td><code>line_of(pos)</code>, <code>column_of(pos)</code>, <code>line_start(n)</code>, <code>line_end(n)</code></td><td>位置与行之间的相互换算</td></tr>
+<tr><td><code>word_at(pos)</code></td><td>该处单词的起止</td></tr>
+<tr><td><code>find(what, options)</code></td><td>第一个匹配的起止，然后是各分组；没有时返回 <code>nil</code></td></tr>
+<tr><td><code>matches(what, options)</code></td><td>所有匹配：<code>for start, stop, group in editor:matches(...) do</code></td></tr>
+<tr><td><code>replace(what, with, options)</code></td><td>替换所有匹配并返回数量。<code>with</code> 是文本（<code>$1</code> 为第一个分组）或接收匹配及其分组的函数</td></tr>
+<tr><td><code>bookmarks()</code>, <code>set_bookmark(line, on)</code>, <code>clear_bookmarks()</code></td><td>带书签的行</td></tr>
+<tr><td><code>undo()</code>, <code>redo()</code></td><td>后退或前进一步</td></tr>
+<tr><td><code>name()</code>, <code>path()</code>, <code>is_dirty()</code></td><td>标签页名称、文件（没有时为 <code>nil</code>），以及是否有未保存的更改</td></tr>
+<tr><td><code>language()</code>, <code>eol()</code>, <code>encoding()</code>, <code>is_read_only()</code></td><td>状态栏显示的内容；<code>set_language</code>、<code>set_eol("crlf")</code>、<code>set_encoding("utf-8")</code> 和 <code>set_read_only(true)</code> 可修改它</td></tr>
+<tr><td><code>activate()</code>, <code>save()</code>, <code>save_as(path)</code>, <code>close(discard)</code></td><td>将标签页切到前台、保存、关闭。<code>close()</code> 会询问未保存的更改，<code>close(true)</code> 丢弃它们</td></tr>
+</tbody>
+</table>
+<p><code>npp.search</code> 的按钮为 <code>find</code>、<code>count</code>、<code>find_all</code>、<code>find_all_open</code>、<code>replace</code>、<code>replace_all</code>、<code>replace_all_open</code>、<code>find_in_files</code>、<code>replace_in_files</code>、<code>find_in_projects</code>、<code>replace_in_projects</code>、<code>mark_all</code> 和 <code>clear_marks</code>。其选项为文本 <code>find</code>、<code>replace</code>、<code>folder</code> 和 <code>filters</code>，以及设为 <code>true</code> 的 <code>regex</code>、<code>extended</code>、<code>case</code>、<code>word</code>、<code>dotall</code>、<code>wrap</code>、<code>up</code>、<code>selection</code>、<code>purge</code>、<code>bookmark</code>、<code>subfolders</code>、<code>hidden</code> 和 <code>project1</code> 至 <code>project3</code>，适用于具备这些选项的按钮。在文件中替换会先列出更改，在所有打开文档中替换会询问，与对话框相同。</p>
+<p><code>find</code>、<code>matches</code> 和 <code>replace</code> 的选项是一个表：<code>regex</code>、<code>case</code>（区分大小写）、<code>word</code>（全字匹配）、<code>dotall</code>（<code>.</code> 匹配换行），以及 <code>from</code> 和 <code>to</code>（搜索的起止位置）。</p>
+<pre><code>-- prices with a tenth more
+editor:replace([[\$(\d+)]], function(all, price)
+  return "$" .. math.floor(price * 1.1 + 0.5)
+end, { regex = true })</code></pre>
+<p>Lua 自带的库（<code>string</code>、<code>table</code>、<code>math</code>、<code>io</code>、<code>os</code>、<code>utf8</code>）也可用。其说明见 <a href="https://www.lua.org/manual/5.4/">Lua 手册</a>。</p>

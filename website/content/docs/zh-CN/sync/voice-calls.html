@@ -1,0 +1,49 @@
+<!--
+title: 语音通话
+seo: 共同编辑时的语音通话
+description: 在 NotepadEX 中与正在和你共同编辑的人交谈。如何开始、加入和离开语音通话，如何静音，以及如何选择麦克风和扬声器。通话经过端到端加密，且从不录音。
+-->
+<p>你可以与<a href="/docs/sync/collaboration/">共同编辑</a>的人交谈，无需其他程序或账号。通话属于某个会话或<a href="/docs/sync/collaboration/#channels">频道</a>，其中的每个人都能加入。通话只有声音，没有视频。通话时可<a href="/docs/sync/collaboration/#screen">展示屏幕</a>。网页版也支持通话：浏览器会询问是否可使用麦克风。</p>
+<figure><img src="/docs-img/voice-call.webp" alt="频道窗口中 Bob 在通话中，语音通话旁有 Mute、Sound Off 和 Leave Call 按钮"><figcaption>频道中的通话。有人说话时绿点填满。</figcaption></figure>
+
+<h2 id="start">开始通话</h2>
+<ol class="steps" data-howto="在 NotepadEX 中开始语音通话">
+<li>在 <b>文件 &gt; Collaborate</b> 下<a href="/docs/sync/collaboration/">共享文档或加入会话</a>，或进入<a href="/docs/sync/collaboration/#channels">频道</a>。</li>
+<li>在协作窗口或频道窗口中按 <b>Start Call</b>，或选择 <b>文件 &gt; Collaborate &gt; Join or Leave Voice Call</b>。</li>
+</ol>
+<p>其他人会收到你已发起通话的通知。不会有人被拉进通话：他们想加入时自行加入。</p>
+<p>如果菜单项为灰色，说明你还不在任何会话或频道中。</p>
+
+<h2 id="join">加入和离开</h2>
+<p>通话进行时，按钮名为 <b>Join Call</b>，旁边显示通话人数。<b>Leave Call</b> 让你退出通话，你仍留在会话或频道中。离开会话或频道也会结束你的通话。</p>
+<p>有人进入或离开时会有提示音。通话期间状态栏显示 <b>☎</b>；点击可打开带按钮的窗口。同一时间只能在一个通话中。</p>
+
+<h2 id="mute">静音自己或他人</h2>
+<table>
+<thead><tr><th>按钮</th><th>作用</th></tr></thead>
+<tbody>
+<tr><td><b>Mute</b></td><td>关闭你的麦克风。你仍能听到他人。<b>文件 &gt; Collaborate &gt; Mute or Unmute Microphone</b> 作用相同。</td></tr>
+<tr><td><b>Sound Off</b></td><td>你听不到任何人，麦克风也关闭。</td></tr>
+<tr><td><b>Silence</b></td><td>你听不到这一个人，但其他人仍能听到。它位于通话中每个人旁边，仅在频道窗口中。</td></tr>
+</tbody>
+</table>
+<p>当你静音或关闭声音时，他人会在你名字旁看到。</p>
+
+<h2 id="devices">选择麦克风和扬声器</h2>
+<p>通话时，打开按钮下方的 <b>Microphone and loudspeakers</b>。NotepadEX 使用系统选择的设备，直到你另选，并记住你的选择。</p>
+<p>发送前会消除你的回声和周围的持续噪声，并放大较小的声音。</p>
+
+<h2 id="privacy">谁能听到通话</h2>
+<ul>
+<li>语音经过加密，走与编辑相同的路径。<a href="/docs/sync/collaboration/#who-can-connect">中继</a>转发它们，但无法窃听。</li>
+<li>共享者或打开频道者的电脑将语音转发给其他人。</li>
+<li>NotepadEX 不录制通话。</li>
+</ul>
+
+<h2 id="problems">遇到问题时</h2>
+<ul>
+<li><b>有人无法加入：</b>他们需要 0.6.8 或更高版本的桌面版程序，或最新的网页版。</li>
+<li><b>关于麦克风或扬声器的红色提示行：</b>设备已拔出或无法使用。NotepadEX 每隔几秒重试。在网页版中按两次 <b>Mute</b> 重试。在 <b>Microphone and loudspeakers</b> 下另选设备，并检查系统是否允许 NotepadEX 使用麦克风。</li>
+<li><b>Linux 上没有声音：</b>通话需要声音系统的工具。请安装 <code>pulseaudio-utils</code>、<code>pipewire-bin</code> 或 <code>alsa-utils</code> 软件包。</li>
+<li><b>网络连接缓慢：</b>每位正在说话的人每秒约占 5 KB，静音几乎不占用。</li>
+</ul>

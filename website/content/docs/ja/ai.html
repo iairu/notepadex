@@ -1,0 +1,30 @@
+<!--
+title: AI
+seo: AI エージェント、インラインアシスト、補完
+description: NotepadEX では、自分のコンピューター上のモデルや自分の API キーで AI を使えます。ファイルを扱うエージェント、インライン編集、入力中の補完に対応しています。
+-->
+<p>NotepadEX は独自の AI サービスを持たず、設定するまで何もどこにも送信しません。モデルを実行する場所は自分で選べます。<a href="https://ollama.com">Ollama</a> を使って自分のコンピューターで実行するか、補完と検索は <a href="/docs/ai/inline-assist-and-completions/#built-in">NotepadEX の内部で</a>実行するか、自分の API キーで Anthropic、OpenAI、OpenRouter を利用できます。</p>
+<figure><img src="/docs-img/agent-panel.webp" alt="Rust ファイルの横のエージェントパネル: エージェントはファイルを読み終え、編集してよいかを Allow、Always Allow、Deny のボタンで確認しています"><figcaption>エージェントパネルは、ファイルを変更する前に確認します。</figcaption></figure>
+<div class="cards">
+<a class="card" href="/docs/ai/agent-panel/"><b>Agent Panel</b><span>プロジェクトについて質問したり、ファイルを作成・編集させたりできます。変更はすべて承認してから適用されます。</span></a> <a class="card" href="/docs/ai/inline-assist-and-completions/"><b>インラインアシストと補完</b><span>選択範囲を説明どおりに書き換え、入力中に補完を表示します。</span></a> <a class="card" href="/docs/search/search-by-meaning/"><b>意味で検索</b><span>書かれている内容から該当箇所を探します。</span></a> <a class="card" href="/docs/integrations/claude-mcp/"><b>Connect Claude</b><span>NotepadEX の外の AI アシスタントが、開いている文書を読んで編集できるようにします。</span></a> <a class="card" href="/docs/editing/dictation/"><b>Dictation</b><span>このコンピューター上のモデルを使い、入力の代わりに話します。</span></a>
+</div>
+
+<h2>Ollama を設定する</h2>
+<ol class="steps">
+<li><a href="https://ollama.com/download">ollama.com/download</a> から Ollama をインストールして起動します。</li>
+<li>モデルを入手します。エージェントでは、ツールを使えるモデルが最も適しています。例: <code>ollama pull qwen3</code>。</li>
+<li><b>表示 &gt; Agent Panel</b> を開きます。このコンピューター上の Ollama が見つかり、そのモデルが一覧表示されます。別のコンピューター上の Ollama を使う場合は、パネルの設定で <b>API URL</b> を指定します。</li>
+</ol>
+
+<h2>API キーを使う</h2>
+<p>エージェントパネルの <b>⚙ Settings</b> を開き、<b>Hosted models</b> の下にキーを貼り付けて <b>保存</b> を押します。モデル選択の一覧に、Ollama のモデルと並んでそのプロバイダーのモデルが表示されます。利用した分はプロバイダーから請求されます。</p>
+<table>
+<thead><tr><th>プロバイダー</th><th>キーの入手先</th><th>または変数を設定</th></tr></thead>
+<tbody>
+<tr><td>Anthropic（Claude）</td><td><a href="https://platform.claude.com/settings/keys">platform.claude.com</a></td><td><code>ANTHROPIC_API_KEY</code></td></tr>
+<tr><td>OpenAI</td><td><a href="https://platform.openai.com/api-keys">platform.openai.com</a></td><td><code>OPENAI_API_KEY</code></td></tr>
+<tr><td>OpenRouter</td><td><a href="https://openrouter.ai/settings/keys">openrouter.ai</a></td><td><code>OPENROUTER_API_KEY</code></td></tr>
+</tbody>
+</table>
+<p>キーはシステムの資格情報ストアに保存されます。Windows では資格情報マネージャー、macOS ではキーチェーン、Linux では Secret Service です。これらがない Linux システムでは、設定フォルダー内の、本人だけが読めるファイルに保存されます。Web アプリは、キーを暗号化してブラウザーに保存します。暗号化には <code>https</code> が必要で、プライベートウィンドウによっては使えません。その場合、キーはページを閉じるまでしか使えません。<b>取り除く</b> を押すと、保存したキーが削除されます。</p>
+<p>Web アプリで使うには、Ollama がこのページを許可する必要があります。<code>OLLAMA_ORIGINS=https://www.notepadex.com ollama serve</code> で起動してください。</p>

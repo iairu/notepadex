@@ -1,0 +1,40 @@
+<!--
+title: Escritura a mano y grabaciones en notas
+nav: Escritura a mano y grabaciones
+seo: Escritura a mano y audio en las notas
+description: Escribe a mano en una nota Markdown, graba una clase mientras tomas apuntes y haz clic en la transcripción para volver a oírlo. En archivos normales.
+-->
+<p>Una nota Markdown puede contener lo que escribes a mano y lo que grabas. Ambos se guardan como archivos normales junto a la nota: una imagen (SVG) y un archivo de sonido (Ogg). Otros programas los muestran y reproducen, y la nota sigue siendo Markdown sin más.</p>
+<p>Los dos comandos están en <b>Editar &gt; Markdown</b>, en la barra sobre la nota y en la <a href="/docs/customize/title-bar-and-palette/">paleta de comandos</a>. Activan la <a href="/docs/notes/live-markdown/">edición en vivo de Markdown</a> cuando está desactivada.</p>
+
+<h2 id="handwriting">Escribir a mano</h2>
+<figure><img src="/docs-img/handwriting.webp" alt="Una fórmula escrita a mano dentro de una nota Markdown en NotepadEX, con los lápices encima de la nota"><figcaption>La hoja está en la nota y los lápices, encima.</figcaption></figure>
+<ol class="steps" data-howto="Escribir a mano en una nota en NotepadEX">
+<li>Pon el cursor donde deba ir lo escrito a mano y elige <b>Editar &gt; Markdown &gt; Handwriting</b>.</li>
+<li>Escribe o dibuja en la hoja con un lápiz, un dedo o el ratón. Un lápiz que detecta la presión hace trazos más finos y más gruesos. La hoja crece cuando llegas a su final.</li>
+<li>Pulsa <kbd>Esc</kbd> o haz clic en <b>Done</b>, o continúa con otro comando.</li>
+</ol>
+<ul>
+<li>La barra tiene un lápiz, un rotulador que queda debajo de la tinta y un borrador que elimina trazos enteros, con seis colores y tres grosores.</li>
+<li><kbd>Ctrl+Z</kbd> deshace un trazo y <kbd>Ctrl+Y</kbd> lo recupera.</li>
+<li>Para seguir más tarde con un dibujo, haz doble clic en él o haz clic en el lápiz que aparece sobre él.</li>
+<li>El primer color es el del texto: oscuro en una página clara y claro en una oscura.</li>
+</ul>
+<p>Una nota que aún no se ha guardado no tiene carpeta. Su escritura a mano se guarda entonces en la propia nota, dentro del enlace. La aplicación web hace lo mismo cuando no hay ninguna carpeta abierta.</p>
+
+<h2 id="record">Grabar mientras tomas apuntes</h2>
+<ol class="steps" data-howto="Grabar audio en una nota en NotepadEX">
+<li>Guarda la nota, para que la grabación tenga una carpeta a la que ir.</li>
+<li>Elige <b>Editar &gt; Markdown &gt; Record Audio</b>. La grabación se inserta en la nota y puedes seguir escribiendo debajo.</li>
+<li>Haz clic en <b>Stop</b> en la barra de abajo, o elige el comando otra vez.</li>
+</ol>
+<p>Una hora ocupa unos 11 MB. El sonido se escribe en el disco a medida que se graba, así que si el equipo se detiene, lo grabado hasta entonces está ahí. También puedes soltar un archivo de audio sobre una nota para insertarlo.</p>
+
+<h2 id="play">Reproducirlo</h2>
+<figure><img src="/docs-img/recording-transcript.webp" alt="Una grabación en una nota en NotepadEX con su reproductor, y debajo la transcripción con la línea que se oye iluminada"><figcaption>Haz clic en una hora para oír lo que se dijo ahí.</figcaption></figure>
+<p>Una grabación se muestra como un reproductor: reproducir y pausar, una línea en la que hacer clic para ir a cualquier punto y la velocidad, desde más lenta hasta el doble, con la voz en su propio tono. <b>Editar &gt; Markdown &gt; Play or Pause Recording</b> hace lo mismo desde el teclado con la grabación del cursor. La <a href="/docs/files/markdown-preview/">vista previa de Markdown</a> también tiene el reproductor.</p>
+
+<h2 id="transcript">Convertirla en texto</h2>
+<p>Cuando paras de grabar, la transcripción se hace sola si tienes un modelo de voz; para otras grabaciones, haz clic en <b>Transcribe</b> en el reproductor. Se escribe debajo de la grabación, una línea por cada cosa dicha, con su hora delante. Haz clic en una hora para oír ese punto. Mientras suena la grabación, se ilumina la línea que oyes.</p>
+<p>La transcripción se hace <b>en tu propio equipo</b>, con el mismo modelo de voz que el <a href="/docs/editing/dictation/">dictado</a>. Si aún no tienes ninguno, NotepadEX pregunta cuál descargar. Las líneas son texto normal de tu nota: corrígelas, borra algunas o busca en ellas.</p>
+<p>Grabar y reproducir forman parte de la aplicación de escritorio. En la aplicación web, una grabación muestra su nombre y se puede leer su transcripción.</p>

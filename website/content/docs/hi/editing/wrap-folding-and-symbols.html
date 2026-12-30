@@ -2,16 +2,17 @@
 title: वर्ड रैप, फ़ोल्डिंग और डिस्प्ले
 nav: रैप, फ़ोल्डिंग और चिह्न
 seo: वर्ड रैप, कोड फ़ोल्डिंग और चिह्न दिखाना
-description: NotepadEX में लंबी पंक्तियाँ रैप करें, कोड ब्लॉक और लेवल फ़ोल्ड करें, स्पेस, टैब और लाइन एंडिंग दिखाएँ, ज़ूम करें, और फ़ुल स्क्रीन, Post-It व distraction-free मोड इस्तेमाल करें।
+description: NotepadEX में लंबी पंक्तियाँ wrap करें, कोड ब्लॉक fold करें, स्पेस-टैब-लाइन एंडिंग दिखाएँ, ज़ूम करें, full screen, Post-It, zen और typewriter मोड लें।
 -->
 <p>ये सेटिंग दस्तावेज़ के दिखने का तरीका बदलती हैं, उसका टेक्स्ट नहीं: लंबी पंक्तियों को रैप करना, ब्लॉक को फ़ोल्ड करके नज़र से हटाना, अदृश्य कैरेक्टर दिखाना और विंडो को काम के हिसाब से ढालना।</p>
 
 <h2>वर्ड रैप</h2>
 <p><b>व्यू &gt; वर्ड रैप (Word Wrap)</b>, या टूलबार का रैप बटन, विंडो से चौड़ी पंक्तियों को विंडो के किनारे पर तोड़ता है। फ़ाइल नहीं बदलती: पंक्ति संख्याएँ वही रहती हैं, और लंबी पंक्ति स्क्रीन पर बस कई रो लेती है।</p>
 <ul>
-<li><b>पसंदगी (Preferences) &gt; Editing 1 &gt; लाईन wrap</b> तय करता है कि रैप हुई रो कहाँ से शुरू हों: बाएँ किनारे से (<b>डिफ़ाल्ट</b>), टेक्स्ट की शुरुआत के नीचे से (<b>अलाईन्ड</b>), या एक इंडेंट आगे से (<b>इंडेन्ट</b>)।</li>
+<li><b>पसंदगी (Preferences) &gt; एडिटिंग &gt; लाईन wrap</b> तय करता है कि रैप हुई रो कहाँ से शुरू हों: बाएँ किनारे से (<b>डिफ़ाल्ट</b>), टेक्स्ट की शुरुआत के नीचे से (<b>अलाईन्ड</b>), या एक इंडेंट आगे से (<b>इंडेन्ट</b>)।</li>
 <li><b>व्यू &gt; प्रतीक दिखायें &gt; wrap चिन्ह दिखायें</b> उन रो को चिह्नित करता है जो किसी पंक्ति को आगे बढ़ाती हैं।</li>
-<li><b>पसंदगी (Preferences) &gt; Editing 1 &gt; Enable word wrap by default for each document</b> इसे हर नए टैब के लिए चालू करता है।</li>
+<li><b>पसंदगी (Preferences) &gt; एडिटिंग &gt; Enable word wrap by default for each document</b> इसे हर नए टैब के लिए चालू करता है।</li>
+<li><b>व्यू &gt; Word Wrap Column</b> पंक्तियों को विंडो के किनारे के बजाय आपके चुने कॉलम पर तोड़ता है। वहाँ <b>Center Wrapped Text</b> टेक्स्ट को विंडो के बीच में रखता है: पंक्तियों की लंबाई वही रहती है, और पंक्ति संख्याएँ बाईं ओर रहती हैं।</li>
 </ul>
 <p>फ़ाइल में ही पंक्तियाँ तोड़ने के लिए, उन्हें चुनें और <b>एडिट &gt; लाईन ऑपरेशन &gt; लाईन विभाजित करें</b> (<kbd>Ctrl+I</kbd>) इस्तेमाल करें।</p>
 <figure><img src="/docs-img/word-wrap.webp" alt="एक दस्तावेज़ जिसका लंबा पैराग्राफ़ और लंबा फ़ंक्शन कॉल विंडो के किनारे पर रैप हुआ है, रैप हुई रो इंडेंट के साथ"><figcaption>Indent सेटिंग के साथ वर्ड रैप।</figcaption></figure>
@@ -39,22 +40,29 @@ description: NotepadEX में लंबी पंक्तियाँ रै
 <tr><td>लेवल 1 से 8 विस्तृत करें</td><td><kbd>Alt+Shift+1</kbd> से <kbd>Alt+Shift+8</kbd></td></tr>
 </tbody>
 </table>
-<p>फ़ोल्ड C जैसी भाषाओं में ब्रेस से, HTML और XML में टैग से, किसी <a href="/docs/code/user-defined-languages/">User Defined Language</a> के फ़ोल्डिंग कीवर्ड से, Python और YAML में इंडेंटेशन से, और लैंग्वेज सर्वर चलने पर उससे बनते हैं। <b>पसंदगी (Preferences) &gt; Margins/Border/Edge &gt; Fold Margin Style</b> बॉक्स का रूप चुनता है: simple, arrow, circle tree या box tree।</p>
+<p>हर भाषा अपने ब्लॉक के हिसाब से fold होती है: C जैसी भाषाओं और JSON में ब्रेस; Pascal, Ruby, Lua, SQL, Ada, VHDL, Verilog, MATLAB, शेल स्क्रिप्ट और CMake में <code>begin</code>/<code>end</code> जैसे शब्द; Visual Basic, AutoIt, दूसरे BASIC और Fortran में <code>Sub</code>/<code>End Sub</code>, <code>If</code>/<code>End If</code> आदि; HTML और XML में टैग (उनकी script और style के ब्रेस के साथ); INI, TOML, रजिस्ट्री फ़ाइलों और diff में खंड; Python, YAML और Nim में इंडेंटेशन; और <a href="/docs/code/user-defined-languages/">User Defined Language</a> के folding कीवर्ड। लैंग्वेज सर्वर चलते समय उसकी folding range लागू होती हैं।</p>
+<p>हर भाषा में कई पंक्तियों वाली टिप्पणियाँ fold होती हैं, और दो या ज़्यादा टिप्पणी पंक्तियों के समूह, preprocessor ब्लॉक (<code>#if</code> ... <code>#endif</code>) और टिप्पणियों में चिह्नित region भी: <code>#region</code> ... <code>#endregion</code>, <code>// region</code> ... <code>// endregion</code>, <code>{$REGION}</code> ... <code>{$ENDREGION}</code> या <code>&lt;!-- #region --&gt;</code> ... <code>&lt;!-- #endregion --&gt;</code>।</p>
+<p><b>पसंदगी (Preferences) &gt; Margins/Border/Edge &gt; Fold Margin Style</b> मार्जिन का रूप चुनता है: simple, arrow, circle tree या box tree। tree वाली शैलियाँ हर खुले ब्लॉक के साथ रेखा खींचती हैं, जहाँ वह खत्म होता है वहाँ कोने के साथ। कर्सर वाले ब्लॉक के निशान Style Configurator का <b>Fold active</b> रंग लेते हैं, बाकी <b>Fold</b> रंग।</p>
 
 <h2>ज़ूम</h2>
-<p>माउस व्हील के साथ <kbd>Ctrl</kbd>, <kbd>Ctrl+Plus</kbd> और <kbd>Ctrl+Minus</kbd> टेक्स्ट को बड़ा और छोटा करते हैं; <kbd>Ctrl+0</kbd> (<b>व्यू &gt; बड़ा करें &gt; डिफ़ॉल्ट जूम (zoom) पुनर्स्थापित करें</b>) वापस लाता है। <b>Synchronize Across Views</b> दोनों व्यू को एक साथ ज़ूम करता है। टेक्स्ट का मूल आकार <a href="/docs/customize/dark-mode-and-styles/">स्टाइल कॉन्फिगुरेटर</a> में <b>Default Style</b> का फ़ॉन्ट आकार है।</p>
+<p><kbd>Ctrl</kbd> के साथ माउस व्हील, <kbd>Ctrl+Plus</kbd> और <kbd>Ctrl+Minus</kbd> टेक्स्ट को बड़ा-छोटा करते हैं; <kbd>Ctrl+0</kbd> (<b>व्यू &gt; बड़ा करें &gt; डिफ़ॉल्ट जूम (zoom) पुनर्स्थापित करें</b>) वापस लाता है। macOS पर इनमें से हर एक के साथ <kbd>Cmd</kbd> है। <b>Synchronize Across Views</b> दोनों view को साथ ज़ूम करता है। टेक्स्ट का मूल आकार <a href="/docs/customize/dark-mode-and-styles/">Style Configurator</a> में <b>Default Style</b> का फ़ॉन्ट आकार है।</p>
+<p><b>व्यू &gt; Interface Zoom</b> बाकी सब कुछ बड़ा या छोटा करता है: मेनू, टूलबार, टैब, पैनल, डायलॉग और स्टेटस बार, 50% से 300% तक। टेक्स्ट अपना आकार रखता है। की हैं <kbd>Ctrl+Alt+PageUp</kbd>, <kbd>Ctrl+Alt+PageDown</kbd> और 100% पर लौटने के लिए <kbd>Ctrl+Alt+Home</kbd>। दोनों ज़ूम याद रखे जाते हैं।</p>
 
-<h2>विंडो मोड</h2>
+<h2 id="window-modes">विंडो मोड</h2>
 <table>
 <thead><tr><th>मोड</th><th>की</th><th>यह क्या करता है</th></tr></thead>
 <tbody>
 <tr><td>फुल स्क्रीन मोड टॉगल करें</td><td><kbd>F11</kbd></td><td>स्क्रीन भर देता है और टाइटल बार छिपाता है</td></tr>
 <tr><td>इसे-डाले (post-it)</td><td><kbd>F12</kbd></td><td>टाइटल बार, मेनू, टूलबार, टैब बार और स्टेटस बार छिपाता है: सिर्फ़ टेक्स्ट बचता है, किसी चिपकने वाले नोट की तरह</td></tr>
 <tr><td>Distraction Free Mode</td><td></td><td>फ़ुल स्क्रीन, टेक्स्ट बीच में एक कॉलम में; चौड़ाई <b>पसंदगी (Preferences) &gt; Margins/Border/Edge &gt; Padding</b> में सेट होती है</td></tr>
+<tr><td>Zen Mode</td><td><kbd>Shift+F11</kbd></td><td>टेक्स्ट के सिवा कुछ नहीं वाली full screen, उसी कॉलम में: कोई पट्टी, पैनल, पंक्ति संख्या, दूसरा मार्जिन या स्क्रॉल बार नहीं</td></tr>
+<tr><td>Typewriter Mode</td><td><kbd>Ctrl+Shift+F11</kbd></td><td>आप जिस पंक्ति में टाइप कर रहे हैं उसे विंडो के बीच में रखता है, और उसके बजाय टेक्स्ट खिसकाता है</td></tr>
 <tr><td>हमेशा ऊपर</td><td></td><td>NotepadEX को दूसरी विंडो के ऊपर रखता है</td></tr>
 </tbody>
 </table>
-<p>वापस जाने के लिए वही की दबाएँ, या distraction-free मोड में <kbd>Esc</kbd>।</p>
+<p>लौटने के लिए वही की दबाएँ। <kbd>Esc</kbd> दो बार दबाने से भी Zen Mode छूटता है, Vim या Helix की को छोड़कर, जो इसे खुद इस्तेमाल करती हैं।</p>
+<figure><img src="/docs-img/zen-mode.webp" alt="बाकी खाली विंडो के बीच एक कॉलम में एक छोटी कहानी, बिना पट्टी, पंक्ति संख्या या पैनल के"><figcaption>Zen Mode और Typewriter Mode साथ।</figcaption></figure>
+<p>Zen Mode और Typewriter Mode अकेले या साथ काम करते हैं। Zen Mode छोड़ने पर पहले खुले पैनल लौट आते हैं, और मेनू छिपे होने पर <a href="/docs/customize/title-bar-and-palette/">कमांड पैलेट</a> (<kbd>Ctrl+Shift+P</kbd>) हर कमांड चलाती है। Typewriter Mode में जिस पंक्ति पर आप क्लिक करें वह तुरंत बीच में आ जाती है। व्हील उससे दूर स्क्रॉल करता है, और अगली की या क्लिक उसे वापस लाती है।</p>
 
 <h2>डॉक्यूमेंट मैप और सारांश</h2>
 <p><b>व्यू &gt; डॉक्यूमेंट मैप</b> पूरे दस्तावेज़ को टेक्स्ट के बगल में छोटे रूप में दिखाता है, दिखने वाले हिस्से को रेखा से घेरकर; स्क्रॉल करने के लिए उसमें क्लिक करें या खींचें। <b>व्यू &gt; सारांश...</b> दस्तावेज़ और चयन के कैरेक्टर, शब्द, पंक्तियाँ और बाइट गिनता है।</p>

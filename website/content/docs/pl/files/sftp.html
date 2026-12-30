@@ -1,0 +1,50 @@
+<!--
+title: Pliki na serwerze (SFTP/SSH)
+nav: SFTP / SSH
+seo: Edycja plików serwera przez SFTP i SSH
+description: Przeglądaj serwer przez SSH, otwieraj jego pliki i zapisuj je z powrotem, z własnymi kluczami SSH, agentem i ~/.ssh/config.
+-->
+<p>NotepadEX otwiera i zapisuje pliki na każdym serwerze dostępnym przez SSH, tak jak NppFTP dla Notepad++. Działa w Windows, macOS i Linux.</p>
+<figure><img src="/docs-img/sftp-open.webp" alt="Okno Open from Server (SFTP) z polami serwera i hasła"><figcaption>Open from Server (SFTP).</figcaption></figure>
+
+<h2>Otwieranie pliku</h2>
+<ol>
+<li>Wybierz <b>Plik &gt; Open from Server (SFTP)...</b> (lub <b>File: Open from Server</b> w palecie poleceń).</li>
+<li>Wpisz serwer: <code>user@host</code>, <code>user@host:port</code> lub nazwę <code>Host</code> z pliku <code>~/.ssh/config</code>. Kliknij <b>Connect</b>.</li>
+<li>Przeglądaj foldery (kliknij dwukrotnie, aby wejść, ⬆, aby przejść wyżej, lub wpisz ścieżkę) i kliknij dwukrotnie plik, aby go otworzyć.</li>
+</ol>
+<p>Wiersz poleceń też przyjmuje adresy URL: <code>notepadex sftp://me@example.com/etc/nginx/nginx.conf</code>. <code>sftp://host/~/notes.txt</code> to plik w katalogu domowym.</p>
+<p>Pasek tytułu karty pokazuje adres <code>sftp://</code> pliku. Używane serwery i ostatni folder każdego są wymienione pod <b>Recent</b>.</p>
+
+<h2>Zapisać</h2>
+<ul>
+<li><b>Zapisz</b> (Ctrl+S) zapisuje plik z powrotem na serwerze. Plik zachowuje właściciela i uprawnienia.</li>
+<li>Gdy ktoś zmienił plik na serwerze od jego otwarcia, NotepadEX pyta, zanim nadpisze jego wersję.</li>
+<li>Gdy serwer jest nieosiągalny, pojawia się komunikat, a dokument pozostaje zmieniony: zapisz ponownie, aby spróbować jeszcze raz.</li>
+<li><b>Plik &gt; Save to Server (SFTP)...</b> zapisuje bieżący dokument (także nowy) w folderze serwera.</li>
+</ul>
+
+<h2>Logowanie</h2>
+<p>NotepadEX używa programu <code>ssh</code> z systemu (OpenSSH, dołączony do Windows 10 i nowszych, macOS i Linux), więc klucze, agent SSH, <code>~/.ssh/config</code> (aliasy hostów, użytkownicy, porty, hosty pośredniczące) i <code>known_hosts</code> działają jak w terminalu.</p>
+<ul>
+<li><b>Najpierw próbowane są klucze i agent.</b> Jeśli potrzebujesz hasła lub hasła do klucza, którego nie ma w agencie, wpisz je w polu <b>Password</b> i połącz ponownie. Jest trzymane w pamięci do zamknięcia NotepadEX, nigdy na dysku. Hasła wymagają OpenSSH 8.4 lub nowszego (Windows 11, aktualne macOS i Linux); przy starszym użyj klucza.</li>
+<li id="host-key"><b>NotepadEX pyta, zanim zaufa nowemu serwerowi.</b> Przy pierwszym połączeniu pokazuje odcisk klucza hosta serwera. Porównaj go z tym od dostawcy lub administratora i kliknij <b>Trust and Connect</b>, co dodaje klucz do <code>known_hosts</code>, albo <b>Don't Connect</b>. Twoje hasło nie jest wysyłane, zanim odpowiesz. Zdalne foldery, git, kontenery deweloperskie i bazy danych przez SSH pytają tak samo, a terminal pyta w terminalu.</li>
+<li>Jeśli klucz serwera później się zmieni, NotepadEX odmawia połączenia, tak jak <code>ssh</code>.</li>
+<li>Pytanie wymaga OpenSSH 8.4 lub nowszego. Przy starszym połącz się raz przez <code>ssh</code> w terminalu, aby przyjąć klucz.</li>
+<li>Jeśli w Windows nie ma <code>ssh</code>, zainstaluj go w Settings &gt; System &gt; Optional features &gt; OpenSSH Client.</li>
+</ul>
+
+<h2>Jak to działa</h2>
+<p>Otwarty plik to kopia na twoim komputerze, w folderze pamięci podręcznej NotepadEX (<code>%LOCALAPPDATA%\NotepadEX\sftp</code> w Windows, <code>~/Library/Caches/NotepadEX/sftp</code> w macOS, <code>~/.cache/notepadex/sftp</code> w Linux). Działa na nim wszystko, co działa na plikach: sesje, ostatnie pliki, podświetlanie składni. Zapis zapisuje kopię, a potem wysyła ją na serwer. Jeśli pamięć podręczną wyczyszczono, plik z ostatniej sesji jest pobierany z serwera ponownie. Można otwierać pliki dowolnego rozmiaru: podczas pobierania dużego widać postęp i przycisk Cancel, a ponownie pobierany jest dopiero po zmianie na serwerze.</p>
+
+<h2 id="shared-connection">Praca w folderze na serwerze</h2>
+<p>Git i polecenia plików folderu otwartego przez <b>Plik &gt; Open Remote Folder (SSH)</b> dzielą jedno połączenie, więc nie logują się na serwer za każdym razem. Im dalej jest serwer, tym więcej czasu to oszczędza.</p>
+<ul>
+<li><b>Zmiany na serwerze pojawiają się same.</b> Gdy inny program tworzy, zmienia lub usuwa tam pliki, Eksplorator i panel Git nadążają po kilku sekundach. W bardzo dużych folderach trwa to dłużej. Zmiany wewnątrz <code>node_modules</code>, na innych dyskach zamontowanych w folderze i w kontenerach deweloperskich pojawiają się wolniej.</li>
+<li><b>Utracone połączenie jest nawiązywane ponownie</b>, na przykład po uśpieniu laptopa. Jeśli zerwało się w trakcie zmiany na serwerze, takiej jak commit, NotepadEX o tym informuje i jej nie powtarza: sprawdź, czy została wykonana.</li>
+<li><b>Na serwerze nic nie jest instalowane.</b> NotepadEX wysyła przez połączenie mały skrypt powłoki. Skrypt trzyma swoje pliki we własnym folderze w <code>/tmp</code>, który usuwa po zakończeniu połączenia. Na serwerze, gdzie skrypt nie może działać, każde polecenie loguje się samo.</li>
+</ul>
+<p>Terminale, serwery języków i przesyłanie plików mają własne połączenia.</p>
+
+<h2>W aplikacji webowej</h2>
+<p>Przeglądarka nie może otwierać połączeń SSH, więc aplikacja webowa pokazuje te polecenia, ale nie dotrze do serwerów: do plików na serwerze użyj programu na komputer.</p>

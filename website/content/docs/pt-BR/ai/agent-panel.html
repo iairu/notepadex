@@ -1,0 +1,101 @@
+<!--
+title: Agent Panel
+seo: Agent Panel: um agente de IA para seu projeto
+description: Deixe um agente de IA ler, gravar e pesquisar os arquivos do projeto no NotepadEX, aprove cada mudança, desfaça ou use Claude Code e Codex.
+-->
+<p><b>Visualizar &gt; Agent Panel</b> abre um chat com um agente que pode ler e alterar os arquivos do seu projeto: as pastas do Explorador ou, sem elas, as pastas dos arquivos abertos. Ele também trabalha nos documentos abertos, incluindo os não salvos. Configure um modelo primeiro, veja <a href="/docs/ai/">IA</a>.</p>
+<div class="callout"><p>O painel também funciona no <a href="/docs/getting-started/web-app/">aplicativo web</a>, com modelos do Ollama, Claude, OpenAI, OpenRouter e Gemini. Agentes externos, servidores MCP e cópias do projeto precisam do programa para desktop.</p></div>
+<figure><img src="/docs-img/agent-panel.webp" alt="Uma conversa no Agent Panel: o pedido para adicionar um círculo, o arquivo que o agente leu, a resposta dele e uma edição que aguarda Allow ou Deny"><figcaption>O agente leu um arquivo e aguarda a sua resposta antes de editá-lo.</figcaption></figure>
+
+<h2>Aprovar alterações</h2>
+<p>Uma ferramenta que altera algo espera em um cartão que mostra a alteração como um diff:</p>
+<ul>
+<li><b>Allow</b> a executa uma vez.</li>
+<li><b>Always Allow</b> executa essa ferramenta sem perguntar daí em diante, exceto fora do projeto e em <a href="#what-it-reads">arquivos com segredos</a>. As configurações listam essas ferramentas e permitem revogá-las.</li>
+<li><b>Deny</b> informa ao modelo que o pedido foi recusado.</li>
+</ul>
+<p>O perfil ao lado do modelo decide o que o agente pode usar:</p>
+<table>
+<thead><tr><th>Perfil</th><th>Ferramentas</th></tr></thead>
+<tbody>
+<tr><td>Write</td><td>Todas</td></tr>
+<tr><td>Ask</td><td>Apenas as que leem e pesquisam</td></tr>
+<tr><td>Minimal</td><td>Nenhuma: um chat simples</td></tr>
+</tbody>
+</table>
+<p>Um modelo que não sabe usar ferramentas ainda responde, e cada bloco de código tem <b>New File</b>, <b>Inserir</b> e <b>Copiar</b>.</p>
+<p>Em uma caixa de mensagem vazia, <kbd>↑</kbd> e <kbd>↓</kbd> percorrem as mensagens que você enviou antes. A caixa do Inline Assist faz o mesmo.</p>
+
+<h2 id="what-it-reads">O que ele pode ler</h2>
+<p>O agente lê os arquivos do projeto e os documentos abertos sem perguntar. Com um modelo hospedado, o que ele lê é enviado a esse provedor. Por isso, em todos os perfis, ele pergunta antes de abrir:</p>
+<ul>
+<li><b>um arquivo ou uma pasta fora do projeto</b>, inclusive quando um link no projeto leva até lá;</li>
+<li><b>um arquivo que possa conter senhas ou chaves</b>, no projeto ou aberto em uma aba: <code>.env</code>, <code>*.pem</code>, <code>id_rsa</code>, <code>credentials.json</code>, tudo em <code>.ssh</code> e similares. As pesquisas deixam esses arquivos de fora.</li>
+</ul>
+<p>O cartão mostra onde o arquivo realmente está. <b>Allow</b> vale uma vez, e <b>Allow in This Thread</b> vale também para as próximas vezes na mesma conversa. <b>Always Allow</b> não cobre esses arquivos, portanto uma alteração em um deles também pergunta. Para o agente usar outra pasta livremente, adicione-a ao espaço de trabalho.</p>
+<h3 id="hidden-secrets">Senhas e chaves ocultas</h3>
+<p><b>Senhas e chaves dentro de arquivos comuns são ocultadas.</b> No lugar delas, o modelo recebe um marcador como <code>&lt;HIDDEN_SECRET_1a2b3c4d&gt;</code>, no agente, no Inline Assist e nas sugestões. Quando o agente edita o arquivo, o segredo é colocado de volta. <b>Hide passwords and keys in the text that models get</b> nas configurações do painel desativa isso.</p>
+<div class="callout"><p>Nem todo segredo pode ser reconhecido, então mantenha-os fora dos arquivos de código sempre que puder. Agentes externos e servidores MCP não perguntam antes de ler. No Linux e no macOS, eles abrem apenas <a href="/docs/files/workspace-and-projects/#program-access">o projeto e os próprios arquivos</a>. Nada é ocultado dos agentes externos.</p></div>
+<p>Sem um espaço de trabalho, um arquivo aberto diretamente na sua pasta pessoal ou na raiz de uma unidade não transforma a pasta inteira no projeto. O agente trabalha então apenas com o arquivo aberto.</p>
+
+<h2>Adicionar arquivos a uma mensagem</h2>
+<p>Digite <code>@</code> e parte de um nome para incluir um arquivo do projeto na mensagem, <code>@selection</code> para o texto selecionado ou <code>@open</code> para os documentos abertos. Um arquivo que possa conter senhas ou chaves não é adicionado dessa forma.</p>
+<p><code>/</code> tem comandos: <code>/compact</code> condensa a conversa, <code>/clear</code> inicia uma nova conversa, <code>/rules</code> mostra as regras em uso e <code>/skills</code> lista as skills. Uma skill é uma pasta com um <code>SKILL.md</code> na pasta <code>skills</code> do projeto, ou na pasta <code>skills</code> ao lado das configurações do NotepadEX.</p>
+
+<h2>Desfazer o que ele fez</h2>
+<p>Depois que o agente altera um documento, a barra acima dele mostra quantas linhas são novas e quantas saíram. <b>Accept</b> mantém a alteração e <b>Reject</b> a desfaz. A barra desaparece assim que você mesmo edita o documento.</p>
+<p>Abaixo de cada mensagem sua que levou a uma alteração, <b>Restore Checkpoint</b> devolve todos os arquivos e documentos ao estado anterior àquela mensagem. Ele existe para as mensagens enviadas desde que o NotepadEX foi iniciado.</p>
+
+<h2>Trabalhos longos</h2>
+<ul>
+<li>Depois de 200 rodadas de ferramentas, ou quando se repete, o agente pausa até você pressionar <b>Continue</b>. O número está em Settings.</li>
+<li>Quando uma conversa quase preenche o que o modelo consegue ler, a parte mais antiga é resumida. <b>Condense</b> faz isso na hora.</li>
+<li><b>New Thread</b> inicia outra, e <b>History</b> volta às 100 conversas mais recentes. Elas são mantidas apenas neste computador, e as configurações podem desativar isso.</li>
+</ul>
+
+<h2 id="several-jobs">Vários trabalhos ao mesmo tempo</h2>
+<p>Uma conversa continua seu trabalho quando você inicia ou abre outra. A lista no topo do painel mostra quais conversas estão trabalhando, precisam da sua resposta ou têm alterações para revisar.</p>
+<p>Uma conversa iniciada enquanto outra trabalha recebe sua própria cópia do projeto, um git worktree. A escolha abaixo da caixa de mensagem, <b>In the project</b> ou <b>In its own copy</b>, decide isso para qualquer conversa nova. Na cópia, o agente edita sem perguntar, e no final você revisa tudo:</p>
+<ul>
+<li><b>Apply to Project</b> mescla os arquivos marcados com o que você alterou nesse meio-tempo. Se vocês dois alteraram as mesmas linhas, você escolhe no editor.</li>
+<li><b>Discard</b> descarta as alterações.</li>
+<li><b>Desfazer</b> desfaz qualquer uma das duas.</li>
+</ul>
+<p>O projeto precisa estar em um repositório git neste computador. Os arquivos que o git ignora não vão para a cópia.</p>
+
+<h2>Configurações</h2>
+<p><b>Configurações &gt; Preferências &gt; AI Agent</b> contém o provedor, a chave dele, o modelo e a aparência do painel: <b>Group with panels</b> o transforma em uma aba entre os outros painéis. O provedor <b>OpenAI-compatible</b> é para um servidor próprio, como o LM Studio.</p>
+
+<h2 id="unsafe-options">Opções inseguras</h2>
+<p><b>Unsafe Options...</b> na mesma página tem quatro opções desativadas. Cada uma diz o que pode dar errado e só é ativada quando você digita a frase dela manualmente:</p>
+<ul>
+<li><b>Allow every request of external agents</b>: eles executam comandos e alteram arquivos sem perguntar.</li>
+<li><b>Keep API keys as plain text</b>: em <code>apiKeys.json</code> na pasta de configurações, em vez do repositório de credenciais do sistema.</li>
+<li><b>Let agents overwrite my edits</b>: um arquivo que um agente altera substitui o documento aberto, incluindo as edições não salvas, e <b>Reject</b> também desfaz o que você digitou depois do agente.</li>
+<li><b>Let @ attach files with passwords</b>: eles vão para o modelo como estão, assim como os arquivos fora do projeto.</li>
+</ul>
+<p>O painel mostra quantas estão ativadas. Elas valem apenas para este computador, ficam guardadas onde as chaves de API ficam e não em <code>settings.json</code> nem em <code>agent.json</code>, e <b>Turn Off</b> não exige digitar nada.</p>
+
+<h2>Regras</h2>
+<p>O agente segue o primeiro arquivo de regras que encontrar na raiz de uma pasta do projeto, como <code>.rules</code>, <code>.cursorrules</code>, <code>AGENTS.md</code> ou <code>CLAUDE.md</code>. <b>Configurações &gt; Rules &gt; Edit My Rules</b> contém suas próprias regras para todos os projetos.</p>
+
+<h2>Quando um modelo não pode ser usado</h2>
+<p>Quando você escolhe um modelo ou um agente externo, o painel verifica se ele funciona. Se não funcionar, a conversa diz o motivo: o servidor não pode ser acessado, o modelo não está instalado, a chave de API foi recusada ou o programa do agente não foi encontrado. Corrija o problema e pressione <b>Check Again</b>, ou escolha outro. Uma mensagem enviada a ele também é respondida com o motivo.</p>
+
+<h2>Agentes externos</h2>
+<p>No topo da lista de modelos estão os <b>External Agents</b>. Eles funcionam com seus próprios modelos, login e cobrança, e mostram aqui o plano, as respostas e um cartão para cada chamada de ferramenta.</p>
+<table>
+<thead><tr><th>Agente</th><th>Requer</th></tr></thead>
+<tbody>
+<tr><td>Claude Code</td><td>Node.js 22</td></tr>
+<tr><td>Gemini CLI</td><td><code>npm install -g @google/gemini-cli</code></td></tr>
+<tr><td>Codex</td><td>Node.js</td></tr>
+<tr><td>OpenCode</td><td>O programa <code>opencode</code></td></tr>
+<tr><td>Antigravity</td><td>O programa <code>agy</code></td></tr>
+</tbody>
+</table>
+<p><b>Configurações &gt; External agents</b> adiciona qualquer outro agente que fale o <a href="https://agentclientprotocol.com">Agent Client Protocol</a>, pela linha de comando dele.</p>
+<p>A lista ao lado do agente tem <b>os modelos do próprio agente</b>. Sua escolha vale a partir da próxima mensagem e em novas conversas.</p>
+
+<h2>Mais ferramentas de servidores MCP</h2>
+<p><b>Configurações &gt; MCP servers</b> adiciona servidores do Model Context Protocol por um nome e uma linha de comando. As ferramentas deles se juntam às do agente. As que apenas leem são executadas na hora, e todas as outras perguntam antes. Veja também <a href="/docs/integrations/context-servers/">servidores de contexto</a>.</p>

@@ -6,11 +6,31 @@ description: Ako vás NotepadEX upozorní na novú verziu a ako ho aktualizovať
 -->
 <p>Nové vydanie NotepadEX vychádza vždy, keď sa nazbiera dosť práce, často aj niekoľkokrát za týždeň. Každé má svoje poznámky na <a href="/downloads/">stránke na stiahnutie</a>, v <a href="/news/">novinkách</a> a vo <a href="{{repo}}/releases">vydaniach na GitHube</a>.</p>
 
-<h2>Ako sa to dozviete</h2>
-<p>Pri spustení sa NotepadEX opýta GitHubu na najnovšie vydanie. Ak je novšie ako to vaše, stiahne sa na pozadí (priebeh ukazuje stavový riadok) a nainštaluje sa, keď NotepadEX ukončíte. <b>? &gt; Aktualizovať NotepadEX</b> skontroluje aktualizácie kedykoľvek a ponúkne stiahnutie.</p>
-<p>Kontrolu pri spustení nastavíte v <b>Predvoľby &gt; Rôzne &gt; Automatická aktualizácia</b>. Ak ste za proxy serverom, zadajte ho v <b>? &gt; Nastaviť proxy server pre aktualizáciu</b>.</p>
+<h2>Aktualizácie sa inštalujú samy</h2>
+<p>Keď sa NotepadEX spustí, spýta sa GitHubu na najnovšie vydanie. Ak je novšie než vaše, stiahne sa na pozadí počas práce. Stavový riadok ukazuje priebeh sťahovania; kliknutím ho zrušíte alebo si prečítate, čo je nové.</p>
+<p>Nové vydanie dostane najprv jeden počítač z desiatich, o deň neskôr polovica a po dvoch dňoch všetky, aby sa chyba našla skôr, než ho bude mať každý. Váš počítač si poradie určí sám, pre každé vydanie znova, a nikam ho neposiela. Kým naň nepríde rad, dostáva predchádzajúce vydanie. Ak chcete najnovšie hneď, zvoľte <b>? &gt; Update NotepadEX</b>.</p>
+<p>Ak sa sťahovanie preruší, pretože zlyhalo pripojenie, ukončili ste NotepadEX alebo vypli počítač, pri ďalšom štarte pokračuje tam, kde bolo. Prerušená inštalácia sa skúsi ešte raz bez opätovného sťahovania.</p>
+<p>Aktualizácia sa nainštaluje po ukončení NotepadEX, nech to trvá akokoľvek dlho. AppImage sa nahradí na mieste a ponechá si názov súboru. NotepadEX nikdy nezatvára a čaká na posledné okno. Ak ju chcete hneď, kliknite v stavovom riadku na <b>Update ready</b> a zvoľte <b>Restart Now</b>: vaša relácia sa vráti. S inštalátorom Windowsu a balíkom .deb si systém pred inštaláciou vypýta povolenie. Ak ho odmietnete, táto verzia sa znova neskúsi, kým o ňu nepožiadate.</p>
+<p>Každú aktualizáciu podpisuje vývojár kľúčom, ktorý sa na GitHube neuchováva. NotepadEX pred inštaláciou overí podpis a aktualizáciu bez neho odmietne. Práve zverejnené vydanie môže chvíľu čakať na podpis; NotepadEX ho ponúkne potom.</p>
+<p>Balíky pre macOS môžu prísť neskôr než ostatné. <a href="/downloads/">Stránka stiahnutia</a> a webová aplikácia zostávajú na predošlej verzii, kým tam nie sú.</p>
+<p><b>Predvoľby &gt; Rôzne &gt; Automatická aktualizácia</b> má tri voľby:</p>
+<ul>
+<li><b>Enable on NotepadEX startup</b> funguje, ako je opísané vyššie.</li>
+<li><b>Enable on NotepadEX exit</b> hľadá, sťahuje a inštaluje aktualizáciu až po ukončení programu. Prerušené sťahovanie pokračuje pri ďalšom ukončení.</li>
+<li><b>Zakázať</b> necháva to na vás: <b>? &gt; Update NotepadEX</b> skontroluje kedykoľvek.</li>
+</ul>
+<p>Inštalátor Windowsu sa na to pýta tiež voľbou <b>Update NotepadEX automatically</b> na poslednej stránke. Zaškrtnutie začína tak, ako ste ho mali, a aktualizácia, ktorú inštaluje sám NotepadEX, sa znova nepýta.</p>
+<p>Za proxy ho zadajte v <b>? &gt; Nastaviť proxy server pre aktualizáciu</b>. Kópia z iného správcu balíkov než winget, alebo v priečinku, do ktorého nemôžete zapisovať, sa sama neaktualizuje; stavový riadok potom o novej verzii len informuje.</p>
 
-<h2>Inštalácia aktualizácie</h2>
+<h2 id="winget">Inštalácia cez winget</h2>
+<p>NotepadEX sa neaktualizuje sám, keď ho nainštaloval winget. Len povie o novej verzii. Ak chcete aktualizovať, ukončite NotepadEX a v termináli spustite:</p>
+<pre><code>winget upgrade iairu.notepadex</code></pre>
+<p>Nová verzia sa do wingetu môže dostať s oneskorením. Ak ste cez winget inštalovali pred zavedením tohto pravidla, táto kópia sa stále aktualizuje sama. Ak ju chcete vrátiť wingetu, odinštalujte ju a nainštalujte cez winget znova; nastavenia ostanú.</p>
+
+<h2 id="return">Návrat k predchádzajúcej verzii</h2>
+<p>Ak nová verzia spadne alebo zamrzne v prvých 20 sekundách, otvorte NotepadEX znova: ponúkne návrat k predošlej verzii. Prenosná zostava pre Windows, aplikácia pre macOS, AppImage a .tar.gz si ju uchovávajú, kým sa nová úspešne nespustí, takže je späť hneď. S inštalátorom Windowsu a balíkom .deb sa NotepadEX <a href="/docs/help/troubleshooting/#safe-start">spustí bezpečne</a>, stiahne predošlú verziu a nainštaluje ju po ukončení; funguje to od druhej verzie s touto funkciou. Verzia, ktorú ste opustili, sa sama znova nenainštaluje.</p>
+
+<h2>Ručná inštalácia aktualizácie</h2>
 <div class="os">
 <div data-os="windows">
 <p>Stiahnite si nový <b>.msi</b> a spustite ho. Nahradí nainštalovanú verziu v jednom kroku a zachová vaše nastavenia aj reláciu. Pri prenosnej verzii rozbaľte novú verziu cez starý priečinok.</p>
@@ -19,7 +39,7 @@ description: Ako vás NotepadEX upozorní na novú verziu a ako ho aktualizovať
 <p>Stiahnite si nový <b>.dmg</b>, presuňte NotepadEX do Aplikácií a zvoľte <b>Nahradiť</b>. Najprv NotepadEX ukončite.</p>
 </div><!-- /panel -->
 <div data-os="linux">
-<p>Pri .deb stiahnite nový balík a znova spustite <code>sudo apt install ./notepadex_*_amd64.deb</code>. Pri .tar.gz rozbaľte novú verziu cez starý priečinok.</p>
+<p>Pri .deb stiahnite nový balík a znova spustite <code>sudo apt install ./notepadex_*_amd64.deb</code>. Pri .tar.gz rozbaľte novú verziu cez starý priečinok. Pri AppImage nahraďte súbor novým.</p>
 </div><!-- /panel -->
 <div data-os="web">
 <p>Webová aplikácia sa aktualizuje sama: obnovte stránku alebo zatvorte a znova otvorte nainštalovanú aplikáciu. Otvorené dokumenty zostanú.</p>

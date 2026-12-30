@@ -1,0 +1,56 @@
+<!--
+title: Data Tree cho JSON, YAML, TOML và XML
+nav: Data Tree
+seo: Sửa JSON, YAML, TOML, XML dạng cây
+description: Sửa JSON, YAML, TOML, XML dạng cây bên cạnh văn bản: JSONPath, XPath, định dạng, thu gọn, sắp xếp, chuyển đổi và kiểm tra JSON Schema.
+-->
+<p>Data Tree hiển thị tài liệu JSON, YAML, TOML hoặc XML dạng cây bên cạnh văn bản. Cả hai luôn đi cùng nhau: nhấp một giá trị trong cây thì con trỏ đến đó, di chuyển con trỏ thì cây đi theo, đổi một bên thì bên kia đổi.</p>
+<figure><img src="/docs-img/data-tree.webp" alt="Một tệp JSON với Data Tree ở bên phải, và kết quả truy vấn JSONPath bên dưới"><figcaption>Một tệp JSON, cây của nó và kết quả truy vấn.</figcaption></figure>
+
+<h2>Mở cây</h2>
+<ol class="steps" data-howto="Mở Data Tree trong NotepadEX">
+<li>Mở một tệp JSON, YAML, TOML hoặc XML.</li>
+<li>Chọn <b>Xem &gt; Data Tree</b>.</li>
+<li>Nếu tệp có phần mở rộng khác, chọn định dạng ở góc trên bên trái của bảng.</li>
+</ol>
+
+<h2>Sửa trong cây</h2>
+<table>
+<thead><tr><th>Để</th><th>Làm thế này</th></tr></thead>
+<tbody>
+<tr><td>Đổi một giá trị</td><td>Nhấp đúp vào nó, hoặc nhấn <kbd>Enter</kbd></td></tr>
+<tr><td>Đổi tên khóa</td><td>Nhấp đúp vào nó, hoặc nhấn <kbd>F2</kbd></td></tr>
+<tr><td>Xóa</td><td><kbd>Delete</kbd></td></tr>
+<tr><td>Chuyển lên hoặc xuống</td><td><kbd>Alt</kbd>+<kbd>↑</kbd> hoặc <kbd>Alt</kbd>+<kbd>↓</kbd></td></tr>
+<tr><td>Hoàn tác</td><td><kbd>Ctrl</kbd>+<kbd>Z</kbd></td></tr>
+<tr><td>Thêm, nhân đôi, đổi kiểu, sắp xếp, sao chép đường dẫn</td><td>Nhấp chuột phải</td></tr>
+</tbody>
+</table>
+<p>Một lần sửa chỉ thay đổi đúng chỗ của nó trong văn bản. Chú thích, khoảng trắng và thứ tự của mọi thứ khác giữ nguyên. Khi không thể sửa an toàn, như trong tệp YAML có anchor khác thường, bảng cho biết và để nguyên văn bản.</p>
+
+<h2>Tìm giá trị bằng truy vấn</h2>
+<p>Gõ truy vấn vào ô phía trên cây: JSONPath cho JSON, YAML và TOML, XPath 1.0 cho XML. Kết quả được liệt kê bên dưới và đánh dấu trong cây. <kbd>Enter</kbd> đi đến kết quả đầu, và <b>Sao chép</b> sao chép các giá trị.</p>
+<table>
+<thead><tr><th>Truy vấn</th><th>Tìm ra</th></tr></thead>
+<tbody>
+<tr><td><code>$.books[0].title</code></td><td>Tiêu đề của quyển sách đầu tiên</td></tr>
+<tr><td><code>$..price</code></td><td>Mọi giá, ở mọi độ sâu</td></tr>
+<tr><td><code>$.books[?@.price &lt; 10].title</code></td><td>Tiêu đề các sách có giá dưới 10</td></tr>
+<tr><td><code>//book[@id='1']/title</code></td><td>Trong XML, tiêu đề của sách có id đó</td></tr>
+<tr><td><code>count(//book)</code></td><td>Trong XML, có bao nhiêu sách</td></tr>
+</tbody>
+</table>
+
+<h2>Định dạng, thu gọn, sắp xếp và chuyển đổi</h2>
+<p>Đây là các nút của bảng, và các lệnh trong <b>Sửa &gt; Structured Data</b> hoạt động mà không cần bảng. Khi chọn JSON hoặc XML trong bất kỳ tài liệu nào, như một dòng nhật ký, các lệnh trong menu làm việc trên vùng chọn.</p>
+<ul>
+<li><b>Định dạng</b> trình bày tài liệu với thụt lề của ngôn ngữ. Chú thích được giữ.</li>
+<li><b>Minify</b> làm tài liệu nhỏ hết mức và bỏ chú thích.</li>
+<li><b>Sắp xếp</b> đưa mọi khóa vào thứ tự. Để sắp xếp danh sách theo giá trị hoặc một trường của nó, nhấp chuột phải vào danh sách.</li>
+<li><b>Convert</b> mở tài liệu dạng JSON, YAML, TOML hoặc XML trong thẻ mới. Thông báo cho biết định dạng kia không có chỗ cho cái gì, như null trong TOML.</li>
+</ul>
+
+<h2>Kiểm tra theo schema</h2>
+<p><b>Schema</b> kiểm tra JSON, YAML và TOML theo một JSON Schema: schema mà tài liệu nêu tên, một tệp, hoặc một tài liệu đang mở. Các vấn đề được liệt kê dưới cây, và việc kiểm tra chạy lại khi bạn sửa.</p>
+<p><a href="/docs/code/language-servers/">Máy chủ ngôn ngữ</a> đang chạy cho tài liệu đã kiểm tra schema mà tài liệu nêu tên, và đánh dấu vấn đề trong văn bản. Với XML, dùng máy chủ ngôn ngữ XML, vốn biết XSD và DTD.</p>
+<div class="callout"><p>Trong ứng dụng web, schema phải đang mở ở thẻ khác, hoặc ở địa chỉ web mà trang cho phép.</p></div>

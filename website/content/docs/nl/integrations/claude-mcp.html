@@ -13,18 +13,25 @@ description: Zet de MCP-server van NotepadEX aan, zodat Claude Code en Claude De
 <li>Vink <b>Enable the MCP server for Claude and other AI assistants</b> aan. De pagina toont het adres waarop de server luistert, standaard <code>http://127.0.0.1:39217/mcp</code>.</li>
 <li>Vink <b>Allow changes to documents (edit, save, run commands)</b> uit als de assistent documenten alleen mag lezen, doorzoeken en openen.</li>
 </ol>
-<p>De server staat standaard uit, en er luistert niets totdat je hem aanzet. Hij luistert alleen op je eigen computer (127.0.0.1) en weigert verzoeken die daar niet vandaan komen, dus andere computers en webpagina's kunnen hem niet bereiken. Wijzig <b>Port</b> als 39217 al in gebruik is. Met meerdere NotepadEX-vensters open, antwoordt het eerste.</p>
+<p>De server staat standaard uit, en er luistert niets totdat je hem aanzet. Hij luistert alleen op je eigen computer (127.0.0.1) en weigert verzoeken die daar niet vandaan komen, dus andere machines en webpagina's kunnen hem niet bereiken. Andere programma's op je computer hebben de <a href="#key">sleutel</a> van de server nodig. Wijzig <b>Port</b> als 39217 bezet is. Zijn er meerdere NotepadEX-vensters open, dan antwoordt het eerste.</p>
+
+<p>Wachtwoorden en sleutels die NotepadEX in een document vindt, bereiken de assistent als tijdelijke aanduidingen en worden weer de geheimen als hij het document via NotepadEX bewerkt. <a href="/docs/ai/agent-panel/#hidden-secrets">Een instelling</a> zet dit uit.</p>
+
+<h2 id="key">De sleutel</h2>
+<p>Alleen een programma dat de sleutel van de server meestuurt, komt binnen. NotepadEX maakt de sleutel zelf, en de instellingen die je uit Preferences kopieert bevatten hem, dus er hoeft niets te worden getypt. NotepadEX bewaart hem in Windows Referentiebeheer, de macOS-sleutelhanger of de Linux-sleutelbos; zonder sleutelbos in een bestand dat alleen jij kunt lezen.</p>
+<p>Heb je een assistent verbonden met versie 0.6.7 of eerder, kopieer de instellingen ervan dan opnieuw en vervang de oude: NotepadEX weigert hem totdat hij de sleutel heeft.</p>
+<p>De assistent bewaart de sleutel in zijn eigen instellingenbestand, dus deel dat bestand niet en zet het niet in de repository van een project. <b>New Key</b> op de pagina MCP Server maakt een andere sleutel en sluit alles buiten dat de oude heeft. Kopieer de instellingen daarna opnieuw naar je assistenten.</p>
 
 <h2 id="claude-code">Claude Code</h2>
-<p>Klik op <b>Copy Claude Code Command</b> en voer de opdracht uit in een terminal, of typ hem zelf:</p>
-<pre><code>claude mcp add --transport http notepadex http://127.0.0.1:39217/mcp</code></pre>
-<p>Voeg <code>--scope user</code> toe om NotepadEX in elk project te hebben. In Claude Code toont <code>/mcp</code> of de verbinding er is.</p>
+<p>Klik op <b>Copy Claude Code Command</b> en voer die uit in een terminal. Ze ziet er zo uit, met jouw sleutel op de plaats van <code>&lt;key&gt;</code>:</p>
+<pre><code>claude mcp add --transport http notepadex http://127.0.0.1:39217/mcp --header "Authorization: Bearer &lt;key&gt;"</code></pre>
+<p>Is NotepadEX daar al ingesteld, voer dan eerst <code>claude mcp remove notepadex</code> uit. Voeg <code>--scope user</code> toe om NotepadEX in elk project te hebben. In Claude Code toont <code>/mcp</code> of het verbonden is.</p>
 
 <h2 id="claude-desktop">Claude Desktop</h2>
 <p>Claude Desktop start zijn lokale servers als programma's, en <code>notepadex --mcp-stdio</code> is dat programma: het geeft de berichten van Claude door aan de draaiende NotepadEX, en start NotepadEX als het niet draait.</p>
 <ol class="steps" data-howto="Claude Desktop koppelen aan NotepadEX">
-<li>Klik op <b>Copy Claude Desktop Config</b>. Dat kopieert het item hieronder met het pad van jouw NotepadEX.</li>
-<li>Kies in Claude Desktop <b>Settings &gt; Developer &gt; Edit Config</b> om <code>claude_desktop_config.json</code> te openen.</li>
+<li>Klik op <b>Copy Claude Desktop Config</b>. Dit kopieert het onderstaande item met het pad van je NotepadEX en de sleutel.</li>
+<li>Kies in Claude Desktop <b>Instellingen &gt; Developer &gt; Edit Config</b> om <code>claude_desktop_config.json</code> te openen.</li>
 <li>Voeg het item toe onder <code>mcpServers</code>, sla op en start Claude Desktop opnieuw.</li>
 </ol>
 <div class="os">
@@ -33,7 +40,8 @@ description: Zet de MCP-server van NotepadEX aan, zodat Claude Code en Claude De
   "mcpServers": {
     "notepadex": {
       "command": "C:\\Program Files\\NotepadEX\\notepadex.exe",
-      "args": ["--mcp-stdio"]
+      "args": ["--mcp-stdio"],
+      "env": { "NOTEPADEX_MCP_KEY": "&lt;key&gt;" }
     }
   }
 }</code></pre>
@@ -43,7 +51,8 @@ description: Zet de MCP-server van NotepadEX aan, zodat Claude Code en Claude De
   "mcpServers": {
     "notepadex": {
       "command": "/Applications/NotepadEX.app/Contents/MacOS/notepadex",
-      "args": ["--mcp-stdio"]
+      "args": ["--mcp-stdio"],
+      "env": { "NOTEPADEX_MCP_KEY": "&lt;key&gt;" }
     }
   }
 }</code></pre>
@@ -53,7 +62,8 @@ description: Zet de MCP-server van NotepadEX aan, zodat Claude Code en Claude De
   "mcpServers": {
     "notepadex": {
       "command": "/usr/bin/notepadex",
-      "args": ["--mcp-stdio"]
+      "args": ["--mcp-stdio"],
+      "env": { "NOTEPADEX_MCP_KEY": "&lt;key&gt;" }
     }
   }
 }</code></pre>
@@ -89,6 +99,7 @@ description: Zet de MCP-server van NotepadEX aan, zodat Claude Code en Claude De
 <h2 id="troubleshooting">Als er geen verbinding komt</h2>
 <ul>
 <li>Controleer of de pagina zegt dat de server aan staat. <b>Cannot listen on port</b> betekent dat een ander programma, of een andere NotepadEX, de poort bezet: kies een andere en werk het adres in je client bij.</li>
+<li>Zegt NotepadEX dat een programma zonder de sleutel is geweigerd, kopieer dan de instellingen van je assistent opnieuw. Zie <a href="#key">De sleutel</a>.</li>
 <li>Claude Code moet op dezelfde computer draaien als NotepadEX.</li>
 <li>Controleer bij Claude Desktop of het pad in de configuratie is waar NotepadEX is geïnstalleerd, en start Claude Desktop opnieuw nadat je de configuratie hebt bewerkt.</li>
 </ul>

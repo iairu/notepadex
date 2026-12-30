@@ -13,7 +13,7 @@ description: Buildparancsok, tesztek és szkriptek futtatása feladatként, Zed 
 <li>A <b>Futtatás &gt; Rerun Last Task</b> újra lefuttatja a legutóbbit.</li>
 <li>A <b>Futtatás &gt; Stop Task</b> leállítja a futót.</li>
 </ul>
-<p>A feladat kimenete a <a href="/docs/code/terminal/">terminál</a> panelen jelenik meg, futás közben ▶, sikeres befejezéskor ✓, hiba esetén ✗ jellel.</p>
+<p>A feladat kimenete a <a href="/docs/code/terminal/">terminál</a> paneljén jelenik meg, futás közben ▶, siker esetén ✓, hiba esetén ✗ jellel. A neve melletti <b>(restricted)</b> azt jelenti, hogy <a href="/docs/files/workspace-and-projects/#restricted-mode">korlátozott módban</a> fut, ahogy a nem megbízhatónak jelölt mappában is.</p>
 
 <h2>Hibák a szerkesztőben</h2>
 <p>Ha egy feladat fájllal és sorral együtt ír ki hibát, a NotepadEX aláhúzza abban a fájlban: a hibákat pirossal, a figyelmeztetéseket sárgával. Az üzenethez tartsa rajta a mutatót. Az összes fájl hibáit a nyelvi kiszolgálók jelzéseivel együtt itt találja: <b>Bővítmények &gt; Language Server &gt; Show Problems</b>. Az állapotsor meg is számolja őket.</p>
@@ -78,7 +78,7 @@ description: Buildparancsok, tesztek és szkriptek futtatása feladatként, Zed 
 <p>Egy nyelvet hozzáadó bővítmény feladatokat is hozhat hozzá a <code>languages/&lt;name&gt;/tasks.json</code> fájlban, a Zed formátumában. Ezek az adott nyelvű dokumentumoknál jelennek meg, amíg a bővítmény be van kapcsolva.</p>
 
 <h2>Feladatok a webalkalmazásban</h2>
-<p>A webalkalmazás a böngészőben, egy háttérben futó workerben futtat JavaScriptet. Az egyszeri parancs JavaScriptként fut, a megnyitott dokumentumon <code>node</code>, <code>deno</code>, <code>bun</code> programot futtató feladat pedig azt a dokumentumot futtatja. A kimenet saját lapon jelenik meg, és a <b>Futtatás &gt; Stop Task</b> leállítja. A böngészőben nincsenek projektmappák, ezért a feladatok a <code>tasks.json</code> nevű megnyitott dokumentumokból jönnek; az <b>Futtatás &gt; Edit Project Tasks</b> létrehoz egyet.</p>
+<p>A webalkalmazás a JavaScriptet a böngészőben, egy háttérszálon futtatja. Az egyszeri parancs JavaScriptként fut, a megnyitott dokumentumon <code>node</code>, <code>deno</code> vagy <code>bun</code> parancsot futtató feladat pedig azt a dokumentumot futtatja. A kimenet saját lapon jelenik meg, a(z) <b>Futtatás &gt; Stop Task</b> leállítja. A feladatok a(z) <code>tasks.json</code> nevű megnyitott dokumentumokból származnak; a(z) <b>Futtatás &gt; Edit Project Tasks</b> létrehoz egyet.</p>
 
 <h2>A klasszikus Futtatás menü</h2>
 <p>A <b>Futtatás &gt; Futtatás</b> (<kbd>F5</kbd>) a Notepad++-é: írjon be egy parancsot változókkal, például <code>$(FULL_CURRENT_PATH)</code>, és futtassa, vagy a <b>Mentés</b> gombbal mentse el névvel és billentyűparanccsal a Futtatás menü aljára. Ezek a parancsok elindítanak egy programot, de nem mutatják a kimenetét; a feladatok igen.</p>

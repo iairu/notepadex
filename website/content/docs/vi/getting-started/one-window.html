@@ -1,0 +1,69 @@
+<!--
+title: Mọi thứ trong một cửa sổ
+seo: Sơ đồ, ghi chú và log trong một cửa sổ
+description: Tự mở từng phần trong ảnh NotepadEX: Explorer, draw.io, Excalidraw, Markdown trực tiếp, trình log, Graph View, bằng menu hoặc bảng lệnh.
+-->
+<p>Đây là một cửa sổ NotepadEX với sơ đồ, bản vẽ, ghi chú và nhật ký mở cạnh nhau, Explorer bên trái và đồ thị ghi chú bên phải. Không phần nào cần plugin. Trang này chỉ cách mở từng phần, từ menu và từ <a href="/docs/customize/title-bar-and-palette/">bảng lệnh</a>.</p>
+<figure><img src="/docs-img/workspace.webp" alt="NotepadEX ở chế độ tối: Explorer bên trái, sơ đồ draw.io phía trên bản vẽ Excalidraw, ghi chú Markdown và tệp nhật ký trong các khung chia, Graph View bên phải"><figcaption>Sáu phần của NotepadEX trong một cửa sổ.</figcaption></figure>
+
+<h2>Từng phần và lệnh của nó</h2>
+<p>Nhấn <kbd>Ctrl+Shift+P</kbd>, gõ vài chữ của tên ở cột cuối rồi nhấn <kbd>Enter</kbd>.</p>
+<table>
+<thead><tr><th>Trong ảnh chụp</th><th>Trong menu</th><th>Trong bảng lệnh</th></tr></thead>
+<tbody>
+<tr><td><a href="#explorer">Explorer</a>, bên trái</td><td><b>Xem &gt; Explorer (Folder as Workspace)</b></td><td><code>View: Explorer (Folder as Workspace)</code></td></tr>
+<tr><td><a href="#drawio">Sơ đồ draw.io</a>, trên cùng</td><td><b>Tệp &gt; New draw.io Diagram</b></td><td><code>File: New draw.io Diagram</code></td></tr>
+<tr><td><a href="#excalidraw">Bản vẽ Excalidraw</a>, dưới bên trái</td><td><b>Tệp &gt; New Excalidraw Drawing</b></td><td><code>File: New Excalidraw Drawing</code></td></tr>
+<tr><td><a href="#markdown">Live Markdown</a>, dưới bên phải</td><td><b>Xem &gt; Live Markdown Editing</b> (<kbd>Ctrl+Shift+M</kbd>)</td><td><code>View: Live Markdown Editing</code></td></tr>
+<tr><td><a href="#log">Trình xem nhật ký</a>, dưới ghi chú</td><td><b>Xem &gt; Log Viewer</b></td><td><code>View: Log Viewer</code></td></tr>
+<tr><td><a href="#graph">Graph View</a>, bên phải</td><td><b>Xem &gt; Graph View</b></td><td><code>View: Graph View</code></td></tr>
+<tr><td><a href="#split">Khung chia</a></td><td><b>Xem &gt; Di chuyển/Sao tài liệu hiện thời &gt; Di chuyển đến khung nhìn khác</b></td><td><code>View: Move/Clone Current Document: Move to Other View</code></td></tr>
+</tbody>
+</table>
+
+<h2 id="explorer">Explorer</h2>
+<p>Chọn <b>Tệp &gt; Mở thư mục như là không gian làm việc...</b> (<code>File: Open Folder as Workspace...</code>) rồi chọn một thư mục. Explorer mở với các tệp của nó. <b>Xem &gt; Explorer (Folder as Workspace)</b> hiện và ẩn nó sau đó.</p>
+<ul>
+<li><b>Open Editors</b> liệt kê các tài liệu đang mở. Huy hiệu đếm số chưa lưu, có dấu chấm.</li>
+<li>Cây thư mục mang tên thư mục của bạn. Nhấp một tệp để mở.</li>
+<li><b>Outline</b> và <b>Timeline</b>, ở cuối, ban đầu gập lại. Nhấp một mục để xem ký hiệu của tệp hiện tại hoặc các phiên bản trước.</li>
+</ul>
+<p>Xem thêm ở <a href="/docs/files/workspace-and-projects/">Workspace và dự án</a>.</p>
+
+<h2 id="drawio">Sơ đồ draw.io</h2>
+<p>Mở tệp <code>.drawio</code> như mọi tệp khác, hoặc tạo bằng <b>Tệp &gt; New draw.io Diagram</b>. Hình ở bên trái, các trang bên dưới sơ đồ, màu, đường và <b>Layers</b> bên phải. Nút <b>Panels</b> (<code>Diagram: Show / Hide Panels</code>) ẩn cả hai bên. Sơ đồ có màu chủ đề của bạn; <b>Original</b> (<code>Diagram: Original Colours On / Off</code>) hiện màu trong tệp, và <b>Open as Text</b> (<code>Diagram: Show as Text / as Diagram</code>) hiện XML.</p>
+
+<h2 id="excalidraw">Bản vẽ Excalidraw</h2>
+<p>Mở tệp <code>.excalidraw</code>, hoặc chọn <b>Tệp &gt; New Excalidraw Drawing</b>. Nhấn <kbd>P</kbd> cho bút dùng trong ảnh, <kbd>A</kbd> cho mũi tên và <kbd>T</kbd> cho chữ. Bảng bên phải đặt nét, tô, độ nguệch ngoạc, cạnh và kiểu mũi tên của hình tiếp theo, hoặc hình đang chọn.</p>
+<p>Xem thêm cả hai ở <a href="/docs/files/excalidraw-and-drawio/">Excalidraw và draw.io</a>.</p>
+
+<h2 id="markdown">Soạn Markdown trực tiếp</h2>
+<p>Mở tệp <code>.md</code> rồi nhấn <kbd>Ctrl+Shift+M</kbd>, hoặc chọn <b>Xem &gt; Live Markdown Editing</b>. Tiêu đề, danh sách và bảng hiện đúng như sẽ trông, còn dòng có con trỏ hiện Markdown của nó. <b>Xem &gt; Markdown Formatting Bar</b> (<code>View: Markdown Formatting Bar</code>) hiện và ẩn thanh phía trên ghi chú.</p>
+<p>Màu ở lề là lịch sử thay đổi: cam cho dòng chưa lưu, xanh lá cho dòng đã lưu. Xem thêm ở <a href="/docs/notes/live-markdown/">Soạn Markdown trực tiếp</a>.</p>
+
+<h2 id="log">Trình xem nhật ký</h2>
+<p>Mở nhật ký rồi chọn <b>Xem &gt; Log Viewer</b>. Các nút ở trên đếm số dòng mỗi mức, nhấp một nút để ẩn mức đó: trong ảnh <b>Info</b> đã tắt, nên còn lỗi và cảnh báo. Các lệnh sau hoạt động trong đó:</p>
+<table>
+<thead><tr><th>Để</th><th>Trong trình xem</th><th>Trong bảng lệnh</th></tr></thead>
+<tbody>
+<tr><td>Gộp thêm một nhật ký khác theo thời gian</td><td><b>Add Log</b></td><td><code>Log Viewer: Add Logs</code></td></tr>
+<tr><td>Đi đến một thời điểm</td><td>Ô <b>Đi tới</b> (<kbd>Ctrl+G</kbd>)</td><td><code>Log Viewer: Go to Time</code></td></tr>
+<tr><td>Đến lỗi tiếp theo hoặc trước đó</td><td>Hai nút <b>Lỗi</b></td><td><code>Log Viewer: Next Error</code>, <code>Log Viewer: Previous Error</code></td></tr>
+<tr><td>Tô màu từ hoặc dòng</td><td><b>Highlight...</b></td><td><code>Log Viewer: Highlight Rules</code></td></tr>
+<tr><td>Hiện lại mọi dòng</td><td></td><td><code>Log Viewer: Clear Filters</code></td></tr>
+</tbody>
+</table>
+<p>Xem thêm ở <a href="/docs/files/log-viewer/">Trình xem nhật ký</a>.</p>
+
+<h2 id="graph">Graph View</h2>
+<p>Mở thư mục ghi chú, rồi chọn <b>Xem &gt; Graph View</b>. Mỗi chấm là một ghi chú và mỗi đường là một liên kết; nhấp chấm để mở ghi chú. Nút <b>Local</b>, hoặc <b>Xem &gt; Local Graph</b> (<code>View: Local Graph</code>), chỉ hiện ghi chú gần ghi chú hiện tại. Nút có hai mũi tên (<code>Graph: Large Graph</code>) phóng đồ thị ra cả cửa sổ.</p>
+<p>Xem thêm ở <a href="/docs/notes/linked-notes-and-graph/">Liên kết, thẻ và đồ thị</a>.</p>
+
+<h2 id="split">Đặt cạnh nhau</h2>
+<ol class="steps" data-howto="Xếp tài liệu cạnh nhau trong NotepadEX">
+<li>Mở các tài liệu. Mỗi cái có một thẻ.</li>
+<li>Kéo thẻ đến mép trái, phải, trên hoặc dưới của một khung. Vùng tô sáng cho biết nó sẽ đến đâu.</li>
+<li>Thả ra, rồi kéo các thanh giữa các khung để chỉnh kích thước.</li>
+<li>Kéo bảng, như Explorer hay Graph View, bằng tiêu đề đến cạnh khác của cửa sổ.</li>
+</ol>
+<p>Bằng bàn phím, <code>View: Move/Clone Current Document: Move to Other View</code> di chuyển tài liệu và <kbd>F8</kbd> (<code>View: Focus on Another View</code>) đến khung tiếp theo. Xem thêm ở <a href="/docs/editing/tabs-and-views/">Thẻ và khung chia</a>.</p>

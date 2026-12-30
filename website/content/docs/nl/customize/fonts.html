@@ -1,0 +1,27 @@
+<!--
+title: Lettertypen
+seo: Lettertypen, ligaturen en reservelettertypen
+description: Kies het lettertype van de editor, zet ligaturen en OpenType-functies aan, stel reservelettertypen voor andere schriften in en toon emoji in kleur.
+-->
+<p><b>Instellingen &gt; Voorkeuren &gt; Fonts</b> stelt het lettertype van de editor in, met ernaast een voorbeeld in licht en donker. In de web-app kiest de browser de lettertypen.</p>
+<figure><img src="/docs-img/prefs-fonts.webp" alt="De pagina Fonts van Preferences: het lettertype van de editor, ligaturen en OpenType-functies, reservelettertypen en hoe de tekst wordt getekend"><figcaption>Settings &gt; Preferences &gt; Fonts.</figcaption></figure>
+
+<h2>Lettertype van de editor</h2>
+<p>Een thema heeft een eigen lettertype, ingesteld in <b>Instellingen &gt; Stijlconfigurator</b> zoals in Notepad++; zie <a href="/docs/customize/dark-mode-and-styles/">Donkere modus en stijlen</a>. De pagina toont dat lettertype totdat je hier lettertype, grootte, vet, cursief of onderstrepen wijzigt: dan wordt <b>Use this font with every theme</b> aangevinkt. Vink het uit om terug te gaan naar het lettertype van het thema. Het gewicht, de regelhoogte en de letterafstand tellen altijd mee.</p>
+
+<h2>Een lettertype kiezen</h2>
+<p>De lijst toont elk geïnstalleerd lettertype in zijn eigen letters. Typ om op naam te zoeken, of klik op <b>Sans Serif</b>, <b>Serif</b>, <b>Monospace</b> of een andere soort om alleen die te zien. Het lettertype onder de aanwijzer of de pijltoetsen wordt onder de lijst voorbeeldweergegeven, in een tekst die je kunt wijzigen; Enter of een klik kiest het. Lettertypen die je installeert terwijl NotepadEX open is, staan er de volgende keer dat de lijst opent. De andere lijsten met lettertypen, zoals <b>Algemeen &gt; Dialog Font</b> en die van de Style Configurator, werken op dezelfde manier.</p>
+
+<h2>Ligaturen en OpenType-functies</h2>
+<ul>
+<li><b>Draw ligatures</b> voegt tekens zoals <code>=&gt;</code> en <code>!=</code> samen als het lettertype ze heeft, zoals Fira Code en Cascadia Code. <b>Show the single characters while the caret is on a ligature</b> haalt er een uit elkaar terwijl je die bewerkt.</li>
+<li><b>Features</b> accepteert de namen van OpenType-functies, zoals <code>ss01</code>, <code>zero</code>, <code>cv05=2</code> of <code>-calt</code>. Het lettertype bepaalt welke er zijn.</li>
+</ul>
+
+<h2>Reservelettertypen</h2>
+<p>Tekens die het lettertype van de editor mist, komen uit het eerste lettertype in deze lijst dat ze heeft. Scheid de namen met komma's, bijvoorbeeld <code>Noto Sans JP, Noto Sans Arabic</code>. <b>Installed</b> toont de lettertypen op deze computer.</p>
+
+<h2>Weergave</h2>
+<p>Emoji kunnen in kleur worden getoond, en tekst kan scherper worden getekend: de letters en kolommen staan dan op hele pixels van het scherm.</p>
+<p><b>Voorkeuren &gt; Bewerken 1 &gt; Smooth font</b> zegt hoe de randen van de letters in de editor worden getekend. <b>Enabled</b> gebruikt tinten tussen de tekst en de achtergrond (anti-aliasing). <b>Disabled</b> gebruikt er geen: elke pixel is aan of uit. <b>Default (System)</b> doet zoals Windows is ingesteld, en is op andere systemen hetzelfde als <b>Enabled</b>. In <code>settings.json</code> heet het <code>smooth_font</code>: <code>system</code>, <code>disabled</code> of <code>enabled</code>.</p>
+<p>Dezelfde instellingen zijn <code>buffer_font_features</code> en <code>buffer_font_fallbacks</code> in <a href="/docs/customize/settings-json/">settings.json</a>.</p>

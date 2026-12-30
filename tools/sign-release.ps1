@@ -13,7 +13,8 @@ that GitHub does not have it. It needs minisign (scoop install minisign), git
 and GitHub's tool gh (scoop install gh), with which it logs in, checks what the
 release was built from and uploads the signatures.
 Files that are signed already are left alone, so it can run again when a
-package was added later. It works in Windows PowerShell and PowerShell 7.
+package was added later. With every release it also renews the signed list of
+withdrawn versions (tools\withdraw-release.ps1). It works in Windows PowerShell and PowerShell 7.
 #>
 param(
     [string]$Tag = '',
@@ -31,36 +32,20 @@ $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
 
-$repo = 'iairu/notepadex'
+. (Join-Path $PSScriptRoot 'update-trust.ps1')
+
+Assert-Minisign
 $public = [IO.Path]::ChangeExtension($Key, '.pub')
-$keysFile = Join-Path $PSScriptRoot '../crates/notepadex/src/update/keys.txt'
-
-function Stop-With([string]$text) {
-    Write-Host "Stopped: $text" -ForegroundColor Red
-    exit 1
-}
-
-if (-not (Get-Command minisign -ErrorAction SilentlyContinue)) {
-    Stop-With 'minisign is missing. Install it with "scoop install minisign", or from https://github.com/jedisct1/minisign/releases'
-}
 
 if ($NewKey) {
-    if ((Test-Path $Key) -or (Test-Path $public)) { Stop-With "$Key or its .pub file is there already. Nothing was changed." }
-    # Newer versions of minisign make another kind of key unless they get
-    # -E, and the older ones do not know -E.
-    $old = (& minisign -v) -match '^minisign 0\.([0-9]|1[0-2])(\.|$)'
-    $options = @('-G', '-p', $public, '-s', $Key)
-    if (-not $old) { $options += '-E' }
-    & minisign @options
-    if ($LASTEXITCODE -ne 0 -or -not (Test-Path $Key) -or -not (Test-Path $public)) { Stop-With 'minisign did not make the key.' }
-    $line = @(Get-Content $public)[1]
-    if ($line -cnotmatch '^RW[A-Za-z0-9+/]{54}$') { Stop-With "minisign made another kind of key than NotepadEX reads: $line" }
+    New-MinisignKey $Key
+    $line = Get-PublicKey $Key
     Write-Host ''
     Write-Host "The secret key is $Key"
     Write-Host 'Keep a copy of it and its password somewhere else, such as a password manager.'
     Write-Host 'Do not put either on GitHub. Without them, installed copies cannot be updated.'
     Write-Host ''
-    Write-Host 'The public key, which goes into crates/notepadex/src/update/keys.txt:'
+    Write-Host 'The public key, for tools\update-keys.ps1 -Add:'
     Write-Host $line -ForegroundColor Green
     exit 0
 }
@@ -68,9 +53,9 @@ if ($NewKey) {
 if (-not (Test-Path $Key) -or -not (Test-Path $public)) {
     Stop-With "$Key or $public is missing. Make the key once with -NewKey, or give its place with -Key."
 }
-$publicKey = @(Get-Content $public)[1].Trim()
-if (@(Get-Content $keysFile | ForEach-Object { $_.Trim() }) -cnotcontains $publicKey) {
-    Write-Host "Note: this key is not in keys.txt, so no version of NotepadEX accepts it yet." -ForegroundColor Yellow
+$publicKey = Get-PublicKey $Key
+if (@(Get-CurrentKeys (Get-RepoChain)) -cnotcontains $publicKey) {
+    Write-Host "Note: this key is not one of those in key-chain.txt or keys.txt, so no version of NotepadEX accepts it yet." -ForegroundColor Yellow
 }
 
 $which = if ($Tag) { "tags/$Tag" } else { 'latest' }
@@ -268,17 +253,25 @@ Write-Host "$($release.name), published $($release.published_at)"
 Write-Host "Notes: $($release.html_url)"
 foreach ($f in $files) { Write-Host "  $([IO.Path]::GetFileName($f))" }
 Write-Host ''
+$versions = Read-List (Get-List $Key $dir)
+Show-List $versions
+if ($versions.Contains($Tag.TrimStart('v'))) { Stop-With "$Tag was withdrawn. Undo that first with tools\withdraw-release.ps1." }
+$list = New-List $versions $dir
+Write-Host ''
 Write-Host 'Sign it only if you expected this release: every installed copy will trust it.'
 if ((Read-Host "Type $Tag to sign it") -cne $Tag) { Stop-With 'nothing was signed.' }
 
-& minisign -S -s $Key -t "NotepadEX $Tag" -m @files
+# the list too: the password is asked for once
+& minisign -S -s $Key -t "NotepadEX $Tag" -m @files $list
 if ($LASTEXITCODE -ne 0) { Stop-With 'minisign did not sign the files.' }
-foreach ($f in $files) {
+foreach ($f in @($files) + $list) {
     & minisign -V -q -P $publicKey -m $f
     if ($LASTEXITCODE -ne 0) { Stop-With "the signature of $f is not good." }
 }
 $signatures = @($files | ForEach-Object { "$_.minisig" })
 
+# the release is signed also when this does not work
+Publish-List $list $Key $dir (-not $NoUpload) | Out-Null
 if ($NoUpload) { Write-Host "The signatures are in $dir"; exit 0 }
 if (Get-Command gh -ErrorAction SilentlyContinue) {
     & gh release upload $Tag @signatures --repo $repo

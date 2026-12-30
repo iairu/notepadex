@@ -9,7 +9,7 @@ description: NotepadEX 中的查找和替换：查找对话框及其选项、普
 <ol class="steps" data-howto="在 NotepadEX 中查找文本">
 <li>按 <kbd>Ctrl+F</kbd>。</li>
 <li>在<b>查找目标</b>中输入要查找的内容。以前的搜索记录在它的下拉列表中。</li>
-<li>点击<b>查找下一个</b>或按 <kbd>Enter</kbd>。每按一次就跳到下一个匹配项。</li>
+<li>点击 <b>查找下一个</b> 或按 <kbd>Enter</kbd>。每按一次跳到下一个匹配项，<kbd>Ctrl+Enter</kbd> 跳到上一个。</li>
 <li>按 <kbd>Esc</kbd> 关闭对话框，然后用 <kbd>F3</kbd>（下一个）和 <kbd>Shift+F3</kbd>（上一个）继续查找。</li>
 </ol>
 <p>查找标签页上的其他按钮：</p>
@@ -27,6 +27,7 @@ description: NotepadEX 中的查找和替换：查找对话框及其选项、普
 <tr><td>匹配大小写</td><td>区分大写和小写字母</td></tr>
 <tr><td>循环查找</td><td>到达文档一端后从另一端继续查找</td></tr>
 <tr><td>选取范围内</td><td>只在选中内容内查找和替换</td></tr>
+<tr><td>高亮所有匹配项</td><td>在“查找”或“替换”选项卡打开时，随输入标记文本中的每个匹配项。默认开启</td></tr>
 <tr><td>透明度</td><td>让对话框半透明，可以设置为始终透明或失去焦点时透明</td></tr>
 </tbody>
 </table>
@@ -47,6 +48,21 @@ description: NotepadEX 中的查找和替换：查找对话框及其选项、普
 <p><b>替换所有打开文件</b>会在每个标签页中执行同样的操作。每次全部替换都是一个撤消步骤：按 <kbd>Ctrl+Z</kbd> 即可全部撤回。</p>
 <figure><img src="/docs-img/replace-dialog.webp" alt="替换对话框正在查找并替换 Hello，带有替换、全部替换和替换所有打开文件按钮" loading="lazy"><figcaption>替换标签页，底部是选项和查找模式。</figcaption></figure>
 
+<h2 id="inline">内联查找和替换</h2>
+<p>勾选 <b>首选项 &gt; 搜索 &gt; Find and Replace inline</b>，即可像 VS Code 一样在文本右上角显示小工具条，而非对话框。<kbd>Ctrl+F</kbd> 打开它进行查找，<kbd>Ctrl+H</kbd> 进行替换，左侧箭头显示或隐藏替换字段。它随输入跳到第一个匹配项，并显示当前是第几个，如 <b>2 of 17</b>。当匹配项会被工具条遮住时，文本会从其下方滚开。</p>
+<table>
+<thead><tr><th>工具条中的按键</th><th>作用</th></tr></thead>
+<tbody>
+<tr><td><kbd>Enter</kbd> / <kbd>Ctrl+Enter</kbd> 或 <kbd>Shift+Enter</kbd></td><td>下一个 / 上一个匹配项。在替换字段中，<kbd>Enter</kbd> 替换该匹配项并跳到下一个</td></tr>
+<tr><td><kbd>Ctrl+Alt+Enter</kbd></td><td>全部替换</td></tr>
+<tr><td><kbd>Alt+Enter</kbd></td><td>选中所有匹配项以便一起编辑</td></tr>
+<tr><td><kbd>Alt+C</kbd>, <kbd>Alt+W</kbd>, <kbd>Alt+R</kbd>, <kbd>Alt+X</kbd></td><td>区分大小写、全字匹配、正则表达式、扩展模式</td></tr>
+<tr><td><kbd>Alt+L</kbd></td><td>仅在当前选中的文本内搜索和替换，再次按下为止</td></tr>
+<tr><td><kbd>Esc</kbd></td><td>关闭工具条</td></tr>
+</tbody>
+</table>
+<p><b>…</b> 按钮打开查找对话框，用于计数、查找全部及其他按钮。在文件中查找和标记始终使用对话框。</p>
+
 <h2>不打开对话框的快速搜索</h2>
 <table>
 <thead><tr><th>命令（搜索菜单）</th><th>按键</th><th>作用</th></tr></thead>
@@ -62,4 +78,4 @@ description: NotepadEX 中的查找和替换：查找对话框及其选项、普
 <p>在<a href="/docs/customize/title-bar-and-palette/">命令面板</a>中，输入 <code>:</code> 加数字也可以跳转到该行。</p>
 
 <h2>搜索设置</h2>
-<p><b>首选项 &gt; 搜索</b>用于设置对话框的行为：是否用选中内容填充<b>查找目标</b>以及最多填充多少个字符，选中大段文本时是否自动勾选<b>选取范围内</b>，查找下一个之后对话框是否保持打开，替换在最后一个匹配项之后是否停止，以及搜索结果窗口如何列出匹配项。</p>
+<p><b>首选项 &gt; 搜索</b> 设置对话框的行为：是否用选中内容填充 <b>查找目标</b> 以及最多多少字符、选中内容较大时是否自动勾选 <b>选取范围内</b>、是否高亮所有匹配项、查找和替换是否<a href="#inline">内联</a>打开、查找下一个后是否保持打开、替换是否在最后一个匹配项后停止，以及搜索结果窗口如何列出匹配项。</p>

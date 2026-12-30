@@ -20,9 +20,10 @@ use crate::outline::OutlineItem;
 use crate::outlined::Outlined;
 use crate::registry::HighlightConfig;
 use crate::runnables::Runnable;
+use crate::Parser;
 use std::ops::Range;
 use std::sync::Arc;
-use tree_sitter::{Node, Parser, Tree};
+use tree_sitter::{Node, Tree};
 
 /// Bytes parsed at once.
 const PIECE: usize = if cfg!(test) { 32 << 10 } else { 256 << 10 };
@@ -56,8 +57,8 @@ const MANY_LEVELS: usize = 2000;
 /// Whether texts of a language are a list of things that mean the same
 /// wherever they are in it.
 pub fn splits(config: &HighlightConfig) -> bool {
-    // (a grammar of an extension runs in a store of its own)
-    !config.wasm && is_list(&config.name)
+    // (nobody has tried that with the grammar of an extension)
+    !config.foreign && is_list(&config.name)
 }
 
 fn is_list(grammar: &str) -> bool {

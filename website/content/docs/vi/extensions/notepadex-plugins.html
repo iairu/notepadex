@@ -1,0 +1,41 @@
+<!--
+title: Plugin NotepadEX
+seo: Plugin NotepadEX chạy trên mọi nền tảng
+description: Cài plugin riêng của NotepadEX, chạy trong sandbox trên Windows, macOS, Linux và web, quyết định mỗi cái được làm gì, hoặc viết bằng Rust.
+-->
+<p>Plugin NotepadEX là một tệp <code>.wasm</code> chạy trên Windows, macOS, Linux và trong ứng dụng web. Nó thêm được lệnh, mục menu, bảng, dấu trong trình soạn thảo và thiết đặt. Nó chạy trong sandbox và chỉ làm được những gì bạn cho phép.</p>
+<figure><img src="/docs-img/notepadex-plugins.webp" alt="Cửa sổ NotepadEX Plugins với các nút Install Plugin, Install the Sample, Reload và Write a Plugin"><figcaption>Cửa sổ NotepadEX Plugins, trước plugin đầu tiên.</figcaption></figure>
+
+<h2>Cài một plugin</h2>
+<ol class="steps">
+<li>Chọn <b>Trình cắm &gt; NotepadEX Plugins...</b> rồi nhấp <b>Install Plugin...</b>.</li>
+<li>Chọn tệp <code>.wasm</code>. NotepadEX cho biết plugin yêu cầu gì.</li>
+<li>Bỏ đánh dấu những gì bạn không muốn cấp, rồi nhấp <b>Allow and Turn On</b>. Trước đó không có gì của plugin chạy.</li>
+</ol>
+<p><b>Install the Sample</b> cài TODO Lens, tô sáng TODO và FIXME và liệt kê chúng trong một bảng.</p>
+
+<h2>Quyền</h2>
+<table>
+<thead><tr><th>Quyền</th><th>Plugin được làm gì</th></tr></thead>
+<tbody>
+<tr><td><code>documents:read</code></td><td>Đọc các tài liệu đang mở, nhưng không bao giờ đọc tài liệu có mật khẩu bảo vệ</td></tr>
+<tr><td><code>documents:write</code></td><td>Thay đổi tài liệu đang mở và tạo tài liệu mới</td></tr>
+<tr><td><code>workspace:read</code></td><td>Liệt kê và đọc tệp trong các thư mục của Explorer</td></tr>
+<tr><td><code>workspace:write</code></td><td>Tạo và ghi đè tệp ở đó</td></tr>
+</tbody>
+</table>
+<p>Bạn đổi được các quyền này sau, trong cùng cửa sổ. Bản cập nhật đòi thêm quyền sẽ chờ bạn trả lời lại. Cửa sổ còn có thiết đặt và nhật ký của từng plugin, và cho tắt hoặc gỡ nó.</p>
+
+<h2>Viết một plugin</h2>
+<p>Plugin được viết bằng Rust với thư viện <code>nex-plugin</code>. Một lệnh làm vùng chọn “to tiếng” hơn chỉ ngắn thế này:</p>
+<pre><code>impl Plugin for Shout {
+    fn command(&amp;mut self, _id: &amp;str) -&gt; Result&lt;()&gt; {
+        let doc = Document::active()?;
+        let text = doc.selected_text()?;
+        doc.replace_selection(&amp;format!("{}!", text.to_uppercase()))
+    }
+}</code></pre>
+<p><a href="{{repo}}/blob/main/docs/PLUGIN_SDK.md">Hướng dẫn plugin</a> đi qua plugin đầu tiên từng bước và liệt kê mọi thứ plugin dùng được.</p>
+
+<h2>Các loại phần bổ sung khác</h2>
+<p>NotepadEX cũng nhận <a href="/docs/extensions/notepad-plus-plus-plugins/">plugin Notepad++</a> trên Windows và <a href="/docs/extensions/zed-extensions/">tiện ích Zed</a> trên máy tính.</p>

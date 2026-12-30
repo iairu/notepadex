@@ -21,7 +21,7 @@ description: Nahrajte v NotepadEX stisky kláves a příkazy jako makro, přehra
 <figure><img src="/docs-img/macro-run.webp" alt="Seznam ovoce, kde nahrané makro po spuštění až do konce souboru přidalo odrážku na každý řádek"><figcaption>Makro, které přidává odrážku, spuštěné až do konce souboru.</figcaption></figure>
 
 <h2>Uložení makra</h2>
-<p><b>Makro &gt; Uložit aktuálně zaznamenané makro</b> se zeptá na název a případně na klávesovou zkratku. Uložená makra jsou uvedena dole v menu Makro a v <a href="/docs/customize/title-bar-and-palette/">paletě příkazů</a> a ukládají se do <code>shortcuts.xml</code> ve složce nastavení, ve stejném formátu jako v Notepad++, takže fungují i makra zkopírovaná z Notepad++.</p>
+<p><b>Makro &gt; Save Current Recorded Macro</b> se zeptá na název a případně na zkratku. Uložená makra jsou vypsána dole v menu Makro a v <a href="/docs/customize/title-bar-and-palette/">paletě příkazů</a> a uchovávají se v <code>shortcuts.xml</code> ve složce nastavení, ve stejném formátu jako u Notepad++, takže fungují i makra zkopírovaná z Notepad++ včetně hledání v nich.</p>
 <p>Chcete-li makro přejmenovat, změnit jeho zkratku nebo ho smazat, otevřete <b>Nastavení &gt; Asociace klávesových zkratek</b> a kartu <b>Makra</b>, nebo zvolte <b>Upravit zástupce / Odstranit makro</b> dole v menu Makro.</p>
 
 <h2>Co makro dokáže zaznamenat</h2>
@@ -29,6 +29,8 @@ description: Nahrajte v NotepadEX stisky kláves a příkazy jako makro, přehra
 <li>Psaní, mazání, pohyb kurzoru a výběr pomocí klávesnice.</li>
 <li>Vyjmutí, kopírování a vložení.</li>
 <li>Příkazy z menu, například řádkovou operaci nebo změnu velikosti písmen.</li>
-<li>Hledání a nahrazování v dialogu Najít, s textem a volbami.</li>
+<li>Hledání v dialogu Najít: Najít další, Počet, Najít vše, Nahradit, Nahradit vše, Najít v souborech, Označit a ostatní, každé se svým textem a volbami. <b>Najít &gt; Najít další</b> (<kbd>F3</kbd>) si pamatuje hledaný text, s výjimkou po <b>Vybrat a najít další</b>, které pokaždé vezme slovo pod kurzorem.</li>
 </ul>
-<p>Kliknutí myší do textu a volby zadané v ostatních dialozích se nezaznamenávají: při nahrávání se pohybujte klávesnicí.</p>
+<p>Přehrávání makra nechá to, co máte v dialogu Najít, beze změny. Makro, které nahrazuje v souborech, projektech nebo všech otevřených dokumentech, se před spuštěním jednou zeptá. Při spuštění do konce souboru hledání nepokračuje od začátku a makro skončí, když hledání nic dalšího nenajde.</p>
+<p>Kliknutí myší do textu a volby zadávané do jiných dialogů se nenahrávají: při nahrávání se pohybujte klávesnicí.</p>
+<p><b>Makro &gt; Convert Macro to Script</b> (v desktopovém programu) otevře nahrané nebo uložené makro jako <a href="/docs/extensions/lua-scripts/">skript Lua</a>. Skript umí to, co makro neumí: rozhodovat se, počítat a ptát se vás.</p>

@@ -37,6 +37,9 @@ env:
   CARGO_INCREMENTAL: 0
   CARGO_NET_RETRY: 5
   RUST_BACKTRACE: 1
+  # The tree-sitter grammars have to be WebAssembly: without clang the build
+  # fails instead of building them into the program (docs/BUILDING.md).
+  NOTEPADEX_GRAMMARS: wasm
   # The Google Drive and OneDrive apps that Cloud Sync links with, built
   # into every binary (crates/notepadex/src/cloud.rs reads them with
   # option_env!). Empty when the secrets are missing: then users register
@@ -108,6 +111,10 @@ jobs:
       - name: Try the video decoder
         if: ${{ !cancelled() && hashFiles('crates/nex-video/tests/film.rs') != '' }}
         run: cargo test --locked -p nex-video --no-fail-fast
+      - name: Get what compiles the grammars
+        # (a release made before there was one)
+        if: hashFiles('.github/scripts/grammar-tools.sh') != ''
+        run: .github/scripts/grammar-tools.sh
       - name: Write the release version into Cargo.toml
         run: .github/scripts/stamp-version.sh "${TAG#v}"
       # What keeps up Restricted Mode on servers, which each build carries.

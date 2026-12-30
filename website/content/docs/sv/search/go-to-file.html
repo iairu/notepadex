@@ -1,0 +1,30 @@
+<!--
+title: Gå till fil
+seo: Gå till fil och senaste mappar med Ctrl+P
+description: Öppna vilken fil som helst i arbetsytan genom att skriva en del av namnet, växla mellan öppna dokument, hoppa till en rad och öppna senaste mappar.
+-->
+<p>Tryck på <kbd>Ctrl+P</kbd>, eller välj <b>Arkiv &gt; Go to File...</b>, och skriv en del av ett filnamn. Kommandopaletten listar de öppna dokumenten och filerna i mapparna i <a href="/docs/files/workspace-and-projects/">utforskaren</a>, bästa träffen först; bland likvärdiga träffar kommer de du senast använt först. Innan du skriver står dokumentet du var i förut överst, så <kbd>Ctrl+P</kbd> <kbd>Enter</kbd> går tillbaka till det. <kbd>Enter</kbd> öppnar den markerade.</p>
+<figure><img src="/docs-img/go-to-file.webp" alt="Kommandopaletten med bokstäverna geo inskrivna och filen geometry.rs hittad"><figcaption>Gå till fil hittar en fil på en del av namnet.</figcaption></figure>
+<ul>
+<li>Skriv bokstäver var som helst i namnet, eller en del av sökvägen, till exempel <code>src/main</code>.</li>
+<li>Mapparna <code>.git</code>, <code>node_modules</code> och <code>target</code>, och dolda, utelämnas.</li>
+<li>Upp till 500 000 filer listas, och upp till 50 000 i webbappen.</li>
+</ul>
+
+<h2>Vad första tecknet gör</h2>
+<table>
+<thead><tr><th>Skriv</th><th>För att</th></tr></thead>
+<tbody>
+<tr><td>ett namn</td><td>öppna en fil eller byta till ett öppet dokument</td></tr>
+<tr><td><code>&gt;</code></td><td>köra ett kommando eller hitta en inställning, samma som <kbd>Ctrl+Shift+P</kbd></td></tr>
+<tr><td><code>:</code></td><td>gå till en rad</td></tr>
+<tr><td><code>~</code></td><td>öppna en senaste mapp</td></tr>
+<tr><td><code>?</code></td><td>se alla</td></tr>
+</tbody>
+</table>
+
+<h2>Senaste mappar</h2>
+<p>NotepadEX kommer ihåg de 15 senaste mapparna du öppnat som arbetsyta. <b>Arkiv &gt; Recent Folders</b> öppnar en igen i stället för de aktuella.</p>
+
+<h2>Skriv ut med Ctrl+P</h2>
+<p>I Notepad++ skriver <kbd>Ctrl+P</kbd> ut. Det gör det även här när paletten är avstängd, under <b>Inställningar &gt; Title Bar &gt; Command Palette &gt; Inaktivera</b>. Du kan också ge Skriv ut en annan tangent i <a href="/docs/customize/keyboard-shortcuts/">fönstret Kortkommandon</a>.</p>

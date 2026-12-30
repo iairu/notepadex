@@ -2,7 +2,7 @@
 title: Sortördelés, összecsukás és megjelenítés
 nav: Tördelés, összecsukás, szimbólumok
 seo: Sortördelés, kód összecsukása, szimbólumok
-description: Hosszú sorok tördelése, kódblokkok összecsukása, szóközök, tabulátorok és sorvégek megjelenítése, nagyítás, teljes képernyős, cetli- és zavarmentes mód.
+description: Törje a hosszú sorokat a NotepadEX-ben, csukja össze a kódblokkokat, mutassa a szóközöket és sorvégeket, nagyítson, használjon zen módot.
 -->
 <p>Ezek a beállítások azt változtatják meg, hogyan jelenik meg egy dokumentum, a szövegét nem: a hosszú sorok tördelését, a blokkok összecsukását, a láthatatlan karakterek megjelenítését és az ablak munkához igazítását.</p>
 
@@ -12,6 +12,7 @@ description: Hosszú sorok tördelése, kódblokkok összecsukása, szóközök,
 <li>A <b>Gépház &gt; Szerkesztés &gt; Sorok tördelése</b> beállítja, hol kezdődjenek a tördelt sorok: a bal szélen (<b>Alapértelmezett</b>), a szöveg kezdete alatt (<b>Igazított</b>), vagy egy behúzással beljebb (<b>Behúzott</b>).</li>
 <li>A <b>Nézet &gt; Szimbólumok megjelenítése &gt; Sortörésszimbólum megjelenítése</b> megjelöli a sort folytató képernyősorokat.</li>
 <li>A <b>Gépház &gt; Szerkesztés &gt; Enable word wrap by default for each document</b> minden új fülön bekapcsolja.</li>
+<li>A(z) <b>Nézet &gt; Word Wrap Column</b> az ablak széle helyett a választott oszlopnál tördeli a sorokat. Az ottani <b>Center Wrapped Text</b> a szöveget az ablak közepére teszi: a sorok hossza megmarad, a sorszámok a bal oldalon maradnak.</li>
 </ul>
 <p>Ha magában a fájlban szeretné megtörni a sorokat, jelölje ki őket, és használja a <b>Szerkesztés &gt; Sorműveletek &gt; Sorok szétvágása</b> (<kbd>Ctrl+I</kbd>) parancsot.</p>
 <figure><img src="/docs-img/word-wrap.webp" alt="Egy dokumentum, amelynek hosszú bekezdése és hosszú függvényhívása az ablak szélénél tördelődik, a tördelt sorok behúzva"><figcaption>Sortördelés a Behúzott beállítással.</figcaption></figure>
@@ -39,22 +40,29 @@ description: Hosszú sorok tördelése, kódblokkok összecsukása, szóközök,
 <tr><td>Blokkok kibontása ezen a szinten: 1–8</td><td><kbd>Alt+Shift+1</kbd>–<kbd>Alt+Shift+8</kbd></td></tr>
 </tbody>
 </table>
-<p>Az összecsukható blokkok C-szerű nyelvekben a kapcsos zárójelekből, HTML-ben és XML-ben a címkékből, a <a href="/docs/code/user-defined-languages/">felhasználói nyelvek</a> összecsukási kulcsszavaiból, Pythonban és YAML-ban a behúzásból, valamint a nyelvi szerverből származnak, ha fut. A <b>Gépház &gt; Margók, keretek és élek &gt; Blokkösszecsukás stílusa</b> választja ki a négyzetek kinézetét: egyszerű, nyíl, körös fa vagy négyzetes fa.</p>
+<p>Minden nyelv a saját blokkjai szerint csukódik össze: kapcsos zárójelek a C-szerű nyelvekben és JSON-ban; <code>begin</code>/<code>end</code> és rokonaik Pascal, Ruby, Lua, SQL, Ada, VHDL, Verilog, MATLAB, shellszkriptek és CMake esetén; <code>Sub</code>/<code>End Sub</code>, <code>If</code>/<code>End If</code> és hasonlók Visual Basicben, AutoItben, a többi BASIC-ben és Fortranban; címkék HTML-ben és XML-ben (a szkriptjeik és stílusaik kapcsos zárójeleivel); szakaszok INI, TOML és regisztrációs fájlokban, valamint diffekben; behúzás Pythonban, YAML-ben és Nimben; és egy <a href="/docs/code/user-defined-languages/">felhasználói nyelv</a> összecsukási kulcsszavai. Ha fut nyelvi szerver, az ő összecsukási tartományai érvényesek.</p>
+<p>Minden nyelvben összecsukhatók a több soros megjegyzések, a két vagy több megjegyzéssorból álló sorozatok, az előfeldolgozó blokkok (<code>#if</code> ... <code>#endif</code>) és a megjegyzésben jelölt régiók: <code>#region</code> ... <code>#endregion</code>, <code>// region</code> ... <code>// endregion</code>, <code>{$REGION}</code> ... <code>{$ENDREGION}</code> vagy <code>&lt;!-- #region --&gt;</code> ... <code>&lt;!-- #endregion --&gt;</code>.</p>
+<p>A(z) <b>Gépház &gt; Margók, keretek és élek &gt; Blokkösszecsukás stílusa</b> választja ki a margó kinézetét: egyszerű, nyíl, körös fa vagy dobozos fa. A fa stílusok minden nyitott blokk mentén vonalat rajzolnak, a végén sarokkal. A kurzort tartalmazó blokk jelölői a stílusbeállítások <b>Fold active</b> színét, a többiek a <b>Fold</b> színeket veszik fel.</p>
 
 <h2>Nagyítás</h2>
-<p>A <kbd>Ctrl</kbd> és az egérgörgő, a <kbd>Ctrl+Plus</kbd> és a <kbd>Ctrl+Minus</kbd> nagyítja és kicsinyíti a szöveget; a <kbd>Ctrl+0</kbd> (<b>Nézet &gt; Nagyítás &gt; Alapértelmezett nagyítás visszaállítása</b>) visszaállítja. A <b>Nézetek közötti szinkronizálás</b> a két nézetet együtt nagyítja. A szöveg alapmérete az <b>Alapértelmezett stílus</b> betűmérete a <a href="/docs/customize/dark-mode-and-styles/">Stílusbeállításokban</a>.</p>
+<p>A(z) <kbd>Ctrl</kbd> és az egérgörgő, a(z) <kbd>Ctrl+Plus</kbd> és a(z) <kbd>Ctrl+Minus</kbd> nagyítja és kicsinyíti a szöveget; a(z) <kbd>Ctrl+0</kbd> (<b>Nézet &gt; Nagyítás &gt; Alapértelmezett nagyítás visszaállítása</b>) visszaállítja. macOS-en mindegyiknél <kbd>Cmd</kbd>. A(z) <b>Nézetek közötti szinkronizálás</b> mindkét nézetet együtt nagyítja. A szöveg alapmérete a <a href="/docs/customize/dark-mode-and-styles/">stílusbeállítások</a> <b>Default Style</b> betűmérete.</p>
+<p>A(z) <b>Nézet &gt; Interface Zoom</b> minden mást nagyít vagy kicsinyít: menüket, eszköztárat, füleket, paneleket, párbeszédablakokat és az állapotsort, 50% és 300% között. A szöveg mérete nem változik. A billentyűk: <kbd>Ctrl+Alt+PageUp</kbd>, <kbd>Ctrl+Alt+PageDown</kbd>, és 100%-ra visszaállításhoz <kbd>Ctrl+Alt+Home</kbd>. Mindkét nagyítás megmarad.</p>
 
-<h2>Ablakmódok</h2>
+<h2 id="window-modes">Ablakmódok</h2>
 <table>
 <thead><tr><th>Mód</th><th>Billentyűk</th><th>Mit csinál</th></tr></thead>
 <tbody>
 <tr><td>Teljes képernyős mód</td><td><kbd>F11</kbd></td><td>Kitölti a képernyőt, és elrejti a címsort</td></tr>
 <tr><td>Cetlimód</td><td><kbd>F12</kbd></td><td>Elrejti a címsort, a menüt, az eszköztárat, a fülsávot és az állapotsort: csak a szöveg marad, mint egy öntapadós cetlin</td></tr>
 <tr><td>Ne zavarjanak mód</td><td></td><td>Teljes képernyő, a szöveg egy középső oszlopban; a szélességet a <b>Gépház &gt; Margók, keretek és élek &gt; Belső margó</b> alatt állíthatja be</td></tr>
+<tr><td>Zen Mode</td><td><kbd>Shift+F11</kbd></td><td>Teljes képernyő csak a szöveggel, ugyanabban az oszlopban: nincsenek sávok, panelek, sorszámok, egyéb margók és görgetősáv</td></tr>
+<tr><td>Typewriter Mode</td><td><kbd>Ctrl+Shift+F11</kbd></td><td>A gépelt sort az ablak közepén tartja, és helyette a szöveget mozgatja</td></tr>
 <tr><td>Mindig felül</td><td></td><td>A NotepadEX-et a többi ablak felett tartja</td></tr>
 </tbody>
 </table>
-<p>A visszalépéshez nyomja meg ugyanazt a billentyűt, zavarmentes módban pedig az <kbd>Esc</kbd> billentyűt.</p>
+<p>A visszatéréshez nyomja meg ugyanazt a billentyűt. A kétszer megnyomott <kbd>Esc</kbd> is kilép a Zen módból, kivéve a Vim- vagy Helix-billentyűknél, amelyek maguk használják.</p>
+<figure><img src="/docs-img/zen-mode.webp" alt="Novella egy oszlopban az egyébként üres ablak közepén, sávok, sorszámok és panelek nélkül"><figcaption>Zen Mode és Typewriter Mode együtt.</figcaption></figure>
+<p>A Zen Mode és a Typewriter Mode külön és együtt is működik. A nyitott panelek a Zen módból kilépve visszatérnek, a <a href="/docs/customize/title-bar-and-palette/">parancspaletta</a> (<kbd>Ctrl+Shift+P</kbd>) pedig minden parancsot futtat, amíg a menük rejtve vannak. Typewriter módban a kattintott sor azonnal középre kerül. A görgő elgörget róla, a következő billentyű vagy kattintás visszahozza.</p>
 
 <h2>Dokumentumtérkép és összegzés</h2>
 <p>A <b>Nézet &gt; Dokumentumtérkép</b> a teljes dokumentumot kicsinyítve mutatja a szöveg mellett, a látható részt bekeretezve; kattintson vagy húzzon benne a görgetéshez. A <b>Nézet &gt; Összegzés</b> megszámolja a dokumentum és a kijelölés karaktereit, szavait, sorait és bájtjait.</p>

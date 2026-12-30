@@ -1,0 +1,33 @@
+<!--
+title: Verificarea ortografiei
+seo: Verificare ortografică precum în DSpellCheck
+description: Verifică ortografia textelor, comentariilor și șirurilor în NotepadEX, în una sau mai multe limbi, și gramatica și stilul în engleză, offline.
+-->
+<p>NotepadEX are integrat corectorul ortografic livrat de Notepad++, DSpellCheck. Cuvintele greșite primesc o subliniere ondulată roșie. Folosește dicționare Hunspell, ca LibreOffice și Firefox.</p>
+<figure><img src="/docs-img/spell-check.webp" alt="O scrisoare cu sublinieri ondulate roșii sub cuvintele greșite"><figcaption>Cuvintele greșite primesc o subliniere ondulată roșie.</figcaption></figure>
+
+<h2>Activează-l</h2>
+<p><b>Module (Plugin-uri) &gt; DSpellCheck &gt; Spell check document automatically</b> activează și dezactivează sublinierile. Engleza (Statele Unite) vine cu programul.</p>
+<ul>
+<li>Clic dreapta pe un cuvânt subliniat ca să vezi corecturi, să ignori cuvântul sau să îl adaugi în dicționarul tău.</li>
+<li>În cod se verifică doar comentariile și șirurile. În text simplu, Markdown, LaTeX și HTML se verifică tot, în afară de cod, linkuri și etichete. Setările pot dezactiva asta.</li>
+</ul>
+
+<h2>Limbaje</h2>
+<p><b>Module (Plugin-uri) &gt; DSpellCheck &gt; Change Current Language</b> alege limba, iar <b>More Languages...</b> deschide lista de dicționare de descărcat. Bifează mai multe ca să verifici cu toate deodată: un cuvânt e corect când îl are oricare dintre ele.</p>
+<p>Programul de desktop găsește și dicționarele Hunspell aflate deja pe calculator, cele ale Notepad++, LibreOffice sau ale sistemului. Aplicația web descarcă dicționarele din nou la fiecare vizită, dacă browserul nu le mai are.</p>
+
+<h2>Cuvintele tale</h2>
+<p>Fereastra de setări DSpellCheck are o pagină <b>User Dictionary</b> cu cuvintele adăugate de tine, unul pe linie. <b>Clear Ignored Words</b> uită cuvintele pe care ai ales să le ignori.</p>
+
+<h2 id="grammar">Gramatică și stil</h2>
+<p><b>Module (Plugin-uri) &gt; DSpellCheck &gt; Check Grammar and Style</b> verifică și propozițiile textelor în engleză. Greșelile, precum <i>an car</i>, <i>should of</i> sau un cuvânt scris de două ori, primesc o subliniere ondulată albastră. Chestiunile de stil, precum <i>in order to</i>, <i>free gift</i> și propozițiile foarte lungi, primesc una violet. Este dezactivată până o activezi, pentru că regulile se încarcă în circa o secundă și ocupă vreo 150 MB de memorie.</p>
+<p>Totul se verifică pe calculatorul tău. Funcționează fără internet, iar textul tău nu este trimis nicăieri. Aplicația web verifică în browser în același fel.</p>
+<figure><img src="/docs-img/grammar.webp" alt="O notiță cu sublinieri ondulate albastre și violet și un sfat despre o expresie redundantă"><figcaption>Greșelile sunt albastre, iar chestiunile de stil violet.</figcaption></figure>
+<ul>
+<li>Ține mouse-ul pe o subliniere ca să citești ce e greșit. Clic dreapta ca să alegi o corectură, să o ignori până se închide NotepadEX sau să dezactivezi regula care a găsit-o.</li>
+<li><b>Next Grammar or Style Issue</b> și <b>Previous Grammar or Style Issue</b> din același meniu parcurg tot documentul, iar bara de stare spune la fiecare oprire ce e greșit.</li>
+<li>În Markdown, HTML și LaTeX, paragrafele sunt verificate fără marcaj, cod și formule. În cod sunt verificate comentariile.</li>
+<li>Paragrafele în alte limbi sunt lăsate în pace. Ortografia e verificată în continuare cu dicționarele de mai sus.</li>
+</ul>
+<p><b>Grammar and Style Settings...</b> activează și dezactivează separat greșelile, stilul și comentariile din cod și alege engleza americană, britanică, canadiană, australiană sau indiană. Implicit este engleza dicționarului tău de ortografie. Lista de mai jos are fiecare regulă, peste 900. Unele sunt dezactivate la început pentru că țin de gust, precum <b>Oxford Comma</b>. Diateza pasivă e alta. Majoritatea regulilor sunt ale <a href="https://writewithharper.com">Harper</a>, un corector gramatical open source.</p>

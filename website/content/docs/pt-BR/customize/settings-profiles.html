@@ -1,0 +1,32 @@
+<!--
+title: Perfis de configurações
+seo: Perfis de configurações e importação do VS Code
+description: Alterne entre conjuntos de preferências, atalhos, temas e painéis no NotepadEX, vincule um a uma pasta e importe do VS Code ou do Notepad++.
+-->
+<p>Um perfil é um conjunto nomeado de configurações: preferências, atalhos de teclado, tema, extensões e layout de painéis. Trocar muda tudo de uma vez, sem reiniciar. Tudo está em <b>Configurações &gt; Profiles</b>, e na barra de status quando há um segundo perfil.</p>
+<figure><img src="/docs-img/settings-profiles.webp" alt="A janela Profiles com o perfil Default e os botões New Profile, Import, Add Folder, Duplicate e Export"><figcaption>A janela Profiles.</figcaption></figure>
+
+<h2>Criar um perfil</h2>
+<p><b>New Profile...</b> parte de uma cópia de outro perfil, dos padrões do NotepadEX ou de um modelo: Writing, Presentation ou Code Review. <b>Padrão</b> são as configurações que você sempre teve.</p>
+<p>Para cada parte, você escolhe se o perfil tem a sua própria ou usa a do Default:</p>
+<table>
+<thead><tr><th>Parte</th><th>O que é</th></tr></thead>
+<tbody>
+<tr><td>Preferências</td><td>A janela Preferências, o menu Visualizar e o <code>settings.json</code></td></tr>
+<tr><td>Atalhos</td><td>O Mapa de atalhos, o keymap, macros e comandos Executar</td></tr>
+<tr><td>Tema</td><td>Claro ou escuro, o tema e o Configurador de estilos</td></tr>
+<tr><td>Extensões do Zed</td><td>Quais extensões instaladas estão ativas</td></tr>
+<tr><td>Layout de painéis</td><td>Quais painéis estão abertos e onde</td></tr>
+</tbody>
+</table>
+
+<h2>Um perfil para uma pasta</h2>
+<p>Vincule uma pasta a um perfil em <b>Configurações &gt; Profiles</b>, e uma janela que abre a pasta usa esse perfil até sair dela. <code>notepadex -profile="Name"</code> inicia com um perfil.</p>
+
+<h2>Exportar e importar</h2>
+<p><b>Export Profile...</b> grava um único arquivo <code>.nexprofile</code> com as partes que você marcar. Tokens, contas e pastas deste computador ficam de fora. <b>Import Profile...</b> mostra antes o que há em um arquivo e sempre cria um perfil novo.</p>
+<ul>
+<li><b>Import from VS Code...</b> encontra sozinho o VS Code, o VSCodium, o Cursor e o Windsurf e pega as configurações do editor, a fonte, o tema quando há o mesmo aqui e os atalhos que você alterou. O que não pode ser trazido é listado.</li>
+<li><b>Import from Notepad++...</b> traz as preferências, atalhos, macros, estilos, temas e linguagens definidas pelo usuário.</li>
+</ul>
+<p>Para ter seus perfis em todos os dispositivos, marque <b>Profiles</b> na <a href="/docs/sync/settings-sync/">sincronização de configurações</a>.</p>
