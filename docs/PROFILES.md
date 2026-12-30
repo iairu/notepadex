@@ -19,8 +19,8 @@ whether it has its own or uses Default's:
 | Panel layout | Which panels are open, and where |
 
 A change made while a profile is in use belongs to it, for the parts it has of its own, and
-to Default for the parts it shares. Cloud & Link, MCP Server and Integrations are the same in
-every profile. Extensions are installed once; a profile only switches them on and off.
+to Default for the parts it shares. The place of Settings on cloud, MCP Server and Integrations
+are the same in every profile; the Clickable Link settings belong to the Preferences. Extensions are installed once; a profile only switches them on and off.
 
 A new profile starts as a copy of another, from NotepadEX's defaults, or from a template:
 Writing, Presentation or Code Review.
@@ -45,16 +45,18 @@ commands and formatter programs, and offers to install the extensions that are m
 
 VS Code, VS Code Insiders, VSCodium, Cursor and Windsurf are found by themselves, with their
 own profiles; Browse takes a `settings.json` or an exported `.code-profile`. The import takes
-the editor settings, per-language settings, font, light or dark and the theme when there is
-the same one here, and your changed shortcuts over the VS Code keymap. Shortcuts of two
+the editor settings, per-language settings, the font with its size, weight, ligatures and
+fallbacks (Preferences > Fonts), auto save, the zoom of the window, light or dark and the
+theme when there is the same one here, and your changed shortcuts over the VS Code keymap. Shortcuts of two
 key presses (`Ctrl+K Ctrl+W`), and settings with no counterpart, are listed and not imported.
 
 ### From Notepad++
 
 `%APPDATA%\Notepad++` is found by itself (in Wine too), and so is the folder of Settings on
 cloud; Browse takes the folder of a portable Notepad++. The import takes the Preferences, the
-shortcuts, macros and Run commands, the Style Configurator, themes and user-defined
-languages. Plugins and their settings stay behind.
+tab settings of single languages, the languages hidden in the menu, the language of the
+program, the shortcuts, macros and Run commands, the Style Configurator, themes and
+user-defined languages. Plugins and their settings stay behind.
 
 In the web app, both imports ask for the files themselves.
 
