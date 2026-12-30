@@ -11,6 +11,7 @@
 //! window to wait for. So [`Parser`]s hand theirs back for the next one, but
 //! only for the same grammar: what a file did to one stays there.
 
+use std::sync::Mutex;
 use tree_sitter::{Language, Tree};
 
 /// Parsers that are kept for later, of all grammars together and of one.
@@ -21,40 +22,40 @@ type Ready = (Language, tree_sitter::Parser);
 
 /// Those nobody uses, the one used last at the end.
 #[cfg(not(target_arch = "wasm32"))]
-fn idle<R>(f: impl FnOnce(&mut Vec<Ready>) -> R) -> R {
-    static IDLE: std::sync::Mutex<Vec<Ready>> = std::sync::Mutex::new(Vec::new());
-    f(&mut IDLE.lock().unwrap_or_else(|e| e.into_inner()))
+static IDLE: Mutex<Vec<Ready>> = Mutex::new(Vec::new());
+
+// (in the browser they cannot go to another thread)
+#[cfg(target_arch = "wasm32")]
+thread_local! {
+    static IDLE: &'static Mutex<Vec<Ready>> = Box::leak(Box::default());
 }
 
-/// In a browser a parser stays on the thread it was made on.
-#[cfg(target_arch = "wasm32")]
-fn idle<R>(f: impl FnOnce(&mut Vec<Ready>) -> R) -> R {
-    thread_local! {
-        static IDLE: std::cell::RefCell<Vec<Ready>> = const { std::cell::RefCell::new(Vec::new()) };
-    }
-    IDLE.with(|idle| f(&mut idle.borrow_mut()))
+fn idle() -> std::sync::MutexGuard<'static, Vec<Ready>> {
+    #[cfg(not(target_arch = "wasm32"))]
+    let all = &IDLE;
+    #[cfg(target_arch = "wasm32")]
+    let all = IDLE.with(|all| *all);
+    all.lock().unwrap_or_else(|e| e.into_inner())
 }
 
 fn take(language: &Language) -> Option<Ready> {
-    idle(|idle| {
-        let at = idle.iter().rposition(|(l, _)| l == language)?;
-        Some(idle.remove(at))
-    })
+    let mut idle = idle();
+    let at = idle.iter().rposition(|(l, _)| l == language)?;
+    Some(idle.remove(at))
 }
 
 fn keep(ready: Ready) {
-    let gone = idle(|idle| {
-        let same = idle.iter().filter(|(l, _)| *l == ready.0).count();
-        let gone = if same >= KEPT_OF_ONE {
-            idle.iter().position(|(l, _)| *l == ready.0)
-        } else {
-            (idle.len() >= KEPT).then_some(0)
-        };
-        let gone = gone.map(|i| idle.remove(i));
-        idle.push(ready);
-        gone
-    });
-    // (freeing its memory takes a moment, and nobody has to wait for it)
+    let mut idle = idle();
+    let same = idle.iter().filter(|(l, _)| *l == ready.0).count();
+    let gone = if same >= KEPT_OF_ONE {
+        idle.iter().position(|(l, _)| *l == ready.0)
+    } else {
+        (idle.len() >= KEPT).then_some(0)
+    };
+    let gone = gone.map(|i| idle.remove(i));
+    idle.push(ready);
+    drop(idle);
+    // (freeing its memory takes a moment)
     drop(gone);
 }
 
