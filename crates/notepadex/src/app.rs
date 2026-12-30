@@ -398,6 +398,8 @@ pub struct App {
     /// View > Compare: the comparisons shown in place of tabs' editors,
     /// by tab id (crate::compare).
     pub compares: std::collections::HashMap<u64, crate::compare::Compare>,
+    /// Classic or modern, one column or two (crate::compare).
+    pub compare_look: crate::compare::Look,
     /// Folders compared in tabs (crate::folder_compare).
     pub folder_compare: crate::folder_compare::State,
     /// The three-way merge editor (crate::merge).
@@ -1639,6 +1641,7 @@ impl App {
             prefs_style: Default::default(),
             setup: Default::default(),
             compares: Default::default(),
+            compare_look: Default::default(),
             folder_compare: Default::default(),
             merge: Default::default(),
             images: Default::default(),
@@ -1847,7 +1850,10 @@ impl App {
         let workspace = false;
         // a folder in a new window leaves the folders of the others alone
         #[cfg(not(target_arch = "wasm32"))]
-        if launch.new_window && launch.files.iter().any(|f| nex_core::fs::is_dir(f)) {
+        // (also one whose drive does not say what it is)
+        if launch.new_window
+            && (launch.files.iter()).any(|f| crate::drives::is_dir(f) != Some(false))
+        {
             crate::session::keep_own_folders(&mut app);
         }
         crate::cmdline::startup(&mut app, ctx, &launch.cmdline, &launch.files, workspace);

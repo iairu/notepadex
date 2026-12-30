@@ -946,6 +946,9 @@ fn ui_text(file: &str, text: &str) -> Option<&'static str> {
             "Browse..." => Some("Przeglądaj..."),
             "Name:" => Some("Nazwa:"),
             "Add" => Some("Dodaj"),
+            "External Agents in the Background" => Some("Zewnętrzni agenci w tle"),
+            "Keep running for" => Some("Zostaw włączone przez"),
+            "minutes after the last use, such as Inline Assist" => Some("min od ostatniego użycia, np. asystenta w linii"),
             "Accept" => Some("Zaakceptuj"),
             "Reject" => Some("Odrzuć"),
             // Title Bar page
