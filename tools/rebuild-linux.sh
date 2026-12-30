@@ -28,7 +28,7 @@ export CARGO_HOME="$HOME/.cargo" RUSTUP_HOME="$HOME/.rustup"
 echo "== Installing what it takes"
 # the same packages as in release.yml
 apt-get update -q >/dev/null
-apt-get install -yq ca-certificates curl git build-essential pkg-config python3 \
+apt-get install -yq ca-certificates curl git build-essential cmake pkg-config python3 \
   libgtk-3-dev libxkbcommon-dev libwayland-dev libxcb-render0-dev libxcb-shape0-dev \
   libxcb-xfixes0-dev libssl-dev squashfs-tools gnupg sudo >/dev/null
 
@@ -40,7 +40,8 @@ curl --proto '=https' --tlsv1.2 -sSf --retry 5 https://sh.rustup.rs |
   sh -s -- -y --profile minimal --default-toolchain "$rust" >/dev/null 2>&1
 export PATH="$CARGO_HOME/bin:$PATH" CARGO_INCREMENTAL=0
 # shellcheck disable=SC2154
-if ! rustc -Vv | grep -q "^commit-hash: $rust_commit\$"; then
+# (not grep -q: it would end rustc early, which pipefail takes for a failure)
+if ! rustc -Vv | grep "^commit-hash: $rust_commit\$" >/dev/null; then
   echo "error: this Rust $rust is not the one of the release" >&2
   exit 2
 fi

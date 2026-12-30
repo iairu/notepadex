@@ -397,7 +397,7 @@ impl Frame {
                     if !place.is_positive() {
                         continue;
                     }
-                    let resp = ui.interact(place, id.with((x, y)), Sense::drag());
+                    let resp = ui.interact(place, id.with((x, y)), Sense::DRAG);
                     if resp.drag_started() {
                         self.held = Some((Grip::Edge(x, y), self.rect));
                         body.request_focus();

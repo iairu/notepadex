@@ -336,6 +336,15 @@ const PREFS: &[(&str, &str, &[Row])] = &[
                 ]),
             ),
             (
+                "high_contrast",
+                crate::contrast::RADIOS,
+                Radio(&[
+                    ("system", crate::contrast::RADIOS),
+                    ("on", crate::contrast::ON),
+                    ("off", crate::contrast::OFF),
+                ]),
+            ),
+            (
                 "tone",
                 "IDC_RADIO_DARKMODE_BLACK",
                 Radio(&[
@@ -1306,6 +1315,13 @@ const VIEW: &[ViewRow] = &[
         "NotepadEXView/pdfSpread",
         Choice(&["one", "two", "cover"]),
         "How the pages of a PDF lie: one under another, two side by side, or two after a cover",
+    ),
+    (
+        "view",
+        "pdf_text_cursor",
+        "NotepadEXView/pdfTextCursor",
+        Bool,
+        "The arrow keys move a cursor through the text of a PDF",
     ),
     (
         "view",

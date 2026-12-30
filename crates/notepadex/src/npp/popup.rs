@@ -1085,14 +1085,11 @@ pub fn draw_tip(
     let s = &tip.settings;
     let v = ui.visuals();
     // unless the plugin has colours: those of NotepadEX's own call tips
+    let r = crate::roles::roles();
     let (fore, back, strong) = if v.dark_mode {
         (v.text_color(), v.window_fill, v.hyperlink_color)
     } else {
-        (
-            Color32::from_gray(0x20),
-            Color32::from_rgb(0xFF, 0xFF, 0xE1),
-            Color32::from_rgb(0x00, 0x40, 0xC0),
-        )
+        (r.on_tip, r.tip, r.tip_strong)
     };
     let or = |c: Option<u32>, d: Color32| c.map_or(d, |c| super::colour_of(c, 255));
     let (fore, back, strong) = (or(s.fore, fore), or(s.back, back), or(s.highlight, strong));

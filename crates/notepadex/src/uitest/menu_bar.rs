@@ -67,6 +67,24 @@ fn focused(ui: &Ui) -> Option<Id> {
     ui.h.ctx.memory(|m| m.focused())
 }
 
+/// The bar goes with its menu open: what is typed next is for the text.
+#[test]
+fn typing_after_distraction_free_mode() {
+    super::isolated("menu_bar::typing_after_distraction_free_mode", || {
+        let mut ui = open();
+        ui.key(Modifiers::CTRL, Key::Home);
+        for label in ["View", "Distraction Free Mode"] {
+            let at = place(&ui, label).expect(label).center();
+            ui.click_at(at);
+        }
+        assert!(ui.app().modes.distraction_free);
+        assert!(place(&ui, "View").is_none(), "the bar is still there");
+        ui.type_text("typed ");
+        let text = ui.app().doc().text();
+        assert!(text.starts_with("typed some text"), "{:?}", &text[..20]);
+    });
+}
+
 #[test]
 fn hides_itself() {
     super::isolated("menu_bar::hides_itself", || {

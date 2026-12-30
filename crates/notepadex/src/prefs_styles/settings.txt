@@ -65,6 +65,7 @@ date_time.reverse_order|General/Date And Time|Reverse Date And Time|Text Editor|
 date_time.custom_format|General/Date And Time|Custom Format|Text Editor|editor.insertDateTime.format|What the customized Date Time command inserts, such as yyyy-MM-dd HH:mm:ss.
 
 dark_mode.mode|Appearance/Theme|Theme Mode|Workbench/Appearance|workbench.colorTheme|Whether to use the light or the dark theme, or follow the system.
+dark_mode.high_contrast|Appearance/Theme|High Contrast|Workbench/Appearance|window.autoDetectHighContrast|Whether the window is drawn in high contrast: as the system says, always or never.
 dark_mode.tone|Appearance/Theme|Dark Tone|Workbench/Appearance|workbench.darkTone|The tone of the dark theme. The colors below are those of the custom one.
 menu:style_configurator|Appearance/Theme|Style Configurator|Workbench/Appearance|workbench.colorTheme.customize|The theme of the editor, and the color and font of each style in each language.
 menu:import_themes|Appearance/Theme|Import Style Themes|Workbench/Appearance|workbench.colorTheme.import|Adds themes for the editor from Notepad++ theme files.
@@ -269,6 +270,7 @@ view.pdf_panel|Languages & Tools/Miscellaneous|PDF Panel|Extensions/PDF|pdf.pane
 view.pdf_panel_shows|Languages & Tools/Miscellaneous|PDF Panel Shows|Extensions/PDF|pdf.panelShows|What the PDF panel shows.
 view.pdf_pages|Languages & Tools/Miscellaneous|PDF Pages|Extensions/PDF|pdf.pages|How the pages of a PDF lie: one under another, two side by side, or two after a cover page.
 view.pdf_paper|Languages & Tools/Miscellaneous|PDF Paper|Extensions/PDF|pdf.paper|The colours in which the pages of a PDF are shown.
+view.pdf_text_cursor|Languages & Tools/Miscellaneous|PDF Text Cursor|Extensions/PDF|pdf.textCursor|Whether the arrow keys move a cursor through the text of a PDF.
 view.live_markdown|Languages & Tools/Markdown|Live Markdown Editing|Extensions/Markdown|markdown.live.enabled|Whether Markdown is shown formatted while you edit it.
 view.live_markdown_wrap|Languages & Tools/Markdown|Wrap Lines|Extensions/Markdown|markdown.live.wordWrap|Whether live Markdown wraps long lines.
 view.live_markdown_bar|Languages & Tools/Markdown|Formatting Bar|Extensions/Markdown|markdown.live.toolbar|Whether live Markdown shows a bar with formatting buttons.
@@ -343,6 +345,7 @@ performance.allow_links|Search & Files/Large Files|Clickable Links In Large File
 performance.undo_memory_mb|Search & Files/Memory|Undo Memory (MB)|Text Editor|editor.undoMemoryLimit|How many megabytes the undo history of a document may take. 0 for no limit.
 json:sleep_tabs_after|Search & Files/Memory|Free Tabs After (minutes)|Workbench/Editor Management|workbench.editor.sleepAfter|After how many minutes a tab out of sight frees its memory. 0 for never.|=10
 json:tabs_memory_limit|Search & Files/Memory|Tab Memory Limit (MB)|Workbench/Editor Management|workbench.editor.memoryLimit|How many megabytes the open tabs may take before the oldest out of sight are freed. 0 for no limit.|=256
+json:share_between_windows|Search & Files/Memory|Share Work Between Windows|Workbench/Editor Management|window.shareBackgroundWork|Whether windows use the same language servers, search index and folder watching. Counts from the next start on.|=true
 
 !general.hide_status_bar|Window & Layout/Status Bar|Show Status Bar|Workbench/Appearance|workbench.statusBar.visible|Whether to show the status bar.
 title_bar.system|Window & Layout/Title Bar|Use System Title Bar|Window|window.titleBarStyle|Whether the window has the system's title bar, not the one with the menus.

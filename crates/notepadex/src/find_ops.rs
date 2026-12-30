@@ -6,14 +6,17 @@
 use crate::app::App;
 use crate::dialog::{DialogEvents, DialogState};
 use crate::file_search::{Matcher, Progress};
-use crate::find::{replacement_at, to_byte, Query};
+use crate::find::{replacement_at, Query};
 use crate::find_macro::{Button, FindStep};
-use crate::hits::{hits_at, FileHits, Hit};
+use crate::hits::{FileHits, Hit};
 use crate::macros::{Step, Times};
 use crate::motion::UiExt as _;
 use crate::multibuffer::Multibuffer;
-use crate::quick_find::{self, Finder as TextFinder, Found, Job, Outcome, Replacements, Stop};
+use crate::quick_find::{
+    self, Finder as TextFinder, Found, Goal, Job, Outcome, Replacements, Went,
+};
 use crate::resources::cmd::*;
+use crate::roles::roles;
 use crate::scroll_menu::ResponseExt as _;
 use crate::search_ops::FIND_MARK_STYLE;
 use egui::{Color32, FontId, Sense, Stroke, Ui};
@@ -450,6 +453,7 @@ pub struct Results {
     counting: Option<Counting>,
     marking: Option<Marking>,
     replacing: Option<Replacing>,
+    listing: Option<Listing>,
 }
 
 impl Results {
@@ -483,6 +487,13 @@ struct Running {
     progress: std::sync::Arc<Progress>,
     #[cfg(not(target_arch = "wasm32"))]
     events: std::sync::mpsc::Receiver<crate::file_search::Event>,
+    /// The files a worker searches, and whether every file is read.
+    #[cfg(target_arch = "wasm32")]
+    late: Vec<Late>,
+    #[cfg(target_arch = "wasm32")]
+    read: bool,
+    #[cfg(target_arch = "wasm32")]
+    order: crate::file_search::InOrder,
 }
 
 impl Drop for Running {
@@ -529,10 +540,6 @@ enum Why {
     Typed,
 }
 
-/// The match gone to, in chars, and whether the search went past an end of
-/// the document.
-type Went = Option<((usize, usize), bool)>;
-
 #[derive(Debug)]
 struct Counting {
     job: Job<usize>,
@@ -544,6 +551,15 @@ struct Counting {
 struct Marking {
     job: Job<(usize, nex_core::FoundMarks)>,
     how: Marks,
+}
+
+/// Find All: the documents searched, and those whose hits are still to come.
+#[derive(Debug)]
+struct Listing {
+    needle: String,
+    searched: usize,
+    files: Vec<FileHits>,
+    jobs: Vec<(usize, Job<crate::hits::Hits>)>,
 }
 
 /// Replace All.
@@ -695,26 +711,18 @@ fn range(app: &mut App) -> (usize, usize, bool) {
     }
 }
 
-/// The query of the Find dialog made ready; none when there is nothing to
-/// find, or it is not valid.
-fn ready(app: &mut App, ctx: &egui::Context) -> Option<(Query, TextFinder)> {
+/// The query of the Find dialog; none when there is nothing to find, or it is
+/// not valid.
+fn ready(app: &mut App, ctx: &egui::Context) -> Option<Query> {
     let q = query(app);
     if q.text.is_empty() {
         return None;
     }
-    match TextFinder::new(&q) {
-        Ok(f) => Some((q, f)),
-        Err(_) => {
-            app.notify(ctx, "Find: Invalid Regular Expression");
-            None
-        }
+    if TextFinder::new(&q).is_err() {
+        app.notify(ctx, "Find: Invalid Regular Expression");
+        return None;
     }
-}
-
-/// A place a search found, in chars.
-fn in_chars(text: &SearchText, (a, b): Found) -> (usize, usize) {
-    let rope = text.rope();
-    (rope.offset_to_char(a), rope.offset_to_char(b))
+    Some(q)
 }
 
 /// Finds the next match from the selection and selects it. In a large
@@ -722,11 +730,11 @@ fn in_chars(text: &SearchText, (a, b): Found) -> (usize, usize) {
 pub fn find_next(app: &mut App, ctx: &egui::Context, reverse: bool) -> bool {
     let backward = app.dialogs.find.checked("IDC_BACKWARDDIRECTION") != reverse;
     let wrap = app.dialogs.find.checked("IDWRAP") && !app.macros.to_end;
-    let Some((query, finder)) = ready(app, ctx) else {
+    let Some(query) = ready(app, ctx) else {
         return false;
     };
     let why = Why::Find {
-        query,
+        query: query.clone(),
         backward,
         wrap,
     };
@@ -742,27 +750,13 @@ pub fn find_next(app: &mut App, ctx: &egui::Context, reverse: bool) -> bool {
         doc.char_to_offset(from.sel.0),
         doc.char_to_offset(from.sel.1),
     );
-    go(app, ctx, from, why, move |text, stop| {
-        let not = Some((a, b));
-        let inside = |m: &Found| m.0 >= lo && m.1 <= hi;
-        let (first, again) = if backward {
-            let end = a.min(hi);
-            let first = finder.previous(text, end, end.max(1), not, stop);
-            let first = first.filter(inside);
-            let again = || finder.previous(text, hi, usize::MAX, None, stop);
-            (first, (wrap && first.is_none()).then(again))
-        } else {
-            let first = finder.next(text, b.max(lo), hi, not, stop);
-            let first = first.filter(inside);
-            let again = || finder.next(text, lo, b.min(hi), None, stop);
-            (first, (wrap && first.is_none()).then(again))
-        };
-        let again = again.map(|m| m.filter(inside));
-        first
-            .map(|m| (m, false))
-            .or(again.flatten().map(|m| (m, true)))
-            .map(|(m, wrapped)| (in_chars(text, m), wrapped))
-    })
+    let goal = Goal::Next {
+        at: (a, b),
+        within: (lo, hi),
+        backward,
+        wrap,
+    };
+    go(app, ctx, from, why, quick_find::Go { query, goal })
 }
 
 /// The bytes the inline Find bar searches, else the whole document.
@@ -783,36 +777,33 @@ pub fn find_typed(app: &mut App, ctx: &egui::Context) {
     let (lo, hi) = scope_bytes(app);
     let doc = app.doc();
     let from = Begun::of(doc);
-    let finder = TextFinder::new(&q).ok().filter(|_| !q.text.is_empty());
-    let Some(finder) = finder else {
+    if q.text.is_empty() || TextFinder::new(&q).is_err() {
         app.find_results.going = None;
         app.doc().select(from.sel.0, from.sel.0);
         return;
-    };
+    }
     let start = doc.char_to_offset(from.sel.0).clamp(lo, hi);
     app.find_results.patient = true;
-    go(app, ctx, from, Why::Typed, move |text, stop| {
-        let inside = |m: &Found| m.1 <= hi && m.1 > m.0;
-        let first = finder.next(text, start, hi, None, stop).filter(inside);
-        let again = || finder.next(text, lo, start, None, stop).filter(inside);
-        let found = first.or_else(again)?;
-        Some((in_chars(text, found), false))
-    });
+    let goal = Goal::Typed {
+        start,
+        within: (lo, hi),
+    };
+    go(
+        app,
+        ctx,
+        from,
+        Why::Typed,
+        quick_find::Go { query: q, goal },
+    );
     app.find_results.patient = false;
 }
 
 /// Starts a search that goes to a match, in place of the one at work.
-fn go(
-    app: &mut App,
-    ctx: &egui::Context,
-    from: Begun,
-    why: Why,
-    work: impl FnOnce(&SearchText, &Stop) -> Went + Send + 'static,
-) -> bool {
+fn go(app: &mut App, ctx: &egui::Context, from: Begun, why: Why, work: quick_find::Go) -> bool {
     app.find_results.going = None;
     let now = !app.find_results.patient;
     let text = SearchText::new(app.doc());
-    match quick_find::run(ctx, text, now, work) {
+    match quick_find::run(ctx, text, now, work, |_, went| went) {
         Outcome::Done(went) => arrive(app, ctx, &why, went),
         Outcome::Later(job) => {
             app.find_results.going = Some(Going { job, from, why });
@@ -889,6 +880,7 @@ fn receive_searches(app: &mut App, ctx: &egui::Context) {
             r.counting.is_some(),
             r.marking.is_some(),
             r.replacing.is_some(),
+            r.listing.is_some(),
         ];
         parts.into_iter().filter(|p| *p).count()
     };
@@ -927,6 +919,9 @@ fn receive_searches(app: &mut App, ctx: &egui::Context) {
             Err(()) => {}
         }
     }
+    if let Some(l) = app.find_results.listing.take() {
+        list(app, l);
+    }
     if waiting(&app.find_results) < before {
         // this frame is drawn already
         ctx.request_repaint();
@@ -942,17 +937,17 @@ fn byte_range(app: &mut App) -> (usize, usize, bool) {
 
 pub fn count(app: &mut App, ctx: &egui::Context) {
     let (lo, hi, in_sel) = byte_range(app);
-    let Some((_, finder)) = ready(app, ctx) else {
+    let Some(query) = ready(app, ctx) else {
         return;
     };
     app.find_results.counting = None;
     let now = !app.find_results.patient;
     let text = SearchText::new(app.doc());
-    let outcome = quick_find::run(ctx, text, now, move |text, stop| {
-        let mut n = 0;
-        finder.each(text, lo, hi, stop, |_| n += 1);
-        n
-    });
+    let work = quick_find::Count {
+        query,
+        within: (lo, hi),
+    };
+    let outcome = quick_find::run(ctx, text, now, work, |_, n| n);
     match outcome {
         Outcome::Done(n) => tell_count(app, ctx, n, in_sel),
         Outcome::Later(job) => app.find_results.counting = Some(Counting { job, in_sel }),
@@ -1025,7 +1020,7 @@ fn replace_all_in(
     let doc = &mut app.tabs[index].doc;
     let (lo, hi) = (doc.char_to_offset(lo), doc.char_to_offset(hi));
     let text = SearchText::new(doc);
-    let edits = finder.replacements(q, with, &text, lo, hi, &Stop::default())?;
+    let edits = finder.replacements(q, with, &text, lo, hi, &quick_find::Stop::default())?;
     drop(text);
     doc.replace_many(&edits);
     Ok(edits.len())
@@ -1067,16 +1062,17 @@ pub fn is_replacing(app: &App) -> bool {
 /// while the window goes on.
 fn start_replacing(app: &mut App, ctx: &egui::Context, text: SearchText, how: Replace) {
     app.find_results.replacing = None;
-    let Ok(finder) = TextFinder::new(&how.query) else {
+    if TextFinder::new(&how.query).is_err() {
         app.notify(ctx, "Replace All: Invalid Regular Expression");
         return;
-    };
+    }
     let now = !app.find_results.patient;
-    let what = how.clone();
-    let outcome = quick_find::run(ctx, text, now, move |text, stop| {
-        let (lo, hi) = what.within.unwrap_or((0, text.len()));
-        finder.replacements(&what.query, &what.with, text, lo, hi, stop)
-    });
+    let work = quick_find::Replace {
+        query: how.query.clone(),
+        with: how.with.clone(),
+        within: how.within,
+    };
+    let outcome = quick_find::run(ctx, text, now, work, |_, edits| edits);
     match outcome {
         Outcome::Done(edits) => put_replacements(app, ctx, edits, how),
         Outcome::Later(job) => app.find_results.replacing = Some(Replacing { job, how }),
@@ -1165,10 +1161,10 @@ fn find_all(app: &mut App, ctx: &egui::Context, all_tabs: bool) {
     if q.text.is_empty() {
         return;
     }
-    let Ok(matcher) = Matcher::new(&q) else {
+    if Matcher::new(&q).is_err() {
         app.notify(ctx, "Find: Invalid Regular Expression");
         return;
-    };
+    }
     let one_per_line = crate::prefs::searching(app).one_entry_per_line;
     let indices: Vec<usize> = if all_tabs {
         (0..app.tabs.len())
@@ -1177,34 +1173,64 @@ fn find_all(app: &mut App, ctx: &egui::Context, all_tabs: bool) {
     } else {
         vec![app.active.min(app.tabs.len() - 1)]
     };
-    let (lo, hi, in_sel) = range(app);
-    let mut files = Vec::new();
+    let (lo, hi, in_sel) = byte_range(app);
+    // other threads are only needed where the window has none to spare
+    let now = !app.find_results.patient || !crate::platform::IS_WEB;
+    let mut listing = Listing {
+        needle: q.text.clone(),
+        searched: indices.len(),
+        files: Vec::new(),
+        jobs: Vec::new(),
+    };
     for &i in &indices {
         let tab = &app.tabs[i];
-        let text = tab.doc.text();
-        let (lo, hi) = if in_sel && !all_tabs {
-            (to_byte(&text, lo), to_byte(&text, hi))
-        } else {
-            (0, text.len())
+        let work = quick_find::List {
+            query: q.clone(),
+            within: (in_sel && !all_tabs).then_some((lo, hi)),
+            one_per_line,
         };
-        let found = matcher.find(&text, lo, hi);
-        if found.is_empty() {
-            continue;
-        }
-        files.push(FileHits {
+        let text = SearchText::new(&tab.doc);
+        let hits = match quick_find::run(ctx, text, now, work, |_, hits| hits) {
+            Outcome::Done(hits) => hits,
+            Outcome::Later(job) => {
+                listing.jobs.push((listing.files.len(), job));
+                Default::default()
+            }
+        };
+        listing.files.push(FileHits {
             name: tab.full_name(),
             path: tab.doc.path.clone(),
             tab: Some(tab.id),
-            hits: hits_at(&text, &found, one_per_line),
+            hits,
             collapsed: false,
             notes: Vec::new(),
         });
     }
+    app.find_results.listing = None;
+    list(app, listing);
+}
+
+/// Lists what Find All found, or waits for the rest of it.
+fn list(app: &mut App, mut listing: Listing) {
+    let files = &mut listing.files;
+    listing.jobs.retain(|(n, job)| match job.poll() {
+        Ok(None) => true,
+        Ok(Some(hits)) => {
+            files[*n].hits = hits;
+            false
+        }
+        Err(()) => false,
+    });
+    if !listing.jobs.is_empty() {
+        app.find_results.listing = Some(listing);
+        return;
+    }
+    listing.files.retain(|f| !f.hits.is_empty());
     let search = Search {
         title: None,
-        needle: q.text.clone(),
-        files,
-        searched: indices.len(),
+        needle: listing.needle,
+        files: listing.files,
+        searched: listing.searched,
         collapsed: false,
         status: Status::Done,
     };
@@ -1213,7 +1239,7 @@ fn find_all(app: &mut App, ctx: &egui::Context, all_tabs: bool) {
 
 pub fn mark_all(app: &mut App, ctx: &egui::Context) {
     let (lo, hi, _) = byte_range(app);
-    let Some((_, finder)) = ready(app, ctx) else {
+    let Some(query) = ready(app, ctx) else {
         return;
     };
     let how = Marks {
@@ -1221,19 +1247,18 @@ pub fn mark_all(app: &mut App, ctx: &egui::Context) {
         bookmark: app.dialogs.find.checked("IDC_MARKLINE_CHECK"),
         tell: true,
     };
-    mark(app, ctx, finder, lo, hi, how);
+    mark(app, ctx, query, (lo, hi), how);
 }
 
-/// Marks every match in the bytes `lo..hi` of the document.
-fn mark(app: &mut App, ctx: &egui::Context, finder: TextFinder, lo: usize, hi: usize, how: Marks) {
+/// Marks every match in the bytes `within` of the document.
+fn mark(app: &mut App, ctx: &egui::Context, query: Query, within: Found, how: Marks) {
     app.find_results.marking = None;
     let now = !app.find_results.patient;
     let text = SearchText::new(app.doc());
-    let outcome = quick_find::run(ctx, text, now, move |text, stop| {
-        let mut found = Vec::new();
-        finder.each(text, lo, hi, stop, |m| found.push(m));
-        (found.len(), text.marks(&found, how.bookmark))
-    });
+    let work = quick_find::Each { query, within };
+    let marks =
+        move |text: &SearchText, found: Vec<Found>| (found.len(), text.marks(&found, how.bookmark));
+    let outcome = quick_find::run(ctx, text, now, work, marks);
     match outcome {
         Outcome::Done((n, found)) => put_marks(app, ctx, n, found, how),
         Outcome::Later(job) => app.find_results.marking = Some(Marking { job, how }),
@@ -1499,10 +1524,9 @@ fn find_in_files(app: &mut App, ctx: &egui::Context, projects: bool) {
     {
         if !projects {
             let ctx2 = ctx.clone();
-            let needle = q.text.clone();
             if with_folder(app, move |app| {
                 let files = target_files(app, false);
-                search_in_browser(app, &ctx2, needle, matcher, files);
+                search_in_browser(app, &ctx2, q, matcher, files);
             }) {
                 app.notify(ctx, "Find in Files: searching...");
                 return;
@@ -1723,7 +1747,7 @@ fn receive(app: &mut App, ctx: &egui::Context) {
 fn search_in_browser(
     app: &mut App,
     ctx: &egui::Context,
-    needle: String,
+    query: Query,
     matcher: Matcher,
     files: Vec<PathBuf>,
 ) {
@@ -1737,9 +1761,12 @@ fn search_in_browser(
     app.find_results.running = Some(Running {
         number,
         openings: app.dialogs.find_openings,
-        needle,
+        needle: query.text.clone(),
         listed: false,
         progress: progress.clone(),
+        late: Vec::new(),
+        read: false,
+        order: Default::default(),
     });
     show_found(app, Vec::new());
     // files are read in no order
@@ -1748,8 +1775,8 @@ fn search_in_browser(
         .enumerate()
         .map(|(n, p)| (p.clone(), n))
         .collect();
-    let mut order = crate::file_search::InOrder::default();
-    let (going, ctx) = (progress.clone(), ctx.clone());
+    let (going, ctx) = (progress, ctx.clone());
+    let wake = ctx.clone();
     crate::platform::web_fs::for_each_file_while(
         files,
         move || !going.is_stopped(),
@@ -1761,25 +1788,103 @@ fn search_in_browser(
             let text = match tab {
                 Some(t) if !on_disk => Some(t.doc.text()),
                 _ => bytes.ok().and_then(text_of),
-            };
-            let hits = text
-                .map(|t| matcher.hits(&t, one_per_line))
-                .unwrap_or_default();
-            let hits = (!hits.is_empty()).then(|| FileHits {
+            }
+            .unwrap_or_default();
+            let mut file = FileHits {
                 name: path.display().to_string(),
                 path: Some(path.to_path_buf()),
                 tab: tab.map(|t| t.id),
-                hits,
+                hits: Default::default(),
                 collapsed: false,
                 notes: Vec::new(),
-            });
-            if let Some(n) = place.get(path) {
-                let found = order.done(*n, hits, &progress);
-                show_found(app, found);
+            };
+            let (Some(n), Some(run)) = (place.get(path), &mut app.find_results.running) else {
+                return;
+            };
+            let waiting: usize = run.late.iter().map(|l| l.size).sum();
+            let size = text.len();
+            if size > IN_WORKER && waiting + size <= MOST_WAITING && quick_find::can_wait() {
+                let work = quick_find::List {
+                    query: query.clone(),
+                    within: None,
+                    one_per_line,
+                };
+                let text = SearchText::file(&text);
+                let job = quick_find::later(&wake, text, work, |_, hits| hits);
+                run.late.push(Late {
+                    n: *n,
+                    file,
+                    size,
+                    job,
+                });
+                return;
             }
+            file.hits = matcher.hits(&text, one_per_line);
+            searched(app, *n, file);
         },
-        move |app| end_search(app, &ctx, Status::Done, None),
+        move |app| {
+            if let Some(run) = &mut app.find_results.running {
+                run.read = true;
+            }
+            receive(app, &ctx);
+        },
     );
+}
+
+/// Files over this many bytes are searched in a worker.
+#[cfg(target_arch = "wasm32")]
+const IN_WORKER: usize = 256 << 10;
+
+/// The most bytes that wait for it: the page searches what is more than that
+/// itself.
+#[cfg(target_arch = "wasm32")]
+const MOST_WAITING: usize = 64 << 20;
+
+/// A file of Find in Files that is searched in a worker of the web app: the
+/// one numbered `n`, with `size` bytes.
+#[cfg(target_arch = "wasm32")]
+#[derive(Debug)]
+struct Late {
+    n: usize,
+    file: FileHits,
+    size: usize,
+    job: Job<crate::hits::Hits>,
+}
+
+/// File `n` of the search at work is searched.
+#[cfg(target_arch = "wasm32")]
+fn searched(app: &mut App, n: usize, file: FileHits) {
+    if let Some(run) = &mut app.find_results.running {
+        let hits = (!file.hits.is_empty()).then_some(file);
+        let found = run.order.done(n, hits, &run.progress);
+        show_found(app, found);
+    }
+}
+
+/// Takes what the workers found since the last frame.
+#[cfg(target_arch = "wasm32")]
+fn receive(app: &mut App, ctx: &egui::Context) {
+    let Some(run) = &mut app.find_results.running else {
+        return;
+    };
+    let mut found = Vec::new();
+    for mut late in std::mem::take(&mut run.late) {
+        match late.job.poll() {
+            Ok(None) => run.late.push(late),
+            Ok(Some(hits)) => {
+                late.file.hits = hits;
+                found.push((late.n, late.file));
+            }
+            Err(()) => found.push((late.n, late.file)),
+        }
+    }
+    let over = run.read && run.late.is_empty();
+    for (n, file) in found {
+        searched(app, n, file);
+    }
+    if over {
+        end_search(app, ctx, Status::Done, None);
+    }
 }
 
 /// What Replace in Files (or in Projects) puts in, and where. None when
@@ -2503,7 +2608,7 @@ fn multibuffer_ui(
         ui.label(
             egui::RichText::new(&mb.title)
                 .monospace()
-                .color(Color32::from_rgb(0x00, 0x80, 0xFF)),
+                .color(roles().changed),
         );
         let any = !edited.is_empty();
         if ui
@@ -2556,7 +2661,7 @@ fn multibuffer_ui(
                             egui::Label::new(
                                 egui::RichText::new(format!("{}{dirty}", files[e.file].name))
                                     .font(font.clone())
-                                    .color(Color32::from_rgb(0x00, 0xA0, 0x00)),
+                                    .color(roles().good),
                             )
                             .sense(Sense::click()),
                         )
@@ -2682,13 +2787,10 @@ fn excerpt_job(
         ranges.sort_unstable();
         let mark = match note_severity(notes, first + j) {
             Some(s) => egui::TextFormat {
-                underline: egui::Stroke::new(1.5, crate::lsp_ui::severity_color(s)),
+                underline: egui::Stroke::new(1.5, crate::lsp_ui::severity_line(s)),
                 ..fmt(t.text, Color32::TRANSPARENT)
             },
-            None => fmt(
-                Color32::from_rgb(0xFF, 0x00, 0x00),
-                Color32::from_rgb(0xFF, 0xFF, 0xBF),
-            ),
+            None => fmt(roles().on_found, roles().found),
         };
         let chars: Vec<char> = line.chars().collect();
         let mut at = 0;
@@ -2909,7 +3011,6 @@ fn find_in_finder(
 /// Replace All in All Opened Documents.
 pub fn frame(app: &mut App, ctx: &egui::Context) {
     receive_searches(app, ctx);
-    #[cfg(not(target_arch = "wasm32"))]
     receive(app, ctx);
     if let Some(confirm) = app.find_results.confirm.front().cloned() {
         let mut answer = None;
@@ -3118,10 +3219,8 @@ impl App {
                         let search = &finder.searches[s];
                         let bg = if in_sel(row) {
                             sel_bg
-                        } else if t.is_dark() {
-                            Color32::from_rgb(0x30, 0x30, 0x48)
                         } else {
-                            Color32::from_rgb(0xBB, 0xBB, 0xFF)
+                            roles().search_row
                         };
                         egui::WidgetText::from(
                             egui::RichText::new(format!(
@@ -3130,7 +3229,7 @@ impl App {
                                 search.header()
                             ))
                             .font(font.clone())
-                            .color(Color32::from_rgb(0x00, 0x80, 0xFF))
+                            .color(roles().changed)
                             .background_color(bg),
                         )
                     }
@@ -3145,7 +3244,7 @@ impl App {
                             if n == 1 { "" } else { "s" }
                         ))
                         .font(font.clone())
-                        .color(Color32::from_rgb(0x00, 0xA0, 0x00));
+                        .color(roles().good);
                         if in_sel(row) {
                             text = text.background_color(sel_bg);
                         }
@@ -3322,7 +3421,7 @@ impl App {
             ui.label("Find :");
             let mut edit = egui::TextEdit::singleline(&mut inc.text).desired_width(220.0);
             if inc.not_found {
-                edit = edit.background_color(Color32::from_rgb(0xFF, 0x66, 0x66));
+                edit = edit.background_color(roles().not_found);
             }
             let resp = ui.add(edit);
             if inc.focus {
@@ -3380,7 +3479,7 @@ impl App {
         changed: bool,
     ) {
         let q = Query::plain(&inc.text, inc.match_case, false);
-        let finder = || TextFinder::new(&q).ok().filter(|_| !inc.text.is_empty());
+        let some = !inc.text.is_empty() && TextFinder::new(&q).is_ok();
         self.find_results.incremental = Some(Incremental {
             not_found: inc.not_found && !inc.text.is_empty(),
             ..inc.clone()
@@ -3388,20 +3487,19 @@ impl App {
         self.find_results.patient = true;
         if changed {
             self.find_results.marking = None;
-            match finder().filter(|_| inc.highlight_all) {
-                Some(f) => {
-                    let how = Marks {
-                        purge: true,
-                        bookmark: false,
-                        tell: false,
-                    };
-                    let len = self.doc().len_bytes();
-                    mark(self, ctx, f, 0, len, how);
-                }
-                None => self.doc().clear_marks(Some(FIND_MARK_STYLE)),
+            if some && inc.highlight_all {
+                let how = Marks {
+                    purge: true,
+                    bookmark: false,
+                    tell: false,
+                };
+                let len = self.doc().len_bytes();
+                mark(self, ctx, q.clone(), (0, len), how);
+            } else {
+                self.doc().clear_marks(Some(FIND_MARK_STYLE));
             }
         }
-        if let Some(f) = finder() {
+        if some {
             let doc = self.doc();
             let from = Begun::of(doc);
             let start = doc.char_to_offset(match step {
@@ -3410,18 +3508,10 @@ impl App {
                 Some(true) => (from.sel.0 + 1).min(doc.len_chars()),
                 Some(false) => from.sel.0,
             });
-            go(self, ctx, from, Why::Incremental, move |text, stop| {
-                let len = text.len();
-                let found = match step {
-                    Some(false) => f
-                        .previous(text, start, usize::MAX, None, stop)
-                        .or_else(|| f.previous(text, len, usize::MAX, None, stop)),
-                    _ => f
-                        .next(text, start, len, None, stop)
-                        .or_else(|| f.next(text, 0, start, None, stop)),
-                };
-                found.map(|m| (in_chars(text, m), false))
-            });
+            let back = step == Some(false);
+            let goal = Goal::Step { start, back };
+            let work = quick_find::Go { query: q, goal };
+            go(self, ctx, from, Why::Incremental, work);
         } else {
             self.find_results.going = None;
             let s = inc.start;
@@ -3674,10 +3764,7 @@ fn hit_job(
         job.append(
             &chars[a..b].iter().collect::<String>(),
             0.0,
-            fmt(
-                Color32::from_rgb(0xFF, 0x00, 0x00),
-                Color32::from_rgb(0xFF, 0xFF, 0xBF),
-            ),
+            fmt(roles().on_found, roles().found),
         );
         at = b;
     }

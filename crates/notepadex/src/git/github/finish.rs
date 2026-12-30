@@ -2,9 +2,9 @@
 //! closing and reopening, and its labels.
 
 use super::model::{Label, Way};
-use super::ui::{AMBER, RED};
 use super::*;
 use crate::motion::UiExt as _;
+use crate::roles::roles;
 use egui::{RichText, Ui};
 use serde_json::json;
 use std::collections::BTreeSet;
@@ -244,10 +244,10 @@ impl GitHub {
                 );
             }
             let note = match p.ready {
-                Ready::Conflicts => Some(("It conflicts with the base branch.", RED)),
-                Ready::Unstable => Some(("Some checks failed or are not done.", AMBER)),
-                Ready::Behind => Some(("The base branch has newer commits.", AMBER)),
-                Ready::Blocked(why) => Some((why, AMBER)),
+                Ready::Conflicts => Some(("It conflicts with the base branch.", roles().bad)),
+                Ready::Unstable => Some(("Some checks failed or are not done.", roles().warn)),
+                Ready::Behind => Some(("The base branch has newer commits.", roles().warn)),
+                Ready::Blocked(why) => Some((why, roles().warn)),
                 _ => None,
             };
             if let Some((text, colour)) = note {

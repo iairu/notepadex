@@ -153,7 +153,14 @@ function describe(node, zoom, corner) {
   attribute(element, "aria-description", node.description);
   attribute(element, "aria-labelledby", node.labelledBy?.map((id) => `a11y-${id}`).join(" "));
   attribute(element, "aria-checked", node.checked);
-  attribute(element, "aria-selected", node.role === "tab" ? node.selected : undefined);
+  const selects = ["tab", "gridcell", "columnheader"].includes(node.role);
+  attribute(element, "aria-selected", selects ? node.selected : undefined);
+  attribute(element, "aria-rowcount", node.rows);
+  attribute(element, "aria-colcount", node.columns);
+  attribute(element, "aria-rowindex", node.row);
+  attribute(element, "aria-colindex", node.column);
+  attribute(element, "aria-posinset", node.position);
+  attribute(element, "aria-sort", node.sort);
   attribute(element, "aria-current", node.role === "listitem" && node.selected ? "true" : undefined);
   attribute(element, "aria-expanded", node.expanded);
   attribute(element, "aria-disabled", node.disabled);

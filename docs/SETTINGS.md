@@ -54,6 +54,7 @@ file shared with Zed works as is.
 | `terminal.shell` | The shell of new terminals, by its name in View > Terminal > Choose Default Shell..., such as `"bash"`, or `"ask"` to choose every time. Without it NotepadEX asks at the first terminal (global file only) |
 | `terminal.shell_integration` | `false` starts shells without the script that marks each command and its result (global file only) |
 | `terminal.restore` | `false` leaves the terminals of the last session closed (global file only) |
+| `share_between_windows` | `false`: each window runs its own language servers, keeps its own search index and watches its folders itself. Otherwise the windows share one background process for that, which needs less memory when several have the same project open (global file only; counts when NotepadEX is started again) |
 | `terminal.keep_running` | `false` ends the shells with NotepadEX. Otherwise they go on while it is updated, started again or has crashed (global file only) |
 | `terminal.warn_before_paste` | `false` pastes into the terminal without asking, even text that runs at once or has hidden characters (global file only) |
 

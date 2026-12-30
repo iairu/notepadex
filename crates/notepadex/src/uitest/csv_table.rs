@@ -529,7 +529,7 @@ fn scroll_bars() {
             let seen = ui.seen();
             let cells = seen
                 .iter()
-                .filter(|s| s.role == Role::Label && s.value.starts_with("value "));
+                .filter(|s| s.role == Role::GridCell && s.label.starts_with("value "));
             cells.fold(egui::Rect::NOTHING, |r, s| r.union(s.rect)).max
         };
         let end = corner(&ui);

@@ -466,22 +466,18 @@ fn button(ui: &mut Ui, w: &mut Widgets, id: &str, m: &Model, width: Option<f32>)
         let c = s.state.get("button_color");
         blocks::colour(c)
     });
+    let r = crate::roles::roles();
     let fill = own.or(match m.text("button_style") {
-        "primary" => Some(Color32::from_rgb(0x19, 0x76, 0xD2)),
-        "success" => Some(Color32::from_rgb(0x38, 0x8E, 0x3C)),
-        "info" => Some(Color32::from_rgb(0x00, 0x83, 0x8F)),
-        "warning" => Some(Color32::from_rgb(0xF5, 0x7C, 0x00)),
-        "danger" => Some(Color32::from_rgb(0xD3, 0x2F, 0x2F)),
+        "primary" => Some(r.changed),
+        "success" => Some(r.good),
+        "info" => Some(r.lanes[5]),
+        "warning" => Some(r.unsaved),
+        "danger" => Some(r.bad),
         _ => None,
     });
     let mut text = egui::RichText::new(m.text("description"));
     if let Some(f) = fill {
-        let light = f.r() as u32 * 3 + f.g() as u32 * 6 + f.b() as u32 > 1500;
-        text = text.color(if light {
-            Color32::BLACK
-        } else {
-            Color32::WHITE
-        });
+        text = text.color(crate::roles::black_or_white(f));
     }
     let mut b = egui::Button::new(text);
     if let Some(f) = fill {

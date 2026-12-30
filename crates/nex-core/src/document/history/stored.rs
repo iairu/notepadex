@@ -370,7 +370,10 @@ impl Document {
             false => Content::Head(Box::new(self.history_head(undo_parts))),
         };
         parts.push(HistoryPart { key, content });
-        Some(parts)
+        // the texts of a sealed document's steps cannot be had: they were
+        // stored before
+        let known = |p: &HistoryPart| matches!(p.content, Content::Known);
+        (!settled.is_sealed() || parts.iter().all(known)).then_some(parts)
     }
 
     fn part_key(&self, part: Part) -> PartKey {

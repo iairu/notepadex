@@ -1155,30 +1155,20 @@ pub fn summary(e: &Entry) -> String {
 
 /// The colour of what went well.
 pub fn pass(dark: bool) -> egui::Color32 {
-    if dark {
-        egui::Color32::from_rgb(0x6A, 0xC9, 0x6A)
-    } else {
-        egui::Color32::from_rgb(0x2E, 0x7D, 0x32)
-    }
+    crate::roles::roles_on(dark).good
 }
 
 /// The colour of what did not.
 pub fn fail(dark: bool) -> egui::Color32 {
-    if dark {
-        egui::Color32::from_rgb(0xF4, 0x6A, 0x6A)
-    } else {
-        egui::Color32::from_rgb(0xC6, 0x28, 0x28)
-    }
+    crate::roles::roles_on(dark).bad
 }
 
 /// Green when it went well, amber for a redirect, red for an error.
 pub fn colour(e: &Entry, dark: bool) -> egui::Color32 {
-    let rgb = egui::Color32::from_rgb;
-    match (e.ok(), e.status, dark) {
-        (true, 300..=399, true) => rgb(0xE5, 0xA5, 0x0A),
-        (true, 300..=399, false) => rgb(0x9A, 0x57, 0x00),
-        (true, ..) => pass(dark),
-        (false, ..) => fail(dark),
+    match (e.ok(), e.status) {
+        (true, 300..=399) => crate::roles::roles_on(dark).warn,
+        (true, _) => pass(dark),
+        (false, _) => fail(dark),
     }
 }
 
@@ -1404,6 +1394,13 @@ fn edit_environments(app: &mut App, ctx: &egui::Context, private: bool) {
         return;
     };
     let path = dir.join(name);
+    let keep_out = format!("Keep {PRIVATE} out of git: it is for secrets");
+    if crate::sftp::open_or_make(app, &path, example) {
+        if private {
+            app.notify(ctx, keep_out);
+        }
+        return;
+    }
     if !path.exists() {
         if let Err(e) = nex_core::safe_write::write(&path, example) {
             app.dialogs
@@ -1411,7 +1408,7 @@ fn edit_environments(app: &mut App, ctx: &egui::Context, private: bool) {
             return;
         }
         if private {
-            app.notify(ctx, format!("Keep {PRIVATE} out of git: it is for secrets"));
+            app.notify(ctx, keep_out);
         }
     }
     app.open_path(&path);

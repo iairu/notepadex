@@ -144,6 +144,11 @@ pub fn copy(from: &Path, to: &Path) -> io::Result<()> {
     imp::copy(from, to)
 }
 
+#[cfg(target_arch = "wasm32")]
+pub fn copy(from: &Path, to: &Path) -> io::Result<()> {
+    std::fs::copy(from, to).map(|_| ())
+}
+
 /// Whether an error says that the drive itself does not work, or that the
 /// system has no memory for it. Trying it in another way cannot help, and
 /// may damage what is still there.

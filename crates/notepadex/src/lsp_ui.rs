@@ -3,6 +3,7 @@
 //! about servers: `crate::lsp` fills [`LspView`] in and reads its requests
 //! back every frame.
 
+use crate::roles::roles;
 use crate::wrap::Layout;
 use egui::{pos2, vec2, Color32, FontId, Painter, Pos2, Stroke, Ui};
 use nex_core::Document;
@@ -306,12 +307,23 @@ const MAX_ROWS: usize = 10;
 /// lines cannot be told apart, but take long.
 const MOST_WAVES: usize = 300;
 
+/// Of lines and signs.
+pub fn severity_line(severity: u8) -> Color32 {
+    match severity {
+        1 => roles().mistake,
+        2 => roles().doubt,
+        3 => roles().advice,
+        _ => roles().aside,
+    }
+}
+
+/// Of text.
 pub fn severity_color(severity: u8) -> Color32 {
     match severity {
-        1 => Color32::from_rgb(0xE5, 0x1A, 0x1A),
-        2 => Color32::from_rgb(0xD0, 0x90, 0x00),
-        3 => Color32::from_rgb(0x1A, 0x73, 0xE8),
-        _ => Color32::from_rgb(0x80, 0x80, 0x80),
+        1 => roles().bad,
+        2 => roles().warn,
+        3 => roles().changed,
+        _ => roles().neutral,
     }
 }
 
@@ -355,7 +367,7 @@ pub fn paint_squiggles(
     let extra = order.len().saturating_sub(MOST_WAVES);
     for s in order.into_iter().skip(extra) {
         if let Some(at) = elsewhere((s.start, s.end)) {
-            let color = severity_color(s.severity);
+            let color = severity_line(s.severity);
             at.iter()
                 .for_each(|&(a, b, y)| wave(painter, a, b, y - 1.5, color));
             continue;
@@ -365,7 +377,7 @@ pub fn paint_squiggles(
             doc,
             lay,
             (s.start, s.end),
-            severity_color(s.severity),
+            severity_line(s.severity),
             tab,
             rows.clone(),
             &x_at,

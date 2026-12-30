@@ -8,6 +8,7 @@
 //! Only passphrase files are read: files encrypted to X25519, SSH or plugin
 //! recipients have no password to ask for.
 
+use crate::secret::{Key, Secret, Wiped};
 use base64::engine::general_purpose::{STANDARD, STANDARD_NO_PAD};
 use base64::Engine;
 use chacha20poly1305::aead::{Aead, KeyInit};
@@ -123,7 +124,7 @@ pub fn encrypt_with(
 pub struct Sealer {
     /// Up to the nonce of the payload.
     header: Vec<u8>,
-    file_key: [u8; 16],
+    file_key: Secret,
 }
 
 impl Sealer {
@@ -138,7 +139,7 @@ impl Sealer {
     }
 
     pub fn seal(&self, plain: &[u8], armor: bool) -> Result<Vec<u8>, Error> {
-        let (nonce, cipher) = new_payload(&self.file_key)?;
+        let (nonce, cipher) = new_payload(self.file_key.bytes())?;
         seal_payload(&self.header, &nonce, &cipher, plain, armor)
     }
 
@@ -146,16 +147,16 @@ impl Sealer {
     /// password. It opens every file of this sealer, so it has to be kept
     /// like a password, but does not tell the password.
     pub fn secret(&self) -> String {
-        let mut bytes = self.file_key.to_vec();
-        bytes.extend_from_slice(&self.header);
-        let text = STANDARD.encode(&bytes);
-        bytes.fill(0);
-        text
+        let key = self.file_key.bytes();
+        let mut bytes = Wiped(Vec::with_capacity(key.len() + self.header.len()));
+        bytes.0.extend_from_slice(key);
+        bytes.0.extend_from_slice(&self.header);
+        STANDARD.encode(&*bytes)
     }
 
     /// None for a text that is not the [`Sealer::secret`] of one.
     pub fn from_secret(text: &str) -> Option<Sealer> {
-        let bytes = STANDARD.decode(text.trim()).ok()?;
+        let bytes = Wiped(STANDARD.decode(text.trim()).ok()?);
         let (key, header) = bytes.split_first_chunk::<16>()?;
         // its last line is the MAC, up to and including "---"
         let macced = header.len().checked_sub(MAC_LINE)?;
@@ -163,7 +164,7 @@ impl Sealer {
         let line = format!(" {}\n", STANDARD_NO_PAD.encode(mac));
         (header.starts_with(INTRO) && header[macced..] == *line.as_bytes()).then(|| Sealer {
             header: header.to_vec(),
-            file_key: *key,
+            file_key: Secret::new(key),
         })
     }
 }
@@ -171,16 +172,6 @@ impl Sealer {
 /// What comes after the "---" of a header: a space, 32 bytes as Base64, and
 /// the end of the line.
 const MAC_LINE: usize = 1 + 43 + 1;
-
-impl Drop for Sealer {
-    /// Overwrites the key, so it does not linger in freed memory.
-    fn drop(&mut self) {
-        for b in &mut self.file_key {
-            // SAFETY: a valid reference to a byte
-            unsafe { std::ptr::write_volatile(b, 0) };
-        }
-    }
-}
 
 fn seal_payload(
     header: &[u8],
@@ -226,14 +217,14 @@ fn new_payload(file_key: &[u8]) -> Result<([u8; 16], ChaCha20Poly1305), Error> {
 }
 
 /// The header of a new file, and its file key.
-fn new_header(password: &str, log_n: u8) -> Result<(Vec<u8>, [u8; 16]), Error> {
-    let mut file_key = [0u8; 16];
+fn new_header(password: &str, log_n: u8) -> Result<(Vec<u8>, Secret), Error> {
+    let mut file_key = Wiped(vec![0u8; 16]);
     let mut salt = [0u8; 16];
-    getrandom::fill(&mut file_key).map_err(|_| Error::Random)?;
+    getrandom::fill(&mut file_key.0).map_err(|_| Error::Random)?;
     getrandom::fill(&mut salt).map_err(|_| Error::Random)?;
 
     let wrap_key = scrypt_key(password, &salt, log_n)?;
-    let wrapped = ChaCha20Poly1305::new_from_slice(&wrap_key)
+    let wrapped = ChaCha20Poly1305::new_from_slice(&*wrap_key)
         .map_err(|_| Error::Damaged("key"))?
         .encrypt(&[0u8; 12].into(), &file_key[..])
         .map_err(|_| Error::Damaged("wrap"))?;
@@ -250,7 +241,7 @@ fn new_header(password: &str, log_n: u8) -> Result<(Vec<u8>, [u8; 16]), Error> {
     out.push(b' ');
     out.extend_from_slice(STANDARD_NO_PAD.encode(mac).as_bytes());
     out.push(b'\n');
-    Ok((out, file_key))
+    Ok((out, Secret::new(&file_key)))
 }
 
 /// Decrypts an age file encrypted with a password.
@@ -272,7 +263,7 @@ pub fn decrypt_all(files: &[Vec<u8>], password: &str) -> Result<Vec<Vec<u8>>, Er
 fn decrypt_with(
     file: &[u8],
     password: &str,
-    opened: &mut Option<(Vec<u8>, Vec<u8>)>,
+    opened: &mut Option<(Vec<u8>, Secret)>,
 ) -> Result<Vec<u8>, Error> {
     let dearmored;
     let file = match armored_body(file) {
@@ -299,7 +290,7 @@ fn decrypt_with(
         return Err(Error::Damaged("payload too short"));
     }
     let (nonce, mut sealed) = payload.split_at(16);
-    let cipher = payload_cipher(&file_key, nonce)?;
+    let cipher = payload_cipher(file_key.bytes(), nonce)?;
     let mut plain = Vec::with_capacity(sealed.len());
     let mut i = 0u64;
     loop {
@@ -322,7 +313,7 @@ fn decrypt_with(
 }
 
 /// Where the payload of a file begins, and its key.
-fn open_header(file: &[u8], password: &str) -> Result<(usize, Vec<u8>), Error> {
+fn open_header(file: &[u8], password: &str) -> Result<(usize, Secret), Error> {
     let rest = file
         .strip_prefix(INTRO)
         .ok_or(Error::Damaged("not an age file"))?;
@@ -394,18 +385,19 @@ fn open_header(file: &[u8], password: &str) -> Result<(usize, Vec<u8>), Error> {
         return Err(Error::TooMuchWork(log_n));
     }
     let wrap_key = scrypt_key(password, &salt, log_n)?;
-    let file_key = ChaCha20Poly1305::new_from_slice(&wrap_key)
+    let file_key = ChaCha20Poly1305::new_from_slice(&*wrap_key)
         .map_err(|_| Error::Damaged("key"))?
         .decrypt(&[0u8; 12].into(), &body[..])
         .map_err(|_| Error::WrongPassword)?;
+    let file_key = Wiped(file_key);
 
     // the header MAC
-    let mut m = <Hmac<Sha256> as KeyInit>::new_from_slice(&hmac_key(&file_key)?)
+    let mut m = <Hmac<Sha256> as KeyInit>::new_from_slice(&*hmac_key(&file_key)?)
         .map_err(|_| Error::Damaged("key"))?;
     m.update(&file[..header_len]);
     m.verify_slice(&mac)
         .map_err(|_| Error::Damaged("header MAC does not match"))?;
-    Ok((pos, file_key))
+    Ok((pos, Secret::new(&file_key)))
 }
 
 // ----- files too large for the memory ---------------------------------------
@@ -428,7 +420,7 @@ impl<W: Write> Writer<W> {
 
     /// The same without the password, and without its work.
     pub fn of(mut out: W, sealer: &Sealer) -> io::Result<Writer<W>> {
-        let (nonce, cipher) = new_payload(&sealer.file_key)?;
+        let (nonce, cipher) = new_payload(sealer.file_key.bytes())?;
         out.write_all(&sealer.header)?;
         out.write_all(&nonce)?;
         Ok(Writer {
@@ -508,7 +500,7 @@ impl<R: BufRead> Reader<R> {
             }
         }
         let (_, file_key) = open_header(&header, password)?;
-        Reader::payload(file, &file_key)
+        Reader::payload(file, file_key.bytes())
     }
 
     /// Reads a file of `sealer` without the password.
@@ -518,7 +510,7 @@ impl<R: BufRead> Reader<R> {
         if header != sealer.header {
             return Err(Error::WrongPassword.into());
         }
-        Reader::payload(file, &sealer.file_key)
+        Reader::payload(file, sealer.file_key.bytes())
     }
 
     fn payload(mut file: R, file_key: &[u8]) -> io::Result<Reader<R>> {
@@ -567,31 +559,31 @@ impl<R: BufRead> Read for Reader<R> {
     }
 }
 
-fn scrypt_key(password: &str, salt: &[u8], log_n: u8) -> Result<[u8; 32], Error> {
+fn scrypt_key(password: &str, salt: &[u8], log_n: u8) -> Result<Key, Error> {
     let mut full_salt = Vec::with_capacity(SCRYPT_LABEL.len() + salt.len());
     full_salt.extend_from_slice(SCRYPT_LABEL);
     full_salt.extend_from_slice(salt);
     let params = scrypt::Params::new(log_n, 8, 1).map_err(|_| Error::Damaged("scrypt"))?;
-    let mut key = [0u8; 32];
-    scrypt::scrypt(password.as_bytes(), &full_salt, &params, &mut key)
+    let mut key = Key::zero();
+    scrypt::scrypt(password.as_bytes(), &full_salt, &params, &mut *key)
         .map_err(|_| Error::Damaged("scrypt"))?;
     Ok(key)
 }
 
-fn hkdf(salt: &[u8], ikm: &[u8], info: &[u8]) -> Result<[u8; 32], Error> {
-    let mut out = [0u8; 32];
+fn hkdf(salt: &[u8], ikm: &[u8], info: &[u8]) -> Result<Key, Error> {
+    let mut out = Key::zero();
     Hkdf::<Sha256>::new(Some(salt), ikm)
-        .expand(info, &mut out)
+        .expand(info, &mut *out)
         .map_err(|_| Error::Damaged("hkdf"))?;
     Ok(out)
 }
 
-fn hmac_key(file_key: &[u8]) -> Result<[u8; 32], Error> {
+fn hmac_key(file_key: &[u8]) -> Result<Key, Error> {
     hkdf(&[], file_key, b"header")
 }
 
 fn header_mac(file_key: &[u8], header: &[u8]) -> Result<[u8; 32], Error> {
-    let mut m = <Hmac<Sha256> as KeyInit>::new_from_slice(&hmac_key(file_key)?)
+    let mut m = <Hmac<Sha256> as KeyInit>::new_from_slice(&*hmac_key(file_key)?)
         .map_err(|_| Error::Damaged("key"))?;
     m.update(header);
     Ok(m.finalize().into_bytes().into())
@@ -599,7 +591,7 @@ fn header_mac(file_key: &[u8], header: &[u8]) -> Result<[u8; 32], Error> {
 
 fn payload_cipher(file_key: &[u8], nonce: &[u8]) -> Result<ChaCha20Poly1305, Error> {
     let key = hkdf(nonce, file_key, b"payload")?;
-    ChaCha20Poly1305::new_from_slice(&key).map_err(|_| Error::Damaged("key"))
+    ChaCha20Poly1305::new_from_slice(&*key).map_err(|_| Error::Damaged("key"))
 }
 
 /// STREAM nonce: an 11-byte big-endian chunk counter and the last-chunk

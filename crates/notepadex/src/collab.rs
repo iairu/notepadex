@@ -326,6 +326,10 @@ impl Collab {
 /// The colour of a person, on a light or a dark page (the accents of
 /// Catppuccin Latte and Mocha).
 fn colour(id: PersonId, dark: bool) -> Color32 {
+    if crate::roles::high() {
+        let lanes = &crate::roles::roles_on(dark).lanes;
+        return lanes[id as usize % lanes.len()];
+    }
     const LIGHT: [u32; 8] = [
         0x1e66f5, 0xd20f39, 0x40a02b, 0x8839ef, 0xfe640b, 0x179299, 0xea76cb, 0xdf8e1d,
     ];
@@ -345,6 +349,18 @@ fn shared_id(app: &App, index: usize) -> Option<DocId> {
         .iter()
         .find(|(_, o)| ids.contains(&Some(o.tab)))
         .map(|(id, _)| *id)
+}
+
+/// Whether others see or edit the document of tab `index`, or its folder is
+/// shared.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn is_shared(app: &App, index: usize) -> bool {
+    let path = app.tabs[index].doc.path.as_deref();
+    let session = app.collab.session.as_ref();
+    let folder = session.and_then(|s| s.folder()).map(|f| &f.root);
+    shared_id(app, index).is_some()
+        || is_notes(app, index)
+        || path.zip(folder).is_some_and(|(p, dir)| p.starts_with(dir))
 }
 
 /// Whether tab `index` shows the notes of the channel, which are kept with
