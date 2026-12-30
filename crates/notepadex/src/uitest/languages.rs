@@ -130,6 +130,31 @@ menus! {
     help "?",
 }
 
+/// The window, a menu and Preferences in each language of the website, to
+/// look at (`NOTEPADEX_SHOTS=folder`).
+#[test]
+#[ignore = "takes minutes, and only makes pictures"]
+fn pictures() {
+    isolated("languages::pictures", || {
+        let settings = entries_of("Settings");
+        let entry = settings
+            .iter()
+            .find(|e| plain(e).ends_with("Preferences..."))
+            .expect("Settings > Preferences...");
+        let mut ui = open_entry_sized(entry, false, egui::vec2(1100.0, 700.0)).unwrap();
+        for (code, files) in crate::native_lang::texts::FILES {
+            crate::native_lang::set(Some(files[0]));
+            // the font of its script is looked for by a thread
+            for _ in 0..20 {
+                std::thread::sleep(std::time::Duration::from_millis(50));
+                ui.settle();
+            }
+            ui.shot(&format!("language {code}"));
+        }
+        crate::native_lang::set(None);
+    });
+}
+
 /// Every page of Preferences.
 #[test]
 fn preferences() {

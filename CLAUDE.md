@@ -14,6 +14,11 @@
 - An environment variable of our own begins with `NOTEPADEX_`, and is never a secret, nor a program to start or anything else that is a risk when another program sets it. Those are settings, and secrets are kept with `crate::passwords`, as the tokens in `crates/notepadex/src/integrations.rs`.
 - In a test of many things, note what is wrong and go on, as `Problems` in `crates/notepadex/src/uitest` does, instead of ending at the first.
 
+## Texts of the interface
+
+- Every text is written in English and looked up in `resources/notepadex/lang` while it is drawn. A short text made with `format!` is written `crate::said!`, one that is painted by hand or only for screen readers goes through `crate::native_lang::ui` ([docs/TRANSLATIONS.md](docs/TRANSLATIONS.md)).
+- With a new or changed text, add its translation in all 22 languages: `python3 tools/interface_texts.py` lists what is missing, `--todo` and `--add` take it from there.
+
 ## Packages of others
 
 - After a change to `Cargo.lock`, run `cargo vet` and commit what it changes in `supply-chain` ([docs/PACKAGES.md](docs/PACKAGES.md)). Otherwise the next release stops. Never certify a package you did not read: list it with `cargo vet add-exemption <package> <version>` and name it in the pull request.
