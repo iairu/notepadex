@@ -300,7 +300,7 @@ fn sidebar(ui: &mut Ui, side: Rect, view: &mut View, book: &Book) {
                 if searching {
                     for h in &view.hits.2 {
                         let p = &book.pages[h.page];
-                        if page_row(ui, &visuals, &font, &p.nav, h.page == here, 0.0).clicked() {
+                        if page_row(ui, &visuals, &font, &crate::native_lang::ui(&p.nav), h.page == here, 0.0).clicked() {
                             open = Some((h.page, None));
                         }
                         for (block, words) in &h.places {
@@ -319,7 +319,7 @@ fn sidebar(ui: &mut Ui, side: Rect, view: &mut View, book: &Book) {
                     return;
                 }
                 if let Some(p) = book.pages.first() {
-                    if page_row(ui, &visuals, &font, &p.nav, here == 0, 0.0).clicked() {
+                    if page_row(ui, &visuals, &font, &crate::native_lang::ui(&p.nav), here == 0, 0.0).clicked() {
                         open = Some((0, None));
                     }
                 }
@@ -327,7 +327,7 @@ fn sidebar(ui: &mut Ui, side: Rect, view: &mut View, book: &Book) {
                     let first = s.pages[0];
                     let inside = s.pages.contains(&here);
                     let unfolded = view.folds.get(&s.title).copied().unwrap_or(inside);
-                    let resp = page_row(ui, &visuals, &font, &s.title, here == first, 10.0);
+                    let resp = page_row(ui, &visuals, &font, &crate::native_lang::ui(&s.title), here == first, 10.0);
                     chevron(ui, resp.rect.left_center() + vec2(11.0, 0.0), unfolded);
                     if resp.clicked() {
                         if here == first {
@@ -342,7 +342,7 @@ fn sidebar(ui: &mut Ui, side: Rect, view: &mut View, book: &Book) {
                     }
                     for &i in &s.pages[1..] {
                         let p = &book.pages[i];
-                        if page_row(ui, &visuals, &font, &p.nav, i == here, 20.0).clicked() {
+                        if page_row(ui, &visuals, &font, &crate::native_lang::ui(&p.nav), i == here, 20.0).clicked() {
                             open = Some((i, None));
                         }
                     }
@@ -468,7 +468,7 @@ fn header(ui: &mut Ui, content: Rect, view: &mut View, book: &Book, page: usize,
     let font = dialog::font();
     let size = font.size * if narrow { 1.25 } else { 1.55 };
     let mut job = LayoutJob::simple_singleline(
-        p.title.clone(),
+        crate::native_lang::ui(&p.title).into_owned(),
         FontId::new(size, font.family.clone()),
         ui.visuals().strong_text_color(),
     );

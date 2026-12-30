@@ -2552,11 +2552,10 @@ fn no_repository_ui(app: &mut App, ui: &mut egui::Ui) {
         text(ui, format!("The folder {} {more}", name_of(d)), d);
     }
     if let Some(f) = &file {
-        let either = if folder.is_some() { " either" } else { "" };
-        let said = format!(
-            "The file {} is not in a git repository{either}.",
-            name_of(f)
-        );
+        let said = match folder {
+            Some(_) => format!("The file {} is not in a git repository either.", name_of(f)),
+            None => format!("The file {} is not in a git repository.", name_of(f)),
+        };
         text(ui, said, f);
     }
     if folder.is_none() && file.is_none() {

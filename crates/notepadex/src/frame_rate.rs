@@ -110,8 +110,8 @@ fn fps(place: f32) -> Option<u32> {
 /// What stands beside a slider.
 fn said(fps: Option<u32>, before: &str) -> String {
     match fps {
-        Some(fps) => format!("{before}{fps} FPS"),
-        None => "Unlimited".into(),
+        Some(fps) => format!("{}{fps} FPS", crate::native_lang::ui(before)),
+        None => crate::native_lang::ui("Unlimited").into_owned(),
     }
 }
 
@@ -384,7 +384,7 @@ fn slider(ui: &mut Ui, name: &str, before: &str, value: &mut f32) {
     let y = resp.rect.center().y;
     if !above {
         let at = pos2(r.left(), y);
-        p.text(at, Align2::LEFT_CENTER, name, font.clone(), colour);
+        p.text(at, Align2::LEFT_CENTER, crate::native_lang::ui(name), font.clone(), colour);
     }
     let at = pos2(rail.right() + 14.0, y);
     p.text(at, Align2::LEFT_CENTER, rate, font, colour);

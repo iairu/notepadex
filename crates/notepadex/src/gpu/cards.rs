@@ -68,7 +68,7 @@ pub fn offers(cards: &[Card]) -> Vec<Offer> {
         out.push(offer(
             "software".into(),
             "DirectX 12".into(),
-            "without a graphics card, slower",
+            &crate::native_lang::ui("without a graphics card, slower"),
         ));
     } else if cfg!(target_os = "linux") {
         for card in cards {
@@ -81,7 +81,7 @@ pub fn offers(cards: &[Card]) -> Vec<Offer> {
         out.push(offer(
             "software".into(),
             "OpenGL".into(),
-            "without a graphics card, slower",
+            &crate::native_lang::ui("without a graphics card, slower"),
         ));
     }
     out

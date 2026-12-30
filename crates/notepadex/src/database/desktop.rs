@@ -772,11 +772,11 @@ impl Database {
                     self.say(Level::Info, m, None);
                 }
                 let (name, what) = match d.task {
-                    Task::Create => (&d.new.name, "made"),
-                    Task::Change => (&d.table, "changed"),
-                    Task::Drop => (&d.table, "deleted"),
+                    Task::Create => (&d.new.name, "the table was made"),
+                    Task::Change => (&d.table, "the table was changed"),
+                    Task::Drop => (&d.table, "the table was deleted"),
                 };
-                let text = format!("{seconds:.3} s, the table {name} was {what}");
+                let text = crate::said!("{name}: {what} ({seconds:.3} s)");
                 self.say(Level::Good, text, None);
                 // its rows, if they are shown
                 let gone =

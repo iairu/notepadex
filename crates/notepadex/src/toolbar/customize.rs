@@ -199,7 +199,7 @@ fn commands(app: &App, bar: &Bar, search: &mut String, ui: &mut Ui, todo: &mut V
         }
         list.show(ui, |ui| {
             for (menu, all) in menus {
-                egui::CollapsingHeader::new(menu)
+                egui::CollapsingHeader::new(crate::native_lang::ui(menu))
                     .id_salt(("toolbar_menu", menu))
                     .show(ui, |ui| {
                         for o in all {

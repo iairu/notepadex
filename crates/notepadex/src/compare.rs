@@ -743,9 +743,9 @@ pub fn step(hunks: &[Hunk], current: Option<usize>, forward: bool) -> Option<usi
 fn summary(d: &Diff, current: Option<usize>, o: Options) -> String {
     if d.hunks.is_empty() {
         return if o.ignore_whitespace || o.ignore_case {
-            "No differences (with what is ignored)".to_string()
+            crate::native_lang::ui("No differences (with what is ignored)").into_owned()
         } else {
-            "No differences".to_string()
+            crate::native_lang::ui("No differences").into_owned()
         };
     }
     let n = d.hunks.len();

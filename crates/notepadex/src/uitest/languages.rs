@@ -36,8 +36,10 @@ fn on_screen(ui: &Ui) -> BTreeSet<String> {
 /// Names of files, and what is in the documents that are opened: English in
 /// every language.
 const NAMES: &[&str] = &[
-    "Actor", "Class", "Daily note", "Daily notes", "Done", "In progress", "Interface", "Note",
-    "Package", "To do", "Trim Trailing Space and Save",
+    "Actor", "Class", "Daily note", "Daily notes", "Default", "Done", "Header", "In progress",
+    "Interface", "Line", "Note", "Package", "Profile", "To do", "Trim Trailing Space and Save",
+    // (Notepad++'s own translation has it in another way)
+    "Windows (CR LF)",
 ];
 
 /// Looks at the screen in German.

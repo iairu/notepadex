@@ -895,10 +895,10 @@ fn chips(ui: &mut Ui, provides: &[Provides]) {
         ui.spacing_mut().item_spacing.x = 4.0;
         for p in provides {
             let (text, tip) = if p.is_supported() {
-                (RichText::new(p.to_string()).small(), "Used by NotepadEX")
+                (RichText::new(crate::native_lang::ui(&p.to_string())).small(), "Used by NotepadEX")
             } else {
                 (
-                    RichText::new(p.to_string()).small().weak(),
+                    RichText::new(crate::native_lang::ui(&p.to_string())).small().weak(),
                     "Read from the extension, not used by NotepadEX yet",
                 )
             };
@@ -1229,12 +1229,12 @@ fn manager(app: &mut App, ctx: &egui::Context) {
                     .width(130.0)
                     .selected_text(
                         ext.filter
-                            .map_or(crate::native_lang::ui("Everything").into_owned(), |p| p.to_string())
+                            .map_or(crate::native_lang::ui("Everything").into_owned(), |p| crate::native_lang::ui(&p.to_string()).into_owned())
                     )
                     .show_ui(ui, |ui| {
                         ui.selectable_value(&mut ext.filter, None, "Everything");
                         for p in Provides::ALL {
-                            ui.selectable_value(&mut ext.filter, Some(p), p.to_string());
+                            ui.selectable_value(&mut ext.filter, Some(p), crate::native_lang::ui(&p.to_string()));
                         }
                     });
                 #[cfg(any(target_arch = "wasm32", feature = "registry"))]

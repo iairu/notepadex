@@ -208,7 +208,7 @@ pub(super) fn check_parts(
 ) {
     for part in Part::ALL.into_iter().filter(|p| there.contains(p)) {
         let mut on = chosen.contains(&part);
-        let mut label = part.label().to_owned();
+        let mut label = crate::native_lang::ui(part.label()).into_owned();
         if let Some(s) = sizes.get(&part).filter(|_| part != Part::Passwords) {
             label += &format!(" ({})", size(*s));
         }

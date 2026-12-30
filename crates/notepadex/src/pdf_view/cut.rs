@@ -216,9 +216,7 @@ pub fn act(app: &mut App, ctx: &egui::Context, index: usize, asked: Asked) {
                     let left = pages.iter().filter(same).count();
                     // (if it is all of them, there was an error, which is told)
                     if left > 0 && left < pages.len() {
-                        let pages = if left == 1 { "page is" } else { "pages are" };
-                        let text =
-                            format!("{left} {pages} too small for this crop and not changed");
+                        let text = format!("Too small for this crop and not changed: {left} pages");
                         app.notify(ctx, text);
                     }
                 }
