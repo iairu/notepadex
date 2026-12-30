@@ -131,6 +131,9 @@ pub struct Settings {
     pub fenced: BTreeSet<Kind>,
     /// Programs that run without the fence ([`key`]).
     pub outside: BTreeSet<String>,
+    /// Programs ([`key`]) that are fenced on Windows without the account too
+    /// ([`works_without_account`]).
+    pub inside: BTreeSet<String>,
     pub folders: Vec<Folder>,
     /// The programs ([`key`]) that may only connect to these sites, each as
     /// [`site`] gives it. It counts for those that are fenced.
@@ -145,6 +148,7 @@ impl Settings {
         Settings {
             fenced: BTreeSet::new(),
             outside: BTreeSet::new(),
+            inside: BTreeSet::new(),
             folders: Vec::new(),
             sites: BTreeMap::new(),
             log: true,
@@ -154,6 +158,13 @@ impl Settings {
     /// Whether the user wants the program fenced.
     pub fn fences(&self, kind: Kind, id: &str) -> bool {
         self.fenced.contains(&kind) && !self.outside.contains(&key(kind, id))
+    }
+
+    /// Whether that also holds where Windows has no account for it.
+    pub fn fences_without_account(&self, kind: Kind, id: &str) -> bool {
+        self.fences(kind, id)
+            && !matches!(kind, Kind::Plugin | Kind::Code)
+            && (self.inside.contains(&key(kind, id)) || works_without_account(kind, id))
     }
 
     /// The sites that program `key` is limited to.
@@ -278,17 +289,23 @@ pub fn support() -> Result<(), String> {
     Err("NotepadEX can do this on Linux, macOS and Windows only.".into())
 }
 
-/// Whether this system can fence programs of this kind in, or why not. On
-/// Windows more of them than [`support`] says: agents and servers need no
-/// account.
-pub fn support_for(kind: Kind) -> Result<(), String> {
-    let all = support();
-    #[cfg(windows)]
-    if all.is_err() && matches!(kind, Kind::Agent | Kind::Mcp | Kind::Server) {
-        return Ok(());
-    }
-    let _ = kind;
-    all
+/// The language servers that were tried on Windows without the account
+/// (`cargo run -p nex-lsp --example check -- --limits`) and do all they do
+/// without limits. The limits are on for them from the start. Others have
+/// trouble with what `windows/token.rs` says does not work.
+const WITHOUT_ACCOUNT: &[&str] = &[];
+
+/// Whether a program is known to work with the limits that Windows keeps
+/// without the account.
+pub fn works_without_account(kind: Kind, id: &str) -> bool {
+    kind == Kind::Server && WITHOUT_ACCOUNT.contains(&id)
+}
+
+/// Whether programs are fenced in here without the account that Windows
+/// would need for all of it: only some ([`Settings::fences_without_account`]),
+/// and none is limited to sites.
+pub fn without_account() -> bool {
+    cfg!(windows) && support().is_err()
 }
 
 type Known = Option<(Instant, Result<(), String>)>;
@@ -432,11 +449,16 @@ pub fn run_if_asked() {
 
 /// Whether program `id` is fenced in when it starts now.
 pub fn is_fenced(kind: Kind, id: &str) -> bool {
-    let wanted = {
-        let s = state();
-        s.setup.is_some() && s.settings.fences(kind, id)
-    };
-    wanted && support_for(kind).is_ok()
+    let s = state();
+    if s.setup.is_none() || !s.settings.fences(kind, id) {
+        return false;
+    }
+    let light = s.settings.fences_without_account(kind, id);
+    drop(s);
+    match without_account() {
+        true => light,
+        false => support().is_ok(),
+    }
 }
 
 /// A command that runs `program`, inside the fence when [`is_fenced`].
@@ -510,7 +532,7 @@ fn command_by(
     let rules = places::rules(kind, id, program, needs, &setup, &folders);
     let only = door.as_ref().filter(|_| limited);
     #[cfg(windows)]
-    if support().is_err() {
+    if without_account() {
         let cmd = windows::token::command(&key, by, &rules, &setup.data)?;
         return Ok(give(cmd));
     }

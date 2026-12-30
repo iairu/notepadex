@@ -104,15 +104,6 @@ fn groups() -> Result<Vec<Sid>, String> {
             all.push(Sid::copy((*list).Groups[0].Sid));
         }
     }
-    for n in std::env::var("NEX_FENCE_TRY")
-        .unwrap_or_default()
-        .split(' ')
-    {
-        let parts: Vec<u32> = n.split('-').filter_map(|p| p.parse().ok()).collect();
-        if let Some((a, rest)) = parts.split_first() {
-            all.push(Sid::new(*a as u8, rest));
-        }
-    }
     Ok(all)
 }
 
@@ -176,13 +167,9 @@ fn outer(args: &[OsString]) -> Result<u32, String> {
             for w in home.iter().flat_map(|h| ways(path, h)) {
                 let _ = open_way(&w, &way);
             }
-            let began = std::time::Instant::now();
             if let Err(e) = slot.open(path, write, &readers) {
                 // the program says what it misses
                 eprintln!("NotepadEX cannot open {} to it: {e}", path.display());
-            }
-            if began.elapsed().as_secs() > 0 {
-                eprintln!("opened {} in {:?}", path.display(), began.elapsed());
             }
         };
         open(&mut common, &temp, true);

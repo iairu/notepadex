@@ -12,8 +12,9 @@ name: Language servers
 # again to check the servers, and commit it.
 #
 # The fence around programs (File > Program Access) is checked by ci.yml. With
-# "limits" this workflow tries only that of Windows without an administrator,
-# with real servers and agents.
+# "limits" this workflow checks the servers on Windows inside the one that
+# needs no administrator, and tries some other programs in it. Those that work
+# are in WITHOUT_ACCOUNT of crates/nex-fence/src/lib.rs.
 
 on:
   workflow_dispatch:
@@ -31,7 +32,7 @@ on:
         type: boolean
         default: false
       limits:
-        description: 'Only try the limits of Windows without an administrator'
+        description: 'Check with the limits of Windows that need no administrator'
         type: boolean
         default: false
 
@@ -107,12 +108,6 @@ jobs:
         run: |
           mapfile -t programs < <(jq -r '.[]' <<< "$PROGRAMS" | tr -d '\r')
           cargo run --locked -p nex-fence --example check -- token "${programs[@]}"
-      - name: Try TLS with more groups
-        if: ${{ !cancelled() && matrix.programs[0] == 'rust-analyzer' }}
-        env:
-          NEX_FENCE_TRY: 5-11 5-4 5-15 2-0 2-1 5-64-10 5-113
-        run: cargo run --locked -p nex-fence --example check -- token 'cargo over HTTPS'
-
   # Every download of every system, looked up without fetching it.
   downloads:
     name: Downloads exist
@@ -131,11 +126,11 @@ jobs:
 
   installed:
     name: ${{ matrix.system }}, ${{ matrix.kind }}
-    if: ${{ !inputs.pins && !inputs.limits }}
+    if: ${{ !inputs.pins }}
     strategy:
       fail-fast: false
       matrix:
-        system: ${{ fromJSON(inputs.systems == 'all' && '["windows","linux","macos"]' || format('["{0}"]', inputs.systems)) }}
+        system: ${{ fromJSON(inputs.limits && '["windows"]' || inputs.systems == 'all' && '["windows","linux","macos"]' || format('["{0}"]', inputs.systems)) }}
         kind: [download, npm, toolchain]
     runs-on: ${{ matrix.system == 'linux' && 'ubuntu-latest' || format('{0}-latest', matrix.system) }}
     timeout-minutes: 60
@@ -198,7 +193,7 @@ jobs:
       - name: Check the servers
         run: >
           cargo run --locked -p nex-lsp --example check --
-          --installed-by ${{ matrix.kind }} --report report.md ${{ inputs.servers != '' && '--verbose' || '' }} $SERVERS
+          --installed-by ${{ matrix.kind }} --report report.md ${{ inputs.limits && '--limits' || '' }} ${{ inputs.servers != '' && '--verbose' || '' }} $SERVERS
       - name: Report
         if: always()
         run: cat report.md >> "$GITHUB_STEP_SUMMARY"

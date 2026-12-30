@@ -362,7 +362,7 @@ fn main() {
         let _ = std::fs::create_dir(SHARED);
     }
     println!("system: {:?}", nex_fence::support());
-    println!("agents: {:?}", nex_fence::support_for(Kind::Agent));
+    println!("without the account: {:?}", nex_fence::without_account());
     println!("sites: {:?}", nex_fence::sites_support());
     let only: RefCell<Option<Vec<String>>> = RefCell::new(None);
     let other = base.join("other");
@@ -376,6 +376,7 @@ fn main() {
      -> Result<Child, String> {
         nex_fence::set(Settings {
             fenced: fenced.then_some(Kind::Agent).into_iter().collect(),
+            inside: [nex_fence::key(Kind::Agent, id)].into(),
             sites: (only.borrow().iter())
                 .map(|s| (nex_fence::key(Kind::Agent, id), s.clone()))
                 .collect(),
