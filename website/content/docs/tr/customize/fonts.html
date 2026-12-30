@@ -1,0 +1,27 @@
+<!--
+title: Yazı tipleri
+seo: Yazı tipleri, bitişik harf ve yedek yazı tipi
+description: NotepadEX'te düzenleyici yazı tipini seçin, bitişik harfleri ve OpenType özelliklerini açın, yedek yazı tipleri belirleyin, emojiyi renkli gösterin.
+-->
+<p><b>Ayarlar &gt; Tercihler &gt; Fonts</b>, düzenleyicinin yazı tipini ayarlar; yanında açık ve koyu önizleme vardır. Web uygulamasında yazı tiplerini tarayıcı seçer.</p>
+<figure><img src="/docs-img/prefs-fonts.webp" alt="Tercihler'in Fonts sayfası: düzenleyicinin yazı tipi, bitişik harfler ve OpenType özellikleri, yedek yazı tipleri ve metnin nasıl çizildiği"><figcaption>Settings &gt; Preferences &gt; Fonts.</figcaption></figure>
+
+<h2>Düzenleyici yazı tipi</h2>
+<p>Temanın, Notepad++'taki gibi <b>Ayarlar &gt; Stil Yapılandırıcı</b> içinde ayarlanan kendi yazı tipi vardır; bkz. <a href="/docs/customize/dark-mode-and-styles/">Koyu mod ve stiller</a>. Sayfa, burada yazı tipini, boyutu, kalın, italik ya da altı çiziliyi değiştirene kadar o yazı tipini gösterir: değiştirmek <b>Use this font with every theme</b> kutusunu işaretler. Temanın yazı tipine dönmek için işareti kaldırın. Kalınlık, satır yüksekliği ve harf aralığı her zaman geçerlidir.</p>
+
+<h2>Yazı tipi seçme</h2>
+<p>Liste, yüklü her yazı tipini kendi harfleriyle gösterir. Adıyla aramak için yazın ya da yalnızca onları görmek için <b>Sans Serif</b>, <b>Serif</b>, <b>Monospace</b> veya başka bir türe tıklayın. İşaretçinin ya da ok tuşlarının altındaki yazı tipi, listenin altında değiştirebileceğiniz bir metinle önizlenir; Enter ya da tıklama onu seçer. NotepadEX açıkken yüklediğiniz yazı tipleri liste sonraki açılışında orada olur. <b>Genel &gt; Dialog Font</b> ve Stil Yapılandırıcı'nınkiler gibi diğer yazı tipi listeleri de aynı şekilde çalışır.</p>
+
+<h2>Bitişik harfler ve OpenType özellikleri</h2>
+<ul>
+<li><b>Draw ligatures</b>, yazı tipinde varsa (Fira Code ve Cascadia Code'da olduğu gibi) <code>=&gt;</code> ve <code>!=</code> gibi karakterleri birleştirir. <b>Show the single characters while the caret is on a ligature</b>, düzenlerken birini ayırır.</li>
+<li><b>Features</b>, <code>ss01</code>, <code>zero</code>, <code>cv05=2</code> ya da <code>-calt</code> gibi OpenType özellik adlarını alır. Hangilerinin olduğunu yazı tipi belirler.</li>
+</ul>
+
+<h2>Yedek yazı tipleri</h2>
+<p>Düzenleyici yazı tipinde bulunmayan karakterler, bu listede onları içeren ilk yazı tipinden gelir. Adları virgülle ayırın, örneğin <code>Noto Sans JP, Noto Sans Arabic</code>. <b>Installed</b> bu bilgisayardaki yazı tiplerini listeler.</p>
+
+<h2>Çizim</h2>
+<p>Emoji renkli gösterilebilir ve metin daha keskin çizilebilir: harfleri ve sütunları o zaman ekranın tam piksellerindedir.</p>
+<p><b>Tercihler &gt; Düzenleme 1 &gt; Smooth font</b>, düzenleyici harflerinin kenarlarının nasıl çizildiğini belirler. <b>Enabled</b>, metin ile arka plan arasındaki tonları kullanır (kenar yumuşatma). <b>Disabled</b> hiç kullanmaz: her piksel ya açıktır ya kapalı. <b>Default (System)</b>, Windows'un ayarına uyar ve diğer sistemlerde <b>Enabled</b> ile aynıdır. <code>settings.json</code> içinde <code>smooth_font</code> olarak geçer: <code>system</code>, <code>disabled</code> ya da <code>enabled</code>.</p>
+<p>Aynı ayarlar <a href="/docs/customize/settings-json/">settings.json</a> içinde <code>buffer_font_features</code> ve <code>buffer_font_fallbacks</code> olarak bulunur.</p>

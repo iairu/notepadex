@@ -1,0 +1,73 @@
+<!--
+title: settings.json
+seo: settings.json과 언어별 설정
+description: Zed 형식의 settings.json 파일로 NotepadEX의 모든 것을 텍스트로 설정하고, 언어나 프로젝트별로 탭 크기, 줄 바꿈, 서식 지정을 정하세요.
+-->
+<p><b>설정 &gt; 환경설정</b> 페이지에는 Notepad++의 설정이 있습니다. 그 위에 NotepadEX는 Zed 형식의 <code>settings.json</code> 파일도 읽습니다. 환경설정과 보기 메뉴의 모든 것, 그곳에 둘 자리가 없는 설정, 한 언어에만 적용되는 설정을 지정할 수 있습니다.</p>
+<figure><img src="/docs-img/settings-json.webp" alt="새 settings.json: 파일의 용도를 설명하는 주석과, 모든 파일 및 개별 언어에 켤 수 있는 설정"><figcaption>NotepadEX가 처음 만들어 주는 settings.json에는 켤 수 있는 설정이 나열되어 있습니다.</figcaption></figure>
+<p>환경설정 창 아래의 <b>Edit settings.json...</b> 버튼으로 엽니다. 처음에는 주석이 있는 템플릿으로 만들어집니다. 프로젝트는 루트 폴더에 자체 <code>.zed/settings.json</code> 파일을 둘 수 있습니다.</p>
+<pre><code>{
+  "tab_size": 4,
+  "show_whitespaces": "none",
+  "languages": {
+    "Python": { "tab_size": 4, "hard_tabs": false, "format_on_save": "on" },
+    "Makefile": { "hard_tabs": true },
+    "Markdown": { "soft_wrap": "preferred_line_length", "preferred_line_length": 80 }
+  }
+}</code></pre>
+<p>파일을 저장하면 변경이 바로 적용됩니다. 오류가 있으면 상태 표시줄이 위치를 알려 주며, 오류 없이 저장할 때까지 이전 내용이 유지됩니다. 주석과 끝의 쉼표는 허용됩니다.</p>
+
+<h2>키</h2>
+<table>
+<thead><tr><th>키</th><th>하는 일</th></tr></thead>
+<tbody>
+<tr><td><code>tab_size</code></td><td>탭 너비와 들여쓰기 크기, 1~64</td></tr>
+<tr><td><code>hard_tabs</code></td><td><code>true</code> 값은 탭, <code>false</code> 값은 공백으로 들여씁니다</td></tr>
+<tr><td><code>backspace_unindents</code></td><td><code>true</code> 값이면 들여쓰기에서 <kbd>Backspace</kbd> 키가 한 단계를 통째로 지웁니다</td></tr>
+<tr><td><code>auto_indent</code></td><td>자동 들여쓰기를 켜거나 끕니다</td></tr>
+<tr><td><code>soft_wrap</code></td><td><code>"none"</code>, <code>"editor_width"</code>, <code>"preferred_line_length"</code>, <code>"bounded"</code> 중 하나</td></tr>
+<tr><td><code>preferred_line_length</code></td><td>줄이 바뀌는 열, 없으면 80</td></tr>
+<tr><td><code>show_whitespaces</code></td><td><code>"all"</code> 값은 공백과 탭을 표시하고, <code>"none"</code> 값은 숨깁니다</td></tr>
+<tr><td><code>remove_trailing_whitespace_on_save</code></td><td>저장할 때 줄 끝을 정리합니다</td></tr>
+<tr><td><code>ensure_final_newline_on_save</code></td><td>저장할 때 파일 끝에 줄 바꿈을 넣습니다</td></tr>
+<tr><td><code>use_autoclose</code></td><td><code>false</code> 값은 닫는 괄호와 따옴표 자동 삽입을 끕니다</td></tr>
+<tr><td><code>syntax_errors</code></td><td><code>false</code> 값은 잘못된 구문 밑줄을 끕니다</td></tr>
+<tr><td><code>deceptive_characters</code></td><td><code>false</code> 값은 보이지 않는 문자, 역방향 문자, 비슷해 보이는 문자 표시를 끕니다</td></tr>
+<tr><td><code>gutter.line_numbers</code></td><td><code>false</code> 값은 줄 번호를 숨깁니다</td></tr>
+<tr><td><code>formatter</code>, <code>format_on_save</code>, <code>prettier</code></td><td><a href="/docs/code/formatting/">서식 지정</a> 참고</td></tr>
+<tr><td><code>buffer_font_features</code>, <code>buffer_font_fallbacks</code></td><td><a href="/docs/customize/fonts/">글꼴</a> 참고</td></tr>
+<tr><td><code>sleep_tabs_after</code></td><td>사용하지 않는 탭이 <a href="/docs/files/windows-and-tabs/#sleeping-tabs">잠드는</a> 시간(분)(10, <code>0</code>은 안 함)</td></tr>
+<tr><td><code>tabs_memory_limit</code></td><td>화면 밖 탭이 일찍 <a href="/docs/files/windows-and-tabs/#sleeping-tabs">잠들기</a> 전에 열린 탭 전체가 대략 쓸 수 있는 메가바이트(256, <code>0</code>은 무제한)</td></tr>
+<tr><td><code>terminal.shell_integration</code>, <code>terminal.restore</code></td><td><code>false</code> 값은 명령 표시나 지난 세션 터미널 복원을 끕니다</td></tr>
+<tr><td><code>terminal.keep_running</code></td><td><code>false</code> 값은 업데이트나 재시작 중에도 <a href="/docs/code/terminal/#programs-that-keep-running">계속 실행</a>되는 대신 NotepadEX와 함께 셸을 끝냅니다</td></tr>
+<tr><td><code>terminal.warn_before_paste</code></td><td><code>false</code> 값은 <a href="/docs/code/terminal/#paste">묻지 않고</a> 터미널에 붙여 넣습니다</td></tr>
+</tbody>
+</table>
+
+<h2 id="all">모든 설정</h2>
+<p>내 <code>settings.json</code> 파일에는 환경설정의 각 페이지, 보기 메뉴, 맞춤법 검사, Agent Panel, HEX-Editor 같은 창마다의 섹션이 있습니다.</p>
+<pre><code>{
+  "tab_bar": { "vertical": true },
+  "dark_mode": { "mode": "system", "tone": "blue" },
+  "view": { "minimap": true, "zoom": 2 }
+}</code></pre>
+<p>환경설정 창 아래의 <b>All settings</b> 버튼을 누르면 모든 설정이 새 탭에 나열되고, 각 설정의 기능, 가능한 값, 현재 값이 표시됩니다. 원하는 것을 <code>settings.json</code> 파일에 복사하세요.</p>
+<ul>
+<li>파일의 내용이 환경설정보다 우선합니다. 환경설정이나 메뉴에서 그런 설정을 바꾸면 NotepadEX가 새 값을 파일에 쓰며 주석은 그대로 둡니다.</li>
+<li>파일에서 설정을 빼면 이전 값이 다시 적용됩니다.</li>
+<li>프로젝트의 <code>.zed/settings.json</code> 파일은 이 항목들을 설정할 수 없으므로, 열어 본 폴더가 프로그램을 바꿀 수 없습니다.</li>
+<li>비밀번호, 토큰, API 키는 파일에 절대 저장되지 않습니다.</li>
+<li>웹 앱은 <code>settings.json</code> 파일을 읽지 않습니다.</li>
+</ul>
+
+<h2>우선하는 설정</h2>
+<p>약한 것부터 강한 것 순:</p>
+<ol>
+<li>환경설정</li>
+<li>내 <code>settings.json</code> 파일</li>
+<li>프로젝트의 <code>.zed/settings.json</code> 파일</li>
+<li>내 파일의 문서 언어 블록</li>
+<li>프로젝트 파일의 언어 블록</li>
+<li>파일의 <code>.editorconfig</code></li>
+</ol>
+<p>언어 블록은 <code>"C++"</code>, <code>"Shell Script"</code> 처럼 언어 메뉴나 Zed의 언어 이름으로 찾습니다.</p>

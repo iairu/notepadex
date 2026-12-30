@@ -1,0 +1,87 @@
+<!--
+title: 内联助手和代码补全
+seo: 内联助手和输入时的 AI 补全
+description: 描述修改要求即可改写选中文本，输入时在光标处以灰色显示 AI 补全建议，还能在 NotepadEX 中预测你的下一处编辑。可使用本机或托管模型。
+-->
+<h2>内联助手</h2>
+<p>内联助手修改你选中的文本，或在光标处写入新文本。它使用 <a href="/docs/ai/agent-panel/">Agent Panel</a> 中选定的模型或代理，你也可以在输入框中另选。</p>
+<figure><img src="/docs-img/inline-assist.webp" alt="编辑器中的一个函数，将删除的行标为红色，其下的新行标为绿色；下方是内联助手框：指令、模型，以及 Accept、Reject 和 Regenerate 按钮"><figcaption>内联助手在你接受之前就在文档中显示更改内容。</figcaption></figure>
+<ol class="steps">
+<li>选中文本，或将光标放在应插入新文本的位置。</li>
+<li>按 <kbd>Ctrl+Shift+I</kbd>，或选择 <b>编辑 &gt; Inline Assist...</b>。</li>
+<li>输入你的要求并按 <kbd>Enter</kbd>。更改会直接显示在文档中：将删除的行标为红色，新行标为绿色。</li>
+<li><b>Accept</b>（<kbd>Ctrl+Enter</kbd>）将更改作为一个撤消步骤写入，<b>Reject</b>（<kbd>Esc</kbd>）保持文本不变，<b>Regenerate</b> 重新请求。</li>
+</ol>
+<p>在你接受之前，文档不会改变。当更改内容超出窗口时，输入框保持可见，<b>&#9650;</b> 和 <b>&#9660;</b> 可跳转到上一处和下一处更改。</p>
+<h3 id="inline-agents">选择模型或代理</h3>
+<p>指令旁的列表包含 Agent Panel 的所有模型，桌面版还包含 <b>External Agents</b>，如 Claude Code、Gemini CLI 和 Codex。选择代理时，第二个列表显示该代理提供的模型。此处的选择也会同步到 Agent Panel。</p>
+<p>代理像模型一样以差异形式回答。它可能读取项目中的其他文件。NotepadEX 会拒绝它请求许可的任何操作（例如修改文件），因此这类任务请交给 Agent Panel。</p>
+<p>代理程序会在后台继续运行，因此下一次使用内联助手时无需等待它启动。闲置 30 分钟后它会结束，每次使用内联助手都会重新计时。<b>首选项 &gt; AI Agent &gt; Keep running for</b> 可设置其他时长；0 表示立即结束。</p>
+
+<h2>输入时的 AI 补全</h2>
+<p><b>编辑 &gt; AI Completion &gt; Completions as You Type</b> 会在你停止输入片刻后，在光标处以灰色显示模型猜测的后续内容。</p>
+<figure><img src="/docs-img/ai-completion-settings.webp" alt="AI 补全设置：输入时显示补全的复选框、Ollama 服务器、模型、请求前的停顿时间和最大行数"><figcaption>AI 补全的设置。</figcaption></figure>
+<table>
+<thead><tr><th>按键</th><th>作用</th></tr></thead>
+<tbody>
+<tr><td><kbd>Tab</kbd></td><td>接受整个补全</td></tr>
+<tr><td><kbd>Ctrl+Right</kbd></td><td>接受下一个单词</td></tr>
+<tr><td><kbd>Esc</kbd></td><td>丢弃补全</td></tr>
+<tr><td><kbd>Alt+\</kbd></td><td>立即请求一次，即使该设置已关闭</td></tr>
+</tbody>
+</table>
+<p><b>AI Completion Settings...</b> 用于选择服务器、模型、停顿时间和补全的最大行数。专为填充代码设计的小模型响应最快，例如：</p>
+<pre><code>ollama pull qwen2.5-coder:1.5b</code></pre>
+
+<h2 id="built-in">不用 Ollama 的补全</h2>
+<p>在桌面版中，NotepadEX 可以自行运行一个小模型。在你要求之前不会下载任何内容，其他功能无需它也能正常使用。</p>
+<ol class="steps">
+<li>选择 <b>编辑 &gt; AI Completion &gt; AI Completion Settings...</b>，然后选中 <b>Built in, offline</b>。</li>
+<li>按模型旁的 <b>Download</b>。<b>Qwen2.5-Coder 0.5B</b>（874 MB）速度快，适合补完一行。<b>Qwen2.5-Coder 1.5B</b>（1.9 GB）写出的代码更好，但速度慢两到三倍。</li>
+<li>打开 <b>Show completions as you type</b>。</li>
+</ol>
+<p>此后它无需联网即可工作，你的文本保留在本机上。模型使用时需要 1 到 2.2 GB 内存。它不会预测你的下一处编辑。<b>删除</b> 可将其删除。</p>
+
+<h2 id="next-edit">你的下一处编辑</h2>
+<p>一处编辑常常导致别处也需要修改：重命名的变量仍在用旧名称，需要的地方缺少新字段或新参数。<b>编辑 &gt; AI Completion &gt; Predict the Next Edit</b> 会在相应位置给出该修改建议，旧文本标红，新行放在绿色框中。启用“输入时补全”时，此功能开启。</p>
+<table>
+<thead><tr><th>按键</th><th>作用</th></tr></thead>
+<tbody>
+<tr><td><kbd>Tab</kbd></td><td>跳转到该编辑处。当光标位于该行时，以一个撤消步骤应用它，并给出下一个建议</td></tr>
+<tr><td><kbd>Esc</kbd></td><td>丢弃建议。继续输入或移动光标也会丢弃</td></tr>
+<tr><td><kbd>Alt+F9</kbd></td><td>立即请求一次，即使 <b>Predict the Next Edit</b> 已关闭。“输入时补全”必须开启，因为它记录最近的编辑</td></tr>
+</tbody>
+</table>
+<p>如果该编辑处不在可视范围内，文本边缘的标签会说明它在哪一行。一个文件中的编辑也会引出其他文件中的修改：切换到使用了你所改内容的文件，就会在那里提供修改建议。</p>
+<p>任何聊天或代码模型都可以；只做中间填充的模型不行。约 30 亿参数的模型能发现的内容明显多于更小的模型，设置窗口中的 <b>Model for edits</b> 可以与补全所用的模型不同：</p>
+<pre><code>ollama pull qwen2.5-coder:3b</code></pre>
+
+<h3 id="other-files">从其他文件发送的内容</h3>
+<p>模型会获得你最近编辑的差异，以及其他文件中与光标周围文本有相同名称的部分：来自打开的文档，以及同一文件夹中文本提及的文件（例如某个 import）。按文件名判断含有机密的文件（<code>.env</code>、密钥、密码）和加密文档会被排除，<a href="/docs/ai/agent-panel/#hidden-secrets">其他文件中的密码和密钥会被隐藏</a>。设置窗口中的 <b>Send related parts of other files</b> 可关闭此功能。在你另外勾选 <b>Also to hosted models</b> 之前，托管模型不会获得其他文件的任何内容。</p>
+
+<h3 id="copilot">GitHub Copilot</h3>
+<p>在桌面版中，可以用 GitHub Copilot 代替模型提供补全。你需要一个带 Copilot 订阅的 GitHub 账户；有免费订阅可选。</p>
+<ol class="steps">
+<li>选择 <b>编辑 &gt; AI Completion &gt; AI Completion Settings...</b>，然后选中 <b>GitHub Copilot</b>。</li>
+<li>按 <b>Install and Sign In</b>。首次使用时会下载 GitHub 的 Copilot 语言服务器，约 150 MB。</li>
+<li>按 <b>Copy Code and Open GitHub</b>，在打开的页面中粘贴代码并允许访问。</li>
+<li>打开 <b>Show completions as you type</b>。</li>
+</ol>
+<p>按键相同，<b>Predict the Next Edit</b> 同样可用。如果使用 GitHub Enterprise 服务器上的 Copilot，请在 <b>GitHub address</b> 下输入其地址。</p>
+<p>你进行补全的文档会发送给 GitHub，但按文件名判断含有机密的文件、NotepadEX 在其中发现密码或密钥的文档以及加密文档除外。只有勾选 <b>Let Copilot use other open files and the project's folders</b> 后，Copilot 才会获知你打开的其他文件和项目的文件夹。</p>
+
+<h3 id="zeta">Zed 的 Zeta</h3>
+<p>Zeta 2.1 是 Zed 编辑器的编辑预测模型。Zed 以 Apache 2.0 许可证发布它，NotepadEX 可以在你自己的 Ollama 上使用它。它提供补全和下一处编辑，行中间也可以。不会向 Zed 发送任何内容，你也无需 Zed 账户。该模型不随 NotepadEX 附带。</p>
+<ol class="steps">
+<li>安装 <a href="https://ollama.com/download">Ollama</a> 并启动它。</li>
+<li>选择 <b>编辑 &gt; AI Completion &gt; AI Completion Settings...</b>，然后选中 <b>Zed's Zeta</b>。</li>
+<li>按 <b>Download</b>。Ollama 只需下载一次模型，从 huggingface.co 下载 5.1 GB。<b>删除</b> 可将其删除。</li>
+<li>打开 <b>Show completions as you type</b>。</li>
+</ol>
+<p>它需要约 6 GB 内存，没有显卡时速度很慢。下载的是一个并非由 Zed 制作的<a href="https://huggingface.co/mradermacher/zeta-2.1-GGUF">适配 Ollama 的转换版</a>；NotepadEX 会用已知的校验和检查它，并删除与之不符的文件。</p>
+<p>如果你的 Ollama 中已有 Zeta 2 或 2.1（其他大小也可以），请选择 <b>An AI model</b> 并在那里选中它。网页版也可以这样做。</p>
+
+<h3>在网页版中</h3>
+<p>页面从你的浏览器与 Ollama 通信，因此 Ollama 必须允许该页面访问。设置窗口会显示确切的命令，形式如下：</p>
+<pre><code>OLLAMA_ORIGINS=https://www.notepadex.com ollama serve</code></pre>
+<p>Safari 不允许网页访问你电脑上的服务器。请使用 Chrome、Edge 或 Firefox。</p>

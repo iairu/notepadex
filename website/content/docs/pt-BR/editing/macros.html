@@ -21,7 +21,7 @@ description: Grave teclas e comandos como uma macro no NotepadEX, reproduza-a, e
 <figure><img src="/docs-img/macro-run.webp" alt="Uma lista de frutas em que uma macro gravada acrescentou um marcador de lista a cada linha depois de rodar até o fim do arquivo"><figcaption>Uma macro que acrescenta um marcador de lista, executada até o fim do arquivo.</figcaption></figure>
 
 <h2>Salvar uma macro</h2>
-<p><b>Macro &gt; Salvar macro atual</b> pede um nome e, se você quiser, um atalho. As macros salvas aparecem no fim do menu Macro e na <a href="/docs/customize/title-bar-and-palette/">paleta de comandos</a>, e ficam no <code>shortcuts.xml</code> da pasta de configurações, no mesmo formato do Notepad++, então macros copiadas do Notepad++ também funcionam.</p>
+<p><b>Macro &gt; Save Current Recorded Macro</b> pede um nome e, se você quiser, um atalho. As macros salvas são listadas no fim do menu Macro e na <a href="/docs/customize/title-bar-and-palette/">paleta de comandos</a>, e ficam em <code>shortcuts.xml</code> na pasta de configurações, no mesmo formato do Notepad++, então macros copiadas do Notepad++ também funcionam, incluindo as pesquisas delas.</p>
 <p>Para renomear uma macro, mudar o atalho dela ou excluí-la, abra <b>Configurações &gt; Mapa de atalhos</b> e a aba <b>Macros</b>, ou escolha <b>Modificar atalho/Excluir macro</b> no fim do menu Macro.</p>
 
 <h2>O que uma macro pode gravar</h2>
@@ -29,6 +29,8 @@ description: Grave teclas e comandos como uma macro no NotepadEX, reproduza-a, e
 <li>Digitar, apagar, mover o cursor e selecionar, com o teclado.</li>
 <li>Recortar, copiar e colar.</li>
 <li>Comandos de menu, como uma operação com linhas ou uma conversão de maiúsculas.</li>
-<li>Pesquisas e substituições da caixa de diálogo Localizar, com o texto e as opções.</li>
+<li>Pesquisas na caixa de diálogo Localizar: Find Next, Count, Find All, Replace, Replace All, Find in Files, Mark e as outras, cada uma com o texto e as opções. <b>Localizar &gt; Localizar próximo</b> (<kbd>F3</kbd>) mantém o texto que procurou, exceto depois de <b>Selecionar e localizar próximo</b>, que pega a palavra no cursor a cada vez.</li>
 </ul>
-<p>Cliques do mouse no texto e as opções digitadas em outras caixas de diálogo não são gravados: mova-se com o teclado durante a gravação.</p>
+<p>Executar uma macro não altera o que você tem na caixa de diálogo Localizar. Uma macro que substitui em arquivos, em projetos ou em todos os documentos abertos pergunta uma vez antes de rodar. Executada até o fim do arquivo, uma pesquisa não volta ao início, e a macro termina quando uma pesquisa não encontra mais nada.</p>
+<p>Cliques do mouse no texto e opções digitadas em outras caixas de diálogo não são gravados: mova-se com o teclado durante a gravação.</p>
+<p><b>Macro &gt; Convert Macro to Script</b> (no programa para desktop) abre uma macro gravada ou salva como um <a href="/docs/extensions/lua-scripts/">script Lua</a>. Um script pode fazer o que uma macro não faz: decidir, contar e perguntar algo a você.</p>

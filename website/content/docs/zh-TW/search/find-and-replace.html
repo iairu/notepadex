@@ -9,7 +9,7 @@ description: 在 NotepadEX 中尋找與取代：尋找對話方塊及其選項�
 <ol class="steps" data-howto="在 NotepadEX 中尋找文字">
 <li>按 <kbd>Ctrl+F</kbd>。</li>
 <li>在 <b>尋找內容</b> 中輸入要尋找的內容。先前的搜尋都在它的清單中。</li>
-<li>按一下 <b>尋找下一個</b> 或按 <kbd>Enter</kbd>。每按一次就會移到下一個相符項目。</li>
+<li>按一下 <b>尋找下一個</b> 或按 <kbd>Enter</kbd>。每按一次前往下一個相符項目，<kbd>Ctrl+Enter</kbd> 前往上一個。</li>
 <li>按 <kbd>Esc</kbd> 關閉對話方塊，然後用 <kbd>F3</kbd>（下一個）和 <kbd>Shift+F3</kbd>（上一個）繼續尋找。</li>
 </ol>
 <p>尋找頁籤上的其他按鈕：</p>
@@ -27,6 +27,7 @@ description: 在 NotepadEX 中尋找與取代：尋找對話方塊及其選項�
 <tr><td>區分大小寫</td><td>區分大寫和小寫字母</td></tr>
 <tr><td>循環搜尋</td><td>到達文件一端後從另一端繼續搜尋</td></tr>
 <tr><td>僅尋找選取範圍</td><td>只在選取範圍內搜尋和取代</td></tr>
+<tr><td>醒目提示所有相符項目</td><td>在尋找或取代分頁開啟時，隨輸入標示文字中所有相符項目。預設開啟</td></tr>
 <tr><td>透明</td><td>讓對話方塊呈半透明，可設定為一律透明或失去焦點時透明</td></tr>
 </tbody>
 </table>
@@ -47,6 +48,21 @@ description: 在 NotepadEX 中尋找與取代：尋找對話方塊及其選項�
 <p><b>在所有開啟的文件中取代</b> 會在每個頁籤中做同樣的事。每次全部取代都是一個還原步驟：<kbd>Ctrl+Z</kbd> 會全部復原。</p>
 <figure><img src="/docs-img/replace-dialog.webp" alt="取代對話方塊正在尋找並取代 Hello，有取代、全部取代和在所有開啟的文件中取代等按鈕" loading="lazy"><figcaption>取代，底部是各項選項和搜尋模式。</figcaption></figure>
 
+<h2 id="inline">行內尋找與取代</h2>
+<p>勾選 <b>偏好設定 &gt; 尋找 &gt; Find and Replace inline</b> 即可像 VS Code 一樣，在文字右上角出現小列取代對話方塊。<kbd>Ctrl+F</kbd> 開啟以尋找，<kbd>Ctrl+H</kbd> 開啟以取代，左側箭頭顯示或隱藏取代欄位。它隨輸入前往第一個相符項目並顯示目前是第幾個，例如 <b>2 of 17</b>。若相符項目被小列蓋住，文字會捲開。</p>
+<table>
+<thead><tr><th>小列中的按鍵</th><th>作用</th></tr></thead>
+<tbody>
+<tr><td><kbd>Enter</kbd> / <kbd>Ctrl+Enter</kbd> 或 <kbd>Shift+Enter</kbd></td><td>下一個／上一個相符項目。在取代欄位中，<kbd>Enter</kbd> 取代相符項目並前往下一個</td></tr>
+<tr><td><kbd>Ctrl+Alt+Enter</kbd></td><td>全部取代</td></tr>
+<tr><td><kbd>Alt+Enter</kbd></td><td>選取所有相符項目以一起編輯</td></tr>
+<tr><td><kbd>Alt+C</kbd>, <kbd>Alt+W</kbd>, <kbd>Alt+R</kbd>, <kbd>Alt+X</kbd></td><td>大小寫須相符、全字拼寫須相符、規則運算式、延伸模式</td></tr>
+<tr><td><kbd>Alt+L</kbd></td><td>僅在目前選取的文字中尋找與取代，直到再按一次</td></tr>
+<tr><td><kbd>Esc</kbd></td><td>關閉小列</td></tr>
+</tbody>
+</table>
+<p><b>…</b> 按鈕開啟尋找對話方塊，以使用計數、全部尋找和其他按鈕。在檔案中尋找和標記一律使用對話方塊。</p>
+
 <h2>不開對話方塊的快速搜尋</h2>
 <table>
 <thead><tr><th>命令（搜尋選單）</th><th>按鍵</th><th>作用</th></tr></thead>
@@ -62,4 +78,4 @@ description: 在 NotepadEX 中尋找與取代：尋找對話方塊及其選項�
 <p>在<a href="/docs/customize/title-bar-and-palette/">命令選擇區</a>中，輸入 <code>:</code> 加上數字也可以跳至該行。</p>
 
 <h2>搜尋設定</h2>
-<p><b>偏好設定 &gt; 尋找</b> 可設定對話方塊的行為：是否從選取範圍填入 <b>尋找內容</b> 以及最多幾個字元、選取範圍較大時是否自動勾選 <b>僅尋找選取範圍</b>、按下尋找下一個後是否保持開啟、取代是否在最後一個相符項目後停止，以及搜尋結果視窗如何列出相符項目。</p>
+<p><b>偏好設定 &gt; 尋找</b> 設定對話方塊的行為：是否以選取文字填入 <b>尋找內容：</b> 及字元上限、大量選取是否自動勾選 <b>僅尋找選取範圍</b>、是否醒目提示所有相符項目、尋找與取代是否<a href="#inline">行內</a>開啟、尋找下一個後是否保持開啟、取代是否在最後一個相符項目後停止，以及搜尋結果視窗如何列出相符項目。</p>

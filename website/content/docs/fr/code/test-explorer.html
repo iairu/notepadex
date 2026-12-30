@@ -1,0 +1,51 @@
+<!--
+title: Test Explorer
+seo: Lancer, déboguer et mesurer les tests
+description: Listez, lancez et déboguez les tests d’un projet en Rust, Python, JavaScript, Go, Java, C#, C++, PHP ou Ruby, aussi à chaque enregistrement.
+-->
+<p><b>Exécuter &gt; Tests &gt; Test Explorer</b> liste les tests du projet ouvert et les lance avec l’outil propre au projet. Rien n’est à configurer.</p>
+<figure><img src="/docs-img/test-explorer.webp" alt="Le Test Explorer à gauche avec trois tests d’un projet Rust, tous réussis, et des coches vertes à côté des tests dans le code"><figcaption>Le Test Explorer, et les résultats à côté du code.</figcaption></figure>
+<table>
+<thead><tr><th>Outil</th><th>Trouvés par</th><th>La couverture nécessite</th><th>Le débogage nécessite</th></tr></thead>
+<tbody>
+<tr><td><code>cargo test</code></td><td><code>Cargo.toml</code></td><td><code>cargo install cargo-llvm-cov</code></td><td>Rien : CodeLLDB est téléchargé à la première utilisation</td></tr>
+<tr><td>pytest</td><td><code>test_*.py</code> et <code>*_test.py</code></td><td><code>pip install coverage</code></td><td><code>pip install debugpy</code></td></tr>
+<tr><td>Jest</td><td><code>jest</code> dans <code>package.json</code></td><td>Rien</td><td>Rien : js-debug est téléchargé à la première utilisation</td></tr>
+<tr><td>Vitest</td><td><code>vitest</code> dans <code>package.json</code></td><td><code>npm install -D @vitest/coverage-v8</code></td><td>Comme pour Jest</td></tr>
+<tr><td><code>go test</code></td><td><code>go.mod</code></td><td>Rien</td><td>Delve (<code>dlv</code>)</td></tr>
+<tr><td>Maven</td><td><code>pom.xml</code></td><td>Rien : JaCoCo est lancé par Maven</td><td>Non disponible</td></tr>
+<tr><td>Gradle</td><td><code>build.gradle</code> ou <code>build.gradle.kts</code></td><td>Rien : JaCoCo est lancé par Gradle</td><td>Non disponible</td></tr>
+<tr><td><code>dotnet test</code> (xUnit, NUnit, MSTest)</td><td>Le <code>.csproj</code> d’un projet de tests</td><td><code>dotnet add package coverlet.collector</code>, que les nouveaux projets de tests ont déjà</td><td>Rien : netcoredbg est téléchargé à la première utilisation. Sous macOS, compilez-le et placez-le dans le <code>PATH</code></td></tr>
+<tr><td>GoogleTest, Catch2 et doctest</td><td><code>CMakeLists.txt</code></td><td><code>pip install gcovr</code>, et GCC ou Clang</td><td>Rien : CodeLLDB est téléchargé à la première utilisation</td></tr>
+<tr><td>PHPUnit et Pest</td><td><code>composer.json</code> ou <code>phpunit.xml</code></td><td>L’extension PHP PCOV ou Xdebug</td><td>Xdebug : son adaptateur de débogage est téléchargé à la première utilisation, avec votre accord, et nécessite Node.js</td></tr>
+<tr><td>RSpec et Minitest</td><td><code>*_spec.rb</code>, <code>*_test.rb</code> et <code>test_*.rb</code></td><td>Rien</td><td><code>gem install debug</code></td></tr>
+</tbody>
+</table>
+<p>Quand il manque quelque chose, le panneau le dit et propose un bouton qui exécute la commande dans le terminal. Pour Python, le <code>.venv</code> du projet est utilisé quand il existe.</p>
+<p>Java, C# et C++ sont d’abord compilés ; l’onglet <b>Log</b> montre ce que dit le compilateur. Un projet C++ est compilé dans le dossier de sa dernière compilation, ou dans <code>build</code>, et pour la couverture dans <code>notepadex-coverage</code> à l’intérieur. Quand cette compilation n’a pas d’informations de débogage, le débogage en crée une dans <code>notepadex-debug</code>. Les tests que seul CTest connaît sont listés sous CTest après la première exécution.</p>
+
+<h2>Lancer des tests</h2>
+<ul>
+<li><b>Run All</b> lance tout, <b>Failed</b> seulement les tests échoués, et ▶ un test, un groupe ou un fichier.</li>
+<li>Le ▶ à côté d’un test dans l’éditeur fait de même, et se transforme en résultat : ✓, ✖ ou – pour ignoré.</li>
+<li>Sélectionnez un test pour voir son message, sa sortie et un lien vers la ligne fautive. Cette ligne affiche aussi le message dans l’éditeur.</li>
+<li>Les tests créés à l’exécution, comme les jeux de paramètres, <code>test.each</code>, les jeux de données et les sous-tests Go, apparaissent sous leur test après la première exécution.</li>
+</ul>
+<p>Dans un dossier non approuvé, les tests s’exécutent en <a href="/docs/files/workspace-and-projects/#restricted-mode">Restricted Mode</a>. Un test qui a besoin d’un fichier ailleurs ou d’un site web y échoue tant que vous ne l’autorisez pas.</p>
+
+<h2 id="on-save">Des tests à chaque enregistrement</h2>
+<p>Activez <b>Exécuter &gt; Tests &gt; Run Affected Tests on Save</b>, ou le bouton <b>On Save</b> du Test Explorer. À chaque enregistrement d’un fichier, ses tests s’exécutent, ainsi que les tests des fichiers qui l’utilisent, directement ou via d’autres fichiers. Les résultats apparaissent dans la marge et dans le panneau. Un message n’apparaît que quand des tests commencent à échouer ou à réussir de nouveau.</p>
+<p>Ce qui utilise un fichier est lu dans le code : les imports en Rust, Python, Go, JavaScript et TypeScript, <code>#include</code> en C++, et les noms de classes en Java, C#, PHP et Ruby. Un test qui atteint un fichier autrement, par exemple en le lisant ou par son nom dans une chaîne, n’est pas trouvé : utilisez <b>Run All</b> pour ceux-là. Enregistrer de nouveau pendant l’exécution des tests les relance avec le nouveau code. Les tests que vous avez lancés vous-même se terminent d’abord.</p>
+
+<h2>Déboguer un test</h2>
+<p>Le bouton à l’insecte, ou <b>Debug Test</b> dans le menu contextuel, démarre le test dans le <a href="/docs/code/debugger/">débogueur</a> avec vos points d’arrêt. Java n’a pas encore de débogueur dans NotepadEX. CodeLLDB plante sur certaines classes de GoogleTest ; quand <code>lldb-dap</code> de LLVM est dans le <code>PATH</code>, il est utilisé à la place.</p>
+
+<h2>Couverture</h2>
+<p>Le bouton <b>Coverage</b> lance les tests et dessine une bande dans la marge de l’éditeur : les lignes vertes ont été exécutées, les rouges non, et les jaunes ont laissé une branche de côté. L’onglet <b>Coverage</b> liste les fichiers. <b>Exécuter &gt; Tests &gt; Show Coverage in Margin</b> masque la bande.</p>
+
+<h2 id="profile">Découvrir pourquoi un test est lent</h2>
+<p><b>Profile Test</b> dans le menu contextuel, ou <b>Exécuter &gt; Tests &gt; Profile Test at Caret</b>, enregistre où le test passe son temps, et montre les lignes lentes dans l’éditeur. Voir <a href="/docs/code/profiler/">Profileur</a>.</p>
+
+<h2>Dossiers distants, conteneurs et WSL</h2>
+<p>Dans un dossier ouvert par SSH, dans un <a href="/docs/code/dev-containers/">conteneur de développement</a> et dans un dossier de <a href="/docs/code/wsl/">WSL</a>, les tests s’y exécutent, avec les outils qui y sont installés, et peuvent aussi y être <a href="/docs/code/debugger/#elsewhere">débogués</a>. CodeLLDB, js-debug, netcoredbg et l’adaptateur pour PHP sont copiés sur le serveur à la première utilisation ; debugpy, Delve, Xdebug et la gem debug de Ruby doivent y être installés.</p>
+<p>L’application web n’a pas de Test Explorer, car elle ne peut pas lancer de programmes.</p>

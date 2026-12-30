@@ -1,0 +1,25 @@
+<!--
+title: Arquivos enormes
+seo: Abra arquivos de muitos gigabytes
+description: Abra logs e dumps de muitos gigabytes na hora no NotepadEX, pesquise, edite e salve-os sem carregá-los na memória.
+-->
+<p>Um arquivo de 512 MB ou mais abre na hora e fica no disco. O NotepadEX lê só as linhas da tela e mantém na memória apenas as suas alterações. Uma barra acima do texto diz <b>Huge file</b>.</p>
+<figure><img src="/docs-img/huge-file.webp" alt="Um arquivo CSV de três milhões de linhas com a barra Huge file acima dele, que tem um campo para ir a uma linha e os botões Find e Open in Editor"><figcaption>Um arquivo enorme, com a barra acima do texto.</figcaption></figure>
+
+<h2>O que funciona</h2>
+<ul>
+<li>Rolar para qualquer lugar, números de linha, quebra de linha, realce, recolher um bloco por vez e <a href="/docs/files/monitoring/">monitoramento</a>.</li>
+<li><b>Localizar</b> (<kbd>Ctrl+F</kbd>) com diferenciação de maiúsculas, palavra inteira e expressões regulares, e uma contagem das ocorrências.</li>
+<li><b>Substituir</b> (<kbd>Ctrl+H</kbd>) e Replace All, digitação, recortar, copiar, colar, desfazer e refazer.</li>
+<li><b>Ir para a linha</b> para uma linha, <code>+n</code> ou <code>-n</code> linhas a partir daqui, ou um lugar como <code>50%</code>.</li>
+<li>Gravar e executar macros.</li>
+</ul>
+<p>Pesquisar, Replace All e salvar rodam em segundo plano, e você pode cancelá-los. Salvar grava um arquivo novo, então o disco precisa de espaço para ele.</p>
+
+<h2 id="after-a-crash">Depois de uma falha</h2>
+<p>O NotepadEX registra cada alteração não salva conforme você a faz, criptografada como outro <a href="/docs/files/sessions-and-backup/#encryption">texto não salvo</a>. Depois de uma falha ou queda de energia, a próxima inicialização traz suas alterações de volta, ainda não salvas, e você pode desfazê-las.</p>
+<p>As alterações só se encaixam no arquivo em que foram feitas. Se outro programa mudou o arquivo antes da próxima inicialização, o NotepadEX avisa e abre o texto que você tinha inserido como um documento novo. Texto acrescentado no fim do arquivo não causa problema.</p>
+<p>Fechar o NotepadEX ainda pergunta se deve salvar um arquivo enorme.</p>
+
+<h2>Carregar o arquivo inteiro</h2>
+<p>O que precisa do texto inteiro, como Fold All e plugins, precisa de <b>Open in Editor</b>. Ele carrega na memória um arquivo de até 2 GB com todos os recursos. O comando <b>Huge File: Open on Demand / in Editor</b> na paleta de comandos alterna em qualquer sentido, também para arquivos menores.</p>

@@ -15,10 +15,36 @@ description: Oplossingen voor veelvoorkomende problemen met NotepadEX: de eerste
 
 <h2 id="window">Het venster verschijnt niet of ziet er verkeerd uit</h2>
 <ul>
-<li>NotepadEX tekent met OpenGL. Werk op een computer of virtuele machine zonder werkende grafische stuurprogramma's eerst de stuurprogramma's bij.</li>
+<li id="graphics">NotepadEX tekent met OpenGL. Op Windows zonder werkend OpenGL-stuurprogramma, bijvoorbeeld op een extern bureaublad, in een virtuele machine of met een oud stuurprogramma, gebruikt het in plaats daarvan DirectX 12, desnoods zonder grafische kaart. <b>? &gt; Foutopsporingsinformatie</b> toont achter <b>Graphics</b> welke het gebruikt.</li>
+<li>Opent het venster op Windows maar ziet het er fout uit, sluit NotepadEX dan en start het met <code>notepadex -graphics=directx</code>, of met <code>notepadex -graphics=software</code> om zonder grafische kaart te tekenen, wat trager is. Wil je altijd met een andere methode of grafische kaart tekenen, ook op Linux, kies die dan in <a href="/docs/customize/preferences/#graphics">Preferences &gt; Graphics</a>. Werkt NotepadEX niet met je keuze, dan gaat het vanzelf terug.</li>
+<li id="rendering-mode">Zien de letters er op Windows fout of te dun uit, probeer dan een andere <b>weergavemodus</b> in <b>Voorkeuren &gt; Overig</b>: GDI, DirectWrite, of DirectWrite met tekenen naar een GDI DC, dat voor het contrast de ClearType-instellingen van Windows volgt. Het verandert meteen. De modi tekenen de letters anders; kolommen en ligaturen blijven gelijk.</li>
+<li>Zegt een melding dat het venster niet kan worden getekend, werk dan het stuurprogramma van de grafische kaart of virtuele machine bij. De melding somt op wat is geprobeerd.</li>
+<li>Laat een grafisch stuurprogramma NotepadEX tijdens het starten sluiten, <a href="#safe-start">start het dan veilig</a>: op Windows tekent een veilige start met DirectX in plaats van OpenGL.</li>
 <li>Opent NotepadEX buiten beeld nadat je van beeldscherm bent gewisseld, start het dan met <code>notepadex -x0 -y0</code> om het linksboven te plaatsen.</li>
 <li>Past de titelbalk niet bij je bureaublad, vink dan <b>Use the system's title bar</b> aan in <a href="/docs/customize/title-bar-and-palette/">Voorkeuren &gt; Title Bar</a>.</li>
 </ul>
+
+<h2 id="safe-start">NotepadEX sluit of loopt vast direct na het starten</h2>
+<p>Open het opnieuw. Is NotepadEX binnen de eerste 20 seconden gecrasht, of vastgelopen totdat je het beëindigde, dan vraagt het hoe het deze keer moet starten:</p>
+<ul>
+<li><b>Start Safely</b> laat plug-ins, opstartscripts, Zed-extensies en de laatste sessie weg. Er wordt niets verwijderd: de sessie en de niet-opgeslagen tekst openen bij de volgende gewone start. Een veilige start heeft geen eigen sessie, dus sla op wat je daar schrijft. <b>Restart Normally</b> in het venster <b>Safe Start</b> beëindigt hem.</li>
+<li><b>Return to</b> de vorige versie verschijnt als NotepadEX is bijgewerkt en de nieuwe versie nog niet goed is gestart. Zie <a href="/docs/getting-started/updating/#return">Bijwerken</a>.</li>
+<li><b>Start Normally</b> probeert het opnieuw met alles.</li>
+</ul>
+<p>Op Windows heten de knoppen <b>Ja</b>, <b>Nee</b>, <b>Ok</b> en <b>Annuleren</b>, en de tekst zegt wat elk doet. Om op elk moment veilig te starten voer je <code>notepadex -safeStart</code> uit.</p>
+
+<h2 id="slow-start">NotepadEX start traag</h2>
+<p><b>? &gt; Foutopsporingsinformatie</b> toont achter <b>Start</b> hoe lang deze start duurde en de drie langste stappen. De laatste 20 starts staan in <code>starts.log</code> in de instellingenmap van deze computer, zodat je een trage later kunt opzoeken. Het bestand bevat stappen en tijden, geen namen van je bestanden. Op Windows is de eerste regel de tijd voordat de eigen code van NotepadEX begon, die aan Windows en virusscanners opgaat.</p>
+<p><a href="{{newissue}}">Meld je een trage start</a>, voeg dan dat bestand bij.</p>
+
+<h2 id="freeze">NotepadEX loopt vast of een deel ervan faalt</h2>
+<p>Als een deel van NotepadEX faalt, of het venster langer dan een seconde niet antwoordt, schrijft NotepadEX een rapport op je computer. <b>? &gt; Crash Reports...</b> toont ze:</p>
+<ul>
+<li><b>Show Report</b> opent er een. Een vastloperrapport zegt waar in het programma NotepadEX bleef hangen, wat er draaide en hoe lang. Het bevat geen namen of tekst van je documenten.</li>
+<li><b>Report on GitHub...</b> opent een nieuw issue in je browser, en de map met het rapport om bij te voegen. NotepadEX verstuurt zelf nooit een rapport.</li>
+<li><b>Count This Crash</b> laat de ontwikkelaar weten dat het is gebeurd. Eén druk stuurt de versie, het systeem en de mislukte functie naar notepadex.com, en verder niets; het venster toont die regel van tevoren.</li>
+</ul>
+<p>Moest je NotepadEX beëindigen terwijl het vastzat, dan toont de volgende start het rapport, en komen je <a href="/docs/files/sessions-and-backup/#snapshot">niet-opgeslagen documenten</a> terug. De web-app schrijft geen rapporten.</p>
 
 <h2 id="reset">Starten met schone instellingen</h2>
 <p>Om uit te zoeken of een instelling een probleem veroorzaakt, start je één keer met een lege instellingenmap, zonder aan je eigen instellingen te komen:</p>
@@ -28,6 +54,7 @@ description: Oplossingen voor veelvoorkomende problemen met NotepadEX: de eerste
 <h2 id="plugins">Een plugin of extensie doet vreemd</h2>
 <ul>
 <li>Start met <code>notepadex -noPlugin</code> om zonder Notepad++-plugins te starten.</li>
+<li>Mist een Notepad++-plug-in iets, laat haar dan <a href="/docs/extensions/notepad-plus-plus-plugins/#separate">binnen NotepadEX draaien</a>.</li>
 <li>Schakel extensies een voor een uit in <b>Zed Extensions &gt; Zed Extensions Manager</b>.</li>
 </ul>
 
@@ -37,7 +64,7 @@ description: Oplossingen voor veelvoorkomende problemen met NotepadEX: de eerste
 <h2 id="unsaved">Ik heb NotepadEX gesloten en mijn tekst is weg</h2>
 <ul>
 <li>Met de <a href="/docs/files/sessions-and-backup/#snapshot">sessie-momentopname</a> aan (de standaard) komen niet-opgeslagen documenten bij de volgende start terug. Start NotepadEX normaal, zonder <code>-nosession</code>.</li>
-<li>Voor een opgeslagen bestand bewaart <a href="/docs/files/local-history/">Bestand &gt; Local History</a> de eerdere opslagen.</li>
+<li>Ga voor een opgeslagen bestand terug naar een eerdere commit als de map <a href="/docs/files/local-history/">in git</a> staat.</li>
 <li>In de web-app staat de tekst in de opslag van de browser voor de site: je moet dezelfde browser en hetzelfde profiel gebruiken, en de sitegegevens mogen niet gewist zijn.</li>
 </ul>
 
@@ -46,7 +73,7 @@ description: Oplossingen voor veelvoorkomende problemen met NotepadEX: de eerste
 
 <h2 id="sync">Dropbox-synchronisatie stopt</h2>
 <ul>
-<li>Open <b>Instellingen &gt; Dropbox Sync...</b>: daar staat een eventuele fout. <b>Sync now</b> probeert het meteen opnieuw.</li>
+<li>Open <b>Instellingen &gt; Cloud Sync...</b>: het toont elke fout. <b>Sync now</b> probeert het meteen opnieuw.</li>
 <li>Laat Dropbox je niet koppelen, <a href="/docs/sync/own-dropbox-app/">gebruik dan een eigen Dropbox-app</a>.</li>
 <li>Een tabblad met de naam <b>(conflicted copy)</b> betekent dat een document op twee apparaten tegelijk is bewerkt; zie <a href="/docs/sync/dropbox-sync/#conflicts">Bewerkingen op twee apparaten</a>.</li>
 </ul>

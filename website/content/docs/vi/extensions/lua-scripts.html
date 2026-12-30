@@ -1,0 +1,126 @@
+<!--
+title: Script Lua
+seo: Tự động hóa NotepadEX bằng script Lua
+description: Viết script Lua sửa tài liệu, chạy lệnh menu và phản ứng sự kiện trong NotepadEX, thử trong bảng điều khiển script, gán phím tắt cho chúng.
+-->
+<p>NotepadEX tích hợp ngôn ngữ script Lua 5.4, cho những chỉnh sửa vượt quá khả năng của <a href="/docs/editing/macros/">macro</a> hay tìm và thay thế. Script đọc và thay đổi tài liệu, chạy bất kỳ lệnh menu nào, hỏi bạn, và có thể phản ứng khi tệp được mở, thay đổi hoặc lưu. Nó làm những gì plugin PythonScript và LuaScript làm cho Notepad++, trên Windows, macOS và Linux, không cần cài gì.</p>
+<figure><img src="/docs-img/lua-scripts.webp" alt="Một script Lua sắp xếp dòng theo độ dài mở trong trình soạn thảo, phía trên Script Console có đầu ra, một dòng đã gõ và một lỗi"><figcaption>Một script và Script Console.</figcaption></figure>
+<div class="callout"><p>Script cần chương trình máy tính. Chúng chạy với quyền của bạn và có thể đọc, thay đổi tệp của bạn, như mọi chương trình: chỉ chạy script bạn tin cậy.</p></div>
+
+<h2>Viết và chạy một script</h2>
+<ol class="steps" data-howto="Viết script Lua trong NotepadEX">
+<li>Chọn <b>Trình cắm &gt; Lua Scripts &gt; New Script...</b> rồi đặt tên. Nó mở ra với một script nhỏ chuyển văn bản đang chọn thành chữ hoa.</li>
+<li>Sửa nó, rồi chọn <b>Run Current Document as Script</b> trong cùng menu để thử. Tài liệu đang mở nào cũng chạy được theo cách này, dù đã lưu hay chưa.</li>
+<li>Lưu lại. Giờ nó được liệt kê trong <b>Trình cắm &gt; Lua Scripts</b> và trong <a href="/docs/customize/title-bar-and-palette/">bảng lệnh</a> (<kbd>Ctrl+Shift+P</kbd>).</li>
+</ol>
+<p>Mọi thứ script thay đổi trong một tài liệu là một bước: <kbd>Ctrl+Z</kbd> lấy lại tất cả. <b>Add Example Scripts</b> đưa vài script để học vào menu.</p>
+<p>Script là các tệp <code>.lua</code> trong thư mục <code>scripts</code> của thư mục thiết đặt; <b>Open Scripts Folder</b> mở thư mục đó. Thư mục con thành menu con. Tệp trong <code>scripts/lib</code> không được liệt kê: chúng là module mà script nạp bằng <code>require</code>.</p>
+
+<h2>Gán phím tắt cho script</h2>
+<p>Chọn <b>Trình cắm &gt; Lua Scripts &gt; Modify Shortcut...</b>, hoặc thẻ <b>Lệnh của trình cắm</b> của <b>Thiết đặt &gt; Ánh xạ phím tắt</b>, rồi nhấp đúp vào script. Đọc thêm ở <a href="/docs/customize/keyboard-shortcuts/">Phím tắt</a>.</p>
+
+<h2>Bảng điều khiển script</h2>
+<p><b>Trình cắm &gt; Lua Scripts &gt; Show Script Console</b> hiển thị những gì script <code>print</code>, và lỗi của chúng: nhấp một lỗi để đến dòng đó. Gõ Lua vào dòng ở cuối rồi nhấn <kbd>Enter</kbd> để chạy; giá trị của biểu thức được in ra, và <kbd>Up</kbd> gọi lại các dòng bạn đã gõ. <b>Stop</b> kết thúc script chạy quá lâu.</p>
+
+<h2>Biến macro thành script</h2>
+<p><b>Vĩ lệnh &gt; Convert Macro to Script</b> liệt kê macro đã ghi và các macro đã lưu, rồi mở cái bạn chọn thành script. Các bước của nó thành những dòng như sau, để bạn sửa tùy ý:</p>
+<pre><code>local function macro()
+  editor:type("- ")
+  editor:key("Down")
+  editor:key("Home")
+end
+
+npp.until_end(macro)</code></pre>
+
+<h2>Phản ứng với sự kiện</h2>
+<p>Script <code>startup.lua</code> chạy khi NotepadEX khởi động: chọn <b>Edit Startup Script</b> để tạo. Đây là chỗ cho các hàm chạy khi có gì đó xảy ra. Hàm này xóa dấu cách cuối dòng mỗi khi một tệp Python được lưu:</p>
+<pre><code>npp.on("beforesave", function(doc)
+  if doc:name():match("%.py$") then
+    doc:replace("[ \\t]+$", "", { regex = true })
+  end
+end)</code></pre>
+<p>Các hàm vẫn được đăng ký sau khi script kết thúc. Chạy lại script sẽ thay chúng, <b>Remove Event Handlers and Timers</b> gỡ tất cả, và hàm nào lỗi thì bị gỡ, lỗi hiện trong bảng điều khiển. Khởi động NotepadEX với <code>-noPlugin</code> sẽ bỏ qua <code>startup.lua</code>.</p>
+<table>
+<thead><tr><th>Sự kiện</th><th>Khi nào</th><th>Hàm nhận được</th></tr></thead>
+<tbody>
+<tr><td><code>open</code>, <code>new</code></td><td>Một tệp được mở, một tài liệu mới được tạo</td><td>tài liệu</td></tr>
+<tr><td><code>close</code></td><td>Một tài liệu bị đóng</td><td>tên của nó</td></tr>
+<tr><td><code>activate</code></td><td>Thẻ khác được đưa ra trước</td><td>tài liệu</td></tr>
+<tr><td><code>change</code></td><td>Bạn đã thay đổi tài liệu đang mở</td><td>tài liệu</td></tr>
+<tr><td><code>select</code></td><td>Con trỏ hoặc vùng chọn di chuyển</td><td>tài liệu, điểm đầu, điểm cuối</td></tr>
+<tr><td><code>char</code></td><td>Một ký tự được gõ</td><td>tài liệu, ký tự</td></tr>
+<tr><td><code>beforesave</code></td><td>Ngay trước khi tài liệu được lưu. Thay đổi của nó cũng được lưu; không thể hiện hộp thoại</td><td>tài liệu</td></tr>
+<tr><td><code>save</code></td><td>Một tài liệu đã được lưu</td><td>tài liệu</td></tr>
+<tr><td><code>shutdown</code></td><td>NotepadEX đóng</td><td>không gì</td></tr>
+</tbody>
+</table>
+
+<h2>Tham khảo: <code>npp</code></h2>
+<p><code>npp</code> là NotepadEX. Các hàm của nó được gọi bằng dấu chấm.</p>
+<table>
+<thead><tr><th>Hàm</th><th>Chức năng</th></tr></thead>
+<tbody>
+<tr><td><code>npp.command(name)</code></td><td>Chạy một lệnh menu, theo đường dẫn (<code>"Edit &gt; Convert Case to &gt; UPPERCASE"</code>), tên Notepad++ (<code>"IDM_EDIT_UPPERCASE"</code>) hoặc số. <code>false</code> khi lệnh bị làm mờ</td></tr>
+<tr><td><code>npp.search(button, options)</code></td><td>Nhấn một nút của hộp thoại Tìm, như <code>npp.search("replace_all", { find = "a", replace = "b", case = true })</code>, và giữ nguyên hộp thoại. <code>false</code> khi <code>find</code> hoặc <code>replace</code> không tìm thấy gì</td></tr>
+<tr><td><code>npp.commands(filter)</code></td><td>Đường dẫn của các lệnh có chứa một văn bản</td></tr>
+<tr><td><code>npp.current()</code>, <code>npp.documents()</code></td><td>Tài liệu đang mở; danh sách tất cả tài liệu</td></tr>
+<tr><td><code>npp.open(path)</code>, <code>npp.new(text)</code></td><td>Mở tệp hoặc tài liệu mới, rồi trả về nó</td></tr>
+<tr><td><code>npp.save_all()</code></td><td>Lưu mọi tài liệu</td></tr>
+<tr><td><code>npp.message(text, title)</code></td><td>Hiện một thông báo</td></tr>
+<tr><td><code>npp.confirm(question, title)</code></td><td>Hỏi có hay không: <code>true</code> hoặc <code>false</code></td></tr>
+<tr><td><code>npp.prompt(question, value, title)</code></td><td>Hỏi một văn bản; <code>nil</code> khi bị hủy</td></tr>
+<tr><td><code>npp.choose(list, title)</code></td><td>Cho bạn chọn từ danh sách: số thứ tự, hoặc <code>nil</code></td></tr>
+<tr><td><code>npp.status(text)</code></td><td>Hiện văn bản trên thanh trạng thái</td></tr>
+<tr><td><code>npp.clipboard()</code>, <code>npp.set_clipboard(text)</code></td><td>Văn bản trong bảng tạm</td></tr>
+<tr><td><code>npp.run(command_line)</code></td><td>Khởi chạy một chương trình, như <b>Chạy &gt; Chạy</b></td></tr>
+<tr><td><code>npp.until_end(f)</code></td><td>Chạy một hàm cho đến khi con trỏ ở cuối tài liệu</td></tr>
+<tr><td><code>npp.sleep(ms)</code></td><td>Chờ; NotepadEX vẫn dùng được</td></tr>
+<tr><td><code>npp.on(event, f)</code></td><td>Chạy một hàm khi có sự kiện</td></tr>
+<tr><td><code>npp.after(ms, f)</code>, <code>npp.every(ms, f)</code></td><td>Chạy một hàm một lần sau đó, hoặc lặp đi lặp lại</td></tr>
+<tr><td><code>npp.off(handler)</code></td><td>Gỡ những gì <code>on</code>, <code>after</code> hoặc <code>every</code> đã trả về</td></tr>
+<tr><td><code>npp.languages()</code>, <code>npp.workspace_folders()</code>, <code>npp.config_dir()</code></td><td>Tên các ngôn ngữ, thư mục của Folder as Workspace, thư mục thiết đặt</td></tr>
+<tr><td><code>npp.version</code>, <code>npp.scripts_dir</code></td><td>Phiên bản và thư mục script, dạng văn bản</td></tr>
+</tbody>
+</table>
+
+<h2>Tham khảo: tài liệu</h2>
+<p><code>editor</code> là tài liệu đang mở, bất kể là tài liệu nào lúc đó. <code>npp.current()</code>, <code>npp.open()</code> và các sự kiện cho bạn một tài liệu cụ thể. Các hàm được gọi bằng dấu hai chấm, và giống nhau cho cả hai.</p>
+<p>Vị trí đếm ký tự từ 0, nên <code>editor:slice(0, 3)</code> là ba ký tự đầu. Dòng và cột đếm từ 1, như trên thanh trạng thái. Viết <code>\n</code> cho dòng mới: nó thành ký tự kết thúc dòng của chính tài liệu.</p>
+<table>
+<thead><tr><th>Hàm</th><th>Chức năng</th></tr></thead>
+<tbody>
+<tr><td><code>text()</code>, <code>set_text(text)</code></td><td>Toàn bộ văn bản</td></tr>
+<tr><td><code>length()</code>, <code>line_count()</code></td><td>Có bao nhiêu ký tự và dòng</td></tr>
+<tr><td><code>line(n)</code>, <code>set_line(n, text)</code>, <code>delete_line(n)</code></td><td>Một dòng, không kèm ký tự xuống dòng</td></tr>
+<tr><td><code>lines(first, last)</code>, <code>set_lines(first, last, list)</code></td><td>Các dòng dạng danh sách; không ghi số thì là tất cả</td></tr>
+<tr><td><code>map_lines(f)</code></td><td>Gọi <code>f(text, number)</code> cho từng dòng đã chọn, hoặc mọi dòng khi không chọn gì. Nó trả về văn bản mới, <code>false</code> để xóa dòng, hoặc <code>nil</code> để giữ nguyên</td></tr>
+<tr><td><code>change_lines(f)</code></td><td>Đưa cho <code>f</code> danh sách các dòng đó để sắp xếp, lọc hoặc thay</td></tr>
+<tr><td><code>map_selections(f)</code></td><td>Gọi <code>f(text)</code> cho từng vùng chọn, hoặc cả văn bản khi không chọn gì, rồi đặt kết quả vào đó</td></tr>
+<tr><td><code>line_range()</code></td><td>Dòng được chọn đầu tiên và cuối cùng</td></tr>
+<tr><td><code>slice(start, stop)</code></td><td>Văn bản giữa hai vị trí</td></tr>
+<tr><td><code>insert(text)</code>, <code>append(text)</code>, <code>insert_at(pos, text)</code></td><td>Chèn tại mọi con trỏ (thay cho vùng chọn), ở cuối, hoặc tại một vị trí</td></tr>
+<tr><td><code>replace_range(start, stop, text)</code>, <code>delete_range(start, stop)</code></td><td>Đổi một phần văn bản</td></tr>
+<tr><td><code>type(text)</code>, <code>key("Ctrl+Right")</code></td><td>Gõ văn bản hoặc nhấn phím, như bạn làm</td></tr>
+<tr><td><code>cut()</code>, <code>copy()</code></td><td>Cắt hoặc sao chép vùng chọn</td></tr>
+<tr><td><code>caret()</code>, <code>goto_pos(pos)</code>, <code>goto_line(line, column)</code></td><td>Con trỏ ở đâu, và di chuyển nó</td></tr>
+<tr><td><code>selected_text()</code>, <code>selection()</code>, <code>select(start, stop)</code>, <code>select_all()</code></td><td>Vùng chọn: văn bản, điểm đầu và điểm cuối</td></tr>
+<tr><td><code>selections()</code>, <code>set_selections(list)</code></td><td>Mọi vùng chọn, dạng danh sách <code>{start, stop}</code></td></tr>
+<tr><td><code>line_of(pos)</code>, <code>column_of(pos)</code>, <code>line_start(n)</code>, <code>line_end(n)</code></td><td>Đổi vị trí thành dòng và ngược lại</td></tr>
+<tr><td><code>word_at(pos)</code></td><td>Điểm đầu và cuối của từ ở đó</td></tr>
+<tr><td><code>find(what, options)</code></td><td>Điểm đầu và cuối của chỗ khớp đầu tiên, rồi các nhóm; <code>nil</code> khi không có</td></tr>
+<tr><td><code>matches(what, options)</code></td><td>Mọi chỗ khớp: <code>for start, stop, group in editor:matches(...) do</code></td></tr>
+<tr><td><code>replace(what, with, options)</code></td><td>Thay mọi chỗ khớp và trả về số lượng. <code>with</code> là văn bản (<code>$1</code> là nhóm đầu) hoặc một hàm nhận chỗ khớp và các nhóm</td></tr>
+<tr><td><code>bookmarks()</code>, <code>set_bookmark(line, on)</code>, <code>clear_bookmarks()</code></td><td>Các dòng được đặt dấu trang</td></tr>
+<tr><td><code>undo()</code>, <code>redo()</code></td><td>Lùi hoặc tiến một bước</td></tr>
+<tr><td><code>name()</code>, <code>path()</code>, <code>is_dirty()</code></td><td>Tên thẻ, tệp (<code>nil</code> nếu không có), và có thay đổi chưa lưu hay không</td></tr>
+<tr><td><code>language()</code>, <code>eol()</code>, <code>encoding()</code>, <code>is_read_only()</code></td><td>Những gì thanh trạng thái hiển thị; <code>set_language</code>, <code>set_eol("crlf")</code>, <code>set_encoding("utf-8")</code> và <code>set_read_only(true)</code> thay đổi nó</td></tr>
+<tr><td><code>activate()</code>, <code>save()</code>, <code>save_as(path)</code>, <code>close(discard)</code></td><td>Đưa thẻ ra trước, lưu, đóng nó. <code>close()</code> hỏi về thay đổi chưa lưu, <code>close(true)</code> bỏ chúng</td></tr>
+</tbody>
+</table>
+<p>Các nút của <code>npp.search</code> là <code>find</code>, <code>count</code>, <code>find_all</code>, <code>find_all_open</code>, <code>replace</code>, <code>replace_all</code>, <code>replace_all_open</code>, <code>find_in_files</code>, <code>replace_in_files</code>, <code>find_in_projects</code>, <code>replace_in_projects</code>, <code>mark_all</code> và <code>clear_marks</code>. Tùy chọn của nó là các văn bản <code>find</code>, <code>replace</code>, <code>folder</code> và <code>filters</code>, và, khi đặt là <code>true</code>, <code>regex</code>, <code>extended</code>, <code>case</code>, <code>word</code>, <code>dotall</code>, <code>wrap</code>, <code>up</code>, <code>selection</code>, <code>purge</code>, <code>bookmark</code>, <code>subfolders</code>, <code>hidden</code> và <code>project1</code> đến <code>project3</code>, cho các nút có chúng. Thay thế trong tệp liệt kê thay đổi trước, và thay thế trong mọi tài liệu đang mở sẽ hỏi, như hộp thoại.</p>
+<p>Tùy chọn của <code>find</code>, <code>matches</code> và <code>replace</code> là một bảng: <code>regex</code>, <code>case</code> (phân biệt hoa thường), <code>word</code> (nguyên từ), <code>dotall</code> (<code>.</code> khớp cả xuống dòng), và <code>from</code> cùng <code>to</code>, các vị trí để tìm trong khoảng đó.</p>
+<pre><code>-- prices with a tenth more
+editor:replace([[\$(\d+)]], function(all, price)
+  return "$" .. math.floor(price * 1.1 + 0.5)
+end, { regex = true })</code></pre>
+<p>Thư viện riêng của Lua (<code>string</code>, <code>table</code>, <code>math</code>, <code>io</code>, <code>os</code>, <code>utf8</code>) cũng có. Mô tả của chúng ở <a href="https://www.lua.org/manual/5.4/">tài liệu Lua</a>.</p>

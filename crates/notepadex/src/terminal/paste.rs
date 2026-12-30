@@ -155,7 +155,7 @@ impl Question {
     pub fn ui(&mut self, ctx: &egui::Context, bracketed: bool) -> Option<Answer> {
         let first = !std::mem::replace(&mut self.drawn, true);
         let mut answer = None;
-        let modal = egui::Modal::new(egui::Id::unique("terminal_paste")).show(ctx, |ui| {
+        let modal = crate::a11y::modal(ctx, egui::Id::unique("terminal_paste"), |ui| {
             ui.set_width(crate::narrow::width(ui.ctx(), 520.0));
             ui.heading("Paste this into the terminal?");
             ui.add_space(8.0);

@@ -9,16 +9,21 @@ description: Lancez NotepadEX depuis un terminal : ouvrir à une ligne, comparer
 <h2>La commande notepadex</h2>
 <div class="os">
 <div data-os="windows">
-<p>Les commandes <code>notepadex</code> et <code>nex</code> sont facultatives : cochez <b>Install the notepadex and nex commands</b> sur la dernière page du programme d’installation, ou activez-les et désactivez-les plus tard dans les Préférences, à la page <b>MISC.</b> Cela ajoute <code>C:\Program Files\NotepadEX\bin</code> à votre <code>PATH</code> : <code>notepadex</code> fonctionne donc dans l’invite de commandes, PowerShell et Windows Terminal (ouvrez un nouveau terminal après l’installation). Elle fonctionne aussi dans les shells WSL, où les chemins Linux sont convertis pour vous en chemins Windows ; voir <a href="/docs/code/wsl/">WSL</a>.</p>
-<p>Avec le .zip portable, ajoutez vous-même son dossier <code>bin</code> au <code>PATH</code>, ou lancez <code>notepadex.exe</code> avec son chemin complet.</p>
+<p>Les commandes <code>notepadex</code> et <code>nex</code> sont facultatives : cochez <b>Install the notepadex and nex commands</b> à la dernière page de l’installateur, ou activez-les ou désactivez-les plus tard dans les Préférences à la page <b>Divers</b>. Cela ajoute <code>C:\Program Files\NotepadEX\bin</code> à votre <code>PATH</code>, pour que <code>notepadex</code>, et <code>nex</code> en abrégé, fonctionnent dans l’Invite de commandes, PowerShell et Windows Terminal (ouvrez un nouveau terminal après l’installation). Elles fonctionnent aussi dans les shells WSL, où les chemins Linux sont convertis en chemins Windows ; voir <a href="/docs/code/wsl/">WSL</a>.</p>
+<p>Avec le .zip portable, activez les commandes dans les Préférences à la page <b>Divers</b>, ou lancez <code>notepadex.exe</code> avec son chemin complet.</p>
 </div><!-- /panel -->
 <div data-os="mac">
-<p>C’est le programme contenu dans le paquet de l’application qui accepte les options. Ajoutez-lui un nom court dans le profil de votre shell :</p>
-<pre><code>alias notepadex='/Applications/NotepadEX.app/Contents/MacOS/notepadex'</code></pre>
+<p>Déplacez NotepadEX dans le dossier Applications, puis activez <b>Install the notepadex and nex commands</b> dans les Préférences à la page <b>Divers</b>. Cela place <code>notepadex</code>, et <code>nex</code> en abrégé, dans <code>/usr/local/bin</code>, où Terminal les trouve ; macOS peut demander un mot de passe d’administrateur. Le même réglage les retire.</p>
+<p>Dans la version 0.6.14 et les précédentes, le réglage est grisé sur Mac. Ajoutez alors un nom court à votre profil de shell :</p>
+<pre><code>alias notepadex='/Applications/NotepadEX.app/Contents/MacOS/notepadex'
+alias nex=notepadex</code></pre>
 <p>Ou ouvrez des fichiers avec l’application comme d’habitude : <code>open -a NotepadEX file.txt</code>.</p>
 </div><!-- /panel -->
 <div data-os="linux">
-<p>Le .deb installe <code>/usr/bin/notepadex</code>. Avec le .tar.gz, lancez <code>./notepadex</code> depuis son dossier, ou créez un lien vers lui dans un dossier de votre <code>PATH</code>, par exemple <code>ln -s "$PWD/notepadex" ~/.local/bin/notepadex</code>.</p>
+<p>Le .deb installe <code>/usr/bin/notepadex</code>, et <code>nex</code> en abrégé sauf si un autre programme (nvi en a un) utilise ce nom.</p>
+<p>Avec l’AppImage ou le .tar.gz, activez <b>Install the notepadex and nex commands</b> dans les Préférences à la page <b>Divers</b>. Cela place les deux commandes dans <code>~/.local/bin</code> si votre <code>PATH</code> contient ce dossier, sinon dans <code>/usr/local/bin</code>, ce qui demande un mot de passe d’administrateur. Le même réglage les retire. Après avoir déplacé ou renommé le fichier, réactivez le réglage.</p>
+<p>Dans les versions où le réglage est grisé, liez plutôt le fichier dans un dossier de votre <code>PATH</code>, par exemple <code>ln -s "$PWD/notepadex" ~/.local/bin/notepadex</code>.</p>
+<p><kbd data-fixed="">Ctrl+C</kbd> dans le terminal ferme un NotepadEX qui y a été lancé. Vous pouvez réutiliser le terminal aussitôt : NotepadEX stocke sa session en arrière-plan, et sa fenêtre demande pour les documents non enregistrés s’ils ne sont pas gardés dans la session. Il se ferme de même quand vous fermez le terminal.</p>
 </div><!-- /panel -->
 <div data-os="web">
 <p>L’application web n’a pas de ligne de commande. Une fois installée, vous pouvez y ouvrir des fichiers depuis le menu <b>Ouvrir avec</b> de votre ordinateur ; voir <a href="/docs/getting-started/web-app/">L’application web</a>.</p>
@@ -27,11 +32,11 @@ description: Lancez NotepadEX depuis un terminal : ouvrir à une ligne, comparer
 
 <h2>Exemples courants</h2>
 <table>
-<thead><tr><th>Commande</th><th>Effet</th></tr></thead>
+<thead><tr><th>Commande</th><th>Ce qu’elle fait</th></tr></thead>
 <tbody>
 <tr><td><code>notepadex notes.txt todo.md</code></td><td>Ouvre les fichiers, dans le NotepadEX déjà lancé s’il y en a un</td></tr>
 <tr><td><code>nex .</code></td><td>Ouvre le dossier courant comme projet. <code>nex</code> est la forme courte de <code>notepadex</code></td></tr>
-<tr><td><code>notepadex -openFoldersAsWorkspace src</code></td><td>Ouvre le dossier dans le panneau Dossier en tant qu’espace de travail</td></tr>
+<tr><td><code>notepadex -openFoldersAsWorkspace src</code></td><td>Ajoute le dossier à ceux du panneau Folder as Workspace</td></tr>
 <tr><td><code>notepadex -n120 -c5 main.rs</code></td><td>Ouvre <code>main.rs</code> à la ligne 120, colonne 5</td></tr>
 <tr><td><code>notepadex --diff old.json new.json</code></td><td>Compare les deux fichiers côte à côte (aussi <code>-compare</code>)</td></tr>
 <tr><td><code>notepadex -lpython script</code></td><td>Ouvre un fichier avec la coloration Python</td></tr>
@@ -56,6 +61,7 @@ description: Lancez NotepadEX depuis un terminal : ouvrir à une ligne, comparer
 <tr><td><code>-x&lt;left&gt;</code>, <code>-y&lt;top&gt;</code></td><td>Place la fenêtre à l’écran</td></tr>
 <tr><td><code>-monitor</code></td><td>Ouvre les fichiers avec la surveillance (tail -f) activée</td></tr>
 <tr><td><code>-nosession</code></td><td>Ne lit ni n’écrit la session</td></tr>
+<tr><td><code>-safeStart</code></td><td>Démarre <a href="/docs/help/troubleshooting/#safe-start">sans plugins, extensions ni la session</a></td></tr>
 <tr><td><code>-notabbar</code></td><td>Masque la barre d’onglets</td></tr>
 <tr><td><code>-ro</code></td><td>Ouvre les fichiers en lecture seule</td></tr>
 <tr><td><code>-fullReadOnly</code>, <code>-fullReadOnlySavingForbidden</code></td><td>Ouvre tous les fichiers en lecture seule ; la seconde interdit aussi l’enregistrement</td></tr>
@@ -67,14 +73,18 @@ description: Lancez NotepadEX depuis un terminal : ouvrir à une ligne, comparer
 <tr><td><code>-qn="name"</code>, <code>-qt="text"</code>, <code>-qf="file"</code>, <code>-qSpeed1|2|3</code></td><td>Frappe fantôme : tape un easter egg, un texte ou le contenu d’un fichier</td></tr>
 <tr><td><code>-quickPrint</code></td><td>Imprime le fichier et quitte</td></tr>
 <tr><td><code>-settingsDir="folder"</code></td><td>Conserve tous les fichiers de paramètres de cette exécution dans ce dossier</td></tr>
-<tr><td><code>-openFoldersAsWorkspace</code></td><td>Ouvre des dossiers dans le panneau Dossier en tant qu’espace de travail</td></tr>
+<tr><td><code>-openFoldersAsWorkspace</code></td><td>Ajoute des dossiers au panneau Folder as Workspace ; sans cela, un dossier prend la place de ceux qui y sont</td></tr>
 <tr><td><code>-titleAdd="text"</code></td><td>Ajoute du texte à la barre de titre</td></tr>
 <tr><td><code>-pluginMessage="text"</code></td><td>Transmet le texte aux modules d’extension</td></tr>
 <tr><td><code>-z</code></td><td>Ignore l’argument suivant (pour remplacer le Bloc-notes de Windows)</td></tr>
 <tr><td><code>-notepadStyleCmdline</code></td><td>Lit le reste de la ligne comme un seul nom de fichier, comme le fait le Bloc-notes</td></tr>
-<tr><td><code>--diff old new</code>, <code>-compare old new</code></td><td>Ouvre <code>new</code> comparé à <code>old</code> (NotepadEX)</td></tr>
+<tr><td><code>--diff old new</code>, <code>-compare old new</code></td><td>Ouvre <code>new</code> comparé à <code>old</code>, deux fichiers ou deux dossiers (NotepadEX)</td></tr>
+<tr><td><code>--merge current incoming base result</code></td><td>Ouvre l’éditeur de fusion à trois ; <code>base</code> et <code>result</code> peuvent être omis (NotepadEX)</td></tr>
+<tr><td><code>--wait</code></td><td>S’exécute dans sa propre fenêtre jusqu’à sa fermeture, pour les programmes qui l’attendent, comme git (NotepadEX)</td></tr>
 <tr><td><code>--session id</code></td><td>Ouvre la session enregistrée portant cet identifiant (NotepadEX)</td></tr>
 <tr><td><code>--new-window</code></td><td>Ouvre une fenêtre vide avec sa propre session (NotepadEX)</td></tr>
+<tr><td><code>-graphics=opengl|directx|software</code></td><td>Dessine la fenêtre avec OpenGL, avec DirectX ou sans carte graphique, et essaie le suivant en cas d’échec ; <code>directx</code> et <code>software</code> sont pour Windows (NotepadEX)</td></tr>
+<tr><td><code>-action=convert -format=pdf -filename=file.uxf</code></td><td>Convertit un <a href="/docs/files/umlet-diagrams/">diagramme UMLet</a> en SVG, PDF, PNG, JPG, GIF, BMP ou EPS sans ouvrir de fenêtre ; <code>-output=</code> nomme le résultat, <code>-action=convertoverwrite</code> le remplace (NotepadEX)</td></tr>
 <tr><td><code>--mcp-stdio</code></td><td>S’exécute comme passerelle MCP pour les assistants IA (NotepadEX)</td></tr>
 </tbody>
 </table>

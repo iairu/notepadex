@@ -1,0 +1,73 @@
+<!--
+title: settings.json
+seo: settings.json và thiết đặt cho một ngôn ngữ
+description: Đặt mọi thứ trong NotepadEX bằng văn bản, cỡ tab, xuống dòng và định dạng cho từng ngôn ngữ hay dự án, bằng tệp settings.json dạng Zed.
+-->
+<p><b>Thiết đặt &gt; Sở thích</b> có các thiết đặt của Notepad++. Trên đó, NotepadEX đọc một tệp <code>settings.json</code> theo dạng của Zed. Nó đặt được mọi thứ Sở thích và menu Xem đặt được, cả những thiết đặt chúng không có chỗ, và thiết đặt chỉ cho một ngôn ngữ.</p>
+<figure><img src="/docs-img/settings-json.webp" alt="Một settings.json mới: chú thích cho biết tệp dùng để làm gì, và các thiết đặt để bật, cho mọi tệp và cho từng ngôn ngữ"><figcaption>settings.json mà NotepadEX tạo cho bạn liệt kê các thiết đặt để bật.</figcaption></figure>
+<p>Mở bằng <b>Edit settings.json...</b> ở cuối cửa sổ Sở thích. Lần đầu, nó được tạo từ mẫu có chú thích. Dự án có thể có <code>.zed/settings.json</code> riêng ở thư mục gốc.</p>
+<pre><code>{
+  "tab_size": 4,
+  "show_whitespaces": "none",
+  "languages": {
+    "Python": { "tab_size": 4, "hard_tabs": false, "format_on_save": "on" },
+    "Makefile": { "hard_tabs": true },
+    "Markdown": { "soft_wrap": "preferred_line_length", "preferred_line_length": 80 }
+  }
+}</code></pre>
+<p>Thay đổi áp dụng ngay khi lưu tệp. Nếu có lỗi, thanh trạng thái cho biết ở đâu, và nội dung trước đó vẫn giữ cho đến khi tệp được lưu không còn lỗi. Cho phép chú thích và dấu phẩy thừa ở cuối.</p>
+
+<h2>Phím</h2>
+<table>
+<thead><tr><th>Phím</th><th>Chức năng</th></tr></thead>
+<tbody>
+<tr><td><code>tab_size</code></td><td>Độ rộng tab và cỡ thụt lề, từ 1 đến 64</td></tr>
+<tr><td><code>hard_tabs</code></td><td><code>true</code> thụt lề bằng tab, <code>false</code> bằng dấu cách</td></tr>
+<tr><td><code>backspace_unindents</code></td><td><code>true</code> làm <kbd>Backspace</kbd> trong phần thụt lề xóa cả một cấp</td></tr>
+<tr><td><code>auto_indent</code></td><td>Bật hoặc tắt tự thụt lề</td></tr>
+<tr><td><code>soft_wrap</code></td><td><code>"none"</code>, <code>"editor_width"</code>, <code>"preferred_line_length"</code> hoặc <code>"bounded"</code></td></tr>
+<tr><td><code>preferred_line_length</code></td><td>Cột mà dòng được xuống dòng, không đặt thì là 80</td></tr>
+<tr><td><code>show_whitespaces</code></td><td><code>"all"</code> hiện dấu cách và tab, <code>"none"</code> ẩn chúng</td></tr>
+<tr><td><code>remove_trailing_whitespace_on_save</code></td><td>Cắt khoảng trắng cuối dòng khi lưu</td></tr>
+<tr><td><code>ensure_final_newline_on_save</code></td><td>Kết thúc tệp bằng dấu xuống dòng khi lưu</td></tr>
+<tr><td><code>use_autoclose</code></td><td><code>false</code> thôi tự chèn ngoặc và dấu nháy đóng</td></tr>
+<tr><td><code>syntax_errors</code></td><td><code>false</code> thôi gạch chân cú pháp sai</td></tr>
+<tr><td><code>deceptive_characters</code></td><td><code>false</code> thôi đánh dấu ký tự vô hình, đảo chiều và trông giống nhau</td></tr>
+<tr><td><code>gutter.line_numbers</code></td><td><code>false</code> ẩn số dòng</td></tr>
+<tr><td><code>formatter</code>, <code>format_on_save</code>, <code>prettier</code></td><td>Xem <a href="/docs/code/formatting/">Định dạng</a></td></tr>
+<tr><td><code>buffer_font_features</code>, <code>buffer_font_fallbacks</code></td><td>Xem <a href="/docs/customize/fonts/">Phông chữ</a></td></tr>
+<tr><td><code>sleep_tabs_after</code></td><td>Số phút sau đó thẻ không dùng sẽ <a href="/docs/files/windows-and-tabs/#sleeping-tabs">đi ngủ</a> (10; <code>0</code> là không bao giờ)</td></tr>
+<tr><td><code>tabs_memory_limit</code></td><td>Khoảng số megabyte mà mọi thẻ đang mở được dùng tổng cộng, trước khi các thẻ khuất tầm nhìn <a href="/docs/files/windows-and-tabs/#sleeping-tabs">đi ngủ</a> sớm (256; <code>0</code> là không giới hạn)</td></tr>
+<tr><td><code>terminal.shell_integration</code>, <code>terminal.restore</code></td><td><code>false</code> tắt dấu ở các lệnh, hoặc việc khôi phục terminal của phiên trước</td></tr>
+<tr><td><code>terminal.keep_running</code></td><td><code>false</code> kết thúc shell cùng NotepadEX, thay vì để chúng <a href="/docs/code/terminal/#programs-that-keep-running">tiếp tục chạy</a> khi nó được cập nhật hoặc khởi động lại</td></tr>
+<tr><td><code>terminal.warn_before_paste</code></td><td><code>false</code> dán vào terminal mà không <a href="/docs/code/terminal/#paste">hỏi trước</a></td></tr>
+</tbody>
+</table>
+
+<h2 id="all">Mọi thiết đặt</h2>
+<p><code>settings.json</code> của riêng bạn có một mục cho mỗi trang của Sở thích, cho menu Xem, và cho các cửa sổ như Spell Check, bảng tác tử và HEX-Editor:</p>
+<pre><code>{
+  "tab_bar": { "vertical": true },
+  "dark_mode": { "mode": "system", "tone": "blue" },
+  "view": { "minimap": true, "zoom": 2 }
+}</code></pre>
+<p>Nhấp <b>All settings</b> ở cuối cửa sổ Sở thích để liệt kê tất cả trong một thẻ mới, kèm chức năng, giá trị có thể đặt và giá trị hiện tại. Sao chép cái bạn muốn vào <code>settings.json</code> của bạn.</p>
+<ul>
+<li>Những gì trong tệp được ưu tiên hơn Sở thích. Khi bạn đổi thiết đặt như vậy trong Sở thích hoặc menu, NotepadEX ghi giá trị mới vào tệp và giữ nguyên chú thích của bạn.</li>
+<li>Lấy một thiết đặt ra khỏi tệp, giá trị trước đó lại áp dụng.</li>
+<li><code>.zed/settings.json</code> của dự án không đặt được những mục này, nên thư mục bạn mở không thể thay đổi chương trình.</li>
+<li>Mật khẩu, token và khóa API không bao giờ nằm trong tệp.</li>
+<li>Ứng dụng web không đọc <code>settings.json</code>.</li>
+</ul>
+
+<h2>Thiết đặt nào thắng</h2>
+<p>Từ yếu nhất đến mạnh nhất:</p>
+<ol>
+<li>Sở thích</li>
+<li><code>settings.json</code> của bạn</li>
+<li><code>.zed/settings.json</code> của dự án</li>
+<li>Khối cho ngôn ngữ của tài liệu trong tệp của bạn</li>
+<li>Khối cho ngôn ngữ đó trong tệp của dự án</li>
+<li><code>.editorconfig</code> của tệp</li>
+</ol>
+<p>Khối ngôn ngữ được tìm theo tên ngôn ngữ trong menu Ngôn ngữ hoặc trong Zed, như <code>"C++"</code> hoặc <code>"Shell Script"</code>.</p>

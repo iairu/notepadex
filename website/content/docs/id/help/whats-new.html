@@ -2,10 +2,254 @@
 title: Yang baru di NotepadEX
 nav: Yang baru
 seo: Yang baru di NotepadEX
-description: Perubahan terbaru NotepadEX: v0.2.9 membawa dokumentasi ini, Integrations, dan Submit Feedback; v0.2.8 membawa tugas, formatter, riwayat lokal, dan PDF.
+description: Perubahan terbaru NotepadEX per versi: ruang kerja bernama, penyuntingan PDF, teks lebih tajam, cadangan otomatis, dan urungkan setelah restart.
 -->
 <p>NotepadEX bergerak cepat: versi baru keluar hampir setiap hari. Catatan lengkap setiap versi ada di <a href="{{repo}}/releases">halaman Releases</a> di GitHub, dan langkah-langkah yang lebih besar ada di <a href="/news/">halaman Berita</a>.</p>
 <p>NotepadEX memberi tahu Anda di bilah status saat versi baru keluar; lihat <a href="/docs/getting-started/updating/">Memperbarui</a>.</p>
+
+<h2 id="v0-6-19">Versi 0.6.19</h2>
+<ul>
+<li><a href="/docs/files/workspace-and-projects/#saved-workspaces">Ruang kerja bernama</a>: <b>Berkas &gt; Workspaces</b> menyimpan berkas, tampilan, panel, dan folder yang terbuka, lalu mengembalikannya. Tidak perlu folder.</li>
+<li><a href="/docs/editing/bookmarks-and-highlighting/#partial-opacity">Tampilkan teks yang sudah di-commit atau disimpan dengan opasitas sebagian</a>, sehingga yang Anda ubah menonjol.</li>
+<li><a href="/docs/customize/toolbar-and-tab-bar/#menu-status">Awan kecil di bilah status</a> menunjukkan jalannya sinkronisasi awan.</li>
+<li><a href="/docs/files/markdown-preview/">Pratinjau Markdown</a> dan cetak menampilkan callout, sorotan, tag, dan tautan catatan seperti Penyuntingan Markdown Langsung, dan tabel bergaris.</li>
+<li><a href="/docs/code/git/">Panel Git</a> menampilkan repositori folder terbuka bahkan bila berkas di depan tidak berada di repositori, dan menawarkan membuatnya.</li>
+<li><kbd>Ctrl+C</kbd> di <a href="/docs/files/image-and-pdf-viewers/#images">penampil gambar</a> menyalin gambar.</li>
+<li>macOS: bilah judul punya tombol jendela milik sistem. Linux: <b>Preferensi &gt; Lain-lain</b> memasang perintah <code>notepadex</code> dan <code>nex</code>.</li>
+</ul>
+
+<h2 id="v0-6-18">Versi 0.6.18</h2>
+<ul>
+<li>Windows: teks dan ikon tajam di setiap skala, dan <a href="/docs/customize/fonts/">Smooth font</a> memilih cara huruf dihaluskan.</li>
+<li>Bilah tab: panah mendaftar semua tab bila tidak muat dalam satu baris.</li>
+<li>Terminal: <kbd>Ctrl</kbd> dan roda mengubah ukuran teksnya.</li>
+<li>Linux: <a href="/docs/getting-started/install/">Pengaturan &gt; Add to Applications Menu</a> menambahkan AppImage atau program yang sudah diekstrak.</li>
+<li>Cloud Sync menampilkan bilah kemajuan saat Anda masuk, dan tidak lagi berhenti sebelum sinkronisasi pertama.</li>
+<li>Pembaruan yang terputus saat diunduh berlanjut pada peluncuran berikutnya.</li>
+</ul>
+
+<h2 id="v0-6-17">Versi 0.6.17</h2>
+<ul>
+<li><a href="/docs/files/image-and-pdf-viewers/#pdf-edit">Sunting PDF</a>: ubah teks, gambar, dan halaman, serta menggambar.</li>
+<li>Temukan dan Ganti menyorot semua temuan saat Anda mengetik, dan bisa berupa <a href="/docs/search/find-and-replace/#inline">bilah kecil di atas teks</a>.</li>
+<li><a href="/docs/ai/inline-assist-and-completions/">Inline Assist</a> menampilkan perubahannya di dokumen sebelum Anda menerimanya, dan bisa memakai agen eksternal.</li>
+<li><a href="/docs/editing/wrap-folding-and-symbols/">Center Wrapped Text</a> menaruh dokumen berbungkus kata di tengah jendela.</li>
+<li><a href="/docs/notes/live-markdown/#font">Font untuk tiap dokumen Markdown</a>, dan <a href="/docs/customize/preferences/#frame-rate">pilihan frame rate</a>.</li>
+</ul>
+
+<h2 id="v0-6-16">Versi 0.6.16</h2>
+<ul>
+<li>Gambar, tulisan tangan, rekaman, dan berkas lain di catatan <a href="/docs/sync/dropbox-sync/">ikut disinkronkan</a>, sampai 50 MB masing-masing.</li>
+<li>macOS: pintasan <a href="/docs/customize/keyboard-shortcuts/#mac">memakai Cmd</a>.</li>
+<li>Bilah menu bisa bersembunyi sendiri, dan <a href="/docs/customize/preferences/#menu-bar">Alt bisa memindahkan keyboard ke sana</a>.</li>
+<li>Jendela terbuka di tempat dan sebesar sebelumnya.</li>
+</ul>
+
+<h2 id="v0-6-15">Versi 0.6.14 dan 0.6.15</h2>
+<ul>
+<li><a href="/docs/customize/accessibility/#seeing">Interface Zoom</a> memperbesar atau memperkecil menu, tab, panel, dan dialog, dari 50% sampai 300%.</li>
+<li>Video di Markdown bisa diputar, dalam MP4 dan WebM.</li>
+<li>Power Mode Effects: percikan, kembang api, dan lainnya saat Anda mengetik, awalnya mati.</li>
+<li>Bungkus kata, sinkronisasi awan, disk lambat, dan plugin Notepad++ tidak lagi menghentikan jendela, dan berkas JSON, HTML, PHP, serta XML besar memakai memori jauh lebih sedikit.</li>
+</ul>
+
+<h2 id="v0-6-13">Versi 0.6.13</h2>
+<ul>
+<li><a href="/docs/files/printing/">Jendela Print dengan pratinjau</a>, yang juga menyimpan jenis berkas apa pun sebagai PDF.</li>
+<li><a href="/docs/files/sessions-and-backup/#automatic-backups">Cadangan otomatis terenkripsi</a> setiap hari atau minggu.</li>
+<li><a href="/docs/files/password-protected-files/#hide">Sembunyikan kata sandi dan key</a> di layar, serta tanda pada karakter tak terlihat, terbalik, dan mirip di kode.</li>
+<li><a href="/docs/sync/collaboration/#screen">Berbagi layar</a>, serta panggilan suara dan folder proyek bersama di aplikasi web.</li>
+<li><a href="/docs/customize/preferences/#graphics">Pilih kartu grafis</a> dan cara jendela digambar.</li>
+<li><a href="/docs/customize/keyboard-shortcuts/#condition">Pintasan yang berfungsi dengan syarat</a>, misalnya hanya dalam satu bahasa.</li>
+<li><a href="/docs/code/notebooks-and-repl/#packages">Paket Python yang kurang</a> dipasang dengan sekali klik.</li>
+<li>Animasi dan gulir halus awalnya mati.</li>
+</ul>
+
+<h2 id="v0-6-12">Versi 0.6.12</h2>
+<ul>
+<li><a href="/docs/files/sessions-and-backup/#undo-after-restart">Urungkan berlanjut setelah mulai ulang</a>. Langkahnya disimpan terenkripsi.</li>
+<li><a href="/docs/customize/preferences/#styles">Penyiapan pada peluncuran pertama</a>: tombol dan Preferensi editor yang Anda kenal.</li>
+<li><a href="/docs/customize/preferences/#background-image">Gambar di belakang teks</a> editor.</li>
+<li>Setelah crash keras, NotepadEX berjalan lagi sendiri dengan berkas Anda, dan perubahan belum disimpan pada berkas berkata sandi dipertahankan.</li>
+<li>Pembaruan hanya mengunduh yang berubah, sekitar 19 MB alih-alih 82 MB untuk penginstal Windows.</li>
+</ul>
+
+<h2 id="v0-6-11">Versi 0.6.11</h2>
+<ul>
+<li><a href="/docs/code/terminal/#programs-that-keep-running">Program di terminal tetap berjalan</a> saat NotepadEX diperbarui, dimulai ulang, atau crash.</li>
+<li><a href="/docs/files/sessions-and-backup/#lock">Kunci NotepadEX</a> dengan <kbd>Ctrl+Shift+F12</kbd>, atau sendiri saat Anda pergi.</li>
+<li>Material Icon Theme sudah bawaan.</li>
+<li>Mengetik di berkas berbaris sangat panjang sekitar tiga kali lebih cepat, dan aplikasi web mulai setelah 5 MB alih-alih 24 MB.</li>
+</ul>
+
+<h2 id="v0-6-10">Versi 0.6.10</h2>
+<ul>
+<li><a href="/docs/editing/snippets/">Snippet buatan sendiri</a>: ketik kata pendek dan tekan <kbd>Tab</kbd> untuk menyisipkan blok teks dengan tempat isian. Snippet VS Code dan Zed bisa diimpor, dan yang dari ekstensi Zed juga berfungsi.</li>
+<li><a href="/docs/files/sessions-and-backup/#automatic-saving">Penyimpanan otomatis</a>: berkas menyimpan sendiri setelah jeda dan saat Anda beralih, di semua folder atau hanya yang Anda pilih. Mati sampai Anda menyalakannya, dan bertanya sebelum menimpa perubahan program lain.</li>
+<li><a href="/docs/files/live-preview/">Pratinjau langsung halaman web</a>: halaman HTML di browser berubah saat Anda mengetik, dengan CSS dan JavaScript-nya, dan bisa dibuka di ponsel bila Anda izinkan.</li>
+<li><a href="/docs/files/tasks-and-kanban/#reminders">Pengingat untuk tugas</a>: beri tugas waktu dan dapatkan notifikasi dengan <b>Done</b> dan <b>Snooze</b>. Yang jatuh tempo hari ini didaftar saat NotepadEX dimulai.</li>
+<li><a href="/docs/notes/daily-notes-and-templates/#quick-note">Catatan Cepat</a>: <kbd data-fixed="">Ctrl+Alt+Shift+M</kbd> di program apa pun membuka jendela kecil, dan yang Anda ketik masuk ke catatan harian hari ini, Scratchpad, atau tugas Anda.</li>
+<li><a href="/docs/editing/wrap-folding-and-symbols/#window-modes">Zen Mode dan Typewriter Mode</a>: penuhi layar hanya dengan teks, dan jaga baris yang Anda ketik di tengah jendela.</li>
+<li><a href="/docs/customize/fonts/">Pilih font dari tampilannya</a>: setiap font didaftar dengan hurufnya sendiri, dengan pencarian, saringan, dan pratinjau. Font editor kini di <b>Preferensi &gt; Fonts</b>.</li>
+<li><a href="/docs/files/excalidraw-and-drawio/">Diagram memakai warna tema Anda</a>, di berkas draw.io, Excalidraw, dan <a href="/docs/files/umlet-diagrams/">UMLet</a>. Berkasnya mempertahankan warnanya sendiri.</li>
+<li><a href="/docs/extensions/themes-and-icon-themes/">Tema ikon Zed</a> mewarnai setiap ikon: bilah alat, tab, Explorer, dan Daftar Fungsi. Tema yang menampilkan halaman kosong untuk banyak jenis berkas kini menampilkan ikonnya.</li>
+<li><a href="/docs/files/csv-tables/">CSV Table View terbuka di tab berkas itu sendiri</a>, menggantikan teks, dengan bilah gulir yang selalu terlihat. Workbook Excel terbuka dengan cara yang sama.</li>
+<li><a href="/docs/files/image-and-pdf-viewers/#pdf-review">Gambar mini halaman di penampil PDF</a>: gambar kecil halaman di panel kiri, di samping Contents dan Comments.</li>
+<li><a href="/docs/files/workspace-and-projects/#restricted-mode">Restricted Mode</a> juga mencakup terminal dan notebook, dan kode proyek tidak terhubung ke situs mana pun sebelum Anda mengizinkannya.</li>
+<li><a href="/docs/extensions/notepad-plus-plus-plugins/#limits">Batasi apa yang bisa dibuka plugin Notepad++</a>, dan situs yang dihubunginya.</li>
+<li><a href="/docs/extensions/zed-extensions/#updates">Lihat apa yang diubah pembaruan ekstensi Zed</a> sebelum dipasang, dan kembali ke versi sebelumnya.</li>
+<li><a href="/docs/files/image-and-pdf-viewers/#protection">Berkas Word, EPUB, HTML, dan Excel</a> dibaca dalam proses yang dikunci ketat yang sudah membaca gambar dan PDF.</li>
+<li><a href="/docs/search/find-in-files/#big-projects">Find in Files</a> sekitar lima kali lebih cepat untuk kata yang ada di sebagian besar berkas, dan daftar berisi jutaan temuan digulir dengan mulus.</li>
+<li><a href="/docs/files/windows-and-tabs/#sleeping-tabs">Banyak tab terbuka memakai memori lebih sedikit</a>: semua tab berbagi satu batas, dan yang paling lama tidak Anda lihat memberi ruang lebih dulu.</li>
+<li>Menyimpan, membandingkan, dan mengurungkan di dokumen besar, serta berpindah tab, tidak lagi membuat jendela berhenti sesaat.</li>
+<li><a href="/docs/code/language-servers/">Server bahasa dan Prettier</a> ditawarkan di bilah status, bukan di jendela di atas dokumen Anda.</li>
+<li>Jendela langsung terbuka, juga saat dokumen panjang masih dibaca, dan langsung hilang saat Anda menutupnya. Yang tersisa, seperti sinkronisasi awan terakhir, berlanjut di latar belakang, dan sementara itu Anda bisa membuka NotepadEX lagi.</li>
+<li><a href="/docs/help/troubleshooting/#freeze">Laporan macet</a> menyebutkan di mana NotepadEX menggantung. Laporan tetap di komputer Anda.</li>
+<li>Listrik padam tepat setelah menyimpan atau saat Replace in Files tidak lagi membuat teks hilang.</li>
+<li>Diperbaiki: perubahan tema Zed di Konfigurator Gaya disimpan, submenu tidak lagi menutupi menu induknya, dan di Penyuntingan Markdown Langsung sebuah baris tetap di tempatnya saat karet datang ke sana.</li>
+</ul>
+
+<h2 id="v0-6-9">Versi 0.6.9</h2>
+<ul>
+<li><a href="/docs/ai/inline-assist-and-completions/#built-in">Pelengkapan AI</a> dan <a href="/docs/search/search-by-meaning/">Cari berdasarkan Makna</a> tanpa Ollama: model kecil berjalan di dalam NotepadEX dan berfungsi offline. Diunduh hanya bila Anda memintanya.</li>
+<li><a href="/docs/search/find-in-files/#big-projects">Pencarian lebih cepat di proyek besar</a>: Find in Files hanya membuka berkas yang bisa memuat temuan, dan Go to File mendaftar sampai 500.000 berkas.</li>
+<li><a href="/docs/files/workspace-and-projects/#restricted-mode">Restricted Mode</a>: tugas, tes, dan debug di folder yang tidak Anda percayai berjalan tanpa akses ke berkas lain Anda. <b>Jalankan &gt; Restricted Mode</b> menyalakannya untuk proyek apa pun.</li>
+<li><a href="/docs/files/workspace-and-projects/#program-access">Program dibatasi pada proyek</a>: agen AI, server MCP, dan server bahasa tidak lagi membuka sisa berkas Anda. File &gt; Program Access mengizinkan lebih. Di Windows, siapkan dulu di sana.</li>
+<li><a href="/docs/files/image-and-pdf-viewers/#protection">Gambar dan PDF berbahaya dikurung</a>: aplikasi desktop membacanya dalam proses terpisah yang tidak bisa membuka berkas Anda atau memakai internet.</li>
+<li><a href="/docs/files/workspace-and-projects/#program-sites">Pilih ke mana agen AI terhubung</a>: batasi agen, server MCP, atau server bahasa pada situs yang Anda daftarkan, dan lihat koneksinya di <b>Berkas &gt; Program Connections</b>.</li>
+<li><a href="/docs/code/language-servers/#memory">Server bahasa tidak bisa lagi menghabiskan memori Anda</a>: yang kelewatan dihentikan, dan <b>Berkas &gt; Helper Programs</b> menunjukkan pemakaian masing-masing.</li>
+<li>Kata sandi dan key di dalam berkas biasa tetap bersama Anda: model AI <a href="/docs/ai/agent-panel/#hidden-secrets">mendapat penanda</a>, dan NotepadEX bertanya sebelum satu masuk ke <a href="/docs/integrations/gist-and-webhooks/">gist, chat</a>, atau <a href="/docs/sync/collaboration/#secrets">sesi bersama</a>.</li>
+<li><a href="/docs/editing/encodings-and-line-endings/#lost-characters">NotepadEX bertanya sebelum simpanan menghilangkan karakter</a>: teks yang tidak bisa ditampung pengodean lama seperti ANSI tidak lagi disimpan sebagai <code>?</code> diam-diam, dan satu klik menyimpan berkas sebagai UTF-8.</li>
+<li><a href="/docs/code/terminal/#paste">Tempel ke terminal lebih aman</a>: NotepadEX menampilkan teks dan bertanya dulu bila akan langsung berjalan atau punya karakter tersembunyi.</li>
+<li><a href="/docs/code/databases/#dangerous">NotepadEX bertanya sebelum SQL berbahaya</a>: <code>DROP</code>, <code>TRUNCATE</code>, serta <code>DELETE</code> atau <code>UPDATE</code> tanpa <code>WHERE</code>. Pada koneksi yang Anda tandai produksi, ia bertanya sebelum setiap perubahan.</li>
+<li><a href="/docs/files/workspace-and-projects/#trust">NotepadEX bertanya sebelum memercayai folder</a>: sampai Anda menjawab ya, proyek yang Anda unduh tidak bisa menjalankan formatter, server bahasa, atau program dalam pengaturan git-nya.</li>
+<li><a href="/docs/help/troubleshooting/#window">Berfungsi tanpa grafis yang baik</a>: di remote desktop Windows, mesin virtual, dan driver lama tanpa OpenGL, NotepadEX menggambar dengan DirectX alih-alih tertutup tanpa pesan.</li>
+<li><a href="/docs/extensions/zed-extensions/#permissions">Ekstensi Zed bertanya dulu</a>: sebelum sebuah ekstensi mengunduh, mengirim data, atau menjalankan program, NotepadEX menunjukkan apa itu dan menunggu jawaban Anda.</li>
+<li><a href="/docs/code/profiler/">Profiler</a>: jalankan program atau tes dan lihat baris lambat di editor, dengan flame graph ke mana waktunya habis.</li>
+<li>Aplikasi web lebih aman: key AI dan login Cloud Sync <a href="/docs/ai/">dienkripsi di browser</a>, pengaturan rusak dipulihkan dari salinan, dan halaman tidak menjalankan skrip selain miliknya.</li>
+<li>Catatan lebih aman: gambar <a href="/docs/files/markdown-preview/#web-pictures">dari web dan server jaringan</a> dimuat hanya bila Anda mengizinkan. Sebelumnya, gambar di dokumen bisa memberi tahu situs bahwa Anda membukanya, atau membuat Windows mengirim detail login ke server.</li>
+<li><a href="/docs/notes/publish-as-website/">Terbitkan catatan sebagai situs web</a>: folder catatan menjadi situs dengan tautan berfungsi, pencarian, graf, dan diagram, sebagai berkas biasa untuk host web mana pun.</li>
+<li><a href="/docs/sync/collaboration/#let-in">Anda ditanya sebelum siapa pun bergabung ke sesi</a> atau <a href="/docs/sync/collaboration/#channels">kanal</a> Anda, dan undangan kedaluwarsa.</li>
+<li><a href="/docs/sync/encryption/">Enkripsi ujung ke ujung</a> untuk semua yang disimpan Cloud Sync, dengan kata sandi yang hanya Anda tahu. Mati sampai Anda menyalakannya. NotepadEX <a href="/docs/sync/encryption/#old-files">memperingatkan bila awan mengembalikan berkas lama</a> atau melewatkan sebagian.</li>
+<li>Asisten AI memerlukan <a href="/docs/integrations/claude-mcp/#key">key</a> untuk terhubung ke server MCP NotepadEX, sehingga program lain tidak bisa membaca dokumen Anda lewat situ. Bila sebuah asisten sudah terhubung, salin penyiapannya lagi.</li>
+<li><a href="/docs/files/sftp/#shared-connection">Bekerja di server lebih cepat</a>: perintah git dan berkas di folder jarak jauh berbagi satu koneksi, yang tersambung lagi sendiri, dan berkas yang diubah program lain di sana tampil sendiri.</li>
+<li><a href="/docs/files/sessions-and-backup/#closed-without-saving">Dokumen yang ditutup tanpa disimpan</a> bisa kembali selama 7 hari, dengan <kbd>Ctrl+Shift+T</kbd> atau dari menu Berkas.</li>
+<li><a href="/docs/files/sessions-and-backup/#undo-after-restart">Urungkan berlanjut setelah mulai ulang</a> atau crash, di dokumen belum disimpan dan berkas tersimpan.</li>
+<li><a href="/docs/files/sessions-and-backup/#encryption">Teks belum disimpan dienkripsi</a> di disk, begitu pula key <a href="/docs/sync/collaboration/#channels">kanal</a> Anda.</li>
+<li><a href="/docs/files/sessions-and-backup/#master-password">Kata sandi utama</a>: mengenkripsi teks belum disimpan dan kata sandi tersimpan juga di komputer tanpa keyring dan di folder pengaturan portabel.</li>
+<li><a href="/docs/search/structural-search/">Ganti Struktural</a> bisa diurungkan, di semua berkasnya sekaligus dan juga yang tidak terbuka.</li>
+<li><a href="/docs/search/find-in-files/#undo">Replace in Files bisa diurungkan setelah mulai ulang</a> atau crash, selama 30 hari.</li>
+<li><a href="/docs/files/sessions-and-backup/#move">Cadangkan semuanya</a> ke satu berkas berkata sandi, dan pulihkan di komputer lain: pengaturan, sesi, teks belum disimpan, plugin, ekstensi, dan kata sandi.</li>
+<li><a href="/docs/help/troubleshooting/#safe-start">Mulai dengan aman setelah gagal mulai</a>, atau kembali ke versi sebelumnya.</li>
+</ul>
+
+<h2 id="v0-6-8">Versi 0.6.8</h2>
+<ul>
+<li>Local History sudah tidak ada: versi berkas sebelumnya adalah tugas git. <a href="/docs/files/local-history/">Initialize Git Repository</a> di menu Berkas menyiapkan folder dan menjelaskan sebabnya.</li>
+<li><a href="/docs/code/github/">Gabung, tutup, dan labeli pull request</a> tanpa meninggalkan editor, serta kerjakan merge request dan issue GitLab di panel yang sama.</li>
+<li><a href="/docs/code/language-servers/#toolchains">Pilih versi Node.js, Rust, Go, atau Java</a> tiap proyek di bilah status.</li>
+<li><a href="/docs/code/notebooks-and-repl/">Notebook</a> menampilkan tabel, menjalankan <a href="/docs/code/notebooks-and-repl/#widgets">widget interaktif</a>, membiarkan kode <a href="/docs/code/notebooks-and-repl/#input">meminta masukan</a>, dan berjalan <a href="/docs/code/notebooks-and-repl/#servers">di server, di container, dan di server Jupyter</a>.</li>
+<li><a href="/docs/code/debugger/#elsewhere">Debug di server, di dev container, dan di WSL</a>, termasuk tes tunggal. <a href="/docs/code/test-explorer/">Test Explorer</a> juga berfungsi di WSL.</li>
+<li>Debug tingkat rendah: <a href="/docs/code/debugger/#value-changes">jeda saat nilai berubah</a>, serta lihat dan ubah <a href="/docs/code/debugger/#memory">memori</a> dan <a href="/docs/code/debugger/#disassembly">kode mesin</a>.</li>
+<li><a href="/docs/code/dev-containers/#ssh">Dev container di server SSH</a>: buka folder server di container-nya, yang di-build dan berjalan di sana.</li>
+<li><a href="/docs/notes/handwriting-and-recordings/">Tulisan tangan dan rekaman di catatan</a>: tulis dengan pena di dalam catatan Markdown, rekam sambil mengetik, dan klik transkrip untuk mendengar suatu bagian lagi.</li>
+<li><a href="/docs/code/http-client/">Klien HTTP</a> mendukung <a href="/docs/code/http-client/#http2">HTTP/2</a>, <a href="/docs/code/http-client/#websocket">WebSocket</a>, dan <a href="/docs/code/http-client/#grpc">gRPC</a>, dan <a href="/docs/code/http-client/#scripts">skrip memeriksa jawaban</a>.</li>
+<li><a href="/docs/code/databases/">Panel basis data</a> melengkapi <a href="/docs/code/databases/#names">nama tabel dan kolom</a> di dokumen SQL, menampilkan <a href="/docs/code/databases/#plans">rencana kueri</a>, dan terhubung <a href="/docs/code/databases/#ssh">lewat SSH</a>.</li>
+<li><a href="/docs/code/databases/#design">Rancang basis data</a> tanpa SQL: buat dan ubah tabel di jendela, lihat <a href="/docs/code/databases/#diagram">diagram hubungannya</a>, dan hubungkan ke <a href="/docs/code/databases/#sql-server">SQL Server</a>.</li>
+<li><a href="/docs/sync/collaboration/#project-folder">Bagikan folder proyek</a>: rekan kerja Anda menjelajah, membuka, mencari, dan menyimpan berkasnya, serta membuat, mengganti nama, dan menghapusnya.</li>
+<li><a href="/docs/sync/collaboration/#terminal">Bagikan terminal</a>: orang lain menontonnya, atau mengetik di dalamnya selama Anda izinkan.</li>
+<li><a href="/docs/sync/collaboration/#web">Bagikan dokumen dari aplikasi web</a> lewat relay milik Anda.</li>
+<li><a href="/docs/sync/voice-calls/">Panggilan suara</a> dengan orang yang berbagi dengan Anda, serta <a href="/docs/sync/collaboration/#channels">kanal</a>: tempat orang yang sama bertemu lagi untuk berbicara dan menulis catatan, tanpa server.</li>
+<li><a href="/docs/ai/inline-assist-and-completions/#next-edit">Suntingan berikutnya Anda diprediksi</a>: setelah sebuah perubahan, model menawarkan apa lagi yang diperlukan di berkas, dan <kbd>Tab</kbd> menuju ke sana dan membuatnya. Pelengkapan juga membaca bagian terkait dari berkas lain.</li>
+<li><a href="/docs/sync/synced-folders/">Folder tersinkron</a>: jaga seluruh folder tetap sama di setiap komputer, terbuka atau tidak, dengan penggabungan dan versi lama.</li>
+<li><a href="/docs/files/csv-tables/">CSV Table View</a> adalah lembar kerja: pilih dan tempel blok sel, tambah dan hapus baris serta kolom, bergerak dengan keyboard, dan pakai jumlah serta rumus. Ada <a href="/docs/files/csv-tables/#filters">saringan untuk tiap kolom</a>, <a href="/docs/files/csv-tables/#charts">grafik</a>, dan <a href="/docs/files/csv-tables/#pivot-tables">pivot table</a>.</li>
+<li><a href="/docs/files/csv-tables/#excel">Berkas Excel terbuka sebagai tabel</a>: ubah sel di setiap sheet lalu simpan, dan workbook mempertahankan format, grafik, dan makronya.</li>
+<li><a href="/docs/notes/linked-notes-and-graph/#rename">Tautan mengikuti catatan yang diganti nama atau dipindah</a>: lihat tautan mana yang berubah di semua catatan, dan urungkan bersama penggantian nama.</li>
+<li><a href="/docs/customize/accessibility/#reading">Pembaca layar mendapat seluruh dokumen</a>, juga di aplikasi web, dan <kbd>Alt+Page Down</kbd> serta <kbd>Alt+Page Up</kbd> berpindah dari judul ke judul dan fungsi ke fungsi.</li>
+<li><a href="/docs/customize/preferences/#scrolling">Gulir dengan klik tengah</a>, seperti di browser web, dengan pengaturan untuk mematikannya.</li>
+<li><a href="/docs/editing/spell-check/#grammar">Pemeriksaan tata bahasa dan gaya</a> untuk teks Inggris, di samping pemeriksa ejaan. Berfungsi offline, dan yang Anda tulis tidak dikirim ke mana pun.</li>
+<li><a href="/docs/customize/settings-json/#all">Setiap pengaturan ada di <code>settings.json</code></a>: Preferensi, menu Tampilan, dan jendela seperti Pemeriksa Ejaan, dengan daftar semuanya.</li>
+<li><a href="/docs/customize/keyboard-shortcuts/#place">Pintasan untuk satu tempat</a>, seperti tombol yang hanya berfungsi di terminal.</li>
+<li><a href="/docs/customize/preferences/#scrolling">Disable smooth-scrolling</a> di Preferensi, terpisah dari <b>Disable all animations</b>.</li>
+<li>Perintah <code>notepadex</code> dan <code>nex</code> bersifat <a href="/docs/getting-started/command-line/">opsional</a>: centang di penginstal Windows, atau pengaturan di Preferensi. Bila Anda sudah punya, pembaruan mempertahankannya.</li>
+<li>Penampil PDF <a href="/docs/files/image-and-pdf-viewers/#pdf-review">bagus untuk meninjau</a>: daftar isi, tautan, sorotan, komentar, dan formulir, disimpan di PDF itu sendiri.</li>
+<li>Ketikan tampil lebih cepat: NotepadEX hanya menggambar bagian jendela yang berubah. Di komputer tanpa kartu grafis, sebuah huruf muncul dalam kurang dari separuh waktu.</li>
+<li>Plugins Admin menandai <a href="/docs/extensions/notepad-plus-plus-plugins/#built-into-notepadex">plugin Notepad++ yang digantikan NotepadEX</a> sebagai <b>Built In</b>, dan membuka fiturnya alih-alih memasang plugin.</li>
+<li><a href="/docs/code/test-explorer/">Test Explorer</a> juga menjalankan tes Java, C#, C++, PHP, dan Ruby, dan bisa <a href="/docs/code/test-explorer/#on-save">menjalankan tes yang terdampak setiap penyimpanan</a>.</li>
+<li>Notebook dan sel <code># %%</code> berjalan di <a href="/docs/code/notebooks-and-repl/#python-environment">environment Python proyek</a>: folder <code>venv</code> secara bawaan, atau environment atau interpreter apa pun yang Anda tautkan.</li>
+<li>Kernel Jupyter berakhir bersama NotepadEX, <strong>Interrupt Kernel</strong> berfungsi di Windows, dan sel yang mencetak tanpa henti tidak lagi memenuhi memori.</li>
+<li>Pelengkapan otomatis tidak lagi diam setelah Anda melihat halamannya di <a href="/docs/customize/preferences/">Preferensi</a>. Dokumen yang ditutup mengembalikan seluruh memorinya.</li>
+</ul>
+
+<h2 id="v0-6-7">Versi 0.6.7</h2>
+<ul>
+<li><a href="/docs/files/excalidraw-and-drawio/">Lukisan Excalidraw dan diagram draw.io</a>: buat, buka, dan sunting berkas <code>.excalidraw</code> dan <code>.drawio</code> di tab, serta ekspor ke SVG, PNG, atau PDF. Diagram draw.io punya halaman, <a href="/docs/files/excalidraw-and-drawio/#layers">layer</a>, dan <a href="/docs/files/excalidraw-and-drawio/#line-jumps">lompatan garis</a>.</li>
+<li><a href="/docs/files/umlet-diagrams/">Diagram UMLet</a>: gambar UML dari palet dan teks biasa, buka dan simpan berkas <code>.uxf</code>, serta ekspor ke SVG, PDF, atau PNG.</li>
+<li><a href="/docs/files/excalidraw-and-drawio/#convert">Konversi</a> antara lukisan Excalidraw, diagram draw.io, diagram UMLet, dan canvas, dengan tombol di atas masing-masing.</li>
+<li><a href="/docs/help/help-book/">Help Book</a>: dokumentasi ini di dalam NotepadEX (<kbd>Shift+F1</kbd>), di jendela, panel, atau tab.</li>
+<li><a href="/docs/notes/live-markdown/">Penyuntingan Markdown langsung</a> menampilkan tabel, rumus, dan diagram di tempatnya, dan punya bilah format.</li>
+<li><a href="/docs/notes/linked-notes-and-graph/">Graf catatan tertaut</a> punya grup, tag, panah, timelapse, dan ekspor ke SVG.</li>
+<li><a href="/docs/sync/collaboration/">Berkolaborasi dari mana saja</a> lewat relay terenkripsi, dan bergabung dari aplikasi web.</li>
+<li>Berkas dengan <a href="/docs/code/syntax-highlighting/">sintaks yang salah</a> digarisbawahi saat Anda mengetik.</li>
+<li><a href="/docs/search/find-in-files/">Find in Files</a> mencari di setiap inti prosesor, menampilkan hasil saat datang, dan bisa dihentikan. Replace in Files punya pratinjau dan urungkan, dan berfungsi di folder jarak jauh.</li>
+<li><a href="/docs/code/debugger/">Debugger</a> berhenti pada pengecualian, mengubah nilai, dan mendaftar utas.</li>
+<li><a href="/docs/code/databases/">Panel basis data</a> mengubah baris di kisi dan menampilkan SQL sebelum commit.</li>
+<li><a href="/docs/code/notebooks-and-repl/">Notebook</a> menampilkan plot di bawah selnya.</li>
+<li><a href="/docs/code/compare/">Bandingkan</a>: ketik di kedua sisi, dan blok yang berpindah tampil sebagai berpindah.</li>
+<li><a href="/docs/editing/auto-completion/">Pelengkapan fungsi</a> dengan petunjuk parameter dari daftar Notepad++, untuk 34 bahasa.</li>
+<li><a href="/docs/editing/macros/">Makro</a> merekam Temukan dan Ganti.</li>
+<li><a href="/docs/sync/dropbox-sync/">Sinkronisasi awan</a> menggabungkan suntingan dua perangkat dan langsung menyadari perubahan.</li>
+<li><code>nex</code> dan <code>notepadex</code> <a href="/docs/getting-started/command-line/">membuka folder sebagai proyek</a> dari baris perintah.</li>
+<li>Folder sebagai Ruang Kerja membuka <a href="/docs/files/workspace-and-projects/#new-window">subfolder di jendela baru</a>, serta <a href="/docs/files/workspace-and-projects/#parent-folder">memperluas ke folder induk</a> atau <a href="/docs/files/workspace-and-projects/#narrow">mempersempit ke satu folder</a>, keduanya bisa diurungkan. <a href="/docs/files/workspace-and-projects/#close">Close This Workspace</a> mengeluarkan semua folder dan membiarkan berkas terbuka Anda.</li>
+<li>Berkas besar tetap cepat disunting dan mempertahankan fitur kodenya.</li>
+<li><a href="/docs/files/windows-and-tabs/#sleeping-tabs">Tab yang tidak dipakai tertidur</a> dan membebaskan sebagian besar memorinya.</li>
+<li>Berkas di drive lambat atau jaringan tidak lagi membekukan jendela: dibuka, disimpan, dan dibandingkan di latar belakang.</li>
+<li>Replace All dan Find lebih cepat di berkas besar.</li>
+<li>Windows: plugin Notepad++ <a href="/docs/extensions/notepad-plus-plus-plugins/#separate">berjalan di proses sendiri</a>, sehingga crash salah satunya tidak menutup NotepadEX. Sedikit yang harus berjalan di dalam dilewati pada peluncuran berikutnya setelah crash.</li>
+<li>Urungkan tidak lagi memakan memori makin banyak, dan batasnya ada <a href="/docs/customize/preferences/">di Preferensi</a>.</li>
+<li><a href="/docs/customize/toolbar-and-tab-bar/#customize-toolbar">Customize Toolbar</a>: taruh perintah menu apa pun di bilah alat, lepas tombol apa pun, dan tampilkan atau sembunyikan tombol tiap plugin.</li>
+<li><a href="/docs/customize/preferences/#animations">Disable all animations</a> di Preferensi.</li>
+</ul>
+
+<h2 id="v0-6-6">Versi 0.6.6</h2>
+<ul>
+<li><a href="/docs/sync/collaboration/">Kolaborasi</a>: bagikan dokumen dan sunting bersama.</li>
+<li>Panel baru: <a href="/docs/code/test-explorer/">Test Explorer</a>, <a href="/docs/code/github/">GitHub</a>, <a href="/docs/code/databases/">basis data</a>, <a href="/docs/files/data-tree/">Data Tree</a> untuk JSON, YAML, TOML, dan XML, serta <a href="/docs/files/tasks-and-kanban/">daftar tugas dan board Kanban</a>.</li>
+<li><a href="/docs/search/structural-search/">Pencarian struktural</a> menemukan kode menurut sintaksnya, dan <a href="/docs/search/search-by-meaning/">Cari berdasarkan Makna</a> dari sebuah pertanyaan.</li>
+<li><a href="/docs/code/http-client/">Klien HTTP</a> mengirim permintaan dari berkas <code>.http</code>.</li>
+<li><a href="/docs/files/huge-files/">Berkas raksasa</a> berukuran banyak gigabyte langsung terbuka, dan <a href="/docs/files/log-viewer/">penampil log</a> mewarnai, menyaring, dan menggabungkan log.</li>
+<li><a href="/docs/code/git/">Git</a>: rebase interaktif, reset, tag, worktree, dan urungkan aksi terakhir.</li>
+<li><a href="/docs/code/compare/">Bandingkan folder</a>, dan gabungkan tiga versi berkas.</li>
+<li><a href="/docs/code/terminal/">Terminal</a> punya panel terbagi, pencarian, dan jalur yang bisa diklik.</li>
+<li><a href="/docs/code/dev-containers/">Dev container</a> dari Docker dan Podman.</li>
+<li><a href="/docs/editing/dictation/">Dikte</a> tanpa koneksi internet, dan teks dari berkas audio.</li>
+<li><a href="/docs/files/word-epub-and-html/">Word, EPUB, dan HTML</a>: ekspor Markdown ke sana dan impor darinya.</li>
+<li><a href="/docs/files/note-properties-and-queries/">Properti catatan</a> sebagai kolom isian, dan tabel catatan langsung.</li>
+<li><a href="/docs/extensions/notepadex-plugins/">Plugin NotepadEX</a> dalam sandbox di setiap platform, dan <a href="/docs/extensions/lua-scripts/">skrip Lua</a> yang bekerja dengan editor.</li>
+<li><a href="/docs/customize/settings-profiles/">Profil pengaturan</a>, dengan impor dari VS Code dan Notepad++, serta <a href="/docs/customize/fonts/">font</a> dengan ligatur dan cadangan.</li>
+<li><a href="/docs/code/outline-and-breadcrumbs/">Sticky scroll dan minimap</a>.</li>
+<li><a href="/docs/getting-started/web-app/">Aplikasi web</a> membuka folder, menyimpan berkas di tempatnya, dan menjalankan server bahasa.</li>
+<li>Berkas dan teks belum disimpan tetap aman setelah crash, listrik padam, atau disk penuh.</li>
+<li>Pembaruan diunduh di latar belakang dan dipasang setelah Anda keluar, dan Linux punya AppImage.</li>
+</ul>
+
+<h2 id="v0-6-1">Versi 0.6.1 sampai 0.6.5</h2>
+<ul>
+<li><a href="/docs/files/sftp/">Folder jarak jauh</a> lewat SSH, dengan terminal, git, dan server bahasa di server.</li>
+<li><a href="/docs/code/notebooks-and-repl/">Notebook dan REPL</a> yang berjalan di kernel Jupyter, serta pilihan <a href="/docs/code/language-servers/#python">environment Python</a>.</li>
+<li><a href="/docs/ai/agent-panel/">Panel Agen</a> bekerja dengan model Claude, OpenAI, dan OpenRouter, serta agen seperti Claude Code, Gemini CLI, dan Codex.</li>
+<li>Board <a href="/docs/notes/canvas/">Canvas</a>, graf catatan, dan panel Tags.</li>
+<li><a href="/docs/integrations/web-clipper/">Web Clipper</a> untuk Chrome dan Firefox.</li>
+<li><a href="/docs/editing/vim-and-helix/">Mode Helix</a>, serta pintasan IDE JetBrains dan Emacs.</li>
+<li><a href="/docs/files/hex-editor/">Editor heksa</a> untuk dokumen apa pun.</li>
+<li>Sinkronisasi dengan <a href="/docs/sync/google-drive-onedrive/">Google Drive dan OneDrive</a>, serta <a href="/docs/sync/settings-sync/">Settings Sync</a>.</li>
+<li><a href="/docs/search/search-results/">Hasil pencarian</a> bisa disunting di tempat.</li>
+<li><a href="/docs/files/image-and-pdf-viewers/">Teks dari gambar</a>, juga dari tangkapan layar yang ditempel.</li>
+<li><a href="/docs/code/debugger/">Debugger</a> punya kondisi, logpoint, daftar Watch, dan beberapa sesi.</li>
+<li><a href="/docs/customize/preferences/">Preferensi</a> punya pencarian, dan <a href="/docs/customize/settings-json/">settings.json</a> mengatur pengaturan apa pun per bahasa.</li>
+<li>Catppuccin adalah <a href="/docs/customize/dark-mode-and-styles/">tema</a> bawaan, gelap dan terang.</li>
+<li><a href="/docs/customize/accessibility/">Pembaca layar</a>: NVDA, Narator, dan VoiceOver.</li>
+</ul>
 
 <h2 id="v0-6-0">Versi 0.6.0</h2>
 <ul>
@@ -19,12 +263,12 @@ description: Perubahan terbaru NotepadEX: v0.2.9 membawa dokumentasi ini, Integr
 <li><a href="/docs/files/sftp/">Membuka dan menyimpan file di server</a> melalui SFTP/SSH.</li>
 <li>Pemeriksa ejaan bawaan di <b>Plugin &gt; DSpellCheck</b>, seperti di Notepad++.</li>
 <li>Mode Vim serta tombol pintas VS Code dan Sublime Text di <a href="/docs/customize/keyboard-shortcuts/">Shortcut Mapper</a>.</li>
-<li>Catatan: <code>[[wiki links]]</code> antarfile dan panel Backlinks, catatan harian, buku coretan, dan <b>File &gt; New from Template</b>.</li>
-<li><b>View &gt; Live Markdown Editing</b> menampilkan Markdown langsung saat mengetik, dan <a href="/docs/files/markdown-preview/">pratinjau Markdown</a> menampilkan gambar, rumus, dan diagram Mermaid.</li>
-<li><b>View &gt; CSV Table View</b> dan alat tabel Markdown di menu Edit.</li>
+<li>Catatan: <code>[[wiki links]]</code> antarfile dan panel Backlinks, catatan harian, buku coretan, dan <b>Berkas &gt; New from Template</b>.</li>
+<li><b>Tampilan &gt; Live Markdown Editing</b> <a href="/docs/notes/live-markdown/">merender Markdown di tempat</a> saat Anda mengetik, dengan bilah format, dan <a href="/docs/files/markdown-preview/">Pratinjau Markdown</a> menampilkan gambar, matematika, dan diagram Mermaid.</li>
+<li><b>Tampilan &gt; CSV Table View</b> dan alat tabel Markdown di menu Edit.</li>
 <li><a href="/docs/files/printing/">Mencetak</a> lewat dialog cetak sistem, Print Now, dan Export to PDF.</li>
 <li>File yang dilindungi kata sandi, dienkripsi dengan <code>age</code>.</li>
-<li><b>View &gt; Word Wrap Column</b> membungkus baris di kolom 72, 80, 100, 120 atau kolom mana pun, dengan penggaris, dan mengikuti <code>max_line_length</code> di <code>.editorconfig</code>.</li>
+<li><b>Tampilan &gt; Word Wrap Column</b> membungkus baris di kolom 72, 80, 100, 120 atau kolom mana pun, dengan penggaris, dan mengikuti <code>max_line_length</code> di <code>.editorconfig</code>.</li>
 <li>Kurung pelangi dan pasangan otomatis milik tiap bahasa.</li>
 <li>Teks Arab, Ibrani, dan India dibentuk dan ditampilkan sesuai urutan baca.</li>
 <li>Set karakter lama dikenali saat file dibuka, dan karakter kontrol memakai lebarnya sendiri.</li>
@@ -35,7 +279,7 @@ description: Perubahan terbaru NotepadEX: v0.2.9 membawa dokumentasi ini, Integr
 <li><a href="/docs/editing/tabs-and-views/">Tampilan terbagi</a> dalam bentuk apa pun: seret tab ke tepi tampilan mana pun untuk membaginya di sana, berdampingan atau bertumpuk.</li>
 <li>Setiap dialog terbuka di jendelanya sendiri, modal atau tidak seperti di Notepad++.</li>
 <li>Sesi menyimpan penanda, lipatan, bahasa, seleksi, posisi gulir, tampilan, dan klon, dan Load Session / Save Session membaca serta menulis <code>session.xml</code> Notepad++.</li>
-<li>Go to File (<b>Ctrl+P</b>) atas file di workspace, dan folder terbaru.</li>
+<li>Go to File (<b>Ctrl+P</b>) atas berkas-berkas ruang kerja, dan <b>Berkas &gt; Recent Folders</b>.</li>
 <li><a href="/docs/code/git/">Git</a>: blame sebaris, pemilih cabang, stage per hunk, dan penyelesai konflik merge.</li>
 <li>Folder sebagai workspace mengikuti perubahan dari program lain, dan file dipindah atau disalin dengan seret dan lepas.</li>
 <li>File <code>.editorconfig</code> berlaku untuk file yang dicakupnya.</li>
@@ -60,7 +304,6 @@ description: Perubahan terbaru NotepadEX: v0.2.9 membawa dokumentasi ini, Integr
 <li><a href="/docs/sync/synced-sessions/">Synced Sessions</a>: pengelola sesi, juga sebagai panel yang bisa ditambatkan, dan batas ukuran per berkas tersinkron.</li>
 <li><a href="/docs/code/formatting/">Formatter</a>: Prettier, perintah formatter Anda sendiri, dan format saat menyimpan.</li>
 <li>Setiap <a href="/docs/getting-started/command-line/">switch baris perintah</a> Notepad++, dan format penggantian Boost.</li>
-<li><a href="/docs/files/local-history/">Riwayat lokal</a> dari setiap penyimpanan.</li>
 <li><a href="/docs/sync/own-dropbox-app/">Aplikasi Dropbox Anda sendiri</a> untuk sinkronisasi.</li>
 <li><a href="/docs/files/image-and-pdf-viewers/#pdf">Penampil PDF</a>.</li>
 </ul>

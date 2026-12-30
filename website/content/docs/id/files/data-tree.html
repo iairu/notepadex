@@ -1,0 +1,56 @@
+<!--
+title: Data Tree untuk JSON, YAML, TOML, dan XML
+nav: Data Tree
+seo: Sunting JSON, YAML, TOML, XML sebagai pohon
+description: Sunting JSON, YAML, TOML, dan XML sebagai pohon di samping teks: JSONPath dan XPath, format, ringkas, urutkan, konversi, dan cek JSON Schema.
+-->
+<p>Data Tree menampilkan dokumen JSON, YAML, TOML, atau XML sebagai pohon di samping teksnya. Keduanya tetap selaras: klik nilai di pohon dan karet menuju ke sana, gerakkan karet dan pohon mengikuti, ubah salah satu dan yang lain berubah.</p>
+<figure><img src="/docs-img/data-tree.webp" alt="Berkas JSON dengan Data Tree di kanan, dan hasil kueri JSONPath di bawahnya"><figcaption>Berkas JSON, pohonnya, dan hasil sebuah kueri.</figcaption></figure>
+
+<h2>Membuka pohon</h2>
+<ol class="steps" data-howto="Membuka Data Tree di NotepadEX">
+<li>Buka berkas JSON, YAML, TOML, atau XML.</li>
+<li>Pilih <b>Tampilan &gt; Data Tree</b>.</li>
+<li>Bila berkas berekstensi lain, pilih formatnya di kiri atas panel.</li>
+</ol>
+
+<h2>Menyunting di pohon</h2>
+<table>
+<thead><tr><th>Untuk</th><th>Lakukan ini</th></tr></thead>
+<tbody>
+<tr><td>Mengubah nilai</td><td>Klik ganda, atau tekan <kbd>Enter</kbd></td></tr>
+<tr><td>Mengganti nama kunci</td><td>Klik ganda, atau tekan <kbd>F2</kbd></td></tr>
+<tr><td>Menghapus</td><td><kbd>Delete</kbd></td></tr>
+<tr><td>Naik atau turun</td><td><kbd>Alt</kbd>+<kbd>↑</kbd> atau <kbd>Alt</kbd>+<kbd>↓</kbd></td></tr>
+<tr><td>Urungkan</td><td><kbd>Ctrl</kbd>+<kbd>Z</kbd></td></tr>
+<tr><td>Menambah, menduplikat, mengubah tipe, mengurutkan, menyalin jalur</td><td>Klik kanan</td></tr>
+</tbody>
+</table>
+<p>Suntingan hanya mengubah tempatnya sendiri di teks. Komentar, spasi, dan urutan yang lain tetap. Bila suntingan tidak bisa dilakukan dengan aman, misalnya di berkas YAML dengan anchor yang tidak biasa, panel memberitahukannya dan membiarkan teks.</p>
+
+<h2>Mencari nilai dengan kueri</h2>
+<p>Ketik kueri di kolom di atas pohon: JSONPath untuk JSON, YAML, dan TOML, XPath 1.0 untuk XML. Hasilnya didaftar di bawah dan ditandai di pohon. <kbd>Enter</kbd> menuju yang pertama, dan <b>Salin</b> menyalin nilainya.</p>
+<table>
+<thead><tr><th>Kueri</th><th>Menemukan</th></tr></thead>
+<tbody>
+<tr><td><code>$.books[0].title</code></td><td>Judul buku pertama</td></tr>
+<tr><td><code>$..price</code></td><td>Setiap harga, di kedalaman berapa pun</td></tr>
+<tr><td><code>$.books[?@.price &lt; 10].title</code></td><td>Judul buku di bawah 10</td></tr>
+<tr><td><code>//book[@id='1']/title</code></td><td>Di XML, judul buku dengan id tersebut</td></tr>
+<tr><td><code>count(//book)</code></td><td>Di XML, berapa banyak buku yang ada</td></tr>
+</tbody>
+</table>
+
+<h2>Format, ringkas, urutkan, dan konversi</h2>
+<p>Ini adalah tombol panel, dan perintah di <b>Edit &gt; Structured Data</b> yang berfungsi tanpa panel. Dengan JSON atau XML dipilih di dokumen apa pun, seperti satu baris log, perintah di menu bekerja pada pilihan.</p>
+<ul>
+<li><b>Format</b> menata dokumen dengan indentasi bahasanya. Komentar tetap ada.</li>
+<li><b>Minify</b> membuatnya sekecil mungkin dan membuang komentar.</li>
+<li><b>Urutkan</b> mengurutkan semua kunci. Untuk mengurutkan daftar menurut nilai atau salah satu kolom datanya, klik kanan daftar itu.</li>
+<li><b>Convert</b> membuka dokumen sebagai JSON, YAML, TOML, atau XML di tab baru. Sebuah pesan menyebut apa yang tidak punya tempat di format lain, seperti null di TOML.</li>
+</ul>
+
+<h2>Memeriksa terhadap skema</h2>
+<p><b>Schema</b> memeriksa JSON, YAML, dan TOML terhadap JSON Schema: yang disebut dokumen, sebuah berkas, atau dokumen yang terbuka. Masalahnya didaftar di bawah pohon, dan pemeriksaan berjalan lagi saat Anda menyunting.</p>
+<p><a href="/docs/code/language-servers/">Server bahasa</a> yang berjalan untuk dokumen sudah memeriksa skema yang disebut dokumen, dan menandai masalahnya di teks. Untuk XML, pakai server bahasa XML, yang mengenal XSD dan DTD.</p>
+<div class="callout"><p>Di aplikasi web, skema harus terbuka di tab lain, atau di alamat web yang situsnya mengizinkannya.</p></div>

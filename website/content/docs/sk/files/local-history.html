@@ -1,0 +1,31 @@
+<!--
+title: História súborov v gite
+seo: História súborov v gite
+description: NotepadEX nechá históriu súborov na git. Priečinok zmeníte jedným príkazom na git repozitár, commitnete prácu a vrátite sa k starším verziám.
+-->
+<p>NotepadEX si kópie uložení sám nedrží: <a href="/docs/code/git/">git</a> to robí lepšie. <b>Initialize Git Repository</b> na to pripraví priečinok.</p>
+
+<h2>Prečo git</h2>
+<ul>
+<li>Commit je verzia celého priečinka, vrátane zmazaných súborov, nie jedného súboru.</li>
+<li>Sami určujete, čo je verzia, a zapíšete, čo sa zmenilo.</li>
+<li>Verzie neexpirujú a NotepadEX im neukladá limit veľkosti.</li>
+<li>Históriu môžete skopírovať na server ako GitHub a čítajú ju aj iné programy.</li>
+</ul>
+
+<h2>Začatie histórie</h2>
+<ol class="steps">
+<li>Ak nemáte <a href="https://git-scm.com/downloads">git</a>, nainštalujte ho.</li>
+<li>Otvorte súbor z priečinka alebo samotný priečinok cez <b>Súbor &gt; Otvoriť priečinok ako pracovný priestor</b>.</li>
+<li>Zvoľte <b>Súbor &gt; Initialize Git Repository...</b>. Tlačidlo je aj v paneli Git a pod <b>Timeline</b> v paneli Explorer.</li>
+<li>Skontrolujte priečinok v okne a kliknite na <b>Initialize</b>. Pridá sa skrytý priečinok <code>.git</code> a žiadny váš súbor sa nezmení.</li>
+<li>V paneli Git napíšte správu a kliknite na <b>Commit All</b>. To je vaša prvá verzia.</li>
+</ol>
+<p>Kým necommitnete, nič sa neuchová, preto commitujte vždy, keď sa chcete mať kam vrátiť.</p>
+
+<h2>Staršie verzie</h2>
+<p><b>Zobraziť &gt; Git &gt; History of Current File</b> vypisuje commity, ktoré súbor zmenili, a <b>Diff of Current File</b> ukazuje, čo ste zmenili od posledného. <a href="/docs/code/git/">Git</a> opisuje ostatné.</p>
+
+<h2>Verzie uchované staršími verziami NotepadEX</h2>
+<p>Do verzie 0.6.7 NotepadEX uchovával kópiu každého uloženia, nazývanú Local History. Tieto kópie sa nezmazali: sú to bežné súbory v priečinku <code>history</code> v priečinku nastavení. V každom priečinku tam súbor <code>entries.json</code> menuje súbor, ktorého sú kópiou. Priečinok <code>history</code> zmažte, keď ich nepotrebujete.</p>
+<div class="callout"><p>Git je program na vašom počítači, takže je to v desktopovom programe, nie vo webovej aplikácii.</p></div>

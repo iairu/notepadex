@@ -1,0 +1,33 @@
+<!--
+title: Kiểm tra chính tả
+seo: Kiểm tra chính tả như DSpellCheck
+description: Kiểm tra chính tả văn bản, chú thích và chuỗi trong NotepadEX bằng một hay nhiều ngôn ngữ, cùng ngữ pháp, văn phong tiếng Anh, ngoại tuyến.
+-->
+<p>NotepadEX tích hợp sẵn trình kiểm tra chính tả đi kèm Notepad++ là DSpellCheck. Từ viết sai được gạch chân lượn sóng màu đỏ. Nó dùng từ điển Hunspell, như LibreOffice và Firefox.</p>
+<figure><img src="/docs-img/spell-check.webp" alt="Một lá thư với gạch chân lượn sóng đỏ dưới các từ viết sai"><figcaption>Từ viết sai được gạch chân lượn sóng màu đỏ.</figcaption></figure>
+
+<h2>Bật tính năng</h2>
+<p><b>Trình cắm &gt; DSpellCheck &gt; Spell check document automatically</b> bật và tắt các gạch chân. Tiếng Anh (Mỹ) đi kèm chương trình.</p>
+<ul>
+<li>Nhấp chuột phải vào một từ được gạch chân để xem gợi ý sửa, bỏ qua từ đó hoặc thêm vào từ điển của bạn.</li>
+<li>Trong mã, chỉ chú thích và chuỗi được kiểm tra. Trong văn bản thuần, Markdown, LaTeX và HTML thì kiểm tra tất cả, trừ mã, liên kết và thẻ. Thiết đặt có thể tắt việc này.</li>
+</ul>
+
+<h2>Ngôn ngữ</h2>
+<p><b>Trình cắm &gt; DSpellCheck &gt; Change Current Language</b> chọn ngôn ngữ, và <b>More Languages...</b> mở danh sách từ điển để tải. Đánh dấu nhiều mục để kiểm tra theo tất cả cùng lúc: một từ đúng khi bất kỳ từ điển nào có nó.</p>
+<p>Chương trình máy tính cũng tìm các từ điển Hunspell đã có trên máy, của Notepad++, LibreOffice hoặc hệ thống. Ứng dụng web tải lại từ điển mỗi lần truy cập, trừ khi trình duyệt còn giữ.</p>
+
+<h2>Từ của riêng bạn</h2>
+<p>Cửa sổ thiết đặt của DSpellCheck có trang <b>User Dictionary</b> chứa các từ bạn đã thêm, mỗi từ một dòng. <b>Clear Ignored Words</b> quên các từ bạn đã chọn bỏ qua.</p>
+
+<h2 id="grammar">Ngữ pháp và văn phong</h2>
+<p><b>Trình cắm &gt; DSpellCheck &gt; Check Grammar and Style</b> còn kiểm tra các câu trong văn bản tiếng Anh. Lỗi, như <i>an car</i>, <i>should of</i> hay một từ viết hai lần, được gạch lượn sóng xanh dương. Vấn đề văn phong, như <i>in order to</i>, <i>free gift</i> và câu quá dài, được gạch màu tím. Nó tắt cho đến khi bạn bật, vì các quy tắc mất khoảng một giây để nạp và tốn chừng 150 MB bộ nhớ.</p>
+<p>Mọi thứ được kiểm tra trên máy của bạn. Không cần internet, và văn bản của bạn không được gửi đi đâu. Ứng dụng web kiểm tra ngay trong trình duyệt theo cách tương tự.</p>
+<figure><img src="/docs-img/grammar.webp" alt="Một ghi chú với gạch chân lượn sóng xanh dương và tím, và gợi ý về một cụm từ thừa"><figcaption>Lỗi màu xanh dương, vấn đề văn phong màu tím.</figcaption></figure>
+<ul>
+<li>Để chuột lên gạch chân để đọc vấn đề. Nhấp chuột phải để chọn cách sửa, bỏ qua cho đến khi NotepadEX đóng, hoặc tắt quy tắc đã tìm ra nó.</li>
+<li><b>Next Grammar or Style Issue</b> và <b>Previous Grammar or Style Issue</b> trong cùng menu đi qua cả tài liệu, và thanh trạng thái cho biết vấn đề ở mỗi điểm dừng.</li>
+<li>Trong Markdown, HTML và LaTeX, các đoạn văn được kiểm tra không tính đánh dấu, mã và công thức. Trong mã thì kiểm tra chú thích.</li>
+<li>Đoạn văn bằng ngôn ngữ khác được bỏ qua. Chính tả vẫn được kiểm tra bằng các từ điển ở trên.</li>
+</ul>
+<p><b>Grammar and Style Settings...</b> bật tắt riêng lỗi, văn phong và chú thích trong mã, và chọn tiếng Anh Mỹ, Anh, Canada, Úc hoặc Ấn Độ. Mặc định là tiếng Anh của từ điển chính tả. Danh sách bên dưới có mọi quy tắc, hơn 900 quy tắc. Một số tắt từ đầu vì là chuyện sở thích, như <b>Oxford Comma</b>. Thể bị động là một ví dụ nữa. Phần lớn quy tắc là của <a href="https://writewithharper.com">Harper</a>, một trình kiểm tra ngữ pháp mã nguồn mở.</p>

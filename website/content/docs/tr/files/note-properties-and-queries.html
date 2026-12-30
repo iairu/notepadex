@@ -1,0 +1,64 @@
+<!--
+title: Not özellikleri ve sorgular
+seo: Not özellikleri, Dataview sorguları, Bases
+description: NotepadEX'te Markdown notlarının front matter'ını alan olarak düzenleyin; Dataview sorguları ya da Obsidian Bases ile canlı tablo ve kartlar görün.
+-->
+<p>Notlar <b>özellikler</b> taşıyabilir: durum, bitiş tarihi, etiketler, puan. NotepadEX onları alan olarak düzenler; notun içindeki bir <b>sorgu</b> özellikleri, etiketleri, bağlantıları ya da klasörü eşleşen notların canlı tablosunu, listesini ya da kartlarını gösterir. Dosyalar düz Markdown kalır ve Obsidian'ın Dataview ile Bases için yazılmış sorgular çoğunlukla olduğu gibi çalışır.</p>
+<figure><img src="/docs-img/note-queries.webp" alt="Düzenleyicide bir okuma listesi notu ve duruma göre gruplanmış kitap tablosuyla önizlemesi"><figcaption>Bir nottaki sorgu ve Markdown önizlemesinde gösterdiği tablo.</figcaption></figure>
+
+<h2 id="properties">Özellikleri alan olarak düzenleme</h2>
+<p><b>Görünüm &gt; Properties</b> seçin. Panel geçerli notun front matter'ını, yani başındaki iki <code>---</code> satırı arasındaki bloğu gösterir:</p>
+<pre><code>---
+status: reading
+due: 2026-12-28
+tags: [book, classic]
+author: "[[Jane Austen]]"
+---</code></pre>
+<ul>
+<li><b>Add property</b> altına bir ad yazın ya da diğer notların kullandıklarından birini seçin. Front matter'ı olmayan nota bir tane eklenir.</li>
+<li>Bir özelliğin önündeki düğme türünü değiştirir (metin, liste, sayı, onay kutusu, tarih, tarih ve saat), taşır ya da kaldırır.</li>
+<li>Alanın yanındaki ok, diğer notlardaki değerleri ya da tarih için takvim sunar.</li>
+<li>Her değişiklik geri alabileceğiniz tek bir adımdır ve yalnızca o özelliğin satırları değişir. İç içe YAML gösterilir ama yalnızca metinde düzenlenir.</li>
+</ul>
+
+<h2 id="queries">Sorguyla notları gösterme</h2>
+<p>Bir Markdown notuna <code>dataview</code> bloğu koyun ya da <a href="/docs/customize/title-bar-and-palette/">komut paletinden</a> <b>Notes: Insert Query</b> çalıştırıp <b>Görünüm &gt; Markdown Preview</b> açın:</p>
+<pre><code>```dataview
+TABLE author, pages, due AS "Due"
+FROM #book AND "Books"
+WHERE status != "done" AND due &lt; date(today) + dur(1 month)
+SORT due
+GROUP BY status
+```</code></pre>
+<ul>
+<li><code>TABLE</code>, <code>LIST</code> ya da <code>CARDS</code> gösterilecek özelliklerle en başta gelir. <code>WITHOUT ID</code> not sütununu dışarıda bırakır.</li>
+<li><code>FROM</code> bir <code>#tag</code>, bir <code>"folder"</code> ya da ona bağlantı veren notlar için <code>[[note]]</code> alır; <code>AND</code> ve <code>OR</code> ile birleştirilir; öndeki <code>-</code> notları dışarıda bırakır.</li>
+<li><code>WHERE</code>, <code>SORT</code>, <code>GROUP BY</code>, <code>FLATTEN</code> ve <code>LIMIT</code> Dataview'deki gibi çalışır. <code>file.tags</code> gibi bir listeye göre gruplandığında not her öğenin altında gösterilir.</li>
+<li>Her notta ayrıca <code>file.name</code>, <code>file.folder</code>, <code>file.path</code>, <code>file.tags</code>, <code>file.size</code>, <code>file.mtime</code>, <code>file.ctime</code>, <code>file.outlinks</code> ve <code>file.inlinks</code> vardır.</li>
+</ul>
+<p><code>query</code> bloğu, Tags panelindeki gibi bir arama da alır, örneğin <code>#book status:reading</code>, ve bir liste gösterir.</p>
+<p>Notlar, <a href="/docs/files/workspace-and-projects/">Explorer</a>'da açık klasörlerin ve açık belgelerin notlarıdır. Sonuç siz yazdıkça güncellenir ve diskteki değişiklikleri yaklaşık on saniye içinde alır. Web uygulaması da içinde açık klasörleri okur.</p>
+
+<h2 id="edit">Sonuçta çalışma</h2>
+<ul>
+<li>Açmak için bir nota, aramak için bir etikete tıklayın.</li>
+<li>Sıralamak için sütun adına tıklayın; sırayı çevirmek için yeniden, sorgunun kendi sırası için bir kez daha.</li>
+<li>Düzenlemek için bir özelliğe çift tıklayın ya da kutusunu işaretleyin. Not açıksa sekmesinde değişir; değilse <b>dosyası hemen kaydedilir</b>.</li>
+<li><b>…</b> düğmesi sonucu Markdown tablosu ya da CSV olarak kopyalar.</li>
+</ul>
+
+<h2 id="bases">Obsidian Bases</h2>
+<p>Bir <code>.base</code> dosyası ya da nottaki <code>base</code> bloğu, görünümlerini Markdown önizlemesinde gösterir: süzgeçleri, formülleri, sıralaması ve gruplarıyla tablolar, listeler ve resimli kartlar.</p>
+<pre><code>filters:
+  and:
+    - file.hasTag("book")
+formulas:
+  left: due - today()
+views:
+  - type: cards
+    name: Shelf
+    image: note.cover
+    order: [file.name, author, formula.left]</code></pre>
+
+<h2 id="limits">Henüz olmayanlar</h2>
+<p>Dataview'in <code>TASK</code> ve <code>CALENDAR</code> sorguları, satır içi <code>key:: value</code> alanları, JavaScript sorguları ve <code>filter</code> ile <code>map</code> gibi fonksiyon alan fonksiyonlar desteklenmez. Bases özetleri atlanır ve harita görünümleri tablo olarak görünür.</p>

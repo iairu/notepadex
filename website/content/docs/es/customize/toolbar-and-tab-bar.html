@@ -10,15 +10,28 @@ description: Elige los iconos y colores de la barra de herramientas, muestra pes
 <figure><img src="/docs-img/prefs-toolbar.webp" alt="La página Barra de herramientas de Preferencias con los juegos de iconos, Coloreado y las opciones de color"><figcaption>Preferencias &gt; Barra de herramientas.</figcaption></figure>
 <ul>
 <li><b>Ocultar</b> la barra de herramientas, o elegir sus iconos: <b>Fluent UI</b> o <b>Fluent UI con relleno</b>, pequeños o grandes, o los <b>iconos predeterminados</b> de Notepad++.</li>
+<li><b>Wrap icons onto more lines when the window is too narrow</b> muestra todos los botones en tantas líneas como haga falta. Al principio está desactivado.</li>
 <li><b>Coloreado</b>: <b>Completo</b> o <b>Parcial</b>, en el color que elijas: rojo, verde, azul, violeta, cian, verde oliva, amarillo, el predeterminado, el color de realce de tu sistema o uno personalizado.</li>
 </ul>
+
+<h2 id="customize-toolbar">Elegir los botones de la barra de herramientas</h2>
+<figure><img src="/docs-img/customize-toolbar.webp" alt="La ventana Customize Toolbar con los comandos de menú a la izquierda y los botones de la barra de herramientas a la derecha"><figcaption>Configuración &gt; Customize Toolbar.</figcaption></figure>
+<p><b>Configuración &gt; Customize Toolbar</b> decide qué hay en la barra de herramientas. <b>Customize Buttons</b> en la página Barra de herramientas y el botón derecho del ratón sobre la barra también lo abren. Los cambios se ven al momento.</p>
+<ul>
+<li><b>Menu commands</b> lista todos los comandos de los menús. Marca uno para ponerlo en la barra de herramientas y desmárcalo para quitarlo, también los botones predeterminados de NotepadEX. El campo de búsqueda encuentra un comando por su nombre.</li>
+<li><b>On the toolbar</b> lista los botones en su orden. Arrástralos, o usa <b>Subir</b> y <b>Bajar</b>. <b>Add Separator</b> pone una línea después del botón elegido.</li>
+<li><b>Text on the button</b> muestra un texto junto al icono. Un comando sin icono muestra sus primeras letras hasta que le pongas un texto.</li>
+<li><b>Show the buttons of these plugins</b> muestra u oculta juntos todos los botones de un plugin. El plugin en sí sigue activado.</li>
+<li><b>Reset to Default</b> recupera la barra de herramientas con la que empieza NotepadEX.</li>
+</ul>
+<p>Las macros guardadas, los comandos de Ejecutar y los scripts de Lua también pueden ser botones. Los archivos recientes y los documentos abiertos no. Los botones que no caben en la ventana están en el menú <b>»</b> al final de la barra de herramientas, salvo que dejes que los iconos pasen a otra línea. La disposición pertenece a tu perfil de ajustes.</p>
 
 <h2 id="tab-bar">Barra de pestañas</h2>
 <figure><img src="/docs-img/prefs-tab-bar.webp" alt="La página Barra de pestañas de Preferencias con las opciones de Comportamiento y de Aspecto y Estilo"><figcaption>Preferencias &gt; Barra de pestañas.</figcaption></figure>
 <p>En <b>Comportamiento</b>:</p>
 <ul>
 <li><b>Vertical</b>: las pestañas se colocan en una columna a la izquierda del editor.</li>
-<li><b>Multilínea</b>: las pestañas que no caben pasan a más filas en lugar de desplazarse.</li>
+<li><b>Multilínea</b>: las pestañas que no caben pasan a más filas. Con la opción desactivada, aparece una pequeña flecha al final de la barra de pestañas cuando no caben; lista todas las pestañas y la barra se desplaza hasta la que elijas.</li>
 <li><b>Bloquear (impedir arrastrar y soltar)</b>, <b>Doble clic para cerrar pestaña</b>, <b>Salir al cerrar la última</b> y <b>Longitud máxima de la etiqueta de la pestaña</b>.</li>
 </ul>
 <p>En <b>Aspecto y Estilo</b>: <b>Ajustar texto</b> (pestañas más pequeñas), <b>Iconos alternativos</b>, <b>Oscurecer pestañas inactivas</b>, <b>Barra de color en la pestaña activa</b>, <b>Botón de cierre</b>, <b>Activar la opción de fijar pestañas</b>, <b>Mostrar solo el botón de fijado</b> y <b>Mostrar botones en pestañas inactivas</b>.</p>
@@ -33,4 +46,13 @@ description: Elige los iconos y colores de la barra de herramientas, muestra pes
 <li><b>Barra de estado: Ocultar</b> oculta la barra de estado.</li>
 <li><b>Dialog Font</b> define la fuente y el tamaño de los cuadros de diálogo; surte efecto tras reiniciar.</li>
 </ul>
+<p>Mientras los documentos se sincronizan con <a href="/docs/sync/dropbox-sync/">Dropbox, Google Drive o OneDrive</a>, la barra de estado muestra una pequeña nube. Su marca indica si todo está al día, se está enviando, está esperando la contraseña de cifrado o ha fallado. Señálala para ver los detalles y haz clic en ella para abrir la ventana Cloud Sync.</p>
 <p>Para una ventana con nada más que texto, usa <b>Vista &gt; Modo "Sin distracciones"</b>, <b>Vista &gt; Activar modo de pantalla completa</b> (<kbd>F11</kbd>) o <b>Vista &gt; Solo documento actual visible</b> (<kbd>F12</kbd>).</p>
+
+<h2 id="right-click-menus">Menús contextuales</h2>
+<p><b>Configuración &gt; Editar menú contextual emergente</b> abre <code>contextMenu.xml</code>, que indica qué contiene el menú contextual del editor. Tiene el formato de Notepad++, así que un archivo suyo también sirve.</p>
+<ul>
+<li>Las entradas pueden ser comandos de menú, comandos de plugins, macros guardadas y comandos de Ejecutar, con los nombres y submenús que elijas.</li>
+<li>Un <code>tabContextMenu.xml</code> en la carpeta de ajustes hace lo mismo con el menú de las pestañas.</li>
+<li>Los cambios se aplican en cuanto guardas el archivo. Si tiene un error, la barra de estado lo indica.</li>
+</ul>

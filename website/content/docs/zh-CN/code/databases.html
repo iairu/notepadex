@@ -1,0 +1,106 @@
+<!--
+title: 数据库
+nav: 数据库
+seo: 在 NotepadEX 中浏览和查询 SQL 数据库
+description: 在 NotepadEX 中浏览和设计 SQLite、PostgreSQL、MySQL 和 SQL Server 数据库：修改行和表、查看关系图、运行 SQL 并阅读查询计划。连接默认自动加密。
+-->
+<p><b>视图 &gt; Database</b> 打开一个面板，用于 SQLite 文件以及 PostgreSQL、MySQL、MariaDB 和 Microsoft SQL Server。它列出其中的表、显示表中的行，并运行你在文档中编写的 SQL。你还可以<a href="#design">无需 SQL 就创建和修改表</a>，并查看<a href="#diagram">表之间的关联</a>。此功能在桌面版中提供；浏览器无法连接数据库。</p>
+<figure><img src="/docs-img/database-grid.webp" alt="Database 面板：左侧是一个 SQLite 文件的各个表，右侧网格中是 customers 表的行，一个单元格已修改，一行已标记为删除"><figcaption>一个 SQLite 文件中的表，有两处尚未提交的更改。</figcaption></figure>
+
+<h2>打开数据库</h2>
+<ul>
+<li><b>SQLite 文件：</b>像打开任何其他文件一样打开它，或在面板中选择 <b>新建 &gt; Open SQLite File</b>。<b>New SQLite File</b> 创建一个空文件。</li>
+<li><b>服务器：</b>选择 <b>新建 &gt; New Connection</b>，选取 PostgreSQL、MySQL 或 SQL Server，并填写主机、用户、密码和数据库名称。</li>
+</ul>
+<p><b>Encryption</b> 为自动：到其他计算机的连接会加密并检查服务器证书，到本机的连接不加密。如果服务器证书来自私有证书颁发机构，请在 <b>CA certificate</b> 下选择该机构的 PEM 文件。开启 <b>Read-only</b> 后，修改内容的语句会失败。</p>
+
+<h2 id="sql-server">连接 SQL Server</h2>
+<ul>
+<li>在 <b>Host</b> 下填写服务器名称。对于命名实例，填写 <code>server\instance</code>；NotepadEX 会向服务器的 SQL Server Browser 查询其端口。</li>
+<li>输入 SQL Server 登录名的用户和密码。在 Windows 上，将 <b>User</b> 留空即可用你的 Windows 账户登录。</li>
+<li>在文档中，单独一行的 <code>GO</code> 结束一个批处理，与 Microsoft 的工具相同。</li>
+</ul>
+
+<h2 id="ssh">通过 SSH 连接</h2>
+<p>如果数据库只有另一台服务器能访问，请在连接窗口的 <b>Through SSH</b> 下填写该服务器：<code>user@server</code>、<code>user@server:port</code>，或 <code>~/.ssh/config</code> 中的名称。此时 <b>Host</b> 是 SSH 服务器所看到的数据库地址；如果数据库就在那台服务器上运行，请留空。</p>
+<ul>
+<li>NotepadEX 使用系统的 <code>ssh</code> 程序，因此你的密钥、SSH 代理和已知主机与在终端中一样起作用。</li>
+<li>如果服务器拒绝登录，NotepadEX 会要求输入密码或密钥的口令。它保存在内存中，直到你关闭 NotepadEX。</li>
+<li>通过 SSH 时无法检查另一台主机上 MySQL 服务器的证书。请将 <b>Encryption</b> 设为 <b>On, accept any certificate</b> 或 <b>Off</b>；无论如何，到 SSH 服务器的通路都是加密的。</li>
+</ul>
+
+<h2>密码</h2>
+<p>每次运行中密码只询问一次，并保存在内存中。勾选 <b>Save it in the system's credential store</b> 可将其保存在 Windows 凭据管理器、macOS 钥匙串或 Linux 密钥环中。NotepadEX 从不将它写入文件；没有凭据存储时无法保存。</p>
+
+<h2>浏览表</h2>
+<ul>
+<li>点击表的箭头可查看其列、索引和外键。</li>
+<li>双击表可查看其行，每次 200 行。点击列名排序，在 <b>WHERE</b> 后输入条件进行筛选。</li>
+<li>右键点击某个值可复制它或它所在的行，或用 <b>Show Value</b> 查看完整内容。</li>
+<li>右键点击表并选择 <b>Show Definition</b>，它会将该表的 <code>CREATE</code> 语句作为文档打开。</li>
+</ul>
+
+<h2>修改行</h2>
+<ol>
+<li>双击表中的单元格即可输入。<kbd>Enter</kbd> 采用新值，<kbd>Tab</kbd> 移到下一个单元格，<kbd>Esc</kbd> 保持单元格原样。较长或多行的值在窗口中打开。</li>
+<li>右键点击单元格可选择 <b>Set to NULL</b>、<b>Set to Empty Text</b>、<b>Undo Change</b> 和 <b>Delete Row</b>。<b>Add Row</b> 新增一行；未填写的单元格使用列的默认值。</li>
+<li>选择 <b>Commit Changes</b> 查看 SQL，然后选择 <b>Commit</b> 运行它。</li>
+</ol>
+<figure><img src="/docs-img/database-review.webp" alt="Commit Changes 窗口，包含一条 DELETE 语句和一条 UPDATE 语句，以及 Commit、Copy、Open as Document 和 Cancel 按钮"><figcaption>SQL 运行前你能先看到它。</figcaption></figure>
+<p>提交之前不会写入任何内容。所有更改要么全部完成，要么全部不做：如果某条语句失败，或它针对的行已不存在，其他更改会被撤消，你的更改保留在网格中。如果有打开的事务，更改会成为该事务的一部分。关闭 NotepadEX 时，未提交的更改会丢失。</p>
+<p>行通过主键查找，因此在没有主键的表中只能新增行。视图、生成列和只读连接无法修改。</p>
+
+<h2 id="design">无需 SQL 即可创建和修改表</h2>
+<ol>
+<li>在面板中选择 <b>Design &gt; New Table</b>，或右键点击表并选择 <b>Design Table</b>。</li>
+<li>填写各列：名称、类型、是否属于主键、是否必填、是否自动递增以及默认值。在它们下方添加外键和索引。</li>
+<li>选择 <b>Review SQL</b> 查看语句，然后运行它们。</li>
+</ol>
+<figure><img src="/docs-img/database-design.webp" alt="orders 表的 Design Table 窗口，包含各列、指向 customers 的外键，以及添加列、外键和索引的按钮"><figcaption>一个表的列、外键和索引。</figcaption></figure>
+<p>运行语句之前什么都不会改变。如果某条语句失败，全部撤消，窗口保持打开并显示错误。MySQL 无法撤消此类更改：此时消息会说明已经执行了多少条语句。</p>
+<p>SQLite 只能原地修改少数几项内容。其他情况下，NotepadEX 会重建该表并复制其行。如果表中有窗口未显示且会因此丢失的内容（例如 <code>CHECK</code> 规则），它会拒绝执行。</p>
+<p>右键菜单中的 <b>Drop Table</b> 在向你显示 SQL 后删除表及其行。只读连接上无法修改表。</p>
+
+<h2 id="diagram">查看表之间的关联</h2>
+<p><b>Design &gt; Show Diagram</b> 绘制各表及其列，并为每个外键画一条线。实心圆点表示主键。末端带三叉的一端是可以有多行的一方，带短横线的一端是只有一行的一方。</p>
+<figure><img src="/docs-img/database-diagram.webp" alt="一个商店的七个表的关系图，连线从 customers 到 orders 和 addresses、从 orders 到订单明细、从 suppliers 到 products"><figcaption>一个商店的各个表。</figcaption></figure>
+<ul>
+<li>拖动表可移动它。它的位置会被记住；<b>Arrange</b> 重新排列所有表。</li>
+<li>拖动背景或滚动可移动视图，按住 <kbd>Ctrl</kbd> 滚动可缩放。<b>Show All</b> 使全部内容适应窗口。</li>
+<li>指向表可高亮其关联，指向连线可查看其列以及删除时的行为。</li>
+<li>从一个列的圆点拖到另一个表的某一列即可建立关联。表的窗口会打开并带有新外键。</li>
+<li>双击表可修改它，右键点击可查看其行或删除它。</li>
+<li><b>Export SVG</b> 将关系图保存为图片，用于文档和网站。</li>
+</ul>
+
+<h2>从文档运行 SQL</h2>
+<p>在面板顶部选择连接。在 SQL 文档中，<kbd>Ctrl+Shift+Enter</kbd> 运行选中内容，或光标处的语句。<b>运行 &gt; SQL &gt; Run All Statements</b> 运行整个文档，并在第一个错误处停止。</p>
+<p>每条返回行的语句都有自己的标签页。<b>Messages</b> 列出每条语句及其耗时和影响的行数；点击错误可跳到对应位置。<b>Stop</b> 终止耗时过长的语句。有打开的事务时，面板显示 <b>Commit</b> 和 <b>Rollback</b>。</p>
+
+<h2 id="dangerous">运行可能大量删除的 SQL 前会询问</h2>
+<p>运行文档中的 SQL 之前，NotepadEX 会显示容易让人后悔的语句，并等待你按 <b>运行</b>：</p>
+<ul>
+<li><code>DROP</code>，以及删除列或分区的 <code>ALTER TABLE</code>。</li>
+<li><code>TRUNCATE</code>.</li>
+<li>不带 <code>WHERE</code> 的 <code>DELETE</code> 和 <code>UPDATE</code>。</li>
+</ul>
+<p>一个脚本在第一条语句运行前询问一次。如果选择 <b>取消</b>，任何语句都不会运行。</p>
+<p>如果某个连接上出错代价高昂，请在连接窗口中勾选 <b>Production</b>。NotepadEX 会在面板中标记该连接，并在每条修改内容的语句（例如 <code>INSERT</code> 或 <code>CREATE</code>）执行前询问。</p>
+<p>NotepadEX 按语句中的词语判断。它看不到调用存储过程或函数时它们做了什么，也看不到脚本运行时拼接出的 SQL。要杜绝更改，请改为勾选 <b>Read-only</b>。</p>
+
+<h2 id="names">输入时的表名和列名</h2>
+<p>在 SQL 文档中，自动补全列表会在关键字上方提供已连接数据库中的名称：</p>
+<ul>
+<li>在 <code>FROM</code>、<code>JOIN</code>、<code>UPDATE</code> 或 <code>INTO</code> 之后：数据库的表和视图。</li>
+<li>在语句的其他部分：语句所用表的列。两个表都有的列会带上表名。</li>
+<li>在 <code>o.</code> 之后：语句中称为 <code>o</code> 的表的列。子查询和 <code>WITH</code> 查询同样适用。</li>
+</ul>
+<p>需要引号的名称会自动加上引号。列表在输入时打开，或用 <kbd>Ctrl+Space</kbd> 打开。它跟随面板顶部选定的连接，且仅在该连接已连接时生效。其他人修改了表之后，请用连接右键菜单中的 <b>Refresh</b>。</p>
+
+<h2 id="plans">查看查询为何缓慢</h2>
+<p>面板中的 <b>Explain &gt; Show Plan</b> 或 <b>运行 &gt; SQL &gt; Explain Statement</b> 显示数据库对光标处语句采取的步骤，但不运行它。读取整个表的步骤会被标记：在那里添加索引可能有帮助。</p>
+<p><b>Explain &gt; Run and Measure</b> 运行查询并显示每一步的耗时和行数。数据库预估行数与实际相差很大时，相应行会高亮。修改内容的语句会被拒绝，SQLite 无法测量其步骤。MySQL 从 8.0.18 版起可以。</p>
+<p>每个计划保留在自己的标签页中，方便与下一个比较。<b>Open as Document</b> 给出数据库输出的原始计划。</p>
+
+<h2>导出结果</h2>
+<p><b>导出</b> 将行以 CSV、TSV、JSON、Markdown 表格或 SQL <code>INSERT</code> 语句的形式写入文件、剪贴板或新文档。对于表，<b>All Rows to File</b> 导出所有符合筛选条件的行，而不仅是当前页。</p>

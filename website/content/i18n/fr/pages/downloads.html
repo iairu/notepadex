@@ -1,13 +1,13 @@
 title: Téléchargements
 summary: Téléchargez NotepadEX pour Windows, macOS et Linux : programme d’installation, paquets portables et empreintes SHA-256, ou utilisez l’application web.
 seotitle: Télécharger NotepadEX pour Windows, macOS et Linux
-updated: 2026-12-10
+updated: 2026-12-30
 ---
 <h1 class="title">Téléchargements</h1>
 <div class="notice">
   <p class="label">Version actuelle : {{version}}</p>
   <p class="actions">{{buttons}}</p>
-  <p class="small">Les paquets portables, le paquet de l’application web et les empreintes SHA-256 se trouvent sur la <a href="{{latest}}">page de la version v{{version}}</a>. La première version n’est pas encore signée ni notariée : Windows et macOS demandent donc une confirmation avant de l’ouvrir la première fois.</p>
+  <p class="small">Les paquets portables, le paquet de l’application web et les empreintes SHA-256 sont sur la <a href="{{latest}}">page de la version v{{version}}</a>. Les paquets ne sont pas encore signés ni notarisés : Windows et macOS demandent donc une fois avant de les ouvrir.</p>
 </div>
 
 <h2 class="heading">Toutes les versions</h2>
@@ -24,12 +24,18 @@ updated: 2026-12-10
     <tr><td><code>NotepadEX-&lt;version&gt;-macos-universal.dmg</code>, <code>.zip</code></td><td>L’application macOS pour les Mac Apple silicon et Intel. Faites-la glisser dans Applications.</td></tr>
     <tr><td><code>notepadex_&lt;version&gt;_amd64.deb</code></td><td>Paquet pour Debian, Ubuntu et leurs dérivés en 64 bits.</td></tr>
     <tr><td><code>NotepadEX-&lt;version&gt;-linux-x64.tar.gz</code></td><td>Paquet portable pour Linux en 64 bits avec GTK 3.</td></tr>
+    <tr><td><code>NotepadEX-&lt;version&gt;-linux-x64.AppImage</code></td><td>Un fichier unique qui fonctionne sur la plupart des systèmes Linux 64 bits, sans rien à installer.</td></tr>
     <tr><td><code>NotepadEX-&lt;version&gt;-web.zip</code></td><td>L’application web sous forme de fichiers statiques, à héberger sur votre propre serveur.</td></tr>
     <tr><td><code>*.sha256</code></td><td>L’empreinte SHA-256 de chacun des fichiers ci-dessus, pour vérifier le téléchargement.</td></tr>
+    <tr><td><code>*.sha256.minisig</code></td><td>La signature de chaque empreinte. Voir <a href="/code-signing-policy/#check">Vérifier un téléchargement</a>.</td></tr>
+    <tr><td><code>*.patch</code></td><td>Ce qui a changé depuis une version antérieure. NotepadEX le télécharge lui-même pour se mettre à jour.</td></tr>
     <tr><td>Code source</td><td>Les sources étiquetées, en zip et en tar.gz, depuis GitHub.</td></tr>
   </tbody>
 </table>
 </div>
+<h2 class="heading" id="code-signing-policy">Politique de signature du code</h2>
+<p>NotepadEX demande à la SignPath Foundation la signature de ses paquets Windows : signature de code gratuite fournie par <a href="https://signpath.io/">SignPath.io</a>, certificat de la <a href="https://signpath.org/">SignPath Foundation</a>. D’ici là, ils ne sont pas signés. La <a href="/code-signing-policy/">politique de signature du code</a> dit qui approuve les versions et comment vérifier un téléchargement, et la <a href="/privacy/">politique de confidentialité</a> ce que NotepadEX envoie par internet.</p>
+
 <p class="muted small">Les versions x86 32 bits et ARM64 ne sont pas encore disponibles.</p>
 
 <h2 class="heading" id="web-app">Application web</h2>

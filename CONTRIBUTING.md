@@ -6,7 +6,7 @@ Bugs and ideas go to the [issue tracker](https://github.com/iairu/notepadex/issu
 
 Open pull requests against the `develop` branch; they are squash-merged there. `develop` is merged into `main` through a pull request once it has gathered 10 or more commits and its CI passes.
 
-CI does not run on every commit or feature pull request. It runs on pull requests from `develop` into `main` when they are marked ready for review, and on pushes to `main` whose files no pull request has checked yet: formatting, Clippy (what points to a bug fails, unused code and style only warn), the tests, the fence around programs on Windows and Linux (on macOS it is checked when the macOS packages of a release are built), the web app build and the Windows release with its installer tests and app artifacts.
+CI does not run on every commit or feature pull request. It runs on pull requests from `develop` into `main` when they are marked ready for review, and on pushes to `main` whose files no pull request has checked yet: formatting, a review of every new package, Clippy (what points to a bug fails, unused code and style only warn), the tests, the fence around programs on Windows and Linux (on macOS it is checked when the macOS packages of a release are built), the web app build and the Windows release with its installer tests and app artifacts.
 
 The pull request from `develop` into `main` is opened as a draft and stays one while commits are still coming, so they start no checks and it cannot be merged. After the last commit, press **Ready for review**: the checks run once, on that commit. If another commit follows, convert the pull request back to a draft and mark it ready again. Merge it only when the checks have passed on its newest commit.
 
@@ -21,6 +21,8 @@ python tools/test.py
 ```
 
 The last one runs every test, whatever fails on the way, and ends with one list of what failed. Repair all of it, then run only those tests again with `python tools/test.py --failed`. The build server works the same way: a check that fails does not stop the others.
+
+A new package in `Cargo.toml`, or a new version of one, has to be reviewed or listed as not reviewed: run `cargo vet` and see [docs/PACKAGES.md](docs/PACKAGES.md). Nothing is released without that.
 
 Leave passwords, keys and private files out of your commits. GitHub stops a push with a key it recognizes; if one gets through anyway, make the key invalid first, then tell us [privately](SECURITY.md). A vulnerability is also reported there, and not in a pull request.
 

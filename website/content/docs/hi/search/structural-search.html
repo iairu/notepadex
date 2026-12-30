@@ -1,0 +1,51 @@
+<!--
+title: संरचनात्मक खोजें और बदलें
+seo: कोड के लिए संरचनात्मक खोजें और बदलें
+description: NotepadEX में कोड को उसके syntax से खोजें और बदलें: metavariable वाले pattern, हर बदलाव का preview, और एक दस्तावेज़ या पूरे फ़ोल्डर में खोज।
+-->
+<p>संरचनात्मक खोज कोड को टेक्स्ट के बजाय उसके syntax से खोजती है। कोड का टुकड़ा लिखें, जहाँ कुछ भी हो सकता है वहाँ <code>$NAME</code> रखें, और NotepadEX वैसी बनावट वाली हर जगह खोजता है, चाहे spacing या पंक्ति-तोड़ कैसा भी हो, और comment या string में कभी नहीं। <b>सर्च &gt; Structural Search and Replace</b> चुनें। <a href="/docs/search/find-and-replace/">Find डायलॉग</a> वैसा ही रहता है।</p>
+<figure><img src="/docs-img/structural-search.webp" alt="console.log pattern और तीन बिंदु के arguments, replacement, और तीन फ़ाइलों के बदलावों की सूची वाली Structural Search and Replace विंडो, पुरानी पंक्तियाँ लाल और नई हरी, हर एक के साथ टिक बॉक्स"><figcaption>हर बदलाव होने से पहले दिखाया जाता है।</figcaption></figure>
+
+<h2>कोड खोजें</h2>
+<ol class="steps" data-howto="NotepadEX में कोड को उसके syntax से खोजें">
+<li><b>सर्च &gt; Structural Search and Replace</b> चुनें। चुना हुआ कोड pattern बन जाता है।</li>
+<li><b>Find code like</b> में खोजने वाला कोड लिखें, बदलने वाले हिस्सों के लिए metavariable के साथ: <code>console.log($$$ARGS)</code>।</li>
+<li><b>Search in</b> में मौजूदा दस्तावेज़, चयन, सभी खुले दस्तावेज़ या कोई फ़ोल्डर चुनें।</li>
+<li>टाइप करते ही मैच सूचीबद्ध होते हैं। फ़ोल्डर के लिए <b>सब खोजें</b> पर क्लिक करें या <kbd>Ctrl+Enter</kbd> दबाएँ।</li>
+<li>किसी मैच पर जाने के लिए उस पर क्लिक करें, या <a href="/docs/search/search-results/">Search results</a> पैनल में <kbd>F4</kbd> से उन पर से गुज़रने के लिए <b>Show in Search Results</b> पर क्लिक करें।</li>
+</ol>
+
+<h2>Pattern</h2>
+<p>pattern दस्तावेज़ की भाषा का कोड है, जैसे <a href="https://ast-grep.github.io/">ast-grep</a> में। metavariable के नाम बड़े अक्षरों में होते हैं।</p>
+<table>
+<thead><tr><th>Write</th><th>यह किसकी जगह है</th></tr></thead>
+<tbody>
+<tr><td><code>$NAME</code></td><td>कोई एक expression, नाम या statement</td></tr>
+<tr><td><code>$$$NAME</code></td><td>इनमें से कितने भी, या कोई नहीं: किसी call के arguments, किसी block के statement</td></tr>
+<tr><td><code>$$NAME</code></td><td>कोई भी एक, operator भी: <code>$A $$OP $B</code></td></tr>
+<tr><td><code>$_</code></td><td>कोई भी एक, हर बार दूसरा</td></tr>
+<tr><td><code>\$NAME</code></td><td>खुद टेक्स्ट <code>$NAME</code></td></tr>
+</tbody>
+</table>
+<p>दो बार इस्तेमाल हुआ नाम दोनों बार एक ही कोड होना चाहिए: <code>$A == $A</code> किसी चीज़ की खुद से तुलना ढूँढता है। लगातार कई statement भी चलते हैं।</p>
+
+<h2>कोड बदलें</h2>
+<ol class="steps" data-howto="NotepadEX में कोड को उसके syntax से बदलें">
+<li><b>के साथ बदलें</b> पर टिक करें और उन्हीं metavariable से नया कोड लिखें: <code>log.debug($$$ARGS)</code>। कोड हटाने के लिए इसे खाली छोड़ें।</li>
+<li>बदलाव देख लें। पुरानी पंक्तियाँ लाल और नई हरी हैं। किसी बदलाव, या पूरी फ़ाइल, से टिक हटाकर उसे छोड़ें।</li>
+<li><b>बदलें (replace)</b> पर क्लिक करें।</li>
+<li>वापस लेने के लिए <b>पूर्ववत करें (Undo)</b> पर क्लिक करें, या बाद में <b>सर्च &gt; Undo Structural Replace</b> चुनें। यह सभी फ़ाइलें एक साथ लौटाता है।</li>
+</ol>
+<p>खुले दस्तावेज़ एडिटर में बदलते हैं और अभी सेव नहीं होते; उनमें से किसी में <kbd>Ctrl+Z</kbd> वापस लेता है। जो फ़ाइलें खुली नहीं, वे तुरंत सेव होती हैं। Undo 30 दिन चलता है, <a href="/docs/search/find-in-files/#undo">restart के बाद भी</a>। कोई फ़ाइल तब छोड़ी जाती है जब वह खोज के बाद बदल गई हो, write-protected हो, या अपनी एन्कोडिंग में नया टेक्स्ट न रख सके, और Undo उस फ़ाइल को छोड़ देता है जिसे आपने बदलाव के बाद बदला।</p>
+
+<h2>मैच घटाएँ</h2>
+<p><b>Only where</b> खोलें और हर पंक्ति पर एक शर्त लिखें:</p>
+<ul>
+<li><code>$A ~ ^get</code>: कोड किसी <a href="/docs/search/regular-expressions/">regular expression</a> से मेल खाता है।</li>
+<li><code>$A !~ ^get</code>: वह मेल नहीं खाता।</li>
+<li><code>$A is identifier</code>: यह भाषा के grammar में इस किस्म का node है।</li>
+</ul>
+
+<h2>भाषाएँ और फ़ोल्डर</h2>
+<p>यह हर उस भाषा में काम करता है जिसका <a href="/docs/code/syntax-highlighting/">tree-sitter grammar</a> है। pattern मौजूदा दस्तावेज़ की भाषा में पढ़ा जाता है, जब तक आप दूसरी न चुनें। फ़ोल्डर में सिर्फ़ उस भाषा की फ़ाइलें खोजी जाती हैं, और JavaScript pattern TypeScript व TSX फ़ाइलों में भी देखता है, C pattern C++ में। <b>Files</b> <a href="/docs/search/find-in-files/">Find in Files</a> वाले फ़िल्टर लेता है। छिपे फ़ोल्डर और <code>node_modules</code> व <code>target</code> जैसे फ़ोल्डर छोड़ दिए जाते हैं। सर्वर के फ़ोल्डर नहीं खोजे जाते, सिर्फ़ उनसे खुले दस्तावेज़। वेब ऐप में आप खुले दस्तावेज़ खोज सकते हैं।</p>
+<p>grammar जिसे कोड नहीं पढ़ता, वह नहीं मिलता: <code>assert!</code> जैसे Rust macro के arguments के अंदर की call उसके लिए सिर्फ़ token की एक row है।</p>

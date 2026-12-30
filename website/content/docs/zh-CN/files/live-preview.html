@@ -1,0 +1,45 @@
+<!--
+title: 网页实时预览
+nav: 网页实时预览
+seo: 在浏览器中实时预览 HTML
+description: 在 NotepadEX 中输入时，即可在浏览器中看到 HTML 页面及其 CSS 和 JavaScript 实时更新，无需先保存。你也可以在手机上打开它查看效果。
+-->
+<p><b>视图 &gt; Live Preview in Browser</b> 在浏览器中打开你正在编辑的 HTML 页面，并在保存之前随输入更新。对其样式表、脚本和图片的更改也会显示，即使更改来自其他程序。</p>
+
+<h2 id="start">显示页面</h2>
+<ol class="steps" data-howto="在浏览器中实时预览 HTML 页面">
+<li>打开一个已保存的 HTML 文件（<code>.html</code> 或 <code>.htm</code>）。</li>
+<li>选择 <b>视图 &gt; Live Preview in Browser</b>，或从<a href="/docs/customize/title-bar-and-palette/">命令面板</a>（<kbd>Ctrl+Shift+P</kbd>）运行。页面在默认浏览器中打开。</li>
+<li>编辑页面或它使用的样式表或脚本，观察浏览器。</li>
+</ol>
+<p>一个小窗口显示地址、可复制到另一浏览器的链接，以及 <b>Stop Preview</b>。关闭该窗口后预览仍继续，直到你停止它或关闭 NotepadEX。</p>
+<p>页面的更新方式取决于你改了什么：</p>
+<ul>
+<li><b>样式表</b>立即替换。页面保持滚动位置和你输入的内容。</li>
+<li><b>不含脚本的页面</b>也原地更新。</li>
+<li><b>脚本、图片以及含脚本的页面</b>在你停止输入片刻后重新加载页面。</li>
+</ul>
+<p><b>视图 &gt; 在浏览器中查看当前文件</b> 与 Notepad++ 一样：打开已保存的文件本身，不实时更新。如果 NotepadEX 找不到你的 Chrome，请在 <b>设置 &gt; 首选项 &gt; Integrations</b> 中选择其程序。</p>
+
+<h2 id="folder">上层文件夹中的文件</h2>
+<p>浏览器可获得页面所在文件夹及其子文件夹中的文件。当页面使用上层文件夹的内容（例如 <code>../style.css</code>）时，窗口会在 <b>Not in this folder</b> 下列出。点击 <b>Folder</b> 旁的 <b>...</b>，选择包含全部内容的文件夹。</p>
+
+<h2 id="phone">在手机上打开</h2>
+<ol>
+<li>将手机连接到与电脑相同的网络。</li>
+<li>在预览窗口中开启 <b>Let phones and other devices on my network open it</b>。</li>
+<li>用手机相机扫描二维码。如果 Windows 询问防火墙设置，请允许 NotepadEX 访问专用网络。</li>
+</ol>
+<p>如果手机找不到任何内容且窗口提供多个地址，请选择另一个。某些访客网络会隔离设备，在那里无法使用。</p>
+<p>此功能默认关闭，每次新预览也重新关闭。开启期间，任何拥有链接的人都能打开该文件夹中的文件。连接未加密，因此请在你信任的网络中使用。</p>
+
+<h2 id="safety">他人能访问什么</h2>
+<ul>
+<li>只有本机上的浏览器可以连接，除非你允许其他设备。</li>
+<li>页面只能通过 NotepadEX 给出的链接打开。其他程序、电脑的其他用户和其他网站会被拒绝。</li>
+<li><code>.env</code> 和 <code>.git</code> 等隐藏文件从不发送，文件夹之外的文件和文件列表也不发送。</li>
+<li>页面自身的脚本如果知道文件名，可读取文件夹中的其他文件。只预览你信任的页面，且不要从装满私人文件的文件夹（例如“下载”）中预览。</li>
+</ul>
+
+<h2 id="limits">不支持的功能</h2>
+<p>预览只展示文件。它不运行 PHP 或其他服务器程序，提交数据的表单没有响应。通过 SFTP 打开的服务器上的页面和受密码保护的文件无法预览。网页版没有实时预览，因为浏览器页面不能充当服务器。</p>

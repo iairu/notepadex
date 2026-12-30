@@ -9,7 +9,7 @@ description: Trova e sostituisci in NotepadEX: la finestra Trova e le sue opzion
 <ol class="steps" data-howto="Trovare testo in NotepadEX">
 <li>Premi <kbd>Ctrl+F</kbd>.</li>
 <li>Scrivi cosa cercare in <b>Trova</b>. Le ricerche precedenti sono nel suo elenco.</li>
-<li>Fai clic su <b>Trova Successivo</b> o premi <kbd>Enter</kbd>. Ogni pressione passa al risultato successivo.</li>
+<li>Fai clic su <b>Trova successivo</b> o premi <kbd>Enter</kbd>. Ogni pressione va alla corrispondenza successiva, e <kbd>Ctrl+Enter</kbd> va alla precedente.</li>
 <li>Chiudi la finestra con <kbd>Esc</kbd>, poi continua con <kbd>F3</kbd> (successivo) e <kbd>Shift+F3</kbd> (precedente).</li>
 </ol>
 <p>Altri pulsanti della scheda Trova:</p>
@@ -27,6 +27,7 @@ description: Trova e sostituisci in NotepadEX: la finestra Trova e le sue opzion
 <tr><td>Distingui tra maiuscole e minuscole</td><td>Distingue le lettere maiuscole dalle minuscole</td></tr>
 <tr><td>Torna all'inizio se raggiunta la fine</td><td>Prosegue dall'altra estremità del documento</td></tr>
 <tr><td>Nella selezione</td><td>Cerca e sostituisce solo all'interno della selezione</td></tr>
+<tr><td>Evidenzia tutte le corrispondenze</td><td>Segna ogni corrispondenza nel testo, mentre scrivi, finché la scheda Trova o Sostituisci è aperta. Attivo per impostazione predefinita</td></tr>
 <tr><td>Trasparenza</td><td>Rende la finestra trasparente, sempre o quando perde il focus</td></tr>
 </tbody>
 </table>
@@ -47,6 +48,21 @@ description: Trova e sostituisci in NotepadEX: la finestra Trova e le sue opzion
 <p><b>Sostituisci in tutti i documenti aperti</b> fa lo stesso in ogni scheda. Ogni Sostituisci tutti è un unico passo di annullamento: <kbd>Ctrl+Z</kbd> lo annulla per intero.</p>
 <figure><img src="/docs-img/replace-dialog.webp" alt="La finestra Sostituisci che trova Hello e lo sostituisce, con i pulsanti Sostituisci, Sostituisci tutti e Sostituisci in tutti i documenti aperti" loading="lazy"><figcaption>Sostituisci, con le opzioni e i tipi di ricerca in basso.</figcaption></figure>
 
+<h2 id="inline">Trova e sostituisci inline</h2>
+<p>Spunta <b>Preferenze &gt; Ricerca &gt; Find and Replace inline</b> per avere una piccola barra nell'angolo in alto a destra del testo invece della finestra, come in VS Code. <kbd>Ctrl+F</kbd> la apre per cercare, <kbd>Ctrl+H</kbd> per sostituire, e la freccia a sinistra mostra o nasconde il campo di sostituzione. Va alla prima corrispondenza mentre scrivi e indica a quale sei, per esempio <b>2 of 17</b>. Il testo scorre da sotto la barra quando una corrispondenza finirebbe dietro di essa.</p>
+<table>
+<thead><tr><th>Tasti nella barra</th><th>Cosa fanno</th></tr></thead>
+<tbody>
+<tr><td><kbd>Enter</kbd> / <kbd>Ctrl+Enter</kbd> o <kbd>Shift+Enter</kbd></td><td>Corrispondenza successiva / precedente. Nel campo di sostituzione, <kbd>Enter</kbd> sostituisce la corrispondenza e va alla successiva</td></tr>
+<tr><td><kbd>Ctrl+Alt+Enter</kbd></td><td>Sostituisci tutto</td></tr>
+<tr><td><kbd>Alt+Enter</kbd></td><td>Seleziona tutte le corrispondenze, per modificarle insieme</td></tr>
+<tr><td><kbd>Alt+C</kbd>, <kbd>Alt+W</kbd>, <kbd>Alt+R</kbd>, <kbd>Alt+X</kbd></td><td>Maiuscole/minuscole, parola intera, espressione regolare, modalità Estesa</td></tr>
+<tr><td><kbd>Alt+L</kbd></td><td>Cerca e sostituisce solo nel testo ora selezionato, finché non si preme di nuovo</td></tr>
+<tr><td><kbd>Esc</kbd></td><td>Chiude la barra</td></tr>
+</tbody>
+</table>
+<p>Il pulsante <b>…</b> apre la finestra Trova, per Conta, Trova tutto e gli altri pulsanti. Cerca nei file ed Evidenzia usano sempre la finestra.</p>
+
 <h2>Ricerche rapide senza la finestra</h2>
 <table>
 <thead><tr><th>Comando (menu Ricerca)</th><th>Tasti</th><th>Cosa fa</th></tr></thead>
@@ -62,4 +78,4 @@ description: Trova e sostituisci in NotepadEX: la finestra Trova e le sue opzion
 <p>Nella <a href="/docs/customize/title-bar-and-palette/">palette dei comandi</a>, <code>:</code> seguito da un numero porta anch'esso a quella riga.</p>
 
 <h2>Impostazioni di ricerca</h2>
-<p><b>Preferenze &gt; Ricerca</b> stabilisce come si comporta la finestra: se compila <b>Trova</b> con la selezione e fino a quanti caratteri, se una selezione ampia spunta da sola <b>Nella selezione</b>, se resta aperta dopo Trova Successivo, se Sostituisci si ferma dopo l'ultimo risultato, e come la finestra dei risultati di ricerca elenca i risultati.</p>
+<p><b>Preferenze &gt; Ricerca</b> imposta il comportamento della finestra: se compila <b>Trova</b> dalla selezione e fino a quanti caratteri, se una selezione grande spunta <b>Nella selezione</b> da sé, se tutte le corrispondenze sono evidenziate, se Trova e Sostituisci si aprono <a href="#inline">inline</a>, se resta aperta dopo Trova successivo, se Sostituisci si ferma dopo l'ultima corrispondenza e come la finestra dei risultati di ricerca elenca le corrispondenze.</p>

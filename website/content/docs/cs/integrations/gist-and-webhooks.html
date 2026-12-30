@@ -5,6 +5,7 @@ seo: Sdílení kódu jako GitHub Gist nebo do Slacku
 description: Sdílejte z NotepadEX výběr nebo dokument jako GitHub gist, nebo ho pošlete do Slacku, Discordu, Mattermostu, Google Chat či libovolného JSON webhooku.
 -->
 <p>Dvě integrace posílají text z NotepadEX ven v jednom kroku: <b>Share as GitHub Gist</b> a <b>Send to Chat Webhook</b>, obě v <b>Nástroje &gt; Integrations</b> a v paletě příkazů. Každá odešle výběr, nebo celý dokument, když není nic vybráno.</p>
+<p>Pokud text vypadá, že obsahuje heslo nebo klíč, NotepadEX se nejdřív zeptá: <b>Hide and Share</b> na jeho místo dá <code>********</code>, <b>Share Anyway</b> pošle text tak, jak je.</p>
 <figure><img src="/docs-img/prefs-integrations.webp" alt="Stránka Integrations ve Volbách se zadaným tokenem GitHubu a URL webhooku pro Slack"><figcaption>Sekce GitHub Gist a Chat Webhook ve Volby &gt; Integrations.</figcaption></figure>
 
 <h2 id="gist">Sdílení jako GitHub Gist</h2>
@@ -24,5 +25,5 @@ description: Sdílejte z NotepadEX výběr nebo dokument jako GitHub gist, nebo 
 <li>Vyberte nějaký text, nebo nic pro celý dokument, a zvolte <b>Nástroje &gt; Integrations &gt; Send to Chat Webhook</b>.</li>
 </ol>
 <p>Slack, Discord, Mattermost a Google Chat dostanou text jako blok kódu pod názvem dokumentu, zkrácený na to, co pojme jedna zpráva. <b>Other (JSON)</b> odešle <code>{"source": "NotepadEX", "name": ..., "text": ...}</code> na libovolnou URL pro vaši vlastní automatizaci.</p>
-<div class="callout warn"><p>Token i URL webhooku se ukládají ve vaší složce nastavení. Kdokoli, kdo je má, může vaším jménem vytvářet gisty nebo psát do vašeho kanálu, proto s nimi zacházejte jako s hesly.</p></div>
+<div class="callout warn"><p>Tokeny a URL webhooku se ukládají na tomto počítači zašifrované, s klíčem v úložišti přihlašovacích údajů systému, a Settings Sync je neposílá na vaše další zařízení. Na systému bez takového úložiště jsou v souboru, který můžete číst jen vy. Kdo je má, může vytvářet gisty vaším jménem nebo psát do vašeho kanálu, zacházejte s nimi tedy jako s hesly.</p></div>
 <div class="callout"><p>Obojí je jen v desktopovém programu: prohlížeče nedovolí webové stránce posílat data na webhooky ani uchovávat token GitHubu pro API.</p></div>

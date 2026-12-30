@@ -1,0 +1,32 @@
+<!--
+title: Instellingenprofielen
+seo: Profielen, en importeren uit VS Code
+description: Wissel tussen sets voorkeuren, sneltoetsen, thema's en panelen, koppel er een aan een map en importeer uit VS Code of Notepad++.
+-->
+<p>Een profiel is een benoemde set instellingen: voorkeuren, sneltoetsen, thema, extensies en paneelindeling. Wisselen verandert ze allemaal in één keer, zonder herstart. Alles staat in <b>Instellingen &gt; Profiles</b>, en in de statusbalk zodra er een tweede profiel is.</p>
+<figure><img src="/docs-img/settings-profiles.webp" alt="Het venster Profiles met het profiel Default en de knoppen New Profile, Import, Add Folder, Duplicate en Export"><figcaption>Het venster Profiles.</figcaption></figure>
+
+<h2>Een profiel maken</h2>
+<p><b>New Profile...</b> begint met een kopie van een ander profiel, met de standaardwaarden van NotepadEX of met een sjabloon: Writing, Presentation of Code Review. <b>Standaard</b> zijn de instellingen die je altijd al had.</p>
+<p>Voor elk onderdeel kies je of het profiel een eigen versie heeft of die van Default gebruikt:</p>
+<table>
+<thead><tr><th>Onderdeel</th><th>Wat het is</th></tr></thead>
+<tbody>
+<tr><td>Voorkeuren</td><td>Het venster Preferences, het menu View en <code>settings.json</code></td></tr>
+<tr><td>Sneltoetsen</td><td>De Sneltoetsen-mapper, de keymap, macro's en Run-opdrachten</td></tr>
+<tr><td>Thema</td><td>Licht of donker, het thema en de Style Configurator</td></tr>
+<tr><td>Zed-extensies</td><td>Welke geïnstalleerde extensies aanstaan</td></tr>
+<tr><td>Paneelindeling</td><td>Welke panelen open zijn, en waar</td></tr>
+</tbody>
+</table>
+
+<h2>Een profiel voor een map</h2>
+<p>Koppel een map aan een profiel in <b>Instellingen &gt; Profiles</b>, en een venster dat de map opent, gebruikt dat profiel totdat het de map verlaat. <code>notepadex -profile="Name"</code> start met een profiel.</p>
+
+<h2>Exporteren en importeren</h2>
+<p><b>Export Profile...</b> schrijft één <code>.nexprofile</code>-bestand met de onderdelen die je aanvinkt. Tokens, accounts en mappen van deze computer worden weggelaten. <b>Import Profile...</b> toont eerst wat er in een bestand zit en maakt altijd een nieuw profiel.</p>
+<ul>
+<li><b>Import from VS Code...</b> vindt VS Code, VSCodium, Cursor en Windsurf vanzelf en neemt de editorinstellingen, het lettertype, het thema als hetzelfde hier bestaat en je gewijzigde sneltoetsen over. Wat niet kan worden overgenomen, staat vermeld.</li>
+<li><b>Import from Notepad++...</b> neemt de voorkeuren, sneltoetsen, macro's, stijlen, thema's en aangepaste syntaxis over.</li>
+</ul>
+<p>Wil je je profielen op elk apparaat hebben, vink dan <b>Profiles</b> aan in de <a href="/docs/sync/settings-sync/">instellingensynchronisatie</a>.</p>

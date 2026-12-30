@@ -1,0 +1,46 @@
+<!--
+title: Zverejnenie poznámok ako webu
+nav: Zverejnenie ako web
+seo: Premeňte priečinok poznámok na web
+description: Urobte z poznámok Markdown v NotepadEX web s funkčnými odkazmi, hľadaním, grafom a diagramami ako čisté súbory pre každý hosting. Bez účtu.
+-->
+<p>NotepadEX mení priečinok poznámok na web: každá poznámka sa stane stránkou s odkazmi, obrázkami, vzorcami, kódom a diagramami. Web má hľadanie, strom poznámok a graf. Je to priečinok čistých súborov, takže ho môže mať akýkoľvek webhosting a funguje aj z disku.</p>
+<figure><img src="/docs-img/published-notes.webp" alt="Web z poznámok: strom poznámok vľavo, poznámka Garden a výsledky hľadania slova compost"><figcaption>Zverejnená poznámka s hľadaním slova „compost“.</figcaption></figure>
+
+<h2>Vytvorenie webu</h2>
+<ol>
+<li>Zvoľte <b>Súbor &gt; Publish Notes as Website...</b></li>
+<li>Skontrolujte priečinok poznámok a priečinok webu. Bez zmeny web z <code>Field notes</code> ide do <code>Field notes website</code> vedľa.</li>
+<li>Kliknite na <b>Publish</b> a potom na <b>Open Website</b>, aby ste si ho pozreli.</li>
+</ol>
+<figure><img src="/docs-img/publish-notes.webp" alt="Okno Publish Notes as Website s priečinkom poznámok, priečinkom webu, názvom, úvodnou stránkou a tlačidlom Publish"><figcaption>Súbor &gt; Publish Notes as Website.</figcaption></figure>
+<p>Nikam sa nič neposiela. Web dáte online nahraním priečinka na webhosting, napríklad GitHub Pages, Netlify alebo vlastný server.</p>
+<p>Po zmene poznámok zverejnite znova do toho istého priečinka. NotepadEX aktualizuje stránky a odstráni tie, ktorých poznámky zmizli. Súbory, ktoré nevytvoril, nikdy nemení ani neodstraňuje.</p>
+<p>Vo webovej aplikácii <b>Download</b> uloží web ako archív zip.</p>
+
+<h2 id="choose">Výber toho, čo sa zverejní</h2>
+<p>Zverejnia sa všetky poznámky priečinka okrem tých s touto <a href="/docs/files/note-properties-and-queries/">vlastnosťou</a>:</p>
+<pre><code>---
+publish: false
+---</code></pre>
+<p>Ak chcete zverejniť len niektoré, zapnite <b>Only notes with the property publish: true</b> a pridajte im túto vlastnosť.</p>
+<p>Toto ostáva u vás:</p>
+<ul>
+<li>obrázky a iné súbory, pokiaľ na ne zverejnená poznámka neodkazuje</li>
+<li>text medzi <code>%%</code> a <code>%%</code></li>
+<li>vlastnosti poznámok okrem title, date, description, authors a tags</li>
+<li>skryté súbory a priečinky.</li>
+</ul>
+<p>Odkaz na nezverejnenú poznámku sa zmení na obyčajný text, takže jej názov alebo slová odkazu sa dajú stále prečítať.</p>
+
+<h2 id="contents">Čo web má</h2>
+<ul>
+<li><b>Odkazy</b>: <code>[[wiki links]]</code>, odkazy na nadpisy a vložené poznámky fungujú a každá stránka vypisuje poznámky, ktoré na ňu odkazujú.</li>
+<li><b>Hľadať</b> v texte všetkých poznámok počas písania.</li>
+<li><b>Graph</b>: všetky poznámky a ich odkazy. Kliknutím poznámku otvoríte.</li>
+<li><b>Tags</b> a zoznam všetkých poznámok.</li>
+<li><b>Diagramy</b>: Mermaid v poznámkach a súbory <a href="/docs/files/excalidraw-and-drawio/">Excalidraw, draw.io</a> a <a href="/docs/files/umlet-diagrams/">UMLet</a>. Z <a href="/docs/notes/canvas/">nástenok canvas</a> sa stanú stránky s funkčnými odkazmi.</li>
+</ul>
+<figure><img src="/docs-img/published-graph.webp" alt="Stránka Graph webu: farebné bodky pre poznámky spojené čiarami za ich odkazy"><figcaption>Graf webu.</figcaption></figure>
+<p>Stránky sú svetlé či tmavé podľa systému čitateľa a hodia sa na telefóny. Web nenačítava nič odinakiaľ, okrem webových obrázkov, ktoré ukazujú samotné poznámky.</p>
+<p>Úvodná stránka je poznámka, ktorú zvolíte pod <b>Front page</b>. <b>Automatic</b> vezme poznámku s názvom <code>index</code>, <code>Home</code> alebo <code>README</code>, inak ukáže zoznam všetkých.</p>

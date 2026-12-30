@@ -5,6 +5,7 @@ seo: Code delen als GitHub Gist of naar Slack
 description: Deel de selectie of het document als GitHub-gist, of stuur het naar Slack, Discord, Mattermost, Google Chat of een JSON-webhook, vanuit NotepadEX.
 -->
 <p>Twee integraties sturen tekst in één stap uit NotepadEX: <b>Share as GitHub Gist</b> en <b>Send to Chat Webhook</b>, allebei in <b>Gereedschap &gt; Integrations</b> en in het opdrachtenpalet. Elk verstuurt de selectie, of het hele document als er niets is geselecteerd.</p>
+<p>Lijkt de tekst een wachtwoord of sleutel te bevatten, dan vraagt NotepadEX het eerst: <b>Hide and Share</b> zet er <code>********</code> voor in de plaats, <b>Share Anyway</b> verstuurt de tekst zoals die is.</p>
 <figure><img src="/docs-img/prefs-integrations.webp" alt="De pagina Integrations van Voorkeuren met een ingevuld GitHub-token en een Slack-webhook-URL"><figcaption>De onderdelen GitHub Gist en Chat Webhook van Voorkeuren &gt; Integrations.</figcaption></figure>
 
 <h2 id="gist">Delen als GitHub Gist</h2>
@@ -24,5 +25,5 @@ description: Deel de selectie of het document als GitHub-gist, of stuur het naar
 <li>Selecteer wat tekst, of niets voor het hele document, en kies <b>Gereedschap &gt; Integrations &gt; Send to Chat Webhook</b>.</li>
 </ol>
 <p>Slack, Discord, Mattermost en Google Chat krijgen de tekst als codeblok onder de naam van het document, ingekort tot wat in één bericht past. <b>Other (JSON)</b> stuurt <code>{"source": "NotepadEX", "name": ..., "text": ...}</code> naar elke URL, voor je eigen automatisering.</p>
-<div class="callout warn"><p>Het token en de webhook-URL worden bewaard in je instellingenmap. Iedereen die ze heeft, kan gists op jouw naam maken of in je kanaal posten, dus behandel ze als wachtwoorden.</p></div>
+<div class="callout warn"><p>De tokens en de webhook-URL worden versleuteld op deze computer opgeslagen, met een sleutel in de referentieopslag van het systeem, en Instellingensynchronisatie stuurt ze niet naar je andere apparaten. Op een systeem zonder referentieopslag staan ze in een bestand dat alleen jij kunt lezen. Iedereen die ze heeft, kan gists op jouw naam maken of in je kanaal posten, dus behandel ze als wachtwoorden.</p></div>
 <div class="callout"><p>Beide zitten alleen in het desktopprogramma: browsers laten een webpagina niet naar webhooks posten of een GitHub-token voor de API bewaren.</p></div>

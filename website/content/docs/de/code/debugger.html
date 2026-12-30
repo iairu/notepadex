@@ -19,20 +19,54 @@ description: Debuggen Sie Programme mit den Debug-Adaptern von Zed-Extensions: H
 
 <h2>Was das Fenster zeigt</h2>
 <ul>
+<li><b>Threads</b>: jeder Thread des Programms und ob er angehalten ist. Klicken Sie auf einen, um seinen Aufrufstapel und seine Variablen zu sehen; die Schritt-Schaltflächen bewegen dann diesen Thread.</li>
 <li><b>Call Stack</b>: die Funktionen, die zu dieser Zeile geführt haben; klicken Sie auf eine, um dorthin zu springen.</li>
 <li><b>Variables</b>: die lokalen Variablen und ihre Werte, aufklappbar bis zu Feldern und Elementen.</li>
-<li><b>Breakpoints</b>: alle Haltepunkte, zum Anspringen oder Entfernen.</li>
+<li><b>Breakpoints</b>: jeder Haltepunkt, zum Anspringen, Abschalten, Bearbeiten oder Entfernen.</li>
+<li><b>Stop on Exceptions</b>: die Arten von Ausnahmen, die das Programm anhalten.</li>
 <li><b>Output</b>: was das Programm und der Adapter ausgeben, mit einem Feld, um einen Ausdruck im angehaltenen Programm auszuwerten.</li>
 </ul>
 
 <h2>Bei Ausnahmen anhalten</h2>
-<p>Haken Sie unter <b>Stop on Exceptions</b> die Arten von Ausnahmen an, bei denen das Programm anhalten soll; jeder Adapter bietet seine eigenen. Die Liste erscheint, sobald der Adapter einmal gestartet wurde, und Ihre Auswahl bleibt für die nächsten Sitzungen erhalten.</p>
+<p>Haken Sie unter <b>Stop on Exceptions</b> die Arten von Ausnahmen an, bei denen angehalten werden soll. Jeder Debug-Adapter hat eigene: debugpy bietet ausgelöste, nicht abgefangene und vom Benutzercode nicht abgefangene Ausnahmen, gdb bietet C++-Ausnahmen, wenn sie geworfen, erneut geworfen oder gefangen werden. Manche erlauben eine Bedingung. Die Liste erscheint, nachdem der Adapter zum ersten Mal gestartet ist, und Ihre Wahl bleibt für die nächsten Sitzungen erhalten.</p>
+<p>Wenn das Programm anhält, zeigt das Fenster Typ und Meldung der Ausnahme über den Threads, sofern der Adapter sie liefert.</p>
 
 <h2>Einen Wert ändern</h2>
-<p>Doppelklicken Sie im angehaltenen Programm auf einen Wert in <b>Variables</b> oder im Watch-Fenster, geben Sie den neuen Wert ein und drücken Sie <kbd>Enter</kbd>; <kbd>Esc</kbd> bricht ab.</p>
+<p>Während das Programm angehalten ist, doppelklicken Sie auf einen Wert in <b>Variables</b> oder im Bereich <b>Watch</b> oder klicken Sie auf seinen Stift. Tippen Sie den neuen Wert so, wie Sie ihn in der Sprache des Programms schreiben würden, und drücken Sie <kbd>Enter</kbd>, oder <kbd>Esc</kbd>, um ihn zu lassen. Das Programm läuft mit dem neuen Wert weiter. Lehnt der Adapter ihn ab, steht im Fenster der Grund.</p>
 
 <h2>Bedingungen, Logpoints und überwachte Ausdrücke</h2>
 <p><b>Edit Breakpoint</b> gibt einem Haltepunkt eine Bedingung, eine Trefferzahl oder eine Meldung, die statt des Anhaltens ausgegeben wird. <b>Zed Extensions &gt; Debug &gt; Watch</b> öffnet ein Fenster mit Ausdrücken, die bei jedem Halt ausgewertet werden.</p>
+
+<h2 id="value-changes">Anhalten, wenn sich ein Wert ändert</h2>
+<p>Um herauszufinden, was einen Wert ändert, lassen Sie es sich vom Programm sagen. Öffnen Sie bei angehaltenem Programm das Menü <b>…</b> einer Variablen oder eines Ausdrucks im Bereich <b>Watch</b> und wählen Sie <b>Pause When It Changes</b>. Mit <b>Continue</b> hält das Programm bei der Änderung an, mit altem und neuem Wert über dem Aufrufstapel. Das Menü kann auch beim Lesen des Werts anhalten.</p>
+<p>Markieren Sie im Editor einen Ausdruck und verwenden Sie <b>Zed Extensions &gt; Debug &gt; Pause When Selection Changes</b>. Diese Haltepunkte stehen in der Liste <b>Breakpoints</b>, wo Sie sie entfernen, und enden mit der Sitzung.</p>
+<p>Der Debug-Adapter muss das unterstützen: CodeLLDB und GDB tun es, debugpy nicht. Prozessoren überwachen nur wenige Stellen gleichzeitig, oft vier. Entfernen Sie den Haltepunkt einer lokalen Variablen, sobald ihre Funktion zurückgekehrt ist, denn dann belegen andere Werte ihren Platz im Speicher.</p>
+
+<h2 id="memory">Speicher ansehen</h2>
+<p><b>Zed Extensions &gt; Debug &gt; Memory</b> zeigt die Bytes des angehaltenen Programms. Tippen Sie eine Adresse oder einen Ausdruck wie <code>0x7ffe10</code>, <code>&amp;count</code> oder <code>$sp</code>, oder wählen Sie <b>View Memory</b> im Menü <b>…</b> einer Variablen. Ein Zeiger zeigt, worauf er zeigt.</p>
+<ul>
+<li>Bewegen Sie sich mit dem Mausrad, den Pfeilschaltflächen oder der Tastatur.</li>
+<li>Klicken Sie auf ein Byte, um es als Ganz- und Gleitkommazahlen zu lesen. Tippen Sie zwei Hex-Ziffern, um es zu ändern, falls der Adapter Speicher schreiben kann.</li>
+<li>Nach einem Schritt sind die geänderten Bytes rot. Ein Ausdruck wird bei jedem Halt neu ausgewertet.</li>
+<li><code>??</code> ist Speicher, der nicht gelesen werden kann.</li>
+</ul>
+
+<h2 id="disassembly">Maschinencode ansehen</h2>
+<p><b>Zed Extensions &gt; Debug &gt; Disassembly</b> zeigt die Maschinenbefehle rund um die Stelle, an der das Programm angehalten ist, mit den Quellzeilen, aus denen sie stammen. Die Ansicht folgt dem Programm und dem Frame, den Sie im Aufrufstapel auswählen. Tippen Sie eine Adresse oder einen Funktionsnamen, um anderswo nachzusehen.</p>
+<ul>
+<li>Klicken Sie auf einen Befehl, um darauf einen Haltepunkt zu setzen oder zu entfernen.</li>
+<li><b>Step Over Instruction</b> und <b>Step Into Instruction</b> bewegen um einen Befehl statt um eine Zeile.</li>
+<li>Die Register stehen unter <b>Variables</b>.</li>
+</ul>
+<p>Speicher und Maschinencode brauchen einen Adapter für native Programme, etwa CodeLLDB oder GDB.</p>
+
+<h2 id="elsewhere">Auf einem Server, in einem Container oder in WSL debuggen</h2>
+<p>Ist das Projekt ein Ordner, der über SSH, in einem <a href="/docs/code/dev-containers/">Dev-Container</a> oder in <a href="/docs/code/wsl/">WSL</a> geöffnet ist, funktioniert der Debugger genauso, und der Debug-Adapter und Ihr Programm laufen dort. Haltepunkte, Aufrufstapel und Ausgabe gehören zu den Dateien, die Sie im Editor sehen.</p>
+<ul>
+<li>Szenarien werden aus <code>.zed/debug.json</code> und <code>.vscode/launch.json</code> des dortigen Ordners gelesen, und ihre Build-Tasks laufen dort.</li>
+<li>Ein Adapter, den NotepadEX herunterlädt, wird beim ersten Mal auf dem Server nach <code>~/.cache/notepadex</code> kopiert. Was der Adapter braucht, etwa Python oder Node.js, muss dort installiert sein.</li>
+<li>In einer Firewall muss nichts geöffnet werden: Alles läuft über die SSH-Verbindung.</li>
+</ul>
 
 <p>Die Befehle stehen auch in der Palette als <b>Debug: …</b> und lassen sich in den Tastenkombinationen mit Tasten belegen, etwa <kbd>F9</kbd> für Haltepunkte sowie <kbd>F10</kbd> und <kbd>F11</kbd> für Einzelschritte.</p>
 <div class="callout"><p>Der Debugger benötigt das Desktop-Programm. Was ein Adapter nicht kann, etwa einen Wert ändern, wird nicht angeboten.</p></div>

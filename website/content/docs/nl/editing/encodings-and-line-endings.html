@@ -12,9 +12,17 @@ description: Hoe NotepadEX UTF-8, UTF-8 met BOM, UTF-16 en oude codetabellen lee
 <li><b>ANSI, UTF-8, UTF-8-BOM, UTF-16 BE BOM, UTF-16 LE BOM</b> en het submenu <b>Character sets</b> <i>lezen het bestand opnieuw in</i> met die tekenset. Gebruik ze als een bestand met de verkeerde tekens is geopend, zoals <code>Ã©</code> in plaats van <code>é</code>.</li>
 <li><b>Converteren naar ANSI, Converteren naar UTF-8</b> en de andere <b>Converteren naar</b>-items <i>behouden de tekst</i> en wijzigen de tekenset waarin hij wordt opgeslagen. Gebruik ze om een bestand naar UTF-8 om te zetten.</li>
 </ul>
-<p>Het submenu <b>Character sets</b> toont de oude codetabellen per regio, zoals Windows-1250 voor Centraal-Europees, Windows-1251 voor Cyrillisch, Shift-JIS voor Japans, GB2312 en Big5 voor Chinees, en de OEM-codetabellen van DOS.</p>
+<p>Het submenu <b>Character sets</b> toont de oude codetabellen per regio, zoals Windows-1250 voor Centraal-Europees, Windows-1251 voor Cyrillisch, Shift-JIS voor Japans, GB2312 en Big5 voor Chinees, en de OEM-codetabellen van DOS. Een bestand met een byte order mark (UTF-8-BOM of UTF-16) geeft zelf aan in welke codering het staat, dus een tekenset heeft daarop geen effect.</p>
 <p>Nieuwe documenten gebruiken de tekenset uit <b>Voorkeuren &gt; Nieuw document</b>, standaard UTF-8. Op dezelfde pagina behandelt <b>Toepassen op geopende ANSI-bestanden</b> bestanden zonder speciale tekens als UTF-8.</p>
 <div class="callout"><p>NotepadEX herkent UTF-8, UTF-16 en bestanden met een byte order mark betrouwbaar. Raden welke oude codetabel een oud bestand gebruikt, is lastiger; zien de tekens er verkeerd uit, kies dan de juiste in <b>Tekenset &gt; Character sets</b>.</p></div>
+
+<h2 id="lost-characters">Tekens die een tekenset niet kan bevatten</h2>
+<p>ANSI en de tekensets bevatten maar een deel van de tekens: Windows-1252 heeft geen <code>ł</code>, <code>→</code> of <code>日</code>. Bevat een document tekens die zijn tekenset niet kan bevatten, dan vraagt NotepadEX het voordat het opslaat:</p>
+<ul>
+<li><b>Save as UTF-8</b> zet het document om naar UTF-8, dat elk teken behoudt.</li>
+<li><b>Save Anyway</b> behoudt de tekenset, en elk van deze tekens wordt <code>?</code> in het bestand. NotepadEX vraagt niet opnieuw over dezelfde tekens zolang het document open is.</li>
+<li><b>Show First</b> slaat niet op en selecteert het eerste van deze tekens.</li>
+</ul>
 
 <h2>Regeleinden</h2>
 <table>
@@ -32,4 +40,13 @@ description: Hoe NotepadEX UTF-8, UTF-8 met BOM, UTF-16 en oude codetabellen lee
 <p>Een bestand kan meer dan één soort regeleinde bevatten, bijvoorbeeld nadat tekst tussen systemen is gekopieerd. <b>Bewerken &gt; Regeleinde-conversie</b> maakt ze allemaal gelijk. Zoek naar <code>\r\n</code> of <code>\n</code> in de modus <b>Uitgebreid</b> om ze te vinden.</p>
 
 <h2>Grote bestanden</h2>
-<p><b>Voorkeuren &gt; Prestaties</b> stelt de grootte in waarboven een bestand als groot bestand geldt: NotepadEX zet dan de functies uit die bij grote bestanden tijd kosten, zoals slimme markering, het markeren van bijpassende haakjes en automatische terugloop, zodat een log van honderden megabytes nog steeds snel opent en scrolt.</p>
+<p><b>Voorkeuren &gt; Prestaties</b> stelt een grootte in waarboven een bestand een groot bestand is: NotepadEX zet dan de functies uit die bij grote bestanden tijd kosten, zoals slimme markering, haakjes matchen en regelterugloop, zodat een logbestand van honderden megabytes toch snel opent en scrolt.</p>
+<p>Een bestand van 512 MB of meer, ook van vele gigabytes, opent op aanvraag: NotepadEX leest het deel dat je bekijkt van de schijf in plaats van het hele bestand in het geheugen te laden. Een logbestand van 5 GB staat direct op het scherm, terwijl de regels op de achtergrond worden geteld. Een balk boven de tekst toont de grootte van het bestand en het aantal regels.</p>
+<ul>
+<li><b>Ga naar:</b> druk op <kbd>Ctrl+G</kbd> en typ een regel, <code>+100</code> of <code>-100</code> om vanaf de huidige regel te bewegen, of een plek zoals <code>50%</code>.</li>
+<li><b>Zoeken en vervangen:</b> <kbd>Ctrl+F</kbd> en <kbd>Ctrl+H</kbd> openen een zoekbalk die het hele bestand doorzoekt, met hoofdlettergevoeligheid, hele woorden en reguliere expressies. Een lange zoekopdracht toont haar voortgang en kan worden geannuleerd. Een reguliere expressie vindt overeenkomsten tot 64 KB.</li>
+<li><b>Bewerken en opslaan:</b> typ, plak, maak ongedaan en voer opnieuw uit zoals gewoonlijk. Alleen je wijzigingen blijven in het geheugen. Opslaan schrijft een nieuw bestand naast het oude en neemt daarna zijn plaats in, dus de schijf heeft ruimte voor beide nodig.</li>
+<li><b>Monitoring:</b> <b>Beeld &gt; Monitoren (tail -f)</b> leest alleen wat aan het bestand is toegevoegd.</li>
+</ul>
+<p>De taal van het bestand wordt gemarkeerd, een blok klapt in met een klik op het teken naast het regelnummer (tot 16 MB ervan), en macro's kunnen worden opgenomen en afgespeeld. Functies die de hele tekst nodig hebben, zoals Alles inklappen, regels sorteren, meerdere cursors en vergelijken, staan in deze weergave uit. <b>Open in Editor</b> laadt een bestand tot 2 GB helemaal, met alle functies. Om een kleiner bestand op aanvraag te openen, kies je <b>Huge File: Open on Demand / in Editor</b> in het opdrachtenpalet.</p>
+<div class="callout"><p>De web-app laadt elk bestand volledig.</p></div>

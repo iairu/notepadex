@@ -21,7 +21,7 @@ description: Graba pulsaciones de teclas y comandos como una macro en NotepadEX,
 <figure><img src="/docs-img/macro-run.webp" alt="Una lista de frutas en la que una macro grabada ha añadido una viñeta a cada línea tras ejecutarse hasta el final del archivo"><figcaption>Una macro que añade una viñeta, ejecutada hasta el final del archivo.</figcaption></figure>
 
 <h2>Guardar una macro</h2>
-<p><b>Macro &gt; Guardar macro actualmente grabada</b> pide un nombre y, si quieres, un atajo. Las macros guardadas aparecen al final del menú Macro y en la <a href="/docs/customize/title-bar-and-palette/">paleta de comandos</a>, y se guardan en <code>shortcuts.xml</code> en la carpeta de configuración, con el mismo formato que en Notepad++, así que las macros copiadas de Notepad++ también funcionan.</p>
+<p><b>Macro &gt; Save Current Recorded Macro</b> pide un nombre y, si quieres, un atajo. Las macros guardadas aparecen al final del menú Macro y en la <a href="/docs/customize/title-bar-and-palette/">paleta de comandos</a>, y se guardan en <code>shortcuts.xml</code> en la carpeta de ajustes, con el mismo formato que las de Notepad++, así que las macros copiadas de Notepad++ también funcionan, con sus búsquedas.</p>
 <p>Para renombrar una macro, cambiar su atajo o borrarla, abre <b>Configuración &gt; Configurador de accesos directos</b> y su pestaña <b>Macros</b>, o elige <b>Modificar o borrar accesos directos de macros</b> al final del menú Macro.</p>
 
 <h2>Qué puede grabar una macro</h2>
@@ -29,6 +29,8 @@ description: Graba pulsaciones de teclas y comandos como una macro en NotepadEX,
 <li>Escribir, borrar, mover el cursor y seleccionar con el teclado.</li>
 <li>Cortar, copiar y pegar.</li>
 <li>Comandos de menú, como una operación con líneas o una conversión de mayúsculas.</li>
-<li>Búsquedas y sustituciones del cuadro de diálogo Buscar, con su texto y sus opciones.</li>
+<li>Las búsquedas del cuadro de diálogo Buscar: Buscar siguiente, Contar, Buscar todo, Sustituir, Sustituir todo, Buscar en archivos, Marcar y las demás, cada una con su texto y opciones. <b>Buscar &gt; Buscar siguiente</b> (<kbd>F3</kbd>) conserva el texto que buscó, salvo tras <b>Seleccionar y buscar siguiente</b>, que toma cada vez la palabra del cursor.</li>
 </ul>
+<p>Reproducir una macro no toca lo que tengas en el cuadro de diálogo Buscar. Una macro que sustituye en archivos, en proyectos o en todos los documentos abiertos pregunta una vez antes de ejecutarse. Al ejecutar hasta el final del archivo, una búsqueda no vuelve al principio, y la macro termina cuando una búsqueda no encuentra nada más.</p>
 <p>Los clics del ratón en el texto y las opciones escritas en otros cuadros de diálogo no se graban: muévete con el teclado mientras grabas.</p>
+<p><b>Macro &gt; Convert Macro to Script</b> (en el programa de escritorio) abre una macro grabada o guardada como <a href="/docs/extensions/lua-scripts/">script Lua</a>. Un script puede hacer lo que una macro no: decidir, contar y preguntarte algo.</p>

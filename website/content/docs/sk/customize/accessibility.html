@@ -15,18 +15,42 @@ description: NotepadEX funguje s čítačkami obrazovky (Narrator, NVDA, JAWS, V
 </div><!-- /os -->
 <p>Tlačidlá, začiarkavacie políčka, textové polia a ponuky sa opisujú samy. NotepadEX opisuje aj to, čo kreslí sám: text a kurzor editora, karty, tlačidlá okna a texty dialógov. Opis sa vytvorí, až keď si oň čítačka obrazovky požiada, takže nič nestojí, keď žiadna nebeží.</p>
 
+<h2 id="reading">Čítanie dokumentu</h2>
+<p>Čítačka obrazovky dostane celý dokument, nielen to, čo je na obrazovke: číta súbor ďalej a po znakoch, slovách, riadkoch či odsekoch vlastnými klávesami.</p>
+<ul>
+<li><kbd>Alt+Page Down</kbd> prejde na ďalší nadpis alebo funkciu a <kbd>Alt+Page Up</kbd> na predchádzajúci a ohlási sa ich názov a riadok. Fungujú v každom dokumente, ktorý má <a href="/docs/code/outline-and-breadcrumbs/">osnovu</a>, s čítačkou obrazovky aj bez nej.</li>
+<li>Vo webovej aplikácii sú nadpisy a funkcie aj nadpismi stránky pre vlastné klávesy nadpisov čítačky. Aktivovaním riadka tam umiestnite kurzor.</li>
+<li>Z veľmi dlhého dokumentu (200 000 riadkov; vo webovej aplikácii 50 000) dostane čítačka obrazovky časť okolo kurzora, ktorá sa posúva spolu s ním.</li>
+</ul>
+
 <h2 id="keyboard">Klávesnica</h2>
 <ul>
 <li>Každý príkaz ponuky, každé nastavenie Predvolieb a každý otvorený dokument sú dostupné z <a href="/docs/customize/title-bar-and-palette/">palety príkazov</a> (<kbd>Ctrl+Shift+P</kbd>).</li>
-<li><kbd>Alt</kbd> alebo <kbd>F10</kbd> otvorí panel ponúk a podčiarknuté písmená fungujú ako v Notepad++.</li>
+<li><kbd>F10</kbd> alebo <kbd>Alt</kbd> s písmenom ponuky presunie klávesnicu na panel ponúk. Všetky ponuky fungujú so šípkami a podčiarknutými písmenami; pozrite <a href="/docs/customize/preferences/#menu-bar">Panel ponúk a klávesnica</a>.</li>
+<li><kbd>F6</kbd> prechádza z textu postupne na panely a oranžová čiara ukazuje, ktorý z nich má klávesnicu. Panely sa dajú ukotviť, meniť im veľkosť aj zatvárať bez myši; pozrite <a href="/docs/files/windows-and-tabs/#panels-by-keyboard">Panely z klávesnice</a>.</li>
 <li>Každú skratku môžete zmeniť v <a href="/docs/customize/keyboard-shortcuts/">Nastavení klávesových skratiek</a>.</li>
 </ul>
 
 <h2 id="seeing">Čitateľnosť textu</h2>
 <ul>
 <li>Text priblížite klávesom <kbd>Ctrl</kbd> s kolieskom myši alebo cez <b>Zobraziť &gt; Lupa</b>; <b>Obnoviť predvolené priblíženie</b> ho vráti.</li>
+<li>Ponuky, karty, panely a dialógy zväčšíte cez <b>Zobraziť &gt; Interface Zoom</b> (<kbd>Ctrl+Alt+PageUp</kbd>) až na 300 %.</li>
+<li>NotepadEX sa riadi veľkosťou textu a nastavením obmedzenia pohybu vášho systému, pozrite <a href="#system">nižšie</a>.</li>
 <li>Väčšie písmo nastavíte v <b>Nastavenia &gt; Nastavenie štýlov</b> (Global Styles, Global override) a väčšie písmo dialógov na stránke <b>Všeobecné</b> v Predvoľbách.</li>
 <li>Kurzor rozšírite a rýchlosť jeho blikania zmeníte v <b>Predvoľby &gt; Úprava 1</b>, kde tiež zvýrazníte aktuálny riadok pozadím alebo rámikom.</li>
 <li>Svetlý alebo tmavý režim, alebo vlastné vysokokontrastné farby, zvolíte v časti <a href="/docs/customize/dark-mode-and-styles/">Tmavý režim</a>.</li>
 </ul>
+
+<h2 id="system">Na čo je nastavený váš systém</h2>
+<p>NotepadEX preberá dve nastavenia vášho systému, aj keď ich zmeníte počas jeho behu. Ak ich chcete nastaviť len pre NotepadEX, zrušte ich začiarknutie na stránke <b>Rôzne</b> v okne Predvoľby.</p>
+<ul>
+<li><b>Follow the system's text size</b>: ponuky, panely, dialógové okná a text vašich dokumentov sú väčšie o toľko, koľko určuje systém. <b>Zobraziť &gt; Lupa</b> a <b>Zobraziť &gt; Interface Zoom</b> sa počítajú navyše. Ak ste mali priblížené skôr, než sa NotepadEX začal riadiť systémom, táto voľba nie je začiarknutá, aby sa nič nezväčšilo dvakrát.</li>
+<li><b>Follow the system's reduced motion setting</b>: keď systém žiada menej pohybu, nič sa v NotepadEX samo nehýbe, ani keď <a href="/docs/customize/preferences/#animations">Disable all animations</a> nie je začiarknuté. Power Mode Effects a Pixel Cats sa hýbu ďalej, ak ich zapnete.</li>
+</ul>
+<div class="os">
+<div data-os="windows" data-label="Windows"><p>Veľkosť textu nájdete v <b>Nastavenia &gt; Accessibility &gt; Text size</b> a pohyb je voľba <b>Animation effects</b> v <b>Accessibility &gt; Visual effects</b>.</p></div><!-- /panel -->
+<div data-os="mac" data-label="macOS"><p>Pohyb je voľba <b>Reduce motion</b> v nastaveniach Prístupnosti. macOS neoznamuje iným programom svoju veľkosť textu, preto namiesto nej použite <b>Zobraziť &gt; Interface Zoom</b> a <b>Zobraziť &gt; Lupa</b>.</p></div><!-- /panel -->
+<div data-os="linux" data-label="Linux"><p>Pohybom sa riadi na GNOME, na KDE Plasma a na iných prostrediach, ktorých portál nastavení ho poskytuje. Veľkosť textu je škálovanie textu v GNOME (<b>Large Text</b>).</p></div><!-- /panel -->
+<div data-os="web" data-label="Webová aplikácia"><p>Pohyb je to, čo prehliadač odovzdáva zo systému. Veľkosť textu je veľkosť písma v nastaveniach prehliadača a na iPhone a iPade veľkosť textu systému.</p></div><!-- /panel -->
+</div><!-- /os -->
 <p>Na niečo sa neviete dostať alebo to nepočujete? <a href="{{newissue}}">Otvorte issue</a>: problémy s prístupnosťou sú chyby.</p>

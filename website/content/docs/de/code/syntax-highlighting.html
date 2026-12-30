@@ -1,7 +1,7 @@
 <!--
 title: Syntaxhervorhebung und Sprachen
 nav: Syntaxhervorhebung
-seo: Syntaxhervorhebung für über 90 Sprachen
+seo: Syntaxhervorhebung für über 120 Sprachen
 description: Wie NotepadEX Code mit tree-sitter für jede Notepad++-Sprache und Grammatiken aus Extensions hervorhebt, wie Sie die Sprache festlegen und die Farben ändern.
 -->
 <p>NotepadEX hebt Code mit tree-sitter-Grammatiken hervor, denselben Parsern, die Zed verwendet, für fast jede Sprache, die Notepad++ kennt, und für weitere Sprachen aus Zed-Extensions. Ein Parser versteht die Struktur des Codes: Funktionsname, Typ und Schlüsselwort bekommen jeweils eigene Farben, und Code in anderem Code, etwa JavaScript und CSS in einer HTML-Seite oder die Codeblöcke in Markdown, wird in seiner eigenen Sprache hervorgehoben.</p>
@@ -10,7 +10,7 @@ description: Wie NotepadEX Code mit tree-sitter für jede Notepad++-Sprache und 
 <h2>Die Sprache des Dokuments</h2>
 <p>NotepadEX wählt die Sprache anhand der Dateiendung oder anhand bekannter Namen wie <code>Makefile</code>, <code>CMakeLists.txt</code> und <code>Gemfile</code>. Die Statusleiste zeigt sie links an.</p>
 <ul>
-<li>Um sie zu ändern, wählen Sie eine im Menü <b>Sprache</b>, nach Anfangsbuchstaben sortiert.</li>
+<li>Zum Ändern wählen Sie eine im Menü <b>Sprache</b>, nach Anfangsbuchstaben sortiert, oder tippen ihren Namen in die Befehlspalette (<kbd>Ctrl+Shift+P</kbd>).</li>
 <li>Um eine Sprache für eine unbekannte Endung zu verwenden, tragen Sie die Endung im Feld <b>Benutzer-Erw.</b> der Sprache unter <b>Einstellungen &gt; Stil-Konfigurator</b> ein.</li>
 <li><b>Optionen &gt; Sprache</b> blendet Sprachen, die Sie nie verwenden, im Menü aus, kann das Menü zu einer flachen Liste machen und legt für jede Sprache Tabulatorbreite sowie Tabulatoren oder Leerzeichen fest.</li>
 <li>In der Befehlszeile öffnet <code>-l&lt;language&gt;</code> eine Datei in einer bestimmten Sprache.</li>
@@ -25,7 +25,7 @@ description: Wie NotepadEX Code mit tree-sitter für jede Notepad++-Sprache und 
 <figure><img src="/docs-img/highlight-rust.webp" alt="Rust-Code im dunklen Modus mit Makros, Attributen, Lifetimes, Typen und Zeichenketten in unterschiedlichen Farben"><figcaption>Rust im dunklen Modus.</figcaption></figure>
 
 <h2>Weitere Sprachen aus Extensions</h2>
-<p>Installieren Sie über <b>Zed Extensions &gt; Zed Extensions Manager</b> eine Zed-Extension, die eine Sprache mitbringt, etwa Kotlin, Zig, Elixir oder Svelte. Ihre Grammatik wird kompiliert, wenn zum ersten Mal eine Datei dieser Sprache geöffnet wird, und die Sprache erscheint im Menü Sprache.</p>
+<p>Neben den Sprachen von Notepad++ sind in NotepadEX Markdown, Kotlin, Zig, Elixir, Dart, Scala, Svelte, Vue, Astro, SCSS, Terraform, Dockerfile, GraphQL und mehr eingebaut. Für eine weitere installieren Sie unter <b>Zed Extensions &gt; Zed Extensions Manager</b> eine Zed-Extension, die sie mitbringt, etwa Roc oder Racket. Ihre Grammatik wird kompiliert, wenn zum ersten Mal eine Datei dieser Sprache geöffnet wird, und die Sprache erscheint im Menü Sprache.</p>
 <figure><img src="/docs-img/highlight-kotlin-extension.webp" alt="Eine Kotlin-Datei, hervorgehoben von der Grammatik der Extension zedex kotlin"><figcaption>Kotlin, hervorgehoben von der Grammatik einer Extension.</figcaption></figure>
 
 <h2>Ihre eigene Sprache</h2>
@@ -33,7 +33,17 @@ description: Wie NotepadEX Code mit tree-sitter für jede Notepad++-Sprache und 
 
 <h2>Fehlerhafte Syntax</h2>
 <p>NotepadEX unterstreicht fehlerhafte Syntax beim Tippen mit einer roten Wellenlinie, zum Beispiel eine nie geschlossene Klammer, und markiert sie rot auf der Bildlaufleiste. Was falsch ist, steht im Tooltip, wenn die Maus darauf ruht. Das geht in den meisten Sprachen ohne Sprachserver, darunter JavaScript, TypeScript, Python, Java, C#, PHP, Go, Rust, Ruby, HTML, CSS, JSON, XML und YAML. In C, C++, SQL, Pascal, PowerShell und den Sprachen aus Extensions werden nur Klammern und Anführungszeichen ohne Gegenstück markiert, in C und C++ auch manche fehlenden Semikolons.</p>
-<p>Zum Ausschalten entfernen Sie den Haken bei <b>Optionen &gt; Highlighting &gt; Underline incorrect syntax while typing</b> oder setzen <code>"syntax_errors": false</code> für eine Sprache in der <a href="/docs/customize/settings-json/">settings.json</a>. Dateien über 16 MB werden nicht geprüft.</p>
+<p>Zum Ausschalten entfernen Sie den Haken bei <b>Optionen &gt; Hervorhebung &gt; Underline incorrect syntax while typing</b> oder setzen <code>"syntax_errors": false</code> für eine Sprache in der <a href="/docs/customize/settings-json/">settings.json</a>. Dateien über 16 MB werden nicht geprüft.</p>
+
+<h2>Irreführende Zeichen</h2>
+<p>Manche Zeichen lassen Code nach etwas aussehen, was er nicht ist. NotepadEX markiert sie in jedem Dokument, und eine Leiste unten im Fenster sagt, wie viele es sind:</p>
+<ul>
+<li><b>Versteckte Zeichen, die die Reihenfolge des Textes ändern</b>, bekommen dort einen roten Balken. NotepadEX zeigt den Code um sie herum in der Reihenfolge, in der er geschrieben ist, außer die Zeile enthält arabischen oder hebräischen Text.</li>
+<li><b>Unsichtbare Zeichen</b> bekommen ebenfalls einen roten Balken. Verbergen sie einen Text, zeigt ihn der Tooltip.</li>
+<li><b>Buchstaben, die nur wie lateinische aussehen</b>, etwa das kyrillische „а“ in einem Namen, bekommen einen Rahmen.</li>
+</ul>
+<p>Halten Sie die Maus auf eine Markierung, um zu sehen, was dort ist, oder klicken Sie mit rechts darauf, um das Zeichen zu löschen oder durch den lateinischen Buchstaben zu ersetzen. In der Leiste geht <b>Show Next</b> von einem zum nächsten, <b>Fix All</b> berichtigt alle in einem Schritt, den <b>Rückgängig</b> zurücknimmt, und <b>Not Now</b> schließt die Leiste. Gewöhnlicher Text in anderen Sprachen und Emojis werden nicht markiert.</p>
+<p>Zum Abschalten entfernen Sie den Haken bei <b>Optionen &gt; Hervorhebung &gt; Mark hidden and look-alike characters</b> oder setzen <code>"deceptive_characters": false</code> für eine Sprache in der <a href="/docs/customize/settings-json/">settings.json</a>. Dateien über der Größe unter <b>Optionen &gt; Leistung</b> (200 MB) werden nicht geprüft, in der Web-App auch keine Dateien über 4 MB.</p>
 
 <h2>Ausschalten</h2>
 <p><b>Ansicht &gt; Syntax Highlighting</b> schaltet die Hervorhebung für alle Dokumente aus und wieder ein. Auch große Dateien werden hervorgehoben: Über 16 MB wird nur der Teil um die sichtbaren Zeilen gelesen, damit sie schnell bleiben.</p>

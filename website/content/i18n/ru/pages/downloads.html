@@ -1,13 +1,13 @@
 title: Загрузки
 summary: Скачайте NotepadEX для Windows, macOS и Linux: установщик, портативные пакеты и хеши SHA-256 — или запустите веб-приложение в браузере.
 seotitle: Скачать NotepadEX для Windows, macOS и Linux | NotepadEX
-updated: 2026-12-10
+updated: 2026-12-30
 ---
 <h1 class="title">Загрузки</h1>
 <div class="notice">
   <p class="label">Текущая версия: {{version}}</p>
   <p class="actions">{{buttons}}</p>
-  <p class="small">Портативные пакеты, пакет веб-приложения и хеши SHA-256 находятся на <a href="{{latest}}">странице выпуска v{{version}}</a>. Первая сборка пока не подписана и не нотаризована, поэтому Windows и macOS один раз спросят подтверждение перед её открытием.</p>
+  <p class="small">Портативные пакеты, пакет веб-приложения и контрольные суммы SHA-256 находятся на <a href="{{latest}}">странице выпуска v{{version}}</a>. Пакеты пока не имеют подписи кода и не нотаризованы, поэтому Windows и macOS один раз спрашивают разрешения перед открытием.</p>
 </div>
 
 <h2 class="heading">Все выпуски</h2>
@@ -24,12 +24,18 @@ updated: 2026-12-10
     <tr><td><code>NotepadEX-&lt;version&gt;-macos-universal.dmg</code>, <code>.zip</code></td><td>Приложение для macOS для компьютеров Mac с Apple silicon и Intel. Перетащите его в «Программы».</td></tr>
     <tr><td><code>notepadex_&lt;version&gt;_amd64.deb</code></td><td>Пакет для 64-битных Debian, Ubuntu и производных от них дистрибутивов.</td></tr>
     <tr><td><code>NotepadEX-&lt;version&gt;-linux-x64.tar.gz</code></td><td>Портативный пакет для 64-битного Linux с GTK 3.</td></tr>
+    <tr><td><code>NotepadEX-&lt;version&gt;-linux-x64.AppImage</code></td><td>Один файл, который работает в большинстве 64-битных систем Linux и не требует установки.</td></tr>
     <tr><td><code>NotepadEX-&lt;version&gt;-web.zip</code></td><td>Веб-приложение в виде статических файлов для размещения на собственном сервере.</td></tr>
     <tr><td><code>*.sha256</code></td><td>Хеш SHA-256 каждого из файлов выше для проверки загрузки.</td></tr>
+    <tr><td><code>*.sha256.minisig</code></td><td>Подпись каждой контрольной суммы. См. раздел <a href="/code-signing-policy/#check">Проверка загрузки</a>.</td></tr>
+    <tr><td><code>*.patch</code></td><td>Что изменилось с предыдущей версии. NotepadEX сам скачивает это для обновления.</td></tr>
     <tr><td>Исходный код</td><td>Исходный код с тегом в виде zip и tar.gz с GitHub.</td></tr>
   </tbody>
 </table>
 </div>
+<h2 class="heading" id="code-signing-policy">Политика подписи кода</h2>
+<p>NotepadEX подаёт заявку в SignPath Foundation на подпись своих пакетов для Windows: бесплатную подпись кода предоставляет <a href="https://signpath.io/">SignPath.io</a>, сертификат — <a href="https://signpath.org/">SignPath Foundation</a>. До тех пор они не подписаны. <a href="/code-signing-policy/">Политика подписи кода</a> говорит, кто одобряет выпуски и как проверить загрузку, а <a href="/privacy/">политика конфиденциальности</a> — что NotepadEX отправляет через интернет.</p>
+
 <p class="muted small">Сборок для 32-битной x86 и ARM64 пока нет.</p>
 
 <h2 class="heading" id="web-app">Веб-приложение</h2>

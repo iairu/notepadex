@@ -1,0 +1,30 @@
+<!--
+title: Keresés jelentés alapján
+nav: Keresés jelentés alapján
+seo: Kód és jegyzet keresése jelentés alapján
+description: Tegyen fel kérdést saját szavaival, és találja meg a választ adó kódot vagy jegyzetet a saját gépén futó beágyazási modellel.
+-->
+<p>A(z) <b>Keresés &gt; Search by Meaning</b> egy hétköznapi nyelven feltett kérdésből talál meg kódot és jegyzetet, például „where are passwords checked” vagy „what did we decide about the price”. Olyan szövegrészeket is megtalál, amelyek más szavakat használnak, mint a kérdése. A Folder as Workspace mappáiban és a jegyzetmappájában keres, és az asztali programban érhető el.</p>
+<figure><img src="/docs-img/search-by-meaning.webp" alt="A Search by Meaning panel a &quot;how far apart are two points&quot; kérdéssel és a talált szövegrészekkel"><figcaption>Egyszerű szavakkal feltett kérdés és a hozzá illő szövegrészek.</figcaption></figure>
+
+<h2>Beállítás</h2>
+<ol>
+<li>Válassza a(z) <b>Keresés &gt; Search by Meaning</b> parancsot.</li>
+<li>Nyomja meg a(z) <b>Download</b> gombot a beépített modell letöltéséhez (123 MB, sok nyelv). A NotepadEX-ben fut, és utána nem kell internet. Ha van <a href="https://ollama.com/download">Ollamája</a>, helyette annak egyik beágyazási modelljét használhatja. Semmi nem töltődik le, amíg meg nem nyom egy gombot.</li>
+<li>Nyomja meg a(z) <b>Build Index</b> gombot minden keresendő mappánál. Az első alkalom eltart egy ideig, videokártya nélkül tovább. Közben kereshet abban, ami már kész.</li>
+</ol>
+
+<h2>Keresés</h2>
+<p>Írjon be egy kérdést, és nyomja meg az <kbd>Enter</kbd> billentyűt. Minden találat mutatja a fájlt, a sort, a címsort vagy függvényt, amely alatt van, és az első sorait. Kattintson egy találatra a fájl ottani megnyitásához. A nevek is működnek: a kérdés pontos szavait tartalmazó szövegrész előrébb kerül.</p>
+<p>Az index követi a fájljait. Minden keresés előtt a NotepadEX beolvassa az utolsó óta mentett fájlokat; a még nem mentett szövegben nem keres.</p>
+
+<h2>Mit olvas be, és hová kerül</h2>
+<ul>
+<li>A beépített modellel, vagy a gépén futó Ollama modelljével semmi nem hagyja el a gépet. Az index a gép beállításmappájában van, és nem tartalmazza a fájljai szövegét.</li>
+<li>Ha az Ollama-szervere másik gép, vagy a <b>☰</b> menüben egy OpenAI- vagy OpenRouter-féle távoli modellt választ, a panel megmondja, hová kerülne a szöveg, és semmit nem küld, amíg meg nem nyomja a gombot az adott mappánál. A távoli modellhez az Agent Panel beállításaiban kell a kulcsa, és a szolgáltatója számlázza.</li>
+<li>A rejtett fájlok, a(z) <code>.gitignore</code> fájlban megnevezettek, a(z) <code>node_modules</code> és hasonló mappák, kulcs- és tanúsítványfájlok, képek, archívumok és az 512 KB-nál nagyobb fájlok kimaradnak. Szerverről megnyitott mappák is.</li>
+<li>A(z) <b>☰ &gt; Delete the Index</b> eltávolítja egy mappa indexét.</li>
+</ul>
+
+<h2>Az Agent Panelben</h2>
+<p>Egy mappa indexelése után az ügynöknek is rendelkezésére áll ugyanez a keresés a(z) <code>semantic_search</code> eszközként. A talált szövegrészek eljutnak a modellhez, amellyel cseveg, ahogy a beolvasott fájlok is; ha az távoli modell, a szolgáltatójához. Hogy az ügynök ne kapja meg az eszközt, kapcsolja ki a <b>☰</b> menüben ezt: <b>Let the agent search by meaning</b>.</p>

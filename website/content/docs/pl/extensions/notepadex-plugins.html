@@ -1,0 +1,41 @@
+<!--
+title: Wtyczki NotepadEX
+seo: Wtyczki NotepadEX na każdą platformę
+description: Instaluj własne wtyczki NotepadEX działające w piaskownicy w Windows, macOS, Linux i w przeglądarce, decyduj, co mogą, lub napisz własną w Rust.
+-->
+<p>Wtyczka NotepadEX to jeden plik <code>.wasm</code>, który działa w Windows, macOS, Linux i w aplikacji webowej. Może dodawać polecenia, pozycje menu, panele, oznaczenia w edytorze i ustawienia. Działa w piaskownicy i może robić tylko to, na co zezwolisz.</p>
+<figure><img src="/docs-img/notepadex-plugins.webp" alt="Okno wtyczek NotepadEX z przyciskami Install Plugin, Install the Sample, Reload i Write a Plugin"><figcaption>Okno wtyczek NotepadEX przed pierwszą wtyczką.</figcaption></figure>
+
+<h2>Instalowanie wtyczki</h2>
+<ol class="steps">
+<li>Wybierz <b>Wtyczki &gt; NotepadEX Plugins...</b> i kliknij <b>Install Plugin...</b>.</li>
+<li>Wskaż plik <code>.wasm</code>. NotepadEX pokazuje, o co prosi wtyczka.</li>
+<li>Odznacz to, czego nie chcesz udostępnić, i kliknij <b>Allow and Turn On</b>. Wcześniej nic z wtyczki się nie uruchamia.</li>
+</ol>
+<p><b>Install the Sample</b> instaluje TODO Lens, która wyróżnia TODO i FIXME i wyświetla je w panelu.</p>
+
+<h2>Uprawnienia</h2>
+<table>
+<thead><tr><th>Uprawnienie</th><th>Co wtyczka może robić</th></tr></thead>
+<tbody>
+<tr><td><code>documents:read</code></td><td>Czytać otwarte dokumenty, ale nigdy chronione hasłem</td></tr>
+<tr><td><code>documents:write</code></td><td>Zmieniać otwarte dokumenty i tworzyć nowe</td></tr>
+<tr><td><code>workspace:read</code></td><td>Wyświetlać i czytać pliki w folderach Eksploratora</td></tr>
+<tr><td><code>workspace:write</code></td><td>Tworzyć i nadpisywać tam pliki</td></tr>
+</tbody>
+</table>
+<p>Możesz to później zmienić w tym samym oknie. Aktualizacja prosząca o więcej znów czeka na twoją odpowiedź. Okno ma też ustawienia i dziennik każdej wtyczki oraz pozwala ją wyłączyć lub usunąć.</p>
+
+<h2>Pisanie wtyczki</h2>
+<p>Wtyczki pisze się w Rust z biblioteką <code>nex-plugin</code>. Polecenie, które sprawia, że zaznaczenie staje się głośniejsze, jest tak krótkie:</p>
+<pre><code>impl Plugin for Shout {
+    fn command(&amp;mut self, _id: &amp;str) -&gt; Result&lt;()&gt; {
+        let doc = Document::active()?;
+        let text = doc.selected_text()?;
+        doc.replace_selection(&amp;format!("{}!", text.to_uppercase()))
+    }
+}</code></pre>
+<p><a href="{{repo}}/blob/main/docs/PLUGIN_SDK.md">Przewodnik po wtyczkach</a> prowadzi krok po kroku przez pierwszą wtyczkę i wymienia wszystko, z czego wtyczka może korzystać.</p>
+
+<h2>Inne rodzaje dodatków</h2>
+<p>NotepadEX przyjmuje też <a href="/docs/extensions/notepad-plus-plus-plugins/">wtyczki Notepad++</a> w Windows i <a href="/docs/extensions/zed-extensions/">rozszerzenia Zed</a> na komputerze.</p>

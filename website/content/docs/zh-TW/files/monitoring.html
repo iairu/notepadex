@@ -24,6 +24,20 @@ description: NotepadEX 如何察覺其他程式變更了檔案、詢問或不詢
 <figure><img src="/docs-img/prefs-misc.webp" alt="偏好設定的其他頁面，其中包含自動偵測檔案變更及其選項等設定"><figcaption>偏好設定 &gt; 其他。</figcaption></figure>
 <p>有未儲存變更的文件絕不會在未經詢問的情況下重新載入，因為重新載入會捨棄你的變更。</p>
 
+<h2>儲存覆蓋已變更的檔案時</h2>
+<p>桌面版應用程式在儲存前會再查看檔案一次，即使已停用檔案狀態自動偵測也一樣。若自你開啟或上次儲存後有其他程式變更了檔案，在你選擇之前不會寫入任何內容：</p>
+<table>
+<thead><tr><th>按鈕</th><th>作用</th></tr></thead>
+<tbody>
+<tr><td>比較</td><td>暫不儲存，並將你的文字與磁碟上的檔案並排顯示</td></tr>
+<tr><td>合併...</td><td>開啟含兩組變更的合併編輯器。只有雙方都改過的行需要你決定。<b>Complete Merge</b> 儲存結果</td></tr>
+<tr><td>覆寫</td><td>儲存你的文字。其他程式的變更會遺失</td></tr>
+<tr><td>另存新檔...</td><td>把你的文字儲存到另一個檔案</td></tr>
+<tr><td>取消</td><td>不儲存</td></tr>
+</tbody>
+</table>
+<p>僅被「碰過」而文字與之前相同的檔案，會直接儲存不詢問。Excel 活頁簿、受密碼保護的檔案以及超過 16 MB 的檔案不提供比較與合併。</p>
+
 <h2>追蹤記錄檔</h2>
 <figure><img src="/docs-img/monitoring.webp" alt="處於監控模式的記錄檔，其頁籤顯示監控圖示，最新的幾行位於底部"><figcaption>以 檢視 &gt; 監控 追蹤的記錄檔。</figcaption></figure>
 <ol class="steps" data-howto="在 NotepadEX 中追蹤記錄檔">
@@ -32,5 +46,6 @@ description: NotepadEX 如何察覺其他程式變更了檔案、詢問或不詢
 <li>文件會變成唯讀，並在檔案增長時自動重新載入，停留在最後一行。</li>
 <li>再次選擇該命令即可停止。</li>
 </ol>
+<p>若要以顏色查看其層級、篩選行或與其他記錄合併，請使用<a href="/docs/files/log-viewer/">記錄檔檢視器</a>。</p>
 <p>監控需要文件已儲存為檔案。如果要在啟動時就追蹤某個檔案，請執行 <code>notepadex -monitor app.log</code>。</p>
-<div class="callout"><p>網頁版只能看到你所開啟檔案的副本，而不是磁碟上的檔案，因此既不會察覺變更，也無法監控檔案。</p></div>
+<div class="callout"><p>在 Chrome、Edge 和其他 Chromium 瀏覽器中，你開啟的檔案在磁碟上變更時，網頁版幾秒內就能察覺。在其他瀏覽器中，它只有你開啟的那份副本。</p></div>

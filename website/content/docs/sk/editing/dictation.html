@@ -1,0 +1,55 @@
+<!--
+title: Diktovanie a prepis zvuku
+seo: Offline diktovanie a prepis zvuku
+description: Diktujte text na miesto kurzora a meňte nahrávky na dokumenty či titulky v NotepadEX s modelom reči Whisper na vašom počítači.
+-->
+<p>NotepadEX zapisuje, čo poviete, na miesto kurzora a mení zvukové súbory na dokumenty alebo titulky. Prácu robí model reči Whisper <b>na vašom počítači</b>: nikam sa neposiela zvuk ani text a po stiahnutí modelu to funguje bez internetu. Diktovanie je súčasťou desktopovej aplikácie. Webová aplikácia ho nemá.</p>
+<figure><img src="/docs-img/dictation.webp" alt="Diktovanie do dokumentu v NotepadEX s lištou diktovania v spodnej časti okna"><figcaption>Lišta dole ukazuje, že mikrofón je zapnutý.</figcaption></figure>
+
+<h2 id="set-up">Nastavenie diktovania</h2>
+<ol class="steps" data-howto="Nastavte diktovanie v NotepadEX">
+<li>Zvoľte <b>Úpravy &gt; Dictation &gt; Dictation Settings</b>.</li>
+<li>Pri modeli reči kliknite na <b>Download</b>. <b>Base</b> je dobrý začiatok.</li>
+<li>Vyberte <b>Jazyk</b>, ktorým hovoríte. NotepadEX ho dokáže zistiť sám, ale výber je rýchlejší a presnejší.</li>
+</ol>
+<figure><img src="/docs-img/dictation-settings.webp" alt="Okno Dictation Settings v NotepadEX so štyrmi modelmi reči"><figcaption>Kým nekliknete na Download, nič sa nesťahuje.</figcaption></figure>
+<table>
+<thead><tr><th>Model</th><th>Stiahnutie</th><th>Vhodný na</th></tr></thead>
+<tbody>
+<tr><td>Tiny</td><td>43 MB</td><td>Pomalé počítače, najmä v angličtine.</td></tr>
+<tr><td>Base</td><td>79 MB</td><td>Angličtina a ďalšie rozšírené jazyky.</td></tr>
+<tr><td>Small</td><td>252 MB</td><td>Väčšina jazykov. Asi trikrát pomalší než Base.</td></tr>
+<tr><td>Large v3 Turbo</td><td>1,1 GB</td><td>Najlepšia presnosť v každom jazyku, na zvukové súbory. Pomalý a potrebuje 2 GB pamäte.</td></tr>
+</tbody>
+</table>
+<p>Modely poznajú asi 100 jazykov. Pre menšie jazyky, napríklad slovenčinu alebo češtinu, použite Small alebo Large v3 Turbo.</p>
+
+<h2 id="dictate">Diktovanie</h2>
+<p>Umiestnite kurzor tam, kam má text prísť, a stlačte <kbd>Ctrl+F9</kbd> alebo zvoľte <b>Úpravy &gt; Dictation &gt; Dictate at the Caret</b>. Hovorte a krátko sa odmlčte: text sa zapíše po každej pauze. Opätovným stlačením <kbd>Ctrl+F9</kbd> skončíte. Diktovanie sa po minúte ticha zastaví aj samo, čo môžete zmeniť v nastaveniach.</p>
+<p>Interpunkciu píše model sám. Môžete ju aj vysloviť, v 19 jazykoch:</p>
+<table>
+<thead><tr><th>Povedzte</th><th>Získate</th></tr></thead>
+<tbody>
+<tr><td>čiarka, bodka, otáznik, dvojbodka</td><td><code>,</code> <code>.</code> <code>?</code> <code>:</code></td></tr>
+<tr><td>open quote, close quote (po anglicky), otvoriť zátvorku, zatvoriť zátvorku</td><td><code>“</code> <code>”</code> <code>(</code> <code>)</code></td></tr>
+<tr><td>nový riadok, nový odsek</td><td>Zalomenie riadka, prázdny riadok</td></tr>
+<tr><td>literal comma</td><td>Slovo „comma“ (po anglicky)</td></tr>
+<tr><td>späť</td><td>Vráti to, čo sa zapísalo naposledy</td></tr>
+<tr><td>ukončiť diktovanie</td><td>Ukončí diktovanie</td></tr>
+</tbody>
+</table>
+<p><b>späť</b> a <b>ukončiť diktovanie</b> vyslovujte samostatne, s pauzou pred aj po. <b>What you can say</b> v nastaveniach vypisuje slová vášho jazyka. V časti <b>Punctuation</b> si môžete zvoliť, že sa zapíšu len znaky, ktoré vyslovíte, alebo len tie, ktoré píše model.</p>
+<p>Mená a zriedkavé slová pridajte do <b>Names and words</b>, aby ich model písal správne.</p>
+
+<h2 id="audio-files">Prepis zvukového súboru na text</h2>
+<ol class="steps" data-howto="Prepíšte zvukový súbor v NotepadEX">
+<li>Zvoľte <b>Úpravy &gt; Dictation &gt; Transcribe Audio File</b> a vyberte nahrávku alebo video.</li>
+<li>Vyberte jazyk a čo zapísať: text, text s časmi alebo titulky (SRT alebo WebVTT).</li>
+<li>Kliknite na <b>Transcribe</b>. Text sa priebežne objavuje v novom dokumente.</li>
+</ol>
+<p>NotepadEX číta súbory MP3, M4A, WAV, FLAC, Ogg, Opus, AIFF a CAF a zvuk z videí MP4, MOV, MKV a WebM. <b>Translate into English</b> píše po anglicky, nech sa hovorí čokoľvek, so všetkými modelmi okrem Large v3 Turbo.</p>
+
+<p>Ak chcete nahrávku uchovať v poznámke s prepisom, na ktorý kliknutím zopakujete dané miesto, pozrite <a href="/docs/notes/handwriting-and-recordings/">Rukopis a nahrávky</a>.</p>
+
+<h2 id="problems">Ak vás nepočuje</h2>
+<p>Na Windowse povoľte desktopovým aplikáciám používať mikrofón v <b>Nastavenia &gt; Privacy &amp; security &gt; Microphone</b>. Na macOS povoľte NotepadEX v <b>System Settings &gt; Privacy &amp; Security &gt; Microphone</b>. Na Linuxe NotepadEX nahráva cez <code>parec</code>, <code>pw-record</code> alebo <code>arecord</code> a jeden z nich musí byť nainštalovaný. Ak máte viac mikrofónov, vyberte správny v nastaveniach diktovania.</p>

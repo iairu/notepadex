@@ -1,0 +1,30 @@
+<!--
+title: Hledání podle významu
+nav: Hledání podle významu
+seo: Hledání kódu a poznámek podle významu
+description: Položte otázku vlastními slovy a najděte kód nebo poznámky, které na ni odpovídají, s modelem pro vektorové reprezentace na svém počítači.
+-->
+<p><b>Najít &gt; Search by Meaning</b> najde kód a poznámky podle otázky v běžném jazyce, například „kde se kontrolují hesla“ nebo „na čem jsme se dohodli ohledně ceny“. Najde také pasáže, které používají jiná slova než vaše otázka. Prohledává složky otevřené ve Složce jako pracovní plocha a vaši složku poznámek a je v desktopovém programu.</p>
+<figure><img src="/docs-img/search-by-meaning.webp" alt="Panel Search by Meaning s otázkou „how far apart are two points“ a nalezenými pasážemi"><figcaption>Otázka běžnými slovy a pasáže, které jí odpovídají.</figcaption></figure>
+
+<h2>Nastavení</h2>
+<ol>
+<li>Zvolte <b>Najít &gt; Search by Meaning</b>.</li>
+<li>Stisknutím <b>Download</b> získáte vestavěný model (123 MB, mnoho jazyků). Běží uvnitř NotepadEX a potom nepotřebuje internet. Máte-li <a href="https://ollama.com/download">Ollama</a>, můžete místo něj použít některý z jejích modelů pro vektorové reprezentace (embedding). Nic se nestahuje, dokud nestisknete tlačítko.</li>
+<li>Pro každou složku, kterou chcete prohledávat, stiskněte <b>Build Index</b>. Poprvé to chvíli trvá, bez grafické karty déle. Mezitím můžete prohledávat to, co je hotové.</li>
+</ol>
+
+<h2>Hledání</h2>
+<p>Napište otázku a stiskněte <kbd>Enter</kbd>. Každý výsledek ukazuje soubor, řádek, nadpis nebo funkci, pod kterou je, a první řádky. Kliknutím na výsledek soubor otevřete na tom místě. Fungují i názvy: pasáž s přesnými slovy z vaší otázky je výš.</p>
+<p>Index sleduje vaše soubory. Před každým hledáním NotepadEX přečte soubory uložené od posledního; text, který jste ještě neuložili, se neprohledává.</p>
+
+<h2>Co se čte a kam to jde</h2>
+<ul>
+<li>S vestavěným modelem nebo modelem v Ollama na tomto počítači nic neopustí počítač. Index se uchovává ve složce nastavení tohoto počítače a neobsahuje text vašich souborů.</li>
+<li>Pokud je váš server Ollama na jiném počítači nebo v menu <b>☰</b> zvolíte hostovaný model od OpenAI nebo OpenRouter, panel řekne, kam by text šel, a neposílá nic, dokud pro danou složku nestisknete tlačítko. Hostovaný model potřebuje klíč v nastavení Agent Panel a poskytovatel za něj účtuje.</li>
+<li>Skryté soubory, soubory uvedené v <code>.gitignore</code>, <code>node_modules</code> a podobné složky, soubory s klíči a certifikáty, obrázky, archivy a soubory nad 512 KB se vynechávají. Stejně tak složky otevřené ze serveru.</li>
+<li><b>☰ &gt; Delete the Index</b> odstraní index složky.</li>
+</ul>
+
+<h2>V Agent Panel</h2>
+<p>Jakmile je složka zaindexovaná, agent má totéž hledání jako svůj nástroj <code>semantic_search</code>. Nalezené pasáže jdou do modelu, se kterým chatujete, stejně jako soubory, které čte; je-li to hostovaný model, jdou jeho poskytovateli. Chcete-li nástroj agentovi nedat, vypněte <b>Let the agent search by meaning</b> v menu <b>☰</b>.</p>

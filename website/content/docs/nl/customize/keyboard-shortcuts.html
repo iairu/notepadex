@@ -9,7 +9,7 @@ description: NotepadEX heeft de sneltoetsen van Notepad++. Wijzig ze in Instelli
 
 <h2 id="mac">Op macOS</h2>
 <div class="os">
-<div data-os="mac" data-label="macOS"><p>Sneltoetsen gebruiken de <kbd>Cmd</kbd>-toets in plaats van <kbd>Ctrl</kbd>, en de menu's tonen ze zo: <kbd>Cmd+S</kbd> slaat op. Waar op deze pagina's <kbd>Ctrl</kbd> staat, druk je op <kbd>Cmd</kbd>. macOS houdt enkele van deze toetsen voor zichzelf, en daar blijft de sneltoets op Control: <kbd>Ctrl+H</kbd> (Vervangen), <kbd>Ctrl+M</kbd> (Markeren), <kbd>Ctrl+Q</kbd> (commentaar), <kbd>Ctrl+Tab</kbd> (volgend document) en <kbd>Ctrl+Space</kbd> (woord aanvullen). Control werkt ook voor de andere sneltoetsen, behalve in de terminal, waar de toets van de shell is.</p></div><!-- /panel -->
+<div data-os="mac" data-label="macOS"><p>Sneltoetsen gebruiken de <kbd>Cmd</kbd>-toets in plaats van <kbd data-fixed="">Ctrl</kbd>, en de menu's tonen ze zo: <kbd>Cmd+S</kbd> slaat op. Waar op deze pagina's <kbd data-fixed="">Ctrl</kbd> staat, druk je op <kbd>Cmd</kbd>. macOS houdt enkele van deze toetsen voor zichzelf, en daar blijft de sneltoets op Control: <kbd>Ctrl+H</kbd> (Vervangen), <kbd>Ctrl+M</kbd> (Markeren), <kbd>Ctrl+Q</kbd> (commentaar), <kbd>Ctrl+Tab</kbd> (volgend document) en <kbd>Ctrl+Space</kbd> (woord aanvullen). Control werkt ook voor de andere sneltoetsen, behalve in de terminal, waar de toets van de shell is.</p></div><!-- /panel -->
 <div data-os="windows,linux,web" data-label="Windows, Linux en web"><p>Sneltoetsen zijn zoals in Notepad++. In de web-app houdt de browser een paar toetsen voor zichzelf, zoals <kbd>Ctrl+N</kbd>, <kbd>Ctrl+T</kbd> en <kbd>Ctrl+W</kbd> in sommige browsers; gebruik daarvoor het menu of het opdrachtenpalet.</p></div><!-- /panel -->
 </div><!-- /os -->
 
@@ -34,11 +34,43 @@ description: NotepadEX heeft de sneltoetsen van Notepad++. Wijzig ze in Instelli
 </tbody>
 </table>
 
+<p>Het <a href="/docs/reference/shortcuts/">naslagwerk</a> somt ze allemaal op.</p>
+
 <h2 id="mapper">Een sneltoets wijzigen</h2>
 <ol class="steps" data-howto="Een sneltoets wijzigen in NotepadEX">
 <li>Kies <b>Instellingen &gt; Sneltoetsen-mapper...</b>.</li>
 <li>Kies het tabblad: <b>Hoofdmenu</b>, <b>Macro's</b>, <b>Uitvoer-opdrachten</b>, <b>Plugin-opdrachten</b> of <b>Scintilla-opdrachten</b> (de eigen toetsen van de editor). Typ in <b>Filter</b> om een opdracht te vinden.</li>
-<li>Dubbelklik erop, of selecteer de opdracht en klik op <b>Wijzigen</b>. Vink zo nodig <b>Ctrl</b>, <b>Alt</b> en <b>Shift</b> aan, kies de toets en klik op <b>OK</b>.</li>
+<li>Dubbelklik erop, of selecteer ze en klik op <b>Wijzigen</b>. Druk de toetsen van de sneltoets samen in, en druk dan op <kbd>Enter</kbd> of klik op <b>Ok</b>.</li>
 </ol>
-<p>Een sneltoets die al door een andere opdracht wordt gebruikt, wordt onderaan het venster als conflict gemeld. <b>Wissen</b> verwijdert een sneltoets, en <b>Verwijderen</b> verwijdert een macro of Uitvoeren-opdracht.</p>
+<p>Een sneltoets die al door een andere opdracht wordt gebruikt, wordt onder in het venster als conflict gemeld, met de naam van die opdracht. <b>Wissen</b> verwijdert een sneltoets, en <b>Verwijderen</b> verwijdert een macro of Run-opdracht.</p>
+
+<h2 id="press">De toetsen indrukken</h2>
+<p>Het veld met de sneltoets luistert zodra het venster van stap 3 opent. Houd <kbd>Ctrl</kbd>, <kbd>Alt</kbd> of <kbd>Shift</kbd> ingedrukt en druk op de toets: het veld toont wat je hebt ingedrukt, en niets anders in NotepadEX reageert erop. Druk op andere toetsen om het te wijzigen, of klik op de × in het veld om geen sneltoets te hebben.</p>
+<p><kbd>Tab</kbd>, <kbd>Enter</kbd> en <kbd>Esc</kbd> alleen bedienen het venster. Wil je een van deze als sneltoets gebruiken, of toetsen die je systeem of browser voor zichzelf houdt, vink dan de vakjes aan en kies de toets in de lijst onder het veld.</p>
+
+<h2 id="place">Een sneltoets voor één plek</h2>
+<p>Een toets kan in de terminal iets anders doen dan overal elders. Kies in het venster van stap 3 de plek bij <b>Works in</b>: <b>Editor</b>, <b>Terminal</b>, <b>in Windows Verkenner</b>, <b>Zoekresultaten</b> of <b>Agent Panel</b>. De toets voert de opdracht dan alleen uit zolang het toetsenbord daar is, en gaat voor op wat de plek ermee doet. Geef bijvoorbeeld <b>Bestand &gt; Nieuw</b> in de terminal de toets <kbd>Ctrl+T</kbd>: de shell krijgt die dan niet meer, en in de editor doet <kbd>Ctrl+T</kbd> wat het deed.</p>
+<p>Een opdracht kan overal één toets hebben en op elke plek een andere. Dezelfde toets op twee plekken is geen conflict.</p>
+
+<h2 id="condition">Een sneltoets voor één taal</h2>
+<p>Een toets kan ook op een voorwaarde werken: in één taal, terwijl er tekst is geselecteerd, in één modus van Vim. Kies in hetzelfde venster <b>On a condition...</b> bij <b>Works in</b> en typ de <b>Condition</b>, of kies wat er wordt gevraagd in <b>Toevoegen</b>. Het voorste document staat bovenaan in die lijst.</p>
+<figure><img src="/docs-img/shortcut-condition.webp" alt="Het venster Shortcut met Ctrl+Alt+U, Works in ingesteld op On a condition en de voorwaarde Editor en taal is Python"><figcaption>Een sneltoets voor Python-bestanden.</figcaption></figure>
+<p>Voorwaarden worden geschreven zoals in de <code>context</code> van <code>keymap.json</code> van Zed:</p>
+<table>
+<thead><tr><th>Voorwaarde</th><th>De toets werkt</th></tr></thead>
+<tbody>
+<tr><td><code>language == Python</code></td><td>in Python-documenten. Zet een naam met een spatie tussen aanhalingstekens: <code>language == "Shell Script"</code></td></tr>
+<tr><td><code>extension == md</code></td><td>in bestanden die op .md eindigen</td></tr>
+<tr><td><code>selection</code>, <code>multiple_selections</code></td><td>terwijl er tekst is geselecteerd of er meerdere cursors zijn</td></tr>
+<tr><td><code>read_only</code>, <code>showing_completions</code>, <code>in_snippet</code></td><td>in een alleen-lezendocument, terwijl de aanvullijst open is, terwijl je een fragment invult</td></tr>
+<tr><td><code>vim_mode == normal</code></td><td>in een modus van Vim of Helix: <code>normal</code>, <code>insert</code>, <code>replace</code>, <code>visual</code>, <code>helix_normal</code>, <code>helix_select</code>, <code>waiting</code> (een opdracht is half getypt) of <code>command</code> (de opdrachtregel)</td></tr>
+<tr><td><code>Editor</code>, <code>Terminal</code>, <code>Explorer</code>, <code>SearchResults</code>, <code>AgentPanel</code></td><td>terwijl het toetsenbord daar is</td></tr>
+<tr><td><code>debugger_running</code></td><td>terwijl een programma wordt gedebugd</td></tr>
+<tr><td><code>os == windows</code></td><td>op één systeem: <code>windows</code>, <code>macos</code>, <code>linux</code> of <code>web</code></td></tr>
+</tbody>
+</table>
+<p>Combineer ze met <code>&amp;&amp;</code> (en), <code>||</code> (of), <code>!</code> (niet), <code>!=</code> en haakjes: <code>language == Python &amp;&amp; !selection</code>. Wat over het document vraagt, geldt alleen zolang het toetsenbord in de tekst ervan is. Als meerdere sneltoetsen dezelfde toets hebben, gaat de voorwaarde die meer vraagt voor, dan de plek, en dan de toets die overal werkt.</p>
+<p>Een uit VS Code geïmporteerd profiel neemt deze voorwaarden mee, zoals <code>editorLangId == python</code>.</p>
+
+<h2 id="file">Het sneltoetsenbestand</h2>
 <p>Sneltoetsen worden bewaard in <code>shortcuts.xml</code> in de instellingenmap, in de indeling van Notepad++, dus je kunt de jouwe uit Notepad++ kopiëren. <b>Uitvoeren &gt; shortcuts.xml valideren</b> controleert het bestand nadat je het met de hand hebt bewerkt.</p>

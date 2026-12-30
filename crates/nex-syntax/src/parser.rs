@@ -21,10 +21,21 @@ const KEPT_OF_ONE: usize = 3;
 type Ready = (Language, tree_sitter::Parser);
 
 /// Those nobody uses, the one used last at the end.
+#[cfg(not(target_arch = "wasm32"))]
 static IDLE: Mutex<Vec<Ready>> = Mutex::new(Vec::new());
 
+// (in the browser they cannot go to another thread)
+#[cfg(target_arch = "wasm32")]
+thread_local! {
+    static IDLE: &'static Mutex<Vec<Ready>> = Box::leak(Box::default());
+}
+
 fn idle() -> std::sync::MutexGuard<'static, Vec<Ready>> {
-    IDLE.lock().unwrap_or_else(|e| e.into_inner())
+    #[cfg(not(target_arch = "wasm32"))]
+    let all = &IDLE;
+    #[cfg(target_arch = "wasm32")]
+    let all = IDLE.with(|all| *all);
+    all.lock().unwrap_or_else(|e| e.into_inner())
 }
 
 fn take(language: &Language) -> Option<Ready> {

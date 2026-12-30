@@ -15,18 +15,42 @@ description: NotepadEX, her sistemin erişilebilirlik arayüzü üzerinden ekran
 </div><!-- /os -->
 <p>Düğmeler, onay kutuları, düzenleme alanları ve menüler kendilerini tarif eder. NotepadEX kendi çizdiklerini de tarif eder: düzenleyicinin metni ve imleci, sekmeler, pencere düğmeleri ve iletişim kutularının metinleri. Tarif yalnızca bir ekran okuyucu istediğinde oluşturulur; bu yüzden hiçbiri çalışmıyorken hiçbir maliyeti yoktur.</p>
 
+<h2 id="reading">Belge okuma</h2>
+<p>Ekran okuyucu yalnızca ekrandakini değil tüm belgeyi alır: dosya boyunca okumaya devam eder ve kendi tuşlarıyla karakter, sözcük, satır ya da paragraf okur.</p>
+<ul>
+<li><kbd>Alt+Page Down</kbd> sonraki başlığa ya da fonksiyona, <kbd>Alt+Page Up</kbd> öncekine gider; adı ve satırı söylenir. <a href="/docs/code/outline-and-breadcrumbs/">Ana hatları</a> olan her belgede, ekran okuyucu olsun olmasın çalışır.</li>
+<li>Web uygulamasında başlıklar ve fonksiyonlar, ekran okuyucunun kendi başlık tuşları için sayfanın da başlıklarıdır. Bir satırı etkinleştirmek imleci oraya koyar.</li>
+<li>Çok uzun bir belgede (200.000 satır; web uygulamasında 50.000) ekran okuyucu imlecin çevresindeki bölümü alır; bölüm imleçle birlikte ilerler.</li>
+</ul>
+
 <h2 id="keyboard">Klavye</h2>
 <ul>
 <li>Her menü komutuna, Tercihler'in her ayarına ve her açık belgeye <a href="/docs/customize/title-bar-and-palette/">komut paletinden</a> (<kbd>Ctrl+Shift+P</kbd>) ulaşılabilir.</li>
-<li><kbd>Alt</kbd> ya da <kbd>F10</kbd> menü çubuğunu açar ve altı çizili harfler Notepad++'taki gibi çalışır.</li>
+<li><kbd>F10</kbd> ya da bir menünün harfiyle birlikte <kbd>Alt</kbd>, klavyeyi menü çubuğuna taşır. Her menü ok tuşları ve altı çizili harflerle çalışır; bkz. <a href="/docs/customize/preferences/#menu-bar">Menü çubuğu ve klavye</a>.</li>
+<li><kbd>F6</kbd> metinden panellere sırayla geçer; turuncu bir çizgi klavyenin hangisinde olduğunu gösterir. Paneller fare olmadan yerleştirilebilir, yeniden boyutlandırılabilir ve kapatılabilir; bkz. <a href="/docs/files/windows-and-tabs/#panels-by-keyboard">Klavyeyle paneller</a>.</li>
 <li>Her kısayol <a href="/docs/customize/keyboard-shortcuts/">Kısayol Eşleyici</a> içinde değiştirilebilir.</li>
 </ul>
 
 <h2 id="seeing">Metni görmek</h2>
 <ul>
 <li>Metni <kbd>Ctrl</kbd> ve fare tekerleğiyle ya da <b>Görünüm &gt; Yakınlaştır</b> ile büyütün; <b>Varsayılan Uzaklığa Geri Dön</b> eski hâline getirir.</li>
+<li>Menüleri, sekmeleri, panelleri ve iletişim kutularını <b>Görünüm &gt; Interface Zoom</b> (<kbd>Ctrl+Alt+PageUp</kbd>) ile %300'e kadar büyütün.</li>
+<li>NotepadEX sisteminizin metin boyutunu ve azaltılmış hareket ayarını izler, bkz. <a href="#system">aşağıda</a>.</li>
 <li><b>Ayarlar &gt; Stil Yapılandırıcı</b> içinde (Global Styles, Global override) daha büyük bir yazı tipi, Tercihler'in <b>Genel</b> sayfasında da daha büyük bir iletişim kutusu yazı tipi ayarlayın.</li>
 <li><b>Tercihler &gt; Düzenleme 1</b> içinde imleci genişletin ve yanıp sönme hızını değiştirin; geçerli satırı bir arka planla ya da bir çerçeveyle vurgulayın.</li>
 <li><a href="/docs/customize/dark-mode-and-styles/">Koyu Mod</a> içinde açık ya da koyu modu veya kendi yüksek karşıtlıklı renklerinizi seçin.</li>
 </ul>
+
+<h2 id="system">Sisteminizin ayarı</h2>
+<p>NotepadEX sisteminizin iki ayarını devralır; program çalışırken bunları değiştirdiğinizde de. Bunları yalnızca NotepadEX için ayarlamak istiyorsanız Tercihler penceresinin <b>Çeşitli</b> sayfasında işaretlerini kaldırın.</p>
+<ul>
+<li><b>Follow the system's text size</b>: menüler, paneller, iletişim kutuları ve belgelerinizin metni, sistemin belirttiği kadar büyür. <b>Görünüm &gt; Yakınlaştır</b> ve <b>Görünüm &gt; Interface Zoom</b> bunun üzerine eklenir. NotepadEX sistemi izlemeye başlamadan önce yakınlaştırmışsanız, hiçbir şey iki kez büyümesin diye bu seçenek işaretsizdir.</li>
+<li><b>Follow the system's reduced motion setting</b>: sistem daha az hareket istediğinde, <a href="/docs/customize/preferences/#animations">Disable all animations</a> işaretsiz olsa bile NotepadEX'te hiçbir şey kendiliğinden hareket etmez. Power Mode Effects ve Pixel Cats, açarsanız hareket etmeye devam eder.</li>
+</ul>
+<div class="os">
+<div data-os="windows" data-label="Windows"><p>Metin boyutu <b>Ayarlar &gt; Accessibility &gt; Text size</b> altındadır; hareket ise <b>Accessibility &gt; Visual effects</b> altındaki <b>Animation effects</b> ayarıdır.</p></div><!-- /panel -->
+<div data-os="mac" data-label="macOS"><p>Hareket, Erişilebilirlik ayarlarındaki <b>Reduce motion</b> seçeneğidir. macOS metin boyutunu diğer programlara bildirmez, bu yüzden onun yerine <b>Görünüm &gt; Interface Zoom</b> ve <b>Görünüm &gt; Yakınlaştır</b> kullanın.</p></div><!-- /panel -->
+<div data-os="linux" data-label="Linux"><p>Hareket ayarı GNOME'da, KDE Plasma'da ve ayarlar portalında bu ayar bulunan diğer masaüstlerinde izlenir. Metin boyutu GNOME'un metin ölçeklemesidir (<b>Large Text</b>).</p></div><!-- /panel -->
+<div data-os="web" data-label="Web uygulaması"><p>Hareket, tarayıcınızın sistemden aktardığı ayardır. Metin boyutu tarayıcı ayarlarındaki yazı tipi boyutudur; iPhone ve iPad'de ise sistemin metin boyutudur.</p></div><!-- /panel -->
+</div><!-- /os -->
 <p>Ulaşamadığınız ya da duyamadığınız bir şey mi var? <a href="{{newissue}}">Bir sorun kaydı açın</a>: erişilebilirlik sorunları birer hatadır.</p>
