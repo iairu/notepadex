@@ -1547,6 +1547,13 @@ fn messages_before() {
         for text in ["first", "second a\nsecond b", "third @a"] {
             say(&mut ui, text);
             press_soon(&mut ui, "✚ New Thread");
+            // (a job that ends while Send is pressed takes the click away)
+            let started = Instant::now();
+            while shows(&ui, "Working") {
+                assert!(started.elapsed() < Duration::from_secs(60), "still working");
+                std::thread::sleep(Duration::from_millis(5));
+                ui.settle();
+            }
         }
         ui.type_text("draft");
         ui.settle();
