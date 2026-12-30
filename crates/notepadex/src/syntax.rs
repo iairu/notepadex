@@ -137,7 +137,6 @@ struct Tab {
     /// The runnables, and the revision they are of.
     runnables: Option<(u64, Arc<Vec<nex_syntax::Runnable>>)>,
     /// Both being made in the background, for this revision.
-    #[cfg(not(target_arch = "wasm32"))]
     making: Option<(u64, std::sync::mpsc::Receiver<nex_syntax::Items>)>,
     /// The parts of a large document that are parsed, the one used last
     /// first; `parser` is not used then.
@@ -154,11 +153,9 @@ struct Tab {
     /// The mistakes in the syntax.
     errors: Errors,
     /// The highlights made in the background.
-    #[cfg(not(target_arch = "wasm32"))]
     painted: crate::syntax_behind::Painted,
     /// The same with those that are not drawn, for
     /// [`capture_ranges_soon`](Syntax::capture_ranges_soon).
-    #[cfg(not(target_arch = "wasm32"))]
     captured: crate::syntax_behind::Painted,
 }
 
@@ -270,21 +267,18 @@ impl Ask {
 }
 
 /// Shorter documents (bytes) are never waited for.
-#[cfg(not(target_arch = "wasm32"))]
 const QUICK: usize = 32 << 10;
 
 impl Tab {
     /// The items made in the background, when they have come; those of an
     /// older text are left alone. When items are wanted that are not there,
     /// has them made. Whether the ones there will do meanwhile.
-    #[cfg_attr(target_arch = "wasm32", allow(unused_variables))]
     fn items_can_wait(&mut self, doc: &Document, ask: Ask) -> bool {
         let Parser::Tree { doc: syntax, .. } = &mut self.parser else {
             return false;
         };
         syntax.poll();
-        #[cfg(not(target_arch = "wasm32"))]
-        {
+        if syntax.has_background() {
             let revision = doc.revision();
             if let Some((of, done)) = &self.making {
                 match done.try_recv() {
@@ -323,7 +317,6 @@ impl Tab {
             at: None,
             outline: None,
             runnables: None,
-            #[cfg(not(target_arch = "wasm32"))]
             making: None,
             parts: Vec::new(),
             part_trees: (0, 0),
@@ -332,9 +325,7 @@ impl Tab {
             #[cfg(not(target_arch = "wasm32"))]
             parts_seen: 0,
             errors: Errors::default(),
-            #[cfg(not(target_arch = "wasm32"))]
             painted: Default::default(),
-            #[cfg(not(target_arch = "wasm32"))]
             captured: Default::default(),
         }
     }
@@ -401,13 +392,18 @@ enum Parser {
 }
 
 impl Parser {
-    /// Another parser of the same language.
+    /// Another parser of the same language, for a part of the text: the web
+    /// app waits for that, and needs no worker for it.
     fn again(&self, registry: &mut Registry) -> Parser {
         match self {
-            Parser::Tree { config, .. } => Parser::Tree {
-                config: config.clone(),
-                doc: DocSyntax::new(registry, config.clone()),
-            },
+            Parser::Tree { config, .. } => {
+                let mut doc = DocSyntax::new(registry, config.clone());
+                doc.stay_here();
+                Parser::Tree {
+                    config: config.clone(),
+                    doc,
+                }
+            }
             Parser::Lexer(doc) => Parser::Lexer(LexDoc::new(doc.lexer())),
         }
     }
@@ -444,6 +440,11 @@ impl Parser {
             Parser::Tree { doc, .. } => doc.begin(text),
             Parser::Lexer(doc) => doc.set_text(text),
         }
+    }
+
+    /// See [`DocSyntax::has_background`].
+    fn has_background(&self) -> bool {
+        matches!(self, Parser::Tree { doc, .. } if doc.has_background())
     }
 
     /// Whether the text is still being parsed for the first time.
@@ -800,6 +801,12 @@ impl Syntax {
 
     /// Repaints when a grammar compiled in the background is ready.
     pub fn set_wake(&mut self, ctx: &egui::Context) {
+        #[cfg(target_arch = "wasm32")]
+        {
+            let ctx = ctx.clone();
+            let line = crate::platform::web_work::syntax_line(move || ctx.request_repaint());
+            self.registry.set_far(line);
+        }
         let ctx = ctx.clone();
         self.registry.set_wake(move || ctx.request_repaint());
     }
@@ -822,12 +829,8 @@ impl Syntax {
     /// A number that changes when lines of tab `tab_id` have got colours
     /// that [`lines_soon`](Self::lines_soon) gave none for before: they
     /// took too long.
-    #[cfg_attr(target_arch = "wasm32", allow(unused_variables))]
     pub fn late(&self, tab_id: u64) -> u64 {
-        #[cfg(not(target_arch = "wasm32"))]
-        return self.tabs.get(&tab_id).map_or(0, |t| t.painted.late());
-        #[cfg(target_arch = "wasm32")]
-        0
+        self.tabs.get(&tab_id).map_or(0, |t| t.painted.late())
     }
 
     /// Starts compiling the grammar of a document in the background, so
@@ -1249,7 +1252,6 @@ impl Syntax {
         last: usize,
         shown: &Shown,
     ) -> Vec<Vec<Run>> {
-        #[cfg(not(target_arch = "wasm32"))]
         {
             let last = last.min(doc.len_lines());
             let long = (nex_syntax::SHORT..=self.limit).contains(&doc.len_bytes());
@@ -1271,6 +1273,7 @@ impl Syntax {
                     self.bring_up_to_date(tab_id, lang, doc);
                 }
                 let tab = self.tabs.get_mut(&tab_id).expect("just made");
+                let tree = tree && tab.parser.has_background();
                 if tree && wanted.len() == 1 && (whole || !tab.parser.beginning()) {
                     if tab.parser.beginning() && !tab.painted.covers(doc, &wanted[0]) {
                         return self.first_look(tab_id, lang, doc, extension_theme, first, last);
@@ -1306,7 +1309,6 @@ impl Syntax {
 
     /// The runs of lines `first..last` of a long document that is parsed for
     /// the first time: only the part around them is, until that is done.
-    #[cfg(not(target_arch = "wasm32"))]
     fn first_look(
         &mut self,
         tab_id: u64,
@@ -1419,10 +1421,7 @@ impl Syntax {
             return 0;
         };
         // (both only grow)
-        #[cfg(not(target_arch = "wasm32"))]
         let captured = tab.captured.arrived();
-        #[cfg(target_arch = "wasm32")]
-        let captured = 0;
         // the parts of a large document come and go
         let mut of_parts = 0;
         for p in &mut tab.parts {
@@ -1479,7 +1478,6 @@ impl Syntax {
         self.captures(tab_id, lang, doc, first..last, wanted, false)
     }
 
-    #[cfg_attr(target_arch = "wasm32", allow(unused_variables))]
     fn captures(
         &mut self,
         tab_id: u64,
@@ -1489,6 +1487,8 @@ impl Syntax {
         wanted: impl Fn(&str) -> bool,
         soon: bool,
     ) -> Option<Vec<Vec<(usize, usize)>>> {
+        // (the web app has no other thread to parse a long text for this)
+        let soon = soon || crate::platform::IS_WEB;
         let (first, last) = (lines.start, lines.end);
         if !self.enabled || first >= last || doc.is_outside() {
             return None;
@@ -1508,7 +1508,6 @@ impl Syntax {
             // the part on screen will do until all of it is parsed
             let tab = self.tabs.get_mut(&tab_id)?;
             large = tab.parser.beginning();
-            #[cfg(not(target_arch = "wasm32"))]
             if large && soon && end - start <= LONG_LINE && tab.captured.covers(doc, &(start..end))
             {
                 large = false;
@@ -1519,10 +1518,9 @@ impl Syntax {
         }
         let tab = self.tabs.get_mut(&tab_id)?;
         let mut spans = Vec::new();
-        #[cfg_attr(target_arch = "wasm32", allow(unused_mut))]
         let mut rest = stretches(doc, first, last, &|_| 0..0);
-        #[cfg(not(target_arch = "wasm32"))]
-        if soon && !large && doc.len_bytes() >= nex_syntax::SHORT && rest.len() == 1 {
+        let long = doc.len_bytes() >= nex_syntax::SHORT && tab.parser.has_background();
+        if soon && !large && long && rest.len() == 1 {
             if let Parser::Tree { doc: syntax, .. } = &mut tab.parser {
                 let registry = &mut self.registry;
                 let range = rest.remove(0);
@@ -2062,7 +2060,7 @@ impl Syntax {
         let Parser::Tree { doc: syntax, .. } = &mut tab.parser else {
             return None;
         };
-        if can_wait && first_ones_wait(doc) {
+        if can_wait && first_ones_wait(syntax, doc) {
             return Some(Arc::default());
         }
         syntax.finish();
@@ -2109,7 +2107,7 @@ impl Syntax {
         let Parser::Tree { doc: syntax, .. } = &mut tab.parser else {
             return None;
         };
-        if can_wait && first_ones_wait(doc) {
+        if can_wait && first_ones_wait(syntax, doc) {
             return Some((Arc::default(), false));
         }
         syntax.finish();
@@ -2121,8 +2119,8 @@ impl Syntax {
 
 /// Whether `doc` is so long that drawing goes on without its outline and
 /// runnables until the first ones are there.
-fn first_ones_wait(doc: &Document) -> bool {
-    cfg!(not(target_arch = "wasm32")) && doc.len_bytes() >= nex_syntax::LONG
+fn first_ones_wait(syntax: &DocSyntax, doc: &Document) -> bool {
+    syntax.has_background() && doc.len_bytes() >= nex_syntax::LONG
 }
 
 /// The Lexilla lexer port for a Notepad++ language that has no

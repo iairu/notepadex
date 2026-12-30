@@ -49,7 +49,7 @@ impl OutlineConfig {
 }
 
 /// One item of the outline.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct OutlineItem {
     /// How many items contain it.
     pub depth: usize,

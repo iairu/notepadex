@@ -328,7 +328,6 @@ mod styler;
 mod switcher;
 mod symbol_fonts;
 mod syntax;
-#[cfg(not(target_arch = "wasm32"))]
 mod syntax_behind;
 mod syntax_errors;
 #[cfg(not(target_arch = "wasm32"))]
@@ -677,6 +676,11 @@ fn main() {
     use wasm_bindgen::JsCast as _;
 
     platform::parts::start();
+    // a copy of the program that works for the page (platform::web_work)
+    if web_sys::window().is_none() {
+        platform::web_work::serve();
+        return;
+    }
     // ANSI files are read in the code page of the browser's language
     if let Some(lang) = web_sys::window().and_then(|w| w.navigator().language()) {
         nex_core::set_system_locale(&lang);

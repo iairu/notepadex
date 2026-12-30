@@ -114,8 +114,7 @@ pub struct MapState {
     /// The matches of the Find dialog or the inline Find bar, while they are
     /// wanted (set before each frame).
     pub found: Option<Found>,
-    /// Those being made on another thread, for a long document.
-    #[cfg(not(target_arch = "wasm32"))]
+    /// Those being made on another thread or in a worker, for a long document.
     searching: Vec<Searching>,
     marked: Option<MarkedLines>,
     /// The lines with diagnostics, and what they were found for.
@@ -169,17 +168,67 @@ pub struct Found {
     pub current: bool,
 }
 
-/// Longer documents (bytes) are searched on another thread.
-#[cfg(not(target_arch = "wasm32"))]
+/// Longer documents (bytes) are searched on another thread, or in a worker
+/// in the web app.
 const AT_ONCE: usize = 32 << 10;
 
 /// A [`Search`] on its way: what it is of, and what will be there.
-#[cfg(not(target_arch = "wasm32"))]
 #[derive(Debug, Clone)]
 struct Searching {
     revision: u64,
     query: Query,
+    #[cfg(not(target_arch = "wasm32"))]
     found: Arc<std::sync::OnceLock<Search>>,
+    #[cfg(target_arch = "wasm32")]
+    found: std::rc::Rc<crate::quick_find::Job<Search>>,
+}
+
+impl Searching {
+    #[cfg(not(target_arch = "wasm32"))]
+    fn start(doc: &Document, query: Query, ctx: &egui::Context) -> Searching {
+        let revision = doc.revision();
+        let found = Arc::new(std::sync::OnceLock::new());
+        let made = Searching {
+            revision,
+            query: query.clone(),
+            found: found.clone(),
+        };
+        let (text, ctx) = (doc.frozen_text(), ctx.clone());
+        crate::workers::run(move || {
+            let _ = found.set(search_all(text, revision, query));
+            ctx.request_repaint();
+        });
+        made
+    }
+
+    #[cfg(target_arch = "wasm32")]
+    fn start(doc: &Document, query: Query, ctx: &egui::Context) -> Searching {
+        let revision = doc.revision();
+        let of = query.clone();
+        let work = crate::quick_find::Places {
+            query: query.clone(),
+        };
+        let text = nex_core::SearchText::new(doc);
+        let found = crate::quick_find::later(ctx, text, work, move |_, (ranges, lines)| Search {
+            revision,
+            query: of,
+            ranges: Arc::new(ranges),
+            lines: Arc::new(lines),
+        });
+        Searching {
+            revision,
+            query,
+            found: found.into(),
+        }
+    }
+
+    /// What was found, once. An error: nothing will be.
+    fn take(&self) -> Result<Option<Search>, ()> {
+        #[cfg(not(target_arch = "wasm32"))]
+        return Ok(self.found.get().cloned());
+        #[cfg(target_arch = "wasm32")]
+        self.found.poll()
+    }
 }
 
 /// A stretch of a line without white space: its columns and colour (`None`
@@ -749,7 +798,7 @@ pub fn paint_strip(
 
 impl MapState {
     /// Every hit of `q` in `doc`. Those of a long document are found on
-    /// another thread; until then they are the ones of the text before the
+    /// another thread, or in a worker in the web app; until then they are the ones of the text before the
     /// last edits, or none.
     fn search(&mut self, doc: &Document, q: Query, ctx: &egui::Context) -> Option<Search> {
         let revision = doc.revision();
@@ -757,36 +806,30 @@ impl MapState {
         if let Some(s) = self.searches.iter().find(now) {
             return Some(s.clone());
         }
-        #[cfg(not(target_arch = "wasm32"))]
-        if doc.len_bytes() > AT_ONCE {
+        if doc.len_bytes() > AT_ONCE && crate::quick_find::can_wait() {
             let mine = self.searching.iter().position(|s| s.query == q);
             if let Some(i) = mine {
-                if let Some(s) = self.searching[i].found.get().cloned() {
-                    let of = self.searching.swap_remove(i).revision;
-                    self.searches.retain(|old| old.query != q);
-                    self.searches.push(s.clone());
-                    if of == revision {
-                        return Some(s);
+                match self.searching[i].take() {
+                    Ok(None) => {}
+                    Ok(Some(s)) => {
+                        let of = self.searching.swap_remove(i).revision;
+                        self.searches.retain(|old| old.query != q);
+                        self.searches.push(s.clone());
+                        if of == revision {
+                            return Some(s);
+                        }
+                    }
+                    Err(()) => {
+                        self.searching.swap_remove(i);
                     }
                 }
             }
             // one at a time: the text may change with every key
             if !self.searching.iter().any(|s| s.query == q) {
-                let found = Arc::new(std::sync::OnceLock::new());
-                self.searching.push(Searching {
-                    revision,
-                    query: q.clone(),
-                    found: found.clone(),
-                });
-                let (text, q, ctx) = (doc.frozen_text(), q.clone(), ctx.clone());
-                crate::workers::run(move || {
-                    let _ = found.set(search_all(text, revision, q));
-                    ctx.request_repaint();
-                });
+                self.searching.push(Searching::start(doc, q.clone(), ctx));
             }
             return self.searches.iter().find(|s| s.query == q).cloned();
         }
-        let _ = ctx;
         Some(search_all(doc.frozen_text(), revision, q))
     }
 }
@@ -815,7 +858,6 @@ pub fn prepare(
     state.hits.clear();
     state.found = None;
     let mut kept = Vec::new();
-    #[cfg(not(target_arch = "wasm32"))]
     let queries = [smart.clone().unwrap_or_default(), find.clone()];
     if (on || wanted) && doc.len_bytes() <= MAX_SEARCH {
         if let Some(s) = smart
@@ -842,7 +884,6 @@ pub fn prepare(
             }
         }
     }
-    #[cfg(not(target_arch = "wasm32"))]
     state.searching.retain(|s| queries.contains(&s.query));
     state.searches = kept;
     app.tabs[index].view.map = state;

@@ -12,6 +12,8 @@ tree-sitter = "0.27"
 streaming-iterator = "0.1"
 roxmltree = "0.21.3"
 tree-sitter-language = "0.1"
+postcard = { version = "1", default-features = false, features = ["use-std"] }
+serde = { version = "1", features = ["derive"] }
 
 # The grammars (see src/grammars.rs). They must use tree-sitter-language
 # rather than an old tree-sitter of their own.
