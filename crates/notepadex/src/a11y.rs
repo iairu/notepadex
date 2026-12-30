@@ -493,6 +493,7 @@ mod tests {
             col_w: 8.0,
             tab: 4,
             advances: None,
+            marks: None,
         };
         editor(ui, &resp, d, (0, d.len_lines()), &place, None, false);
     }

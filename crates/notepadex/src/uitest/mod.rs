@@ -184,6 +184,7 @@ mod kanban;
 mod large;
 #[cfg(all(target_os = "linux", target_env = "gnu"))]
 mod leaks;
+mod line_notes;
 mod live_markdown;
 mod live_page;
 mod long_lines;
