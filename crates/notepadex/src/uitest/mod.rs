@@ -141,6 +141,7 @@ mod conceal;
 mod connections;
 mod context_menu;
 mod copilot;
+mod crash_count;
 mod cropping;
 mod csv_table;
 mod database;
