@@ -121,7 +121,10 @@ pub fn run(app: &mut App, ctx: &egui::Context, id: i32) {
     let here = (doc.lineage(), doc.line_of(doc.sel.caret));
     let before = STATE.with_borrow_mut(|s| s.shown.take());
     if shared {
-        crate::a11y::announce(ctx, "Passwords stay hidden while your screen is shared");
+        crate::a11y::announce(
+            ctx,
+            crate::native_lang::ui("Passwords stay hidden while your screen is shared"),
+        );
     } else if before != Some(here) {
         STATE.with_borrow_mut(|s| s.shown = Some(here));
     }

@@ -390,8 +390,8 @@ pub fn settings(app: &mut App, ctx: &egui::Context) {
 fn silence(seconds: u32) -> String {
     match seconds {
         0 => crate::native_lang::ui("Never").into_owned(),
-        60 => "1 minute".into(),
-        s if s >= 60 && s % 60 == 0 => format!("{} minutes", s / 60),
+        60 => crate::native_lang::ui("1 minute").into_owned(),
+        s if s >= 60 && s % 60 == 0 => crate::said!("{} minutes", s / 60),
         s => crate::said!("{s} seconds"),
     }
 }

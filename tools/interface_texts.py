@@ -243,11 +243,18 @@ def rc_texts():
     yield f, (ROOT / f).read_text(encoding="utf-8")
 
 
+# Texts of the interface that do not look like one, and words that are put
+# into others: "Format on save {}".
+EXTRA = """on|off|done|stopped|1 minute|1 hour|(built-in)|(default)|(none installed)|built-in|not available|this folder
+main worktree|Cross-hatch|Hand-drawn|Read-only|To-Do|Constant 60|having _|having numbers|shorter than|blank|, new row
+of {}|of {sheets}, {}|Wordiness|Wordy phrases ("in order to")|Redundant phrases ("free gift")
+Filler adverbs ("basically")|Passive voice ("was written by")|leads to|comes from|connected with|, selected|locked|folder gone|letters|, disabled"""
+
+
 def english() -> dict[str, list[str]]:
     """Every text and where it is."""
-    # words put into "Format on save {}"
     texts = "crates/notepadex/src/native_lang/texts.rs"
-    out: dict[str, list[str]] = {"on": [texts], "off": [texts]}
+    out: dict[str, list[str]] = {t: [texts] for t in re.split(r"[|\n]", EXTRA)}
     for name, f in rust_files():
         if SKIP.match(name):
             continue

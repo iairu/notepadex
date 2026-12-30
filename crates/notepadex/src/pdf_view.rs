@@ -1286,7 +1286,7 @@ pub fn run(app: &mut App, ctx: &egui::Context, id: i32) {
         CMD_PDF_CURSOR => {
             app.pdfs.cursor = !app.pdfs.cursor;
             let on = if app.pdfs.cursor { "on" } else { "off" };
-            app.notify(ctx, format!("Text cursor {on}"));
+            app.notify(ctx, crate::said!("Text cursor {on}"));
             return;
         }
         CMD_PDF_PICTURE => return edit::pick_picture(app, ctx, shown),

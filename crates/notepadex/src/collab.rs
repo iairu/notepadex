@@ -1649,7 +1649,7 @@ fn outside(app: &mut App, ui: &mut egui::Ui, action: &mut Option<Action>) {
 /// So many minutes, in words.
 fn span(minutes: u64) -> String {
     match minutes {
-        1 => "1 minute".into(),
+        1 => crate::native_lang::ui("1 minute").into_owned(),
         // (rounded up, as the minutes are)
         n if n > 90 => crate::said!("{} hours", n.div_ceil(60)),
         n => crate::said!("{n} minutes"),

@@ -485,6 +485,7 @@ pub(super) fn worktrees_ui(app: &mut App, ui: &mut Ui, root: &Path, act: &mut Pa
                         notes.push("folder gone");
                     }
                     if !notes.is_empty() {
+                        let notes: Vec<_> = notes.into_iter().map(crate::native_lang::ui).collect();
                         ui.label(RichText::new(notes.join(", ")).small().weak());
                     }
                 });

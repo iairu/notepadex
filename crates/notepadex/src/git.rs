@@ -2094,11 +2094,12 @@ fn take_reply(app: &mut App, ctx: &egui::Context, reply: Reply) {
                 }
                 (Ok(out), Show::Notify) => {
                     let text = out.trim();
-                    let end = if stopped { "stopped" } else { "done" };
+                    let title = crate::native_lang::ui(&title);
+                    let end = crate::native_lang::ui(if stopped { "stopped" } else { "done" });
                     app.notify(ctx, format!("{title}: {end}"));
                     app.git.output = Some((
                         if text.is_empty() {
-                            format!("{title}: done")
+                            format!("{title}: {}", crate::native_lang::ui("done"))
                         } else {
                             text.to_string()
                         },
@@ -2560,8 +2561,8 @@ fn no_repository_ui(app: &mut App, ui: &mut egui::Ui) {
     }
     if let Some(f) = &file {
         let said = match folder {
-            Some(_) => format!("The file {} is not in a git repository either.", name_of(f)),
-            None => format!("The file {} is not in a git repository.", name_of(f)),
+            Some(_) => crate::said!("The file {} is not in a git repository either.", name_of(f)),
+            None => crate::said!("The file {} is not in a git repository.", name_of(f)),
         };
         text(ui, said, f);
     }
@@ -3512,7 +3513,11 @@ fn file_section(
     act: &mut PanelActs,
 ) {
     ui.horizontal(|ui| {
-        ui.strong(format!("{title} ({})", list.len()));
+        ui.strong(format!(
+            "{} ({})",
+            crate::native_lang::ui(title),
+            list.len()
+        ));
         if !list.is_empty() {
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 let (label, tip) = if staged {

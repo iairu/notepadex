@@ -2159,7 +2159,11 @@ fn debugger_ui(
                     .clone()
                     .or_else(|| list.first().map(|(a, _, _)| a.clone()));
                 egui::ComboBox::from_id_salt("dap_adapter")
-                    .selected_text(current.clone().unwrap_or_else(|| "(none installed)".into()))
+                    .selected_text(
+                        current.clone().unwrap_or_else(|| {
+                            crate::native_lang::ui("(none installed)").into_owned()
+                        }),
+                    )
                     .show_ui(ui, |ui| {
                         for (a, ext, _) in list {
                             let on = current.as_deref() == Some(a.as_str());

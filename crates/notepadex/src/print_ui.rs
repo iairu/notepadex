@@ -789,14 +789,18 @@ fn preview(w: &mut Window, ui: &mut egui::Ui, size: egui::Vec2) {
                     w.page += 1;
                 }
             });
-            let many =
-                |n: usize, what: &str| format!("{n} {what}{}", if n == 1 { "" } else { "s" });
+            let many = |n: usize, what: &str| match (n, what) {
+                (1, "page") => crate::said!("{n} page"),
+                (_, "page") => crate::said!("{n} pages"),
+                (1, _) => crate::said!("{n} sheet"),
+                _ => crate::said!("{n} sheets"),
+            };
             let said = match (p.cut, p.pages == p.sheets) {
                 (true, _) => crate::said!("The first {}", many(p.pages, "page")),
-                (false, true) => format!("of {}", many(p.pages, "page")),
+                (false, true) => crate::said!("of {}", many(p.pages, "page")),
                 (false, false) => {
                     let sheets = many(p.sheets, "sheet");
-                    format!("of {sheets}, {}", many(p.pages, "page"))
+                    crate::said!("of {sheets}, {}", many(p.pages, "page"))
                 }
             };
             ui.add(egui::Label::new(said).truncate());

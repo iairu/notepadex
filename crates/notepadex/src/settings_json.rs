@@ -588,7 +588,12 @@ fn from_value(v: &Value) -> Result<File, String> {
         share_between_windows: match v.get("share_between_windows") {
             None | Some(Value::Null) => None,
             Some(Value::Bool(b)) => Some(*b),
-            Some(_) => return Err("\"share_between_windows\" must be true or false".into()),
+            Some(_) => {
+                return Err(crate::native_lang::ui(
+                    "\"share_between_windows\" must be true or false",
+                )
+                .into_owned())
+            }
         },
         tabs_memory_limit: parse_memory(v)?,
         terminal: parse_terminal(v)?,

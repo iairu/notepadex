@@ -90,7 +90,7 @@ pub fn draw(source: &str, dark: bool, filled: bool) -> Result<String, String> {
     // four times that.
     const LONGEST: usize = 5000;
     if source.lines().any(|l| l.len() > LONGEST) {
-        return Err(format!(
+        return Err(crate::said!(
             "the diagram has a line of more than {LONGEST} characters"
         ));
     }

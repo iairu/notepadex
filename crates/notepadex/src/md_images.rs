@@ -220,7 +220,7 @@ pub fn parse_svg(bytes: &[u8]) -> Result<usvg::Tree, String> {
     };
     let text = std::str::from_utf8(bytes).map_err(|_| "the picture is not in UTF-8")?;
     if !can_be_parsed(text) {
-        return Err("the picture is damaged or too complex".into());
+        return Err(crate::native_lang::ui("the picture is damaged or too complex").into_owned());
     }
     // (it fails on some damaged files)
     nex_core::panics::quietly(|| usvg::Tree::from_str(text, &options, &resolvers))
@@ -408,7 +408,7 @@ pub fn rasterize_svg(tree: &usvg::Tree, scale: f32) -> Result<ColorImage, String
     let w = (size.width() * scale).round().max(1.0) as u32;
     let h = (size.height() * scale).round().max(1.0) as u32;
     if !can_be_drawn(tree, scale) {
-        return Err("the picture is damaged or too complex".into());
+        return Err(crate::native_lang::ui("the picture is damaged or too complex").into_owned());
     }
     let mut pixmap =
         tiny_skia::Pixmap::new(w, h).ok_or_else(|| "the picture is too large".to_string())?;

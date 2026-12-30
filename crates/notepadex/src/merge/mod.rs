@@ -649,7 +649,10 @@ pub fn show(app: &mut App, ui: &mut Ui, index: usize) -> Ui {
                 roles().unsaved,
             )
         } else if total > 0 {
-            ("All conflicts are resolved".to_string(), roles().good)
+            (
+                crate::native_lang::ui("All conflicts are resolved").into_owned(),
+                roles().good,
+            )
         } else {
             (
                 crate::native_lang::ui("Merged without conflicts").into_owned(),

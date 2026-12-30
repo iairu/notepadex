@@ -453,7 +453,7 @@ mod desktop {
                     app.notify(&ctx, crate::said!("Saved \"{}\"", name(&job.path)));
                 } else if !job.by_itself {
                     // the tab shows it, which a screen reader does not say
-                    crate::a11y::announce(&app.saves.ctx, "Saved");
+                    crate::a11y::announce(&app.saves.ctx, crate::native_lang::ui("Saved"));
                 }
                 crate::autosave::saved(app, lineage, job.by_itself);
                 crate::npp::saving(app, i, Some(true));
