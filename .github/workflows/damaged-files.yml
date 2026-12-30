@@ -1,16 +1,20 @@
 name: Damaged files
 
-# Optional: runs only when someone starts it (Actions > Damaged files > Run
-# workflow). No push, pull request or release starts it or waits for it,
-# because it takes many Actions minutes.
+# Runs every night on develop, and when someone starts it (Actions > Damaged
+# files > Run workflow). No push, pull request or release starts it or waits
+# for it, because it takes long. A night that fails opens an issue
+# (report-failure.yml).
 #
 # It gives thousands of damaged files to everything in NotepadEX that reads
 # files (crates/nex-damaged): documents, tables, diagrams, pictures, PDF and
 # settings. The tests of ci.yml do the same with a few files for each. Every
 # run damages the files in other ways. The files that crashed a reader are
-# kept as an artifact.
+# kept as an artifact. fuzz.yml looks for such files in another way.
 
 on:
+  schedule:
+    # in UTC
+    - cron: '23 0 * * *'
   workflow_dispatch:
     inputs:
       seconds:
@@ -34,7 +38,7 @@ env:
   CARGO_INCREMENTAL: 0
   CARGO_NET_RETRY: 5
   CARGO_PROFILE_RELEASE_LTO: 'off'
-  NEX_DAMAGED_SECONDS: ${{ inputs.seconds }}
+  NEX_DAMAGED_SECONDS: ${{ inputs.seconds || '30' }}
   NEX_DAMAGED_SEED: ${{ inputs.seed || github.run_number }}
   NEX_DAMAGED_DIR: ${{ github.workspace }}/target/damaged
 
@@ -43,6 +47,10 @@ jobs:
     name: Damaged files (Linux)
     runs-on: ubuntu-latest
     timeout-minutes: 90
+    defaults:
+      run:
+        # (with pipefail, so that tee does not hide a failure)
+        shell: bash
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Install the build libraries
@@ -56,14 +64,42 @@ jobs:
         with:
           name: linux-test
       - name: Documents, tables, diagrams and data
-        run: cargo test --release --locked -p nex-damaged
+        run: |
+          mkdir -p target/logs
+          cargo test --release --locked -p nex-damaged 2>&1 | tee target/logs/documents.log
       - name: Pictures, PDF, notes and settings
         if: ${{ !cancelled() }}
         run: |
-          cargo test --release --locked -p notepadex damaged:: -- --nocapture
+          mkdir -p target/logs
+          cargo test --release --locked -p notepadex damaged:: -- --nocapture 2>&1 | tee target/logs/pictures.log
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:
           name: damaged-files
           if-no-files-found: ignore
           path: target/damaged
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: log-damaged-files
+          if-no-files-found: ignore
+          path: target/logs
+
+  report:
+    name: Say that it failed
+    needs: damaged
+    # (also when GitHub stopped it for taking too long; not for a try on a
+    # branch, or with a seed that somebody repeats)
+    if: ${{ !cancelled() && needs.damaged.result != 'success' && github.ref == 'refs/heads/develop' && !inputs.seed }}
+    permissions:
+      contents: read
+      issues: write
+    uses: ./.github/workflows/report-failure.yml
+    with:
+      name: Damaged files
+      seed: ${{ inputs.seed || github.run_number }}
+      repeat: >-
+        The files are in the artifact damaged-files of the run, for 90 days. To
+        repeat one, set `NEX_DAMAGED_ONLY` to the reader and `NEX_DAMAGED_FILE` to
+        the file, as docs/BUILDING.md says. To repeat all, start the workflow
+        Damaged files with this seed.
