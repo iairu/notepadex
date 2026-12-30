@@ -62,6 +62,16 @@ pub struct Entry {
     pub signature: Option<Signature>,
 }
 
+impl Entry {
+    /// What a search for `need` does with the file while it is as it was.
+    pub fn verdict(&self, need: &Need) -> Verdict {
+        match &self.signature {
+            Some(s) if need.met_by(s) => Verdict::Read,
+            _ => Verdict::Skip,
+        }
+    }
+}
+
 /// What a search does with a file.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Verdict {
@@ -101,6 +111,11 @@ impl Folder {
         self.files.get(file)
     }
 
+    /// All files, in any order.
+    pub fn iter(&self) -> impl Iterator<Item = (&str, &Entry)> {
+        self.files.iter().map(|(file, entry)| (&**file, entry))
+    }
+
     pub fn insert(&mut self, file: &str, entry: Entry) {
         self.remove(file);
         self.size += size(&entry);
@@ -131,10 +146,7 @@ impl Folder {
     /// What a search for `need` does with `file`, which has `stamp` now.
     pub fn check(&self, file: &str, stamp: Stamp, need: &Need) -> Verdict {
         match self.files.get(file) {
-            Some(e) if e.stamp == stamp => match &e.signature {
-                Some(s) if need.met_by(s) => Verdict::Read,
-                _ => Verdict::Skip,
-            },
+            Some(e) if e.stamp == stamp => e.verdict(need),
             _ => Verdict::Unknown,
         }
     }

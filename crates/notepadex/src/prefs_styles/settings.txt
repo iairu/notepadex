@@ -333,6 +333,7 @@ performance.allow_links|Search & Files/Large Files|Clickable Links In Large File
 performance.undo_memory_mb|Search & Files/Memory|Undo Memory (MB)|Text Editor|editor.undoMemoryLimit|How many megabytes the undo history of a document may take. 0 for no limit.
 json:sleep_tabs_after|Search & Files/Memory|Free Tabs After (minutes)|Workbench/Editor Management|workbench.editor.sleepAfter|After how many minutes a tab out of sight frees its memory. 0 for never.|=10
 json:tabs_memory_limit|Search & Files/Memory|Tab Memory Limit (MB)|Workbench/Editor Management|workbench.editor.memoryLimit|How many megabytes the open tabs may take before the oldest out of sight are freed. 0 for no limit.|=256
+json:share_between_windows|Search & Files/Memory|Share Work Between Windows|Workbench/Editor Management|window.shareBackgroundWork|Whether windows use the same language servers, search index and folder watching. Counts from the next start on.|=true
 
 !general.hide_status_bar|Window & Layout/Status Bar|Show Status Bar|Workbench/Appearance|workbench.statusBar.visible|Whether to show the status bar.
 title_bar.system|Window & Layout/Title Bar|Use System Title Bar|Window|window.titleBarStyle|Whether the window has the system's title bar, not the one with the menus.

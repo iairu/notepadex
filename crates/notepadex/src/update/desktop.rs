@@ -1578,6 +1578,7 @@ fn finish(exe: &Path, look: bool) -> Result<(), String> {
             exe: exe.to_path_buf(),
         });
     });
+    crate::shared::wait_until_gone();
     let r = match sha256_of(&ready.file) {
         // downloaded by a version that did not check signatures
         Ok(_) if signature::required() && !ready.signed => {

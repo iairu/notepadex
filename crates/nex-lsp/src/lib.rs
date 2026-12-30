@@ -36,6 +36,8 @@ mod rpc;
 #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
 mod scope;
 pub mod servers;
+#[cfg(not(target_arch = "wasm32"))]
+pub mod share;
 pub mod toolchain;
 // a browser reaches neither WSL nor remote servers
 #[cfg_attr(target_arch = "wasm32", allow(dead_code))]

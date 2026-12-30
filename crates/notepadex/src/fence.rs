@@ -217,6 +217,7 @@ fn apply(app: &mut App, ctx: &egui::Context, settings: Settings) {
     };
     let same = but_sites(&before) == but_sites(&settings);
     nex_fence::set(settings);
+    nex_lsp::share::choices_changed();
     if !same {
         restart(app, ctx);
     }

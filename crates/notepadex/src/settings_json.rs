@@ -178,6 +178,11 @@ pub const KEYS: &[(&str, &str, &str)] = &[
         "",
     ),
     (
+        "share_between_windows",
+        "Let windows share language servers, the search index and the watching of folders",
+        "",
+    ),
+    (
         "languages",
         "Per-language overrides: { \"Python\": { \"tab_size\": 4 } }",
         "",
@@ -465,6 +470,8 @@ fn same(a: &Value, b: &Value) -> bool {
 pub struct File {
     /// `"sleep_tabs_after"`, in minutes. Only the global file's counts.
     pub sleep_tabs_after: Option<f64>,
+    /// `"share_between_windows"`. Only the global file's counts.
+    pub share_between_windows: Option<bool>,
     /// `"tabs_memory_limit"`, in megabytes. Only the global file's counts.
     pub tabs_memory_limit: Option<f64>,
     pub terminal: Terminal,
@@ -578,6 +585,11 @@ fn parse_global(text: &str) -> Result<(File, Value), String> {
 fn from_value(v: &Value) -> Result<File, String> {
     let mut f = File {
         sleep_tabs_after: parse_sleep(v)?,
+        share_between_windows: match v.get("share_between_windows") {
+            None | Some(Value::Null) => None,
+            Some(Value::Bool(b)) => Some(*b),
+            Some(_) => return Err("\"share_between_windows\" must be true or false".into()),
+        },
         tabs_memory_limit: parse_memory(v)?,
         terminal: parse_terminal(v)?,
         fonts: parse_fonts(v)?,
@@ -876,6 +888,16 @@ pub fn sleep_tabs_after() -> Option<f64> {
     Some(set.unwrap_or(10.0)).filter(|minutes| *minutes > 0.0)
 }
 
+/// Whether windows do in one process what all of them need (crate::shared).
+#[cfg(not(target_arch = "wasm32"))]
+pub fn share_between_windows() -> bool {
+    let set = CACHE.with(|c| {
+        let f = read(&mut c.borrow_mut(), &global_file());
+        (f.as_ref().as_ref().ok()).and_then(|f| f.share_between_windows)
+    });
+    set.unwrap_or(true)
+}
+
 /// Bytes the open tabs may take together before those out of sight are freed
 /// (crate::sleep); `None`: any number.
 #[cfg(not(target_arch = "wasm32"))]
@@ -1142,6 +1164,7 @@ pub const TEMPLATE: &str = r#"// NotepadEX settings, in Zed's settings.json form
   // "format_on_save": "off",
   // "formatter": "auto",
   // "sleep_tabs_after": 10,         // minutes, 0: never
+  // "share_between_windows": false,  // each window runs its own language servers
   // "tabs_memory_limit": 256,       // megabytes, 0: no limit
   // "terminal": { "shell": "ask", "shell_integration": true, "restore": true, "warn_before_paste": true },
   // "tab_bar": { "vertical": true },

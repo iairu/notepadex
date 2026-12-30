@@ -73,7 +73,7 @@ use std::time::Duration;
 use web_time::Instant;
 
 /// What a program is to NotepadEX.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 pub enum Kind {
     /// An external agent (Agent Client Protocol).
     Agent,
@@ -118,7 +118,7 @@ pub struct Folder {
 }
 
 /// The user's choices.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Settings {
     /// The kinds that are fenced.
     pub fenced: BTreeSet<Kind>,
@@ -180,7 +180,7 @@ pub struct Setup {
 }
 
 /// What one program needs besides what every one gets.
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Needs {
     /// The project.
     pub write: Vec<PathBuf>,
@@ -414,6 +414,22 @@ pub fn is_fenced(kind: Kind, id: &str) -> bool {
     wanted && support().is_ok()
 }
 
+/// Notes that a program was started ([`seen`]), here or in the process that
+/// windows share.
+pub fn saw(kind: Kind, id: &str, name: &str) {
+    let mut s = state();
+    let new = Seen {
+        kind,
+        id: id.to_string(),
+        name: name.to_string(),
+    };
+    if !s.seen.contains(&new) {
+        s.seen.push(new);
+        s.seen
+            .sort_by_cached_key(|s| (s.kind, s.name.to_lowercase()));
+    }
+}
+
 /// A command that runs `program`, inside the fence when [`is_fenced`].
 /// Arguments, variables and pipes are added to it as to any other.
 pub fn command(
@@ -423,19 +439,7 @@ pub fn command(
     program: &Path,
     needs: &Needs,
 ) -> Result<Command, String> {
-    {
-        let mut s = state();
-        let new = Seen {
-            kind,
-            id: id.to_string(),
-            name: name.to_string(),
-        };
-        if !s.seen.contains(&new) {
-            s.seen.push(new);
-            s.seen
-                .sort_by_cached_key(|s| (s.kind, s.name.to_lowercase()));
-        }
-    }
+    saw(kind, id, name);
     let key = key(kind, id);
     let limited = state().setup.is_some() && allowed_sites(&key).is_some();
     if limited {

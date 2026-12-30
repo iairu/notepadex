@@ -228,6 +228,7 @@ mod scrolling;
 mod search;
 mod session;
 mod settings_json;
+mod shared;
 mod shortcut_keys;
 mod sleep;
 mod slow_files;
