@@ -13,39 +13,40 @@ use minisign_verify::{PublicKey, Signature};
 /// The ending of a checksum file's signature.
 pub const ENDING: &str = ".minisig";
 
-/// The lines of keys.txt that are keys.
-fn lines() -> impl Iterator<Item = &'static str> {
-    include_str!("keys.txt")
-        .lines()
+/// The lines of keys.txt or recovery.txt that are keys.
+pub fn lines(text: &str) -> Vec<String> {
+    text.lines()
         .map(str::trim)
         .filter(|l| !l.is_empty() && !l.starts_with('#'))
+        .map(str::to_string)
+        .collect()
+}
+
+pub fn is_key(key: &str) -> bool {
+    PublicKey::from_base64(key).is_ok()
 }
 
 /// Whether updates have to be signed: once there is a key. The interface
 /// tests install packages of their own.
 pub fn required() -> bool {
-    !cfg!(test) && lines().next().is_some()
+    !cfg!(test) && !lines(include_str!("keys.txt")).is_empty()
 }
 
-/// The SHA-256 that `sums` has for the package `name`, when `signature` is
-/// one of NotepadEX's.
-pub fn checked(name: &str, sums: &str, signature: &str) -> Result<String, String> {
-    checked_with(lines(), name, sums, signature)
-}
-
-pub fn checked_with<'a>(
-    keys: impl Iterator<Item = &'a str>,
-    name: &str,
-    sums: &str,
-    signature: &str,
-) -> Result<String, String> {
+/// Whether `signature` was made for `text` with one of `keys`.
+pub fn signed_by(keys: &[String], text: &str, signature: &str) -> Result<(), String> {
     let signature = Signature::decode(signature).map_err(|e| e.to_string())?;
     let good = keys
+        .iter()
         .filter_map(|k| PublicKey::from_base64(k).ok())
-        .any(|k| k.verify(sums.as_bytes(), &signature, false).is_ok());
-    if !good {
-        return Err("its signature is not one of NotepadEX's".into());
-    }
+        .any(|k| k.verify(text.as_bytes(), &signature, false).is_ok());
+    good.then_some(())
+        .ok_or("its signature is not one of NotepadEX's".into())
+}
+
+/// The SHA-256 that `sums` has for the package `name`, when `signature` was
+/// made with one of `keys` ([`super::trust`]).
+pub fn checked(keys: &[String], name: &str, sums: &str, signature: &str) -> Result<String, String> {
+    signed_by(keys, sums, signature)?;
     let (sha256, file) = sums.trim_end().split_once(' ').unwrap_or_default();
     // "*" before the name: written on Windows
     let file = file.trim_start_matches([' ', '*']);
@@ -58,7 +59,8 @@ pub fn checked_with<'a>(
 /// A key that cannot be read would stop every update.
 #[test]
 fn the_keys_can_be_read() {
-    for key in lines() {
-        assert!(PublicKey::from_base64(key).is_ok(), "{key}");
+    let first = [include_str!("keys.txt"), include_str!("recovery.txt")];
+    for key in first.into_iter().flat_map(lines) {
+        assert!(is_key(&key), "{key}");
     }
 }
