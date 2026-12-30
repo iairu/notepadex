@@ -79,6 +79,10 @@ jobs:
           .github/scripts/stamp-version.sh "${TAG#v}"
           python .github/scripts/provenance.py parts "${TAG#v}" windows-x64
           grep '"compiler"' build-info/windows-x64.json
+          if [ -f .github/scripts/grammar-tools.sh ]; then
+            .github/scripts/grammar-tools.sh
+            export NOTEPADEX_GRAMMARS=wasm
+          fi
           .github/scripts/build-fence.sh
           NOTEPADEX_FENCE=$(cygpath -m "$PWD/target/fence")
           export NOTEPADEX_FENCE

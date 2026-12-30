@@ -29,7 +29,7 @@ echo "== Installing what it takes"
 apt-get update -q >/dev/null
 apt-get install -yq ca-certificates curl git build-essential pkg-config python3 \
   libgtk-3-dev libxkbcommon-dev libwayland-dev libxcb-render0-dev libxcb-shape0-dev \
-  libxcb-xfixes0-dev libssl-dev squashfs-tools >/dev/null
+  libxcb-xfixes0-dev libssl-dev squashfs-tools gnupg sudo >/dev/null
 
 settings="$(python3 -I "$here/rebuild.py" values "$here/build.json" linux-x64 "$here/packages")"
 eval "$settings"
@@ -53,6 +53,10 @@ mkdir -p "$folder"
 tar -xf "$here/source.tar" -C "$folder"
 cd "$folder"
 .github/scripts/stamp-version.sh "$version"
+if [ -f .github/scripts/grammar-tools.sh ]; then
+  .github/scripts/grammar-tools.sh
+  export NOTEPADEX_GRAMMARS=wasm
+fi
 .github/scripts/build-fence.sh > /dev/null
 export NOTEPADEX_FENCE="$PWD/target/fence"
 cargo build --release --locked -p notepadex -p nex-profile

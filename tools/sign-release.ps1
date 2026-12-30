@@ -206,10 +206,10 @@ if ($WithoutProof) {
 
     # What decides how a release is built, since the one before.
     $all = @(((Invoke-Tool gh @('api', "repos/$repo/releases?per_page=50", '--jq', '[.[] | select(.draft or .prerelease | not) | {tag_name, published_at, names: [.assets[].name]}]')) -join "`n") | ConvertFrom-Json | ForEach-Object { $_ })
-    $before = $all | Where-Object { ($_.names -clike '*.minisig') -and [datetime]$_.published_at -lt [datetime]$release.published_at } | Sort-Object { [datetime]$_.published_at } | Select-Object -Last 1
+    $before = $all | Where-Object { $_.tag_name -cmatch '^v[0-9]' -and ($_.names -clike '*.minisig') -and [datetime]$_.published_at -lt [datetime]$release.published_at } | Sort-Object { [datetime]$_.published_at } | Select-Object -Last 1
     $old = if ($before) { Get-Commit "refs/tags/$($before.tag_name)" }
     if ($old) {
-        $changed = @(Get-Changes $old $commit @('.github', '.cargo', 'installer', 'packaging', 'supply-chain', 'Cargo.lock', ':(glob)**/build.rs', 'website/build-app.sh', 'tools/rebuild*', 'tools/sign-release.ps1', 'crates/notepadex/src/update/keys.txt'))
+        $changed = @(Get-Changes $old $commit @('.github', '.cargo', 'installer', 'packaging', 'supply-chain', 'Cargo.lock', ':(glob)**/build.rs', 'website/build-app.sh', 'tools/rebuild*', 'tools/*.ps1', 'crates/notepadex/src/update'))
         if ($changed) {
             Write-Host "Since $($before.tag_name), these changed in how it is built:"
             foreach ($f in $changed) { Write-Host "  $f" }
