@@ -188,6 +188,7 @@ mod mac_keys;
 mod macros;
 mod many;
 mod master_password;
+mod mcp;
 mod menu_bar;
 mod menus;
 mod motion;
