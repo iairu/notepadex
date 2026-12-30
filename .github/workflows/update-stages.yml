@@ -1,0 +1,68 @@
+name: Update stages
+
+# Decides who gets a release as an update (docs/RELEASING.md, "Updates go out
+# in stages"). Installed copies take a new release by turns; started by hand,
+# this pauses that, gives the release to everybody at once, or goes back to
+# the turns.
+#
+# It only adds or removes two small files of the release, which installed
+# copies look for (crates/notepadex/src/update/stages.rs). They are no
+# packages, and are not signed: the most that a wrong one does is to offer a
+# signed release earlier or later.
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'The release, for example v0.6.20 (empty: the newest)'
+        required: false
+        default: ''
+      who:
+        description: 'Who gets it from the auto-updater'
+        required: true
+        type: choice
+        options:
+          - Nobody else for now (paused)
+          - Everybody at once
+          - By turns, as usual
+
+concurrency:
+  group: update-stages
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  set:
+    name: Set who gets the update
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Change the files of the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ inputs.tag }}
+          WHO: ${{ inputs.who }}
+        run: |
+          if [ -z "$TAG" ]; then
+            TAG=$(gh release view --json tagName --jq .tagName)
+          fi
+          case "$WHO" in
+            Nobody*) want=updates-paused.txt ;;
+            Everybody*) want=updates-everybody.txt ;;
+            *) want= ;;
+          esac
+          have=$(gh release view "$TAG" --json assets --jq '.assets[].name')
+          # the new one first: a release is never without both in between
+          if [ -n "$want" ] && ! grep -qxF "$want" <<<"$have"; then
+            echo "$WHO. See docs/RELEASING.md, \"Updates go out in stages\"." > "$want"
+            gh release upload "$TAG" "$want"
+          fi
+          for name in updates-paused.txt updates-everybody.txt; do
+            if [ "$name" != "$want" ] && grep -qxF "$name" <<<"$have"; then
+              gh release delete-asset "$TAG" "$name" --yes
+            fi
+          done
+          echo "$TAG: $WHO" | tee -a "$GITHUB_STEP_SUMMARY"
