@@ -177,6 +177,12 @@ fn hindrance(app: &App, i: usize) -> Option<String> {
         "workbooks are saved by hand"
     } else if doc.path.as_deref().is_some_and(crate::pdf_view::is_pdf) {
         "PDF files are saved by hand"
+    } else if doc
+        .path
+        .as_deref()
+        .is_some_and(crate::image_view::is_raster)
+    {
+        "pictures are saved by hand"
     } else if crate::merge::shows(app, i) {
         "it is being merged"
     } else if crate::collab::kept_elsewhere(app, i) {
