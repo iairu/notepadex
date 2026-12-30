@@ -328,6 +328,7 @@ mod syntax_errors;
 #[cfg(not(target_arch = "wasm32"))]
 mod syntax_sections;
 mod syntax_window;
+mod system_prefs;
 mod tab_overflow;
 mod tables;
 mod tasks;
@@ -506,6 +507,7 @@ fn main() -> eframe::Result {
         resources::npp();
     });
 
+    system_prefs::start();
     let stored = config::read();
     foreign::hooks(&stored);
     // Preferences > MISC. > rendering mode

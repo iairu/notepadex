@@ -389,10 +389,95 @@ export function tones(list) {
 // crate.
 
 const PLUGIN_MEMORY = 256 * 1024 * 1024;
+/** Milliseconds a plugin may compute over one event. */
+const PLUGIN_TIME = 10_000;
+const PLUGIN_TICK = 500;
 
-// Compiles and starts a plugin: `done(instance)`, or `done(null, error)`.
+// Whether plugins can run in workers: they wait there for the answers of
+// their calls, which browsers before Chrome 137, Firefox 153 and Safari 27
+// cannot do. There they run in the page (pluginInPage).
+export function pluginsInWorkers() {
+  return typeof WebAssembly.Suspending === "function" && typeof WebAssembly.promising === "function";
+}
+
+// Starts a plugin in a worker (website/static/app/plugin-worker.js), which
+// says what it does with `deliver(kind, text, bytes)`: "ready", "call",
+// "done" and at last, if it comes to that, "failed".
+export function pluginStart(wasm, deliver) {
+  const worker = new Worker(new URL(`plugin-worker.js?v=${globalThis.NOTEPADEX_BUILD ?? ""}`, document.baseURI), {
+    name: "plugin",
+  });
+  const plugin = { worker, clock: 0, left: PLUGIN_TIME, since: 0 };
+  const failed = (why) => {
+    pluginStop(plugin);
+    deliver("failed", why, undefined);
+  };
+  plugin.late = () => failed(`It did not come back within ${PLUGIN_TIME / 1000} seconds and was stopped.`);
+  worker.onmessage = ({ data: [kind, value] }) => {
+    pluginPause(plugin);
+    if (kind === "failed") failed(value);
+    // the compiler's time is not the plugin's
+    else if (kind === "compiled") pluginRun(plugin);
+    // many calls, with a little time between them each
+    else if (kind === "call" && plugin.left <= 0) plugin.late();
+    else deliver(kind, undefined, value);
+  };
+  worker.onerror = (e) => {
+    e.preventDefault();
+    failed(e.message || "What runs plugins could not be loaded. Check the connection and reload the page.");
+  };
+  worker.postMessage(wasm, [wasm.buffer]);
+  return plugin;
+}
+
+// The clock runs while the plugin computes, and stands while it waits for an
+// answer. No more than a tick counts at once: when the page itself was held
+// up, or the computer slept, that is not the plugin's fault, and what the
+// plugin sent meanwhile is read before the next tick.
+function pluginCount(plugin) {
+  const now = performance.now();
+  plugin.left -= Math.min(now - plugin.since, PLUGIN_TICK);
+  plugin.since = now;
+}
+
+function pluginRun(plugin) {
+  plugin.since = performance.now();
+  plugin.clock = setInterval(() => {
+    pluginCount(plugin);
+    if (plugin.left <= 0) plugin.late();
+  }, PLUGIN_TICK);
+}
+
+function pluginPause(plugin) {
+  if (!plugin.clock) return;
+  clearInterval(plugin.clock);
+  plugin.clock = 0;
+  pluginCount(plugin);
+}
+
+export function pluginSend(plugin, event) {
+  plugin.left = PLUGIN_TIME;
+  pluginRun(plugin);
+  plugin.worker.postMessage({ event }, [event.buffer]);
+}
+
+export function pluginAnswer(plugin, reply) {
+  pluginRun(plugin);
+  plugin.worker.postMessage({ reply }, [reply.buffer]);
+}
+
+export function pluginStop(plugin) {
+  pluginPause(plugin);
+  // what it sent before it ended may still be on its way
+  plugin.worker.onmessage = null;
+  plugin.worker.onerror = null;
+  plugin.worker.terminate();
+}
+
+// Compiles and starts a plugin in the page, for browsers that cannot do it in
+// a worker: `done(instance)`, or `done(null, error)`.
 // `call` takes the bytes of a call and returns those of the answer.
-export function pluginStart(wasm, call, done) {
+export function pluginInPage(wasm, call, done) {
   const start = async () => {
     const module = await WebAssembly.compile(wasm);
     for (const i of WebAssembly.Module.imports(module)) {
@@ -429,7 +514,7 @@ export function pluginStart(wasm, call, done) {
   );
 }
 
-// Hands a plugin an event; returns what went wrong, if anything.
+// Hands a plugin in the page an event; returns what went wrong, if anything.
 export function pluginEvent(instance, json) {
   try {
     const { memory, nex_alloc, nex_event } = instance.exports;

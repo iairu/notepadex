@@ -877,6 +877,21 @@ fn pump(app: &mut App, ctx: &egui::Context, i: usize) {
     ctx.request_repaint();
 }
 
+/// A plugin in a worker of the web app made a call: answers it at once when
+/// that changes nothing in the window, else [`pump`] does in the next frame.
+/// A plugin that makes ten calls so does not take ten frames.
+#[cfg(target_arch = "wasm32")]
+fn between_frames(app: &mut App, ctx: &egui::Context, id: &str) {
+    let Some(i) = app.nexplugins.position(id) else {
+        return;
+    };
+    let Some(mut run) = app.nexplugins.list[i].run.take() else {
+        return;
+    };
+    run.answer_now(|json| host::reads_only(json).then(|| host::answer(app, ctx, i, json)));
+    app.nexplugins.list[i].run = Some(run);
+}
+
 /// What the plugins see of document `index`.
 fn document_info(app: &App, index: usize) -> DocumentInfo {
     let tab = &app.tabs[index];

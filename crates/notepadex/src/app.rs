@@ -306,6 +306,8 @@ pub struct App {
     pub interface_zoom: i32,
     /// The zoom this frame is drawn with, 1.0 for 100%.
     pub interface_scale: f32,
+    /// How much larger the system wants text (crate::system_prefs).
+    pub system_text: f32,
     /// The Style Configurator's font (Default Style), once loaded.
     pub editor_font: crate::editor_font::EditorFont,
     /// The theme's font size in pixels, if it gives one.
@@ -1819,6 +1821,7 @@ impl App {
             terminal_zoom: 0,
             interface_zoom: crate::interface_zoom::DEFAULT,
             interface_scale: 1.0,
+            system_text: 1.0,
             editor_font: Default::default(),
             editor_font_base: None,
             backdrops: Default::default(),
@@ -1836,6 +1839,7 @@ impl App {
             nexplugins: Default::default(),
         };
         crate::config::Config::finish(&mut app, &stored, dialog_defaults);
+        crate::system_prefs::attach(ctx);
         crate::interface_zoom::apply(&app, ctx);
         crate::native_lang::startup(&app.localization, launch.localization.as_deref());
         crate::startup::mark("App struct");
@@ -4995,6 +4999,7 @@ impl App {
         crate::pace::frame(self, &ctx);
         crate::frame_rate::frame(self, &ctx);
         self.interface_scale = ctx.zoom_factor();
+        self.system_text = crate::interface_zoom::text_scale(self);
         self.syntax.receive();
         // Preferences > MISC. > Disable all animations, Disable
         // smooth-scrolling, Middle-click scrolling
@@ -5461,10 +5466,11 @@ impl App {
         (self.editor_font_base.unwrap_or(DEFAULT_FONT_SIZE) + self.zoom).clamp(5.0, 60.0)
     }
 
-    /// The font size that gives the text this size on the screen, whatever
-    /// the interface around it is zoomed to (crate::interface_zoom).
+    /// The font size that gives the text this size on the screen, or as much
+    /// larger as the system wants text, whatever the interface around it is
+    /// zoomed to (crate::interface_zoom).
     pub fn editor_font_size(&self) -> f32 {
-        self.editor_text_size() / self.interface_scale
+        self.editor_text_size() * self.system_text / self.interface_scale
     }
 
     /// View > Zoom by `steps` (0: restore).

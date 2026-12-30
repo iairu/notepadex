@@ -7,7 +7,7 @@ license.workspace = true
 
 [dependencies]
 # YAML events with the place of each in the text.
-saphyr-parser = "0.4.1"
+saphyr-parser = "0.5.0"
 serde_json = "1"
 fancy-regex = "0.22"
 # JSON Schema, without its HTTP client: the app fetches schemas.

@@ -101,6 +101,7 @@ fonts.split_ligature_at_caret|Appearance/Buffer Font|Split Ligature At Cursor|Te
 general.dialog_font|Appearance/UI Font|Font Family|Workbench/Appearance|workbench.fontFamily|The font of the menus and dialogs. Empty for the built-in one.
 general.dialog_font_size|Appearance/UI Font|Font Size|Workbench/Appearance|workbench.fontSize|The size of the text in the menus and dialogs, in points.
 view.interface_zoom|Appearance/UI Font|Interface Zoom|Window|window.zoomLevel|The size of the menus, tabs, panels and dialogs in percent. The text in the editor keeps its size.
+misc.follow_system_text_size|Appearance/UI Font|Follow System Text Size|Window|window.followSystemTextSize|Whether the interface and the text of documents are as much larger as the text size set in the system.
 background_image.path|Appearance/Background Image|Image|Text Editor/Background Image|editor.backgroundImage.path|The picture behind the text of the editor, such as a PNG with a transparent background. Empty for none.
 background_image.opacity|Appearance/Background Image|Opacity|Text Editor/Background Image|editor.backgroundImage.opacity|How much of the picture shows, in percent.
 background_image.position|Appearance/Background Image|Position|Text Editor/Background Image|editor.backgroundImage.position|The corner of the text area the picture is in.
@@ -130,6 +131,7 @@ fonts.color_emoji|Appearance/Text Rendering|Color Emoji|Text Editor/Font|editor.
 editing.caret_blink_rate|Appearance/Cursor|Cursor Blink Rate (milliseconds)|Text Editor/Cursor|editor.cursorBlinking|How long half a blink of the cursor takes. 2500 stops the blinking.
 editing.caret_width|Appearance/Cursor|Cursor Shape|Text Editor/Cursor|editor.cursorStyle|The width of the cursor in pixels, or a block over or after the character.
 !misc.disable_animations|Appearance/Cursor|Animations|Workbench/Appearance|workbench.reduceMotion|Whether menus, panels and notifications are animated.
+misc.follow_system_reduced_motion|Appearance/Cursor|Follow System Reduced Motion|Workbench/Appearance|workbench.followSystemReducedMotion|Whether nothing is animated while the system asks for less motion.
 editing.current_line|Appearance/Highlighting|Current Line Highlight|Text Editor|editor.renderLineHighlight|How the line with the cursor stands out.
 editing.current_line_frame_width|Appearance/Highlighting|Current Line Frame Width|Text Editor|editor.renderLineHighlightWidth|The width of the frame around the current line, in pixels.
 editing.partial_opacity_text|Appearance/Highlighting|Saved or Committed Text in Partial Opacity|Text Editor|editor.partialOpacityText|Whether text that is committed to Git, or saved, is shown in partial opacity, so that new text stands out.
