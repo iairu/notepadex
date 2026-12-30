@@ -142,6 +142,7 @@ mod conceal;
 mod connections;
 mod context_menu;
 mod copilot;
+mod cropping;
 mod csv_table;
 mod database;
 #[cfg(all(target_os = "linux", target_env = "gnu"))]
