@@ -208,6 +208,18 @@ pub fn intercept_open(app: &mut App, path: &Path) -> bool {
     false
 }
 
+/// Opens `path`, a file of a server, made there with `text` when there is
+/// none. False when it is a file of this computer.
+pub fn open_or_make(app: &mut App, path: &Path, text: &str) -> bool {
+    #[cfg(not(target_arch = "wasm32"))]
+    if let Some((server, remote)) = remote_file(path) {
+        conn::open_or_make(app, server, remote, text.to_owned());
+        return true;
+    }
+    let _ = (app, path, text);
+    false
+}
+
 /// A tab was saved: when it is the copy of a remote file, send it.
 pub fn saved(app: &mut App, index: usize) {
     #[cfg(not(target_arch = "wasm32"))]

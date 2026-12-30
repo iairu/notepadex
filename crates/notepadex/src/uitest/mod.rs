@@ -243,6 +243,8 @@ mod saving;
 mod screen_reader;
 mod scrolling;
 mod search;
+#[cfg(all(target_os = "linux", target_env = "gnu"))]
+mod server_files;
 mod session;
 mod settings_json;
 mod shared;
