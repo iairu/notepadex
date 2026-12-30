@@ -17,7 +17,7 @@ Content-Type: application/json
 ### The items, with the token of the response above
 GET {{host}}/items?page={{page}}
 Authorization: Bearer {{login.response.body.$.token}}</code></pre>
-<p>Clic pe ▶ din margine sau apasă <kbd>Ctrl+Shift+Enter</kbd> cu cursorul într-o cerere. <b>Executare &gt; HTTP Client</b> are restul. <b>New HTTP Request</b> deschide un exemplu de la care să pornești.</p>
+<p>Clic pe ▶ din margine sau apasă <kbd>Ctrl+Shift+Enter</kbd> cu cursorul într-o cerere. <b>Executare &gt; Client HTTP</b> are restul. <b>Cerere HTTP nouă</b> deschide un exemplu de la care să pornești.</p>
 
 <h2>Cereri</h2>
 <ul>
@@ -51,7 +51,7 @@ WEBSOCKET ws://localhost:3000/chat
 {"join": "room"}
 === wait-for-server
 {"say": "Hello"}</code></pre>
-<p><code>===</code> pe o linie se pune între mesaje, iar <code>=== wait-for-server</code> așteaptă un răspuns înainte de următorul. Panoul arată mesajele ambelor părți pe măsură ce sosesc. Conexiunea rămâne deschisă: scrie alte mesaje în caseta de jos, trimite-le cu <kbd>Ctrl+Enter</kbd> și apasă <b>Disconnect</b> când ai terminat. <b>Send All Requests in File</b> o închide după ultimul mesaj.</p>
+<p><code>===</code> pe o linie se pune între mesaje, iar <code>=== wait-for-server</code> așteaptă un răspuns înainte de următorul. Panoul arată mesajele ambelor părți pe măsură ce sosesc. Conexiunea rămâne deschisă: scrie alte mesaje în caseta de jos, trimite-le cu <kbd>Ctrl+Enter</kbd> și apasă <b>Deconectează</b> când ai terminat. <b>Trimite toate cererile din fișier</b> o închide după ultimul mesaj.</p>
 
 <h2 id="grpc">gRPC</h2>
 <pre><code>### One item
@@ -74,13 +74,13 @@ Content-Type: application/json
   });
   client.global.set("token", response.body.token);
 %}</code></pre>
-<p>Pagina <b>Tests</b> a panoului arată ce teste au trecut, ce au scris scripturile în jurnal și variabilele setate. Câte au trecut apare și după linia cererii.</p>
+<p>Pagina <b>Teste</b> a panoului arată ce teste au trecut, ce au scris scripturile în jurnal și variabilele setate. Câte au trecut apare și după linia cererii.</p>
 <table>
 <thead><tr><th>Într-un script</th><th>Ce face</th></tr></thead>
 <tbody>
 <tr><td><code>client.test(name, function)</code></td><td>Un test, care eșuează când funcția aruncă o excepție</td></tr>
 <tr><td><code>client.assert(condition, message)</code></td><td>Aruncă o excepție când condiția e falsă</td></tr>
-<tr><td><code>client.log(...)</code></td><td>Scrie în pagina <b>Tests</b></td></tr>
+<tr><td><code>client.log(...)</code></td><td>Scrie în pagina <b>Teste</b></td></tr>
 <tr><td><code>client.global.set(name, value)</code></td><td>Setează o variabilă pentru toate cererile următoare, până se închide NotepadEX</td></tr>
 <tr><td><code>request.variables.set(name, value)</code></td><td>Setează o variabilă doar pentru această cerere</td></tr>
 <tr><td><code>response.status</code>, <code>response.body</code></td><td>Răspunsul; corpul este un obiect când e JSON</td></tr>
@@ -116,13 +116,13 @@ Content-Type: application/json
 <div class="callout"><p>Secretele se pun în <code>http-client.private.env.json</code>, care are aceeași formă. Valorile lui au prioritate. Ține acel fișier în afara git.</p></div>
 
 <h2>Răspunsul</h2>
-<p>Panoul arată starea, timpul și dimensiunea, și corpul colorat sau imaginea. JSON și XML sunt indentate; <b>Raw</b> le arată așa cum au venit. <b>Headers</b> are și redirecționările, <b>Request</b> arată ce s-a trimis, iar <b>Salvare…</b> scrie corpul într-un fișier.</p>
-<p><b>History</b> are ultimele 200 de cereri. Între rulări se păstrează doar ora, adresa, fișierul și cum a mers, niciodată antete, corpuri sau secrete.</p>
+<p>Panoul arată starea, timpul și dimensiunea, și corpul colorat sau imaginea. JSON și XML sunt indentate; <b>Brut</b> le arată așa cum au venit. <b>Antete</b> are și redirecționările, <b>Cerere</b> arată ce s-a trimis, iar <b>Salvare…</b> scrie corpul într-un fișier.</p>
+<p><b>Istoric</b> are ultimele 200 de cereri. Între rulări se păstrează doar ora, adresa, fișierul și cum a mers, niciodată antete, corpuri sau secrete.</p>
 
 <h2>cURL</h2>
 <ul>
-<li><b>Copy Request as cURL</b> copiază cererea de la cursor pentru un shell, cu valorile variabilelor, inclusiv secretele.</li>
-<li><b>Paste cURL as HTTP Request</b> transformă o comandă din clipboard, precum cea dată de <b>Copy as cURL</b> a unui browser, într-o cerere.</li>
+<li><b>Copiază cererea ca cURL</b> copiază cererea de la cursor pentru un shell, cu valorile variabilelor, inclusiv secretele.</li>
+<li><b>Lipește cURL ca cerere HTTP</b> transformă o comandă din clipboard, precum cea dată de <b>Copy as cURL</b> a unui browser, într-o cerere.</li>
 </ul>
 
 <h2>Limite</h2>

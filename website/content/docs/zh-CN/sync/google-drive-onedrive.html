@@ -9,8 +9,8 @@ description: 将 NotepadEX 中打开的文档保存在你的 Google Drive 或 On
 
 <h2 id="turn-on">链接 Google Drive 或 OneDrive</h2>
 <ol class="steps" data-howto="用 Google Drive 或 OneDrive 同步 NotepadEX">
-<li>选择 <b>设置 &gt; Cloud Sync...</b>。如果已链接某个服务，先点击 <b>Unlink</b>：只有在未链接任何服务时才能更改服务。</li>
-<li>在 <b>Service</b> 下选择 <b>Google Drive</b> 或 <b>OneDrive</b>。</li>
+<li>选择 <b>设置 &gt; 云同步...</b>。如果已链接某个服务，先点击 <b>取消关联</b>：只有在未链接任何服务时才能更改服务。</li>
+<li>在 <b>服务</b> 下选择 <b>Google Drive</b> 或 <b>OneDrive</b>。</li>
 <li>如果窗口提示此版本没有该服务的应用，请按下文注册你自己的应用。</li>
 <li>点击 <b>Link Google Drive...</b> 或 <b>Link OneDrive...</b>，在浏览器打开的页面中允许 NotepadEX。</li>
 <li>在其他设备上用同一账户和同一应用做同样操作。</li>
@@ -28,7 +28,7 @@ description: 将 NotepadEX 中打开的文档保存在你的 Google Drive 或 On
 <li>在 <a href="https://console.cloud.google.com/apis/library/drive.googleapis.com" rel="noopener">Google Cloud 控制台</a>中创建项目并启用 <b>Google Drive API</b>。</li>
 <li>在 <a href="https://console.cloud.google.com/auth/overview" rel="noopener">Google Auth Platform</a> 中设置为面向<b>外部</b>用户，在 <b>Data Access</b> 下添加范围 <code>.../auth/drive.appdata</code>，并在 <b>Audience &gt; Test users</b> 下添加你的 Google 账户。</li>
 <li>在 <b>Clients</b> 下创建客户端。桌面版程序选择 <b>Desktop app</b>：Google 随后会将浏览器重定向回 <code>http://127.0.0.1:48735/</code>，无需任何设置。网页版选择 <b>Web application</b>，已授权的 JavaScript 来源为 <code>https://www.notepadex.com</code>，已授权的重定向 URI 为 <code>https://www.notepadex.com/app/</code>。</li>
-<li>将<b>客户端 ID</b> 和<b>客户端密钥</b>粘贴到 <b>Your own Google app</b> 并点击 <b>Use this app</b>。（Google 给桌面客户端一个它并不当作密钥对待的“密钥”；NotepadEX 只将它发送给 Google。）</li>
+<li>将<b>客户端 ID</b> 和<b>客户端密钥</b>粘贴到 <b>您自己的 Google 应用</b> 并点击 <b>使用此应用</b>。（Google 给桌面客户端一个它并不当作密钥对待的“密钥”；NotepadEX 只将它发送给 Google。）</li>
 </ol>
 
 <h2 id="onedrive">你自己的 Microsoft 应用</h2>
@@ -36,7 +36,7 @@ description: 将 NotepadEX 中打开的文档保存在你的 Google Drive 或 On
 <li>打开 Microsoft Entra 中的<a href="https://entra.microsoft.com/#view/Microsoft_AAD_RegisteredApps/ApplicationsListBlade" rel="noopener">应用注册</a>，点击<b>新注册</b>。在支持的账户类型下选择<b>任何组织目录中的账户和个人 Microsoft 账户</b>。</li>
 <li>在<b>身份验证</b>下添加平台：桌面版程序用<b>移动和桌面应用程序</b>，重定向 URI 为 <code>http://127.0.0.1:48735/</code>；网页版用<b>单页应用程序</b>，URI 为 <code>https://www.notepadex.com/app/</code>。</li>
 <li>在 <b>API 权限</b>下添加 Microsoft Graph 委托权限 <code>Files.ReadWrite.AppFolder</code> 和 <code>offline_access</code>。无需客户端密钥。</li>
-<li>将 <b>Application (client) ID</b> 粘贴到 <b>Your own Microsoft app</b> 并点击 <b>Use this app</b>。</li>
+<li>将 <b>应用程序（客户端）ID</b> 粘贴到 <b>您自己的 Microsoft 应用</b> 并点击 <b>使用此应用</b>。</li>
 </ol>
 <p>Microsoft 将在浏览器中建立的链接限制为一天不使用即失效：如果网页版超过这段时间未打开，请重新链接 OneDrive。桌面版程序保持链接。</p>
 

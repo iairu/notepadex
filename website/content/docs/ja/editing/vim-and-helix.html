@@ -3,11 +3,11 @@ title: Vim と Helix のモード
 seo: Vim モード、Helix モード、キーマップ
 description: NotepadEX で Vim や Helix のキーで編集し、接頭キーに続けられるキーを確認できます。VS Code、Zed、Sublime Text、JetBrains IDE、Emacs のショートカットも使えます。
 -->
-<p>NotepadEX は Notepad++ のキーで始まります。<b>設定 &gt; 環境設定 &gt; Keymap</b> には、Vim や Helix のモード編集と、他のエディターのショートカットがあります。Windows、macOS、Linux、Web アプリで同じように動作します。</p>
+<p>NotepadEX は Notepad++ のキーで始まります。<b>設定 &gt; 環境設定 &gt; キーマップ</b> には、Vim や Helix のモード編集と、他のエディターのショートカットがあります。Windows、macOS、Linux、Web アプリで同じように動作します。</p>
 <figure><img src="/docs-img/vim-mode.webp" alt="g キーを押した後の Vim モード: ステータスバーに NORMAL と表示され、下部の枠に続けられるキーが一覧表示されます"><figcaption>Vim モード。g などのキーの後、続けられるキーが枠に一覧表示されます。</figcaption></figure>
 
 <h2>Vim モード</h2>
-<p><b>環境設定 &gt; Keymap</b> でオンにするか、<a href="/docs/customize/title-bar-and-palette/">コマンドパレット</a>の Vim コマンドを使います。ステータスバーにモードが表示され、<kbd>Esc</kbd> か <kbd>Ctrl+[</kbd> でノーマルモードに戻ります。次を備えています。</p>
+<p><b>環境設定 &gt; キーマップ</b> でオンにするか、<a href="/docs/customize/title-bar-and-palette/">コマンドパレット</a>の Vim コマンドを使います。ステータスバーにモードが表示され、<kbd>Esc</kbd> か <kbd>Ctrl+[</kbd> でノーマルモードに戻ります。次を備えています。</p>
 <ul>
 <li>ノーマル、挿入、置換、ビジュアル、ビジュアルライン、ビジュアルブロックの各モード、カウント（<code>3dd</code>）、直前の変更を繰り返す <code>.</code>。</li>
 <li>モーションとテキストオブジェクトを伴うオペレーター: <code>dw</code>、<code>ci"</code>、<code>yap</code>、<code>gUiw</code>、<code>=</code>、<code>&lt;</code>、<code>&gt;</code>。</li>
@@ -52,9 +52,9 @@ description: NotepadEX で Vim や Helix のキーで編集し、接頭キーに
 <h2>その他の設定</h2>
 <ul>
 <li><b>Let Vim and Helix use Ctrl keys</b> を選ぶと、<kbd>Ctrl+D</kbd>、<kbd>Ctrl+U</kbd>、<kbd>Ctrl+F</kbd>、<kbd>Ctrl+B</kbd> などを Vim や Helix が使います。選ばなければ、NotepadEX での意味のままです。</li>
-<li><b>Yank and put use the system clipboard</b> を選ぶと、<code>y</code> と <code>p</code> が他のプログラムとクリップボードを共有します。</li>
+<li><b>ヤンクとプットでシステムのクリップボードを使う</b> を選ぶと、<code>y</code> と <code>p</code> が他のプログラムとクリップボードを共有します。</li>
 </ul>
 
 <h2>キーマップのプリセット</h2>
-<p><b>Keymap Preset</b> で <b>VS Code</b>、<b>Zed</b>、<b>Sublime Text</b>、<b>JetBrains</b>、<b>Emacs</b> を選ぶと、コマンドに使い慣れたキーを割り当てます。<b>Notepad++ (default)</b> で元のキーに戻ります。マクロと実行コマンドのキーは変わりません。各キーは<a href="/docs/customize/keyboard-shortcuts/">ショートカット管理</a>で個別に変更できます。</p>
+<p><b>キーマップのプリセット</b> で <b>VS Code</b>、<b>Zed</b>、<b>Sublime Text</b>、<b>JetBrains</b>、<b>Emacs</b> を選ぶと、コマンドに使い慣れたキーを割り当てます。<b>Notepad++(既定)</b> で元のキーに戻ります。マクロと実行コマンドのキーは変わりません。各キーは<a href="/docs/customize/keyboard-shortcuts/">ショートカット管理</a>で個別に変更できます。</p>
 <figure><img src="/docs-img/prefs-keymap.webp" alt="Vim と Helix モードのオプションと、キーマッププリセットの一覧がある環境設定の Keymap ページ"><figcaption>設定 &gt; 環境設定 &gt; Keymap。</figcaption></figure>

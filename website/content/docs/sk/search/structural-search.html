@@ -3,16 +3,16 @@ title: Štrukturálne hľadanie a nahradenie
 seo: Štrukturálne hľadanie a nahradenie kódu
 description: Hľadajte a nahrádzajte kód podľa syntaxe v NotepadEX: vzory s metapremennými, náhľad každej zmeny a hľadanie v dokumente alebo celom priečinku.
 -->
-<p>Štrukturálne hľadanie nájde kód podľa syntaxe, nie textu. Napíšte kus kódu, dajte <code>$NAME</code> tam, kde môže byť čokoľvek, a NotepadEX nájde každé miesto postavené rovnako, nech sú medzery či zalomenia akékoľvek, a nikdy v komentári ani reťazci. Zvoľte <b>Hľadať &gt; Structural Search and Replace</b>. <a href="/docs/search/find-and-replace/">Dialóg Hľadať</a> ostáva, aký je.</p>
+<p>Štrukturálne hľadanie nájde kód podľa syntaxe, nie textu. Napíšte kus kódu, dajte <code>$NAME</code> tam, kde môže byť čokoľvek, a NotepadEX nájde každé miesto postavené rovnako, nech sú medzery či zalomenia akékoľvek, a nikdy v komentári ani reťazci. Zvoľte <b>Hľadať &gt; Štruktúrne hľadanie a nahradenie</b>. <a href="/docs/search/find-and-replace/">Dialóg Hľadať</a> ostáva, aký je.</p>
 <figure><img src="/docs-img/structural-search.webp" alt="Okno Structural Search and Replace so vzorom console.log s tromi bodkami argumentov, náhradou a zoznamom zmien v troch súboroch, staré riadky červené a nové zelené, každý so zaškrtávacím políčkom"><figcaption>Každá zmena sa zobrazí skôr, než sa vykoná.</figcaption></figure>
 
 <h2>Hľadanie kódu</h2>
 <ol class="steps" data-howto="Hľadajte kód podľa syntaxe v NotepadEX">
-<li>Zvoľte <b>Hľadať &gt; Structural Search and Replace</b>. Vybraný kód sa stane vzorom.</li>
-<li>Do <b>Find code like</b> napíšte hľadaný kód s metapremennými pre časti, ktoré sa menia: <code>console.log($$$ARGS)</code>.</li>
-<li>V <b>Search in</b> vyberte aktuálny dokument, výber, všetky otvorené dokumenty alebo priečinok.</li>
+<li>Zvoľte <b>Hľadať &gt; Štruktúrne hľadanie a nahradenie</b>. Vybraný kód sa stane vzorom.</li>
+<li>Do <b>Nájsť kód ako</b> napíšte hľadaný kód s metapremennými pre časti, ktoré sa menia: <code>console.log($$$ARGS)</code>.</li>
+<li>V <b>Hľadať v</b> vyberte aktuálny dokument, výber, všetky otvorené dokumenty alebo priečinok.</li>
 <li>Zhody sa vypisujú pri písaní. Pre priečinok kliknite na <b>Hľadať všetko</b> alebo stlačte <kbd>Ctrl+Enter</kbd>.</li>
-<li>Kliknutím na zhodu na ňu prejdete, alebo kliknite na <b>Show in Search Results</b> a prechádzajte ich klávesom <kbd>F4</kbd> v paneli <a href="/docs/search/search-results/">Search results</a>.</li>
+<li>Kliknutím na zhodu na ňu prejdete, alebo kliknite na <b>Zobraziť vo výsledkoch hľadania</b> a prechádzajte ich klávesom <kbd>F4</kbd> v paneli <a href="/docs/search/search-results/">Search results</a>.</li>
 </ol>
 
 <h2>Vzory</h2>
@@ -34,12 +34,12 @@ description: Hľadajte a nahrádzajte kód podľa syntaxe v NotepadEX: vzory s m
 <li>Zaškrtnite <b>Nahradiť čím</b> a napíšte nový kód s rovnakými metapremennými: <code>log.debug($$$ARGS)</code>. Prázdne pole kód odstráni.</li>
 <li>Prejdite zmeny. Staré riadky sú červené a nové zelené. Zrušením zaškrtnutia zmenu či celý súbor vynecháte.</li>
 <li>Kliknite na <b>Nahradiť</b>.</li>
-<li>Vrátite to kliknutím na <b>Späť</b> alebo neskôr cez <b>Hľadať &gt; Undo Structural Replace</b>. Obnoví všetky súbory naraz.</li>
+<li>Vrátite to kliknutím na <b>Späť</b> alebo neskôr cez <b>Hľadať &gt; Vrátiť späť štruktúrne nahradenie</b>. Obnoví všetky súbory naraz.</li>
 </ol>
 <p>Otvorené dokumenty sa zmenia v editore a ešte sa neuložia; <kbd>Ctrl+Z</kbd> to v jednom z nich vráti. Neotvorené súbory sa uložia hneď. Späť funguje 30 dní, <a href="/docs/search/find-in-files/#undo">aj po reštarte</a>. Súbor sa vynechá, keď sa od hľadania zmenil, je chránený proti zápisu alebo jeho kódovanie neudrží nový text, a Späť vynechá súbor, ktorý ste po nahradení zmenili.</p>
 
 <h2>Zúženie zhôd</h2>
-<p>Otvorte <b>Only where</b> a napíšte jednu podmienku na riadok:</p>
+<p>Otvorte <b>Iba kde</b> a napíšte jednu podmienku na riadok:</p>
 <ul>
 <li><code>$A ~ ^get</code>: kód zodpovedá <a href="/docs/search/regular-expressions/">regulárnemu výrazu</a>.</li>
 <li><code>$A !~ ^get</code>: nezodpovedá.</li>
@@ -47,5 +47,5 @@ description: Hľadajte a nahrádzajte kód podľa syntaxe v NotepadEX: vzory s m
 </ul>
 
 <h2>Jazyky a priečinky</h2>
-<p>Funguje v každom jazyku, ktorý má <a href="/docs/code/syntax-highlighting/">gramatiku tree-sitter</a>. Vzor sa číta v jazyku aktuálneho dokumentu, pokiaľ nevyberiete iný. V priečinku sa prehľadávajú len súbory toho jazyka a vzor JavaScriptu hľadá aj v TypeScript a TSX, vzor C v C++. <b>Files</b> prijíma filtre z <a href="/docs/search/find-in-files/">Hľadať v súboroch</a>. Skryté priečinky a priečinky ako <code>node_modules</code> a <code>target</code> sa vynechávajú. Priečinky na serveri sa neprehľadávajú, iba dokumenty z nich otvorené. Vo webovej aplikácii hľadáte v otvorených dokumentoch.</p>
+<p>Funguje v každom jazyku, ktorý má <a href="/docs/code/syntax-highlighting/">gramatiku tree-sitter</a>. Vzor sa číta v jazyku aktuálneho dokumentu, pokiaľ nevyberiete iný. V priečinku sa prehľadávajú len súbory toho jazyka a vzor JavaScriptu hľadá aj v TypeScript a TSX, vzor C v C++. <b>Súbory</b> prijíma filtre z <a href="/docs/search/find-in-files/">Hľadať v súboroch</a>. Skryté priečinky a priečinky ako <code>node_modules</code> a <code>target</code> sa vynechávajú. Priečinky na serveri sa neprehľadávajú, iba dokumenty z nich otvorené. Vo webovej aplikácii hľadáte v otvorených dokumentoch.</p>
 <p>To, čo gramatika nečíta ako kód, sa nenájde: volanie v argumentoch makra Rust ako <code>assert!</code> je preň len rad tokenov.</p>

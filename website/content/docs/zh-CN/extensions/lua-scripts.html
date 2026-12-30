@@ -9,21 +9,21 @@ description: 在 NotepadEX 中编写 Lua 脚本来编辑文档、运行菜单命
 
 <h2>编写并运行脚本</h2>
 <ol class="steps" data-howto="在 NotepadEX 中编写 Lua 脚本">
-<li>选择 <b>插件 &gt; Lua Scripts &gt; New Script...</b> 并为其命名。它会打开一个将选中文本转为大写的小脚本。</li>
-<li>修改它，并在同一菜单中选择 <b>Run Current Document as Script</b> 试运行。任何打开的文档（无论是否已保存）都可以这样运行。</li>
-<li>保存。它现在列在 <b>插件 &gt; Lua Scripts</b> 和<a href="/docs/customize/title-bar-and-palette/">命令面板</a>（<kbd>Ctrl+Shift+P</kbd>）中。</li>
+<li>选择 <b>插件 &gt; Lua 脚本 &gt; 新建脚本...</b> 并为其命名。它会打开一个将选中文本转为大写的小脚本。</li>
+<li>修改它，并在同一菜单中选择 <b>将当前文档作为脚本运行</b> 试运行。任何打开的文档（无论是否已保存）都可以这样运行。</li>
+<li>保存。它现在列在 <b>插件 &gt; Lua 脚本</b> 和<a href="/docs/customize/title-bar-and-palette/">命令面板</a>（<kbd>Ctrl+Shift+P</kbd>）中。</li>
 </ol>
-<p>脚本对文档的所有修改算作一步：<kbd>Ctrl+Z</kbd> 可全部撤回。<b>Add Example Scripts</b> 在菜单中加入几个供学习的脚本。</p>
-<p>脚本是设置文件夹的 <code>scripts</code> 文件夹中的 <code>.lua</code> 文件；<b>Open Scripts Folder</b> 打开它。其中的文件夹成为子菜单。<code>scripts/lib</code> 中的文件不列出：它们是脚本用 <code>require</code> 加载的模块。</p>
+<p>脚本对文档的所有修改算作一步：<kbd>Ctrl+Z</kbd> 可全部撤回。<b>添加示例脚本</b> 在菜单中加入几个供学习的脚本。</p>
+<p>脚本是设置文件夹的 <code>scripts</code> 文件夹中的 <code>.lua</code> 文件；<b>打开脚本文件夹</b> 打开它。其中的文件夹成为子菜单。<code>scripts/lib</code> 中的文件不列出：它们是脚本用 <code>require</code> 加载的模块。</p>
 
 <h2>将脚本绑定到快捷键</h2>
-<p>选择 <b>插件 &gt; Lua Scripts &gt; Modify Shortcut...</b>，或打开 <b>设置 &gt; 管理快捷键</b> 的 <b>插件命令</b> 标签页，双击脚本。更多内容见<a href="/docs/customize/keyboard-shortcuts/">键盘快捷键</a>。</p>
+<p>选择 <b>插件 &gt; Lua 脚本 &gt; 修改快捷键...</b>，或打开 <b>设置 &gt; 管理快捷键</b> 的 <b>插件命令</b> 标签页，双击脚本。更多内容见<a href="/docs/customize/keyboard-shortcuts/">键盘快捷键</a>。</p>
 
 <h2>脚本控制台</h2>
-<p><b>插件 &gt; Lua Scripts &gt; Show Script Console</b> 显示脚本的 <code>print</code> 输出及错误：点击错误可跳到对应行。在底部一行输入 Lua 并按 <kbd>Enter</kbd> 运行；表达式的值会打印出来，<kbd>Up</kbd> 调出之前输入的行。<b>Stop</b> 结束运行过久的脚本。</p>
+<p><b>插件 &gt; Lua 脚本 &gt; 显示脚本控制台</b> 显示脚本的 <code>print</code> 输出及错误：点击错误可跳到对应行。在底部一行输入 Lua 并按 <kbd>Enter</kbd> 运行；表达式的值会打印出来，<kbd>Up</kbd> 调出之前输入的行。<b>停止</b> 结束运行过久的脚本。</p>
 
 <h2>将宏转为脚本</h2>
-<p><b>宏 &gt; Convert Macro to Script</b> 列出已录制的宏和已保存的宏，并将你选的宏作为脚本打开。其步骤变成如下的行，可按需修改：</p>
+<p><b>宏 &gt; 将宏转换为脚本</b> 列出已录制的宏和已保存的宏，并将你选的宏作为脚本打开。其步骤变成如下的行，可按需修改：</p>
 <pre><code>local function macro()
   editor:type("- ")
   editor:key("Down")
@@ -33,13 +33,13 @@ end
 npp.until_end(macro)</code></pre>
 
 <h2>响应事件</h2>
-<p>脚本 <code>startup.lua</code> 在 NotepadEX 启动时运行：选择 <b>Edit Startup Script</b> 创建它。在这里放置事件发生时运行的函数。下例在每次保存 Python 文件时删除行尾空格：</p>
+<p>脚本 <code>startup.lua</code> 在 NotepadEX 启动时运行：选择 <b>编辑启动脚本</b> 创建它。在这里放置事件发生时运行的函数。下例在每次保存 Python 文件时删除行尾空格：</p>
 <pre><code>npp.on("beforesave", function(doc)
   if doc:name():match("%.py$") then
     doc:replace("[ \\t]+$", "", { regex = true })
   end
 end)</code></pre>
-<p>脚本结束后函数仍保持注册。再次运行脚本会替换它们，<b>Remove Event Handlers and Timers</b> 全部移除，出错的函数会被移除并在控制台显示错误。用 <code>-noPlugin</code> 启动 NotepadEX 会跳过 <code>startup.lua</code>。</p>
+<p>脚本结束后函数仍保持注册。再次运行脚本会替换它们，<b>移除事件处理程序和定时器</b> 全部移除，出错的函数会被移除并在控制台显示错误。用 <code>-noPlugin</code> 启动 NotepadEX 会跳过 <code>startup.lua</code>。</p>
 <table>
 <thead><tr><th>事件</th><th>适用情况</th><th>函数接收</th></tr></thead>
 <tbody>

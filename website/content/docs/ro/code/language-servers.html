@@ -18,10 +18,10 @@ description: NotepadEX rulează și instalează servere de limbaj pentru complet
 <li>Celelalte apariții ale simbolului de sub cursor sunt evidențiate.</li>
 <li><a href="/docs/code/outline-and-breadcrumbs/">Lista funcțiilor, breadcrumbs</a> și restrângerea folosesc imaginea pe care o are serverul despre fișier.</li>
 </ul>
-<p>38 de limbaje nu au un server care să poată fi instalat, printre care Batch, AutoIt, Visual Basic, Tcl, NSIS, Inno Setup, SAS, PostScript, INI și fișierele de registry. Pentru ele NotepadEX are un motor propriu, afișat ca <b>built-in</b> în bara de stare. Completează și explică numele limbajului, găsește definițiile și utilizările, redenumește și marchează blocurile fără sfârșit, șirurile deschise și salturile la etichete inexistente. Verifică și sumele de control din fișierele HEX, numărul de linii din patch-uri și orele din tabelele cron. Nu cunoaște tipurile. Ca să îl dezactivezi, setează <code>"built-in": { "enabled": false }</code> sub <code>servers</code> în <code>lsp.json</code>.</p>
+<p>38 de limbaje nu au un server care să poată fi instalat, printre care Batch, AutoIt, Visual Basic, Tcl, NSIS, Inno Setup, SAS, PostScript, INI și fișierele de registry. Pentru ele NotepadEX are un motor propriu, afișat ca <b>încorporat</b> în bara de stare. Completează și explică numele limbajului, găsește definițiile și utilizările, redenumește și marchează blocurile fără sfârșit, șirurile deschise și salturile la etichete inexistente. Verifică și sumele de control din fișierele HEX, numărul de linii din patch-uri și orele din tabelele cron. Nu cunoaște tipurile. Ca să îl dezactivezi, setează <code>"built-in": { "enabled": false }</code> sub <code>servers</code> în <code>lsp.json</code>.</p>
 
 <h2>Comenzi</h2>
-<p>Restul se află în <b>Module (Plugin-uri) &gt; Language Server</b>, unde Notepad++ ține ce adaugă pluginurile, și în paleta de comenzi ca <b>Language Server: …</b>.</p>
+<p>Restul se află în <b>Module (Plugin-uri) &gt; Server de limbaj</b>, unde Notepad++ ține ce adaugă pluginurile, și în paleta de comenzi ca <b>Language Server: …</b>.</p>
 <table>
 <thead><tr><th>Comandă</th><th>Ce face</th></tr></thead>
 <tbody>
@@ -46,9 +46,9 @@ description: NotepadEX rulează și instalează servere de limbaj pentru complet
 <h2>Cum se instalează serverele</h2>
 <p>Când deschizi un fișier al cărui server nu e pe calculatorul tău, NotepadEX întreabă înainte să îl instaleze. Bara de stare arată, de exemplu, <b>Install taplo?</b> Clic pe el ca să vezi serverul, versiunea și de unde vine, și alege:</p>
 <ul>
-<li><b>Install</b> îl instalează în fundal și îl pornește când e gata. Bara de stare arată progresul.</li>
-<li><b>Not Now</b> întreabă din nou după ce repornești NotepadEX.</li>
-<li><b>Don't Ask Again</b> lasă acest server deoparte, până alegi <b>Language Server: Install for This Language</b> din paletă.</li>
+<li><b>Instalare</b> îl instalează în fundal și îl pornește când e gata. Bara de stare arată progresul.</li>
+<li><b>Nu acum</b> întreabă din nou după ce repornești NotepadEX.</li>
+<li><b>Nu mai întreba</b> lasă acest server deoparte, până alegi <b>Server de limbaj: Instalează pentru acest limbaj</b> din paletă.</li>
 </ul>
 <table>
 <thead><tr><th>Tip</th><th>Cum</th><th>Exemple</th></tr></thead>
@@ -60,12 +60,12 @@ description: NotepadEX rulează și instalează servere de limbaj pentru complet
 </tbody>
 </table>
 <p>Într-un folder de proiect, NotepadEX întreabă mai întâi dacă ai <a href="/docs/files/workspace-and-projects/#trust">încredere în folder</a>, pentru că un server rulează ce îi spun fișierele proiectului. Pe Linux și macOS, un server deschide <a href="/docs/files/workspace-and-projects/#program-access">proiectul și propriile fișiere</a>, nu restul folderului personal.</p>
-<p>Serverele sunt păstrate în <code>lsp-servers</code> din folderul de setări. Un server deja aflat în <code>PATH</code> are întotdeauna prioritate față de unul descărcat, deci se folosește versiunea instalată de tine. Ca să instalezi servere fără să fii întrebat, setează <code>"auto_install": true</code> în <code>lsp.json</code> (mai jos). Cu <code>false</code> nu ești întrebat niciodată, iar <b>Language Server: Install for This Language</b> din paletă instalează unul.</p>
+<p>Serverele sunt păstrate în <code>lsp-servers</code> din folderul de setări. Un server deja aflat în <code>PATH</code> are întotdeauna prioritate față de unul descărcat, deci se folosește versiunea instalată de tine. Ca să instalezi servere fără să fii întrebat, setează <code>"auto_install": true</code> în <code>lsp.json</code> (mai jos). Cu <code>false</code> nu ești întrebat niciodată, iar <b>Server de limbaj: Instalează pentru acest limbaj</b> din paletă instalează unul.</p>
 <p>Fiecare NotepadEX instalează versiuni fixe ale serverelor, nu cele mai noi din ziua respectivă. La descărcări, pachete npm și Python, Node.js și Java verifică și că fișierele sunt exact cele așteptate și nu rulează unul modificat. Versiuni mai noi ale serverelor vin cu versiuni mai noi ale NotepadEX. Două unelte nu sunt fixate: serverul de limbaj al GitHub Copilot, pe care GitHub îl cere recent, și ce descarcă extensiile Zed.</p>
 <p>Unele servere rulează alături de cel principal: ESLint, Tailwind CSS și Biome alături de serverul TypeScript, Ruff alături de Pyright. ESLint, Tailwind CSS și Biome pornesc doar în proiectele care au fișierul lor de configurare.</p>
 
 <h2>Setări: lsp.json</h2>
-<p><b>Module (Plugin-uri) &gt; Language Server &gt; Settings (lsp.json)</b> sau <b>Language Server: Settings</b> din paletă deschide <code>lsp.json</code> din folderul de setări. Aici poți opri servere, le poți schimba linia de comandă, le poți transmite setări și poți adăuga servere pentru alte limbaje:</p>
+<p><b>Module (Plugin-uri) &gt; Server de limbaj &gt; Setări (lsp.json)</b> sau <b>Server de limbaj: Setări</b> din paletă deschide <code>lsp.json</code> din folderul de setări. Aici poți opri servere, le poți schimba linia de comandă, le poți transmite setări și poți adăuga servere pentru alte limbaje:</p>
 <pre><code>{
   "format_on_save": true,
   "inlay_hints": true,
@@ -91,9 +91,9 @@ description: NotepadEX rulează și instalează servere de limbaj pentru complet
 <p>Și extensiile Zed pot aduce servere de limbaj; vezi <a href="/docs/extensions/zed-extensions/">Extensii Zed</a>.</p>
 
 <h2 id="python">Alege mediul Python</h2>
-<p>Pentru un fișier Python, bara de stare arată mediul folosit de proiect, de exemplu <b>Python 3.12 (.venv)</b>. Clic pe el ca să alegi altul. Lista are mediile virtuale venv, uv și Poetry și mediile conda găsite pentru proiect, plus <b>System Python (PATH)</b>. Alegerea se păstrează pentru fiecare proiect.</p>
-<p>Până alegi unul, este <b>Automatic</b>: un mediu virtual din proiect are prioritate, <code>.venv</code> și <code>venv</code> înaintea altora. Este căutat în folderul fișierului sau într-unul de deasupra, până la folderul deschis sau la depozit (sau până la trei foldere deasupra unui fișier care nu e în niciunul), inclusiv când îl creezi cât proiectul e deschis.</p>
-<p>Pentru un mediu din altă parte, alege <b>Link Environment Folder...</b> sau <b>Link Interpreter...</b> pentru un program Python. El apare apoi în lista tuturor proiectelor, până apeși <b>Unlink</b>. <b>New Environment or Packages...</b> creează unul <a href="/docs/code/notebooks-and-repl/#packages">dintr-un șablon</a>.</p>
+<p>Pentru un fișier Python, bara de stare arată mediul folosit de proiect, de exemplu <b>Python 3.12 (.venv)</b>. Clic pe el ca să alegi altul. Lista are mediile virtuale venv, uv și Poetry și mediile conda găsite pentru proiect, plus <b>Python al sistemului (PATH)</b>. Alegerea se păstrează pentru fiecare proiect.</p>
+<p>Până alegi unul, este <b>Automat</b>: un mediu virtual din proiect are prioritate, <code>.venv</code> și <code>venv</code> înaintea altora. Este căutat în folderul fișierului sau într-unul de deasupra, până la folderul deschis sau la depozit (sau până la trei foldere deasupra unui fișier care nu e în niciunul), inclusiv când îl creezi cât proiectul e deschis.</p>
+<p>Pentru un mediu din altă parte, alege <b>Leagă un folder de mediu...</b> sau <b>Leagă un interpretor...</b> pentru un program Python. El apare apoi în lista tuturor proiectelor, până apeși <b>Anulează asocierea</b>. <b>Mediu nou sau pachete...</b> creează unul <a href="/docs/code/notebooks-and-repl/#packages">dintr-un șablon</a>.</p>
 <p>Serverele de limbaj, sarcinile, testele, depanatorul, terminalele noi și <a href="/docs/code/notebooks-and-repl/#python-environment">notebookurile</a> folosesc mediul.</p>
 <p>Pyright, basedpyright, pylsp și Ruff pornesc cu acel mediu, iar <a href="/docs/code/tasks/">sarcinile</a> și <a href="/docs/code/terminal/">terminalele</a> noi rulează cu el activat. Aceasta este doar în aplicația de desktop.</p>
 
@@ -108,7 +108,7 @@ description: NotepadEX rulează și instalează servere de limbaj pentru complet
 <tr><td>Java</td><td>JDK-urile SDKMAN!, IntelliJ IDEA, Gradle, asdf, mise, Homebrew, folderele sistemului și <code>JAVA_HOME</code></td><td><code>.java-version</code>, <code>.sdkmanrc</code></td></tr>
 </tbody>
 </table>
-<p>Cu <b>Automatic</b>, un proiect primește versiunea cerută de un astfel de fișier, inclusiv din <code>.tool-versions</code> sau <code>mise.toml</code>, altfel pe cea a sistemului. Când versiunea nu e instalată, lista spune asta; NotepadEX nu instalează una. După ce instalezi o versiune sau modifici un astfel de fișier, alege <b>Refresh Versions</b> din listă.</p>
+<p>Cu <b>Automat</b>, un proiect primește versiunea cerută de un astfel de fișier, inclusiv din <code>.tool-versions</code> sau <code>mise.toml</code>, altfel pe cea a sistemului. Când versiunea nu e instalată, lista spune asta; NotepadEX nu instalează una. După ce instalezi o versiune sau modifici un astfel de fișier, alege <b>Reîmprospătează versiunile</b> din listă.</p>
 <p><a href="/docs/code/tasks/">Sarcinile</a>, <a href="/docs/code/test-explorer/">testele</a>, <a href="/docs/code/debugger/">depanatorul</a>, formatoarele și <a href="/docs/code/terminal/">terminalele</a> noi ale proiectului folosesc versiunea. La fel fac rust-analyzer și gopls, iar Eclipse JDT LS îți verifică codul cu acel JDK. Serverele JavaScript și TypeScript rulează în continuare pe un Node.js propriu. Un terminal deja deschis își păstrează versiunea, iar fișierele de pornire ale shellului o pot totuși schimba.</p>
 <p>Aceasta este pentru fișierele de pe acest calculator, în aplicația de desktop. În WSL, prin SSH și în containerele de dezvoltare se folosește versiunea instalată acolo.</p>
 
@@ -117,8 +117,8 @@ description: NotepadEX rulează și instalează servere de limbaj pentru complet
 <p>Pornește din nou singur când revii la unul dintre fișierele lui și îți recitește proiectul, ca prima dată când ai deschis fișierul. Ca să schimbi timpul, setează <code>"rest_after"</code> în <code>lsp.json</code> la alt număr de minute, sau la <code>0</code> ca serverele să rămână pornite.</p>
 
 <h2 id="memory">Când un server folosește prea multă memorie</h2>
-<p>NotepadEX oprește un server care folosește mai mult de jumătate din memoria calculatorului, înainte să încetinească tot restul, și te anunță. Serverul repornește singur o dată. Dacă se întâmplă din nou într-o oră, rămâne oprit până alegi <b>Language Server: Restart</b>.</p>
-<p><b>Fișier &gt; Helper Programs</b> arată câtă memorie și cât timp de procesor folosește fiecare server de limbaj, agent și server MCP. Acolo îi poți opri sau reporni și poți alege altă limită sau niciuna. Agenții pot folosi mai mult decât limita, din cauza build-urilor pe care le rulează, dar când calculatorul e aproape fără memorie și <a href="/docs/files/windows-and-tabs/#sleeping-tabs">ce eliberează NotepadEX singur</a> nu e suficient, este oprit cel mai mare program, inclusiv agenți. Serverele de pe alt calculator, dintr-un container sau din WSL nu sunt măsurate.</p>
+<p>NotepadEX oprește un server care folosește mai mult de jumătate din memoria calculatorului, înainte să încetinească tot restul, și te anunță. Serverul repornește singur o dată. Dacă se întâmplă din nou într-o oră, rămâne oprit până alegi <b>Server de limbaj: Repornește</b>.</p>
+<p><b>Fișier &gt; Programe auxiliare</b> arată câtă memorie și cât timp de procesor folosește fiecare server de limbaj, agent și server MCP. Acolo îi poți opri sau reporni și poți alege altă limită sau niciuna. Agenții pot folosi mai mult decât limita, din cauza build-urilor pe care le rulează, dar când calculatorul e aproape fără memorie și <a href="/docs/files/windows-and-tabs/#sleeping-tabs">ce eliberează NotepadEX singur</a> nu e suficient, este oprit cel mai mare program, inclusiv agenți. Serverele de pe alt calculator, dintr-un container sau din WSL nu sunt măsurate.</p>
 
 <h2>Note pe platforme</h2>
 <div class="os">
@@ -137,7 +137,7 @@ description: NotepadEX rulează și instalează servere de limbaj pentru complet
 
 <h2>Când ceva nu funcționează</h2>
 <ul>
-<li>Bara de stare afișează numele și starea serverului. Dacă scrie că un server nu este instalat, urmează indicația sau rulează <b>Language Server: Install for This Language</b>.</li>
+<li>Bara de stare afișează numele și starea serverului. Dacă scrie că un server nu este instalat, urmează indicația sau rulează <b>Server de limbaj: Instalează pentru acest limbaj</b>.</li>
 <li>Multe servere au nevoie de rădăcina proiectului ca să funcționeze bine: deschide folderul proiectului cu <b>Fișier &gt; Deschide un folder ca spațiu de lucru</b> sau păstrează fișierul în depozitul său git.</li>
-<li><b>Language Server: Restart</b> din paletă repornește serverele fișierului.</li>
+<li><b>Server de limbaj: Repornește</b> din paletă repornește serverele fișierului.</li>
 </ul>

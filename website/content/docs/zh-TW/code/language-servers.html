@@ -18,10 +18,10 @@ description: NotepadEX 會執行語言伺服器，提供自動完成、懸停資
 <li>游標所在符號的其他出現位置會以醒目提示顯示。</li>
 <li><a href="/docs/code/outline-and-breadcrumbs/">函式清單、導覽路徑</a>和摺疊會使用伺服器對檔案的理解。</li>
 </ul>
-<p>有 38 種語言沒有可安裝的伺服器，其中包括 Batch、AutoIt、Visual Basic、Tcl、NSIS、Inno Setup、SAS、PostScript、INI 和登錄檔。對於這些語言，NotepadEX 有自己的引擎，狀態列顯示為 <b>built-in</b>。它能自動完成並說明語言中的名稱、尋找定義與用法、重新命名，並標示沒有結尾的區塊、未關閉的字串和跳到不存在標籤的跳轉。它也會檢查 HEX 檔案的總和檢查碼、修補檔的行數和 cron 表的時間。它不認識型別。若要關閉，請在 <code>lsp.json</code> 的 <code>servers</code> 底下設定 <code>"built-in": { "enabled": false }</code>。</p>
+<p>有 38 種語言沒有可安裝的伺服器，其中包括 Batch、AutoIt、Visual Basic、Tcl、NSIS、Inno Setup、SAS、PostScript、INI 和登錄檔。對於這些語言，NotepadEX 有自己的引擎，狀態列顯示為 <b>內建</b>。它能自動完成並說明語言中的名稱、尋找定義與用法、重新命名，並標示沒有結尾的區塊、未關閉的字串和跳到不存在標籤的跳轉。它也會檢查 HEX 檔案的總和檢查碼、修補檔的行數和 cron 表的時間。它不認識型別。若要關閉，請在 <code>lsp.json</code> 的 <code>servers</code> 底下設定 <code>"built-in": { "enabled": false }</code>。</p>
 
 <h2>命令</h2>
-<p>其他功能在 <b>外掛 &gt; Language Server</b>（Notepad++ 存放外掛程式所加功能的位置），以及命令選擇區中的 <b>Language Server: …</b>。</p>
+<p>其他功能在 <b>外掛 &gt; 語言伺服器</b>（Notepad++ 存放外掛程式所加功能的位置），以及命令選擇區中的 <b>Language Server: …</b>。</p>
 <table>
 <thead><tr><th>命令</th><th>作用</th></tr></thead>
 <tbody>
@@ -47,8 +47,8 @@ description: NotepadEX 會執行語言伺服器，提供自動完成、懸停資
 <p>當你開啟的檔案所需伺服器不在電腦上時，NotepadEX 會先詢問再安裝。例如狀態列會顯示 <b>Install taplo?</b>，按一下可查看伺服器、版本和來源，然後選擇：</p>
 <ul>
 <li><b>安裝</b> 在背景安裝，就緒後啟動。狀態列顯示進度。</li>
-<li><b>Not Now</b> 在你重新啟動 NotepadEX 後再詢問。</li>
-<li><b>Don't Ask Again</b> 不再使用此伺服器，直到你在命令選擇區選擇 <b>Language Server: Install for This Language</b>。</li>
+<li><b>暫時不要</b> 在你重新啟動 NotepadEX 後再詢問。</li>
+<li><b>不再詢問</b> 不再使用此伺服器，直到你在命令選擇區選擇 <b>語言伺服器: 為此語言安裝</b>。</li>
 </ul>
 <table>
 <thead><tr><th>類型</th><th>方式</th><th>範例</th></tr></thead>
@@ -60,12 +60,12 @@ description: NotepadEX 會執行語言伺服器，提供自動完成、懸停資
 </tbody>
 </table>
 <p>在專案資料夾中，NotepadEX 會先詢問你是否<a href="/docs/files/workspace-and-projects/#trust">信任該資料夾</a>，因為伺服器會執行專案檔案指示的內容。在 Linux 和 macOS 上，伺服器只能開啟<a href="/docs/files/workspace-and-projects/#program-access">專案和它自己的檔案</a>，無法開啟家目錄的其他部分。</p>
-<p>伺服器保存在設定資料夾的 <code>lsp-servers</code> 中。<code>PATH</code> 上已有的伺服器一律優先於下載的版本，因此會使用你自己安裝的版本。若要不經詢問安裝伺服器，請在 <code>lsp.json</code>（下文）中設定 <code>"auto_install": true</code>。設為 <code>false</code> 時則永遠不會詢問，命令選擇區中的 <b>Language Server: Install for This Language</b> 可安裝。</p>
+<p>伺服器保存在設定資料夾的 <code>lsp-servers</code> 中。<code>PATH</code> 上已有的伺服器一律優先於下載的版本，因此會使用你自己安裝的版本。若要不經詢問安裝伺服器，請在 <code>lsp.json</code>（下文）中設定 <code>"auto_install": true</code>。設為 <code>false</code> 時則永遠不會詢問，命令選擇區中的 <b>語言伺服器: 為此語言安裝</b> 可安裝。</p>
 <p>每個版本的 NotepadEX 安裝固定版本的伺服器，而不是當天最新的版本。對於下載檔、npm 與 Python 套件、Node.js 和 Java，它還會檢查檔案是否與預期完全一致，被變更的檔案不會執行。較新的伺服器版本隨較新的 NotepadEX 提供。有兩個工具沒有固定版本：GitHub Copilot 的語言伺服器（GitHub 要求必須是近期版本），以及 Zed 擴充功能下載的內容。</p>
 <p>有些伺服器會與主要伺服器一起執行：ESLint、Tailwind CSS 和 Biome 與 TypeScript 伺服器一起執行，Ruff 則與 Pyright 一起執行。ESLint、Tailwind CSS 和 Biome 只會在具有其設定檔的專案中啟動。</p>
 
 <h2>設定：lsp.json</h2>
-<p><b>外掛 &gt; Language Server &gt; Settings (lsp.json)</b>，或命令選擇區中的 <b>Language Server: Settings</b>，會開啟設定資料夾中的 <code>lsp.json</code>。它可以關閉伺服器、變更伺服器的命令列、傳遞設定，以及為其他語言加入伺服器：</p>
+<p><b>外掛 &gt; 語言伺服器 &gt; 設定 (lsp.json)</b>，或命令選擇區中的 <b>語言伺服器: 設定</b>，會開啟設定資料夾中的 <code>lsp.json</code>。它可以關閉伺服器、變更伺服器的命令列、傳遞設定，以及為其他語言加入伺服器：</p>
 <pre><code>{
   "format_on_save": true,
   "inlay_hints": true,
@@ -91,9 +91,9 @@ description: NotepadEX 會執行語言伺服器，提供自動完成、懸停資
 <p>Zed 擴充功能也可以提供語言伺服器；請參閱 <a href="/docs/extensions/zed-extensions/">Zed 擴充功能</a>。</p>
 
 <h2 id="python">選擇 Python 環境</h2>
-<p>對於 Python 檔案，狀態列顯示其專案使用的環境，例如 <b>Python 3.12 (.venv)</b>。按一下可改選其他環境。清單中有為專案找到的 venv、uv 和 Poetry 虛擬環境與 conda 環境，以及 <b>System Python (PATH)</b>。每個專案的選擇會分別保存。</p>
-<p>在你挑選之前為 <b>Automatic</b>：專案中的虛擬環境優先，<code>.venv</code> 和 <code>venv</code> 排在其他之前。它會在檔案所在資料夾或其上層資料夾中尋找，直到開啟的資料夾或存放庫為止（若檔案不在兩者中，則最多往上三層），專案開啟期間建立的環境也能找到。</p>
-<p>若環境在其他位置，請選擇 <b>Link Environment Folder...</b>，或針對 Python 程式選擇 <b>Link Interpreter...</b>。之後它會出現在每個專案的清單中，直到你按 <b>Unlink</b>。<b>New Environment or Packages...</b> 可<a href="/docs/code/notebooks-and-repl/#packages">從範本</a>建立環境。</p>
+<p>對於 Python 檔案，狀態列顯示其專案使用的環境，例如 <b>Python 3.12 (.venv)</b>。按一下可改選其他環境。清單中有為專案找到的 venv、uv 和 Poetry 虛擬環境與 conda 環境，以及 <b>系統 Python (PATH)</b>。每個專案的選擇會分別保存。</p>
+<p>在你挑選之前為 <b>自動</b>：專案中的虛擬環境優先，<code>.venv</code> 和 <code>venv</code> 排在其他之前。它會在檔案所在資料夾或其上層資料夾中尋找，直到開啟的資料夾或存放庫為止（若檔案不在兩者中，則最多往上三層），專案開啟期間建立的環境也能找到。</p>
+<p>若環境在其他位置，請選擇 <b>連結環境資料夾...</b>，或針對 Python 程式選擇 <b>連結直譯器...</b>。之後它會出現在每個專案的清單中，直到你按 <b>取消連結</b>。<b>新增環境或套件...</b> 可<a href="/docs/code/notebooks-and-repl/#packages">從範本</a>建立環境。</p>
 <p>語言伺服器、工作、測試、偵錯工具、新終端機和<a href="/docs/code/notebooks-and-repl/#python-environment">筆記本</a>都使用該環境。</p>
 <p>Pyright、basedpyright、pylsp 和 Ruff 以該環境啟動，<a href="/docs/code/tasks/">工作</a>和新<a href="/docs/code/terminal/">終端機</a>執行時會啟用它。此功能僅限桌面版應用程式。</p>
 
@@ -108,7 +108,7 @@ description: NotepadEX 會執行語言伺服器，提供自動完成、懸停資
 <tr><td>Java</td><td>SDKMAN!、IntelliJ IDEA、Gradle、asdf、mise、Homebrew、系統資料夾和 <code>JAVA_HOME</code> 的 JDK</td><td><code>.java-version</code>, <code>.sdkmanrc</code></td></tr>
 </tbody>
 </table>
-<p>使用 <b>Automatic</b> 時，專案採用這類檔案（包括 <code>.tool-versions</code> 或 <code>mise.toml</code>）要求的版本，否則使用系統版本。若該版本未安裝，清單會說明；NotepadEX 不會安裝版本。安裝版本或變更這類檔案後，請在清單中選擇 <b>Refresh Versions</b>。</p>
+<p>使用 <b>自動</b> 時，專案採用這類檔案（包括 <code>.tool-versions</code> 或 <code>mise.toml</code>）要求的版本，否則使用系統版本。若該版本未安裝，清單會說明；NotepadEX 不會安裝版本。安裝版本或變更這類檔案後，請在清單中選擇 <b>重新整理版本</b>。</p>
 <p>專案的<a href="/docs/code/tasks/">工作</a>、<a href="/docs/code/test-explorer/">測試</a>、<a href="/docs/code/debugger/">偵錯工具</a>、格式化工具和新<a href="/docs/code/terminal/">終端機</a>使用該版本。rust-analyzer 和 gopls 也一樣，Eclipse JDT LS 會以該 JDK 檢查你的程式碼。JavaScript 和 TypeScript 伺服器仍使用它們自己的 Node.js。已開啟的終端機保持原版本，你的殼層啟動檔仍可能改變它。</p>
 <p>此功能適用於桌面版應用程式中本機上的檔案。在 WSL、SSH 和開發容器中，使用那裡安裝的版本。</p>
 
@@ -117,8 +117,8 @@ description: NotepadEX 會執行語言伺服器，提供自動完成、懸停資
 <p>當你回到它的某個檔案時，它會自動重新啟動，並像第一次開啟檔案時那樣重新讀取專案。若要變更時間，請在 <code>lsp.json</code> 中將 <code>"rest_after"</code> 設為其他分鐘數，或設為 <code>0</code> 讓伺服器持續執行。</p>
 
 <h2 id="memory">當伺服器使用過多記憶體時</h2>
-<p>當某個伺服器使用超過電腦記憶體一半時，NotepadEX 會在它拖慢其他一切之前停止它，並告訴你。該伺服器會自動重新啟動一次。若一小時內再度發生，它會保持停止，直到你選擇 <b>Language Server: Restart</b>。</p>
-<p><b>檔案 &gt; Helper Programs</b> 顯示每個語言伺服器、代理和 MCP 伺服器使用多少記憶體和處理器時間。你可以在那裡停止或重新啟動它們，並選擇其他上限或不設上限。代理可能因為執行建置而使用超過上限，但當電腦記憶體幾乎用盡，且<a href="/docs/files/windows-and-tabs/#sleeping-tabs">NotepadEX 自行釋放的部分</a>不足時，佔用最大的程式（包括代理）會被停止。位於其他電腦、容器或 WSL 中的伺服器不會量測。</p>
+<p>當某個伺服器使用超過電腦記憶體一半時，NotepadEX 會在它拖慢其他一切之前停止它，並告訴你。該伺服器會自動重新啟動一次。若一小時內再度發生，它會保持停止，直到你選擇 <b>語言伺服器: 重新啟動</b>。</p>
+<p><b>檔案 &gt; 輔助程式</b> 顯示每個語言伺服器、代理和 MCP 伺服器使用多少記憶體和處理器時間。你可以在那裡停止或重新啟動它們，並選擇其他上限或不設上限。代理可能因為執行建置而使用超過上限，但當電腦記憶體幾乎用盡，且<a href="/docs/files/windows-and-tabs/#sleeping-tabs">NotepadEX 自行釋放的部分</a>不足時，佔用最大的程式（包括代理）會被停止。位於其他電腦、容器或 WSL 中的伺服器不會量測。</p>
 
 <h2>平台說明</h2>
 <div class="os">
@@ -137,7 +137,7 @@ description: NotepadEX 會執行語言伺服器，提供自動完成、懸停資
 
 <h2>無法正常運作時</h2>
 <ul>
-<li>狀態列會顯示伺服器的名稱和狀態。如果它顯示某個伺服器尚未安裝，請依照提示操作，或執行 <b>Language Server: Install for This Language</b>。</li>
+<li>狀態列會顯示伺服器的名稱和狀態。如果它顯示某個伺服器尚未安裝，請依照提示操作，或執行 <b>語言伺服器: 為此語言安裝</b>。</li>
 <li>許多伺服器需要專案的根目錄才能正常運作：請用 <b>檔案 &gt; 開啟資料夾工作區</b> 開啟專案資料夾，或讓檔案位於它的 git 存放庫中。</li>
-<li>命令選擇區中的 <b>Language Server: Restart</b> 會重新啟動該檔案的伺服器。</li>
+<li>命令選擇區中的 <b>語言伺服器: 重新啟動</b> 會重新啟動該檔案的伺服器。</li>
 </ul>

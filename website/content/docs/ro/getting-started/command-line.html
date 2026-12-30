@@ -9,11 +9,11 @@ description: Pornește NotepadEX dintr-un terminal: deschide fișiere la o linie
 <h2>Comanda notepadex</h2>
 <div class="os">
 <div data-os="windows">
-<p>Comenzile <code>notepadex</code> și <code>nex</code> sunt opționale: bifează <b>Install the notepadex and nex commands</b> pe ultima pagină a programului de instalare sau activează-le ori dezactivează-le mai târziu în Preferințe, pe pagina <b>MISC.</b>. Aceasta adaugă <code>C:\Program Files\NotepadEX\bin</code> în <code>PATH</code>, deci <code>notepadex</code>, și <code>nex</code> pe scurt, funcționează în Linia de comandă, PowerShell și Windows Terminal (deschide un terminal nou după instalare). Funcționează și în shellurile WSL, unde căile Linux sunt transformate în căi Windows pentru tine; vezi <a href="/docs/code/wsl/">WSL</a>.</p>
+<p>Comenzile <code>notepadex</code> și <code>nex</code> sunt opționale: bifează <b>Instalează comenzile notepadex și nex</b> pe ultima pagină a programului de instalare sau activează-le ori dezactivează-le mai târziu în Preferințe, pe pagina <b>MISC.</b>. Aceasta adaugă <code>C:\Program Files\NotepadEX\bin</code> în <code>PATH</code>, deci <code>notepadex</code>, și <code>nex</code> pe scurt, funcționează în Linia de comandă, PowerShell și Windows Terminal (deschide un terminal nou după instalare). Funcționează și în shellurile WSL, unde căile Linux sunt transformate în căi Windows pentru tine; vezi <a href="/docs/code/wsl/">WSL</a>.</p>
 <p>Cu .zip-ul portabil, activează comenzile în Preferințe, pe pagina <b>MISC.</b>, sau rulează <code>notepadex.exe</code> cu calea completă.</p>
 </div><!-- /panel -->
 <div data-os="mac">
-<p>Mută NotepadEX în folderul Applications, apoi activează <b>Install the notepadex and nex commands</b> în Preferințe, pe pagina <b>MISC.</b>. Aceasta pune <code>notepadex</code>, și <code>nex</code> pe scurt, în <code>/usr/local/bin</code>, unde le găsește Terminal; macOS poate cere parola unui administrator. Aceeași setare le elimină.</p>
+<p>Mută NotepadEX în folderul Applications, apoi activează <b>Instalează comenzile notepadex și nex</b> în Preferințe, pe pagina <b>MISC.</b>. Aceasta pune <code>notepadex</code>, și <code>nex</code> pe scurt, în <code>/usr/local/bin</code>, unde le găsește Terminal; macOS poate cere parola unui administrator. Aceeași setare le elimină.</p>
 <p>În 0.6.14 și mai vechi, setarea e gri pe Mac. Acolo adaugă în schimb un nume scurt în profilul shellului:</p>
 <pre><code>alias notepadex='/Applications/NotepadEX.app/Contents/MacOS/notepadex'
 alias nex=notepadex</code></pre>
@@ -21,7 +21,7 @@ alias nex=notepadex</code></pre>
 </div><!-- /panel -->
 <div data-os="linux">
 <p>Pachetul .deb instalează <code>/usr/bin/notepadex</code>, și <code>nex</code> pe scurt, dacă nu folosește acel nume alt program (nvi are unul).</p>
-<p>Cu AppImage sau .tar.gz, activează <b>Install the notepadex and nex commands</b> în Preferințe, pe pagina <b>MISC.</b>. Aceasta pune ambele comenzi în <code>~/.local/bin</code> dacă <code>PATH</code> are acel folder, altfel în <code>/usr/local/bin</code>, ceea ce cere parola unui administrator. Aceeași setare le elimină. După ce muți sau redenumești fișierul, activează din nou setarea.</p>
+<p>Cu AppImage sau .tar.gz, activează <b>Instalează comenzile notepadex și nex</b> în Preferințe, pe pagina <b>MISC.</b>. Aceasta pune ambele comenzi în <code>~/.local/bin</code> dacă <code>PATH</code> are acel folder, altfel în <code>/usr/local/bin</code>, ceea ce cere parola unui administrator. Aceeași setare le elimină. După ce muți sau redenumești fișierul, activează din nou setarea.</p>
 <p>În versiunile unde setarea e gri, leagă în schimb fișierul într-un folder din <code>PATH</code>, de exemplu <code>ln -s "$PWD/notepadex" ~/.local/bin/notepadex</code>.</p>
 <p><kbd data-fixed="">Ctrl+C</kbd> în terminal închide un NotepadEX pornit acolo. Poți folosi terminalul din nou imediat: NotepadEX își stochează sesiunea în fundal, iar fereastra întreabă despre documentele nesalvate dacă nu sunt păstrate în sesiune. Se închide la fel când închizi terminalul.</p>
 </div><!-- /panel -->

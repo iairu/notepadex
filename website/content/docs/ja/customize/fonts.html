@@ -3,25 +3,25 @@ title: フォント
 seo: フォント、合字、代替フォント
 description: NotepadEX でエディターのフォントを選び、合字や OpenType 機能を有効にし、他の文字体系向けの代替フォントを設定し、絵文字をカラーで表示できます。
 -->
-<p><b>設定 &gt; 環境設定 &gt; Fonts</b> でエディターのフォントを設定します。横にライトとダークのプレビューがあります。Web アプリではブラウザーがフォントを選びます。</p>
+<p><b>設定 &gt; 環境設定 &gt; フォント</b> でエディターのフォントを設定します。横にライトとダークのプレビューがあります。Web アプリではブラウザーがフォントを選びます。</p>
 <figure><img src="/docs-img/prefs-fonts.webp" alt="環境設定のフォントページ: エディターのフォント、合字と OpenType 機能、代替フォント、テキストの描画方法"><figcaption>設定 &gt; 環境設定 &gt; Fonts。</figcaption></figure>
 
 <h2>エディターのフォント</h2>
-<p>Notepad++ と同じく、テーマには独自のフォントがあり、<b>設定 &gt; スタイル設定</b> で設定します。<a href="/docs/customize/dark-mode-and-styles/">ダークモードとスタイル</a>を参照してください。このページでフォント、サイズ、太字、斜体、下線を変更するまで、そのフォントが表示されます。変更すると <b>Use this font with every theme</b> がチェックされます。テーマのフォントに戻すにはチェックを外します。太さ、行の高さ、文字間隔は常に反映されます。</p>
+<p>Notepad++ と同じく、テーマには独自のフォントがあり、<b>設定 &gt; スタイル設定</b> で設定します。<a href="/docs/customize/dark-mode-and-styles/">ダークモードとスタイル</a>を参照してください。このページでフォント、サイズ、太字、斜体、下線を変更するまで、そのフォントが表示されます。変更すると <b>このフォントをすべてのテーマで使う</b> がチェックされます。テーマのフォントに戻すにはチェックを外します。太さ、行の高さ、文字間隔は常に反映されます。</p>
 
 <h2>フォントを選ぶ</h2>
-<p>一覧には、インストールされた各フォントがそのフォント自体で表示されます。入力して名前で検索するか、<b>Sans Serif</b>、<b>Serif</b>、<b>Monospace</b> などの種類をクリックして絞り込みます。ポインターや矢印キーで選んだフォントは、一覧の下の変更可能なテキストでプレビューされ、Enter かクリックで確定します。NotepadEX を開いている間にインストールしたフォントは、次に一覧を開くと表示されます。<b>全般設定 &gt; Dialog Font</b> やスタイル設定などの他のフォント一覧も同様に動作します。</p>
+<p>一覧には、インストールされた各フォントがそのフォント自体で表示されます。入力して名前で検索するか、<b>サンセリフ</b>、<b>セリフ</b>、<b>等幅</b> などの種類をクリックして絞り込みます。ポインターや矢印キーで選んだフォントは、一覧の下の変更可能なテキストでプレビューされ、Enter かクリックで確定します。NotepadEX を開いている間にインストールしたフォントは、次に一覧を開くと表示されます。<b>全般設定 &gt; Dialog Font</b> やスタイル設定などの他のフォント一覧も同様に動作します。</p>
 
 <h2>合字と OpenType 機能</h2>
 <ul>
-<li><b>Draw ligatures</b> は、Fira Code や Cascadia Code のようにフォントが合字を持つ場合、<code>=&gt;</code> や <code>!=</code> などの文字を結合します。<b>Show the single characters while the caret is on a ligature</b> は、編集中の合字を分解します。</li>
-<li><b>Features</b> には、<code>ss01</code>、<code>zero</code>、<code>cv05=2</code>、<code>-calt</code> などの OpenType 機能名を指定します。使える機能はフォントによって異なります。</li>
+<li><b>Draw ligatures</b> は、Fira Code や Cascadia Code のようにフォントが合字を持つ場合、<code>=&gt;</code> や <code>!=</code> などの文字を結合します。<b>カーソルが合字の上にある間は個々の文字を表示する</b> は、編集中の合字を分解します。</li>
+<li><b>機能</b> には、<code>ss01</code>、<code>zero</code>、<code>cv05=2</code>、<code>-calt</code> などの OpenType 機能名を指定します。使える機能はフォントによって異なります。</li>
 </ul>
 
 <h2>代替フォント</h2>
-<p>エディターのフォントにない文字は、この一覧でその文字を持つ最初のフォントから表示されます。<code>Noto Sans JP, Noto Sans Arabic</code> のように名前をコンマで区切ります。<b>Installed</b> には、このコンピューターのフォントが一覧表示されます。</p>
+<p>エディターのフォントにない文字は、この一覧でその文字を持つ最初のフォントから表示されます。<code>Noto Sans JP, Noto Sans Arabic</code> のように名前をコンマで区切ります。<b>インストール済み</b> には、このコンピューターのフォントが一覧表示されます。</p>
 
 <h2>描画</h2>
 <p>絵文字をカラーで表示でき、テキストをよりくっきり描画できます。その場合、文字と列は画面の整数ピクセルに配置されます。</p>
-<p><b>環境設定 &gt; 編集画面 1 &gt; Smooth font</b> は、エディターの文字の縁の描画方法を指定します。<b>Enabled</b> はテキストと背景の中間色を使います（アンチエイリアス）。<b>Disabled</b> は使いません。各ピクセルはオンかオフのどちらかです。<b>Default (System)</b> は Windows の設定に従い、他のシステムでは <b>Enabled</b> と同じです。<code>settings.json</code> では <code>smooth_font</code> で、値は <code>system</code>、<code>disabled</code>、<code>enabled</code> です。</p>
+<p><b>環境設定 &gt; 編集画面 1 &gt; フォントの平滑化</b> は、エディターの文字の縁の描画方法を指定します。<b>有効</b> はテキストと背景の中間色を使います（アンチエイリアス）。<b>無効</b> は使いません。各ピクセルはオンかオフのどちらかです。<b>既定(システム)</b> は Windows の設定に従い、他のシステムでは <b>有効</b> と同じです。<code>settings.json</code> では <code>smooth_font</code> で、値は <code>system</code>、<code>disabled</code>、<code>enabled</code> です。</p>
 <p>同じ設定は、<a href="/docs/customize/settings-json/">settings.json</a> の <code>buffer_font_features</code> と <code>buffer_font_fallbacks</code> です。</p>

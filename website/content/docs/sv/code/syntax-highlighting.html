@@ -20,12 +20,12 @@ description: Hur NotepadEX färgar kod med tree-sitter för alla Notepad++:s spr
 <p>Färgerna för syntaxmarkeringen kommer från ett av två ställen:</p>
 <ul>
 <li><a href="/docs/customize/dark-mode-and-styles/">Stilkonfigurering</a> (<b>Inställningar &gt; Stilkonfigurering</b>) med Notepad++:s teman, till exempel Default, Obsidian, Monokai, Zenburn och Solarized. Varje språks stilar, som nyckelord, kommentarer och strängar, kan ändras en i taget.</li>
-<li>Ett tema från ett <a href="/docs/extensions/themes-and-icon-themes/">Zed-tillägg</a>, till exempel Catppuccin, Dracula eller One Dark, som du väljer i <b>Zed Extensions &gt; Theme</b>. De färgar koden efter tolkens namn, precis som Zed.</li>
+<li>Ett tema från ett <a href="/docs/extensions/themes-and-icon-themes/">Zed-tillägg</a>, till exempel Catppuccin, Dracula eller One Dark, som du väljer i <b>Zed-tillägg &gt; Tema</b>. De färgar koden efter tolkens namn, precis som Zed.</li>
 </ul>
 <figure><img src="/docs-img/highlight-rust.webp" alt="Rust-kod i mörkt läge med makron, attribut, livstider, typer och strängar i olika färger"><figcaption>Rust i mörkt läge.</figcaption></figure>
 
 <h2>Fler språk från tillägg</h2>
-<p>Utöver Notepad++:s språk har NotepadEX Markdown, Kotlin, Zig, Elixir, Dart, Scala, Svelte, Vue, Astro, SCSS, Terraform, Dockerfile, GraphQL med flera inbyggda. För ett annat installerar du ett Zed-tillägg som har det, till exempel Roc eller Racket, från <b>Zed Extensions &gt; Zed Extensions Manager</b>. Dess grammatik kompileras första gången en fil på språket öppnas, och språket visas i språkmenyn.</p>
+<p>Utöver Notepad++:s språk har NotepadEX Markdown, Kotlin, Zig, Elixir, Dart, Scala, Svelte, Vue, Astro, SCSS, Terraform, Dockerfile, GraphQL med flera inbyggda. För ett annat installerar du ett Zed-tillägg som har det, till exempel Roc eller Racket, från <b>Zed-tillägg &gt; Hanteraren för Zed-tillägg</b>. Dess grammatik kompileras första gången en fil på språket öppnas, och språket visas i språkmenyn.</p>
 <figure><img src="/docs-img/highlight-kotlin-extension.webp" alt="En Kotlin-fil färgad av grammatiken i tillägget zedex kotlin"><figcaption>Kotlin, färgat av ett tilläggs grammatik.</figcaption></figure>
 
 <h2>Ditt eget språk</h2>
@@ -33,7 +33,7 @@ description: Hur NotepadEX färgar kod med tree-sitter för alla Notepad++:s spr
 
 <h2>Felaktig syntax</h2>
 <p>NotepadEX stryker under felaktig syntax med en röd våglinje medan du skriver, till exempel en parentes som aldrig stängs, och markerar den i rött på rullningslisten. Håll musen över den för att se vad som är fel. Det fungerar utan språkserver i de flesta språk, bland annat JavaScript, TypeScript, Python, Java, C#, PHP, Go, Rust, Ruby, HTML, CSS, JSON, XML och YAML. I C, C++, SQL, Pascal, PowerShell och språken från tillägg markeras bara parenteser och citattecken utan sin andra halva, och i C och C++ även vissa semikolon som saknas.</p>
-<p>Stäng av det genom att avmarkera <b>Inställningar &gt; Markering &gt; Underline incorrect syntax while typing</b>, eller ange <code>"syntax_errors": false</code> för ett språk i <a href="/docs/customize/settings-json/">settings.json</a>. Filer över 16 MB kontrolleras inte.</p>
+<p>Stäng av det genom att avmarkera <b>Inställningar &gt; Markering &gt; Understryk felaktig syntax medan du skriver</b>, eller ange <code>"syntax_errors": false</code> för ett språk i <a href="/docs/customize/settings-json/">settings.json</a>. Filer över 16 MB kontrolleras inte.</p>
 
 <h2>Vilseledande tecken</h2>
 <p>Vissa tecken får kod att se ut som något annat än den är. NotepadEX markerar dem i alla dokument, och ett fält längst ner i fönstret anger hur många det finns:</p>
@@ -42,8 +42,8 @@ description: Hur NotepadEX färgar kod med tree-sitter för alla Notepad++:s spr
 <li><b>Osynliga tecken</b> får också en röd stapel. När de döljer en text visar verktygstipset den.</li>
 <li><b>Bokstäver som bara ser ut som latinska</b>, till exempel det kyrilliska ”а” i ett namn, får en ruta.</li>
 </ul>
-<p>Håll musen över en markering för att se vad som finns där, eller högerklicka på den för att ta bort tecknet eller ersätta det med den latinska bokstaven. I fältet går <b>Show Next</b> från en till nästa, <b>Fix All</b> rättar alla i ett steg som <b>Ångra</b> backar och <b>Not Now</b> stänger fältet. Vanlig text på andra språk och emoji markeras inte.</p>
-<p>Stäng av det genom att avmarkera <b>Inställningar &gt; Markering &gt; Mark hidden and look-alike characters</b>, eller ange <code>"deceptive_characters": false</code> för ett språk i <a href="/docs/customize/settings-json/">settings.json</a>. Filer över storleken i <b>Inställningar &gt; Prestanda</b> (200 MB) kontrolleras inte, och inte heller filer över 4 MB i webbappen.</p>
+<p>Håll musen över en markering för att se vad som finns där, eller högerklicka på den för att ta bort tecknet eller ersätta det med den latinska bokstaven. I fältet går <b>Visa nästa</b> från en till nästa, <b>Åtgärda alla</b> rättar alla i ett steg som <b>Ångra</b> backar och <b>Inte nu</b> stänger fältet. Vanlig text på andra språk och emoji markeras inte.</p>
+<p>Stäng av det genom att avmarkera <b>Inställningar &gt; Markering &gt; Markera dolda tecken och tecken som liknar andra</b>, eller ange <code>"deceptive_characters": false</code> för ett språk i <a href="/docs/customize/settings-json/">settings.json</a>. Filer över storleken i <b>Inställningar &gt; Prestanda</b> (200 MB) kontrolleras inte, och inte heller filer över 4 MB i webbappen.</p>
 
 <h2>Stäng av den</h2>
-<p><b>Visa &gt; Syntax Highlighting</b> slår av och på syntaxmarkeringen för alla dokument. Även stora filer får syntaxmarkering: över 16 MB läses bara delen runt raderna på skärmen, så att de förblir snabba.</p>
+<p><b>Visa &gt; Syntaxmarkering</b> slår av och på syntaxmarkeringen för alla dokument. Även stora filer får syntaxmarkering: över 16 MB läses bara delen runt raderna på skärmen, så att de förblir snabba.</p>

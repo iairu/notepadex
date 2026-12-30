@@ -3,7 +3,7 @@ title: Hex editor
 seo: Úpravy souborů jako hexadecimálních bajtů
 description: Zobrazujte a měňte v NotepadEX bajty souboru v hex nebo binárně, hledejte bajty, porovnávejte dva soubory po bajtech a vyplňujte vzory.
 -->
-<p>NotepadEX má vestavěný plugin HEX-Editor z Notepad++. <b>Pluginy &gt; HEX-Editor &gt; View in HEX</b> (<kbd>Ctrl+Alt+Shift+H</kbd>) zobrazí bajty dokumentu místo textu a stejný příkaz se vrátí zpět.</p>
+<p>NotepadEX má vestavěný plugin HEX-Editor z Notepad++. <b>Pluginy &gt; HEX-Editor &gt; Zobrazit v HEX</b> (<kbd>Ctrl+Alt+Shift+H</kbd>) zobrazí bajty dokumentu místo textu a stejný příkaz se vrátí zpět.</p>
 <figure><img src="/docs-img/hex-editor.webp" alt="Soubor PNG v hex editoru: adresy vlevo, bajty uprostřed a znaky vpravo"><figcaption>Bajty souboru PNG.</figcaption></figure>
 <p>Každý řádek má svou adresu, bajty v hex a bajty jako znaky.</p>
 
@@ -16,15 +16,15 @@ description: Zobrazujte a měňte v NotepadEX bajty souboru v hex nebo binárně
 <p>Bajty jsou ty, které se uloží, v kódování dokumentu. Pokud změna zanechá bajty, které toto kódování neumí pojmout, stane se dokument ANSI, které pojme každý bajt.</p>
 
 <h2>Hledání a přechod</h2>
-<p><kbd>Ctrl+F</kbd> hledá bajty, například <code>4D 5A</code>, nebo text. <kbd>F3</kbd> a <kbd>Shift+F3</kbd> pokračují dál. <b>Go to Offset...</b> přijímá číslo jako <code>26</code>, <code>0x1A</code> nebo <code>1Ah</code>.</p>
+<p><kbd>Ctrl+F</kbd> hledá bajty, například <code>4D 5A</code>, nebo text. <kbd>F3</kbd> a <kbd>Shift+F3</kbd> pokračují dál. <b>Přejít na offset...</b> přijímá číslo jako <code>26</code>, <code>0x1A</code> nebo <code>1Ah</code>.</p>
 
 <h2>Další příkazy</h2>
 <table>
 <thead><tr><th>Příkaz</th><th>Co dělá</th></tr></thead>
 <tbody>
-<tr><td><b>Compare HEX</b></td><td>Označí bajty, které se liší od souboru v druhém zobrazení</td></tr>
-<tr><td><b>Insert Columns...</b></td><td>Vloží u kurzoru opakovaný vzor bajtů</td></tr>
-<tr><td><b>Pattern Replace</b></td><td>Vyplní vybrané bajty opakovaným vzorem</td></tr>
-<tr><td><b>Options</b></td><td>Sloupce, skupiny po 8 až 64 bitech, binární zobrazení, little nebo big endian, velká písmena a typy souborů, které se otevírají v hex</td></tr>
+<tr><td><b>Porovnat HEX</b></td><td>Označí bajty, které se liší od souboru v druhém zobrazení</td></tr>
+<tr><td><b>Vložit sloupce...</b></td><td>Vloží u kurzoru opakovaný vzor bajtů</td></tr>
+<tr><td><b>Nahradit vzorem</b></td><td>Vyplní vybrané bajty opakovaným vzorem</td></tr>
+<tr><td><b>Možnosti</b></td><td>Sloupce, skupiny po 8 až 64 bitech, binární zobrazení, little nebo big endian, velká písmena a typy souborů, které se otevírají v hex</td></tr>
 </tbody>
 </table>

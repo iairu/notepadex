@@ -41,14 +41,14 @@ description: NotepadEX で行をブックマークし、検索の一致をすべ
 <p>余白部には、ファイルを開いてから変更した行が表示されます。まだ保存していない変更はオレンジ、保存した変更は緑です。<b>検索 &gt; 編集履歴</b> で、次または前の変更箇所に移動したり、履歴を削除したりします。マーカーの種類は <b>環境設定 &gt; 余白部/枠線/ガイド線 &gt; 編集履歴マーカー</b> で設定します。git に対する変更については <a href="/docs/code/git/">Git</a> を参照してください。</p>
 
 <h2 id="partial-opacity">コミット済み・保存済みのテキストを薄くする</h2>
-<p><b>環境設定 &gt; 編集画面 1 &gt; Show saved or committed text in partial opacity</b> は古いテキストを薄くし、その後に書いた内容が目立つようにします。</p>
+<p><b>環境設定 &gt; 編集画面 1 &gt; 保存済みまたはコミット済みのテキストを半透明で表示</b> は古いテキストを薄くし、その後に書いた内容が目立つようにします。</p>
 <ul>
-<li><b>No (default)</b>: すべてのテキストが同じ見た目です。</li>
-<li><b>Committed</b>: 直近の Git コミットと同じテキストは薄くなります。その後に追加したものは、保存の有無にかかわらず薄くなりません。</li>
-<li><b>Saved</b>: 保存済みのテキストは薄くなります。直近の保存以降に入力したものは薄くなりません。</li>
-<li><b>Committed (Markdown only)</b> と <b>Saved (Markdown only)</b>: 同じ動作を Markdown 文書だけに適用します。</li>
+<li><b>いいえ(既定)</b>: すべてのテキストが同じ見た目です。</li>
+<li><b>コミット済み</b>: 直近の Git コミットと同じテキストは薄くなります。その後に追加したものは、保存の有無にかかわらず薄くなりません。</li>
+<li><b>保存済み</b>: 保存済みのテキストは薄くなります。直近の保存以降に入力したものは薄くなりません。</li>
+<li><b>コミット済み(Markdownのみ)</b> と <b>保存済み(Markdownのみ)</b>: 同じ動作を Markdown 文書だけに適用します。</li>
 </ul>
-<p>行内でも機能します。古い文に単語を 1 つ追加すると、その単語だけが目立ちます。判断できない場合、テキストは通常のままです。Git リポジトリ外、まだファイルのない文書、<b>Saved</b> の場合に前回のセッションから未保存の変更付きで戻った文書（保存するまで）です。<code>settings.json</code> では、<code>editing</code> の <code>partial_opacity_text</code> で、値は <code>no</code>、<code>committed</code>、<code>saved</code>、<code>committed_markdown</code>、<code>saved_markdown</code> です。</p>
+<p>行内でも機能します。古い文に単語を 1 つ追加すると、その単語だけが目立ちます。判断できない場合、テキストは通常のままです。Git リポジトリ外、まだファイルのない文書、<b>保存済み</b> の場合に前回のセッションから未保存の変更付きで戻った文書（保存するまで）です。<code>settings.json</code> では、<code>editing</code> の <code>partial_opacity_text</code> で、値は <code>no</code>、<code>committed</code>、<code>saved</code>、<code>committed_markdown</code>、<code>saved_markdown</code> です。</p>
 
 <h2>行を隠す</h2>
 <p><b>表示 &gt; 行を隠す</b>（<kbd>Alt+H</kbd>）で、選択した行を隠します。余白部の 2 つの矢印がその場所を示し、クリックすると行が再び表示されます。</p>

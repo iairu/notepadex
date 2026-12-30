@@ -32,12 +32,12 @@ description: Cómo vuelve a abrir NotepadEX tus archivos y conserva lo no guarda
 <p>Desactiva la instantánea y NotepadEX vuelve a comportarse como un editor clásico: pregunta por cada documento sin guardar al cerrarlo.</p>
 
 <h2 id="automatic-saving">Guardado automático</h2>
-<p>La instantánea conserva tus cambios, pero tus archivos se quedan como estaban hasta que los guardes. Si quieres que NotepadEX guarde también los archivos, abre <b>Archivo &gt; Automatic Saving...</b> en el escritorio. Está desactivado hasta que lo actives ahí.</p>
+<p>La instantánea conserva tus cambios, pero tus archivos se quedan como estaban hasta que los guardes. Si quieres que NotepadEX guarde también los archivos, abre <b>Archivo &gt; Guardado automático...</b> en el escritorio. Está desactivado hasta que lo actives ahí.</p>
 <ul>
-<li><b>Save files automatically in all folders</b> lo activa para todos los archivos, excepto en las carpetas que tengan su propia elección.</li>
-<li><b>After a pause of</b> guarda cuando no has escrito durante ese tiempo (1 segundo de forma predeterminada).</li>
-<li><b>When I switch to another tab or program</b> guarda el documento que abandonas, o todos cuando vas a otro programa. Con cualquiera de las dos opciones, al cerrar una pestaña se guarda sin preguntar.</li>
-<li><b>Folders</b> pueden tener su propia elección: <b>Saves itself</b> o <b>Saved by hand</b>. Vale para todo lo que hay en la carpeta, y gana la carpeta más cercana.</li>
+<li><b>Guardar los archivos automáticamente en todas las carpetas</b> lo activa para todos los archivos, excepto en las carpetas que tengan su propia elección.</li>
+<li><b>Tras una pausa de</b> guarda cuando no has escrito durante ese tiempo (1 segundo de forma predeterminada).</li>
+<li><b>Al cambiar a otra pestaña o programa</b> guarda el documento que abandonas, o todos cuando vas a otro programa. Con cualquiera de las dos opciones, al cerrar una pestaña se guarda sin preguntar.</li>
+<li><b>Carpetas</b> pueden tener su propia elección: <b>Se guarda solo</b> o <b>Se guarda a mano</b>. Vale para todo lo que hay en la carpeta, y gana la carpeta más cercana.</li>
 </ul>
 <p>Qué conviene saber:</p>
 <ul>
@@ -58,16 +58,16 @@ description: Cómo vuelve a abrir NotepadEX tus archivos y conserva lo no guarda
 <li>Los documentos que otros editaron contigo empiezan sin pasos de deshacer.</li>
 <li>Cerrar una pestaña olvida sus pasos de deshacer.</li>
 </ul>
-<p>Para desactivarlo, desmarca <b>Preferencias &gt; Copias de seguridad &gt; Keep the undo history of open documents after a restart, encrypted</b>. Lo que se había guardado se borra.</p>
+<p>Para desactivarlo, desmarca <b>Preferencias &gt; Copias de seguridad &gt; Conservar cifrado el historial de deshacer de los documentos abiertos tras reiniciar</b>. Lo que se había guardado se borra.</p>
 
 <h2 id="closed-without-saving">Documentos cerrados sin guardar</h2>
 <p>Si cierras un documento y respondes <b>No</b> cuando NotepadEX pregunta si guardarlo, todavía puedes recuperar el texto durante 7 días:</p>
 <ul>
 <li><b>Archivo &gt; Restaurar archivo cerrado recientemente</b> (<kbd>Ctrl+Shift+T</kbd>) recupera lo último que cerraste, con los cambios que no guardaste.</li>
-<li><b>Archivo &gt; Closed Without Saving</b> lista todos estos documentos con la hora en que los cerraste. <b>Delete All</b>, al final, los borra definitivamente.</li>
+<li><b>Archivo &gt; Cerrados sin guardar</b> lista todos estos documentos con la hora en que los cerraste. <b>Borrar todo</b>, al final, los borra definitivamente.</li>
 </ul>
 <p>El texto y los nombres se guardan cifrados en este equipo. Donde NotepadEX no puede cifrarlos, por ejemplo sin anillo de claves en Linux y sin una <a href="#master-password">contraseña maestra</a>, no se escribe nada en el disco y los documentos solo se pueden recuperar hasta que cierres la ventana. En la aplicación web se pueden recuperar hasta que abandones la página. Los <a href="/docs/files/password-protected-files/">documentos protegidos con contraseña</a> y los archivos demasiado grandes para cargarlos no se conservan.</p>
-<p>Para desactivarlo, desmarca <b>Preferencias &gt; Copias de seguridad &gt; Keep documents closed without saving for 7 days, encrypted</b>. Los documentos que se guardaron antes se quedan hasta que venza su plazo o los borres.</p>
+<p>Para desactivarlo, desmarca <b>Preferencias &gt; Copias de seguridad &gt; Conservar durante 7 días, cifrados, los documentos cerrados sin guardar</b>. Los documentos que se guardaron antes se quedan hasta que venza su plazo o los borres.</p>
 
 <h2 id="encryption">El texto sin guardar se cifra</h2>
 <p>En el escritorio, el texto de la instantánea está cifrado. La clave está en el Administrador de credenciales de Windows, el Llavero de macOS o el anillo de claves de Linux. Otros usuarios del equipo, las copias de seguridad y los programas que revisan tus archivos no ven nada legible. Un programa que se ejecute con tu propia cuenta sí puede pedir la clave, como hace NotepadEX.</p>
@@ -81,14 +81,14 @@ description: Cómo vuelve a abrir NotepadEX tus archivos y conserva lo no guarda
 <p>El texto cifrado solo se abre en el equipo que lo guardó. Para llevarlo a un equipo nuevo, o conservarlo al reinstalar el sistema, <a href="#move">haz una copia de seguridad</a>.</p>
 
 <h2 id="move">Pasar a un equipo nuevo</h2>
-<p><b>Configuración &gt; Back Up NotepadEX...</b> escribe todo lo que NotepadEX guarda para ti en un archivo, cifrado con una contraseña que tú elijas. Eliges qué se incluye:</p>
+<p><b>Configuración &gt; Hacer copia de seguridad de NotepadEX...</b> escribe todo lo que NotepadEX guarda para ti en un archivo, cifrado con una contraseña que tú elijas. Eliges qué se incluye:</p>
 <ul>
 <li><b>Ajustes:</b> preferencias, atajos, macros, temas, lenguajes, perfiles, scripts, chats de agentes y canales.</li>
 <li><b>Sesiones, texto sin guardar y notas:</b> tus ventanas y pestañas, el texto que nunca guardaste y las notas de la carpeta de ajustes.</li>
-<li><b>Plugins and extensions</b>, con sus ajustes.</li>
-<li><b>Passwords and API keys</b> de modelos de IA, bases de datos, GitHub, GitLab, Jupyter y servidores MCP.</li>
+<li><b>Complementos y extensiones</b>, con sus ajustes.</li>
+<li><b>Contraseñas y claves de API</b> de modelos de IA, bases de datos, GitHub, GitLab, Jupyter y servidores MCP.</li>
 </ul>
-<p>En el equipo nuevo, instala NotepadEX, elige <b>Configuración &gt; Restore a Backup...</b> y reinicia. Las sesiones se añaden a las que ya haya. Los ajustes se sustituyen, y los antiguos se conservan en <code>before-restore</code> en la carpeta de ajustes.</p>
+<p>En el equipo nuevo, instala NotepadEX, elige <b>Configuración &gt; Restaurar una copia de seguridad...</b> y reinicia. Las sesiones se añaden a las que ya haya. Los ajustes se sustituyen, y los antiguos se conservan en <code>before-restore</code> en la carpeta de ajustes.</p>
 <ul>
 <li>Tus propios archivos no están en la copia, solo cuáles están abiertos. Cópialos tú, al mismo lugar de tu carpeta personal, antes de reiniciar.</li>
 <li>Sin la contraseña nadie puede abrir la copia de seguridad.</li>
@@ -98,9 +98,9 @@ description: Cómo vuelve a abrir NotepadEX tus archivos y conserva lo no guarda
 <p>La aplicación web no tiene copia de seguridad.</p>
 
 <h2 id="automatic-backups">Hacer copias automáticamente</h2>
-<p><b>Configuración &gt; Automatic Backups...</b> hace una de estas copias cada día o cada semana, en segundo plano:</p>
+<p><b>Configuración &gt; Copias de seguridad automáticas...</b> hace una de estas copias cada día o cada semana, en segundo plano:</p>
 <ol>
-<li>Elige <b>Every day</b> o <b>Every week</b>, y una carpeta. Lo mejor es una de otra unidad, o una que se sincronice con la nube.</li>
+<li>Elige <b>Cada día</b> o <b>Cada semana</b>, y una carpeta. Lo mejor es una de otra unidad, o una que se sincronice con la nube.</li>
 <li>Elige cuántas copias conservar. Las más antiguas se borran, pero solo las que se hicieron así.</li>
 <li>Escribe una contraseña dos veces y pulsa <b>Guardar</b>. La primera copia se hace al momento.</li>
 </ol>
@@ -109,16 +109,16 @@ description: Cómo vuelve a abrir NotepadEX tus archivos y conserva lo no guarda
 <h2 id="master-password">Contraseña maestra</h2>
 <p>Con una contraseña maestra, NotepadEX cifra lo que guarda para ti en cualquier equipo, también en Linux sin anillo de claves y en una carpeta de ajustes portátil (<code>-settingsDir</code>) que lleves en una memoria USB. Cubre el texto sin guardar, los documentos cerrados sin guardar, las claves de API y las demás contraseñas guardadas en los ajustes.</p>
 <ol>
-<li>Abre <b>Preferencias &gt; Copias de seguridad</b> y pulsa <b>Master Password...</b></li>
-<li>Escribe una contraseña dos veces y pulsa <b>Set Password</b>. Lo que se guardaba sin cifrar ahora se cifra.</li>
+<li>Abre <b>Preferencias &gt; Copias de seguridad</b> y pulsa <b>Contraseña maestra...</b></li>
+<li>Escribe una contraseña dos veces y pulsa <b>Establecer contraseña</b>. Lo que se guardaba sin cifrar ahora se cifra.</li>
 </ol>
-<p>A partir de entonces, NotepadEX pide la contraseña al iniciarse. <b>Continue Without It</b> abre NotepadEX sin tu última sesión, y el texto sin guardar no se almacena hasta que introduzcas la contraseña en un arranque posterior. El mismo botón en Preferencias cambia o quita la contraseña.</p>
+<p>A partir de entonces, NotepadEX pide la contraseña al iniciarse. <b>Continuar sin ella</b> abre NotepadEX sin tu última sesión, y el texto sin guardar no se almacena hasta que introduzcas la contraseña en un arranque posterior. El mismo botón en Preferencias cambia o quita la contraseña.</p>
 <p><b>Nadie puede recuperar una contraseña olvidada.</b> <b>Forgot the password?</b> permite empezar de cero: tus archivos no se ven afectados, pero el texto sin guardar y las contraseñas cifrados con ella ya no se pueden abrir.</p>
 <p>La aplicación web no tiene contraseña maestra.</p>
 
 <h2 id="lock">Bloquear NotepadEX cuando no estás</h2>
-<p>Con una contraseña maestra, NotepadEX se bloquea tras 10 minutos sin una tecla ni el ratón, o al momento con <b>Archivo &gt; Lock NotepadEX</b> (<kbd>Ctrl+Shift+F12</kbd>). Oculta tus archivos, sus nombres y todas sus ventanas hasta que introduzcas la contraseña. Todas las ventanas de NotepadEX se bloquean y desbloquean juntas.</p>
-<p>Para cambiar el tiempo o desactivarlo, abre <b>Preferencias &gt; Copias de seguridad &gt; Master Password...</b>. Si aún no tienes contraseña maestra, <b>Lock NotepadEX</b> te pide que definas una.</p>
+<p>Con una contraseña maestra, NotepadEX se bloquea tras 10 minutos sin una tecla ni el ratón, o al momento con <b>Archivo &gt; Bloquear NotepadEX</b> (<kbd>Ctrl+Shift+F12</kbd>). Oculta tus archivos, sus nombres y todas sus ventanas hasta que introduzcas la contraseña. Todas las ventanas de NotepadEX se bloquean y desbloquean juntas.</p>
+<p>Para cambiar el tiempo o desactivarlo, abre <b>Preferencias &gt; Copias de seguridad &gt; Contraseña maestra...</b>. Si aún no tienes contraseña maestra, <b>Bloquear NotepadEX</b> te pide que definas una.</p>
 <p>No se pierde nada de lo que escribiste, y el trabajo sigue detrás del bloqueo: agentes de IA, tareas, sincronización y documentos compartidos. Mientras está bloqueado:</p>
 <ul>
 <li><a href="/docs/notes/daily-notes-and-templates/#quick-note">Quick Note</a> no se abre. Lo que escribiste en ella está ahí cuando desbloqueas.</li>

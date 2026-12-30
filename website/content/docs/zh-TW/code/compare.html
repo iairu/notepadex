@@ -4,7 +4,7 @@ nav: 比較
 seo: 比較檔案和資料夾，支援三方合併
 description: 在 NotepadEX 中並排比較兩個檔案或整個資料夾，可將任一方向的變更複製到另一側，也能依據基底版本、雙方版本和結果視圖進行三方版本合併。
 -->
-<p><b>檢視 &gt; Compare</b> 會把文件和另一段文字並排顯示，各行對齊並以顏色標示差異，就像 Zed 和 VS Code 的差異檢視一樣。不需要任何外掛。</p>
+<p><b>檢視 &gt; 比較</b> 會把文件和另一段文字並排顯示，各行對齊並以顏色標示差異，就像 Zed 和 VS Code 的差異檢視一樣。不需要任何外掛。</p>
 <figure><img src="/docs-img/compare.webp" alt="兩個並排的 Rust 檔案：左側以紅色標示刪除的行，右側以綠色標示新增的行，變更的字詞被特別標出，右側邊緣有一條變更尺規"><figcaption>標示出字詞層級變更的並排比較。</figcaption></figure>
 
 <h2>要和什麼比較</h2>
@@ -23,24 +23,24 @@ description: 在 NotepadEX 中並排比較兩個檔案或整個資料夾，可�
 
 <h2>閱讀與使用比較結果</h2>
 <ul>
-<li>另一段文字在左側，你的文件在右側；<b>Swap Sides</b> 可以對調兩側。</li>
+<li>另一段文字在左側，你的文件在右側；<b>交換兩側</b> 可以對調兩側。</li>
 <li>移除的行為紅色，新增的行為綠色，變更的行在兩側都會顯示並標出變更的字詞，一側沒有對應行的地方以空隙表示。</li>
 <li>只是換了位置的區塊在兩側都以紫色顯示，而非紅色和綠色，並附有像 <b>Moved to line 27</b> 這樣的標籤。按一下標籤即可跳到另一處。</li>
-<li><b>Next Change</b>（<kbd>Alt+Down</kbd>）和 <b>Previous Change</b>（<kbd>Alt+Up</kbd>）可以逐一瀏覽變更；右側的尺規會顯示所有變更。</li>
+<li><b>下一個變更</b>（<kbd>Alt+Down</kbd>）和 <b>上一個變更</b>（<kbd>Alt+Up</kbd>）可以逐一瀏覽變更；右側的尺規會顯示所有變更。</li>
 <li>按一下欄之間的箭頭，可將變更複製到箭頭指向的一側。若另一側是檔案，它會帶著變更在頁籤中開啟，可儲存或復原。</li>
-<li><b>Ignore Whitespace</b> 和 <b>Ignore Case</b> 會改變哪些內容算是變更。</li>
-<li>按 <kbd>Esc</kbd> 或選擇 <b>Close Compare</b> 結束比較。</li>
+<li><b>忽略空白</b> 和 <b>不分大小寫</b> 會改變哪些內容算是變更。</li>
+<li>按 <kbd>Esc</kbd> 或選擇 <b>關閉比較</b> 結束比較。</li>
 </ul>
 
 <h2>經典或現代</h2>
-<p>在 <b>檢視 &gt; Compare</b> 選單的末尾，或比較畫面右上角的按鈕，可以選擇外觀。NotepadEX 會記住你的選擇。</p>
+<p>在 <b>檢視 &gt; 比較</b> 選單的末尾，或比較畫面右上角的按鈕，可以選擇外觀。NotepadEX 會記住你的選擇。</p>
 <ul>
-<li><b>Modern Look</b> 色彩較柔和，變更的行旁有色條，兩欄之間的變更以線條相連。只有當整行大部分保持不變時，才會標出變更的字詞。</li>
-<li><b>Classic Look</b> 色彩較強烈，空隙以斜線填滿，每個變更的字詞都會標出。</li>
-<li><b>Unified View</b>（Modern Look）只顯示一欄：刪除的行在新增的行上方，邊界中有 − 和 +。<b>Revert</b> 可撤銷變更。若要編輯另一側文字或從中複製，請切回兩欄。</li>
-<li><b>Hide Unchanged Lines</b>（Modern Look）只保留變更處及其前後各三行。按一下像 <b>40 unchanged lines</b> 這樣的橫條即可顯示。</li>
+<li><b>現代外觀</b> 色彩較柔和，變更的行旁有色條，兩欄之間的變更以線條相連。只有當整行大部分保持不變時，才會標出變更的字詞。</li>
+<li><b>經典外觀</b> 色彩較強烈，空隙以斜線填滿，每個變更的字詞都會標出。</li>
+<li><b>整合檢視</b>（Modern Look）只顯示一欄：刪除的行在新增的行上方，邊界中有 − 和 +。<b>撤銷</b> 可撤銷變更。若要編輯另一側文字或從中複製，請切回兩欄。</li>
+<li><b>隱藏未變更的行</b>（Modern Look）只保留變更處及其前後各三行。按一下像 <b>40 unchanged lines</b> 這樣的橫條即可顯示。</li>
 </ul>
-<p>如果你使用 ComparePlus 外掛程式，<b>Modern Look</b> 和 <b>Classic Look</b> 也會套用到它的色彩和邊界圖示。</p>
+<p>如果你使用 ComparePlus 外掛程式，<b>現代外觀</b> 和 <b>經典外觀</b> 也會套用到它的色彩和邊界圖示。</p>
 
 <h2>在比較畫面中編輯</h2>
 <p>兩側都是編輯器：按一下任一側即可輸入，差異會跟著更新。選取、剪貼簿、復原和重做的行為與比較畫面以外相同，連同編輯選單中的命令和 <b>儲存</b>，都作用於你所在的一側。名稱後的星號表示該側有尚未儲存的變更。</p>
@@ -51,28 +51,28 @@ description: 在 NotepadEX 中並排比較兩個檔案或整個資料夾，可�
 </ul>
 
 <h2>比較資料夾</h2>
-<p><b>檢視 &gt; Compare &gt; Compare Folders…</b> 以並排的單一樹狀結構顯示兩個資料夾（桌面版）。在檔案總管中，以滑鼠右鍵按一下資料夾或檔案並選擇 <b>Select for Compare</b>，再以右鍵按一下另一個並選擇 <b>Compare with Selected</b>。</p>
+<p><b>檢視 &gt; 比較 &gt; 比較資料夾…</b> 以並排的單一樹狀結構顯示兩個資料夾（桌面版）。在檔案總管中，以滑鼠右鍵按一下資料夾或檔案並選擇 <b>選取以進行比較</b>，再以右鍵按一下另一個並選擇 <b>與選取的項目比較</b>。</p>
 <ul>
 <li>有差異的檔案為藍色，僅在左側的為紅色，僅在右側的為綠色。上方的按鈕可顯示或隱藏各類項目；相同的檔案預設為隱藏。</li>
 <li>按兩下檔案（或按 <kbd>Enter</kbd>）可比較它的兩個版本，並在其中將單一變更複製到任一側。</li>
-<li><b>Copy to Left</b>（<kbd>Ctrl+Left</kbd>）和 <b>Copy to Right</b>（<kbd>Ctrl+Right</kbd>）複製選取的檔案和資料夾。系統會先向你確認，被取代的檔案會移到資源回收筒或垃圾桶。只存在於另一側的檔案會保留。</li>
-<li>按右鍵可使用 <b>Delete Left</b> 和 <b>Delete Right</b>，將檔案移到資源回收筒或垃圾桶。</li>
-<li><b>Leave out</b> 用於指定要略過的檔案和資料夾名稱，可使用 <code>*</code> 和 <code>?</code>，以 <code>;</code> 分隔。<b>Ignore Line Endings</b> 會將僅在 Windows 與 Unix 換行格式上不同的文字視為相同。</li>
+<li><b>複製到左側</b>（<kbd>Ctrl+Left</kbd>）和 <b>複製到右側</b>（<kbd>Ctrl+Right</kbd>）複製選取的檔案和資料夾。系統會先向你確認，被取代的檔案會移到資源回收筒或垃圾桶。只存在於另一側的檔案會保留。</li>
+<li>按右鍵可使用 <b>刪除左側</b> 和 <b>刪除右側</b>，將檔案移到資源回收筒或垃圾桶。</li>
+<li><b>排除：</b> 用於指定要略過的檔案和資料夾名稱，可使用 <code>*</code> 和 <code>?</code>，以 <code>;</code> 分隔。<b>忽略換行字元</b> 會將僅在 Windows 與 Unix 換行格式上不同的文字視為相同。</li>
 </ul>
 
 <h2>三方合併</h2>
-<p>合併編輯器並排顯示目前版本、共同基底和傳入版本，下方的一般編輯器顯示結果。以 <b>檢視 &gt; Compare &gt; Three-Way Merge…</b> 開啟，或針對有 git 衝突的檔案，在 <a href="/docs/code/git/">Git 面板</a>中使用 <b>Merge</b>。</p>
+<p>合併編輯器並排顯示目前版本、共同基底和傳入版本，下方的一般編輯器顯示結果。以 <b>檢視 &gt; 比較 &gt; 三方合併…</b> 開啟，或針對有 git 衝突的檔案，在 <a href="/docs/code/git/">Git 面板</a>中使用 <b>合併</b>。</p>
 <ul>
 <li>只有一方所做的變更已納入結果中；取消勾選即可排除。</li>
-<li>遇到衝突時，勾選 <b>Current</b>、<b>Incoming</b> 或 <b>Base</b>。同時勾選雙方會依勾選順序保留兩者。當雙方修改了相同行中的不同字詞時，會出現 <b>Combine</b>。</li>
+<li>遇到衝突時，勾選 <b>目前</b>、<b>傳入</b> 或 <b>基底</b>。同時勾選雙方會依勾選順序保留兩者。當雙方修改了相同行中的不同字詞時，會出現 <b>結合</b>。</li>
 <li>你也可以直接在結果中輸入，所有操作都可以復原。</li>
-<li><kbd>Alt+Down</kbd> 和 <kbd>Alt+Up</kbd> 跳到下一個和上一個衝突。<b>More</b> 可讓所有未解決的衝突採用某一方、隱藏基底，或重新開始。</li>
-<li>當沒有任何衝突時，<b>Complete Merge</b> 會儲存結果，並將 git 檔案標記為已解決。</li>
+<li><kbd>Alt+Down</kbd> 和 <kbd>Alt+Up</kbd> 跳到下一個和上一個衝突。<b>更多</b> 可讓所有未解決的衝突採用某一方、隱藏基底，或重新開始。</li>
+<li>當沒有任何衝突時，<b>完成合併</b> 會儲存結果，並將 git 檔案標記為已解決。</li>
 </ul>
 <p>在終端機中：<code>notepadex --merge current.txt incoming.txt base.txt result.txt</code>。基底和結果可以省略。</p>
 
 <h2>在 git 中使用</h2>
-<p><b>檢視 &gt; Git &gt; Use NotepadEX as Git's Merge Tool…</b> 會顯示它要加入全域 git 設定的內容並完成設定。之後 <code>git mergetool</code> 會在合併編輯器中開啟每個有衝突的檔案，<code>git difftool</code> 比較檔案，<code>git difftool --dir-diff</code> 比較資料夾。每一個都在各自的視窗中開啟；未完成合併就關閉視窗，git 會認為該檔案尚未解決。</p>
+<p><b>檢視 &gt; Git &gt; 將 NotepadEX 設為 Git 的合併工具…</b> 會顯示它要加入全域 git 設定的內容並完成設定。之後 <code>git mergetool</code> 會在合併編輯器中開啟每個有衝突的檔案，<code>git difftool</code> 比較檔案，<code>git difftool --dir-diff</code> 比較資料夾。每一個都在各自的視窗中開啟；未完成合併就關閉視窗，git 會認為該檔案尚未解決。</p>
 
 <h2>與較舊的版本比較</h2>
 <p>若要與較早的版本比較，請將檔案<a href="/docs/files/local-history/">納入 git</a>。</p>

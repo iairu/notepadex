@@ -9,11 +9,11 @@ description: Jalankan NotepadEX dari terminal: buka berkas di baris tertentu, ba
 <h2>Perintah notepadex</h2>
 <div class="os">
 <div data-os="windows">
-<p>Perintah <code>notepadex</code> dan <code>nex</code> bersifat opsional: centang <b>Install the notepadex and nex commands</b> di halaman terakhir penginstal, atau nyalakan dan matikan nanti di Preferensi pada halaman <b>Lain-lain</b>. Ini menambahkan <code>C:\Program Files\NotepadEX\bin</code> ke <code>PATH</code> Anda, sehingga <code>notepadex</code>, dan <code>nex</code> sebagai singkatan, berfungsi di Command Prompt, PowerShell, dan Windows Terminal (buka terminal baru setelah memasang). Perintah ini juga berfungsi di dalam shell WSL, tempat jalur Linux diubah menjadi jalur Windows untuk Anda; lihat <a href="/docs/code/wsl/">WSL</a>.</p>
+<p>Perintah <code>notepadex</code> dan <code>nex</code> bersifat opsional: centang <b>Pasang perintah notepadex dan nex</b> di halaman terakhir penginstal, atau nyalakan dan matikan nanti di Preferensi pada halaman <b>Lain-lain</b>. Ini menambahkan <code>C:\Program Files\NotepadEX\bin</code> ke <code>PATH</code> Anda, sehingga <code>notepadex</code>, dan <code>nex</code> sebagai singkatan, berfungsi di Command Prompt, PowerShell, dan Windows Terminal (buka terminal baru setelah memasang). Perintah ini juga berfungsi di dalam shell WSL, tempat jalur Linux diubah menjadi jalur Windows untuk Anda; lihat <a href="/docs/code/wsl/">WSL</a>.</p>
 <p>Dengan .zip portabel, nyalakan perintahnya di Preferensi pada halaman <b>Lain-lain</b>, atau jalankan <code>notepadex.exe</code> dengan jalur lengkapnya.</p>
 </div><!-- /panel -->
 <div data-os="mac">
-<p>Pindahkan NotepadEX ke folder Applications, lalu nyalakan <b>Install the notepadex and nex commands</b> di Preferensi pada halaman <b>Lain-lain</b>. Ini menaruh <code>notepadex</code>, dan <code>nex</code> sebagai singkatan, di <code>/usr/local/bin</code>, tempat Terminal menemukannya; macOS mungkin meminta kata sandi administrator. Pengaturan yang sama menghapusnya lagi.</p>
+<p>Pindahkan NotepadEX ke folder Applications, lalu nyalakan <b>Pasang perintah notepadex dan nex</b> di Preferensi pada halaman <b>Lain-lain</b>. Ini menaruh <code>notepadex</code>, dan <code>nex</code> sebagai singkatan, di <code>/usr/local/bin</code>, tempat Terminal menemukannya; macOS mungkin meminta kata sandi administrator. Pengaturan yang sama menghapusnya lagi.</p>
 <p>Di 0.6.14 dan sebelumnya, pengaturan ini abu-abu di Mac. Di sana, tambahkan nama pendek ke profil shell Anda:</p>
 <pre><code>alias notepadex='/Applications/NotepadEX.app/Contents/MacOS/notepadex'
 alias nex=notepadex</code></pre>
@@ -21,7 +21,7 @@ alias nex=notepadex</code></pre>
 </div><!-- /panel -->
 <div data-os="linux">
 <p>.deb memasang <code>/usr/bin/notepadex</code>, dan <code>nex</code> sebagai singkatan kecuali program lain (nvi punya satu) memakai nama itu.</p>
-<p>Dengan AppImage atau .tar.gz, nyalakan <b>Install the notepadex and nex commands</b> di Preferensi pada halaman <b>Lain-lain</b>. Ini menaruh kedua perintah di <code>~/.local/bin</code> bila <code>PATH</code> Anda memuat folder itu, jika tidak di <code>/usr/local/bin</code>, yang meminta kata sandi administrator. Pengaturan yang sama menghapusnya lagi. Setelah Anda memindahkan atau mengganti nama berkas, nyalakan lagi pengaturannya.</p>
+<p>Dengan AppImage atau .tar.gz, nyalakan <b>Pasang perintah notepadex dan nex</b> di Preferensi pada halaman <b>Lain-lain</b>. Ini menaruh kedua perintah di <code>~/.local/bin</code> bila <code>PATH</code> Anda memuat folder itu, jika tidak di <code>/usr/local/bin</code>, yang meminta kata sandi administrator. Pengaturan yang sama menghapusnya lagi. Setelah Anda memindahkan atau mengganti nama berkas, nyalakan lagi pengaturannya.</p>
 <p>Di versi yang pengaturannya abu-abu, tautkan berkas ke folder di <code>PATH</code> Anda, misalnya <code>ln -s "$PWD/notepadex" ~/.local/bin/notepadex</code>.</p>
 <p><kbd data-fixed="">Ctrl+C</kbd> di terminal menutup NotepadEX yang dijalankan di sana. Anda bisa langsung memakai terminal lagi: NotepadEX menyimpan sesinya di latar belakang, dan jendelanya menanyakan dokumen belum disimpan bila tidak disimpan dalam sesi. Ia tertutup dengan cara yang sama saat Anda menutup terminal.</p>
 </div><!-- /panel -->

@@ -9,11 +9,11 @@ description: Starta NotepadEX från en terminal: öppna filer på en viss rad, j
 <h2>Kommandot notepadex</h2>
 <div class="os">
 <div data-os="windows">
-<p>Kommandona <code>notepadex</code> och <code>nex</code> är valfria: bocka för <b>Install the notepadex and nex commands</b> på installationsprogrammets sista sida, eller slå på eller av dem senare i Inställningar på sidan <b>Övrigt</b>. Detta lägger till <code>C:\Program Files\NotepadEX\bin</code> i din <code>PATH</code>, så att <code>notepadex</code>, och <code>nex</code> som kortform, fungerar i Kommandotolken, PowerShell och Windows Terminal (öppna en ny terminal efter installationen). De fungerar även i WSL-skal, där Linux-sökvägar görs om till Windows-sökvägar åt dig; se <a href="/docs/code/wsl/">WSL</a>.</p>
+<p>Kommandona <code>notepadex</code> och <code>nex</code> är valfria: bocka för <b>Installera kommandona notepadex och nex</b> på installationsprogrammets sista sida, eller slå på eller av dem senare i Inställningar på sidan <b>Övrigt</b>. Detta lägger till <code>C:\Program Files\NotepadEX\bin</code> i din <code>PATH</code>, så att <code>notepadex</code>, och <code>nex</code> som kortform, fungerar i Kommandotolken, PowerShell och Windows Terminal (öppna en ny terminal efter installationen). De fungerar även i WSL-skal, där Linux-sökvägar görs om till Windows-sökvägar åt dig; se <a href="/docs/code/wsl/">WSL</a>.</p>
 <p>Med den portabla .zip-filen slår du på kommandona i Inställningar på sidan <b>Övrigt</b>, eller kör <code>notepadex.exe</code> med hela sökvägen.</p>
 </div><!-- /panel -->
 <div data-os="mac">
-<p>Flytta NotepadEX till mappen Program och slå sedan på <b>Install the notepadex and nex commands</b> i Inställningar på sidan <b>Övrigt</b>. Det lägger <code>notepadex</code>, och <code>nex</code> som kortform, i <code>/usr/local/bin</code>, där Terminal hittar dem; macOS kan be om ett administratörslösenord. Samma inställning tar bort dem igen.</p>
+<p>Flytta NotepadEX till mappen Program och slå sedan på <b>Installera kommandona notepadex och nex</b> i Inställningar på sidan <b>Övrigt</b>. Det lägger <code>notepadex</code>, och <code>nex</code> som kortform, i <code>/usr/local/bin</code>, där Terminal hittar dem; macOS kan be om ett administratörslösenord. Samma inställning tar bort dem igen.</p>
 <p>I 0.6.14 och tidigare är inställningen nedtonad på Mac. Lägg i stället till ett kort namn i din skalprofil:</p>
 <pre><code>alias notepadex='/Applications/NotepadEX.app/Contents/MacOS/notepadex'
 alias nex=notepadex</code></pre>
@@ -21,7 +21,7 @@ alias nex=notepadex</code></pre>
 </div><!-- /panel -->
 <div data-os="linux">
 <p>.deb-paketet installerar <code>/usr/bin/notepadex</code>, och <code>nex</code> som kortform om inte ett annat program (nvi har ett) använder det namnet.</p>
-<p>Med AppImage eller .tar.gz slår du på <b>Install the notepadex and nex commands</b> i Inställningar på sidan <b>Övrigt</b>. Det lägger båda kommandona i <code>~/.local/bin</code> om din <code>PATH</code> har den mappen, annars i <code>/usr/local/bin</code>, vilket kräver ett administratörslösenord. Samma inställning tar bort dem igen. Har du flyttat eller bytt namn på filen slår du på inställningen igen.</p>
+<p>Med AppImage eller .tar.gz slår du på <b>Installera kommandona notepadex och nex</b> i Inställningar på sidan <b>Övrigt</b>. Det lägger båda kommandona i <code>~/.local/bin</code> om din <code>PATH</code> har den mappen, annars i <code>/usr/local/bin</code>, vilket kräver ett administratörslösenord. Samma inställning tar bort dem igen. Har du flyttat eller bytt namn på filen slår du på inställningen igen.</p>
 <p>I versioner där inställningen är nedtonad länkar du i stället filen till en mapp i din <code>PATH</code>, till exempel <code>ln -s "$PWD/notepadex" ~/.local/bin/notepadex</code>.</p>
 <p><kbd data-fixed="">Ctrl+C</kbd> i terminalen stänger ett NotepadEX som startades där. Du kan använda terminalen igen direkt: NotepadEX sparar sessionen i bakgrunden, och fönstret frågar om osparade dokument om de inte behålls i sessionen. Det stängs på samma sätt när du stänger terminalen.</p>
 </div><!-- /panel -->

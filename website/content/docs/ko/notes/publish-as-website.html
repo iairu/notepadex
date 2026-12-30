@@ -9,21 +9,21 @@ description: NotepadEX에서 Markdown 노트로 동작하는 링크, 검색, 그
 
 <h2>웹 사이트 만들기</h2>
 <ol>
-<li><b>파일 &gt; Publish Notes as Website...</b> 메뉴를 선택합니다.</li>
+<li><b>파일 &gt; 메모를 웹사이트로 게시...</b> 메뉴를 선택합니다.</li>
 <li>노트 폴더와 웹 사이트 폴더를 확인합니다. 바꾸지 않으면 <code>Field notes</code>의 웹 사이트는 옆의 <code>Field notes website</code> 폴더가 됩니다.</li>
-<li><b>Publish</b> 버튼을 누른 뒤 <b>Open Website</b> 버튼을 눌러 봅니다.</li>
+<li><b>게시</b> 버튼을 누른 뒤 <b>웹사이트 열기</b> 버튼을 눌러 봅니다.</li>
 </ol>
 <figure><img src="/docs-img/publish-notes.webp" alt="노트 폴더, 웹 사이트 폴더, 제목, 첫 페이지, Publish 버튼이 있는 Publish Notes as Website 창"><figcaption>파일 &gt; Publish Notes as Website.</figcaption></figure>
 <p>아무것도 어디에도 전송하지 않습니다. 온라인에 올리려면 폴더를 GitHub Pages, Netlify, 내 서버 같은 웹 호스트에 업로드하세요.</p>
 <p>노트를 바꾼 뒤 같은 폴더에 다시 게시합니다. NotepadEX는 페이지를 갱신하고 노트가 없어진 페이지를 삭제합니다. 자신이 만들지 않은 파일은 바꾸거나 삭제하지 않습니다.</p>
-<p>웹 앱에서 <b>Download</b> 버튼은 웹 사이트를 zip 압축 파일로 저장합니다.</p>
+<p>웹 앱에서 <b>다운로드</b> 버튼은 웹 사이트를 zip 압축 파일로 저장합니다.</p>
 
 <h2 id="choose">게시할 것 고르기</h2>
 <p>이 <a href="/docs/files/note-properties-and-queries/">속성</a>이 있는 노트를 제외하고 폴더의 모든 노트를 게시합니다.</p>
 <pre><code>---
 publish: false
 ---</code></pre>
-<p>일부 노트만 게시하려면 <b>Only notes with the property publish: true</b> 옵션을 켜고 해당 속성을 노트에 추가합니다.</p>
+<p>일부 노트만 게시하려면 <b>속성이 publish: true인 메모만</b> 옵션을 켜고 해당 속성을 노트에 추가합니다.</p>
 <p>다음은 게시되지 않습니다.</p>
 <ul>
 <li>게시한 노트가 링크하지 않는 그림과 기타 파일</li>
@@ -37,10 +37,10 @@ publish: false
 <ul>
 <li><b>링크</b>: <code>[[wiki links]]</code>, 제목 링크, 포함한 노트가 동작하며 모든 페이지가 자신을 링크하는 노트를 나열합니다.</li>
 <li>모든 노트 텍스트의 <b>찾기</b>(입력하는 대로).</li>
-<li><b>Graph</b>: 모든 노트와 링크. 노트를 클릭해 엽니다.</li>
-<li><b>Tags</b>와 모든 노트 목록.</li>
+<li><b>그래프</b>: 모든 노트와 링크. 노트를 클릭해 엽니다.</li>
+<li><b>태그</b>와 모든 노트 목록.</li>
 <li><b>다이어그램</b>: 노트의 Mermaid, <a href="/docs/files/excalidraw-and-drawio/">Excalidraw, draw.io</a>, <a href="/docs/files/umlet-diagrams/">UMLet</a> 파일. <a href="/docs/notes/canvas/">캔버스 보드</a>는 링크가 동작하는 페이지가 됩니다.</li>
 </ul>
 <figure><img src="/docs-img/published-graph.webp" alt="웹 사이트의 Graph 페이지: 노트는 색 점이며 링크는 선으로 이어집니다"><figcaption>웹 사이트의 그래프.</figcaption></figure>
 <p>페이지는 읽는 사람의 시스템처럼 라이트나 다크이며 휴대폰에 맞습니다. 노트가 직접 보여 주는 웹 그림을 빼면 웹 사이트는 다른 곳에서 아무것도 불러오지 않습니다.</p>
-<p>첫 페이지는 <b>Front page</b> 아래에서 고른 노트입니다. <b>Automatic</b>는 <code>index</code>, <code>Home</code>, <code>README</code> 이름의 노트를 쓰며, 없으면 모든 노트 목록을 보여 줍니다.</p>
+<p>첫 페이지는 <b>첫 페이지</b> 아래에서 고른 노트입니다. <b>자동</b>는 <code>index</code>, <code>Home</code>, <code>README</code> 이름의 노트를 쓰며, 없으면 모든 노트 목록을 보여 줍니다.</p>

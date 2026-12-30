@@ -32,12 +32,12 @@ description: Hoe NotepadEX je bestanden en niet-opgeslagen wijzigingen tussen st
 <p>Zet je de momentopname uit, dan gedraagt NotepadEX zich weer als een klassieke editor: het vraagt bij het sluiten naar elk niet-opgeslagen document.</p>
 
 <h2 id="automatic-saving">Automatisch opslaan</h2>
-<p>De momentopname bewaart je wijzigingen, maar je bestanden blijven zoals ze waren totdat je ze opslaat. Wil je dat NotepadEX de bestanden ook opslaat, open dan <b>Bestand &gt; Automatic Saving...</b> op de desktop. Het staat uit totdat je het daar aanzet.</p>
+<p>De momentopname bewaart je wijzigingen, maar je bestanden blijven zoals ze waren totdat je ze opslaat. Wil je dat NotepadEX de bestanden ook opslaat, open dan <b>Bestand &gt; Automatisch opslaan...</b> op de desktop. Het staat uit totdat je het daar aanzet.</p>
 <ul>
-<li><b>Save files automatically in all folders</b> zet het aan voor elk bestand, behalve in mappen met een eigen keuze.</li>
-<li><b>After a pause of</b> slaat op zodra je zo lang niet hebt getypt (standaard 1 seconde).</li>
-<li><b>When I switch to another tab or program</b> slaat het document op dat je verlaat, of allemaal als je naar een ander programma gaat. Met een van beide keuzes slaat een tabblad sluiten het zonder vragen op.</li>
-<li><b>Folders</b> kunnen een eigen keuze hebben: <b>Saves itself</b> of <b>Saved by hand</b>. Die geldt voor alles in de map, en de dichtstbijzijnde map wint.</li>
+<li><b>Bestanden in alle mappen automatisch opslaan</b> zet het aan voor elk bestand, behalve in mappen met een eigen keuze.</li>
+<li><b>Na een pauze van</b> slaat op zodra je zo lang niet hebt getypt (standaard 1 seconde).</li>
+<li><b>Als ik naar een ander tabblad of programma ga</b> slaat het document op dat je verlaat, of allemaal als je naar een ander programma gaat. Met een van beide keuzes slaat een tabblad sluiten het zonder vragen op.</li>
+<li><b>Mappen</b> kunnen een eigen keuze hebben: <b>Automatisch opgeslagen</b> of <b>Handmatig opgeslagen</b>. Die geldt voor alles in de map, en de dichtstbijzijnde map wint.</li>
 </ul>
 <p>Wat je ervan moet weten:</p>
 <ul>
@@ -58,16 +58,16 @@ description: Hoe NotepadEX je bestanden en niet-opgeslagen wijzigingen tussen st
 <li>Documenten die anderen met je hebben bewerkt, beginnen zonder ongedaan-maakstappen.</li>
 <li>Een tabblad sluiten vergeet de ongedaan-maakstappen ervan.</li>
 </ul>
-<p>Om dit uit te zetten vink je <b>Voorkeuren &gt; Back-up &gt; Keep the undo history of open documents after a restart, encrypted</b> uit. Wat bewaard was, wordt verwijderd.</p>
+<p>Om dit uit te zetten vink je <b>Voorkeuren &gt; Back-up &gt; De geschiedenis voor ongedaan maken van geopende documenten na herstarten behouden, versleuteld</b> uit. Wat bewaard was, wordt verwijderd.</p>
 
 <h2 id="closed-without-saving">Zonder opslaan gesloten documenten</h2>
 <p>Als je een document sluit en <b>Nee</b> antwoordt wanneer NotepadEX vraagt of je het wilt opslaan, kun je de tekst nog 7 dagen terugkrijgen:</p>
 <ul>
 <li><b>Bestand &gt; Recent gesloten bestand opnieuw openen</b> (<kbd>Ctrl+Shift+T</kbd>) brengt terug wat je het laatst sloot, met de niet-opgeslagen wijzigingen.</li>
-<li><b>Bestand &gt; Closed Without Saving</b> toont al deze documenten met het tijdstip van sluiten. <b>Delete All</b> onderaan verwijdert ze definitief.</li>
+<li><b>Bestand &gt; Gesloten zonder opslaan</b> toont al deze documenten met het tijdstip van sluiten. <b>Alles verwijderen</b> onderaan verwijdert ze definitief.</li>
 </ul>
 <p>De tekst en de namen worden versleuteld op deze computer bewaard. Waar NotepadEX ze niet kan versleutelen, bijvoorbeeld zonder sleutelbos op Linux en zonder <a href="#master-password">hoofdwachtwoord</a>, wordt er niets naar de schijf geschreven en kunnen de documenten alleen terugkomen totdat je het venster sluit. In de web-app kunnen ze terugkomen totdat je de pagina verlaat. <a href="/docs/files/password-protected-files/">Met een wachtwoord beveiligde documenten</a> en bestanden die te groot zijn om te laden, worden niet bewaard.</p>
-<p>Om dit uit te zetten vink je <b>Voorkeuren &gt; Back-up &gt; Keep documents closed without saving for 7 days, encrypted</b> uit. Eerder bewaarde documenten blijven totdat hun tijd om is of je ze verwijdert.</p>
+<p>Om dit uit te zetten vink je <b>Voorkeuren &gt; Back-up &gt; Zonder opslaan gesloten documenten 7 dagen versleuteld bewaren</b> uit. Eerder bewaarde documenten blijven totdat hun tijd om is of je ze verwijdert.</p>
 
 <h2 id="encryption">Niet-opgeslagen tekst is versleuteld</h2>
 <p>Op de desktop is de tekst in de momentopname versleuteld. De sleutel staat in Windows Referentiebeheer, de macOS-sleutelhanger of de Linux-sleutelbos. Andere gebruikers van de computer, back-ups en programma's die je bestanden doorzoeken, zien niets leesbaars. Een programma dat onder je eigen account draait, kan de sleutel nog opvragen, net als NotepadEX.</p>
@@ -81,14 +81,14 @@ description: Hoe NotepadEX je bestanden en niet-opgeslagen wijzigingen tussen st
 <p>De versleutelde tekst opent alleen op de computer die ze heeft opgeslagen. Om ze naar een nieuwe computer mee te nemen, of te behouden als je het systeem opnieuw installeert, <a href="#move">maak je een back-up</a>.</p>
 
 <h2 id="move">Verhuizen naar een nieuwe computer</h2>
-<p><b>Instellingen &gt; Back Up NotepadEX...</b> schrijft alles wat NotepadEX voor je bewaart naar één bestand, versleuteld met een wachtwoord dat je kiest. Jij kiest wat erin gaat:</p>
+<p><b>Instellingen &gt; Back-up van NotepadEX maken...</b> schrijft alles wat NotepadEX voor je bewaart naar één bestand, versleuteld met een wachtwoord dat je kiest. Jij kiest wat erin gaat:</p>
 <ul>
 <li><b>Instellingen:</b> voorkeuren, sneltoetsen, macro's, thema's, talen, profielen, scripts, agentchats en kanalen.</li>
 <li><b>Sessies, niet-opgeslagen tekst en notities:</b> je vensters en tabbladen, tekst die je nooit hebt opgeslagen en de notities in de instellingenmap.</li>
-<li><b>Plugins and extensions</b>, met hun instellingen.</li>
-<li><b>Passwords and API keys</b> van AI-modellen, databases, GitHub, GitLab, Jupyter en MCP-servers.</li>
+<li><b>Plugins en extensies</b>, met hun instellingen.</li>
+<li><b>Wachtwoorden en API-sleutels</b> van AI-modellen, databases, GitHub, GitLab, Jupyter en MCP-servers.</li>
 </ul>
-<p>Installeer op de nieuwe computer NotepadEX, kies <b>Instellingen &gt; Restore a Backup...</b> en herstart. Sessies worden toegevoegd aan de bestaande. Instellingen worden vervangen, en de oude worden bewaard in <code>before-restore</code> in de instellingenmap.</p>
+<p>Installeer op de nieuwe computer NotepadEX, kies <b>Instellingen &gt; Een back-up herstellen...</b> en herstart. Sessies worden toegevoegd aan de bestaande. Instellingen worden vervangen, en de oude worden bewaard in <code>before-restore</code> in de instellingenmap.</p>
 <ul>
 <li>Je eigen bestanden zitten niet in de back-up, alleen welke open zijn. Kopieer ze zelf naar dezelfde plek in je thuismap voordat je herstart.</li>
 <li>Zonder het wachtwoord kan niemand de back-up openen.</li>
@@ -98,9 +98,9 @@ description: Hoe NotepadEX je bestanden en niet-opgeslagen wijzigingen tussen st
 <p>De web-app heeft geen back-up.</p>
 
 <h2 id="automatic-backups">Automatisch back-ups maken</h2>
-<p><b>Instellingen &gt; Automatic Backups...</b> maakt elke dag of elke week zo'n back-up, op de achtergrond:</p>
+<p><b>Instellingen &gt; Automatische back-ups...</b> maakt elke dag of elke week zo'n back-up, op de achtergrond:</p>
 <ol>
-<li>Kies <b>Every day</b> of <b>Every week</b> en een map. Het best is een map op een andere schijf, of een die met de cloud wordt gesynchroniseerd.</li>
+<li>Kies <b>Elke dag</b> of <b>Elke week</b> en een map. Het best is een map op een andere schijf, of een die met de cloud wordt gesynchroniseerd.</li>
 <li>Kies hoeveel back-ups worden bewaard. Oudere worden verwijderd, maar alleen die op deze manier zijn gemaakt.</li>
 <li>Typ twee keer een wachtwoord en druk op <b>Opslaan</b>. De eerste back-up wordt meteen gemaakt.</li>
 </ol>
@@ -109,16 +109,16 @@ description: Hoe NotepadEX je bestanden en niet-opgeslagen wijzigingen tussen st
 <h2 id="master-password">Hoofdwachtwoord</h2>
 <p>Met een hoofdwachtwoord versleutelt NotepadEX wat het voor je bewaart op elke computer, ook op Linux zonder sleutelbos en in een draagbare instellingenmap (<code>-settingsDir</code>) die je op een USB-stick meeneemt. Het omvat niet-opgeslagen tekst, zonder opslaan gesloten documenten, API-sleutels en de andere in de instellingen opgeslagen wachtwoorden.</p>
 <ol>
-<li>Open <b>Voorkeuren &gt; Back-up</b> en druk op <b>Master Password...</b></li>
-<li>Typ twee keer een wachtwoord en druk op <b>Set Password</b>. Wat onversleuteld was opgeslagen, is nu versleuteld.</li>
+<li>Open <b>Voorkeuren &gt; Back-up</b> en druk op <b>Hoofdwachtwoord...</b></li>
+<li>Typ twee keer een wachtwoord en druk op <b>Wachtwoord instellen</b>. Wat onversleuteld was opgeslagen, is nu versleuteld.</li>
 </ol>
-<p>Voortaan vraagt NotepadEX het wachtwoord bij het starten. <b>Continue Without It</b> opent NotepadEX zonder je laatste sessie, en niet-opgeslagen tekst wordt niet opgeslagen totdat je het wachtwoord bij een latere start invoert. Met dezelfde knop in Preferences wijzig of verwijder je het wachtwoord.</p>
+<p>Voortaan vraagt NotepadEX het wachtwoord bij het starten. <b>Zonder wachtwoord doorgaan</b> opent NotepadEX zonder je laatste sessie, en niet-opgeslagen tekst wordt niet opgeslagen totdat je het wachtwoord bij een latere start invoert. Met dezelfde knop in Preferences wijzig of verwijder je het wachtwoord.</p>
 <p><b>Niemand kan een vergeten wachtwoord herstellen.</b> Met <b>Forgot the password?</b> kun je opnieuw beginnen: je bestanden worden niet geraakt, maar niet-opgeslagen tekst en wachtwoorden die ermee waren versleuteld, kunnen niet meer worden geopend.</p>
 <p>De web-app heeft geen hoofdwachtwoord.</p>
 
 <h2 id="lock">NotepadEX vergrendelen als je weg bent</h2>
-<p>Met een hoofdwachtwoord vergrendelt NotepadEX na 10 minuten zonder toets of muis, of meteen met <b>Bestand &gt; Lock NotepadEX</b> (<kbd>Ctrl+Shift+F12</kbd>). Het verbergt je bestanden, hun namen en alle vensters totdat je het wachtwoord invoert. Alle NotepadEX-vensters worden samen vergrendeld en ontgrendeld.</p>
-<p>Om de tijd te wijzigen of het uit te zetten open je <b>Voorkeuren &gt; Back-up &gt; Master Password...</b>. Heb je nog geen hoofdwachtwoord, dan vraagt <b>Lock NotepadEX</b> je er een in te stellen.</p>
+<p>Met een hoofdwachtwoord vergrendelt NotepadEX na 10 minuten zonder toets of muis, of meteen met <b>Bestand &gt; NotepadEX vergrendelen</b> (<kbd>Ctrl+Shift+F12</kbd>). Het verbergt je bestanden, hun namen en alle vensters totdat je het wachtwoord invoert. Alle NotepadEX-vensters worden samen vergrendeld en ontgrendeld.</p>
+<p>Om de tijd te wijzigen of het uit te zetten open je <b>Voorkeuren &gt; Back-up &gt; Hoofdwachtwoord...</b>. Heb je nog geen hoofdwachtwoord, dan vraagt <b>NotepadEX vergrendelen</b> je er een in te stellen.</p>
 <p>Niets van wat je typte gaat verloren, en het werk gaat achter het slot door: AI-agents, taken, synchronisatie en gedeelde documenten. Zolang het vergrendeld is:</p>
 <ul>
 <li>opent <a href="/docs/notes/daily-notes-and-templates/#quick-note">Snelle notitie</a> niet. Wat je erin typte, staat er na het ontgrendelen nog.</li>

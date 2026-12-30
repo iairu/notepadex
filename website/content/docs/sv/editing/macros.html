@@ -13,7 +13,7 @@ description: Spela in tangenttryckningar och kommandon som ett makro i NotepadEX
 <li>Välj <b>Makro &gt; Stoppa inspelning</b>, eller tryck på <kbd>Ctrl+Shift+R</kbd> igen.</li>
 <li>Välj <b>Makro &gt; Spela upp</b>, eller uppspelningsknappen i verktygsfältet, för att köra det en gång.</li>
 </ol>
-<div class="callout"><p><kbd>Ctrl+Shift+P</kbd>, kortkommandot för Spela upp i Notepad++, öppnar kommandopaletten i NotepadEX. Använd menyn eller knappen i verktygsfältet, eller stäng av paletten i <b>Inställningar &gt; Title Bar</b> för att ge tillbaka tangenten till Spela upp.</p></div>
+<div class="callout"><p><kbd>Ctrl+Shift+P</kbd>, kortkommandot för Spela upp i Notepad++, öppnar kommandopaletten i NotepadEX. Använd menyn eller knappen i verktygsfältet, eller stäng av paletten i <b>Inställningar &gt; Namnlist</b> för att ge tillbaka tangenten till Spela upp.</p></div>
 <figure><img src="/docs-img/macro-save.webp" alt="Menyn Makro med Starta inspelning, Stoppa inspelning, Spela upp, Spara inspelat makro och Kör ett makro flera gånger, ovanför dialogrutan där ett makro får namnet Bullet list och rutorna Ctrl, Alt och Shift"><figcaption>Menyn Makro, och dialogrutan som sparar ett makro med ett namn och ett kortkommando.</figcaption></figure>
 
 <h2>Kör ett makro många gånger</h2>
@@ -21,7 +21,7 @@ description: Spela in tangenttryckningar och kommandon som ett makro i NotepadEX
 <figure><img src="/docs-img/macro-run.webp" alt="En lista med frukter där ett inspelat makro har lagt till en punkt på varje rad efter att ha körts till filens slut"><figcaption>Ett makro som lägger till en punkt, kört till filens slut.</figcaption></figure>
 
 <h2>Spara ett makro</h2>
-<p><b>Makro &gt; Save Current Recorded Macro</b> frågar efter ett namn och, om du vill, ett kortkommando. Sparade makron listas längst ner i menyn Makro och i <a href="/docs/customize/title-bar-and-palette/">kommandopaletten</a>, och de sparas i <code>shortcuts.xml</code> i inställningsmappen, i samma format som Notepad++, så makron kopierade från Notepad++ fungerar också, inklusive deras sökningar.</p>
+<p><b>Makro &gt; Spara inspelat makro</b> frågar efter ett namn och, om du vill, ett kortkommando. Sparade makron listas längst ner i menyn Makro och i <a href="/docs/customize/title-bar-and-palette/">kommandopaletten</a>, och de sparas i <code>shortcuts.xml</code> i inställningsmappen, i samma format som Notepad++, så makron kopierade från Notepad++ fungerar också, inklusive deras sökningar.</p>
 <p>För att byta namn på ett makro, ändra dess kortkommando eller ta bort det öppnar du <b>Inställningar &gt; Kortkommandon</b> och fliken <b>Makron</b>, eller väljer <b>Ändra kortkommando/Radera makro</b> längst ner i menyn Makro.</p>
 
 <h2>Vad ett makro kan spela in</h2>
@@ -33,4 +33,4 @@ description: Spela in tangenttryckningar och kommandon som ett makro i NotepadEX
 </ul>
 <p>Att spela upp ett makro lämnar det du har i sökdialogen orört. Ett makro som ersätter i filer, i projekt eller i alla öppna dokument frågar en gång innan det körs. Körs det till filens slut börjar en sökning inte om från början, och makrot slutar när en sökning inte hittar mer.</p>
 <p>Musklick i texten och alternativ som skrivs i andra dialogrutor spelas inte in: flytta med tangentbordet medan du spelar in.</p>
-<p><b>Makro &gt; Convert Macro to Script</b> (i skrivbordsprogrammet) öppnar ett inspelat eller sparat makro som ett <a href="/docs/extensions/lua-scripts/">Lua-skript</a>. Ett skript kan det ett makro inte kan: fatta beslut, räkna och fråga dig något.</p>
+<p><b>Makro &gt; Konvertera makro till skript</b> (i skrivbordsprogrammet) öppnar ett inspelat eller sparat makro som ett <a href="/docs/extensions/lua-scripts/">Lua-skript</a>. Ett skript kan det ett makro inte kan: fatta beslut, räkna och fråga dig något.</p>

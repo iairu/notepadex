@@ -9,21 +9,21 @@ description: Escreva scripts Lua que editam documentos, executam comandos de men
 
 <h2>Escrever e executar um script</h2>
 <ol class="steps" data-howto="Escrever um script Lua no NotepadEX">
-<li>Escolha <b>Plugins &gt; Lua Scripts &gt; New Script...</b> e dê um nome. Ele abre com um pequeno script que transforma o texto selecionado em maiúsculas.</li>
-<li>Altere-o e escolha <b>Run Current Document as Script</b> no mesmo menu para testá-lo. Qualquer documento aberto pode ser executado assim, salvo ou não.</li>
-<li>Salve-o. Agora ele aparece em <b>Plugins &gt; Lua Scripts</b> e na <a href="/docs/customize/title-bar-and-palette/">paleta de comandos</a> (<kbd>Ctrl+Shift+P</kbd>).</li>
+<li>Escolha <b>Plugins &gt; Scripts Lua &gt; Novo script...</b> e dê um nome. Ele abre com um pequeno script que transforma o texto selecionado em maiúsculas.</li>
+<li>Altere-o e escolha <b>Executar documento atual como script</b> no mesmo menu para testá-lo. Qualquer documento aberto pode ser executado assim, salvo ou não.</li>
+<li>Salve-o. Agora ele aparece em <b>Plugins &gt; Scripts Lua</b> e na <a href="/docs/customize/title-bar-and-palette/">paleta de comandos</a> (<kbd>Ctrl+Shift+P</kbd>).</li>
 </ol>
-<p>Tudo o que um script altera em um documento é um único passo: <kbd>Ctrl+Z</kbd> desfaz tudo. <b>Add Example Scripts</b> coloca no menu alguns scripts para você aprender.</p>
-<p>Os scripts são arquivos <code>.lua</code> na pasta <code>scripts</code> dentro da pasta de configurações; <b>Open Scripts Folder</b> a abre. Uma pasta dentro dela vira um submenu. Arquivos em <code>scripts/lib</code> não são listados: são módulos que os scripts carregam com <code>require</code>.</p>
+<p>Tudo o que um script altera em um documento é um único passo: <kbd>Ctrl+Z</kbd> desfaz tudo. <b>Adicionar scripts de exemplo</b> coloca no menu alguns scripts para você aprender.</p>
+<p>Os scripts são arquivos <code>.lua</code> na pasta <code>scripts</code> dentro da pasta de configurações; <b>Abrir pasta de scripts</b> a abre. Uma pasta dentro dela vira um submenu. Arquivos em <code>scripts/lib</code> não são listados: são módulos que os scripts carregam com <code>require</code>.</p>
 
 <h2>Colocar um script em um atalho</h2>
-<p>Escolha <b>Plugins &gt; Lua Scripts &gt; Modify Shortcut...</b>, ou a aba <b>Comandos de Plugin</b> em <b>Configurações &gt; Mapa de atalhos</b>, e dê um clique duplo no script. Leia mais em <a href="/docs/customize/keyboard-shortcuts/">Atalhos de teclado</a>.</p>
+<p>Escolha <b>Plugins &gt; Scripts Lua &gt; Modificar atalho...</b>, ou a aba <b>Comandos de Plugin</b> em <b>Configurações &gt; Mapa de atalhos</b>, e dê um clique duplo no script. Leia mais em <a href="/docs/customize/keyboard-shortcuts/">Atalhos de teclado</a>.</p>
 
 <h2>O console de scripts</h2>
-<p><b>Plugins &gt; Lua Scripts &gt; Show Script Console</b> mostra o que os scripts imprimem com <code>print</code> e os erros deles: clique em um erro para ir à linha. Digite Lua na linha de baixo e pressione <kbd>Enter</kbd> para executar; o valor de uma expressão é impresso, e <kbd>Up</kbd> traz de volta as linhas digitadas antes. <b>Stop</b> encerra um script que demora demais.</p>
+<p><b>Plugins &gt; Scripts Lua &gt; Mostrar console de scripts</b> mostra o que os scripts imprimem com <code>print</code> e os erros deles: clique em um erro para ir à linha. Digite Lua na linha de baixo e pressione <kbd>Enter</kbd> para executar; o valor de uma expressão é impresso, e <kbd>Up</kbd> traz de volta as linhas digitadas antes. <b>Parar</b> encerra um script que demora demais.</p>
 
 <h2>Transformar uma macro em script</h2>
-<p><b>Macro &gt; Convert Macro to Script</b> lista a macro gravada e as salvas, e abre a que você escolher como script. Os passos dela viram linhas como estas, que você altera como quiser:</p>
+<p><b>Macro &gt; Converter macro em script</b> lista a macro gravada e as salvas, e abre a que você escolher como script. Os passos dela viram linhas como estas, que você altera como quiser:</p>
 <pre><code>local function macro()
   editor:type("- ")
   editor:key("Down")
@@ -33,13 +33,13 @@ end
 npp.until_end(macro)</code></pre>
 
 <h2>Reagir a eventos</h2>
-<p>O script <code>startup.lua</code> roda quando o NotepadEX é iniciado: escolha <b>Edit Startup Script</b> para criá-lo. É o lugar para funções que rodam quando algo acontece. Esta remove os espaços no fim das linhas sempre que um arquivo Python é salvo:</p>
+<p>O script <code>startup.lua</code> roda quando o NotepadEX é iniciado: escolha <b>Editar script de inicialização</b> para criá-lo. É o lugar para funções que rodam quando algo acontece. Esta remove os espaços no fim das linhas sempre que um arquivo Python é salvo:</p>
 <pre><code>npp.on("beforesave", function(doc)
   if doc:name():match("%.py$") then
     doc:replace("[ \\t]+$", "", { regex = true })
   end
 end)</code></pre>
-<p>As funções continuam registradas depois que o script termina. Executar o script de novo as substitui, <b>Remove Event Handlers and Timers</b> remove todas, e uma que falha é removida e o erro é mostrado no console. Iniciar o NotepadEX com <code>-noPlugin</code> ignora o <code>startup.lua</code>.</p>
+<p>As funções continuam registradas depois que o script termina. Executar o script de novo as substitui, <b>Remover manipuladores de eventos e temporizadores</b> remove todas, e uma que falha é removida e o erro é mostrado no console. Iniciar o NotepadEX com <code>-noPlugin</code> ignora o <code>startup.lua</code>.</p>
 <table>
 <thead><tr><th>Evento</th><th>Quando</th><th>A função recebe</th></tr></thead>
 <tbody>

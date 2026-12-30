@@ -9,11 +9,11 @@ description: 從終端機啟動 NotepadEX：在指定行開啟檔案、比較兩
 <h2>notepadex 命令</h2>
 <div class="os">
 <div data-os="windows">
-<p><code>notepadex</code> 和 <code>nex</code> 命令為選用：在安裝程式最後一頁勾選 <b>Install the notepadex and nex commands</b>，或日後在偏好設定的 <b>其他</b> 頁開啟或關閉。這會將 <code>C:\Program Files\NotepadEX\bin</code> 加入 <code>PATH</code>，使 <code>notepadex</code> 及簡寫 <code>nex</code> 可在命令提示字元、PowerShell 和 Windows 終端機中使用（安裝後請開新終端機）。在 WSL 殼層中也可使用，Linux 路徑會自動轉為 Windows 路徑；參見 <a href="/docs/code/wsl/">WSL</a>。</p>
+<p><code>notepadex</code> 和 <code>nex</code> 命令為選用：在安裝程式最後一頁勾選 <b>安裝 notepadex 與 nex 指令</b>，或日後在偏好設定的 <b>其他</b> 頁開啟或關閉。這會將 <code>C:\Program Files\NotepadEX\bin</code> 加入 <code>PATH</code>，使 <code>notepadex</code> 及簡寫 <code>nex</code> 可在命令提示字元、PowerShell 和 Windows 終端機中使用（安裝後請開新終端機）。在 WSL 殼層中也可使用，Linux 路徑會自動轉為 Windows 路徑；參見 <a href="/docs/code/wsl/">WSL</a>。</p>
 <p>使用可攜版 .zip 時，在偏好設定的 <b>其他</b> 頁開啟命令，或以完整路徑執行 <code>notepadex.exe</code>。</p>
 </div><!-- /panel -->
 <div data-os="mac">
-<p>將 NotepadEX 移到「應用程式」資料夾，再於偏好設定的 <b>其他</b> 頁開啟 <b>Install the notepadex and nex commands</b>。這會把 <code>notepadex</code> 及簡寫 <code>nex</code> 放到終端機找得到的 <code>/usr/local/bin</code>；macOS 可能要求系統管理員密碼。同一設定可再移除它們。</p>
+<p>將 NotepadEX 移到「應用程式」資料夾，再於偏好設定的 <b>其他</b> 頁開啟 <b>安裝 notepadex 與 nex 指令</b>。這會把 <code>notepadex</code> 及簡寫 <code>nex</code> 放到終端機找得到的 <code>/usr/local/bin</code>；macOS 可能要求系統管理員密碼。同一設定可再移除它們。</p>
 <p>在 0.6.14 及更早版本中，此設定在 Mac 上呈灰色。這時請改在殼層設定檔加入簡短名稱：</p>
 <pre><code>alias notepadex='/Applications/NotepadEX.app/Contents/MacOS/notepadex'
 alias nex=notepadex</code></pre>
@@ -21,7 +21,7 @@ alias nex=notepadex</code></pre>
 </div><!-- /panel -->
 <div data-os="linux">
 <p>.deb 會安裝 <code>/usr/bin/notepadex</code>，以及簡寫 <code>nex</code>（除非另一個程式已使用該名稱，nvi 就有一個）。</p>
-<p>使用 AppImage 或 .tar.gz 時，在偏好設定的 <b>其他</b> 頁開啟 <b>Install the notepadex and nex commands</b>。若你的 <code>PATH</code> 包含 <code>~/.local/bin</code> 資料夾，兩個命令會放在那裡，否則放在 <code>/usr/local/bin</code>（需要系統管理員密碼）。同一設定可再移除它們。移動或重新命名檔案後，請重新開啟該設定。</p>
+<p>使用 AppImage 或 .tar.gz 時，在偏好設定的 <b>其他</b> 頁開啟 <b>安裝 notepadex 與 nex 指令</b>。若你的 <code>PATH</code> 包含 <code>~/.local/bin</code> 資料夾，兩個命令會放在那裡，否則放在 <code>/usr/local/bin</code>（需要系統管理員密碼）。同一設定可再移除它們。移動或重新命名檔案後，請重新開啟該設定。</p>
 <p>在此設定呈灰色的版本中，改將檔案連結到 <code>PATH</code> 上的資料夾，例如 <code>ln -s "$PWD/notepadex" ~/.local/bin/notepadex</code>。</p>
 <p>在終端機按 <kbd data-fixed="">Ctrl+C</kbd> 會關閉從那裡啟動的 NotepadEX。終端機可立即再使用：NotepadEX 在背景儲存工作階段，若未儲存文件不保留在工作階段中，其視窗會詢問。關閉終端機時也以同樣方式關閉。</p>
 </div><!-- /panel -->

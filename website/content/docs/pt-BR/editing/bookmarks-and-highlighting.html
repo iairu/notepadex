@@ -31,7 +31,7 @@ description: Marque linhas e ocorrências no NotepadEX, colora palavras com cinc
 <li><b>Localizar &gt; Copiar texto estilizado</b> copia o texto de um estilo ou de todos.</li>
 <li><b>Localizar &gt; Desmarcar todos</b> remove um estilo ou todos.</li>
 </ul>
-<p>O menu de contexto do editor tem os mesmos comandos. As cores ficam em <b>Configurações &gt; Configurador de estilos &gt; Global Styles</b>.</p>
+<p>O menu de contexto do editor tem os mesmos comandos. As cores ficam em <b>Configurações &gt; Configurador de estilos &gt; Estilos globais</b>.</p>
 
 <h2>Destaque inteligente</h2>
 <p>Quando você seleciona uma palavra, ou clica duas vezes nela, todas as outras ocorrências na tela são destacadas em verde. <b>Preferências &gt; Destaque</b> define se ele está ativado, se diferencia maiúsculas e só considera palavras inteiras ou segue as opções da caixa de diálogo Localizar, e se também destaca na outra visualização. Quando um servidor de linguagem está rodando, as ocorrências do símbolo sob o cursor são destacadas do mesmo jeito.</p>
@@ -41,14 +41,14 @@ description: Marque linhas e ocorrências no NotepadEX, colora palavras com cinc
 <p>A margem mostra quais linhas você alterou desde que o arquivo foi aberto: laranja para alterações ainda não salvas, verde para alterações salvas. <b>Localizar &gt; Histórico de Alterações</b> pula para a alteração seguinte ou anterior, ou limpa o histórico. O tipo de marcador é definido em <b>Preferências &gt; Margens e borda &gt; Histórico de Alterações</b>. Para alterações em relação ao git, veja <a href="/docs/code/git/">Git</a>.</p>
 
 <h2 id="partial-opacity">Esmaecer o que está em commit ou salvo</h2>
-<p><b>Preferências &gt; Edição 1 &gt; Show saved or committed text in partial opacity</b> deixa o texto antigo mais fraco, para que o que você escreveu desde então se destaque:</p>
+<p><b>Preferências &gt; Edição 1 &gt; Mostrar texto salvo ou com commit com opacidade parcial</b> deixa o texto antigo mais fraco, para que o que você escreveu desde então se destaque:</p>
 <ul>
-<li><b>No (default)</b>: todo o texto tem a mesma aparência.</li>
-<li><b>Committed</b>: o texto igual ao do último commit do Git fica esmaecido. O que você adicionou desde então, salvo ou não, não fica.</li>
-<li><b>Saved</b>: o texto salvo fica esmaecido. O que você digitou desde o último salvamento não fica.</li>
-<li><b>Committed (Markdown only)</b> e <b>Saved (Markdown only)</b>: o mesmo, mas só em documentos Markdown.</li>
+<li><b>Não (padrão)</b>: todo o texto tem a mesma aparência.</li>
+<li><b>Com commit</b>: o texto igual ao do último commit do Git fica esmaecido. O que você adicionou desde então, salvo ou não, não fica.</li>
+<li><b>Salvo</b>: o texto salvo fica esmaecido. O que você digitou desde o último salvamento não fica.</li>
+<li><b>Com commit (somente Markdown)</b> e <b>Salvo (somente Markdown)</b>: o mesmo, mas só em documentos Markdown.</li>
 </ul>
-<p>Também funciona dentro de uma linha: coloque uma palavra em uma frase antiga, e só essa palavra se destaca. O texto fica normal onde o NotepadEX não tem como saber: fora de um repositório Git, em um documento que ainda não tem arquivo e, com <b>Saved</b>, em um documento que voltou com alterações não salvas da última sessão, até você salvá-lo. No <code>settings.json</code>, é <code>partial_opacity_text</code> em <code>editing</code>: <code>no</code>, <code>committed</code>, <code>saved</code>, <code>committed_markdown</code> ou <code>saved_markdown</code>.</p>
+<p>Também funciona dentro de uma linha: coloque uma palavra em uma frase antiga, e só essa palavra se destaca. O texto fica normal onde o NotepadEX não tem como saber: fora de um repositório Git, em um documento que ainda não tem arquivo e, com <b>Salvo</b>, em um documento que voltou com alterações não salvas da última sessão, até você salvá-lo. No <code>settings.json</code>, é <code>partial_opacity_text</code> em <code>editing</code>: <code>no</code>, <code>committed</code>, <code>saved</code>, <code>committed_markdown</code> ou <code>saved_markdown</code>.</p>
 
 <h2>Ocultar linhas</h2>
 <p><b>Visualizar &gt; Ocultar linhas</b> (<kbd>Alt+H</kbd>) oculta as linhas selecionadas. Duas setas na margem marcam o lugar; clique nelas para mostrar as linhas de novo.</p>

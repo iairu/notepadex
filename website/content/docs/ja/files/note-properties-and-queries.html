@@ -7,7 +7,7 @@ description: NotepadEX で Markdown ノートのフロントマターを項目�
 <figure><img src="/docs-img/note-queries.webp" alt="エディターの読書リストのノートと、ステータス別にまとめた本の表があるプレビュー"><figcaption>ノート内のクエリと、Markdown プレビューに表示される表。</figcaption></figure>
 
 <h2 id="properties">プロパティを項目として編集する</h2>
-<p><b>表示 &gt; Properties</b> を選びます。パネルには、現在のノートのフロントマター（先頭の 2 つの <code>---</code> 行の間のブロック）が表示されます。</p>
+<p><b>表示 &gt; プロパティ</b> を選びます。パネルには、現在のノートのフロントマター（先頭の 2 つの <code>---</code> 行の間のブロック）が表示されます。</p>
 <pre><code>---
 status: reading
 due: 2026-12-28
@@ -15,14 +15,14 @@ tags: [book, classic]
 author: "[[Jane Austen]]"
 ---</code></pre>
 <ul>
-<li><b>Add property</b> に名前を入力するか、他のノートで使っているものを選びます。フロントマターのないノートには追加されます。</li>
+<li><b>プロパティを追加</b> に名前を入力するか、他のノートで使っているものを選びます。フロントマターのないノートには追加されます。</li>
 <li>プロパティの前のボタンで、種類（テキスト、リスト、数値、チェックボックス、日付、日時）の変更、移動、削除ができます。</li>
 <li>欄の横の矢印は、他のノートの値、日付の場合はカレンダーを表示します。</li>
 <li>各変更は元に戻せる 1 ステップで、そのプロパティの行だけが変わります。入れ子の YAML は表示されますが、編集はテキストで行います。</li>
 </ul>
 
 <h2 id="queries">クエリでノートを表示する</h2>
-<p>Markdown ノートに <code>dataview</code> ブロックを入れるか、<a href="/docs/customize/title-bar-and-palette/">コマンドパレット</a>から <b>Notes: Insert Query</b> を実行して、<b>表示 &gt; Markdown Preview</b> を開きます。</p>
+<p>Markdown ノートに <code>dataview</code> ブロックを入れるか、<a href="/docs/customize/title-bar-and-palette/">コマンドパレット</a>から <b>ノート: クエリを挿入</b> を実行して、<b>表示 &gt; Markdownプレビュー</b> を開きます。</p>
 <pre><code>```dataview
 TABLE author, pages, due AS "Due"
 FROM #book AND "Books"

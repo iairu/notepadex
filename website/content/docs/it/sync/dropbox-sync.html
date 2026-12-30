@@ -9,13 +9,13 @@ description: Collega NotepadEX a Dropbox per avere i documenti aperti su ogni di
 
 <h2 id="turn-on">Attivare la sincronizzazione Dropbox</h2>
 <ol class="steps" data-howto="Attivare la sincronizzazione Dropbox in NotepadEX">
-<li>Scegli <b>Configurazione &gt; Cloud Sync...</b> (o digita <code>Cloud</code> nella <a href="/docs/customize/title-bar-and-palette/">palette dei comandi</a>).</li>
-<li>Lascia <b>Service</b> su <b>Dropbox</b> (per Google Drive o OneDrive, vedi <a href="/docs/sync/google-drive-onedrive/">Google Drive e OneDrive</a>) e fai clic su <b>Link Dropbox...</b>. Dropbox si apre nel browser e ti chiede di autorizzare NotepadEX.</li>
+<li>Scegli <b>Configurazione &gt; Sincronizzazione cloud...</b> (o digita <code>Cloud</code> nella <a href="/docs/customize/title-bar-and-palette/">palette dei comandi</a>).</li>
+<li>Lascia <b>Servizio</b> su <b>Dropbox</b> (per Google Drive o OneDrive, vedi <a href="/docs/sync/google-drive-onedrive/">Google Drive e OneDrive</a>) e fai clic su <b>Link Dropbox...</b>. Dropbox si apre nel browser e ti chiede di autorizzare NotepadEX.</li>
 <li>Autorizzalo. La finestra indica quindi quanti documenti aperti sono sincronizzati.</li>
 <li>Fai lo stesso sugli altri dispositivi, con lo stesso account Dropbox.</li>
 </ol>
 <div class="os">
-<div data-os="windows,mac,linux" data-label="Desktop"><p>La pagina di Dropbox si apre nel browser predefinito, e NotepadEX prosegue da sé dopo l'autorizzazione. Se non si apre nessuna pagina, usa <b>Copy address</b> e incolla l'indirizzo nel browser; se Dropbox mostra poi un codice, incollalo in NotepadEX e fai clic su <b>Finish</b>. Il collegamento è conservato nell'archivio delle credenziali del sistema: Gestione credenziali di Windows, Accesso Portachiavi di macOS o Secret Service di Linux. Un sistema Linux che non ne ha uno lo conserva in <code>sync.json</code> nella cartella delle impostazioni, leggibile solo da te.</p></div><!-- /panel -->
+<div data-os="windows,mac,linux" data-label="Desktop"><p>La pagina di Dropbox si apre nel browser predefinito, e NotepadEX prosegue da sé dopo l'autorizzazione. Se non si apre nessuna pagina, usa <b>Copia indirizzo</b> e incolla l'indirizzo nel browser; se Dropbox mostra poi un codice, incollalo in NotepadEX e fai clic su <b>Fine</b>. Il collegamento è conservato nell'archivio delle credenziali del sistema: Gestione credenziali di Windows, Accesso Portachiavi di macOS o Secret Service di Linux. Un sistema Linux che non ne ha uno lo conserva in <code>sync.json</code> nella cartella delle impostazioni, leggibile solo da te.</p></div><!-- /panel -->
 <div data-os="web" data-label="App web"><p>L'app web va alla pagina di Dropbox e torna a <code>notepadex.com/app/</code> dopo l'autorizzazione. Il collegamento è conservato cifrato nel browser.</p></div><!-- /panel -->
 </div><!-- /os -->
 
@@ -25,8 +25,8 @@ description: Collega NotepadEX a Dropbox per avere i documenti aperti su ogni di
 <li><b>Chiudere un documento lo elimina da Dropbox</b> e lo chiude sugli altri dispositivi.</li>
 <li>Uscire da NotepadEX, chiudere il browser o ricaricare la pagina non è chiudere: i documenti restano in Dropbox e sono di nuovo aperti la volta successiva, qui o altrove. Quando esci, la finestra si chiude subito e NotepadEX invia le ultime modifiche in background.</li>
 <li>Vengono caricati solo i documenti aperti. NotepadEX vede solo la propria cartella, <code>Dropbox/Apps/NotepadEX</code>, e nient'altro del tuo account.</li>
-<li>Un <b>new 1</b> vuoto e mai toccato non viene sincronizzato. Un documento più grande di <b>Largest file to sync</b> (nella stessa finestra, in MB) resta sul dispositivo che lo contiene.</li>
-<li>Le modifiche degli altri dispositivi vengono recuperate ogni pochi secondi. <b>Sync now</b> le recupera subito.</li>
+<li>Un <b>new 1</b> vuoto e mai toccato non viene sincronizzato. Un documento più grande di <b>File più grande da sincronizzare</b> (nella stessa finestra, in MB) resta sul dispositivo che lo contiene.</li>
+<li>Le modifiche degli altri dispositivi vengono recuperate ogni pochi secondi. <b>Sincronizza ora</b> le recupera subito.</li>
 </ul>
 
 <h2 id="conflicts">Modifiche su due dispositivi</h2>
@@ -44,8 +44,11 @@ description: Collega NotepadEX a Dropbox per avere i documenti aperti su ogni di
 </table>
 <div class="callout"><p>NotepadEX unisce riga per riga. Quando entrambi i dispositivi modificano la stessa riga, o aggiungono righe nello stesso punto, ottieni una copia in conflitto. Confronta le due con <a href="/docs/code/compare/">Visualizza &gt; Compare &gt; Compare with Document</a>.</p></div>
 
+<h2 id="pause">Mettere in pausa la sincronizzazione</h2>
+<p>Per interrompere la sincronizzazione per un po' restando collegato, scegli <b>Configurazione &gt; Sincronizzazione cloud...</b> e fai clic su <b>Pausa</b>, oppure fai clic destro sulla nuvola nella barra di stato e scegli <b>Metti in pausa sincronizzazione cloud</b>. Su questo dispositivo non viene inviato né scaricato nulla, nemmeno dopo un riavvio, finché non fai clic su <b>Riprendi</b>. Gli altri dispositivi continuano a sincronizzare. Alla ripresa, le modifiche di entrambe le parti vengono unite come se fossi stato offline. Funziona allo stesso modo con Google Drive e OneDrive.</p>
+
 <h2 id="unlink">Scollegare Dropbox</h2>
-<p>Scegli <b>Configurazione &gt; Cloud Sync...</b> e fai clic su <b>Unlink</b>. I documenti restano aperti su questo dispositivo e nel tuo Dropbox; smettono solo di sincronizzarsi. Per revocare del tutto l'accesso di NotepadEX, rimuovilo sotto <b>Connected apps</b> nelle impostazioni del tuo account Dropbox.</p>
+<p>Scegli <b>Configurazione &gt; Sincronizzazione cloud...</b> e fai clic su <b>Scollega</b>. I documenti restano aperti su questo dispositivo e nel tuo Dropbox; smettono solo di sincronizzarsi. Per revocare del tutto l'accesso di NotepadEX, rimuovilo sotto <b>Connected apps</b> nelle impostazioni del tuo account Dropbox.</p>
 
 <h2 id="sessions">Finestre e sessioni</h2>
 <p>Con la sincronizzazione attiva, ogni finestra di NotepadEX è una sessione in Dropbox, quindi un altro dispositivo può aprire lo stesso insieme di schede. Vedi <a href="/docs/sync/synced-sessions/">Sessioni sincronizzate</a>. Se un giorno l'app Dropbox integrata non potesse collegare altri account, <a href="/docs/sync/own-dropbox-app/">usa una tua app Dropbox</a>.</p>

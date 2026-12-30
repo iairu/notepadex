@@ -49,11 +49,11 @@ description: NotepadEX ha le scorciatoie da tastiera di Notepad++. Cambiale in C
 <p><kbd>Tab</kbd>, <kbd>Enter</kbd> ed <kbd>Esc</kbd> da soli comandano la finestra. Per usare uno di essi come scorciatoia, o tasti che il sistema o il browser prende per sé, spunta le caselle e scegli il tasto nell'elenco sotto il campo.</p>
 
 <h2 id="place">Una scorciatoia per un solo posto</h2>
-<p>Un tasto può fare una cosa nel terminale e un'altra ovunque altrove. Nella finestra del passo 3, scegli il posto in <b>Works in</b>: <b>Editor</b>, <b>Terminal</b>, <b>Esplora Risorse</b>, <b>Risultati trovati</b> o <b>Agent Panel</b>. Il tasto esegue allora il comando solo quando la tastiera è lì, e prevale su ciò che quel posto ne fa. Per esempio, assegna a <b>File &gt; Nuovo</b> il tasto <kbd>Ctrl+T</kbd> nel terminale: la shell non lo riceve più, e nell'editor <kbd>Ctrl+T</kbd> fa quello che faceva prima.</p>
+<p>Un tasto può fare una cosa nel terminale e un'altra ovunque altrove. Nella finestra del passo 3, scegli il posto in <b>Funziona in</b>: <b>Editor</b>, <b>Terminale</b>, <b>Esplora Risorse</b>, <b>Risultati trovati</b> o <b>Pannello agente</b>. Il tasto esegue allora il comando solo quando la tastiera è lì, e prevale su ciò che quel posto ne fa. Per esempio, assegna a <b>File &gt; Nuovo</b> il tasto <kbd>Ctrl+T</kbd> nel terminale: la shell non lo riceve più, e nell'editor <kbd>Ctrl+T</kbd> fa quello che faceva prima.</p>
 <p>Un comando può avere un tasto ovunque e un altro in ciascun posto. Lo stesso tasto in due posti non è un conflitto.</p>
 
 <h2 id="condition">Una scorciatoia per un solo linguaggio</h2>
-<p>Un tasto può anche funzionare a una condizione: in un linguaggio, con del testo selezionato, in una modalità di Vim. Nella stessa finestra, scegli <b>On a condition...</b> in <b>Works in</b> e digita la <b>Condition</b>, o scegli ciò che richiede in <b>Aggiungi</b>. In quell'elenco il documento in primo piano viene per primo.</p>
+<p>Un tasto può anche funzionare a una condizione: in un linguaggio, con del testo selezionato, in una modalità di Vim. Nella stessa finestra, scegli <b>A una condizione...</b> in <b>Funziona in</b> e digita la <b>Condizione</b>, o scegli ciò che richiede in <b>Aggiungi</b>. In quell'elenco il documento in primo piano viene per primo.</p>
 <figure><img src="/docs-img/shortcut-condition.webp" alt="La finestra Shortcut con Ctrl+Alt+U, Works in impostato su On a condition e la condizione Editor and language is Python"><figcaption>Una scorciatoia per i file Python.</figcaption></figure>
 <p>Le condizioni si scrivono come nel <code>context</code> di <code>keymap.json</code> di Zed:</p>
 <table>

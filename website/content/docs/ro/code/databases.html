@@ -4,47 +4,47 @@ nav: Baze de date
 seo: Răsfoiește și interoghează baze de date SQL
 description: Răsfoiește și proiectează baze SQLite, PostgreSQL, MySQL și SQL Server în NotepadEX: modifică rânduri și tabele, vezi diagrame, rulează SQL.
 -->
-<p><b>Afișare &gt; Database</b> deschide un panou pentru fișiere SQLite și pentru PostgreSQL, MySQL, MariaDB și Microsoft SQL Server. Le listează tabelele, afișează rândurile și rulează SQL-ul scris într-un document. Poți și <a href="#design">să creezi și să modifici tabele fără SQL</a> și să vezi <a href="#diagram">cum sunt legate</a>. Este în programul de desktop; un browser nu se poate conecta la baze de date.</p>
+<p><b>Afișare &gt; Bază de date</b> deschide un panou pentru fișiere SQLite și pentru PostgreSQL, MySQL, MariaDB și Microsoft SQL Server. Le listează tabelele, afișează rândurile și rulează SQL-ul scris într-un document. Poți și <a href="#design">să creezi și să modifici tabele fără SQL</a> și să vezi <a href="#diagram">cum sunt legate</a>. Este în programul de desktop; un browser nu se poate conecta la baze de date.</p>
 <figure><img src="/docs-img/database-grid.webp" alt="Panoul bazei de date cu tabelele unui fișier SQLite în stânga și rândurile tabelului customers într-o grilă, cu o celulă modificată și un rând marcat pentru ștergere"><figcaption>Un tabel dintr-un fișier SQLite, cu două modificări încă nesalvate prin commit.</figcaption></figure>
 
 <h2>Deschide o bază de date</h2>
 <ul>
-<li><b>Un fișier SQLite:</b> deschide-l ca pe orice fișier sau alege <b>Nou &gt; Open SQLite File</b> în panou. <b>New SQLite File</b> creează unul gol.</li>
-<li><b>Un server:</b> alege <b>Nou &gt; New Connection</b>, alege PostgreSQL, MySQL sau SQL Server și completează gazda, utilizatorul, parola și numele bazei de date.</li>
+<li><b>Un fișier SQLite:</b> deschide-l ca pe orice fișier sau alege <b>Nou &gt; Deschide un fișier SQLite</b> în panou. <b>Fișier SQLite nou</b> creează unul gol.</li>
+<li><b>Un server:</b> alege <b>Nou &gt; Conexiune nouă</b>, alege PostgreSQL, MySQL sau SQL Server și completează gazda, utilizatorul, parola și numele bazei de date.</li>
 </ul>
-<p><b>Encryption</b> este automată: conexiunile la alt calculator sunt criptate și certificatul serverului este verificat, iar cele la acest calculator nu sunt criptate. Pentru un server cu certificat de la o autoritate privată, alege fișierul PEM al autorității la <b>CA certificate</b>. Cu <b>Read-only</b> activat, instrucțiunile care modifică ceva eșuează.</p>
+<p><b>Criptare</b> este automată: conexiunile la alt calculator sunt criptate și certificatul serverului este verificat, iar cele la acest calculator nu sunt criptate. Pentru un server cu certificat de la o autoritate privată, alege fișierul PEM al autorității la <b>Certificat CA</b>. Cu <b>Doar în citire</b> activat, instrucțiunile care modifică ceva eșuează.</p>
 
 <h2 id="sql-server">Conectare la SQL Server</h2>
 <ul>
-<li>Scrie numele serverului la <b>Host</b>. Pentru o instanță cu nume, scrie <code>server\instance</code>; NotepadEX întreabă SQL Server Browser de pe server care e portul ei.</li>
-<li>Introdu utilizatorul și parola unui cont SQL Server. Pe Windows, lasă <b>User</b> gol ca să te autentifici cu contul tău Windows.</li>
+<li>Scrie numele serverului la <b>Gazdă</b>. Pentru o instanță cu nume, scrie <code>server\instance</code>; NotepadEX întreabă SQL Server Browser de pe server care e portul ei.</li>
+<li>Introdu utilizatorul și parola unui cont SQL Server. Pe Windows, lasă <b>Utilizator</b> gol ca să te autentifici cu contul tău Windows.</li>
 <li>Într-un document, <code>GO</code> singur pe o linie încheie un lot, ca în uneltele Microsoft.</li>
 </ul>
 
 <h2 id="ssh">Conectare prin SSH</h2>
-<p>Pentru o bază de date pe care doar alt server o poate accesa, scrie acel server la <b>Through SSH</b> în fereastra conexiunii: <code>user@server</code>, <code>user@server:port</code> sau un nume din <code>~/.ssh/config</code>. <b>Host</b> este atunci adresa bazei de date așa cum o vede serverul SSH; las-o goală când baza rulează pe acel server.</p>
+<p>Pentru o bază de date pe care doar alt server o poate accesa, scrie acel server la <b>Prin SSH</b> în fereastra conexiunii: <code>user@server</code>, <code>user@server:port</code> sau un nume din <code>~/.ssh/config</code>. <b>Gazdă</b> este atunci adresa bazei de date așa cum o vede serverul SSH; las-o goală când baza rulează pe acel server.</p>
 <ul>
 <li>NotepadEX folosește programul <code>ssh</code> al sistemului tău, deci cheile, agentul SSH și gazdele cunoscute funcționează ca în terminal.</li>
 <li>Dacă serverul refuză autentificarea, NotepadEX cere o parolă sau fraza secretă a cheii. Este păstrată în memorie până închizi NotepadEX.</li>
-<li>Certificatul unui server MySQL de pe altă gazdă nu poate fi verificat prin SSH. Setează <b>Encryption</b> la <b>On, accept any certificate</b> sau la <b>Off</b>; drumul până la serverul SSH este oricum criptat.</li>
+<li>Certificatul unui server MySQL de pe altă gazdă nu poate fi verificat prin SSH. Setează <b>Criptare</b> la <b>Activată, acceptă orice certificat</b> sau la <b>Dezactivată</b>; drumul până la serverul SSH este oricum criptat.</li>
 </ul>
 
 <h2>Parole</h2>
-<p>Parola este cerută o dată la fiecare rulare și păstrată în memorie. Bifează <b>Save it in the system's credential store</b> ca să o păstrezi în Windows Credential Manager, macOS Keychain sau în inelul de chei Linux. NotepadEX nu o scrie niciodată într-un fișier, iar unde nu există un depozit de acreditări nu poate fi salvată.</p>
+<p>Parola este cerută o dată la fiecare rulare și păstrată în memorie. Bifează <b>Salvează-o în depozitul de acreditări al sistemului</b> ca să o păstrezi în Windows Credential Manager, macOS Keychain sau în inelul de chei Linux. NotepadEX nu o scrie niciodată într-un fișier, iar unde nu există un depozit de acreditări nu poate fi salvată.</p>
 
 <h2>Răsfoiește tabelele</h2>
 <ul>
 <li>Clic pe săgeata unui tabel ca să-i vezi coloanele, indecșii și cheile străine.</li>
 <li>Dublu clic pe un tabel ca să-i vezi rândurile, câte 200. Clic pe numele unei coloane pentru sortare și scrie o condiție după <b>WHERE</b> pentru filtrare.</li>
-<li>Clic dreapta pe o valoare ca să o copiezi pe ea sau rândul ei, ori să o vezi întreagă cu <b>Show Value</b>.</li>
-<li>Clic dreapta pe un tabel pentru <b>Show Definition</b>, care deschide instrucțiunea lui <code>CREATE</code> ca document.</li>
+<li>Clic dreapta pe o valoare ca să o copiezi pe ea sau rândul ei, ori să o vezi întreagă cu <b>Afișează valoarea</b>.</li>
+<li>Clic dreapta pe un tabel pentru <b>Afișează definiția</b>, care deschide instrucțiunea lui <code>CREATE</code> ca document.</li>
 </ul>
 
 <h2>Modifică rânduri</h2>
 <ol>
 <li>Dublu clic pe o celulă a unui tabel și scrie. <kbd>Enter</kbd> preia valoarea nouă, <kbd>Tab</kbd> trece la celula următoare, iar <kbd>Esc</kbd> lasă celula cum era. O valoare lungă sau pe mai multe linii se deschide într-o fereastră.</li>
-<li>Clic dreapta pe o celulă pentru <b>Set to NULL</b>, <b>Set to Empty Text</b>, <b>Undo Change</b> și <b>Delete Row</b>. <b>Add Row</b> creează un rând nou; celulele neatinse primesc valoarea implicită a coloanei.</li>
-<li>Alege <b>Commit Changes</b> ca să vezi SQL-ul, apoi <b>Commit</b> ca să îl rulezi.</li>
+<li>Clic dreapta pe o celulă pentru <b>Setează la NULL</b>, <b>Setează la text gol</b>, <b>Anulează modificarea</b> și <b>Șterge rândul</b>. <b>Adaugă un rând</b> creează un rând nou; celulele neatinse primesc valoarea implicită a coloanei.</li>
+<li>Alege <b>Confirmă modificările</b> ca să vezi SQL-ul, apoi <b>Commit</b> ca să îl rulezi.</li>
 </ol>
 <figure><img src="/docs-img/database-review.webp" alt="Fereastra Commit Changes cu o instrucțiune DELETE și una UPDATE și butoanele Commit, Copy, Open as Document și Cancel"><figcaption>Vezi SQL-ul înainte să ruleze.</figcaption></figure>
 <p>Nu se scrie nimic înainte de commit. Se fac toate modificările sau niciuna: dacă o instrucțiune eșuează ori rândul ei a dispărut, celelalte sunt anulate, iar modificările rămân în grilă. Cât o tranzacție e deschisă, modificările devin parte din ea. Modificările fără commit se pierd când închizi NotepadEX.</p>
@@ -52,30 +52,30 @@ description: Răsfoiește și proiectează baze SQLite, PostgreSQL, MySQL și SQ
 
 <h2 id="design">Creează și modifică tabele fără SQL</h2>
 <ol>
-<li>Alege <b>Design &gt; New Table</b> în panou sau dă clic dreapta pe un tabel pentru <b>Design Table</b>.</li>
+<li>Alege <b>Design &gt; Tabel nou</b> în panou sau dă clic dreapta pe un tabel pentru <b>Proiectează tabelul</b>.</li>
 <li>Completează coloanele: nume, tip, dacă face parte din cheia primară, dacă e obligatorie, dacă se numără singură și valoarea implicită. Sub ele adaugă chei străine și indecși.</li>
-<li>Alege <b>Review SQL</b> ca să vezi instrucțiunile, apoi rulează-le.</li>
+<li>Alege <b>Revizuiește SQL</b> ca să vezi instrucțiunile, apoi rulează-le.</li>
 </ol>
 <figure><img src="/docs-img/database-design.webp" alt="Fereastra Design Table a tabelului orders cu coloanele lui, o cheie străină spre customers și butoane pentru adăugat coloane, chei străine și indecși"><figcaption>Coloanele, cheile străine și indecșii unui tabel.</figcaption></figure>
 <p>Nimic nu se schimbă până nu rulezi instrucțiunile. Dacă una eșuează, toate sunt anulate, iar fereastra rămâne deschisă cu eroarea. MySQL nu poate anula astfel de modificări: mesajul spune atunci câte instrucțiuni au fost deja executate.</p>
 <p>SQLite poate schimba doar câteva lucruri pe loc. Pentru celelalte, NotepadEX recreează tabelul și copiază rândurile. Refuză când tabelul are ceva ce fereastra nu arată și care s-ar pierde, cum ar fi o regulă <code>CHECK</code>.</p>
-<p><b>Drop Table</b> din meniul de clic dreapta șterge un tabel cu rândurile lui, după ce ți-a arătat SQL-ul. Pe conexiunile doar pentru citire, tabelele nu pot fi modificate.</p>
+<p><b>Elimină tabelul</b> din meniul de clic dreapta șterge un tabel cu rândurile lui, după ce ți-a arătat SQL-ul. Pe conexiunile doar pentru citire, tabelele nu pot fi modificate.</p>
 
 <h2 id="diagram">Vezi cum sunt legate tabelele</h2>
-<p><b>Design &gt; Show Diagram</b> desenează tabelele cu coloanele lor și o linie pentru fiecare cheie străină. Un punct plin marchează o cheie primară. Capătul de linie cu trei degete este partea care poate avea multe rânduri, iar o bară este partea cu unul.</p>
+<p><b>Design &gt; Afișează diagrama</b> desenează tabelele cu coloanele lor și o linie pentru fiecare cheie străină. Un punct plin marchează o cheie primară. Capătul de linie cu trei degete este partea care poate avea multe rânduri, iar o bară este partea cu unul.</p>
 <figure><img src="/docs-img/database-diagram.webp" alt="Diagrama a șapte tabele ale unui magazin, cu linii de la clienți la comenzi și adrese, de la comenzi la articolele din comandă și de la furnizori la produse"><figcaption>Tabelele unui magazin.</figcaption></figure>
 <ul>
-<li>Trage un tabel ca să îl muți. Locul lui e ținut minte; <b>Arrange</b> le așază pe toate din nou.</li>
-<li>Trage de fundal sau derulează ca să te deplasezi și ține apăsat <kbd>Ctrl</kbd> în timp ce derulezi pentru zoom. <b>Show All</b> potrivește totul în fereastră.</li>
+<li>Trage un tabel ca să îl muți. Locul lui e ținut minte; <b>Aranjează</b> le așază pe toate din nou.</li>
+<li>Trage de fundal sau derulează ca să te deplasezi și ține apăsat <kbd>Ctrl</kbd> în timp ce derulezi pentru zoom. <b>Afișează tot</b> potrivește totul în fereastră.</li>
 <li>Indică un tabel ca să-i evidențiezi legăturile sau o linie ca să-i vezi coloanele și ce se întâmplă la ștergere.</li>
 <li>Trage din punctul unei coloane la o coloană din alt tabel ca să le legi. Fereastra tabelului se deschide cu noua cheie străină.</li>
 <li>Dublu clic pe un tabel ca să îl modifici sau clic dreapta ca să-i vezi rândurile ori să îl ștergi.</li>
-<li><b>Export SVG</b> salvează diagrama ca imagine pentru documente și site-uri.</li>
+<li><b>Exportă SVG</b> salvează diagrama ca imagine pentru documente și site-uri.</li>
 </ul>
 
 <h2>Rulează SQL dintr-un document</h2>
-<p>Alege conexiunea în partea de sus a panoului. Într-un document SQL, <kbd>Ctrl+Shift+Enter</kbd> rulează selecția sau instrucțiunea de la cursor. <b>Executare &gt; SQL &gt; Run All Statements</b> rulează tot documentul și se oprește la prima eroare.</p>
-<p>Fiecare instrucțiune care întoarce rânduri are o filă proprie. <b>Messages</b> listează fiecare instrucțiune cu durata și rândurile modificate; clic pe o eroare ca să mergi la locul vizat. <b>Stop</b> oprește o instrucțiune care durează prea mult. Cât o tranzacție e deschisă, panoul arată <b>Commit</b> și <b>Rollback</b>.</p>
+<p>Alege conexiunea în partea de sus a panoului. Într-un document SQL, <kbd>Ctrl+Shift+Enter</kbd> rulează selecția sau instrucțiunea de la cursor. <b>Executare &gt; SQL &gt; Execută toate instrucțiunile</b> rulează tot documentul și se oprește la prima eroare.</p>
+<p>Fiecare instrucțiune care întoarce rânduri are o filă proprie. <b>Mesaje</b> listează fiecare instrucțiune cu durata și rândurile modificate; clic pe o eroare ca să mergi la locul vizat. <b>Oprește</b> oprește o instrucțiune care durează prea mult. Cât o tranzacție e deschisă, panoul arată <b>Commit</b> și <b>Rollback</b>.</p>
 
 <h2 id="dangerous">NotepadEX întreabă înaintea SQL-ului care poate șterge mult</h2>
 <p>Înainte să ruleze SQL-ul unui document, NotepadEX arată instrucțiunile pe care le-ai putea regreta și așteaptă <b>Executare</b>:</p>
@@ -85,8 +85,8 @@ description: Răsfoiește și proiectează baze SQLite, PostgreSQL, MySQL și SQ
 <li><code>DELETE</code> și <code>UPDATE</code> fără <code>WHERE</code>.</li>
 </ul>
 <p>Pentru un script se întreabă o singură dată, înainte să ruleze prima instrucțiune. Dacă alegi <b>Revocare</b>, nu rulează nimic.</p>
-<p>Bifează <b>Production</b> în fereastra unei conexiuni când greșelile acolo sunt scumpe. NotepadEX marchează atunci conexiunea în panou și întreabă înaintea oricărei instrucțiuni care modifică ceva, cum ar fi un <code>INSERT</code> sau un <code>CREATE</code>.</p>
-<p>NotepadEX se ghidează după cuvintele unei instrucțiuni. Nu vede ce face o procedură stocată sau o funcție când o apelezi, nici SQL-ul compus de un script în timp ce rulează. Ca să excluzi modificările, bifează în schimb <b>Read-only</b>.</p>
+<p>Bifează <b>Producție</b> în fereastra unei conexiuni când greșelile acolo sunt scumpe. NotepadEX marchează atunci conexiunea în panou și întreabă înaintea oricărei instrucțiuni care modifică ceva, cum ar fi un <code>INSERT</code> sau un <code>CREATE</code>.</p>
+<p>NotepadEX se ghidează după cuvintele unei instrucțiuni. Nu vede ce face o procedură stocată sau o funcție când o apelezi, nici SQL-ul compus de un script în timp ce rulează. Ca să excluzi modificările, bifează în schimb <b>Doar în citire</b>.</p>
 
 <h2 id="names">Nume de tabele și coloane în timp ce scrii</h2>
 <p>Într-un document SQL, lista de completare automată oferă numele din baza de date la care ești conectat, deasupra cuvintelor cheie:</p>
@@ -95,12 +95,17 @@ description: Răsfoiește și proiectează baze SQLite, PostgreSQL, MySQL și SQ
 <li>În celelalte părți ale unei instrucțiuni: coloanele tabelelor folosite de instrucțiune. O coloană pe care o au două dintre tabele se scrie cu tabelul ei.</li>
 <li>După <code>o.</code>: coloanele tabelului numit <code>o</code> în instrucțiune. Merg și subinterogările și interogările <code>WITH</code>.</li>
 </ul>
-<p>Numele care au nevoie de ghilimele le primesc. Lista se deschide în timp ce scrii sau cu <kbd>Ctrl+Space</kbd>. Urmează conexiunea aleasă în partea de sus a panoului și doar cât este conectată. Folosește <b>Refresh</b> din meniul de clic dreapta al conexiunii după ce altcineva a modificat tabelele.</p>
+<p>Numele care au nevoie de ghilimele le primesc. Lista se deschide în timp ce scrii sau cu <kbd>Ctrl+Space</kbd>. Urmează conexiunea aleasă în partea de sus a panoului și doar cât este conectată. Folosește <b>Reîmprospătează</b> din meniul de clic dreapta al conexiunii după ce altcineva a modificat tabelele.</p>
 
 <h2 id="plans">Vezi de ce o interogare e lentă</h2>
-<p><b>Explain &gt; Show Plan</b> din panou sau <b>Executare &gt; SQL &gt; Explain Statement</b> arată pașii pe care îi face baza de date pentru instrucțiunea de la cursor, fără să o ruleze. Pașii care citesc un tabel întreg sunt marcați: acolo un index ar putea ajuta.</p>
-<p><b>Explain &gt; Run and Measure</b> rulează interogarea și arată timpul și rândurile fiecărui pas. Rândurile sunt evidențiate unde baza de date aștepta un număr mult diferit. O instrucțiune care modifică ceva este refuzată, iar SQLite nu își poate măsura pașii. MySQL poate începând cu versiunea 8.0.18.</p>
-<p>Fiecare plan rămâne într-o filă proprie, ca să îl compari cu următorul. <b>Open as Document</b> dă planul așa cum l-a scris baza de date.</p>
+<p><b>Explain &gt; Afișează planul</b> din panou sau <b>Executare &gt; SQL &gt; Explică instrucțiunea</b> arată pașii pe care îi face baza de date pentru instrucțiunea de la cursor, fără să o ruleze. Pașii care citesc un tabel întreg sunt marcați: acolo un index ar putea ajuta.</p>
+<p><b>Explain &gt; Execută și măsoară</b> rulează interogarea și arată timpul și rândurile fiecărui pas. Rândurile sunt evidențiate unde baza de date aștepta un număr mult diferit. O instrucțiune care modifică ceva este refuzată, iar SQLite nu își poate măsura pașii. MySQL poate începând cu versiunea 8.0.18.</p>
+<p>Fiecare plan rămâne într-o filă proprie, ca să îl compari cu următorul. <b>Deschide ca document</b> dă planul așa cum l-a scris baza de date.</p>
 
 <h2>Exportă rezultatele</h2>
-<p><b>Export</b> scrie rândurile ca CSV, TSV, JSON, tabel Markdown sau instrucțiuni SQL <code>INSERT</code>, într-un fișier, în clipboard sau într-un document nou. Pentru un tabel, <b>All Rows to File</b> exportă toate rândurile care corespund filtrului, nu doar pagina afișată.</p>
+<p><b>Exportă</b> scrie rândurile ca CSV, TSV, JSON, tabel Markdown sau instrucțiuni SQL <code>INSERT</code>, într-un fișier, în clipboard sau într-un document nou. Pentru un tabel, <b>Toate rândurile în fișier</b> exportă toate rândurile care corespund filtrului, nu doar pagina afișată.</p>
+
+<h2 id="protection">Protecție împotriva fișierelor de baze de date dăunătoare</h2>
+<p>Un fișier de bază de date de la un necunoscut poate fi făcut să atace programul care îl deschide. De aceea, aplicația desktop citește fișierele SQLite într-un proces separat și izolat, la fel ca <a href="/docs/files/image-and-pdf-viewers/#protection">imaginile și PDF-urile</a>. Procesul are doar fișierele bazei de date pe care ai deschis-o și nu are acces la internet sau la alte programe. Dacă un fișier dăunător îl blochează, NotepadEX și documentele tale merg mai departe.</p>
+<p>O altă bază de date pe care o folosești în SQL se deschide când instrucțiunea îi numește fișierul, ca în <code>ATTACH 'other.db' AS other</code>. Un nume alcătuit din bucăți este refuzat.</p>
+<p>Dacă sistemul tău nu lasă NotepadEX să pornească procesul izolat, panoul te anunță și oferă <b>Deschide fără protecție</b>. De atunci, fișierele de baze de date sunt citite fără acel proces până închizi NotepadEX. Folosește opțiunea doar pentru fișiere în care ai încredere.</p>

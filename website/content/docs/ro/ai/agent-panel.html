@@ -3,16 +3,16 @@ title: Panoul agentului
 seo: Panoul agentului: un agent AI pentru proiect
 description: Lasă un agent AI să citească, să scrie și să caute în fișierele proiectului, aprobă fiecare modificare sau folosește Claude Code, Gemini CLI ori Codex.
 -->
-<p><b>Afișare &gt; Agent Panel</b> deschide o conversație cu un agent care poate citi și modifica fișierele proiectului: folderele din Explorer sau, în lipsa lor, folderele fișierelor deschise. Lucrează și pe documentele deschise, inclusiv pe cele nesalvate. Configurează mai întâi un model, vezi <a href="/docs/ai/">AI</a>.</p>
+<p><b>Afișare &gt; Panoul agentului</b> deschide o conversație cu un agent care poate citi și modifica fișierele proiectului: folderele din Explorer sau, în lipsa lor, folderele fișierelor deschise. Lucrează și pe documentele deschise, inclusiv pe cele nesalvate. Configurează mai întâi un model, vezi <a href="/docs/ai/">AI</a>.</p>
 <div class="callout"><p>Panoul funcționează și în <a href="/docs/getting-started/web-app/">aplicația web</a>, cu modele Ollama, Claude, OpenAI, OpenRouter și Gemini. Agenții externi, serverele MCP și copiile proiectului au nevoie de programul de desktop.</p></div>
 <figure><img src="/docs-img/agent-panel.webp" alt="O discuție în panoul agentului: cererea de a adăuga un cerc, fișierul citit de agent, răspunsul lui și o editare care așteaptă Allow sau Deny"><figcaption>Agentul a citit un fișier și așteaptă răspunsul tău înainte să îl editeze.</figcaption></figure>
 
 <h2>Aprobă modificările</h2>
 <p>O unealtă care modifică ceva așteaptă pe un card care arată modificarea ca diff:</p>
 <ul>
-<li><b>Allow</b> o rulează o singură dată.</li>
+<li><b>Permite</b> o rulează o singură dată.</li>
 <li><b>Always Allow</b> rulează acea unealtă de acum înainte fără să întrebe, cu excepția a ce e în afara proiectului și a <a href="#what-it-reads">fișierelor cu secrete</a>. Setările listează aceste unelte și le pot retrage permisiunea.</li>
-<li><b>Deny</b> îi spune modelului că a fost refuzat.</li>
+<li><b>Refuză</b> îi spune modelului că a fost refuzat.</li>
 </ul>
 <p>Profilul de lângă model decide ce poate folosi agentul în general:</p>
 <table>
@@ -23,7 +23,7 @@ description: Lasă un agent AI să citească, să scrie și să caute în fișie
 <tr><td>Minimal</td><td>Niciuna: o conversație simplă</td></tr>
 </tbody>
 </table>
-<p>Un model care nu poate folosi unelte răspunde totuși, iar fiecare bloc de cod are <b>New File</b>, <b>Inserare</b> și <b>Copiere</b>.</p>
+<p>Un model care nu poate folosi unelte răspunde totuși, iar fiecare bloc de cod are <b>Fișier nou</b>, <b>Inserare</b> și <b>Copiere</b>.</p>
 <p>Într-o casetă de mesaj goală, <kbd>↑</kbd> și <kbd>↓</kbd> parcurg mesajele trimise anterior. Caseta asistentului în linie face la fel.</p>
 
 <h2 id="what-it-reads">Ce poate citi</h2>
@@ -32,9 +32,9 @@ description: Lasă un agent AI să citească, să scrie și să caute în fișie
 <li><b>un fișier sau folder din afara proiectului</b>, inclusiv când o legătură din proiect duce acolo;</li>
 <li><b>un fișier care ar putea conține parole sau chei</b>, din proiect sau deschis într-o filă: <code>.env</code>, <code>*.pem</code>, <code>id_rsa</code>, <code>credentials.json</code>, tot ce e în <code>.ssh</code> și altele similare. Căutările omit aceste fișiere.</li>
 </ul>
-<p>Cardul arată unde se află de fapt fișierul. <b>Allow</b> este pentru o singură dată, iar <b>Allow in This Thread</b> și pentru următoarele dăți din aceeași discuție. <b>Always Allow</b> nu acoperă aceste fișiere, deci și modificarea unuia cere aprobare. Ca să lași agentul să folosească liber alt folder, adaugă-l în spațiul de lucru.</p>
+<p>Cardul arată unde se află de fapt fișierul. <b>Permite</b> este pentru o singură dată, iar <b>Permite în acest fir</b> și pentru următoarele dăți din aceeași discuție. <b>Always Allow</b> nu acoperă aceste fișiere, deci și modificarea unuia cere aprobare. Ca să lași agentul să folosească liber alt folder, adaugă-l în spațiul de lucru.</p>
 <h3 id="hidden-secrets">Parole și chei ascunse</h3>
-<p><b>Parolele și cheile din fișiere obișnuite sunt ascunse.</b> Modelul primește în locul lor un substituent ca <code>&lt;HIDDEN_SECRET_1a2b3c4d&gt;</code>, în agent, în asistentul în linie și la completări. Când agentul editează fișierul, secretul este pus înapoi. <b>Hide passwords and keys in the text that models get</b> din setările panoului dezactivează această protecție.</p>
+<p><b>Parolele și cheile din fișiere obișnuite sunt ascunse.</b> Modelul primește în locul lor un substituent ca <code>&lt;HIDDEN_SECRET_1a2b3c4d&gt;</code>, în agent, în asistentul în linie și la completări. Când agentul editează fișierul, secretul este pus înapoi. <b>Ascunde parolele și cheile din textul primit de modele</b> din setările panoului dezactivează această protecție.</p>
 <div class="callout"><p>Nu orice secret poate fi recunoscut, așa că ține-le în afara fișierelor sursă unde se poate. Agenții externi și serverele MCP nu întreabă înainte să citească. Pe Linux și macOS deschid doar <a href="/docs/files/workspace-and-projects/#program-access">proiectul și propriile fișiere</a>. Agenților externi nu li se ascunde nimic.</p></div>
 <p>Fără un spațiu de lucru, un fișier deschis direct în folderul personal sau în rădăcina unei unități nu face din tot acel folder proiectul. Agentul lucrează atunci doar cu fișierul deschis.</p>
 
@@ -43,47 +43,47 @@ description: Lasă un agent AI să citească, să scrie și să caute în fișie
 <p><code>/</code> are comenzi: <code>/compact</code> condensează conversația, <code>/clear</code> începe o discuție nouă, <code>/rules</code> arată regulile folosite, iar <code>/skills</code> listează abilitățile. O abilitate este un folder cu un <code>SKILL.md</code> în folderul <code>skills</code> al proiectului sau în folderul <code>skills</code> de lângă setările NotepadEX.</p>
 
 <h2>Anulează ce a făcut</h2>
-<p>După ce agentul modifică un document, bara de deasupra arată câte linii sunt noi și câte au dispărut. <b>Accept</b> păstrează modificarea, iar <b>Reject</b> o retrage. Bara dispare imediat ce editezi tu documentul.</p>
-<p>Sub fiecare mesaj al tău care a dus la o modificare, <b>Restore Checkpoint</b> readuce fiecare fișier și document la starea dinaintea acelui mesaj. Este disponibil pentru mesajele trimise de când a pornit NotepadEX.</p>
+<p>După ce agentul modifică un document, bara de deasupra arată câte linii sunt noi și câte au dispărut. <b>Acceptă</b> păstrează modificarea, iar <b>Respinge</b> o retrage. Bara dispare imediat ce editezi tu documentul.</p>
+<p>Sub fiecare mesaj al tău care a dus la o modificare, <b>Restaurează punctul de control</b> readuce fiecare fișier și document la starea dinaintea acelui mesaj. Este disponibil pentru mesajele trimise de când a pornit NotepadEX.</p>
 
 <h2>Lucrări lungi</h2>
 <ul>
-<li>După 200 de runde de unelte sau când se repetă, agentul se oprește până apeși <b>Continue</b>. Numărul se află în Setări.</li>
-<li>Când o conversație umple aproape tot ce poate citi modelul, partea mai veche este rezumată. <b>Condense</b> face asta imediat.</li>
-<li><b>New Thread</b> începe alta, iar <b>History</b> revine la ultimele 100 de discuții. Sunt păstrate doar pe acest calculator, iar din setări poți dezactiva asta.</li>
+<li>După 200 de runde de unelte sau când se repetă, agentul se oprește până apeși <b>Continuă</b>. Numărul se află în Setări.</li>
+<li>Când o conversație umple aproape tot ce poate citi modelul, partea mai veche este rezumată. <b>Condensează</b> face asta imediat.</li>
+<li><b>Fir nou</b> începe alta, iar <b>Istoric</b> revine la ultimele 100 de discuții. Sunt păstrate doar pe acest calculator, iar din setări poți dezactiva asta.</li>
 </ul>
 
 <h2 id="several-jobs">Mai multe lucrări deodată</h2>
 <p>O discuție își continuă lucrarea când începi sau deschizi alta. Lista din partea de sus a panoului arată care discuții lucrează, care așteaptă răspunsul tău și care au modificări de verificat.</p>
-<p>O discuție începută în timp ce alta lucrează primește propria copie a proiectului, un worktree git. Alegerea de sub caseta de mesaj, <b>In the project</b> sau <b>In its own copy</b>, decide acest lucru pentru orice discuție nouă. În copia sa agentul editează fără să întrebe, iar la final verifici totul:</p>
+<p>O discuție începută în timp ce alta lucrează primește propria copie a proiectului, un worktree git. Alegerea de sub caseta de mesaj, <b>În proiect</b> sau <b>În copia sa proprie</b>, decide acest lucru pentru orice discuție nouă. În copia sa agentul editează fără să întrebe, iar la final verifici totul:</p>
 <ul>
-<li><b>Apply to Project</b> îmbină fișierele bifate cu ce ai modificat între timp. Dacă ați modificat amândoi aceleași linii, alegi în editor.</li>
-<li><b>Discard</b> renunță la modificări.</li>
+<li><b>Aplică în proiect</b> îmbină fișierele bifate cu ce ai modificat între timp. Dacă ați modificat amândoi aceleași linii, alegi în editor.</li>
+<li><b>Abandonează</b> renunță la modificări.</li>
 <li><b>Anulare</b> anulează oricare dintre ele.</li>
 </ul>
 <p>Proiectul trebuie să fie într-un depozit git pe acest calculator. Fișierele ignorate de git nu sunt în copie.</p>
 
 <h2>Setări</h2>
-<p><b>Setări &gt; Preferințe &gt; AI Agent</b> are furnizorul, cheia lui și modelul, plus aspectul panoului: <b>Group with panels</b> îl face o filă printre celelalte panouri. Furnizorul <b>OpenAI-compatible</b> este pentru un server propriu, cum ar fi LM Studio.</p>
+<p><b>Setări &gt; Preferințe &gt; Agent AI</b> are furnizorul, cheia lui și modelul, plus aspectul panoului: <b>Group with panels</b> îl face o filă printre celelalte panouri. Furnizorul <b>OpenAI-compatible</b> este pentru un server propriu, cum ar fi LM Studio.</p>
 
 <h2 id="unsafe-options">Opțiuni nesigure</h2>
-<p><b>Unsafe Options...</b> de pe aceeași pagină are patru opțiuni care sunt dezactivate. Fiecare spune ce poate merge prost și se activează doar tastând de mână propoziția ei:</p>
+<p><b>Opțiuni nesigure...</b> de pe aceeași pagină are patru opțiuni care sunt dezactivate. Fiecare spune ce poate merge prost și se activează doar tastând de mână propoziția ei:</p>
 <ul>
-<li><b>Allow every request of external agents</b>: rulează comenzi și modifică fișiere fără să întrebe.</li>
-<li><b>Keep API keys as plain text</b>: în <code>apiKeys.json</code> din folderul de setări, în loc de depozitul de acreditări al sistemului.</li>
-<li><b>Let agents overwrite my edits</b>: un fișier modificat de un agent înlocuiește documentul deschis, inclusiv editările nesalvate, iar <b>Reject</b> retrage și ce ai tastat după agent.</li>
-<li><b>Let @ attach files with passwords</b>: ajung la model așa cum sunt, la fel și fișierele din afara proiectului.</li>
+<li><b>Permite toate cererile agenților externi</b>: rulează comenzi și modifică fișiere fără să întrebe.</li>
+<li><b>Păstrează cheile API ca text simplu</b>: în <code>apiKeys.json</code> din folderul de setări, în loc de depozitul de acreditări al sistemului.</li>
+<li><b>Permite agenților să îmi suprascrie modificările</b>: un fișier modificat de un agent înlocuiește documentul deschis, inclusiv editările nesalvate, iar <b>Respinge</b> retrage și ce ai tastat după agent.</li>
+<li><b>Permite ca @ să atașeze fișiere cu parole</b>: ajung la model așa cum sunt, la fel și fișierele din afara proiectului.</li>
 </ul>
-<p>Panoul arată câte sunt activate. Sunt doar pentru acest calculator, sunt păstrate unde sunt cheile API și nu în <code>settings.json</code> sau <code>agent.json</code>, iar <b>Turn Off</b> nu cere să tastezi nimic.</p>
+<p>Panoul arată câte sunt activate. Sunt doar pentru acest calculator, sunt păstrate unde sunt cheile API și nu în <code>settings.json</code> sau <code>agent.json</code>, iar <b>Dezactivează</b> nu cere să tastezi nimic.</p>
 
 <h2>Reguli</h2>
-<p>Agentul urmează primul fișier de reguli găsit în rădăcina unui folder de proiect, cum ar fi <code>.rules</code>, <code>.cursorrules</code>, <code>AGENTS.md</code> sau <code>CLAUDE.md</code>. <b>Setări &gt; Rules &gt; Edit My Rules</b> conține regulile tale pentru toate proiectele.</p>
+<p>Agentul urmează primul fișier de reguli găsit în rădăcina unui folder de proiect, cum ar fi <code>.rules</code>, <code>.cursorrules</code>, <code>AGENTS.md</code> sau <code>CLAUDE.md</code>. <b>Setări &gt; Reguli &gt; Editează regulile mele</b> conține regulile tale pentru toate proiectele.</p>
 
 <h2>Când un model nu poate fi folosit</h2>
-<p>Când alegi un model sau un agent extern, panoul verifică dacă funcționează. Dacă nu, discuția spune de ce: serverul nu poate fi contactat, modelul nu e instalat, cheia API a fost refuzată sau programul agentului lipsește. Repară problema și apasă <b>Check Again</b> sau alege altul. La un mesaj trimis lui se răspunde tot cu motivul.</p>
+<p>Când alegi un model sau un agent extern, panoul verifică dacă funcționează. Dacă nu, discuția spune de ce: serverul nu poate fi contactat, modelul nu e instalat, cheia API a fost refuzată sau programul agentului lipsește. Repară problema și apasă <b>Verifică din nou</b> sau alege altul. La un mesaj trimis lui se răspunde tot cu motivul.</p>
 
 <h2>Agenți externi</h2>
-<p>În partea de sus a listei de modele se află <b>External Agents</b>. Rulează cu propriile modele, autentificare și facturare, iar aici își arată planul, răspunsurile și un card pentru fiecare apel de unealtă.</p>
+<p>În partea de sus a listei de modele se află <b>Agenți externi</b>. Rulează cu propriile modele, autentificare și facturare, iar aici își arată planul, răspunsurile și un card pentru fiecare apel de unealtă.</p>
 <table>
 <thead><tr><th>Agent</th><th>Cerințe</th></tr></thead>
 <tbody>
@@ -94,8 +94,8 @@ description: Lasă un agent AI să citească, să scrie și să caute în fișie
 <tr><td>Antigravity</td><td>Programul <code>agy</code></td></tr>
 </tbody>
 </table>
-<p><b>Setări &gt; External agents</b> adaugă orice alt agent care vorbește <a href="https://agentclientprotocol.com">Agent Client Protocol</a>, prin linia lui de comandă.</p>
+<p><b>Setări &gt; Agenți externi</b> adaugă orice alt agent care vorbește <a href="https://agentclientprotocol.com">Agent Client Protocol</a>, prin linia lui de comandă.</p>
 <p>Lista de lângă agent are <b>modelele proprii ale agentului</b>. Alegerea ta se folosește de la următorul mesaj și în discuțiile noi.</p>
 
 <h2>Mai multe unelte de la servere MCP</h2>
-<p><b>Setări &gt; MCP servers</b> adaugă servere Model Context Protocol printr-un nume și o linie de comandă. Uneltele lor se adaugă celor ale agentului. Cele care doar citesc rulează imediat, toate celelalte întreabă mai întâi. Vezi și <a href="/docs/integrations/context-servers/">serverele de context</a>.</p>
+<p><b>Setări &gt; Servere MCP</b> adaugă servere Model Context Protocol printr-un nume și o linie de comandă. Uneltele lor se adaugă celor ale agentului. Cele care doar citesc rulează imediat, toate celelalte întreabă mai întâi. Vezi și <a href="/docs/integrations/context-servers/">serverele de context</a>.</p>

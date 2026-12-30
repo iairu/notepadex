@@ -3,7 +3,7 @@ title: Terminal
 seo: Das eingebaute Terminal in NotepadEX
 description: Echtes Terminal unter dem Editor in NotepadEX: PowerShell, bash, zsh oder WSL, mit Teilung, Suche, klickbaren Pfaden und Marke je Befehlsergebnis.
 -->
-<p><b>Ansicht &gt; Terminal &gt; Show Terminal</b> öffnet Ihre Shell in einem Fenster unter dem Editor, wie in Zed und VS Code. Es ist ein echtes Terminal (ConPTY unter Windows, ein Pseudo-Terminal unter macOS und Linux), daher funktionieren Farben, Prompts, <code>vim</code>, <code>htop</code> und andere Vollbildprogramme, mit Verlauf zum Zurückscrollen.</p>
+<p><b>Ansicht &gt; Terminal &gt; Terminal anzeigen</b> öffnet Ihre Shell in einem Fenster unter dem Editor, wie in Zed und VS Code. Es ist ein echtes Terminal (ConPTY unter Windows, ein Pseudo-Terminal unter macOS und Linux), daher funktionieren Farben, Prompts, <code>vim</code>, <code>htop</code> und andere Vollbildprogramme, mit Verlauf zum Zurückscrollen.</p>
 <figure><img src="/docs-img/terminal.webp" alt="Das Terminal-Fenster unter dem Editor, in dem ls mit farbiger Ausgabe in einem Projektordner läuft, daneben das Git-Fenster und die Markdown-Vorschau"><figcaption>Das Terminal-Fenster, unten angedockt.</figcaption></figure>
 
 <h2>Ein Terminal öffnen</h2>
@@ -40,20 +40,20 @@ description: Echtes Terminal unter dem Editor in NotepadEX: PowerShell, bash, zs
 </div><!-- /os -->
 
 <h2>Ihre Standard-Shell</h2>
-<p>Wenn Sie Ihr erstes Terminal öffnen und es mehrere Shells gibt, fragt NotepadEX, welche neue Terminals starten sollen. Wählen Sie eine oder <b>Always ask me</b>, um jedes Mal zu wählen.</p>
-<p>Zum späteren Ändern verwenden Sie <b>Ansicht &gt; Terminal &gt; Choose Default Shell...</b> oder <b>Einstellungen &gt; Optionen &gt; Diverses &gt; Terminal</b>. Für ein Terminal mit einer anderen Shell klicken Sie auf ▾ neben <b>Neu</b>. Ordner in WSL und auf Servern öffnen die Shell dieses Ortes.</p>
+<p>Wenn Sie Ihr erstes Terminal öffnen und es mehrere Shells gibt, fragt NotepadEX, welche neue Terminals starten sollen. Wählen Sie eine oder <b>Immer fragen</b>, um jedes Mal zu wählen.</p>
+<p>Zum späteren Ändern verwenden Sie <b>Ansicht &gt; Terminal &gt; Standard-Shell auswählen...</b> oder <b>Einstellungen &gt; Optionen &gt; Diverses &gt; Terminal</b>. Für ein Terminal mit einer anderen Shell klicken Sie auf ▾ neben <b>Neu</b>. Ordner in WSL und auf Servern öffnen die Shell dieses Ortes.</p>
 
 <h2>Wenn eine Shell endet</h2>
 <p>Tippen Sie <code>exit</code>, und das Terminal schließt sich mit seiner Shell. Das Fenster schließt sich mit dem letzten Terminal darin. Eine Shell, die nicht startet, bleibt offen, damit Sie den Grund lesen können, ebenso ein beendeter <a href="/docs/code/tasks/">Task</a>.</p>
 
 <h2>Bedienung</h2>
 <ul>
-<li>Die Kopfzeile des Fensters hat <b>Neu</b>, <b>Split</b>, <b>Suchen</b> und <b>Kopieren</b> sowie eine Schaltfläche je Tab, sobald es mehrere gibt. Den Rest erreichen Sie per Rechtsklick auf das Terminal.</li>
+<li>Die Kopfzeile des Fensters hat <b>Neu</b>, <b>Teilen</b>, <b>Suchen</b> und <b>Kopieren</b> sowie eine Schaltfläche je Tab, sobald es mehrere gibt. Den Rest erreichen Sie per Rechtsklick auf das Terminal.</li>
 <li>Markieren Sie Text mit der Maus (Doppelklick für ein Wort oder einen Pfad, Dreifachklick für eine Zeile) und kopieren Sie ihn mit <kbd>Ctrl+C</kbd> oder <kbd>Ctrl+Shift+C</kbd>.</li>
 <li>Tasten gehen an die Shell, solange das Terminal den Fokus hat, <kbd data-fixed="">Ctrl+C</kbd> stoppt dort also ein Programm, wenn kein Text markiert ist (auf einem Mac unabhängig davon: <kbd>Cmd+C</kbd> kopiert). Klicken Sie in den Editor, um wieder im Dokument zu tippen.</li>
 <li>Das Fenster lässt sich wie andere Fenster an jeder Seite andocken oder frei schweben lassen: Ziehen Sie seine Titelzeile oder verwenden Sie sein Menü ▾.</li>
 <li><a href="/docs/code/tasks/">Tasks</a> laufen in eigenen Terminals neben Ihren Shells.</li>
-<li><b>Restricted</b> über einem Terminal bedeutet, dass es im <a href="/docs/files/workspace-and-projects/#restricted-mode">eingeschränkten Modus</a> läuft, weil Sie dem Ordner nicht vertraut oder ihn eingeschaltet haben. Es öffnet das Projekt, nicht Ihre anderen Dateien, und verbindet sich mit keiner Website, bis Sie es erlauben. Ein Klick darauf ändert das.</li>
+<li><b>Eingeschränkt</b> über einem Terminal bedeutet, dass es im <a href="/docs/files/workspace-and-projects/#restricted-mode">eingeschränkten Modus</a> läuft, weil Sie dem Ordner nicht vertraut oder ihn eingeschaltet haben. Es öffnet das Projekt, nicht Ihre anderen Dateien, und verbindet sich mit keiner Website, bis Sie es erlauben. Ein Klick darauf ändert das.</li>
 </ul>
 
 <h2>Tasten im Terminal</h2>
@@ -73,7 +73,7 @@ description: Echtes Terminal unter dem Editor in NotepadEX: PowerShell, bash, zs
 <h2 id="paste">Sicher einfügen</h2>
 <p>In zwei Fällen zeigt NotepadEX den Text und fragt, bevor es ihn einfügt:</p>
 <ul>
-<li><b>Befehle würden sofort laufen.</b> Manche Programme, etwa PowerShell und die Eingabeaufforderung, unterscheiden eingefügten nicht von getipptem Text, jeder Zeilenumbruch wirkt also wie <kbd>Enter</kbd>. Gibt es nur am Ende einen Zeilenumbruch, lässt <b>Paste Without Running</b> den Befehl zum Prüfen an der Eingabe stehen.</li>
+<li><b>Befehle würden sofort laufen.</b> Manche Programme, etwa PowerShell und die Eingabeaufforderung, unterscheiden eingefügten nicht von getipptem Text, jeder Zeilenumbruch wirkt also wie <kbd>Enter</kbd>. Gibt es nur am Ende einen Zeilenumbruch, lässt <b>Einfügen ohne Ausführen</b> den Befehl zum Prüfen an der Eingabe stehen.</li>
 <li><b>Der Text enthält versteckte Zeichen</b>, mit denen Webseiten einen Befehl tarnen können. Sie sind im Text markiert und werden beim Einfügen weggelassen.</li>
 </ul>
 <p>bash, zsh und fish warten nach dem Einfügen meist auf <kbd>Enter</kbd>, daher werden dort mehrere Zeilen ohne Rückfrage eingefügt. Um nie gefragt zu werden, setzen Sie <code>"terminal": { "warn_before_paste": false }</code> in <code>settings.json</code>.</p>

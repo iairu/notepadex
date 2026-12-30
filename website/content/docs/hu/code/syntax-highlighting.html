@@ -20,12 +20,12 @@ description: Kódkiemelés tree-sitterrel a Notepad++ összes nyelvéhez és a b
 <p>A kiemelés színei két hely egyikéről származnak:</p>
 <ul>
 <li>A <a href="/docs/customize/dark-mode-and-styles/">Stílusbeállítások</a> (<b>Beállítások &gt; Stílusbeállítások</b>) a Notepad++ témáival, például Default, Obsidian, Monokai, Zenburn és Solarized. Az egyes nyelvek stílusai, például a kulcsszavak, a megjegyzések és a karakterláncok, egyenként módosíthatók.</li>
-<li>Egy <a href="/docs/extensions/themes-and-icon-themes/">Zed-bővítmény</a> témája, például Catppuccin, Dracula vagy One Dark, az <b>Zed Extensions &gt; Theme</b> menüben kiválasztva. Ezek az elemző által adott nevek szerint színezik a kódot, ahogy a Zed.</li>
+<li>Egy <a href="/docs/extensions/themes-and-icon-themes/">Zed-bővítmény</a> témája, például Catppuccin, Dracula vagy One Dark, az <b>Zed-kiterjesztések &gt; Téma</b> menüben kiválasztva. Ezek az elemző által adott nevek szerint színezik a kódot, ahogy a Zed.</li>
 </ul>
 <figure><img src="/docs-img/highlight-rust.webp" alt="Rust-kód sötét témában, a makrók, attribútumok, élettartamok, típusok és karakterláncok külön színekkel"><figcaption>Rust sötét témában.</figcaption></figure>
 
 <h2>További nyelvek bővítményekből</h2>
-<p>A Notepad++ nyelvein kívül a NotepadEX beépítve tartalmazza a Markdown, Kotlin, Zig, Elixir, Dart, Scala, Svelte, Vue, Astro, SCSS, Terraform, Dockerfile, GraphQL és más nyelveket. Másikhoz telepítsen egy azt hozó Zed-bővítményt, például a Rochoz vagy a Rackethez, innen: <b>Zed Extensions &gt; Zed Extensions Manager</b>. A nyelvtana az első ilyen nyelvű fájl megnyitásakor fordul le, és a nyelv megjelenik a Nyelv menüben.</p>
+<p>A Notepad++ nyelvein kívül a NotepadEX beépítve tartalmazza a Markdown, Kotlin, Zig, Elixir, Dart, Scala, Svelte, Vue, Astro, SCSS, Terraform, Dockerfile, GraphQL és más nyelveket. Másikhoz telepítsen egy azt hozó Zed-bővítményt, például a Rochoz vagy a Rackethez, innen: <b>Zed-kiterjesztések &gt; Zed-kiterjesztéskezelő</b>. A nyelvtana az első ilyen nyelvű fájl megnyitásakor fordul le, és a nyelv megjelenik a Nyelv menüben.</p>
 <figure><img src="/docs-img/highlight-kotlin-extension.webp" alt="Egy Kotlin-fájl a zedex kotlin bővítmény nyelvtanával kiemelve"><figcaption>Kotlin, egy bővítmény nyelvtanával kiemelve.</figcaption></figure>
 
 <h2>Saját nyelv</h2>
@@ -33,7 +33,7 @@ description: Kódkiemelés tree-sitterrel a Notepad++ összes nyelvéhez és a b
 
 <h2>Hibás szintaxis</h2>
 <p>A NotepadEX gépelés közben piros hullámvonallal húzza alá a hibás szintaxist, például a soha be nem zárt zárójelet, és a görgetősávon is pirossal jelöli. Vigye fölé az egeret, és kiderül, mi a baj. A legtöbb nyelvben nyelvi kiszolgáló nélkül működik, többek között ezekben: JavaScript, TypeScript, Python, Java, C#, PHP, Go, Rust, Ruby, HTML, CSS, JSON, XML és YAML. C, C++, SQL, Pascal, PowerShell és a bővítmények nyelvei esetén csak a pár nélküli zárójeleket és idézőjeleket jelöli, C-ben és C++-ban néhány hiányzó pontosvesszőt is.</p>
-<p>Kikapcsolásához törölje a jelölést itt: <b>Gépház &gt; Kiemelések &gt; Underline incorrect syntax while typing</b>, vagy egy nyelvhez adja meg a <code>"syntax_errors": false</code> beállítást a <a href="/docs/customize/settings-json/">settings.json</a> fájlban. A 16 MB-nál nagyobb fájlokat nem ellenőrzi.</p>
+<p>Kikapcsolásához törölje a jelölést itt: <b>Gépház &gt; Kiemelések &gt; A helytelen szintaxis aláhúzása gépelés közben</b>, vagy egy nyelvhez adja meg a <code>"syntax_errors": false</code> beállítást a <a href="/docs/customize/settings-json/">settings.json</a> fájlban. A 16 MB-nál nagyobb fájlokat nem ellenőrzi.</p>
 
 <h2>Megtévesztő karakterek</h2>
 <p>Egyes karakterek miatt a kód másnak látszik, mint ami. A NotepadEX minden dokumentumban megjelöli őket, az ablak alján lévő sáv pedig jelzi, hány van:</p>
@@ -42,8 +42,8 @@ description: Kódkiemelés tree-sitterrel a Notepad++ összes nyelvéhez és a b
 <li><b>A láthatatlan karakterek</b> is piros sávot kapnak. Ha szöveget rejtenek, az eszköztipp megmutatja.</li>
 <li><b>Csak latinnak látszó betűk</b>, például egy névben a cirill „а”, keretet kapnak.</li>
 </ul>
-<p>Vigye az egeret egy jelölésre, hogy lássa, mi van ott, vagy kattintson rá jobb gombbal a karakter törléséhez vagy latin betűre cseréléséhez. A sávon a(z) <b>Show Next</b> egyikről a másikra ugrik, a(z) <b>Fix All</b> egyetlen lépésben mindet rendbe teszi, amit a(z) <b>Visszavonás</b> visszavon, a(z) <b>Not Now</b> pedig bezárja a sávot. A más nyelvű rendes szöveg és az emoji nincs megjelölve.</p>
-<p>A kikapcsolásához törölje a(z) <b>Gépház &gt; Kiemelések &gt; Mark hidden and look-alike characters</b> jelölését, vagy egy nyelvre állítsa be a(z) <code>"deceptive_characters": false</code> értéket a <a href="/docs/customize/settings-json/">settings.json</a> fájlban. A(z) <b>Gépház &gt; Teljesítmény</b> beállított méretnél (200 MB) nagyobb fájlokat nem ellenőrzi, a webalkalmazásban pedig a 4 MB-nál nagyobbakat sem.</p>
+<p>Vigye az egeret egy jelölésre, hogy lássa, mi van ott, vagy kattintson rá jobb gombbal a karakter törléséhez vagy latin betűre cseréléséhez. A sávon a(z) <b>Következő megjelenítése</b> egyikről a másikra ugrik, a(z) <b>Az összes javítása</b> egyetlen lépésben mindet rendbe teszi, amit a(z) <b>Visszavonás</b> visszavon, a(z) <b>Most nem</b> pedig bezárja a sávot. A más nyelvű rendes szöveg és az emoji nincs megjelölve.</p>
+<p>A kikapcsolásához törölje a(z) <b>Gépház &gt; Kiemelések &gt; Rejtett és hasonló kinézetű karakterek megjelölése</b> jelölését, vagy egy nyelvre állítsa be a(z) <code>"deceptive_characters": false</code> értéket a <a href="/docs/customize/settings-json/">settings.json</a> fájlban. A(z) <b>Gépház &gt; Teljesítmény</b> beállított méretnél (200 MB) nagyobb fájlokat nem ellenőrzi, a webalkalmazásban pedig a 4 MB-nál nagyobbakat sem.</p>
 
 <h2>Kikapcsolás</h2>
-<p>A <b>Nézet &gt; Syntax Highlighting</b> minden dokumentumban ki- és bekapcsolja a kiemelést. A nagy fájlok is kiemelve jelennek meg: 16 MB fölött csak a képernyőn látható sorok körüli rész kerül beolvasásra, hogy gyorsak maradjanak.</p>
+<p>A <b>Nézet &gt; Szintaxiskiemelés</b> minden dokumentumban ki- és bekapcsolja a kiemelést. A nagy fájlok is kiemelve jelennek meg: 16 MB fölött csak a képernyőn látható sorok körüli rész kerül beolvasásra, hogy gyorsak maradjanak.</p>

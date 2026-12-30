@@ -11,8 +11,8 @@ description: NotepadEX에서 긴 줄 바꿈, 코드 블록 접기, 공백·탭·
 <ul>
 <li><b>환경설정 &gt; 편집 1 &gt; 자동 줄바꿈</b>에서 줄바꿈된 행이 시작하는 위치를 정합니다. 왼쪽 가장자리(<b>기본값</b>), 텍스트 시작 아래(<b>정렬</b>), 또는 한 단계 더 들여(<b>들여쓰기</b>)입니다.</li>
 <li><b>보기 &gt; 기호 보기 &gt; 줄바꿈 기호 표시</b>는 한 줄이 이어지는 행을 표시합니다.</li>
-<li><b>환경설정 &gt; 편집 1 &gt; Enable word wrap by default for each document</b>는 새 탭마다 자동 줄바꿈을 켭니다.</li>
-<li><b>보기 &gt; Word Wrap Column</b> 메뉴는 창 가장자리 대신 원하는 열에서 줄을 바꿉니다. 그 안의 <b>Center Wrapped Text</b> 옵션은 텍스트를 창 가운데에 둡니다. 줄 길이는 그대로이고 줄 번호는 왼쪽에 남습니다.</li>
+<li><b>환경설정 &gt; 편집 1 &gt; 모든 문서에서 기본으로 자동 줄바꿈 사용</b>는 새 탭마다 자동 줄바꿈을 켭니다.</li>
+<li><b>보기 &gt; 자동 줄바꿈 열</b> 메뉴는 창 가장자리 대신 원하는 열에서 줄을 바꿉니다. 그 안의 <b>줄바꿈된 텍스트 가운데 정렬</b> 옵션은 텍스트를 창 가운데에 둡니다. 줄 길이는 그대로이고 줄 번호는 왼쪽에 남습니다.</li>
 </ul>
 <p>파일 자체의 줄을 나누려면 줄을 선택하고 <b>편집 &gt; 줄단위 편집 &gt; 줄 나누기</b>(<kbd>Ctrl+I</kbd>)를 쓰세요.</p>
 <figure><img src="/docs-img/word-wrap.webp" alt="긴 문단과 긴 함수 호출이 창 가장자리에서 줄바꿈되고, 줄바꿈된 행이 들여쓰기된 문서"><figcaption>들여쓰기 설정으로 자동 줄바꿈한 모습.</figcaption></figure>
@@ -42,11 +42,11 @@ description: NotepadEX에서 긴 줄 바꿈, 코드 블록 접기, 공백·탭·
 </table>
 <p>언어마다 자체 블록으로 접습니다. C 계열 언어와 JSON은 중괄호, Pascal, Ruby, Lua, SQL, Ada, VHDL, Verilog, MATLAB, 셸 스크립트, CMake는 <code>begin</code>/<code>end</code> 및 그 부류, Visual Basic, AutoIt 등 BASIC 계열과 Fortran은 <code>Sub</code>/<code>End Sub</code>, <code>If</code>/<code>End If</code> 등, HTML과 XML은 태그(스크립트와 스타일의 중괄호 포함), INI, TOML, 레지스트리 파일, diff는 섹션, Python, YAML, Nim은 들여쓰기, <a href="/docs/code/user-defined-languages/">사용자 정의 언어</a>는 접기 키워드입니다. 언어 서버가 실행 중이면 서버의 접기 범위를 씁니다.</p>
 <p>모든 언어에서 여러 줄 주석, 두 줄 이상 연속된 주석, 전처리기 블록(<code>#if</code> ... <code>#endif</code>), 주석에 표시한 영역(<code>#region</code> ... <code>#endregion</code>, <code>// region</code> ... <code>// endregion</code>, <code>{$REGION}</code> ... <code>{$ENDREGION}</code>, <code>&lt;!-- #region --&gt;</code> ... <code>&lt;!-- #endregion --&gt;</code>)을 접을 수 있습니다.</p>
-<p><b>환경설정 &gt; 여백/경계선/가장자리 &gt; 여백 형식 접기</b> 설정은 여백 모양을 정합니다: 단순, 화살표, 원 트리, 상자 트리. 트리 스타일은 열린 블록마다 아래로 선을 긋고 끝에 모서리를 둡니다. 캐럿이 있는 블록의 표식은 스타일 설정의 <b>Fold active</b> 색을, 나머지는 <b>Fold</b> 색을 씁니다.</p>
+<p><b>환경설정 &gt; 여백/경계선/가장자리 &gt; 여백 형식 접기</b> 설정은 여백 모양을 정합니다: 단순, 화살표, 원 트리, 상자 트리. 트리 스타일은 열린 블록마다 아래로 선을 긋고 끝에 모서리를 둡니다. 캐럿이 있는 블록의 표식은 스타일 설정의 <b>활성 접기</b> 색을, 나머지는 <b>접기</b> 색을 씁니다.</p>
 
 <h2>확대/축소</h2>
-<p><kbd>Ctrl</kbd> 키와 마우스 휠, <kbd>Ctrl+Plus</kbd>, <kbd>Ctrl+Minus</kbd> 키로 텍스트를 확대·축소하며, <kbd>Ctrl+0</kbd>(<b>보기 &gt; 확대/축소 &gt; 기본값 복원</b>)는 원래대로 돌아갑니다. macOS에서는 <kbd>Cmd</kbd> 키를 씁니다. <b>모든 창에서 동기화</b> 옵션은 두 보기를 함께 확대합니다. 텍스트의 기준 크기는 <a href="/docs/customize/dark-mode-and-styles/">스타일 설정</a>의 <b>Default Style</b> 글꼴 크기입니다.</p>
-<p><b>보기 &gt; Interface Zoom</b> 메뉴는 메뉴, 도구 모음, 탭, 패널, 대화 상자, 상태 표시줄 등 나머지를 50%~300%로 키우거나 줄입니다. 텍스트 크기는 그대로입니다. 키는 <kbd>Ctrl+Alt+PageUp</kbd>, <kbd>Ctrl+Alt+PageDown</kbd>, 100%로 돌아갈 때는 <kbd>Ctrl+Alt+Home</kbd>입니다. 두 확대 배율은 모두 기억됩니다.</p>
+<p><kbd>Ctrl</kbd> 키와 마우스 휠, <kbd>Ctrl+Plus</kbd>, <kbd>Ctrl+Minus</kbd> 키로 텍스트를 확대·축소하며, <kbd>Ctrl+0</kbd>(<b>보기 &gt; 확대/축소 &gt; 기본값 복원</b>)는 원래대로 돌아갑니다. macOS에서는 <kbd>Cmd</kbd> 키를 씁니다. <b>모든 창에서 동기화</b> 옵션은 두 보기를 함께 확대합니다. 텍스트의 기준 크기는 <a href="/docs/customize/dark-mode-and-styles/">스타일 설정</a>의 <b>기본 스타일</b> 글꼴 크기입니다.</p>
+<p><b>보기 &gt; 인터페이스 확대/축소</b> 메뉴는 메뉴, 도구 모음, 탭, 패널, 대화 상자, 상태 표시줄 등 나머지를 50%~300%로 키우거나 줄입니다. 텍스트 크기는 그대로입니다. 키는 <kbd>Ctrl+Alt+PageUp</kbd>, <kbd>Ctrl+Alt+PageDown</kbd>, 100%로 돌아갈 때는 <kbd>Ctrl+Alt+Home</kbd>입니다. 두 확대 배율은 모두 기억됩니다.</p>
 
 <h2 id="window-modes">창 모드</h2>
 <table>

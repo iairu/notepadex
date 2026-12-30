@@ -9,21 +9,21 @@ description: Crea un sito dalle note Markdown in NotepadEX, con link funzionanti
 
 <h2>Creare il sito</h2>
 <ol>
-<li>Scegli <b>File &gt; Publish Notes as Website...</b></li>
+<li>Scegli <b>File &gt; Pubblica note come sito web...</b></li>
 <li>Controlla la cartella delle note e quella del sito. Senza modifiche, il sito di <code>Field notes</code> va in <code>Field notes website</code> accanto.</li>
-<li>Fai clic su <b>Publish</b>, poi su <b>Open Website</b> per vederlo.</li>
+<li>Fai clic su <b>Pubblica</b>, poi su <b>Apri sito web</b> per vederlo.</li>
 </ol>
 <figure><img src="/docs-img/publish-notes.webp" alt="La finestra Publish Notes as Website con la cartella delle note, la cartella del sito, il titolo, la pagina iniziale e il pulsante Publish"><figcaption>File &gt; Publish Notes as Website.</figcaption></figure>
 <p>Non viene inviato nulla da nessuna parte. Per mettere il sito online, carica la cartella su un web host, per esempio GitHub Pages, Netlify o un tuo server.</p>
 <p>Dopo aver modificato le note, pubblica di nuovo nella stessa cartella. NotepadEX aggiorna le pagine e rimuove quelle le cui note non esistono più. Non modifica né rimuove mai file che non ha creato.</p>
-<p>Nell'app web, <b>Download</b> salva il sito come archivio zip.</p>
+<p>Nell'app web, <b>Scarica</b> salva il sito come archivio zip.</p>
 
 <h2 id="choose">Scegliere cosa pubblicare</h2>
 <p>Vengono pubblicate tutte le note della cartella, tranne quelle con questa <a href="/docs/files/note-properties-and-queries/">proprietà</a>:</p>
 <pre><code>---
 publish: false
 ---</code></pre>
-<p>Per pubblicare solo alcune note, attiva <b>Only notes with the property publish: true</b> e aggiungi quella proprietà a esse.</p>
+<p>Per pubblicare solo alcune note, attiva <b>Solo note con la proprietà publish: true</b> e aggiungi quella proprietà a esse.</p>
 <p>Restano a te:</p>
 <ul>
 <li>immagini e altri file, a meno che una nota pubblicata vi colleghi</li>
@@ -37,10 +37,10 @@ publish: false
 <ul>
 <li><b>Indirizzo internet</b>: i <code>[[wiki links]]</code>, i link a titoli e le note incorporate funzionano, e ogni pagina elenca le note che vi collegano.</li>
 <li><b>Ricerca</b> nel testo di tutte le note, mentre scrivi.</li>
-<li><b>Graph</b>: tutte le note e i loro link. Fai clic su una nota per aprirla.</li>
-<li><b>Tags</b>, e un elenco di tutte le note.</li>
+<li><b>Grafo</b>: tutte le note e i loro link. Fai clic su una nota per aprirla.</li>
+<li><b>Tag</b>, e un elenco di tutte le note.</li>
 <li><b>Diagrammi</b>: Mermaid nelle note, e file <a href="/docs/files/excalidraw-and-drawio/">Excalidraw, draw.io</a> e <a href="/docs/files/umlet-diagrams/">UMLet</a>. Le <a href="/docs/notes/canvas/">lavagne canvas</a> diventano pagine i cui link funzionano.</li>
 </ul>
 <figure><img src="/docs-img/published-graph.webp" alt="La pagina Graph del sito: punti colorati per le note, uniti da linee per i loro link"><figcaption>Il grafo del sito.</figcaption></figure>
 <p>Le pagine sono chiare o scure come il sistema del lettore e si adattano ai telefoni. Il sito non carica nulla da altri luoghi, a parte le immagini web che le tue note stesse mostrano.</p>
-<p>La pagina iniziale è la nota che scegli sotto <b>Front page</b>. <b>Automatic</b> prende una nota di nome <code>index</code>, <code>Home</code> o <code>README</code>, altrimenti mostra l'elenco di tutte le note.</p>
+<p>La pagina iniziale è la nota che scegli sotto <b>Pagina iniziale</b>. <b>Automatico</b> prende una nota di nome <code>index</code>, <code>Home</code> o <code>README</code>, altrimenti mostra l'elenco di tutte le note.</p>

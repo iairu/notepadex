@@ -9,76 +9,76 @@ description: NotepadEX'te Git: satır içi blame, parça parça stage, dallar, c
 <h2>Kenar boşluğunda ve durum çubuğunda</h2>
 <ul>
 <li>Son commit'ten bu yana eklenen satırlar kenar boşluğunda yeşil, değişen satırlar mavi işaretlenir; kırmızı bir işaret satırların silindiği yeri gösterir.</li>
-<li><b>Git &gt; Next Change</b> ve <b>Previous Change</b> bunlar arasında atlar.</li>
+<li><b>Git &gt; Sonraki Değişiklik</b> ve <b>Önceki Değişiklik</b> bunlar arasında atlar.</li>
 <li>Durum çubuğu dalı gösterir.</li>
-<li><b>Satır içi blame</b>: imlecin bulunduğu satırın sonunda, soluk bir renkle, satırı en son kimin değiştirdiği, ne kadar zaman önce ve commit'in özeti (“Ada, 3 days ago • Fix the parser”). Commit kimliği, yazarın e-postası ve tarih için üzerine gelin. Değiştirip commit etmediğiniz satırlarda “You, uncommitted changes” yazar. <b>Görünüm &gt; Git &gt; Inline Blame</b> ile ya da <b>Tercihler &gt; Düzenleme 1</b> içindeki <b>Show who last changed the current line (Git blame)</b> ile kapatın.</li>
+<li><b>Satır içi blame</b>: imlecin bulunduğu satırın sonunda, soluk bir renkle, satırı en son kimin değiştirdiği, ne kadar zaman önce ve commit'in özeti (“Ada, 3 days ago • Fix the parser”). Commit kimliği, yazarın e-postası ve tarih için üzerine gelin. Değiştirip commit etmediğiniz satırlarda “You, uncommitted changes” yazar. <b>Görünüm &gt; Git &gt; Satır İçi Blame</b> ile ya da <b>Tercihler &gt; Düzenleme 1</b> içindeki <b>Geçerli satırı en son kimin değiştirdiğini göster (Git blame)</b> ile kapatın.</li>
 <li>Çalışma Alanı Olarak Klasör panelinde dosyalar git durumlarına göre renklendirilir.</li>
 </ul>
 
 <h2>Git paneli</h2>
-<p><b>Görünüm &gt; Git &gt; Git Panel</b> paneli açar:</p>
+<p><b>Görünüm &gt; Git &gt; Git Paneli</b> paneli açar:</p>
 <ul>
-<li>Üstte dal adıyla birlikte <b>Pull</b>, <b>Push</b> ve <b>Fetch</b>.</li>
-<li><b>Changes</b>: M (değiştirildi), A (eklendi), D (silindi) ya da R (yeniden adlandırıldı) ile işaretli değişen dosyalar. Birini <b>Stage</b> edin ya da <b>Stage all</b> kullanın. Açmak için bir dosyaya tıklayın.</li>
-<li><b>Staged Changes</b>: bir sonraki commit'in içerecekleri. Birini <b>Unstage</b> edin ya da <b>Unstage all</b> kullanın.</li>
-<li>Bir dosyanın önündeki oka tıklayınca değişiklikleri tek tek (hunk) görünür. <b>+ Stage</b> yalnızca o değişikliği hazırlar, Staged Changes içinde <b>− Unstage</b> ise geri çıkarır; böylece bir commit bir dosyanın değişikliklerinin yalnızca bir kısmını içerebilir. Bir değişikliğin satır numaralarına tıklayınca oraya gidilir.</li>
-<li>Bir mesaj yazın ve stage edilmiş değişiklikleri commit etmek için <b>Commit</b>, yeni dosyalar dahil tüm değişiklikleri stage edip commit etmek için <b>Commit All</b> düğmesine tıklayın.</li>
+<li>Üstte dal adıyla birlikte <b>Çek</b>, <b>Gönder</b> ve <b>Getir</b>.</li>
+<li><b>Değişiklikler</b>: M (değiştirildi), A (eklendi), D (silindi) ya da R (yeniden adlandırıldı) ile işaretli değişen dosyalar. Birini <b>Hazırla</b> edin ya da <b>Tümünü hazırla</b> kullanın. Açmak için bir dosyaya tıklayın.</li>
+<li><b>Hazırlanan Değişiklikler</b>: bir sonraki commit'in içerecekleri. Birini <b>Hazırlıktan Çıkar</b> edin ya da <b>Tümünü hazırlıktan çıkar</b> kullanın.</li>
+<li>Bir dosyanın önündeki oka tıklayınca değişiklikleri tek tek (hunk) görünür. <b>+ Hazırla</b> yalnızca o değişikliği hazırlar, Staged Changes içinde <b>− Hazırlıktan Çıkar</b> ise geri çıkarır; böylece bir commit bir dosyanın değişikliklerinin yalnızca bir kısmını içerebilir. Bir değişikliğin satır numaralarına tıklayınca oraya gidilir.</li>
+<li>Bir mesaj yazın ve stage edilmiş değişiklikleri commit etmek için <b>İşle</b>, yeni dosyalar dahil tüm değişiklikleri stage edip commit etmek için <b>Tümünü Commit Et</b> düğmesine tıklayın.</li>
 </ul>
-<p>Düğmelerin altında <b>Changes</b>, <b>History</b>, <b>Stashes</b>, <b>Tags</b> ve <b>Worktrees</b> panelin neyi göstereceğini değiştirir.</p>
+<p>Düğmelerin altında <b>Değişiklikler</b>, <b>Geçmiş</b>, <b>Stash'ler</b>, <b>Etiketler</b> ve <b>Çalışma Ağaçları</b> panelin neyi göstereceğini değiştirir.</p>
 <p>Panel etkin dosyanın deposunu gösterir. Dosya bir depoda değilse üstte küçük bir not bunu söyler ve panel Explorer'da açık klasörün deposunu gösterir. İkisi de bir depoda değilse panel klasör için bir depo başlatmayı önerir. O klasörün dışındaki bir dosya için sizi uyarır ve dosyanın kendi klasörünü de önerir.</p>
 
 <h2>Geçmiş, stash'ler ve kalıcı bağlantılar</h2>
-<p><b>Geçmiş.</b> Git panelindeki <b>History</b> ya da <b>Görünüm &gt; Git &gt; Commit Graph</b>, her dalın commit'lerini en yeniden eskiye, nasıl dallanıp birleştiklerini gösteren bir grafikle listeler. Dallar ve etiketler commit özetinden önce etiket olarak görünür; alınmış (checked-out) commit'in halkalı, birleştirme commit'inin içi boş bir noktası vardır. Diğer dalları gizlemek için <b>Current branch only</b> kutusunu işaretleyin.</p>
+<p><b>Geçmiş.</b> Git panelindeki <b>Geçmiş</b> ya da <b>Görünüm &gt; Git &gt; Commit Grafiği</b>, her dalın commit'lerini en yeniden eskiye, nasıl dallanıp birleştiklerini gösteren bir grafikle listeler. Dallar ve etiketler commit özetinden önce etiket olarak görünür; alınmış (checked-out) commit'in halkalı, birleştirme commit'inin içi boş bir noktası vardır. Diğer dalları gizlemek için <b>Yalnızca geçerli dal</b> kutusunu işaretleyin.</p>
 <ul>
 <li>Bir commit'i, dosyalarını ve değişiklikleriyle yeni bir sekmede açmak için tıklayın. Tam kimlik, yazar ve tarih için üzerine gelin.</li>
-<li><b>Copy Commit Hash</b>, <b>Copy Commit Permalink</b>, <b>Check Out (Detached)</b>, <b>Cherry-Pick</b> ve <b>Revert</b> ile aşağıdaki rebase, reset, dal, etiket ve worktree komutları için bir commit'e sağ tıklayın.</li>
+<li><b>Commit Karmasını Kopyala</b>, <b>Commit'in Kalıcı Bağlantısını Kopyala</b>, <b>Geçiş Yap (Dalsız)</b>, <b>Cherry-Pick</b> ve <b>Tersine Çevir</b> ile aşağıdaki rebase, reset, dal, etiket ve worktree komutları için bir commit'e sağ tıklayın.</li>
 <li>Birkaç commit'i birden cherry-pick etmek ya da geri döndürmek için Ctrl+tıklayın veya bir aralık için Shift+tıklayın. Cherry-pick en eskiden, revert en yeniden başlar.</li>
 </ul>
 
-<p><b>Stashes.</b> Git panelindeki <b>Stashes</b> ya da <b>Görünüm &gt; Git &gt; Stashes</b>, başka bir iş yapabilmeniz için değişiklikleri kenara koyar ve sonra geri getirir.</p>
+<p><b>Stashes.</b> Git panelindeki <b>Stash'ler</b> ya da <b>Görünüm &gt; Git &gt; Stash'ler</b>, başka bir iş yapabilmeniz için değişiklikleri kenara koyar ve sonra geri getirir.</p>
 <ul>
-<li>İsterseniz bir ileti yazıp <b>Stash</b> düğmesine tıklayın: değişiklikler kenara konur ve dosyalar son commit'e döner. <b>New files too</b> git'in henüz izlemediği dosyaları da stash'ler. <b>Stash Staged</b> yalnızca stage edilmiş değişiklikleri kenara koyar.</li>
+<li>İsterseniz bir ileti yazıp <b>Stash</b> düğmesine tıklayın: değişiklikler kenara konur ve dosyalar son commit'e döner. <b>Yeni dosyalar da</b> git'in henüz izlemediği dosyaları da stash'ler. <b>Hazırlananları Stash'e At</b> yalnızca stage edilmiş değişiklikleri kenara koyar.</li>
 <li>Her stash; iletisini, oluşturulduğu dalı ve ne kadar zaman önce yapıldığını gösterir. Değişikliklerini yeni bir sekmede görmek için tıklayın.</li>
-<li><b>Uygula</b> değişiklikleri geri getirir ve stash'i tutar, <b>Pop</b> geri getirip siler, iki kez tıklanan <b>🗑</b> ise siler.</li>
-<li><b>Görünüm &gt; Git &gt; Stash Changes</b> ve <b>Pop Latest Stash</b> panele gerek kalmadan aynısını yapar.</li>
+<li><b>Uygula</b> değişiklikleri geri getirir ve stash'i tutar, <b>Geri Al ve Sil</b> geri getirip siler, iki kez tıklanan <b>🗑</b> ise siler.</li>
+<li><b>Görünüm &gt; Git &gt; Değişiklikleri Stash'e At</b> ve <b>Son Stash'i Geri Al ve Sil</b> panele gerek kalmadan aynısını yapar.</li>
 </ul>
 
-<p><b>Kalıcı bağlantılar.</b> <b>Görünüm &gt; Git &gt; Copy Permalink to Line</b> komutu, imlecin bulunduğu satıra ya da seçili satırlara GitHub, GitLab veya Bitbucket üzerindeki, geçerli commit'e ait bir bağlantıyı kopyalar; böylece dosya değişse de bağlantı aynı metni gösterir. <b>Open Line on Remote</b> ise bağlantıyı tarayıcıda açar. Bağlantı, dalın izlediği uzak depoyu, yoksa <code>origin</code> deposunu kullanır. Kendi sunucunuzdaki GitHub Enterprise, GitLab ve Bitbucket, adresleri bunları belirttiğinde çalışır (örneğin <code>gitlab.example.com</code>). Commit henüz push edilmemişse ya da dosyada commit edilmemiş değişiklikler varsa NotepadEX sizi uyarır, çünkü uzaktaki satırlar farklı olabilir.</p>
+<p><b>Kalıcı bağlantılar.</b> <b>Görünüm &gt; Git &gt; Satırın Kalıcı Bağlantısını Kopyala</b> komutu, imlecin bulunduğu satıra ya da seçili satırlara GitHub, GitLab veya Bitbucket üzerindeki, geçerli commit'e ait bir bağlantıyı kopyalar; böylece dosya değişse de bağlantı aynı metni gösterir. <b>Satırı Uzak Depoda Aç</b> ise bağlantıyı tarayıcıda açar. Bağlantı, dalın izlediği uzak depoyu, yoksa <code>origin</code> deposunu kullanır. Kendi sunucunuzdaki GitHub Enterprise, GitLab ve Bitbucket, adresleri bunları belirttiğinde çalışır (örneğin <code>gitlab.example.com</code>). Commit henüz push edilmemişse ya da dosyada commit edilmemiş değişiklikler varsa NotepadEX sizi uyarır, çünkü uzaktaki satırlar farklı olabilir.</p>
 <p>İki komut da palette <b>Git: …</b> olarak bulunur; onlara kısayol atayabilir ya da düzenleyicinin bağlam menüsüne ekleyebilirsiniz.</p>
 
 <h2>Dallar</h2>
-<p>Dal seçiciyi açmak için Git panelinin üstündeki dal adına tıklayın ya da <b>Görünüm &gt; Git &gt; Switch Branch…</b> komutunu kullanın. Önce yerel dallar, en son değişenler başta olmak üzere, sonra uzak dallar listelenir. Listeyi süzmek için yazın ve geçmek için bir dala tıklayın (ya da Enter’a basın); uzak dal, onu izleyen yerel bir dal olarak alınır. Yeni dal için adını yazıp <b>Create branch</b>’e tıklayın: geçerli commit’ten başlar ve ona geçilir. Geçiş değişikliklerinizin üzerine yazacaksa git reddeder ve panel nedenini gösterir.</p>
+<p>Dal seçiciyi açmak için Git panelinin üstündeki dal adına tıklayın ya da <b>Görünüm &gt; Git &gt; Dal Değiştir…</b> komutunu kullanın. Önce yerel dallar, en son değişenler başta olmak üzere, sonra uzak dallar listelenir. Listeyi süzmek için yazın ve geçmek için bir dala tıklayın (ya da Enter’a basın); uzak dal, onu izleyen yerel bir dal olarak alınır. Yeni dal için adını yazıp <b>Dal oluştur</b>’e tıklayın: geçerli commit’ten başlar ve ona geçilir. Geçiş değişikliklerinizin üzerine yazacaksa git reddeder ve panel nedenini gösterir.</p>
 
 <h2>Geçmişi yeniden yazma</h2>
-<p><b>Etkileşimli rebase.</b> Bir commit'i ve sonrakileri değiştirmek için <b>History</b> içinde o commit'e sağ tıklayıp <b>Interactive Rebase from Here…</b> seçin. <b>Görünüm &gt; Git &gt; Interactive Rebase…</b> henüz push etmediğiniz commit'leri ya da son on tanesini alır. Commit'ler en eskiden başlayarak listelenir. Birini taşımak için <b>☰</b> işaretinden sürükleyin ya da <b>Alt+Up</b> ve <b>Alt+Down</b> tuşlarına basın, her biri için ne olacağını seçin:</p>
+<p><b>Etkileşimli rebase.</b> Bir commit'i ve sonrakileri değiştirmek için <b>Geçmiş</b> içinde o commit'e sağ tıklayıp <b>Buradan Etkileşimli Rebase…</b> seçin. <b>Görünüm &gt; Git &gt; Etkileşimli Rebase…</b> henüz push etmediğiniz commit'leri ya da son on tanesini alır. Commit'ler en eskiden başlayarak listelenir. Birini taşımak için <b>☰</b> işaretinden sürükleyin ya da <b>Alt+Up</b> ve <b>Alt+Down</b> tuşlarına basın, her biri için ne olacağını seçin:</p>
 <table>
 <thead><tr><th>Seçenek</th><th>Tuş</th><th>Ne yapar</th></tr></thead>
 <tbody>
 <tr><td>Pick</td><td>P</td><td>Commit'i tutar</td></tr>
 <tr><td>Reword</td><td>R</td><td>Listenin altına yazılan yeni iletiyle tutar</td></tr>
-<tr><td>Edit</td><td>E</td><td>Ondan sonra durur. Eklenecek değişiklikleri stage edin, sonra <b>Continue</b> düğmesine tıklayın</td></tr>
+<tr><td>Edit</td><td>E</td><td>Ondan sonra durur. Eklenecek değişiklikleri stage edin, sonra <b>Devam</b> düğmesine tıklayın</td></tr>
 <tr><td>Squash</td><td>S</td><td>Üstteki commit ile birleştirir, iletileri de birleştirir; iletiyi düzenleyebilirsiniz</td></tr>
 <tr><td>Fixup</td><td>F</td><td>Üstteki commit ile birleştirir ve yalnızca onun iletisini tutar</td></tr>
 <tr><td>Drop</td><td>D</td><td>Commit'i dışarıda bırakır</td></tr>
 </tbody>
 </table>
 <p>Commit edilmemiş değişiklikler rebase sürerken kenara konabilir. Commit'lerin bir bölümü zaten push edildiyse, commit'ler atıldığında ve birleştirme commit'leri dışarıda kalacağında pencere sizi uyarır. Bir commit menüsündeki <b>Rebase … onto This…</b>, geçerli dalın kendi commit'lerini o commit'in üstüne koyar.</p>
-<p><b>Reset.</b> <b>Reset … to Here…</b> dalı bir commit'e taşır. <b>Soft</b> değişiklikleri stage edilmiş tutar, <b>Mixed</b> dosyalarda tutar, <b>Hard</b> ise atar. Pencere daldan kaç commit'in çıkacağını ve kaç dosyanın commit edilmemiş değişikliklerini kaybedeceğini söyler.</p>
-<p><b>Geri al.</b> Git panelinin üstündeki <b>Geri Al…</b> ya da <b>Görünüm &gt; Git &gt; Undo Last Git Action…</b>, NotepadEX'te yapılan son işlemi geri alır: commit, rebase, cherry-pick, revert, reset, pull ya da dal değiştirme, yeni veya silinen etiket, yeni dal, stash ya da worktree. Önce ne yapacağını söyler. Ondan önceki işlem için yeniden tıklayın. Commit edilmemiş değişiklikler korunur ve hard reset'in attığı değişiklikler geri gelir. Depo o zamandan beri başka bir programla değiştirilmişse reddeder. Liste NotepadEX her başlatıldığında boştur ve push geri alınamaz.</p>
-<p><b>Görünüm &gt; Git</b> içindeki <b>Force Push…</b>, geçmişi değiştikten sonra uzaktaki dalı değiştirir. Başkası sizin almadığınız commit'ler push etmişse git reddeder.</p>
+<p><b>Reset.</b> <b>Reset … to Here…</b> dalı bir commit'e taşır. <b>Yumuşak (soft)</b> değişiklikleri stage edilmiş tutar, <b>Karma (mixed)</b> dosyalarda tutar, <b>Sert (hard)</b> ise atar. Pencere daldan kaç commit'in çıkacağını ve kaç dosyanın commit edilmemiş değişikliklerini kaybedeceğini söyler.</p>
+<p><b>Geri al.</b> Git panelinin üstündeki <b>Geri Al…</b> ya da <b>Görünüm &gt; Git &gt; Son Git İşlemini Geri Al…</b>, NotepadEX'te yapılan son işlemi geri alır: commit, rebase, cherry-pick, revert, reset, pull ya da dal değiştirme, yeni veya silinen etiket, yeni dal, stash ya da worktree. Önce ne yapacağını söyler. Ondan önceki işlem için yeniden tıklayın. Commit edilmemiş değişiklikler korunur ve hard reset'in attığı değişiklikler geri gelir. Depo o zamandan beri başka bir programla değiştirilmişse reddeder. Liste NotepadEX her başlatıldığında boştur ve push geri alınamaz.</p>
+<p><b>Görünüm &gt; Git</b> içindeki <b>Zorla Gönder…</b>, geçmişi değiştikten sonra uzaktaki dalı değiştirir. Başkası sizin almadığınız commit'ler push etmişse git reddeder.</p>
 
 <h2>Etiketler ve worktree'ler</h2>
-<p><b>Tags</b> etiketleri en yeniden eskiye listeler. Görmek için birine tıklayın, uzak depoya <b>Push</b> edin ya da burada <b>🗑</b> ile silin. <b>New Tag…</b> alınmış commit'i, commit menüsündeki <b>New Tag Here…</b> ise o commit'i etiketler. İleti verilirse açıklamalı bir etiket olur.</p>
-<p><b>Worktrees</b> deponun alınmış olduğu klasörleri listeler; böylece aynı anda iki dalda çalışabilirsiniz. <b>New Worktree…</b> deponun yanındaki bir klasöre yeni bir dal, var olan bir dal ya da tek bir commit alır ve klasörü Folder as Workspace'te açar. <b>Kaldır…</b> klasörü siler, dalı tutar; oradaki dosyalar commit edilmemişse önce uyarır. <b>Lock</b> bir worktree'nin kaldırılmasını önler, <b>Prune</b> ise klasörleri artık olmayanları unutur.</p>
+<p><b>Etiketler</b> etiketleri en yeniden eskiye listeler. Görmek için birine tıklayın, uzak depoya <b>Gönder</b> edin ya da burada <b>🗑</b> ile silin. <b>Yeni Etiket…</b> alınmış commit'i, commit menüsündeki <b>Burada Yeni Etiket…</b> ise o commit'i etiketler. İleti verilirse açıklamalı bir etiket olur.</p>
+<p><b>Çalışma Ağaçları</b> deponun alınmış olduğu klasörleri listeler; böylece aynı anda iki dalda çalışabilirsiniz. <b>Yeni Çalışma Ağacı…</b> deponun yanındaki bir klasöre yeni bir dal, var olan bir dal ya da tek bir commit alır ve klasörü Folder as Workspace'te açar. <b>Kaldır…</b> klasörü siler, dalı tutar; oradaki dosyalar commit edilmemişse önce uyarır. <b>Kilitle</b> bir worktree'nin kaldırılmasını önler, <b>Ayıkla</b> ise klasörleri artık olmayanları unutur.</p>
 
 <h2>Birleştirme çakışmaları</h2>
-<p>Birleştirme, rebase, cherry-pick ya da revert çakışma yüzünden durduğunda Git paneli bunu belirtir, dosyaları <b>Merge Conflicts</b> altında listeler ve <b>Continue</b>, <b>Atla…</b> (bu commit'i atla) ve <b>Abort…</b> seçeneklerini sunar. Çözmek için bir dosya açın:</p>
+<p>Birleştirme, rebase, cherry-pick ya da revert çakışma yüzünden durduğunda Git paneli bunu belirtir, dosyaları <b>Merge Conflicts</b> altında listeler ve <b>Devam</b>, <b>Atla…</b> (bu commit'i atla) ve <b>İptal Et…</b> seçeneklerini sunar. Çözmek için bir dosya açın:</p>
 <ul>
 <li>Her çakışma renklidir: geçerli değişikliğiniz yeşil, gelen değişiklik mavi ve ortak taban (diff3 çakışma stiliyle) gri.</li>
-<li><code>&lt;&lt;&lt;&lt;&lt;&lt;&lt;</code> satırından sonra <b>Accept Current</b>, <b>Accept Incoming</b>, <b>Accept Both</b> ya da <b>Accept Neither</b>’a tıklayın. Geri al çakışmayı geri getirir.</li>
-<li><b>Görünüm &gt; Git</b> menüsünde ayrıca <b>Next Conflict</b>, <b>Previous Conflict</b> ve imleçteki çakışma için üç Accept komutu vardır; bunlara kısayol atayabilirsiniz.</li>
-<li>Ortak tabanı ve iki tarafı gösteren bir görünüm için panelde dosyanın yanındaki <b>Merge</b> düğmesine tıklayın ya da <b>Open in Merge Editor</b> komutunu kullanın; bkz. <a href="/docs/code/compare/#merge-three-ways">Üç yönlü birleştirme</a>.</li>
-<li>Dosyayı kaydedip paneldeki yanındaki <b>✓</b>’ye (ya da <b>Mark File as Resolved</b>’a) tıklayarak hazırlayın. Çakışma kalmayınca <b>Continue</b> birleştirmeyi bitirir.</li>
+<li><code>&lt;&lt;&lt;&lt;&lt;&lt;&lt;</code> satırından sonra <b>Geçerliyi Kabul Et</b>, <b>Geleni Kabul Et</b>, <b>İkisini de Kabul Et</b> ya da <b>Hiçbirini Kabul Etme</b>’a tıklayın. Geri al çakışmayı geri getirir.</li>
+<li><b>Görünüm &gt; Git</b> menüsünde ayrıca <b>Sonraki Çakışma</b>, <b>Önceki Çakışma</b> ve imleçteki çakışma için üç Accept komutu vardır; bunlara kısayol atayabilirsiniz.</li>
+<li>Ortak tabanı ve iki tarafı gösteren bir görünüm için panelde dosyanın yanındaki <b>Birleştir</b> düğmesine tıklayın ya da <b>Birleştirme Düzenleyicisinde Aç</b> komutunu kullanın; bkz. <a href="/docs/code/compare/#merge-three-ways">Üç yönlü birleştirme</a>.</li>
+<li>Dosyayı kaydedip paneldeki yanındaki <b>✓</b>’ye (ya da <b>Dosyayı Çözüldü Olarak İşaretle</b>’a) tıklayarak hazırlayın. Çakışma kalmayınca <b>Devam</b> birleştirmeyi bitirir.</li>
 </ul>
 
 <h2>Tek bir dosyanın geçmişi</h2>
@@ -94,7 +94,7 @@ description: NotepadEX'te Git: satır içi blame, parça parça stage, dallar, c
 <tr><td>Refresh</td><td>Depoyu yeniden okur</td></tr>
 </tbody>
 </table>
-<p>Değişikliklerin yan yana görünümü için <b>Görünüm &gt; Compare &gt; Compare with Last Commit</b> komutunu kullanın; bkz. <a href="/docs/code/compare/">Karşılaştırma</a>.</p>
+<p>Değişikliklerin yan yana görünümü için <b>Görünüm &gt; Karşılaştır &gt; Son Commit ile Karşılaştır</b> komutunu kullanın; bkz. <a href="/docs/code/compare/">Karşılaştırma</a>.</p>
 
 <h2>Neye ihtiyacınız var</h2>
 <p><a href="/docs/files/workspace-and-projects/#trust">Güvenmediğiniz</a> bir klasörde Git yalnızca okur: deponun kancaları ve ayarları program başlatabilir.</p>

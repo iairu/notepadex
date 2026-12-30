@@ -5,54 +5,54 @@ nav: Pull request'ler
 description: NotepadEX'te GitHub pull request ve GitLab merge request'lerini listeleyin, inceleyin, oluşturun, birleştirin, kapatın, etiketleyin; issue'larla çalışın.
 -->
 <p>Pull Requests paneli, üzerinde çalıştığınız deponun pull request ve issue'larını kodun yanında gösterir. Tarayıcıya geçmeden bir pull request'i okuyabilir, satırlarına yorum yazabilir, inceleme gönderebilir, onu alabilir, birleştirebilir ve yenisini açabilirsiniz. GitLab'de bunun yerine merge request'leri gösterir.</p>
-<p><b>Görünüm &gt; Git &gt; Pull Requests and Issues</b> ile açın. Masaüstü uygulamasında; uzak deposu github.com ya da gitlab.com'da veya adresinde “github” ya da “gitlab” geçen kendi sunucunuzda olan depolar için çalışır.</p>
+<p><b>Görünüm &gt; Git &gt; Pull Request'ler ve Issue'lar</b> ile açın. Masaüstü uygulamasında; uzak deposu github.com ya da gitlab.com'da veya adresinde “github” ya da “gitlab” geçen kendi sunucunuzda olan depolar için çalışır.</p>
 <figure><img src="/docs-img/github-panel.webp" alt="Sağda GitHub paneli ve bir pull request'in Files sekmesi: bir dosyanın değişen satırları yeşil, bir satırın altında inceleyen kişinin yorumu ve yazılmakta olan yeni bir yorum"><figcaption>Bir pull request satırına yorum.</figcaption></figure>
 
 <h2 id="sign-in">Oturum açma</h2>
-<p>Herkese açık depolar, sitenin istek sınırına kadar hesapsız okunabilir. GitLab yorumları ve etiketleri yalnızca oturum açtığınızda gösterir. Yorum yapmak, incelemek, oluşturmak, birleştirmek ya da özel depoları görmek için <b>Sign In…</b> düğmesine tıklayıp birini seçin:</p>
+<p>Herkese açık depolar, sitenin istek sınırına kadar hesapsız okunabilir. GitLab yorumları ve etiketleri yalnızca oturum açtığınızda gösterir. Yorum yapmak, incelemek, oluşturmak, birleştirmek ya da özel depoları görmek için <b>Oturum Aç…</b> düğmesine tıklayıp birini seçin:</p>
 <ul>
 <li><code>gh</code> ya da <code>glab</code> yüklü ve oturum açılmışsa <b>Use the GitHub CLI's Sign-In</b> (ya da GitLab CLI'ınki). NotepadEX belirteci her seferinde ondan ister ve kopyalamaz.</li>
-<li><b>Kişisel erişim belirteci</b>. <b>Create Token…</b> doğru sayfayı açar. GitHub'da klasik belirtecin <code>repo</code> iznine; ayrıntılı (fine-grained) belirtecin ise Pull requests, Issues ve Contents (okuma ve yazma) ile Checks ve Commit statuses (okuma) izinlerine ihtiyacı vardır. NotepadEX'ten birleştirme yapmıyorsanız Contents okuma olarak kalabilir. GitLab'de belirtecin <code>api</code> iznine ihtiyacı vardır.</li>
+<li><b>Kişisel erişim belirteci</b>. <b>Belirteç Oluştur…</b> doğru sayfayı açar. GitHub'da klasik belirtecin <code>repo</code> iznine; ayrıntılı (fine-grained) belirtecin ise Pull requests, Issues ve Contents (okuma ve yazma) ile Checks ve Commit statuses (okuma) izinlerine ihtiyacı vardır. NotepadEX'ten birleştirme yapmıyorsanız Contents okuma olarak kalabilir. GitLab'de belirtecin <code>api</code> iznine ihtiyacı vardır.</li>
 </ul>
 <p>Belirteç Windows Kimlik Bilgisi Yöneticisi'nde, macOS Anahtar Zinciri'nde ya da Linux'ta Secret Service'te tutulur. Bunlardan biri olmayan bir Linux sisteminde ayarlar klasöründe yalnızca sizin okuyabileceğiniz bir dosyada tutulur. Yalnızca oturum açtığınız sunucuya gönderilir. Oturumu kapatmak için panelin üstündeki adınıza tıklayın.</p>
 
 <h2>Pull request ya da issue bulma</h2>
 <ul>
-<li><b>Pull Requests</b> ile <b>Issues</b> arasında; açık, kapalı, birleştirilmiş ve tümü arasında; ayrıca herkesinkiler, sizinkiler, size atananlar ve incelemenizi bekleyenler arasında geçiş yapın.</li>
+<li><b>Pull Request'ler</b> ile <b>Issue'lar</b> arasında; açık, kapalı, birleştirilmiş ve tümü arasında; ayrıca herkesinkiler, sizinkiler, size atananlar ve incelemenizi bekleyenler arasında geçiş yapın.</li>
 <li>Arama alanına yazıp Enter'a basın. GitHub'ın kendi terimleri de çalışır, örneğin <code>label:bug</code> ya da <code>author:ada</code>. GitLab'de <code>label:</code>, <code>author:</code>, <code>assignee:</code>, <code>reviewer:</code> ve <code>milestone:</code> çalışır.</li>
 <li>Birkaç uzak depo varsa ya da bir çatalda çalışıyorsanız depoyu üstten seçin. <code>upstream</code> adlı uzak depo önce gelir.</li>
-<li><b>Görünüm &gt; Git &gt; Pull Request of This Branch</b> komutu, alınmış dalın pull request'ine gider.</li>
+<li><b>Görünüm &gt; Git &gt; Bu Dalın Pull Request'i</b> komutu, alınmış dalın pull request'ine gider.</li>
 </ul>
 
 <h2>Okuma ve alma</h2>
 <ul>
-<li><b>Conversation</b> açıklamayı, yorumları ve incelemeleri, ayrıca yorum eklemek için bir alan içerir.</li>
-<li><b>Files</b> her dosyanın değişikliklerini gösterir. Baktığınız bir dosyanın kutusunu işaretleyin. Shift ve fare tekerleği uzun satırları yana kaydırır. Düzenleyicide açmak için bir satıra çift tıklayın; <b>Open Diff in a Tab</b> her şeyi tek bir belge olarak gösterir.</li>
-<li><b>Checks</b> her denetimin durumunu, başarısız olanlar önde gösterir ve hâlâ çalışanları izler. Tarayıcıda açmak için birine tıklayın.</li>
-<li><b>Check Out</b> değişiklikleri getirip onlara geçer. Deponun kendi dalı kendi adıyla alınır, böylece ona push edebilirsiniz. Bir çataldan gelen pull request <code>pr/123</code> dalı olur (GitLab'de <code>mr/123</code>); Git panelindeki <b>Pull</b> onu güncel tutar. Üzerine yazılacak değişiklikleriniz varsa git reddeder ve panel nedenini gösterir.</li>
+<li><b>Konuşma</b> açıklamayı, yorumları ve incelemeleri, ayrıca yorum eklemek için bir alan içerir.</li>
+<li><b>Dosyalar</b> her dosyanın değişikliklerini gösterir. Baktığınız bir dosyanın kutusunu işaretleyin. Shift ve fare tekerleği uzun satırları yana kaydırır. Düzenleyicide açmak için bir satıra çift tıklayın; <b>Diff'i Sekmede Aç</b> her şeyi tek bir belge olarak gösterir.</li>
+<li><b>Denetimler</b> her denetimin durumunu, başarısız olanlar önde gösterir ve hâlâ çalışanları izler. Tarayıcıda açmak için birine tıklayın.</li>
+<li><b>Geçiş Yap</b> değişiklikleri getirip onlara geçer. Deponun kendi dalı kendi adıyla alınır, böylece ona push edebilirsiniz. Bir çataldan gelen pull request <code>pr/123</code> dalı olur (GitLab'de <code>mr/123</code>); Git panelindeki <b>Çek</b> onu güncel tutar. Üzerine yazılacak değişiklikleriniz varsa git reddeder ve panel nedenini gösterir.</li>
 </ul>
 
 <h2>İnceleme</h2>
 <ol>
-<li><b>Files</b> sekmesinde bir satırın önündeki <b>+</b> işaretine tıklayın. Aradaki tüm satırlara yorum yapmak için başka bir satırın <b>+</b> işaretine Shift+tıklayın.</li>
-<li>Yorumu yazıp <b>Add to Review</b> düğmesine tıklayın. Henüz kimse görmez. <b>Comment Now</b> onu tek başına hemen gönderir.</li>
-<li>Üstteki <b>Review</b> bölümünü açın, genel görüşünüzü yazın ve <b>Yorum</b>, <b>Approve</b> ya da <b>Request Changes</b> düğmesine tıklayın.</li>
+<li><b>Dosyalar</b> sekmesinde bir satırın önündeki <b>+</b> işaretine tıklayın. Aradaki tüm satırlara yorum yapmak için başka bir satırın <b>+</b> işaretine Shift+tıklayın.</li>
+<li>Yorumu yazıp <b>İncelemeye Ekle</b> düğmesine tıklayın. Henüz kimse görmez. <b>Şimdi Yorum Yap</b> onu tek başına hemen gönderir.</li>
+<li>Üstteki <b>İncele</b> bölümünü açın, genel görüşünüzü yazın ve <b>Yorum</b>, <b>Onayla</b> ya da <b>Değişiklik İste</b> düğmesine tıklayın.</li>
 </ol>
 <p>Göndermediğiniz bir inceleme NotepadEX'i kapattığınızda saklanır. Yorumlarınızdan birinin altındaki pull request değişirse panel göndermeden önce size bildirir. GitHub kendi pull request'inizi onaylamanıza izin vermez.</p>
 <p>19.7 sürümünden önceki GitLab'de inceleme göndermek, aynı merge request için GitLab web sitesinde bekletilen yorumlarınızı da yayımlar. GitLab değişiklik istediğinizi kaydetmezse panel size bildirir.</p>
-<p>Başkalarının yorumları satırlarının altında <b>Reply</b> ile gösterilir. O zamandan beri değişen satırlardaki yorumlar dosyanın sonundadır.</p>
+<p>Başkalarının yorumları satırlarının altında <b>Yanıtla</b> ile gösterilir. O zamandan beri değişen satırlardaki yorumlar dosyanın sonundadır.</p>
 
 <h2>Oluşturma</h2>
-<p><b>New Pull Request</b> (<b>Görünüm &gt; Git</b> menüsünde de vardır) başlığı ve metni dalın commit'lerinden ya da deponun pull request şablonundan doldurur. Hangi dala gideceğini seçin, hazır değilse <b>Draft</b> kutusunu işaretleyin ve <b>Push and Create Pull Request</b> düğmesine tıklayın: dal henüz sunucuda değilse önce push edilir, asla zorla değil. <b>New Issue</b> issue listesinin yanındadır.</p>
+<p><b>Yeni Pull Request</b> (<b>Görünüm &gt; Git</b> menüsünde de vardır) başlığı ve metni dalın commit'lerinden ya da deponun pull request şablonundan doldurur. Hangi dala gideceğini seçin, hazır değilse <b>Taslak</b> kutusunu işaretleyin ve <b>Push and Create Pull Request</b> düğmesine tıklayın: dal henüz sunucuda değilse önce push edilir, asla zorla değil. <b>Yeni Issue</b> issue listesinin yanındadır.</p>
 
 <h2>Birleştirme, kapatma ve etiketleme</h2>
 <p>Oturum açıkken bir pull request ya da issue açın. Başlığının altındaki düğmeler hesabınızın kullanabileceği düğmelerdir.</p>
 <ul>
-<li><b>Merge…</b> önce nasıl yapılacağını sorar: deponun izin verdiği ölçüde <b>Merge</b>, <b>Squash and Merge</b> ya da <b>Rebase and Merge</b>. Bir commit iletisi yazın ya da olağan ileti için boş bırakın. GitHub'da ilk satırı commit başlığıdır. Dalı sonrasında kaldırmak için <b>Delete branch</b> kutusunu işaretleyin. Siz taban dalın adını taşıyan düğmeye tıklayana kadar hiçbir şey birleştirilmez.</li>
+<li><b>Birleştir…</b> önce nasıl yapılacağını sorar: deponun izin verdiği ölçüde <b>Birleştir</b>, <b>Squash ile Birleştir</b> ya da <b>Rebase ile Birleştir</b>. Bir commit iletisi yazın ya da olağan ileti için boş bırakın. GitHub'da ilk satırı commit başlığıdır. Dalı sonrasında kaldırmak için <b>Delete branch</b> kutusunu işaretleyin. Siz taban dalın adını taşıyan düğmeye tıklayana kadar hiçbir şey birleştirilmez.</li>
 <li>Yalnızca gördüğünüz commit'ler birleştirilir. Bu arada biri yenilerini push ettiyse birleştirme durur ve önce onlara bakabilirsiniz.</li>
 <li>Başlığın altındaki bir satır, çakışma, eksik onay ya da başarısız denetim gibi engelleri söyler. Çakışma varsa pull request'i alın ve çakışmaları <a href="/docs/code/git/">Git panelinde</a> çözün.</li>
-<li><b>Ready for Review</b> taslak için vardır; taslak bundan önce birleştirilemez.</li>
-<li><b>Close Pull Request</b> ve <b>Close Issue</b> kapatır, <b>Reopen</b> bunu geri alır. GitHub'da <b>Close as Not Planned</b> yapılmayacak bir issue'yu kapatır.</li>
-<li><b>Labels…</b> deponun etiketlerini listeler. Olması gerekenleri işaretleyip <b>Save Labels</b> düğmesine tıklayın.</li>
+<li><b>İncelemeye Hazır</b> taslak için vardır; taslak bundan önce birleştirilemez.</li>
+<li><b>Close Pull Request</b> ve <b>Close Issue</b> kapatır, <b>Reopen</b> bunu geri alır. GitHub'da <b>Planlanmadı Olarak Kapat</b> yapılmayacak bir issue'yu kapatır.</li>
+<li><b>Etiketler…</b> deponun etiketlerini listeler. Olması gerekenleri işaretleyip <b>Etiketleri Kaydet</b> düğmesine tıklayın.</li>
 </ul>
-<p>GitLab'de <b>Merge</b> işleminin birleştirme commit'i ekleyip eklemeyeceğine proje ayarları karar verir. Konuları çözümleme, kişi atama ve inceleyen seçme web sitesinde yapılır: <b>Open on GitHub</b> ya da <b>Open on GitLab</b> oraya götürür.</p>
+<p>GitLab'de <b>Birleştir</b> işleminin birleştirme commit'i ekleyip eklemeyeceğine proje ayarları karar verir. Konuları çözümleme, kişi atama ve inceleyen seçme web sitesinde yapılır: <b>Open on GitHub</b> ya da <b>Open on GitLab</b> oraya götürür.</p>

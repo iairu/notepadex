@@ -7,7 +7,7 @@ description: Upravujte front matter poznámok Markdown ako polia v NotepadEX a z
 <figure><img src="/docs-img/note-queries.webp" alt="Poznámka so zoznamom na čítanie v editore a jej náhľad s tabuľkou kníh zoskupených podľa stavu"><figcaption>Dotaz v poznámke a tabuľka, ktorú zobrazuje v náhľade Markdownu.</figcaption></figure>
 
 <h2 id="properties">Vlastnosti ako polia</h2>
-<p>Zvoľte <b>Zobraziť &gt; Properties</b>. Panel zobrazuje front matter aktuálnej poznámky, blok medzi dvoma riadkami <code>---</code> na jej začiatku:</p>
+<p>Zvoľte <b>Zobraziť &gt; Vlastnosti</b>. Panel zobrazuje front matter aktuálnej poznámky, blok medzi dvoma riadkami <code>---</code> na jej začiatku:</p>
 <pre><code>---
 status: reading
 due: 2026-12-28
@@ -15,14 +15,14 @@ tags: [book, classic]
 author: "[[Jane Austen]]"
 ---</code></pre>
 <ul>
-<li>Napíšte názov pod <b>Add property</b> alebo vyberte taký, aký používajú iné poznámky. Poznámka bez front matter ho dostane.</li>
+<li>Napíšte názov pod <b>Pridať vlastnosť</b> alebo vyberte taký, aký používajú iné poznámky. Poznámka bez front matter ho dostane.</li>
 <li>Tlačidlo pred vlastnosťou mení jej druh (text, zoznam, číslo, zaškrtávacie políčko, dátum, dátum a čas), presúva ju alebo ju odstraňuje.</li>
 <li>Šípka vedľa poľa ponúka hodnoty z iných poznámok alebo pri dátume kalendár.</li>
 <li>Každá zmena je jeden krok, ktorý možno vrátiť, a menia sa len riadky danej vlastnosti. Vnorený YAML sa zobrazí, ale upravuje sa len v texte.</li>
 </ul>
 
 <h2 id="queries">Zobrazenie poznámok dotazom</h2>
-<p>Vložte do poznámky Markdown blok <code>dataview</code>, alebo spustite <b>Notes: Insert Query</b> z <a href="/docs/customize/title-bar-and-palette/">palety príkazov</a>, a otvorte <b>Zobraziť &gt; Markdown Preview</b>:</p>
+<p>Vložte do poznámky Markdown blok <code>dataview</code>, alebo spustite <b>Poznámky: Vložiť dopyt</b> z <a href="/docs/customize/title-bar-and-palette/">palety príkazov</a>, a otvorte <b>Zobraziť &gt; Ukážka Markdownu</b>:</p>
 <pre><code>```dataview
 TABLE author, pages, due AS "Due"
 FROM #book AND "Books"

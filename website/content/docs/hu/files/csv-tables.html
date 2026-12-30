@@ -4,12 +4,12 @@ seo: CSV táblázatkezelőként és Markdown-táblázatok
 description: Szerkesszen CSV, TSV és Excel fájlokat táblázatként képletekkel, szűrőkkel, diagramokkal és kimutatásokkal; Markdown-táblázatok gépelés közben.
 -->
 <h2>CSV-fájlok táblázatként</h2>
-<p>A(z) <b>Nézet &gt; CSV Table View</b> az aktív CSV- vagy TSV-fájlt táblázatként mutatja a fájl saját lapján. Minden lap megőrzi a választását, újraindítás után is. A(z) <b>Open as Text</b> vagy ugyanaz a parancs újra visszavisz a szöveghez, a kurzort a kijelölt cellába téve. A táblázatban végzett módosítás a dokumentum egy visszavonási lépése. Csak a módosított mezők íródnak; a fájl többi része változatlan.</p>
+<p>A(z) <b>Nézet &gt; CSV-táblázatnézet</b> az aktív CSV- vagy TSV-fájlt táblázatként mutatja a fájl saját lapján. Minden lap megőrzi a választását, újraindítás után is. A(z) <b>Megnyitás szövegként</b> vagy ugyanaz a parancs újra visszavisz a szöveghez, a kurzort a kijelölt cellába téve. A táblázatban végzett módosítás a dokumentum egy visszavonási lépése. Csak a módosított mezők íródnak; a fájl többi része változatlan.</p>
 <figure><img src="/docs-img/csv-table.webp" alt="CSV Table View egy utazáslistával a fájl lapján, egy kijelölt cellablokkal, alatta azok összege és átlaga"><figcaption>CSV-fájl táblázatként, saját lapján.</figcaption></figure>
 <ul>
-<li>Az oszlop betűje melletti nyílgombok rendeznek szerinte: növekvő, csökkenő, majd vissza a fájl szerinti sorrendre. A fájl megtartja a sorrendjét, amíg a(z) <b>Apply Sort to File</b> gombra nem kattint.</li>
-<li>A(z) <b>Filter</b> csak azokat a sorokat mutatja, amelyekben megvan a beírt szöveg. <a href="#filters">Egy oszlop</a> szűréséhez használja a betűje melletti tölcsért.</li>
-<li>A(z) <b>Határolójelek</b> magától derül ki. Ha rossz a tipp, válasszon vesszőt, pontosvesszőt, tabulátort vagy függőleges vonalat, és ha az első sor fejléc, jelölje be a(z) <b>First row is header</b> lehetőséget: a fejléc ekkor látható marad.</li>
+<li>Az oszlop betűje melletti nyílgombok rendeznek szerinte: növekvő, csökkenő, majd vissza a fájl szerinti sorrendre. A fájl megtartja a sorrendjét, amíg a(z) <b>Rendezés alkalmazása a fájlra</b> gombra nem kattint.</li>
+<li>A(z) <b>Szűrő</b> csak azokat a sorokat mutatja, amelyekben megvan a beírt szöveg. <a href="#filters">Egy oszlop</a> szűréséhez használja a betűje melletti tölcsért.</li>
+<li>A(z) <b>Határolójelek</b> magától derül ki. Ha rossz a tipp, válasszon vesszőt, pontosvesszőt, tabulátort vagy függőleges vonalat, és ha az első sor fejléc, jelölje be a(z) <b>Az első sor a fejléc</b> lehetőséget: a fejléc ekkor látható marad.</li>
 <li>Húzza az oszlop betűjének szélét a méretezéshez, vagy kattintson rá duplán a szöveghez igazításhoz.</li>
 <li>A jobb oldali és alsó görgetősávokat húzva bármely sorhoz és oszlophoz eljuthat. Az oszlopbetűk, a fejléc és a sorszámok láthatók maradnak.</li>
 <li>A(z) <b>Keresés &gt; Keresés</b> a fájlban keres, és kijelöli a talált tartalmú cellát.</li>
@@ -42,30 +42,30 @@ description: Szerkesszen CSV, TSV és Excel fájlokat táblázatként képletekk
 <li>Szöveg: <code>CONCAT</code>, <code>LEFT</code>, <code>RIGHT</code>, <code>MID</code>, <code>LEN</code>, <code>UPPER</code>, <code>LOWER</code>, <code>TRIM</code>, valamint <code>&amp;</code> a szövegek összefűzéséhez</li>
 </ul>
 <p>Ha a fájl számai tizedesvesszősek, például <code>2,5</code>, a képletek is azt használják, az argumentumok között pontosvesszővel: <code>=ROUND(A2*1,2;1)</code>.</p>
-<p>Képleteket nem olvasó programhoz jelölje ki a cellákat, és a jobb gombos menüben válassza a(z) <b>Replace Formulas with Results</b> parancsot.</p>
+<p>Képleteket nem olvasó programhoz jelölje ki a cellákat, és a jobb gombos menüben válassza a(z) <b>Képletek cseréje az eredményükre</b> parancsot.</p>
 
 <h2 id="filters">Szűrés oszlop szerint</h2>
-<p>Az oszlop betűje melletti tölcsér megnyitja az oszlop szűrőjét. Válasszon feltételt, például <b>Contains</b>, <b>Is more than</b> vagy <b>Is between</b>, vagy vegye ki a jelölést a nem látni kívánt értékekből. A kereső megtalál egy értéket a hosszú listában, a mellettük lévő szám pedig azt, hány sorban szerepel.</p>
+<p>Az oszlop betűje melletti tölcsér megnyitja az oszlop szűrőjét. Válasszon feltételt, például <b>Tartalmazza</b>, <b>Nagyobb, mint</b> vagy <b>Kettő között</b>, vagy vegye ki a jelölést a nem látni kívánt értékekből. A kereső megtalál egy értéket a hosszú listában, a mellettük lévő szám pedig azt, hány sorban szerepel.</p>
 <figure><img src="/docs-img/csv-filter.webp" alt="A Region oszlop szűrője: az East érték jelöletlen, a másik három régió be van jelölve"><figcaption>Az East régió sorai rejtve vannak.</figcaption></figure>
-<p>Egy sor akkor látszik, ha minden oszlop szűrőjén átmegy. A színes tölcsér bekapcsolt szűrőt jelöl, a(z) <b>Clear Filters</b> pedig mindet eltávolítja. A szűrők csak a táblázatban rejtenek el sorokat: a fájl minden sort megtart.</p>
+<p>Egy sor akkor látszik, ha minden oszlop szűrőjén átmegy. A színes tölcsér bekapcsolt szűrőt jelöl, a(z) <b>Szűrők törlése</b> pedig mindet eltávolítja. A szűrők csak a táblázatban rejtenek el sorokat: a fájl minden sort megtart.</p>
 
 <h2 id="pivot-tables">Kimutatások</h2>
-<p>A táblázat tetején lévő <b>Pivot Table</b> a sorokat egy oszlop értékei szerint csoportosítja, és egy másikat összegez. Válassza ki, mi adja a sorokat (<b>Rows</b>), mi az oszlopokat (<b>Columns</b>), ha szeretne, és mit számoljon ki a(z) <b>Values</b> alatt: összeget, darabszámot, átlagot, legkisebbet, legnagyobbat, vagy hogy hány különböző érték van. Az olyan dátumok, mint <code>2026-12-24</code>, hónap, negyedév vagy év szerint csoportosíthatók.</p>
+<p>A táblázat tetején lévő <b>Kimutatás</b> a sorokat egy oszlop értékei szerint csoportosítja, és egy másikat összegez. Válassza ki, mi adja a sorokat (<b>Sorok</b>), mi az oszlopokat (<b>Oszlop</b>), ha szeretne, és mit számoljon ki a(z) <b>Értékek</b> alatt: összeget, darabszámot, átlagot, legkisebbet, legnagyobbat, vagy hogy hány különböző érték van. Az olyan dátumok, mint <code>2026-12-24</code>, hónap, negyedév vagy év szerint csoportosíthatók.</p>
 <figure><img src="/docs-img/csv-pivot.webp" alt="Kimutatás a régiónként eladott darabszámról, termékenként egy oszloppal és összegekkel"><figcaption>Eladott darabszám régió és termék szerint.</figcaption></figure>
-<p>Csak a szűrőkön átengedett sorokat számolja, és követi a táblázat minden változását. A(z) <b>Másolás</b> a vágólapra teszi, a(z) <b>Open as CSV</b> új lapon nyitja meg, a(z) <b>Chart It</b> pedig kirajzolja.</p>
+<p>Csak a szűrőkön átengedett sorokat számolja, és követi a táblázat minden változását. A(z) <b>Másolás</b> a vágólapra teszi, a(z) <b>Megnyitás CSV-ként</b> új lapon nyitja meg, a(z) <b>Diagram készítése</b> pedig kirajzolja.</p>
 
 <h2 id="charts">Diagramok</h2>
-<p>A(z) <b>Chart</b> a látható sorokat oszlop-, sáv-, vonal-, terület-, kör- vagy pontdiagramként rajzolja ki. Válassza ki a csoportokat elnevező oszlopot és egy vagy több értékoszlopot. Ha több sornak ugyanaz a neve, a(z) <b>Same name</b> összeadja, megszámolja vagy átlagolja őket. Vigye a mutatót a diagram egy részére a számai elolvasásához.</p>
+<p>A(z) <b>Diagram</b> a látható sorokat oszlop-, sáv-, vonal-, terület-, kör- vagy pontdiagramként rajzolja ki. Válassza ki a csoportokat elnevező oszlopot és egy vagy több értékoszlopot. Ha több sornak ugyanaz a neve, a(z) <b>Azonos név</b> összeadja, megszámolja vagy átlagolja őket. Vigye a mutatót a diagram egy részére a számai elolvasásához.</p>
 <figure><img src="/docs-img/csv-chart.webp" alt="Diagram régiónként halmozott oszloppal, termékenként más színnel, egy régió számai a mutató mellett"><figcaption>A kimutatás diagramja.</figcaption></figure>
-<p>A(z) <b>Copy Picture</b>, a <b>Save as PNG</b> és a <b>Save as SVG</b> fehér háttéren adja a diagramot dokumentumhoz vagy diához. A NotepadEX minden fájlnál megjegyzi a diagramot és a kimutatást.</p>
+<p>A(z) <b>Kép másolása</b>, a <b>Mentés PNG-ként</b> és a <b>Mentés SVG-ként</b> fehér háttéren adja a diagramot dokumentumhoz vagy diához. A NotepadEX minden fájlnál megjegyzi a diagramot és a kimutatást.</p>
 
 <h2 id="excel">Excel-fájlok</h2>
-<p>Nyisson meg egy <code>.xlsx</code> vagy <code>.xlsm</code> munkafüzetet mint bármely más fájlt. A lapja az egyik munkalapot táblázatként mutatja, a(z) <b>Sheet</b> a többihez visz. Módosítson cellákat, sorokat és oszlopokat, mint egy CSV-fájlban, és mentse a(z) <kbd>Ctrl+S</kbd> billentyűkkel. Csak a módosított cellák íródnak a munkafüzetbe: a formázás, a diagramok, a makrók és a többi munkalap megmarad.</p>
+<p>Nyisson meg egy <code>.xlsx</code> vagy <code>.xlsm</code> munkafüzetet mint bármely más fájlt. A lapja az egyik munkalapot táblázatként mutatja, a(z) <b>Lap</b> a többihez visz. Módosítson cellákat, sorokat és oszlopokat, mint egy CSV-fájlban, és mentse a(z) <kbd>Ctrl+S</kbd> billentyűkkel. Csak a módosított cellák íródnak a munkafüzetbe: a formázás, a diagramok, a makrók és a többi munkalap megmarad.</p>
 <figure><img src="/docs-img/excel.webp" alt="Költségvetést tartalmazó munkafüzet: a munkalap táblázatként, dátumokkal, összegekkel és százalékokkal"><figcaption>Excel-munkafüzet egyik munkalapja.</figcaption></figure>
 <ul>
-<li>A(z) <b>Open as Text</b> a munkalapot CSV-ként mutatja, a képletek az Excelben látható formában.</li>
+<li>A(z) <b>Megnyitás szövegként</b> a munkalapot CSV-ként mutatja, a képletek az Excelben látható formában.</li>
 <li>A szürke eredmény az Excelből származik: a NotepadEX nem tudja kiszámolni azt a képletet, és azt mutatja, ami az Excelnél a fájl mentésekor volt. Az Excel a munkafüzet megnyitásakor minden képletet újraszámol.</li>
-<li>A <b>Save as Excel</b> egy CSV-fájl másolatát munkafüzetként menti, a <b>Save as CSV</b> pedig a munkalapon látottakat. A(z) <b>Fájl &gt; Mentés másként</b> a(z) <code>.xlsx</code> vagy <code>.csv</code> kiterjesztéssel ugyanezt teszi, és az új fájllal folytatja.</li>
+<li>A <b>Mentés Excel-fájlként</b> egy CSV-fájl másolatát munkafüzetként menti, a <b>Mentés CSV-ként</b> pedig a munkalapon látottakat. A(z) <b>Fájl &gt; Mentés másként</b> a(z) <code>.xlsx</code> vagy <code>.csv</code> kiterjesztéssel ugyanezt teszi, és az új fájllal folytatja.</li>
 </ul>
 <p>Néhány tudnivaló, mielőtt munkafüzetet módosít:</p>
 <ul>
@@ -77,11 +77,11 @@ description: Szerkesszen CSV, TSV és Excel fájlokat táblázatként képletekk
 <p>Az asztali alkalmazás a munkafüzeteket <a href="/docs/files/image-and-pdf-viewers/#protection">zárolt folyamatban</a> olvassa és módosítja, így egy ártalmas munkafüzet nem éri el a többi fájlját.</p>
 
 <h2>Markdown-táblázatok</h2>
-<p>Ha a kurzor egy Markdown-táblázatban van, a(z) <b>Szerkesztés &gt; Markdown Table</b> menü tartalmazza a rá vonatkozó parancsokat:</p>
+<p>Ha a kurzor egy Markdown-táblázatban van, a(z) <b>Szerkesztés &gt; Markdown-táblázat</b> menü tartalmazza a rá vonatkozó parancsokat:</p>
 <ul>
-<li>A(z) <b>Format Table</b> egymáshoz igazítja az oszlopokat.</li>
+<li>A(z) <b>Táblázat formázása</b> egymáshoz igazítja az oszlopokat.</li>
 <li>Sorok és oszlopok beszúrása és törlése, oszlop mozgatása balra vagy jobbra.</li>
 <li>Oszlop balra, középre vagy jobbra igazítása.</li>
 <li>A sorok rendezése a kurzor oszlopa szerint, növekvő vagy csökkenő sorrendben.</li>
 </ul>
-<p>A(z) <kbd>Tab</kbd> és a(z) <kbd>Shift+Tab</kbd> a cellák között mozog. A(z) <b>Insert Table</b> újat kezd, a(z) <b>Convert CSV/TSV Selection to Table</b> pedig a kijelölt sorokból készít egyet.</p>
+<p>A(z) <kbd>Tab</kbd> és a(z) <kbd>Shift+Tab</kbd> a cellák között mozog. A(z) <b>Táblázat beszúrása</b> újat kezd, a(z) <b>CSV-/TSV-kijelölés átalakítása táblázattá</b> pedig a kijelölt sorokból készít egyet.</p>

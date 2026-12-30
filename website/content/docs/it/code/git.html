@@ -9,54 +9,54 @@ description: Git in NotepadEX: blame inline, staging degli hunk, rami, grafo dei
 <h2>Nel margine e nella barra di stato</h2>
 <ul>
 <li>Le righe aggiunte dall'ultimo commit sono segnate in verde nel margine, quelle modificate in blu, e un segno rosso indica dove sono state eliminate delle righe.</li>
-<li><b>Git &gt; Next Change</b> e <b>Previous Change</b> saltano dall'una all'altra.</li>
+<li><b>Git &gt; Modifica successiva</b> e <b>Modifica precedente</b> saltano dall'una all'altra.</li>
 <li>La barra di stato mostra il branch.</li>
-<li><b>Blame inline</b>: dopo la fine della riga del cursore, in colore tenue, chi l'ha modificata per ultimo, quanto tempo fa e il riepilogo del commit (“Ada, 3 days ago • Fix the parser”). Passaci sopra il puntatore per l'id del commit, l'email dell'autore e la data. Le righe che hai modificato e non ancora confermato con un commit dicono “You, uncommitted changes”. Disattivalo con <b>Visualizza &gt; Git &gt; Inline Blame</b>, o con <b>Show who last changed the current line (Git blame)</b> in <b>Preferenze &gt; Modifica 1</b>.</li>
+<li><b>Blame inline</b>: dopo la fine della riga del cursore, in colore tenue, chi l'ha modificata per ultimo, quanto tempo fa e il riepilogo del commit (“Ada, 3 days ago • Fix the parser”). Passaci sopra il puntatore per l'id del commit, l'email dell'autore e la data. Le righe che hai modificato e non ancora confermato con un commit dicono “You, uncommitted changes”. Disattivalo con <b>Visualizza &gt; Git &gt; Blame in linea</b>, o con <b>Mostra chi ha modificato per ultimo la riga corrente (Git blame)</b> in <b>Preferenze &gt; Modifica 1</b>.</li>
 <li>Nel pannello Cartella come Area di Lavoro, i file sono colorati in base al loro stato git.</li>
 </ul>
 
 <h2>Il pannello Git</h2>
-<p><b>Visualizza &gt; Git &gt; Git Panel</b> apre il pannello:</p>
+<p><b>Visualizza &gt; Git &gt; Pannello Git</b> apre il pannello:</p>
 <ul>
 <li><b>Pull</b>, <b>Push</b> e <b>Fetch</b> in alto, con il nome del branch.</li>
-<li><b>Changes</b>: i file modificati, segnati con M (modificato), A (aggiunto), D (eliminato) o R (rinominato). <b>Stage</b> per uno, o <b>Stage all</b>. Fai clic su un file per aprirlo.</li>
-<li><b>Staged Changes</b>: ciò che conterrà il prossimo commit. <b>Unstage</b> per uno o <b>Unstage all</b>.</li>
+<li><b>Modifiche</b>: i file modificati, segnati con M (modificato), A (aggiunto), D (eliminato) o R (rinominato). <b>Stage</b> per uno, o <b>Aggiungi tutto allo stage</b>. Fai clic su un file per aprirlo.</li>
+<li><b>Modifiche nello stage</b>: ciò che conterrà il prossimo commit. <b>Unstage</b> per uno o <b>Togli tutto dallo stage</b>.</li>
 <li>Fate clic sulla freccia davanti a un file per vederne le modifiche una per una (hunk). <b>+ Stage</b> mette in stage solo quella modifica e, in Staged Changes, <b>− Unstage</b> la toglie, così un commit può contenere solo una parte delle modifiche di un file. Fate clic sui numeri di riga di una modifica per andarci.</li>
-<li>Scrivi un messaggio e fai clic su <b>Commit</b> per fare il commit delle modifiche in stage, oppure su <b>Commit All</b> per mettere in stage ogni modifica, compresi i file nuovi, e fare il commit.</li>
+<li>Scrivi un messaggio e fai clic su <b>Commit</b> per fare il commit delle modifiche in stage, oppure su <b>Commit di tutto</b> per mettere in stage ogni modifica, compresi i file nuovi, e fare il commit.</li>
 </ul>
-<p>Sotto i pulsanti, <b>Changes</b>, <b>History</b>, <b>Stashes</b>, <b>Tags</b> e <b>Worktrees</b> cambiano ciò che il pannello mostra.</p>
+<p>Sotto i pulsanti, <b>Modifiche</b>, <b>Cronologia</b>, <b>Stash</b>, <b>Tag</b> e <b>Worktree</b> cambiano ciò che il pannello mostra.</p>
 <p>Il pannello mostra il repository del file attivo. Se quel file non è in nessuno, una piccola nota in alto lo dice e il pannello mostra il repository della cartella aperta nell'Explorer. Se nessuno dei due è in un repository, il pannello propone di inizializzarne uno per la cartella. Per un file fuori da quella cartella, ti avvisa e propone anche la cartella del file.</p>
 
 <h2>Cronologia, stash e permalink</h2>
-<p><b>Cronologia.</b> <b>History</b> nel pannello Git, o <b>Visualizza &gt; Git &gt; Commit Graph</b>, elenca i commit di tutti i rami, dal più recente, con un grafo di come si diramano e si uniscono. Rami e tag sono mostrati come etichette prima del riepilogo del commit, il commit estratto ha un punto con anello e un commit di merge un punto vuoto. Spunta <b>Current branch only</b> per escludere gli altri rami.</p>
+<p><b>Cronologia.</b> <b>Cronologia</b> nel pannello Git, o <b>Visualizza &gt; Git &gt; Grafo dei commit</b>, elenca i commit di tutti i rami, dal più recente, con un grafo di come si diramano e si uniscono. Rami e tag sono mostrati come etichette prima del riepilogo del commit, il commit estratto ha un punto con anello e un commit di merge un punto vuoto. Spunta <b>Solo branch corrente</b> per escludere gli altri rami.</p>
 <ul>
 <li>Fai clic su un commit per aprirlo, con i suoi file e le sue modifiche, in una nuova scheda. Passaci sopra il puntatore per l'id completo, l'autore e la data.</li>
-<li>Fai clic destro su un commit per <b>Copy Commit Hash</b>, <b>Copy Commit Permalink</b>, <b>Check Out (Detached)</b>, <b>Cherry-Pick</b> e <b>Revert</b>, e per i comandi di rebase, reset, ramo, tag e worktree descritti sotto.</li>
+<li>Fai clic destro su un commit per <b>Copia hash del commit</b>, <b>Copia permalink del commit</b>, <b>Checkout (HEAD scollegato)</b>, <b>Cherry-Pick</b> e <b>Revert</b>, e per i comandi di rebase, reset, ramo, tag e worktree descritti sotto.</li>
 <li>Fai Ctrl+clic sui commit, o Maiusc+clic su un intervallo, per applicare cherry-pick o revert a più commit insieme. I cherry-pick procedono dal più vecchio, i revert dal più recente.</li>
 </ul>
 
-<p><b>Stashes.</b> <b>Stashes</b> nel pannello Git, o <b>Visualizza &gt; Git &gt; Stashes</b>, mette da parte le modifiche per permetterti di lavorare ad altro e le ripristina più tardi.</p>
+<p><b>Stashes.</b> <b>Stash</b> nel pannello Git, o <b>Visualizza &gt; Git &gt; Stash</b>, mette da parte le modifiche per permetterti di lavorare ad altro e le ripristina più tardi.</p>
 <ul>
-<li>Digita un messaggio se vuoi e fai clic su <b>Stash</b>: le modifiche vengono messe da parte e i file tornano all'ultimo commit. <b>New files too</b> mette in stash anche i file che git non traccia ancora. <b>Stash Staged</b> mette da parte solo le modifiche in stage.</li>
+<li>Digita un messaggio se vuoi e fai clic su <b>Stash</b>: le modifiche vengono messe da parte e i file tornano all'ultimo commit. <b>Anche i nuovi file</b> mette in stash anche i file che git non traccia ancora. <b>Stash delle modifiche nello stage</b> mette da parte solo le modifiche in stage.</li>
 <li>Ogni stash mostra il suo messaggio, il ramo su cui è stato creato e quanto tempo fa. Fai clic per vederne le modifiche in una nuova scheda.</li>
 <li><b>Applica</b> ripristina le modifiche e mantiene lo stash, <b>Pop</b> le ripristina e lo elimina, e <b>🗑</b>, con due clic, lo elimina.</li>
-<li><b>Visualizza &gt; Git &gt; Stash Changes</b> e <b>Pop Latest Stash</b> fanno lo stesso senza il pannello.</li>
+<li><b>Visualizza &gt; Git &gt; Metti le modifiche nello stash</b> e <b>Pop dell'ultimo stash</b> fanno lo stesso senza il pannello.</li>
 </ul>
 
-<p><b>Permalink.</b> <b>Visualizza &gt; Git &gt; Copy Permalink to Line</b> copia un link alla riga del cursore, o alle righe selezionate, su GitHub, GitLab o Bitbucket, al commit corrente, così il link continua a puntare allo stesso testo anche dopo che il file è cambiato. <b>Open Line on Remote</b> lo apre invece nel browser. Il link usa il remoto tracciato dal ramo, altrimenti <code>origin</code>. I server GitHub Enterprise, GitLab e Bitbucket self-hosted funzionano quando il loro indirizzo li nomina (per esempio <code>gitlab.example.com</code>). NotepadEX ti avvisa quando il commit non è ancora stato inviato con push, o quando il file ha modifiche non confermate, perché le righe sul remoto potrebbero allora essere diverse.</p>
+<p><b>Permalink.</b> <b>Visualizza &gt; Git &gt; Copia permalink alla riga</b> copia un link alla riga del cursore, o alle righe selezionate, su GitHub, GitLab o Bitbucket, al commit corrente, così il link continua a puntare allo stesso testo anche dopo che il file è cambiato. <b>Apri riga sul remoto</b> lo apre invece nel browser. Il link usa il remoto tracciato dal ramo, altrimenti <code>origin</code>. I server GitHub Enterprise, GitLab e Bitbucket self-hosted funzionano quando il loro indirizzo li nomina (per esempio <code>gitlab.example.com</code>). NotepadEX ti avvisa quando il commit non è ancora stato inviato con push, o quando il file ha modifiche non confermate, perché le righe sul remoto potrebbero allora essere diverse.</p>
 <p>Entrambi i comandi sono nella palette come <b>Git: …</b>, e si possono assegnare a scorciatoie o aggiungere al menu contestuale dell'editor.</p>
 
 <h2>Rami</h2>
-<p>Fate clic sul nome del ramo in cima al pannello Git, o usate <b>Visualizza &gt; Git &gt; Switch Branch…</b>, per aprire il selettore di rami. Elenca i rami locali, i più recenti per primi, poi quelli remoti. Scrivete per filtrare l’elenco e fate clic su un ramo (o premete Invio) per passarci; un ramo remoto viene estratto come ramo locale che lo segue. Per creare un ramo, scrivetene il nome e fate clic su <b>Create branch</b>: parte dal commit attuale e viene estratto. Se il passaggio sovrascriverebbe le vostre modifiche, git rifiuta e il pannello spiega perché.</p>
+<p>Fate clic sul nome del ramo in cima al pannello Git, o usate <b>Visualizza &gt; Git &gt; Cambia branch…</b>, per aprire il selettore di rami. Elenca i rami locali, i più recenti per primi, poi quelli remoti. Scrivete per filtrare l’elenco e fate clic su un ramo (o premete Invio) per passarci; un ramo remoto viene estratto come ramo locale che lo segue. Per creare un ramo, scrivetene il nome e fate clic su <b>Crea branch</b>: parte dal commit attuale e viene estratto. Se il passaggio sovrascriverebbe le vostre modifiche, git rifiuta e il pannello spiega perché.</p>
 
 <h2>Riscrivere la cronologia</h2>
-<p><b>Rebase interattivo.</b> Fai clic destro su un commit in <b>History</b> e scegli <b>Interactive Rebase from Here…</b> per modificare quel commit e quelli successivi. <b>Visualizza &gt; Git &gt; Interactive Rebase…</b> prende i commit non ancora inviati con push, o gli ultimi dieci. I commit sono elencati dal più vecchio. Trascinane uno con <b>☰</b> per spostarlo, oppure premi <b>Alt+Up</b> e <b>Alt+Down</b>, e scegli che cosa fare di ciascuno:</p>
+<p><b>Rebase interattivo.</b> Fai clic destro su un commit in <b>Cronologia</b> e scegli <b>Rebase interattivo da qui…</b> per modificare quel commit e quelli successivi. <b>Visualizza &gt; Git &gt; Rebase interattivo…</b> prende i commit non ancora inviati con push, o gli ultimi dieci. I commit sono elencati dal più vecchio. Trascinane uno con <b>☰</b> per spostarlo, oppure premi <b>Alt+Up</b> e <b>Alt+Down</b>, e scegli che cosa fare di ciascuno:</p>
 <table>
 <thead><tr><th>Scelta</th><th>Tasto</th><th>Cosa fa</th></tr></thead>
 <tbody>
 <tr><td>Pick</td><td>P</td><td>Mantiene il commit</td></tr>
 <tr><td>Reword</td><td>R</td><td>Lo mantiene con un nuovo messaggio, digitato sotto l'elenco</td></tr>
-<tr><td>Edit</td><td>E</td><td>Si ferma dopo di esso. Metti in stage le modifiche da aggiungergli, poi fai clic su <b>Continue</b></td></tr>
+<tr><td>Edit</td><td>E</td><td>Si ferma dopo di esso. Metti in stage le modifiche da aggiungergli, poi fai clic su <b>Continua</b></td></tr>
 <tr><td>Squash</td><td>S</td><td>Lo unisce con il commit sopra e ne unisce i messaggi, che puoi modificare</td></tr>
 <tr><td>Fixup</td><td>F</td><td>Lo unisce con il commit sopra e mantiene solo il messaggio di quello</td></tr>
 <tr><td>Drop</td><td>D</td><td>Esclude il commit</td></tr>
@@ -64,21 +64,21 @@ description: Git in NotepadEX: blame inline, staging degli hunk, rami, grafo dei
 </table>
 <p>Le modifiche non confermate possono essere messe da parte mentre il rebase è in corso. La finestra ti avvisa quando alcuni commit sono già stati inviati con push, quando dei commit vengono eliminati e quando dei commit di merge verranno esclusi. <b>Rebase … onto This…</b> nel menu di un commit mette i commit propri del ramo corrente su quel commit.</p>
 <p><b>Reset.</b> <b>Reset … to Here…</b> sposta il ramo su un commit. <b>Soft</b> mantiene le modifiche in stage, <b>Mixed</b> le mantiene nei file e <b>Hard</b> le scarta. La finestra dice quanti commit lasciano il ramo e quanti file perdono modifiche non confermate.</p>
-<p><b>Annulla.</b> <b>Annulla digitazione…</b> in cima al pannello Git, o <b>Visualizza &gt; Git &gt; Undo Last Git Action…</b>, annulla l'ultima azione eseguita in NotepadEX: un commit, rebase, cherry-pick, revert, reset, pull o cambio di ramo, un tag nuovo o eliminato, un nuovo ramo, uno stash o un worktree. Prima dice che cosa farà. Fai di nuovo clic per l'azione precedente. Le modifiche non confermate vengono conservate, e le modifiche scartate da un hard reset tornano. Si rifiuta quando nel frattempo il repository è stato modificato da un altro programma. L'elenco parte vuoto a ogni avvio di NotepadEX, e un push non si può annullare.</p>
-<p><b>Force Push…</b> in <b>Visualizza &gt; Git</b> sostituisce il ramo sul remoto dopo che la sua cronologia è cambiata. Git si rifiuta se qualcun altro ha inviato commit che non hai scaricato.</p>
+<p><b>Annulla.</b> <b>Annulla digitazione…</b> in cima al pannello Git, o <b>Visualizza &gt; Git &gt; Annulla l'ultima azione Git…</b>, annulla l'ultima azione eseguita in NotepadEX: un commit, rebase, cherry-pick, revert, reset, pull o cambio di ramo, un tag nuovo o eliminato, un nuovo ramo, uno stash o un worktree. Prima dice che cosa farà. Fai di nuovo clic per l'azione precedente. Le modifiche non confermate vengono conservate, e le modifiche scartate da un hard reset tornano. Si rifiuta quando nel frattempo il repository è stato modificato da un altro programma. L'elenco parte vuoto a ogni avvio di NotepadEX, e un push non si può annullare.</p>
+<p><b>Push forzato…</b> in <b>Visualizza &gt; Git</b> sostituisce il ramo sul remoto dopo che la sua cronologia è cambiata. Git si rifiuta se qualcun altro ha inviato commit che non hai scaricato.</p>
 
 <h2>Tag e worktree</h2>
-<p><b>Tags</b> elenca i tag, dal più recente. Fai clic su uno per vederlo, per farne <b>Push</b> sul remoto o per eliminarlo qui con <b>🗑</b>. <b>New Tag…</b> assegna un tag al commit estratto, e <b>New Tag Here…</b> nel menu di un commit lo assegna a quello. Con un messaggio è un tag annotato.</p>
-<p><b>Worktrees</b> elenca le cartelle in cui il repository è estratto, così puoi lavorare su due rami insieme. <b>New Worktree…</b> estrae un nuovo ramo, uno esistente o un singolo commit in una cartella accanto al repository e lo apre in Cartella come area di lavoro. <b>Rimuovi…</b> elimina la cartella e mantiene il ramo; prima ti avvisa se lì ci sono file non confermati. <b>Lock</b> impedisce la rimozione di un worktree, e <b>Prune</b> dimentica quelli le cui cartelle non esistono più.</p>
+<p><b>Tag</b> elenca i tag, dal più recente. Fai clic su uno per vederlo, per farne <b>Push</b> sul remoto o per eliminarlo qui con <b>🗑</b>. <b>Nuovo tag…</b> assegna un tag al commit estratto, e <b>Nuovo tag qui…</b> nel menu di un commit lo assegna a quello. Con un messaggio è un tag annotato.</p>
+<p><b>Worktree</b> elenca le cartelle in cui il repository è estratto, così puoi lavorare su due rami insieme. <b>Nuovo worktree…</b> estrae un nuovo ramo, uno esistente o un singolo commit in una cartella accanto al repository e lo apre in Cartella come area di lavoro. <b>Rimuovi…</b> elimina la cartella e mantiene il ramo; prima ti avvisa se lì ci sono file non confermati. <b>Blocca</b> impedisce la rimozione di un worktree, e <b>Ripulisci</b> dimentica quelli le cui cartelle non esistono più.</p>
 
 <h2>Conflitti di merge</h2>
-<p>Quando un merge, un rebase, un cherry-pick o un revert si ferma per dei conflitti, il pannello Git lo dice, elenca i file sotto <b>Merge Conflicts</b> e propone <b>Continue</b>, <b>Salta…</b> (esclude questo commit) e <b>Abort…</b>. Apri un file per risolverlo:</p>
+<p>Quando un merge, un rebase, un cherry-pick o un revert si ferma per dei conflitti, il pannello Git lo dice, elenca i file sotto <b>Merge Conflicts</b> e propone <b>Continua</b>, <b>Salta…</b> (esclude questo commit) e <b>Interrompi…</b>. Apri un file per risolverlo:</p>
 <ul>
 <li>Ogni conflitto è colorato: la vostra modifica attuale in verde, quella in arrivo in blu e la base comune (con lo stile di conflitto diff3) in grigio.</li>
-<li>Dopo la riga <code>&lt;&lt;&lt;&lt;&lt;&lt;&lt;</code>, fate clic su <b>Accept Current</b>, <b>Accept Incoming</b>, <b>Accept Both</b> o <b>Accept Neither</b>. Annulla rimette il conflitto.</li>
-<li><b>Visualizza &gt; Git</b> ha anche <b>Next Conflict</b>, <b>Previous Conflict</b> e i tre comandi Accept per il conflitto al cursore, a cui potete dare delle scorciatoie.</li>
-<li>Per una vista con la base comune ed entrambi i lati, fai clic su <b>Merge</b> accanto al file nel pannello, o usa <b>Open in Merge Editor</b>; vedi <a href="/docs/code/compare/#merge-three-ways">Unire a tre vie</a>.</li>
-<li>Salvate il file e fate clic su <b>✓</b> accanto a esso nel pannello (o su <b>Mark File as Resolved</b>) per metterlo in stage. Quando non restano conflitti, <b>Continue</b> conclude il merge.</li>
+<li>Dopo la riga <code>&lt;&lt;&lt;&lt;&lt;&lt;&lt;</code>, fate clic su <b>Accetta corrente</b>, <b>Accetta in ingresso</b>, <b>Accetta entrambe</b> o <b>Non accettare nessuna</b>. Annulla rimette il conflitto.</li>
+<li><b>Visualizza &gt; Git</b> ha anche <b>Conflitto successivo</b>, <b>Conflitto precedente</b> e i tre comandi Accept per il conflitto al cursore, a cui potete dare delle scorciatoie.</li>
+<li>Per una vista con la base comune ed entrambi i lati, fai clic su <b>Unione</b> accanto al file nel pannello, o usa <b>Apri nell'editor di merge</b>; vedi <a href="/docs/code/compare/#merge-three-ways">Unire a tre vie</a>.</li>
+<li>Salvate il file e fate clic su <b>✓</b> accanto a esso nel pannello (o su <b>Contrassegna file come risolto</b>) per metterlo in stage. Quando non restano conflitti, <b>Continua</b> conclude il merge.</li>
 </ul>
 
 <h2>La cronologia di un file</h2>
@@ -94,7 +94,7 @@ description: Git in NotepadEX: blame inline, staging degli hunk, rami, grafo dei
 <tr><td>Refresh</td><td>Rilegge il repository</td></tr>
 </tbody>
 </table>
-<p>Per vedere le modifiche affiancate, usa <b>Visualizza &gt; Compare &gt; Compare with Last Commit</b>; vedi <a href="/docs/code/compare/">Confronto</a>.</p>
+<p>Per vedere le modifiche affiancate, usa <b>Visualizza &gt; Confronta &gt; Confronta con ultimo commit</b>; vedi <a href="/docs/code/compare/">Confronto</a>.</p>
 
 <h2>Cosa ti serve</h2>
 <p>In una cartella che non hai <a href="/docs/files/workspace-and-projects/#trust">considerato attendibile</a>, Git legge soltanto: gli hook e le impostazioni del repository possono avviare programmi.</p>

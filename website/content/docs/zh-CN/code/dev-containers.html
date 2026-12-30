@@ -13,10 +13,10 @@ description: 在 devcontainer.json 所描述的 Docker 或 Podman 容器中打�
 
 <h2>在容器中打开文件夹</h2>
 <ol>
-<li>选择 <b>文件 &gt; Dev Containers &gt; Open Folder in Dev Container</b>。工作区的文件夹已填好；<b>Browse</b> 可选择另一个。</li>
+<li>选择 <b>文件 &gt; 开发容器 &gt; 在开发容器中打开文件夹</b>。工作区的文件夹已填好；<b>浏览</b> 可选择另一个。</li>
 <li>窗口显示找到的配置：<code>.devcontainer/devcontainer.json</code>、<code>.devcontainer.json</code> 或 <code>.devcontainer/&lt;name&gt;/devcontainer.json</code>。如有多个，请选一个。没有配置的文件夹可从现成映像列表中获得一个，涵盖 Python、Node.js、Rust、Go 等。</li>
 <li>阅读它要求的内容：它在你电脑上运行的命令、挂载的文件夹和特殊权限都会列出。只打开你信任的项目。</li>
-<li>点击 <b>Open in Container</b>。首次使用时会下载或构建映像，可能需要几分钟；日志显示进度。之后容器只需启动。</li>
+<li>点击 <b>在容器中打开</b>。首次使用时会下载或构建映像，可能需要几分钟；日志显示进度。之后容器只需启动。</li>
 </ol>
 <p>资源管理器中的文件夹随后显示 <b>[Dev Container: name]</b>，该文件夹中已打开的文件也随之切换。VS Code 或 <code>devcontainer</code> 命令为该文件夹创建的容器会直接使用。</p>
 
@@ -24,10 +24,10 @@ description: 在 devcontainer.json 所描述的 Docker 或 Podman 容器中打�
 <ul>
 <li><b>文件：</b> 资源管理器、转到文件和在文件中查找按容器中的内容显示文件夹。容器中的命令修改了项目中打开的文件时，NotepadEX 会察觉，与本机文件一样。</li>
 <li><b>Terminal:</b> 新终端是容器的 shell，位于项目文件夹中。</li>
-<li><code>.zed/tasks.json</code> 和 <code>.vscode/tasks.json</code> 中的 <b>Tasks</b> 在容器中运行。</li>
+<li><code>.zed/tasks.json</code> 和 <code>.vscode/tasks.json</code> 中的 <b>任务</b> 在容器中运行。</li>
 <li><b>Git</b> 使用容器的 <code>git</code>。如果映像中没有，更改标记和 Git 面板保持空白。</li>
 <li><b>语言服务器</b>是容器中安装的那些。缺少某个时，状态栏会指出；请将它添加到 <code>postCreateCommand</code> 或 features 中，这样重建后它仍然存在。</li>
-<li><code>forwardPorts</code> 中的<b>端口</b>可通过本机的 <code>localhost</code> 访问。<b>Show Log and Ports</b> 以链接形式列出它们。如果某个端口号在本机已被占用，则使用下一个空闲端口。</li>
+<li><code>forwardPorts</code> 中的<b>端口</b>可通过本机的 <code>localhost</code> 访问。<b>显示日志和端口</b> 以链接形式列出它们。如果某个端口号在本机已被占用，则使用下一个空闲端口。</li>
 </ul>
 
 <h2>在其中调试和测试</h2>
@@ -36,25 +36,25 @@ description: 在 devcontainer.json 所描述的 Docker 或 Podman 容器中打�
 <h2 id="ssh">在服务器上的容器中打开文件夹</h2>
 <p>当项目位于 SSH 服务器上时，其容器也可以在那里运行。服务器需要 Docker 或 Podman，且你在该服务器上的用户有权使用；你自己的电脑两者都不需要。</p>
 <ol>
-<li>用 <b>文件 &gt; Open Remote Folder (SSH)</b> 打开文件夹。如果它有开发容器，状态栏会提示。</li>
-<li>选择 <b>文件 &gt; Dev Containers &gt; Open Folder in Dev Container</b>。文件夹已填为 <code>sftp://user@server/folder</code>；你也可以自行输入这样的地址并按 <kbd>Enter</kbd>。</li>
-<li>点击 <b>Open in Container</b>。映像在服务器上构建，容器也在那里运行。</li>
+<li>用 <b>文件 &gt; 打开远程文件夹 (SSH)</b> 打开文件夹。如果它有开发容器，状态栏会提示。</li>
+<li>选择 <b>文件 &gt; 开发容器 &gt; 在开发容器中打开文件夹</b>。文件夹已填为 <code>sftp://user@server/folder</code>；你也可以自行输入这样的地址并按 <kbd>Enter</kbd>。</li>
+<li>点击 <b>在容器中打开</b>。映像在服务器上构建，容器也在那里运行。</li>
 </ol>
 <p>资源管理器随后显示 <b>[Dev Container: name on user@server]</b>，本页所述内容同样适用，只是服务器取代了你的电脑：</p>
 <ul>
 <li><code>initializeCommand</code>、<code>mounts</code>、<code>${localWorkspaceFolder}</code> 和 <code>${localEnv:NAME}</code> 指的是服务器。</li>
 <li><code>forwardPorts</code> 中的端口仍通过本机的 <code>localhost</code> 访问。<code>appPort</code> 中的端口在服务器上开放。</li>
-<li><b>Reopen Folder Locally</b> 重新打开服务器上的文件夹（在容器之外）。</li>
-<li>每条命令都会重新连接服务器，因此请使用密钥或 SSH 代理。在 <b>Open Remote Folder (SSH)</b> 中输入过密码后，密码可一直使用到 NotepadEX 关闭。</li>
+<li><b>在本地重新打开文件夹</b> 重新打开服务器上的文件夹（在容器之外）。</li>
+<li>每条命令都会重新连接服务器，因此请使用密钥或 SSH 代理。在 <b>打开远程文件夹 (SSH)</b> 中输入过密码后，密码可一直使用到 NotepadEX 关闭。</li>
 <li>当容器中的命令修改了你打开的文件时，请关闭该文件再重新打开以看到更改。</li>
 </ul>
 <p>服务器必须运行 Linux 或 macOS；运行 Windows 的服务器不可用。</p>
 
 <h2>停止、启动和重建</h2>
 <ul>
-<li><b>Reopen Folder Locally</b> 重新打开你电脑上的文件夹并停止容器。</li>
-<li><b>Rebuild Dev Container</b> 重新创建容器。修改 <code>devcontainer.json</code> 后请执行此操作；当容器与它不再一致时，NotepadEX 会提示你。在旧容器中手动安装的内容会丢失，项目文件夹不受影响。</li>
-<li><b>Stop</b> 和 <b>Start Dev Container</b> 只执行停止和启动。</li>
+<li><b>在本地重新打开文件夹</b> 重新打开你电脑上的文件夹并停止容器。</li>
+<li><b>重新生成开发容器</b> 重新创建容器。修改 <code>devcontainer.json</code> 后请执行此操作；当容器与它不再一致时，NotepadEX 会提示你。在旧容器中手动安装的内容会丢失，项目文件夹不受影响。</li>
+<li><b>停止</b> 和 <b>启动开发容器</b> 只执行停止和启动。</li>
 <li>NotepadEX 启动的容器在它退出时停止，除非设置了 <code>"shutdownAction": "none"</code>。下次启动时会启动仍处于打开状态的文件夹的容器。</li>
 </ul>
 

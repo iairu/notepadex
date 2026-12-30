@@ -5,54 +5,54 @@ nav: 풀 리퀘스트
 description: NotepadEX에서 GitHub 풀 리퀘스트와 GitLab 병합 요청을 나열, 검토, 생성, 병합, 닫기, 라벨 지정하고 이슈를 다루세요.
 -->
 <p>Pull Requests 패널은 작업 중인 저장소의 풀 리퀘스트와 이슈를 코드 옆에 보여 줍니다. 브라우저로 가지 않고 풀 리퀘스트를 읽고, 줄에 댓글을 달고, 리뷰를 제출하고, 체크아웃하고, 병합하고, 새로 만들 수 있습니다. GitLab에서는 병합 요청이 표시됩니다.</p>
-<p><b>보기 &gt; Git &gt; Pull Requests and Issues</b> 메뉴로 엽니다. 데스크톱 앱에서 github.com 또는 gitlab.com의 원격이 있거나, 주소에 "github"나 "gitlab"이 들어간 자체 서버의 저장소에서 동작합니다.</p>
+<p><b>보기 &gt; Git &gt; 풀 리퀘스트 및 이슈</b> 메뉴로 엽니다. 데스크톱 앱에서 github.com 또는 gitlab.com의 원격이 있거나, 주소에 "github"나 "gitlab"이 들어간 자체 서버의 저장소에서 동작합니다.</p>
 <figure><img src="/docs-img/github-panel.webp" alt="오른쪽의 GitHub 패널에 풀 리퀘스트의 Files 탭이 열려 있습니다. 변경된 줄은 초록색이고, 줄 아래 리뷰어의 댓글과 작성 중인 새 댓글이 있습니다"><figcaption>풀 리퀘스트의 줄에 단 댓글.</figcaption></figure>
 
 <h2 id="sign-in">로그인</h2>
-<p>공개 저장소는 계정 없이 사이트의 요청 한도까지 읽을 수 있습니다. GitLab은 로그인해야 댓글과 라벨을 보여 줍니다. 댓글, 리뷰, 생성, 병합, 비공개 저장소 보기를 하려면 <b>Sign In…</b> 버튼을 누르고 하나를 고릅니다.</p>
+<p>공개 저장소는 계정 없이 사이트의 요청 한도까지 읽을 수 있습니다. GitLab은 로그인해야 댓글과 라벨을 보여 줍니다. 댓글, 리뷰, 생성, 병합, 비공개 저장소 보기를 하려면 <b>로그인…</b> 버튼을 누르고 하나를 고릅니다.</p>
 <ul>
 <li><b>Use the GitHub CLI's Sign-In</b>(또는 GitLab CLI의 로그인). <code>gh</code> 또는 <code>glab</code> 프로그램이 설치되고 로그인되어 있을 때 씁니다. NotepadEX는 매번 토큰을 요청하며 복사해 두지 않습니다.</li>
-<li><b>개인 액세스 토큰</b>. <b>Create Token…</b> 버튼이 해당 페이지를 엽니다. GitHub의 classic 토큰은 <code>repo</code> 범위가, fine-grained 토큰은 Pull requests, Issues, Contents(읽기·쓰기)와 Checks, Commit statuses(읽기) 권한이 필요합니다. NotepadEX에서 병합하지 않으면 Contents는 읽기로 두어도 됩니다. GitLab 토큰은 <code>api</code> 범위가 필요합니다.</li>
+<li><b>개인 액세스 토큰</b>. <b>토큰 만들기…</b> 버튼이 해당 페이지를 엽니다. GitHub의 classic 토큰은 <code>repo</code> 범위가, fine-grained 토큰은 Pull requests, Issues, Contents(읽기·쓰기)와 Checks, Commit statuses(읽기) 권한이 필요합니다. NotepadEX에서 병합하지 않으면 Contents는 읽기로 두어도 됩니다. GitLab 토큰은 <code>api</code> 범위가 필요합니다.</li>
 </ul>
 <p>토큰은 Windows 자격 증명 관리자, macOS 키체인, Linux의 Secret Service에 보관됩니다. 이런 저장소가 없는 Linux에서는 설정 폴더의 본인만 읽을 수 있는 파일에 보관합니다. 로그인한 서버에만 전송됩니다. 패널 위쪽의 이름을 클릭하면 로그아웃합니다.</p>
 
 <h2>풀 리퀘스트나 이슈 찾기</h2>
 <ul>
-<li><b>Pull Requests</b> 및 <b>Issues</b> 항목을 전환하고, 열림, 닫힘, 병합됨, 전체와 모든 사람, 내 것, 나에게 할당됨, 내 리뷰를 기다림 사이를 전환합니다.</li>
+<li><b>풀 리퀘스트</b> 및 <b>이슈</b> 항목을 전환하고, 열림, 닫힘, 병합됨, 전체와 모든 사람, 내 것, 나에게 할당됨, 내 리뷰를 기다림 사이를 전환합니다.</li>
 <li>검색란에 입력하고 Enter 키를 누릅니다. <code>label:bug</code>, <code>author:ada</code> 같은 GitHub의 검색어도 동작합니다. GitLab에서는 <code>label:</code>, <code>author:</code>, <code>assignee:</code>, <code>reviewer:</code>, <code>milestone:</code> 형식이 동작합니다.</li>
 <li>원격이 여러 개이거나 포크에서는 위쪽에서 저장소를 고릅니다. <code>upstream</code> 원격이 먼저 선택됩니다.</li>
-<li><b>보기 &gt; Git &gt; Pull Request of This Branch</b> 메뉴는 체크아웃한 브랜치의 풀 리퀘스트로 이동합니다.</li>
+<li><b>보기 &gt; Git &gt; 이 브랜치의 풀 리퀘스트</b> 메뉴는 체크아웃한 브랜치의 풀 리퀘스트로 이동합니다.</li>
 </ul>
 
 <h2>읽고 체크아웃하기</h2>
 <ul>
-<li><b>Conversation</b> 탭에는 설명, 댓글, 리뷰와 댓글 입력란이 있습니다.</li>
-<li><b>Files</b> 탭에는 모든 파일의 변경이 있습니다. 확인한 파일은 확인란을 선택하세요. Shift와 마우스 휠로 긴 줄을 좌우로 스크롤합니다. 줄을 두 번 클릭하면 편집기에서 열리고, <b>Open Diff in a Tab</b> 버튼은 전체를 한 문서로 보여 줍니다.</li>
-<li><b>Checks</b> 탭에는 각 검사의 상태가 실패한 것부터 표시되며, 실행 중인 검사는 계속 갱신됩니다. 클릭하면 브라우저에서 열립니다.</li>
-<li><b>Check Out</b> 버튼은 변경을 가져와 전환합니다. 저장소 자체의 브랜치는 같은 이름으로 체크아웃하므로 push할 수 있습니다. 포크의 풀 리퀘스트는 <code>pr/123</code> 브랜치(GitLab은 <code>mr/123</code>)가 되며, Git 패널의 <b>Pull</b> 버튼이 최신으로 유지합니다. 덮어쓰일 변경이 있으면 git이 거부하고 패널에 이유가 표시됩니다.</li>
+<li><b>대화</b> 탭에는 설명, 댓글, 리뷰와 댓글 입력란이 있습니다.</li>
+<li><b>파일</b> 탭에는 모든 파일의 변경이 있습니다. 확인한 파일은 확인란을 선택하세요. Shift와 마우스 휠로 긴 줄을 좌우로 스크롤합니다. 줄을 두 번 클릭하면 편집기에서 열리고, <b>탭에서 Diff 열기</b> 버튼은 전체를 한 문서로 보여 줍니다.</li>
+<li><b>검사</b> 탭에는 각 검사의 상태가 실패한 것부터 표시되며, 실행 중인 검사는 계속 갱신됩니다. 클릭하면 브라우저에서 열립니다.</li>
+<li><b>체크아웃</b> 버튼은 변경을 가져와 전환합니다. 저장소 자체의 브랜치는 같은 이름으로 체크아웃하므로 push할 수 있습니다. 포크의 풀 리퀘스트는 <code>pr/123</code> 브랜치(GitLab은 <code>mr/123</code>)가 되며, Git 패널의 <b>풀</b> 버튼이 최신으로 유지합니다. 덮어쓰일 변경이 있으면 git이 거부하고 패널에 이유가 표시됩니다.</li>
 </ul>
 
 <h2>리뷰</h2>
 <ol>
-<li><b>Files</b> 탭에서 줄 앞의 <b>+</b> 버튼을 클릭합니다. 다른 줄의 <b>+</b> 버튼을 Shift+클릭하면 사이의 모든 줄에 댓글을 답니다.</li>
-<li>댓글을 쓰고 <b>Add to Review</b> 버튼을 누릅니다. 아직 아무도 볼 수 없습니다. <b>Comment Now</b> 버튼은 바로 단독으로 게시합니다.</li>
-<li>위쪽의 <b>Review</b> 항목을 열어 전체에 대한 의견을 쓰고 <b>주석</b>, <b>Approve</b>, <b>Request Changes</b> 중 하나를 누릅니다.</li>
+<li><b>파일</b> 탭에서 줄 앞의 <b>+</b> 버튼을 클릭합니다. 다른 줄의 <b>+</b> 버튼을 Shift+클릭하면 사이의 모든 줄에 댓글을 답니다.</li>
+<li>댓글을 쓰고 <b>리뷰에 추가</b> 버튼을 누릅니다. 아직 아무도 볼 수 없습니다. <b>지금 댓글 달기</b> 버튼은 바로 단독으로 게시합니다.</li>
+<li>위쪽의 <b>리뷰</b> 항목을 열어 전체에 대한 의견을 쓰고 <b>주석</b>, <b>승인</b>, <b>변경 요청</b> 중 하나를 누릅니다.</li>
 </ol>
 <p>제출하지 않은 리뷰는 NotepadEX를 닫아도 보관됩니다. 내 댓글 아래에서 풀 리퀘스트가 바뀌면 제출 전에 패널이 알려 줍니다. GitHub는 자신의 풀 리퀘스트 승인을 허용하지 않습니다.</p>
 <p>19.7 이전 버전의 GitLab에서는 리뷰를 제출하면 같은 병합 요청에 GitLab 웹 사이트에서 대기 중이던 댓글도 함께 게시됩니다. GitLab이 변경 요청을 기록하지 않으면 패널이 알려 줍니다.</p>
-<p>다른 사람의 댓글은 해당 줄 아래에 <b>Reply</b> 버튼과 함께 표시됩니다. 그 뒤 바뀐 줄의 댓글은 파일 끝에 있습니다.</p>
+<p>다른 사람의 댓글은 해당 줄 아래에 <b>답글</b> 버튼과 함께 표시됩니다. 그 뒤 바뀐 줄의 댓글은 파일 끝에 있습니다.</p>
 
 <h2>만들기</h2>
-<p><b>New Pull Request</b> 버튼(<b>보기 &gt; Git</b> 메뉴에도 있음)은 브랜치의 커밋이나 저장소의 풀 리퀘스트 템플릿으로 제목과 본문을 채웁니다. 대상 브랜치를 고르고, 준비되지 않았으면 <b>Draft</b> 확인란을 선택한 뒤 <b>Push and Create Pull Request</b> 버튼을 누릅니다. 브랜치가 서버에 없으면 먼저 push하며, 강제 push는 하지 않습니다. <b>New Issue</b> 버튼은 이슈 목록 옆에 있습니다.</p>
+<p><b>새 풀 리퀘스트</b> 버튼(<b>보기 &gt; Git</b> 메뉴에도 있음)은 브랜치의 커밋이나 저장소의 풀 리퀘스트 템플릿으로 제목과 본문을 채웁니다. 대상 브랜치를 고르고, 준비되지 않았으면 <b>초안</b> 확인란을 선택한 뒤 <b>Push and Create Pull Request</b> 버튼을 누릅니다. 브랜치가 서버에 없으면 먼저 push하며, 강제 push는 하지 않습니다. <b>새 이슈</b> 버튼은 이슈 목록 옆에 있습니다.</p>
 
 <h2>병합, 닫기, 라벨</h2>
 <p>로그인한 상태에서 풀 리퀘스트나 이슈를 엽니다. 제목 아래의 버튼은 내 계정이 쓸 수 있는 것입니다.</p>
 <ul>
-<li><b>Merge…</b> 버튼은 먼저 방식을 묻습니다: <b>Merge</b>, <b>Squash and Merge</b>, <b>Rebase and Merge</b> 중 저장소가 허용하는 것. 커밋 메시지를 쓰거나 비워 두면 기본 메시지를 씁니다. GitHub에서는 첫 줄이 커밋 제목입니다. 병합 후 브랜치를 지우려면 <b>Delete branch</b> 확인란을 선택하세요. 대상 브랜치 이름이 적힌 버튼을 누르기 전에는 아무것도 병합되지 않습니다.</li>
+<li><b>병합…</b> 버튼은 먼저 방식을 묻습니다: <b>병합</b>, <b>스쿼시 후 병합</b>, <b>리베이스 후 병합</b> 중 저장소가 허용하는 것. 커밋 메시지를 쓰거나 비워 두면 기본 메시지를 씁니다. GitHub에서는 첫 줄이 커밋 제목입니다. 병합 후 브랜치를 지우려면 <b>Delete branch</b> 확인란을 선택하세요. 대상 브랜치 이름이 적힌 버튼을 누르기 전에는 아무것도 병합되지 않습니다.</li>
 <li>화면에 보이는 커밋만 병합합니다. 그 사이에 누군가 새 커밋을 push했으면 병합이 멈추며, 먼저 확인할 수 있습니다.</li>
 <li>제목 아래 줄에는 충돌, 승인 부족, 실패한 검사 등 병합을 막는 것이 표시됩니다. 충돌이 있으면 풀 리퀘스트를 체크아웃해 <a href="/docs/code/git/">Git 패널</a>에서 해결하세요.</li>
-<li><b>Ready for Review</b> 버튼은 초안에 있으며, 초안은 그 전에는 병합할 수 없습니다.</li>
-<li><b>Close Pull Request</b>, <b>Close Issue</b> 버튼은 닫고, <b>Reopen</b> 버튼은 다시 엽니다. GitHub에서 <b>Close as Not Planned</b> 항목은 처리하지 않을 이슈를 닫습니다.</li>
-<li><b>Labels…</b> 버튼은 저장소의 라벨을 나열합니다. 붙일 라벨을 선택하고 <b>Save Labels</b> 버튼을 누릅니다.</li>
+<li><b>리뷰 준비 완료</b> 버튼은 초안에 있으며, 초안은 그 전에는 병합할 수 없습니다.</li>
+<li><b>Close Pull Request</b>, <b>Close Issue</b> 버튼은 닫고, <b>Reopen</b> 버튼은 다시 엽니다. GitHub에서 <b>계획 없음으로 닫기</b> 항목은 처리하지 않을 이슈를 닫습니다.</li>
+<li><b>레이블…</b> 버튼은 저장소의 라벨을 나열합니다. 붙일 라벨을 선택하고 <b>레이블 저장</b> 버튼을 누릅니다.</li>
 </ul>
-<p>GitLab에서는 프로젝트 설정에 따라 <b>Merge</b> 방식이 병합 커밋을 추가할지 정해집니다. 스레드 해결, 담당자 지정, 리뷰어 선택은 웹 사이트에서 합니다. <b>Open on GitHub</b> 또는 <b>Open on GitLab</b> 버튼으로 이동합니다.</p>
+<p>GitLab에서는 프로젝트 설정에 따라 <b>병합</b> 방식이 병합 커밋을 추가할지 정해집니다. 스레드 해결, 담당자 지정, 리뷰어 선택은 웹 사이트에서 합니다. <b>Open on GitHub</b> 또는 <b>Open on GitLab</b> 버튼으로 이동합니다.</p>

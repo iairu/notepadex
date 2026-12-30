@@ -10,26 +10,26 @@ description: Kapcsoljon össze jegyzeteket [[wikihivatkozásokkal]], nézze meg,
 <ul>
 <li>A(z) <code>[[Name]]</code> a(z) <code>Name.md</code> jegyzetre hivatkozik, bárhol is van az <a href="/docs/files/workspace-and-projects/">Explorerben</a> nyitott mappákban. A(z) <code>[[folder/Name]]</code> több közül egyet választ, a(z) <code>[[Name#Heading]]</code> egy címsorhoz ugrik, a(z) <code>[[Name|text]]</code> pedig más szöveget mutat.</li>
 <li>A fájlokra mutató Markdown-hivatkozások, például <code>[text](folder/Name.md)</code>, szintén jegyzetek közötti hivatkozásnak számítanak. A kódban lévő hivatkozások nem.</li>
-<li>Kattintson duplán egy <code>[[link]]</code> hivatkozásra a jegyzete megnyitásához. A még nem létező jegyzet létrejön. A parancspaletta <b>Notes: Follow Link at Caret</b> parancsa ugyanezt teszi billentyűzetről.</li>
+<li>Kattintson duplán egy <code>[[link]]</code> hivatkozásra a jegyzete megnyitásához. A még nem létező jegyzet létrejön. A parancspaletta <b>Jegyzetek: A kurzornál lévő hivatkozás követése</b> parancsa ugyanezt teszi billentyűzetről.</li>
 <li>A(z) <code>[[diagram.png]]</code> egy nem jegyzet fájlra hivatkozik.</li>
-<li>A(z) <b>Nézet &gt; Backlinks</b> felsorolja az aktuális jegyzetre hivatkozó jegyzeteket az egyes hivatkozások sorával, és a belőle kimenő hivatkozásokat.</li>
+<li>A(z) <b>Nézet &gt; Visszahivatkozások</b> felsorolja az aktuális jegyzetre hivatkozó jegyzeteket az egyes hivatkozások sorával, és a belőle kimenő hivatkozásokat.</li>
 </ul>
 
 <h2 id="rename">Jegyzet átnevezése vagy áthelyezése</h2>
-<p>Ha az Explorerben vagy a(z) <b>Fájl &gt; Átnevezés</b> paranccsal átnevez vagy áthelyez egy fájlt vagy mappát, a NotepadEX átnézi a megnyitott mappák jegyzeteit olyan hivatkozásokért, amelyek már nem vezetnének hozzá. Ha vannak, a(z) <b>Update Links</b> mindegyiket felsorolja az előtte és utána lévő sorral. Még semmi nem változik.</p>
+<p>Ha az Explorerben vagy a(z) <b>Fájl &gt; Átnevezés</b> paranccsal átnevez vagy áthelyez egy fájlt vagy mappát, a NotepadEX átnézi a megnyitott mappák jegyzeteit olyan hivatkozásokért, amelyek már nem vezetnének hozzá. Ha vannak, a(z) <b>Hivatkozások frissítése</b> mindegyiket felsorolja az előtte és utána lévő sorral. Még semmi nem változik.</p>
 <ul>
-<li>Törölje egy hivatkozás négyzetét, hogy változatlanul hagyja, majd kattintson a(z) <b>Frissítés</b> gombra. A(z) <b>Leave Links</b> egyet sem módosít.</li>
+<li>Törölje egy hivatkozás négyzetét, hogy változatlanul hagyja, majd kattintson a(z) <b>Frissítés</b> gombra. A(z) <b>Hivatkozások meghagyása</b> egyet sem módosít.</li>
 <li>A(z) <code>[[links]]</code> hivatkozások, a Markdown-hivatkozások, a képek és a <a href="/docs/notes/canvas/">vásznon</a> lévő jegyzetek frissülnek, ahogy az áthelyezett jegyzet relatív hivatkozásai is. A címsorok és a megjelenített szöveg marad.</li>
 <li>A lapon nyitva lévő jegyzetek ott módosulnak, és nem mentődnek. A többi jegyzet azonnal mentődik.</li>
-<li>A(z) <b>Visszavonás</b> a hivatkozásokat és az átnevezést együtt veszi vissza. Később válassza a(z) <b>Keresés &gt; Undo Rename and Its Links</b> parancsot.</li>
+<li>A(z) <b>Visszavonás</b> a hivatkozásokat és az átnevezést együtt veszi vissza. Később válassza a(z) <b>Keresés &gt; Átnevezés és hivatkozásainak visszavonása</b> parancsot.</li>
 </ul>
 <p>A távoli mappákban lévő hivatkozások nem frissülnek.</p>
 
 <h2 id="tags">Jegyzetek címkézése</h2>
-<p>Írja a jegyzet szövegébe: <code>#tag</code>, vagy a front matterébe: <code>tags: [a, b]</code>. A perjeles címkék, például <code>#work/ideas</code>, egymásba ágyazottak. A(z) <b>Nézet &gt; Tags</b> az összes címkét és tulajdonságot felsorolja, és hogy hány jegyzetben vannak. Kattintson egyre a jegyzetei megtekintéséhez, vagy írjon keresést, például <code>#work status:open</code>.</p>
+<p>Írja a jegyzet szövegébe: <code>#tag</code>, vagy a front matterébe: <code>tags: [a, b]</code>. A perjeles címkék, például <code>#work/ideas</code>, egymásba ágyazottak. A(z) <b>Nézet &gt; Címkék</b> az összes címkét és tulajdonságot felsorolja, és hogy hány jegyzetben vannak. Kattintson egyre a jegyzetei megtekintéséhez, vagy írjon keresést, például <code>#work status:open</code>.</p>
 
 <h2 id="graph">A gráf megnyitása</h2>
-<p>Válassza a(z) <b>Nézet &gt; Graph View</b> parancsot, vagy futtassa a <a href="/docs/customize/title-bar-and-palette/">parancspalettáról</a> a(z) <b>View: Graph View</b> parancsot. Minden jegyzet egy pont, annál nagyobb, minél több hivatkozása van, az aktuális jegyzeten pedig gyűrű van. A kétnyilas gomb, vagy a(z) <b>Nézet &gt; Graph Options &gt; Large Graph</b>, a panelt az ablak fölé nagyítja, majd visszaállítja.</p>
+<p>Válassza a(z) <b>Nézet &gt; Gráfnézet</b> parancsot, vagy futtassa a <a href="/docs/customize/title-bar-and-palette/">parancspalettáról</a> a(z) <b>Nézet: Gráfnézet</b> parancsot. Minden jegyzet egy pont, annál nagyobb, minél több hivatkozása van, az aktuális jegyzeten pedig gyűrű van. A kétnyilas gomb, vagy a(z) <b>Nézet &gt; Gráf beállításai &gt; Nagy gráf</b>, a panelt az ablak fölé nagyítja, majd visszaállítja.</p>
 <table>
 <tr><th>Mire való</th><th>Ezt tegye</th></tr>
 <tr><td>Jegyzet megnyitása</td><td>Kattintson a pontjára. Az üres pont még nem létező jegyzet: a kattintás létrehozza.</td></tr>
@@ -38,17 +38,17 @@ description: Kapcsoljon össze jegyzeteket [[wikihivatkozásokkal]], nézze meg,
 <tr><td>Pont mozgatása</td><td>Húzza.</td></tr>
 <tr><td>Hivatkozás másolása, mappa megnyitása és egyéb</td><td>Kattintson jobb gombbal egy pontra vagy a háttérre.</td></tr>
 </table>
-<p>A(z) <b>Nézet &gt; Local Graph</b> csak az aktuális jegyzethez közeli jegyzeteket mutatja, és követi Önt jegyzetről jegyzetre. A(z) <b>Options</b> alatt állítsa be, hány hivatkozásnyira menjen, és hogy a bejövő, kimenő vagy mindkét hivatkozást kövesse.</p>
+<p>A(z) <b>Nézet &gt; Helyi gráf</b> csak az aktuális jegyzethez közeli jegyzeteket mutatja, és követi Önt jegyzetről jegyzetre. A(z) <b>Beállítások</b> alatt állítsa be, hány hivatkozásnyira menjen, és hogy a bejövő, kimenő vagy mindkét hivatkozást kövesse.</p>
 
 <h2 id="options">Szűrés, színezés és elrendezés</h2>
-<p>A felső mező ugyanazokat a kereséseket fogadja, mint a Címkék panel, például <code>#book</code>, <code>status:draft</code>, <code>path:Travel</code> vagy <code>-#done</code>. A(z) <b>Options</b> megnyitja a többit:</p>
+<p>A felső mező ugyanazokat a kereséseket fogadja, mint a Címkék panel, például <code>#book</code>, <code>status:draft</code>, <code>path:Travel</code> vagy <code>-#done</code>. A(z) <b>Beállítások</b> megnyitja a többit:</p>
 <ul>
 <li>A(z) <b>Fájlnévszűrő</b> a címkéket saját pontokként, a mellékleteket, a még nem létrehozott jegyzeteket és a hivatkozás nélküli jegyzeteket jeleníti meg vagy rejti el.</li>
-<li>A(z) <b>Groups</b> színt ad a keresés által talált jegyzeteknek. Az első egyező csoport nyer; a többit az első címkéje színezi.</li>
-<li>A(z) <b>Megjelenítés</b> nyilakat, a nevek megjelenésének idejét, a pontok és hivatkozások méretét, valamint a(z) <b>Play timelapse</b> parancsot kínálja, amely a jegyzeteket létrehozásuk sorrendjében mutatja.</li>
-<li>A(z) <b>Forces</b> beállítja, milyen erősen húzza a jegyzeteket középre, tolja szét, és tartsa össze a hivatkozásaik.</li>
+<li>A(z) <b>Csoportok</b> színt ad a keresés által talált jegyzeteknek. Az első egyező csoport nyer; a többit az első címkéje színezi.</li>
+<li>A(z) <b>Megjelenítés</b> nyilakat, a nevek megjelenésének idejét, a pontok és hivatkozások méretét, valamint a(z) <b>Időfelvétel lejátszása</b> parancsot kínálja, amely a jegyzeteket létrehozásuk sorrendjében mutatja.</li>
+<li>A(z) <b>Erők</b> beállítja, milyen erősen húzza a jegyzeteket középre, tolja szét, és tartsa össze a hivatkozásaik.</li>
 </ul>
-<p>A beállítások a következő alkalomra megmaradnak. A leggyakrabban használtak a(z) <b>Nézet &gt; Graph Options</b> menüben és a parancspalettán <b>Graph: ...</b> néven is megvannak, a(z) <b>Save Graph as SVG</b> paranccsal együtt.</p>
+<p>A beállítások a következő alkalomra megmaradnak. A leggyakrabban használtak a(z) <b>Nézet &gt; Gráf beállításai</b> menüben és a parancspalettán <b>Graph: ...</b> néven is megvannak, a(z) <b>Gráf mentése SVG-ként</b> paranccsal együtt.</p>
 
 <h2 id="limits">Jó tudni</h2>
 <p>A gráf a megnyitott mappákra és dokumentumokra terjed ki, és a lemezen történt változásokat körülbelül tíz másodpercen belül veszi fel. Legfeljebb 3000 jegyzetet rajzol, ezen felül a legkevésbé hivatkozottakat elhagyja. Az időzített lejátszás nem indul el, amíg az animációk ki vannak kapcsolva itt: <b>Gépház &gt; Egyéb</b>. A webalkalmazásban nyisson meg egy mappát a jegyzetei összekapcsolásához; mappa nélkül a hivatkozások a megnyitott dokumentumok között működnek.</p>

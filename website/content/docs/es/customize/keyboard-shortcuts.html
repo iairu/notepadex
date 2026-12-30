@@ -49,11 +49,11 @@ description: NotepadEX tiene los atajos de Notepad++. Cambia cualquiera en el Co
 <p><kbd>Tab</kbd>, <kbd>Enter</kbd> y <kbd>Esc</kbd> por sí solas manejan la ventana. Para usar una de ellas como atajo, o teclas que tu sistema o navegador se reservan, marca las casillas y elige la tecla en la lista que hay bajo el campo.</p>
 
 <h2 id="place">Un atajo para un solo sitio</h2>
-<p>Una tecla puede hacer una cosa en el terminal y otra en el resto. En la ventana del paso 3, elige el sitio en <b>Works in</b>: <b>Editor</b>, <b>Terminal</b>, <b>Explorador de archivos</b>, <b>Encontrar resultados</b> o <b>Agent Panel</b>. La tecla ejecuta entonces el comando solo mientras el teclado está ahí, y tiene prioridad sobre lo que el sitio haga con ella. Por ejemplo, asigna a <b>Archivo &gt; Nuevo</b> la tecla <kbd>Ctrl+T</kbd> en el terminal: el shell ya no la recibe, y en el editor <kbd>Ctrl+T</kbd> hace lo mismo que antes.</p>
+<p>Una tecla puede hacer una cosa en el terminal y otra en el resto. En la ventana del paso 3, elige el sitio en <b>Funciona en</b>: <b>Editor</b>, <b>Terminal</b>, <b>Explorador de archivos</b>, <b>Encontrar resultados</b> o <b>Panel de agente</b>. La tecla ejecuta entonces el comando solo mientras el teclado está ahí, y tiene prioridad sobre lo que el sitio haga con ella. Por ejemplo, asigna a <b>Archivo &gt; Nuevo</b> la tecla <kbd>Ctrl+T</kbd> en el terminal: el shell ya no la recibe, y en el editor <kbd>Ctrl+T</kbd> hace lo mismo que antes.</p>
 <p>Un comando puede tener una tecla en todas partes y otra en cada sitio. La misma tecla en dos sitios no es un conflicto.</p>
 
 <h2 id="condition">Un atajo para un lenguaje</h2>
-<p>Una tecla también puede funcionar con una condición: en un lenguaje, mientras haya texto seleccionado, en un modo de Vim. En la misma ventana, elige <b>On a condition...</b> en <b>Works in</b> y escribe la <b>Condition</b>, o elige lo que pregunta en <b>Añadir</b>. El documento que está delante aparece primero en esa lista.</p>
+<p>Una tecla también puede funcionar con una condición: en un lenguaje, mientras haya texto seleccionado, en un modo de Vim. En la misma ventana, elige <b>Con una condición...</b> en <b>Funciona en</b> y escribe la <b>Condición</b>, o elige lo que pregunta en <b>Añadir</b>. El documento que está delante aparece primero en esa lista.</p>
 <figure><img src="/docs-img/shortcut-condition.webp" alt="La ventana Shortcut con Ctrl+Alt+U, Works in en On a condition y la condición Editor and language is Python"><figcaption>Un atajo para archivos Python.</figcaption></figure>
 <p>Las condiciones se escriben como en el <code>context</code> del <code>keymap.json</code> de Zed:</p>
 <table>

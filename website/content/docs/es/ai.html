@@ -6,18 +6,18 @@ description: Usa la IA en NotepadEX con modelos en tu equipo o tus claves de API
 <p>NotepadEX no tiene un servicio de IA propio y no envía nada a ninguna parte hasta que configures uno. Tú eliges dónde se ejecutan los modelos: en tu equipo con <a href="https://ollama.com">Ollama</a>, <a href="/docs/ai/inline-assist-and-completions/#built-in">dentro de NotepadEX</a> para el autocompletado y la búsqueda, o en Anthropic, OpenAI u OpenRouter con tu propia clave de API.</p>
 <figure><img src="/docs-img/agent-panel.webp" alt="El Agent Panel junto a un archivo Rust: el agente ha leído el archivo y pregunta si puede editarlo, con los botones Allow, Always Allow y Deny"><figcaption>El Agent Panel pregunta antes de cambiar un archivo.</figcaption></figure>
 <div class="cards">
-<a class="card" href="/docs/ai/agent-panel/"><b>Agent Panel</b><span>Pregunta sobre tu proyecto, o pide que cree y edite archivos, con tu aprobación de cada cambio.</span></a> <a class="card" href="/docs/ai/inline-assist-and-completions/"><b>Inline Assist y autocompletado</b><span>Reescribe la selección según lo que describas y ve las sugerencias mientras escribes.</span></a> <a class="card" href="/docs/search/search-by-meaning/"><b>Búsqueda por significado</b><span>Encuentra pasajes por lo que dicen.</span></a> <a class="card" href="/docs/integrations/claude-mcp/"><b>Connect Claude</b><span>Deja que un asistente de IA externo a NotepadEX lea y edite los documentos abiertos.</span></a> <a class="card" href="/docs/editing/dictation/"><b>Dictation</b><span>Habla en lugar de escribir, con un modelo en este equipo.</span></a>
+<a class="card" href="/docs/ai/agent-panel/"><b>Panel de agente</b><span>Pregunta sobre tu proyecto, o pide que cree y edite archivos, con tu aprobación de cada cambio.</span></a> <a class="card" href="/docs/ai/inline-assist-and-completions/"><b>Inline Assist y autocompletado</b><span>Reescribe la selección según lo que describas y ve las sugerencias mientras escribes.</span></a> <a class="card" href="/docs/search/search-by-meaning/"><b>Búsqueda por significado</b><span>Encuentra pasajes por lo que dicen.</span></a> <a class="card" href="/docs/integrations/claude-mcp/"><b>Conectar Claude</b><span>Deja que un asistente de IA externo a NotepadEX lea y edite los documentos abiertos.</span></a> <a class="card" href="/docs/editing/dictation/"><b>Dictado</b><span>Habla en lugar de escribir, con un modelo en este equipo.</span></a>
 </div>
 
 <h2>Configurar Ollama</h2>
 <ol class="steps">
 <li>Instala Ollama desde <a href="https://ollama.com/download">ollama.com/download</a> e inícialo.</li>
 <li>Descarga un modelo. En el agente funcionan mejor los modelos que pueden usar herramientas, por ejemplo <code>ollama pull qwen3</code>.</li>
-<li>Abre <b>Vista &gt; Agent Panel</b>. Encuentra Ollama en este equipo y muestra la lista de sus modelos. Para usar el de otro equipo, pon <b>API URL</b> en los ajustes del panel.</li>
+<li>Abre <b>Vista &gt; Panel de agente</b>. Encuentra Ollama en este equipo y muestra la lista de sus modelos. Para usar el de otro equipo, pon <b>URL de la API</b> en los ajustes del panel.</li>
 </ol>
 
 <h2>Usar una clave de API</h2>
-<p>Abre <b>⚙ Settings</b> en el Agent Panel, pega la clave en <b>Hosted models</b> y pulsa <b>Guardar</b>. El selector de modelos muestra entonces los modelos de ese proveedor junto a los de Ollama. El proveedor te cobra por lo que uses.</p>
+<p>Abre <b>⚙ Settings</b> en el Agent Panel, pega la clave en <b>Modelos alojados</b> y pulsa <b>Guardar</b>. El selector de modelos muestra entonces los modelos de ese proveedor junto a los de Ollama. El proveedor te cobra por lo que uses.</p>
 <table>
 <thead><tr><th>Proveedor</th><th>Conseguir una clave</th><th>O define la variable</th></tr></thead>
 <tbody>

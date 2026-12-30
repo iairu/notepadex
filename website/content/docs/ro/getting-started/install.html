@@ -11,14 +11,14 @@ description: Cum descarci și instalezi NotepadEX: programul de instalare sau zi
 <div data-os="windows">
 <p>Sunt acceptate Windows 10 și Windows 11 pe x64. Există două build-uri:</p>
 <ul>
-<li><a href="/downloads/latest/windows-msi/"><b>Program de instalare (.msi)</b></a>: instalează în <code>C:\Program Files\NotepadEX</code>, adaugă o intrare în meniul Start și adaugă <b>Edit with NotepadEX</b> în meniul de clic dreapta din Explorer.</li>
+<li><a href="/downloads/latest/windows-msi/"><b>Program de instalare (.msi)</b></a>: instalează în <code>C:\Program Files\NotepadEX</code>, adaugă o intrare în meniul Start și adaugă <b>Editează cu NotepadEX</b> în meniul de clic dreapta din Explorer.</li>
 <li><a href="/downloads/latest/windows-zip/"><b>Portabil (.zip)</b></a>: dezarhivează-l oriunde, de exemplu pe un stick USB, și rulează <code>notepadex.exe</code>. Nu se scrie nimic în registry.</li>
 </ul>
 <ol class="steps" data-howto="Instalează NotepadEX pe Windows">
 <li>Descarcă <b>NotepadEX-windows-x64.msi</b> de pe pagina de descărcare.</li>
 <li>Rulează-l. Programul de instalare nu este încă semnat digital, așa că Microsoft Defender SmartScreen poate afișa un avertisment prima dată: alege <b>Mai multe informații</b>, apoi <b>Executați oricum</b>.</li>
 <li>Urmează asistentul: bun venit, licență, folderul de instalare, gata de instalare.</li>
-<li>Pe ultima pagină, bifează ce vrei: <b>Launch NotepadEX</b>, <a href="/docs/getting-started/updating/"><b>Actualizează NotepadEX automat</b></a>, deschide fișierele <b>.md</b> cu NotepadEX și deschide fișierele <b>.txt</b> cu NotepadEX. Clic pe <b>Finish</b>. Comenzile <code>notepadex</code> și <code>nex</code> sunt opționale: bifează <b>Install the notepadex and nex commands</b> pe ultima pagină a programului de instalare sau activează-le ori dezactivează-le mai târziu în Preferințe, pe pagina <b>MISC.</b>.</li>
+<li>Pe ultima pagină, bifează ce vrei: <b>Launch NotepadEX</b>, <a href="/docs/getting-started/updating/"><b>Actualizează NotepadEX automat</b></a>, deschide fișierele <b>.md</b> cu NotepadEX și deschide fișierele <b>.txt</b> cu NotepadEX. Clic pe <b>Finalizează</b>. Comenzile <code>notepadex</code> și <code>nex</code> sunt opționale: bifează <b>Instalează comenzile notepadex și nex</b> pe ultima pagină a programului de instalare sau activează-le ori dezactivează-le mai târziu în Preferințe, pe pagina <b>MISC.</b>.</li>
 </ol>
 <figure><img src="/docs-img/installer-wizard.webp" alt="Cele șase pagini ale programului de instalare NotepadEX pentru Windows: bun venit, licență, folder de destinație, gata de instalare, un anunț de actualizare și pagina finală cu casete de bifat"><figcaption>Paginile programului de instalare. O versiune existentă este înlocuită în același pas, iar setările tale se păstrează.</figcaption></figure>
 <p>Windows protejează o aplicație implicită pe care ai ales-o deja. Dacă fișierele .txt sau .md se deschid deja în alt program, programul de instalare deschide <b>Setări &gt; Aplicații implicite</b> la pagina NotepadEX, unde un singur clic confirmă schimbarea.</p>
@@ -46,7 +46,7 @@ description: Cum descarci și instalezi NotepadEX: programul de instalare sau zi
 <li>Pentru .deb, rulează <code>sudo apt install ./notepadex_*_amd64.deb</code> în folderul în care l-ai descărcat.</li>
 <li>Pentru .tar.gz, dezarhivează și rulează <code>./notepadex</code>.</li>
 <li>Pentru AppImage, rulează <code>chmod +x NotepadEX-*.AppImage</code> (sau permite rularea din proprietățile fișierului), apoi deschide-l. Dacă spune că lipsește FUSE, instalează pachetul <code>fuse3</code> al distribuției sau pornește-l cu <code>--appimage-extract-and-run</code>.</li>
-<li>Ca AppImage-ul sau programul dezarhivat să apară în meniul de aplicații cu pictograma lui, mută fișierul unde va rămâne, pornește-l și alege <b>Setări &gt; Add to Applications Menu...</b>. <b>For all users</b> scrie <code>/usr/share/applications/notepadex.desktop</code> și cere parola unui administrator; <b>Only for me</b> scrie în <code>~/.local/share/applications</code> și nu cere nimic. Aceeași fereastră elimină intrarea.</li>
+<li>Ca AppImage-ul sau programul dezarhivat să apară în meniul de aplicații cu pictograma lui, mută fișierul unde va rămâne, pornește-l și alege <b>Setări &gt; Adaugă în meniul de aplicații...</b>. <b>Pentru toți utilizatorii</b> scrie <code>/usr/share/applications/notepadex.desktop</code> și cere parola unui administrator; <b>Numai pentru mine</b> scrie în <code>~/.local/share/applications</code> și nu cere nimic. Aceeași fereastră elimină intrarea.</li>
 </ol>
 <p>Setările tale se păstrează în <code>~/.config/notepadex</code> (sau în <code>$XDG_CONFIG_HOME/notepadex</code>).</p>
 </div><!-- /panel -->

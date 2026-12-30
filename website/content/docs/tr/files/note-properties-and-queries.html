@@ -7,7 +7,7 @@ description: NotepadEX'te Markdown notlarının front matter'ını alan olarak d
 <figure><img src="/docs-img/note-queries.webp" alt="Düzenleyicide bir okuma listesi notu ve duruma göre gruplanmış kitap tablosuyla önizlemesi"><figcaption>Bir nottaki sorgu ve Markdown önizlemesinde gösterdiği tablo.</figcaption></figure>
 
 <h2 id="properties">Özellikleri alan olarak düzenleme</h2>
-<p><b>Görünüm &gt; Properties</b> seçin. Panel geçerli notun front matter'ını, yani başındaki iki <code>---</code> satırı arasındaki bloğu gösterir:</p>
+<p><b>Görünüm &gt; Özellikler</b> seçin. Panel geçerli notun front matter'ını, yani başındaki iki <code>---</code> satırı arasındaki bloğu gösterir:</p>
 <pre><code>---
 status: reading
 due: 2026-12-28
@@ -15,14 +15,14 @@ tags: [book, classic]
 author: "[[Jane Austen]]"
 ---</code></pre>
 <ul>
-<li><b>Add property</b> altına bir ad yazın ya da diğer notların kullandıklarından birini seçin. Front matter'ı olmayan nota bir tane eklenir.</li>
+<li><b>Özellik ekle</b> altına bir ad yazın ya da diğer notların kullandıklarından birini seçin. Front matter'ı olmayan nota bir tane eklenir.</li>
 <li>Bir özelliğin önündeki düğme türünü değiştirir (metin, liste, sayı, onay kutusu, tarih, tarih ve saat), taşır ya da kaldırır.</li>
 <li>Alanın yanındaki ok, diğer notlardaki değerleri ya da tarih için takvim sunar.</li>
 <li>Her değişiklik geri alabileceğiniz tek bir adımdır ve yalnızca o özelliğin satırları değişir. İç içe YAML gösterilir ama yalnızca metinde düzenlenir.</li>
 </ul>
 
 <h2 id="queries">Sorguyla notları gösterme</h2>
-<p>Bir Markdown notuna <code>dataview</code> bloğu koyun ya da <a href="/docs/customize/title-bar-and-palette/">komut paletinden</a> <b>Notes: Insert Query</b> çalıştırıp <b>Görünüm &gt; Markdown Preview</b> açın:</p>
+<p>Bir Markdown notuna <code>dataview</code> bloğu koyun ya da <a href="/docs/customize/title-bar-and-palette/">komut paletinden</a> <b>Notlar: Sorgu Ekle</b> çalıştırıp <b>Görünüm &gt; Markdown Önizlemesi</b> açın:</p>
 <pre><code>```dataview
 TABLE author, pages, due AS "Due"
 FROM #book AND "Books"

@@ -6,18 +6,18 @@ description: 在 NotepadEX 中使用本機模型或你自己的 API 金鑰運行
 <p>NotepadEX 本身沒有 AI 服務，在你完成設定之前，不會向任何地方傳送任何資料。模型在哪裡執行由你決定：在你的電腦上用 <a href="https://ollama.com">Ollama</a>、在 <a href="/docs/ai/inline-assist-and-completions/#built-in">NotepadEX 內建執行</a>（用於自動完成與搜尋），或是用你自己的 API 金鑰使用 Anthropic、OpenAI 或 OpenRouter。</p>
 <figure><img src="/docs-img/agent-panel.webp" alt="Rust 檔案旁的代理面板：代理已讀取檔案，正在詢問是否可以編輯，附有 Allow、Always Allow 與 Deny 按鈕"><figcaption>代理面板在變更檔案之前會先詢問。</figcaption></figure>
 <div class="cards">
-<a class="card" href="/docs/ai/agent-panel/"><b>Agent Panel</b><span>詢問有關專案的問題，或讓它建立及編輯檔案，每項變更都要經過你核准。</span></a> <a class="card" href="/docs/ai/inline-assist-and-completions/"><b>Inline Assist 與自動完成</b><span>照你的描述改寫選取的文字，並在輸入時顯示自動完成建議。</span></a> <a class="card" href="/docs/search/search-by-meaning/"><b>依意義搜尋</b><span>依內容含義找出段落。</span></a> <a class="card" href="/docs/integrations/claude-mcp/"><b>Connect Claude</b><span>讓 NotepadEX 以外的 AI 助理讀取及編輯開啟中的文件。</span></a> <a class="card" href="/docs/editing/dictation/"><b>Dictation</b><span>用說的取代打字，使用本機上的模型。</span></a>
+<a class="card" href="/docs/ai/agent-panel/"><b>代理程式面板</b><span>詢問有關專案的問題，或讓它建立及編輯檔案，每項變更都要經過你核准。</span></a> <a class="card" href="/docs/ai/inline-assist-and-completions/"><b>Inline Assist 與自動完成</b><span>照你的描述改寫選取的文字，並在輸入時顯示自動完成建議。</span></a> <a class="card" href="/docs/search/search-by-meaning/"><b>依意義搜尋</b><span>依內容含義找出段落。</span></a> <a class="card" href="/docs/integrations/claude-mcp/"><b>連接 Claude</b><span>讓 NotepadEX 以外的 AI 助理讀取及編輯開啟中的文件。</span></a> <a class="card" href="/docs/editing/dictation/"><b>聽寫</b><span>用說的取代打字，使用本機上的模型。</span></a>
 </div>
 
 <h2>設定 Ollama</h2>
 <ol class="steps">
 <li>從 <a href="https://ollama.com/download">ollama.com/download</a> 安裝 Ollama 並啟動。</li>
 <li>取得模型。在代理中，能使用工具的模型效果最好，例如 <code>ollama pull qwen3</code>。</li>
-<li>開啟 <b>檢視 &gt; Agent Panel</b>。它會找到這台電腦上的 Ollama 並列出其模型。若要使用另一台電腦上的 Ollama，請在面板的設定中設定 <b>API URL</b>。</li>
+<li>開啟 <b>檢視 &gt; 代理程式面板</b>。它會找到這台電腦上的 Ollama 並列出其模型。若要使用另一台電腦上的 Ollama，請在面板的設定中設定 <b>API 網址：</b>。</li>
 </ol>
 
 <h2>使用 API 金鑰</h2>
-<p>開啟代理面板的<b>⚙ Settings</b>，在 <b>Hosted models</b> 底下貼上金鑰，然後按 <b>儲存</b>。之後模型選單會在 Ollama 的模型旁列出該供應商的模型。供應商會依你的用量向你收費。</p>
+<p>開啟代理面板的<b>⚙ Settings</b>，在 <b>託管模型</b> 底下貼上金鑰，然後按 <b>儲存</b>。之後模型選單會在 Ollama 的模型旁列出該供應商的模型。供應商會依你的用量向你收費。</p>
 <table>
 <thead><tr><th>供應商</th><th>取得金鑰</th><th>或設定環境變數</th></tr></thead>
 <tbody>

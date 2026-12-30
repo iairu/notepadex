@@ -3,7 +3,7 @@ title: Test Explorer
 seo: Spúšťanie, ladenie a meranie testov
 description: Vypisujte, spúšťajte a laďte testy projektu v NotepadEX v Ruste, Pythone, JavaScripte, Go, Jave, C#, C++, PHP či Ruby, aj pri každom uložení.
 -->
-<p><b>Spustiť &gt; Tests &gt; Test Explorer</b> vypisuje testy otvoreného projektu a spúšťa ich vlastným nástrojom projektu. Netreba nič nastavovať.</p>
+<p><b>Spustiť &gt; Testy &gt; Prieskumník testov</b> vypisuje testy otvoreného projektu a spúšťa ich vlastným nástrojom projektu. Netreba nič nastavovať.</p>
 <figure><img src="/docs-img/test-explorer.webp" alt="Test Explorer vľavo s tromi testmi projektu v Ruste, všetky prešli, a zelené fajky vedľa testov v kóde"><figcaption>Test Explorer a výsledky vedľa kódu.</figcaption></figure>
 <table>
 <thead><tr><th>Nástroj</th><th>Nájdený podľa</th><th>Pokrytie potrebuje</th><th>Ladenie potrebuje</th></tr></thead>
@@ -22,11 +22,11 @@ description: Vypisujte, spúšťajte a laďte testy projektu v NotepadEX v Ruste
 </tbody>
 </table>
 <p>Keď niečo chýba, panel to povie a má tlačidlo, ktoré spustí príkaz v termináli. Pri Pythone sa použije <code>.venv</code> projektu, ak existuje.</p>
-<p>Java, C# a C++ sa najprv kompilujú; karta <b>Log</b> ukazuje, čo hovorí kompilátor. Projekt C++ sa zostaví v priečinku posledného zostavenia alebo v <code>build</code>, pre pokrytie v <code>notepadex-coverage</code> v ňom. Keď zostavenie nemá ladiace informácie, ladenie vytvorí také v <code>notepadex-debug</code>. Testy, o ktorých vie len CTest, sa po prvom spustení uvádzajú pod CTest.</p>
+<p>Java, C# a C++ sa najprv kompilujú; karta <b>Protokol</b> ukazuje, čo hovorí kompilátor. Projekt C++ sa zostaví v priečinku posledného zostavenia alebo v <code>build</code>, pre pokrytie v <code>notepadex-coverage</code> v ňom. Keď zostavenie nemá ladiace informácie, ladenie vytvorí také v <code>notepadex-debug</code>. Testy, o ktorých vie len CTest, sa po prvom spustení uvádzajú pod CTest.</p>
 
 <h2>Spúšťanie testov</h2>
 <ul>
-<li><b>Run All</b> spustí všetko, <b>Failed</b> len zlyhané testy a ▶ jeden test, skupinu alebo súbor.</li>
+<li><b>Spustiť všetko</b> spustí všetko, <b>Zlyhalo</b> len zlyhané testy a ▶ jeden test, skupinu alebo súbor.</li>
 <li>▶ vedľa testu v editore robí to isté a zmení sa na výsledok: ✓, ✖ alebo – pre preskočený.</li>
 <li>Výberom testu zobrazíte jeho správu, výstup a odkaz na riadok, ktorý zlyhal. Aj tento riadok zobrazuje správu v editore.</li>
 <li>Testy vytvorené počas behu, napríklad sady parametrov, <code>test.each</code>, sady údajov a podtesty Go, sa po prvom spustení objavia pod svojím testom.</li>
@@ -34,17 +34,17 @@ description: Vypisujte, spúšťajte a laďte testy projektu v NotepadEX v Ruste
 <p>V priečinku, ktorému ste nedôverovali, testy bežia v <a href="/docs/files/workspace-and-projects/#restricted-mode">obmedzenom režime</a>. Test, ktorý potrebuje súbor inde alebo webovú stránku, tam zlyhá, kým to nepovolíte.</p>
 
 <h2 id="on-save">Testy pri každom uložení</h2>
-<p>Zapnite <b>Spustiť &gt; Tests &gt; Run Affected Tests on Save</b> alebo tlačidlo <b>On Save</b> v paneli Test Explorer. Po každom uložení súboru sa spustia testy v ňom a aj testy v súboroch, ktoré ho používajú, priamo alebo cez iné súbory. Výsledky sa objavia na okraji a v paneli. Správa sa zobrazí, len keď testy začnú zlyhávať alebo opäť prechádzať.</p>
-<p>Čo súbor používa, sa číta z kódu: importy v Ruste, Pythone, Go, JavaScripte a TypeScripte, <code>#include</code> v C++ a názvy tried v Jave, C#, PHP a Ruby. Test, ktorý sa k súboru dostane inak, napríklad čítaním alebo cez názov v reťazci, sa nenájde: použite naň <b>Run All</b>. Uloženie počas behu testov ich spustí znova s novým kódom. Testy, ktoré ste spustili sami, sa najprv dokončia.</p>
+<p>Zapnite <b>Spustiť &gt; Testy &gt; Pri uložení spustiť dotknuté testy</b> alebo tlačidlo <b>Pri uložení</b> v paneli Test Explorer. Po každom uložení súboru sa spustia testy v ňom a aj testy v súboroch, ktoré ho používajú, priamo alebo cez iné súbory. Výsledky sa objavia na okraji a v paneli. Správa sa zobrazí, len keď testy začnú zlyhávať alebo opäť prechádzať.</p>
+<p>Čo súbor používa, sa číta z kódu: importy v Ruste, Pythone, Go, JavaScripte a TypeScripte, <code>#include</code> v C++ a názvy tried v Jave, C#, PHP a Ruby. Test, ktorý sa k súboru dostane inak, napríklad čítaním alebo cez názov v reťazci, sa nenájde: použite naň <b>Spustiť všetko</b>. Uloženie počas behu testov ich spustí znova s novým kódom. Testy, ktoré ste spustili sami, sa najprv dokončia.</p>
 
 <h2>Ladenie testu</h2>
-<p>Tlačidlo s chrobákom alebo <b>Debug Test</b> v kontextovej ponuke spustí test v <a href="/docs/code/debugger/">debuggeri</a> s vašimi bodmi prerušenia. Java zatiaľ v NotepadEX debugger nemá. CodeLLDB pri niektorých triedach GoogleTest padá; keď je v <code>PATH</code> <code>lldb-dap</code> z LLVM, použije sa namiesto neho.</p>
+<p>Tlačidlo s chrobákom alebo <b>Ladiť test</b> v kontextovej ponuke spustí test v <a href="/docs/code/debugger/">debuggeri</a> s vašimi bodmi prerušenia. Java zatiaľ v NotepadEX debugger nemá. CodeLLDB pri niektorých triedach GoogleTest padá; keď je v <code>PATH</code> <code>lldb-dap</code> z LLVM, použije sa namiesto neho.</p>
 
 <h2>Pokrytie</h2>
-<p>Tlačidlo <b>Coverage</b> spustí testy a na okraji editora nakreslí pásik: zelené riadky sa vykonali, červené nie a žlté vynechali vetvu. Karta <b>Coverage</b> vypisuje súbory. <b>Spustiť &gt; Tests &gt; Show Coverage in Margin</b> pásik skryje.</p>
+<p>Tlačidlo <b>Pokrytie</b> spustí testy a na okraji editora nakreslí pásik: zelené riadky sa vykonali, červené nie a žlté vynechali vetvu. Karta <b>Pokrytie</b> vypisuje súbory. <b>Spustiť &gt; Testy &gt; Zobraziť pokrytie na okraji</b> pásik skryje.</p>
 
 <h2 id="profile">Prečo je test pomalý</h2>
-<p><b>Profile Test</b> v kontextovej ponuke alebo <b>Spustiť &gt; Tests &gt; Profile Test at Caret</b> zaznamená, kde test trávi čas, a ukáže pomalé riadky v editore. Pozrite <a href="/docs/code/profiler/">Profiler</a>.</p>
+<p><b>Profile Test</b> v kontextovej ponuke alebo <b>Spustiť &gt; Testy &gt; Profilovať test na mieste kurzora</b> zaznamená, kde test trávi čas, a ukáže pomalé riadky v editore. Pozrite <a href="/docs/code/profiler/">Profiler</a>.</p>
 
 <h2>Vzdialené priečinky, kontajnery a WSL</h2>
 <p>V priečinku otvorenom cez SSH, vo <a href="/docs/code/dev-containers/">vývojovom kontajneri</a> a v priečinku <a href="/docs/code/wsl/">WSL</a> testy bežia tam s nástrojmi tam nainštalovanými a <a href="/docs/code/debugger/#elsewhere">dajú sa tam aj ladiť</a>. CodeLLDB, js-debug, netcoredbg a adaptér pre PHP sa pri prvom použití skopírujú na server; debugpy, Delve, Xdebug a gem debug pre Ruby tam musia byť nainštalované.</p>

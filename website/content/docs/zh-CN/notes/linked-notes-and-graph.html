@@ -10,26 +10,26 @@ description: 用 [[wiki 链接]] 链接 Markdown 笔记，查看哪些内容链�
 <ul>
 <li><code>[[Name]]</code> 链接到笔记 <code>Name.md</code>，无论它在<a href="/docs/files/workspace-and-projects/">资源管理器</a>中打开的文件夹的何处。<code>[[folder/Name]]</code> 在同名笔记中指定一个，<code>[[Name#Heading]]</code> 跳到某个标题，<code>[[Name|text]]</code> 显示其他文字。</li>
 <li>指向文件的 Markdown 链接（如 <code>[text](folder/Name.md)</code>）也算作笔记之间的链接。代码中的链接不算。</li>
-<li>双击 <code>[[link]]</code> 打开其笔记。尚不存在的笔记会被创建。命令面板中的 <b>Notes: Follow Link at Caret</b> 可用键盘完成同样操作。</li>
+<li>双击 <code>[[link]]</code> 打开其笔记。尚不存在的笔记会被创建。命令面板中的 <b>笔记：跟随光标处的链接</b> 可用键盘完成同样操作。</li>
 <li><code>[[diagram.png]]</code> 链接到非笔记文件。</li>
-<li><b>视图 &gt; Backlinks</b> 列出链接到当前笔记的笔记（含每条链接所在行），以及当前笔记链出的链接。</li>
+<li><b>视图 &gt; 反向链接</b> 列出链接到当前笔记的笔记（含每条链接所在行），以及当前笔记链出的链接。</li>
 </ul>
 
 <h2 id="rename">重命名或移动笔记</h2>
-<p>当你在资源管理器中或用 <b>文件 &gt; 重命名</b> 重命名或移动文件或文件夹时，NotepadEX 会在打开文件夹的笔记中查找将不再指向它的链接。如果有，<b>Update Links</b> 列出每一条及更改前后的行。此时尚未更改任何内容。</p>
+<p>当你在资源管理器中或用 <b>文件 &gt; 重命名</b> 重命名或移动文件或文件夹时，NotepadEX 会在打开文件夹的笔记中查找将不再指向它的链接。如果有，<b>更新链接</b> 列出每一条及更改前后的行。此时尚未更改任何内容。</p>
 <ul>
-<li>取消勾选某个链接的复选框可保持其原样，然后点击 <b>更新</b>。<b>Leave Links</b> 一个也不更改。</li>
+<li>取消勾选某个链接的复选框可保持其原样，然后点击 <b>更新</b>。<b>保留链接不变</b> 一个也不更改。</li>
 <li><code>[[links]]</code>、Markdown 链接、图片和<a href="/docs/notes/canvas/">画布</a>上的笔记都会更新，你移动的笔记中的相对链接也一样。标题锚点和显示文字保持不变。</li>
 <li>在标签页中打开的笔记在那里更改但不保存。其他笔记立即保存。</li>
-<li><b>撤消</b> 同时撤消链接和重命名。以后可选择 <b>搜索 &gt; Undo Rename and Its Links</b>。</li>
+<li><b>撤消</b> 同时撤消链接和重命名。以后可选择 <b>搜索 &gt; 撤消重命名及其链接</b>。</li>
 </ul>
 <p>远程文件夹中的链接不会更新。</p>
 
 <h2 id="tags">给笔记加标签</h2>
-<p>在笔记正文中写 <code>#tag</code>，或在 front matter 中写 <code>tags: [a, b]</code>。带斜杠的标签（如 <code>#work/ideas</code>）是嵌套标签。<b>视图 &gt; Tags</b> 列出所有标签和属性以及各有多少篇笔记。点击某项查看其笔记，或输入搜索条件，如 <code>#work status:open</code>。</p>
+<p>在笔记正文中写 <code>#tag</code>，或在 front matter 中写 <code>tags: [a, b]</code>。带斜杠的标签（如 <code>#work/ideas</code>）是嵌套标签。<b>视图 &gt; 标签</b> 列出所有标签和属性以及各有多少篇笔记。点击某项查看其笔记，或输入搜索条件，如 <code>#work status:open</code>。</p>
 
 <h2 id="graph">打开关系图谱</h2>
-<p>选择 <b>视图 &gt; Graph View</b>，或从<a href="/docs/customize/title-bar-and-palette/">命令面板</a>运行 <b>View: Graph View</b>。每篇笔记是一个点，链接越多点越大，当前笔记带圆环。双箭头按钮或 <b>视图 &gt; Graph Options &gt; Large Graph</b> 将面板放大覆盖窗口，再次操作则还原。</p>
+<p>选择 <b>视图 &gt; 图谱视图</b>，或从<a href="/docs/customize/title-bar-and-palette/">命令面板</a>运行 <b>视图: 图谱视图</b>。每篇笔记是一个点，链接越多点越大，当前笔记带圆环。双箭头按钮或 <b>视图 &gt; 图谱选项 &gt; 大图谱</b> 将面板放大覆盖窗口，再次操作则还原。</p>
 <table>
 <tr><th>用途</th><th>操作方法</th></tr>
 <tr><td>打开笔记</td><td>点击它的点。空心点是尚不存在的笔记：点击即创建。</td></tr>
@@ -38,17 +38,17 @@ description: 用 [[wiki 链接]] 链接 Markdown 笔记，查看哪些内容链�
 <tr><td>移动点</td><td>拖动它。</td></tr>
 <tr><td>复制链接、打开文件夹等</td><td>右键点击点或背景。</td></tr>
 </table>
-<p><b>视图 &gt; Local Graph</b> 只显示当前笔记附近的笔记，并随你在笔记间切换。在 <b>Options</b> 下设置扩展几层链接，以及跟随链入链接、链出链接还是两者。</p>
+<p><b>视图 &gt; 局部图谱</b> 只显示当前笔记附近的笔记，并随你在笔记间切换。在 <b>选项</b> 下设置扩展几层链接，以及跟随链入链接、链出链接还是两者。</p>
 
 <h2 id="options">过滤、着色和排列</h2>
-<p>顶部字段接受与标签面板相同的搜索，例如 <code>#book</code>、<code>status:draft</code>、<code>path:Travel</code> 或 <code>-#done</code>。<b>Options</b> 打开其余设置：</p>
+<p>顶部字段接受与标签面板相同的搜索，例如 <code>#book</code>、<code>status:draft</code>、<code>path:Travel</code> 或 <code>-#done</code>。<b>选项</b> 打开其余设置：</p>
 <ul>
 <li><b>文件类型</b> 显示或隐藏作为独立点的标签、附件、尚未创建的笔记和没有链接的笔记。</li>
-<li><b>Groups</b> 给搜索匹配的笔记上色。第一个匹配的分组生效；其他笔记按其第一个标签着色。</li>
-<li><b>显示行号栏</b> 包含箭头、名称何时显示、点和链接的大小，以及按创建顺序展示笔记的 <b>Play timelapse</b>。</li>
-<li><b>Forces</b> 设置笔记向中心聚拢、相互推开以及被链接拉在一起的强度。</li>
+<li><b>分组</b> 给搜索匹配的笔记上色。第一个匹配的分组生效；其他笔记按其第一个标签着色。</li>
+<li><b>显示行号栏</b> 包含箭头、名称何时显示、点和链接的大小，以及按创建顺序展示笔记的 <b>播放延时动画</b>。</li>
+<li><b>力度</b> 设置笔记向中心聚拢、相互推开以及被链接拉在一起的强度。</li>
 </ul>
-<p>这些选项会保留到下次。最常用的选项也在 <b>视图 &gt; Graph Options</b> 下，以及命令面板中以 <b>Graph: ...</b> 形式出现，还有 <b>Save Graph as SVG</b>。</p>
+<p>这些选项会保留到下次。最常用的选项也在 <b>视图 &gt; 图谱选项</b> 下，以及命令面板中以 <b>Graph: ...</b> 形式出现，还有 <b>将图谱保存为 SVG</b>。</p>
 
 <h2 id="limits">须知</h2>
 <p>图谱涵盖打开的文件夹和打开的文档，约十秒内反映磁盘上的更改。它最多绘制 3,000 篇笔记，超出部分省略链接最少的笔记。在 <b>首选项 &gt; 其他</b> 中禁用动画时，时间演变回放不播放。在网页版中，打开文件夹即可链接其中的笔记；未打开文件夹时，链接在打开的文档之间有效。</p>

@@ -8,8 +8,8 @@ description: 在 NotepadEX 中于光标处听写文本，将录音转成文档�
 
 <h2 id="set-up">设置听写</h2>
 <ol class="steps" data-howto="在 NotepadEX 中设置听写">
-<li>选择 <b>编辑 &gt; Dictation &gt; Dictation Settings</b>。</li>
-<li>点击语音模型旁的 <b>Download</b>。<b>Base</b> 是不错的起点。</li>
+<li>选择 <b>编辑 &gt; 听写 &gt; 听写设置</b>。</li>
+<li>点击语音模型旁的 <b>下载</b>。<b>Base</b> 是不错的起点。</li>
 <li>选择你说的 <b>语言</b>。NotepadEX 能自行识别，但指定语言更快更准。</li>
 </ol>
 <figure><img src="/docs-img/dictation-settings.webp" alt="NotepadEX 的 Dictation Settings 窗口，有四个语音模型"><figcaption>在你点击 Download 之前不会下载任何内容。</figcaption></figure>
@@ -25,7 +25,7 @@ description: 在 NotepadEX 中于光标处听写文本，将录音转成文档�
 <p>这些模型掌握约 100 种语言。对于使用较少的语言（如斯洛伐克语或捷克语），请使用 Small 或 Large v3 Turbo。</p>
 
 <h2 id="dictate">听写</h2>
-<p>将光标放在文本应出现的位置并按 <kbd>Ctrl+F9</kbd>，或选择 <b>编辑 &gt; Dictation &gt; Dictate at the Caret</b>。说话后稍作停顿：每次停顿后写出文本。再次按 <kbd>Ctrl+F9</kbd> 停止。静默一分钟后听写也会自动停止，时间可在设置中更改。</p>
+<p>将光标放在文本应出现的位置并按 <kbd>Ctrl+F9</kbd>，或选择 <b>编辑 &gt; 听写 &gt; 在光标处听写</b>。说话后稍作停顿：每次停顿后写出文本。再次按 <kbd>Ctrl+F9</kbd> 停止。静默一分钟后听写也会自动停止，时间可在设置中更改。</p>
 <p>模型会自行添加标点。你也可以在 19 种语言中口述标点：</p>
 <table>
 <thead><tr><th>说</th><th>得到</th></tr></thead>
@@ -38,18 +38,18 @@ description: 在 NotepadEX 中于光标处听写文本，将录音转成文档�
 <tr><td>stop dictation</td><td>结束听写</td></tr>
 </tbody>
 </table>
-<p>单独说出 <b>undo that</b> 和 <b>stop dictation</b>，前后稍作停顿。设置中的 <b>What you can say</b> 列出你所用语言的指令词。在 <b>Punctuation</b> 下可以选择只获得你说出的符号，或只获得模型写的符号。</p>
-<p>将姓名和生僻词添加到 <b>Names and words</b>，使模型拼写正确。</p>
+<p>单独说出 <b>undo that</b> 和 <b>stop dictation</b>，前后稍作停顿。设置中的 <b>What you can say</b> 列出你所用语言的指令词。在 <b>标点：</b> 下可以选择只获得你说出的符号，或只获得模型写的符号。</p>
+<p>将姓名和生僻词添加到 <b>名称和单词：</b>，使模型拼写正确。</p>
 
 <h2 id="audio-files">将音频文件转成文本</h2>
 <ol class="steps" data-howto="在 NotepadEX 中转写音频文件">
-<li>选择 <b>编辑 &gt; Dictation &gt; Transcribe Audio File</b>，然后选取录音或视频。</li>
+<li>选择 <b>编辑 &gt; 听写 &gt; 转录音频文件</b>，然后选取录音或视频。</li>
 <li>选择语言以及要写出什么：纯文本、带时间的文本或字幕（SRT 或 WebVTT）。</li>
-<li>点击 <b>Transcribe</b>。文本在写出的同时显示在新文档中。</li>
+<li>点击 <b>转录</b>。文本在写出的同时显示在新文档中。</li>
 </ol>
-<p>NotepadEX 读取 MP3、M4A、WAV、FLAC、Ogg、Opus、AIFF 和 CAF 文件，以及 MP4、MOV、MKV 和 WebM 视频的声音。<b>Translate into English</b> 无论说的是什么语言都写出英语，除 Large v3 Turbo 外的所有模型均支持。</p>
+<p>NotepadEX 读取 MP3、M4A、WAV、FLAC、Ogg、Opus、AIFF 和 CAF 文件，以及 MP4、MOV、MKV 和 WebM 视频的声音。<b>翻译成英语</b> 无论说的是什么语言都写出英语，除 Large v3 Turbo 外的所有模型均支持。</p>
 
 <p>要在笔记中保存录音及可点击回听某处的文字稿，请参见<a href="/docs/notes/handwriting-and-recordings/">手写和录音</a>。</p>
 
 <h2 id="problems">如果它听不到你</h2>
-<p>在 Windows 上，在 <b>设置 &gt; Privacy &amp; security &gt; Microphone</b> 中允许桌面应用使用麦克风。在 macOS 上，在 <b>System Settings &gt; Privacy &amp; Security &gt; Microphone</b> 中允许 NotepadEX。在 Linux 上，NotepadEX 用 <code>parec</code>、<code>pw-record</code> 或 <code>arecord</code> 录音，需安装其中之一。如果有多个麦克风，请在听写设置中选择正确的一个。</p>
+<p>在 Windows 上，在 <b>设置 &gt; Privacy &amp; security &gt; 麦克风：</b> 中允许桌面应用使用麦克风。在 macOS 上，在 <b>System Settings &gt; Privacy &amp; Security &gt; 麦克风：</b> 中允许 NotepadEX。在 Linux 上，NotepadEX 用 <code>parec</code>、<code>pw-record</code> 或 <code>arecord</code> 录音，需安装其中之一。如果有多个麦克风，请在听写设置中选择正确的一个。</p>

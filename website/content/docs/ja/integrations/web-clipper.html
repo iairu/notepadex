@@ -8,7 +8,7 @@ description: Web クリッパーで、Chrome、Edge、Firefox から Web ペー�
 
 <h2>設定する</h2>
 <ol class="steps">
-<li>NotepadEX で <b>ツール &gt; Integrations &gt; Web Clipper...</b> を開き、<b>Receive clips from the browser extension</b> をチェックします。</li>
+<li>NotepadEX で <b>ツール &gt; 連携 &gt; Webクリッパー...</b> を開き、<b>ブラウザー拡張機能からクリップを受信する</b> をチェックします。</li>
 <li><code>Documents/NotepadEX/Clippings</code> 以外にしたい場合はフォルダーを選びます。ペアリングキーをコピーして <b>保存</b> をクリックします。</li>
 <li>プロジェクトの <a href="{{repo}}/tree/main/clipper"><code>clipper</code> フォルダー</a>を入手します。Chrome や Edge では <code>chrome://extensions</code> を開き、<b>デベロッパー モード</b>をオンにし、<b>パッケージ化されていない拡張機能を読み込む</b>をクリックしてそのフォルダーを選びます。Firefox では <code>about:debugging#/runtime/this-firefox</code> を開き、<b>一時的なアドオンを読み込む...</b>をクリックして <code>manifest.json</code> を選びます。</li>
 <li>拡張機能のオプションを開き、ペアリングキーを貼り付けて <b>Test Connection</b> をクリックします。</li>
@@ -16,11 +16,11 @@ description: Web クリッパーで、Chrome、Edge、Firefox から Web ペー�
 
 <h2>ページをクリップする</h2>
 <ul>
-<li>ツールバーのボタン（<kbd>Alt+Shift+K</kbd>）でポップアップが開き、タイトルの変更、<b>Article</b>、<b>Whole page</b>、<b>Selection</b> の選択、タグの追加ができます。</li>
+<li>ツールバーのボタン（<kbd>Alt+Shift+K</kbd>）でポップアップが開き、タイトルの変更、<b>Article</b>、<b>Whole page</b>、<b>選択範囲</b> の選択、タグの追加ができます。</li>
 <li>ページや選択範囲を右クリックすると、同じ選択肢があります。</li>
 <li><kbd>Alt+Shift+J</kbd> はすぐにクリップします。選択があれば選択範囲、なければ記事本文です。ノートが保存されるとボタンに ✓ が表示されます。</li>
 </ul>
 <p><b>Article</b> は本文を残し、メニュー、サイドバー、フッターを省きます。各クリップは、タイトルを名前にした新しいファイルで、先頭にアドレス、日付、タグが入ります。ノートが上書きされることはありません。</p>
 
 <h2>安全ですか</h2>
-<p>受信機能は、チェックを入れている間だけ、自分のコンピューターだけで動きます。ネットワーク内の他の人は到達できず、Web ページは拒否されます。拡張機能はペアリングキーを送る必要があり、<b>New Key</b> で置き換えます。ノートは選んだフォルダー内にだけ書き込まれます。</p>
+<p>受信機能は、チェックを入れている間だけ、自分のコンピューターだけで動きます。ネットワーク内の他の人は到達できず、Web ページは拒否されます。拡張機能はペアリングキーを送る必要があり、<b>新しいキー</b> で置き換えます。ノートは選んだフォルダー内にだけ書き込まれます。</p>

@@ -4,12 +4,12 @@ seo: CSV als spreadsheet, en Markdown-tabellen
 description: Bewerk CSV-, TSV- en Excel-bestanden als spreadsheet, met formules, filters, grafieken en draaitabellen, en maak Markdown-tabellen op en sorteer ze.
 -->
 <h2>CSV-bestanden als tabel</h2>
-<p><b>Beeld &gt; CSV Table View</b> toont het actieve CSV- of TSV-bestand als spreadsheet, in het eigen tabblad van het bestand. Elk tabblad behoudt zijn keuze, ook na een herstart. <b>Open as Text</b>, of dezelfde opdracht nogmaals, gaat terug naar de tekst, met de cursor in de cel die je had geselecteerd. Een wijziging in de tabel is één ongedaan-maakstap van het document. Alleen de velden die je wijzigt worden geschreven; de rest van het bestand blijft zoals het is.</p>
+<p><b>Beeld &gt; CSV-tabelweergave</b> toont het actieve CSV- of TSV-bestand als spreadsheet, in het eigen tabblad van het bestand. Elk tabblad behoudt zijn keuze, ook na een herstart. <b>Openen als tekst</b>, of dezelfde opdracht nogmaals, gaat terug naar de tekst, met de cursor in de cel die je had geselecteerd. Een wijziging in de tabel is één ongedaan-maakstap van het document. Alleen de velden die je wijzigt worden geschreven; de rest van het bestand blijft zoals het is.</p>
 <figure><img src="/docs-img/csv-table.webp" alt="CSV Table View met een lijst reizen in het tabblad van het bestand, een geselecteerd blok cellen en eronder hun som en gemiddelde"><figcaption>Een CSV-bestand als spreadsheet, in zijn eigen tabblad.</figcaption></figure>
 <ul>
-<li>De pijlknoppen naast de letter van een kolom sorteren erop: oplopend, aflopend en terug zoals in het bestand. Het bestand behoudt zijn volgorde totdat je op <b>Apply Sort to File</b> klikt.</li>
+<li>De pijlknoppen naast de letter van een kolom sorteren erop: oplopend, aflopend en terug zoals in het bestand. Het bestand behoudt zijn volgorde totdat je op <b>Sortering toepassen op bestand</b> klikt.</li>
 <li><b>Filter</b> toont alleen de rijen met de tekst die je typt. Om <a href="#filters">één kolom</a> te filteren gebruik je de trechter naast de letter ervan.</li>
-<li>Het <b>Scheidingstekens</b> wordt vanzelf bepaald. Kies komma, puntkomma, tab of pipe als de gok fout is, en vink <b>First row is header</b> aan als dat zo is: de kop blijft dan in beeld.</li>
+<li>Het <b>Scheidingstekens</b> wordt vanzelf bepaald. Kies komma, puntkomma, tab of pipe als de gok fout is, en vink <b>Eerste rij is koptekst</b> aan als dat zo is: de kop blijft dan in beeld.</li>
 <li>Sleep de rand van de letter van een kolom om de breedte te wijzigen, of dubbelklik erop om haar op de tekst aan te passen.</li>
 <li>Sleep de schuifbalken rechts en onderaan om naar elke rij en kolom te gaan. De kolomletters, de kop en de rijnummers blijven in beeld.</li>
 <li><b>Zoeken &gt; Zoeken</b> doorzoekt het bestand en selecteert de cel met het gevondene.</li>
@@ -42,30 +42,30 @@ description: Bewerk CSV-, TSV- en Excel-bestanden als spreadsheet, met formules,
 <li>Tekst: <code>CONCAT</code>, <code>LEFT</code>, <code>RIGHT</code>, <code>MID</code>, <code>LEN</code>, <code>UPPER</code>, <code>LOWER</code>, <code>TRIM</code>, en <code>&amp;</code> om teksten samen te voegen</li>
 </ul>
 <p>In een bestand waarvan de getallen een decimale komma hebben, zoals <code>2,5</code>, gebruiken formules die ook, met puntkomma's tussen de argumenten: <code>=ROUND(A2*1,2;1)</code>.</p>
-<p>Voor een programma dat geen formules kan lezen, selecteer je de cellen en kies je <b>Replace Formulas with Results</b> in het menu van een rechtsklik.</p>
+<p>Voor een programma dat geen formules kan lezen, selecteer je de cellen en kies je <b>Formules vervangen door resultaten</b> in het menu van een rechtsklik.</p>
 
 <h2 id="filters">Filteren op kolom</h2>
-<p>De trechter naast de letter van een kolom opent het filter van die kolom. Kies een voorwaarde, zoals <b>Contains</b>, <b>Is more than</b> of <b>Is between</b>, of vink de waarden uit die je niet wilt zien. Een zoekopdracht vindt een waarde in een lange lijst, en het getal naast elke waarde zegt hoeveel rijen haar hebben.</p>
+<p>De trechter naast de letter van een kolom opent het filter van die kolom. Kies een voorwaarde, zoals <b>Bevat</b>, <b>Is meer dan</b> of <b>Ligt tussen</b>, of vink de waarden uit die je niet wilt zien. Een zoekopdracht vindt een waarde in een lange lijst, en het getal naast elke waarde zegt hoeveel rijen haar hebben.</p>
 <figure><img src="/docs-img/csv-filter.webp" alt="Het filter van de kolom Region, met de waarde East uitgevinkt en de andere drie regio's aangevinkt"><figcaption>Rijen van de regio East zijn verborgen.</figcaption></figure>
-<p>Een rij wordt getoond als ze door de filters van alle kolommen komt. Een gekleurde trechter is een ingeschakeld filter, en <b>Clear Filters</b> haalt ze allemaal weg. Filters verbergen alleen rijen in de tabel: het bestand behoudt elke rij.</p>
+<p>Een rij wordt getoond als ze door de filters van alle kolommen komt. Een gekleurde trechter is een ingeschakeld filter, en <b>Filters wissen</b> haalt ze allemaal weg. Filters verbergen alleen rijen in de tabel: het bestand behoudt elke rij.</p>
 
 <h2 id="pivot-tables">Draaitabellen</h2>
-<p><b>Pivot Table</b>, bovenaan de tabel, groepeert de rijen op de waarden van een kolom en telt een andere op. Kies wat de <b>Rows</b> vormt, wat de <b>Columns</b> vormt als je die wilt, en wat er onder <b>Values</b> moet worden berekend: een som, aantal, gemiddelde, kleinste, grootste of hoeveel verschillende waarden er zijn. Datums zoals <code>2026-12-24</code> kunnen per maand, kwartaal of jaar worden gegroepeerd.</p>
+<p><b>Draaitabel</b>, bovenaan de tabel, groepeert de rijen op de waarden van een kolom en telt een andere op. Kies wat de <b>Rijen</b> vormt, wat de <b>Kolommen</b> vormt als je die wilt, en wat er onder <b>Waarden</b> moet worden berekend: een som, aantal, gemiddelde, kleinste, grootste of hoeveel verschillende waarden er zijn. Datums zoals <code>2026-12-24</code> kunnen per maand, kwartaal of jaar worden gegroepeerd.</p>
 <figure><img src="/docs-img/csv-pivot.webp" alt="Een draaitabel met de verkochte eenheden per regio, één kolom per product, en totalen"><figcaption>Verkochte eenheden, per regio en product.</figcaption></figure>
-<p>Hij telt alleen de rijen die de filters doorlaten, en volgt elke wijziging van de tabel. <b>Kopiëren</b> zet hem op het klembord, <b>Open as CSV</b> opent hem in een nieuw tabblad en <b>Chart It</b> tekent hem.</p>
+<p>Hij telt alleen de rijen die de filters doorlaten, en volgt elke wijziging van de tabel. <b>Kopiëren</b> zet hem op het klembord, <b>Openen als CSV</b> opent hem in een nieuw tabblad en <b>Grafiek maken</b> tekent hem.</p>
 
 <h2 id="charts">Grafieken</h2>
-<p><b>Chart</b> tekent de getoonde rijen als kolommen, balken, lijnen, een vlak, een cirkel- of spreidingsgrafiek. Kies de kolom die de groepen benoemt en een of meer kolommen met de waarden. Hebben meerdere rijen dezelfde naam, dan telt <b>Same name</b> ze op, telt ze of neemt het gemiddelde. Wijs een deel van de grafiek aan om de getallen te lezen.</p>
+<p><b>Grafiek</b> tekent de getoonde rijen als kolommen, balken, lijnen, een vlak, een cirkel- of spreidingsgrafiek. Kies de kolom die de groepen benoemt en een of meer kolommen met de waarden. Hebben meerdere rijen dezelfde naam, dan telt <b>Zelfde naam</b> ze op, telt ze of neemt het gemiddelde. Wijs een deel van de grafiek aan om de getallen te lezen.</p>
 <figure><img src="/docs-img/csv-chart.webp" alt="Een grafiek met een gestapelde kolom per regio, een kleur per product en de getallen van één regio naast de aanwijzer"><figcaption>Een grafiek van de draaitabel.</figcaption></figure>
-<p><b>Copy Picture</b>, <b>Save as PNG</b> en <b>Save as SVG</b> geven je de grafiek op een witte achtergrond, voor een document of dia. NotepadEX onthoudt de grafiek en de draaitabel van elk bestand.</p>
+<p><b>Afbeelding kopiëren</b>, <b>Opslaan als PNG</b> en <b>Opslaan als SVG</b> geven je de grafiek op een witte achtergrond, voor een document of dia. NotepadEX onthoudt de grafiek en de draaitabel van elk bestand.</p>
 
 <h2 id="excel">Excel-bestanden</h2>
-<p>Open een <code>.xlsx</code>- of <code>.xlsm</code>-werkmap zoals elk ander bestand. Het tabblad toont een van de bladen als tabel, en <b>Sheet</b> gaat naar de andere. Wijzig cellen, rijen en kolommen zoals in een CSV-bestand en sla op met <kbd>Ctrl+S</kbd>. Alleen de gewijzigde cellen worden in de werkmap geschreven: de opmaak, grafieken, macro's en andere bladen blijven.</p>
+<p>Open een <code>.xlsx</code>- of <code>.xlsm</code>-werkmap zoals elk ander bestand. Het tabblad toont een van de bladen als tabel, en <b>Vel</b> gaat naar de andere. Wijzig cellen, rijen en kolommen zoals in een CSV-bestand en sla op met <kbd>Ctrl+S</kbd>. Alleen de gewijzigde cellen worden in de werkmap geschreven: de opmaak, grafieken, macro's en andere bladen blijven.</p>
 <figure><img src="/docs-img/excel.webp" alt="Een werkmap met een begroting: het blad als tabel met datums, bedragen en percentages"><figcaption>Een blad van een Excel-werkmap.</figcaption></figure>
 <ul>
-<li><b>Open as Text</b> toont het blad als CSV, met formules zoals in Excel.</li>
+<li><b>Openen als tekst</b> toont het blad als CSV, met formules zoals in Excel.</li>
 <li>Een grijs resultaat komt van Excel: NotepadEX kan die formule niet uitrekenen en toont wat Excel had toen het bestand werd opgeslagen. Excel rekent alle formules opnieuw uit als het de werkmap opent.</li>
-<li><b>Save as Excel</b> slaat een kopie van een CSV-bestand op als werkmap, en <b>Save as CSV</b> slaat op wat een blad toont. <b>Bestand &gt; Opslaan als</b> met de extensie <code>.xlsx</code> of <code>.csv</code> doet hetzelfde en gaat verder met het nieuwe bestand.</li>
+<li><b>Opslaan als Excel</b> slaat een kopie van een CSV-bestand op als werkmap, en <b>Opslaan als CSV</b> slaat op wat een blad toont. <b>Bestand &gt; Opslaan als</b> met de extensie <code>.xlsx</code> of <code>.csv</code> doet hetzelfde en gaat verder met het nieuwe bestand.</li>
 </ul>
 <p>Enkele dingen om te weten voordat je een werkmap wijzigt:</p>
 <ul>
@@ -77,11 +77,11 @@ description: Bewerk CSV-, TSV- en Excel-bestanden als spreadsheet, met formules,
 <p>De desktop-app leest en wijzigt werkmappen in een <a href="/docs/files/image-and-pdf-viewers/#protection">afgeschermd proces</a>, zodat een schadelijke werkmap je andere bestanden niet kan bereiken.</p>
 
 <h2>Markdown-tabellen</h2>
-<p>Met de cursor in een Markdown-tabel heeft <b>Bewerken &gt; Markdown Table</b> de opdrachten om eraan te werken:</p>
+<p>Met de cursor in een Markdown-tabel heeft <b>Bewerken &gt; Markdown-tabel</b> de opdrachten om eraan te werken:</p>
 <ul>
-<li><b>Format Table</b> lijnt de kolommen uit.</li>
+<li><b>Tabel opmaken</b> lijnt de kolommen uit.</li>
 <li>Rijen en kolommen invoegen en verwijderen, en een kolom naar links of rechts verplaatsen.</li>
 <li>Een kolom links, gecentreerd of rechts uitlijnen.</li>
 <li>De rijen sorteren op de kolom van de cursor, oplopend of aflopend.</li>
 </ul>
-<p><kbd>Tab</kbd> en <kbd>Shift+Tab</kbd> bewegen tussen de cellen. <b>Insert Table</b> begint een nieuwe, en <b>Convert CSV/TSV Selection to Table</b> maakt er een van de geselecteerde regels.</p>
+<p><kbd>Tab</kbd> en <kbd>Shift+Tab</kbd> bewegen tussen de cellen. <b>Tabel invoegen</b> begint een nieuwe, en <b>CSV/TSV-selectie converteren naar tabel</b> maakt er een van de geselecteerde regels.</p>

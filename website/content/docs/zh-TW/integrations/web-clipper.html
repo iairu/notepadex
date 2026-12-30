@@ -8,7 +8,7 @@ description: 用 Web Clipper 從 Chrome、Edge 或 Firefox 將整個網頁，或
 
 <h2>設定步驟</h2>
 <ol class="steps">
-<li>在 NotepadEX 開啟 <b>工具 &gt; Integrations &gt; Web Clipper...</b> 並勾選 <b>Receive clips from the browser extension</b>。</li>
+<li>在 NotepadEX 開啟 <b>工具 &gt; 整合 &gt; 網頁剪輯器...</b> 並勾選 <b>接收瀏覽器延伸模組傳來的剪輯</b>。</li>
 <li>若不想用 <code>Documents/NotepadEX/Clippings</code>，請選擇資料夾。複製配對金鑰並按一下 <b>儲存</b>。</li>
 <li>取得專案的 <a href="{{repo}}/tree/main/clipper"><code>clipper</code> 資料夾</a>。在 Chrome 或 Edge 開啟 <code>chrome://extensions</code>，開啟 <b>Developer mode</b>，按一下 <b>Load unpacked</b> 並選該資料夾。在 Firefox 開啟 <code>about:debugging#/runtime/this-firefox</code>，按一下 <b>Load Temporary Add-on...</b> 並選其 <code>manifest.json</code>。</li>
 <li>開啟擴充功能的選項，貼上配對金鑰並按一下 <b>Test Connection</b>。</li>
@@ -16,11 +16,11 @@ description: 用 Web Clipper 從 Chrome、Edge 或 Firefox 將整個網頁，或
 
 <h2>剪藏頁面</h2>
 <ul>
-<li>工具列按鈕（<kbd>Alt+Shift+K</kbd>）開啟彈出視窗，可變更標題、選擇 <b>Article</b>、<b>Whole page</b> 或 <b>Selection</b>，並加標籤。</li>
+<li>工具列按鈕（<kbd>Alt+Shift+K</kbd>）開啟彈出視窗，可變更標題、選擇 <b>Article</b>、<b>Whole page</b> 或 <b>選取範圍</b>，並加標籤。</li>
 <li>在頁面或選取範圍上按右鍵有相同選項。</li>
 <li><kbd>Alt+Shift+J</kbd> 立即剪藏：有選取範圍則剪藏它，否則剪藏文章。筆記儲存後按鈕顯示 ✓。</li>
 </ul>
 <p><b>Article</b> 保留正文，略去選單、側欄和頁尾。每次剪藏是以標題命名的新檔案，頂端有位址、日期和標籤。絕不覆寫任何筆記。</p>
 
 <h2>安全嗎？</h2>
-<p>接收端只在方塊勾選時執行，且僅在你的電腦上：網路上的其他人無法連到，網頁會被拒絕。擴充功能必須傳送配對金鑰，<b>New Key</b> 可更換金鑰。筆記只寫入你選擇的資料夾內。</p>
+<p>接收端只在方塊勾選時執行，且僅在你的電腦上：網路上的其他人無法連到，網頁會被拒絕。擴充功能必須傳送配對金鑰，<b>新金鑰</b> 可更換金鑰。筆記只寫入你選擇的資料夾內。</p>

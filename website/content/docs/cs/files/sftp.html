@@ -9,26 +9,26 @@ description: Procházejte server přes SSH, otevírejte jeho soubory a ukládejt
 
 <h2>Otevření souboru</h2>
 <ol>
-<li>Zvolte <b>Soubor &gt; Open from Server (SFTP)...</b> (nebo <b>File: Open from Server</b> v paletě příkazů).</li>
-<li>Napište server: <code>user@host</code>, <code>user@host:port</code> nebo název <code>Host</code> ze svého <code>~/.ssh/config</code>. Klikněte na <b>Connect</b>.</li>
+<li>Zvolte <b>Soubor &gt; Otevřít ze serveru (SFTP)...</b> (nebo <b>File: Open from Server</b> v paletě příkazů).</li>
+<li>Napište server: <code>user@host</code>, <code>user@host:port</code> nebo název <code>Host</code> ze svého <code>~/.ssh/config</code>. Klikněte na <b>Připojit</b>.</li>
 <li>Procházejte složky (dvojklikem vstoupíte, ⬆ jde nahoru, nebo napište cestu) a dvojklikem soubor otevřete.</li>
 </ol>
 <p>Příkazový řádek přijímá i adresy URL: <code>notepadex sftp://me@example.com/etc/nginx/nginx.conf</code>. <code>sftp://host/~/notes.txt</code> je soubor v domovské složce.</p>
-<p>Záhlaví karty ukazuje adresu <code>sftp://</code> souboru. Použité servery a poslední složka každého jsou vypsány pod <b>Recent</b>.</p>
+<p>Záhlaví karty ukazuje adresu <code>sftp://</code> souboru. Použité servery a poslední složka každého jsou vypsány pod <b>Nedávné</b>.</p>
 
 <h2>Uložit</h2>
 <ul>
 <li><b>Uložit</b> (Ctrl+S) zapíše soubor zpět na server. Soubor si ponechá vlastníka a oprávnění.</li>
 <li>Když někdo soubor na serveru od jeho otevření změnil, NotepadEX se před přepsáním jeho verze zeptá.</li>
 <li>Když server není dostupný, dostanete zprávu a dokument zůstane změněný: zkuste uložit znovu.</li>
-<li><b>Soubor &gt; Save to Server (SFTP)...</b> uloží aktuální dokument (i nový) do složky na serveru.</li>
+<li><b>Soubor &gt; Uložit na server (SFTP)...</b> uloží aktuální dokument (i nový) do složky na serveru.</li>
 </ul>
 
 <h2>Přihlášení</h2>
 <p>NotepadEX používá program <code>ssh</code> vašeho systému (OpenSSH, dodávaný s Windows 10 a novějšími, macOS a Linuxem), takže vaše klíče, SSH agent, <code>~/.ssh/config</code> (aliasy hostitelů, uživatelé, porty, skokové servery) a <code>known_hosts</code> fungují jako v terminálu.</p>
 <ul>
-<li>Nejdřív se zkusí <b>klíče a agent</b>. Potřebujete-li heslo nebo přístupovou frázi klíče, který není v agentovi, napište ji do pole <b>Password</b> a připojte se znovu. Uchovává se v paměti do ukončení NotepadEX, nikdy na disku. Hesla vyžadují OpenSSH 8.4 nebo novější (Windows 11, aktuální macOS a Linux); se starším použijte klíč.</li>
-<li id="host-key"><b>Než NotepadEX začne novému serveru důvěřovat, zeptá se.</b> Při prvním připojení ukáže otisk klíče hostitele serveru. Porovnejte ho s tím od poskytovatele nebo správce a klikněte na <b>Trust and Connect</b>, čímž se klíč přidá do <code>known_hosts</code>, nebo na <b>Don't Connect</b>. Vaše heslo se neposílá, dokud neodpovíte. Vzdálené složky, git, dev kontejnery a databáze přes SSH se ptají stejně a terminál se ptá v terminálu.</li>
+<li>Nejdřív se zkusí <b>klíče a agent</b>. Potřebujete-li heslo nebo přístupovou frázi klíče, který není v agentovi, napište ji do pole <b>Heslo</b> a připojte se znovu. Uchovává se v paměti do ukončení NotepadEX, nikdy na disku. Hesla vyžadují OpenSSH 8.4 nebo novější (Windows 11, aktuální macOS a Linux); se starším použijte klíč.</li>
+<li id="host-key"><b>Než NotepadEX začne novému serveru důvěřovat, zeptá se.</b> Při prvním připojení ukáže otisk klíče hostitele serveru. Porovnejte ho s tím od poskytovatele nebo správce a klikněte na <b>Důvěřovat a připojit</b>, čímž se klíč přidá do <code>known_hosts</code>, nebo na <b>Nepřipojovat</b>. Vaše heslo se neposílá, dokud neodpovíte. Vzdálené složky, git, dev kontejnery a databáze přes SSH se ptají stejně a terminál se ptá v terminálu.</li>
 <li>Pokud se klíč serveru později změní, NotepadEX se odmítne připojit, stejně jako <code>ssh</code>.</li>
 <li>Tato otázka vyžaduje OpenSSH 8.4 nebo novější. Se starším se jednou připojte přes <code>ssh</code> v terminálu a klíč přijměte.</li>
 <li>Pokud ve Windows žádné <code>ssh</code> není, nainstalujte ho v Nastavení &gt; Systém &gt; Volitelné funkce &gt; Klient OpenSSH.</li>
@@ -38,7 +38,7 @@ description: Procházejte server přes SSH, otevírejte jeho soubory a ukládejt
 <p>Otevřený soubor je kopie na vašem počítači ve složce mezipaměti NotepadEX (<code>%LOCALAPPDATA%\NotepadEX\sftp</code> ve Windows, <code>~/Library/Caches/NotepadEX/sftp</code> v macOS, <code>~/.cache/notepadex/sftp</code> v Linuxu). Funguje na ní vše, co pracuje se soubory: relace, poslední soubory, zvýrazňování syntaxe. Uložení zapíše kopii a pak ji odešle na server. Byla-li mezipaměť vymazána, soubor z minulé relace se ze serveru stáhne znovu. Otevřít lze soubory libovolné velikosti: během stahování velkého se ukazuje průběh s tlačítkem Cancel a znovu se nestahuje, dokud se na serveru nezmění.</p>
 
 <h2 id="shared-connection">Práce ve složce na serveru</h2>
-<p>Git a souborové příkazy složky otevřené přes <b>Soubor &gt; Open Remote Folder (SSH)</b> sdílejí jedno spojení, takže se k serveru nepřihlašují pokaždé. Čím je server dál, tím víc času to ušetří.</p>
+<p>Git a souborové příkazy složky otevřené přes <b>Soubor &gt; Otevřít vzdálenou složku (SSH)</b> sdílejí jedno spojení, takže se k serveru nepřihlašují pokaždé. Čím je server dál, tím víc času to ušetří.</p>
 <ul>
 <li><b>Změny na serveru se ukazují samy.</b> Když tam jiný program vytváří, mění nebo maže soubory, Průzkumník a panel Git se po několika sekundách přizpůsobí. U velmi velkých složek to trvá déle. Změny uvnitř <code>node_modules</code>, na jiných discích připojených do složky a v dev kontejnerech se ukazují pomaleji.</li>
 <li><b>Ztracené spojení se naváže znovu</b>, například po uspání notebooku. Pokud se přerušilo během změny na serveru, například commitu, NotepadEX to řekne a akci neopakuje: podívejte se, zda proběhla.</li>

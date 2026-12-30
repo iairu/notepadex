@@ -8,16 +8,16 @@ description: Hur NotepadEX berättar om en ny version och hur du uppdaterar på 
 
 <h2>Uppdateringar installerar sig själva</h2>
 <p>När NotepadEX startar frågar det GitHub efter den senaste utgåvan. Är den nyare än din laddas den ner i bakgrunden medan du arbetar. Statusfältet visar hur långt nedladdningen har kommit; klicka där för att avbryta den eller läsa vad som är nytt.</p>
-<p>En ny version går först till en av tio datorer, till hälften av dem en dag senare och till alla efter två dagar, så att ett fel upptäcks innan alla har det. Din dator lottar själv fram sin plats, på nytt för varje version, och skickar den ingenstans. Tills det är dess tur får den versionen före. Vill du ha den nyaste direkt, välj <b>? &gt; Update NotepadEX</b>.</p>
+<p>En ny version går först till en av tio datorer, till hälften av dem en dag senare och till alla efter två dagar, så att ett fel upptäcks innan alla har det. Din dator lottar själv fram sin plats, på nytt för varje version, och skickar den ingenstans. Tills det är dess tur får den versionen före. Vill du ha den nyaste direkt, välj <b>? &gt; Uppdatera NotepadEX</b>.</p>
 <p>Om nedladdningen avbryts, för att anslutningen bryts eller du avslutar NotepadEX eller stänger av datorn, fortsätter den där den var vid nästa start. En avbruten installation provas en gång till utan att uppdateringen laddas ner igen.</p>
-<p>Uppdateringen installeras efter att du har avslutat NotepadEX, hur lång tid det än dröjer. En AppImage ersätts på plats och behåller filnamnet. Den stänger aldrig NotepadEX och väntar på det sista fönstret. Vill du ha den direkt klickar du på <b>Update ready</b> i statusfältet och väljer <b>Restart Now</b>: din session kommer tillbaka. Med Windows-installationsprogrammet och .deb-paketet ber systemet om lov innan något installeras. Nekar du provas den versionen inte igen förrän du ber om det.</p>
+<p>Uppdateringen installeras efter att du har avslutat NotepadEX, hur lång tid det än dröjer. En AppImage ersätts på plats och behåller filnamnet. Den stänger aldrig NotepadEX och väntar på det sista fönstret. Vill du ha den direkt klickar du på <b>Uppdatering redo</b> i statusfältet och väljer <b>Starta om nu</b>: din session kommer tillbaka. Med Windows-installationsprogrammet och .deb-paketet ber systemet om lov innan något installeras. Nekar du provas den versionen inte igen förrän du ber om det.</p>
 <p>Varje uppdatering är signerad av utvecklaren, med en nyckel som inte förvaras på GitHub. NotepadEX kontrollerar signaturen innan något installeras och vägrar en uppdatering utan. En nyss publicerad utgåva kan dröja med att signeras; NotepadEX erbjuder den efter det.</p>
 <p>macOS-paketen för en utgåva kan komma en tid efter de andra. <a href="/downloads/">Nedladdningssidan</a> och webbappen stannar på versionen före tills de finns.</p>
 <p><b>Inställningar &gt; Övrigt &gt; Uppdatera automatiskt</b> har tre val:</p>
 <ul>
-<li><b>Enable on NotepadEX startup</b> fungerar som beskrivet ovan.</li>
-<li><b>Enable on NotepadEX exit</b> söker efter en uppdatering, laddar ner och installerar den först efter att du har avslutat. En avbruten nedladdning fortsätter nästa gång du avslutar.</li>
-<li><b>Inaktivera</b> överlåter det åt dig: <b>? &gt; Update NotepadEX</b> söker när som helst.</li>
+<li><b>Aktivera när NotepadEX startar</b> fungerar som beskrivet ovan.</li>
+<li><b>Aktivera när NotepadEX avslutas</b> söker efter en uppdatering, laddar ner och installerar den först efter att du har avslutat. En avbruten nedladdning fortsätter nästa gång du avslutar.</li>
+<li><b>Inaktivera</b> överlåter det åt dig: <b>? &gt; Uppdatera NotepadEX</b> söker när som helst.</li>
 </ul>
 <p>Windows-installationsprogrammet frågar också om detta, med <b>Update NotepadEX automatically</b> på sista sidan. Bocken står som du hade den, och en uppdatering som NotepadEX själv installerar frågar inte igen.</p>
 <p>Bakom en proxy anger du den i <b>? &gt; Ange uppdateringsproxy</b>. En kopia från en annan pakethanterare än winget, eller i en mapp du inte kan skriva till, uppdaterar sig inte; statusfältet talar då bara om den nya versionen.</p>
@@ -47,5 +47,5 @@ description: Hur NotepadEX berättar om en ny version och hur du uppdaterar på 
 </div><!-- /os -->
 
 <h2>Vilken version har jag?</h2>
-<p><b>? &gt; About NotepadEX</b> visar versionen. <b>? &gt; Felsökningsinformation</b> lägger till bitversion, programmets sökväg, kommandoraden och de viktigaste inställningarna, redo att klistra in i ett <a href="{{newissue}}">GitHub-ärende</a>.</p>
+<p><b>? &gt; Om NotepadEX</b> visar versionen. <b>? &gt; Felsökningsinformation</b> lägger till bitversion, programmets sökväg, kommandoraden och de viktigaste inställningarna, redo att klistra in i ett <a href="{{newissue}}">GitHub-ärende</a>.</p>
 <figure><img src="/docs-img/about-notepadex.webp" alt="Dialogrutan About NotepadEX som visar versionsnumret, länken till hemsidan och texten för GNU General Public License"><figcaption>Dialogrutan Om.</figcaption></figure>

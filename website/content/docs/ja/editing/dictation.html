@@ -8,8 +8,8 @@ description: 自分のコンピューターで動く Whisper 音声モデルを�
 
 <h2 id="set-up">音声入力を設定する</h2>
 <ol class="steps" data-howto="NotepadEX で音声入力を設定する">
-<li><b>編集 &gt; Dictation &gt; Dictation Settings</b> を選びます。</li>
-<li>音声モデルの横の <b>Download</b> をクリックします。<b>Base</b> が始めるのに適しています。</li>
+<li><b>編集 &gt; 音声入力 &gt; 音声入力の設定</b> を選びます。</li>
+<li>音声モデルの横の <b>ダウンロード</b> をクリックします。<b>Base</b> が始めるのに適しています。</li>
 <li>話す <b>言語</b> を選びます。NotepadEX が自動で判別することもできますが、選んだほうが速く正確です。</li>
 </ol>
 <figure><img src="/docs-img/dictation-settings.webp" alt="4 つの音声モデルがある NotepadEX の Dictation Settings ウィンドウ"><figcaption>Download をクリックするまで何もダウンロードされません。</figcaption></figure>
@@ -25,7 +25,7 @@ description: 自分のコンピューターで動く Whisper 音声モデルを�
 <p>モデルは約 100 言語に対応します。スロバキア語やチェコ語などの話者が少ない言語には、Small か Large v3 Turbo を使ってください。</p>
 
 <h2 id="dictate">音声入力する</h2>
-<p>テキストを入れる位置にキャレットを置いて <kbd>Ctrl+F9</kbd> を押すか、<b>編集 &gt; Dictation &gt; Dictate at the Caret</b> を選びます。話して少し間を置くと、間ごとにテキストが書き込まれます。もう一度 <kbd>Ctrl+F9</kbd> を押すと停止します。1 分間無音が続くと自動的に停止し、時間は設定で変更できます。</p>
+<p>テキストを入れる位置にキャレットを置いて <kbd>Ctrl+F9</kbd> を押すか、<b>編集 &gt; 音声入力 &gt; カーソル位置に音声入力</b> を選びます。話して少し間を置くと、間ごとにテキストが書き込まれます。もう一度 <kbd>Ctrl+F9</kbd> を押すと停止します。1 分間無音が続くと自動的に停止し、時間は設定で変更できます。</p>
 <p>句読点はモデルが自動で付けます。19 の言語では、声で指示することもできます。</p>
 <table>
 <thead><tr><th>言う言葉</th><th>得られるもの</th></tr></thead>
@@ -38,18 +38,18 @@ description: 自分のコンピューターで動く Whisper 音声モデルを�
 <tr><td>stop dictation</td><td>音声入力を終了します</td></tr>
 </tbody>
 </table>
-<p><b>undo that</b> と <b>stop dictation</b> は、前後に間を置いて単独で言います。設定の <b>What you can say</b> には、お使いの言語の言葉が一覧表示されます。<b>Punctuation</b> では、声で指示した記号だけにするか、モデルが書いた記号だけにするかを選べます。</p>
-<p>モデルが正しくつづれるように、名前や珍しい単語を <b>Names and words</b> に追加します。</p>
+<p><b>undo that</b> と <b>stop dictation</b> は、前後に間を置いて単独で言います。設定の <b>What you can say</b> には、お使いの言語の言葉が一覧表示されます。<b>句読点</b> では、声で指示した記号だけにするか、モデルが書いた記号だけにするかを選べます。</p>
+<p>モデルが正しくつづれるように、名前や珍しい単語を <b>名前と用語</b> に追加します。</p>
 
 <h2 id="audio-files">音声ファイルをテキストにする</h2>
 <ol class="steps" data-howto="NotepadEX で音声ファイルを文字起こしする">
-<li><b>編集 &gt; Dictation &gt; Transcribe Audio File</b> を選び、録音か動画を選びます。</li>
+<li><b>編集 &gt; 音声入力 &gt; 音声ファイルを文字起こし</b> を選び、録音か動画を選びます。</li>
 <li>言語と、出力内容（テキスト、時刻付きテキスト、字幕（SRT または WebVTT））を選びます。</li>
-<li><b>Transcribe</b> をクリックします。テキストは、書かれていくとおりに新しい文書に表示されます。</li>
+<li><b>文字起こし</b> をクリックします。テキストは、書かれていくとおりに新しい文書に表示されます。</li>
 </ol>
-<p>NotepadEX は、MP3、M4A、WAV、FLAC、Ogg、Opus、AIFF、CAF ファイルと、MP4、MOV、MKV、WebM 動画の音声を読み込みます。<b>Translate into English</b> は、Large v3 Turbo 以外のすべてのモデルで、何語の音声でも英語で書き出します。</p>
+<p>NotepadEX は、MP3、M4A、WAV、FLAC、Ogg、Opus、AIFF、CAF ファイルと、MP4、MOV、MKV、WebM 動画の音声を読み込みます。<b>英語に翻訳</b> は、Large v3 Turbo 以外のすべてのモデルで、何語の音声でも英語で書き出します。</p>
 
 <p>録音をノートに残し、クリックすると該当箇所を聞き直せる文字起こしを付けるには、<a href="/docs/notes/handwriting-and-recordings/">手書きと録音</a>を参照してください。</p>
 
 <h2 id="problems">声が認識されない場合</h2>
-<p>Windows では、<b>設定 &gt; Privacy &amp; security &gt; Microphone</b> でデスクトップアプリのマイクの使用を許可します。macOS では、<b>System Settings &gt; Privacy &amp; Security &gt; Microphone</b> で NotepadEX を許可します。Linux では、NotepadEX は <code>parec</code>、<code>pw-record</code>、<code>arecord</code> のいずれかで録音するため、どれかがインストールされている必要があります。マイクが複数ある場合は、音声入力の設定で正しいものを選んでください。</p>
+<p>Windows では、<b>設定 &gt; Privacy &amp; security &gt; マイク</b> でデスクトップアプリのマイクの使用を許可します。macOS では、<b>System Settings &gt; Privacy &amp; Security &gt; マイク</b> で NotepadEX を許可します。Linux では、NotepadEX は <code>parec</code>、<code>pw-record</code>、<code>arecord</code> のいずれかで録音するため、どれかがインストールされている必要があります。マイクが複数ある場合は、音声入力の設定で正しいものを選んでください。</p>

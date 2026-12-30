@@ -11,14 +11,14 @@ description: Ako stiahnuť a nainštalovať NotepadEX: inštalátor alebo zip pr
 <div data-os="windows">
 <p>Podporované sú Windows 10 a Windows 11 na x64. K dispozícii sú dve zostavenia:</p>
 <ul>
-<li><a href="/downloads/latest/windows-msi/"><b>Inštalátor (.msi)</b></a>: nainštaluje do <code>C:\Program Files\NotepadEX</code>, pridá položku do ponuky Štart a pridá <b>Edit with NotepadEX</b> do ponuky pravého tlačidla Prieskumníka.</li>
+<li><a href="/downloads/latest/windows-msi/"><b>Inštalátor (.msi)</b></a>: nainštaluje do <code>C:\Program Files\NotepadEX</code>, pridá položku do ponuky Štart a pridá <b>Upraviť v NotepadEX</b> do ponuky pravého tlačidla Prieskumníka.</li>
 <li><a href="/downloads/latest/windows-zip/"><b>Prenosná verzia (.zip)</b></a>: rozbaľte ju kamkoľvek, napríklad na USB kľúč, a spustite <code>notepadex.exe</code>. Do registra sa nič nezapisuje.</li>
 </ul>
 <ol class="steps" data-howto="Inštalácia NotepadEX na Windows">
 <li>Zo stránky stiahnutia si stiahnite <b>NotepadEX-windows-x64.msi</b>.</li>
 <li>Spustite ho. Inštalátor zatiaľ nie je podpísaný, preto vás Microsoft Defender SmartScreen môže pri prvom spustení varovať: zvoľte <b>Ďalšie informácie</b> a potom <b>Spustiť aj tak</b>.</li>
 <li>Prejdite sprievodcom: privítanie, licencia, cieľový priečinok, pripravené na inštaláciu.</li>
-<li>Na poslednej stránke zaškrtnite, čo chcete: <b>Launch NotepadEX</b>, <a href="/docs/getting-started/updating/"><b>Update NotepadEX automatically</b></a>, otváranie súborov <b>.md</b> v NotepadEX a otváranie súborov <b>.txt</b> v NotepadEX. Kliknite na <b>Finish</b>. Príkazy <code>notepadex</code> a <code>nex</code> sú voliteľné: zaškrtnite <b>Install the notepadex and nex commands</b> na poslednej stránke inštalátora, alebo ich neskôr zapnite či vypnite v Predvoľbách na stránke <b>Rôzne</b>.</li>
+<li>Na poslednej stránke zaškrtnite, čo chcete: <b>Launch NotepadEX</b>, <a href="/docs/getting-started/updating/"><b>Update NotepadEX automatically</b></a>, otváranie súborov <b>.md</b> v NotepadEX a otváranie súborov <b>.txt</b> v NotepadEX. Kliknite na <b>Dokončiť</b>. Príkazy <code>notepadex</code> a <code>nex</code> sú voliteľné: zaškrtnite <b>Nainštalovať príkazy notepadex a nex</b> na poslednej stránke inštalátora, alebo ich neskôr zapnite či vypnite v Predvoľbách na stránke <b>Rôzne</b>.</li>
 </ol>
 <figure><img src="/docs-img/installer-wizard.webp" alt="Šesť stránok inštalátora NotepadEX pre Windows: uvítanie, licencia, cieľový priečinok, pripravené na inštaláciu, upozornenie na aktualizáciu a záverečná stránka so zaškrtávacími políčkami"><figcaption>Stránky inštalátora. Existujúca verzia sa nahradí v tom istom kroku a vaše nastavenia zostanú zachované.</figcaption></figure>
 <p>Windows chráni predvolenú aplikáciu, ktorú ste si už vybrali. Ak sa súbory .txt alebo .md už otvárajú v inom programe, inštalátor otvorí <b>Nastavenia &gt; Predvolené aplikácie</b> na stránke NotepadEX, kde zmenu potvrdíte jedným kliknutím.</p>
@@ -46,7 +46,7 @@ description: Ako stiahnuť a nainštalovať NotepadEX: inštalátor alebo zip pr
 <li>V prípade .deb spustite <code>sudo apt install ./notepadex_*_amd64.deb</code> v priečinku, kam ste ho stiahli.</li>
 <li>Pri .tar.gz ho rozbaľte a spustite <code>./notepadex</code>.</li>
 <li>Pri AppImage spustite <code>chmod +x NotepadEX-*.AppImage</code> (alebo vo vlastnostiach súboru povoľte spúšťanie) a potom ho otvorte. Ak hlási, že chýba FUSE, nainštalujte balík <code>fuse3</code> svojej distribúcie, alebo ho spustite s <code>--appimage-extract-and-run</code>.</li>
-<li>Ak chcete mať AppImage či rozbalený program v ponuke aplikácií s ikonou, presuňte súbor tam, kde ostane, spustite ho a zvoľte <b>Nastavenia &gt; Add to Applications Menu...</b>. <b>For all users</b> zapíše <code>/usr/share/applications/notepadex.desktop</code> a vypýta si heslo správcu; <b>Only for me</b> zapíše do <code>~/.local/share/applications</code> a nič nepýta. To isté okno položku aj odstráni.</li>
+<li>Ak chcete mať AppImage či rozbalený program v ponuke aplikácií s ikonou, presuňte súbor tam, kde ostane, spustite ho a zvoľte <b>Nastavenia &gt; Pridať do ponuky aplikácií...</b>. <b>Pre všetkých používateľov</b> zapíše <code>/usr/share/applications/notepadex.desktop</code> a vypýta si heslo správcu; <b>Iba pre mňa</b> zapíše do <code>~/.local/share/applications</code> a nič nepýta. To isté okno položku aj odstráni.</li>
 </ol>
 <p>Vaše nastavenia sa ukladajú do <code>~/.config/notepadex</code> (alebo <code>$XDG_CONFIG_HOME/notepadex</code>).</p>
 </div><!-- /panel -->

@@ -6,11 +6,11 @@ description: La fenêtre Préférences : toutes les pages de Notepad++ plus Titl
 <p><b>Paramètres &gt; Préférences...</b> contient les mêmes pages et paramètres que Notepad++, dans le même ordre, plus des pages pour ce qu’ajoute NotepadEX. Un champ de recherche trouve un paramètre par son nom, et la palette de commandes peut y mener directement.</p>
 <figure><img src="/docs-img/prefs-general.webp" alt="La fenêtre Préférences : le champ Search settings et la liste des pages à gauche, la page Général avec Langue, Barre d’état, Menu et Police de boîte de dialogue à droite"><figcaption>La fenêtre Préférences.</figcaption></figure>
 
-<p>Les réglages peuvent venir en ensembles. Un profil de <b>Paramètres &gt; Profiles</b> a ses propres préférences, raccourcis, thème, extensions et disposition des panneaux, ou les partage avec Default. Changez depuis le menu, la barre d’état ou la palette de commandes, liez un profil à un dossier, exportez-le en un seul fichier, ou créez-en un à partir des réglages de VS Code ou d’un Notepad++ installé avec <b>Importer</b>.</p>
+<p>Les réglages peuvent venir en ensembles. Un profil de <b>Paramètres &gt; Profils</b> a ses propres préférences, raccourcis, thème, extensions et disposition des panneaux, ou les partage avec Default. Changez depuis le menu, la barre d’état ou la palette de commandes, liez un profil à un dossier, exportez-le en un seul fichier, ou créez-en un à partir des réglages de VS Code ou d’un Notepad++ installé avec <b>Importer</b>.</p>
 
 <h2 id="find">Trouver un paramètre</h2>
 <ul>
-<li>Tapez dans <b>Search settings</b> (<kbd>Ctrl+F</kbd>) en haut à gauche. La liste ne garde que les pages ayant un paramètre dont le libellé contient votre texte.</li>
+<li>Tapez dans <b>Rechercher des paramètres</b> (<kbd>Ctrl+F</kbd>) en haut à gauche. La liste ne garde que les pages ayant un paramètre dont le libellé contient votre texte.</li>
 <li>Ou appuyez sur <kbd>Ctrl+Shift+P</kbd> et tapez <code>&gt;pref</code> suivi d’un mot, par exemple <code>&gt;pref blink</code>. Chaque contrôle de chaque page figure dans la palette de commandes sous la forme <b>Preferences: Page: setting</b>.</li>
 </ul>
 <figure><img src="/docs-img/palette-settings.webp" alt="La palette de commandes listant les paramètres correspondant à pref blink, comme Preferences: Editing 1: Caret Settings: Blink rate"><figcaption>Les paramètres dans la palette de commandes.</figcaption></figure>
@@ -18,9 +18,9 @@ description: La fenêtre Préférences : toutes les pages de Notepad++ plus Titl
 <figure><img src="/docs-img/palette-setting-jump.webp" alt="La page Zones d’édition 1 des Préférences avec le curseur de vitesse de clignotement entouré de rouge"><figcaption>Le paramètre choisi, entouré.</figcaption></figure>
 
 <h2 id="styles">Raccourcis et Préférences comme dans un autre éditeur</h2>
-<p>Au premier démarrage, NotepadEX demande les raccourcis de quel éditeur vous voulez, à quel éditeur les Préférences doivent ressembler, <a href="#graphics">avec quoi NotepadEX doit dessiner</a> et <a href="#frame-rate">à quelle fréquence</a>. Notepad++ est choisi jusqu’à ce que vous en preniez un autre. Rouvrez cette fenêtre plus tard avec <b>Paramètres &gt; Setup...</b>.</p>
+<p>Au premier démarrage, NotepadEX demande les raccourcis de quel éditeur vous voulez, à quel éditeur les Préférences doivent ressembler, <a href="#graphics">avec quoi NotepadEX doit dessiner</a> et <a href="#frame-rate">à quelle fréquence</a>. Notepad++ est choisi jusqu’à ce que vous en preniez un autre. Rouvrez cette fenêtre plus tard avec <b>Paramètres &gt; Configuration...</b>.</p>
 <ul>
-<li><b>Hotkeys</b> Notepad++, Zed, VS Code, Sublime Text, JetBrains, Emacs ou Vim. Un nouveau choix remplace les touches que vous avez vous-même attribuées à des commandes.</li>
+<li><b>Raccourcis clavier</b> Notepad++, Zed, VS Code, Sublime Text, JetBrains, Emacs ou Vim. Un nouveau choix remplace les touches que vous avez vous-même attribuées à des commandes.</li>
 <li><b>Vim</b> active le <a href="/docs/editing/vim-and-helix/">mode Vim</a> dans l’éditeur, et les menus ont les touches de Notepad++. Un autre choix le désactive.</li>
 <li><b>Préférences comme dans Zed</b> : pages et sections à gauche, chaque réglage avec une description et son contrôle à droite. Une flèche à côté d’un réglage modifié rétablit sa valeur par défaut.</li>
 <li><b>Préférences comme dans VS Code</b> : une seule liste de tous les réglages, triée par ID. Les réglages modifiés ont une barre bleue, <code>@modified</code> dans la recherche les liste, et l’engrenage à côté d’un réglage le réinitialise ou le copie en JSON.</li>
@@ -36,7 +36,7 @@ description: La fenêtre Préférences : toutes les pages de Notepad++ plus Titl
 <tr><td>Barre d’onglets</td><td>Onglets verticaux ou sur plusieurs lignes, boutons de fermeture et d’épinglage, comportement</td></tr>
 <tr><td>Title Bar</td><td>La barre de titre de NotepadEX ou celle du système, et la palette de commandes (NotepadEX)</td></tr>
 <tr><td>Zones d’édition 1, Zones d’édition 2</td><td>Ligne actuelle, curseur, retour à la ligne, multi-édition, défilement, caractères non imprimables</td></tr>
-<tr><td>Mode sombre</td><td>Clair, sombre ou comme le système, et les tons</td></tr>
+<tr><td>Mode sombre</td><td>Clair, sombre ou selon le système, les tons et le contraste élevé</td></tr>
 <tr><td>Marges et bordure</td><td>Numéros de ligne, signets, style de repliement, bordure verticale, marge intérieure</td></tr>
 <tr><td>Nouveau document</td><td>Fins de ligne, encodage et langage des nouveaux documents</td></tr>
 <tr><td>Dossier par défaut</td><td>Où commencent Ouvrir et Enregistrer, et ce que fait un dossier déposé</td></tr>
@@ -65,17 +65,17 @@ description: La fenêtre Préférences : toutes les pages de Notepad++ plus Titl
 <figure><img src="/docs-img/prefs-editing-1.webp" alt="La page Zones d’édition 1 des Préférences avec l’indicateur de ligne actuelle, les réglages du curseur, le retour à la ligne et les options de l’éditeur"><figcaption>Préférences &gt; Zones d’édition 1.</figcaption></figure>
 
 <h2 id="background-image">Une image derrière le texte</h2>
-<p><b>Préférences &gt; Background Image</b> affiche une image derrière le texte de l’éditeur, comme un PNG à fond transparent dans le coin inférieur droit. <b>Browse...</b> la choisit, et <b>Effacer</b> la retire.</p>
+<p><b>Préférences &gt; Image d’arrière-plan</b> affiche une image derrière le texte de l’éditeur, comme un PNG à fond transparent dans le coin inférieur droit. <b>Parcourir...</b> la choisit, et <b>Effacer</b> la retire.</p>
 <ul>
-<li><b>Opacity</b> est la part de l’image visible : 15 % au départ.</li>
+<li><b>Opacité</b> est la part de l’image visible : 15 % au départ.</li>
 <li><b>Position</b> est l’un des quatre coins ou le centre de la zone de texte. L’image y reste pendant que vous faites défiler.</li>
 <li><b>Taille</b> est un pourcentage de la taille propre de l’image. Elle n’est jamais dessinée plus grande que la zone de texte.</li>
 </ul>
-<p><b>Behind the Text of the Terminal</b> est une deuxième image avec les mêmes réglages, pour le panneau du terminal. Le texte sur fond coloré la recouvre.</p>
+<p><b>Derrière le texte du terminal</b> est une deuxième image avec les mêmes réglages, pour le panneau du terminal. Le texte sur fond coloré la recouvre.</p>
 <p>Les fichiers PNG, SVG, WebP, JPEG, GIF (sa première image), BMP et ICO fonctionnent. Le choix de l’image reste sur cet ordinateur : Settings Sync ne l’envoie pas.</p>
 
 <h2 id="graphics">Choisir la carte graphique et le rendu</h2>
-<p><b>Préférences &gt; Graphics</b> liste les façons dont NotepadEX peut dessiner sa fenêtre sur votre ordinateur. La configuration du premier démarrage propose la même liste. <b>Automatic</b> convient à la plupart des ordinateurs.</p>
+<p><b>Préférences &gt; Graphismes</b> liste les façons dont NotepadEX peut dessiner sa fenêtre sur votre ordinateur. La configuration du premier démarrage propose la même liste. <b>Automatique</b> convient à la plupart des ordinateurs.</p>
 <ul>
 <li><b>Windows:</b> OpenGL, DirectX 12 avec chacune de vos cartes graphiques, et DirectX 12 sans carte graphique. Avec OpenGL, c’est Windows qui choisit la carte. Ce qui dessine les lettres, GDI ou DirectWrite, se choisit sous la liste.</li>
 <li><b>Linux:</b> OpenGL avec chacune de vos cartes graphiques, ou sans.</li>
@@ -85,29 +85,29 @@ description: La fenêtre Préférences : toutes les pages de Notepad++ plus Titl
 <p>Vous ne pouvez pas en choisir une qui ne fonctionne pas :</p>
 <ul>
 <li>Chacune est d’abord testée en arrière-plan : NotepadEX dessine avec elle une image que personne ne voit, et la compare à la bonne. Celle qui plante, se bloque, dessine mal ou prend une autre carte est grisée. Pointez-la pour lire pourquoi.</li>
-<li><b>Restart and Try It</b> redémarre NotepadEX et demande s’il faut la garder. Si personne ne répond dans les 15 secondes, NotepadEX revient à Automatic.</li>
+<li><b>Redémarrer et essayer</b> redémarre NotepadEX et demande s’il faut la garder. Si personne ne répond dans les 15 secondes, NotepadEX revient à Automatic.</li>
 <li>Si NotepadEX plante ou se bloque avec elle, le démarrage suivant est de nouveau Automatic, et celle-là reste grisée jusqu’à la mise à jour du pilote ou de NotepadEX. Une que vous avez gardée auparavant n’a qu’à repasser son test.</li>
 <li>Après une mise à jour du pilote graphique, votre choix est retesté avant l’ouverture de la fenêtre.</li>
 </ul>
 <p>Le choix reste sur cet ordinateur. Il n’est pas dans <code>settings.json</code>, et Settings Sync ne l’envoie pas.</p>
 
 <h2 id="frame-rate">Régler la fréquence d’images</h2>
-<p><b>Préférences &gt; Graphics &gt; Frame Rate</b> définit à quelle fréquence la fenêtre est dessinée quand NotepadEX est au premier plan :</p>
+<p><b>Préférences &gt; Graphismes &gt; Fréquence d’images</b> définit à quelle fréquence la fenêtre est dessinée quand NotepadEX est au premier plan :</p>
 <ul>
-<li><b>Always variable (Power Saving)</b>, la valeur par défaut, ne dessine que quand quelque chose change, ce qui consomme le moins.</li>
-<li><b>Automatic</b> dessine aussi quand quelque chose change. Mais tant que <b>Power Mode Effects</b> ou <b>Pixel Cats</b> sont activés, il dessine 60 fois par seconde, pour que leurs mouvements soient réguliers. Après cinq minutes sans touche ni souris, il revient à ne dessiner que ce qui change.</li>
-<li><b>Always constant 60 (Performance)</b> dessine 60 fois par seconde.</li>
-<li><b>Always constant Unlimited (Power Drain)</b> dessine aussi souvent que l’ordinateur le peut.</li>
-<li><b>Always constant (Customizable)</b> dessine aussi souvent que l’indique le curseur <b>Customizable rate</b>, de 5 à 300 fois par seconde ou sans limite.</li>
+<li><b>Toujours variable (économie d’énergie)</b>, la valeur par défaut, ne dessine que quand quelque chose change, ce qui consomme le moins.</li>
+<li><b>Automatique</b> dessine aussi quand quelque chose change. Mais tant que <b>Effets Power Mode</b> ou <b>Pixel Cats</b> sont activés, il dessine 60 fois par seconde, pour que leurs mouvements soient réguliers. Après cinq minutes sans touche ni souris, il revient à ne dessiner que ce qui change.</li>
+<li><b>Toujours constante à 60 (performances)</b> dessine 60 fois par seconde.</li>
+<li><b>Toujours constante illimitée (énergivore)</b> dessine aussi souvent que l’ordinateur le peut.</li>
+<li><b>Toujours constante (personnalisable)</b> dessine aussi souvent que l’indique le curseur <b>Fréquence personnalisable</b>, de 5 à 300 fois par seconde ou sans limite.</li>
 </ul>
 <p>La configuration du premier démarrage propose la fréquence variable, la constante à 60 et la personnalisable, avec les deux mêmes curseurs.</p>
 <p>Ce que vous tapez n’attend pas la prochaine de ces images : chaque touche s’affiche aussitôt. La première fois que vous activez Power Mode Effects ou Pixel Cats, NotepadEX vous prévient qu’ils peuvent consommer plus.</p>
-<p><b>In the background</b> est le maximum que NotepadEX dessine quand un autre programme est au premier plan, par exemple quand un terminal y affiche beaucoup. <b>Show FPS counter on editor</b> indique en haut à droite du texte le nombre d’images de la dernière seconde.</p>
+<p><b>En arrière-plan</b> est le maximum que NotepadEX dessine quand un autre programme est au premier plan, par exemple quand un terminal y affiche beaucoup. <b>Afficher le compteur de FPS dans l’éditeur</b> indique en haut à droite du texte le nombre d’images de la dernière seconde.</p>
 
 <h2 id="animations">Désactiver les animations</h2>
-<p><b>Disable all animations</b> de la page <b>Divers</b> est coché par défaut. Tant qu’il l’est, rien dans NotepadEX ne bouge de lui-même : la molette fait défiler aussitôt, les menus et boîtes de dialogue apparaissent et disparaissent sans fondu, le curseur ne clignote pas (quelle que soit sa <b>Clignotement</b>), et l’attente montre trois points immobiles au lieu d’un anneau qui tourne.</p>
+<p><b>Désactiver toutes les animations</b> de la page <b>Divers</b> est coché par défaut. Tant qu’il l’est, rien dans NotepadEX ne bouge de lui-même : la molette fait défiler aussitôt, les menus et boîtes de dialogue apparaissent et disparaissent sans fondu, le curseur ne clignote pas (quelle que soit sa <b>Clignotement</b>), et l’attente montre trois points immobiles au lieu d’un anneau qui tourne.</p>
 <p>Sous Windows, cela désactive aussi les effets du système à l'ouverture, à la fermeture, à la réduction et à l'agrandissement des fenêtres de NotepadEX et des boîtes de dialogue d'ouverture et d'enregistrement. Sous macOS et Linux, ils dépendent des réglages du système.</p>
-<p>Même décochée, NotepadEX reste immobile lorsque votre système demande moins de mouvement. Décochez <b>Follow the system's reduced motion setting</b> en dessous pour avoir tout de même des animations. Voir <a href="/docs/customize/accessibility/#system">ce que NotepadEX reprend de votre système</a>, où figure aussi la taille du texte.</p>
+<p>Même décochée, NotepadEX reste immobile lorsque votre système demande moins de mouvement. Décochez <b>Suivre le réglage de réduction des animations du système</b> en dessous pour avoir tout de même des animations. Voir <a href="/docs/customize/accessibility/#system">ce que NotepadEX reprend de votre système</a>, où figure aussi la taille du texte.</p>
 
 <h2 id="menu-bar">La barre de menus et le clavier</h2>
 <p>Ceux-ci sont sur la page <b>Général</b> :</p>
@@ -115,7 +115,7 @@ description: La fenêtre Préférences : toutes les pages de Notepad++ plus Titl
 <li><b>Auto-hide</b> : la barre de menus apparaît quand le pointeur de la souris reste sur la barre de titre de NotepadEX, ou au bord supérieur de la fenêtre quand le système dessine la barre de titre, et se masque quand le pointeur la quitte. Elle se superpose à la barre d’outils, le texte ne bouge donc pas. <kbd>Alt</kbd> ou <kbd>F10</kbd> l’affiche aussi.</li>
 <li><b>Cacher</b> la barre de menus n’apparaît qu’après <kbd>Alt</kbd> ou <kbd>F10</kbd>.</li>
 <li><b>Focus on Alt press</b> : appuyez sur <kbd>Alt</kbd> puis relâchez pour amener le clavier à la barre de menus. <kbd>←</kbd> et <kbd>→</kbd> passent d’un menu à l’autre, <kbd>↓</kbd>, <kbd>Enter</kbd> ou une lettre soulignée en ouvre un, et <kbd>Esc</kbd> ou <kbd>Alt</kbd> vous ramène là où vous étiez.</li>
-<li><b>Return to the editor when nothing is focused</b>, coché par défaut : après un clic sur la barre d’état ou un bouton, ce que vous tapez va toujours dans le document.</li>
+<li><b>Revenir à l’éditeur quand rien n’a le focus</b>, coché par défaut : après un clic sur la barre d’état ou un bouton, ce que vous tapez va toujours dans le document.</li>
 </ul>
 <h3 id="menu-keys">Les menus au clavier</h3>
 <p>Ceux-ci fonctionnent quoi qui soit coché ci-dessus :</p>
@@ -128,14 +128,14 @@ description: La fenêtre Préférences : toutes les pages de Notepad++ plus Titl
 </ul>
 
 <h2 id="scrolling">Défilement</h2>
-<p>Un clic du bouton central dans le texte, une liste ou un panneau y place un repère : éloignez-en la souris et la vue défile dans cette direction, d'autant plus vite que vous êtes loin. Pour arrêter, cliquez de nouveau, tournez la molette ou appuyez sur <kbd>Esc</kbd>. Vous pouvez aussi maintenir le bouton enfoncé et le relâcher pour arrêter. Un clic central sur un onglet le ferme toujours. Pour désactiver ce défilement, décochez <b>Middle-click scrolling</b> sur la page <b>Divers</b>.</p>
-<p>L’éditeur défile toujours par lignes entières : aucune ligne n’est coupée en haut. C’est vous qui décidez de la distance d’un cran de molette : saisissez <b>Rows per wheel notch</b> et <b>Columns per notch sideways</b> (avec <kbd>Shift</kbd>, ou une molette inclinable) sous <b>Scrolling</b> à la page <b>Divers</b>. Avec <b>0</b>, NotepadEX prend ce qui est réglé dans Windows, et 3 sur les autres systèmes. Un nombre plus grand fait aussi défiler plus vite un pavé tactile.</p>
+<p>Un clic du bouton central dans le texte, une liste ou un panneau y place un repère : éloignez-en la souris et la vue défile dans cette direction, d'autant plus vite que vous êtes loin. Pour arrêter, cliquez de nouveau, tournez la molette ou appuyez sur <kbd>Esc</kbd>. Vous pouvez aussi maintenir le bouton enfoncé et le relâcher pour arrêter. Un clic central sur un onglet le ferme toujours. Pour désactiver ce défilement, décochez <b>Défilement par clic du milieu</b> sur la page <b>Divers</b>.</p>
+<p>L’éditeur défile toujours par lignes entières : aucune ligne n’est coupée en haut. C’est vous qui décidez de la distance d’un cran de molette : saisissez <b>Lignes par cran de molette</b> et <b>Colonnes par cran sur le côté</b> (avec <kbd>Shift</kbd>, ou une molette inclinable) sous <b>Défilement</b> à la page <b>Divers</b>. Avec <b>0</b>, NotepadEX prend ce qui est réglé dans Windows, et 3 sur les autres systèmes. Un nombre plus grand fait aussi défiler plus vite un pavé tactile.</p>
 <p>Pour défiler cinq fois plus loin, maintenez la touche Windows (<kbd>Super</kbd> sous Linux), ou <kbd>Control</kbd> sous macOS, et tournez la molette. Avec <kbd>Shift</kbd> en plus, le défilement est horizontal. Cela fonctionne dans le texte et dans les listes et panneaux. Certains bureaux Linux réservent <kbd>Super</kbd> et la molette : GNOME change d’espace de travail avec. <kbd>Ctrl</kbd> et la molette, ou <kbd>Cmd</kbd> et la molette sous macOS, changent la taille du texte.</p>
-<p><b>Disable smooth-scrolling</b> de la même page est coché par défaut, comme <b>Disable all animations</b>. La molette fait alors défiler aussitôt au lieu de glisser, même quand les autres animations sont activées. Décochez les deux pour un défilement fluide.</p>
+<p><b>Désactiver le défilement fluide</b> de la même page est coché par défaut, comme <b>Désactiver toutes les animations</b>. La molette fait alors défiler aussitôt au lieu de glisser, même quand les autres animations sont activées. Décochez les deux pour un défilement fluide.</p>
 <p>Avec l’une ou l’autre, <kbd>Page Up</kbd>, <kbd>Page Down</kbd> et les autres touches qui vont loin y sautent aussitôt. Elles le font aussi lorsque votre système demande moins de mouvement.</p>
 
 <h2 id="foreign-code">Code d’autres programmes</h2>
-<p>Sous Windows, certains programmes chargent leur propre bibliothèque dans chaque fenêtre que vous ouvrez. NotepadEX les refuse. Si un programme qui agit dans les autres fenêtres, comme un gestionnaire de fenêtres, un enregistreur de macros ou un dictionnaire, ne fait rien dans NotepadEX, décochez <b>Block code of other programs</b> à la page <b>Divers</b> et redémarrez NotepadEX. <b>? &gt; Informations de débogage</b> montre l’état après <b>Foreign Code</b>.</p>
+<p>Sous Windows, certains programmes chargent leur propre bibliothèque dans chaque fenêtre que vous ouvrez. NotepadEX les refuse. Si un programme qui agit dans les autres fenêtres, comme un gestionnaire de fenêtres, un enregistreur de macros ou un dictionnaire, ne fait rien dans NotepadEX, décochez <b>Bloquer le code d’autres programmes</b> à la page <b>Divers</b> et redémarrez NotepadEX. <b>? &gt; Informations de débogage</b> montre l’état après <b>Foreign Code</b>.</p>
 <ul>
 <li>Ils sont admis d’eux-mêmes quand un lecteur d’écran tourne, ou quand l’un de vos claviers est une méthode de saisie de l’ancien type, car ceux-ci peuvent en avoir besoin.</li>
 <li>Quel que soit votre choix, NotepadEX ne prend pas, à la place de celles de Windows, des bibliothèques de son propre dossier, du dossier de votre document ou du <code>PATH</code>.</li>

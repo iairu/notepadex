@@ -7,7 +7,7 @@ description: Editează front matter-ul notițelor Markdown ca câmpuri în Notep
 <figure><img src="/docs-img/note-queries.webp" alt="O notiță cu lista de lectură în editor și previzualizarea ei cu un tabel de cărți grupate după stare"><figcaption>O interogare într-o notiță și tabelul pe care îl arată în previzualizarea Markdown.</figcaption></figure>
 
 <h2 id="properties">Editează proprietățile ca câmpuri</h2>
-<p>Alege <b>Afișare &gt; Properties</b>. Panoul arată front matter-ul notiței curente, blocul dintre două linii <code>---</code> de la început:</p>
+<p>Alege <b>Afișare &gt; Proprietăți</b>. Panoul arată front matter-ul notiței curente, blocul dintre două linii <code>---</code> de la început:</p>
 <pre><code>---
 status: reading
 due: 2026-12-28
@@ -15,14 +15,14 @@ tags: [book, classic]
 author: "[[Jane Austen]]"
 ---</code></pre>
 <ul>
-<li>Scrie un nume la <b>Add property</b> sau alege unul folosit de alte notițe. O notiță fără front matter primește unul.</li>
+<li>Scrie un nume la <b>Adaugă o proprietate</b> sau alege unul folosit de alte notițe. O notiță fără front matter primește unul.</li>
 <li>Butonul din fața unei proprietăți îi schimbă tipul (text, listă, număr, casetă de bifat, dată, dată și oră), o mută sau o elimină.</li>
 <li>Săgeata de lângă un câmp oferă valorile pe care le au alte notițe sau un calendar pentru o dată.</li>
 <li>Fiecare modificare e un pas pe care îl poți anula și se schimbă doar liniile acelei proprietăți. YAML-ul imbricat e afișat, dar editat doar în text.</li>
 </ul>
 
 <h2 id="queries">Arată notițe cu o interogare</h2>
-<p>Pune un bloc <code>dataview</code> într-o notiță Markdown sau rulează <b>Notes: Insert Query</b> din <a href="/docs/customize/title-bar-and-palette/">paleta de comenzi</a> și deschide <b>Afișare &gt; Markdown Preview</b>:</p>
+<p>Pune un bloc <code>dataview</code> într-o notiță Markdown sau rulează <b>Note: Inserează o interogare</b> din <a href="/docs/customize/title-bar-and-palette/">paleta de comenzi</a> și deschide <b>Afișare &gt; Previzualizare Markdown</b>:</p>
 <pre><code>```dataview
 TABLE author, pages, due AS "Due"
 FROM #book AND "Books"

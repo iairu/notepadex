@@ -10,22 +10,22 @@ description: Suivez des journaux : lignes colorées par niveau, filtres, règles
 <h2>Ouvrir un journal</h2>
 <ol class="steps" data-howto="Ouvrir un journal dans la visionneuse">
 <li>Ouvrez le fichier journal.</li>
-<li>Choisissez <b>Affichage &gt; Log Viewer</b>.</li>
+<li>Choisissez <b>Affichage &gt; Visionneuse de journaux</b>.</li>
 <li>Les nouvelles lignes apparaissent à mesure qu’elles sont écrites. Remontez et la vue reste où vous êtes ; <kbd>Ctrl</kbd>+<kbd>End</kbd> revient à la fin.</li>
-<li>Choisissez <b>Open as Text</b> pour revenir à l’éditeur, à la ligne sélectionnée.</li>
+<li>Choisissez <b>Ouvrir en texte</b> pour revenir à l’éditeur, à la ligne sélectionnée.</li>
 </ol>
-<p>La visionneuse utilise la <a href="/docs/files/monitoring/">surveillance (tail -f)</a> : la case <b>Follow</b> la désactive et l’active. Pour ouvrir ainsi tous les fichiers <code>.log</code>, cochez <b>Open .log files in the log viewer</b> sous <b>Highlight...</b>.</p>
+<p>La visionneuse utilise la <a href="/docs/files/monitoring/">surveillance (tail -f)</a> : la case <b>Suivre</b> la désactive et l’active. Pour ouvrir ainsi tous les fichiers <code>.log</code>, cochez <b>Ouvrir les fichiers .log dans la visionneuse de journaux</b> sous <b>Surlignage...</b>.</p>
 
 <h2>N’afficher que l’essentiel</h2>
 <ul>
 <li><b>Niveaux.</b> Les boutons en haut comptent les entrées fatal, error, warning, info, debug et trace. Cliquez sur l’un pour masquer ce niveau, ou <kbd>Ctrl</kbd>+clic pour ne voir que lui.</li>
-<li><b>Texte.</b> Tapez dans <b>Filter lines</b> pour ne voir que les lignes qui correspondent, comme texte ou expression régulière. <b>Keep</b> ajoute le filtre à la rangée en dessous, et <b>Cacher</b> écarte les lignes correspondantes. Avec plusieurs filtres gardés, une ligne s’affiche quand elle correspond à l’un d’eux.</li>
-<li><b>Heure.</b> Faites glisser sur la frise pour ne voir que cette partie, ou faites un clic droit sur une ligne et choisissez <b>Hide Lines Before This Time</b> ou <b>Hide Lines After This Time</b>.</li>
+<li><b>Texte.</b> Tapez dans <b>Filtrer les lignes</b> pour ne voir que les lignes qui correspondent, comme texte ou expression régulière. <b>Conserver</b> ajoute le filtre à la rangée en dessous, et <b>Cacher</b> écarte les lignes correspondantes. Avec plusieurs filtres gardés, une ligne s’affiche quand elle correspond à l’un d’eux.</li>
+<li><b>Heure.</b> Faites glisser sur la frise pour ne voir que cette partie, ou faites un clic droit sur une ligne et choisissez <b>Masquer les lignes avant cette heure</b> ou <b>Masquer les lignes après cette heure</b>.</li>
 </ul>
-<p>Une trace de pile appartient à l’entrée au-dessus d’elle : elle a la même couleur, et les filtres les affichent ou les masquent ensemble. Faites un clic droit sur un mot pour filtrer dessus, le surligner ou le chercher. <b>Show This Line without Filters</b> montre ce qui s’est passé autour d’une ligne.</p>
+<p>Une trace de pile appartient à l’entrée au-dessus d’elle : elle a la même couleur, et les filtres les affichent ou les masquent ensemble. Faites un clic droit sur un mot pour filtrer dessus, le surligner ou le chercher. <b>Afficher cette ligne sans filtres</b> montre ce qui s’est passé autour d’une ligne.</p>
 
 <h2>Règles de surlignage</h2>
-<p><b>Highlight...</b> ouvre les règles qui colorent du texte, ou des lignes entières, dans tout journal. Chacune a sa couleur, et peut être une expression régulière. Quand deux règles correspondent au même texte, la première l’emporte.</p>
+<p><b>Surlignage...</b> ouvre les règles qui colorent du texte, ou des lignes entières, dans tout journal. Chacune a sa couleur, et peut être une expression régulière. Quand deux règles correspondent au même texte, la première l’emporte.</p>
 
 <h2>Aller à une heure</h2>
 <p>Appuyez sur <kbd>Ctrl</kbd>+<kbd>G</kbd> et tapez :</p>
@@ -41,7 +41,7 @@ description: Suivez des journaux : lignes colorées par niveau, filtres, règles
 <p>Un clic sur la frise va à ce moment. Les boutons <b>Erreur</b> passent d’une erreur à la suivante.</p>
 
 <h2>Plusieurs journaux ensemble</h2>
-<p><b>Add Log</b> ajoute des fichiers, ou des documents ouverts. Leurs lignes sont fusionnées par horodatage, chacune avec le nom de son journal dans la marge. Cliquez sur le nom d’un journal pour le masquer, le retirer ou décaler ses heures quand son horloge est fausse.</p>
+<p><b>Ajouter un journal</b> ajoute des fichiers, ou des documents ouverts. Leurs lignes sont fusionnées par horodatage, chacune avec le nom de son journal dans la marge. Cliquez sur le nom d’un journal pour le masquer, le retirer ou décaler ses heures quand son horloge est fausse.</p>
 <p>Les formes courantes d’horodatage sont reconnues, dont ISO 8601, syslog, Apache, nginx, JSON lines et l’heure Unix. Un horodatage sans fuseau est pris comme heure locale.</p>
 
 <h2>Rotation des journaux</h2>

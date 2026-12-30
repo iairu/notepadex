@@ -7,7 +7,7 @@ description: Szerkessze a Markdown-jegyzetek front matterét mezőkként a Notep
 <figure><img src="/docs-img/note-queries.webp" alt="Olvasmánylista-jegyzet a szerkesztőben, és az előnézete állapot szerint csoportosított könyvtáblával"><figcaption>Lekérdezés egy jegyzetben, és a tábla, amelyet a Markdown-előnézetben mutat.</figcaption></figure>
 
 <h2 id="properties">Tulajdonságok szerkesztése mezőkként</h2>
-<p>Válassza a(z) <b>Nézet &gt; Properties</b> parancsot. A panel az aktuális jegyzet front matterét mutatja, a tetején lévő két <code>---</code> sor közötti blokkot:</p>
+<p>Válassza a(z) <b>Nézet &gt; Tulajdonságok</b> parancsot. A panel az aktuális jegyzet front matterét mutatja, a tetején lévő két <code>---</code> sor közötti blokkot:</p>
 <pre><code>---
 status: reading
 due: 2026-12-28
@@ -15,14 +15,14 @@ tags: [book, classic]
 author: "[[Jane Austen]]"
 ---</code></pre>
 <ul>
-<li>Írjon be egy nevet a(z) <b>Add property</b> alá, vagy válasszon egy más jegyzetek által használtat. A front matter nélküli jegyzet kap egyet.</li>
+<li>Írjon be egy nevet a(z) <b>Tulajdonság hozzáadása</b> alá, vagy válasszon egy más jegyzetek által használtat. A front matter nélküli jegyzet kap egyet.</li>
 <li>A tulajdonság előtti gomb módosítja a fajtáját (szöveg, lista, szám, jelölőnégyzet, dátum, dátum és idő), áthelyezi vagy eltávolítja.</li>
 <li>A mező melletti nyíl a más jegyzetekben lévő értékeket, dátumnál naptárt kínál.</li>
 <li>Minden módosítás egy visszavonható lépés, és csak az adott tulajdonság sorai változnak. A beágyazott YAML látszik, de csak a szövegben szerkeszthető.</li>
 </ul>
 
 <h2 id="queries">Jegyzetek megjelenítése lekérdezéssel</h2>
-<p>Tegyen egy <code>dataview</code> blokkot egy Markdown-jegyzetbe, vagy futtassa a <a href="/docs/customize/title-bar-and-palette/">parancspalettáról</a> a(z) <b>Notes: Insert Query</b> parancsot, és nyissa meg ezt: <b>Nézet &gt; Markdown Preview</b>:</p>
+<p>Tegyen egy <code>dataview</code> blokkot egy Markdown-jegyzetbe, vagy futtassa a <a href="/docs/customize/title-bar-and-palette/">parancspalettáról</a> a(z) <b>Jegyzetek: Lekérdezés beszúrása</b> parancsot, és nyissa meg ezt: <b>Nézet &gt; Markdown-előnézet</b>:</p>
 <pre><code>```dataview
 TABLE author, pages, due AS "Due"
 FROM #book AND "Books"

@@ -3,7 +3,7 @@ title: Diagramy UMLet
 seo: Diagramy UMLet: UML a súbory .uxf
 description: Kreslite triedne, sekvenčné, stavové a iné diagramy v NotepadEX, opisujte prvky textom, otvárajte súbory .uxf a exportujte do SVG, PDF či PNG.
 -->
-<p>NotepadEX otvára súbory <code>.uxf</code> programu <a href="https://www.umlet.com">UMLet</a> ako diagramy a ukladá ich tak, aby ich UMLet znova otvoril. <b>Súbor &gt; New UMLet Diagram</b> taký vytvorí. Java netreba.</p>
+<p>NotepadEX otvára súbory <code>.uxf</code> programu <a href="https://www.umlet.com">UMLet</a> ako diagramy a ukladá ich tak, aby ich UMLet znova otvoril. <b>Súbor &gt; Nový diagram UMLet</b> taký vytvorí. Java netreba.</p>
 <p>To, čo robí UMLet rýchlym, je aj tu: prvky beriete z palety a opisujete ich čistým textom bez dialógov.</p>
 <figure><img src="/docs-img/umlet-diagram.webp" alt="Triedny diagram v NotepadEX s paletou prvkov a textom vybranej triedy vedľa" width="1400" height="860" loading="lazy"><figcaption>Diagram, paleta prvkov a text vybranej triedy.</figcaption></figure>
 
@@ -43,25 +43,25 @@ description: Kreslite triedne, sekvenčné, stavové a iné diagramy v NotepadEX
 <tr><td><code>layer=2</code></td><td>Prvky vyšších vrstiev sú navrchu</td></tr>
 </tbody>
 </table>
-<p><b>+ Property</b> vypisuje všetky pre vybraný prvok a <kbd>Ctrl+Space</kbd> dokončí tú, ktorú píšete. Keď nič nie je vybrané, pole obsahuje poznámky diagramu; <code>fontsize=</code> tam zmení všetok jeho text.</p>
+<p><b>+ Vlastnosť</b> vypisuje všetky pre vybraný prvok a <kbd>Ctrl+Space</kbd> dokončí tú, ktorú píšete. Keď nič nie je vybrané, pole obsahuje poznámky diagramu; <code>fontsize=</code> tam zmení všetok jeho text.</p>
 
 <h2>Palety</h2>
-<p>Zoznam nad paletou ich má 18: triedy, prípady použitia, aktivity, sekvencie, stavy, balíky, nasadenia, vývojové diagramy, grafy a ďalšie. Vyberte prvky diagramu a v ponuke pravého tlačidla zvoľte <b>Add to My Palette</b>, aby ste ich mali pre iné diagramy. Na desktope sa ako palety zobrazujú aj súbory <code>.uxf</code> v priečinku <code>umlet-palettes</code> v priečinku nastavení NotepadEX.</p>
+<p>Zoznam nad paletou ich má 18: triedy, prípady použitia, aktivity, sekvencie, stavy, balíky, nasadenia, vývojové diagramy, grafy a ďalšie. Vyberte prvky diagramu a v ponuke pravého tlačidla zvoľte <b>Pridať do mojej palety</b>, aby ste ich mali pre iné diagramy. Na desktope sa ako palety zobrazujú aj súbory <code>.uxf</code> v priečinku <code>umlet-palettes</code> v priečinku nastavení NotepadEX.</p>
 
 <h2>Export a tlač</h2>
-<p><b>Export</b> nad diagramom ho uloží ako SVG, PDF, PNG, JPEG, GIF, BMP alebo EPS a <b>Copy as Picture</b> ho dá do schránky. <b>Súbor &gt; Tlačiť</b> diagram vytlačí prispôsobený na stranu. Na Windowse sa otvorí ako PDF, z ktorého sa tlačí.</p>
+<p><b>Exportovať</b> nad diagramom ho uloží ako SVG, PDF, PNG, JPEG, GIF, BMP alebo EPS a <b>Kopírovať ako obrázok</b> ho dá do schránky. <b>Súbor &gt; Tlačiť</b> diagram vytlačí prispôsobený na stranu. Na Windowse sa otvorí ako PDF, z ktorého sa tlačí.</p>
 <p>Príkazový riadok prevádza súbory bez otvorenia okna s prepínačmi, ktoré má UMLet:</p>
 <pre><code>notepadex -action=convert -format=pdf -filename="*.uxf"
 notepadex -action=convertoverwrite -format=svg -filename=shop.uxf -output=docs/shop.svg</code></pre>
 
 <h2 id="convert">Prevod do iného formátu</h2>
-<p><b>Convert</b> nad diagramom z neho urobí kresbu Excalidraw, diagram draw.io alebo canvas v novej karte. To isté tlačidlo v nich urobí diagram UMLet. Pozrite, <a href="/docs/files/excalidraw-and-drawio/#convert">čo sa prenesie</a>.</p>
+<p><b>Konvertovať</b> nad diagramom z neho urobí kresbu Excalidraw, diagram draw.io alebo canvas v novej karte. To isté tlačidlo v nich urobí diagram UMLet. Pozrite, <a href="/docs/files/excalidraw-and-drawio/#convert">čo sa prenesie</a>.</p>
 
 <h2>Dobré vedieť</h2>
 <ul>
-<li>Diagram sa zobrazuje vo farbách vášho motívu, aj keď má prvok farbu ako <code>bg=yellow</code>. Súbor si ponechá vlastnú. <b>White</b> nad diagramom ich zobrazí na bielom, ako sa exportuje.</li>
-<li><b>Open as Text</b> zobrazí XML súboru. Späť a ukladanie fungujú ako pri inom súbore.</li>
+<li>Diagram sa zobrazuje vo farbách vášho motívu, aj keď má prvok farbu ako <code>bg=yellow</code>. Súbor si ponechá vlastnú. <b>Biela</b> nad diagramom ich zobrazí na bielom, ako sa exportuje.</li>
+<li><b>Otvoriť ako text</b> zobrazí XML súboru. Späť a ukladanie fungujú ako pri inom súbore.</li>
 <li>Text môže byť o niečo užší alebo širší než v UMLet, ktorý ho meria inými písmami.</li>
 <li>Prvky s vlastným kódom v Jave sa vykreslia, keď sa kód drží kresliacich príkazov UMLet.</li>
 </ul>
-<p>UMLet je inšpiráciou tohto editora. Kód je vlastný kód NotepadEX; <b>? &gt; About UMLet</b> obsahuje poďakovania.</p>
+<p>UMLet je inšpiráciou tohto editora. Kód je vlastný kód NotepadEX; <b>? &gt; O programe UMLet</b> obsahuje poďakovania.</p>

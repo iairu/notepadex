@@ -9,9 +9,9 @@ description: Zapnite vstavaný MCP server NotepadEX, aby Claude Code a Claude De
 
 <h2 id="turn-on">Zapnutie servera</h2>
 <ol class="steps" data-howto="Zapnite MCP server NotepadEX">
-<li>Zvoľte <b>Nastavenia &gt; Predvoľby &gt; MCP Server</b>.</li>
-<li>Zaškrtnite <b>Enable the MCP server for Claude and other AI assistants</b>. Stránka ukáže adresu, na ktorej server počúva, predvolene <code>http://127.0.0.1:39217/mcp</code>.</li>
-<li>Zrušte začiarknutie <b>Allow changes to documents (edit, save, run commands)</b>, ak má asistent dokumenty iba čítať, prehľadávať a otvárať.</li>
+<li>Zvoľte <b>Nastavenia &gt; Predvoľby &gt; Server MCP</b>.</li>
+<li>Zaškrtnite <b>Zapnúť server MCP pre Claude a iných asistentov AI</b>. Stránka ukáže adresu, na ktorej server počúva, predvolene <code>http://127.0.0.1:39217/mcp</code>.</li>
+<li>Zrušte začiarknutie <b>Povoliť zmeny dokumentov (úpravy, ukladanie, spúšťanie príkazov)</b>, ak má asistent dokumenty iba čítať, prehľadávať a otvárať.</li>
 </ol>
 <p>Server je predvolene vypnutý a nič nepočúva, kým ho nezapnete. Počúva iba na vašom počítači (127.0.0.1) a odmieta požiadavky, ktoré z neho nepochádzajú, takže iné počítače ani webové stránky sa k nemu nedostanú. Ostatné programy na počítači potrebujú <a href="#key">kľúč</a> servera. Ak je 39217 obsadený, zmeňte <b>Port</b>. Keď je otvorených viac okien NotepadEX, odpovedá prvé.</p>
 
@@ -20,17 +20,17 @@ description: Zapnite vstavaný MCP server NotepadEX, aby Claude Code a Claude De
 <h2 id="key">Kľúč</h2>
 <p>Dnu sa dostane len program, ktorý pošle kľúč servera. NotepadEX si kľúč vytvorí sám a nastavenia, ktoré kopírujete z Predvolieb, ho obsahujú, takže netreba nič písať. NotepadEX ho uchováva v Správcovi poverení Windows, v Kľúčenke macOS alebo v úložisku kľúčov Linuxu; bez úložiska v súbore, ktorý môžete čítať iba vy.</p>
 <p>Ak ste asistenta pripojili vo verzii 0.6.7 alebo staršej, skopírujte jeho nastavenie znova a nahraďte staré: NotepadEX ho odmietne, kým nebude mať kľúč.</p>
-<p>Asistent uchováva kľúč vo vlastnom súbore nastavení, preto tento súbor nezdieľajte ani ho nedávajte do repozitára projektu. <b>New Key</b> na stránke MCP Server vytvorí iný kľúč a vylúči všetko, čo má starý. Potom asistentom nastavenie skopírujte znova.</p>
+<p>Asistent uchováva kľúč vo vlastnom súbore nastavení, preto tento súbor nezdieľajte ani ho nedávajte do repozitára projektu. <b>Nový kľúč</b> na stránke MCP Server vytvorí iný kľúč a vylúči všetko, čo má starý. Potom asistentom nastavenie skopírujte znova.</p>
 
 <h2 id="claude-code">Claude Code</h2>
-<p>Kliknite na <b>Copy Claude Code Command</b> a spustite ho v termináli. Vyzerá takto, s vaším kľúčom na mieste <code>&lt;key&gt;</code>:</p>
+<p>Kliknite na <b>Kopírovať príkaz pre Claude Code</b> a spustite ho v termináli. Vyzerá takto, s vaším kľúčom na mieste <code>&lt;key&gt;</code>:</p>
 <pre><code>claude mcp add --transport http notepadex http://127.0.0.1:39217/mcp --header "Authorization: Bearer &lt;key&gt;"</code></pre>
 <p>Ak je NotepadEX už tam nastavený, najprv spustite <code>claude mcp remove notepadex</code>. Pridajte <code>--scope user</code>, aby bol NotepadEX v každom projekte. V Claude Code <code>/mcp</code> ukazuje, či je pripojený.</p>
 
 <h2 id="claude-desktop">Claude Desktop</h2>
 <p>Claude Desktop spúšťa svoje lokálne servery ako programy a <code>notepadex --mcp-stdio</code> je presne taký program: odovzdáva správy od Claude bežiacemu NotepadEX a spustí NotepadEX, ak nebeží.</p>
 <ol class="steps" data-howto="Pripojte Claude Desktop k NotepadEX">
-<li>Kliknite na <b>Copy Claude Desktop Config</b>. Skopíruje sa položka nižšie s cestou k vášmu NotepadEX a kľúčom.</li>
+<li>Kliknite na <b>Kopírovať konfiguráciu pre Claude Desktop</b>. Skopíruje sa položka nižšie s cestou k vášmu NotepadEX a kľúčom.</li>
 <li>V Claude Desktop zvoľte <b>Nastavenia &gt; Developer &gt; Edit Config</b> a otvorí sa <code>claude_desktop_config.json</code>.</li>
 <li>Pridajte položku do <code>mcpServers</code>, uložte a reštartujte Claude Desktop.</li>
 </ol>

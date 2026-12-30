@@ -49,11 +49,11 @@ description: NotepadEX 使用 Notepad++ 的快速鍵。你可以在 設定 > 快
 <p>單獨的 <kbd>Tab</kbd>、<kbd>Enter</kbd> 和 <kbd>Esc</kbd> 用於操作視窗。若要用其中之一，或系統、瀏覽器保留的按鍵作為快速鍵，請勾選方塊並在欄位下方清單中選擇按鍵。</p>
 
 <h2 id="place">特定位置的快速鍵</h2>
-<p>同一按鍵可以在終端機中做一件事，在其他地方做另一件事。在步驟 3 的視窗中，於 <b>Works in</b> 選擇位置：<b>Editor</b>、<b>Terminal</b>、<b>在檔案總管</b>、<b>搜尋結果</b> 或 <b>Agent Panel</b>。之後該按鍵只在鍵盤焦點位於該處時執行命令，且優先於該處原本的處理。例如，在終端機中給 <b>檔案 &gt; 新增檔案</b> 指定按鍵 <kbd>Ctrl+T</kbd>：殼層不再收到它，而在編輯器中 <kbd>Ctrl+T</kbd> 仍照原本運作。</p>
+<p>同一按鍵可以在終端機中做一件事，在其他地方做另一件事。在步驟 3 的視窗中，於 <b>適用於：</b> 選擇位置：<b>編輯器</b>、<b>終端機</b>、<b>在檔案總管</b>、<b>搜尋結果</b> 或 <b>代理程式面板</b>。之後該按鍵只在鍵盤焦點位於該處時執行命令，且優先於該處原本的處理。例如，在終端機中給 <b>檔案 &gt; 新增檔案</b> 指定按鍵 <kbd>Ctrl+T</kbd>：殼層不再收到它，而在編輯器中 <kbd>Ctrl+T</kbd> 仍照原本運作。</p>
 <p>一個命令可以有一個全域按鍵，在每個位置再各有一個。不同位置使用相同按鍵不算衝突。</p>
 
 <h2 id="condition">特定語言的快速鍵</h2>
-<p>按鍵也可以依條件運作：在某種語言中、選取文字時、在 Vim 的某個模式中。在同一視窗中，於 <b>Works in</b> 選擇 <b>On a condition...</b>，然後輸入 <b>Condition</b>，或在 <b>加入</b> 中挑選它所問的內容。目前文件的項目排在該清單最前面。</p>
+<p>按鍵也可以依條件運作：在某種語言中、選取文字時、在 Vim 的某個模式中。在同一視窗中，於 <b>適用於：</b> 選擇 <b>依條件...</b>，然後輸入 <b>條件</b>，或在 <b>加入</b> 中挑選它所問的內容。目前文件的項目排在該清單最前面。</p>
 <figure><img src="/docs-img/shortcut-condition.webp" alt="快速鍵視窗：按鍵 Ctrl+Alt+U，Works in 設為 On a condition，條件為 Editor 且語言是 Python"><figcaption>用於 Python 檔案的快速鍵。</figcaption></figure>
 <p>條件的寫法與 Zed 的 <code>keymap.json</code> 中的 <code>context</code> 相同：</p>
 <table>

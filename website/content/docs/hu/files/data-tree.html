@@ -10,7 +10,7 @@ description: Szerkesszen JSON, YAML, TOML és XML fájlokat faként a szöveg me
 <h2>A fa megnyitása</h2>
 <ol class="steps" data-howto="A Data Tree megnyitása a NotepadEX-ben">
 <li>Nyisson meg egy JSON, YAML, TOML vagy XML fájlt.</li>
-<li>Válassza a(z) <b>Nézet &gt; Data Tree</b> parancsot.</li>
+<li>Válassza a(z) <b>Nézet &gt; Adatfa</b> parancsot.</li>
 <li>Ha a fájlnak más a kiterjesztése, a panel bal felső sarkában válassza ki a formátumát.</li>
 </ol>
 
@@ -42,15 +42,15 @@ description: Szerkesszen JSON, YAML, TOML és XML fájlokat faként a szöveg me
 </table>
 
 <h2>Formázás, tömörítés, rendezés és konverzió</h2>
-<p>Ezek a panel gombjai, és parancsok a(z) <b>Szerkesztés &gt; Structured Data</b> menüben, amelyek nélküle is működnek. Ha bármely dokumentumban JSON vagy XML van kijelölve, például egy napló egyik sora, a menü parancsai a kijelölésen dolgoznak.</p>
+<p>Ezek a panel gombjai, és parancsok a(z) <b>Szerkesztés &gt; Strukturált adatok</b> menüben, amelyek nélküle is működnek. Ha bármely dokumentumban JSON vagy XML van kijelölve, például egy napló egyik sora, a menü parancsai a kijelölésen dolgoznak.</p>
 <ul>
 <li>A(z) <b>Formátum (számrendszer)</b> a nyelvének behúzásával rendezi el a dokumentumot. A megjegyzések megmaradnak.</li>
-<li>A(z) <b>Minify</b> a lehető legkisebbre tömöríti, és eldobja a megjegyzéseket.</li>
+<li>A(z) <b>Tömörítés</b> a lehető legkisebbre tömöríti, és eldobja a megjegyzéseket.</li>
 <li>A(z) <b>Rendezés</b> minden kulcsot sorba rendez. Lista érték vagy egy mező szerinti rendezéséhez kattintson rá jobb gombbal.</li>
-<li>A(z) <b>Convert</b> új lapon nyitja meg a dokumentumot JSON, YAML, TOML vagy XML formátumban. Üzenet jelzi, minek nincs helye a másik formátumban, például a null a TOML-ban.</li>
+<li>A(z) <b>Átalakítás</b> új lapon nyitja meg a dokumentumot JSON, YAML, TOML vagy XML formátumban. Üzenet jelzi, minek nincs helye a másik formátumban, például a null a TOML-ban.</li>
 </ul>
 
 <h2>Ellenőrzés séma alapján</h2>
-<p>A(z) <b>Schema</b> a JSON, YAML és TOML fájlokat JSON Schema alapján ellenőrzi: a dokumentum által megnevezett, egy fájlból vett vagy megnyitott dokumentum sémájával. A problémák a fa alatt vannak felsorolva, és az ellenőrzés szerkesztés közben újra lefut.</p>
+<p>A(z) <b>Séma</b> a JSON, YAML és TOML fájlokat JSON Schema alapján ellenőrzi: a dokumentum által megnevezett, egy fájlból vett vagy megnyitott dokumentum sémájával. A problémák a fa alatt vannak felsorolva, és az ellenőrzés szerkesztés közben újra lefut.</p>
 <p>A dokumentumhoz futó <a href="/docs/code/language-servers/">nyelvi szerver</a> már ellenőrzi a dokumentum által megnevezett sémát, és a szövegben jelöli a problémákat. XML-hez használja az XML nyelvi szervert, amely ismeri az XSD-t és a DTD-t.</p>
 <div class="callout"><p>A webalkalmazásban a sémának egy másik lapon megnyitva kell lennie, vagy olyan webcímen, amelynek a webhelye ezt engedi.</p></div>

@@ -31,7 +31,7 @@ description: Marcadores de línea en NotepadEX, marcas en cada coincidencia, cin
 <li><b>Buscar &gt; Copiar texto con estilo</b> copia el texto de un estilo o de todos.</li>
 <li><b>Buscar &gt; Limpiar estilo</b> quita un estilo o todos.</li>
 </ul>
-<p>El menú contextual del editor tiene los mismos comandos. Los colores están en <b>Configuración &gt; Configurador de estilos &gt; Global Styles</b>.</p>
+<p>El menú contextual del editor tiene los mismos comandos. Los colores están en <b>Configuración &gt; Configurador de estilos &gt; Estilos globales</b>.</p>
 
 <h2>Resaltado inteligente</h2>
 <p>Cuando seleccionas una palabra, o haces doble clic en ella, todas las demás apariciones en pantalla se resaltan en verde. <b>Preferencias &gt; Resaltado</b> define si está activado, si distingue mayúsculas y solo palabras completas o sigue las opciones del cuadro de diálogo Buscar, y si también resalta en la otra vista. Cuando hay un servidor de lenguaje en marcha, las apariciones del símbolo bajo el cursor se resaltan del mismo modo.</p>
@@ -41,14 +41,14 @@ description: Marcadores de línea en NotepadEX, marcas en cada coincidencia, cin
 <p>El margen muestra qué líneas has cambiado desde que se abrió el archivo: naranja para los cambios aún sin guardar y verde para los guardados. <b>Buscar &gt; Historial de cambios</b> salta al cambio siguiente o anterior, o borra el historial. El tipo de indicador se define en <b>Preferencias &gt; Margen, borde y líneas &gt; Historial de cambios</b>. Para los cambios respecto a git, consulta <a href="/docs/code/git/">Git</a>.</p>
 
 <h2 id="partial-opacity">Atenuar lo confirmado o guardado</h2>
-<p><b>Preferencias &gt; Edición 1 &gt; Show saved or committed text in partial opacity</b> hace más tenue el texto antiguo, para que destaque lo que has escrito después:</p>
+<p><b>Preferencias &gt; Edición 1 &gt; Mostrar el texto guardado o con commit con opacidad parcial</b> hace más tenue el texto antiguo, para que destaque lo que has escrito después:</p>
 <ul>
-<li><b>No (default)</b> todo el texto se ve igual.</li>
-<li><b>Committed</b> el texto que está como en el último commit de Git aparece tenue. Lo que has añadido después no, guardado o sin guardar.</li>
-<li><b>Saved</b> el texto guardado aparece tenue. Lo que has escrito desde el último guardado no.</li>
-<li><b>Committed (Markdown only)</b> y <b>Saved (Markdown only)</b>: lo mismo, pero solo en documentos Markdown.</li>
+<li><b>No (predeterminado)</b> todo el texto se ve igual.</li>
+<li><b>Con commit</b> el texto que está como en el último commit de Git aparece tenue. Lo que has añadido después no, guardado o sin guardar.</li>
+<li><b>Guardado</b> el texto guardado aparece tenue. Lo que has escrito desde el último guardado no.</li>
+<li><b>Con commit (solo Markdown)</b> y <b>Guardado (solo Markdown)</b>: lo mismo, pero solo en documentos Markdown.</li>
 </ul>
-<p>También funciona dentro de una línea: mete una palabra en una frase antigua y solo destaca esa palabra. El texto sigue como siempre donde NotepadEX no puede saberlo: fuera de un repositorio Git, en un documento que aún no tiene archivo, y con <b>Saved</b> en un documento que ha vuelto con cambios sin guardar de la última sesión, hasta que lo guardes. En <code>settings.json</code> es <code>partial_opacity_text</code> en <code>editing</code>: <code>no</code>, <code>committed</code>, <code>saved</code>, <code>committed_markdown</code> o <code>saved_markdown</code>.</p>
+<p>También funciona dentro de una línea: mete una palabra en una frase antigua y solo destaca esa palabra. El texto sigue como siempre donde NotepadEX no puede saberlo: fuera de un repositorio Git, en un documento que aún no tiene archivo, y con <b>Guardado</b> en un documento que ha vuelto con cambios sin guardar de la última sesión, hasta que lo guardes. En <code>settings.json</code> es <code>partial_opacity_text</code> en <code>editing</code>: <code>no</code>, <code>committed</code>, <code>saved</code>, <code>committed_markdown</code> o <code>saved_markdown</code>.</p>
 
 <h2>Ocultar líneas</h2>
 <p><b>Vista &gt; Ocultar líneas</b> (<kbd>Alt+H</kbd>) oculta las líneas seleccionadas. Dos flechas en el margen señalan el lugar; haz clic en ellas para volver a mostrar las líneas.</p>

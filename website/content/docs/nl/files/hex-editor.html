@@ -3,7 +3,7 @@ title: Hex-editor
 seo: Bestanden als hexbytes bewerken
 description: Bekijk en wijzig de bytes van een bestand in hex of binair, zoek bytes, vergelijk twee bestanden byte voor byte en vul patronen in.
 -->
-<p>NotepadEX heeft de HEX-Editor-plug-in van Notepad++ ingebouwd. <b>Plugins &gt; HEX-Editor &gt; View in HEX</b> (<kbd>Ctrl+Alt+Shift+H</kbd>) toont de bytes van een document in plaats van de tekst, en dezelfde opdracht gaat terug.</p>
+<p>NotepadEX heeft de HEX-Editor-plug-in van Notepad++ ingebouwd. <b>Plugins &gt; HEX-Editor &gt; Weergeven in HEX</b> (<kbd>Ctrl+Alt+Shift+H</kbd>) toont de bytes van een document in plaats van de tekst, en dezelfde opdracht gaat terug.</p>
 <figure><img src="/docs-img/hex-editor.webp" alt="Een PNG-bestand in de hex-editor: offsets links, bytes in het midden en tekens rechts"><figcaption>De bytes van een PNG-bestand.</figcaption></figure>
 <p>Elke rij heeft haar adres, de bytes in hex en de bytes als tekens.</p>
 
@@ -16,15 +16,15 @@ description: Bekijk en wijzig de bytes van een bestand in hex of binair, zoek by
 <p>De bytes zijn die waarin het document wordt opgeslagen, in zijn tekenset. Laat een wijziging bytes achter die die tekenset niet kan bevatten, dan wordt het document ANSI, dat elke byte bevat.</p>
 
 <h2>Zoeken en ga naar</h2>
-<p><kbd>Ctrl+F</kbd> zoekt bytes, zoals <code>4D 5A</code>, of tekst. <kbd>F3</kbd> en <kbd>Shift+F3</kbd> gaan verder. <b>Go to Offset...</b> accepteert een getal zoals <code>26</code>, <code>0x1A</code> of <code>1Ah</code>.</p>
+<p><kbd>Ctrl+F</kbd> zoekt bytes, zoals <code>4D 5A</code>, of tekst. <kbd>F3</kbd> en <kbd>Shift+F3</kbd> gaan verder. <b>Ga naar offset...</b> accepteert een getal zoals <code>26</code>, <code>0x1A</code> of <code>1Ah</code>.</p>
 
 <h2>Meer opdrachten</h2>
 <table>
 <thead><tr><th>Opdracht</th><th>Wat het doet</th></tr></thead>
 <tbody>
-<tr><td><b>Compare HEX</b></td><td>Markeert de bytes die verschillen van het bestand in de andere weergave</td></tr>
-<tr><td><b>Insert Columns...</b></td><td>Voegt bij de cursor een herhaald patroon van bytes in</td></tr>
-<tr><td><b>Pattern Replace</b></td><td>Vult de geselecteerde bytes met een herhalend patroon</td></tr>
-<tr><td><b>Options</b></td><td>De kolommen, groepen van 8 tot 64 bits, binair, little of big endian, hoofdletters en de bestandstypen die in hex openen</td></tr>
+<tr><td><b>HEX vergelijken</b></td><td>Markeert de bytes die verschillen van het bestand in de andere weergave</td></tr>
+<tr><td><b>Kolommen invoegen...</b></td><td>Voegt bij de cursor een herhaald patroon van bytes in</td></tr>
+<tr><td><b>Patroon vervangen</b></td><td>Vult de geselecteerde bytes met een herhalend patroon</td></tr>
+<tr><td><b>Opties</b></td><td>De kolommen, groepen van 8 tot 64 bits, binair, little of big endian, hoofdletters en de bestandstypen die in hex openen</td></tr>
 </tbody>
 </table>

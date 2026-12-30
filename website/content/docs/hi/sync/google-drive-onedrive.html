@@ -9,8 +9,8 @@ description: NotepadEX के खुले दस्तावेज़ Dropbox �
 
 <h2 id="turn-on">Google Drive या OneDrive link करें</h2>
 <ol class="steps" data-howto="NotepadEX को Google Drive या OneDrive से sync करें">
-<li><b>सेटिंग &gt; Cloud Sync...</b> चुनें। कोई सेवा linked हो तो पहले <b>Unlink</b> पर क्लिक करें: कुछ linked न होने पर ही सेवा बदल सकती है।</li>
-<li><b>Service</b> के नीचे <b>Google Drive</b> या <b>OneDrive</b> चुनें।</li>
+<li><b>सेटिंग &gt; क्लाउड सिंक...</b> चुनें। कोई सेवा linked हो तो पहले <b>अनलिंक करें</b> पर क्लिक करें: कुछ linked न होने पर ही सेवा बदल सकती है।</li>
+<li><b>सेवा</b> के नीचे <b>Google Drive</b> या <b>OneDrive</b> चुनें।</li>
 <li>अगर विंडो कहे कि इस build में उस सेवा का ऐप नहीं, तो नीचे बताए तरीके से अपना register करें।</li>
 <li><b>Link Google Drive...</b> या <b>Link OneDrive...</b> पर क्लिक करें, और ब्राउज़र में खुले पेज पर NotepadEX को अनुमति दें।</li>
 <li>अपने दूसरे डिवाइसों पर उसी खाते और उसी ऐप से यही करें।</li>
@@ -28,7 +28,7 @@ description: NotepadEX के खुले दस्तावेज़ Dropbox �
 <li><a href="https://console.cloud.google.com/apis/library/drive.googleapis.com" rel="noopener">Google Cloud console</a> में एक project बनाएँ और <b>Google Drive API</b> चालू करें।</li>
 <li><a href="https://console.cloud.google.com/auth/overview" rel="noopener">Google Auth Platform</a> में इसे <b>External</b> users के लिए सेट करें, <b>Data Access</b> के नीचे scope <code>.../auth/drive.appdata</code> जोड़ें, और अपना Google खाता <b>Audience &gt; Test users</b> के नीचे जोड़ें।</li>
 <li><b>Clients</b> के नीचे एक client बनाएँ। डेस्कटॉप प्रोग्राम के लिए <b>Desktop app</b> चुनें: तब Google बिना किसी सेटिंग के ब्राउज़र को <code>http://127.0.0.1:48735/</code> पर वापस भेजता है। वेब ऐप के लिए <b>Web application</b> चुनें, authorized JavaScript origin के रूप में <code>https://www.notepadex.com</code> और authorized redirect URI के रूप में <code>https://www.notepadex.com/app/</code>।</li>
-<li><b>client ID</b> और <b>client secret</b> को <b>Your own Google app</b> में पेस्ट करें और <b>Use this app</b> पर क्लिक करें। (Google डेस्कटॉप client को एक “secret” देता है जिसे वह secret नहीं मानता; NotepadEX उसे सिर्फ़ Google को भेजता है।)</li>
+<li><b>client ID</b> और <b>client secret</b> को <b>आपका अपना Google ऐप</b> में पेस्ट करें और <b>यह ऐप उपयोग करें</b> पर क्लिक करें। (Google डेस्कटॉप client को एक “secret” देता है जिसे वह secret नहीं मानता; NotepadEX उसे सिर्फ़ Google को भेजता है।)</li>
 </ol>
 
 <h2 id="onedrive">आपका अपना Microsoft ऐप</h2>
@@ -36,7 +36,7 @@ description: NotepadEX के खुले दस्तावेज़ Dropbox �
 <li>Microsoft Entra में <a href="https://entra.microsoft.com/#view/Microsoft_AAD_RegisteredApps/ApplicationsListBlade" rel="noopener">App registrations</a> खोलें और <b>New registration</b> पर क्लिक करें। supported account types में <b>Accounts in any organizational directory and personal Microsoft accounts</b> चुनें।</li>
 <li><b>Authentication</b> के नीचे platform जोड़ें: डेस्कटॉप प्रोग्राम के लिए redirect URI <code>http://127.0.0.1:48735/</code> के साथ <b>Mobile and desktop applications</b>, और वेब ऐप के लिए <code>https://www.notepadex.com/app/</code> के साथ <b>Single-page application</b>।</li>
 <li><b>API permissions</b> के नीचे Microsoft Graph delegated permissions <code>Files.ReadWrite.AppFolder</code> और <code>offline_access</code> जोड़ें। client secret की ज़रूरत नहीं।</li>
-<li><b>Application (client) ID</b> को <b>Your own Microsoft app</b> में पेस्ट करें और <b>Use this app</b> पर क्लिक करें।</li>
+<li><b>Application (client) ID</b> को <b>आपका अपना Microsoft ऐप</b> में पेस्ट करें और <b>यह ऐप उपयोग करें</b> पर क्लिक करें।</li>
 </ol>
 <p>Microsoft ब्राउज़र में बने लिंक को बिना इस्तेमाल के एक दिन तक सीमित रखता है: वेब ऐप उससे ज़्यादा न खुला हो तो OneDrive फिर link करें। डेस्कटॉप प्रोग्राम linked रहता है।</p>
 

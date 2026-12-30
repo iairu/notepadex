@@ -3,7 +3,7 @@ title: Hex एडिटर
 seo: फ़ाइलें hex बाइट के रूप में संपादित करें
 description: NotepadEX में फ़ाइल के बाइट hex या binary में देखें-बदलें, बाइट खोजें, दो फ़ाइलें बाइट-दर-बाइट मिलाएँ और पैटर्न भरें।
 -->
-<p>NotepadEX में Notepad++ का HEX-Editor प्लगइन अंदर ही है। <b>प्लगिन्स &gt; HEX-Editor &gt; View in HEX</b> (<kbd>Ctrl+Alt+Shift+H</kbd>) दस्तावेज़ के टेक्स्ट की जगह उसके बाइट दिखाता है, और वही कमांड वापस ले जाता है।</p>
+<p>NotepadEX में Notepad++ का HEX-Editor प्लगइन अंदर ही है। <b>प्लगिन्स &gt; HEX-Editor &gt; HEX में देखें</b> (<kbd>Ctrl+Alt+Shift+H</kbd>) दस्तावेज़ के टेक्स्ट की जगह उसके बाइट दिखाता है, और वही कमांड वापस ले जाता है।</p>
 <figure><img src="/docs-img/hex-editor.webp" alt="Hex एडिटर में एक PNG फ़ाइल: बाईं ओर offset, बीच में बाइट और दाईं ओर कैरेक्टर"><figcaption>एक PNG फ़ाइल के बाइट।</figcaption></figure>
 <p>हर पंक्ति में पता, hex में बाइट, और कैरेक्टर के रूप में बाइट होते हैं।</p>
 
@@ -16,15 +16,15 @@ description: NotepadEX में फ़ाइल के बाइट hex या 
 <p>बाइट वही हैं जिनके रूप में दस्तावेज़ अपनी एन्कोडिंग में सेव होता है। अगर बदलाव ऐसे बाइट छोड़े जो वह एन्कोडिंग नहीं रख सकती, तो दस्तावेज़ ANSI बन जाता है, जो हर बाइट रखता है।</p>
 
 <h2>खोजें और पहुँचें</h2>
-<p><kbd>Ctrl+F</kbd> बाइट, जैसे <code>4D 5A</code>, या टेक्स्ट खोजता है। <kbd>F3</kbd> और <kbd>Shift+F3</kbd> आगे खोजते हैं। <b>Go to Offset...</b> <code>26</code>, <code>0x1A</code> या <code>1Ah</code> जैसी संख्या लेता है।</p>
+<p><kbd>Ctrl+F</kbd> बाइट, जैसे <code>4D 5A</code>, या टेक्स्ट खोजता है। <kbd>F3</kbd> और <kbd>Shift+F3</kbd> आगे खोजते हैं। <b>ऑफ़सेट पर जाएँ...</b> <code>26</code>, <code>0x1A</code> या <code>1Ah</code> जैसी संख्या लेता है।</p>
 
 <h2>और कमांड</h2>
 <table>
 <thead><tr><th>कमांड</th><th>यह क्या करता है</th></tr></thead>
 <tbody>
-<tr><td><b>Compare HEX</b></td><td>दूसरे view की फ़ाइल से अलग बाइट चिह्नित करता है</td></tr>
-<tr><td><b>Insert Columns...</b></td><td>कर्सर पर बाइट का दोहराया पैटर्न डालता है</td></tr>
-<tr><td><b>Pattern Replace</b></td><td>चुने बाइट को दोहराए पैटर्न से भरता है</td></tr>
-<tr><td><b>Options</b></td><td>कॉलम, 8 से 64 बिट के समूह, binary, little या big endian, बड़े अक्षर, और hex में खुलने वाले फ़ाइल प्रकार</td></tr>
+<tr><td><b>HEX की तुलना करें</b></td><td>दूसरे view की फ़ाइल से अलग बाइट चिह्नित करता है</td></tr>
+<tr><td><b>कॉलम डालें...</b></td><td>कर्सर पर बाइट का दोहराया पैटर्न डालता है</td></tr>
+<tr><td><b>पैटर्न से बदलें</b></td><td>चुने बाइट को दोहराए पैटर्न से भरता है</td></tr>
+<tr><td><b>विकल्प</b></td><td>कॉलम, 8 से 64 बिट के समूह, binary, little या big endian, बड़े अक्षर, और hex में खुलने वाले फ़ाइल प्रकार</td></tr>
 </tbody>
 </table>

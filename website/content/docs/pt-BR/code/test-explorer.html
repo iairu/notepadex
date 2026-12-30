@@ -3,7 +3,7 @@ title: Test Explorer
 seo: Execute, depure e meça testes
 description: Liste, execute e depure os testes de um projeto no NotepadEX em Rust, Python, JavaScript, Go, Java, C#, C++, PHP ou Ruby, também ao salvar.
 -->
-<p><b>Executar &gt; Tests &gt; Test Explorer</b> lista os testes do projeto aberto e os executa com a própria ferramenta do projeto. Nada precisa ser configurado.</p>
+<p><b>Executar &gt; Testes &gt; Explorador de testes</b> lista os testes do projeto aberto e os executa com a própria ferramenta do projeto. Nada precisa ser configurado.</p>
 <figure><img src="/docs-img/test-explorer.webp" alt="O Test Explorer à esquerda com três testes de um projeto Rust, todos aprovados, e marcas de verificação verdes ao lado dos testes no código"><figcaption>O Test Explorer e os resultados ao lado do código.</figcaption></figure>
 <table>
 <thead><tr><th>Ferramenta</th><th>Encontrado por</th><th>Cobertura requer</th><th>Depuração requer</th></tr></thead>
@@ -26,7 +26,7 @@ description: Liste, execute e depure os testes de um projeto no NotepadEX em Rus
 
 <h2>Executar testes</h2>
 <ul>
-<li><b>Run All</b> executa tudo, <b>Failed</b> apenas os testes que falharam, e ▶ um teste, um grupo ou um arquivo.</li>
+<li><b>Executar tudo</b> executa tudo, <b>Falhou</b> apenas os testes que falharam, e ▶ um teste, um grupo ou um arquivo.</li>
 <li>O ▶ ao lado de um teste no editor faz o mesmo e se transforma no resultado dele: ✓, ✖ ou – para ignorado.</li>
 <li>Selecione um teste para ver a mensagem, a saída e um link para a linha que falhou. Essa linha também mostra a mensagem no editor.</li>
 <li>Testes criados durante a execução, como conjuntos de parâmetros, <code>test.each</code>, conjuntos de dados e subtestes de Go, aparecem sob o teste deles depois da primeira execução.</li>
@@ -34,17 +34,17 @@ description: Liste, execute e depure os testes de um projeto no NotepadEX em Rus
 <p>Em uma pasta na qual você não confiou, os testes rodam no <a href="/docs/files/workspace-and-projects/#restricted-mode">Modo Restrito</a>. Um teste que precisa de um arquivo em outro lugar ou de um site falha ali até você permitir.</p>
 
 <h2 id="on-save">Testes a cada salvamento</h2>
-<p>Ative <b>Executar &gt; Tests &gt; Run Affected Tests on Save</b>, ou o botão <b>On Save</b> do Test Explorer. Cada vez que você salva um arquivo, os testes dele são executados, assim como os testes em arquivos que o usam, direta ou indiretamente. Os resultados aparecem na margem e no painel. Uma mensagem só aparece quando os testes começam a falhar ou voltam a passar.</p>
-<p>O que usa um arquivo é lido do código: imports em Rust, Python, Go, JavaScript e TypeScript, <code>#include</code> em C++ e os nomes das classes em Java, C#, PHP e Ruby. Um teste que chega a um arquivo de outra forma, como lendo-o ou pelo nome em uma string, não é encontrado: use <b>Run All</b> para esses. Salvar de novo enquanto os testes rodam os reinicia com o código novo. Os testes que você mesmo iniciou são concluídos antes.</p>
+<p>Ative <b>Executar &gt; Testes &gt; Executar testes afetados ao salvar</b>, ou o botão <b>Ao salvar</b> do Test Explorer. Cada vez que você salva um arquivo, os testes dele são executados, assim como os testes em arquivos que o usam, direta ou indiretamente. Os resultados aparecem na margem e no painel. Uma mensagem só aparece quando os testes começam a falhar ou voltam a passar.</p>
+<p>O que usa um arquivo é lido do código: imports em Rust, Python, Go, JavaScript e TypeScript, <code>#include</code> em C++ e os nomes das classes em Java, C#, PHP e Ruby. Um teste que chega a um arquivo de outra forma, como lendo-o ou pelo nome em uma string, não é encontrado: use <b>Executar tudo</b> para esses. Salvar de novo enquanto os testes rodam os reinicia com o código novo. Os testes que você mesmo iniciou são concluídos antes.</p>
 
 <h2>Depurar um teste</h2>
-<p>O botão de inseto, ou <b>Debug Test</b> no menu de contexto, inicia o teste no <a href="/docs/code/debugger/">depurador</a> com os seus pontos de interrupção. O Java ainda não tem depurador no NotepadEX. O CodeLLDB trava em algumas classes do GoogleTest; quando o <code>lldb-dap</code> do LLVM está no <code>PATH</code>, ele é usado no lugar.</p>
+<p>O botão de inseto, ou <b>Depurar teste</b> no menu de contexto, inicia o teste no <a href="/docs/code/debugger/">depurador</a> com os seus pontos de interrupção. O Java ainda não tem depurador no NotepadEX. O CodeLLDB trava em algumas classes do GoogleTest; quando o <code>lldb-dap</code> do LLVM está no <code>PATH</code>, ele é usado no lugar.</p>
 
 <h2>Cobertura</h2>
-<p>O botão <b>Coverage</b> executa os testes e desenha uma faixa na margem do editor: as linhas verdes foram executadas, as vermelhas não, e as amarelas deixaram um desvio de fora. A aba <b>Coverage</b> lista os arquivos. <b>Executar &gt; Tests &gt; Show Coverage in Margin</b> oculta a faixa.</p>
+<p>O botão <b>Cobertura</b> executa os testes e desenha uma faixa na margem do editor: as linhas verdes foram executadas, as vermelhas não, e as amarelas deixaram um desvio de fora. A aba <b>Cobertura</b> lista os arquivos. <b>Executar &gt; Testes &gt; Mostrar cobertura na margem</b> oculta a faixa.</p>
 
 <h2 id="profile">Descobrir por que um teste está lento</h2>
-<p><b>Profile Test</b> no menu de contexto, ou <b>Executar &gt; Tests &gt; Profile Test at Caret</b>, grava onde o teste gasta o tempo e mostra as linhas lentas no editor. Veja <a href="/docs/code/profiler/">Profiler</a>.</p>
+<p><b>Profile Test</b> no menu de contexto, ou <b>Executar &gt; Testes &gt; Analisar desempenho do teste no cursor</b>, grava onde o teste gasta o tempo e mostra as linhas lentas no editor. Veja <a href="/docs/code/profiler/">Profiler</a>.</p>
 
 <h2>Pastas remotas, contêineres e WSL</h2>
 <p>Em uma pasta aberta por SSH, em um <a href="/docs/code/dev-containers/">dev container</a> e em uma pasta do <a href="/docs/code/wsl/">WSL</a>, os testes rodam lá, com as ferramentas instaladas lá, e também podem ser <a href="/docs/code/debugger/#elsewhere">depurados lá</a>. O CodeLLDB, o js-debug, o netcoredbg e o adaptador do PHP são copiados para o servidor no primeiro uso; o debugpy, o Delve, o Xdebug e a gem debug do Ruby precisam estar instalados nele.</p>

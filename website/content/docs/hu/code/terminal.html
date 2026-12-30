@@ -3,7 +3,7 @@ title: Terminál
 seo: A beépített terminál a NotepadEX-ben
 description: Valódi terminál a NotepadEX szerkesztője alatt: PowerShell, bash, zsh vagy WSL, osztott ablaktáblák, keresés, útvonalak és parancseredmények.
 -->
-<p>A <b>Nézet &gt; Terminal &gt; Show Terminal</b> a szerkesztő alatti panelen nyitja meg a shelljét, ahogy a Zedben és a VS Code-ban. Ez valódi terminál (Windowson ConPTY, macOS-en és Linuxon pszeudoterminál), így a színek, a promptok, a <code>vim</code>, a <code>htop</code> és más teljes képernyős programok is működnek, visszagörgetéssel.</p>
+<p>A <b>Nézet &gt; Terminál &gt; Terminál megjelenítése</b> a szerkesztő alatti panelen nyitja meg a shelljét, ahogy a Zedben és a VS Code-ban. Ez valódi terminál (Windowson ConPTY, macOS-en és Linuxon pszeudoterminál), így a színek, a promptok, a <code>vim</code>, a <code>htop</code> és más teljes képernyős programok is működnek, visszagörgetéssel.</p>
 <figure><img src="/docs-img/terminal.webp" alt="A szerkesztő alatti terminálpanel, amely egy projektmappában futtatja az ls parancsot színes kimenettel, a szerkesztő mellett a Git panellel és a Markdown-előnézettel"><figcaption>Az alulra dokkolt terminálpanel.</figcaption></figure>
 
 <h2>Terminál megnyitása</h2>
@@ -40,20 +40,20 @@ description: Valódi terminál a NotepadEX szerkesztője alatt: PowerShell, bash
 </div><!-- /os -->
 
 <h2>Alapértelmezett shell</h2>
-<p>Amikor megnyitja az első terminálját, és több shell van, a NotepadEX megkérdezi, melyiket indítsák az új terminálok. Válasszon egyet, vagy a(z) <b>Always ask me</b> lehetőséget, hogy mindig választhasson.</p>
-<p>Később a(z) <b>Nézet &gt; Terminal &gt; Choose Default Shell...</b> vagy a(z) <b>Beállítások &gt; Gépház &gt; Egyéb &gt; Terminal</b> paranccsal módosíthatja. Egy másik shellű terminálhoz kattintson a(z) <b>Új</b> melletti ▾ jelre. A WSL-ben és szervereken lévő mappák az adott hely shelljét nyitják meg.</p>
+<p>Amikor megnyitja az első terminálját, és több shell van, a NotepadEX megkérdezi, melyiket indítsák az új terminálok. Válasszon egyet, vagy a(z) <b>Mindig kérdezzen</b> lehetőséget, hogy mindig választhasson.</p>
+<p>Később a(z) <b>Nézet &gt; Terminál &gt; Alapértelmezett shell választása...</b> vagy a(z) <b>Beállítások &gt; Gépház &gt; Egyéb &gt; Terminál</b> paranccsal módosíthatja. Egy másik shellű terminálhoz kattintson a(z) <b>Új</b> melletti ▾ jelre. A WSL-ben és szervereken lévő mappák az adott hely shelljét nyitják meg.</p>
 
 <h2>Amikor egy shell véget ér</h2>
 <p>Írja be: <code>exit</code>, és a terminál a shelljével együtt bezárul. A panel az utolsó terminállal záródik be. Az el nem induló shell nyitva marad, hogy elolvashassa az okot, ahogy a befejezett <a href="/docs/code/tasks/">feladat</a> is.</p>
 
 <h2>Használat</h2>
 <ul>
-<li>A panel fejlécében ott a(z) <b>Új</b>, a(z) <b>Split</b>, a(z) <b>Keresés</b> és a(z) <b>Másolás</b>, valamint több fül esetén mindegyikhez egy gomb. A többihez kattintson jobb gombbal a terminálra.</li>
+<li>A panel fejlécében ott a(z) <b>Új</b>, a(z) <b>Felosztás</b>, a(z) <b>Keresés</b> és a(z) <b>Másolás</b>, valamint több fül esetén mindegyikhez egy gomb. A többihez kattintson jobb gombbal a terminálra.</li>
 <li>Jelöljön ki szöveget az egérrel (szóhoz vagy útvonalhoz dupla, sorhoz tripla kattintás), és másolja a(z) <kbd>Ctrl+C</kbd> vagy a(z) <kbd>Ctrl+Shift+C</kbd> billentyűkkel.</li>
 <li>A billentyűk a shellhez mennek, amíg a terminálé a fókusz, így a(z) <kbd data-fixed="">Ctrl+C</kbd> ott leállít egy programot, ha nincs kijelölt szöveg (Macen függetlenül attól, van-e: a(z) <kbd>Cmd+C</kbd> másol). Kattintson a szerkesztőbe, hogy ismét a dokumentumba gépeljen.</li>
 <li>A panel a többi panelhez hasonlóan bármely oldalra dokkolható vagy lebegtethető: húzza a fejlécét, vagy használja a ▾ menüjét.</li>
 <li>A <a href="/docs/code/tasks/">feladatok</a> saját termináljaikban futnak, a shelljei mellett.</li>
-<li>A terminál fölötti <b>Restricted</b> azt jelenti, hogy <a href="/docs/files/workspace-and-projects/#restricted-mode">korlátozott módban</a> fut, mert nem jelölte megbízhatónak a mappát, vagy bekapcsolta azt. A projektet nyitja meg, a többi fájlját nem, és nem csatlakozik webhelyhez, amíg nem engedélyezi. Kattintson rá a módosításhoz.</li>
+<li>A terminál fölötti <b>Korlátozott</b> azt jelenti, hogy <a href="/docs/files/workspace-and-projects/#restricted-mode">korlátozott módban</a> fut, mert nem jelölte megbízhatónak a mappát, vagy bekapcsolta azt. A projektet nyitja meg, a többi fájlját nem, és nem csatlakozik webhelyhez, amíg nem engedélyezi. Kattintson rá a módosításhoz.</li>
 </ul>
 
 <h2>Billentyűk a terminálban</h2>
@@ -73,7 +73,7 @@ description: Valódi terminál a NotepadEX szerkesztője alatt: PowerShell, bash
 <h2 id="paste">Biztonságos beillesztés</h2>
 <p>A NotepadEX két esetben megmutatja a szöveget, és beillesztés előtt rákérdez:</p>
 <ul>
-<li><b>A parancsok azonnal lefutnának.</b> Egyes programok, például a PowerShell és a Parancssor, nem különböztetik meg a beillesztett szöveget a gépelttől, így minden sortörés <kbd>Enter</kbd> leütésnek számít. Ha csak a végén van sortörés, a(z) <b>Paste Without Running</b> a parancsot a promptnál hagyja, hogy ellenőrizhesse.</li>
+<li><b>A parancsok azonnal lefutnának.</b> Egyes programok, például a PowerShell és a Parancssor, nem különböztetik meg a beillesztett szöveget a gépelttől, így minden sortörés <kbd>Enter</kbd> leütésnek számít. Ha csak a végén van sortörés, a(z) <b>Beillesztés futtatás nélkül</b> a parancsot a promptnál hagyja, hogy ellenőrizhesse.</li>
 <li><b>A szövegben rejtett karakterek vannak</b>, amelyekkel weboldalak elálcázhatnak egy parancsot. Ezek meg vannak jelölve a szövegben, és beillesztéskor kimaradnak.</li>
 </ul>
 <p>A bash, zsh és fish a beillesztés után általában <kbd>Enter</kbd> leütésre vár, ezért ott több sor kérdés nélkül beillesztődik. Ha soha ne kérdezzen, állítsa be a(z) <code>"terminal": { "warn_before_paste": false }</code> értéket a(z) <code>settings.json</code> fájlban.</p>

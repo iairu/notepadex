@@ -11,11 +11,11 @@ description: 使用函式清單面板、編輯器上方的導覽路徑，以及�
 <figure><img src="/docs-img/function-list-lsp.webp" alt="Rust 檔案右側的函式清單面板，列出 struct Point、它的欄位，以及 add 和 main 函式"><figcaption>Rust 檔案的函式清單。</figcaption></figure>
 
 <h2>導覽路徑</h2>
-<p>每個檢視上方的列會顯示游標所在的位置：檔案的路徑（若檔案位於工作區資料夾中，則從該資料夾開始），接著是游標周圍的項目，例如 <code>impl Display for Point › fn fmt</code>。按一下項目即可跳至該處，按一下路徑則會在命令選擇區中開啟檔案的大綱。<b>檢視 &gt; Breadcrumbs</b> 可以顯示或隱藏這一列。</p>
+<p>每個檢視上方的列會顯示游標所在的位置：檔案的路徑（若檔案位於工作區資料夾中，則從該資料夾開始），接著是游標周圍的項目，例如 <code>impl Display for Point › fn fmt</code>。按一下項目即可跳至該處，按一下路徑則會在命令選擇區中開啟檔案的大綱。<b>檢視 &gt; 階層連結</b> 可以顯示或隱藏這一列。</p>
 <figure><img src="/docs-img/breadcrumbs.webp" alt="Rust 檔案上方的導覽路徑列，顯示檔案路徑、impl fmt::Display for Point 和 fmt 方法，其中一個項目上顯示了工具提示"><figcaption>編輯器上方的導覽路徑。</figcaption></figure>
 
 <h2>固定捲動標題</h2>
-<p>捲動瀏覽長函式時，開啟你所在區塊的行（例如 <code>impl</code>、函式和迴圈）會固定在編輯器頂端，最多五行。按一下固定的行可前往該處。它適用於所有可摺疊的語言。預設關閉：<b>檢視 &gt; Sticky Scroll</b> 可開啟或關閉，<b>偏好設定 &gt; 編輯一 &gt; Enable sticky scroll by default for each document</b> 則讓每個新頁籤都開啟。</p>
+<p>捲動瀏覽長函式時，開啟你所在區塊的行（例如 <code>impl</code>、函式和迴圈）會固定在編輯器頂端，最多五行。按一下固定的行可前往該處。它適用於所有可摺疊的語言。預設關閉：<b>檢視 &gt; 黏性捲動</b> 可開啟或關閉，<b>偏好設定 &gt; 編輯一 &gt; 預設為每份文件啟用黏性捲動</b> 則讓每個新頁籤都開啟。</p>
 
 <h2>迷你地圖與捲軸標記</h2>
 <p>編輯器右側的迷你地圖以文字原本的色彩呈現文件縮影。按一下可前往該處，拖曳陰影部分可捲動。編輯器太窄或文件導覽開啟時它會隱藏。</p>
@@ -25,7 +25,7 @@ description: 使用函式清單面板、編輯器上方的導覽路徑，以及�
 <li><b>中：</b> 搜尋結果：尋找對話方塊開啟時或其中一個結果被選取時的相符項目、所選字詞的其他出現處，以及標記的文字。</li>
 <li><b>右：</b> <a href="/docs/code/language-servers/">語言伺服器</a>的錯誤、警告和備註。</li>
 </ul>
-<p><b>檢視 &gt; Minimap</b> 和 <b>檢視 &gt; Scroll Bar Marks</b> 可開啟或關閉它們，在迷你地圖上按右鍵也可以。</p>
+<p><b>檢視 &gt; 縮圖</b> 和 <b>檢視 &gt; 捲軸標記</b> 可開啟或關閉它們，在迷你地圖上按右鍵也可以。</p>
 
 <h2>命令選擇區中的大綱</h2>
 <p>按 <kbd>Ctrl+Shift+P</kbd> 並輸入 <code>@</code>，即可列出文件中的符號；繼續輸入可以篩選，按 <kbd>Enter</kbd> 即可跳至該處。若改為輸入 <code>#</code>，則會搜尋整個專案的符號，這需要<a href="/docs/code/language-servers/">語言伺服器</a>。</p>

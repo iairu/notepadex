@@ -8,16 +8,16 @@ description: Jak NotepadEX informuje o nowej wersji i jak go zaktualizować w Wi
 
 <h2>Aktualizacje instalują się same</h2>
 <p>Przy starcie NotepadEX pyta GitHub o najnowsze wydanie. Jeśli jest nowsze od twojego, pobiera je w tle, gdy pracujesz. Pasek stanu pokazuje postęp; kliknij tam, aby anulować lub przeczytać, co nowego.</p>
-<p>Nowe wydanie trafia najpierw na jeden komputer z dziesięciu, dzień później na połowę, a po dwóch dniach na wszystkie, aby błąd został znaleziony, zanim wydanie dostaną wszyscy. Twój komputer sam losuje swoje miejsce, dla każdego wydania od nowa, i nigdzie go nie wysyła. Dopóki nie nadejdzie jego kolej, dostaje poprzednie wydanie. Aby mieć najnowsze od razu, wybierz <b>? &gt; Update NotepadEX</b>.</p>
+<p>Nowe wydanie trafia najpierw na jeden komputer z dziesięciu, dzień później na połowę, a po dwóch dniach na wszystkie, aby błąd został znaleziony, zanim wydanie dostaną wszyscy. Twój komputer sam losuje swoje miejsce, dla każdego wydania od nowa, i nigdzie go nie wysyła. Dopóki nie nadejdzie jego kolej, dostaje poprzednie wydanie. Aby mieć najnowsze od razu, wybierz <b>? &gt; Uaktualnij NotepadEX</b>.</p>
 <p>Jeśli pobieranie zostanie przerwane, bo zawiedzie połączenie, zamkniesz NotepadEX lub wyłączysz komputer, przy następnym uruchomieniu jest wznawiane od tego miejsca. Przerwana instalacja jest ponawiana raz bez ponownego pobierania.</p>
-<p>Aktualizacja jest instalowana po zamknięciu NotepadEX, niezależnie od tego, jak długo to potrwa. AppImage jest podmieniany w miejscu i zachowuje nazwę pliku. Nigdy nie zamyka NotepadEX i czeka na ostatnie okno. Aby mieć ją od razu, kliknij <b>Update ready</b> na pasku stanu i wybierz <b>Restart Now</b>: twoja sesja wraca. Przy instalatorze Windows i pakiecie .deb system prosi o zgodę, zanim cokolwiek zainstaluje. Jeśli odmówisz, ta wersja nie jest próbowana ponownie, dopóki o to nie poprosisz.</p>
+<p>Aktualizacja jest instalowana po zamknięciu NotepadEX, niezależnie od tego, jak długo to potrwa. AppImage jest podmieniany w miejscu i zachowuje nazwę pliku. Nigdy nie zamyka NotepadEX i czeka na ostatnie okno. Aby mieć ją od razu, kliknij <b>Aktualizacja gotowa</b> na pasku stanu i wybierz <b>Uruchom ponownie teraz</b>: twoja sesja wraca. Przy instalatorze Windows i pakiecie .deb system prosi o zgodę, zanim cokolwiek zainstaluje. Jeśli odmówisz, ta wersja nie jest próbowana ponownie, dopóki o to nie poprosisz.</p>
 <p>Każda aktualizacja jest podpisana przez programistę kluczem, który nie jest przechowywany na GitHub. NotepadEX sprawdza podpis przed instalacją czegokolwiek i odrzuca aktualizację bez niego. Świeżo opublikowane wydanie może przez chwilę czekać na podpis; NotepadEX proponuje je potem.</p>
 <p>Pakiety macOS wydania mogą pojawić się jakiś czas po pozostałych. <a href="/downloads/">Strona pobierania</a> i aplikacja webowa zostają przy poprzedniej wersji, dopóki ich nie ma.</p>
 <p><b>Ustawienia &gt; Inne &gt; Auto aktualizacja</b> ma trzy opcje:</p>
 <ul>
-<li><b>Enable on NotepadEX startup</b> działa jak opisano powyżej.</li>
-<li><b>Enable on NotepadEX exit</b> szuka aktualizacji, pobiera ją i instaluje dopiero po zamknięciu programu. Przerwane pobieranie jest wznawiane przy następnym zamknięciu.</li>
-<li><b>Wyłącz</b> zostawia to tobie: <b>? &gt; Update NotepadEX</b> sprawdza w dowolnej chwili.</li>
+<li><b>Włączona przy uruchamianiu NotepadEX</b> działa jak opisano powyżej.</li>
+<li><b>Włączona przy zamykaniu NotepadEX</b> szuka aktualizacji, pobiera ją i instaluje dopiero po zamknięciu programu. Przerwane pobieranie jest wznawiane przy następnym zamknięciu.</li>
+<li><b>Wyłącz</b> zostawia to tobie: <b>? &gt; Uaktualnij NotepadEX</b> sprawdza w dowolnej chwili.</li>
 </ul>
 <p>Instalator Windows też o to pyta, polem <b>Update NotepadEX automatically</b> na ostatniej stronie. Zaznaczenie zaczyna się tak, jak było, a aktualizacja instalowana przez sam NotepadEX nie pyta ponownie.</p>
 <p>Za serwerem proxy wpisz go w <b>? &gt; Ustaw proxy do aktualizacji</b>. Kopia z innego menedżera pakietów niż winget lub w folderze, w którym nie możesz zapisywać, nie aktualizuje się sama; pasek stanu tylko informuje o nowej wersji.</p>
@@ -47,5 +47,5 @@ description: Jak NotepadEX informuje o nowej wersji i jak go zaktualizować w Wi
 </div><!-- /os -->
 
 <h2>Którą wersję mam?</h2>
-<p><b>? &gt; About NotepadEX</b> pokazuje wersję. <b>? &gt; Dane debugowania</b> dodaje architekturę, ścieżkę programu, wiersz poleceń i główne ustawienia, gotowe do wklejenia w <a href="{{newissue}}">zgłoszeniu na GitHubie</a>.</p>
+<p><b>? &gt; O programie NotepadEX</b> pokazuje wersję. <b>? &gt; Dane debugowania</b> dodaje architekturę, ścieżkę programu, wiersz poleceń i główne ustawienia, gotowe do wklejenia w <a href="{{newissue}}">zgłoszeniu na GitHubie</a>.</p>
 <figure><img src="/docs-img/about-notepadex.webp" alt="Okno About NotepadEX z numerem wersji, odnośnikiem do strony domowej i tekstem licencji GNU General Public License"><figcaption>Okno O programie.</figcaption></figure>

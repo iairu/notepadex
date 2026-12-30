@@ -7,7 +7,7 @@ description: Bewerk de front matter van Markdown-notities als velden en toon liv
 <figure><img src="/docs-img/note-queries.webp" alt="Een notitie met een leeslijst in de editor, en het voorbeeld ervan met een tabel met boeken gegroepeerd op status"><figcaption>Een query in een notitie, en de tabel die ze toont in het Markdown-voorbeeld.</figcaption></figure>
 
 <h2 id="properties">Eigenschappen als velden bewerken</h2>
-<p>Kies <b>Beeld &gt; Properties</b>. Het paneel toont de front matter van de huidige notitie, het blok tussen twee <code>---</code>-regels bovenaan:</p>
+<p>Kies <b>Beeld &gt; Eigenschappen</b>. Het paneel toont de front matter van de huidige notitie, het blok tussen twee <code>---</code>-regels bovenaan:</p>
 <pre><code>---
 status: reading
 due: 2026-12-28
@@ -15,14 +15,14 @@ tags: [book, classic]
 author: "[[Jane Austen]]"
 ---</code></pre>
 <ul>
-<li>Typ een naam onder <b>Add property</b>, of kies er een die andere notities gebruiken. Een notitie zonder front matter krijgt er een.</li>
+<li>Typ een naam onder <b>Eigenschap toevoegen</b>, of kies er een die andere notities gebruiken. Een notitie zonder front matter krijgt er een.</li>
 <li>De knop vóór een eigenschap wijzigt haar soort (tekst, lijst, getal, selectievakje, datum, datum en tijd), verplaatst haar of verwijdert haar.</li>
 <li>De pijl naast een veld biedt de waarden die andere notities hebben, of een kalender voor een datum.</li>
 <li>Elke wijziging is één stap die je ongedaan kunt maken, en alleen de regels van die eigenschap veranderen. Geneste YAML wordt getoond maar alleen in de tekst bewerkt.</li>
 </ul>
 
 <h2 id="queries">Notities tonen met een query</h2>
-<p>Zet een <code>dataview</code>-blok in een Markdown-notitie, of voer <b>Notes: Insert Query</b> uit vanuit het <a href="/docs/customize/title-bar-and-palette/">opdrachtenpalet</a>, en open <b>Beeld &gt; Markdown Preview</b>:</p>
+<p>Zet een <code>dataview</code>-blok in een Markdown-notitie, of voer <b>Notities: Query invoegen</b> uit vanuit het <a href="/docs/customize/title-bar-and-palette/">opdrachtenpalet</a>, en open <b>Beeld &gt; Markdown-voorbeeld</b>:</p>
 <pre><code>```dataview
 TABLE author, pages, due AS "Due"
 FROM #book AND "Books"

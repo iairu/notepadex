@@ -9,21 +9,21 @@ description: 在 NotepadEX 中把你的 Markdown 筆記做成網站：有可用�
 
 <h2>製作網站</h2>
 <ol>
-<li>選擇 <b>檔案 &gt; Publish Notes as Website...</b></li>
+<li>選擇 <b>檔案 &gt; 將筆記發布為網站...</b></li>
 <li>確認筆記資料夾和網站資料夾。未變更時，<code>Field notes</code> 的網站輸出到旁邊的 <code>Field notes website</code>。</li>
-<li>按一下 <b>Publish</b>，再按 <b>Open Website</b> 查看。</li>
+<li>按一下 <b>發布</b>，再按 <b>開啟網站</b> 查看。</li>
 </ol>
 <figure><img src="/docs-img/publish-notes.webp" alt="「將筆記發佈為網站」視窗，含筆記資料夾、網站資料夾、標題、首頁和 Publish 按鈕"><figcaption>檔案 &gt; Publish Notes as Website。</figcaption></figure>
 <p>不會傳送到任何地方。要上線，請將資料夾上傳到網頁主機，例如 GitHub Pages、Netlify 或你自己的伺服器。</p>
 <p>變更筆記後，重新發佈到同一資料夾。NotepadEX 更新頁面並移除已不存在筆記的頁面。它絕不變更或移除非自己產生的檔案。</p>
-<p>在網頁版中，<b>Download</b> 將網站儲存為 zip 壓縮檔。</p>
+<p>在網頁版中，<b>下載</b> 將網站儲存為 zip 壓縮檔。</p>
 
 <h2 id="choose">選擇發佈內容</h2>
 <p>資料夾中所有筆記都會發佈，但帶有此<a href="/docs/files/note-properties-and-queries/">屬性</a>的除外：</p>
 <pre><code>---
 publish: false
 ---</code></pre>
-<p>若只發佈部分筆記，請開啟 <b>Only notes with the property publish: true</b> 並為那些筆記加上該屬性。</p>
+<p>若只發佈部分筆記，請開啟 <b>僅包含具有 publish: true 屬性的筆記</b> 並為那些筆記加上該屬性。</p>
 <p>以下內容留在你這裡：</p>
 <ul>
 <li>圖片和其他檔案，除非已發佈的筆記連到它們</li>
@@ -37,10 +37,10 @@ publish: false
 <ul>
 <li><b>連結</b>：<code>[[wiki links]]</code>、連到標題的連結和內嵌筆記可用，每頁列出連到它的筆記。</li>
 <li>在所有筆記文字中<b>搜尋</b>，輸入即搜。</li>
-<li><b>Graph</b>：所有筆記及其連結。按一下筆記即開啟。</li>
-<li><b>Tags</b>，以及所有筆記的清單。</li>
+<li><b>圖形</b>：所有筆記及其連結。按一下筆記即開啟。</li>
+<li><b>標籤</b>，以及所有筆記的清單。</li>
 <li><b>圖表</b>：筆記中的 Mermaid，以及 <a href="/docs/files/excalidraw-and-drawio/">Excalidraw、draw.io</a> 和 <a href="/docs/files/umlet-diagrams/">UMLet</a> 檔案。<a href="/docs/notes/canvas/">畫布看板</a>變成連結可用的頁面。</li>
 </ul>
 <figure><img src="/docs-img/published-graph.webp" alt="網站的關係圖頁面：代表筆記的彩色點，以代表連結的線相連"><figcaption>網站的關係圖。</figcaption></figure>
 <p>頁面依讀者系統呈淺色或深色，並適配手機。除了筆記本身顯示的網路圖片外，網站不從其他地方載入任何東西。</p>
-<p>首頁是你在 <b>Front page</b> 底下選擇的筆記。<b>Automatic</b> 採用名為 <code>index</code>、<code>Home</code> 或 <code>README</code> 的筆記，否則顯示所有筆記清單。</p>
+<p>首頁是你在 <b>首頁：</b> 底下選擇的筆記。<b>自動</b> 採用名為 <code>index</code>、<code>Home</code> 或 <code>README</code> 的筆記，否則顯示所有筆記清單。</p>

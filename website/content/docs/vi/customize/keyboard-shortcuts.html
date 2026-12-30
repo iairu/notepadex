@@ -49,11 +49,11 @@ description: NotepadEX có các phím tắt của Notepad++. Thay đổi bất k
 <p><kbd>Tab</kbd>, <kbd>Enter</kbd> và <kbd>Esc</kbd> khi đứng một mình điều khiển cửa sổ. Để dùng một trong số chúng làm phím tắt, hoặc các phím mà hệ thống hay trình duyệt giữ cho riêng nó, hãy đánh dấu các ô và chọn phím trong danh sách bên dưới trường.</p>
 
 <h2 id="place">Phím tắt cho một nơi</h2>
-<p>Một phím có thể làm một việc trong terminal và việc khác ở mọi nơi khác. Trong cửa sổ ở bước 3, chọn nơi trong <b>Works in</b>: <b>Editor</b>, <b>Terminal</b>, <b>Explorer</b>, <b>Kết quả tìm kiếm</b> hoặc <b>Agent Panel</b>. Khi đó phím chỉ chạy lệnh khi bàn phím đang ở đó, và được ưu tiên hơn việc nơi đó làm với phím. Ví dụ, gán cho <b>Tệp &gt; Mới</b> phím <kbd>Ctrl+T</kbd> trong terminal: shell không nhận phím đó nữa, còn trong trình soạn thảo <kbd>Ctrl+T</kbd> vẫn làm như trước.</p>
+<p>Một phím có thể làm một việc trong terminal và việc khác ở mọi nơi khác. Trong cửa sổ ở bước 3, chọn nơi trong <b>Hoạt động trong</b>: <b>Trình soạn thảo</b>, <b>Terminal</b>, <b>Trình khám phá</b>, <b>Kết quả tìm kiếm</b> hoặc <b>Bảng agent</b>. Khi đó phím chỉ chạy lệnh khi bàn phím đang ở đó, và được ưu tiên hơn việc nơi đó làm với phím. Ví dụ, gán cho <b>Tệp &gt; Mới</b> phím <kbd>Ctrl+T</kbd> trong terminal: shell không nhận phím đó nữa, còn trong trình soạn thảo <kbd>Ctrl+T</kbd> vẫn làm như trước.</p>
 <p>Một lệnh có thể có một phím ở mọi nơi và phím khác ở từng nơi. Cùng một phím ở hai nơi không phải là xung đột.</p>
 
 <h2 id="condition">Phím tắt cho một ngôn ngữ</h2>
-<p>Phím cũng có thể hoạt động theo điều kiện: trong một ngôn ngữ, khi đang chọn văn bản, trong một chế độ của Vim. Trong cùng cửa sổ, chọn <b>On a condition...</b> trong <b>Works in</b> rồi gõ <b>Condition</b>, hoặc chọn điều kiện muốn hỏi trong <b>Thêm</b>. Tài liệu đang ở phía trước đứng đầu danh sách đó.</p>
+<p>Phím cũng có thể hoạt động theo điều kiện: trong một ngôn ngữ, khi đang chọn văn bản, trong một chế độ của Vim. Trong cùng cửa sổ, chọn <b>Theo điều kiện...</b> trong <b>Hoạt động trong</b> rồi gõ <b>Điều kiện</b>, hoặc chọn điều kiện muốn hỏi trong <b>Thêm</b>. Tài liệu đang ở phía trước đứng đầu danh sách đó.</p>
 <figure><img src="/docs-img/shortcut-condition.webp" alt="Cửa sổ Shortcut với Ctrl+Alt+U, Works in đặt là On a condition, và điều kiện Editor and language is Python"><figcaption>Một phím tắt cho tệp Python.</figcaption></figure>
 <p>Điều kiện được viết như trong <code>context</code> của <code>keymap.json</code> của Zed:</p>
 <table>
@@ -73,4 +73,4 @@ description: NotepadEX có các phím tắt của Notepad++. Thay đổi bất k
 <p>Hồ sơ nhập từ VS Code mang theo các điều kiện này, chẳng hạn <code>editorLangId == python</code>.</p>
 
 <h2 id="file">Tệp phím tắt</h2>
-<p>Phím tắt được lưu trong <code>shortcuts.xml</code> của thư mục thiết đặt, theo định dạng của Notepad++, nên bạn có thể chép tệp của mình từ Notepad++ sang. <b>Chạy &gt; Validate shortcuts.xml</b> kiểm tra tệp sau khi bạn sửa nó bằng tay.</p>
+<p>Phím tắt được lưu trong <code>shortcuts.xml</code> của thư mục thiết đặt, theo định dạng của Notepad++, nên bạn có thể chép tệp của mình từ Notepad++ sang. <b>Chạy &gt; Kiểm tra tính hợp lệ của shortcuts.xml</b> kiểm tra tệp sau khi bạn sửa nó bằng tay.</p>

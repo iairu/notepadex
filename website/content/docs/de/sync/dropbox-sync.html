@@ -9,13 +9,13 @@ description: Verknüpfen Sie NotepadEX mit Dropbox, um geöffnete Dokumente auf 
 
 <h2 id="turn-on">Dropbox Sync einschalten</h2>
 <ol class="steps" data-howto="Dropbox Sync in NotepadEX einschalten">
-<li>Wählen Sie <b>Einstellungen &gt; Cloud Sync...</b> (oder tippen Sie <code>Cloud</code> in der <a href="/docs/customize/title-bar-and-palette/">Befehlspalette</a>).</li>
-<li>Lassen Sie <b>Service</b> auf <b>Dropbox</b> (für Google Drive oder OneDrive siehe <a href="/docs/sync/google-drive-onedrive/">Google Drive und OneDrive</a>) und klicken Sie auf <b>Link Dropbox...</b>. Dropbox öffnet sich im Browser und bittet Sie, NotepadEX zuzulassen.</li>
+<li>Wählen Sie <b>Einstellungen &gt; Cloud-Synchronisierung...</b> (oder tippen Sie <code>Cloud</code> in der <a href="/docs/customize/title-bar-and-palette/">Befehlspalette</a>).</li>
+<li>Lassen Sie <b>Dienst</b> auf <b>Dropbox</b> (für Google Drive oder OneDrive siehe <a href="/docs/sync/google-drive-onedrive/">Google Drive und OneDrive</a>) und klicken Sie auf <b>Link Dropbox...</b>. Dropbox öffnet sich im Browser und bittet Sie, NotepadEX zuzulassen.</li>
 <li>Lassen Sie es zu. Das Fenster zeigt dann an, wie viele geöffnete Dokumente synchronisiert werden.</li>
 <li>Tun Sie dasselbe auf Ihren anderen Geräten, mit demselben Dropbox-Konto.</li>
 </ol>
 <div class="os">
-<div data-os="windows,mac,linux" data-label="Desktop"><p>Die Seite von Dropbox öffnet sich im Standardbrowser, und NotepadEX macht von selbst weiter, sobald Sie zugestimmt haben. Öffnet sich keine Seite, nutzen Sie <b>Copy address</b> und fügen die Adresse in Ihren Browser ein; zeigt Dropbox dann einen Code, fügen Sie ihn in NotepadEX ein und klicken auf <b>Finish</b>. Die Verknüpfung liegt im Anmeldeinformationsspeicher Ihres Systems: Windows-Anmeldeinformationsverwaltung, macOS-Schlüsselbund oder Linux Secret Service. Ein Linux-System ohne solchen speichert sie in <code>sync.json</code> im Einstellungsordner, nur für Sie lesbar.</p></div><!-- /panel -->
+<div data-os="windows,mac,linux" data-label="Desktop"><p>Die Seite von Dropbox öffnet sich im Standardbrowser, und NotepadEX macht von selbst weiter, sobald Sie zugestimmt haben. Öffnet sich keine Seite, nutzen Sie <b>Adresse kopieren</b> und fügen die Adresse in Ihren Browser ein; zeigt Dropbox dann einen Code, fügen Sie ihn in NotepadEX ein und klicken auf <b>Fertigstellen</b>. Die Verknüpfung liegt im Anmeldeinformationsspeicher Ihres Systems: Windows-Anmeldeinformationsverwaltung, macOS-Schlüsselbund oder Linux Secret Service. Ein Linux-System ohne solchen speichert sie in <code>sync.json</code> im Einstellungsordner, nur für Sie lesbar.</p></div><!-- /panel -->
 <div data-os="web" data-label="Web-App"><p>Die Web-App geht zur Seite von Dropbox und kehrt nach Ihrer Zustimmung zu <code>notepadex.com/app/</code> zurück. Die Verknüpfung wird verschlüsselt im Browser gespeichert.</p></div><!-- /panel -->
 </div><!-- /os -->
 
@@ -25,8 +25,8 @@ description: Verknüpfen Sie NotepadEX mit Dropbox, um geöffnete Dokumente auf 
 <li><b>Das Schließen eines Dokuments löscht es aus Dropbox</b> und schließt es auf den anderen Geräten.</li>
 <li>NotepadEX beenden, den Browser schließen oder die Seite neu laden ist kein Schließen: Die Dokumente bleiben in Dropbox und sind beim nächsten Mal wieder offen, hier oder anderswo. Beim Beenden schließt sich das Fenster sofort, und NotepadEX sendet die letzten Änderungen im Hintergrund.</li>
 <li>Nur die geöffneten Dokumente werden hochgeladen. NotepadEX sieht nur seinen eigenen Ordner <code>Dropbox/Apps/NotepadEX</code> und sonst nichts in Ihrem Konto.</li>
-<li>Ein unberührtes, leeres <b>new 1</b> wird nicht synchronisiert. Ein Dokument, das größer ist als <b>Largest file to sync</b> (im selben Fenster, in MB), bleibt auf dem Gerät, auf dem es liegt.</li>
-<li>Änderungen anderer Geräte werden alle paar Sekunden abgerufen. <b>Sync now</b> ruft sie sofort ab.</li>
+<li>Ein unberührtes, leeres <b>new 1</b> wird nicht synchronisiert. Ein Dokument, das größer ist als <b>Größte zu synchronisierende Datei</b> (im selben Fenster, in MB), bleibt auf dem Gerät, auf dem es liegt.</li>
+<li>Änderungen anderer Geräte werden alle paar Sekunden abgerufen. <b>Jetzt synchronisieren</b> ruft sie sofort ab.</li>
 </ul>
 
 <h2 id="conflicts">Bearbeitungen auf zwei Geräten</h2>
@@ -44,8 +44,11 @@ description: Verknüpfen Sie NotepadEX mit Dropbox, um geöffnete Dokumente auf 
 </table>
 <div class="callout"><p>NotepadEX führt Zeile für Zeile zusammen. Ändern beide Geräte dieselbe Zeile oder fügen an derselben Stelle Zeilen ein, erhalten Sie eine Konfliktkopie. Vergleichen Sie die beiden mit <a href="/docs/code/compare/">Ansicht &gt; Vergleichen &gt; Mit Dokument vergleichen</a>.</p></div>
 
+<h2 id="pause">Synchronisierung anhalten</h2>
+<p>Um die Synchronisierung eine Weile anzuhalten und verbunden zu bleiben, wählen Sie <b>Einstellungen &gt; Cloud-Synchronisierung...</b> und klicken auf <b>Pause</b>, oder klicken Sie mit der rechten Maustaste auf die Wolke in der Statusleiste und wählen <b>Cloud-Synchronisierung anhalten</b>. Auf diesem Gerät wird nichts gesendet oder geholt, auch nach einem Neustart nicht, bis Sie auf <b>Fortsetzen</b> klicken. Ihre anderen Geräte synchronisieren weiter. Beim Fortsetzen werden die Änderungen beider Seiten zusammengeführt, als wären Sie offline gewesen. Mit Google Drive und OneDrive funktioniert es genauso.</p>
+
 <h2 id="unlink">Dropbox trennen</h2>
-<p>Wählen Sie <b>Einstellungen &gt; Cloud Sync...</b> und klicken Sie auf <b>Unlink</b>. Die Dokumente bleiben auf diesem Gerät offen und in Ihrem Dropbox; sie werden nur nicht mehr synchronisiert. Um NotepadEX den Zugriff ganz zu entziehen, entfernen Sie es in den Einstellungen Ihres Dropbox-Kontos unter <b>Connected apps</b>.</p>
+<p>Wählen Sie <b>Einstellungen &gt; Cloud-Synchronisierung...</b> und klicken Sie auf <b>Verknüpfung aufheben</b>. Die Dokumente bleiben auf diesem Gerät offen und in Ihrem Dropbox; sie werden nur nicht mehr synchronisiert. Um NotepadEX den Zugriff ganz zu entziehen, entfernen Sie es in den Einstellungen Ihres Dropbox-Kontos unter <b>Connected apps</b>.</p>
 
 <h2 id="sessions">Fenster und Sitzungen</h2>
 <p>Bei eingeschalteter Synchronisierung ist jedes NotepadEX-Fenster eine Sitzung in Dropbox, sodass ein anderes Gerät dieselbe Gruppe von Tabs öffnen kann. Siehe <a href="/docs/sync/synced-sessions/">Synchronisierte Sitzungen</a>. Kann die eingebaute Dropbox-App einmal keine weiteren Konten verknüpfen, <a href="/docs/sync/own-dropbox-app/">verwenden Sie eine eigene Dropbox-App</a>.</p>

@@ -3,24 +3,24 @@ title: Sincronizzazione impostazioni
 seo: Sincronizza impostazioni tra dispositivi
 description: Stesse Preferenze, scorciatoie, macro, temi e linguaggi definiti dall'utente su ogni dispositivo, tramite Dropbox, Google Drive o OneDrive.
 -->
-<p>Cloud Sync mantiene su ogni dispositivo i documenti che hai aperti. <b>Settings Sync</b> fa lo stesso per come è configurato NotepadEX: preferenze, scorciatoie da tastiera, temi e linguaggi definiti dall'utente viaggiano tramite lo stesso account Dropbox, Google Drive o OneDrive, e una modifica fatta su un dispositivo raggiunge gli altri in pochi secondi, senza riavvio.</p>
+<p>Cloud Sync mantiene su ogni dispositivo i documenti che hai aperti. <b>Sincronizzazione impostazioni</b> fa lo stesso per come è configurato NotepadEX: preferenze, scorciatoie da tastiera, temi e linguaggi definiti dall'utente viaggiano tramite lo stesso account Dropbox, Google Drive o OneDrive, e una modifica fatta su un dispositivo raggiunge gli altri in pochi secondi, senza riavvio.</p>
 <figure><img src="/docs-img/settings-sync.webp" alt="La finestra Cloud Sync di un dispositivo collegato, con caselle sotto Settings Sync per ciò che viaggia verso gli altri dispositivi"><figcaption>Settings Sync, in fondo alla finestra Cloud Sync.</figcaption></figure>
 
 <h2 id="turn-on">Attivare la Sincronizzazione impostazioni</h2>
 <ol class="steps" data-howto="Sincronizzare le impostazioni di NotepadEX tra dispositivi">
-<li>Collega un servizio in <b>Configurazione &gt; Cloud Sync...</b>, come descritto in <a href="/docs/sync/dropbox-sync/">Sincronizzazione Dropbox</a> o <a href="/docs/sync/google-drive-onedrive/">Google Drive e OneDrive</a>.</li>
-<li>Sotto <b>Settings Sync</b> nella stessa finestra, spunta cosa mantenere uguale su ogni dispositivo.</li>
+<li>Collega un servizio in <b>Configurazione &gt; Sincronizzazione cloud...</b>, come descritto in <a href="/docs/sync/dropbox-sync/">Sincronizzazione Dropbox</a> o <a href="/docs/sync/google-drive-onedrive/">Google Drive e OneDrive</a>.</li>
+<li>Sotto <b>Sincronizzazione impostazioni</b> nella stessa finestra, spunta cosa mantenere uguale su ogni dispositivo.</li>
 <li>Fai lo stesso sugli altri dispositivi, collegati allo stesso account.</li>
 </ol>
 <p>La prima volta che si attiva qualcosa, la copia già presente nel cloud sostituisce quella su questo dispositivo. Quindi attivala prima sul dispositivo di cui vuoi mantenere le impostazioni: le carica, e ogni dispositivo che la attiva dopo le prende. Da allora vince l'ultima modifica.</p>
 
 <h2 id="what">Cosa si può sincronizzare</h2>
 <ul>
-<li><b>Preferences and View settings</b>: <code>config.xml</code>, tutto ciò che la finestra Preferenze e il menu Visualizza ricordano. La cartella delle impostazioni scelta in <b>Preferenze &gt; Cloud e link</b> appartiene a ogni dispositivo e resta esclusa.</li>
-<li><b>Keyboard shortcuts, macros, Run commands and snippets</b>: <code>shortcuts.xml</code>, come lo scrivono i Tasti di scelta rapida, e <code>snippets.json</code>.</li>
-<li><b>Themes and Style Configurator changes</b>: <code>stylers.xml</code> e i file della cartella <code>themes</code>.</li>
-<li><b>User-defined languages</b>: <code>userDefineLang.xml</code> e la cartella <code>userDefineLangs</code>.</li>
-<li><b>Profiles</b>: i profili di impostazioni creati in <b>Configurazione &gt; Profiles</b>, ciascuno con le proprie impostazioni. Le caselle sopra riguardano il profilo Default. Quale profilo usa un dispositivo, e le cartelle associate, restano sul dispositivo.</li>
-<li><b>Open documents and sessions</b>: attivo per impostazione predefinita, come ha sempre fatto Cloud Sync. Togli la spunta per sincronizzare su questo dispositivo solo le impostazioni: i suoi documenti restano solo suoi, e i documenti degli altri dispositivi qui non si aprono.</li>
+<li><b>Impostazioni di Preferenze e Visualizza</b>: <code>config.xml</code>, tutto ciò che la finestra Preferenze e il menu Visualizza ricordano. La cartella delle impostazioni scelta in <b>Preferenze &gt; Cloud e link</b> appartiene a ogni dispositivo e resta esclusa.</li>
+<li><b>Scorciatoie da tastiera, macro, comandi Esegui e snippet</b>: <code>shortcuts.xml</code>, come lo scrivono i Tasti di scelta rapida, e <code>snippets.json</code>.</li>
+<li><b>Modifiche ai temi e al Configuratore di stili</b>: <code>stylers.xml</code> e i file della cartella <code>themes</code>.</li>
+<li><b>Linguaggi definiti dall'utente</b>: <code>userDefineLang.xml</code> e la cartella <code>userDefineLangs</code>.</li>
+<li><b>Profili</b>: i profili di impostazioni creati in <b>Configurazione &gt; Profili</b>, ciascuno con le proprie impostazioni. Le caselle sopra riguardano il profilo Default. Quale profilo usa un dispositivo, e le cartelle associate, restano sul dispositivo.</li>
+<li><b>Documenti aperti e sessioni</b>: attivo per impostazione predefinita, come ha sempre fatto Cloud Sync. Togli la spunta per sincronizzare su questo dispositivo solo le impostazioni: i suoi documenti restano solo suoi, e i documenti degli altri dispositivi qui non si aprono.</li>
 </ul>
 <p>Le impostazioni si trovano in una cartella <code>settings</code> accanto ai documenti, nella cartella del tuo account che appartiene a NotepadEX. Disattivando qualcosa, questo dispositivo smette di inviarlo e riceverlo; la copia nel cloud resta per gli altri dispositivi. Allo stesso modo, un tema o un linguaggio eliminato su un dispositivo resta sugli altri, e torna sul primo solo se un altro dispositivo lo modifica.</p>

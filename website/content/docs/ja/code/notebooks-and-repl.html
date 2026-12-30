@@ -7,13 +7,13 @@ description: NotepadEX で Jupyter ノートブックを開き、Python や Node
 <figure><img src="/docs-img/notebook.webp" alt="テキストセル 1 つとコードセル 3 つのノートブック。1 つのセルの出力結果と、別のセルの下の棒グラフがあります"><figcaption>各セルの下に出力がある Jupyter ノートブック。</figcaption></figure>
 
 <h2>コードを実行する</h2>
-<p><b>実行 &gt; Run Cell or Selection</b>（<kbd>Ctrl+Shift+Enter</kbd>）は次を実行します。</p>
+<p><b>実行 &gt; セルまたは選択範囲を実行</b>（<kbd>Ctrl+Shift+Enter</kbd>）は次を実行します。</p>
 <ul>
 <li>選択範囲がある場合は選択範囲。</li>
 <li>スクリプトが <code># %%</code> で始まる行でセルに分けられている場合は、キャレット位置のセル。</li>
 <li>それ以外の場合はキャレットの行。</li>
 </ul>
-<p>その後、キャレットは次のセルか行に移るので、キーをもう一度押して続けられます。<b>Run All Cells</b> は文書全体を実行します。</p>
+<p>その後、キャレットは次のセルか行に移るので、キーをもう一度押して続けられます。<b>すべてのセルを実行</b> は文書全体を実行します。</p>
 <pre><code># %% Load
 import math
 values = [math.sin(x / 10) for x in range(100)]
@@ -26,20 +26,20 @@ max(values)</code></pre>
 <ul>
 <li>セルの横の <b>&#9654;</b> をクリックすると実行します。実行中は、同じボタンでカーネルを中断します。</li>
 <li><kbd>Enter</kbd> を押すと行が追加され、欄はテキストに合わせて広がります。</li>
-<li>セルにポインターを合わせ、欄の上の <b>+ Code</b> または <b>+ Text</b> をクリックすると、下にセルを追加します。テキストセルは Markdown です。</li>
+<li>セルにポインターを合わせ、欄の上の <b>+ コード</b> または <b>+ テキスト</b> をクリックすると、下にセルを追加します。テキストセルは Markdown です。</li>
 <li>セルを分割するには、<code># %%</code> だけの行を入力します。セルを結合・削除するには、矢印キーで欄の上の行に移動します。そこに <code># %%</code> が表示され、編集や削除ができます。</li>
 </ul>
 <p>ノートブックのコードの下線は、存在しない名前や<a href="#packages">インストールされていないパッケージ</a>など、本当の問題を示します。セルで普通のことには付きません。<code>%matplotlib inline</code> や <code>!pip install</code> などのコマンド、最後の行の値、import の順序がそうです。スペルはテキストセルとコメントで検査します。</p>
 
 <h2>カーネル</h2>
-<p>文書の言語の Jupyter カーネル（ipykernel、IJulia、IRkernel、evcxr など）がインストールされていれば、NotepadEX はそれを使います。Jupyter がなくても、Python と Node.js は組み込みの REPL で動作します。<b>実行 &gt; Select Kernel…</b> で別のカーネルを選べ、文書ごとに専用のカーネルを持ちます。</p>
+<p>文書の言語の Jupyter カーネル（ipykernel、IJulia、IRkernel、evcxr など）がインストールされていれば、NotepadEX はそれを使います。Jupyter がなくても、Python と Node.js は組み込みの REPL で動作します。<b>実行 &gt; カーネルを選択…</b> で別のカーネルを選べ、文書ごとに専用のカーネルを持ちます。</p>
 <p>SSH サーバー、Dev Container、WSL にあるファイルのカーネルは、そこで動作します。<a href="#servers">サーバーとコンテナー</a>を参照してください。</p>
-<p><b>Interrupt Kernel</b> は時間がかかりすぎるコードを中断し、<b>Restart Kernel</b> は変数が空の状態で再起動し、<b>Shut Down Kernel</b> はカーネルを終了します。</p>
+<p><b>カーネルを中断</b> は時間がかかりすぎるコードを中断し、<b>カーネルを再起動</b> は変数が空の状態で再起動し、<b>カーネルをシャットダウン</b> はカーネルを終了します。</p>
 <p>信頼していないフォルダーでは、カーネルは<a href="/docs/files/workspace-and-projects/#restricted-mode">制限モード</a>で動作します。ほかのファイルにはアクセスできず、サイトを許可するまでインターネットにも接続できません。</p>
 
 <h2 id="python-environment">プロジェクトの Python 環境</h2>
 <p>ノートブックと Python のセルは、ステータスバーに表示される環境で実行されます。プロジェクトに <code>.venv</code> か <code>venv</code> フォルダーがあればそれ、または<a href="/docs/code/language-servers/#python">自分で選択・指定した別の環境</a>です。そこに ipykernel がインストールされていれば Jupyter カーネルになります。なければ、環境のパッケージを使う組み込み REPL になり、グラフや表も表示します。ウィジェットや <code>%timeit</code> などのマジックには、<a href="#packages">Run &gt; Python Packages…</a> で ipykernel をインストールしてカーネルを再起動してください。</p>
-<p>別の環境を選ぶとカーネルが停止し、次に実行するセルで新しい環境のカーネルが起動します。<code>python3</code> 以外の独自のカーネル名を指定するノートブックは、インストールされていればそのカーネルを使います。<b>実行 &gt; Select Kernel…</b> で一覧を確認できます。</p>
+<p>別の環境を選ぶとカーネルが停止し、次に実行するセルで新しい環境のカーネルが起動します。<code>python3</code> 以外の独自のカーネル名を指定するノートブックは、インストールされていればそのカーネルを使います。<b>実行 &gt; カーネルを選択…</b> で一覧を確認できます。</p>
 
 <h2 id="packages">ノートブックに必要なパッケージをインストールする</h2>
 <p>パッケージがインストールされていない import は、言語サーバーがなくても、ノートブックと Python ファイルで下線が付きます。クリックしてインストールします。</p>
@@ -48,21 +48,21 @@ max(values)</code></pre>
 <li><b>Install All</b> は、NotepadEX が知っている、ファイルで不足しているほかのパッケージもインストールします。</li>
 <li>環境がない場合、<b>Install to a New Environment</b> は、まずプロジェクトに <code>.venv</code> フォルダーを作ります。uv があれば uv、なければ Python 標準の venv を使います。</li>
 <li>別の環境にインストールすることもでき、その場合プロジェクトはその環境を使います。</li>
-<li><b>Never Underline This</b> は、NotepadEX が調べない場所から提供されるモジュール用です。</li>
+<li><b>今後これに下線を付けない</b> は、NotepadEX が調べない場所から提供されるモジュール用です。</li>
 </ul>
 <p>パッケージ名とモジュール名が違うことがあります。<code>cv2</code> は <code>opencv-python</code> に含まれます。NotepadEX は数百の有名なものの名前を知っています。それ以外は名前が推測であることを示します。空いている名前は誰でもパッケージを公開できるため、PyPI のページを開いて確認してください。</p>
 <h3>テンプレートから始める</h3>
-<p><b>実行 &gt; Python Packages…</b> は、作業の種類（ノートブック、データ分析、グラフ、統計と科学、機械学習、深層学習、Web からのデータ）向けのパッケージを含む環境を作ります。開いているファイルの import や、プロジェクトの <code>requirements.txt</code> を対象にすることもできます。パッケージの一覧を自由に変更して <b>Create</b> を押します。既存の環境にパッケージを追加するには、<b>Install to</b> で選びます。</p>
+<p><b>実行 &gt; Pythonパッケージ…</b> は、作業の種類（ノートブック、データ分析、グラフ、統計と科学、機械学習、深層学習、Web からのデータ）向けのパッケージを含む環境を作ります。開いているファイルの import や、プロジェクトの <code>requirements.txt</code> を対象にすることもできます。パッケージの一覧を自由に変更して <b>作成</b> を押します。既存の環境にパッケージを追加するには、<b>インストール先</b> で選びます。</p>
 <p><a href="/docs/files/workspace-and-projects/#trust">信頼</a>していないフォルダーや、システムの Python には何もインストールされません。対象はこのコンピューター上のファイルで、サーバー、コンテナー、WSL では使えません。</p>
 
 <h2>出力</h2>
 <ul>
-<li><a href="https://matplotlib.org/">Matplotlib</a>、seaborn、pandas のグラフやその他の画像は、<code>plt.show()</code> の有無にかかわらず、セルの下に表示されます。必要なのはライブラリの<a href="#packages">インストール</a>だけです。<b>実行 &gt; Open Pictures of Cell</b> で画像ビューアーに開きます。</li>
-<li>pandas の DataFrame などの表は、表として表示されます。列名をクリックすると並べ替え、<b>Open as CSV</b> で別のタブで表を扱えます。</li>
+<li><a href="https://matplotlib.org/">Matplotlib</a>、seaborn、pandas のグラフやその他の画像は、<code>plt.show()</code> の有無にかかわらず、セルの下に表示されます。必要なのはライブラリの<a href="#packages">インストール</a>だけです。<b>実行 &gt; セルの画像を開く</b> で画像ビューアーに開きます。</li>
+<li>pandas の DataFrame などの表は、表として表示されます。列名をクリックすると並べ替え、<b>CSVとして開く</b> で別のタブで表を扱えます。</li>
 <li>Markdown、HTML テキスト、LaTeX の数式は、書式を整えて表示されます。</li>
 <li>Plotly や Bokeh のグラフなどの対話型 Web ページには、ブラウザーで開くボタンがあります。そこに含まれるスクリプトが実行されるため、信頼できるノートブックでのみ使ってください。</li>
 <li>長い出力は先頭の行が表示されます。残りの行数を示す行をクリックすると全体を表示します。終わりなく出力するセルは、最初の 20 MB が保持されます。</li>
-<li><b>Clear Outputs</b> は出力を消去します。</li>
+<li><b>出力をクリア</b> は出力を消去します。</li>
 </ul>
 
 <h2 id="input">入力を求めるコード</h2>
@@ -79,8 +79,8 @@ interact(lambda x: x * x, x=(0, 20))</code></pre>
 <p><a href="/docs/files/sftp/">SSH サーバー</a>、<a href="/docs/code/dev-containers/">Dev Container</a>、<a href="/docs/code/wsl/">WSL</a> にあるファイルやフォルダーを開くと、コードはそこで、ファイルのフォルダー内で実行されます。プロジェクトの仮想環境が優先され、次にそこの Jupyter のカーネルが使われます。サーバーには Python 3 が必要です。</p>
 <p>すでに動作している Jupyter サーバー（JupyterLab、Notebook、JupyterHub）を使うには:</p>
 <ol>
-<li><b>実行 &gt; Select Kernel…</b> を選びます。</li>
-<li><b>Use a running Jupyter server</b> に、Jupyter が表示したトークン付きのアドレスを貼り付けて、<b>Connect</b> を押します。</li>
+<li><b>実行 &gt; カーネルを選択…</b> を選びます。</li>
+<li><b>実行中のJupyterサーバーを使う</b> に、Jupyter が表示したトークン付きのアドレスを貼り付けて、<b>接続</b> を押します。</li>
 <li>そのカーネルの 1 つを選びます。</li>
 </ol>
 <p>以後、コードはそのサーバー上で、文書のフォルダーではなくサーバーのフォルダーで実行されます。NotepadEX はアドレスを記憶し、トークンはシステムの資格情報ストアに保存します。パスワードを要求してトークンを持たないサーバーは、対応していません。</p>

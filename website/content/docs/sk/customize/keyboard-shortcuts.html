@@ -49,11 +49,11 @@ description: NotepadEX má klávesové skratky Notepad++. Ktorúkoľvek zmeníte
 <p><kbd>Tab</kbd>, <kbd>Enter</kbd> a <kbd>Esc</kbd> samotné ovládajú okno. Ak chcete niektorý z nich alebo klávesy, ktoré si berie systém či prehliadač, použiť ako skratku, zaškrtnite políčka a vyberte kláves v zozname pod poľom.</p>
 
 <h2 id="place">Skratka pre jedno miesto</h2>
-<p>Kláves môže v termináli robiť jednu vec a všade inde inú. V okne z kroku 3 vyberte miesto v <b>Works in</b>: <b>Editor</b>, <b>Terminal</b>, <b>Prieskumník</b>, <b>Výsledky vyhľadávania</b> alebo <b>Agent Panel</b>. Kláves potom spustí príkaz, len kým je tam klávesnica, a má prednosť pred tým, čo s ním robí dané miesto. Napríklad dajte príkazu <b>Súbor &gt; Nový</b> v termináli kláves <kbd>Ctrl+T</kbd>: shell ho už nedostane a v editore <kbd>Ctrl+T</kbd> robí, čo robil.</p>
+<p>Kláves môže v termináli robiť jednu vec a všade inde inú. V okne z kroku 3 vyberte miesto v <b>Funguje v</b>: <b>Editor</b>, <b>Terminál</b>, <b>Prieskumník</b>, <b>Výsledky vyhľadávania</b> alebo <b>Panel agenta</b>. Kláves potom spustí príkaz, len kým je tam klávesnica, a má prednosť pred tým, čo s ním robí dané miesto. Napríklad dajte príkazu <b>Súbor &gt; Nový</b> v termináli kláves <kbd>Ctrl+T</kbd>: shell ho už nedostane a v editore <kbd>Ctrl+T</kbd> robí, čo robil.</p>
 <p>Príkaz môže mať jeden kláves všade a iný na každom mieste. Ten istý kláves na dvoch miestach nie je konflikt.</p>
 
 <h2 id="condition">Skratka pre jeden jazyk</h2>
-<p>Kláves môže fungovať aj za podmienky: v jednom jazyku, keď je vybraný text, v jednom režime Vim. V tom istom okne zvoľte <b>On a condition...</b> v <b>Works in</b> a napíšte <b>Condition</b> alebo vyberte, čo vyžaduje, v <b>Pridať</b>. Dokument vpredu je v zozname prvý.</p>
+<p>Kláves môže fungovať aj za podmienky: v jednom jazyku, keď je vybraný text, v jednom režime Vim. V tom istom okne zvoľte <b>Za podmienky...</b> v <b>Funguje v</b> a napíšte <b>Podmienka</b> alebo vyberte, čo vyžaduje, v <b>Pridať</b>. Dokument vpredu je v zozname prvý.</p>
 <figure><img src="/docs-img/shortcut-condition.webp" alt="Okno Shortcut s Ctrl+Alt+U, Works in nastavené na On a condition a podmienka Editor and language is Python"><figcaption>Skratka pre súbory Pythonu.</figcaption></figure>
 <p>Podmienky sa píšu ako v <code>context</code> v súbore <code>keymap.json</code> editora Zed:</p>
 <table>

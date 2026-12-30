@@ -11,8 +11,8 @@ description: 在 NotepadEX 中让长行自动换行、折叠代码块、显示�
 <ul>
 <li><b>首选项 &gt; 编辑1 &gt; 折行</b>用于设置换行后各行的起始位置：从左边缘开始（<b>默认</b>）、与文本开头对齐（<b>对齐</b>），或者再多缩进一级（<b>缩排</b>）。</li>
 <li><b>视图 &gt; 显示符号 &gt; 显示自动换行符号</b>会标记出续接上一行的显示行。</li>
-<li><b>首选项 &gt; 编辑1 &gt; Enable word wrap by default for each document</b> 会为每个新标签页开启自动换行。</li>
-<li><b>视图 &gt; Word Wrap Column</b> 在你指定的列处换行，而不是在窗口边缘换行。其中的 <b>Center Wrapped Text</b> 将文本置于窗口中间：行长保持不变，行号仍在左侧。</li>
+<li><b>首选项 &gt; 编辑1 &gt; 默认对每个文档启用自动换行</b> 会为每个新标签页开启自动换行。</li>
+<li><b>视图 &gt; 自动换行列</b> 在你指定的列处换行，而不是在窗口边缘换行。其中的 <b>将换行文本居中</b> 将文本置于窗口中间：行长保持不变，行号仍在左侧。</li>
 </ul>
 <p>如果要在文件中真正断行，请选中这些行并使用<b>编辑 &gt; 行操作 &gt; 分割行</b>（<kbd>Ctrl+I</kbd>）。</p>
 <figure><img src="/docs-img/word-wrap.webp" alt="一个文档中的长段落和长函数调用在窗口边缘处自动换行，换行后的行带有缩进"><figcaption>使用缩排设置的自动换行。</figcaption></figure>
@@ -42,11 +42,11 @@ description: 在 NotepadEX 中让长行自动换行、折叠代码块、显示�
 </table>
 <p>每种语言按自己的代码块折叠：类 C 语言和 JSON 按花括号；Pascal、Ruby、Lua、SQL、Ada、VHDL、Verilog、MATLAB、shell 脚本和 CMake 按 <code>begin</code>/<code>end</code> 之类；Visual Basic、AutoIt 等 BASIC 方言和 Fortran 按 <code>Sub</code>/<code>End Sub</code>、<code>If</code>/<code>End If</code> 等；HTML 和 XML 按标签（及其脚本和样式中的花括号）；INI、TOML、注册表文件和差异文件按节；Python、YAML 和 Nim 按缩进；<a href="/docs/code/user-defined-languages/">用户自定义语言</a>按其折叠关键字。语言服务器运行时，以其提供的折叠范围为准。</p>
 <p>在所有语言中，跨行注释可以折叠，连续两行及以上的注释、预处理块（<code>#if</code> ... <code>#endif</code>）以及在注释中标记的区域也可以：<code>#region</code> ... <code>#endregion</code>、<code>// region</code> ... <code>// endregion</code>、<code>{$REGION}</code> ... <code>{$ENDREGION}</code> 或 <code>&lt;!-- #region --&gt;</code> ... <code>&lt;!-- #endregion --&gt;</code>。</p>
-<p><b>首选项 &gt; 边距/边框/边缘 &gt; 代码折叠标志</b> 选择边栏样式：简单、箭头、圆形树或方形树。树形样式沿每个展开的块画一条线，在结束处带拐角。光标所在块的标记采用语言样式配置器的 <b>Fold active</b> 颜色，其他采用 <b>Fold</b> 颜色。</p>
+<p><b>首选项 &gt; 边距/边框/边缘 &gt; 代码折叠标志</b> 选择边栏样式：简单、箭头、圆形树或方形树。树形样式沿每个展开的块画一条线，在结束处带拐角。光标所在块的标记采用语言样式配置器的 <b>活动折叠</b> 颜色，其他采用 <b>折叠</b> 颜色。</p>
 
 <h2>缩放</h2>
-<p><kbd>Ctrl</kbd> 加鼠标滚轮、<kbd>Ctrl+Plus</kbd> 和 <kbd>Ctrl+Minus</kbd> 放大缩小文本；<kbd>Ctrl+0</kbd>（<b>视图 &gt; 缩放 &gt; 恢复默认缩放</b>）恢复原状。在 macOS 上均改用 <kbd>Cmd</kbd>。<b>多视图同步</b> 同时缩放两个视图。文本的基准大小是<a href="/docs/customize/dark-mode-and-styles/">语言样式配置器</a>中 <b>Default Style</b> 的字号。</p>
-<p><b>视图 &gt; Interface Zoom</b> 放大或缩小其他一切：菜单、工具栏、标签页、面板、对话框和状态栏，范围 50% 到 300%。文本大小不变。按键为 <kbd>Ctrl+Alt+PageUp</kbd>、<kbd>Ctrl+Alt+PageDown</kbd>，以及用于恢复 100% 的 <kbd>Ctrl+Alt+Home</kbd>。两种缩放都会被记住。</p>
+<p><kbd>Ctrl</kbd> 加鼠标滚轮、<kbd>Ctrl+Plus</kbd> 和 <kbd>Ctrl+Minus</kbd> 放大缩小文本；<kbd>Ctrl+0</kbd>（<b>视图 &gt; 缩放 &gt; 恢复默认缩放</b>）恢复原状。在 macOS 上均改用 <kbd>Cmd</kbd>。<b>多视图同步</b> 同时缩放两个视图。文本的基准大小是<a href="/docs/customize/dark-mode-and-styles/">语言样式配置器</a>中 <b>默认样式</b> 的字号。</p>
+<p><b>视图 &gt; 界面缩放</b> 放大或缩小其他一切：菜单、工具栏、标签页、面板、对话框和状态栏，范围 50% 到 300%。文本大小不变。按键为 <kbd>Ctrl+Alt+PageUp</kbd>、<kbd>Ctrl+Alt+PageDown</kbd>，以及用于恢复 100% 的 <kbd>Ctrl+Alt+Home</kbd>。两种缩放都会被记住。</p>
 
 <h2 id="window-modes">窗口模式</h2>
 <table>

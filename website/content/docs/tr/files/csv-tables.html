@@ -4,12 +4,12 @@ seo: CSV'yi elektronik tablo gibi düzenleyin
 description: CSV, TSV ve Excel dosyalarını formül, süzgeç, grafik ve özet tablolarla elektronik tablo gibi düzenleyin; Markdown tablolarını yazarken biçimlendirin.
 -->
 <h2>CSV dosyalarını tablo olarak görme</h2>
-<p><b>Görünüm &gt; CSV Table View</b> etkin CSV ya da TSV dosyasını, dosyanın kendi sekmesinde elektronik tablo olarak gösterir. Her sekme seçimini yeniden başlatmadan sonra da korur. <b>Open as Text</b> ya da aynı komut, imleç seçtiğiniz hücrede olacak şekilde metne döner. Tablodaki değişiklik belgenin tek bir geri alma adımıdır. Yalnızca değiştirdiğiniz alanlar yazılır; dosyanın geri kalanı olduğu gibi kalır.</p>
+<p><b>Görünüm &gt; CSV Tablo Görünümü</b> etkin CSV ya da TSV dosyasını, dosyanın kendi sekmesinde elektronik tablo olarak gösterir. Her sekme seçimini yeniden başlatmadan sonra da korur. <b>Metin Olarak Aç</b> ya da aynı komut, imleç seçtiğiniz hücrede olacak şekilde metne döner. Tablodaki değişiklik belgenin tek bir geri alma adımıdır. Yalnızca değiştirdiğiniz alanlar yazılır; dosyanın geri kalanı olduğu gibi kalır.</p>
 <figure><img src="/docs-img/csv-table.webp" alt="Dosyanın sekmesinde gezi listesiyle CSV Table View; bir hücre bloğu seçili, altında toplam ve ortalama"><figcaption>Kendi sekmesinde elektronik tablo olarak bir CSV dosyası.</figcaption></figure>
 <ul>
-<li>Bir sütunun harfinin yanındaki ok düğmeleri ona göre sıralar: artan, azalan ve dosyadaki gibi. Siz <b>Apply Sort to File</b> düğmesine tıklayana kadar dosya sırasını korur.</li>
+<li>Bir sütunun harfinin yanındaki ok düğmeleri ona göre sıralar: artan, azalan ve dosyadaki gibi. Siz <b>Sıralamayı Dosyaya Uygula</b> düğmesine tıklayana kadar dosya sırasını korur.</li>
 <li><b>Filter</b> yalnızca yazdığınız metni içeren satırları gösterir. <a href="#filters">Tek bir sütunu</a> süzmek için harfinin yanındaki huniyi kullanın.</li>
-<li><b>Sınırlayıcı</b> kendiliğinden bulunur. Tahmin yanlışsa virgül, noktalı virgül, sekme ya da dikey çizgi seçin ve ilk satır başlıksa <b>First row is header</b> kutusunu işaretleyin: başlık o zaman görünür kalır.</li>
+<li><b>Sınırlayıcı</b> kendiliğinden bulunur. Tahmin yanlışsa virgül, noktalı virgül, sekme ya da dikey çizgi seçin ve ilk satır başlıksa <b>İlk satır başlık</b> kutusunu işaretleyin: başlık o zaman görünür kalır.</li>
 <li>Bir sütunun boyutunu ayarlamak için harfinin kenarını sürükleyin ya da metne sığdırmak için çift tıklayın.</li>
 <li>Herhangi bir satıra ve sütuna gitmek için sağdaki ve alttaki kaydırma çubuklarını sürükleyin. Sütun harfleri, başlık ve satır numaraları görünür kalır.</li>
 <li><b>Ara &gt; Bul</b> dosyayı arar ve bulduğunu içeren hücreyi seçer.</li>
@@ -42,30 +42,30 @@ description: CSV, TSV ve Excel dosyalarını formül, süzgeç, grafik ve özet 
 <li>Metin: <code>CONCAT</code>, <code>LEFT</code>, <code>RIGHT</code>, <code>MID</code>, <code>LEN</code>, <code>UPPER</code>, <code>LOWER</code>, <code>TRIM</code> ve metin birleştirmek için <code>&amp;</code></li>
 </ul>
 <p><code>2,5</code> gibi sayılarında ondalık virgülü olan bir dosyada formüller de onu kullanır ve argümanlar noktalı virgülle ayrılır: <code>=ROUND(A2*1,2;1)</code>.</p>
-<p>Formül okuyamayan bir program için hücreleri seçip sağ tık menüsünden <b>Replace Formulas with Results</b> seçin.</p>
+<p>Formül okuyamayan bir program için hücreleri seçip sağ tık menüsünden <b>Formülleri Sonuçlarıyla Değiştir</b> seçin.</p>
 
 <h2 id="filters">Sütuna göre süzme</h2>
-<p>Bir sütun harfinin yanındaki huni o sütunun süzgecini açar. <b>Contains</b>, <b>Is more than</b> ya da <b>Is between</b> gibi bir koşul seçin veya görmek istemediğiniz değerlerin işaretini kaldırın. Arama, uzun listede bir değeri bulur; yanındaki sayı kaç satırda olduğunu söyler.</p>
+<p>Bir sütun harfinin yanındaki huni o sütunun süzgecini açar. <b>İçerir</b>, <b>Büyüktür</b> ya da <b>Arasındadır</b> gibi bir koşul seçin veya görmek istemediğiniz değerlerin işaretini kaldırın. Arama, uzun listede bir değeri bulur; yanındaki sayı kaç satırda olduğunu söyler.</p>
 <figure><img src="/docs-img/csv-filter.webp" alt="Region sütununun süzgeci: East değerinin işareti kaldırılmış, diğer üç bölge işaretli"><figcaption>East bölgesinin satırları gizli.</figcaption></figure>
-<p>Bir satır tüm sütunların süzgeçlerinden geçtiğinde görünür. Renkli huni açık bir süzgeçtir; <b>Clear Filters</b> hepsini kaldırır. Süzgeçler satırları yalnızca tabloda gizler: dosya her satırı tutar.</p>
+<p>Bir satır tüm sütunların süzgeçlerinden geçtiğinde görünür. Renkli huni açık bir süzgeçtir; <b>Filtreleri Temizle</b> hepsini kaldırır. Süzgeçler satırları yalnızca tabloda gizler: dosya her satırı tutar.</p>
 
 <h2 id="pivot-tables">Özet tablolar</h2>
-<p>Tablonun üstündeki <b>Pivot Table</b>, satırları bir sütunun değerlerine göre gruplar ve başka birini toplar. <b>Rows</b> neyin, isterseniz <b>Columns</b> neyin oluşturacağını ve <b>Values</b> altında neyin hesaplanacağını seçin: toplam, sayım, ortalama, en küçük, en büyük ya da kaç farklı değer olduğu. <code>2026-12-24</code> gibi tarihler ay, çeyrek ya da yıla göre gruplanabilir.</p>
+<p>Tablonun üstündeki <b>Özet Tablo</b>, satırları bir sütunun değerlerine göre gruplar ve başka birini toplar. <b>Satırlar</b> neyin, isterseniz <b>Sütunlar</b> neyin oluşturacağını ve <b>Değerler</b> altında neyin hesaplanacağını seçin: toplam, sayım, ortalama, en küçük, en büyük ya da kaç farklı değer olduğu. <code>2026-12-24</code> gibi tarihler ay, çeyrek ya da yıla göre gruplanabilir.</p>
 <figure><img src="/docs-img/csv-pivot.webp" alt="Her bölgede satılan birimleri, her ürün için bir sütun ve toplamlarla gösteren özet tablo"><figcaption>Bölgeye ve ürüne göre satılan birimler.</figcaption></figure>
-<p>Yalnızca süzgeçlerin geçirdiği satırları sayar ve tablonun her değişikliğini izler. <b>Kopyala</b> panoya koyar, <b>Open as CSV</b> yeni bir sekmede açar, <b>Chart It</b> grafiğini çizer.</p>
+<p>Yalnızca süzgeçlerin geçirdiği satırları sayar ve tablonun her değişikliğini izler. <b>Kopyala</b> panoya koyar, <b>CSV Olarak Aç</b> yeni bir sekmede açar, <b>Grafiğini Çiz</b> grafiğini çizer.</p>
 
 <h2 id="charts">Grafikler</h2>
-<p><b>Chart</b> gösterilen satırları sütun, çubuk, çizgi, alan, pasta ya da dağılım grafiği olarak çizer. Grupları adlandıran sütunu ve değerleri içeren bir ya da daha çok sütunu seçin. Birkaç satırın adı aynıysa <b>Same name</b> onları toplar, sayar ya da ortalamasını alır. Sayılarını okumak için grafiğin bir bölümünün üzerine gelin.</p>
+<p><b>Grafik</b> gösterilen satırları sütun, çubuk, çizgi, alan, pasta ya da dağılım grafiği olarak çizer. Grupları adlandıran sütunu ve değerleri içeren bir ya da daha çok sütunu seçin. Birkaç satırın adı aynıysa <b>Aynı ad</b> onları toplar, sayar ya da ortalamasını alır. Sayılarını okumak için grafiğin bir bölümünün üzerine gelin.</p>
 <figure><img src="/docs-img/csv-chart.webp" alt="Her bölge için yığılmış sütun, her ürün için bir renk ve işaretçinin yanında bir bölgenin sayıları olan grafik"><figcaption>Özet tablonun grafiği.</figcaption></figure>
-<p><b>Copy Picture</b>, <b>Save as PNG</b> ve <b>Save as SVG</b>, grafiği belge ya da slayt için beyaz arka planla verir. NotepadEX her dosyanın grafiğini ve özet tablosunu hatırlar.</p>
+<p><b>Resmi Kopyala</b>, <b>PNG Olarak Kaydet</b> ve <b>SVG Olarak Kaydet</b>, grafiği belge ya da slayt için beyaz arka planla verir. NotepadEX her dosyanın grafiğini ve özet tablosunu hatırlar.</p>
 
 <h2 id="excel">Excel dosyaları</h2>
-<p>Bir <code>.xlsx</code> ya da <code>.xlsm</code> çalışma kitabını herhangi bir dosya gibi açın. Sekmesi sayfalardan birini tablo olarak gösterir, <b>Sheet</b> diğerlerine gider. Hücreleri, satır ve sütunları CSV dosyasındaki gibi değiştirip <kbd>Ctrl+S</kbd> ile kaydedin. Çalışma kitabına yalnızca değiştirdiğiniz hücreler yazılır: biçimlendirmesi, grafikleri, makroları ve diğer sayfaları kalır.</p>
+<p>Bir <code>.xlsx</code> ya da <code>.xlsm</code> çalışma kitabını herhangi bir dosya gibi açın. Sekmesi sayfalardan birini tablo olarak gösterir, <b>Yaprak</b> diğerlerine gider. Hücreleri, satır ve sütunları CSV dosyasındaki gibi değiştirip <kbd>Ctrl+S</kbd> ile kaydedin. Çalışma kitabına yalnızca değiştirdiğiniz hücreler yazılır: biçimlendirmesi, grafikleri, makroları ve diğer sayfaları kalır.</p>
 <figure><img src="/docs-img/excel.webp" alt="Bütçe içeren bir çalışma kitabı: tarih, tutar ve yüzdelerle tablo olarak sayfa"><figcaption>Bir Excel çalışma kitabının sayfası.</figcaption></figure>
 <ul>
-<li><b>Open as Text</b> sayfayı, formülleri Excel'deki gibi CSV olarak gösterir.</li>
+<li><b>Metin Olarak Aç</b> sayfayı, formülleri Excel'deki gibi CSV olarak gösterir.</li>
 <li>Gri sonuç Excel'den gelir: NotepadEX o formülü hesaplayamaz ve Excel'in dosyayı kaydederken sahip olduğunu gösterir. Excel çalışma kitabını açtığında tüm formülleri yeniden hesaplar.</li>
-<li><b>Save as Excel</b> bir CSV dosyasının kopyasını çalışma kitabı olarak kaydeder; <b>Save as CSV</b> ise sayfanın gösterdiğini kaydeder. <code>.xlsx</code> ya da <code>.csv</code> uzantısıyla <b>Dosya &gt; Farklı Kaydet</b> aynısını yapar ve yeni dosyayla devam eder.</li>
+<li><b>Excel Olarak Kaydet</b> bir CSV dosyasının kopyasını çalışma kitabı olarak kaydeder; <b>CSV Olarak Kaydet</b> ise sayfanın gösterdiğini kaydeder. <code>.xlsx</code> ya da <code>.csv</code> uzantısıyla <b>Dosya &gt; Farklı Kaydet</b> aynısını yapar ve yeni dosyayla devam eder.</li>
 </ul>
 <p>Bir çalışma kitabını değiştirmeden önce bilmeniz gerekenler:</p>
 <ul>
@@ -77,11 +77,11 @@ description: CSV, TSV ve Excel dosyalarını formül, süzgeç, grafik ve özet 
 <p>Masaüstü uygulaması çalışma kitaplarını <a href="/docs/files/image-and-pdf-viewers/#protection">kilitli bir süreçte</a> okur ve değiştirir; bu yüzden zararlı bir tanesi diğer dosyalarınıza erişemez.</p>
 
 <h2>Markdown tabloları</h2>
-<p>İmleç bir Markdown tablosundayken <b>Düzen &gt; Markdown Table</b> üzerinde çalışacak komutları içerir:</p>
+<p>İmleç bir Markdown tablosundayken <b>Düzen &gt; Markdown Tablosu</b> üzerinde çalışacak komutları içerir:</p>
 <ul>
-<li><b>Format Table</b> sütunları hizalar.</li>
+<li><b>Tabloyu Biçimlendir</b> sütunları hizalar.</li>
 <li>Satır ve sütun ekleyip silin, bir sütunu sola ya da sağa taşıyın.</li>
 <li>Bir sütunu sola, ortaya ya da sağa hizalayın.</li>
 <li>Satırları imlecin sütununa göre artan ya da azalan sıralayın.</li>
 </ul>
-<p><kbd>Tab</kbd> ve <kbd>Shift+Tab</kbd> hücreler arasında gezinir. <b>Insert Table</b> yeni bir tablo başlatır, <b>Convert CSV/TSV Selection to Table</b> seçili satırlardan bir tablo yapar.</p>
+<p><kbd>Tab</kbd> ve <kbd>Shift+Tab</kbd> hücreler arasında gezinir. <b>Tablo Ekle</b> yeni bir tablo başlatır, <b>CSV/TSV Seçimini Tabloya Dönüştür</b> seçili satırlardan bir tablo yapar.</p>

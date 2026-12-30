@@ -3,25 +3,25 @@ title: Teckensnitt
 seo: Teckensnitt, ligaturer och reservteckensnitt
 description: Välj redigerarens teckensnitt i NotepadEX, slå på ligaturer och OpenType-funktioner, ange reservteckensnitt och visa emoji i färg.
 -->
-<p><b>Inställningar &gt; Inställningar &gt; Fonts</b> anger redigerarens teckensnitt, med en förhandsvisning i ljust och mörkt bredvid. I webbappen väljer webbläsaren teckensnitten.</p>
+<p><b>Inställningar &gt; Inställningar &gt; Typsnitt</b> anger redigerarens teckensnitt, med en förhandsvisning i ljust och mörkt bredvid. I webbappen väljer webbläsaren teckensnitten.</p>
 <figure><img src="/docs-img/prefs-fonts.webp" alt="Sidan Fonts i Inställningar: redigerarens teckensnitt, ligaturer och OpenType-funktioner, reservteckensnitt och hur texten ritas"><figcaption>Inställningar &gt; Inställningar &gt; Fonts.</figcaption></figure>
 
 <h2>Redigerarens teckensnitt</h2>
-<p>Ett tema har ett eget teckensnitt, som anges i <b>Inställningar &gt; Stilkonfigurering</b> som i Notepad++; se <a href="/docs/customize/dark-mode-and-styles/">Mörkt läge och stilar</a>. Sidan visar det teckensnittet tills du ändrar teckensnitt, storlek, fet, kursiv eller understrykning här: då bockas <b>Use this font with every theme</b> för. Avmarkera den för att gå tillbaka till temats teckensnitt. Vikt, radhöjd och teckenavstånd gäller alltid.</p>
+<p>Ett tema har ett eget teckensnitt, som anges i <b>Inställningar &gt; Stilkonfigurering</b> som i Notepad++; se <a href="/docs/customize/dark-mode-and-styles/">Mörkt läge och stilar</a>. Sidan visar det teckensnittet tills du ändrar teckensnitt, storlek, fet, kursiv eller understrykning här: då bockas <b>Använd det här typsnittet med alla teman</b> för. Avmarkera den för att gå tillbaka till temats teckensnitt. Vikt, radhöjd och teckenavstånd gäller alltid.</p>
 
 <h2>Välja teckensnitt</h2>
-<p>Listan visar alla installerade teckensnitt med sina egna bokstäver. Skriv för att söka på namn, eller klicka på <b>Sans Serif</b>, <b>Serif</b>, <b>Monospace</b> eller en annan typ för att bara se dem. Teckensnittet under pekaren eller piltangenterna förhandsvisas under listan, i en text som du kan ändra; Enter eller ett klick väljer det. Teckensnitt du installerar medan NotepadEX är öppet finns med nästa gång listan öppnas. De andra teckensnittslistorna, till exempel <b>Allmänt &gt; Dialog Font</b> och Stilkonfigureringens, fungerar likadant.</p>
+<p>Listan visar alla installerade teckensnitt med sina egna bokstäver. Skriv för att söka på namn, eller klicka på <b>Sans serif</b>, <b>Serif</b>, <b>Fast bredd</b> eller en annan typ för att bara se dem. Teckensnittet under pekaren eller piltangenterna förhandsvisas under listan, i en text som du kan ändra; Enter eller ett klick väljer det. Teckensnitt du installerar medan NotepadEX är öppet finns med nästa gång listan öppnas. De andra teckensnittslistorna, till exempel <b>Allmänt &gt; Dialog Font</b> och Stilkonfigureringens, fungerar likadant.</p>
 
 <h2>Ligaturer och OpenType-funktioner</h2>
 <ul>
-<li><b>Draw ligatures</b> sätter ihop tecken som <code>=&gt;</code> och <code>!=</code> när teckensnittet har dem, som Fira Code och Cascadia Code. <b>Show the single characters while the caret is on a ligature</b> delar upp en medan du redigerar den.</li>
-<li><b>Features</b> tar namn på OpenType-funktioner, till exempel <code>ss01</code>, <code>zero</code>, <code>cv05=2</code> eller <code>-calt</code>. Teckensnittet avgör vilka som finns.</li>
+<li><b>Draw ligatures</b> sätter ihop tecken som <code>=&gt;</code> och <code>!=</code> när teckensnittet har dem, som Fira Code och Cascadia Code. <b>Visa de enskilda tecknen när markören är på en ligatur</b> delar upp en medan du redigerar den.</li>
+<li><b>Funktioner</b> tar namn på OpenType-funktioner, till exempel <code>ss01</code>, <code>zero</code>, <code>cv05=2</code> eller <code>-calt</code>. Teckensnittet avgör vilka som finns.</li>
 </ul>
 
 <h2>Reservteckensnitt</h2>
-<p>Tecken som redigerarens teckensnitt saknar hämtas från det första teckensnittet i den här listan som har dem. Avgränsa namnen med kommatecken, till exempel <code>Noto Sans JP, Noto Sans Arabic</code>. <b>Installed</b> listar teckensnitten på den här datorn.</p>
+<p>Tecken som redigerarens teckensnitt saknar hämtas från det första teckensnittet i den här listan som har dem. Avgränsa namnen med kommatecken, till exempel <code>Noto Sans JP, Noto Sans Arabic</code>. <b>Installerade</b> listar teckensnitten på den här datorn.</p>
 
 <h2>Rendering</h2>
 <p>Emoji kan visas i färg, och text kan ritas skarpare: dess bokstäver och kolumner ligger då på hela skärmpixlar.</p>
-<p><b>Inställningar &gt; Redigering 1 &gt; Smooth font</b> anger hur kanterna på redigerarens bokstäver ritas. <b>Enabled</b> använder nyanser mellan text och bakgrund (kantutjämning). <b>Disabled</b> använder inga: varje pixel är antingen på eller av. <b>Default (System)</b> gör som Windows är inställt, och är detsamma som <b>Enabled</b> i andra system. I <code>settings.json</code> är det <code>smooth_font</code>: <code>system</code>, <code>disabled</code> eller <code>enabled</code>.</p>
+<p><b>Inställningar &gt; Redigering 1 &gt; Kantutjämning</b> anger hur kanterna på redigerarens bokstäver ritas. <b>Aktiverad</b> använder nyanser mellan text och bakgrund (kantutjämning). <b>Inaktiverad</b> använder inga: varje pixel är antingen på eller av. <b>Standard (systemet)</b> gör som Windows är inställt, och är detsamma som <b>Aktiverad</b> i andra system. I <code>settings.json</code> är det <code>smooth_font</code>: <code>system</code>, <code>disabled</code> eller <code>enabled</code>.</p>
 <p>Samma inställningar är <code>buffer_font_features</code> och <code>buffer_font_fallbacks</code> i <a href="/docs/customize/settings-json/">settings.json</a>.</p>

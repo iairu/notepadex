@@ -3,16 +3,16 @@ title: Strukturelles Suchen und Ersetzen
 seo: Code strukturell suchen und ersetzen
 description: Code in NotepadEX nach Syntax suchen und ersetzen: Muster mit Metavariablen, Vorschau jeder Änderung, Suche im Dokument oder im ganzen Ordner.
 -->
-<p>Die strukturelle Suche findet Code nach seiner Syntax statt nach seinem Text. Schreiben Sie ein Stück Code, setzen Sie <code>$NAME</code>, wo irgendetwas stehen darf, und NotepadEX findet jede so gebaute Stelle, egal wie Leerzeichen oder Zeilenumbrüche liegen, und nie in einem Kommentar oder einer Zeichenkette. Wählen Sie <b>Suchen &gt; Structural Search and Replace</b>. Der <a href="/docs/search/find-and-replace/">Suchen-Dialog</a> bleibt, wie er ist.</p>
+<p>Die strukturelle Suche findet Code nach seiner Syntax statt nach seinem Text. Schreiben Sie ein Stück Code, setzen Sie <code>$NAME</code>, wo irgendetwas stehen darf, und NotepadEX findet jede so gebaute Stelle, egal wie Leerzeichen oder Zeilenumbrüche liegen, und nie in einem Kommentar oder einer Zeichenkette. Wählen Sie <b>Suchen &gt; Strukturelles Suchen und Ersetzen</b>. Der <a href="/docs/search/find-and-replace/">Suchen-Dialog</a> bleibt, wie er ist.</p>
 <figure><img src="/docs-img/structural-search.webp" alt="Das Fenster Structural Search and Replace mit dem Muster console.log und drei Punkten für die Argumente, einer Ersetzung und einer Liste von Änderungen in drei Dateien, alte Zeilen rot, neue grün, jede mit Kontrollkästchen"><figcaption>Jede Änderung wird gezeigt, bevor sie erfolgt.</figcaption></figure>
 
 <h2>Code finden</h2>
 <ol class="steps" data-howto="Code nach seiner Syntax in NotepadEX finden">
-<li>Wählen Sie <b>Suchen &gt; Structural Search and Replace</b>. Markierter Code wird zum Muster.</li>
-<li>Schreiben Sie bei <b>Find code like</b> den gesuchten Code mit Metavariablen für die veränderlichen Teile: <code>console.log($$$ARGS)</code>.</li>
-<li>Wählen Sie bei <b>Search in</b> das aktuelle Dokument, die Auswahl, alle offenen Dokumente oder einen Ordner.</li>
+<li>Wählen Sie <b>Suchen &gt; Strukturelles Suchen und Ersetzen</b>. Markierter Code wird zum Muster.</li>
+<li>Schreiben Sie bei <b>Code suchen wie</b> den gesuchten Code mit Metavariablen für die veränderlichen Teile: <code>console.log($$$ARGS)</code>.</li>
+<li>Wählen Sie bei <b>Suchen in</b> das aktuelle Dokument, die Auswahl, alle offenen Dokumente oder einen Ordner.</li>
 <li>Die Treffer werden beim Tippen aufgelistet. Für einen Ordner klicken Sie auf <b>Alle suchen</b> oder drücken <kbd>Ctrl+Enter</kbd>.</li>
-<li>Klicken Sie auf einen Treffer, um dorthin zu gehen, oder auf <b>Show in Search Results</b>, um sie mit <kbd>F4</kbd> im Fenster <a href="/docs/search/search-results/">Suchergebnisse</a> durchzugehen.</li>
+<li>Klicken Sie auf einen Treffer, um dorthin zu gehen, oder auf <b>In Suchergebnissen anzeigen</b>, um sie mit <kbd>F4</kbd> im Fenster <a href="/docs/search/search-results/">Suchergebnisse</a> durchzugehen.</li>
 </ol>
 
 <h2>Muster</h2>
@@ -34,12 +34,12 @@ description: Code in NotepadEX nach Syntax suchen und ersetzen: Muster mit Metav
 <li>Haken Sie <b>Ersetzen durch</b> an und schreiben Sie den neuen Code mit denselben Metavariablen: <code>log.debug($$$ARGS)</code>. Lassen Sie es leer, um den Code zu entfernen.</li>
 <li>Sehen Sie die Änderungen durch. Alte Zeilen sind rot, neue grün. Entfernen Sie den Haken einer Änderung oder ganzen Datei, um sie auszulassen.</li>
 <li>Klicken Sie auf <b>Ersetzen</b>.</li>
-<li>Um es zurückzunehmen, klicken Sie auf <b>Rückgängig</b> oder wählen später <b>Suchen &gt; Undo Structural Replace</b>. Das stellt alle Dateien auf einmal wieder her.</li>
+<li>Um es zurückzunehmen, klicken Sie auf <b>Rückgängig</b> oder wählen später <b>Suchen &gt; Strukturelles Ersetzen rückgängig machen</b>. Das stellt alle Dateien auf einmal wieder her.</li>
 </ol>
 <p>Offene Dokumente werden im Editor geändert und noch nicht gespeichert; <kbd>Ctrl+Z</kbd> nimmt es in einem davon zurück. Nicht geöffnete Dateien werden sofort gespeichert. Rückgängig funktioniert 30 Tage lang, <a href="/docs/search/find-in-files/#undo">auch nach einem Neustart</a>. Eine Datei wird ausgelassen, wenn sie seit der Suche geändert wurde, schreibgeschützt ist oder den neuen Text nicht in ihrer Codierung aufnehmen kann, und Rückgängig lässt eine nach der Ersetzung von Ihnen geänderte Datei aus.</p>
 
 <h2>Treffer eingrenzen</h2>
-<p>Öffnen Sie <b>Only where</b> und schreiben Sie pro Zeile eine Bedingung:</p>
+<p>Öffnen Sie <b>Nur wenn</b> und schreiben Sie pro Zeile eine Bedingung:</p>
 <ul>
 <li><code>$A ~ ^get</code>: Der Code passt zu einem <a href="/docs/search/regular-expressions/">regulären Ausdruck</a>.</li>
 <li><code>$A !~ ^get</code>: Er passt nicht.</li>
@@ -47,5 +47,5 @@ description: Code in NotepadEX nach Syntax suchen und ersetzen: Muster mit Metav
 </ul>
 
 <h2>Sprachen und Ordner</h2>
-<p>Es funktioniert in jeder Sprache mit einer <a href="/docs/code/syntax-highlighting/">tree-sitter-Grammatik</a>. Das Muster wird in der Sprache des aktuellen Dokuments gelesen, außer Sie wählen eine andere. In einem Ordner werden nur Dateien dieser Sprache durchsucht, und ein JavaScript-Muster sucht auch in TypeScript- und TSX-Dateien, ein C-Muster in C++. <b>Files</b> nimmt die Filter von <a href="/docs/search/find-in-files/">In Dateien suchen</a>. Versteckte Ordner und Ordner wie <code>node_modules</code> und <code>target</code> werden ausgelassen. Ordner auf einem Server werden nicht durchsucht, nur die daraus geöffneten Dokumente. In der Web-App können Sie die offenen Dokumente durchsuchen.</p>
+<p>Es funktioniert in jeder Sprache mit einer <a href="/docs/code/syntax-highlighting/">tree-sitter-Grammatik</a>. Das Muster wird in der Sprache des aktuellen Dokuments gelesen, außer Sie wählen eine andere. In einem Ordner werden nur Dateien dieser Sprache durchsucht, und ein JavaScript-Muster sucht auch in TypeScript- und TSX-Dateien, ein C-Muster in C++. <b>Dateien</b> nimmt die Filter von <a href="/docs/search/find-in-files/">In Dateien suchen</a>. Versteckte Ordner und Ordner wie <code>node_modules</code> und <code>target</code> werden ausgelassen. Ordner auf einem Server werden nicht durchsucht, nur die daraus geöffneten Dokumente. In der Web-App können Sie die offenen Dokumente durchsuchen.</p>
 <p>Was die Grammatik nicht als Code liest, wird nicht gefunden: Ein Aufruf in den Argumenten eines Rust-Makros wie <code>assert!</code> ist für sie nur eine Folge von Tokens.</p>

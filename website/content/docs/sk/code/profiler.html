@@ -3,7 +3,7 @@ title: Profiler
 seo: Pomalý kód nájdite cez flame graf
 description: Zaznamenajte program alebo test v NotepadEX a pozrite pomalé riadky v editore a flame graf pre Python, JavaScript, Ruby, Java, Go, Rust, C a C++.
 -->
-<p><b>Spustiť &gt; Profiler &gt; Profile Program at Caret</b> spustí program v aktívnom súbore a zaznamená, kde trávi čas. Po skončení každý pomalý riadok v editore ukazuje, koľko času zabral, a panel Profiler zobrazí flame graf. V kóde netreba nič meniť.</p>
+<p><b>Spustiť &gt; Profilovač &gt; Profilovať program na mieste kurzora</b> spustí program v aktívnom súbore a zaznamená, kde trávi čas. Po skončení každý pomalý riadok v editore ukazuje, koľko času zabral, a panel Profiler zobrazí flame graf. V kóde netreba nič meniť.</p>
 <figure><img src="/docs-img/profiler.webp" alt="Program v Pythone, ktorého pomalé riadky sú podfarbené oranžovo a ukazujú svoj podiel času, a pod ním panel Profiler s flame grafom"><figcaption>Pomalé riadky vedľa kódu a flame graf.</figcaption></figure>
 <table>
 <thead><tr><th>Jazyk</th><th>Zaznamenáva</th><th>Potrebuje</th></tr></thead>
@@ -20,19 +20,19 @@ description: Zaznamenajte program alebo test v NotepadEX a pozrite pomalé riadk
 
 <h2>Čo zaznamenať</h2>
 <ul>
-<li><b>Profile Program at Caret</b> spustí to, čo by spustilo ▶ pri kurzore, alebo súbor.</li>
-<li><b>Profile Task…</b> zaznamená ktorúkoľvek úlohu zo zoznamu, aj úlohy zo súboru <a href="/docs/code/tasks/"><code>tasks.json</code></a>. Úlohy, od ktorých závisí, bežia prvé a nezaznamenávajú sa.</li>
-<li><b>Profile Last Program Again</b> je na meranie po zmene. Posledných desať záznamov ostáva v paneli na porovnanie.</li>
-<li><b>Spustiť &gt; Tests &gt; Profile Test at Caret</b> alebo Profile Test v kontextovej ponuke <a href="/docs/code/test-explorer/">Test Explorer</a> zaznamenáva testy.</li>
-<li><b>Open Profile…</b> načíta, čo zapísal iný nástroj: <code>.cpuprofile</code> z Node.js alebo Chrome, súbor <code>pprof</code>, text z <code>perf script</code> alebo zložené zásobníky.</li>
+<li><b>Profilovať program na mieste kurzora</b> spustí to, čo by spustilo ▶ pri kurzore, alebo súbor.</li>
+<li><b>Profilovať úlohu…</b> zaznamená ktorúkoľvek úlohu zo zoznamu, aj úlohy zo súboru <a href="/docs/code/tasks/"><code>tasks.json</code></a>. Úlohy, od ktorých závisí, bežia prvé a nezaznamenávajú sa.</li>
+<li><b>Znova profilovať posledný program</b> je na meranie po zmene. Posledných desať záznamov ostáva v paneli na porovnanie.</li>
+<li><b>Spustiť &gt; Testy &gt; Profilovať test na mieste kurzora</b> alebo Profile Test v kontextovej ponuke <a href="/docs/code/test-explorer/">Test Explorer</a> zaznamenáva testy.</li>
+<li><b>Otvoriť profil…</b> načíta, čo zapísal iný nástroj: <code>.cpuprofile</code> z Node.js alebo Chrome, súbor <code>pprof</code>, text z <code>perf script</code> alebo zložené zásobníky.</li>
 </ul>
-<p><b>Stop</b> ukončí program, ktorý beží ďalej, napríklad server, rovnako ako Ctrl+C, a ukáže, čo sa dovtedy zaznamenalo. Druhé kliknutie ho ukončí okamžite; vtedy Python a Ruby nemusia nič zapísať.</p>
+<p><b>Zastaviť</b> ukončí program, ktorý beží ďalej, napríklad server, rovnako ako Ctrl+C, a ukáže, čo sa dovtedy zaznamenalo. Druhé kliknutie ho ukončí okamžite; vtedy Python a Ruby nemusia nič zapísať.</p>
 
 <h2>Čítanie výsledku</h2>
 <ul>
-<li><b>V editore:</b> <code>38% · 1.2 s</code> je podiel času stráveného na riadku vrátane knižníc, ktoré volal. <code>100% · 3.1 s in calls</code> je riadok, ktorý väčšinou čakal na iné funkcie projektu. Čím sýtejšie podfarbenie, tým pomalší je sám riadok. Značky sledujú vaše úpravy, riadok, ktorý zmeníte, značku stratí a <b>Show Slow Lines in Editor</b> ich skryje.</li>
-<li><b>Plameňový graf:</b> každý pás je funkcia pod tou, ktorá ju volala, a je taký široký, ako dlho trvala. Oranžové pásy sú váš kód, čím sýtejšie, tým viac času v samotnej funkcii; sivé sú knižnice. Kliknutím na pás mu dáte celú šírku, dvojitým kliknutím prejdete na zdroj a hľadaním orámujete zhody. <b>My code</b> vynechá to, čo robí runtime alebo spúšťač testov predtým, než sa dostane na váš kód.</li>
-<li><b>Slow Lines</b> a <b>Slow Functions</b> uvádzajú tie isté časy. Kliknutím na hlavičku stĺpca podľa neho zoradíte a kliknutím na riadok tam prejdete.</li>
+<li><b>V editore:</b> <code>38% · 1.2 s</code> je podiel času stráveného na riadku vrátane knižníc, ktoré volal. <code>100% · 3.1 s in calls</code> je riadok, ktorý väčšinou čakal na iné funkcie projektu. Čím sýtejšie podfarbenie, tým pomalší je sám riadok. Značky sledujú vaše úpravy, riadok, ktorý zmeníte, značku stratí a <b>Zobraziť pomalé riadky v editore</b> ich skryje.</li>
+<li><b>Plameňový graf:</b> každý pás je funkcia pod tou, ktorá ju volala, a je taký široký, ako dlho trvala. Oranžové pásy sú váš kód, čím sýtejšie, tým viac času v samotnej funkcii; sivé sú knižnice. Kliknutím na pás mu dáte celú šírku, dvojitým kliknutím prejdete na zdroj a hľadaním orámujete zhody. <b>Môj kód</b> vynechá to, čo robí runtime alebo spúšťač testov predtým, než sa dostane na váš kód.</li>
+<li><b>Pomalé riadky</b> a <b>Pomalé funkcie</b> uvádzajú tie isté časy. Kliknutím na hlavičku stĺpca podľa neho zoradíte a kliknutím na riadok tam prejdete.</li>
 </ul>
 <p>Časy sú odhady z mnohých pohľadov na program, takže to, čo bežalo len niekoľko milisekúnd, môže chýbať. Pri Pythone a Ruby zahŕňajú čakanie na disk, sieť alebo <code>sleep</code>; pri všetkých ostatných sa počíta len výpočet. Panel povie, čo platí.</p>
 <p>Rust, C a C++ sú bez optimalizácie oveľa pomalšie a pomalé môžu byť iné riadky: to, čo dostanú používatelia, zaznamenáte cez <code>cargo run --release</code>. NotepadEX zabezpečí, aby Cargo vo vydaniach ponechal čísla riadkov. Pri vlastných zostaveniach C a C++ pridajte <code>-g</code>.</p>
@@ -42,7 +42,7 @@ description: Zaznamenajte program alebo test v NotepadEX a pozrite pomalé riadk
 <li>Programy .NET a PHP sa zaznamenať nedajú.</li>
 <li>Programy a testy na serveroch, v kontajneroch a vo WSL sa zatiaľ zaznamenať nedajú.</li>
 <li>Python dovoľuje profileru pozerať sa len v určitých bodoch, takže čas cyklu sa môže zobraziť na jednom z jeho riadkov namiesto na každom. Časy funkcií sú správne.</li>
-<li>To, čo beží v <b>Restricted Mode</b>, ako kód z priečinkov, ktorým ste nedôverovali, sa zaznamenať nedá. Ak projektu dôverujete, povoľte to v <b>Spustiť &gt; Restricted Mode</b>.</li>
+<li>To, čo beží v <b>Obmedzený režim</b>, ako kód z priečinkov, ktorým ste nedôverovali, sa zaznamenať nedá. Ak projektu dôverujete, povoľte to v <b>Spustiť &gt; Obmedzený režim</b>.</li>
 <li>Pri JavaScripte má riadok len vlastný čas, pretože V8 nehovorí, na ktorom riadku došlo k volaniu.</li>
 <li>Gradle beží počas záznamu bez svojho démona, takže sa spúšťa dlhšie.</li>
 <li>Webová aplikácia profiler nemá, pretože nedokáže spúšťať programy.</li>

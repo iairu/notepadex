@@ -9,21 +9,21 @@ description: Írjon Lua-szkripteket, amelyek dokumentumot szerkesztenek, menüpa
 
 <h2>Szkript írása és futtatása</h2>
 <ol class="steps" data-howto="Lua-szkript írása a NotepadEX-ben">
-<li>Válassza a(z) <b>Bővítmények &gt; Lua Scripts &gt; New Script...</b> parancsot, és adjon nevet. Egy kis szkripttel nyílik meg, amely nagybetűssé alakítja a kijelölt szöveget.</li>
-<li>Módosítsa, és válassza ugyanabban a menüben a(z) <b>Run Current Document as Script</b> parancsot a kipróbáláshoz. Bármely megnyitott dokumentum így futtatható, akár mentve van, akár nem.</li>
-<li>Mentse el. Ezután szerepel a(z) <b>Bővítmények &gt; Lua Scripts</b> menüben és a <a href="/docs/customize/title-bar-and-palette/">parancspalettán</a> (<kbd>Ctrl+Shift+P</kbd>).</li>
+<li>Válassza a(z) <b>Bővítmények &gt; Lua-szkriptek &gt; Új szkript...</b> parancsot, és adjon nevet. Egy kis szkripttel nyílik meg, amely nagybetűssé alakítja a kijelölt szöveget.</li>
+<li>Módosítsa, és válassza ugyanabban a menüben a(z) <b>Jelenlegi dokumentum futtatása szkriptként</b> parancsot a kipróbáláshoz. Bármely megnyitott dokumentum így futtatható, akár mentve van, akár nem.</li>
+<li>Mentse el. Ezután szerepel a(z) <b>Bővítmények &gt; Lua-szkriptek</b> menüben és a <a href="/docs/customize/title-bar-and-palette/">parancspalettán</a> (<kbd>Ctrl+Shift+P</kbd>).</li>
 </ol>
-<p>Amit egy szkript egy dokumentumban módosít, az egyetlen lépés: a(z) <kbd>Ctrl+Z</kbd> mindet visszaveszi. A(z) <b>Add Example Scripts</b> néhány tanulságos szkriptet tesz a menübe.</p>
-<p>A szkriptek <code>.lua</code> fájlok a beállítások mappájának <code>scripts</code> mappájában; a(z) <b>Open Scripts Folder</b> megnyitja. Egy benne lévő mappa almenü lesz. A(z) <code>scripts/lib</code> mappa fájljai nem szerepelnek a listán: ezek modulok, amelyeket a szkriptek a(z) <code>require</code> hívással töltenek be.</p>
+<p>Amit egy szkript egy dokumentumban módosít, az egyetlen lépés: a(z) <kbd>Ctrl+Z</kbd> mindet visszaveszi. A(z) <b>Példaszkriptek hozzáadása</b> néhány tanulságos szkriptet tesz a menübe.</p>
+<p>A szkriptek <code>.lua</code> fájlok a beállítások mappájának <code>scripts</code> mappájában; a(z) <b>Szkriptek mappájának megnyitása</b> megnyitja. Egy benne lévő mappa almenü lesz. A(z) <code>scripts/lib</code> mappa fájljai nem szerepelnek a listán: ezek modulok, amelyeket a szkriptek a(z) <code>require</code> hívással töltenek be.</p>
 
 <h2>Szkript billentyűparancsra</h2>
-<p>Válassza a(z) <b>Bővítmények &gt; Lua Scripts &gt; Modify Shortcut...</b> parancsot, vagy a(z) <b>Beállítások &gt; Billentyűparancs-összerendelések</b> ablak <b>Bővítményparancsok</b> fülét, és kattintson duplán a szkriptre. Bővebben: <a href="/docs/customize/keyboard-shortcuts/">billentyűparancsok</a>.</p>
+<p>Válassza a(z) <b>Bővítmények &gt; Lua-szkriptek &gt; Billentyűparancs módosítása...</b> parancsot, vagy a(z) <b>Beállítások &gt; Billentyűparancs-összerendelések</b> ablak <b>Bővítményparancsok</b> fülét, és kattintson duplán a szkriptre. Bővebben: <a href="/docs/customize/keyboard-shortcuts/">billentyűparancsok</a>.</p>
 
 <h2>A szkriptkonzol</h2>
-<p>A(z) <b>Bővítmények &gt; Lua Scripts &gt; Show Script Console</b> megmutatja, mit ír ki a(z) <code>print</code>, és a szkriptek hibáit: kattintson egy hibára, hogy a sorára ugorjon. Írjon Lua-kódot az alsó sorba, és nyomja meg az <kbd>Enter</kbd> billentyűt a futtatáshoz; a kifejezés értéke kiíródik, a(z) <kbd>Up</kbd> pedig visszahozza a korábban beírt sorokat. A(z) <b>Stop</b> leállítja a túl sokáig futó szkriptet.</p>
+<p>A(z) <b>Bővítmények &gt; Lua-szkriptek &gt; Szkriptkonzol megjelenítése</b> megmutatja, mit ír ki a(z) <code>print</code>, és a szkriptek hibáit: kattintson egy hibára, hogy a sorára ugorjon. Írjon Lua-kódot az alsó sorba, és nyomja meg az <kbd>Enter</kbd> billentyűt a futtatáshoz; a kifejezés értéke kiíródik, a(z) <kbd>Up</kbd> pedig visszahozza a korábban beírt sorokat. A(z) <b>Leállítás</b> leállítja a túl sokáig futó szkriptet.</p>
 
 <h2>Makró átalakítása szkriptté</h2>
-<p>A(z) <b>Makró &gt; Convert Macro to Script</b> felsorolja a rögzített és a mentett makrókat, és a kiválasztottat szkriptként nyitja meg. A lépései ilyen sorok lesznek, tetszés szerint módosíthatók:</p>
+<p>A(z) <b>Makró &gt; Makró átalakítása szkriptté</b> felsorolja a rögzített és a mentett makrókat, és a kiválasztottat szkriptként nyitja meg. A lépései ilyen sorok lesznek, tetszés szerint módosíthatók:</p>
 <pre><code>local function macro()
   editor:type("- ")
   editor:key("Down")
@@ -33,13 +33,13 @@ end
 npp.until_end(macro)</code></pre>
 
 <h2>Reagálás eseményekre</h2>
-<p>A(z) <code>startup.lua</code> szkript a NotepadEX indításakor fut le: a(z) <b>Edit Startup Script</b> paranccsal készítheti el. Ide valók azok a függvények, amelyek akkor futnak, ha történik valami. Ez minden Python-fájl mentésekor eltávolítja a sorvégi szóközöket:</p>
+<p>A(z) <code>startup.lua</code> szkript a NotepadEX indításakor fut le: a(z) <b>Indítási szkript szerkesztése</b> paranccsal készítheti el. Ide valók azok a függvények, amelyek akkor futnak, ha történik valami. Ez minden Python-fájl mentésekor eltávolítja a sorvégi szóközöket:</p>
 <pre><code>npp.on("beforesave", function(doc)
   if doc:name():match("%.py$") then
     doc:replace("[ \\t]+$", "", { regex = true })
   end
 end)</code></pre>
-<p>A függvények a szkript befejezése után is regisztrálva maradnak. A szkript újbóli futtatása lecseréli őket, a(z) <b>Remove Event Handlers and Timers</b> mindet eltávolítja, a sikertelent eltávolítja, és a hibáját a konzolon mutatja. A NotepadEX <code>-noPlugin</code> kapcsolóval indítása kihagyja a(z) <code>startup.lua</code> fájlt.</p>
+<p>A függvények a szkript befejezése után is regisztrálva maradnak. A szkript újbóli futtatása lecseréli őket, a(z) <b>Eseménykezelők és időzítők eltávolítása</b> mindet eltávolítja, a sikertelent eltávolítja, és a hibáját a konzolon mutatja. A NotepadEX <code>-noPlugin</code> kapcsolóval indítása kihagyja a(z) <code>startup.lua</code> fájlt.</p>
 <table>
 <thead><tr><th>Esemény</th><th>Mikor</th><th>A függvény ezt kapja</th></tr></thead>
 <tbody>

@@ -17,7 +17,7 @@ Content-Type: application/json
 ### The items, with the token of the response above
 GET {{host}}/items?page={{page}}
 Authorization: Bearer {{login.response.body.$.token}}</code></pre>
-<p>Kattintson a margón a ▶ jelre, vagy nyomja meg a(z) <kbd>Ctrl+Shift+Enter</kbd> billentyűket, miközben a kurzor egy kérésben van. A többi a(z) <b>Futtatás &gt; HTTP Client</b> menüben van. A(z) <b>New HTTP Request</b> egy példát nyit meg kiindulásnak.</p>
+<p>Kattintson a margón a ▶ jelre, vagy nyomja meg a(z) <kbd>Ctrl+Shift+Enter</kbd> billentyűket, miközben a kurzor egy kérésben van. A többi a(z) <b>Futtatás &gt; HTTP-ügyfél</b> menüben van. A(z) <b>Új HTTP-kérés</b> egy példát nyit meg kiindulásnak.</p>
 
 <h2>Kérések</h2>
 <ul>
@@ -51,7 +51,7 @@ WEBSOCKET ws://localhost:3000/chat
 {"join": "room"}
 === wait-for-server
 {"say": "Hello"}</code></pre>
-<p>A soron álló <code>===</code> választja el az üzeneteket, a(z) <code>=== wait-for-server</code> pedig választ vár a következő előtt. A panel mindkét oldal üzeneteit mutatja, ahogy érkeznek. A kapcsolat nyitva marad: írjon további üzeneteket az alsó mezőbe, küldje el a(z) <kbd>Ctrl+Enter</kbd> billentyűkkel, és ha kész, nyomja meg a(z) <b>Disconnect</b> gombot. A(z) <b>Send All Requests in File</b> az utolsó üzenet után bezárja.</p>
+<p>A soron álló <code>===</code> választja el az üzeneteket, a(z) <code>=== wait-for-server</code> pedig választ vár a következő előtt. A panel mindkét oldal üzeneteit mutatja, ahogy érkeznek. A kapcsolat nyitva marad: írjon további üzeneteket az alsó mezőbe, küldje el a(z) <kbd>Ctrl+Enter</kbd> billentyűkkel, és ha kész, nyomja meg a(z) <b>Kapcsolat bontása</b> gombot. A(z) <b>A fájl összes kérésének küldése</b> az utolsó üzenet után bezárja.</p>
 
 <h2 id="grpc">gRPC</h2>
 <pre><code>### One item
@@ -74,13 +74,13 @@ Content-Type: application/json
   });
   client.global.set("token", response.body.token);
 %}</code></pre>
-<p>A panel <b>Tests</b> lapja mutatja, mely tesztek sikerültek, mit naplóztak a szkriptek, és milyen változókat állítottak be. A sikeresek száma a kérés sora után is megjelenik.</p>
+<p>A panel <b>Tesztek</b> lapja mutatja, mely tesztek sikerültek, mit naplóztak a szkriptek, és milyen változókat állítottak be. A sikeresek száma a kérés sora után is megjelenik.</p>
 <table>
 <thead><tr><th>Szkriptben</th><th>Mit csinál</th></tr></thead>
 <tbody>
 <tr><td><code>client.test(name, function)</code></td><td>Teszt, amely sikertelen, ha a függvény kivételt dob</td></tr>
 <tr><td><code>client.assert(condition, message)</code></td><td>Kivételt dob, ha a feltétel hamis</td></tr>
-<tr><td><code>client.log(...)</code></td><td>A(z) <b>Tests</b> lapra ír</td></tr>
+<tr><td><code>client.log(...)</code></td><td>A(z) <b>Tesztek</b> lapra ír</td></tr>
 <tr><td><code>client.global.set(name, value)</code></td><td>Változót állít be minden későbbi kéréshez, a NotepadEX bezárásáig</td></tr>
 <tr><td><code>request.variables.set(name, value)</code></td><td>Változót állít be csak ehhez a kéréshez</td></tr>
 <tr><td><code>response.status</code>, <code>response.body</code></td><td>A válasz; a törzs objektum, ha JSON</td></tr>
@@ -116,13 +116,13 @@ Content-Type: application/json
 <div class="callout"><p>A titkok a(z) <code>http-client.private.env.json</code> fájlba kerülnek, amely ugyanilyen formátumú. Értékei felülírják a többit. Tartsa ezt a fájlt a giten kívül.</p></div>
 
 <h2>A válasz</h2>
-<p>A panel mutatja az állapotot, az időt és a méretet, valamint a törzset a színeivel, vagy a képet. A JSON és XML behúzva jelenik meg; a(z) <b>Raw</b> az érkezett formában mutatja. A(z) <b>Headers</b> az átirányításokat is tartalmazza, a(z) <b>Request</b> az elküldöttet mutatja, a(z) <b>Mentés…</b> pedig fájlba írja a törzset.</p>
-<p>A(z) <b>History</b> a legutóbbi 200 kérést tartalmazza. Futások között csak az idő, a cím, a fájl és a kimenetel marad meg, fejléc, törzs és titok soha.</p>
+<p>A panel mutatja az állapotot, az időt és a méretet, valamint a törzset a színeivel, vagy a képet. A JSON és XML behúzva jelenik meg; a(z) <b>Nyers</b> az érkezett formában mutatja. A(z) <b>Fejlécek</b> az átirányításokat is tartalmazza, a(z) <b>Kérés</b> az elküldöttet mutatja, a(z) <b>Mentés…</b> pedig fájlba írja a törzset.</p>
+<p>A(z) <b>Előzmények</b> a legutóbbi 200 kérést tartalmazza. Futások között csak az idő, a cím, a fájl és a kimenetel marad meg, fejléc, törzs és titok soha.</p>
 
 <h2>cURL</h2>
 <ul>
-<li>A(z) <b>Copy Request as cURL</b> a kurzornál lévő kérést shellhez másolja, a változói értékeivel, a titkokkal együtt.</li>
-<li>A(z) <b>Paste cURL as HTTP Request</b> a vágólapon lévő parancsot, például a böngésző <b>Copy as cURL</b> parancsával készítettet, kéréssé alakítja.</li>
+<li>A(z) <b>Kérés másolása cURL-ként</b> a kurzornál lévő kérést shellhez másolja, a változói értékeivel, a titkokkal együtt.</li>
+<li>A(z) <b>cURL beillesztése HTTP-kérésként</b> a vágólapon lévő parancsot, például a böngésző <b>Copy as cURL</b> parancsával készítettet, kéréssé alakítja.</li>
 </ul>
 
 <h2>Korlátok</h2>

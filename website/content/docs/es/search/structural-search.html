@@ -3,16 +3,16 @@ title: Búsqueda y sustitución estructural
 seo: Buscar y sustituir código por su estructura
 description: Busca y sustituye código por su sintaxis en NotepadEX: patrones con metavariables, vista previa de cada cambio y búsqueda en un documento o carpeta.
 -->
-<p>La búsqueda estructural encuentra código por su sintaxis y no por su texto. Escribe un fragmento de código, pon <code>$NAME</code> donde pueda ir cualquier cosa, y NotepadEX encuentra todos los lugares construidos así, se espacien o se dividan en líneas como sea, y nunca dentro de un comentario o una cadena. Elige <b>Buscar &gt; Structural Search and Replace</b>. El <a href="/docs/search/find-and-replace/">cuadro de diálogo Buscar</a> se queda como está.</p>
+<p>La búsqueda estructural encuentra código por su sintaxis y no por su texto. Escribe un fragmento de código, pon <code>$NAME</code> donde pueda ir cualquier cosa, y NotepadEX encuentra todos los lugares construidos así, se espacien o se dividan en líneas como sea, y nunca dentro de un comentario o una cadena. Elige <b>Buscar &gt; Buscar y sustituir por estructura</b>. El <a href="/docs/search/find-and-replace/">cuadro de diálogo Buscar</a> se queda como está.</p>
 <figure><img src="/docs-img/structural-search.webp" alt="La ventana Structural Search and Replace con el patrón console.log y tres puntos de argumentos, un reemplazo y una lista de cambios en tres archivos, las líneas antiguas en rojo y las nuevas en verde, cada una con una casilla"><figcaption>Cada cambio se muestra antes de hacerse.</figcaption></figure>
 
 <h2>Encontrar código</h2>
 <ol class="steps" data-howto="Encontrar código por su sintaxis en NotepadEX">
-<li>Elige <b>Buscar &gt; Structural Search and Replace</b>. El código seleccionado pasa a ser el patrón.</li>
-<li>En <b>Find code like</b>, escribe el código que quieres encontrar, con metavariables para las partes que varían: <code>console.log($$$ARGS)</code>.</li>
-<li>En <b>Search in</b>, elige el documento actual, la selección, todos los documentos abiertos o una carpeta.</li>
+<li>Elige <b>Buscar &gt; Buscar y sustituir por estructura</b>. El código seleccionado pasa a ser el patrón.</li>
+<li>En <b>Buscar código como</b>, escribe el código que quieres encontrar, con metavariables para las partes que varían: <code>console.log($$$ARGS)</code>.</li>
+<li>En <b>Buscar en</b>, elige el documento actual, la selección, todos los documentos abiertos o una carpeta.</li>
 <li>Las coincidencias se listan mientras escribes. En una carpeta, haz clic en <b>Buscar todo</b> o pulsa <kbd>Ctrl+Enter</kbd>.</li>
-<li>Haz clic en una coincidencia para ir a ella, o en <b>Show in Search Results</b> para recorrerlas con <kbd>F4</kbd> en el panel <a href="/docs/search/search-results/">Search results</a>.</li>
+<li>Haz clic en una coincidencia para ir a ella, o en <b>Mostrar en resultados de búsqueda</b> para recorrerlas con <kbd>F4</kbd> en el panel <a href="/docs/search/search-results/">Search results</a>.</li>
 </ol>
 
 <h2>Patrones</h2>
@@ -34,12 +34,12 @@ description: Busca y sustituye código por su sintaxis en NotepadEX: patrones co
 <li>Marca <b>Sustituir con</b> y escribe el código nuevo con las mismas metavariables: <code>log.debug($$$ARGS)</code>. Déjalo vacío para quitar el código.</li>
 <li>Revisa los cambios. Las líneas antiguas están en rojo y las nuevas en verde. Desmarca un cambio, o un archivo entero, para dejarlo fuera.</li>
 <li>Haz clic en <b>Sustituir</b>.</li>
-<li>Para revertirlo, haz clic en <b>Deshacer</b>, o elige <b>Buscar &gt; Undo Structural Replace</b> más tarde. Restaura todos los archivos a la vez.</li>
+<li>Para revertirlo, haz clic en <b>Deshacer</b>, o elige <b>Buscar &gt; Deshacer sustitución estructural</b> más tarde. Restaura todos los archivos a la vez.</li>
 </ol>
 <p>Los documentos abiertos se cambian en el editor y aún no se guardan; <kbd>Ctrl+Z</kbd> lo revierte en uno de ellos. Los archivos no abiertos se guardan al momento. Deshacer funciona durante 30 días, <a href="/docs/search/find-in-files/#undo">también tras un reinicio</a>. Un archivo se omite si ha cambiado desde la búsqueda, está protegido contra escritura o no admite el texto nuevo en su codificación, y Deshacer omite un archivo que cambiaste después de la sustitución.</p>
 
 <h2>Acotar las coincidencias</h2>
-<p>Abre <b>Only where</b> y escribe una condición en cada línea:</p>
+<p>Abre <b>Solo donde</b> y escribe una condición en cada línea:</p>
 <ul>
 <li><code>$A ~ ^get</code>: el código coincide con una <a href="/docs/search/regular-expressions/">expresión regular</a>.</li>
 <li><code>$A !~ ^get</code>: no coincide.</li>
@@ -47,5 +47,5 @@ description: Busca y sustituye código por su sintaxis en NotepadEX: patrones co
 </ul>
 
 <h2>Lenguajes y carpetas</h2>
-<p>Funciona en todos los lenguajes que tienen una <a href="/docs/code/syntax-highlighting/">gramática de tree-sitter</a>. El patrón se lee en el lenguaje del documento actual salvo que elijas otro. En una carpeta solo se buscan archivos de ese lenguaje, y un patrón de JavaScript busca también en archivos TypeScript y TSX, y uno de C en C++. <b>Files</b> admite los filtros de <a href="/docs/search/find-in-files/">Buscar en archivos</a>. Se omiten las carpetas ocultas y carpetas como <code>node_modules</code> y <code>target</code>. Las carpetas de un servidor no se buscan, solo los documentos abiertos desde ellas. En la aplicación web puedes buscar en los documentos abiertos.</p>
+<p>Funciona en todos los lenguajes que tienen una <a href="/docs/code/syntax-highlighting/">gramática de tree-sitter</a>. El patrón se lee en el lenguaje del documento actual salvo que elijas otro. En una carpeta solo se buscan archivos de ese lenguaje, y un patrón de JavaScript busca también en archivos TypeScript y TSX, y uno de C en C++. <b>Archivos</b> admite los filtros de <a href="/docs/search/find-in-files/">Buscar en archivos</a>. Se omiten las carpetas ocultas y carpetas como <code>node_modules</code> y <code>target</code>. Las carpetas de un servidor no se buscan, solo los documentos abiertos desde ellas. En la aplicación web puedes buscar en los documentos abiertos.</p>
 <p>Lo que la gramática no lee como código no se encuentra: una llamada dentro de los argumentos de una macro de Rust como <code>assert!</code> es para ella solo una fila de tokens.</p>

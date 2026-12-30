@@ -3,7 +3,7 @@ title: Sơ đồ UMLet
 seo: Sơ đồ UMLet: vẽ UML và mở tệp .uxf
 description: Vẽ sơ đồ lớp, tuần tự, trạng thái trong NotepadEX, mô tả phần tử bằng văn bản, mở và lưu tệp .uxf của UMLet, xuất SVG, PDF hay PNG.
 -->
-<p>NotepadEX mở tệp <code>.uxf</code> của <a href="https://www.umlet.com">UMLet</a> thành sơ đồ, và lưu sao cho UMLet mở lại được. <b>Tệp &gt; New UMLet Diagram</b> tạo một sơ đồ mới. Không cần Java.</p>
+<p>NotepadEX mở tệp <code>.uxf</code> của <a href="https://www.umlet.com">UMLet</a> thành sơ đồ, và lưu sao cho UMLet mở lại được. <b>Tệp &gt; Sơ đồ UMLet mới</b> tạo một sơ đồ mới. Không cần Java.</p>
 <p>Những gì làm UMLet nhanh cũng có ở đây: bạn lấy phần tử từ bảng mẫu và mô tả chúng bằng văn bản thuần, không cần hộp thoại.</p>
 <figure><img src="/docs-img/umlet-diagram.webp" alt="Một sơ đồ lớp trong NotepadEX với bảng mẫu phần tử và văn bản của lớp đang chọn ở bên cạnh" width="1400" height="860" loading="lazy"><figcaption>Một sơ đồ, bảng mẫu phần tử, và văn bản của lớp đang chọn.</figcaption></figure>
 
@@ -43,25 +43,25 @@ description: Vẽ sơ đồ lớp, tuần tự, trạng thái trong NotepadEX, m
 <tr><td><code>layer=2</code></td><td>Phần tử ở lớp cao hơn nằm trên</td></tr>
 </tbody>
 </table>
-<p><b>+ Property</b> liệt kê tất cả cho phần tử đang chọn, và <kbd>Ctrl+Space</kbd> hoàn thành cái bạn đang gõ. Khi không chọn gì, ô chứa ghi chú của sơ đồ; <code>fontsize=</code> ở đó đổi toàn bộ chữ của sơ đồ.</p>
+<p><b>+ Thuộc tính</b> liệt kê tất cả cho phần tử đang chọn, và <kbd>Ctrl+Space</kbd> hoàn thành cái bạn đang gõ. Khi không chọn gì, ô chứa ghi chú của sơ đồ; <code>fontsize=</code> ở đó đổi toàn bộ chữ của sơ đồ.</p>
 
 <h2>Bảng mẫu</h2>
-<p>Danh sách phía trên bảng mẫu có 18 bảng: lớp, ca sử dụng, hoạt động, tuần tự, trạng thái, gói, triển khai, lưu đồ, đồ thị và hơn nữa. Chọn phần tử của sơ đồ rồi chọn <b>Add to My Palette</b> trong menu chuột phải để giữ cho sơ đồ khác. Trên máy tính, tệp <code>.uxf</code> trong thư mục <code>umlet-palettes</code> của thư mục thiết đặt NotepadEX cũng hiện thành bảng mẫu.</p>
+<p>Danh sách phía trên bảng mẫu có 18 bảng: lớp, ca sử dụng, hoạt động, tuần tự, trạng thái, gói, triển khai, lưu đồ, đồ thị và hơn nữa. Chọn phần tử của sơ đồ rồi chọn <b>Thêm vào bảng phần tử của tôi</b> trong menu chuột phải để giữ cho sơ đồ khác. Trên máy tính, tệp <code>.uxf</code> trong thư mục <code>umlet-palettes</code> của thư mục thiết đặt NotepadEX cũng hiện thành bảng mẫu.</p>
 
 <h2>Xuất và in</h2>
-<p><b>Xuất</b> phía trên sơ đồ lưu dạng SVG, PDF, PNG, JPEG, GIF, BMP hoặc EPS, và <b>Copy as Picture</b> đưa vào bảng tạm. <b>Tệp &gt; In</b> in sơ đồ, vừa với trang. Trên Windows nó mở thành PDF để in.</p>
+<p><b>Xuất</b> phía trên sơ đồ lưu dạng SVG, PDF, PNG, JPEG, GIF, BMP hoặc EPS, và <b>Sao chép dưới dạng hình ảnh</b> đưa vào bảng tạm. <b>Tệp &gt; In</b> in sơ đồ, vừa với trang. Trên Windows nó mở thành PDF để in.</p>
 <p>Dòng lệnh chuyển đổi tệp mà không mở cửa sổ, với các tham số của UMLet:</p>
 <pre><code>notepadex -action=convert -format=pdf -filename="*.uxf"
 notepadex -action=convertoverwrite -format=svg -filename=shop.uxf -output=docs/shop.svg</code></pre>
 
 <h2 id="convert">Chuyển sang định dạng khác</h2>
-<p><b>Convert</b> phía trên sơ đồ tạo từ nó bản vẽ Excalidraw, sơ đồ draw.io hoặc canvas, trong thẻ mới. Nút tương tự trong các loại đó tạo sơ đồ UMLet. Xem <a href="/docs/files/excalidraw-and-drawio/#convert">những gì được mang theo</a>.</p>
+<p><b>Chuyển đổi</b> phía trên sơ đồ tạo từ nó bản vẽ Excalidraw, sơ đồ draw.io hoặc canvas, trong thẻ mới. Nút tương tự trong các loại đó tạo sơ đồ UMLet. Xem <a href="/docs/files/excalidraw-and-drawio/#convert">những gì được mang theo</a>.</p>
 
 <h2>Điều nên biết</h2>
 <ul>
-<li>Sơ đồ hiển thị theo màu chủ đề của bạn, cả khi phần tử có màu như <code>bg=yellow</code>. Tệp giữ màu riêng. <b>White</b> phía trên sơ đồ hiện chúng trên nền trắng, như khi xuất.</li>
-<li><b>Open as Text</b> hiển thị XML của tệp. Hoàn tác và lưu hoạt động như với mọi tệp.</li>
+<li>Sơ đồ hiển thị theo màu chủ đề của bạn, cả khi phần tử có màu như <code>bg=yellow</code>. Tệp giữ màu riêng. <b>Trắng</b> phía trên sơ đồ hiện chúng trên nền trắng, như khi xuất.</li>
+<li><b>Mở dưới dạng văn bản</b> hiển thị XML của tệp. Hoàn tác và lưu hoạt động như với mọi tệp.</li>
 <li>Chữ có thể hẹp hoặc rộng hơn một chút so với UMLet, vốn đo bằng phông khác.</li>
 <li>Phần tử có mã Java riêng được vẽ khi mã bám theo các lệnh vẽ của UMLet.</li>
 </ul>
-<p>UMLet là nguồn cảm hứng cho trình soạn thảo này. Mã là của riêng NotepadEX; <b>? &gt; About UMLet</b> có phần ghi công.</p>
+<p>UMLet là nguồn cảm hứng cho trình soạn thảo này. Mã là của riêng NotepadEX; <b>? &gt; Về UMLet</b> có phần ghi công.</p>

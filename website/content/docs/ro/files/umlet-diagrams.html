@@ -3,7 +3,7 @@ title: Diagrame UMLet
 seo: Diagrame UMLet: desenează UML, fișiere .uxf
 description: Desenează diagrame de clase, secvență, stare și altele în NotepadEX, descrie elementele în text, deschide fișiere .uxf și exportă în SVG sau PDF.
 -->
-<p>NotepadEX deschide fișierele <code>.uxf</code> ale <a href="https://www.umlet.com">UMLet</a> ca diagrame și le salvează astfel încât UMLet să le deschidă din nou. <b>Fișier &gt; New UMLet Diagram</b> începe una. Java nu e necesar.</p>
+<p>NotepadEX deschide fișierele <code>.uxf</code> ale <a href="https://www.umlet.com">UMLet</a> ca diagrame și le salvează astfel încât UMLet să le deschidă din nou. <b>Fișier &gt; Diagramă UMLet nouă</b> începe una. Java nu e necesar.</p>
 <p>Și ce face UMLet rapid e aici: iei elemente dintr-o paletă și le descrii în text simplu, fără dialoguri.</p>
 <figure><img src="/docs-img/umlet-diagram.webp" alt="O diagramă de clase în NotepadEX cu o paletă de elemente și textul clasei selectate alături" width="1400" height="860" loading="lazy"><figcaption>O diagramă, paleta de elemente și textul clasei selectate.</figcaption></figure>
 
@@ -43,25 +43,25 @@ description: Desenează diagrame de clase, secvență, stare și altele în Note
 <tr><td><code>layer=2</code></td><td>Elementele straturilor superioare sunt deasupra</td></tr>
 </tbody>
 </table>
-<p><b>+ Property</b> le listează pe toate pentru elementul selectat, iar <kbd>Ctrl+Space</kbd> o completează pe cea tastată. Fără nimic selectat, câmpul conține notițele diagramei; <code>fontsize=</code> acolo schimbă tot textul ei.</p>
+<p><b>+ Proprietate</b> le listează pe toate pentru elementul selectat, iar <kbd>Ctrl+Space</kbd> o completează pe cea tastată. Fără nimic selectat, câmpul conține notițele diagramei; <code>fontsize=</code> acolo schimbă tot textul ei.</p>
 
 <h2>Palete</h2>
-<p>Lista de deasupra paletei are 18: clase, cazuri de utilizare, activități, secvențe, stări, pachete, implementări, scheme logice, grafice și altele. Selectează elemente ale unei diagrame și alege <b>Add to My Palette</b> din meniul de clic dreapta ca să le păstrezi pentru alte diagrame. Pe desktop, fișierele <code>.uxf</code> din folderul <code>umlet-palettes</code> al folderului de setări NotepadEX apar și ele ca palete.</p>
+<p>Lista de deasupra paletei are 18: clase, cazuri de utilizare, activități, secvențe, stări, pachete, implementări, scheme logice, grafice și altele. Selectează elemente ale unei diagrame și alege <b>Adaugă în paleta mea</b> din meniul de clic dreapta ca să le păstrezi pentru alte diagrame. Pe desktop, fișierele <code>.uxf</code> din folderul <code>umlet-palettes</code> al folderului de setări NotepadEX apar și ele ca palete.</p>
 
 <h2>Export și tipărire</h2>
-<p><b>Export</b> de deasupra diagramei o salvează ca SVG, PDF, PNG, JPEG, GIF, BMP sau EPS, iar <b>Copy as Picture</b> o pune în clipboard. <b>Fișier &gt; Tipărire</b> tipărește diagrama potrivită la pagină. Pe Windows se deschide ca PDF din care să tipărești.</p>
+<p><b>Exportă</b> de deasupra diagramei o salvează ca SVG, PDF, PNG, JPEG, GIF, BMP sau EPS, iar <b>Copiază ca imagine</b> o pune în clipboard. <b>Fișier &gt; Tipărire</b> tipărește diagrama potrivită la pagină. Pe Windows se deschide ca PDF din care să tipărești.</p>
 <p>Linia de comandă convertește fișiere fără să deschidă o fereastră, cu opțiunile pe care le are UMLet:</p>
 <pre><code>notepadex -action=convert -format=pdf -filename="*.uxf"
 notepadex -action=convertoverwrite -format=svg -filename=shop.uxf -output=docs/shop.svg</code></pre>
 
 <h2 id="convert">Conversie în alt format</h2>
-<p><b>Convert</b> de deasupra diagramei face din ea un desen Excalidraw, o diagramă draw.io sau un canvas, într-o filă nouă. Același buton în acelea face o diagramă UMLet. Vezi <a href="/docs/files/excalidraw-and-drawio/#convert">ce se păstrează</a>.</p>
+<p><b>Convertește</b> de deasupra diagramei face din ea un desen Excalidraw, o diagramă draw.io sau un canvas, într-o filă nouă. Același buton în acelea face o diagramă UMLet. Vezi <a href="/docs/files/excalidraw-and-drawio/#convert">ce se păstrează</a>.</p>
 
 <h2>Bine de știut</h2>
 <ul>
-<li>Diagrama apare în culorile temei tale, și unde un element are o culoare precum <code>bg=yellow</code>. Fișierul și le păstrează pe ale lui. <b>White</b> de deasupra diagramei le arată pe alb, cum e exportată.</li>
-<li><b>Open as Text</b> arată XML-ul fișierului. Anularea și salvarea funcționează ca la orice fișier.</li>
+<li>Diagrama apare în culorile temei tale, și unde un element are o culoare precum <code>bg=yellow</code>. Fișierul și le păstrează pe ale lui. <b>Alb</b> de deasupra diagramei le arată pe alb, cum e exportată.</li>
+<li><b>Deschide ca text</b> arată XML-ul fișierului. Anularea și salvarea funcționează ca la orice fișier.</li>
 <li>Textul poate fi puțin mai îngust sau mai lat decât în UMLet, care îl măsoară cu alte fonturi.</li>
 <li>Elementele cu cod Java propriu se desenează când codul se ține de comenzile de desen ale UMLet.</li>
 </ul>
-<p>UMLet este inspirația acestui editor. Codul este al NotepadEX; <b>? &gt; About UMLet</b> are meritele.</p>
+<p>UMLet este inspirația acestui editor. Codul este al NotepadEX; <b>? &gt; Despre UMLet</b> are meritele.</p>

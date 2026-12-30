@@ -6,18 +6,18 @@ description: ШІ в NotepadEX з моделями на вашому комп’
 <p>NotepadEX не має власного ШІ-сервісу й нікуди нічого не надсилає, доки ви його не налаштуєте. Ви обираєте, де працюють моделі: на вашому комп’ютері через <a href="https://ollama.com">Ollama</a>, <a href="/docs/ai/inline-assist-and-completions/#built-in">усередині NotepadEX</a> для автодоповнення й пошуку або в Anthropic, OpenAI чи OpenRouter з вашим власним ключем API.</p>
 <figure><img src="/docs-img/agent-panel.webp" alt="Панель Agent Panel біля файлу Rust: агент прочитав файл і запитує, чи можна його редагувати, із кнопками Allow, Always Allow і Deny"><figcaption>Панель Agent Panel питає дозволу, перш ніж змінити файл.</figcaption></figure>
 <div class="cards">
-<a class="card" href="/docs/ai/agent-panel/"><b>Agent Panel</b><span>Ставте запитання про проєкт або доручайте створювати й редагувати файли, схвалюючи кожну зміну.</span></a> <a class="card" href="/docs/ai/inline-assist-and-completions/"><b>Inline Assist і автодоповнення</b><span>Переписуйте виділений текст за своїм описом і бачте підказки під час введення.</span></a> <a class="card" href="/docs/search/search-by-meaning/"><b>Пошук за змістом</b><span>Знаходьте уривки за тим, про що в них ідеться.</span></a> <a class="card" href="/docs/integrations/claude-mcp/"><b>Connect Claude</b><span>Дозвольте ШІ-помічнику поза NotepadEX читати й редагувати відкриті документи.</span></a> <a class="card" href="/docs/editing/dictation/"><b>Dictation</b><span>Говоріть замість набирати, з моделлю на цьому комп’ютері.</span></a>
+<a class="card" href="/docs/ai/agent-panel/"><b>Панель агента</b><span>Ставте запитання про проєкт або доручайте створювати й редагувати файли, схвалюючи кожну зміну.</span></a> <a class="card" href="/docs/ai/inline-assist-and-completions/"><b>Inline Assist і автодоповнення</b><span>Переписуйте виділений текст за своїм описом і бачте підказки під час введення.</span></a> <a class="card" href="/docs/search/search-by-meaning/"><b>Пошук за змістом</b><span>Знаходьте уривки за тим, про що в них ідеться.</span></a> <a class="card" href="/docs/integrations/claude-mcp/"><b>Підключити Claude</b><span>Дозвольте ШІ-помічнику поза NotepadEX читати й редагувати відкриті документи.</span></a> <a class="card" href="/docs/editing/dictation/"><b>Диктування</b><span>Говоріть замість набирати, з моделлю на цьому комп’ютері.</span></a>
 </div>
 
 <h2>Налаштуйте Ollama</h2>
 <ol class="steps">
 <li>Установіть Ollama з <a href="https://ollama.com/download">ollama.com/download</a> і запустіть її.</li>
 <li>Завантажте модель. В агенті найкраще працюють моделі, які вміють користуватися інструментами, наприклад <code>ollama pull qwen3</code>.</li>
-<li>Відкрийте <b>Подання &gt; Agent Panel</b>. Панель знайде Ollama на цьому комп’ютері й покаже її моделі. Для Ollama на іншому комп’ютері вкажіть <b>API URL</b> у налаштуваннях панелі.</li>
+<li>Відкрийте <b>Подання &gt; Панель агента</b>. Панель знайде Ollama на цьому комп’ютері й покаже її моделі. Для Ollama на іншому комп’ютері вкажіть <b>URL API</b> у налаштуваннях панелі.</li>
 </ol>
 
 <h2>Використайте ключ API</h2>
-<p>Відкрийте <b>⚙ Settings</b> на панелі Agent Panel, вставте ключ у розділі <b>Hosted models</b> і натисніть <b>Зберегти</b>. Тоді список вибору моделей покаже моделі цього провайдера поруч із моделями Ollama. Провайдер виставляє вам рахунок за те, що ви використали.</p>
+<p>Відкрийте <b>⚙ Settings</b> на панелі Agent Panel, вставте ключ у розділі <b>Хмарні моделі</b> і натисніть <b>Зберегти</b>. Тоді список вибору моделей покаже моделі цього провайдера поруч із моделями Ollama. Провайдер виставляє вам рахунок за те, що ви використали.</p>
 <table>
 <thead><tr><th>Провайдер</th><th>Отримати ключ</th><th>Або задайте змінну</th></tr></thead>
 <tbody>

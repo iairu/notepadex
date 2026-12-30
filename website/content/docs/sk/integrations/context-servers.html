@@ -9,15 +9,15 @@ description: Spúšťajte MCP servery z rozšírení alebo vlastné cez Zed Exte
 
 <h2 id="use">Používanie kontextového servera</h2>
 <ol class="steps" data-howto="Zavolajte nástroj kontextového MCP servera v NotepadEX">
-<li>Zvoľte <b>Zed Extensions &gt; Context Servers...</b>. Zobrazia sa servery vašich zapnutých rozšírení a vašich nastavení.</li>
-<li>Kliknite na <b>Start</b> vedľa servera. Keď beží, zobrazia sa jeho <b>Tools</b>, <b>Prompts</b> a <b>Resources</b> s počtom každého druhu.</li>
-<li>Vyberte nástroj, vyplňte jeho <b>Arguments (JSON):</b> a kliknite na <b>Call Tool</b>. Pri prompte vyplňte jeho argumenty a kliknite na <b>Get Prompt</b>; pri zdroji kliknite na <b>Read Resource</b>.</li>
-<li>Pre výsledok zvoľte <b>Insert at Caret</b> alebo <b>Open in New Tab</b>.</li>
+<li>Zvoľte <b>Rozšírenia Zed &gt; Kontextové servery...</b>. Zobrazia sa servery vašich zapnutých rozšírení a vašich nastavení.</li>
+<li>Kliknite na <b>Začiatok</b> vedľa servera. Keď beží, zobrazia sa jeho <b>Tools</b>, <b>Prompts</b> a <b>Zdroje</b> s počtom každého druhu.</li>
+<li>Vyberte nástroj, vyplňte jeho <b>Arguments (JSON):</b> a kliknite na <b>Zavolať nástroj</b>. Pri prompte vyplňte jeho argumenty a kliknite na <b>Získať výzvu</b>; pri zdroji kliknite na <b>Prečítať zdroj</b>.</li>
+<li>Pre výsledok zvoľte <b>Vložiť na miesto kurzora</b> alebo <b>Otvoriť na novej karte</b>.</li>
 </ol>
-<p><b>Stop</b> server ukončí. Ak server potrebuje nastavenia, napríklad kľúč API, okno ich ukáže v časti <b>Setting it up</b>.</p>
+<p><b>Zastaviť</b> server ukončí. Ak server potrebuje nastavenia, napríklad kľúč API, okno ich ukáže v časti <b>Nastavenie</b>.</p>
 
 <h2 id="settings">Nastavenia a vlastné servery</h2>
-<p><b>Zed Extensions &gt; Extension Settings</b> otvorí <code>extension-settings.json</code> vo forme nastavení Zedu. Jeho sekcia <code>context_servers</code> obsahuje nastavenia serverov z rozšírení a môže pridať vlastné servery: akýkoľvek MCP server, ktorý beží ako program.</p>
+<p><b>Rozšírenia Zed &gt; Nastavenia rozšírení</b> otvorí <code>extension-settings.json</code> vo forme nastavení Zedu. Jeho sekcia <code>context_servers</code> obsahuje nastavenia serverov z rozšírení a môže pridať vlastné servery: akýkoľvek MCP server, ktorý beží ako program.</p>
 <pre><code>{
   "context_servers": {
     // settings for an extension's server

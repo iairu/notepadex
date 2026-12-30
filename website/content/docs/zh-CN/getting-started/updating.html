@@ -8,16 +8,16 @@ description: NotepadEX 如何提示你有新版本，以及如何在 Windows、m
 
 <h2>更新自动安装</h2>
 <p>NotepadEX 启动时会向 GitHub 查询最新版本。如果比你的版本新，它会在你工作时于后台下载。状态栏显示下载进度；点击可取消或查看新内容。</p>
-<p>新版本先推送给十分之一的电脑，一天后推送给一半，两天后推送给全部，以便在人人拿到之前发现问题。你的电脑针对每个版本自行抽取自己的顺序，且不向任何地方发送。轮到它之前，它获取的是上一个版本。要立即获得最新版，请选择 <b>? &gt; Update NotepadEX</b>。</p>
+<p>新版本先推送给十分之一的电脑，一天后推送给一半，两天后推送给全部，以便在人人拿到之前发现问题。你的电脑针对每个版本自行抽取自己的顺序，且不向任何地方发送。轮到它之前，它获取的是上一个版本。要立即获得最新版，请选择 <b>? &gt; 更新 NotepadEX</b>。</p>
 <p>如果下载因连接失败、你退出 NotepadEX 或关机而中断，下次启动时从中断处继续。中断的安装会再尝试一次，无需重新下载更新。</p>
-<p>更新在你退出 NotepadEX 后安装，无论那要多久。AppImage 原地替换并保留文件名。它绝不会关闭 NotepadEX，且会等到最后一个窗口关闭。要立即安装，点击状态栏中的 <b>Update ready</b> 并选择 <b>Restart Now</b>：你的会话会恢复。使用 Windows 安装程序和 .deb 包时，系统在安装任何内容前会请求许可。如果你拒绝，在你主动要求之前不会再尝试该版本。</p>
+<p>更新在你退出 NotepadEX 后安装，无论那要多久。AppImage 原地替换并保留文件名。它绝不会关闭 NotepadEX，且会等到最后一个窗口关闭。要立即安装，点击状态栏中的 <b>更新已就绪</b> 并选择 <b>立即重启</b>：你的会话会恢复。使用 Windows 安装程序和 .deb 包时，系统在安装任何内容前会请求许可。如果你拒绝，在你主动要求之前不会再尝试该版本。</p>
 <p>每个更新都由开发者签名，签名密钥不保存在 GitHub 上。NotepadEX 在安装任何内容前检查签名，拒绝没有签名的更新。刚发布的版本可能要过一会儿才签名完成；之后 NotepadEX 才会提供它。</p>
 <p>某个版本的 macOS 软件包可能比其他软件包晚一些发布。在它们到位之前，<a href="/downloads/">下载页面</a>和网页版停留在之前的版本。</p>
 <p><b>首选项 &gt; 其他 &gt; 自动更新</b> 有三个选项：</p>
 <ul>
-<li><b>Enable on NotepadEX startup</b> 的工作方式如上所述。</li>
-<li><b>Enable on NotepadEX exit</b> 只在你退出后查找、下载并安装更新。中断的下载在下次退出时继续。</li>
-<li><b>禁用</b> 由你决定：<b>? &gt; Update NotepadEX</b> 随时可检查更新。</li>
+<li><b>在 NotepadEX 启动时启用</b> 的工作方式如上所述。</li>
+<li><b>在 NotepadEX 退出时启用</b> 只在你退出后查找、下载并安装更新。中断的下载在下次退出时继续。</li>
+<li><b>禁用</b> 由你决定：<b>? &gt; 更新 NotepadEX</b> 随时可检查更新。</li>
 </ul>
 <p>Windows 安装程序最后一页的 <b>Update NotepadEX automatically</b> 也会询问此项。勾选状态以你之前的设置为准，NotepadEX 自行安装的更新不会再次询问。</p>
 <p>在代理之后时，请在 <b>? &gt; 设置更新代理服务器</b> 中输入代理。来自 winget 以外的其他包管理器，或位于你无法写入的文件夹中的副本，不会自行更新；状态栏只会告知有新版本。</p>
@@ -47,5 +47,5 @@ description: NotepadEX 如何提示你有新版本，以及如何在 Windows、m
 </div><!-- /os -->
 
 <h2>我用的是哪个版本？</h2>
-<p><b>? &gt; About NotepadEX</b> 会显示版本号。<b>? &gt; 调试信息</b>还会显示位数、程序路径、命令行和主要设置，可以直接粘贴到 <a href="{{newissue}}">GitHub issue</a> 中。</p>
+<p><b>? &gt; 关于 NotepadEX</b> 会显示版本号。<b>? &gt; 调试信息</b>还会显示位数、程序路径、命令行和主要设置，可以直接粘贴到 <a href="{{newissue}}">GitHub issue</a> 中。</p>
 <figure><img src="/docs-img/about-notepadex.webp" alt="About NotepadEX 对话框，显示版本号、主页链接和 GNU 通用公共许可证文本"><figcaption>“关于”对话框。</figcaption></figure>

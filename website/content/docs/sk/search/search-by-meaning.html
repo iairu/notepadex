@@ -4,14 +4,14 @@ nav: Vyhľadávanie podľa významu
 seo: Kód a poznámky podľa významu s lokálnou AI
 description: Položte otázku vlastnými slovami a nájdite kód či poznámky, ktoré na ňu odpovedajú, s embedding modelom na vlastnom počítači.
 -->
-<p><b>Hľadať &gt; Search by Meaning</b> nájde kód a poznámky podľa otázky v bežnom jazyku, napríklad „kde sa overujú heslá“ alebo „čo sme rozhodli o cene“. Nájde aj pasáže s inými slovami než vaša otázka. Prehľadáva priečinky otvorené vo Folder as Workspace a priečinok poznámok a je v desktopovom programe.</p>
+<p><b>Hľadať &gt; Hľadať podľa významu</b> nájde kód a poznámky podľa otázky v bežnom jazyku, napríklad „kde sa overujú heslá“ alebo „čo sme rozhodli o cene“. Nájde aj pasáže s inými slovami než vaša otázka. Prehľadáva priečinky otvorené vo Folder as Workspace a priečinok poznámok a je v desktopovom programe.</p>
 <figure><img src="/docs-img/search-by-meaning.webp" alt="Panel Search by Meaning s otázkou &quot;ako ďaleko sú od seba dva body&quot; a nájdenými pasážami"><figcaption>Otázka obyčajnými slovami a pasáže, ktoré jej zodpovedajú.</figcaption></figure>
 
 <h2>Nastavenie</h2>
 <ol>
-<li>Zvoľte <b>Hľadať &gt; Search by Meaning</b>.</li>
-<li>Stlačte <b>Download</b> a získate vstavaný model (123 MB, veľa jazykov). Beží vnútri NotepadEX a potom nepotrebuje internet. Ak máte <a href="https://ollama.com/download">Ollama</a>, môžete namiesto neho použiť niektorý jeho embedding model. Nič sa nesťahuje, kým nestlačíte tlačidlo.</li>
-<li>Pre každý priečinok, ktorý chcete prehľadávať, stlačte <b>Build Index</b>. Prvýkrát to chvíľu trvá, bez grafickej karty dlhšie. Medzitým môžete hľadať v tom, čo je hotové.</li>
+<li>Zvoľte <b>Hľadať &gt; Hľadať podľa významu</b>.</li>
+<li>Stlačte <b>Stiahnuť</b> a získate vstavaný model (123 MB, veľa jazykov). Beží vnútri NotepadEX a potom nepotrebuje internet. Ak máte <a href="https://ollama.com/download">Ollama</a>, môžete namiesto neho použiť niektorý jeho embedding model. Nič sa nesťahuje, kým nestlačíte tlačidlo.</li>
+<li>Pre každý priečinok, ktorý chcete prehľadávať, stlačte <b>Zostaviť index</b>. Prvýkrát to chvíľu trvá, bez grafickej karty dlhšie. Medzitým môžete hľadať v tom, čo je hotové.</li>
 </ol>
 
 <h2>Hľadanie</h2>
@@ -27,4 +27,4 @@ description: Položte otázku vlastnými slovami a nájdite kód či poznámky, 
 </ul>
 
 <h2>V Agent Panel</h2>
-<p>Keď je priečinok zaindexovaný, agent má rovnaké hľadanie ako nástroj <code>semantic_search</code>. Pasáže, ktoré nájde, idú do modelu, s ktorým sa rozprávate, rovnako ako súbory, ktoré číta; ak je to hostovaný model, idú jeho poskytovateľovi. Ak chcete agentovi nástroj odobrať, vypnite <b>Let the agent search by meaning</b> v ponuke <b>☰</b>.</p>
+<p>Keď je priečinok zaindexovaný, agent má rovnaké hľadanie ako nástroj <code>semantic_search</code>. Pasáže, ktoré nájde, idú do modelu, s ktorým sa rozprávate, rovnako ako súbory, ktoré číta; ak je to hostovaný model, idú jeho poskytovateľovi. Ak chcete agentovi nástroj odobrať, vypnite <b>Dovoliť agentovi hľadať podľa významu</b> v ponuke <b>☰</b>.</p>

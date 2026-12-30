@@ -3,24 +3,24 @@ title: Settings Sync
 seo: Synchronizace nastavení a zkratek
 description: Mějte Volby, klávesové zkratky, makra, motivy a uživatelem definované syntaxe stejné na všech zařízeních přes Dropbox, Google Drive či OneDrive.
 -->
-<p>Cloud Sync uchovává otevřené dokumenty na každém zařízení. <b>Settings Sync</b> dělá totéž s tím, jak je NotepadEX nastavený: vaše Volby, klávesové zkratky, motivy a uživatelem definované syntaxe putují stejným účtem Dropbox, Google Drive nebo OneDrive a změna na jednom zařízení se na ostatní dostane během sekund, bez restartu.</p>
+<p>Cloud Sync uchovává otevřené dokumenty na každém zařízení. <b>Synchronizace nastavení</b> dělá totéž s tím, jak je NotepadEX nastavený: vaše Volby, klávesové zkratky, motivy a uživatelem definované syntaxe putují stejným účtem Dropbox, Google Drive nebo OneDrive a změna na jednom zařízení se na ostatní dostane během sekund, bez restartu.</p>
 <figure><img src="/docs-img/settings-sync.webp" alt="Okno Cloud Sync propojeného zařízení se zaškrtávacími políčky pod Settings Sync pro to, co putuje na ostatní zařízení"><figcaption>Settings Sync dole v okně Cloud Sync.</figcaption></figure>
 
 <h2 id="turn-on">Zapnutí Settings Sync</h2>
 <ol class="steps" data-howto="Synchronizace nastavení NotepadEX mezi zařízeními">
-<li>Propojte službu v <b>Nastavení &gt; Cloud Sync...</b>, jak je popsáno v <a href="/docs/sync/dropbox-sync/">synchronizaci s Dropbox</a> nebo <a href="/docs/sync/google-drive-onedrive/">Google Drive a OneDrive</a>.</li>
-<li>Pod <b>Settings Sync</b> v témže okně zaškrtněte, co mít na všech zařízeních stejné.</li>
+<li>Propojte službu v <b>Nastavení &gt; Synchronizace s cloudem...</b>, jak je popsáno v <a href="/docs/sync/dropbox-sync/">synchronizaci s Dropbox</a> nebo <a href="/docs/sync/google-drive-onedrive/">Google Drive a OneDrive</a>.</li>
+<li>Pod <b>Synchronizace nastavení</b> v témže okně zaškrtněte, co mít na všech zařízeních stejné.</li>
 <li>Totéž udělejte na ostatních zařízeních propojených se stejným účtem.</li>
 </ol>
 <p>Když se něco zapne poprvé, kopie, která už je v cloudu, nahradí tu na tomto zařízení. Zapněte to proto nejdřív na zařízení, jehož nastavení chcete zachovat: nahraje je a každé zařízení, které to zapne potom, je převezme. Od té chvíle vyhrává poslední změna.</p>
 
 <h2 id="what">Co lze synchronizovat</h2>
 <ul>
-<li><b>Preferences and View settings</b>: <code>config.xml</code>, vše, co si pamatuje dialog Volby a menu Zobrazit. Složka nastavení zvolená v <b>Volby &gt; Cloud a odkazy</b> patří každému zařízení a zůstává mimo.</li>
-<li><b>Keyboard shortcuts, macros, Run commands and snippets</b>: <code>shortcuts.xml</code>, jak ho zapisuje Asociace klávesových zkratek, a <code>snippets.json</code>.</li>
-<li><b>Themes and Style Configurator changes</b>: <code>stylers.xml</code> a soubory ve složce <code>themes</code>.</li>
-<li><b>User-defined languages</b>: <code>userDefineLang.xml</code> a složka <code>userDefineLangs</code>.</li>
-<li><b>Profiles</b>: profily nastavení, které jste vytvořili v <b>Nastavení &gt; Profiles</b>, každý s vlastním nastavením. Políčka výše se týkají profilu Default. Který profil zařízení používá a složky k němu přiřazené zůstávají na zařízení.</li>
-<li><b>Open documents and sessions</b>: ve výchozím stavu zapnuto, jak to Cloud Sync vždy dělal. Zrušením zaškrtnutí synchronizujete na tomto zařízení jen nastavení: jeho dokumenty zůstávají u něj a dokumenty ostatních zařízení se tu neotevřou.</li>
+<li><b>Volby a nastavení zobrazení</b>: <code>config.xml</code>, vše, co si pamatuje dialog Volby a menu Zobrazit. Složka nastavení zvolená v <b>Volby &gt; Cloud a odkazy</b> patří každému zařízení a zůstává mimo.</li>
+<li><b>Klávesové zkratky, makra, příkazy Spustit a úryvky</b>: <code>shortcuts.xml</code>, jak ho zapisuje Asociace klávesových zkratek, a <code>snippets.json</code>.</li>
+<li><b>Motivy a změny stylů</b>: <code>stylers.xml</code> a soubory ve složce <code>themes</code>.</li>
+<li><b>Uživatelem definované syntaxe</b>: <code>userDefineLang.xml</code> a složka <code>userDefineLangs</code>.</li>
+<li><b>Profily</b>: profily nastavení, které jste vytvořili v <b>Nastavení &gt; Profily</b>, každý s vlastním nastavením. Políčka výše se týkají profilu Default. Který profil zařízení používá a složky k němu přiřazené zůstávají na zařízení.</li>
+<li><b>Otevřené dokumenty a relace</b>: ve výchozím stavu zapnuto, jak to Cloud Sync vždy dělal. Zrušením zaškrtnutí synchronizujete na tomto zařízení jen nastavení: jeho dokumenty zůstávají u něj a dokumenty ostatních zařízení se tu neotevřou.</li>
 </ul>
 <p>Nastavení jsou ve složce <code>settings</code> vedle dokumentů, ve složce vašeho účtu, která patří NotepadEX. Vypnutím něčeho toto zařízení přestane to posílat i přebírat; kopie v cloudu zůstává pro ostatní zařízení. Stejně tak motiv nebo syntaxe smazané na jednom zařízení zůstávají na ostatních a na první se vrátí, jen když je jiné zařízení změní.</p>

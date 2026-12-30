@@ -11,8 +11,8 @@ description: 在 NotepadEX 中讓過長的行自動換行、摺疊程式碼區�
 <ul>
 <li><b>偏好設定 &gt; 編輯一 &gt; 自動換行設定</b> 可設定換行後的列從哪裡開始：從左邊緣開始（<b>預設</b>）、對齊文字開頭（<b>對齊</b>），或再多縮排一層（<b>縮排</b>）。</li>
 <li><b>檢視 &gt; 特殊字元 &gt; 顯示自動換行符號</b> 會標示出延續上一行的列。</li>
-<li><b>偏好設定 &gt; 編輯一 &gt; Enable word wrap by default for each document</b> 會為每個新頁籤開啟自動換行。</li>
-<li><b>檢視 &gt; Word Wrap Column</b> 在你指定的欄位換行，而非視窗邊緣。其中的 <b>Center Wrapped Text</b> 將文字置於視窗中央：行寬保持不變，行號仍在左側。</li>
+<li><b>偏好設定 &gt; 編輯一 &gt; 預設為每份文件啟用自動換行</b> 會為每個新頁籤開啟自動換行。</li>
+<li><b>檢視 &gt; 自動換行欄位</b> 在你指定的欄位換行，而非視窗邊緣。其中的 <b>將換行文字置中</b> 將文字置於視窗中央：行寬保持不變，行號仍在左側。</li>
 </ul>
 <p>若要在檔案中實際斷行，請選取那些行，然後使用 <b>編輯 &gt; 行操作 &gt; 分割行</b>（<kbd>Ctrl+I</kbd>）。</p>
 <figure><img src="/docs-img/word-wrap.webp" alt="一份文件中的長段落和長函式呼叫在視窗邊緣自動換行，換行後的列有縮排"><figcaption>使用縮排設定的自動換行。</figcaption></figure>
@@ -42,11 +42,11 @@ description: 在 NotepadEX 中讓過長的行自動換行、摺疊程式碼區�
 </table>
 <p>每種語言依自己的區塊摺疊：C 系語言和 JSON 的大括號；Pascal、Ruby、Lua、SQL、Ada、VHDL、Verilog、MATLAB、shell 指令碼和 CMake 中的 <code>begin</code>/<code>end</code> 及類似結構；Visual Basic、AutoIt、其他 BASIC 和 Fortran 中的 <code>Sub</code>/<code>End Sub</code>、<code>If</code>/<code>End If</code> 等；HTML 和 XML 的標籤（含其中指令碼和樣式的大括號）；INI、TOML、登錄檔和 diff 的區段；Python、YAML 和 Nim 的縮排；以及<a href="/docs/code/user-defined-languages/">自訂程式語言</a>的摺疊關鍵字。語言伺服器執行時，改用它的摺疊範圍。</p>
 <p>在每種語言中，跨多行的註解都可摺疊，兩行以上連續的註解行、前置處理器區塊（<code>#if</code> ... <code>#endif</code>）以及註解中標記的區域也一樣：<code>#region</code> ... <code>#endregion</code>、<code>// region</code> ... <code>// endregion</code>、<code>{$REGION}</code> ... <code>{$ENDREGION}</code> 或 <code>&lt;!-- #region --&gt;</code> ... <code>&lt;!-- #endregion --&gt;</code>。</p>
-<p><b>偏好設定 &gt; 邊距／邊框／垂直參考線 &gt; 收折符號</b> 選擇邊界外觀：簡單、箭頭、圓形樹狀或方形樹狀。樹狀樣式沿每個展開區塊畫線，結尾處有轉角。游標所在區塊的記號採用樣式設定中的 <b>Fold active</b> 色彩，其他採用 <b>Fold</b> 色彩。</p>
+<p><b>偏好設定 &gt; 邊距／邊框／垂直參考線 &gt; 收折符號</b> 選擇邊界外觀：簡單、箭頭、圓形樹狀或方形樹狀。樹狀樣式沿每個展開區塊畫線，結尾處有轉角。游標所在區塊的記號採用樣式設定中的 <b>使用中的收折</b> 色彩，其他採用 <b>收折</b> 色彩。</p>
 
 <h2>縮放</h2>
-<p><kbd>Ctrl</kbd> 加滑鼠滾輪、<kbd>Ctrl+Plus</kbd> 和 <kbd>Ctrl+Minus</kbd> 放大縮小文字；<kbd>Ctrl+0</kbd>（<b>檢視 &gt; 縮放 &gt; 還原預設大小</b>）恢復原狀。在 macOS 上改用 <kbd>Cmd</kbd>。<b>同步兩個檢視</b> 讓兩個檢視一起縮放。文字基本大小是<a href="/docs/customize/dark-mode-and-styles/">樣式設定</a>中 <b>Default Style</b> 的字型大小。</p>
-<p><b>檢視 &gt; Interface Zoom</b> 讓其他一切變大或變小：選單、工具列、頁籤、面板、對話方塊和狀態列，範圍 50% 到 300%。文字大小不變。按鍵為 <kbd>Ctrl+Alt+PageUp</kbd>、<kbd>Ctrl+Alt+PageDown</kbd>，回到 100% 用 <kbd>Ctrl+Alt+Home</kbd>。兩種縮放都會記住。</p>
+<p><kbd>Ctrl</kbd> 加滑鼠滾輪、<kbd>Ctrl+Plus</kbd> 和 <kbd>Ctrl+Minus</kbd> 放大縮小文字；<kbd>Ctrl+0</kbd>（<b>檢視 &gt; 縮放 &gt; 還原預設大小</b>）恢復原狀。在 macOS 上改用 <kbd>Cmd</kbd>。<b>同步兩個檢視</b> 讓兩個檢視一起縮放。文字基本大小是<a href="/docs/customize/dark-mode-and-styles/">樣式設定</a>中 <b>預設樣式</b> 的字型大小。</p>
+<p><b>檢視 &gt; 介面縮放</b> 讓其他一切變大或變小：選單、工具列、頁籤、面板、對話方塊和狀態列，範圍 50% 到 300%。文字大小不變。按鍵為 <kbd>Ctrl+Alt+PageUp</kbd>、<kbd>Ctrl+Alt+PageDown</kbd>，回到 100% 用 <kbd>Ctrl+Alt+Home</kbd>。兩種縮放都會記住。</p>
 
 <h2 id="window-modes">視窗模式</h2>
 <table>

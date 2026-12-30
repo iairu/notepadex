@@ -3,28 +3,28 @@ title: Tác vụ và bảng Kanban
 seo: Danh sách việc và bảng Kanban bằng Markdown
 description: Giữ việc dưới dạng Markdown trong NotepadEX: bảng Kanban kéo thẻ được, bảng To-Do có hạn, nhắc nhở, độ ưu tiên, lặp lại và lịch.
 -->
-<p>Công việc trong NotepadEX là các dòng Markdown thuần. <b>Bảng Kanban</b> hiển thị tệp Markdown thành các cột thẻ, còn bảng <b>To-Do</b> gom việc trong mọi ghi chú và các chú thích <code>TODO</code> của dự án vào một danh sách hoặc lịch. Tệp vẫn đọc được trong trình soạn thảo khác, và dùng cùng ký hiệu như plugin Kanban và Tasks của Obsidian.</p>
+<p>Công việc trong NotepadEX là các dòng Markdown thuần. <b>Bảng Kanban</b> hiển thị tệp Markdown thành các cột thẻ, còn bảng <b>Việc cần làm</b> gom việc trong mọi ghi chú và các chú thích <code>TODO</code> của dự án vào một danh sách hoặc lịch. Tệp vẫn đọc được trong trình soạn thảo khác, và dùng cùng ký hiệu như plugin Kanban và Tasks của Obsidian.</p>
 <figure><img src="/docs-img/kanban-board.webp" alt="Một bảng Kanban trong NotepadEX với các cột Backlog, In progress, Review và Done"><figcaption>Một tệp Markdown hiển thị thành bảng Kanban.</figcaption></figure>
 
 <h2 id="kanban">Tạo bảng Kanban</h2>
 <ol class="steps" data-howto="Tạo bảng Kanban trong NotepadEX">
-<li>Chọn <b>Tệp &gt; New Kanban Board</b>.</li>
+<li>Chọn <b>Tệp &gt; Bảng Kanban mới</b>.</li>
 <li>Nhấp <b>Add a card</b> dưới một cột rồi gõ. <kbd>Enter</kbd> thêm thẻ và bắt đầu thẻ tiếp theo.</li>
 <li>Kéo thẻ giữa các cột, và kéo một cột bằng tiêu đề để di chuyển.</li>
 <li>Lưu bảng thành tệp <code>.md</code>. Từ đó nó mở thành bảng.</li>
 </ol>
-<p>Menu <b>⋮</b> của cột đổi tên, đặt giới hạn số thẻ, sắp xếp thẻ, và đánh dấu cột là đã xong, để thẻ thả vào đó được đánh dấu hoàn thành. Nhấp chuột phải vào thẻ để đổi độ ưu tiên, hạn hay trạng thái, hoặc lưu trữ. <b>Archive Done</b> chuyển mọi thẻ đã xong vào phần lưu trữ ở cuối tệp.</p>
-<p>Mỗi thay đổi là một lần sửa tài liệu, nên bạn hoàn tác được. <b>Open as Text</b> hiển thị Markdown đằng sau bảng: mỗi cột là tiêu đề <code>##</code>, mỗi thẻ là dòng <code>- [ ]</code>.</p>
+<p>Menu <b>⋮</b> của cột đổi tên, đặt giới hạn số thẻ, sắp xếp thẻ, và đánh dấu cột là đã xong, để thẻ thả vào đó được đánh dấu hoàn thành. Nhấp chuột phải vào thẻ để đổi độ ưu tiên, hạn hay trạng thái, hoặc lưu trữ. <b>Lưu trữ mục đã xong</b> chuyển mọi thẻ đã xong vào phần lưu trữ ở cuối tệp.</p>
+<p>Mỗi thay đổi là một lần sửa tài liệu, nên bạn hoàn tác được. <b>Mở dưới dạng văn bản</b> hiển thị Markdown đằng sau bảng: mỗi cột là tiêu đề <code>##</code>, mỗi thẻ là dòng <code>- [ ]</code>.</p>
 
 <h2 id="to-do">Xem mọi công việc</h2>
-<p><b>Xem &gt; To-Do</b> mở bảng gồm việc trong thư mục ghi chú, trong workspace đang mở và trong các tệp đang mở. Nó cũng tìm các chú thích như <code>TODO</code> và <code>FIXME</code> trong mã nguồn. Đánh dấu một việc trong bảng thì tệp của nó được sửa, dù đang mở hay không. Nhấp một việc để đến dòng của nó.</p>
+<p><b>Xem &gt; Việc cần làm</b> mở bảng gồm việc trong thư mục ghi chú, trong workspace đang mở và trong các tệp đang mở. Nó cũng tìm các chú thích như <code>TODO</code> và <code>FIXME</code> trong mã nguồn. Đánh dấu một việc trong bảng thì tệp của nó được sửa, dù đang mở hay không. Nhấp một việc để đến dòng của nó.</p>
 <figure><img src="/docs-img/todo-calendar.webp" alt="Bảng To-Do của NotepadEX hiển thị công việc trên lịch tháng"><figcaption>Lịch của bảng To-Do.</figcaption></figure>
-<p><b>Calendar</b> hiển thị việc theo hạn. Kéo một việc vào một ngày để chuyển đến đó. Vòng tròn rỗng là các ngày sắp tới của việc lặp lại.</p>
+<p><b>Lịch</b> hiển thị việc theo hạn. Kéo một việc vào một ngày để chuyển đến đó. Vòng tròn rỗng là các ngày sắp tới của việc lặp lại.</p>
 <p>Gõ vào ô trên cùng để thêm việc. NotepadEX đọc ngày, độ ưu tiên và lặp lại từ các từ: <code>Send invoices friday !high every month #money</code>, hoặc <code>Call Mia tomorrow 15:00</code>. Việc mới vào <code>Documents/NotepadEX/Tasks.md</code>, trừ khi bạn chọn tệp khác trong thiết đặt của bảng (menu <b>☰</b>).</p>
 
 <h2 id="reminders">Được nhắc</h2>
-<p>Việc có cả giờ và ngày nhận thông báo từ hệ thống khi đến hạn. <b>Done</b> trên thông báo đánh dấu xong, <b>Snooze</b> nhắc lại sau 10 phút, và nhấp thông báo đi đến việc đó. Nếu bạn lỡ thông báo, hoặc hệ thống không hiện, lời nhắc chờ trong một cửa sổ nhỏ bên trong NotepadEX.</p>
-<p>Khi NotepadEX khởi động, và khi sang ngày mới, nó liệt kê việc đến hạn hôm nay và, ở dạng gập, việc quá hạn. Đánh dấu việc ở đó, nhấp để đến, hoặc hoãn lại. <b>Hide Until Tomorrow</b> cất danh sách cho đến hết ngày. <b>Due Today</b> trong <a href="/docs/customize/title-bar-and-palette/">bảng lệnh</a> hiển thị nó bất cứ lúc nào.</p>
+<p>Việc có cả giờ và ngày nhận thông báo từ hệ thống khi đến hạn. <b>Xong</b> trên thông báo đánh dấu xong, <b>Báo lại sau</b> nhắc lại sau 10 phút, và nhấp thông báo đi đến việc đó. Nếu bạn lỡ thông báo, hoặc hệ thống không hiện, lời nhắc chờ trong một cửa sổ nhỏ bên trong NotepadEX.</p>
+<p>Khi NotepadEX khởi động, và khi sang ngày mới, nó liệt kê việc đến hạn hôm nay và, ở dạng gập, việc quá hạn. Đánh dấu việc ở đó, nhấp để đến, hoặc hoãn lại. <b>Ẩn đến ngày mai</b> cất danh sách cho đến hết ngày. <b>Đến hạn hôm nay</b> trong <a href="/docs/customize/title-bar-and-palette/">bảng lệnh</a> hiển thị nó bất cứ lúc nào.</p>
 <p>NotepadEX phải đang chạy thì mới nhắc được. Để nó tiếp tục chạy khi bạn đóng cửa sổ, chọn <b>Thiết đặt &gt; Sở thích &gt; KHÁC &gt; khay hệ thống</b>. Lời nhắc đến hạn khi NotepadEX đóng sẽ đến ở lần khởi động sau. Menu <b>☰</b> của bảng To-Do, dưới <b>Thiết đặt</b>, tắt danh sách và thông báo, và đổi thời gian chờ của Snooze.</p>
 
 <h2 id="marks">Ngày, độ ưu tiên và lặp lại</h2>

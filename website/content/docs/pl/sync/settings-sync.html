@@ -3,24 +3,24 @@ title: Settings Sync
 seo: Synchronizacja ustawień i skrótów
 description: Miej te same ustawienia, skróty, makra, motywy i języki użytkownika na każdym urządzeniu, przez Dropbox, Google Drive lub OneDrive.
 -->
-<p>Cloud Sync trzyma otwarte dokumenty na każdym urządzeniu. <b>Settings Sync</b> robi to samo z konfiguracją NotepadEX: ustawienia, skróty, motywy i języki użytkownika wędrują przez to samo konto Dropbox, Google Drive lub OneDrive, a zmiana na jednym urządzeniu dociera do innych w kilka sekund, bez ponownego uruchamiania.</p>
+<p>Cloud Sync trzyma otwarte dokumenty na każdym urządzeniu. <b>Synchronizacja ustawień</b> robi to samo z konfiguracją NotepadEX: ustawienia, skróty, motywy i języki użytkownika wędrują przez to samo konto Dropbox, Google Drive lub OneDrive, a zmiana na jednym urządzeniu dociera do innych w kilka sekund, bez ponownego uruchamiania.</p>
 <figure><img src="/docs-img/settings-sync.webp" alt="Okno Cloud Sync powiązanego urządzenia z polami wyboru w Settings Sync określającymi, co trafia na inne urządzenia"><figcaption>Settings Sync, u dołu okna Cloud Sync.</figcaption></figure>
 
 <h2 id="turn-on">Włączanie Settings Sync</h2>
 <ol class="steps" data-howto="Synchronizacja ustawień NotepadEX między urządzeniami">
-<li>Powiąż usługę w <b>Ustawienia &gt; Cloud Sync...</b>, jak opisano w <a href="/docs/sync/dropbox-sync/">synchronizacji z Dropbox</a> lub <a href="/docs/sync/google-drive-onedrive/">Google Drive i OneDrive</a>.</li>
-<li>W sekcji <b>Settings Sync</b> tego samego okna zaznacz, co ma być takie samo na każdym urządzeniu.</li>
+<li>Powiąż usługę w <b>Ustawienia &gt; Synchronizacja w chmurze...</b>, jak opisano w <a href="/docs/sync/dropbox-sync/">synchronizacji z Dropbox</a> lub <a href="/docs/sync/google-drive-onedrive/">Google Drive i OneDrive</a>.</li>
+<li>W sekcji <b>Synchronizacja ustawień</b> tego samego okna zaznacz, co ma być takie samo na każdym urządzeniu.</li>
 <li>Zrób to samo na innych urządzeniach powiązanych z tym samym kontem.</li>
 </ol>
 <p>Przy pierwszym włączeniu czegoś kopia już będąca w chmurze zastępuje tę na urządzeniu. Włącz więc to najpierw na urządzeniu, którego ustawienia chcesz zachować: wyśle je, a każde włączające później je przejmie. Od tej pory wygrywa ostatnia zmiana.</p>
 
 <h2 id="what">Co można synchronizować</h2>
 <ul>
-<li><b>Preferences and View settings</b>: <code>config.xml</code>, wszystko, co pamiętają okno ustawień i menu Widok. Folder ustawień wybrany w <b>Ustawienia &gt; Chmura i hiperłącza</b> należy do każdego urządzenia osobno i nie jest synchronizowany.</li>
-<li><b>Keyboard shortcuts, macros, Run commands and snippets</b>: <code>shortcuts.xml</code>, tak jak zapisuje je okno skrótów, oraz <code>snippets.json</code>.</li>
-<li><b>Themes and Style Configurator changes</b>: <code>stylers.xml</code> i pliki z folderu <code>themes</code>.</li>
-<li><b>User-defined languages</b>: <code>userDefineLang.xml</code> i folder <code>userDefineLangs</code>.</li>
-<li><b>Profiles</b>: profile utworzone w <b>Ustawienia &gt; Profiles</b>, każdy z własnymi ustawieniami. Pola powyżej dotyczą profilu Default. To, którego profilu używa urządzenie, i foldery do niego przypisane zostają na urządzeniu.</li>
-<li><b>Open documents and sessions</b>: domyślnie włączone, jak zawsze w Cloud Sync. Odznacz, aby na tym urządzeniu synchronizować tylko ustawienia: jego dokumenty zostają u niego, a dokumenty innych urządzeń się tu nie otwierają.</li>
+<li><b>Ustawienia programu i widoku</b>: <code>config.xml</code>, wszystko, co pamiętają okno ustawień i menu Widok. Folder ustawień wybrany w <b>Ustawienia &gt; Chmura i hiperłącza</b> należy do każdego urządzenia osobno i nie jest synchronizowany.</li>
+<li><b>Skróty klawiszowe, makra, polecenia menu Uruchom i fragmenty kodu</b>: <code>shortcuts.xml</code>, tak jak zapisuje je okno skrótów, oraz <code>snippets.json</code>.</li>
+<li><b>Motywy i zmiany z Konfiguratora stylów</b>: <code>stylers.xml</code> i pliki z folderu <code>themes</code>.</li>
+<li><b>Języki zdefiniowane przez użytkownika</b>: <code>userDefineLang.xml</code> i folder <code>userDefineLangs</code>.</li>
+<li><b>Profil</b>: profile utworzone w <b>Ustawienia &gt; Profil</b>, każdy z własnymi ustawieniami. Pola powyżej dotyczą profilu Default. To, którego profilu używa urządzenie, i foldery do niego przypisane zostają na urządzeniu.</li>
+<li><b>Otwarte dokumenty i sesje</b>: domyślnie włączone, jak zawsze w Cloud Sync. Odznacz, aby na tym urządzeniu synchronizować tylko ustawienia: jego dokumenty zostają u niego, a dokumenty innych urządzeń się tu nie otwierają.</li>
 </ul>
 <p>Ustawienia są w folderze <code>settings</code> obok dokumentów, w folderze należącym do NotepadEX na twoim koncie. Wyłączenie czegoś sprawia, że to urządzenie tego nie wysyła ani nie pobiera; kopia w chmurze zostaje dla innych. Tak samo motyw lub język usunięty na jednym urządzeniu zostaje na innych i wraca na pierwsze tylko, gdy inne urządzenie go zmieni.</p>

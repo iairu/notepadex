@@ -6,18 +6,18 @@ description: NotepadEX では、自分のコンピューター上のモデルや
 <p>NotepadEX は独自の AI サービスを持たず、設定するまで何もどこにも送信しません。モデルを実行する場所は自分で選べます。<a href="https://ollama.com">Ollama</a> を使って自分のコンピューターで実行するか、補完と検索は <a href="/docs/ai/inline-assist-and-completions/#built-in">NotepadEX の内部で</a>実行するか、自分の API キーで Anthropic、OpenAI、OpenRouter を利用できます。</p>
 <figure><img src="/docs-img/agent-panel.webp" alt="Rust ファイルの横のエージェントパネル: エージェントはファイルを読み終え、編集してよいかを Allow、Always Allow、Deny のボタンで確認しています"><figcaption>エージェントパネルは、ファイルを変更する前に確認します。</figcaption></figure>
 <div class="cards">
-<a class="card" href="/docs/ai/agent-panel/"><b>Agent Panel</b><span>プロジェクトについて質問したり、ファイルを作成・編集させたりできます。変更はすべて承認してから適用されます。</span></a> <a class="card" href="/docs/ai/inline-assist-and-completions/"><b>インラインアシストと補完</b><span>選択範囲を説明どおりに書き換え、入力中に補完を表示します。</span></a> <a class="card" href="/docs/search/search-by-meaning/"><b>意味で検索</b><span>書かれている内容から該当箇所を探します。</span></a> <a class="card" href="/docs/integrations/claude-mcp/"><b>Connect Claude</b><span>NotepadEX の外の AI アシスタントが、開いている文書を読んで編集できるようにします。</span></a> <a class="card" href="/docs/editing/dictation/"><b>Dictation</b><span>このコンピューター上のモデルを使い、入力の代わりに話します。</span></a>
+<a class="card" href="/docs/ai/agent-panel/"><b>エージェントパネル</b><span>プロジェクトについて質問したり、ファイルを作成・編集させたりできます。変更はすべて承認してから適用されます。</span></a> <a class="card" href="/docs/ai/inline-assist-and-completions/"><b>インラインアシストと補完</b><span>選択範囲を説明どおりに書き換え、入力中に補完を表示します。</span></a> <a class="card" href="/docs/search/search-by-meaning/"><b>意味で検索</b><span>書かれている内容から該当箇所を探します。</span></a> <a class="card" href="/docs/integrations/claude-mcp/"><b>Claudeを接続</b><span>NotepadEX の外の AI アシスタントが、開いている文書を読んで編集できるようにします。</span></a> <a class="card" href="/docs/editing/dictation/"><b>音声入力</b><span>このコンピューター上のモデルを使い、入力の代わりに話します。</span></a>
 </div>
 
 <h2>Ollama を設定する</h2>
 <ol class="steps">
 <li><a href="https://ollama.com/download">ollama.com/download</a> から Ollama をインストールして起動します。</li>
 <li>モデルを入手します。エージェントでは、ツールを使えるモデルが最も適しています。例: <code>ollama pull qwen3</code>。</li>
-<li><b>表示 &gt; Agent Panel</b> を開きます。このコンピューター上の Ollama が見つかり、そのモデルが一覧表示されます。別のコンピューター上の Ollama を使う場合は、パネルの設定で <b>API URL</b> を指定します。</li>
+<li><b>表示 &gt; エージェントパネル</b> を開きます。このコンピューター上の Ollama が見つかり、そのモデルが一覧表示されます。別のコンピューター上の Ollama を使う場合は、パネルの設定で <b>API URL</b> を指定します。</li>
 </ol>
 
 <h2>API キーを使う</h2>
-<p>エージェントパネルの <b>⚙ Settings</b> を開き、<b>Hosted models</b> の下にキーを貼り付けて <b>保存</b> を押します。モデル選択の一覧に、Ollama のモデルと並んでそのプロバイダーのモデルが表示されます。利用した分はプロバイダーから請求されます。</p>
+<p>エージェントパネルの <b>⚙ Settings</b> を開き、<b>ホスト型モデル</b> の下にキーを貼り付けて <b>保存</b> を押します。モデル選択の一覧に、Ollama のモデルと並んでそのプロバイダーのモデルが表示されます。利用した分はプロバイダーから請求されます。</p>
 <table>
 <thead><tr><th>プロバイダー</th><th>キーの入手先</th><th>または変数を設定</th></tr></thead>
 <tbody>

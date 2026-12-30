@@ -9,21 +9,21 @@ description: Tulis skrip Lua yang menyunting dokumen, menjalankan perintah menu,
 
 <h2>Menulis dan menjalankan skrip</h2>
 <ol class="steps" data-howto="Menulis skrip Lua di NotepadEX">
-<li>Pilih <b>Plugin &gt; Lua Scripts &gt; New Script...</b> lalu beri nama. Skrip terbuka dengan contoh kecil yang mengubah teks terpilih menjadi huruf kapital.</li>
-<li>Ubah, lalu pilih <b>Run Current Document as Script</b> di menu yang sama untuk mencobanya. Dokumen terbuka apa pun bisa dijalankan begini, sudah disimpan atau belum.</li>
-<li>Simpan. Sekarang ia terdaftar di <b>Plugin &gt; Lua Scripts</b> dan di <a href="/docs/customize/title-bar-and-palette/">palet perintah</a> (<kbd>Ctrl+Shift+P</kbd>).</li>
+<li>Pilih <b>Plugin &gt; Skrip Lua &gt; Skrip Baru...</b> lalu beri nama. Skrip terbuka dengan contoh kecil yang mengubah teks terpilih menjadi huruf kapital.</li>
+<li>Ubah, lalu pilih <b>Jalankan Dokumen Ini sebagai Skrip</b> di menu yang sama untuk mencobanya. Dokumen terbuka apa pun bisa dijalankan begini, sudah disimpan atau belum.</li>
+<li>Simpan. Sekarang ia terdaftar di <b>Plugin &gt; Skrip Lua</b> dan di <a href="/docs/customize/title-bar-and-palette/">palet perintah</a> (<kbd>Ctrl+Shift+P</kbd>).</li>
 </ol>
-<p>Semua yang diubah skrip dalam dokumen menjadi satu langkah: <kbd>Ctrl+Z</kbd> membatalkan semuanya. <b>Add Example Scripts</b> menaruh beberapa skrip contoh di menu.</p>
-<p>Skrip adalah berkas <code>.lua</code> di folder <code>scripts</code> dalam folder pengaturan; <b>Open Scripts Folder</b> membukanya. Folder di dalamnya menjadi submenu. Berkas di <code>scripts/lib</code> tidak didaftar: itu modul yang dimuat skrip dengan <code>require</code>.</p>
+<p>Semua yang diubah skrip dalam dokumen menjadi satu langkah: <kbd>Ctrl+Z</kbd> membatalkan semuanya. <b>Tambah Contoh Skrip</b> menaruh beberapa skrip contoh di menu.</p>
+<p>Skrip adalah berkas <code>.lua</code> di folder <code>scripts</code> dalam folder pengaturan; <b>Buka Folder Skrip</b> membukanya. Folder di dalamnya menjadi submenu. Berkas di <code>scripts/lib</code> tidak didaftar: itu modul yang dimuat skrip dengan <code>require</code>.</p>
 
 <h2>Memberi skrip pintasan</h2>
-<p>Pilih <b>Plugin &gt; Lua Scripts &gt; Modify Shortcut...</b>, atau tab <b>Perintah plugin</b> di <b>Pengaturan &gt; Peta Pintasan</b>, lalu klik ganda skripnya. Baca lebih lanjut di <a href="/docs/customize/keyboard-shortcuts/">Pintasan keyboard</a>.</p>
+<p>Pilih <b>Plugin &gt; Skrip Lua &gt; Ubah Pintasan...</b>, atau tab <b>Perintah plugin</b> di <b>Pengaturan &gt; Peta Pintasan</b>, lalu klik ganda skripnya. Baca lebih lanjut di <a href="/docs/customize/keyboard-shortcuts/">Pintasan keyboard</a>.</p>
 
 <h2>Konsol skrip</h2>
-<p><b>Plugin &gt; Lua Scripts &gt; Show Script Console</b> menampilkan apa yang di-<code>print</code> skrip, dan kesalahannya: klik kesalahan untuk menuju barisnya. Ketik Lua di baris paling bawah lalu tekan <kbd>Enter</kbd> untuk menjalankannya; nilai ekspresi dicetak, dan <kbd>Up</kbd> mengembalikan baris yang Anda ketik sebelumnya. <b>Stop</b> mengakhiri skrip yang terlalu lama.</p>
+<p><b>Plugin &gt; Skrip Lua &gt; Tampilkan Konsol Skrip</b> menampilkan apa yang di-<code>print</code> skrip, dan kesalahannya: klik kesalahan untuk menuju barisnya. Ketik Lua di baris paling bawah lalu tekan <kbd>Enter</kbd> untuk menjalankannya; nilai ekspresi dicetak, dan <kbd>Up</kbd> mengembalikan baris yang Anda ketik sebelumnya. <b>Hentikan</b> mengakhiri skrip yang terlalu lama.</p>
 
 <h2>Mengubah makro menjadi skrip</h2>
-<p><b>Makro &gt; Convert Macro to Script</b> mendaftar makro yang direkam dan yang disimpan, dan membuka yang Anda pilih sebagai skrip. Langkahnya menjadi baris seperti ini, untuk diubah sesuka Anda:</p>
+<p><b>Makro &gt; Konversi Makro ke Skrip</b> mendaftar makro yang direkam dan yang disimpan, dan membuka yang Anda pilih sebagai skrip. Langkahnya menjadi baris seperti ini, untuk diubah sesuka Anda:</p>
 <pre><code>local function macro()
   editor:type("- ")
   editor:key("Down")
@@ -33,13 +33,13 @@ end
 npp.until_end(macro)</code></pre>
 
 <h2>Bereaksi pada peristiwa</h2>
-<p>Skrip <code>startup.lua</code> berjalan saat NotepadEX dimulai: pilih <b>Edit Startup Script</b> untuk membuatnya. Itu tempat untuk fungsi yang berjalan saat sesuatu terjadi. Contoh ini menghapus spasi di akhir baris setiap kali berkas Python disimpan:</p>
+<p>Skrip <code>startup.lua</code> berjalan saat NotepadEX dimulai: pilih <b>Edit Skrip Awal</b> untuk membuatnya. Itu tempat untuk fungsi yang berjalan saat sesuatu terjadi. Contoh ini menghapus spasi di akhir baris setiap kali berkas Python disimpan:</p>
 <pre><code>npp.on("beforesave", function(doc)
   if doc:name():match("%.py$") then
     doc:replace("[ \\t]+$", "", { regex = true })
   end
 end)</code></pre>
-<p>Fungsi tetap terdaftar setelah skrip selesai. Menjalankan skrip lagi menggantikannya, <b>Remove Event Handlers and Timers</b> menghapus semuanya, dan yang gagal dihapus lalu kesalahannya ditampilkan di konsol. Menjalankan NotepadEX dengan <code>-noPlugin</code> melewati <code>startup.lua</code>.</p>
+<p>Fungsi tetap terdaftar setelah skrip selesai. Menjalankan skrip lagi menggantikannya, <b>Hapus Penangan Peristiwa dan Pewaktu</b> menghapus semuanya, dan yang gagal dihapus lalu kesalahannya ditampilkan di konsol. Menjalankan NotepadEX dengan <code>-noPlugin</code> melewati <code>startup.lua</code>.</p>
 <table>
 <thead><tr><th>Peristiwa</th><th>Kapan</th><th>Fungsi menerima</th></tr></thead>
 <tbody>

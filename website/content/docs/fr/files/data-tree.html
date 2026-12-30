@@ -10,7 +10,7 @@ description: Modifiez JSON, YAML, TOML et XML en arbre à côté du texte : JSON
 <h2>Ouvrir l’arbre</h2>
 <ol class="steps" data-howto="Ouvrir le Data Tree dans NotepadEX">
 <li>Ouvrez un fichier JSON, YAML, TOML ou XML.</li>
-<li>Choisissez <b>Affichage &gt; Data Tree</b>.</li>
+<li>Choisissez <b>Affichage &gt; Arborescence des données</b>.</li>
 <li>Si le fichier a une autre extension, choisissez son format en haut à gauche du panneau.</li>
 </ol>
 
@@ -42,15 +42,15 @@ description: Modifiez JSON, YAML, TOML et XML en arbre à côté du texte : JSON
 </table>
 
 <h2>Formater, minifier, trier et convertir</h2>
-<p>Ce sont des boutons du panneau, et des commandes de <b>Édition &gt; Structured Data</b> qui fonctionnent sans lui. Avec du JSON ou du XML sélectionné dans un document, comme une ligne d’un journal, les commandes du menu agissent sur la sélection.</p>
+<p>Ce sont des boutons du panneau, et des commandes de <b>Édition &gt; Données structurées</b> qui fonctionnent sans lui. Avec du JSON ou du XML sélectionné dans un document, comme une ligne d’un journal, les commandes du menu agissent sur la sélection.</p>
 <ul>
 <li><b>Format</b> met en page le document avec l’indentation de son langage. Les commentaires restent.</li>
-<li><b>Minify</b> le réduit au minimum et supprime les commentaires.</li>
+<li><b>Minifier</b> le réduit au minimum et supprime les commentaires.</li>
 <li><b>Trier</b> met toutes les clés dans l’ordre. Pour trier une liste par une valeur ou par l’un de ses champs, faites un clic droit sur la liste.</li>
-<li><b>Convert</b> ouvre le document en JSON, YAML, TOML ou XML dans un nouvel onglet. Un message dit ce que l’autre format ne peut pas contenir, comme null en TOML.</li>
+<li><b>Convertir</b> ouvre le document en JSON, YAML, TOML ou XML dans un nouvel onglet. Un message dit ce que l’autre format ne peut pas contenir, comme null en TOML.</li>
 </ul>
 
 <h2>Vérifier avec un schéma</h2>
-<p><b>Schema</b> vérifie JSON, YAML et TOML avec un JSON Schema : celui que le document nomme, un fichier ou un document ouvert. Les problèmes sont listés sous l’arbre, et la vérification se relance pendant vos modifications.</p>
+<p><b>Schéma</b> vérifie JSON, YAML et TOML avec un JSON Schema : celui que le document nomme, un fichier ou un document ouvert. Les problèmes sont listés sous l’arbre, et la vérification se relance pendant vos modifications.</p>
 <p>Un <a href="/docs/code/language-servers/">serveur de langage</a> actif pour le document vérifie déjà le schéma que nomme le document, et signale les problèmes dans le texte. Pour XML, utilisez le serveur de langage XML, qui connaît XSD et DTD.</p>
 <div class="callout"><p>Dans l’application web, un schéma doit être ouvert dans un autre onglet, ou se trouver à une adresse web dont le site l’autorise.</p></div>

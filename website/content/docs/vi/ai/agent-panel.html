@@ -3,16 +3,16 @@ title: Bảng tác tử
 seo: Bảng tác tử: tác tử AI cho dự án của bạn
 description: Để tác tử AI đọc, ghi và tìm trong tệp dự án ở NotepadEX, duyệt từng thay đổi, hoàn tác, hoặc dùng Claude Code, Gemini CLI hay Codex.
 -->
-<p><b>Xem &gt; Agent Panel</b> mở một cuộc trò chuyện với tác tử có thể đọc và thay đổi tệp trong dự án của bạn: các thư mục trong Explorer, hoặc nếu không có thì các thư mục của tệp đang mở. Nó cũng làm việc trên các tài liệu đang mở, kể cả tài liệu chưa lưu. Trước tiên hãy thiết lập một mô hình, xem <a href="/docs/ai/">AI</a>.</p>
+<p><b>Xem &gt; Bảng agent</b> mở một cuộc trò chuyện với tác tử có thể đọc và thay đổi tệp trong dự án của bạn: các thư mục trong Explorer, hoặc nếu không có thì các thư mục của tệp đang mở. Nó cũng làm việc trên các tài liệu đang mở, kể cả tài liệu chưa lưu. Trước tiên hãy thiết lập một mô hình, xem <a href="/docs/ai/">AI</a>.</p>
 <div class="callout"><p>Bảng này cũng hoạt động trong <a href="/docs/getting-started/web-app/">ứng dụng web</a>, với mô hình Ollama, Claude, OpenAI, OpenRouter và Gemini. Tác tử bên ngoài, máy chủ MCP và bản sao dự án cần chương trình trên máy tính.</p></div>
 <figure><img src="/docs-img/agent-panel.webp" alt="Một luồng trong bảng tác tử: yêu cầu thêm một hình tròn, tệp tác tử đã đọc, câu trả lời của nó, và một chỉnh sửa đang chờ Allow hoặc Deny"><figcaption>Tác tử đã đọc một tệp và chờ bạn trả lời trước khi sửa.</figcaption></figure>
 
 <h2>Duyệt thay đổi</h2>
 <p>Công cụ nào thay đổi thứ gì đó sẽ chờ trên một thẻ hiển thị thay đổi dưới dạng diff:</p>
 <ul>
-<li><b>Allow</b> chạy nó một lần.</li>
+<li><b>Cho phép</b> chạy nó một lần.</li>
 <li><b>Always Allow</b> cho công cụ đó chạy mà không cần hỏi từ nay về sau, trừ khi ở ngoài dự án và trên <a href="#what-it-reads">tệp chứa bí mật</a>. Thiết đặt liệt kê các công cụ này và cho phép thu hồi.</li>
-<li><b>Deny</b> báo cho mô hình rằng yêu cầu bị từ chối.</li>
+<li><b>Từ chối</b> báo cho mô hình rằng yêu cầu bị từ chối.</li>
 </ul>
 <p>Hồ sơ bên cạnh mô hình quyết định tác tử được dùng những gì:</p>
 <table>
@@ -23,7 +23,7 @@ description: Để tác tử AI đọc, ghi và tìm trong tệp dự án ở No
 <tr><td>Tối thiểu</td><td>Không có: chỉ trò chuyện</td></tr>
 </tbody>
 </table>
-<p>Mô hình không dùng được công cụ vẫn trả lời, và mỗi khối mã có <b>New File</b>, <b>Chèn</b> và <b>Sao chép</b>.</p>
+<p>Mô hình không dùng được công cụ vẫn trả lời, và mỗi khối mã có <b>Tệp mới</b>, <b>Chèn</b> và <b>Sao chép</b>.</p>
 <p>Trong ô tin nhắn trống, <kbd>↑</kbd> và <kbd>↓</kbd> duyệt qua các tin nhắn bạn đã gửi. Ô của trợ lý tại chỗ cũng vậy.</p>
 
 <h2 id="what-it-reads">Nó được đọc những gì</h2>
@@ -32,9 +32,9 @@ description: Để tác tử AI đọc, ghi và tìm trong tệp dự án ở No
 <li><b>tệp hoặc thư mục ngoài dự án</b>, kể cả khi một liên kết trong dự án trỏ tới đó;</li>
 <li><b>tệp có thể chứa mật khẩu hoặc khóa</b>, trong dự án hoặc đang mở trong một thẻ: <code>.env</code>, <code>*.pem</code>, <code>id_rsa</code>, <code>credentials.json</code>, mọi thứ trong <code>.ssh</code> và tương tự. Việc tìm kiếm bỏ qua các tệp này.</li>
 </ul>
-<p>Thẻ cho biết tệp thực sự nằm ở đâu. <b>Allow</b> là cho một lần, còn <b>Allow in This Thread</b> cho cả những lần sau trong cùng luồng. <b>Always Allow</b> không áp dụng cho các tệp này, nên thay đổi chúng cũng phải hỏi. Để tác tử tự do dùng thư mục khác, hãy thêm thư mục đó vào workspace.</p>
+<p>Thẻ cho biết tệp thực sự nằm ở đâu. <b>Cho phép</b> là cho một lần, còn <b>Cho phép trong cuộc trò chuyện này</b> cho cả những lần sau trong cùng luồng. <b>Always Allow</b> không áp dụng cho các tệp này, nên thay đổi chúng cũng phải hỏi. Để tác tử tự do dùng thư mục khác, hãy thêm thư mục đó vào workspace.</p>
 <h3 id="hidden-secrets">Mật khẩu và khóa được che</h3>
-<p><b>Mật khẩu và khóa nằm trong tệp thường được che đi.</b> Mô hình nhận một chỗ giữ chỗ như <code>&lt;HIDDEN_SECRET_1a2b3c4d&gt;</code> thay cho chúng, ở tác tử, trợ lý tại chỗ và gợi ý hoàn thành. Khi tác tử sửa tệp, bí mật được đặt lại. <b>Hide passwords and keys in the text that models get</b> trong thiết đặt của bảng tắt tính năng này.</p>
+<p><b>Mật khẩu và khóa nằm trong tệp thường được che đi.</b> Mô hình nhận một chỗ giữ chỗ như <code>&lt;HIDDEN_SECRET_1a2b3c4d&gt;</code> thay cho chúng, ở tác tử, trợ lý tại chỗ và gợi ý hoàn thành. Khi tác tử sửa tệp, bí mật được đặt lại. <b>Ẩn mật khẩu và khóa trong văn bản gửi cho mô hình</b> trong thiết đặt của bảng tắt tính năng này.</p>
 <div class="callout"><p>Không phải bí mật nào cũng nhận ra được, nên hãy để chúng ngoài tệp mã nguồn khi có thể. Tác tử bên ngoài và máy chủ MCP không hỏi trước khi đọc. Trên Linux và macOS, chúng chỉ mở được <a href="/docs/files/workspace-and-projects/#program-access">dự án và tệp của chính chúng</a>. Không có gì được che với tác tử bên ngoài.</p></div>
 <p>Khi không có workspace, tệp mở trực tiếp trong thư mục home hoặc ở gốc ổ đĩa không biến cả thư mục đó thành dự án. Khi đó tác tử chỉ làm việc với tệp đang mở.</p>
 
@@ -43,47 +43,47 @@ description: Để tác tử AI đọc, ghi và tìm trong tệp dự án ở No
 <p><code>/</code> có các lệnh: <code>/compact</code> cô đọng cuộc trò chuyện, <code>/clear</code> bắt đầu luồng mới, <code>/rules</code> hiển thị các quy tắc đang dùng, và <code>/skills</code> liệt kê các kỹ năng. Kỹ năng là một thư mục chứa <code>SKILL.md</code> trong thư mục <code>skills</code> của dự án, hoặc trong thư mục <code>skills</code> bên cạnh thiết đặt của NotepadEX.</p>
 
 <h2>Hoàn tác những gì nó đã làm</h2>
-<p>Sau khi tác tử thay đổi một tài liệu, thanh phía trên cho biết bao nhiêu dòng mới và bao nhiêu dòng mất. <b>Accept</b> giữ thay đổi và <b>Reject</b> bỏ nó. Thanh biến mất ngay khi bạn tự sửa tài liệu.</p>
-<p>Dưới mỗi tin nhắn của bạn đã dẫn đến thay đổi, <b>Restore Checkpoint</b> đưa mọi tệp và tài liệu trở về như trước tin nhắn đó. Nút này có ở các tin nhắn gửi từ khi NotepadEX khởi động.</p>
+<p>Sau khi tác tử thay đổi một tài liệu, thanh phía trên cho biết bao nhiêu dòng mới và bao nhiêu dòng mất. <b>Chấp nhận</b> giữ thay đổi và <b>Từ chối</b> bỏ nó. Thanh biến mất ngay khi bạn tự sửa tài liệu.</p>
+<p>Dưới mỗi tin nhắn của bạn đã dẫn đến thay đổi, <b>Khôi phục điểm lưu</b> đưa mọi tệp và tài liệu trở về như trước tin nhắn đó. Nút này có ở các tin nhắn gửi từ khi NotepadEX khởi động.</p>
 
 <h2>Công việc dài</h2>
 <ul>
-<li>Sau 200 vòng dùng công cụ, hoặc khi nó lặp lại chính mình, tác tử tạm dừng cho đến khi bạn nhấn <b>Continue</b>. Con số này nằm trong Settings.</li>
-<li>Khi cuộc trò chuyện gần đầy mức mô hình đọc được, phần cũ hơn được tóm tắt. <b>Condense</b> làm việc đó ngay.</li>
-<li><b>New Thread</b> bắt đầu một luồng khác, và <b>History</b> quay lại 100 luồng gần nhất. Chúng chỉ được giữ trên máy tính này, và thiết đặt có thể tắt việc đó.</li>
+<li>Sau 200 vòng dùng công cụ, hoặc khi nó lặp lại chính mình, tác tử tạm dừng cho đến khi bạn nhấn <b>Tiếp tục</b>. Con số này nằm trong Settings.</li>
+<li>Khi cuộc trò chuyện gần đầy mức mô hình đọc được, phần cũ hơn được tóm tắt. <b>Rút gọn</b> làm việc đó ngay.</li>
+<li><b>Cuộc trò chuyện mới</b> bắt đầu một luồng khác, và <b>Lịch sử</b> quay lại 100 luồng gần nhất. Chúng chỉ được giữ trên máy tính này, và thiết đặt có thể tắt việc đó.</li>
 </ul>
 
 <h2 id="several-jobs">Nhiều công việc cùng lúc</h2>
 <p>Một luồng vẫn tiếp tục công việc khi bạn bắt đầu hoặc mở luồng khác. Danh sách ở đầu bảng cho biết luồng nào đang làm, đang cần bạn trả lời, hoặc có thay đổi cần xem lại.</p>
-<p>Luồng bắt đầu khi một luồng khác đang làm sẽ có bản sao dự án riêng, là một git worktree. Lựa chọn dưới ô tin nhắn, <b>In the project</b> hoặc <b>In its own copy</b>, quyết định điều này cho mọi luồng mới. Trong bản sao của mình, tác tử sửa mà không hỏi, và cuối cùng bạn xem lại tất cả:</p>
+<p>Luồng bắt đầu khi một luồng khác đang làm sẽ có bản sao dự án riêng, là một git worktree. Lựa chọn dưới ô tin nhắn, <b>Trong dự án</b> hoặc <b>Trong bản sao riêng</b>, quyết định điều này cho mọi luồng mới. Trong bản sao của mình, tác tử sửa mà không hỏi, và cuối cùng bạn xem lại tất cả:</p>
 <ul>
-<li><b>Apply to Project</b> gộp các tệp được đánh dấu với những gì bạn đã đổi trong lúc đó. Nếu cả hai cùng đổi một số dòng, bạn chọn ngay trong trình soạn thảo.</li>
-<li><b>Discard</b> bỏ các thay đổi.</li>
+<li><b>Áp dụng vào dự án</b> gộp các tệp được đánh dấu với những gì bạn đã đổi trong lúc đó. Nếu cả hai cùng đổi một số dòng, bạn chọn ngay trong trình soạn thảo.</li>
+<li><b>Bỏ</b> bỏ các thay đổi.</li>
 <li><b>Hoàn tác</b> thu lại một trong hai thao tác.</li>
 </ul>
 <p>Dự án phải nằm trong một kho git trên máy tính này. Tệp bị git bỏ qua không có trong bản sao.</p>
 
 <h2>Thiết đặt</h2>
-<p><b>Thiết đặt &gt; Sở thích &gt; AI Agent</b> có nhà cung cấp, khóa của họ và mô hình, cùng giao diện của bảng: <b>Group with panels</b> biến nó thành một thẻ giữa các bảng khác. Nhà cung cấp <b>OpenAI-compatible</b> dành cho máy chủ của riêng bạn, chẳng hạn LM Studio.</p>
+<p><b>Thiết đặt &gt; Sở thích &gt; Agent AI</b> có nhà cung cấp, khóa của họ và mô hình, cùng giao diện của bảng: <b>Group with panels</b> biến nó thành một thẻ giữa các bảng khác. Nhà cung cấp <b>OpenAI-compatible</b> dành cho máy chủ của riêng bạn, chẳng hạn LM Studio.</p>
 
 <h2 id="unsafe-options">Tùy chọn không an toàn</h2>
-<p><b>Unsafe Options...</b> trên cùng trang có bốn tùy chọn đang tắt. Mỗi tùy chọn nói rõ điều gì có thể xảy ra, và chỉ được bật khi bạn tự tay gõ câu của nó:</p>
+<p><b>Tùy chọn không an toàn...</b> trên cùng trang có bốn tùy chọn đang tắt. Mỗi tùy chọn nói rõ điều gì có thể xảy ra, và chỉ được bật khi bạn tự tay gõ câu của nó:</p>
 <ul>
-<li><b>Allow every request of external agents</b>: chúng chạy lệnh và thay đổi tệp mà không hỏi.</li>
-<li><b>Keep API keys as plain text</b>: trong <code>apiKeys.json</code> ở thư mục thiết đặt, thay vì kho thông tin đăng nhập của hệ thống.</li>
-<li><b>Let agents overwrite my edits</b>: tệp mà tác tử thay đổi sẽ thay thế tài liệu đang mở, kể cả phần sửa chưa lưu, và <b>Reject</b> cũng bỏ luôn những gì bạn gõ sau tác tử.</li>
-<li><b>Let @ attach files with passwords</b>: chúng được gửi đến mô hình nguyên trạng, và tệp ngoài dự án cũng vậy.</li>
+<li><b>Cho phép mọi yêu cầu của agent bên ngoài</b>: chúng chạy lệnh và thay đổi tệp mà không hỏi.</li>
+<li><b>Giữ khóa API dưới dạng văn bản thuần</b>: trong <code>apiKeys.json</code> ở thư mục thiết đặt, thay vì kho thông tin đăng nhập của hệ thống.</li>
+<li><b>Cho agent ghi đè các chỉnh sửa của tôi</b>: tệp mà tác tử thay đổi sẽ thay thế tài liệu đang mở, kể cả phần sửa chưa lưu, và <b>Từ chối</b> cũng bỏ luôn những gì bạn gõ sau tác tử.</li>
+<li><b>Cho @ đính kèm tệp có mật khẩu</b>: chúng được gửi đến mô hình nguyên trạng, và tệp ngoài dự án cũng vậy.</li>
 </ul>
-<p>Bảng cho biết có bao nhiêu tùy chọn đang bật. Chúng chỉ áp dụng cho máy tính này, được lưu cùng chỗ với khóa API chứ không trong <code>settings.json</code> hay <code>agent.json</code>, và <b>Turn Off</b> không cần gõ gì.</p>
+<p>Bảng cho biết có bao nhiêu tùy chọn đang bật. Chúng chỉ áp dụng cho máy tính này, được lưu cùng chỗ với khóa API chứ không trong <code>settings.json</code> hay <code>agent.json</code>, và <b>Tắt</b> không cần gõ gì.</p>
 
 <h2>Quy tắc</h2>
-<p>Tác tử làm theo tệp quy tắc đầu tiên tìm thấy ở gốc một thư mục dự án, chẳng hạn <code>.rules</code>, <code>.cursorrules</code>, <code>AGENTS.md</code> hoặc <code>CLAUDE.md</code>. <b>Thiết đặt &gt; Rules &gt; Edit My Rules</b> chứa quy tắc riêng của bạn cho mọi dự án.</p>
+<p>Tác tử làm theo tệp quy tắc đầu tiên tìm thấy ở gốc một thư mục dự án, chẳng hạn <code>.rules</code>, <code>.cursorrules</code>, <code>AGENTS.md</code> hoặc <code>CLAUDE.md</code>. <b>Thiết đặt &gt; Quy tắc &gt; Sửa quy tắc của tôi</b> chứa quy tắc riêng của bạn cho mọi dự án.</p>
 
 <h2>Khi không dùng được một mô hình</h2>
-<p>Khi bạn chọn một mô hình hoặc tác tử bên ngoài, bảng kiểm tra xem nó có hoạt động không. Nếu không, luồng cho biết lý do: không kết nối được máy chủ, mô hình chưa cài, khóa API bị từ chối, hoặc thiếu chương trình của tác tử. Hãy sửa rồi nhấn <b>Check Again</b>, hoặc chọn cái khác. Tin nhắn gửi đến nó cũng được trả lời kèm lý do.</p>
+<p>Khi bạn chọn một mô hình hoặc tác tử bên ngoài, bảng kiểm tra xem nó có hoạt động không. Nếu không, luồng cho biết lý do: không kết nối được máy chủ, mô hình chưa cài, khóa API bị từ chối, hoặc thiếu chương trình của tác tử. Hãy sửa rồi nhấn <b>Kiểm tra lại</b>, hoặc chọn cái khác. Tin nhắn gửi đến nó cũng được trả lời kèm lý do.</p>
 
 <h2>Tác tử bên ngoài</h2>
-<p>Đầu danh sách mô hình có <b>External Agents</b>. Chúng chạy với mô hình, đăng nhập và thanh toán riêng, và hiển thị kế hoạch, câu trả lời cùng một thẻ cho mỗi lệnh gọi công cụ tại đây.</p>
+<p>Đầu danh sách mô hình có <b>Agent bên ngoài</b>. Chúng chạy với mô hình, đăng nhập và thanh toán riêng, và hiển thị kế hoạch, câu trả lời cùng một thẻ cho mỗi lệnh gọi công cụ tại đây.</p>
 <table>
 <thead><tr><th>Tác tử</th><th>Cần có</th></tr></thead>
 <tbody>
@@ -94,8 +94,8 @@ description: Để tác tử AI đọc, ghi và tìm trong tệp dự án ở No
 <tr><td>Antigravity</td><td>Chương trình <code>agy</code></td></tr>
 </tbody>
 </table>
-<p><b>Thiết đặt &gt; External agents</b> thêm bất kỳ tác tử nào khác dùng <a href="https://agentclientprotocol.com">Agent Client Protocol</a>, qua dòng lệnh của nó.</p>
+<p><b>Thiết đặt &gt; Agent bên ngoài</b> thêm bất kỳ tác tử nào khác dùng <a href="https://agentclientprotocol.com">Agent Client Protocol</a>, qua dòng lệnh của nó.</p>
 <p>Danh sách bên cạnh tác tử có <b>các mô hình riêng của tác tử</b>. Lựa chọn của bạn được dùng từ tin nhắn kế tiếp, và trong các luồng mới.</p>
 
 <h2>Thêm công cụ từ máy chủ MCP</h2>
-<p><b>Thiết đặt &gt; MCP servers</b> thêm máy chủ Model Context Protocol bằng tên và dòng lệnh. Công cụ của chúng nhập vào công cụ của tác tử. Công cụ chỉ đọc chạy ngay, còn lại đều hỏi trước. Xem thêm <a href="/docs/integrations/context-servers/">máy chủ ngữ cảnh</a>.</p>
+<p><b>Thiết đặt &gt; Máy chủ MCP</b> thêm máy chủ Model Context Protocol bằng tên và dòng lệnh. Công cụ của chúng nhập vào công cụ của tác tử. Công cụ chỉ đọc chạy ngay, còn lại đều hỏi trước. Xem thêm <a href="/docs/integrations/context-servers/">máy chủ ngữ cảnh</a>.</p>

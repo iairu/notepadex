@@ -9,9 +9,9 @@ description: Activez le serveur MCP intégré pour que Claude Code et Claude Des
 
 <h2 id="turn-on">Activer le serveur</h2>
 <ol class="steps" data-howto="Activer le serveur MCP de NotepadEX">
-<li>Choisissez <b>Paramètres &gt; Préférences &gt; MCP Server</b>.</li>
-<li>Cochez <b>Enable the MCP server for Claude and other AI assistants</b>. La page affiche l’adresse sur laquelle il écoute, <code>http://127.0.0.1:39217/mcp</code> par défaut.</li>
-<li>Décochez <b>Allow changes to documents (edit, save, run commands)</b> si l’assistant doit seulement lire, chercher et ouvrir des documents.</li>
+<li>Choisissez <b>Paramètres &gt; Préférences &gt; Serveur MCP</b>.</li>
+<li>Cochez <b>Activer le serveur MCP pour Claude et d’autres assistants IA</b>. La page affiche l’adresse sur laquelle il écoute, <code>http://127.0.0.1:39217/mcp</code> par défaut.</li>
+<li>Décochez <b>Autoriser les modifications des documents (éditer, enregistrer, exécuter des commandes)</b> si l’assistant doit seulement lire, chercher et ouvrir des documents.</li>
 </ol>
 <p>Le serveur est désactivé par défaut, et rien n’écoute tant que vous ne l’activez pas. Il écoute uniquement sur votre propre ordinateur (127.0.0.1) et refuse les requêtes qui n’en viennent pas : les autres machines et les pages web ne peuvent donc pas le joindre. Les autres programmes de votre ordinateur ont besoin de la <a href="#key">clé</a> du serveur. Changez <b>Port</b> si 39217 est pris. Avec plusieurs fenêtres NotepadEX ouvertes, la première répond.</p>
 
@@ -20,17 +20,17 @@ description: Activez le serveur MCP intégré pour que Claude Code et Claude Des
 <h2 id="key">La clé</h2>
 <p>Seul un programme qui envoie la clé du serveur entre. NotepadEX crée la clé lui-même, et les configurations copiées depuis les Préférences la contiennent : il n’y a rien à taper. NotepadEX la garde dans le Gestionnaire d’identification de Windows, le Trousseau de macOS ou le trousseau Linux ; sans trousseau, dans un fichier que vous seul pouvez lire.</p>
 <p>Si vous avez connecté un assistant avec la version 0.6.7 ou antérieure, recopiez sa configuration et remplacez l’ancienne : NotepadEX le refuse tant qu’il n’a pas la clé.</p>
-<p>L’assistant garde la clé dans son propre fichier de réglages : ne partagez donc pas ce fichier et ne le mettez pas dans le dépôt d’un projet. <b>New Key</b> sur la page MCP Server crée une autre clé et exclut tout ce qui a l’ancienne. Recopiez ensuite la configuration dans vos assistants.</p>
+<p>L’assistant garde la clé dans son propre fichier de réglages : ne partagez donc pas ce fichier et ne le mettez pas dans le dépôt d’un projet. <b>Nouvelle clé</b> sur la page MCP Server crée une autre clé et exclut tout ce qui a l’ancienne. Recopiez ensuite la configuration dans vos assistants.</p>
 
 <h2 id="claude-code">Claude Code</h2>
-<p>Cliquez sur <b>Copy Claude Code Command</b> et exécutez la commande dans un terminal. Elle ressemble à ceci, avec votre clé à la place de <code>&lt;key&gt;</code> :</p>
+<p>Cliquez sur <b>Copier la commande Claude Code</b> et exécutez la commande dans un terminal. Elle ressemble à ceci, avec votre clé à la place de <code>&lt;key&gt;</code> :</p>
 <pre><code>claude mcp add --transport http notepadex http://127.0.0.1:39217/mcp --header "Authorization: Bearer &lt;key&gt;"</code></pre>
 <p>Si NotepadEX y est déjà configuré, exécutez d’abord <code>claude mcp remove notepadex</code>. Ajoutez <code>--scope user</code> pour avoir NotepadEX dans tous les projets. Dans Claude Code, <code>/mcp</code> montre s’il est connecté.</p>
 
 <h2 id="claude-desktop">Claude Desktop</h2>
 <p>Claude Desktop lance ses serveurs locaux comme des programmes, et <code>notepadex --mcp-stdio</code> est ce programme : il transmet les messages de Claude au NotepadEX en cours d’exécution, et lance NotepadEX s’il ne tourne pas.</p>
 <ol class="steps" data-howto="Connecter Claude Desktop à NotepadEX">
-<li>Cliquez sur <b>Copy Claude Desktop Config</b>. Cela copie l’entrée ci-dessous avec le chemin de votre NotepadEX et la clé.</li>
+<li>Cliquez sur <b>Copier la configuration Claude Desktop</b>. Cela copie l’entrée ci-dessous avec le chemin de votre NotepadEX et la clé.</li>
 <li>Dans Claude Desktop, choisissez <b>Paramètres &gt; Developer &gt; Edit Config</b> pour ouvrir <code>claude_desktop_config.json</code>.</li>
 <li>Ajoutez l’entrée sous <code>mcpServers</code>, enregistrez, puis redémarrez Claude Desktop.</li>
 </ol>
