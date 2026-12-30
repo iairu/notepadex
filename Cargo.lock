@@ -7099,7 +7099,9 @@ version = "0.6.0"
 dependencies = [
  "futures-util",
  "mysql",
+ "nex-cell",
  "nex-core",
+ "postcard",
  "roxmltree",
  "rusqlite",
  "rustls",

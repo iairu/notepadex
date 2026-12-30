@@ -6,6 +6,7 @@
 //! the window never waits for a server. [`Connection::cancel`] stops the
 //! statement that runs.
 
+mod apart;
 mod complete;
 mod danger;
 pub mod design;
@@ -22,6 +23,7 @@ mod tls;
 mod tunnel;
 mod worker;
 
+pub use apart::{refused, run_if_asked, serve, start_with, without_protection};
 pub use complete::{complete, Item, Suggestion, Suggestions};
 pub use danger::{dangers, Danger, Harm};
 pub use edit::{typed, Changes};
@@ -248,7 +250,7 @@ impl Config {
     }
 }
 
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub enum Value {
     Null,
     Bool(bool),
@@ -286,7 +288,7 @@ impl fmt::Display for Value {
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Default)]
+#[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
 pub struct Column {
     pub name: String,
     /// The type as the database names it; may be empty.
@@ -385,7 +387,7 @@ impl Keeper {
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Default)]
+#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
 pub struct Error {
     pub message: String,
     /// Where in the statement, in bytes.
@@ -440,7 +442,13 @@ trait Backend {
 /// `via`: the port of this computer that stands in for the server.
 fn connect(config: &Config, password: &str, via: Option<u16>) -> Result<Box<dyn Backend>> {
     Ok(match config.kind {
-        Kind::Sqlite => Box::new(sqlite::Sqlite::open(config)?),
+        Kind::Sqlite => {
+            sqlite::there_is(&config.path)?;
+            match apart::is_wanted() {
+                true => Box::new(apart::Apart::open(config)?),
+                false => Box::new(sqlite::Sqlite::open(config)?),
+            }
+        }
         Kind::Postgres => Box::new(pg::Pg::connect(config, password, via)?),
         Kind::MySql => Box::new(mysql::My::connect(config, password, via)?),
         Kind::MsSql => Box::new(mssql::Ms::connect(config, password, via)?),
