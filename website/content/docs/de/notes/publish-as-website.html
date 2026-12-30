@@ -1,0 +1,46 @@
+<!--
+title: Notizen als Website veröffentlichen
+nav: Als Website veröffentlichen
+seo: Einen Notizenordner in eine Website verwandeln
+description: Aus Markdown-Notizen in NotepadEX eine Website mit Links, Suche, Graph und Diagrammen machen, als einfache Dateien für jeden Webhoster. Ohne Konto.
+-->
+<p>NotepadEX macht aus einem Notizenordner eine Website: Jede Notiz wird eine Seite, mit Links, Bildern, Formeln, Code und Diagrammen. Die Website hat eine Suche, einen Baum der Notizen und einen Graphen. Sie ist ein Ordner aus einfachen Dateien, jeder Webhoster kann sie also aufnehmen, und sie funktioniert auch von Ihrer Festplatte.</p>
+<figure><img src="/docs-img/published-notes.webp" alt="Eine Website aus Notizen: links der Baum der Notizen, die Notiz Garden und Suchergebnisse für compost"><figcaption>Eine veröffentlichte Notiz mit einer Suche nach „compost“.</figcaption></figure>
+
+<h2>Die Website erstellen</h2>
+<ol>
+<li>Wählen Sie <b>Datei &gt; Publish Notes as Website...</b></li>
+<li>Prüfen Sie den Notizenordner und den Ordner für die Website. Ohne Änderung kommt die Website von <code>Field notes</code> nach <code>Field notes website</code> daneben.</li>
+<li>Klicken Sie auf <b>Publish</b>, dann auf <b>Open Website</b>, um sie anzusehen.</li>
+</ol>
+<figure><img src="/docs-img/publish-notes.webp" alt="Das Fenster Publish Notes as Website mit Notizenordner, Website-Ordner, Titel, Startseite und der Schaltfläche Publish"><figcaption>File &gt; Publish Notes as Website.</figcaption></figure>
+<p>Nichts wird irgendwohin gesendet. Um die Website online zu stellen, laden Sie den Ordner zu einem Webhoster hoch, etwa GitHub Pages, Netlify oder Ihrem eigenen Server.</p>
+<p>Nach Änderungen an Notizen veröffentlichen Sie erneut in denselben Ordner. NotepadEX aktualisiert die Seiten und entfernt die, deren Notizen weg sind. Dateien, die es nicht erstellt hat, ändert oder entfernt es nie.</p>
+<p>In der Web-App speichert <b>Download</b> die Website als ZIP-Archiv.</p>
+
+<h2 id="choose">Wählen, was veröffentlicht wird</h2>
+<p>Alle Notizen des Ordners werden veröffentlicht, außer denen mit dieser <a href="/docs/files/note-properties-and-queries/">Eigenschaft</a>:</p>
+<pre><code>---
+publish: false
+---</code></pre>
+<p>Um nur einige Notizen zu veröffentlichen, schalten Sie <b>Only notes with the property publish: true</b> ein und geben diesen Notizen die Eigenschaft.</p>
+<p>Diese bleiben bei Ihnen:</p>
+<ul>
+<li>Bilder und andere Dateien, außer eine veröffentlichte Notiz verlinkt darauf</li>
+<li>Text zwischen <code>%%</code> und <code>%%</code></li>
+<li>die Eigenschaften von Notizen, außer title, date, description, authors und tags</li>
+<li>versteckte Dateien und Ordner.</li>
+</ul>
+<p>Ein Link auf eine nicht veröffentlichte Notiz wird zu reinem Text, ihr Name oder die Wörter des Links bleiben also lesbar.</p>
+
+<h2 id="contents">Was die Website hat</h2>
+<ul>
+<li><b>Links</b>: <code>[[wiki links]]</code>, Links zu Überschriften und eingebettete Notizen funktionieren, und jede Seite listet die Notizen auf, die auf sie verlinken.</li>
+<li><b>Suchen</b> im Text aller Notizen, während Sie tippen.</li>
+<li><b>Graph</b>: alle Notizen und ihre Links. Klicken Sie auf eine Notiz, um sie zu öffnen.</li>
+<li><b>Tags</b> und eine Liste aller Notizen.</li>
+<li><b>Diagramme</b>: Mermaid in Notizen sowie <a href="/docs/files/excalidraw-and-drawio/">Excalidraw-, draw.io</a>- und <a href="/docs/files/umlet-diagrams/">UMLet</a>-Dateien. <a href="/docs/notes/canvas/">Canvas-Boards</a> werden zu Seiten, deren Links funktionieren.</li>
+</ul>
+<figure><img src="/docs-img/published-graph.webp" alt="Die Seite Graph der Website: farbige Punkte für die Notizen, verbunden durch Linien für ihre Links"><figcaption>Der Graph der Website.</figcaption></figure>
+<p>Die Seiten sind hell oder dunkel wie das System des Lesers und passen auf Telefone. Die Website lädt nichts von anderen Orten, außer Web-Bildern, die Ihre Notizen selbst zeigen.</p>
+<p>Die Startseite ist die unter <b>Front page</b> gewählte Notiz. <b>Automatic</b> nimmt eine Notiz namens <code>index</code>, <code>Home</code> oder <code>README</code> oder zeigt sonst die Liste aller Notizen.</p>

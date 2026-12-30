@@ -9,16 +9,21 @@ description: टर्मिनल से NotepadEX शुरू करें: �
 <h2>notepadex कमांड</h2>
 <div class="os">
 <div data-os="windows">
-<p><code>notepadex</code> और <code>nex</code> कमांड वैकल्पिक हैं: इंस्टॉलर के आख़िरी पेज पर <b>Install the notepadex and nex commands</b> पर टिक करें, या बाद में Preferences के <b>MISC.</b> पेज पर इन्हें चालू या बंद करें। इससे <code>C:\Program Files\NotepadEX\bin</code> आपके <code>PATH</code> में जुड़ता है, इसलिए <code>notepadex</code> Command Prompt, PowerShell और Windows Terminal में काम करता है (इंस्टॉल करने के बाद नया टर्मिनल खोलें)। यह WSL शेल के अंदर भी काम करता है, जहाँ Linux पाथ आपके लिए Windows पाथ में बदल दिए जाते हैं; देखें <a href="/docs/code/wsl/">WSL</a>।</p>
-<p>पोर्टेबल .zip के साथ, इसके <code>bin</code> फ़ोल्डर को ख़ुद <code>PATH</code> में जोड़ें, या <code>notepadex.exe</code> को उसके पूरे पाथ के साथ चलाएँ।</p>
+<p><code>notepadex</code> और <code>nex</code> कमांड वैकल्पिक हैं: installer के आखिरी पेज पर <b>Install the notepadex and nex commands</b> पर टिक करें, या बाद में Preferences के <b>विविध (MISC.)</b> पेज पर चालू या बंद करें। यह आपके <code>PATH</code> में <code>C:\Program Files\NotepadEX\bin</code> जोड़ता है, ताकि <code>notepadex</code>, और छोटे रूप में <code>nex</code>, Command Prompt, PowerShell और Windows Terminal में चलें (इंस्टॉल के बाद नया टर्मिनल खोलें)। वे WSL शेल के अंदर भी चलते हैं, जहाँ Linux पाथ आपके लिए Windows पाथ में बदल जाते हैं; <a href="/docs/code/wsl/">WSL</a> देखें।</p>
+<p>portable .zip में Preferences के <b>विविध (MISC.)</b> पेज पर कमांड चालू करें, या <code>notepadex.exe</code> को उसके पूरे पाथ से चलाएँ।</p>
 </div><!-- /panel -->
 <div data-os="mac">
-<p>ऐप बंडल के अंदर का प्रोग्राम स्विच लेता है। अपने शेल प्रोफ़ाइल में इसके लिए एक छोटा नाम जोड़ें:</p>
-<pre><code>alias notepadex='/Applications/NotepadEX.app/Contents/MacOS/notepadex'</code></pre>
+<p>NotepadEX को Applications फ़ोल्डर में ले जाएँ, फिर Preferences के <b>विविध (MISC.)</b> पेज पर <b>Install the notepadex and nex commands</b> चालू करें। यह <code>notepadex</code>, और छोटे रूप में <code>nex</code>, को <code>/usr/local/bin</code> में रखता है, जहाँ Terminal उन्हें पाता है; macOS administrator का पासवर्ड माँग सकता है। वही सेटिंग उन्हें फिर हटाती है।</p>
+<p>0.6.14 और पहले के संस्करणों में Mac पर सेटिंग धूसर है। वहाँ इसके बजाय अपनी शेल profile में छोटा नाम जोड़ें:</p>
+<pre><code>alias notepadex='/Applications/NotepadEX.app/Contents/MacOS/notepadex'
+alias nex=notepadex</code></pre>
 <p>या हमेशा की तरह ऐप से फ़ाइलें खोलें: <code>open -a NotepadEX file.txt</code>।</p>
 </div><!-- /panel -->
 <div data-os="linux">
-<p>.deb पैकेज <code>/usr/bin/notepadex</code> इंस्टॉल करता है। .tar.gz के साथ, उसके फ़ोल्डर से <code>./notepadex</code> चलाएँ, या उसे अपने <code>PATH</code> के किसी फ़ोल्डर में लिंक करें, जैसे <code>ln -s "$PWD/notepadex" ~/.local/bin/notepadex</code>।</p>
+<p>.deb <code>/usr/bin/notepadex</code> इंस्टॉल करता है, और छोटे रूप में <code>nex</code>, जब तक कोई दूसरा प्रोग्राम (nvi में है) वह नाम इस्तेमाल न करे।</p>
+<p>AppImage या .tar.gz के साथ Preferences के <b>विविध (MISC.)</b> पेज पर <b>Install the notepadex and nex commands</b> चालू करें। यह दोनों कमांड को <code>~/.local/bin</code> में रखता है अगर आपके <code>PATH</code> में वह फ़ोल्डर है, वरना <code>/usr/local/bin</code> में, जो administrator का पासवर्ड माँगता है। वही सेटिंग उन्हें फिर हटाती है। फ़ाइल हिलाने या नाम बदलने के बाद सेटिंग फिर चालू करें।</p>
+<p>जिन संस्करणों में सेटिंग धूसर है, वहाँ इसके बजाय अपने <code>PATH</code> के किसी फ़ोल्डर में फ़ाइल का link बनाएँ, जैसे <code>ln -s "$PWD/notepadex" ~/.local/bin/notepadex</code>।</p>
+<p>टर्मिनल में <kbd data-fixed="">Ctrl+C</kbd> वहाँ से शुरू हुए NotepadEX को बंद करता है। आप टर्मिनल तुरंत फिर इस्तेमाल कर सकते हैं: NotepadEX अपना सत्र पृष्ठभूमि में रखता है, और उसकी विंडो उन बिना सेव दस्तावेज़ों के बारे में पूछती है जो सत्र में नहीं रखे जाते। टर्मिनल बंद करने पर भी वह इसी तरह बंद होता है।</p>
 </div><!-- /panel -->
 <div data-os="web">
 <p>वेब ऐप में कमांड लाइन नहीं है। इंस्टॉल करने के बाद आप अपने कंप्यूटर के <b>Open with</b> मेनू से इसमें फ़ाइलें खोल सकते हैं; देखें <a href="/docs/getting-started/web-app/">वेब ऐप</a>।</p>
@@ -31,7 +36,7 @@ description: टर्मिनल से NotepadEX शुरू करें: �
 <tbody>
 <tr><td><code>notepadex notes.txt todo.md</code></td><td>फ़ाइलें खोलता है, अगर NotepadEX पहले से चल रहा है तो उसी में</td></tr>
 <tr><td><code>nex .</code></td><td>मौजूदा फ़ोल्डर को प्रोजेक्ट के रूप में खोलता है। <code>nex</code>, <code>notepadex</code> का छोटा रूप है</td></tr>
-<tr><td><code>notepadex -openFoldersAsWorkspace src</code></td><td>फ़ोल्डर को फोल्डर वर्कस्पेस की तरह पैनल में खोलता है</td></tr>
+<tr><td><code>notepadex -openFoldersAsWorkspace src</code></td><td>फ़ोल्डर को Folder as Workspace पैनल के फ़ोल्डरों में जोड़ता है</td></tr>
 <tr><td><code>notepadex -n120 -c5 main.rs</code></td><td><code>main.rs</code> को लाइन 120, कॉलम 5 पर खोलता है</td></tr>
 <tr><td><code>notepadex --diff old.json new.json</code></td><td>दोनों फ़ाइलों की आमने-सामने तुलना करता है (<code>-compare</code> भी)</td></tr>
 <tr><td><code>notepadex -lpython script</code></td><td>फ़ाइल को Python हाइलाइटिंग के साथ खोलता है</td></tr>
@@ -56,6 +61,7 @@ description: टर्मिनल से NotepadEX शुरू करें: �
 <tr><td><code>-x&lt;left&gt;</code>, <code>-y&lt;top&gt;</code></td><td>विंडो को स्क्रीन पर किसी जगह रखता है</td></tr>
 <tr><td><code>-monitor</code></td><td>फ़ाइलों को मॉनिटरिंग (tail -f) चालू करके खोलता है</td></tr>
 <tr><td><code>-nosession</code></td><td>सत्र को न पढ़ता है, न लिखता है</td></tr>
+<tr><td><code>-safeStart</code></td><td><a href="/docs/help/troubleshooting/#safe-start">प्लगइन, एक्सटेंशन और सत्र के बिना</a> शुरू करता है</td></tr>
 <tr><td><code>-notabbar</code></td><td>टैब बार छिपाता है</td></tr>
 <tr><td><code>-ro</code></td><td>फ़ाइलों को केवल-पढ़ने के लिए खोलता है</td></tr>
 <tr><td><code>-fullReadOnly</code>, <code>-fullReadOnlySavingForbidden</code></td><td>हर फ़ाइल को केवल-पढ़ने के लिए खोलता है; दूसरा स्विच सेव करना भी रोकता है</td></tr>
@@ -67,14 +73,18 @@ description: टर्मिनल से NotepadEX शुरू करें: �
 <tr><td><code>-qn="name"</code>, <code>-qt="text"</code>, <code>-qf="file"</code>, <code>-qSpeed1|2|3</code></td><td>घोस्ट टाइपिंग: कोई ईस्टर एग, टेक्स्ट या फ़ाइल की सामग्री टाइप करता है</td></tr>
 <tr><td><code>-quickPrint</code></td><td>फ़ाइल प्रिंट करता है और बंद हो जाता है</td></tr>
 <tr><td><code>-settingsDir="folder"</code></td><td>इस रन की हर सेटिंग फ़ाइल उस फ़ोल्डर में रखता है</td></tr>
-<tr><td><code>-openFoldersAsWorkspace</code></td><td>फ़ोल्डरों को फोल्डर वर्कस्पेस की तरह पैनल में खोलता है</td></tr>
+<tr><td><code>-openFoldersAsWorkspace</code></td><td>Folder as Workspace पैनल में फ़ोल्डर जोड़ता है; इसके बिना फ़ोल्डर वहाँ वालों की जगह लेता है</td></tr>
 <tr><td><code>-titleAdd="text"</code></td><td>टाइटल बार में टेक्स्ट जोड़ता है</td></tr>
 <tr><td><code>-pluginMessage="text"</code></td><td>टेक्स्ट को प्लगइन तक पहुँचाता है</td></tr>
 <tr><td><code>-z</code></td><td>अगले आर्ग्यूमेंट को अनदेखा करता है (Windows Notepad की जगह लेने के लिए)</td></tr>
 <tr><td><code>-notepadStyleCmdline</code></td><td>लाइन के बाकी हिस्से को एक फ़ाइल नाम के रूप में पढ़ता है, जैसे Notepad करता है</td></tr>
-<tr><td><code>--diff old new</code>, <code>-compare old new</code></td><td><code>new</code> को <code>old</code> से तुलना करके खोलता है (NotepadEX)</td></tr>
+<tr><td><code>--diff old new</code>, <code>-compare old new</code></td><td><code>new</code> को <code>old</code> से तुलना करके खोलता है, दो फ़ाइलें या दो फ़ोल्डर (NotepadEX)</td></tr>
+<tr><td><code>--merge current incoming base result</code></td><td>तीन-तरफ़ा मर्ज एडिटर खोलता है; <code>base</code> और <code>result</code> छोड़े जा सकते हैं (NotepadEX)</td></tr>
+<tr><td><code>--wait</code></td><td>अपनी अलग विंडो में बंद होने तक चलता है, उन प्रोग्रामों के लिए जो इंतज़ार करते हैं, जैसे git (NotepadEX)</td></tr>
 <tr><td><code>--session id</code></td><td>इस id वाला सहेजा गया सत्र खोलता है (NotepadEX)</td></tr>
 <tr><td><code>--new-window</code></td><td>अपने अलग सत्र के साथ एक ख़ाली विंडो खोलता है (NotepadEX)</td></tr>
+<tr><td><code>-graphics=opengl|directx|software</code></td><td>विंडो को OpenGL, DirectX या बिना ग्राफ़िक्स कार्ड के बनाता है, और विफल होने पर अगला आज़माता है; <code>directx</code> और <code>software</code> Windows के लिए हैं (NotepadEX)</td></tr>
+<tr><td><code>-action=convert -format=pdf -filename=file.uxf</code></td><td>विंडो खोले बिना <a href="/docs/files/umlet-diagrams/">UMLet डायग्राम</a> को SVG, PDF, PNG, JPG, GIF, BMP या EPS में बदलता है; <code>-output=</code> नतीजे का नाम देता है, <code>-action=convertoverwrite</code> उसे बदल देता है (NotepadEX)</td></tr>
 <tr><td><code>--mcp-stdio</code></td><td>AI असिस्टेंट के लिए MCP ब्रिज के रूप में चलता है (NotepadEX)</td></tr>
 </tbody>
 </table>

@@ -1,0 +1,69 @@
+<!--
+title: Semua dalam satu jendela
+seo: Diagram, catatan, dan log dalam satu jendela
+description: Buka tiap bagian tangkapan layar NotepadEX sendiri: Explorer, draw.io, Excalidraw, Markdown langsung, penampil log, dan Graph View, lewat menu.
+-->
+<p>Ini satu jendela NotepadEX dengan diagram, lukisan, catatan, dan log terbuka berdampingan, Explorer di kiri dan graf catatan di kanan. Tidak ada yang memerlukan plugin. Halaman ini menunjukkan cara membuka tiap bagian, dari menu dan dari <a href="/docs/customize/title-bar-and-palette/">palet perintah</a>.</p>
+<figure><img src="/docs-img/workspace.webp" alt="NotepadEX dalam mode gelap: Explorer di kiri, diagram draw.io di atas lukisan Excalidraw, catatan Markdown dan berkas log dalam tampilan terbagi, serta Graph View di kanan"><figcaption>Enam bagian NotepadEX dalam satu jendela.</figcaption></figure>
+
+<h2>Setiap bagian dan perintahnya</h2>
+<p>Tekan <kbd>Ctrl+Shift+P</kbd>, ketik beberapa huruf nama di kolom terakhir, lalu tekan <kbd>Enter</kbd>.</p>
+<table>
+<thead><tr><th>Di tangkapan layar</th><th>Di menu</th><th>Di palet perintah</th></tr></thead>
+<tbody>
+<tr><td><a href="#explorer">Explorer</a>, kiri</td><td><b>Tampilan &gt; Explorer (Folder as Workspace)</b></td><td><code>View: Explorer (Folder as Workspace)</code></td></tr>
+<tr><td><a href="#drawio">Diagram draw.io</a>, atas</td><td><b>Berkas &gt; New draw.io Diagram</b></td><td><code>File: New draw.io Diagram</code></td></tr>
+<tr><td><a href="#excalidraw">Lukisan Excalidraw</a>, kiri bawah</td><td><b>Berkas &gt; New Excalidraw Drawing</b></td><td><code>File: New Excalidraw Drawing</code></td></tr>
+<tr><td><a href="#markdown">Markdown langsung</a>, kanan bawah</td><td><b>Tampilan &gt; Live Markdown Editing</b> (<kbd>Ctrl+Shift+M</kbd>)</td><td><code>View: Live Markdown Editing</code></td></tr>
+<tr><td><a href="#log">Penampil log</a>, di bawah catatan</td><td><b>Tampilan &gt; Log Viewer</b></td><td><code>View: Log Viewer</code></td></tr>
+<tr><td><a href="#graph">Graph View</a>, kanan</td><td><b>Tampilan &gt; Graph View</b></td><td><code>View: Graph View</code></td></tr>
+<tr><td><a href="#split">Tampilan terbagi</a></td><td><b>Tampilan &gt; Pindahkan/Gandakan Dokumen Ini &gt; Pindahkan ke Tampilan Lain</b></td><td><code>View: Move/Clone Current Document: Move to Other View</code></td></tr>
+</tbody>
+</table>
+
+<h2 id="explorer">Explorer</h2>
+<p>Pilih <b>Berkas &gt; Buka Folder sebagai Ruang Kerja...</b> (<code>File: Open Folder as Workspace...</code>) lalu ambil folder. Explorer terbuka dengan berkasnya. <b>Tampilan &gt; Explorer (Folder as Workspace)</b> menampilkan dan menyembunyikannya sesudahnya.</p>
+<ul>
+<li><b>Open Editors</b> mendaftar dokumen yang terbuka. Lencana menghitung yang belum disimpan, yang punya titik.</li>
+<li>Pohon folder bernama sesuai folder Anda. Klik berkas untuk membukanya.</li>
+<li><b>Outline</b> dan <b>Timeline</b>, di bagian bawah, awalnya terlipat. Klik salah satu untuk melihat simbol berkas saat ini atau versi sebelumnya.</li>
+</ul>
+<p>Lebih lanjut di <a href="/docs/files/workspace-and-projects/">Ruang kerja dan proyek</a>.</p>
+
+<h2 id="drawio">Diagram draw.io</h2>
+<p>Buka berkas <code>.drawio</code> seperti berkas lain, atau mulai satu dengan <b>Berkas &gt; New draw.io Diagram</b>. Bentuk ada di kiri, halaman di bawah diagram, serta warna, garis, dan <b>Layers</b> di kanan. Tombol <b>Panels</b> (<code>Diagram: Show / Hide Panels</code>) menyembunyikan kedua sisi. Diagram memakai warna tema Anda; <b>Original</b> (<code>Diagram: Original Colours On / Off</code>) menampilkan yang ada di berkas, dan <b>Open as Text</b> (<code>Diagram: Show as Text / as Diagram</code>) menampilkan XML.</p>
+
+<h2 id="excalidraw">Lukisan Excalidraw</h2>
+<p>Buka berkas <code>.excalidraw</code>, atau pilih <b>Berkas &gt; New Excalidraw Drawing</b>. Tekan <kbd>P</kbd> untuk pena yang dipakai di tangkapan layar, <kbd>A</kbd> untuk panah, dan <kbd>T</kbd> untuk teks. Panel di kanan mengatur garis, isian, kekasaran, tepi, dan jenis panah untuk bentuk berikutnya, atau yang dipilih.</p>
+<p>Lebih lanjut tentang keduanya di <a href="/docs/files/excalidraw-and-drawio/">Excalidraw dan draw.io</a>.</p>
+
+<h2 id="markdown">Penyuntingan Markdown langsung</h2>
+<p>Buka berkas <code>.md</code> lalu tekan <kbd>Ctrl+Shift+M</kbd>, atau pilih <b>Tampilan &gt; Live Markdown Editing</b>. Judul, daftar, dan tabel ditampilkan seperti nantinya, dan baris berkaret menampilkan Markdown-nya. <b>Tampilan &gt; Markdown Formatting Bar</b> (<code>View: Markdown Formatting Bar</code>) menampilkan dan menyembunyikan bilah di atas catatan.</p>
+<p>Warna di margin adalah riwayat perubahan: oranye untuk baris belum disimpan, hijau untuk yang sudah. Lebih lanjut di <a href="/docs/notes/live-markdown/">Penyuntingan Markdown langsung</a>.</p>
+
+<h2 id="log">Penampil log</h2>
+<p>Buka log lalu pilih <b>Tampilan &gt; Log Viewer</b>. Tombol di atas menghitung baris tiap level, dan klik menyembunyikan level itu: di tangkapan layar <b>Info</b> dimatikan, sehingga tersisa kesalahan dan peringatan. Perintah ini berfungsi di dalamnya:</p>
+<table>
+<thead><tr><th>Untuk</th><th>Di penampil</th><th>Di palet perintah</th></tr></thead>
+<tbody>
+<tr><td>Menggabungkan log lain menurut waktu</td><td><b>Add Log</b></td><td><code>Log Viewer: Add Logs</code></td></tr>
+<tr><td>Menuju suatu waktu</td><td>Kolom <b>Pergi ke</b> (<kbd>Ctrl+G</kbd>)</td><td><code>Log Viewer: Go to Time</code></td></tr>
+<tr><td>Menuju kesalahan berikutnya atau sebelumnya</td><td>Dua tombol <b>Galat</b></td><td><code>Log Viewer: Next Error</code>, <code>Log Viewer: Previous Error</code></td></tr>
+<tr><td>Mewarnai kata atau baris</td><td><b>Highlight...</b></td><td><code>Log Viewer: Highlight Rules</code></td></tr>
+<tr><td>Menampilkan semua baris lagi</td><td></td><td><code>Log Viewer: Clear Filters</code></td></tr>
+</tbody>
+</table>
+<p>Lebih lanjut di <a href="/docs/files/log-viewer/">Penampil log</a>.</p>
+
+<h2 id="graph">Graph View</h2>
+<p>Buka folder berisi catatan Anda, lalu pilih <b>Tampilan &gt; Graph View</b>. Setiap titik adalah catatan dan setiap garis tautan; klik titik untuk membuka catatannya. Tombol <b>Local</b>, atau <b>Tampilan &gt; Local Graph</b> (<code>View: Local Graph</code>), hanya menampilkan catatan di sekitar yang saat ini. Tombol berpanah dua (<code>Graph: Large Graph</code>) memperbesar graf menutupi jendela.</p>
+<p>Lebih lanjut di <a href="/docs/notes/linked-notes-and-graph/">Tautan, tag, dan graf</a>.</p>
+
+<h2 id="split">Menaruhnya berdampingan</h2>
+<ol class="steps" data-howto="Menata dokumen berdampingan di NotepadEX">
+<li>Buka dokumennya. Masing-masing mendapat tab.</li>
+<li>Seret tab ke tepi kiri, kanan, atas, atau bawah sebuah tampilan. Sorotan menunjukkan tujuannya.</li>
+<li>Lepaskan, lalu seret bilah di antara tampilan untuk mengatur ukurannya.</li>
+<li>Seret panel, seperti Explorer atau Graph View, lewat judulnya ke sisi jendela lain.</li>
+</ol>
+<p>Dari keyboard, <code>View: Move/Clone Current Document: Move to Other View</code> memindahkan dokumen dan <kbd>F8</kbd> (<code>View: Focus on Another View</code>) menuju tampilan berikutnya. Lebih lanjut di <a href="/docs/editing/tabs-and-views/">Tab dan tampilan terbagi</a>.</p>

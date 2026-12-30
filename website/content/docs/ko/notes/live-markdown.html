@@ -1,0 +1,50 @@
+<!--
+title: Live Markdown 편집
+seo: NotepadEX의 시각적 Markdown 편집
+description: NotepadEX에서 Markdown을 렌더링된 모습 그대로 편집하세요. 서식 막대, 단축키, 표, 수식, Mermaid 다이어그램, 콜아웃, 자동으로 이어지는 목록.
+-->
+<p><b>보기 &gt; Live Markdown Editing</b>(<kbd>Ctrl+Shift+M</kbd>) 메뉴는 Obsidian, Typora처럼 Markdown 문서를 편집기 안에서 렌더링해 보여 줍니다. 캐럿이 있는 줄은 Markdown을, 다른 줄은 그 뜻대로 표시합니다. 파일은 일반 Markdown입니다.</p>
+<figure><img src="/docs-img/live-markdown.webp" alt="제목, 작업 목록, 콜아웃, 표, 수식이 편집기에서 렌더링되고 위에 서식 막대가 있는 NotepadEX 노트"><figcaption>보이는 그대로 편집하는 노트.</figcaption></figure>
+<p>그래도 편집기입니다. 모든 줄이 번호를 유지하고 검색, 다중 커서 등 모든 명령이 평소처럼 동작합니다. 명령을 다시 선택하면 원본이 보입니다. 문서마다 다시 시작한 뒤에도 켜짐 여부를 기억하며, 다음에 여는 문서는 마지막 선택으로 시작합니다.</p>
+
+<h2>표시되는 것</h2>
+<ul>
+<li>편집 중에도 크기대로 보이는 제목과 굵게, 기울임, 취소선, <code>==highlighted==</code>, 코드, 링크, <code>[[note links]]</code>, <code>#tags</code>.</li>
+<li>열이 맞춰진 표. 열에 긴 텍스트는 셀 안에서 줄 바꿈합니다.</li>
+<li><code>$</code>, <code>$$</code> 사이의 수식, <code>mermaid</code> 다이어그램, 그림. <a href="/docs/notes/handwriting-and-recordings/">손으로 그린</a> 그림과 녹음도. 수식이나 다이어그램에 캐럿이 있으면 그림 위에 원본이 보이며 입력하는 대로 따라옵니다. 그리는 데 20초가 넘으면 중단합니다. 웹 앱은 화살표 100개까지의 다이어그램을 그립니다(시퀀스 다이어그램은 크기 제한 없음).</li>
+<li><code>&gt; [!tip]</code>, <code>&gt; [!warning]</code>, <code>&gt; [!question]</code> 같은 색 있는 콜아웃.</li>
+<li>색이 있는 코드 블록과 포인터 아래의 <b>복사</b> 버튼.</li>
+</ul>
+<p>작업 상자를 클릭해 체크합니다. <kbd>Ctrl</kbd>+클릭은 링크나 노트를 엽니다.</p>
+<p>줄은 보이는 텍스트 기준으로 창 가장자리에서 바뀝니다. <b>보기 &gt; Wrap Lines in Live Markdown</b> 메뉴로 끕니다.</p>
+
+<h2>텍스트 서식</h2>
+<p>문서 위의 막대에는 제목 수준, 굵게, 기울임, 목록, 링크, 표, 블록이 있습니다. 캐럿이 해당 요소 안에 있으면 버튼이 켜지고, 다시 누르면 서식을 없앱니다. <b>보기 &gt; Markdown Formatting Bar</b> 메뉴로 숨깁니다.</p>
+
+<h2 id="font">문서의 글꼴</h2>
+<p>서식 막대에서 제목 수준 옆의 글꼴 목록은 긴 글에 세리프 글꼴처럼 문서 전체의 글꼴을 정합니다. 검색, 필터, 미리 보기가 있는 <a href="/docs/customize/fonts/">환경설정 &gt; Fonts</a>의 목록이며, 최근에 고른 글꼴이 맨 위에 있습니다. 코드는 고정폭 글꼴을 유지하며, 편집기 글꼴이 고정폭이면 그것을 씁니다.</p>
+<p>NotepadEX는 파일마다 글꼴을 기억합니다. 파일 자체는 바뀌지 않으며 다른 문서는 자기 글꼴을 유지합니다. <b>(editor font)</b> 항목을 고르면 돌아갑니다. 웹 앱은 브라우저가 글꼴을 읽지 못하게 하므로 목록이 없습니다.</p>
+
+<p>모든 명령은 <b>편집 &gt; Markdown</b> 메뉴, 컨텍스트 메뉴, <a href="/docs/customize/title-bar-and-palette/">명령 팔레트</a>에도 있습니다. <code>Markdown:</code>를 입력하세요. 거기서 각주, 콜아웃, 목차를 만들고 목록 번호를 다시 매길 수도 있습니다.</p>
+<p>Live Markdown 편집이 켜져 있으면 Markdown 문서에서 다음 키가 동작합니다. 다른 문서에서는 Notepad++처럼 동작하며, 단축키 설정에서 다른 명령에 준 키는 그 명령의 것입니다.</p>
+<table>
+<thead><tr><th>키</th><th>하는 일</th></tr></thead>
+<tbody>
+<tr><td><kbd>Ctrl+B</kbd></td><td>굵게</td></tr>
+<tr><td><kbd>Ctrl+I</kbd></td><td>기울임</td></tr>
+<tr><td><kbd>Ctrl+E</kbd></td><td>인라인 코드</td></tr>
+<tr><td><kbd>Ctrl+K</kbd></td><td>링크</td></tr>
+<tr><td><kbd>Ctrl+1</kbd>~<kbd>Ctrl+6</kbd></td><td>제목 1~6</td></tr>
+</tbody>
+</table>
+
+<h2>목록, 인용, 표</h2>
+<ul>
+<li><kbd>Enter</kbd> 키는 목록, 작업 목록, 인용을 이어 갑니다. 빈 항목에서는 목록을 끝냅니다. <kbd>Shift+Enter</kbd> 키는 같은 항목에 새 줄을 만듭니다.</li>
+<li><kbd>Tab</kbd>, <kbd>Shift+Tab</kbd> 키는 항목을 하위 항목과 함께 들이고 내어씁니다. 번호 목록은 번호를 다시 매깁니다.</li>
+<li>표에서 <kbd>Tab</kbd> 키는 다음 셀, <kbd>Enter</kbd> 키는 아래 셀로 갑니다. 마지막 행 뒤에는 행을 추가합니다.</li>
+<li>선택한 텍스트 위에 주소를 붙여 넣으면 링크가 됩니다.</li>
+<li>텍스트를 선택하고 <code>*</code>, <code>_</code>, <code>~</code>, <code>=</code>, <code>$</code>, <code>`</code> 문자를 입력하면 텍스트를 감쌉니다.</li>
+</ul>
+<p>마지막 것과 표의 <kbd>Enter</kbd> 키를 빼면 Live Markdown 편집이 꺼져 있어도 동작합니다.</p>
+<p>렌더링된 문서를 텍스트 옆에서 보려면 <a href="/docs/files/markdown-preview/">Markdown 미리 보기</a>를 사용하세요. 표 명령은 <a href="/docs/files/csv-tables/#markdown-tables">Markdown 표</a>를 참고하세요.</p>

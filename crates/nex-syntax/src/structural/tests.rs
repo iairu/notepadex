@@ -1,7 +1,7 @@
 use super::*;
 use crate::Registry;
 
-fn parser(grammar: &str) -> tree_sitter::Parser {
+fn parser(grammar: &str) -> crate::Parser {
     Registry::new().parser_of(grammar).expect("a grammar").1
 }
 

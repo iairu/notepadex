@@ -1,0 +1,55 @@
+<!--
+title: Extraits de code
+seo: Extraits : des blocs depuis un mot court
+description: Tapez un mot court, appuyez sur Tab et obtenez un bloc de texte avec des champs à remplir. Créez des extraits ou utilisez ceux d’une extension Zed.
+-->
+<p>Un extrait est un bloc de texte derrière un mot court : une fonction, une réponse par e-mail, un tableau. Tapez le mot, appuyez sur <kbd>Tab</kbd>, et le bloc prend sa place. <kbd>Tab</kbd> passe ensuite d’un champ à remplir au suivant.</p>
+<figure><img src="/docs-img/snippets.webp" alt="La fenêtre Snippets avec la liste des extraits à gauche et le mot court, le nom, le langage et le texte de l’un d’eux à droite"><figcaption>Paramètres &gt; Snippets.</figcaption></figure>
+
+<h2>Créer un extrait</h2>
+<ol>
+<li>Ouvrez <b>Paramètres &gt; Snippets...</b> et appuyez sur <b>Nouveau</b>. Si du texte est sélectionné dans le document, l’extrait commence par lui.</li>
+<li>Tapez un <b>Short word</b>, ou plusieurs séparés par des virgules.</li>
+<li>Choisissez un <b>Langage</b>, ou <b>All languages</b>. Un nouvel extrait vaut pour le langage du document.</li>
+<li>Écrivez le <b>Texte</b>. Sélectionnez-en une partie et appuyez sur <b>Add Place</b> pour en faire un champ à remplir, et sur <b>Add End</b> là où le curseur doit finir.</li>
+</ol>
+<p>Les changements sont enregistrés à mesure. <b>Importer...</b> ajoute les extraits d’un fichier d’extraits VS Code ou Zed ; ce n’est pas dans l’application web.</p>
+
+<h2>L’insérer</h2>
+<table>
+<thead><tr><th>Touche</th><th>Ce qu’elle fait</th></tr></thead>
+<tbody>
+<tr><td><kbd>Tab</kbd> après un mot court</td><td>Insère l’extrait, indenté comme la ligne où il se trouve</td></tr>
+<tr><td><kbd>Tab</kbd></td><td>Va au champ suivant, et enfin à la fin</td></tr>
+<tr><td><kbd>Shift+Tab</kbd></td><td>Revient au champ précédent</td></tr>
+<tr><td><kbd>Esc</kbd></td><td>Quitte l’extrait ; déplacer le curseur hors de ses champs aussi</td></tr>
+</tbody>
+</table>
+<p>Un seul <b>Annuler</b> retire tout le bloc. Les extraits sont aussi dans la <a href="/docs/editing/auto-completion/">liste de complétion</a> et, sous <b>Snippet: name</b>, dans la palette de commandes, qui peut en placer un autour du texte sélectionné.</p>
+<p>Partout ailleurs, <kbd>Tab</kbd> fait ce qu’il faisait avant. Quand la liste de complétion est ouverte, <kbd>Tab</kbd> prend l’entrée où vous êtes allé avec les flèches. Sinon, un mot court complet devient son extrait. Une complétion IA affichée au curseur passe en premier.</p>
+<p>Si plusieurs extraits ont le même mot, le vôtre passe avant celui d’une extension, et un extrait pour le langage avant un extrait pour tous.</p>
+
+<h2 id="text">Ce que le texte peut contenir</h2>
+<table>
+<thead><tr><th>Write</th><th>Pour obtenir</th></tr></thead>
+<tbody>
+<tr><td><code>$1</code>, <code>$2</code></td><td>Champs à remplir, dans cet ordre</td></tr>
+<tr><td><code>${1:name}</code></td><td>Un champ avec un texte à garder ou à remplacer</td></tr>
+<tr><td><code>$1</code> à nouveau</td><td>Ce qui est tapé dans le premier, répété pendant la saisie</td></tr>
+<tr><td><code>${1|one,two|}</code></td><td>Un champ avec une liste où choisir</td></tr>
+<tr><td><code>$0</code></td><td>Là où finit le curseur ; sans lui, à la fin</td></tr>
+<tr><td><code>$TM_FILENAME</code>, <code>$TM_FILENAME_BASE</code>, <code>$TM_DIRECTORY</code>, <code>$TM_FILEPATH</code></td><td>Le nom de fichier du document, avec et sans extension, son dossier et son chemin</td></tr>
+<tr><td><code>$TM_SELECTED_TEXT</code>, <code>$CLIPBOARD</code></td><td>Le texte qui était sélectionné, ou qui est dans le presse-papiers</td></tr>
+<tr><td><code>$TM_CURRENT_LINE</code>, <code>$TM_CURRENT_WORD</code>, <code>$TM_LINE_NUMBER</code>, <code>$TM_LINE_INDEX</code></td><td>La ligne, le mot au curseur, et le numéro de la ligne à partir de 1 ou de 0</td></tr>
+<tr><td><code>$CURRENT_YEAR</code>, <code>$CURRENT_MONTH</code>, <code>$CURRENT_DATE</code>, <code>$CURRENT_HOUR</code>, <code>$CURRENT_MINUTE</code>, <code>$CURRENT_SECOND</code></td><td>La date et l’heure en chiffres ; aussi <code>$CURRENT_MONTH_NAME</code>, <code>$CURRENT_DAY_NAME</code>, leurs formes <code>_SHORT</code>, <code>$CURRENT_YEAR_SHORT</code> et <code>$CURRENT_SECONDS_UNIX</code></td></tr>
+<tr><td><code>$UUID</code>, <code>$RANDOM</code>, <code>$RANDOM_HEX</code></td><td>Un nouvel identifiant, six chiffres aléatoires, six chiffres hexadécimaux aléatoires</td></tr>
+<tr><td><code>\$</code>, <code>\}</code>, <code>\\</code></td><td>Un signe dollar, une accolade ou une barre oblique inverse tels quels</td></tr>
+</tbody>
+</table>
+<p>Les autres noms après un signe dollar, comme <code>$this</code>, restent tels quels. Les transformations d’une valeur, comme <code>${TM_FILENAME/(.*)/${1:/upcase}/}</code> dans VS Code, sont omises : la valeur elle-même est insérée.</p>
+
+<h2>Extraits des extensions</h2>
+<p>Les <a href="/docs/extensions/zed-extensions/">extensions Zed</a> peuvent apporter des extraits, qui fonctionnent de la même façon dès que l’extension est installée. La fenêtre les liste sous le nom de l’extension. <b>Copy to My Snippets</b> en fait un à vous que vous pouvez modifier.</p>
+
+<h2>Où ils sont conservés</h2>
+<p>Dans <code>snippets.json</code> du dossier des paramètres, au format des fichiers <code>.code-snippets</code> de VS Code. <a href="/docs/sync/settings-sync/">Settings Sync</a> les transporte avec les raccourcis clavier, et une sauvegarde les contient aussi. Tous les profils les partagent.</p>

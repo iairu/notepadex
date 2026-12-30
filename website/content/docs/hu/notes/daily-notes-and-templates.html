@@ -1,0 +1,33 @@
+<!--
+title: Napi jegyzetek és sablonok
+seo: Napi jegyzetek, jegyzettömb és sablonok
+description: Vezessen napi jegyzetet a NotepadEX-ben, írjon magát mentő jegyzettömbbe, és indítson dokumentumot sablonból kitöltött dátummal és címmel.
+-->
+<h2>Napi jegyzetek</h2>
+<p>A(z) <b>Fájl &gt; Daily Notes &gt; Today's Daily Note</b> (<kbd>Ctrl+Alt+D</kbd>) a mai dátumról elnevezett jegyzetet nyitja meg. Naponta először a napi jegyzet sablonjából készül. A menüben a tegnapi és holnapi jegyzet is megvan.</p>
+<figure><img src="/docs-img/daily-notes-settings.webp" alt="A Daily Notes Settings a mappával, a yyyy-MM-dd fájlnévvel, a sablonnal és a mai jegyzet útvonalával"><figcaption>Daily Notes Settings.</figcaption></figure>
+<p>A(z) <b>Daily Notes Settings...</b> választja ki a mappát (alapból <code>Documents/NotepadEX/Daily notes</code>), a sablont és a fájlnevet dátumként, például <code>yyyy-MM-dd</code>. A névben lévő <code>/</code> mappákat készít, például havonta egyet.</p>
+
+<h2>Jegyzettömb</h2>
+<p>A(z) <b>Fájl &gt; Scratchpad</b> egy dokumentumot nyit gyors feljegyzésekhez. Minden módosítás egy pillanat múlva mentődik, így nincs mit menteni vagy elnevezni.</p>
+
+<h2 id="quick-note">Gyorsjegyzet bárhonnan</h2>
+<p>A(z) <kbd data-fixed="">Ctrl+Alt+Shift+M</kbd> minden programban működik: egy kis ablakot nyit az elé, amit éppen csinál. Gépeljen, nyomja meg a(z) <kbd>Enter</kbd> billentyűt, és a jegyzet megmarad. Az ablak eltűnik, és ott van, ahol volt.</p>
+<p>A jegyzet a mai napi jegyzetbe, a jegyzettömbbe vagy a feladatai közé kerül. Kattintson a kívántra, vagy nyomja meg a(z) <kbd>Ctrl+1</kbd>, <kbd>Ctrl+2</kbd> vagy <kbd>Ctrl+3</kbd> billentyűket. A legutóbbi választás megmarad. A feladat olyan szavakat fogad, mint <code>Call Mia tomorrow 15:00</code>, mint a To-Do panelen, és akkor emlékezteti rá. A(z) <kbd>Shift+Enter</kbd> új sort kezd, az <kbd>Esc</kbd> pedig bezárja az ablakot, és megőrzi, amit gépelt, a következő alkalomra.</p>
+<p>A NotepadEX-nek futnia kell. Az ablaka lehet kis méretű vagy a tálcán, és a tálcaikon menüje, valamint a(z) <b>Fájl &gt; Quick Note</b> is megnyitja a kis ablakot. A(z) <b>Fájl &gt; Quick Note Settings...</b> módosítja vagy kikapcsolja a billentyűparancsot, és a NotepadEX-et a tálcán tarthatja az ablak bezárásakor. Amíg a NotepadEX birtokolja a parancsot, más program nem kapja meg.</p>
+<p>Linuxon a billentyűparancshoz X11-es asztali környezet kell. A Waylandben nincsenek ilyen parancsok. A webalkalmazásban nincs Gyorsjegyzet.</p>
+
+<h2>Sablonok</h2>
+<p>A(z) <b>Fájl &gt; New from Template</b> a sablonmappa egyik fájljából készít új dokumentumot. Kezdésnek három példa van. A(z) <b>Save as Template...</b> az aktuális dokumentumot sablonként menti, a(z) <b>Manage Templates...</b> pedig szerkeszti őket.</p>
+<p>Ezek töltődnek ki, mindegyik dupla kapcsos zárójelben:</p>
+<table>
+<thead><tr><th>Név</th><th>Mivé lesz</th></tr></thead>
+<tbody>
+<tr><td><code>date</code>, <code>time</code>, <code>datetime</code></td><td>Most</td></tr>
+<tr><td><code>date:dddd d MMMM yyyy</code></td><td>A dátum az Ön írásmódja szerint, például 2026. december 18., péntek</td></tr>
+<tr><td><code>yesterday</code>, <code>tomorrow</code></td><td>A körülötte lévő napok</td></tr>
+<tr><td><code>title</code>, <code>filename</code></td><td>A dokumentum neve</td></tr>
+<tr><td><code>cursor</code></td><td>Ahová a kurzor kerül</td></tr>
+</tbody>
+</table>
+<p>A webalkalmazás a napi jegyzeteket, sablonokat és a jegyzettömböt a böngészőben tárolja.</p>

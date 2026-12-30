@@ -1,0 +1,60 @@
+<!--
+title: Tryby Vim i Helix
+seo: Tryb Vim, tryb Helix i zestawy skrótów
+description: Edytuj w NotepadEX klawiszami Vim lub Helix, zobacz klawisze po prefiksie albo używaj skrótów VS Code, Zed, Sublime Text, IDE JetBrains lub Emacs.
+-->
+<p>NotepadEX zaczyna ze skrótami Notepad++. W <b>Ustawienia &gt; Ustawienia &gt; Keymap</b> są inne: edycja modalna jak w Vim lub Helix oraz skróty innych edytorów. Działają tak samo w Windows, macOS, Linux i w aplikacji webowej.</p>
+<figure><img src="/docs-img/vim-mode.webp" alt="Tryb Vim po klawiszu g: pasek stanu pokazuje NORMAL, a okienko u dołu wymienia klawisze, które mogą nastąpić"><figcaption>Tryb Vim. Po klawiszu takim jak g okienko wymienia, co może nastąpić.</figcaption></figure>
+
+<h2>Tryb Vim</h2>
+<p>Włącz go w <b>Ustawienia &gt; Keymap</b> lub poleceniem Vim w <a href="/docs/customize/title-bar-and-palette/">palecie poleceń</a>. Pasek stanu pokazuje tryb, a <kbd>Esc</kbd> lub <kbd>Ctrl+[</kbd> wraca do trybu Normal. Zawiera:</p>
+<ul>
+<li>tryby Normal, Insert, Replace, Visual, Visual Line i Visual Block, z licznikami (<code>3dd</code>) i <code>.</code> do powtórzenia ostatniej zmiany;</li>
+<li>operatory z ruchami i obiektami tekstowymi: <code>dw</code>, <code>ci"</code>, <code>yap</code>, <code>gUiw</code>, <code>=</code>, <code>&lt;</code> i <code>&gt;</code>;</li>
+<li>rejestry (od <code>"a</code> do <code>"z</code>, <code>"0</code>, <code>"+</code> dla schowka, <code>"_</code>), znaczniki (<code>ma</code>, <code>'a</code>) i makra (<code>qa</code>, <code>@a</code>, <code>@@</code>);</li>
+<li><code>/</code> i <code>?</code> do wyszukiwania, <code>*</code> i <code>#</code> dla słowa przy kursorze oraz zwijanie przez <code>zo</code>, <code>zc</code>, <code>za</code>, <code>zR</code> i <code>zM</code>.</li>
+</ul>
+<p>Klawisze, których Vim nie używa, takie jak <kbd>Ctrl+S</kbd>, <kbd>F3</kbd> i <kbd>Alt</kbd> z literą, robią nadal to, co w NotepadEX.</p>
+
+<h3>Wiersz poleceń</h3>
+<table>
+<thead><tr><th>Polecenie</th><th>Co robi</th></tr></thead>
+<tbody>
+<tr><td><code>:w</code>, <code>:wa</code>, <code>:sav</code></td><td>Zapisuje dokument, wszystkie dokumenty lub pod inną nazwą</td></tr>
+<tr><td><code>:q</code>, <code>:wq</code>, <code>:x</code>, <code>:qa</code></td><td>Zamyka kartę, zapisuje i zamyka ją albo kończy program</td></tr>
+<tr><td><code>:e file</code>, <code>:enew</code></td><td>Otwiera plik lub nowy dokument</td></tr>
+<tr><td><code>:sp</code>, <code>:vs</code></td><td>Pokazuje dokument także w drugim widoku</td></tr>
+<tr><td><code>:bn</code>, <code>:bp</code></td><td>Następna i poprzednia karta</td></tr>
+<tr><td><code>:s/old/new/g</code>, <code>:%s/old/new/g</code></td><td>Zamienia w linii lub w dokumencie</td></tr>
+<tr><td><code>:g/text/d</code>, <code>:v/text/d</code></td><td>Uruchamia polecenie na liniach, które pasują lub nie pasują</td></tr>
+<tr><td><code>:norm</code>, <code>:sort</code>, <code>:d</code>, <code>:m</code>, <code>:t</code>, <code>:j</code></td><td>Wykonuje klawisze trybu Normal, sortuje, usuwa, przenosi, kopiuje i łączy linie</td></tr>
+<tr><td><code>:set wrap</code>, <code>:set list</code>, <code>:set ic</code>, <code>:set scs</code></td><td>Zawijanie wierszy, symbole, ignorowanie wielkości liter i smart case; z <code>no</code> przed nazwą, aby wyłączyć</td></tr>
+<tr><td><code>:noh</code>, <code>:reg</code></td><td>Usuwa znaczniki wyszukiwania, wyświetla rejestry</td></tr>
+</tbody>
+</table>
+
+<h2>Tryb Helix</h2>
+<p>Zaznacz <b>Enable Helix mode</b>. W Helix najpierw zaznaczasz, potem działasz: <code>w</code> zaznacza następne słowo, a <code>x</code> linię, potem <code>d</code> usuwa, <code>c</code> zmienia, <code>y</code> kopiuje, a <code>p</code> wkleja. Kilka zaznaczeń to kilka kursorów: <code>C</code> dodaje kursor w linii poniżej, a <code>s</code> zaznacza wewnątrz zaznaczeń to, co pasuje do wzorca.</p>
+<p>Cztery klawisze otwierają menu kolejnych klawiszy:</p>
+<table>
+<thead><tr><th>Klawisz</th><th>Menu</th><th>Przykłady</th></tr></thead>
+<tbody>
+<tr><td><kbd>Space</kbd></td><td>Polecenia edytora</td><td><code>f</code> przejście do pliku, <code>b</code> otwarte karty, <code>s</code> symbole, <code>r</code> zmiana nazwy, <code>a</code> akcje kodu, <code>/</code> szukanie w plikach, <code>g</code> Git, <code>t</code> terminal, <code>?</code> paleta poleceń</td></tr>
+<tr><td><kbd>g</kbd></td><td>Przejdź do</td><td><code>g</code> pierwsza linia, <code>e</code> ostatnia linia, <code>d</code> definicja, <code>r</code> odwołania, <code>n</code> i <code>p</code> następna i poprzednia karta</td></tr>
+<tr><td><kbd>m</kbd></td><td>Dopasowanie</td><td><code>m</code> pasujący nawias, <code>i</code> i <code>a</code> wewnątrz i wokół, <code>s</code>, <code>r</code> i <code>d</code> dodawanie, zamiana i usuwanie otaczającej pary</td></tr>
+<tr><td><kbd>z</kbd></td><td>Widok</td><td><code>z</code> centruje linię, <code>t</code> i <code>b</code> umieszczają ją na górze lub na dole</td></tr>
+</tbody>
+</table>
+
+<h2>Klawisze po prefiksie</h2>
+<p>Gdy zaznaczono <b>Show the keys that can follow a prefix</b>, okienko w prawym dolnym rogu wymienia, co może nastąpić, kiedy klawisz czeka na kolejny: <code>g</code>, <code>z</code> i <code>d</code> z Vim, menu Helix lub <kbd>Ctrl+X</kbd> z układu Emacs.</p>
+
+<h2>Inne ustawienia</h2>
+<ul>
+<li><b>Let Vim and Helix use Ctrl keys</b> oddaje im <kbd>Ctrl+D</kbd>, <kbd>Ctrl+U</kbd>, <kbd>Ctrl+F</kbd>, <kbd>Ctrl+B</kbd> i pozostałe. Bez tego zachowują znaczenie z NotepadEX.</li>
+<li><b>Yank and put use the system clipboard</b> sprawia, że <code>y</code> i <code>p</code> dzielą schowek z innymi programami.</li>
+</ul>
+
+<h2>Zestawy skrótów</h2>
+<p>W sekcji <b>Keymap Preset</b> wybierz <b>VS Code</b>, <b>Zed</b>, <b>Sublime Text</b>, <b>JetBrains</b> lub <b>Emacs</b>, aby nadać poleceniom znane ci klawisze. <b>Notepad++ (default)</b> przywraca jego klawisze. Twoje makra i polecenia Uruchom zachowują swoje klawisze. Każdy klawisz nadal można zmieniać osobno w <a href="/docs/customize/keyboard-shortcuts/">oknie skrótów klawiszowych</a>.</p>
+<figure><img src="/docs-img/prefs-keymap.webp" alt="Strona Keymap w ustawieniach z opcjami trybu Vim i Helix oraz listą zestawów skrótów"><figcaption>Ustawienia &gt; Ustawienia &gt; Keymap.</figcaption></figure>

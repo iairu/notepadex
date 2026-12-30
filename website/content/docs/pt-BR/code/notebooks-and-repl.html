@@ -1,0 +1,89 @@
+<!--
+title: Notebooks e o REPL
+seo: Notebooks Jupyter e código em células
+description: Abra notebooks Jupyter no NotepadEX e execute código célula a célula em um kernel Jupyter, Python ou Node.js, com saída e gráficos abaixo.
+-->
+<p>Execute um trecho de código e veja a saída abaixo dele, no editor. O código roda em um kernel que continua ativo entre as execuções, então células posteriores veem as variáveis das anteriores.</p>
+<figure><img src="/docs-img/notebook.webp" alt="Um notebook com uma célula de texto e três células de código, o resultado impresso de uma e um gráfico de barras abaixo de outra"><figcaption>Um notebook Jupyter, com a saída abaixo de cada célula.</figcaption></figure>
+
+<h2>Executar código</h2>
+<p><b>Executar &gt; Run Cell or Selection</b> (<kbd>Ctrl+Shift+Enter</kbd>) executa:</p>
+<ul>
+<li>a seleção, se houver uma,</li>
+<li>caso contrário, a célula no cursor, quando o script é dividido em células por linhas que começam com <code># %%</code>,</li>
+<li>caso contrário, a linha do cursor.</li>
+</ul>
+<p>O cursor passa então para a próxima célula ou linha, para você pressionar a tecla de novo e continuar. <b>Run All Cells</b> executa o documento inteiro.</p>
+<pre><code># %% Load
+import math
+values = [math.sin(x / 10) for x in range(100)]
+
+# %% Look
+max(values)</code></pre>
+
+<h2 id="cells" data-en>Células de um notebook</h2>
+<p>Em um notebook (<code>.ipynb</code>), cada célula é um campo com seu próprio botão de execução. Continua sendo um único documento: digite em qualquer lugar e pesquise, desfaça e selecione entre células.</p>
+<ul>
+<li>Clique no <b>&#9654;</b> ao lado de uma célula para executá-la. Enquanto ela roda, o mesmo botão interrompe o kernel.</li>
+<li>Pressione <kbd>Enter</kbd> para adicionar linhas: o campo cresce junto com o texto.</li>
+<li>Aponte para uma célula e clique em <b>+ Code</b> ou <b>+ Text</b> acima do campo dela para adicionar uma célula abaixo. As células de texto são Markdown.</li>
+<li>Para dividir uma célula, digite <code># %%</code> em uma linha própria. Para juntar ou excluir células, vá até a linha acima de um campo com as setas: o <code># %%</code> dele aparece ali, e você pode editá-lo ou excluí-lo.</li>
+</ul>
+<p>Uma linha sob o código em um notebook indica um problema real, como um nome que não existe ou um <a href="#packages">pacote que não está instalado</a>. O que é normal em uma célula não recebe linha: comandos como <code>%matplotlib inline</code> e <code>!pip install</code>, o valor na última linha e a ordem dos imports. A ortografia é verificada em células de texto e comentários.</p>
+
+<h2>Kernels</h2>
+<p>O NotepadEX usa um kernel Jupyter da linguagem do documento quando há um instalado: ipykernel, IJulia, IRkernel, evcxr e outros. Sem o Jupyter, Python e Node.js ainda funcionam com um REPL embutido. <b>Executar &gt; Select Kernel…</b> escolhe outro, e cada documento tem seu próprio kernel.</p>
+<p>O kernel de um arquivo em um servidor SSH, em um dev container ou no WSL roda lá; veja <a href="#servers">Servidores e contêineres</a>.</p>
+<p><b>Interrupt Kernel</b> para um código que demora demais, <b>Restart Kernel</b> recomeça com variáveis vazias e <b>Shut Down Kernel</b> o encerra.</p>
+<p>Em uma pasta na qual você não confiou, o kernel roda no <a href="/docs/files/workspace-and-projects/#restricted-mode">Modo Restrito</a>: sem os seus outros arquivos e sem a internet até você permitir um site.</p>
+
+<h2 id="python-environment">O ambiente Python do projeto</h2>
+<p>Notebooks e células Python rodam no ambiente que a barra de status mostra: a pasta <code>.venv</code> ou <code>venv</code> do projeto, quando existe, ou <a href="/docs/code/language-servers/#python">outro que você escolher ou vincular</a>. Com o ipykernel instalado nele, é um kernel Jupyter. Sem ele, é o REPL embutido com os pacotes do ambiente, que também mostra gráficos e tabelas. Para widgets e para magics como <code>%timeit</code>, instale o ipykernel com <a href="#packages">Run &gt; Python Packages…</a> e reinicie o kernel.</p>
+<p>Escolher outro ambiente para o kernel, e a próxima célula que você executar inicia um no novo ambiente. Um notebook que indica um kernel próprio, diferente de <code>python3</code>, recebe esse quando ele está instalado. <b>Executar &gt; Select Kernel…</b> lista todos.</p>
+
+<h2 id="packages">Instalar os pacotes de que um notebook precisa</h2>
+<p>Um import cujo pacote não está instalado fica sublinhado em notebooks e arquivos Python, mesmo sem um servidor de linguagem. Clique nele para instalar o pacote:</p>
+<ul>
+<li><b>Install to .venv</b> instala no ambiente do projeto, com pip, <code>uv add</code>, <code>uv pip</code> ou <code>poetry add</code>, conforme o ambiente foi criado. A caixa mostra o comando antes, e o comando roda no terminal.</li>
+<li><b>Install All</b> instala também os outros pacotes ausentes do arquivo que o NotepadEX conhece.</li>
+<li>Sem um ambiente, <b>Install to a New Environment</b> cria antes uma pasta <code>.venv</code> no projeto, com uv quando você o tem, senão com o venv do próprio Python.</li>
+<li>Você também pode instalar em outro ambiente, que o projeto passa a usar.</li>
+<li><b>Never Underline This</b> serve para módulos que vêm de um lugar onde o NotepadEX não procura.</li>
+</ul>
+<p>Um pacote pode ter um nome diferente do módulo: <code>cv2</code> vem do <code>opencv-python</code>. O NotepadEX conhece os nomes de várias centenas dos populares. Para qualquer outro, ele avisa que o nome é um palpite; abra a página dele no PyPI para conferir, porque qualquer pessoa pode publicar um pacote com um nome livre.</p>
+<h3>Começar de um modelo</h3>
+<p><b>Executar &gt; Python Packages…</b> cria um ambiente com os pacotes para um tipo de trabalho: notebooks, análise de dados, gráficos, estatística e ciência, aprendizado de máquina, aprendizado profundo ou dados da web. Ele também pode usar o que o arquivo aberto importa ou o <code>requirements.txt</code> do projeto. Altere a lista de pacotes como quiser e pressione <b>Create</b>. Para adicionar pacotes a um ambiente que você já tem, escolha-o em <b>Install to</b>.</p>
+<p>Nada é instalado em uma pasta na qual você não <a href="/docs/files/workspace-and-projects/#trust">confiou</a> nem no Python do sistema. Isso funciona para arquivos deste computador, não em servidores, contêineres ou no WSL.</p>
+
+<h2>Saída</h2>
+<ul>
+<li>Gráficos do <a href="https://matplotlib.org/">Matplotlib</a>, seaborn e pandas, e outras imagens, aparecem abaixo da célula, com ou sem <code>plt.show()</code>. Só a biblioteca precisa estar <a href="#packages">instalada</a>. <b>Executar &gt; Open Pictures of Cell</b> os abre no visualizador de imagens.</li>
+<li>Tabelas, como um DataFrame do pandas, aparecem como tabelas. Clique no nome de uma coluna para ordenar por ela, e use <b>Open as CSV</b> para trabalhar na tabela em uma aba própria.</li>
+<li>Markdown, texto HTML e fórmulas LaTeX aparecem formatados.</li>
+<li>Páginas web interativas, como gráficos do Plotly e do Bokeh, têm um botão que as abre no navegador. Isso executa os scripts delas, então use só em notebooks em que você confia.</li>
+<li>Uma saída longa mostra as primeiras linhas. Clique na linha que diz quantas mais existem para ver tudo. De uma célula que imprime sem parar, são mantidos os primeiros 20 MB.</li>
+<li><b>Clear Outputs</b> remove as saídas.</li>
+</ul>
+
+<h2 id="input">Código que pede entrada</h2>
+<p>Quando o código chama <code>input()</code> ou <code>getpass()</code>, um campo aparece abaixo da célula. Digite a resposta e pressione <kbd>Enter</kbd>; o código então continua. Isso funciona em kernels Jupyter e no REPL de Python embutido.</p>
+
+<h2 id="widgets">Widgets interativos</h2>
+<p>Os widgets do <a href="https://ipywidgets.readthedocs.io/">ipywidgets</a> funcionam abaixo da célula: controles deslizantes, campos de texto, listas, botões, seletores de data e cor, envio de arquivos, barras de progresso (tqdm também), abas e caixas, e <code>interact</code>.</p>
+<pre><code># %%
+from ipywidgets import interact
+interact(lambda x: x * x, x=(0, 20))</code></pre>
+<p>Os widgets precisam de um kernel Jupyter com o ipywidgets instalado. Salvar o notebook mantém a aparência deles; execute a célula de novo para usá-los. Widgets que trazem JavaScript próprio, como ipympl e anywidget, precisam do Jupyter em um navegador.</p>
+
+<h2 id="servers">Servidores e contêineres</h2>
+<p>Abra um arquivo ou pasta em um <a href="/docs/files/sftp/">servidor SSH</a>, em um <a href="/docs/code/dev-containers/">dev container</a> ou no <a href="/docs/code/wsl/">WSL</a>, e o código dele roda lá, na pasta do arquivo. Um ambiente virtual do projeto vem primeiro, depois os kernels que o Jupyter tem ali. O servidor precisa de Python 3.</p>
+<p>Para usar um servidor Jupyter que já está em execução (JupyterLab, Notebook ou JupyterHub):</p>
+<ol>
+<li>Escolha <b>Executar &gt; Select Kernel…</b>.</li>
+<li>Em <b>Use a running Jupyter server</b>, cole o endereço que o Jupyter mostrou, com o token, e pressione <b>Connect</b>.</li>
+<li>Escolha um dos kernels dele.</li>
+</ol>
+<p>O código passa a rodar nesse servidor, na pasta dele e não na do documento. O NotepadEX lembra o endereço e guarda o token no repositório de credenciais do sistema. Servidores que pedem senha e não têm token não são compatíveis.</p>
+
+<h2>Notebooks Jupyter</h2>
+<p>Um notebook (<code>.ipynb</code>) abre como um script de células com as saídas abaixo delas. Salvar grava um notebook novamente, com as saídas das células que você executou. O aplicativo web abre notebooks com as saídas, mas não executa kernels.</p>

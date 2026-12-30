@@ -24,6 +24,8 @@ mod stages;
 pub mod testing;
 #[cfg(all(test, not(target_arch = "wasm32")))]
 mod tests;
+#[cfg(not(target_arch = "wasm32"))]
+mod trust;
 
 #[cfg(not(target_arch = "wasm32"))]
 pub use desktop::{download_previous, go_back, helper, on_exit, previous, status, Previous};
@@ -121,7 +123,7 @@ fn proxy_dialog(app: &mut App, ctx: &egui::Context) {
     };
     let mut close = false;
     let mut save = false;
-    egui::Modal::new(egui::Id::unique("updater_proxy")).show(ctx, |ui| {
+    crate::a11y::modal(ctx, egui::Id::unique("updater_proxy"), |ui| {
         ui.set_min_width(crate::narrow::width(ui.ctx(), 340.0));
         ui.heading("Proxy Settings");
         ui.add_space(8.0);

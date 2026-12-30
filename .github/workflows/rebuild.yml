@@ -1,0 +1,110 @@
+name: Build a release again
+
+# Builds the Windows and Linux packages of a release that is out a second
+# time, from its code and without a build cache, and compares every file in
+# them with the release (docs/RELEASING.md, "Build a release again"). When a
+# file differs, the job fails and says which and where.
+#
+# It runs only when started by hand, for a release that says what it was built
+# from. It publishes nothing. It takes about an hour. The same comparison
+# on the developer's computer is "tools\sign-release.ps1 -Rebuild", which
+# does not need GitHub's machines to be honest.
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'The release, for example v0.6.20'
+        required: true
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: 0
+  CARGO_NET_RETRY: 5
+  GH_TOKEN: ${{ github.token }}
+  TAG: ${{ inputs.tag }}
+
+jobs:
+  linux:
+    name: Linux x64
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Get the release and what it was built from
+        run: |
+          mkdir rebuild
+          cp tools/rebuild.py tools/rebuild-linux.sh rebuild/
+          git fetch --depth 1 origin "refs/tags/$TAG"
+          git archive --format=tar -o rebuild/source.tar FETCH_HEAD
+          .github/scripts/release-proof.sh "$TAG" linux-x64 "$(git rev-parse 'FETCH_HEAD^{tree}')" rebuild
+      - name: Build it again and compare
+        run: docker run --rm -v "$PWD/rebuild:/rebuild" ubuntu:22.04 bash /rebuild/rebuild-linux.sh "${TAG#v}"
+
+  windows:
+    name: Windows x64
+    runs-on: windows-latest
+    timeout-minutes: 120
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # The scripts are of this branch, and the code of the release is put in
+      # the same folder as when it was built: the program has the paths in it.
+      - name: Get the release and what it was built from
+        run: |
+          work=$(cygpath -u "$RUNNER_TEMP")/rebuild
+          mkdir -p "$work"
+          cp tools/rebuild.py "$work/"
+          git fetch --depth 1 origin "refs/tags/$TAG"
+          .github/scripts/release-proof.sh "$TAG" windows-x64 "$(git rev-parse 'FETCH_HEAD^{tree}')" "$work"
+          git checkout --quiet --force FETCH_HEAD
+      - name: Build it again and compare
+        run: |
+          work=$(cygpath -u "$RUNNER_TEMP")/rebuild
+          settings=$(python -I "$work/rebuild.py" values "$work/build.json" windows-x64 "$work/packages" | tr -d '\r')
+          eval "$settings"
+          rustup toolchain install "$rust" --profile minimal
+          export RUSTUP_TOOLCHAIN="$rust"
+          rustc -Vv | tr -d '\r' | grep "^commit-hash: $rust_commit\$"
+          echo "The release was compiled with $compiler."
+          .github/scripts/stamp-version.sh "${TAG#v}"
+          python .github/scripts/provenance.py parts "${TAG#v}" windows-x64
+          grep '"compiler"' build-info/windows-x64.json
+          if [ -f .github/scripts/grammar-tools.sh ]; then
+            .github/scripts/grammar-tools.sh
+            export NOTEPADEX_GRAMMARS=wasm
+          fi
+          .github/scripts/build-fence.sh
+          NOTEPADEX_FENCE=$(cygpath -m "$PWD/target/fence")
+          export NOTEPADEX_FENCE
+          cargo build --workspace --release --locked --target x86_64-pc-windows-msvc
+          .github/scripts/package.sh x86_64-pc-windows-msvc "${TAG#v}"
+          # The installer cannot be the same: it has a certificate of its own
+          # in it. The programs in it can.
+          python -I "$work/rebuild.py" compare "$work/packages" dist
+      - name: Compare the programs in the installer
+        if: ${{ !cancelled() }}
+        shell: pwsh
+        run: |
+          $msi = (Get-Item "$env:RUNNER_TEMP/rebuild/packages/*.msi").FullName
+          $to = "$env:RUNNER_TEMP\msi"
+          $p = Start-Process msiexec -ArgumentList '/a', "`"$msi`"", '/qn', "TARGETDIR=`"$to`"" -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "msiexec ended with $($p.ExitCode)" }
+          $bad = 0
+          foreach ($name in 'notepadex.exe', 'notepadex-terminal.exe', 'notepadex_shell.dll') {
+            $old = Get-ChildItem $to -Recurse -Filter $name | Select-Object -First 1
+            if (-not $old) { throw "$name is not in the installer" }
+            if ((Get-FileHash $old.FullName).Hash -eq (Get-FileHash "target/x86_64-pc-windows-msvc/release/$name").Hash) {
+              Write-Output "the same  $name"
+            } else { Write-Output "DIFFERENT $name"; $bad = 1 }
+          }
+          exit $bad

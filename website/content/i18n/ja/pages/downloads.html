@@ -1,13 +1,13 @@
 title: ダウンロード
 summary: Windows、macOS、Linux 向けの NotepadEX をダウンロードできます。インストーラー、ポータブル版パッケージ、SHA-256 ダイジェストがあり、ブラウザーで Web アプリを使うこともできます。
 seotitle: Windows、macOS、Linux 向け NotepadEX のダウンロード | NotepadEX
-updated: 2026-12-10
+updated: 2026-12-30
 ---
 <h1 class="title">ダウンロード</h1>
 <div class="notice">
   <p class="label">現在のバージョン: {{version}}</p>
   <p class="actions">{{buttons}}</p>
-  <p class="small">ポータブル版パッケージ、Web アプリのパッケージ、SHA-256 ダイジェストは <a href="{{latest}}">v{{version}} のリリースページ</a>にあります。最初のビルドはまだコード署名も公証もされていないため、Windows と macOS では開く前に一度確認が表示されます。</p>
+  <p class="small">ポータブルパッケージ、Web アプリのパッケージ、SHA-256 ダイジェストは <a href="{{latest}}">v{{version}} のリリースページ</a>にあります。パッケージはまだコード署名も公証もされていないため、Windows と macOS は開く前に一度確認します。</p>
 </div>
 
 <h2 class="heading">すべてのリリース</h2>
@@ -24,12 +24,18 @@ updated: 2026-12-10
     <tr><td><code>NotepadEX-&lt;version&gt;-macos-universal.dmg</code>、<code>.zip</code></td><td>Apple シリコンと Intel の Mac に対応した macOS アプリ。アプリケーションフォルダーにドラッグします。</td></tr>
     <tr><td><code>notepadex_&lt;version&gt;_amd64.deb</code></td><td>64 ビット版の Debian、Ubuntu とその派生ディストリビューション向けのパッケージ。</td></tr>
     <tr><td><code>NotepadEX-&lt;version&gt;-linux-x64.tar.gz</code></td><td>GTK 3 を備えた 64 ビット版 Linux 向けのポータブル版パッケージ。</td></tr>
+    <tr><td><code>NotepadEX-&lt;version&gt;-linux-x64.AppImage</code></td><td>ほとんどの 64 ビット Linux システムで動く 1 つのファイルで、インストールは不要です。</td></tr>
     <tr><td><code>NotepadEX-&lt;version&gt;-web.zip</code></td><td>自分のサーバーでホストするための、静的ファイル一式の Web アプリ。</td></tr>
     <tr><td><code>*.sha256</code></td><td>上記の各ファイルの SHA-256 ダイジェスト。ダウンロードの検証に使います。</td></tr>
+    <tr><td><code>*.sha256.minisig</code></td><td>各ダイジェストの署名です。<a href="/code-signing-policy/#check">ダウンロードを確認する</a>を参照してください。</td></tr>
+    <tr><td><code>*.patch</code></td><td>以前のバージョンからの変更分です。NotepadEX が更新のために自分でダウンロードします。</td></tr>
     <tr><td>ソースコード</td><td>タグ付けされたソースの zip と tar.gz（GitHub から）。</td></tr>
   </tbody>
 </table>
 </div>
+<h2 class="heading" id="code-signing-policy">コード署名ポリシー</h2>
+<p>NotepadEX は、Windows パッケージの署名のため SignPath Foundation に申請中です。無料のコード署名は <a href="https://signpath.io/">SignPath.io</a> が提供し、証明書は <a href="https://signpath.org/">SignPath Foundation</a> のものです。それまでは署名されません。<a href="/code-signing-policy/">コード署名ポリシー</a>には、誰がリリースを承認し、ダウンロードをどう確認するかが、<a href="/privacy/">プライバシーポリシー</a>には、NotepadEX がインターネットで何を送るかが書かれています。</p>
+
 <p class="muted small">32 ビット x86 版と ARM64 版のビルドはまだありません。</p>
 
 <h2 class="heading" id="web-app">Web アプリ</h2>

@@ -1,0 +1,69 @@
+<!--
+title: Všetko v jednom okne
+seo: Diagramy, poznámky a logy v jednom okne
+description: Otvorte si každú časť snímky NotepadEX sami: Explorer, draw.io, Excalidraw, živý Markdown, log a Graph View, z ponuky či palety príkazov.
+-->
+<p>Toto je jedno okno NotepadEX s diagramom, kresbou, poznámkou a logom otvorenými vedľa seba, Explorerom vľavo a grafom poznámok vpravo. Nič z toho nepotrebuje plugin. Táto stránka ukazuje, ako otvoriť každú časť z ponúk a z <a href="/docs/customize/title-bar-and-palette/">palety príkazov</a>.</p>
+<figure><img src="/docs-img/workspace.webp" alt="NotepadEX v tmavom režime: Explorer vľavo, diagram draw.io nad kresbou Excalidraw, poznámka Markdown a log súbor v rozdelených pohľadoch a Graph View vpravo"><figcaption>Šesť častí NotepadEX v jednom okne.</figcaption></figure>
+
+<h2>Každá časť a jej príkaz</h2>
+<p>Stlačte <kbd>Ctrl+Shift+P</kbd>, napíšte niekoľko písmen názvu z posledného stĺpca a stlačte <kbd>Enter</kbd>.</p>
+<table>
+<thead><tr><th>Na snímke</th><th>V ponukách</th><th>V palete príkazov</th></tr></thead>
+<tbody>
+<tr><td><a href="#explorer">Explorer</a>, vľavo</td><td><b>Zobraziť &gt; Explorer (Folder as Workspace)</b></td><td><code>View: Explorer (Folder as Workspace)</code></td></tr>
+<tr><td><a href="#drawio">Diagram draw.io</a>, hore</td><td><b>Súbor &gt; New draw.io Diagram</b></td><td><code>File: New draw.io Diagram</code></td></tr>
+<tr><td><a href="#excalidraw">Kresba Excalidraw</a>, vľavo dole</td><td><b>Súbor &gt; New Excalidraw Drawing</b></td><td><code>File: New Excalidraw Drawing</code></td></tr>
+<tr><td><a href="#markdown">Živý Markdown</a>, vpravo dole</td><td><b>Zobraziť &gt; Live Markdown Editing</b> (<kbd>Ctrl+Shift+M</kbd>)</td><td><code>View: Live Markdown Editing</code></td></tr>
+<tr><td><a href="#log">Prehliadač záznamov</a>, pod poznámkou</td><td><b>Zobraziť &gt; Log Viewer</b></td><td><code>View: Log Viewer</code></td></tr>
+<tr><td><a href="#graph">Graph View</a>, vpravo</td><td><b>Zobraziť &gt; Graph View</b></td><td><code>View: Graph View</code></td></tr>
+<tr><td><a href="#split">Rozdelené pohľady</a></td><td><b>Zobraziť &gt; Presunúť/Klonovať aktuálny dokument &gt; Presunúť do druhého zobrazenia</b></td><td><code>View: Move/Clone Current Document: Move to Other View</code></td></tr>
+</tbody>
+</table>
+
+<h2 id="explorer">Explorer</h2>
+<p>Zvoľte <b>Súbor &gt; Otvoriť priečinok ako pracovný priestor...</b> (<code>File: Open Folder as Workspace...</code>) a vyberte priečinok. Explorer sa otvorí s jeho súbormi. <b>Zobraziť &gt; Explorer (Folder as Workspace)</b> ho potom zobrazuje a skrýva.</p>
+<ul>
+<li><b>Open Editors</b> vypisuje otvorené dokumenty. Odznak počíta neuložené, ktoré majú bodku.</li>
+<li>Strom priečinkov nesie názov vášho priečinka. Kliknutím súbor otvoríte.</li>
+<li><b>Outline</b> a <b>Timeline</b> dole sú spočiatku zbalené. Kliknutím zobrazíte symboly aktuálneho súboru alebo jeho staršie verzie.</li>
+</ul>
+<p>Viac v časti <a href="/docs/files/workspace-and-projects/">Pracovný priestor a projekty</a>.</p>
+
+<h2 id="drawio">Diagram draw.io</h2>
+<p>Otvorte súbor <code>.drawio</code> ako každý iný alebo vytvorte nový cez <b>Súbor &gt; New draw.io Diagram</b>. Tvary sú vľavo, strany pod diagramom a farby, čiary a <b>Layers</b> vpravo. Tlačidlo <b>Panels</b> (<code>Diagram: Show / Hide Panels</code>) skryje obe strany. Diagram má farby vášho motívu; <b>Original</b> (<code>Diagram: Original Colours On / Off</code>) zobrazí farby zo súboru a <b>Open as Text</b> (<code>Diagram: Show as Text / as Diagram</code>) zobrazí XML.</p>
+
+<h2 id="excalidraw">Kresba Excalidraw</h2>
+<p>Otvorte súbor <code>.excalidraw</code> alebo zvoľte <b>Súbor &gt; New Excalidraw Drawing</b>. Stlačte <kbd>P</kbd> pre pero použité na snímke, <kbd>A</kbd> pre šípku a <kbd>T</kbd> pre text. Panel vpravo nastavuje ťah, výplň, nedbalosť, hrany a typ šípky pre ďalší alebo vybraný tvar.</p>
+<p>Viac o oboch v časti <a href="/docs/files/excalidraw-and-drawio/">Excalidraw a draw.io</a>.</p>
+
+<h2 id="markdown">Živá úprava Markdownu</h2>
+<p>Otvorte súbor <code>.md</code> a stlačte <kbd>Ctrl+Shift+M</kbd>, alebo zvoľte <b>Zobraziť &gt; Live Markdown Editing</b>. Nadpisy, zoznamy a tabuľky sa zobrazujú tak, ako budú vyzerať, a riadok s kurzorom ukazuje svoj Markdown. <b>Zobraziť &gt; Markdown Formatting Bar</b> (<code>View: Markdown Formatting Bar</code>) zobrazuje a skrýva lištu nad poznámkou.</p>
+<p>Farby na okraji sú história zmien: oranžová pre ešte neuložené riadky, zelená pre uložené. Viac v časti <a href="/docs/notes/live-markdown/">Živá úprava Markdownu</a>.</p>
+
+<h2 id="log">Prehliadač záznamov</h2>
+<p>Otvorte log a zvoľte <b>Zobraziť &gt; Log Viewer</b>. Tlačidlá hore počítajú riadky jednotlivých úrovní a kliknutím úroveň skryjete: na snímke je <b>Info</b> vypnuté, takže ostávajú chyby a varovania. Fungujú v ňom tieto príkazy:</p>
+<table>
+<thead><tr><th>Ak chcete</th><th>V prehliadači</th><th>V palete príkazov</th></tr></thead>
+<tbody>
+<tr><td>Zlúčenie s iným logom podľa času</td><td><b>Add Log</b></td><td><code>Log Viewer: Add Logs</code></td></tr>
+<tr><td>Prechod na čas</td><td>Pole <b>Ísť na</b> (<kbd>Ctrl+G</kbd>)</td><td><code>Log Viewer: Go to Time</code></td></tr>
+<tr><td>Prechod na ďalšiu či predchádzajúcu chybu</td><td>Dve tlačidlá <b>Chyba</b></td><td><code>Log Viewer: Next Error</code>, <code>Log Viewer: Previous Error</code></td></tr>
+<tr><td>Farbenie slov alebo riadkov</td><td><b>Highlight...</b></td><td><code>Log Viewer: Highlight Rules</code></td></tr>
+<tr><td>Opätovné zobrazenie každého riadka</td><td></td><td><code>Log Viewer: Clear Filters</code></td></tr>
+</tbody>
+</table>
+<p>Viac v časti <a href="/docs/files/log-viewer/">Prehliadač záznamov</a>.</p>
+
+<h2 id="graph">Graph View</h2>
+<p>Otvorte priečinok s poznámkami a zvoľte <b>Zobraziť &gt; Graph View</b>. Každá bodka je poznámka a každá čiara odkaz; kliknutím na bodku otvoríte jej poznámku. Tlačidlo <b>Local</b>, alebo <b>Zobraziť &gt; Local Graph</b> (<code>View: Local Graph</code>), zobrazí len poznámky v okolí aktuálnej. Tlačidlo s dvoma šípkami (<code>Graph: Large Graph</code>) zväčší graf cez celé okno.</p>
+<p>Viac v časti <a href="/docs/notes/linked-notes-and-graph/">Odkazy, značky a graf</a>.</p>
+
+<h2 id="split">Usporiadanie vedľa seba</h2>
+<ol class="steps" data-howto="Usporiadajte dokumenty vedľa seba v NotepadEX">
+<li>Otvorte dokumenty. Každý dostane kartu.</li>
+<li>Potiahnite kartu k ľavému, pravému, hornému alebo dolnému okraju pohľadu. Zvýraznenie ukáže, kam pôjde.</li>
+<li>Pustite a ťahaním líšt medzi pohľadmi upravte ich veľkosť.</li>
+<li>Potiahnite panel, napríklad Explorer alebo Graph View, za názov na inú stranu okna.</li>
+</ol>
+<p>Z klávesnice <code>View: Move/Clone Current Document: Move to Other View</code> presunie dokument a <kbd>F8</kbd> (<code>View: Focus on Another View</code>) prejde na ďalší pohľad. Viac v časti <a href="/docs/editing/tabs-and-views/">Karty a rozdelené pohľady</a>.</p>

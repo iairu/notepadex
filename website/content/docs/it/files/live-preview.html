@@ -1,0 +1,45 @@
+<!--
+title: Anteprima dal vivo per pagine web
+nav: Anteprima dal vivo per pagine web
+seo: Anteprima dal vivo dell'HTML nel browser
+description: Vedi una pagina HTML aggiornarsi nel browser mentre scrivi in NotepadEX, con CSS e JavaScript, prima di salvare. Puoi aprirla anche sul telefono.
+-->
+<p><b>Visualizza &gt; Live Preview in Browser</b> apre nel browser la pagina HTML che stai modificando e la aggiorna mentre scrivi, prima di salvare. Si vedono anche le modifiche a fogli di stile, script e immagini, anche quando le fa un altro programma.</p>
+
+<h2 id="start">Mostrare una pagina</h2>
+<ol class="steps" data-howto="Anteprima dal vivo di una pagina HTML nel browser">
+<li>Apri un file HTML salvato (<code>.html</code> o <code>.htm</code>).</li>
+<li>Scegli <b>Visualizza &gt; Live Preview in Browser</b>, oppure eseguilo dalla <a href="/docs/customize/title-bar-and-palette/">palette dei comandi</a> (<kbd>Ctrl+Shift+P</kbd>). La pagina si apre nel browser predefinito.</li>
+<li>Modifica la pagina, o un foglio di stile o uno script che usa, e guarda il browser.</li>
+</ol>
+<p>Una piccola finestra contiene l'indirizzo, un link da copiare per un altro browser e <b>Stop Preview</b>. L'anteprima continua quando chiudi quella finestra, finché non la fermi o chiudi NotepadEX.</p>
+<p>Il modo in cui la pagina si aggiorna dipende da ciò che modifichi:</p>
+<ul>
+<li>I <b>fogli di stile</b> vengono sostituiti subito. La pagina mantiene la posizione e ciò che vi hai digitato.</li>
+<li>Anche le <b>pagine senza script</b> cambiano sul posto.</li>
+<li><b>Script, immagini e pagine con script</b> ricaricano la pagina dopo una breve pausa nella digitazione.</li>
+</ul>
+<p><b>Visualizza &gt; Visualizza file corrente in</b> funziona come in Notepad++: apre il file salvato stesso, senza aggiornamenti. Se NotepadEX non trova il tuo Chrome, scegli il suo programma in <b>Configurazione &gt; Preferenze &gt; Integrations</b>.</p>
+
+<h2 id="folder">File in una cartella superiore</h2>
+<p>Il browser riceve i file nella cartella della pagina e nelle sue sottocartelle. Quando una pagina usa qualcosa di una cartella superiore, come <code>../style.css</code>, la finestra lo elenca sotto <b>Not in this folder</b>. Fai clic su <b>...</b> accanto a <b>Folder</b> e scegli la cartella che ha tutto.</p>
+
+<h2 id="phone">Aprirla sul telefono</h2>
+<ol>
+<li>Collega il telefono alla stessa rete del computer.</li>
+<li>Nella finestra dell'anteprima, attiva <b>Let phones and other devices on my network open it</b>.</li>
+<li>Scansiona il codice con la fotocamera del telefono. Se Windows chiede del firewall, consenti NotepadEX sulle reti private.</li>
+</ol>
+<p>Se il telefono non trova nulla e la finestra offre più indirizzi, scegline un altro. Alcune reti ospiti tengono separati i dispositivi; lì non funziona.</p>
+<p>È disattivato all'inizio, e di nuovo disattivato a ogni nuova anteprima. Mentre è attivo, chiunque abbia il link può aprire i file nella cartella. La connessione non è cifrata, quindi usalo in reti di cui ti fidi.</p>
+
+<h2 id="safety">Cosa possono raggiungere gli altri</h2>
+<ul>
+<li>Possono collegarsi solo i browser su questo computer, a meno che tu non faccia entrare altri dispositivi.</li>
+<li>La pagina si apre solo con il link di NotepadEX. Altri programmi, altri utenti del computer e altri siti web vengono rifiutati.</li>
+<li>I file nascosti come <code>.env</code> e <code>.git</code> non vengono mai inviati, né i file fuori dalla cartella o gli elenchi di file.</li>
+<li>Gli script della pagina possono leggere altri file nella cartella se ne conoscono i nomi. Fai l'anteprima solo di pagine di cui ti fidi, e non da una cartella piena di file privati, come Download.</li>
+</ul>
+
+<h2 id="limits">Cosa non fa</h2>
+<p>L'anteprima mostra file. Non esegue PHP né altri programmi server, e i moduli che inviano qualcosa non ricevono risposta. Le pagine su un server aperto tramite SFTP e i file protetti da password non si possono visualizzare in anteprima. L'app web non ha l'anteprima dal vivo, perché una pagina nel browser non può fare da server.</p>

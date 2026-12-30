@@ -12,7 +12,7 @@ description: Prohlídka okna NotepadEX: menu, panel nástrojů, karty, okraje ed
 <tbody>
 <tr><td>Titulní lišta</td><td>Název a cesta souboru, tlačítka okna a uprostřed vyhledávací pole <a href="/docs/customize/title-bar-and-palette/">palety příkazů</a> (<kbd>Ctrl+Shift+P</kbd>).</td></tr>
 <tr><td>Lišta menu</td><td>Soubor, Úpravy, Najít, Zobrazit, Formát, Syntaxe, Nastavení, Nástroje, Makro, Spustit, Pluginy, Zed Extensions, Okna a <b>?</b> (nápověda). Z klávesnice se na ni dostanete klávesou <kbd>Alt</kbd> nebo <kbd>F10</kbd>.</td></tr>
-<tr><td>Panel nástrojů</td><td>Nejběžnější příkazy jako ikony. Jeho velikost, sadu ikon a barvu nastavíte v <b>Volby &gt; Lišta nástrojových ikon</b>.</td></tr>
+<tr><td>Lišta nástrojových ikon</td><td>Nejběžnější příkazy jako ikony. Jeho velikost, sadu ikon a barvu nastavíte v <b>Volby &gt; Lišta nástrojových ikon</b>.</td></tr>
 <tr><td>Lišta karet</td><td>Jedna karta pro každý otevřený dokument. Červená ikona disku označuje neuložené změny. Pravým kliknutím na kartu otevřete její <a href="/docs/files/windows-and-tabs/">menu karty</a>.</td></tr>
 <tr><td>Editor</td><td>Text s okraji pro čísla řádků, záložky, změny v gitu, zarážky a sbalování.</td></tr>
 <tr><td>Panely</td><td>Složka jako Pracovní plocha, Seznam dokumentů, Seznam funkcí, Přehledná mapa dokumentu, Git, Terminal, výsledky hledání a další. Ukotví se na kteroukoli stranu nebo plovou. Viz <a href="/docs/files/workspace-and-projects/">Pracovní plocha a projekty</a>.</td></tr>
@@ -25,11 +25,11 @@ description: Prohlídka okna NotepadEX: menu, panel nástrojů, karty, okraje ed
 <thead><tr><th>Chcete-li</th><th>Použijte</th></tr></thead>
 <tbody>
 <tr><td>Založit nový dokument</td><td><b>Soubor &gt; Nový</b>, <kbd>Ctrl+N</kbd> nebo dvojklik na prázdnou část lišty karet</td></tr>
-<tr><td>Otevřít soubory</td><td><b>Soubor &gt; Otevřít</b>, <kbd>Ctrl+O</kbd> nebo přetáhněte soubory do okna</td></tr>
+<tr><td>Otevírání souborů</td><td><b>Soubor &gt; Otevřít</b>, <kbd>Ctrl+O</kbd> nebo přetáhněte soubory do okna</td></tr>
 <tr><td>Otevřít složku</td><td><b>Soubor &gt; Otevřít složku jako pracovní plochu</b> nebo přetáhněte složku do okna</td></tr>
-<tr><td>Uložit</td><td><b>Soubor &gt; Uložit</b>, <kbd>Ctrl+S</kbd>; <b>Uložit jako</b> <kbd>Ctrl+Alt+S</kbd>; <b>Uložit vše</b> <kbd>Ctrl+Shift+S</kbd></td></tr>
+<tr><td>Uložit</td><td><b>Soubor &gt; Uložit</b>, <kbd>Ctrl+S</kbd>; <b>Uložit jako</b> <kbd>Ctrl+Alt+S</kbd>; <b>Uložit vše</b> <kbd>Ctrl+Shift+S</kbd>. <b>Uložit jako</b> nabízí příponu, která odpovídá jazyku nebo editoru, například <code>.rs</code> nebo <code>.csv</code></td></tr>
 <tr><td>Zavřít</td><td><b>Soubor &gt; Zavřít</b>, <kbd>Ctrl+W</kbd> nebo × na kartě; <b>Zavřít vše</b> <kbd>Ctrl+Shift+W</kbd></td></tr>
-<tr><td>Znovu otevřít naposledy zavřenou kartu</td><td><kbd>Ctrl+Shift+T</kbd></td></tr>
+<tr><td>Znovu otevřít naposledy zavřenou kartu</td><td><kbd>Ctrl+Shift+T</kbd>, i když jste ho <a href="/docs/files/sessions-and-backup/#closed-without-saving">zavřeli bez uložení</a></td></tr>
 <tr><td>Znovu načíst z disku</td><td><b>Soubor &gt; Znovu načíst z disku</b>, <kbd>Ctrl+R</kbd></td></tr>
 <tr><td>Otevřít nedávný soubor</td><td>Seznam dole v menu Soubor (počet nastavíte v <b>Volby &gt; Historie posl. souborů</b>)</td></tr>
 </tbody>
@@ -51,10 +51,11 @@ description: Prohlídka okna NotepadEX: menu, panel nástrojů, karty, okraje ed
 <figure><img src="/docs-img/command-palette.webp" alt="Paleta příkazů v titulní liště, která během psaní conv up filtruje příkazy a má vybraný Edit: Convert Case to UPPERCASE"><figcaption>Paleta spustí jakýkoli příkaz z menu podle názvu a ukáže jeho zkratku.</figcaption></figure>
 
 <h2>Zkratky na Macu</h2>
-<p>Na Macu používají zkratky <kbd>Cmd</kbd> místo <kbd>Ctrl</kbd> a menu i Asociace klávesových zkratek je tak ukazují: <kbd>Cmd+S</kbd> ukládá a <kbd>Cmd+C</kbd>, <kbd>Cmd+X</kbd> a <kbd>Cmd+V</kbd> kopírují, vyjímají a vkládají. Kteroukoli zkratku změníte v <a href="/docs/customize/keyboard-shortcuts/">Nastavení &gt; Asociace klávesových zkratek</a>.</p>
+<p>Na Macu používají zkratky <kbd>Cmd</kbd> místo <kbd data-fixed="">Ctrl</kbd> a menu i Asociace klávesových zkratek je tak ukazují: <kbd>Cmd+S</kbd> ukládá a <kbd>Cmd+C</kbd>, <kbd>Cmd+X</kbd> a <kbd>Cmd+V</kbd> kopírují, vyjímají a vkládají. Kteroukoli zkratku změníte v <a href="/docs/customize/keyboard-shortcuts/">Nastavení &gt; Asociace klávesových zkratek</a>.</p>
 
 <h2>Další kroky</h2>
 <ul>
+<li>Otevírejte diagramy, poznámky a logy vedle sebe, jako v <a href="/docs/getting-started/one-window/">Vše v jednom okně</a>.</li>
 <li>Vyberte si vzhled v části <a href="/docs/customize/dark-mode-and-styles/">Tmavý režim a styly</a>.</li>
 <li>Naučte se <a href="/docs/editing/multiple-cursors/">více kurzorů</a> a <a href="/docs/search/find-and-replace/">hledání a nahrazování</a>.</li>
 <li>Otevřete složku projektu a zapněte <a href="/docs/code/language-servers/">jazykové servery</a>.</li>

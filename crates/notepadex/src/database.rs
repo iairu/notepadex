@@ -165,6 +165,8 @@ pub fn add_names(app: &mut App, start: usize, items: &mut Vec<nex_lsp::Completio
     }));
 }
 
+#[cfg(all(test, not(target_arch = "wasm32")))]
+pub use desktop::start_process;
 #[cfg(not(target_arch = "wasm32"))]
 pub use desktop::{frame, is_database, open_file, panel_ui, run, suggest, Database};
 

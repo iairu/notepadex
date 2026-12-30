@@ -1,0 +1,41 @@
+<!--
+title: Konwersja Markdown do i z Word, EPUB i HTML
+nav: Word, EPUB i HTML
+seo: Konwersja Markdown do i z Word i EPUB
+description: Eksportuj Markdown z NotepadEX do Word, EPUB lub strony, z obrazami, tabelami i matematyką, i importuj te pliki jako Markdown. Bez Pandoc.
+-->
+<p>NotepadEX eksportuje dokument Markdown jako dokument Word, książkę EPUB lub stronę internetową i zamienia dokumenty Word, książki EPUB i strony w Markdown. Konwerter jest częścią programu: nie trzeba nic instalować, działa offline w programie na komputer i w aplikacji webowej.</p>
+
+<h2>Eksport Markdown</h2>
+<p>Z dokumentem Markdown na wierzchu wybierz <b>Plik &gt; Export Markdown</b> i jedną z opcji:</p>
+<ul>
+<li><b>Word Document (.docx)</b>: z nagłówkami, listami, tabelami, przypisami i polami wyboru samego Worda. Wzory stają się równaniami, które można edytować w Wordzie.</li>
+<li><b>EPUB Book (.epub)</b>: książka EPUB 3 z rozdziałami i spisem treści, dla czytników e-booków.</li>
+<li><b>Web Page (.html)</b>: jeden plik z obrazami w środku. Otwiera się w każdej przeglądarce bez połączenia, w jasnych lub ciemnych kolorach.</li>
+</ul>
+<figure><img src="/docs-img/export-markdown.webp" alt="Menu Export Markdown w NotepadEX otwarte nad dokumentem Markdown, z pozycjami Word Document, EPUB Book i Web Page"><figcaption>Plik &gt; Export Markdown.</figcaption></figure>
+<p>Do PDF użyj <a href="/docs/files/printing/#pdf-file">Print to File (PDF)</a>.</p>
+<h3>Co jest eksportowane</h3>
+<p>Nagłówki, listy i listy zadań, tabele, cytaty i alerty, kod, odnośniki, przypisy, listy definicji, <code>$math$</code>, diagramy Mermaid oraz obrazy z plików, adresów internetowych i adresów <code>data:</code>. Jeśli obrazu nie można znaleźć lub diagramu narysować, plik i tak powstaje, a komunikat wymienia braki.</p>
+<p>Tytuł, autorzy, data i język pochodzą z YAML na początku dokumentu. Książka EPUB bierze stamtąd też okładkę:</p>
+<pre><code>---
+title: Field report
+author: [Ada Lovelace, Grace Hopper]
+date: 2026-12-22
+lang: en
+cover: cover.jpg
+---</code></pre>
+
+<h2>Import jako Markdown</h2>
+<p>Wybierz <b>Plik &gt; Import as Markdown...</b> i wskaż dokument Word (<code>.docx</code>), książkę EPUB lub stronę internetową. NotepadEX pyta, gdzie zapisać Markdown, umieszcza obrazy w folderze obok (<code>report-media</code> dla <code>report.md</code>) i go otwiera. W aplikacji webowej Markdown otwiera się w nowej karcie z obrazami w środku.</p>
+<ul>
+<li>Równania Worda i MathML stają się <code>$math$</code>.</li>
+<li>Przypisy, tabele, zagnieżdżone listy i pola wyboru pozostają tym, czym są.</li>
+<li>Śledzone zmiany są czytane jako przyjęte. Komentarze, nagłówki, stopki i spis treści są pomijane.</li>
+</ul>
+
+<p>Program na komputer czyta te pliki w <a href="/docs/files/image-and-pdf-viewers/#protection">odizolowanym procesie</a>, więc szkodliwy plik nie dosięgnie twoich innych plików.</p>
+
+<h2>Co nie przetrwa</h2>
+<p>Markdown nie ma czcionek, kolorów, układu strony ani scalonych komórek, więc są one odrzucane przy imporcie. Stare pliki <code>.doc</code> trzeba najpierw zapisać jako <code>.docx</code>, a e-booków z zabezpieczeniem przed kopiowaniem nie da się przeczytać.</p>
+<p>Aby zrobić stronę internetową z całego folderu notatek, zobacz <a href="/docs/notes/publish-as-website/">Publikowanie notatek jako strony</a>.</p>

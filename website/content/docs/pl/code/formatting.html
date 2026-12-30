@@ -10,7 +10,7 @@ description: Formatuj dokumenty w NotepadEX przez Prettier, serwer języka lub f
 <h2>Który formater zostanie użyty</h2>
 <p>Domyślnie (<code>"formatter": "auto"</code>) NotepadEX próbuje po kolei:</p>
 <ol>
-<li><b>Prettier</b> dla języków, które formatuje: JavaScript, TypeScript, JSON, CSS, SCSS, HTML, Markdown, YAML, GraphQL i innych. Używa Prettiera z projektu (<code>node_modules/.bin/prettier</code>), tego ze zmiennej <code>PATH</code> lub za pierwszym razem instaluje go przez npm. Plik konfiguracyjny Prettiera w projekcie jest uwzględniany.</li>
+<li><b>Prettier</b> dla języków, które formatuje: JavaScript, TypeScript, JSON, CSS, SCSS, HTML, Markdown, YAML, GraphQL i innych. Używa Prettiera z projektu (<code>node_modules/.bin/prettier</code>), tego ze zmiennej <code>PATH</code> albo proponuje instalację przez npm: kliknij <b>Install Prettier?</b> na pasku stanu. Pytanie pojawia się samo, gdy ręcznie formatujesz dokument. Plik konfiguracyjny Prettiera w projekcie jest uwzględniany.</li>
 <li><b>Serwera języka</b> danego pliku, jeśli potrafi formatować.</li>
 <li><b>Programu formatującego</b> znalezionego na komputerze, takiego jak rustfmt, gofmt, ruff lub black, clang-format, shfmt, stylua lub taplo.</li>
 </ol>
@@ -27,5 +27,6 @@ description: Formatuj dokumenty w NotepadEX przez Prettier, serwer języka lub f
   }
 }</code></pre>
 <p><code>"formatter"</code> może mieć wartość <code>"auto"</code>, <code>"language_server"</code>, <code>"prettier"</code>, polecenia zewnętrznego (dostaje tekst na standardowe wejście, a <code>{buffer_path}</code> w jego argumentach to ścieżka pliku) lub listy takich wartości, uruchamianych jedna po drugiej.</p>
+<p>W folderze, któremu nie <a href="/docs/files/workspace-and-projects/#trust">ufasz</a>, nie uruchamia się żaden program formatujący, niezależnie od ustawień projektu.</p>
 <p>Formatowanie to jeden krok cofania: <kbd>Ctrl+Z</kbd> je cofa.</p>
-<div class="callout"><p>Aplikacja webowa formatuje za pomocą wbudowanych <a href="/docs/code/language-servers/">serwerów języków</a>: JSON, CSS, HTML, JavaScript, TypeScript i YAML. Prettier i inne programy formatujące wymagają programu na komputer.</p></div>
+<div class="callout"><p>Aplikacja webowa formatuje za pomocą wbudowanych <a href="/docs/code/language-servers/">serwerów języków</a>: JSON, CSS, HTML, JavaScript, TypeScript, YAML, Python, Go i Dockerfile. Prettier i inne programy formatujące wymagają programu na komputer.</p></div>

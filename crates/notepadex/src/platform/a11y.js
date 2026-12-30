@@ -138,6 +138,9 @@ function describe(node, zoom, corner) {
     if (node.line) element.dataset.line = "";
     if (node.line && !node.text) element.replaceChildren(document.createElement("br"));
     else element.textContent = node.text;
+    // what is underlined on it
+    attribute(element, "aria-description", node.description);
+    attribute(element, "aria-invalid", node.invalid);
     return;
   }
   const doc = node.document;

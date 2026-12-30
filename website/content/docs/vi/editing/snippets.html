@@ -1,0 +1,55 @@
+<!--
+title: Snippet
+seo: Snippet: khối văn bản từ một từ ngắn
+description: Gõ một từ ngắn, nhấn Tab để có cả khối văn bản với chỗ cần điền. Tạo snippet cho mọi tệp hay một ngôn ngữ, hoặc dùng từ tiện ích Zed.
+-->
+<p>Snippet là một khối văn bản đằng sau một từ ngắn: một hàm, một thư trả lời, một bảng. Gõ từ đó, nhấn <kbd>Tab</kbd>, khối thế vào chỗ. <kbd>Tab</kbd> sau đó đi từ chỗ cần điền này sang chỗ khác.</p>
+<figure><img src="/docs-img/snippets.webp" alt="Cửa sổ Snippets với danh sách snippet ở bên trái và từ ngắn, tên, ngôn ngữ, văn bản của một snippet ở bên phải"><figcaption>Thiết đặt &gt; Snippets.</figcaption></figure>
+
+<h2>Tạo một snippet</h2>
+<ol>
+<li>Mở <b>Thiết đặt &gt; Snippets...</b> rồi nhấn <b>Mới</b>. Nếu đang chọn văn bản trong tài liệu, snippet bắt đầu với văn bản đó.</li>
+<li>Gõ một <b>Short word</b>, hoặc nhiều từ cách nhau bằng dấu phẩy.</li>
+<li>Chọn <b>Ngôn ngữ</b>, hoặc <b>All languages</b>. Snippet mới dành cho ngôn ngữ của tài liệu.</li>
+<li>Viết <b>Văn bản</b>. Chọn một phần và nhấn <b>Add Place</b> để biến nó thành chỗ cần điền, rồi nhấn <b>Add End</b> ở nơi con trỏ nên kết thúc.</li>
+</ol>
+<p>Thay đổi được lưu khi bạn thực hiện. <b>Nhập...</b> thêm snippet từ tệp snippet của VS Code hoặc Zed; không có trong ứng dụng web.</p>
+
+<h2>Chèn snippet</h2>
+<table>
+<thead><tr><th>Phím</th><th>Chức năng</th></tr></thead>
+<tbody>
+<tr><td><kbd>Tab</kbd> sau một từ ngắn</td><td>Chèn snippet, thụt lề theo dòng hiện tại</td></tr>
+<tr><td><kbd>Tab</kbd></td><td>Đến chỗ tiếp theo, và cuối cùng đến cuối</td></tr>
+<tr><td><kbd>Shift+Tab</kbd></td><td>Quay lại chỗ trước</td></tr>
+<tr><td><kbd>Esc</kbd></td><td>Thoát snippet; di chuyển con trỏ ra khỏi các chỗ của nó cũng vậy</td></tr>
+</tbody>
+</table>
+<p>Một lần <b>Hoàn tác</b> lấy lại cả khối. Snippet cũng có trong <a href="/docs/editing/auto-completion/">danh sách hoàn thành</a> và, dưới dạng <b>Snippet: name</b>, trong bảng lệnh, có thể đặt nó quanh văn bản đang chọn.</p>
+<p>Ở mọi nơi khác <kbd>Tab</kbd> làm như trước. Khi danh sách hoàn thành đang mở, <kbd>Tab</kbd> lấy mục bạn đã đi đến bằng phím mũi tên. Nếu chưa đi đến mục nào, từ ngắn đầy đủ trở thành snippet của nó. Gợi ý AI hiện tại con trỏ được ưu tiên trước.</p>
+<p>Nếu nhiều snippet có cùng từ, snippet của bạn đứng trước của tiện ích, và snippet cho ngôn ngữ đứng trước snippet cho mọi ngôn ngữ.</p>
+
+<h2 id="text">Văn bản có thể chứa gì</h2>
+<table>
+<thead><tr><th>Ghi</th><th>Để được</th></tr></thead>
+<tbody>
+<tr><td><code>$1</code>, <code>$2</code></td><td>Các chỗ cần điền, theo thứ tự này</td></tr>
+<tr><td><code>${1:name}</code></td><td>Một chỗ có sẵn chữ để giữ hoặc gõ đè</td></tr>
+<tr><td><code>$1</code> lần nữa</td><td>Những gì gõ ở chỗ đầu, được lặp lại khi bạn gõ</td></tr>
+<tr><td><code>${1|one,two|}</code></td><td>Một chỗ có danh sách để chọn</td></tr>
+<tr><td><code>$0</code></td><td>Nơi con trỏ kết thúc; không có thì ở cuối</td></tr>
+<tr><td><code>$TM_FILENAME</code>, <code>$TM_FILENAME_BASE</code>, <code>$TM_DIRECTORY</code>, <code>$TM_FILEPATH</code></td><td>Tên tệp của tài liệu, có và không có phần mở rộng, thư mục và đường dẫn</td></tr>
+<tr><td><code>$TM_SELECTED_TEXT</code>, <code>$CLIPBOARD</code></td><td>Văn bản đã chọn, hoặc đang ở bảng tạm</td></tr>
+<tr><td><code>$TM_CURRENT_LINE</code>, <code>$TM_CURRENT_WORD</code>, <code>$TM_LINE_NUMBER</code>, <code>$TM_LINE_INDEX</code></td><td>Dòng, từ tại con trỏ, và số dòng tính từ 1 hoặc từ 0</td></tr>
+<tr><td><code>$CURRENT_YEAR</code>, <code>$CURRENT_MONTH</code>, <code>$CURRENT_DATE</code>, <code>$CURRENT_HOUR</code>, <code>$CURRENT_MINUTE</code>, <code>$CURRENT_SECOND</code></td><td>Ngày và giờ bằng số; cũng có <code>$CURRENT_MONTH_NAME</code>, <code>$CURRENT_DAY_NAME</code>, dạng <code>_SHORT</code> của chúng, <code>$CURRENT_YEAR_SHORT</code> và <code>$CURRENT_SECONDS_UNIX</code></td></tr>
+<tr><td><code>$UUID</code>, <code>$RANDOM</code>, <code>$RANDOM_HEX</code></td><td>Một định danh mới, sáu chữ số ngẫu nhiên, sáu chữ số thập lục phân ngẫu nhiên</td></tr>
+<tr><td><code>\$</code>, <code>\}</code>, <code>\\</code></td><td>Dấu đô la, dấu ngoặc nhọn hoặc gạch chéo ngược đúng nguyên dạng</td></tr>
+</tbody>
+</table>
+<p>Các tên khác sau dấu đô la, như <code>$this</code>, giữ nguyên. Các phép biến đổi giá trị, như <code>${TM_FILENAME/(.*)/${1:/upcase}/}</code> trong VS Code, được bỏ qua: chính giá trị được chèn.</p>
+
+<h2>Snippet của tiện ích</h2>
+<p><a href="/docs/extensions/zed-extensions/">Tiện ích Zed</a> có thể mang theo snippet, hoạt động giống vậy ngay khi tiện ích được cài. Cửa sổ liệt kê chúng dưới tên tiện ích. <b>Copy to My Snippets</b> tạo một snippet của riêng bạn để bạn sửa.</p>
+
+<h2>Chúng được giữ ở đâu</h2>
+<p>Trong <code>snippets.json</code> ở thư mục thiết đặt, theo định dạng tệp <code>.code-snippets</code> của VS Code. <a href="/docs/sync/settings-sync/">Settings Sync</a> mang chúng theo cùng phím tắt, và bản sao lưu cũng có. Mọi hồ sơ dùng chung chúng.</p>

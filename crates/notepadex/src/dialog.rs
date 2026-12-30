@@ -677,6 +677,9 @@ pub fn show_controls(
                 };
                 if state.focus.as_deref() == Some(k.as_str()) {
                     resp.request_focus();
+                    if !c.has_style("ES_MULTILINE") {
+                        select_text(&resp, state.text(&k));
+                    }
                     // a window's first frame only measures it: the focus is asked
                     // for again once the field is drawn
                     if ui.is_visible() && !ui.is_sizing_pass() {
@@ -787,6 +790,7 @@ pub fn show_controls(
                     };
                     if state.focus.as_deref() == Some(k.as_str()) {
                         resp.request_focus();
+                        select_text(&resp, state.text(&k));
                         // a window's first frame only measures it: the focus is asked
                         // for again once the field is drawn
                         if ui.is_visible() && !ui.is_sizing_pass() {
@@ -795,6 +799,9 @@ pub fn show_controls(
                     }
                     if resp.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter)) {
                         events.submitted = Some(k.clone());
+                        // The field keeps the keyboard, as on Windows: a screen
+                        // reader would read all of the dialog again.
+                        resp.request_focus();
                     }
                     if resp.has_focus() {
                         state.texts.insert(FIELD.to_string(), k.clone());
@@ -1227,6 +1234,16 @@ fn list_view(
     }
     state.selected.insert(k.to_string(), anchor);
     state.multi.insert(k.to_string(), chosen);
+}
+
+/// Selects the text of a field that gets the keyboard from the program, as
+/// Windows does: what is typed takes its place.
+fn select_text(field: &egui::Response, text: &str) {
+    use egui::text::{CCursor, CCursorRange};
+    let mut state = egui::TextEdit::load_state(&field.ctx, field.id).unwrap_or_default();
+    let all = CCursorRange::two(CCursor::new(0), CCursor::new(text.chars().count()));
+    state.cursor.set_char_range(Some(all));
+    state.store(&field.ctx, field.id);
 }
 
 /// Shows a dialog template in a window of its own (see `os_window`). Returns the events and

@@ -2,12 +2,54 @@
 title: Drucken und als PDF speichern
 nav: Drucken
 seo: Ein Dokument drucken oder als PDF speichern
-description: Drucken Sie ein Dokument mit Syntaxfarben, Zeilennummern, Rändern, Kopf- und Fußzeile oder speichern Sie es als PDF, auf jedem System und im Web.
+description: Code, Markdown-Vorschau, Tabellen, Bilder, PDFs mit Vorschau drucken oder jede Datei als PDF speichern, unter Windows, macOS, Linux und im Web.
 -->
-<p><b>Datei &gt; Drucken …</b> (<kbd>Ctrl+P</kbd>) druckt das aktive Dokument mit seinen Syntaxfarben, gestaltet nach den Einstellungen unter <b>Einstellungen &gt; Optionen &gt; Drucken</b>.</p>
+<p><b>Datei &gt; Drucken...</b> (<kbd>Ctrl+P</kbd>) öffnet das Druckfenster, mit einer Seitenvorschau neben allem, was Sie dazu einstellen können. <b>Datei &gt; Print to File (PDF)...</b> speichert dieselben Seiten als PDF.</p>
+
+<h2 id="print">Drucken</h2>
+<figure><img src="/docs-img/print-window.webp" alt="Das Druckfenster mit angehaktem Kästchen für die Markdown-Vorschau, Auswahl für Seiten, Papier und Farben und einer Vorschau der gedruckten Seite"><figcaption>Das Druckfenster mit einem Markdown-Dokument.</figcaption></figure>
+<ul>
+<li><b>Pages</b>: alle, die Auswahl oder Seiten wie <code>1-3, 5</code>; nur ungerade oder gerade Seiten; die letzte Seite zuerst.</li>
+<li><b>Paper</b>: eine Größe oder eine eigene, Hoch- oder Querformat, bis zu 16 Seiten auf einem Blatt oder ein <b>Booklet</b> zum Falten.</li>
+<li><b>Look</b>: Farben, Zeilennummern, Graustufen, Kopf- und Fußzeile, Seitenzahlen, Skalierung, Ränder und ein Wasserzeichen wie „Entwurf“.</li>
+</ul>
+<p>Die Vorschau folgt Ihrer Wahl, und die Einstellungen werden für das nächste Mal behalten. <b>Datei &gt; Sofort drucken</b> druckt auf dem Standarddrucker mit denselben Einstellungen, ohne zu fragen.</p>
+<div class="os">
+<div data-os="windows" data-label="Windows"><p>Nach <b>Drucken...</b> im Druckfenster fragt der Druckdialog von Windows nach Drucker, Eigenschaften und Kopien.</p></div><!-- /panel -->
+<div data-os="mac,linux" data-label="macOS und Linux"><p>Das Druckfenster listet die Drucker des Systems auf, mit Kopien und beidseitigem Druck.</p></div><!-- /panel -->
+<div data-os="web" data-label="Web-App"><p>Die Seiten öffnen sich im Druckdialog des Browsers, der die Drucker des Geräts auflistet. Öffnet sich nichts, erlauben Sie Pop-ups für die Website und drucken erneut.</p></div><!-- /panel -->
+</div><!-- /os -->
+
+<h2 id="paper-colours">Farben für Papier</h2>
+<p>Bei einem dunklen Design wird Text in den Farben des hellen Designs gedruckt, und jede Farbe, die für weißes Papier noch zu blass ist, wird dunkler gemacht, damit alles lesbar ist. Wählen Sie unter <b>Colours</b> <b>As on the screen</b> oder <b>Inverted</b> für die Farben Ihres Designs.</p>
+
+<h2 id="kinds">Markdown-Vorschau, Tabellen und andere Dateien</h2>
+<p>Bei Markdown druckt <b>Print the Markdown preview</b> Überschriften, Listen, Tabellen, Bilder, Callouts in ihrer Farbe, <code>==highlighted==</code>-Text, Mathematik und Mermaid-Diagramme, wie die Vorschau sie zeigt. Entfernen Sie den Haken, um den Quelltext zu drucken. Es kann mit einem Inhaltsverzeichnis beginnen, bei jeder Hauptüberschrift eine neue Seite anfangen und die Adressen von Links zeigen.</p>
+<table>
+<thead><tr><th>Datei</th><th>Was gedruckt wird</th></tr></thead>
+<tbody>
+<tr><td>CSV und Excel</td><td>Eine Tabelle oder der Text der Datei</td></tr>
+<tr><td>Notebooks</td><td>Text, Code und Ergebnisse oder nur der Code</td></tr>
+<tr><td>Webseiten</td><td>Der Quelltext oder die Seite als formatierter Text</td></tr>
+<tr><td>Word und EPUB</td><td>Das Dokument als formatierter Text</td></tr>
+<tr><td>Bilder sowie draw.io-, Excalidraw-, UMLet- und Canvas-Dateien</td><td>Das Bild oder die Zeichnung</td></tr>
+<tr><td>PDF</td><td>Seine Seiten: verkleinert, das Papier füllend oder in Originalgröße, mit oder ohne Kommentare und Formularfelder</td></tr>
+<tr><td>Dateien, die kein Text sind</td><td>Ihre Bytes, wie in der Hex-Ansicht</td></tr>
+</tbody>
+</table>
+<p>Dateien, die für den normalen Editor zu groß sind, lassen sich nicht drucken.</p>
+
+<h2 id="pdf-file">In eine PDF-Datei drucken</h2>
+<p><b>Datei &gt; Print to File (PDF)...</b> funktioniert für jede Datei der Tabelle oben. Zusätzlich zu den Papiereinstellungen bietet es:</p>
+<ul>
+<li>Lesezeichen aus den Überschriften und anklickbare Links, bei formatiertem Text.</li>
+<li>Die Version: PDF 1.4, 1.7 oder 2.0, oder PDF/A-2b und PDF/A-3b für Archive.</li>
+<li>Autor, Komprimierung und Öffnen des PDF nach dem Speichern.</li>
+</ul>
+<p>Bilder, Zeichnungen und PDFs behalten die Größe ihrer eigenen Seiten, sofern Sie kein Papier wählen.</p>
 
 <h2>Druckeinstellungen</h2>
-<p><b>Einstellungen &gt; Optionen &gt; Drucken</b> bietet dieselben Optionen wie in Notepad++:</p>
+<p><b>Einstellungen &gt; Optionen &gt; Drucken</b> hat dieselben Optionen wie in Notepad++. Zeilennummern, Farben und Ränder lassen sich auch im Druckfenster ändern:</p>
 <figure><img src="/docs-img/prefs-print.webp" alt="Die Seite Drucken der Optionen mit Zeilennummern, Farboptionen, Seitenrändern sowie den Teilen von Kopf- und Fußzeile"><figcaption>Optionen &gt; Drucken.</figcaption></figure>
 <ul>
 <li><b>Zeilennummern drucken</b>: die Zeilennummern links neben jeder Zeile.</li>

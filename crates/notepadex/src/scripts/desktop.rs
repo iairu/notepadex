@@ -748,7 +748,7 @@ fn answer_later(app: &mut App, ctx: &egui::Context) {
     let (enter, escape) = ctx.input(|i| (i.key_pressed(Key::Enter), i.key_pressed(Key::Escape)));
     let id = egui::Id::unique("script_question");
     let modal = |title: &str, add: &mut dyn FnMut(&mut Ui)| {
-        egui::Modal::new(id).show(ctx, |ui| {
+        crate::a11y::modal(ctx, id, |ui| {
             ui.set_min_width(crate::narrow::width(ui.ctx(), 320.0));
             ui.set_max_width(crate::narrow::width(ui.ctx(), 560.0));
             ui.heading(title);
@@ -870,7 +870,7 @@ fn new_script_ui(app: &mut App, ctx: &egui::Context) {
     let focus = std::mem::take(&mut app.scripts.focus_modal);
     let (enter, escape) = ctx.input(|i| (i.key_pressed(Key::Enter), i.key_pressed(Key::Escape)));
     let (mut ok, mut cancel) = (!focus && enter, escape);
-    egui::Modal::new(egui::Id::unique("new_script")).show(ctx, |ui| {
+    crate::a11y::modal(ctx, egui::Id::unique("new_script"), |ui| {
         ui.set_min_width(crate::narrow::width(ui.ctx(), 320.0));
         ui.heading("New Script");
         ui.add_space(8.0);

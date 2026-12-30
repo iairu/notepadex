@@ -916,6 +916,7 @@ impl App {
         );
         for (i, (rect, direction, cursor)) in zones.into_iter().enumerate() {
             let resp = edges
+                // (not `Sense::drag()`: Tab would go there)
                 .interact(rect, Id::unique(("window-edge", i)), Sense::DRAG)
                 .on_hover_cursor(cursor);
             crate::a11y::hidden(&resp);

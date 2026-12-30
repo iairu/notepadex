@@ -47,4 +47,13 @@ new: 0.6.7
 <li><b>Status Bar: Hide</b> hides the status bar.</li>
 <li><b>Dialog Font</b> sets the font and size of the dialogs; it takes effect after a restart.</li>
 </ul>
+<p>While documents sync with <a href="/docs/sync/dropbox-sync/">Dropbox, Google Drive or OneDrive</a>, the status bar shows a small cloud. Its mark says whether everything is up to date, being sent, waiting for the encryption password, or failed. Point at it for the details, and click it to open the Cloud Sync window.</p>
 <p>For a window with nothing but text, use <b>View &gt; Distraction Free Mode</b> or <b>View &gt; Toggle Full Screen Mode</b> (<kbd>F11</kbd>) or <b>View &gt; Post-It</b> (<kbd>F12</kbd>).</p>
+
+<h2 id="right-click-menus">Right-click menus</h2>
+<p><b>Settings &gt; Edit Popup ContextMenu</b> opens <code>contextMenu.xml</code>, which says what the editor's right-click menu holds. It has the format of Notepad++, so a file from there works too.</p>
+<ul>
+<li>Entries can be menu commands, commands of plugins, saved macros and Run commands, under names and in sub-menus of your choice.</li>
+<li>A <code>tabContextMenu.xml</code> in the settings folder does the same for the menu of the tabs.</li>
+<li>Changes apply as soon as you save the file. If it has a mistake, the status bar says so.</li>
+</ul>

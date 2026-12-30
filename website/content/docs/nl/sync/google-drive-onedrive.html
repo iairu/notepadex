@@ -1,0 +1,44 @@
+<!--
+title: Synchroniseren met Google Drive of OneDrive
+nav: Google Drive en OneDrive
+seo: Synchroniseren met Google Drive of OneDrive
+description: Bewaar je geopende NotepadEX-documenten in Google Drive of OneDrive in plaats van Dropbox, met een eigen app als je versie er geen heeft.
+-->
+<p>Synchroniseren werkt met drie diensten: Dropbox, Google Drive en OneDrive. Welke je ook kiest, het gedraagt zich hetzelfde: je geopende documenten worden bewaard in een map van je account die alleen van NotepadEX is, ze openen op elk apparaat dat aan hetzelfde account is gekoppeld, en een document sluiten verwijdert het uit de cloud en van de andere apparaten. <a href="/docs/sync/synced-sessions/">Gesynchroniseerde sessies</a> werken met alle drie.</p>
+<figure><img src="/docs-img/cloud-services.webp" alt="Het venster Cloud Sync met de lijst met diensten open: Dropbox, Google Drive en OneDrive"><figcaption>Kies de dienst in Cloud Sync.</figcaption></figure>
+
+<h2 id="turn-on">Google Drive of OneDrive koppelen</h2>
+<ol class="steps" data-howto="NotepadEX synchroniseren met Google Drive of OneDrive">
+<li>Kies <b>Instellingen &gt; Cloud Sync...</b>. Is er een dienst gekoppeld, klik dan eerst op <b>Unlink</b>: de dienst kan alleen worden gewijzigd als er niets gekoppeld is.</li>
+<li>Kies <b>Google Drive</b> of <b>OneDrive</b> onder <b>Service</b>.</li>
+<li>Zegt het venster dat deze versie geen app voor de dienst heeft, registreer dan een eigen app zoals hieronder beschreven.</li>
+<li>Klik op <b>Link Google Drive...</b> of <b>Link OneDrive...</b> en sta NotepadEX toe op de pagina die in je browser opent.</li>
+<li>Doe hetzelfde op je andere apparaten, met hetzelfde account en dezelfde app.</li>
+</ol>
+
+<h2>Waar de documenten naartoe gaan</h2>
+<ul>
+<li><b>Google Drive</b>: de verborgen map voor toepassingsgegevens van je Drive. Je ziet haar niet in Drive, en geen andere toepassing kan haar lezen. NotepadEX vraagt alleen toegang tot die map, niet tot de rest van je Drive.</li>
+<li><b>OneDrive</b>: <code>Apps/NotepadEX</code> (of <code>Apps/&lt;your app's name&gt;</code>), één map per geopend document, net als in Dropbox. NotepadEX vraagt alleen toegang tot die map.</li>
+</ul>
+<p>Overstappen van de ene dienst op de andere verplaatst de documenten niet: koppel de nieuwe dienst en je geopende documenten worden ernaartoe gestuurd.</p>
+
+<h2 id="google">Je eigen Google-app</h2>
+<ol class="steps" data-howto="Een Google-app registreren om te synchroniseren">
+<li>Maak in de <a href="https://console.cloud.google.com/apis/library/drive.googleapis.com" rel="noopener">Google Cloud-console</a> een project en schakel de <b>Google Drive API</b> in.</li>
+<li>Stel in <a href="https://console.cloud.google.com/auth/overview" rel="noopener">Google Auth Platform</a> het in voor <b>External</b>-gebruikers, voeg onder <b>Data Access</b> het bereik <code>.../auth/drive.appdata</code> toe, en voeg onder <b>Audience &gt; Test users</b> je Google-account toe.</li>
+<li>Maak onder <b>Clients</b> een client. Kies voor het desktopprogramma <b>Desktop app</b>: Google stuurt de browser dan zonder instelling terug naar <code>http://127.0.0.1:48735/</code>. Kies voor de web-app <b>Web application</b>, met <code>https://www.notepadex.com</code> als geautoriseerde JavaScript-oorsprong en <code>https://www.notepadex.com/app/</code> als geautoriseerde omleidings-URI.</li>
+<li>Plak de <b>client ID</b> en het <b>client secret</b> in <b>Your own Google app</b> en klik op <b>Use this app</b>. (Google geeft desktopclients een „secret” dat het niet als geheim behandelt; NotepadEX stuurt het alleen naar Google.)</li>
+</ol>
+
+<h2 id="onedrive">Je eigen Microsoft-app</h2>
+<ol class="steps" data-howto="Een Microsoft-app registreren om te synchroniseren">
+<li>Open <a href="https://entra.microsoft.com/#view/Microsoft_AAD_RegisteredApps/ApplicationsListBlade" rel="noopener">App registrations</a> in Microsoft Entra en klik op <b>New registration</b>. Kies bij de ondersteunde accounttypen <b>Accounts in any organizational directory and personal Microsoft accounts</b>.</li>
+<li>Voeg onder <b>Authentication</b> een platform toe: <b>Mobile and desktop applications</b> met de omleidings-URI <code>http://127.0.0.1:48735/</code> voor het desktopprogramma, en <b>Single-page application</b> met <code>https://www.notepadex.com/app/</code> voor de web-app.</li>
+<li>Voeg onder <b>API permissions</b> de gedelegeerde Microsoft Graph-machtigingen <code>Files.ReadWrite.AppFolder</code> en <code>offline_access</code> toe. Er is geen client secret nodig.</li>
+<li>Plak de <b>Application (client) ID</b> in <b>Your own Microsoft app</b> en klik op <b>Use this app</b>.</li>
+</ol>
+<p>Microsoft beperkt een in de browser gemaakte koppeling tot een dag zonder gebruik: is de web-app langer niet geopend, koppel OneDrive dan opnieuw. Het desktopprogramma blijft gekoppeld.</p>
+
+<h2>Elk apparaat heeft dezelfde app nodig</h2>
+<p>Elke app heeft een eigen map, dus elk apparaat dat documenten moet delen, heeft dezelfde client ID nodig. Op de desktop stellen de variabelen <code>NOTEPADEX_GOOGLE_CLIENT_ID</code>, <code>NOTEPADEX_GOOGLE_CLIENT_SECRET</code> en <code>NOTEPADEX_ONEDRIVE_CLIENT_ID</code> de app ook in, en ze gaan vóór het venster.</p>

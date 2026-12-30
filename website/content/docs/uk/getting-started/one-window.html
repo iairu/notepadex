@@ -1,0 +1,69 @@
+<!--
+title: Усе в одному вікні
+seo: Діаграми, нотатки та журнали в одному вікні
+description: Відкрийте кожну частину знімка NotepadEX самі: Explorer, draw.io, Excalidraw, живий Markdown, переглядач журналів і граф, з меню чи палітри.
+-->
+<p>Це одне вікно NotepadEX з діаграмою, малюнком, нотаткою та журналом, відкритими поруч, Explorer ліворуч і графом нотаток праворуч. Жодна з цих речей не потребує плагіна. Ця сторінка показує, як відкрити кожну частину з меню та <a href="/docs/customize/title-bar-and-palette/">палітри команд</a>.</p>
+<figure><img src="/docs-img/workspace.webp" alt="NotepadEX у темному режимі: Explorer ліворуч, діаграма draw.io над малюнком Excalidraw, нотатка Markdown і файл журналу в поділених поданнях та граф праворуч"><figcaption>Шість частин NotepadEX в одному вікні.</figcaption></figure>
+
+<h2>Кожна частина та її команда</h2>
+<p>Натисніть <kbd>Ctrl+Shift+P</kbd>, наберіть кілька літер назви з останнього стовпця й натисніть <kbd>Enter</kbd>.</p>
+<table>
+<thead><tr><th>На знімку</th><th>У меню</th><th>У палітрі команд</th></tr></thead>
+<tbody>
+<tr><td><a href="#explorer">Explorer</a>, ліворуч</td><td><b>Подання &gt; Explorer (Folder as Workspace)</b></td><td><code>View: Explorer (Folder as Workspace)</code></td></tr>
+<tr><td><a href="#drawio">Діаграма draw.io</a>, вгорі</td><td><b>Файл &gt; New draw.io Diagram</b></td><td><code>File: New draw.io Diagram</code></td></tr>
+<tr><td><a href="#excalidraw">Малюнок Excalidraw</a>, унизу ліворуч</td><td><b>Файл &gt; New Excalidraw Drawing</b></td><td><code>File: New Excalidraw Drawing</code></td></tr>
+<tr><td><a href="#markdown">Живий Markdown</a>, унизу праворуч</td><td><b>Подання &gt; Live Markdown Editing</b> (<kbd>Ctrl+Shift+M</kbd>)</td><td><code>View: Live Markdown Editing</code></td></tr>
+<tr><td><a href="#log">Переглядач журналів</a>, під нотаткою</td><td><b>Подання &gt; Log Viewer</b></td><td><code>View: Log Viewer</code></td></tr>
+<tr><td><a href="#graph">Graph View</a>, праворуч</td><td><b>Подання &gt; Graph View</b></td><td><code>View: Graph View</code></td></tr>
+<tr><td><a href="#split">Поділені подання</a></td><td><b>Подання &gt; Перемістити/Клонувати поточний документ &gt; Перемістити до іншого подання</b></td><td><code>View: Move/Clone Current Document: Move to Other View</code></td></tr>
+</tbody>
+</table>
+
+<h2 id="explorer">Explorer</h2>
+<p>Виберіть <b>Файл &gt; Відкрити теку як робочу область...</b> (<code>File: Open Folder as Workspace...</code>) і вкажіть теку. Відкриється Explorer з її файлами. <b>Подання &gt; Explorer (Folder as Workspace)</b> потім показує та ховає його.</p>
+<ul>
+<li><b>Open Editors</b> перелічує відкриті документи. Значок рахує незбережені, що мають крапку.</li>
+<li>Дерево тек має назву вашої теки. Клацніть файл, щоб відкрити.</li>
+<li><b>Outline</b> і <b>Timeline</b> внизу спочатку згорнуті. Клацніть один, щоб побачити символи поточного файлу чи його давніші версії.</li>
+</ul>
+<p>Докладніше в <a href="/docs/files/workspace-and-projects/">Робочий простір і проєкти</a>.</p>
+
+<h2 id="drawio">Діаграма draw.io</h2>
+<p>Відкрийте файл <code>.drawio</code>, як будь-який інший, або створіть через <b>Файл &gt; New draw.io Diagram</b>. Фігури ліворуч, сторінки під діаграмою, а кольори, лінії та <b>Layers</b> праворуч. Кнопка <b>Panels</b> (<code>Diagram: Show / Hide Panels</code>) ховає обидва боки. Діаграма має кольори вашої теми; <b>Original</b> (<code>Diagram: Original Colours On / Off</code>) показує кольори з файлу, а <b>Open as Text</b> (<code>Diagram: Show as Text / as Diagram</code>) — XML.</p>
+
+<h2 id="excalidraw">Малюнок Excalidraw</h2>
+<p>Відкрийте файл <code>.excalidraw</code> або виберіть <b>Файл &gt; New Excalidraw Drawing</b>. Натисніть <kbd>P</kbd> для пера, як на знімку, <kbd>A</kbd> для стрілки та <kbd>T</kbd> для тексту. Панель праворуч задає обведення, заливку, нерівність, краї та тип стрілки наступної чи виділеної фігури.</p>
+<p>Докладніше про обидва в <a href="/docs/files/excalidraw-and-drawio/">Excalidraw і draw.io</a>.</p>
+
+<h2 id="markdown">Живе редагування Markdown</h2>
+<p>Відкрийте файл <code>.md</code> і натисніть <kbd>Ctrl+Shift+M</kbd> або виберіть <b>Подання &gt; Live Markdown Editing</b>. Заголовки, списки та таблиці показуються, як виглядатимуть, а рядок із курсором показує свій Markdown. <b>Подання &gt; Markdown Formatting Bar</b> (<code>View: Markdown Formatting Bar</code>) показує та ховає панель над нотаткою.</p>
+<p>Кольори на полі — це історія змін: помаранчевий для незбережених рядків, зелений для збережених. Докладніше в <a href="/docs/notes/live-markdown/">Живе редагування Markdown</a>.</p>
+
+<h2 id="log">Переглядач журналів</h2>
+<p>Відкрийте журнал і виберіть <b>Подання &gt; Log Viewer</b>. Кнопки вгорі рахують рядки кожного рівня, а клацання ховає той рівень: на знімку <b>Info</b> вимкнено, тож лишаються помилки та попередження. У ньому працюють такі команди:</p>
+<table>
+<thead><tr><th>Щоб</th><th>У переглядачі</th><th>У палітрі команд</th></tr></thead>
+<tbody>
+<tr><td>Об’єднати з іншим журналом за часом</td><td><b>Add Log</b></td><td><code>Log Viewer: Add Logs</code></td></tr>
+<tr><td>Перехід до часу</td><td>Поле <b>Перейти до</b> (<kbd>Ctrl+G</kbd>)</td><td><code>Log Viewer: Go to Time</code></td></tr>
+<tr><td>Перейти до наступної чи попередньої помилки</td><td>Дві кнопки <b>Помилка</b></td><td><code>Log Viewer: Next Error</code>, <code>Log Viewer: Previous Error</code></td></tr>
+<tr><td>Розфарбувати слова чи рядки</td><td><b>Highlight...</b></td><td><code>Log Viewer: Highlight Rules</code></td></tr>
+<tr><td>Знову показати всі рядки</td><td></td><td><code>Log Viewer: Clear Filters</code></td></tr>
+</tbody>
+</table>
+<p>Докладніше в <a href="/docs/files/log-viewer/">Переглядач журналів</a>.</p>
+
+<h2 id="graph">Graph View</h2>
+<p>Відкрийте теку з нотатками, потім виберіть <b>Подання &gt; Graph View</b>. Кожна крапка — нотатка, а кожна лінія — посилання; клацніть крапку, щоб відкрити нотатку. Кнопка <b>Local</b> чи <b>Подання &gt; Local Graph</b> (<code>View: Local Graph</code>) показує лише нотатки поблизу поточної. Кнопка з двома стрілками (<code>Graph: Large Graph</code>) збільшує граф на все вікно.</p>
+<p>Докладніше в <a href="/docs/notes/linked-notes-and-graph/">Посилання, теги та граф</a>.</p>
+
+<h2 id="split">Розташуйте поруч</h2>
+<ol class="steps" data-howto="Розташування документів поруч у NotepadEX">
+<li>Відкрийте документи. Кожен отримує вкладку.</li>
+<li>Перетягніть вкладку до лівого, правого, верхнього чи нижнього краю подання. Підсвітка показує, де вона опиниться.</li>
+<li>Відпустіть і перетягуйте смуги між поданнями, щоб змінювати розміри.</li>
+<li>Перетягніть панель, як-от Explorer чи Graph View, за заголовок на інший бік вікна.</li>
+</ol>
+<p>З клавіатури <code>View: Move/Clone Current Document: Move to Other View</code> переміщує документ, а <kbd>F8</kbd> (<code>View: Focus on Another View</code>) переходить до наступного подання. Докладніше в <a href="/docs/editing/tabs-and-views/">Вкладки та поділені подання</a>.</p>

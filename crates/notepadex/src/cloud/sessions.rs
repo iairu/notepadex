@@ -484,7 +484,7 @@ pub(super) fn show_manager_window(app: &mut App, ctx: &egui::Context) {
         return;
     }
     let mut intents = Vec::new();
-    egui::Modal::new(egui::Id::unique("session_manager_pick")).show(ctx, |ui| {
+    crate::a11y::modal(ctx, egui::Id::unique("session_manager_pick"), |ui| {
         ui.set_width(560.0_f32.min(ctx.content_rect().width() - 40.0));
         ui.heading("Pick a session");
         let height = (ctx.content_rect().height() * 0.55).max(160.0);
@@ -583,6 +583,13 @@ fn body(
                 manager.fresh.len()
             ),
         );
+    }
+    if cloud.pause.on {
+        ui.add_space(4.0);
+        let warn = ui.visuals().warn_fg_color;
+        let text = "Cloud sync is paused: this list is of before, and what you do here happens \
+                    in the cloud once you resume it.";
+        super::icons::line(ui, super::Icon::Pause, warn, text);
     }
     ui.add_space(6.0);
     ui.horizontal_wrapped(|ui| {
@@ -903,6 +910,7 @@ fn apply(app: &mut App, ctx: &egui::Context, intent: Intent) {
                 .unwrap_or_default();
             let missing: Vec<DocId> = docs
                 .into_iter()
+                .filter(|_| !cloud.pause.on)
                 .filter(|d| {
                     !manager.previews.contains_key(d) && manager.requested.insert(d.clone())
                 })

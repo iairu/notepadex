@@ -6,7 +6,7 @@ name: Build caches
 #
 # It runs after each run of ci.yml that passed, so nobody waits for it, and
 # can be started by hand on develop. It looks which caches are out of date
-# (another Rust, or other packages in Cargo.lock) and makes only those again,
+# (another Rust, other packages in Cargo.lock or other options for the linker) and makes only those again,
 # from the old ones. When all are up to date it takes half a minute.
 #
 # No other workflow saves a cache, for two reasons:

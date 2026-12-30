@@ -154,15 +154,26 @@ impl Store {
 
     /// The text file as it is on the disk, encrypted or not.
     fn held_path(&self, id: &str, text_file: &str) -> Option<PathBuf> {
+        self.find_text(id, text_file).ok().flatten()
+    }
+
+    /// The same. An error when the drive cannot tell whether it is there.
+    fn find_text(&self, id: &str, text_file: &str) -> io::Result<Option<PathBuf>> {
         if !is_valid_id(id) || !is_valid_id(text_file) {
-            return None;
+            return Ok(None);
         }
-        [
+        for path in [
             self.sealed_path(id, text_file),
             self.text_path(id, text_file),
-        ]
-        .into_iter()
-        .find(|p| p.is_file())
+        ] {
+            match fs::metadata(&path) {
+                Ok(m) if m.is_file() => return Ok(Some(path)),
+                Ok(_) => {}
+                Err(e) if e.kind() == io::ErrorKind::NotFound => {}
+                Err(e) => return Err(e),
+            }
+        }
+        Ok(None)
     }
 
     /// Whether the session's text file is there.
@@ -344,7 +355,13 @@ impl Store {
         if !is_valid_id(id) {
             return None;
         }
-        let json = fs::read(self.file(id)).ok()?;
+        let mut tries = TRIES;
+        let json = patiently(
+            &mut tries,
+            |e| e.kind() != io::ErrorKind::NotFound,
+            || fs::read(self.file(id)),
+        )
+        .ok()?;
         let json = String::from_utf8_lossy(&json);
         match Session::from_json(&json, id) {
             Some(s) => Some(s).filter(|s| s.id == id).map(|mut s| {
@@ -391,15 +408,15 @@ impl Store {
     }
 
     fn with_texts(&self, mut session: Session) -> Session {
+        // (for all of them together: the start waits for it)
+        let mut tries = TRIES;
         for t in &mut session.tabs {
             if let (None, Some(file)) = (&t.text, &t.text_file) {
-                let path = self.held_path(&session.id, file);
-                let bytes = path.and_then(|p| {
-                    let bytes = fs::read(&p).ok()?;
-                    match is_sealed(&p) {
-                        true => self.cipher.as_ref()?.open(&bytes),
-                        false => Some(bytes),
-                    }
+                let read = || self.read_text(&session.id, file);
+                let bytes = patiently(&mut tries, |_| true, read).ok();
+                let bytes = bytes.and_then(|(bytes, sealed)| match sealed {
+                    true => self.cipher.as_ref()?.open(&bytes),
+                    false => Some(bytes),
                 });
                 // what is left of a damaged text is better than nothing
                 t.text = bytes.map(|bytes| match String::from_utf8(bytes) {
@@ -409,6 +426,23 @@ impl Store {
             }
         }
         session
+    }
+
+    /// A text file as it is on the disk, and whether it is encrypted.
+    fn read_text(&self, id: &str, text_file: &str) -> io::Result<(Vec<u8>, bool)> {
+        let path = self.find_text(id, text_file)?;
+        let path = path.ok_or(io::ErrorKind::NotFound)?;
+        Ok((fs::read(&path)?, is_sealed(&path)))
+    }
+
+    /// Whether a text cannot be read now because its drive fails or is gone:
+    /// it may be there again later. Not for one that is damaged or missing.
+    pub fn is_out_of_reach(&self, id: &str, text_file: &str) -> bool {
+        match self.read_text(id, text_file) {
+            Ok(_) => false,
+            Err(e) if e.kind() == io::ErrorKind::NotFound => !self.texts_dir(id).is_dir(),
+            Err(_) => true,
+        }
     }
 
     /// Writes a session: a crash leaves the old one or the new. A tab whose
@@ -423,8 +457,9 @@ impl Store {
         }
         create_private_dir(&self.dir)?;
         let mut new = Vec::new();
+        let mut named = false;
         let saved = self.write_texts(session, &mut new).and_then(|files| {
-            self.write_json(session, &files)?;
+            self.write_json(session, &files, &mut named)?;
             Ok(files)
         });
         match &saved {
@@ -438,6 +473,9 @@ impl Store {
                 // only when it is empty
                 let _ = fs::remove_dir(self.texts_dir(&session.id));
             }
+            // a drive that failed at the last moment: the JSON that is there may
+            // be the new one, and needs them
+            Err(_) if named => {}
             // a full disk: what was written gives its room back
             Err(_) => {
                 for file in new {
@@ -458,10 +496,13 @@ impl Store {
         let mut files = Vec::with_capacity(session.tabs.len());
         for t in &session.tabs {
             // a text at hand that is not encrypted yet is written again
-            let held = (t.text_file.as_ref()).filter(|f| match &t.text {
-                Some(_) => self.holds_as_written(&session.id, f),
-                None => self.holds(&session.id, f),
-            });
+            let held = match (&t.text_file, &t.text) {
+                (Some(f), Some(_)) => Some(f).filter(|f| self.holds_as_written(&session.id, f)),
+                // a drive that cannot be asked now may still have the text: the
+                // session must not be stored without it
+                (Some(f), None) => self.find_text(&session.id, f)?.map(|_| f),
+                (None, _) => None,
+            };
             files.push(match (held, &t.text) {
                 (Some(file), _) => Some(file.clone()),
                 (None, Some(text)) if !text.is_empty() => {
@@ -488,15 +529,24 @@ impl Store {
         Ok(files)
     }
 
-    fn write_json(&self, session: &Session, text_files: &[Option<String>]) -> io::Result<()> {
+    /// `named` is set once the new JSON may have the name of the old one.
+    fn write_json(
+        &self,
+        session: &Session,
+        text_files: &[Option<String>],
+        named: &mut bool,
+    ) -> io::Result<()> {
         let tmp = self.dir.join(format!("{}.json.tmp", session.id));
         let written = create_private(&tmp)
             .and_then(|mut f| {
                 f.write_all(session.to_json_with(text_files).as_bytes())?;
                 f.sync_all()
             })
-            .and_then(|()| fs::rename(&tmp, self.file(&session.id)))
-            .map(|()| flush_name(&self.file(&session.id)));
+            .and_then(|()| {
+                *named = true;
+                fs::rename(&tmp, self.file(&session.id))
+            })
+            .and_then(|()| flush_name(&self.file(&session.id)));
         if written.is_err() {
             // a full disk: the half of it gives its room back
             let _ = fs::remove_file(&tmp);
@@ -659,6 +709,29 @@ impl Store {
     }
 }
 
+/// How often a file that cannot be read is tried again, and after how long: a
+/// drive may fail for a moment.
+const TRIES: u32 = 5;
+const WAIT: std::time::Duration = std::time::Duration::from_millis(50);
+
+/// Does `f` until it goes well, or fails in a way that is not `worth` another
+/// try, or there are no `tries` left.
+fn patiently<T>(
+    tries: &mut u32,
+    worth: impl Fn(&io::Error) -> bool,
+    f: impl Fn() -> io::Result<T>,
+) -> io::Result<T> {
+    loop {
+        match f() {
+            Err(e) if *tries > 0 && worth(&e) => {
+                *tries -= 1;
+                std::thread::sleep(WAIT);
+            }
+            done => return done,
+        }
+    }
+}
+
 /// The version of the JSON since which texts can be encrypted.
 const SEALS: u64 = 5;
 
@@ -687,18 +760,41 @@ fn create_private(path: &Path) -> io::Result<File> {
 }
 
 /// Waits until the disk has the new name of a file: else a power cut brings
-/// the old session back, whose texts are removed next. (As in nex-core's
-/// `safe_write`.)
-fn flush_name(path: &Path) {
+/// the old session back, whose texts are removed next. An error when the drive
+/// failed. A file system that cannot flush a folder is none.
+fn flush_name(path: &Path) -> io::Result<()> {
     // the folder has the names of its files
     #[cfg(unix)]
-    let flushed = path.parent().and_then(|dir| File::open(dir).ok());
+    let flushed = File::open(path.parent().unwrap_or(path)).and_then(|f| f.sync_all());
     // NTFS has them in its journal, which is flushed with any file
     #[cfg(not(unix))]
-    let flushed = OpenOptions::new().write(true).open(path).ok();
-    if let Some(f) = flushed {
-        let _ = f.sync_all();
+    let flushed = OpenOptions::new()
+        .write(true)
+        .open(path)
+        .and_then(|f| f.sync_all());
+    match flushed {
+        Err(e) if drive_failed(&e) => Err(e),
+        _ => Ok(()),
     }
+}
+
+/// Whether the drive does not work, is gone, or can no longer be written. (As
+/// in nex-core's `safe_write`, but for the network.)
+fn drive_failed(e: &io::Error) -> bool {
+    // I/O error, no such address, no memory, no such device
+    #[cfg(unix)]
+    const FAILED: &[i32] = &[5, 6, 12, 19];
+    // not ready, write fault, general failure, I/O error, not connected
+    #[cfg(not(unix))]
+    const FAILED: &[i32] = &[21, 29, 31, 1117, 1167];
+    e.raw_os_error().is_some_and(|n| FAILED.contains(&n))
+        || matches!(
+            e.kind(),
+            io::ErrorKind::NotFound
+                | io::ErrorKind::ReadOnlyFilesystem
+                | io::ErrorKind::StorageFull
+                | io::ErrorKind::QuotaExceeded
+        )
 }
 
 fn create_private_dir(path: &Path) -> io::Result<()> {
@@ -811,7 +907,7 @@ mod tests {
         store.save(&s).unwrap();
         assert!(!store.holds_history(ID, &other));
         let again = store.previous().unwrap();
-        assert_eq!(again.tabs[0].history, [file.clone()]);
+        assert_eq!(again.tabs[0].history, std::slice::from_ref(&file));
         assert_eq!(store.read_history(ID, &file, false).unwrap(), b"steps");
         // a session is not locked for them
         cipher.set(false);

@@ -1,0 +1,73 @@
+<!--
+title: settings.json
+seo: settings.json a nastavení pro jeden jazyk
+description: Nastavte vše v NotepadEX jako text a velikost tabulátoru, zalamování i formátování pro každý jazyk či projekt v souboru settings.json ve formátu Zed.
+-->
+<p><b>Nastavení &gt; Volby</b> obsahuje nastavení z Notepad++. Kromě toho NotepadEX čte <code>settings.json</code> ve formátu Zed. Lze jím nastavit vše, co umí Volby a menu Zobrazit, nastavení, pro která tam není místo, i nastavení jen pro jeden jazyk.</p>
+<figure><img src="/docs-img/settings-json.webp" alt="Nový settings.json: komentáře popisující účel souboru a nastavení k zapnutí, pro všechny soubory i pro jednotlivé jazyky"><figcaption>settings.json, který pro vás NotepadEX založí, vypisuje nastavení k zapnutí.</figcaption></figure>
+<p>Otevřete ho přes <b>Edit settings.json...</b> dole v okně Volby. Poprvé se vytvoří ze šablony s komentáři. Projekt může mít vlastní <code>.zed/settings.json</code> ve své kořenové složce.</p>
+<pre><code>{
+  "tab_size": 4,
+  "show_whitespaces": "none",
+  "languages": {
+    "Python": { "tab_size": 4, "hard_tabs": false, "format_on_save": "on" },
+    "Makefile": { "hard_tabs": true },
+    "Markdown": { "soft_wrap": "preferred_line_length", "preferred_line_length": 80 }
+  }
+}</code></pre>
+<p>Změny se projeví hned po uložení souboru. Obsahuje-li chybu, stavový řádek řekne kde, a dokud se neuloží bez chyby, platí to, co v něm bylo předtím. Komentáře a koncové čárky jsou povoleny.</p>
+
+<h2>Klávesy</h2>
+<table>
+<thead><tr><th>Klávesa</th><th>Co dělá</th></tr></thead>
+<tbody>
+<tr><td><code>tab_size</code></td><td>Šířka tabulátoru a velikost odsazení, 1 až 64</td></tr>
+<tr><td><code>hard_tabs</code></td><td><code>true</code> odsazuje tabulátory, <code>false</code> mezerami</td></tr>
+<tr><td><code>backspace_unindents</code></td><td><code>true</code> způsobí, že <kbd>Backspace</kbd> v odsazení odstraní celou úroveň</td></tr>
+<tr><td><code>auto_indent</code></td><td>Zapíná nebo vypíná automatické odsazování</td></tr>
+<tr><td><code>soft_wrap</code></td><td><code>"none"</code>, <code>"editor_width"</code>, <code>"preferred_line_length"</code> nebo <code>"bounded"</code></td></tr>
+<tr><td><code>preferred_line_length</code></td><td>Sloupec, na kterém se řádky zalamují, bez něj 80</td></tr>
+<tr><td><code>show_whitespaces</code></td><td><code>"all"</code> zobrazuje mezery a tabulátory, <code>"none"</code> je skrývá</td></tr>
+<tr><td><code>remove_trailing_whitespace_on_save</code></td><td>Při ukládání ořízne konce řádků</td></tr>
+<tr><td><code>ensure_final_newline_on_save</code></td><td>Při ukládání ukončí soubor zalomením řádku</td></tr>
+<tr><td><code>use_autoclose</code></td><td><code>false</code> zastaví vkládání uzavíracích závorek a uvozovek</td></tr>
+<tr><td><code>syntax_errors</code></td><td><code>false</code> zastaví podtrhávání chybné syntaxe</td></tr>
+<tr><td><code>deceptive_characters</code></td><td><code>false</code> zastaví označování neviditelných, obracených a podobně vypadajících znaků</td></tr>
+<tr><td><code>gutter.line_numbers</code></td><td><code>false</code> skryje čísla řádků</td></tr>
+<tr><td><code>formatter</code>, <code>format_on_save</code>, <code>prettier</code></td><td>Viz <a href="/docs/code/formatting/">Formátování</a></td></tr>
+<tr><td><code>buffer_font_features</code>, <code>buffer_font_fallbacks</code></td><td>Viz <a href="/docs/customize/fonts/">Písma</a></td></tr>
+<tr><td><code>sleep_tabs_after</code></td><td>Po kolika minutách se nepoužívaná karta <a href="/docs/files/windows-and-tabs/#sleeping-tabs">uspí</a> (10; <code>0</code> nikdy)</td></tr>
+<tr><td><code>tabs_memory_limit</code></td><td>Kolik megabajtů smí přibližně zabírat všechny otevřené karty dohromady, než se ty mimo dohled <a href="/docs/files/windows-and-tabs/#sleeping-tabs">uspí</a> dříve (256; <code>0</code> bez omezení)</td></tr>
+<tr><td><code>terminal.shell_integration</code>, <code>terminal.restore</code></td><td><code>false</code> vypne značky u příkazů nebo obnovování terminálů z minulé relace</td></tr>
+<tr><td><code>terminal.keep_running</code></td><td><code>false</code> ukončí shelly spolu s NotepadEX místo toho, aby je nechal <a href="/docs/code/terminal/#programs-that-keep-running">běžet dál</a> během aktualizace nebo restartu</td></tr>
+<tr><td><code>terminal.warn_before_paste</code></td><td><code>false</code> vkládá do terminálu <a href="/docs/code/terminal/#paste">bez předchozího dotazu</a></td></tr>
+</tbody>
+</table>
+
+<h2 id="all">Všechna nastavení</h2>
+<p>Váš vlastní <code>settings.json</code> má oddíl pro každou stránku Voleb, pro menu Zobrazit a pro okna jako Spell Check, Agent Panel a HEX-Editor:</p>
+<pre><code>{
+  "tab_bar": { "vertical": true },
+  "dark_mode": { "mode": "system", "tone": "blue" },
+  "view": { "minimap": true, "zoom": 2 }
+}</code></pre>
+<p>Kliknutím na <b>All settings</b> dole v okně Volby je všechna vypíšete v nové kartě s tím, co které dělá, na co ho lze nastavit a jakou má hodnotu teď. Co chcete, zkopírujte do svého <code>settings.json</code>.</p>
+<ul>
+<li>To, co je v souboru, má přednost před Volbami. Když takové nastavení změníte ve Volbách nebo v menu, NotepadEX zapíše novou hodnotu do souboru a vaše komentáře ponechá beze změny.</li>
+<li>Odstraňte nastavení ze souboru a znovu začne platit předchozí hodnota.</li>
+<li><code>.zed/settings.json</code> projektu tato nastavení nastavit nemůže, takže složka, kterou otevřete, nemůže změnit program.</li>
+<li>Hesla, tokeny a klíče API v souboru nikdy nejsou.</li>
+<li>Webová aplikace <code>settings.json</code> nečte.</li>
+</ul>
+
+<h2>Které nastavení vyhrává</h2>
+<p>Od nejslabšího po nejsilnější:</p>
+<ol>
+<li>Volby</li>
+<li>Váš <code>settings.json</code></li>
+<li><code>.zed/settings.json</code> projektu</li>
+<li>Blok pro jazyk dokumentu ve vašem souboru</li>
+<li>Blok pro jazyk v souboru projektu</li>
+<li><code>.editorconfig</code> souboru</li>
+</ol>
+<p>Blok jazyka se hledá podle názvu jazyka v menu Syntaxe nebo v Zed, například <code>"C++"</code> nebo <code>"Shell Script"</code>.</p>

@@ -451,6 +451,9 @@ mod desktop {
                 if job.told {
                     let ctx = app.saves.ctx.clone();
                     app.notify(&ctx, format!("Saved \"{}\"", name(&job.path)));
+                } else if !job.by_itself {
+                    // the tab shows it, which a screen reader does not say
+                    crate::a11y::announce(&app.saves.ctx, "Saved");
                 }
                 crate::autosave::saved(app, lineage, job.by_itself);
                 crate::npp::saving(app, i, Some(true));
@@ -710,7 +713,7 @@ mod desktop {
         }
         let text = format!("Saving \"{}\"...", name(&job.path));
         let mut cancel = false;
-        egui::Modal::new(egui::Id::unique("closes_once_saved")).show(ctx, |ui| {
+        crate::a11y::modal(ctx, egui::Id::unique("closes_once_saved"), |ui| {
             ui.set_min_width(crate::narrow::width(ui.ctx(), 300.0));
             ui.heading("Save");
             ui.add_space(8.0);

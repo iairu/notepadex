@@ -1,7 +1,7 @@
 <!--
 title: 终端
 seo: NotepadEX 的内置终端
-description: 在 NotepadEX 编辑器下方打开 shell：在真正的终端中运行 PowerShell、bash、zsh 或 WSL 发行版，支持颜色、全屏程序和多个标签页。
+description: 编辑器下方的真正终端：PowerShell、bash、zsh 或 WSL，支持拆分窗格、搜索、可点击路径，并为每条命令的结果打标记。可跨更新和崩溃继续运行程序。
 -->
 <p><b>视图 &gt; Terminal &gt; Show Terminal</b> 会像 Zed 和 VS Code 一样，在编辑器下方的面板中打开你的 shell。这是一个真正的终端（Windows 上使用 ConPTY，macOS 和 Linux 上使用伪终端），因此颜色、提示符、<code>vim</code>、<code>htop</code> 等全屏程序都能正常工作，还可以向上滚动查看历史输出。</p>
 <figure><img src="/docs-img/terminal.webp" alt="编辑器下方的终端面板在一个项目文件夹中运行 ls，输出带有颜色，编辑器旁边是 Git 面板和 Markdown 预览"><figcaption>停靠在底部的终端面板。</figcaption></figure>
@@ -10,10 +10,17 @@ description: 在 NotepadEX 编辑器下方打开 shell：在真正的终端中�
 <table>
 <thead><tr><th>命令（视图 &gt; Terminal）</th><th>打开的内容</th></tr></thead>
 <tbody>
-<tr><td>Show Terminal</td><td>显示或隐藏面板，shell 位于工作区文件夹中</td></tr>
+<tr><td>Show Terminal</td><td>显示面板，并在工作区文件夹中启动 shell。面板已显示时则隐藏它；其中的 shell 继续运行</td></tr>
 <tr><td>New Terminal</td><td>在面板的新标签页中打开另一个 shell</td></tr>
+<tr><td>New Terminal、Choose Shell...</td><td>另一个终端，使用你在列表中选择的 shell</td></tr>
+<tr><td>Choose Default Shell...</td><td>设置新终端使用的 shell</td></tr>
 <tr><td>Terminal in Document's Folder</td><td>在当前文件所在的文件夹中打开 shell</td></tr>
 <tr><td>New WSL Terminal</td><td>默认 WSL 发行版的 shell（Windows）；命令面板会为每个已安装的发行版列出一项</td></tr>
+<tr><td>Split Terminal Right、Split Terminal Down</td><td>在旁边或下方再开一个相同的 shell，位于相同文件夹</td></tr>
+<tr><td>Close Terminal</td><td>关闭你正在输入的终端及其中的 shell</td></tr>
+<tr><td>Find in Terminal</td><td>搜索屏幕上的文本及其上方最后 5,000 行</td></tr>
+<tr><td>Previous Command、Next Command</td><td>从一条命令滚动到下一条</td></tr>
+<tr><td>Copy Last Command Output</td><td>复制上一条命令输出的内容</td></tr>
 <tr><td>Run Selection in Terminal</td><td>将选中的文本或当前行发送到 shell</td></tr>
 </tbody>
 </table>
@@ -32,25 +39,65 @@ description: 在 NotepadEX 编辑器下方打开 shell：在真正的终端中�
 </div><!-- /panel -->
 </div><!-- /os -->
 
+<h2>你的默认 shell</h2>
+<p>当你打开第一个终端且有多个 shell 时，NotepadEX 会询问新终端应启动哪一个。选择一个，或选择 <b>Always ask me</b> 每次都自行选择。</p>
+<p>以后要更改，请使用 <b>视图 &gt; Terminal &gt; Choose Default Shell...</b> 或 <b>设置 &gt; 首选项 &gt; 其他 &gt; Terminal</b>。要让某个终端使用其他 shell，点击 <b>新建</b> 旁的 ▾。WSL 和服务器上的文件夹打开该处的 shell。</p>
+
+<h2>当 shell 结束时</h2>
+<p>输入 <code>exit</code>，终端随其 shell 关闭。面板在最后一个终端关闭时关闭。启动失败的 shell 会保持打开，让你能看到原因；已结束的<a href="/docs/code/tasks/">任务</a>也一样。</p>
+
 <h2>使用终端</h2>
 <ul>
-<li>面板的标题栏上有<b>复制</b>和<b>新建</b>按钮；用鼠标选中文本即可复制。</li>
-<li>终端获得焦点时，按键会发送到 shell，因此 <kbd>Ctrl+C</kbd> 会停止其中运行的程序。点击编辑器即可重新在文档中输入。</li>
+<li>面板标题栏有 <b>新建</b>、<b>Split</b>、<b>查找</b> 和 <b>复制</b>，有多个标签页时还有各自的按钮。右键点击终端可使用其余功能。</li>
+<li>用鼠标选择文本（双击选中单词或路径，三击选中整行），用 <kbd>Ctrl+C</kbd> 或 <kbd>Ctrl+Shift+C</kbd> 复制。</li>
+<li>终端获得焦点时按键发送给 shell，因此没有选中文本时 <kbd data-fixed="">Ctrl+C</kbd> 会停止其中的程序（在 Mac 上无论是否选中文本都是如此：<kbd>Cmd+C</kbd> 用于复制）。点击编辑器可继续在文档中输入。</li>
 <li>和其他面板一样，终端面板可以停靠在任意一侧或浮动：拖动它的标题，或使用它的 ▾ 菜单。</li>
 <li><a href="/docs/code/tasks/">任务</a>在属于它们自己的终端中运行，与你的 shell 并列。</li>
+<li>终端上方的 <b>Restricted</b> 表示它在<a href="/docs/files/workspace-and-projects/#restricted-mode">受限模式</a>中运行，原因是你尚未信任该文件夹或已开启该模式。它只开放项目而不开放你的其他文件，在你允许之前不连接任何网站。点击它可更改。</li>
 </ul>
 
 <h2>终端中的按键</h2>
-<p><kbd>Ctrl+Shift+D</kbd> 和 <kbd>Ctrl+Shift+E</kbd> 分别向右和向下拆分终端，<kbd>Alt+Arrow</kbd> 切换到相邻的终端，<kbd>Ctrl+Shift+W</kbd> 关闭终端。<kbd>Ctrl+Shift+F</kbd> 用于查找，<kbd>Ctrl+Shift+Up</kbd> 和 <kbd>Ctrl+Shift+Down</kbd> 转到上一条和下一条命令，<kbd>Shift+Page Up</kbd> 和 <kbd>Shift+Page Down</kbd> 用于滚动。</p>
+<table>
+<thead><tr><th>按键</th><th>作用</th></tr></thead>
+<tbody>
+<tr><td><kbd>Ctrl+Shift+D</kbd>, <kbd>Ctrl+Shift+E</kbd></td><td>向右拆分、向下拆分</td></tr>
+<tr><td><kbd>Alt+Arrow</kbd></td><td>有拆分窗格时，在当前终端旁的终端中输入</td></tr>
+<tr><td><kbd>Ctrl+Shift+W</kbd></td><td>关闭终端</td></tr>
+<tr><td><kbd>Ctrl+Shift+F</kbd></td><td>查找；<kbd>Enter</kbd> 跳到前一个匹配项，<kbd>Shift+Enter</kbd> 跳到后一个</td></tr>
+<tr><td><kbd>Ctrl+Shift+Up</kbd>、<kbd>Ctrl+Shift+Down</kbd></td><td>上一条命令、下一条命令</td></tr>
+<tr><td><kbd>Shift+Page Up</kbd>, <kbd>Shift+Page Down</kbd></td><td>滚动</td></tr>
+<tr><td><kbd>Ctrl+=</kbd>、<kbd>Ctrl+-</kbd>，或 <kbd>Ctrl</kbd> 加鼠标滚轮</td><td>放大或缩小终端文字；<kbd>Ctrl+0</kbd> 或 <kbd>Ctrl+/</kbd> 恢复默认大小。编辑器的文字大小不变</td></tr>
+</tbody>
+</table>
+
+<h2 id="paste">安全粘贴</h2>
+<p>以下两种情况下，NotepadEX 会显示文本并在粘贴前询问：</p>
+<ul>
+<li><b>命令会立即执行。</b>PowerShell 和命令提示符等程序无法区分粘贴的文本和键入的文本，因此每个换行都相当于 <kbd>Enter</kbd>。如果只有末尾有换行，<b>Paste Without Running</b> 会把命令留在提示符处供你检查。</li>
+<li><b>文本含有隐藏字符</b>，网页可能用它们伪装命令。它们在文本中会被标记，粘贴时会被去除。</li>
+</ul>
+<p>bash、zsh 和 fish 粘贴后通常会等待 <kbd>Enter</kbd>，因此在其中粘贴多行不会询问。要从不询问，请在 <code>settings.json</code> 中设置 <code>"terminal": { "warn_before_paste": false }</code>。</p>
 
 <h2>命令及其结果</h2>
-<p>每条命令的提示符旁都有一个标记：成功为绿点，失败为红叉。将指针移到标记上可查看退出代码、用时和文件夹，单击可复制命令或其输出。此功能适用于 bash、zsh、fish 和 PowerShell；在命令提示符中标记为灰色。要关闭，请在 <code>settings.json</code> 中设置 <code>"terminal": { "shell_integration": false }</code>。</p>
+<p>每条命令的提示符旁会有一个标记：成功为绿点，失败为红叉。指向标记可查看退出代码、耗时和文件夹。点击它可复制命令或其输出，或再次输入该命令。</p>
+<p>这适用于 bash、zsh、fish、PowerShell 和命令提示符；命令提示符不报告命令是否失败，因此其标记为灰色。NotepadEX 用一个小脚本启动这些 shell；你自己的启动文件照常读取。WSL 和服务器上的 shell 仅在自行发送标记时（如 fish 4）才显示标记。要关闭该脚本，请在 <code>settings.json</code> 中设置 <code>"terminal": { "shell_integration": false }</code>。</p>
 
 <h2>打开文件和链接</h2>
-<p>按住 <kbd>Ctrl</kbd>（macOS 上为 <kbd>Cmd</kbd>）并单击输出中的网址或文件名。像 <code>src/main.rs:10:5</code> 这样的位置会在对应的行和列打开。</p>
+<p>按住 <kbd data-fixed="">Ctrl</kbd>（macOS 上为 <kbd>Cmd</kbd>）点击输出中的网址或文件名。<code>src/main.rs:10:5</code> 或 <code>app.ts(12,7)</code> 之类的位置会打开到相应行列。文件先在 shell 所在文件夹中查找，再在工作区文件夹中查找。</p>
 
 <h2>图片</h2>
-<p>程序可以通过 iTerm2 和 kitty 的协议或 Sixel 显示图片，例如 <code>chafa picture.png</code>。在 Windows 上，某些版本的 ConPTY 会丢掉图片。</p>
+<p>程序可通过 iTerm2 的行内图像、kitty 图形协议或 Sixel 显示图片，例如 <code>chafa picture.png</code>。在 Windows 上，ConPTY 位于程序与终端之间，某些版本会丢弃图片或用文字覆盖图片。</p>
 
-<h2>重新启动之后</h2>
-<p>终端会随会话恢复：标签页和拆分窗格，各自带有自己的 shell、文件夹和最后 500 行。正在运行的程序不会重新启动。文本只保存在这台电脑上。要关闭，请设置 <code>"terminal": { "restore": false }</code>。</p>
+<h2>命令及其结果</h2>
+<p>终端随会话一起恢复：标签页和拆分窗格，各自带有 shell、文件夹和最后 500 行。期间已结束的程序（例如因为电脑重启）不会重新启动。文本只保存在本机上，位于设置文件夹的 <code>terminal/sessions</code> 文件夹中。要关闭此功能，请设置 <code>"terminal": { "restore": false }</code>。</p>
+
+<h2>持续运行的程序</h2>
+<p>在 NotepadEX 更新、重启或崩溃期间，shell 及其中的程序继续运行。NotepadEX 回来后，终端显示它们在此期间写出的内容，你可以继续输入。</p>
+<ul>
+<li>崩溃后以及安装更新期间，它们最多等待 24 小时。</li>
+<li>退出 NotepadEX 后，除非你重新打开它，否则它们会在一分钟内结束。</li>
+<li>关闭终端会立即结束其中的程序。</li>
+<li>任务和开发容器的 shell 随 NotepadEX 一起结束，任何内容都无法在电脑重启后存续。</li>
+<li>受限模式中的终端限制保持不变。</li>
+</ul>
+<p>每个 shell 为此有一个自己的小进程，在进程列表中显示为 <code>notepadex --terminal-host</code>，在 Windows 上为 <code>notepadex-terminal</code>。要让 shell 随 NotepadEX 一起结束，请设置 <code>"terminal": { "keep_running": false }</code>。</p>

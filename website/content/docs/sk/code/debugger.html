@@ -19,20 +19,54 @@ description: Laďte programy v NotepadEX pomocou ladiacich adaptérov z rozšír
 
 <h2>Čo panel zobrazuje</h2>
 <ul>
+<li><b>Threads</b>: každé vlákno programu a či je pozastavené. Kliknutím na vlákno zobrazíte jeho zásobník volaní a premenné; tlačidlá krokovania potom posúvajú toto vlákno.</li>
 <li><b>Call Stack</b>: funkcie, ktoré viedli k tomuto riadku; kliknutím na jednu na ňu prejdete.</li>
 <li><b>Variables</b>: lokálne premenné a ich hodnoty, ktoré sa rozbaľujú na polia a položky.</li>
-<li><b>Breakpoints</b>: každý bod prerušenia, na ktorý môžete prejsť alebo ho odstrániť.</li>
+<li><b>Breakpoints</b>: všetky body prerušenia na prechod, vypnutie, úpravu alebo odstránenie.</li>
+<li><b>Stop on Exceptions</b>: druhy výnimiek, ktoré program pozastavia.</li>
 <li><b>Output</b>: čo vypisuje program a adaptér, s poľom na vyhodnotenie výrazu v pozastavenom programe.</li>
 </ul>
 
-<h2>Zastavenie na výnimkách</h2>
-<p>V časti <b>Stop on Exceptions</b> zaškrtnite druhy výnimiek, na ktorých sa má program zastaviť; každý adaptér ponúka vlastné. Zoznam sa objaví po prvom spustení adaptéra a váš výber zostane zachovaný pre ďalšie relácie.</p>
+<h2>Zastavenie pri výnimkách</h2>
+<p>V časti <b>Stop on Exceptions</b> zaškrtnite druhy výnimiek, pri ktorých sa má program pozastaviť. Každý ladiaci adaptér má vlastné: debugpy ponúka vyvolané, nezachytené a používateľom nezachytené výnimky, gdb ponúka výnimky C++ pri vyvolaní, opätovnom vyvolaní alebo zachytení. Niektoré prijímajú podmienku. Zoznam sa objaví po prvom spustení adaptéra a vaša voľba sa uchová pre ďalšie relácie.</p>
+<p>Keď sa program zastaví, panel nad vláknami zobrazí typ a správu výnimky, ak ich adaptér poskytne.</p>
 
 <h2>Zmena hodnoty</h2>
-<p>Keď je program pozastavený, dvakrát kliknite na hodnotu v časti <b>Variables</b> alebo v paneli Watch, napíšte novú a stlačte <kbd>Enter</kbd>; <kbd>Esc</kbd> úpravu zruší.</p>
+<p>Kým je program pozastavený, dvakrát kliknite na hodnotu v <b>Variables</b> alebo v paneli <b>Watch</b>, alebo kliknite na jej ceruzku. Napíšte novú hodnotu tak, ako by ste ju napísali v jazyku programu, a stlačte <kbd>Enter</kbd>, alebo <kbd>Esc</kbd> na zrušenie. Program pokračuje s novou hodnotou. Ak ju adaptér odmietne, panel povie prečo.</p>
 
 <h2>Podmienky, logpointy a sledované výrazy</h2>
 <p><b>Edit Breakpoint</b> pridá bodu prerušenia podmienku, počet prechodov alebo správu, ktorá sa vypíše namiesto zastavenia. <b>Zed Extensions &gt; Debug &gt; Watch</b> otvorí panel s výrazmi, ktoré sa vyhodnotia pri každom zastavení.</p>
+
+<h2 id="value-changes">Pozastavenie pri zmene hodnoty</h2>
+<p>Ak chcete zistiť, čo hodnotu mení, nechajte si to povedať programom. Keď je pozastavený, otvorte ponuku <b>…</b> premennej alebo výrazu v paneli <b>Watch</b> a zvoľte <b>Pause When It Changes</b>. Stlačte <b>Continue</b> a program sa pozastaví pri zmene so starou a novou hodnotou nad zásobníkom volaní. Ponuka ho vie pozastaviť aj pri čítaní hodnoty.</p>
+<p>V editore vyberte výraz a použite <b>Zed Extensions &gt; Debug &gt; Pause When Selection Changes</b>. Tieto body prerušenia sú v zozname <b>Breakpoints</b>, kde ich odstránite, a zaniknú s koncom relácie.</p>
+<p>Ladiaci adaptér to musí podporovať: CodeLLDB a GDB to vedia, debugpy nie. Procesory sledujú naraz len niekoľko miest, často štyri. Bod prerušenia na lokálnej premennej odstráňte po návrate z jej funkcie, pretože na jej miesto v pamäti prídu iné hodnoty.</p>
+
+<h2 id="memory">Zobrazenie pamäte</h2>
+<p><b>Zed Extensions &gt; Debug &gt; Memory</b> zobrazuje bajty pozastaveného programu. Napíšte adresu alebo výraz, napríklad <code>0x7ffe10</code>, <code>&amp;count</code> alebo <code>$sp</code>, alebo zvoľte <b>View Memory</b> v ponuke <b>…</b> premennej. Ukazovateľ zobrazí to, na čo ukazuje.</p>
+<ul>
+<li>Pohybujte sa kolieskom myši, šípkovými tlačidlami alebo klávesnicou.</li>
+<li>Kliknutím na bajt ho prečítate ako celé číslo a číslo s pohyblivou rádovou čiarkou. Zadaním dvoch šestnástkových číslic ho zmeníte, ak adaptér vie zapisovať do pamäte.</li>
+<li>Po kroku sú bajty, ktoré sa zmenili, červené. Výraz sa pri každom zastavení vyhodnotí znova.</li>
+<li><code>??</code> je pamäť, ktorú nemožno čítať.</li>
+</ul>
+
+<h2 id="disassembly">Zobrazenie strojového kódu</h2>
+<p><b>Zed Extensions &gt; Debug &gt; Disassembly</b> zobrazuje strojové inštrukcie okolo miesta, kde je program pozastavený, spolu so zdrojovými riadkami, z ktorých vznikli. Sleduje program a rámec, ktorý vyberiete v zásobníku volaní. Na zobrazenie inde napíšte adresu alebo názov funkcie.</p>
+<ul>
+<li>Kliknutím na inštrukciu na nej nastavíte alebo odstránite bod prerušenia.</li>
+<li><b>Step Over Instruction</b> a <b>Step Into Instruction</b> sa posúvajú o jednu inštrukciu namiesto jedného riadka.</li>
+<li>Registre nájdete v <b>Variables</b>.</li>
+</ul>
+<p>Pamäť a strojový kód potrebujú adaptér pre natívne programy, napríklad CodeLLDB alebo GDB.</p>
+
+<h2 id="elsewhere">Ladenie na serveri, v kontajneri alebo vo WSL</h2>
+<p>Keď je projekt priečinok otvorený cez SSH, vo <a href="/docs/code/dev-containers/">vývojovom kontajneri</a> alebo vo <a href="/docs/code/wsl/">WSL</a>, debugger funguje rovnako a ladiaci adaptér aj váš program bežia tam. Body prerušenia, zásobník volaní a výstup patria k súborom, ktoré vidíte v editore.</p>
+<ul>
+<li>Scenáre sa čítajú zo súborov <code>.zed/debug.json</code> a <code>.vscode/launch.json</code> tamojšieho priečinka a tam bežia aj ich úlohy zostavenia.</li>
+<li>Adaptér, ktorý NotepadEX sťahuje, sa prvýkrát skopíruje do <code>~/.cache/notepadex</code> na serveri. Čo adaptér potrebuje, napríklad Python alebo Node.js, tam musí byť nainštalované.</li>
+<li>Vo firewalle netreba nič otvárať: všetko ide cez SSH pripojenie.</li>
+</ul>
 
 <p>Príkazy sú aj v palete ako <b>Debug: …</b> a v Nastavení klávesových skratiek im môžete priradiť klávesy, napríklad <kbd>F9</kbd> pre body prerušenia a <kbd>F10</kbd> a <kbd>F11</kbd> na krokovanie.</p>
 <div class="callout"><p>Ladiaci nástroj vyžaduje desktopový program. Čo adaptér nedokáže, napríklad zmeniť hodnotu, sa neponúka.</p></div>

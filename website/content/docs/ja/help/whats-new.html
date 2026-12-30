@@ -2,10 +2,254 @@
 title: NotepadEX の新機能
 nav: 新機能
 seo: NotepadEX の新機能
-description: NotepadEX の最新の変更点: v0.2.9 ではこのドキュメント、Integrations、Submit Feedback が、v0.2.8 ではタスク、整形ツール、ローカル履歴、PDF が加わりました。
+description: NotepadEX のバージョンごとの最新の変更点: 名前付きワークスペース、PDF 編集、よりくっきりしたテキスト、自動バックアップ、再起動後の元に戻すなど。
 -->
 <p>NotepadEX は開発のペースが速く、ほぼ毎日新しいバージョンが出ています。各バージョンの詳しいリリースノートは GitHub の<a href="{{repo}}/releases">リリースページ</a>に、大きな節目は<a href="/news/">ニュースページ</a>に掲載しています。</p>
 <p>新しいバージョンが出ると、NotepadEX がステータスバーでお知らせします。<a href="/docs/getting-started/updating/">アップデート</a>を参照してください。</p>
+
+<h2 id="v0-6-19">バージョン 0.6.19</h2>
+<ul>
+<li><a href="/docs/files/workspace-and-projects/#saved-workspaces">名前付きワークスペース</a>: <b>ファイル &gt; Workspaces</b> は、開いているファイル、ビュー、パネル、フォルダーを保存して復元します。フォルダーは不要です。</li>
+<li><a href="/docs/editing/bookmarks-and-highlighting/#partial-opacity">コミット済みや保存済みのテキストを薄く表示</a>し、変更した部分が目立つようにします。</li>
+<li><a href="/docs/customize/toolbar-and-tab-bar/#menu-status">ステータスバーの小さな雲</a>が、クラウド同期の状況を示します。</li>
+<li><a href="/docs/files/markdown-preview/">Markdown プレビュー</a>と印刷は、Markdown ライブ編集と同じくコールアウト、ハイライト、タグ、ノートリンクを表示し、表に罫線が付きます。</li>
+<li><a href="/docs/code/git/">Git パネル</a>は、手前のファイルがリポジトリになくても、開いたフォルダーのリポジトリを表示し、作成も提案します。</li>
+<li><a href="/docs/files/image-and-pdf-viewers/#images">画像ビューアー</a>の <kbd>Ctrl+C</kbd> は画像をコピーします。</li>
+<li>macOS: タイトルバーにシステムのウィンドウボタンが付きます。Linux: <b>環境設定 &gt; その他</b> で <code>notepadex</code> と <code>nex</code> のコマンドをインストールします。</li>
+</ul>
+
+<h2 id="v0-6-18">バージョン 0.6.18</h2>
+<ul>
+<li>Windows: テキストとアイコンがどの倍率でもくっきりし、<a href="/docs/customize/fonts/">Smooth font</a> で文字の滑らかさの方法を選べます。</li>
+<li>タブバー: タブが 1 行に収まらないとき、矢印で全タブを一覧表示します。</li>
+<li>ターミナル: <kbd>Ctrl</kbd> とホイールで文字の大きさを変えます。</li>
+<li>Linux: <a href="/docs/getting-started/install/">設定 &gt; Add to Applications Menu</a> は、AppImage や展開したプログラムを追加します。</li>
+<li>クラウド同期はサインイン時に進捗バーを表示し、最初の同期の前に止まらなくなりました。</li>
+<li>ダウンロード中に切れた更新は、次の起動で再開します。</li>
+</ul>
+
+<h2 id="v0-6-17">バージョン 0.6.17</h2>
+<ul>
+<li><a href="/docs/files/image-and-pdf-viewers/#pdf-edit">PDF を編集</a>: テキスト、画像、ページを変更し、描画できます。</li>
+<li>検索と置換は、入力中にすべての一致を強調表示し、<a href="/docs/search/find-and-replace/#inline">テキストの上の小さなバー</a>にもできます。</li>
+<li><a href="/docs/ai/inline-assist-and-completions/">インラインアシスト</a>は、承認前に変更を文書内に表示し、外部エージェントも使えます。</li>
+<li><a href="/docs/editing/wrap-folding-and-symbols/">Center Wrapped Text</a> は、折り返した文書をウィンドウ中央に置きます。</li>
+<li><a href="/docs/notes/live-markdown/#font">Markdown 文書ごとのフォント</a>と、<a href="/docs/customize/preferences/#frame-rate">フレームレートの選択</a>。</li>
+</ul>
+
+<h2 id="v0-6-16">バージョン 0.6.16</h2>
+<ul>
+<li>ノート内の画像、手書き、録音などのファイルは、<a href="/docs/sync/dropbox-sync/">ノートと一緒に同期</a>されます（1 つ 50 MB まで）。</li>
+<li>macOS: ショートカットは <a href="/docs/customize/keyboard-shortcuts/#mac">Cmd を使います</a>。</li>
+<li>メニューバーは自動で隠せて、<a href="/docs/customize/preferences/#menu-bar">Alt でキーボードの操作先を移せます</a>。</li>
+<li>ウィンドウは、前回の位置と大きさで開きます。</li>
+</ul>
+
+<h2 id="v0-6-15">バージョン 0.6.14 と 0.6.15</h2>
+<ul>
+<li><a href="/docs/customize/accessibility/#seeing">表示の拡大・縮小</a>で、メニュー、タブ、パネル、ダイアログを 50% から 300% まで変えられます。</li>
+<li>Markdown の動画（MP4、WebM）を再生できます。</li>
+<li>Power Mode Effects: 入力中の火花、花火など。既定はオフです。</li>
+<li>折り返し、クラウド同期、遅いディスク、Notepad++ プラグインがウィンドウを止めなくなり、大きな JSON、HTML、PHP、XML ファイルのメモリ使用量が大幅に減りました。</li>
+</ul>
+
+<h2 id="v0-6-13">バージョン 0.6.13</h2>
+<ul>
+<li><a href="/docs/files/printing/">プレビュー付きの印刷ウィンドウ</a>。任意の種類のファイルを PDF にも保存できます。</li>
+<li>毎日または毎週の<a href="/docs/files/sessions-and-backup/#automatic-backups">自動暗号化バックアップ</a>。</li>
+<li>画面上の<a href="/docs/files/password-protected-files/#hide">パスワードとキーを隠し</a>、コード内の不可視、順序反転、似た文字に印を付けます。</li>
+<li><a href="/docs/sync/collaboration/#screen">画面共有</a>と、Web アプリでの音声通話と共有プロジェクトフォルダー。</li>
+<li><a href="/docs/customize/preferences/#graphics">グラフィックスカードと描画方法を選択</a>できます。</li>
+<li>1 つの言語だけなど、<a href="/docs/customize/keyboard-shortcuts/#condition">条件で機能するショートカット</a>。</li>
+<li><a href="/docs/code/notebooks-and-repl/#packages">不足している Python パッケージ</a>をクリックでインストールできます。</li>
+<li>アニメーションと滑らかなスクロールは既定でオフです。</li>
+</ul>
+
+<h2 id="v0-6-12">バージョン 0.6.12</h2>
+<ul>
+<li><a href="/docs/files/sessions-and-backup/#undo-after-restart">再起動後も元に戻せます</a>。手順は暗号化して保存します。</li>
+<li><a href="/docs/customize/preferences/#styles">初回起動時の設定</a>: 使い慣れたエディターのキーと環境設定。</li>
+<li>エディターの<a href="/docs/customize/preferences/#background-image">テキストの背後の画像</a>。</li>
+<li>重大なクラッシュの後、NotepadEX はファイルとともに自動で再起動し、パスワード保護されたファイルの未保存の変更も保持します。</li>
+<li>更新は変更分だけをダウンロードします（Windows インストーラーで 82 MB の代わりに約 19 MB）。</li>
+</ul>
+
+<h2 id="v0-6-11">バージョン 0.6.11</h2>
+<ul>
+<li><a href="/docs/code/terminal/#programs-that-keep-running">ターミナル内のプログラムは動き続けます</a>。NotepadEX の更新、再起動、クラッシュの間も同じです。</li>
+<li><kbd>Ctrl+Shift+F12</kbd> で、または離席時に自動で <a href="/docs/files/sessions-and-backup/#lock">NotepadEX をロック</a>します。</li>
+<li>Material Icon Theme を内蔵しました。</li>
+<li>非常に長い行のあるファイルの入力が約 3 倍速くなり、Web アプリは 24 MB ではなく 5 MB で起動します。</li>
+</ul>
+
+<h2 id="v0-6-10">バージョン 0.6.10</h2>
+<ul>
+<li><a href="/docs/editing/snippets/">独自のスニペット</a>: 短い単語を入力して <kbd>Tab</kbd> を押すと、入力欄のあるテキストのまとまりを挿入します。VS Code と Zed のスニペットを取り込めて、Zed 拡張機能のものも使えます。</li>
+<li><a href="/docs/files/sessions-and-backup/#automatic-saving">自動保存</a>: 一時停止後と切り替え時にファイルが保存されます（全フォルダーか選んだフォルダーのみ）。オンにするまではオフで、他のプログラムの変更を上書きする前に確認します。</li>
+<li><a href="/docs/files/live-preview/">Web ページのライブプレビュー</a>: ブラウザーの HTML ページが CSS と JavaScript とともに入力に合わせて更新され、許可すればスマートフォンでも開けます。</li>
+<li><a href="/docs/files/tasks-and-kanban/#reminders">タスクのリマインダー</a>: タスクに時刻を付けると、<b>Done</b> と <b>Snooze</b> のある通知が届きます。今日期限のものは起動時に一覧表示されます。</li>
+<li><a href="/docs/notes/daily-notes-and-templates/#quick-note">クイックメモ</a>: どのプログラムでも <kbd data-fixed="">Ctrl+Alt+Shift+M</kbd> で小さなウィンドウが開き、入力内容は今日のデイリーノート、スクラッチパッド、タスクに送られます。</li>
+<li><a href="/docs/editing/wrap-folding-and-symbols/#window-modes">Zen モードとタイプライターモード</a>: テキストだけで画面を埋め、入力中の行をウィンドウ中央に保ちます。</li>
+<li><a href="/docs/customize/fonts/">見た目でフォントを選ぶ</a>: 各フォントがそのフォントで表示され、検索、フィルター、プレビューがあります。エディターのフォントは <b>環境設定 &gt; Fonts</b> にあります。</li>
+<li>draw.io、Excalidraw、<a href="/docs/files/umlet-diagrams/">UMLet</a> のファイルで、<a href="/docs/files/excalidraw-and-drawio/">図がテーマの色になります</a>。ファイル自体の色は保たれます。</li>
+<li><a href="/docs/extensions/themes-and-icon-themes/">Zed のアイコンテーマ</a>が、ツールバー、タブ、エクスプローラー、関数リストのすべてのアイコンに色を付けます。多くのファイル形式で空白になっていたテーマも、アイコンが表示されます。</li>
+<li><a href="/docs/files/csv-tables/">CSV Table View はファイル自身のタブに開き</a>、テキストと入れ替わり、常に見えるスクロールバーがあります。Excel ブックも同じように開きます。</li>
+<li><a href="/docs/files/image-and-pdf-viewers/#pdf-review">PDF ビューアーのページサムネイル</a>: Contents と Comments の横の左パネルに、ページの縮小画像が表示されます。</li>
+<li><a href="/docs/files/workspace-and-projects/#restricted-mode">制限モード</a>はターミナルとノートブックも対象になり、プロジェクトのコードは許可するまでどのサイトにも接続しません。</li>
+<li><a href="/docs/extensions/notepad-plus-plus-plugins/#limits">Notepad++ プラグインが開ける範囲</a>と、接続するサイトを制限できます。</li>
+<li><a href="/docs/extensions/zed-extensions/#updates">Zed 拡張機能の更新内容</a>をインストール前に確認し、前のバージョンに戻せます。</li>
+<li><a href="/docs/files/image-and-pdf-viewers/#protection">Word、EPUB、HTML、Excel ファイル</a>は、画像と PDF を読む隔離プロセスで読み込みます。</li>
+<li><a href="/docs/search/find-in-files/#big-projects">複数ファイル内を検索</a>は、ほとんどのファイルにある単語で約 5 倍速くなり、数百万件の一覧も滑らかにスクロールします。</li>
+<li><a href="/docs/files/windows-and-tabs/#sleeping-tabs">多数のタブを開いてもメモリが少なくて済みます</a>。全タブで 1 つの上限を共有し、最も長く見ていないものが先に場所を空けます。</li>
+<li>大きな文書の保存、比較、元に戻す操作や、タブの切り替えで、ウィンドウが一瞬止まらなくなりました。</li>
+<li><a href="/docs/code/language-servers/">言語サーバーと Prettier</a> は、文書上のウィンドウではなく、ステータスバーで提案します。</li>
+<li>長い文書の読み込み中でもウィンドウはすぐに開き、閉じるとすぐに消えます。最後のクラウド同期などの残りの処理はバックグラウンドで続き、その間も NotepadEX を再び開けます。</li>
+<li><a href="/docs/help/troubleshooting/#freeze">フリーズレポート</a>は NotepadEX が固まった場所を示します。コンピューターに保存されます。</li>
+<li>保存直後やファイル内の置換中の停電で、テキストが失われなくなりました。</li>
+<li>修正: スタイル設定での Zed テーマの変更が保存されるようになり、サブメニューが元のメニューを覆わなくなり、Markdown ライブ編集で行にキャレットが来てもその位置が保たれます。</li>
+</ul>
+
+<h2 id="v0-6-9">バージョン 0.6.9</h2>
+<ul>
+<li>Ollama なしの <a href="/docs/ai/inline-assist-and-completions/#built-in">AI 補完</a>と<a href="/docs/search/search-by-meaning/">意味で検索</a>: NotepadEX 内で小さなモデルが動き、オフラインで使えます。求めた場合にだけダウンロードします。</li>
+<li><a href="/docs/search/find-in-files/#big-projects">大きなプロジェクトの検索が高速化</a>: 複数ファイル内を検索は一致しうるファイルだけを開き、ファイルへ移動は最大 50 万ファイルを一覧表示します。</li>
+<li><a href="/docs/files/workspace-and-projects/#restricted-mode">制限モード</a>: 信頼していないフォルダーのタスク、テスト、デバッグは、他のファイルにアクセスせず実行されます。<b>実行 &gt; Restricted Mode</b> でどのプロジェクトでもオンにできます。</li>
+<li><a href="/docs/files/workspace-and-projects/#program-access">プログラムはプロジェクトに限定</a>: AI エージェント、MCP サーバー、言語サーバーは、他のファイルを開かなくなりました。ファイル &gt; Program Access で許可を増やせます。Windows では先にそこで設定してください。</li>
+<li><a href="/docs/files/image-and-pdf-viewers/#protection">有害な画像と PDF は隔離</a>: デスクトップ版は、ファイルを開けず、インターネットも使えない別プロセスで読み込みます。</li>
+<li><a href="/docs/files/workspace-and-projects/#program-sites">AI エージェントの接続先を選択</a>: エージェント、MCP サーバー、言語サーバーを指定サイトに限定し、<b>ファイル &gt; Program Connections</b> で接続を確認できます。</li>
+<li><a href="/docs/code/language-servers/#memory">言語サーバーがメモリを使い果たすことはなくなりました</a>。使いすぎたものは停止し、<b>ファイル &gt; Helper Programs</b> で各サーバーの使用量を確認できます。</li>
+<li>通常のファイル内のパスワードやキーは外に出ません。AI モデルには<a href="/docs/ai/agent-panel/#hidden-secrets">プレースホルダーが渡され</a>、<a href="/docs/integrations/gist-and-webhooks/">gist やチャット</a>、<a href="/docs/sync/collaboration/#secrets">共有セッション</a>に入れる前に NotepadEX が確認します。</li>
+<li><a href="/docs/editing/encodings-and-line-endings/#lost-characters">保存で文字が失われる前に NotepadEX が確認します</a>。ANSI など古いエンコードで保持できないテキストは、黙って <code>?</code> として保存されなくなり、1 クリックで UTF-8 として保存できます。</li>
+<li><a href="/docs/code/terminal/#paste">ターミナルへの貼り付けがより安全に</a>: すぐに実行される場合や隠し文字がある場合、NotepadEX はテキストを表示して先に確認します。</li>
+<li><a href="/docs/code/databases/#dangerous">危険な SQL の前に NotepadEX が確認します</a>: <code>DROP</code>、<code>TRUNCATE</code>、<code>WHERE</code> のない <code>DELETE</code> や <code>UPDATE</code>。本番としてマークした接続では、すべての変更の前に確認します。</li>
+<li><a href="/docs/files/workspace-and-projects/#trust">フォルダーを信頼する前に NotepadEX が確認します</a>: 「はい」と答えるまで、ダウンロードしたプロジェクトは、整形ツール、言語サーバー、git 設定内のプログラムを起動できません。</li>
+<li><a href="/docs/help/troubleshooting/#window">グラフィックスが不十分でも動作</a>: OpenGL のない Windows のリモートデスクトップ、仮想マシン、古いドライバーで、メッセージなしに閉じる代わりに DirectX で描画します。</li>
+<li><a href="/docs/extensions/zed-extensions/#permissions">Zed 拡張機能は先に確認</a>: ダウンロード、データ送信、プログラム起動の前に、NotepadEX が内容を示して回答を待ちます。</li>
+<li><a href="/docs/code/profiler/">プロファイラー</a>: プログラムやテストを実行すると、遅い行がエディターに表示され、時間の使われ方のフレームグラフが出ます。</li>
+<li>より安全な Web アプリ: AI キーとクラウド同期のサインイン情報は<a href="/docs/ai/">ブラウザーで暗号化され</a>、壊れた設定はコピーから復元し、ページは自身以外のスクリプトを実行しません。</li>
+<li>より安全なノート: <a href="/docs/files/markdown-preview/#web-pictures">Web やネットワークサーバーの画像</a>は、指示したときだけ読み込みます。以前は、文書内の画像が、開いたことをサイトに伝えたり、Windows にログイン情報をサーバーに送らせたりできました。</li>
+<li><a href="/docs/notes/publish-as-website/">ノートを Web サイトとして公開</a>: ノートのフォルダーが、動作するリンク、検索、グラフ、図を備えた Web サイトになり、どの Web ホストでも使える普通のファイルになります。</li>
+<li><a href="/docs/sync/collaboration/#let-in">セッション</a>や<a href="/docs/sync/collaboration/#channels">チャンネル</a>に誰かが参加する前に確認し、招待には期限があります。</li>
+<li>クラウド同期が保存するすべての<a href="/docs/sync/encryption/">エンドツーエンド暗号化</a>。パスワードは自分だけが知ります。オンにするまではオフです。<a href="/docs/sync/encryption/#old-files">クラウドが古いファイルを返した場合</a>や一部を欠く場合に警告します。</li>
+<li>AI アシスタントが NotepadEX の MCP サーバーに接続するには<a href="/docs/integrations/claude-mcp/#key">キー</a>が必要になり、他のプログラムはそれを通して文書を読めません。すでに接続しているアシスタントは、設定をもう一度コピーしてください。</li>
+<li><a href="/docs/files/sftp/#shared-connection">サーバーでの作業が高速化</a>: リモートフォルダーの git とファイルコマンドは 1 つの接続を共有して自動で復帰し、他のプログラムがそこで変更したファイルも自動で表示されます。</li>
+<li><a href="/docs/files/sessions-and-backup/#closed-without-saving">保存せずに閉じた文書</a>は 7 日間、<kbd>Ctrl+Shift+T</kbd> やファイルメニューから戻せます。</li>
+<li><a href="/docs/files/sessions-and-backup/#undo-after-restart">再起動やクラッシュの後も元に戻せます</a>。未保存の文書と保存済みファイルが対象です。</li>
+<li>ディスク上の<a href="/docs/files/sessions-and-backup/#encryption">未保存テキストは暗号化</a>され、<a href="/docs/sync/collaboration/#channels">チャンネル</a>の鍵も同じです。</li>
+<li><a href="/docs/files/sessions-and-backup/#master-password">マスターパスワード</a>: キーリングのないコンピューターやポータブル設定フォルダーでも、未保存テキストと保存したパスワードを暗号化します。</li>
+<li><a href="/docs/search/structural-search/">構造的置換</a>は、開いていないものも含め、全ファイルを一度に元に戻せます。</li>
+<li><a href="/docs/search/find-in-files/#undo">ファイル内の置換は、再起動</a>やクラッシュの後でも 30 日間元に戻せます。</li>
+<li><a href="/docs/files/sessions-and-backup/#move">すべてをバックアップ</a>: 設定、セッション、未保存テキスト、プラグイン、拡張機能、パスワードをパスワード付きの 1 ファイルにし、別のコンピューターで復元します。</li>
+<li><a href="/docs/help/troubleshooting/#safe-start">起動に失敗した後はセーフモードで起動</a>するか、前のバージョンに戻せます。</li>
+</ul>
+
+<h2 id="v0-6-8">バージョン 0.6.8</h2>
+<ul>
+<li>ローカル履歴を廃止しました。ファイルの以前のバージョンは git の役目です。ファイルメニューの <a href="/docs/files/local-history/">Initialize Git Repository</a> がフォルダーを設定し、理由を説明します。</li>
+<li>エディターを離れずに<a href="/docs/code/github/">プルリクエストのマージ、クローズ、ラベル付け</a>ができ、同じパネルで GitLab のマージリクエストとイシューも扱えます。</li>
+<li>ステータスバーで、プロジェクトごとの <a href="/docs/code/language-servers/#toolchains">Node.js、Rust、Go、Java のバージョン</a>を選べます。</li>
+<li><a href="/docs/code/notebooks-and-repl/">ノートブック</a>は表を表示し、<a href="/docs/code/notebooks-and-repl/#widgets">対話型ウィジェット</a>を動かし、コードの<a href="/docs/code/notebooks-and-repl/#input">入力要求</a>に対応し、<a href="/docs/code/notebooks-and-repl/#servers">サーバー、コンテナー、Jupyter サーバー</a>で実行できます。</li>
+<li>単一テストを含め、<a href="/docs/code/debugger/#elsewhere">サーバー、Dev Container、WSL でデバッグ</a>できます。<a href="/docs/code/test-explorer/">テストエクスプローラー</a>は WSL でも動作します。</li>
+<li>低レベルのデバッグ: <a href="/docs/code/debugger/#value-changes">値が変わったら停止</a>し、<a href="/docs/code/debugger/#memory">メモリ</a>と<a href="/docs/code/debugger/#disassembly">マシンコード</a>を表示・変更できます。</li>
+<li><a href="/docs/code/dev-containers/#ssh">SSH サーバー上の Dev Container</a>: サーバーのフォルダーをコンテナーで開き、そこでビルドして実行します。</li>
+<li><a href="/docs/notes/handwriting-and-recordings/">ノートの手書きと録音</a>: Markdown ノート内にペンで書き、入力中に録音し、文字起こしをクリックして該当箇所を聞き直せます。</li>
+<li><a href="/docs/code/http-client/">HTTP クライアント</a>は <a href="/docs/code/http-client/#http2">HTTP/2</a>、<a href="/docs/code/http-client/#websocket">WebSocket</a>、<a href="/docs/code/http-client/#grpc">gRPC</a> に対応し、<a href="/docs/code/http-client/#scripts">スクリプトで応答を確認</a>できます。</li>
+<li><a href="/docs/code/databases/">データベースパネル</a>は、SQL 文書で<a href="/docs/code/databases/#names">テーブル名と列名</a>を補完し、<a href="/docs/code/databases/#plans">実行計画</a>を表示し、<a href="/docs/code/databases/#ssh">SSH 経由</a>で接続します。</li>
+<li>SQL を書かずに<a href="/docs/code/databases/#design">データベースを設計</a>: ウィンドウでテーブルを作成・変更し、<a href="/docs/code/databases/#diagram">関係の図</a>を確認し、<a href="/docs/code/databases/#sql-server">SQL Server</a> に接続します。</li>
+<li><a href="/docs/sync/collaboration/#project-folder">プロジェクトフォルダーを共有</a>: 一緒に作業する人がファイルの閲覧、開く、検索、保存、作成、名前変更、削除をできます。</li>
+<li><a href="/docs/sync/collaboration/#terminal">ターミナルを共有</a>: 他の人は見るだけか、許可している間は入力できます。</li>
+<li>自分のリレーを通して <a href="/docs/sync/collaboration/#web">Web アプリから文書を共有</a>できます。</li>
+<li>共有相手との<a href="/docs/sync/voice-calls/">音声通話</a>と<a href="/docs/sync/collaboration/#channels">チャンネル</a>: サーバーなしで同じ人たちが再び集まって話し、ノートを書ける場所です。</li>
+<li><a href="/docs/ai/inline-assist-and-completions/#next-edit">次の編集を予測</a>: 変更後、ファイル内の他の必要な変更をモデルが提案し、<kbd>Tab</kbd> で移動して適用します。補完は他のファイルの関連部分も読みます。</li>
+<li><a href="/docs/sync/synced-folders/">同期フォルダー</a>: 開いているかどうかに関係なく、フォルダー全体を全コンピューターで同じに保ちます。マージと以前のバージョンに対応します。</li>
+<li><a href="/docs/files/csv-tables/">CSV Table View</a> は表計算です。セルの範囲を選択して貼り付け、行と列を追加・削除し、キーボードで移動し、合計と数式を使えます。<a href="/docs/files/csv-tables/#filters">列ごとのフィルター</a>、<a href="/docs/files/csv-tables/#charts">グラフ</a>、<a href="/docs/files/csv-tables/#pivot-tables">ピボットテーブル</a>もあります。</li>
+<li><a href="/docs/files/csv-tables/#excel">Excel ファイルは表として開きます</a>。全シートのセルを変更して保存でき、ブックの書式、グラフ、マクロは保たれます。</li>
+<li><a href="/docs/notes/linked-notes-and-graph/#rename">名前を変えたり移動したノートにリンクが追従</a>: すべてのノートで変わるリンクを確認し、名前変更と一緒に元に戻せます。</li>
+<li><a href="/docs/customize/accessibility/#reading">スクリーンリーダーは文書全体を取得</a>（Web アプリも）し、<kbd>Alt+Page Down</kbd> と <kbd>Alt+Page Up</kbd> で見出しや関数の間を移動します。</li>
+<li>Web ブラウザーのような<a href="/docs/customize/preferences/#scrolling">中クリックスクロール</a>と、オフにする設定。</li>
+<li>スペルチェッカーに加え、英語テキストの<a href="/docs/editing/spell-check/#grammar">文法と文体の検査</a>。オフラインで動作し、書いた内容はどこにも送信されません。</li>
+<li><a href="/docs/customize/settings-json/#all"><code>settings.json</code> のすべての設定</a>: 環境設定、表示メニュー、スペルチェックなどのウィンドウ。全項目の一覧付きです。</li>
+<li>ターミナルでだけ機能するキーなど、<a href="/docs/customize/keyboard-shortcuts/#place">特定の場所専用のショートカット</a>。</li>
+<li>環境設定の<a href="/docs/customize/preferences/#scrolling">滑らかなスクロールを無効にする</a>は、<b>Disable all animations</b> とは別です。</li>
+<li><code>notepadex</code> と <code>nex</code> のコマンドは<a href="/docs/getting-started/command-line/">任意</a>です。Windows インストーラーのチェックか、環境設定で指定します。すでにある場合、更新後も残ります。</li>
+<li>PDF ビューアーは<a href="/docs/files/image-and-pdf-viewers/#pdf-review">レビューに便利</a>になりました。目次、リンク、ハイライト、コメント、フォームがあり、PDF 自体に保存します。</li>
+<li>入力がより速く表示されます。NotepadEX は変化した部分だけを描画します。グラフィックスカードのないコンピューターでは、文字が現れる時間が半分未満になります。</li>
+<li>Plugins Admin は、<a href="/docs/extensions/notepad-plus-plus-plugins/#built-into-notepadex">NotepadEX が置き換える Notepad++ プラグイン</a>に <b>Built In</b> と表示し、インストールせずに機能を開きます。</li>
+<li><a href="/docs/code/test-explorer/">テストエクスプローラー</a>は Java、C#、C++、PHP、Ruby のテストも実行し、<a href="/docs/code/test-explorer/#on-save">保存のたびに影響のあるテストを実行</a>できます。</li>
+<li>ノートブックと <code># %%</code> セルは、<a href="/docs/code/notebooks-and-repl/#python-environment">プロジェクトの Python 環境</a>で実行されます。既定は <code>venv</code> フォルダーで、指定した任意の環境やインタープリターも使えます。</li>
+<li>Jupyter カーネルは NotepadEX とともに終了し、Windows で <strong>Interrupt Kernel</strong> が機能し、終わりなく出力するセルがメモリを埋めなくなりました。</li>
+<li><a href="/docs/customize/preferences/">環境設定</a>のそのページを見た後に、自動補完が沈黙しなくなりました。閉じた文書はメモリをすべて返します。</li>
+</ul>
+
+<h2 id="v0-6-7">バージョン 0.6.7</h2>
+<ul>
+<li><a href="/docs/files/excalidraw-and-drawio/">Excalidraw の描画と draw.io の図</a>: <code>.excalidraw</code> と <code>.drawio</code> ファイルをタブで作成・編集し、SVG、PNG、PDF に書き出せます。draw.io の図には、ページ、<a href="/docs/files/excalidraw-and-drawio/#layers">レイヤー</a>、<a href="/docs/files/excalidraw-and-drawio/#line-jumps">線の飛び越し</a>があります。</li>
+<li><a href="/docs/files/umlet-diagrams/">UMLet の図</a>: パレットとプレーンテキストから UML を描き、<code>.uxf</code> ファイルを開いて保存し、SVG、PDF、PNG に書き出します。</li>
+<li>Excalidraw の描画、draw.io の図、UMLet の図、キャンバスの間を、各図の上のボタンで<a href="/docs/files/excalidraw-and-drawio/#convert">変換</a>できます。</li>
+<li><a href="/docs/help/help-book/">ヘルプブック</a>: このドキュメントを NotepadEX 内（<kbd>Shift+F1</kbd>）で、ウィンドウ、パネル、タブとして読めます。</li>
+<li><a href="/docs/notes/live-markdown/">Markdown ライブ編集</a>は、表、数式、図をその場に表示し、書式バーがあります。</li>
+<li><a href="/docs/notes/linked-notes-and-graph/">リンクされたノートのグラフ</a>に、グループ、タグ、矢印、タイムラプス、SVG 書き出しが加わりました。</li>
+<li>暗号化リレーで<a href="/docs/sync/collaboration/">どこからでも共同作業</a>でき、Web アプリから参加できます。</li>
+<li><a href="/docs/code/syntax-highlighting/">誤った構文</a>のあるファイルは、入力中に下線が引かれます。</li>
+<li><a href="/docs/search/find-in-files/">複数ファイル内を検索</a>は、すべてのプロセッサコアで検索し、結果を順次表示し、中止できます。ファイル内の置換にはプレビューと元に戻す機能があり、リモートフォルダーでも使えます。</li>
+<li><a href="/docs/code/debugger/">デバッガー</a>は例外で停止し、値を変更し、スレッドを一覧表示します。</li>
+<li><a href="/docs/code/databases/">データベースパネル</a>は、グリッドで行を変更し、コミット前に SQL を表示します。</li>
+<li><a href="/docs/code/notebooks-and-repl/">ノートブック</a>は、セルの下にグラフを表示します。</li>
+<li><a href="/docs/code/compare/">比較</a>: 両側で入力でき、移動したブロックは移動として表示します。</li>
+<li>34 言語で、Notepad++ の一覧からのパラメーターヒント付き<a href="/docs/editing/auto-completion/">関数名補完</a>。</li>
+<li><a href="/docs/editing/macros/">マクロ</a>が検索と置換を記録します。</li>
+<li><a href="/docs/sync/dropbox-sync/">クラウド同期</a>は 2 台の端末の編集をマージし、変更をすぐに検知します。</li>
+<li><code>nex</code> と <code>notepadex</code> は、コマンドラインから<a href="/docs/getting-started/command-line/">フォルダーをプロジェクトとして開きます</a>。</li>
+<li>ワークスペースとしてのフォルダーは、任意の<a href="/docs/files/workspace-and-projects/#new-window">サブフォルダーを新しいウィンドウ</a>で開き、<a href="/docs/files/workspace-and-projects/#parent-folder">親フォルダーに広げ</a>たり<a href="/docs/files/workspace-and-projects/#narrow">1 つのフォルダーに絞っ</a>たりでき、どちらも元に戻せます。<a href="/docs/files/workspace-and-projects/#close">Close This Workspace</a> はすべてのフォルダーを外し、開いているファイルは残します。</li>
+<li>大きなファイルも編集が速く、コード機能を維持します。</li>
+<li><a href="/docs/files/windows-and-tabs/#sleeping-tabs">使っていないタブはスリープ</a>し、メモリの大部分を解放します。</li>
+<li>遅いドライブやネットワークドライブ上のファイルがウィンドウを固めなくなりました。開く、保存、比較はバックグラウンドで行います。</li>
+<li>大きなファイルで「すべて置換」と検索が速くなりました。</li>
+<li>Windows: Notepad++ プラグインは<a href="/docs/extensions/notepad-plus-plus-plugins/#separate">独自のプロセスで実行</a>されるため、1 つがクラッシュしても NotepadEX は閉じません。内部で実行する必要のある少数のものは、クラッシュ後の次の起動で除外されます。</li>
+<li>元に戻すがメモリを無制限に使わなくなり、上限は<a href="/docs/customize/preferences/">環境設定</a>にあります。</li>
+<li><a href="/docs/customize/toolbar-and-tab-bar/#customize-toolbar">ツールバーのカスタマイズ</a>: 任意のメニューコマンドをツールバーに置き、ボタンを外し、各プラグインのボタンを表示・非表示にできます。</li>
+<li>環境設定の<a href="/docs/customize/preferences/#animations">すべてのアニメーションを無効にする</a>。</li>
+</ul>
+
+<h2 id="v0-6-6">バージョン 0.6.6</h2>
+<ul>
+<li><a href="/docs/sync/collaboration/">共同作業</a>: 文書を共有して一緒に編集します。</li>
+<li>新しいパネル: <a href="/docs/code/test-explorer/">テストエクスプローラー</a>、<a href="/docs/code/github/">GitHub</a>、<a href="/docs/code/databases/">データベース</a>、JSON、YAML、TOML、XML の<a href="/docs/files/data-tree/">データツリー</a>、<a href="/docs/files/tasks-and-kanban/">ToDo リストと Kanban ボード</a>。</li>
+<li><a href="/docs/search/structural-search/">構造検索</a>は構文でコードを探し、<a href="/docs/search/search-by-meaning/">意味で検索</a>は質問から探します。</li>
+<li><a href="/docs/code/http-client/">HTTP クライアント</a>は <code>.http</code> ファイルのリクエストを送ります。</li>
+<li>数 GB の<a href="/docs/files/huge-files/">巨大ファイル</a>がすぐに開き、<a href="/docs/files/log-viewer/">ログビューアー</a>は色分け、絞り込み、結合をします。</li>
+<li><a href="/docs/code/git/">Git</a>: 対話的 rebase、reset、タグ、worktree、直前の操作の取り消し。</li>
+<li><a href="/docs/code/compare/">フォルダーの比較</a>と、ファイルの 3 つのバージョンのマージ。</li>
+<li><a href="/docs/code/terminal/">ターミナル</a>に分割ペイン、検索、クリックできるパス。</li>
+<li>Docker と Podman の <a href="/docs/code/dev-containers/">Dev Container</a>。</li>
+<li>インターネット接続なしの<a href="/docs/editing/dictation/">音声入力</a>と、音声ファイルの文字起こし。</li>
+<li><a href="/docs/files/word-epub-and-html/">Word、EPUB、HTML</a>: Markdown を書き出し、取り込めます。</li>
+<li>項目としての<a href="/docs/files/note-properties-and-queries/">ノートのプロパティ</a>と、ノートのライブ表。</li>
+<li>すべての環境のサンドボックスで動く <a href="/docs/extensions/notepadex-plugins/">NotepadEX プラグイン</a>と、エディターを操作する <a href="/docs/extensions/lua-scripts/">Lua スクリプト</a>。</li>
+<li>VS Code と Notepad++ から取り込める<a href="/docs/customize/settings-profiles/">設定プロファイル</a>と、合字と代替に対応する<a href="/docs/customize/fonts/">フォント</a>。</li>
+<li><a href="/docs/code/outline-and-breadcrumbs/">スティッキースクロールとミニマップ</a>。</li>
+<li><a href="/docs/getting-started/web-app/">Web アプリ</a>は、フォルダーを開き、ファイルをその場で保存し、言語サーバーを実行します。</li>
+<li>クラッシュ、停電、ディスク満杯の後も、ファイルと未保存テキストは安全です。</li>
+<li>更新はバックグラウンドでダウンロードされ、終了後にインストールされます。Linux に AppImage があります。</li>
+</ul>
+
+<h2 id="v0-6-1">バージョン 0.6.1 ～ 0.6.5</h2>
+<ul>
+<li>SSH 経由の<a href="/docs/files/sftp/">リモートフォルダー</a>。ターミナル、git、言語サーバーはサーバー上で動きます。</li>
+<li>Jupyter カーネルで動く<a href="/docs/code/notebooks-and-repl/">ノートブックと REPL</a>と、<a href="/docs/code/language-servers/#python">Python 環境</a>の選択。</li>
+<li><a href="/docs/ai/agent-panel/">エージェントパネル</a>は、Claude、OpenAI、OpenRouter のモデルと、Claude Code、Gemini CLI、Codex などのエージェントに対応します。</li>
+<li><a href="/docs/notes/canvas/">キャンバス</a>のボード、ノートのグラフ、タグパネル。</li>
+<li>Chrome と Firefox 用の <a href="/docs/integrations/web-clipper/">Web クリッパー</a>。</li>
+<li><a href="/docs/editing/vim-and-helix/">Helix モード</a>と、JetBrains IDE と Emacs のショートカット。</li>
+<li>どの文書にも使える <a href="/docs/files/hex-editor/">HEX エディター</a>。</li>
+<li><a href="/docs/sync/google-drive-onedrive/">Google Drive と OneDrive</a> との同期と、<a href="/docs/sync/settings-sync/">設定の同期</a>。</li>
+<li><a href="/docs/search/search-results/">検索結果</a>はその場で編集できます。</li>
+<li>貼り付けたスクリーンショットを含む、<a href="/docs/files/image-and-pdf-viewers/">画像のテキスト</a>。</li>
+<li><a href="/docs/code/debugger/">デバッガー</a>に条件、ログポイント、ウォッチリスト、複数セッション。</li>
+<li><a href="/docs/customize/preferences/">環境設定</a>に検索があり、<a href="/docs/customize/settings-json/">settings.json</a> で言語ごとにどの設定も指定できます。</li>
+<li>Catppuccin がダークとライトの既定<a href="/docs/customize/dark-mode-and-styles/">テーマ</a>です。</li>
+<li><a href="/docs/customize/accessibility/">スクリーンリーダー</a>: NVDA、ナレーター、VoiceOver。</li>
+</ul>
 
 <h2 id="v0-6-0">バージョン 0.6.0</h2>
 <ul>
@@ -19,12 +263,12 @@ description: NotepadEX の最新の変更点: v0.2.9 ではこのドキュメン
 <li>SFTP/SSH で<a href="/docs/files/sftp/">サーバー上のファイルを開いて保存</a>できます。</li>
 <li>Notepad++ と同じ <b>プラグイン &gt; DSpellCheck</b> に組み込みのスペルチェック。</li>
 <li>Vim モードと、<a href="/docs/customize/keyboard-shortcuts/">Shortcut Mapper</a> の VS Code・Sublime Text キーマップ。</li>
-<li>ノート: ファイル間の <code>[[wiki links]]</code> と Backlinks パネル、デイリーノート、スクラッチパッド、<b>File &gt; New from Template</b>。</li>
-<li><b>View &gt; Live Markdown Editing</b> で入力中の Markdown をその場で表示し、<a href="/docs/files/markdown-preview/">Markdown プレビュー</a>は画像、数式、Mermaid 図を表示します。</li>
-<li><b>View &gt; CSV Table View</b> と、Edit メニューの Markdown 表ツール。</li>
+<li>ノート: ファイル間の <code>[[wiki links]]</code> と Backlinks パネル、デイリーノート、スクラッチパッド、<b>ファイル &gt; New from Template</b>。</li>
+<li><b>表示 &gt; Live Markdown Editing</b> は、入力中に<a href="/docs/notes/live-markdown/">Markdown をその場で表示し</a>、書式バーがあります。<a href="/docs/files/markdown-preview/">Markdown プレビュー</a>は画像、数式、Mermaid 図を表示します。</li>
+<li><b>表示 &gt; CSV Table View</b> と、Edit メニューの Markdown 表ツール。</li>
 <li>システムの印刷ダイアログによる<a href="/docs/files/printing/">印刷</a>、Print Now、Export to PDF。</li>
 <li><code>age</code> で暗号化するパスワード付きファイル。</li>
-<li><b>View &gt; Word Wrap Column</b> で 72、80、100、120 または任意の列で折り返し、そこにルーラーを表示し、<code>.editorconfig</code> の <code>max_line_length</code> にも従います。</li>
+<li><b>表示 &gt; Word Wrap Column</b> で 72、80、100、120 または任意の列で折り返し、そこにルーラーを表示し、<code>.editorconfig</code> の <code>max_line_length</code> にも従います。</li>
 <li>レインボー括弧と、言語ごとの自動ペア。</li>
 <li>アラビア語、ヘブライ語、インド系文字のテキストを正しく字形処理し、読む順に表示します。</li>
 <li>ファイルを開くときに古い文字コードを判別し、制御文字は独自の幅で表示します。</li>
@@ -35,7 +279,7 @@ description: NotepadEX の最新の変更点: v0.2.9 ではこのドキュメン
 <li>どんな形にもできる<a href="/docs/editing/tabs-and-views/">分割ビュー</a>: タブを任意のビューの端までドラッグすると、そこで左右または上下に分割します。</li>
 <li>すべてのダイアログが独立したウィンドウで開き、Notepad++ と同じくモーダルまたはモードレスです。</li>
 <li>セッションはブックマーク、折りたたみ、言語、選択範囲、スクロール位置、ビュー、クローンを保持し、Load Session / Save Session は Notepad++ の <code>session.xml</code> を読み書きします。</li>
-<li>ワークスペースのファイルを対象にした Go to File（<b>Ctrl+P</b>）と、最近使ったフォルダー。</li>
+<li>ワークスペースのファイルを対象にしたファイルへ移動（<b>Ctrl+P</b>）と、<b>ファイル &gt; Recent Folders</b>。</li>
 <li><a href="/docs/code/git/">Git</a>: インラインの blame、ブランチの選択、ハンク単位のステージ、マージ競合の解決。</li>
 <li>ワークスペース フォルダーはほかのプログラムによる変更に追従し、ファイルはドラッグ＆ドロップで移動・コピーできます。</li>
 <li><code>.editorconfig</code> が対象のファイルに適用されます。</li>
@@ -60,7 +304,6 @@ description: NotepadEX の最新の変更点: v0.2.9 ではこのドキュメン
 <li><a href="/docs/sync/synced-sessions/">Synced Sessions</a>: ドッキングできるパネルとしても使えるセッションマネージャーと、同期するファイルごとのサイズ上限。</li>
 <li><a href="/docs/code/formatting/">整形ツール</a>: Prettier、独自の整形コマンド、保存時の整形。</li>
 <li>Notepad++ のすべての<a href="/docs/getting-started/command-line/">コマンドラインスイッチ</a>と、Boost の置換書式。</li>
-<li>すべての保存を残す<a href="/docs/files/local-history/">ローカル履歴</a>。</li>
 <li>同期用の<a href="/docs/sync/own-dropbox-app/">独自の Dropbox アプリ</a>。</li>
 <li><a href="/docs/files/image-and-pdf-viewers/#pdf">PDF ビューアー</a>。</li>
 </ul>

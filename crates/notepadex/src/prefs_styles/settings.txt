@@ -16,6 +16,11 @@ general.preferences_style|General/General Settings|Preferences Style|Workbench/S
 instances.mode|General/General Settings|On New Window|Window/New Window|window.openFilesInNewWindow|Whether files opened from outside go to the running window, or each to a window of its own.
 misc.system_tray|General/General Settings|System Tray|Window|window.minimizeToTray|When the window hides in the system tray.
 misc.mute_sounds|General/General Settings|Mute Sounds|Features/Accessibility Signals|accessibility.signals.mute|Whether to turn all sounds off.
+misc.line_sounds|General/General Settings|Line Sounds|Features/Accessibility Signals|accessibility.line.sounds|Whether a sound is played when the caret comes to a line with an error, a spelling mistake, a change or a breakpoint, also without a screen reader.
+misc.say_errors|General/General Settings|Say Errors|Features/Accessibility Signals|accessibility.line.errors|Whether a screen reader says the errors and warnings of the line the caret comes to.
+misc.say_spelling|General/General Settings|Say Spelling|Features/Accessibility Signals|accessibility.line.spelling|Whether a screen reader says the spelling and grammar mistakes of the line the caret comes to.
+misc.say_changes|General/General Settings|Say Changes|Features/Accessibility Signals|accessibility.line.changes|Whether a screen reader says that the line the caret comes to was changed.
+misc.say_breakpoints|General/General Settings|Say Breakpoints|Features/Accessibility Signals|accessibility.line.breakpoints|Whether a screen reader says the breakpoint and the bookmark of the line the caret comes to.
 *command_line_tools|General/General Settings|Install Command Line Tools|Application/Other|application.commandLineTools|Whether the notepadex and nex commands are installed for the terminal.
 menu:applications_menu|General/General Settings|Add To Applications Menu|Application/Other|application.applicationsMenu|Puts NotepadEX into the applications menu of Linux as a .desktop file with its icon, for all users or only for you, and takes it out again.
 menu:setup|General/General Settings|Setup|Application/Other|application.setup|The choices of the first start: the hotkeys, the look of this window, and what NotepadEX draws with and how often.
@@ -96,6 +101,7 @@ fonts.split_ligature_at_caret|Appearance/Buffer Font|Split Ligature At Cursor|Te
 general.dialog_font|Appearance/UI Font|Font Family|Workbench/Appearance|workbench.fontFamily|The font of the menus and dialogs. Empty for the built-in one.
 general.dialog_font_size|Appearance/UI Font|Font Size|Workbench/Appearance|workbench.fontSize|The size of the text in the menus and dialogs, in points.
 view.interface_zoom|Appearance/UI Font|Interface Zoom|Window|window.zoomLevel|The size of the menus, tabs, panels and dialogs in percent. The text in the editor keeps its size.
+misc.follow_system_text_size|Appearance/UI Font|Follow System Text Size|Window|window.followSystemTextSize|Whether the interface and the text of documents are as much larger as the text size set in the system.
 background_image.path|Appearance/Background Image|Image|Text Editor/Background Image|editor.backgroundImage.path|The picture behind the text of the editor, such as a PNG with a transparent background. Empty for none.
 background_image.opacity|Appearance/Background Image|Opacity|Text Editor/Background Image|editor.backgroundImage.opacity|How much of the picture shows, in percent.
 background_image.position|Appearance/Background Image|Position|Text Editor/Background Image|editor.backgroundImage.position|The corner of the text area the picture is in.
@@ -125,6 +131,7 @@ fonts.color_emoji|Appearance/Text Rendering|Color Emoji|Text Editor/Font|editor.
 editing.caret_blink_rate|Appearance/Cursor|Cursor Blink Rate (milliseconds)|Text Editor/Cursor|editor.cursorBlinking|How long half a blink of the cursor takes. 2500 stops the blinking.
 editing.caret_width|Appearance/Cursor|Cursor Shape|Text Editor/Cursor|editor.cursorStyle|The width of the cursor in pixels, or a block over or after the character.
 !misc.disable_animations|Appearance/Cursor|Animations|Workbench/Appearance|workbench.reduceMotion|Whether menus, panels and notifications are animated.
+misc.follow_system_reduced_motion|Appearance/Cursor|Follow System Reduced Motion|Workbench/Appearance|workbench.followSystemReducedMotion|Whether nothing is animated while the system asks for less motion.
 editing.current_line|Appearance/Highlighting|Current Line Highlight|Text Editor|editor.renderLineHighlight|How the line with the cursor stands out.
 editing.current_line_frame_width|Appearance/Highlighting|Current Line Frame Width|Text Editor|editor.renderLineHighlightWidth|The width of the frame around the current line, in pixels.
 editing.partial_opacity_text|Appearance/Highlighting|Saved or Committed Text in Partial Opacity|Text Editor|editor.partialOpacityText|Whether text that is committed to Git, or saved, is shown in partial opacity, so that new text stands out.

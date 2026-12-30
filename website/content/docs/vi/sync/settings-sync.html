@@ -1,0 +1,26 @@
+<!--
+title: Settings Sync
+seo: Đồng bộ thiết đặt, phím tắt giữa thiết bị
+description: Giữ Sở thích, phím tắt, macro, chủ đề và ngôn ngữ tự định nghĩa giống nhau trên mọi thiết bị, qua Dropbox, Google Drive hoặc OneDrive.
+-->
+<p>Cloud Sync giữ tài liệu đang mở trên mọi thiết bị. <b>Settings Sync</b> làm tương tự với cách NotepadEX được thiết lập: Sở thích, phím tắt, chủ đề và ngôn ngữ tự định nghĩa đi qua cùng tài khoản Dropbox, Google Drive hay OneDrive, và thay đổi trên một thiết bị đến các thiết bị khác trong vài giây, không cần khởi động lại.</p>
+<figure><img src="/docs-img/settings-sync.webp" alt="Cửa sổ Cloud Sync của thiết bị đã liên kết, với các ô đánh dấu dưới Settings Sync cho những gì đi sang thiết bị khác"><figcaption>Settings Sync, ở cuối cửa sổ Cloud Sync.</figcaption></figure>
+
+<h2 id="turn-on">Bật Settings Sync</h2>
+<ol class="steps" data-howto="Đồng bộ thiết đặt NotepadEX giữa các thiết bị">
+<li>Liên kết một dịch vụ trong <b>Thiết đặt &gt; Cloud Sync...</b>, như mô tả ở <a href="/docs/sync/dropbox-sync/">đồng bộ Dropbox</a> hoặc <a href="/docs/sync/google-drive-onedrive/">Google Drive và OneDrive</a>.</li>
+<li>Dưới <b>Settings Sync</b> trong cùng cửa sổ, đánh dấu những gì cần giữ giống nhau trên mọi thiết bị.</li>
+<li>Làm tương tự trên các thiết bị khác, liên kết cùng tài khoản.</li>
+</ol>
+<p>Lần đầu bật một mục, bản đã có trên đám mây thay bản trên thiết bị này. Vì vậy hãy bật trước trên thiết bị có thiết đặt bạn muốn giữ: nó tải lên, và mọi thiết bị bật sau đó lấy về. Từ đó, thay đổi mới nhất thắng.</p>
+
+<h2 id="what">Đồng bộ được gì</h2>
+<ul>
+<li><b>Preferences and View settings</b>: <code>config.xml</code>, mọi thứ hộp thoại Sở thích và menu Xem ghi nhớ. Thư mục thiết đặt chọn trong <b>Sở thích &gt; Đám mây &amp; liên kết</b> thuộc từng thiết bị và không đồng bộ.</li>
+<li><b>Keyboard shortcuts, macros, Run commands and snippets</b>: <code>shortcuts.xml</code>, như Ánh xạ phím tắt ghi ra, và <code>snippets.json</code>.</li>
+<li><b>Themes and Style Configurator changes</b>: <code>stylers.xml</code> và các tệp trong thư mục <code>themes</code>.</li>
+<li><b>User-defined languages</b>: <code>userDefineLang.xml</code> và thư mục <code>userDefineLangs</code>.</li>
+<li><b>Profiles</b>: các hồ sơ thiết đặt bạn tạo trong <b>Thiết đặt &gt; Profiles</b>, mỗi cái có thiết đặt riêng. Các ô ở trên là cho hồ sơ Default. Thiết bị dùng hồ sơ nào, và thư mục gắn với hồ sơ, ở lại trên thiết bị.</li>
+<li><b>Open documents and sessions</b>: mặc định bật, như Cloud Sync vẫn làm. Bỏ đánh dấu để chỉ đồng bộ thiết đặt trên thiết bị này: tài liệu của nó ở lại với nó, và tài liệu của thiết bị khác không mở ở đây.</li>
+</ul>
+<p>Thiết đặt nằm trong thư mục <code>settings</code> bên cạnh tài liệu, trong thư mục thuộc NotepadEX của tài khoản bạn. Tắt một mục làm thiết bị này ngừng gửi và nhận; bản trên đám mây vẫn còn cho thiết bị khác. Tương tự, chủ đề hay ngôn ngữ bị xóa trên một thiết bị vẫn còn trên thiết bị khác, và chỉ trở lại thiết bị đầu nếu thiết bị khác thay đổi nó.</p>

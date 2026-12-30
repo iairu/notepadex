@@ -1,0 +1,55 @@
+<!--
+title: Kódrészletek
+seo: Kódrészletek: szövegblokk egy rövid szóból
+description: Írjon egy rövid szót, nyomjon Tabot, és kap egy kitölthető szövegblokkot. Készítsen kódrészletet minden fájlhoz, egy nyelvhez, vagy Zed-bővítményből.
+-->
+<p>A kódrészlet egy rövid szó mögötti szövegblokk: függvény, e-mail-válasz, táblázat. Írja be a szót, nyomja meg a(z) <kbd>Tab</kbd> billentyűt, és a blokk a helyére kerül. A(z) <kbd>Tab</kbd> ezután egyik kitöltendő helyről a következőre lép.</p>
+<figure><img src="/docs-img/snippets.webp" alt="A Snippets ablak: bal oldalon a kódrészletek listája, jobb oldalon egy kódrészlet rövid szava, neve, nyelve és szövege"><figcaption>Beállítások &gt; Snippets.</figcaption></figure>
+
+<h2>Kódrészlet készítése</h2>
+<ol>
+<li>Nyissa meg a(z) <b>Beállítások &gt; Snippets...</b> pontot, és nyomja meg a(z) <b>Új</b> gombot. Ha a dokumentumban van kijelölt szöveg, a kódrészlet azzal indul.</li>
+<li>Írjon be egy rövid szót a(z) <b>Short word</b> mezőbe, vagy vesszővel elválasztva többet.</li>
+<li>Válasszon nyelvet (<b>Nyelv</b>) vagy a(z) <b>All languages</b> lehetőséget. Az új kódrészlet a dokumentum nyelvéhez tartozik.</li>
+<li>Írja meg a szöveget a(z) <b>Szöveg</b> mezőbe. Jelöljön ki belőle egy részt, és nyomja meg a(z) <b>Add Place</b> gombot, hogy kitöltendő hely legyen, a(z) <b>Add End</b> gombot pedig ott, ahol a kurzor a végén legyen.</li>
+</ol>
+<p>A változtatások azonnal mentődnek. A(z) <b>Importálás...</b> egy VS Code- vagy Zed-kódrészletfájl kódrészleteit adja hozzá; a webalkalmazásban nincs.</p>
+
+<h2>Beszúrás</h2>
+<table>
+<thead><tr><th>Billentyű</th><th>Mit csinál</th></tr></thead>
+<tbody>
+<tr><td><kbd>Tab</kbd> a rövid szó után</td><td>Beszúrja a kódrészletet, a sora behúzásával</td></tr>
+<tr><td><kbd>Tab</kbd></td><td>A következő helyre lép, végül a végére</td></tr>
+<tr><td><kbd>Shift+Tab</kbd></td><td>Visszalép az előző helyre</td></tr>
+<tr><td><kbd>Esc</kbd></td><td>Kilép a kódrészletből; a kurzor helyeken kívülre mozgatása is</td></tr>
+</tbody>
+</table>
+<p>Egy <b>Visszavonás</b> visszaveszi a teljes blokkot. A kódrészletek a <a href="/docs/editing/auto-completion/">kiegészítési listában</a> is, és <b>Snippet: name</b> néven a parancspalettán is megvannak, amely a kijelölt szöveg köré tud tenni egyet.</p>
+<p>Mindenhol máshol a(z) <kbd>Tab</kbd> azt teszi, amit addig. Ha a kiegészítési lista nyitva van, a(z) <kbd>Tab</kbd> a nyílbillentyűkkel elért elemet fogadja el. Ha ilyet nem választott, a teljes rövid szó a kódrészletévé válik. A kurzornál látható MI-javaslat elsőbbséget élvez.</p>
+<p>Ha több kódrészletnek ugyanaz a szava, az Öné előzi meg a bővítményét, a nyelvhez tartozó pedig a mindenhez tartozót.</p>
+
+<h2 id="text">Mit tartalmazhat a szöveg</h2>
+<table>
+<thead><tr><th>Write</th><th>Ezt kapja</th></tr></thead>
+<tbody>
+<tr><td><code>$1</code>, <code>$2</code></td><td>Kitöltendő helyek ebben a sorrendben</td></tr>
+<tr><td><code>${1:name}</code></td><td>Hely megtartható vagy felülírható szöveggel</td></tr>
+<tr><td><code>$1</code> újra</td><td>Az elsőbe beírtak, gépelés közben megismételve</td></tr>
+<tr><td><code>${1|one,two|}</code></td><td>Hely választható listával</td></tr>
+<tr><td><code>$0</code></td><td>Ahová a kurzor a végén kerül; nélküle a végére</td></tr>
+<tr><td><code>$TM_FILENAME</code>, <code>$TM_FILENAME_BASE</code>, <code>$TM_DIRECTORY</code>, <code>$TM_FILEPATH</code></td><td>A dokumentum fájlneve kiterjesztéssel és anélkül, a mappája és az útvonala</td></tr>
+<tr><td><code>$TM_SELECTED_TEXT</code>, <code>$CLIPBOARD</code></td><td>A kijelölt vagy a vágólapon lévő szöveg</td></tr>
+<tr><td><code>$TM_CURRENT_LINE</code>, <code>$TM_CURRENT_WORD</code>, <code>$TM_LINE_NUMBER</code>, <code>$TM_LINE_INDEX</code></td><td>A sor, a kurzornál lévő szó, és a sor száma 1-től vagy 0-tól</td></tr>
+<tr><td><code>$CURRENT_YEAR</code>, <code>$CURRENT_MONTH</code>, <code>$CURRENT_DATE</code>, <code>$CURRENT_HOUR</code>, <code>$CURRENT_MINUTE</code>, <code>$CURRENT_SECOND</code></td><td>A dátum és idő számjegyekben; továbbá <code>$CURRENT_MONTH_NAME</code>, <code>$CURRENT_DAY_NAME</code>, ezek <code>_SHORT</code> alakjai, <code>$CURRENT_YEAR_SHORT</code> és <code>$CURRENT_SECONDS_UNIX</code></td></tr>
+<tr><td><code>$UUID</code>, <code>$RANDOM</code>, <code>$RANDOM_HEX</code></td><td>Új azonosító, hat véletlen számjegy, hat véletlen hexadecimális számjegy</td></tr>
+<tr><td><code>\$</code>, <code>\}</code>, <code>\\</code></td><td>Dollárjel, kapcsos zárójel vagy fordított perjel változatlanul</td></tr>
+</tbody>
+</table>
+<p>A dollárjel utáni más nevek, például <code>$this</code>, változatlanok maradnak. Az értékek módosításai, például a VS Code <code>${TM_FILENAME/(.*)/${1:/upcase}/}</code> szintaxisa, kimaradnak: magát az értéket szúrja be.</p>
+
+<h2>Bővítmények kódrészletei</h2>
+<p>A <a href="/docs/extensions/zed-extensions/">Zed-bővítmények</a> hozhatnak kódrészleteket, amelyek a bővítmény telepítése után ugyanúgy működnek. Az ablak a bővítmény neve alatt sorolja fel őket. A(z) <b>Copy to My Snippets</b> saját, módosítható példányt készít.</p>
+
+<h2>Hol tárolódnak</h2>
+<p>A beállítások mappájának <code>snippets.json</code> fájljában, a VS Code <code>.code-snippets</code> fájljainak formátumában. A <a href="/docs/sync/settings-sync/">beállításszinkronizálás</a> a billentyűparancsokkal együtt viszi őket, és a biztonsági mentés is tartalmazza. Minden profil közösen használja őket.</p>

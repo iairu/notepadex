@@ -1,0 +1,73 @@
+<!--
+title: settings.json
+seo: settings.json 和单一语言的设置
+description: 以文本方式设置 NotepadEX 的一切：用 Zed 格式的 settings.json 文件为每种语言或项目设置制表符宽度、换行和格式化。首选项中没有的设置也在其中。
+-->
+<p><b>设置 &gt; 首选项</b> 包含 Notepad++ 的设置。在此之上，NotepadEX 还读取 Zed 格式的 <code>settings.json</code>。它可以设置首选项和“视图”菜单能设置的一切、它们没有位置安放的设置，以及单一语言的设置。</p>
+<figure><img src="/docs-img/settings-json.webp" alt="一个新的 settings.json：说明文件用途的注释，以及可开启的设置（适用于所有文件和单一语言）"><figcaption>NotepadEX 为你创建的 settings.json 列出了可开启的设置。</figcaption></figure>
+<p>用首选项窗口底部的 <b>Edit settings.json...</b> 打开它。首次打开时，会根据带注释的模板创建。项目可以在其根文件夹中拥有自己的 <code>.zed/settings.json</code>。</p>
+<pre><code>{
+  "tab_size": 4,
+  "show_whitespaces": "none",
+  "languages": {
+    "Python": { "tab_size": 4, "hard_tabs": false, "format_on_save": "on" },
+    "Makefile": { "hard_tabs": true },
+    "Markdown": { "soft_wrap": "preferred_line_length", "preferred_line_length": 80 }
+  }
+}</code></pre>
+<p>文件一保存，更改立即生效。如果其中有错误，状态栏会指出位置，原有内容保持有效，直到保存了无错误的版本。允许注释和尾随逗号。</p>
+
+<h2>按键</h2>
+<table>
+<thead><tr><th>按键</th><th>作用</th></tr></thead>
+<tbody>
+<tr><td><code>tab_size</code></td><td>制表符宽度和缩进大小，1 到 64</td></tr>
+<tr><td><code>hard_tabs</code></td><td><code>true</code> 用制表符缩进，<code>false</code> 用空格</td></tr>
+<tr><td><code>backspace_unindents</code></td><td><code>true</code> 使缩进处的 <kbd>Backspace</kbd> 删除整个缩进级别</td></tr>
+<tr><td><code>auto_indent</code></td><td>开启或关闭自动缩进</td></tr>
+<tr><td><code>soft_wrap</code></td><td><code>"none"</code>、<code>"editor_width"</code>、<code>"preferred_line_length"</code> 或 <code>"bounded"</code></td></tr>
+<tr><td><code>preferred_line_length</code></td><td>行换行的列位置，未指定时为 80</td></tr>
+<tr><td><code>show_whitespaces</code></td><td><code>"all"</code> 显示空格和制表符，<code>"none"</code> 隐藏</td></tr>
+<tr><td><code>remove_trailing_whitespace_on_save</code></td><td>保存时去除行尾空白</td></tr>
+<tr><td><code>ensure_final_newline_on_save</code></td><td>保存时在文件末尾加换行</td></tr>
+<tr><td><code>use_autoclose</code></td><td><code>false</code> 停止自动插入闭合括号和引号</td></tr>
+<tr><td><code>syntax_errors</code></td><td><code>false</code> 停止对语法错误加下划线</td></tr>
+<tr><td><code>deceptive_characters</code></td><td><code>false</code> 停止标记不可见、反向排列和形似的字符</td></tr>
+<tr><td><code>gutter.line_numbers</code></td><td><code>false</code> 隐藏行号</td></tr>
+<tr><td><code>formatter</code>, <code>format_on_save</code>, <code>prettier</code></td><td>参见<a href="/docs/code/formatting/">格式化</a></td></tr>
+<tr><td><code>buffer_font_features</code>, <code>buffer_font_fallbacks</code></td><td>参见<a href="/docs/customize/fonts/">字体</a></td></tr>
+<tr><td><code>sleep_tabs_after</code></td><td>未使用的标签页在多少分钟后<a href="/docs/files/windows-and-tabs/#sleeping-tabs">进入休眠</a>（10；<code>0</code> 表示从不）</td></tr>
+<tr><td><code>tabs_memory_limit</code></td><td>所有打开的标签页总共大约可占用的兆字节数，超出后屏幕外的标签页提前<a href="/docs/files/windows-and-tabs/#sleeping-tabs">进入休眠</a>（256；<code>0</code> 表示不限）</td></tr>
+<tr><td><code>terminal.shell_integration</code>, <code>terminal.restore</code></td><td><code>false</code> 关闭命令处的标记，或关闭恢复上次会话的终端</td></tr>
+<tr><td><code>terminal.keep_running</code></td><td><code>false</code> 使 shell 随 NotepadEX 结束，而不是在它更新或重启时<a href="/docs/code/terminal/#programs-that-keep-running">继续运行</a></td></tr>
+<tr><td><code>terminal.warn_before_paste</code></td><td><code>false</code> 粘贴到终端时不<a href="/docs/code/terminal/#paste">先询问</a></td></tr>
+</tbody>
+</table>
+
+<h2 id="all">所有设置</h2>
+<p>你的 <code>settings.json</code> 中，首选项的每个页面、“视图”菜单，以及拼写检查、Agent Panel 和十六进制编辑器等窗口各有一节：</p>
+<pre><code>{
+  "tab_bar": { "vertical": true },
+  "dark_mode": { "mode": "system", "tone": "blue" },
+  "view": { "minimap": true, "zoom": 2 }
+}</code></pre>
+<p>点击首选项窗口底部的 <b>All settings</b>，在新标签页中列出全部设置，说明每项的作用、可设的值和当前值。将需要的内容复制到你的 <code>settings.json</code> 中。</p>
+<ul>
+<li>文件中的内容优先于首选项。当你在首选项或菜单中更改此类设置时，NotepadEX 会将新值写入文件，并保留你的注释。</li>
+<li>从文件中删去某项设置，之前的值重新生效。</li>
+<li>项目的 <code>.zed/settings.json</code> 不能设置这些内容，因此你打开的文件夹无法改变程序。</li>
+<li>密码、令牌和 API 密钥从不在该文件中。</li>
+<li>网页版不读取 <code>settings.json</code>。</li>
+</ul>
+
+<h2>哪个设置优先</h2>
+<p>优先级从低到高：</p>
+<ol>
+<li>首选项</li>
+<li>你的 <code>settings.json</code></li>
+<li>项目的 <code>.zed/settings.json</code></li>
+<li>你的文件中针对文档语言的区块</li>
+<li>项目文件中针对该语言的区块</li>
+<li>文件的 <code>.editorconfig</code></li>
+</ol>
+<p>语言区块按该语言在“语言”菜单或 Zed 中的名称查找，例如 <code>"C++"</code> 或 <code>"Shell Script"</code>。</p>

@@ -1,0 +1,67 @@
+<!--
+title: Diagramy UMLet
+seo: Diagramy UMLet: UML a súbory .uxf
+description: Kreslite triedne, sekvenčné, stavové a iné diagramy v NotepadEX, opisujte prvky textom, otvárajte súbory .uxf a exportujte do SVG, PDF či PNG.
+-->
+<p>NotepadEX otvára súbory <code>.uxf</code> programu <a href="https://www.umlet.com">UMLet</a> ako diagramy a ukladá ich tak, aby ich UMLet znova otvoril. <b>Súbor &gt; New UMLet Diagram</b> taký vytvorí. Java netreba.</p>
+<p>To, čo robí UMLet rýchlym, je aj tu: prvky beriete z palety a opisujete ich čistým textom bez dialógov.</p>
+<figure><img src="/docs-img/umlet-diagram.webp" alt="Triedny diagram v NotepadEX s paletou prvkov a textom vybranej triedy vedľa" width="1400" height="860" loading="lazy"><figcaption>Diagram, paleta prvkov a text vybranej triedy.</figcaption></figure>
+
+<h2>Kreslenie diagramu</h2>
+<table>
+<thead><tr><th>Urobte toto</th><th>Ak chcete</th></tr></thead>
+<tbody>
+<tr><td>Dvakrát kliknite na prvok palety alebo ho potiahnite</td><td>Pridá sa do diagramu</td></tr>
+<tr><td>Ťahajte prvok</td><td>Presunie sa po mriežke; vzťahy na ňom nasledujú, alebo ostanú pri podržanom <kbd>Shift</kbd></td></tr>
+<tr><td>Ťahajte okraj alebo roh vybraného prvku</td><td>Zmení sa jeho veľkosť</td></tr>
+<tr><td>Potiahnite koniec vzťahu na okraj prvku</td><td>Pripojí sa tam</td></tr>
+<tr><td>Potiahnite čiaru vzťahu</td><td>Ohne sa; vyrovnaním ohybu ho odstránite</td></tr>
+<tr><td>Potiahnite štvorček v strede vzťahu</td><td>Presunie sa celý</td></tr>
+<tr><td>Dvakrát kliknite na prvok diagramu, <kbd>Ctrl+D</kbd></td><td>Zduplikuje sa</td></tr>
+<tr><td><kbd>Ctrl</kbd> a kliknutie, <kbd>Ctrl</kbd> a ťahanie po pozadí</td><td>Pridať do výberu alebo vybrať obdĺžnikom</td></tr>
+<tr><td><kbd>G</kbd>, <kbd>U</kbd></td><td>Zoskupiť a rozdeliť výber</td></tr>
+<tr><td><kbd>Enter</kbd></td><td>Prejsť na text vybraného prvku</td></tr>
+<tr><td>Klávesy šípok, <kbd>Delete</kbd></td><td>Jemne posunúť alebo zmazať výber</td></tr>
+<tr><td>Ťahanie pozadia, <kbd>Ctrl</kbd> a koliesko</td><td>Pohyb po ploche, priblíženie</td></tr>
+<tr><td><kbd>Ctrl+F</kbd></td><td>Hľadanie textu v diagrame</td></tr>
+</tbody>
+</table>
+<p>Pravé kliknutie ponúka farby, zarovnanie, vrstvy a schránku. Vystrihnutie, kopírovanie, vloženie, Späť a Znova fungujú ako v editore.</p>
+
+<h2>Opis prvkov textom</h2>
+<p>Pole vpravo dole obsahuje text vybraného prvku. Každý riadok sa v ňom zobrazuje a niektoré riadky majú význam:</p>
+<table>
+<thead><tr><th>Riadok</th><th>Robí</th></tr></thead>
+<tbody>
+<tr><td><code>--</code></td><td>Čiara cez triedu medzi jej názvom, atribútmi a operáciami</td></tr>
+<tr><td><code>*bold*</code>, <code>/italic/</code>, <code>_underlined_</code></td><td>Štýl textu</td></tr>
+<tr><td><code>bg=yellow</code>, <code>fg=#3355ff</code></td><td>Farby, názvom alebo ako <code>#RRGGBB</code></td></tr>
+<tr><td><code>lt=&lt;&lt;-</code></td><td>Čiara vzťahu a jeho konce: <code>&lt;-</code> šípka, <code>&lt;&lt;-</code> dedičnosť, <code>&lt;&lt;&lt;&lt;-</code> agregácia, <code>&lt;&lt;&lt;&lt;&lt;-</code> kompozícia, <code>&lt;.</code> prerušovaná</td></tr>
+<tr><td><code>m1=0..n</code>, <code>r1=owner</code></td><td>Násobnosť a rola na začiatku vzťahu; <code>m2</code> a <code>r2</code> na konci</td></tr>
+<tr><td><code>lw=2</code>, <code>fontsize=18</code>, <code>halign=left</code></td><td>Hrúbka čiary, veľkosť textu, zarovnanie</td></tr>
+<tr><td><code>style=autoresize</code></td><td>Prvok je veľký ako jeho text</td></tr>
+<tr><td><code>layer=2</code></td><td>Prvky vyšších vrstiev sú navrchu</td></tr>
+</tbody>
+</table>
+<p><b>+ Property</b> vypisuje všetky pre vybraný prvok a <kbd>Ctrl+Space</kbd> dokončí tú, ktorú píšete. Keď nič nie je vybrané, pole obsahuje poznámky diagramu; <code>fontsize=</code> tam zmení všetok jeho text.</p>
+
+<h2>Palety</h2>
+<p>Zoznam nad paletou ich má 18: triedy, prípady použitia, aktivity, sekvencie, stavy, balíky, nasadenia, vývojové diagramy, grafy a ďalšie. Vyberte prvky diagramu a v ponuke pravého tlačidla zvoľte <b>Add to My Palette</b>, aby ste ich mali pre iné diagramy. Na desktope sa ako palety zobrazujú aj súbory <code>.uxf</code> v priečinku <code>umlet-palettes</code> v priečinku nastavení NotepadEX.</p>
+
+<h2>Export a tlač</h2>
+<p><b>Export</b> nad diagramom ho uloží ako SVG, PDF, PNG, JPEG, GIF, BMP alebo EPS a <b>Copy as Picture</b> ho dá do schránky. <b>Súbor &gt; Tlačiť</b> diagram vytlačí prispôsobený na stranu. Na Windowse sa otvorí ako PDF, z ktorého sa tlačí.</p>
+<p>Príkazový riadok prevádza súbory bez otvorenia okna s prepínačmi, ktoré má UMLet:</p>
+<pre><code>notepadex -action=convert -format=pdf -filename="*.uxf"
+notepadex -action=convertoverwrite -format=svg -filename=shop.uxf -output=docs/shop.svg</code></pre>
+
+<h2 id="convert">Prevod do iného formátu</h2>
+<p><b>Convert</b> nad diagramom z neho urobí kresbu Excalidraw, diagram draw.io alebo canvas v novej karte. To isté tlačidlo v nich urobí diagram UMLet. Pozrite, <a href="/docs/files/excalidraw-and-drawio/#convert">čo sa prenesie</a>.</p>
+
+<h2>Dobré vedieť</h2>
+<ul>
+<li>Diagram sa zobrazuje vo farbách vášho motívu, aj keď má prvok farbu ako <code>bg=yellow</code>. Súbor si ponechá vlastnú. <b>White</b> nad diagramom ich zobrazí na bielom, ako sa exportuje.</li>
+<li><b>Open as Text</b> zobrazí XML súboru. Späť a ukladanie fungujú ako pri inom súbore.</li>
+<li>Text môže byť o niečo užší alebo širší než v UMLet, ktorý ho meria inými písmami.</li>
+<li>Prvky s vlastným kódom v Jave sa vykreslia, keď sa kód drží kresliacich príkazov UMLet.</li>
+</ul>
+<p>UMLet je inšpiráciou tohto editora. Kód je vlastný kód NotepadEX; <b>? &gt; About UMLet</b> obsahuje poďakovania.</p>

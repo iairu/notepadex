@@ -5,6 +5,7 @@ seo: Kód megosztása GitHub Gistként vagy Slacken
 description: Ossza meg a kijelölést vagy a dokumentumot GitHub gistként, vagy küldje el Slackre, Discordra, Mattermostra, Google Chatre vagy bármely JSON-webhookra.
 -->
 <p>Két integráció egyetlen lépésben küld ki szöveget a NotepadEX-ből: a <b>Share as GitHub Gist</b> és a <b>Send to Chat Webhook</b>, mindkettő az <b>Eszközök &gt; Integrations</b> menüben és a parancspalettán. Mindkettő a kijelölést küldi el, vagy ha nincs kijelölés, az egész dokumentumot.</p>
+<p>Ha a szöveg jelszót vagy kulcsot tartalmazni látszik, a NotepadEX előbb kérdez: a(z) <b>Hide and Share</b> a helyére <code>********</code> jeleket tesz, a(z) <b>Share Anyway</b> változtatás nélkül küldi el a szöveget.</p>
 <figure><img src="/docs-img/prefs-integrations.webp" alt="A Gépház Integrations oldala megadott GitHub-tokennel és egy Slack-webhook URL-jével"><figcaption>A Gépház &gt; Integrations oldal GitHub Gist és Chat Webhook része.</figcaption></figure>
 
 <h2 id="gist">Megosztás GitHub Gistként</h2>
@@ -24,5 +25,5 @@ description: Ossza meg a kijelölést vagy a dokumentumot GitHub gistként, vagy
 <li>Jelöljön ki egy szövegrészt, vagy semmit az egész dokumentumhoz, és válassza az <b>Eszközök &gt; Integrations &gt; Send to Chat Webhook</b> parancsot.</li>
 </ol>
 <p>A Slack, a Discord, a Mattermost és a Google Chat a szöveget kódblokként kapja a dokumentum neve alatt, annyira levágva, amennyit egy üzenet elbír. Az <b>Other (JSON)</b> a <code>{"source": "NotepadEX", "name": ..., "text": ...}</code> adatot küldi el bármely URL-re, a saját automatizálásaihoz.</p>
-<div class="callout warn"><p>A token és a webhook URL-je a beállításmappájában tárolódik. Aki birtokában van, gisteket hozhat létre az Ön nevében, vagy üzenhet a csatornájára, ezért kezelje őket jelszóként.</p></div>
+<div class="callout warn"><p>A tokenek és a webhook URL-címe titkosítva tárolódnak ezen a gépen, a rendszer hitelesítőadat-tárában lévő kulccsal, és a beállításszinkronizálás nem küldi el őket a többi eszközére. Hitelesítőadat-tár nélküli rendszeren egy csak Ön által olvasható fájlban vannak. Aki birtokolja őket, az Ön nevében hozhat létre gisteket, vagy posztolhat a csatornájára, ezért bánjon velük úgy, mint a jelszavakkal.</p></div>
 <div class="callout"><p>Mindkettő csak az asztali programban érhető el: a böngészők nem engedik, hogy egy weboldal webhookokra küldjön, vagy GitHub-tokent tartson az API-hoz.</p></div>
