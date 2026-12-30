@@ -11,7 +11,9 @@ name: Language servers
 # them as the artifact pins.json: put it in crates/nex-lsp, run this workflow
 # again to check the servers, and commit it.
 #
-# The fence around programs (File > Program Access) is checked by ci.yml.
+# The fence around programs (File > Program Access) is checked by ci.yml. With
+# "limits" this workflow tries only that of Windows without an administrator,
+# with real servers and agents.
 
 on:
   workflow_dispatch:
@@ -26,6 +28,10 @@ on:
         default: all
       pins:
         description: 'Only look up newer versions (pins.json)'
+        type: boolean
+        default: false
+      limits:
+        description: 'Only try the limits of Windows without an administrator'
         type: boolean
         default: false
 
@@ -71,10 +77,26 @@ jobs:
           name: pins
           path: crates/nex-lsp/pins.json
 
+  limits:
+    name: Limits without an administrator
+    if: inputs.limits
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # v1
+        with:
+          toolchain: stable
+          components: rust-analyzer
+      - uses: ./.github/actions/cargo-cache
+        with:
+          name: windows-small
+      - run: cargo run --locked -p nex-fence --example check -- container
+
   # Every download of every system, looked up without fetching it.
   downloads:
     name: Downloads exist
-    if: ${{ inputs.servers == '' && !inputs.pins }}
+    if: ${{ inputs.servers == '' && !inputs.pins && !inputs.limits }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -89,7 +111,7 @@ jobs:
 
   installed:
     name: ${{ matrix.system }}, ${{ matrix.kind }}
-    if: ${{ !inputs.pins }}
+    if: ${{ !inputs.pins && !inputs.limits }}
     strategy:
       fail-fast: false
       matrix:
@@ -165,7 +187,7 @@ jobs:
   # say. One job each, so that one that no longer builds stays alone.
   by-hand:
     name: By hand, ${{ matrix.server }}
-    if: ${{ !inputs.pins && (inputs.systems == 'all' || inputs.systems == 'linux') }}
+    if: ${{ !inputs.pins && !inputs.limits && (inputs.systems == 'all' || inputs.systems == 'linux') }}
     strategy:
       fail-fast: false
       matrix:

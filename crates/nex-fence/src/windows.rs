@@ -28,6 +28,7 @@
 //! token. All use the same pipes, and end together.
 
 mod account;
+pub mod container;
 mod terminal;
 
 use crate::{Access, Rules};
@@ -103,13 +104,26 @@ pub fn command(
     let exe = std::env::current_exe().map_err(|e| format!("Cannot fence the program in: {e}"))?;
     // (spelled like the places in the rules)
     let data = crate::rules::real(data).unwrap_or_else(|| data.to_path_buf());
-    let places: Vec<Value> = rules
+    let mut cmd = Command::new(exe);
+    cmd.arg(OUTER).arg(program).env(
+        VARIABLE,
+        json!({
+            "data": data.to_string_lossy(), "places": places(rules, &data), "only_here": only_here,
+        })
+        .to_string(),
+    );
+    Ok(cmd)
+}
+
+/// What a starter is told of the places that `rules` open.
+fn places(rules: &Rules, data: &Path) -> Vec<Value> {
+    rules
         .openings()
         .into_iter()
         // The fence's own folder has the account's password; only its
         // folder for temporary files is opened. The Store's programs are
         // started by links that work for the user alone.
-        .filter(|o| o.place != data && !o.place.ends_with(r"Microsoft\WindowsApps"))
+        .filter(|o| o.place != *data && !o.place.ends_with(r"Microsoft\WindowsApps"))
         .map(|o| {
             let write = o.trees.iter().any(|(_, a)| *a == Access::Write);
             let trees: Vec<_> = o.trees.iter().map(|(p, _)| p.to_string_lossy()).collect();
@@ -117,14 +131,7 @@ pub fn command(
                 "place": o.place.to_string_lossy(), "own": o.own, "write": write, "trees": trees,
             })
         })
-        .collect();
-    let mut cmd = Command::new(exe);
-    cmd.arg(OUTER).arg(program).env(
-        VARIABLE,
-        json!({ "data": data.to_string_lossy(), "places": places, "only_here": only_here })
-            .to_string(),
-    );
-    Ok(cmd)
+        .collect()
 }
 
 pub fn run_if_asked() {
@@ -134,6 +141,8 @@ pub fn run_if_asked() {
         outer(&args[1..])
     } else if first == INNER {
         inner()
+    } else if let Some(result) = container::run(first, &args[1..]) {
+        result
     } else if let Some(code) = account::run(&args) {
         Ok(code)
     } else {
@@ -200,6 +209,11 @@ impl Sid {
 
     fn everyone() -> Sid {
         Sid::new(1, &[0])
+    }
+
+    /// Every container.
+    fn packages() -> Sid {
+        Sid::new(15, &[2, 1])
     }
 
     /// # Safety
@@ -451,7 +465,10 @@ struct Slot {
 impl Slot {
     /// Number `n`; 0 is the group of what every program may open.
     fn load(notes: &Path, groups: &[Sid], n: usize) -> Slot {
-        let file = notes.join(format!("{n:02}.json"));
+        Slot::read(notes.join(format!("{n:02}.json")), groups[n].clone())
+    }
+
+    fn read(file: PathBuf, group: Sid) -> Slot {
         let v: Value = std::fs::read_to_string(&file)
             .ok()
             .and_then(|t| serde_json::from_str(&t).ok())
@@ -459,7 +476,7 @@ impl Slot {
         let trees = v["trees"].as_object().into_iter().flatten();
         Slot {
             file,
-            group: groups[n].clone(),
+            group,
             key: v["key"].as_str().unwrap_or_default().to_string(),
             trees: trees.map(|(k, v)| (k.clone(), *v == true)).collect(),
         }
@@ -501,14 +518,15 @@ impl Slot {
         Err("too many programs run at once".into())
     }
 
-    /// Opens `path`, and what is in it. It is done once.
-    fn open(&mut self, path: &Path, write: bool) -> Result<(), String> {
+    /// Opens `path`, and what is in it. It is done once, and not for reading
+    /// what one of `readers` reads already.
+    fn open(&mut self, path: &Path, write: bool, readers: &[Sid]) -> Result<(), String> {
         let name = wide(path.as_os_str());
         let old = Permissions::of(&name)?;
         // SAFETY: the list is Windows' own.
         let there = |s: &Sid| unsafe { holds(old.acl, s, rights(write)) };
         // (no list at all: open to everybody)
-        if old.acl.is_null() || (!write && (there(&Sid::users()) || there(&Sid::everyone()))) {
+        if old.acl.is_null() || (!write && readers.iter().any(there)) {
             return Ok(());
         }
         let key = path.to_string_lossy().into_owned();
@@ -852,11 +870,12 @@ fn outer(args: &[OsString]) -> Result<u32, String> {
         let _lock = lock(&notes).ok_or("folders are still being opened for another program")?;
         let mut common = Slot::load(&notes, &groups, 0);
         let way = common.group.clone();
+        let readers = [Sid::users(), Sid::everyone()];
         let open = |slot: &mut Slot, path: &Path, write: bool| {
             for w in home.iter().flat_map(|h| ways(path, h)).collect::<Vec<_>>() {
                 let _ = open_way(&w, &way);
             }
-            if let Err(e) = slot.open(path, write) {
+            if let Err(e) = slot.open(path, write, &readers) {
                 // the program says what it misses
                 eprintln!("NotepadEX cannot open {} to it: {e}", path.display());
             }

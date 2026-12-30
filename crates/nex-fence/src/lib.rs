@@ -271,6 +271,27 @@ pub fn support() -> Result<(), String> {
     Err("NotepadEX can do this on Linux, macOS and Windows only.".into())
 }
 
+/// Whether this system can fence programs of this kind in, or why not. On
+/// Windows more of them than [`support`] says: agents and servers need no
+/// account.
+pub fn support_for(kind: Kind) -> Result<(), String> {
+    let all = support();
+    #[cfg(windows)]
+    if all.is_err() && matches!(kind, Kind::Agent | Kind::Mcp | Kind::Server) {
+        return windows::container::support();
+    }
+    let _ = kind;
+    all
+}
+
+/// The same as [`sites_support`], for one kind.
+pub fn sites_support_for(kind: Kind) -> Result<(), String> {
+    if cfg!(windows) && support().is_err() {
+        return support_for(kind);
+    }
+    sites_support()
+}
+
 type Known = Option<(Instant, Result<(), String>)>;
 /// What [`sites_support`] found.
 static KNOWN: Mutex<Known> = Mutex::new(None);
@@ -387,7 +408,12 @@ pub fn code_sites_hold() -> bool {
 /// an administrator, so this takes as long as the user does.
 #[cfg(windows)]
 pub fn set_up() -> Result<(), String> {
-    let result = windows::set_up(&data().ok_or("not configured")?);
+    let data = data().ok_or("not configured")?;
+    let result = windows::set_up(&data);
+    if result.is_ok() {
+        // the programs run in the account from now on
+        windows::container::close_all(&data);
+    }
     *KNOWN.lock().unwrap_or_else(|e| e.into_inner()) = None;
     result
 }
@@ -411,7 +437,7 @@ pub fn is_fenced(kind: Kind, id: &str) -> bool {
         let s = state();
         s.setup.is_some() && s.settings.fences(kind, id)
     };
-    wanted && support().is_ok()
+    wanted && support_for(kind).is_ok()
 }
 
 /// A command that runs `program`, inside the fence when [`is_fenced`].
@@ -440,7 +466,7 @@ pub fn command(
     let limited = state().setup.is_some() && allowed_sites(&key).is_some();
     if limited {
         // never without the limits the user asked for
-        sites_support().map_err(|e| {
+        sites_support_for(kind).map_err(|e| {
             format!("{name} is limited to some sites, which is not possible now: {e} See File > Program Access.")
         })?;
     }
@@ -469,6 +495,12 @@ pub fn command(
     let _ = std::fs::create_dir_all(&setup.data);
     let rules = places::rules(kind, id, program, needs, &setup, &folders);
     let only = door.as_ref().filter(|_| limited);
+    #[cfg(windows)]
+    if support().is_err() {
+        let port = door.as_ref().map(|d| d.port);
+        let cmd = windows::container::command(&key, program, &rules, port, limited, &setup.data)?;
+        return Ok(give(cmd));
+    }
     fence(program, &rules, only, &setup.data, Held::Program).map(give)
 }
 
