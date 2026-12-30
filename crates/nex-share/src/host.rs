@@ -93,7 +93,15 @@ fn lock(count: &Counted) -> std::sync::MutexGuard<'_, Count> {
 
 fn run(order: &Order, services: &'static [(&'static str, Service)]) -> io::Result<()> {
     let held = private().open(lock_file(&order.dir, &order.version))?;
-    held.try_lock().map_err(io::Error::from)?;
+    // (`runs` in a window holds it for an instant)
+    let mut tries = 0;
+    while let Err(e) = held.try_lock() {
+        tries += 1;
+        if tries > 10 {
+            return Err(e.into());
+        }
+        std::thread::sleep(Duration::from_millis(5));
+    }
     tidy(&order.dir);
     let listener = TcpListener::bind(("127.0.0.1", 0))?;
     let secret = meet::hex(&meet::random()?);

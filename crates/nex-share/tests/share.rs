@@ -5,12 +5,9 @@ use nex_share::{connect, get, put, Error, Place, Starter};
 use serde_json::{json, Value};
 use std::net::TcpStream;
 use std::path::Path;
-use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
 const HOST: &str = "NOTEPADEX_TEST_SHARE";
-/// The place is one for the whole process.
-static ONE: Mutex<()> = Mutex::new(());
 
 fn echo(mut s: TcpStream, hello: Value) {
     if hello == "no" {
@@ -54,9 +51,7 @@ fn ask(s: &mut TcpStream) -> u64 {
     get(s).unwrap()[0].as_u64().unwrap()
 }
 
-#[test]
 fn one_process_for_all_until_nobody_needs_it() {
-    let _one = ONE.lock().unwrap_or_else(|e| e.into_inner());
     let dir = tempfile::tempdir().unwrap();
     place(dir.path());
     // many at once start it once
@@ -91,9 +86,7 @@ fn one_process_for_all_until_nobody_needs_it() {
     }
 }
 
-#[test]
 fn after_a_crash_there_is_another_one_but_not_for_ever() {
-    let _one = ONE.lock().unwrap_or_else(|e| e.into_inner());
     let dir = tempfile::tempdir().unwrap();
     place(dir.path());
     let mut crashes = 0;
@@ -108,4 +101,12 @@ fn after_a_crash_there_is_another_one_but_not_for_ever() {
     }
     assert_eq!(crashes, 3);
     assert!(!nex_share::is_available());
+}
+
+/// One after the other: the place and the crashes that are counted are those
+/// of this whole program.
+#[test]
+fn starts_ends_and_crashes() {
+    one_process_for_all_until_nobody_needs_it();
+    after_a_crash_there_is_another_one_but_not_for_ever();
 }
