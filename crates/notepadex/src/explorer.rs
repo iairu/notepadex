@@ -822,6 +822,8 @@ fn git_letter(code: char) -> &'static str {
 /// Gathered while drawing, carried out after.
 #[derive(Debug, Clone, PartialEq)]
 enum Act {
+    /// Esc: the keyboard goes back to the text.
+    Leave,
     Open(PathBuf, bool),
     Select(PathBuf),
     Toggle(PathBuf, bool),
@@ -1050,6 +1052,7 @@ fn apply(app: &mut App, ctx: &egui::Context, act: Act) {
                 ex.filter.clear();
             }
         }
+        Act::Leave => crate::menu_bar::to_document(app, ctx),
         Act::Focus => ctx.memory_mut(|m| m.request_focus(tree_id())),
         Act::Commit(action, text) => match crate::folder_ops::apply(&action, &text) {
             Ok(made) => {
@@ -2408,8 +2411,8 @@ fn keys(ex: &mut Explorer, rows: &[Row], acts: &mut Vec<Act>) {
     if end {
         go(rows.len() - 1, ex);
     }
-    if escape {
-        ex.clip = None;
+    if escape && ex.clip.take().is_none() {
+        acts.push(Act::Leave);
     }
     if filter {
         acts.push(Act::ToggleFilter);

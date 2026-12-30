@@ -548,6 +548,10 @@ impl App {
             self.breadcrumbs.show = !self.breadcrumbs.show;
             return;
         }
+        if crate::panel_keys::handles(id) {
+            crate::panel_keys::run(self, ctx, id);
+            return;
+        }
         if crate::zen::handles(id) {
             crate::zen::run(self, ctx, id);
             return;

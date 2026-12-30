@@ -456,3 +456,107 @@ fn the_pages() {
         assert!(place(&ui, "Move to an icon in the title bar").is_some());
     });
 }
+
+/// Each entry of each menu has a letter while there are any left, and it
+/// chooses the entry.
+#[test]
+fn letters_in_the_menus() {
+    super::isolated("menu_bar::letters_in_the_menus", || {
+        let mut wrong = super::Problems::default();
+        let mut ui = open();
+        set(&mut ui, prefs::GENERAL, prefs::ALT_FOCUSES_MENU, true);
+        let bar = ui.app().menu_bar_state.bar_letters();
+        wrong.check(bar[..5].iter().all(Option::is_some), || format!("{bar:?}"));
+
+        // Edit, Select All: A
+        alt(&mut ui, None);
+        ui.type_text("e");
+        rest(&mut ui);
+        ui.shot("letters");
+        let menus = ui.app().menu_bar_state.letters();
+        wrong.check(menus.len() == 1, || format!("{} menus", menus.len()));
+        for (label, letter) in &menus[0] {
+            println!("{letter:?} {label}");
+        }
+        let none = menus[0].iter().filter(|(_, l)| l.is_none()).count();
+        let had = menus[0].len() - none;
+        wrong.check(none < 3 && had > 15, || format!("{none} without a letter"));
+        // (Begin/End Select has the same, as in Notepad++: it is not chosen
+        // before Enter)
+        ui.type_text("s");
+        rest(&mut ui);
+        wrong.check(place(&ui, "Select All").is_some(), || "one of two".into());
+        ui.key(Modifiers::NONE, Key::Enter);
+        rest(&mut ui);
+        wrong.check(!ui.app().doc().sel.is_empty(), || "Select All".into());
+        wrong.check(in_editor(&mut ui), || "after Select All".into());
+        wrong.check(place(&ui, "Select All").is_none(), || "still open".into());
+
+        // a sub-menu, and an entry in it, typed at once
+        let text = ui.text();
+        alt(&mut ui, None);
+        for c in ["e", "v"] {
+            ui.h.event(Event::Text(c.into()));
+        }
+        rest(&mut ui);
+        rest(&mut ui);
+        let menus = ui.app().menu_bar_state.letters();
+        ui.shot("letters-sub-menu");
+        wrong.check(menus.len() == 2, || format!("{menus:?}"));
+        if let Some(sub) = menus.get(1) {
+            println!("{sub:?}");
+        }
+        wrong.check(place(&ui, "UPPERCASE").is_some(), || {
+            "Convert Case to".into()
+        });
+        // Esc: only the sub-menu
+        ui.key(Modifiers::NONE, Key::Escape);
+        rest(&mut ui);
+        wrong.check(place(&ui, "UPPERCASE").is_none(), || "Esc".into());
+        wrong.check(place(&ui, "Select All").is_some(), || {
+            "Esc closed Edit".into()
+        });
+        ui.type_text("vu");
+        ui.type_text("u");
+        rest(&mut ui);
+        wrong.check(ui.text() == text.to_uppercase(), || {
+            format!("{:.30}", ui.text())
+        });
+
+        // Alt+F, whatever the preference; a letter without an entry
+        set(&mut ui, prefs::GENERAL, prefs::ALT_FOCUSES_MENU, false);
+        let before = ui.text();
+        ui.key(Modifiers::ALT, Key::E);
+        rest(&mut ui);
+        wrong.check(place(&ui, "Select All").is_some(), || "Alt+E".into());
+        ui.key(Modifiers::NONE, Key::End);
+        rest(&mut ui);
+        ui.key(Modifiers::NONE, Key::Home);
+        rest(&mut ui);
+        ui.key(Modifiers::NONE, Key::Escape);
+        ui.key(Modifiers::NONE, Key::Escape);
+        rest(&mut ui);
+        wrong.check(in_editor(&mut ui), || "Esc twice".into());
+
+        // F10 as well
+        ui.key(Modifiers::NONE, Key::F10);
+        rest(&mut ui);
+        wrong.check(in_bar(&mut ui), || "F10".into());
+        ui.key(Modifiers::NONE, Key::F10);
+        rest(&mut ui);
+        wrong.check(in_editor(&mut ui), || "F10 again".into());
+
+        // opened with the mouse
+        let edit = place(&ui, "Edit").expect("Edit");
+        ui.click_at(edit.center());
+        ui.key(Modifiers::NONE, Key::ArrowDown);
+        ui.type_text("s");
+        ui.key(Modifiers::NONE, Key::Enter);
+        rest(&mut ui);
+        wrong.check(place(&ui, "Select All").is_none(), || {
+            "with the mouse".into()
+        });
+        wrong.check(ui.text() == before, || "typed into the text".into());
+        wrong.finish();
+    });
+}
