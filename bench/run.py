@@ -409,6 +409,10 @@ AGAINST = ["small.rs", "big.rs", "text.txt", "live.md", "page.html", "prose.txt"
 # Clearly slower is both: by this share, and by these milliseconds. Two runs of
 # one build on GitHub's computers differ by less.
 SLOWER = 1.3
+# Or all the steps of a case together, by this share: a step of 2 ms can get
+# much slower and stay below those milliseconds. Equal programs differ by up to
+# an eighth.
+SLOWER_ALL = 1.25
 SLOWER_MS = {"startup_ms": 150.0, "_done_ms": 100.0, "_p95_ms": 4.0, "_ms": 1.5}
 
 
@@ -417,6 +421,8 @@ def clearly_slower(old: list[dict[str, float]], new: list[dict[str, float]]) -> 
     Both the middle run and the best one have to say so: something else that
     the computer did makes single runs slower, never faster."""
     found = []
+    # how many times longer each step takes, by the middle and the best run
+    longer = {statistics.median: [], min: []}
     for name in new[0]:
         if name.endswith("_max_ms"):
             # one frame of many: chance
@@ -426,10 +432,17 @@ def clearly_slower(old: list[dict[str, float]], new: list[dict[str, float]]) -> 
         b = [run[name] for run in new if name in run]
         if least is None or not a or not b:
             continue
+        if least == SLOWER_MS["_ms"] and min(a) > 0 and min(b) > 0:
+            for of, shares in longer.items():
+                shares.append(of(b) / of(a))
         if all(
             of(b) > of(a) * SLOWER and of(b) > of(a) + least for of in (min, statistics.median)
         ):
             found.append(f"{name}: {statistics.median(a):.1f} -> {statistics.median(b):.1f}")
+    if longer[min]:
+        whole = [statistics.geometric_mean(shares) for shares in longer.values()]
+        if min(whole) > SLOWER_ALL:
+            found.append(f"all steps together: {(whole[0] - 1) * 100:.0f}% longer")
     return found
 
 

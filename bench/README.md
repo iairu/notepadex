@@ -68,9 +68,9 @@ Run workflow). When it fails, make the slow part faster, or move it off the fram
 Do not raise a limit to get it to pass.
 
 `python3 bench/run.py --against OLD` runs the program `OLD` and `--exe` by
-turns, and fails when `--exe` is clearly slower (`SLOWER` and `SLOWER_MS`) in
-one of the cases `AGAINST`. What looks slower is measured again before it
-counts. It takes about a quarter of an hour. Every release is compared with the
+turns, and fails when `--exe` is clearly slower (`SLOWER`, `SLOWER_MS` and
+`SLOWER_ALL`) in one of the cases `AGAINST`. What looks slower is measured again before it
+counts. It takes about 20 minutes. Every release is compared with the
 one before it like this, and is not published when it is slower
 ([RELEASING.md](../docs/RELEASING.md)).
 
