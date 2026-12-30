@@ -147,7 +147,9 @@ class SynthDriver(synthDriverHandler.SynthDriver):
         pass
 '''
 
-# English, no welcome, no questions, and the voice above.
+# English, no welcome, no questions, and the voice above. NVDA waits 0.1 s for
+# the caret after a key and then reads where it was before: too short where
+# there is no graphics card, as on GitHub.
 NVDA_SETTINGS = """[general]
     language = en
     showWelcomeDialogAtStartup = False
@@ -162,6 +164,8 @@ NVDA_SETTINGS = """[general]
 [speech]
     synth = nexsaid
     autoLanguageSwitching = False
+[editableText]
+    caretMoveTimeoutMs = 1500
 """
 
 
@@ -215,10 +219,7 @@ class Nvda:
                     code = self.user32.VkKeyScanW(ord(name)) & 0xFF
                 flags = (0x1 if name in self.EXTENDED else 0) | (0 if down else 0x2)
                 self.user32.keybd_event(code, self.user32.MapVirtualKeyW(code, 0), flags, 0)
-                # Ctrl draws the window anew. Without a graphics card, as on
-                # GitHub, that takes longer than the 0.1 s that NVDA waits
-                # for the caret after the next key.
-                time.sleep(0.4 if down and name != names[-1] else 0.03)
+                time.sleep(0.03)
 
     def type(self, text: str) -> None:
         for c in text:
