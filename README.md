@@ -134,11 +134,11 @@ For developers, in this repository: [plugin SDK](docs/PLUGIN_SDK.md) · [MCP ser
 
 ## How it compares
 
-The share of 72 features that each editor has built in, checked on 23 December 2026:
+The share of 72 features that each editor has built in, checked on 30 December 2026 for v0.6.19:
 
 | NotepadEX | VS Code | Zed | Obsidian | Sublime Text | Notepad++ |
 | :-: | :-: | :-: | :-: | :-: | :-: |
-| **98%** | 69% | 67% | 56% | 44% | 42% |
+| **90%** | 69% | 66% | 56% | 44% | 42% |
 
 See [all ten products by area](docs/FEATURES.md#how-it-compares), or [every feature and its notes](https://www.notepadex.com/compare/) on the website.
 

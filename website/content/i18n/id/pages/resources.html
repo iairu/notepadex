@@ -1,15 +1,15 @@
 title: Sumber Daya
-summary: Sumber daya NotepadEX: lisensi GPL-3.0, kode sumber, verifikasi rilis, buku merek, serta status plugin, terjemahan, dan berkas UDL.
+summary: Sumber daya NotepadEX: lisensi GPL-3.0, kode sumber, verifikasi rilis, buku merek, serta tempat mencari plugin, terjemahan, dan berkas UDL.
 seotitle: Sumber daya NotepadEX: lisensi, kode sumber, plugin
-updated: 2026-12-08
+updated: 2026-12-30
 ---
 <h1 class="title">Sumber Daya</h1>
 
 <h2 class="heading sub">Izin memakai NotepadEX</h2>
-<p>Anda tidak memerlukan izin untuk memakai NotepadEX. Pasang di sebanyak mungkin komputer yang Anda mau, di rumah atau di tempat kerja, termasuk untuk keperluan komersial. NotepadEX adalah perangkat lunak bebas di bawah <a href="{{repo}}/blob/main/LICENSE">GNU General Public License, versi 3</a>, lisensi yang sama dengan Notepad++, yang menjadi asalnya.</p>
+<p>Anda tidak memerlukan izin untuk memakai NotepadEX. Pasang di komputer sebanyak yang Anda mau, di rumah atau di kantor, termasuk untuk keperluan komersial. NotepadEX adalah perangkat lunak bebas di bawah <a href="{{repo}}/blob/main/LICENSE">GNU General Public License, versi 3 atau lebih baru</a>. Ia diturunkan dari, dan memakai kode dari, Notepad++ (GPL versi 3) dan Zed lewat fork zedex (GPL versi 3 atau lebih baru, dengan beberapa crate pustaka Apache License 2.0, yang kompatibel dengan GPL). Berkas lisensi memuat ketentuan kedua proyek. <a href="/terms/">Ketentuan layanan</a> menjelaskan dengan kata sederhana apa artinya bagi Anda, dan bagi yang Anda kontribusikan.</p>
 
 <h2 class="heading sub">Akses repositori kode sumber</h2>
-<p>Kode sumbernya ada di GitHub: <a href="{{repo}}">iairu/notepadex</a>. Pull request diperiksa secara otomatis: format, Clippy dengan peringatan sebagai galat, tes, dan build rilis Windows. <a href="{{repo}}#contributing">README</a> menjelaskan cara menjalankan pemeriksaan yang sama sebelum Anda mengirim perubahan.</p>
+<p>Kode sumber ada di GitHub: <a href="{{repo}}">iairu/notepadex</a>. Siapa pun bisa mengirim perubahan: <a href="{{repo}}/blob/develop/CONTRIBUTING.md">CONTRIBUTING.md</a> menjelaskan caranya, dan pemeriksaan mana yang dijalankan lebih dulu.</p>
 
 <h2 class="heading sub">Rilis lama</h2>
 <p>Versi saat ini adalah <a href="{{latest}}">{{version}}</a>. Setiap rilis tetap tersedia di <a href="{{repo}}/releases">halaman rilis GitHub</a> dan di <a href="/downloads/">daftar unduhan</a>.</p>
@@ -17,19 +17,19 @@ updated: 2026-12-08
 <h2 class="heading sub">Verifikasi rilis</h2>
 <p>Setiap berkas rilis, penginstal dan zip, punya berkas <code>.sha256</code> di sampingnya. Setelah Anda mengunduh keduanya, bandingkan digest-nya di PowerShell:</p>
 <pre><code>Get-FileHash .\NotepadEX-&lt;version&gt;-windows-x64.zip -Algorithm SHA256</code></pre>
-<p>Keluarannya harus sama dengan isi berkas <code>.sha256</code>. Rilis belum ditandatangani secara digital, dan belum ada kunci rilis GPG.</p>
+<p>Hasilnya harus cocok dengan isi berkas <code>.sha256</code>. Berkas itu juga ditandatangani: <a href="/code-signing-policy/#check">kebijakan penandatanganan kode</a> menjelaskan cara memeriksanya. Paketnya sendiri belum ditandatangani.</p>
 
 <h2 class="heading sub">Terjemahan biner</h2>
-<p>Belum di-porting. NotepadEX akan membaca format berkas lokalisasi klasik, sehingga terjemahan yang sudah ada tetap berfungsi.</p>
+<p>Menu, dialog, dan pesan tersedia dalam sekitar 90 bahasa, dari terjemahan Notepad++. <a href="/docs/customize/interface-language/">Bahasa antarmuka</a> menjelaskan cara mengubahnya.</p>
 
 <h2 class="heading sub">Plugin</h2>
-<p>Plugin belum di-porting. Dukungan plugin adalah bagian dari porting ini. Terpisah dari itu, menu Zed Extensions memasang ekstensi dari registri ekstensi Zed: tema, bahasa, dan snippet.</p>
+<p>NotepadEX menjalankan <a href="/docs/extensions/notepad-plus-plus-plugins/">plugin Notepad++</a> di Windows, <a href="/docs/extensions/zed-extensions/">ekstensi Zed</a> di setiap sistem, dan <a href="/docs/extensions/notepadex-plugins/">plugin miliknya sendiri</a>, yang dijauhkan dari berkas Anda. Tugas kecil bisa berupa <a href="/docs/extensions/lua-scripts/">skrip Lua</a>.</p>
 
 <h2 class="heading sub">Berkas User Defined Language</h2>
-<p>Belum di-porting. NotepadEX akan membaca berkas User Defined Language yang sudah ada apa adanya. Lihat <a href="/online-help/">Bantuan Daring</a> untuk dokumentasinya.</p>
+<p>NotepadEX membaca <a href="/docs/code/user-defined-languages/">berkas User Defined Language</a> yang sudah ada apa adanya, dan menyimpan miliknya dalam format yang sama.</p>
 
 <h2 class="heading sub">Pengganti Notepad</h2>
-<p>Belum tersedia. Penginstal bisa membuat NotepadEX membuka berkas .md dan .txt. Cara menggantikan Notepad Windows itu sendiri akan didokumentasikan bersama rilis pertama.</p>
+<p>Penginstal bisa membuat NotepadEX membuka berkas .md dan .txt, dan <strong>Preferensi &gt; Asosiasi Berkas</strong> menambahkan jenis lain. Ia tidak menggantikan Windows Notepad itu sendiri.</p>
 
 <h2 class="heading sub">Buku merek dan logo</h2>
 <p>Logo, palet NotepadEX, dan aturan pemakaiannya ada di <a href="/brand/">buku merek</a>. Unduh logo sebagai SVG, PNG, dan ICO dari halaman <a href="/brand/downloads/">berkas logo</a>. Gunakan lockup di mana pun proyek ini disebut namanya.</p>

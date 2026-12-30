@@ -1,0 +1,25 @@
+<!--
+title: Ogromne pliki
+seo: Otwieranie plików o wielu gigabajtach
+description: Otwieraj w NotepadEX logi i zrzuty o rozmiarze wielu gigabajtów od razu, przeszukuj, edytuj i zapisuj je bez wczytywania do pamięci.
+-->
+<p>Plik o rozmiarze 512 MB lub większym otwiera się od razu i zostaje na dysku. NotepadEX czyta tylko linie widoczne na ekranie i trzyma w pamięci tylko twoje zmiany. Pasek nad tekstem ma napis <b>Huge file</b>.</p>
+<figure><img src="/docs-img/huge-file.webp" alt="Plik CSV z trzema milionami linii i paskiem Huge file nad nim, z polem do przejścia do linii oraz przyciskami Find i Open in Editor"><figcaption>Ogromny plik z paskiem nad tekstem.</figcaption></figure>
+
+<h2>Co działa</h2>
+<ul>
+<li>Przewijanie w dowolne miejsce, numery linii, zawijanie wierszy, podświetlanie, zwijanie po jednym bloku i <a href="/docs/files/monitoring/">monitorowanie</a>.</li>
+<li><b>Szukaj</b> (<kbd>Ctrl+F</kbd>) z uwzględnianiem wielkości liter, całymi słowami i wyrażeniami regularnymi oraz z liczbą dopasowań.</li>
+<li><b>Zamień</b> (<kbd>Ctrl+H</kbd>) i Zamień wszystkie, pisanie, wycinanie, kopiowanie, wklejanie, cofanie i ponawianie.</li>
+<li><b>Przejdź do</b> linii, <code>+n</code> lub <code>-n</code> linii stąd albo miejsce takie jak <code>50%</code>.</li>
+<li>Nagrywanie i odtwarzanie makr.</li>
+</ul>
+<p>Wyszukiwanie, Zamień wszystkie i zapis działają w tle i można je anulować. Zapis tworzy nowy plik, więc na dysku musi być na niego miejsce.</p>
+
+<h2 id="after-a-crash">Po awarii</h2>
+<p>NotepadEX zapisuje każdą niezapisaną zmianę w chwili jej wprowadzenia, zaszyfrowaną jak inny <a href="/docs/files/sessions-and-backup/#encryption">niezapisany tekst</a>. Po awarii lub przerwie w zasilaniu następne uruchomienie przywraca zmiany, nadal niezapisane, i można je cofnąć.</p>
+<p>Zmiany pasują tylko do pliku, w którym je wprowadzono. Jeśli inny program zmienił plik przed następnym uruchomieniem, NotepadEX informuje o tym i otwiera wprowadzony przez ciebie tekst jako nowy dokument. Tekst dopisany na końcu pliku nie szkodzi.</p>
+<p>Przy zamykaniu NotepadEX nadal pyta, czy zapisać ogromny plik.</p>
+
+<h2>Wczytywanie całego pliku</h2>
+<p>To, co wymaga całego tekstu, jak Zwiń wszystko i wtyczki, wymaga <b>Open in Editor</b>. Wczytuje plik do 2 GB do pamięci ze wszystkimi funkcjami. Polecenie <b>Huge File: Open on Demand / in Editor</b> w palecie poleceń przełącza w obie strony, także dla mniejszych plików.</p>

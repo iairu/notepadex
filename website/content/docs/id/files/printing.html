@@ -2,12 +2,54 @@
 title: Mencetak dan menyimpan sebagai PDF
 nav: Mencetak
 seo: Mencetak dokumen atau menyimpannya sebagai PDF
-description: Cetak dokumen dari NotepadEX dengan warna sintaks, nomor baris, margin, kepala, dan kaki halaman, atau simpan sebagai PDF, di Windows, macOS, Linux, dan web.
+description: Cetak kode, pratinjau Markdown, tabel, gambar, dan PDF dengan pratinjau, atau simpan sebagai PDF, di Windows, macOS, Linux, dan web.
 -->
-<p><b>Berkas &gt; Cetak...</b> (<kbd>Ctrl+P</kbd>) mencetak dokumen aktif dengan warna sintaksnya, ditata menurut pengaturan di <b>Pengaturan &gt; Preferensi &gt; Cetak</b>.</p>
+<p><b>Berkas &gt; Cetak...</b> (<kbd>Ctrl+P</kbd>) membuka jendela Print, dengan pratinjau halaman di samping semua yang bisa Anda pilih tentangnya. <b>Berkas &gt; Print to File (PDF)...</b> menyimpan halaman yang sama sebagai PDF.</p>
+
+<h2 id="print">Cetak</h2>
+<figure><img src="/docs-img/print-window.webp" alt="Jendela Print dengan kotak pratinjau Markdown dicentang, pilihan halaman, kertas, dan warna, serta pratinjau halaman cetak"><figcaption>Jendela Print dengan dokumen Markdown.</figcaption></figure>
+<ul>
+<li><b>Pages</b> semua, pilihan, atau halaman seperti <code>1-3, 5</code>; hanya halaman ganjil atau genap; halaman terakhir dulu.</li>
+<li><b>Paper</b> ukuran baku atau milik sendiri, potret atau lanskap, sampai 16 halaman per lembar, atau <b>Booklet</b> untuk dilipat.</li>
+<li><b>Look</b> warna, nomor baris, skala abu-abu, header dan footer, nomor halaman, skala, margin, dan tanda air seperti “Draft”.</li>
+</ul>
+<p>Pratinjau mengikuti saat Anda memilih, dan pilihan disimpan untuk kali berikutnya. <b>Berkas &gt; Cetak Langsung</b> mencetak ke printer baku dengan pilihan yang sama, tanpa bertanya.</p>
+<div class="os">
+<div data-os="windows" data-label="Windows"><p>Setelah <b>Cetak...</b> di jendela Print, dialog Print milik Windows meminta printer, propertinya, dan jumlah salinan.</p></div><!-- /panel -->
+<div data-os="mac,linux" data-label="macOS dan Linux"><p>Jendela Print mendaftar printer sistem, dengan jumlah salinan dan cetak bolak-balik.</p></div><!-- /panel -->
+<div data-os="web" data-label="Aplikasi web"><p>Halaman terbuka di dialog cetak browser, yang mendaftar printer perangkat. Bila tidak ada yang terbuka, izinkan pop-up untuk situs itu lalu cetak lagi.</p></div><!-- /panel -->
+</div><!-- /os -->
+
+<h2 id="paper-colours">Warna untuk kertas</h2>
+<p>Dengan tema gelap, teks dicetak dengan warna tema terang, dan warna yang masih terlalu pucat untuk kertas putih digelapkan, sehingga semuanya terbaca. Pilih <b>As on the screen</b> atau <b>Inverted</b> di bawah <b>Colours</b> untuk warna tema Anda.</p>
+
+<h2 id="kinds">Pratinjau Markdown, tabel, dan berkas lain</h2>
+<p>Untuk Markdown, <b>Print the Markdown preview</b> mencetak judul, daftar, tabel, gambar, callout dengan warnanya, teks <code>==highlighted==</code>, matematika, dan diagram Mermaid seperti di pratinjau. Hapus centang untuk mencetak sumbernya. Bisa diawali daftar isi, memulai halaman di tiap judul utama, dan menampilkan alamat tautan.</p>
+<table>
+<thead><tr><th>Berkas</th><th>Yang dicetak</th></tr></thead>
+<tbody>
+<tr><td>CSV dan Excel</td><td>Sebuah tabel, atau teks berkas</td></tr>
+<tr><td>Notebook</td><td>Teks, kode, dan hasil, atau kode saja</td></tr>
+<tr><td>Halaman web</td><td>Sumbernya, atau halaman sebagai teks terformat</td></tr>
+<tr><td>Word dan EPUB</td><td>Dokumen sebagai teks terformat</td></tr>
+<tr><td>Gambar, berkas draw.io, Excalidraw, UMLet, dan canvas</td><td>Gambar atau lukisannya</td></tr>
+<tr><td>PDF</td><td>Halamannya: diperkecil, memenuhi kertas, atau ukuran asli, dengan atau tanpa komentar dan kolom formulir</td></tr>
+<tr><td>Berkas yang bukan teks</td><td>Byte-nya, seperti di tampilan heksa</td></tr>
+</tbody>
+</table>
+<p>Berkas yang terlalu besar untuk editor biasa tidak bisa dicetak.</p>
+
+<h2 id="pdf-file">Cetak ke berkas PDF</h2>
+<p><b>Berkas &gt; Print to File (PDF)...</b> berfungsi untuk setiap berkas di tabel di atas. Selain pilihan kertas, ada:</p>
+<ul>
+<li>Markah dari judul dan tautan yang bisa diklik, untuk teks terformat.</li>
+<li>Versinya: PDF 1.4, 1.7, atau 2.0, atau PDF/A-2b dan PDF/A-3b untuk arsip.</li>
+<li>Penulis, kompresi, dan membuka PDF setelah disimpan.</li>
+</ul>
+<p>Gambar, lukisan, dan PDF mempertahankan ukuran halamannya sendiri kecuali Anda memilih kertas.</p>
 
 <h2>Pengaturan cetak</h2>
-<p><b>Pengaturan &gt; Preferensi &gt; Cetak</b> punya opsi yang sama seperti di Notepad++:</p>
+<p><b>Pengaturan &gt; Preferensi &gt; Cetak</b> punya opsi yang sama seperti di Notepad++. Nomor baris, warna, dan margin juga bisa diubah di jendela Print:</p>
 <figure><img src="/docs-img/prefs-print.webp" alt="Halaman Cetak di Preferensi dengan nomor baris, opsi warna, margin, serta bagian kepala dan kaki halaman"><figcaption>Preferensi &gt; Cetak.</figcaption></figure>
 <ul>
 <li><b>Cetak nomor baris</b>: nomor baris di sebelah kiri setiap baris.</li>

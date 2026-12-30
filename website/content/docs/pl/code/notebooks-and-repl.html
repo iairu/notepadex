@@ -1,0 +1,89 @@
+<!--
+title: Notatniki i REPL
+seo: Notatniki Jupyter i kod w komórkach
+description: Otwieraj w NotepadEX notatniki Jupyter i uruchamiaj kod komórka po komórce w jądrze Jupyter, Python lub Node.js, z wynikami i wykresami pod kodem.
+-->
+<p>Uruchom fragment kodu i zobacz jego wynik pod nim, w edytorze. Kod działa w jądrze, które żyje między uruchomieniami, więc późniejsze komórki widzą zmienne wcześniejszych.</p>
+<figure><img src="/docs-img/notebook.webp" alt="Notatnik z komórką tekstową i trzema komórkami kodu, wydrukowanym wynikiem jednej i wykresem słupkowym pod inną"><figcaption>Notatnik Jupyter z wynikami pod każdą komórką.</figcaption></figure>
+
+<h2>Uruchamianie kodu</h2>
+<p><b>Uruchom &gt; Run Cell or Selection</b> (<kbd>Ctrl+Shift+Enter</kbd>) uruchamia:</p>
+<ul>
+<li>zaznaczenie, jeśli jest,</li>
+<li>w przeciwnym razie komórkę przy kursorze, gdy skrypt jest podzielony na komórki liniami zaczynającymi się od <code># %%</code>,</li>
+<li>w przeciwnym razie linię z kursorem.</li>
+</ul>
+<p>Kursor przechodzi potem do następnej komórki lub linii, więc możesz nacisnąć klawisz ponownie, aby kontynuować. <b>Run All Cells</b> uruchamia cały dokument.</p>
+<pre><code># %% Load
+import math
+values = [math.sin(x / 10) for x in range(100)]
+
+# %% Look
+max(values)</code></pre>
+
+<h2 id="cells" data-en>Komórki notatnika</h2>
+<p>W notatniku (<code>.ipynb</code>) każda komórka jest polem z własnym przyciskiem uruchamiania. To nadal jeden dokument: pisz w dowolnym miejscu, a wyszukiwanie, cofanie i zaznaczanie obejmuje wiele komórek.</p>
+<ul>
+<li>Kliknij <b>&#9654;</b> obok komórki, aby ją uruchomić. Podczas działania ten sam przycisk przerywa pracę jądra.</li>
+<li>Naciśnij <kbd>Enter</kbd>, aby dodać linie: pole rośnie razem z tekstem.</li>
+<li>Wskaż komórkę i kliknij <b>+ Code</b> lub <b>+ Text</b> nad jej polem, aby dodać komórkę pod nią. Komórki tekstowe to Markdown.</li>
+<li>Aby podzielić komórkę, wpisz <code># %%</code> w osobnej linii. Aby połączyć lub usunąć komórki, przejdź strzałkami do linii nad polem: pojawia się tam jej <code># %%</code>, który możesz edytować lub usunąć.</li>
+</ul>
+<p>Linia pod kodem w notatniku oznacza prawdziwy problem, na przykład nazwę, która nie istnieje, lub <a href="#packages">niezainstalowany pakiet</a>. To, co w komórce jest normalne, nie jest oznaczane: polecenia takie jak <code>%matplotlib inline</code> i <code>!pip install</code>, wartość w ostatniej linii i kolejność importów. Pisownia jest sprawdzana w komórkach tekstowych i komentarzach.</p>
+
+<h2>Jądra</h2>
+<p>NotepadEX używa jądra Jupyter dla języka dokumentu, gdy jest zainstalowane: ipykernel, IJulia, IRkernel, evcxr i inne. Bez Jupyter Python i Node.js nadal działają z wbudowanym REPL. <b>Uruchom &gt; Select Kernel…</b> pozwala wybrać inne, a każdy dokument ma własne jądro.</p>
+<p>Jądro pliku na serwerze SSH, w kontenerze deweloperskim lub w WSL działa tam; patrz <a href="#servers">Serwery i kontenery</a>.</p>
+<p><b>Interrupt Kernel</b> zatrzymuje kod, który działa zbyt długo, <b>Restart Kernel</b> zaczyna z pustymi zmiennymi, a <b>Shut Down Kernel</b> kończy jądro.</p>
+<p>W folderze, któremu nie ufasz, jądro działa w <a href="/docs/files/workspace-and-projects/#restricted-mode">trybie ograniczonym</a>: bez twoich pozostałych plików i bez internetu, dopóki nie zezwolisz na daną witrynę.</p>
+
+<h2 id="python-environment">Środowisko Python projektu</h2>
+<p>Notatniki i komórki Python działają w środowisku pokazanym na pasku stanu: folder <code>.venv</code> lub <code>venv</code> projektu, jeśli istnieje, albo <a href="/docs/code/language-servers/#python">inne, które wybierzesz lub podłączysz</a>. Z zainstalowanym w nim ipykernel jest to jądro Jupyter. Bez niego to wbudowany REPL z pakietami środowiska, który też pokazuje wykresy i tabele. Dla widżetów i poleceń magicznych, takich jak <code>%timeit</code>, zainstaluj ipykernel przez <a href="#packages">Run &gt; Python Packages…</a> i uruchom jądro ponownie.</p>
+<p>Wybranie innego środowiska zatrzymuje jądro, a następna uruchomiona komórka startuje jądro w nowym środowisku. Notatnik, który wskazuje własne jądro inne niż <code>python3</code>, dostaje je, gdy jest zainstalowane. <b>Uruchom &gt; Select Kernel…</b> wyświetla je wszystkie.</p>
+
+<h2 id="packages">Instalowanie pakietów potrzebnych notatnikowi</h2>
+<p>Import, którego pakiet nie jest zainstalowany, jest podkreślony w notatnikach i plikach Python, także bez serwera języka. Kliknij go, aby zainstalować pakiet:</p>
+<ul>
+<li><b>Install to .venv</b> instaluje go do środowiska projektu przez pip, <code>uv add</code>, <code>uv pip</code> lub <code>poetry add</code>, zależnie od tego, jak utworzono środowisko. Okno najpierw pokazuje polecenie, a potem działa ono w terminalu.</li>
+<li><b>Install All</b> instaluje też inne brakujące pakiety pliku, które NotepadEX zna.</li>
+<li>Bez środowiska <b>Install to a New Environment</b> najpierw tworzy w projekcie folder <code>.venv</code>, przez uv, jeśli go masz, a w przeciwnym razie przez venv z Pythona.</li>
+<li>Możesz też instalować do innego środowiska, którego projekt będzie wtedy używał.</li>
+<li><b>Never Underline This</b> służy modułom, które pochodzą z miejsca, gdzie NotepadEX nie szuka.</li>
+</ul>
+<p>Pakiet może nazywać się inaczej niż jego moduł: <code>cv2</code> pochodzi z <code>opencv-python</code>. NotepadEX zna nazwy kilkuset popularnych. O każdym innym mówi, że nazwa jest zgadywana; otwórz jego stronę na PyPI, aby sprawdzić, bo każdy może opublikować pakiet pod wolną nazwą.</p>
+<h3>Start z szablonu</h3>
+<p><b>Uruchom &gt; Python Packages…</b> tworzy środowisko z pakietami do danego rodzaju pracy: notatników, analizy danych, wykresów, statystyki i nauki, uczenia maszynowego, uczenia głębokiego lub danych z internetu. Może też wziąć to, co importuje otwarty plik, albo <code>requirements.txt</code> projektu. Zmień listę pakietów, jak chcesz, i naciśnij <b>Create</b>. Aby dodać pakiety do istniejącego środowiska, wybierz je w polu <b>Install to</b>.</p>
+<p>Nic nie jest instalowane w folderze, któremu nie <a href="/docs/files/workspace-and-projects/#trust">ufasz</a>, ani do systemowego Pythona. Działa to dla plików na tym komputerze, nie na serwerach, w kontenerach ani w WSL.</p>
+
+<h2>Wyniki</h2>
+<ul>
+<li>Wykresy <a href="https://matplotlib.org/">Matplotlib</a>, seaborn i pandas oraz inne obrazy pojawiają się pod komórką, z <code>plt.show()</code> lub bez. Musi być tylko <a href="#packages">zainstalowana</a> biblioteka. <b>Uruchom &gt; Open Pictures of Cell</b> otwiera je w przeglądarce obrazów.</li>
+<li>Tabele, takie jak DataFrame z pandas, są pokazywane jako tabele. Kliknij nazwę kolumny, aby po niej posortować, a <b>Open as CSV</b> pozwala pracować na tabeli w osobnej karcie.</li>
+<li>Markdown, tekst HTML i wzory LaTeX są pokazywane sformatowane.</li>
+<li>Interaktywne strony, takie jak wykresy Plotly i Bokeh, mają przycisk otwierający je w przeglądarce. Uruchamia to zawarte w nich skrypty, więc używaj go tylko dla notatników, którym ufasz.</li>
+<li>Długi wynik pokazuje pierwsze wiersze. Kliknij wiersz informujący, ile ich jeszcze jest, aby zobaczyć całość. Z komórki, która drukuje bez końca, zachowywane jest pierwsze 20 MB.</li>
+<li><b>Clear Outputs</b> usuwa wyniki.</li>
+</ul>
+
+<h2 id="input">Kod proszący o dane</h2>
+<p>Gdy kod wywołuje <code>input()</code> lub <code>getpass()</code>, pod komórką pojawia się pole. Wpisz odpowiedź i naciśnij <kbd>Enter</kbd>; kod działa dalej. Działa to w jądrach Jupyter i we wbudowanym REPL Pythona.</p>
+
+<h2 id="widgets">Widżety interaktywne</h2>
+<p>Widżety <a href="https://ipywidgets.readthedocs.io/">ipywidgets</a> działają pod komórką: suwaki, pola tekstowe, listy, przyciski, wybór daty i koloru, przesyłanie plików, paski postępu (także tqdm), karty i ramki oraz <code>interact</code>.</p>
+<pre><code># %%
+from ipywidgets import interact
+interact(lambda x: x * x, x=(0, 20))</code></pre>
+<p>Widżety wymagają jądra Jupyter z zainstalowanym ipywidgets. Zapisanie notatnika zachowuje ich wygląd; aby z nich korzystać, uruchom ponownie ich komórkę. Widżety z własnym JavaScriptem, takie jak ipympl i anywidget, wymagają Jupyter w przeglądarce.</p>
+
+<h2 id="servers">Serwery i kontenery</h2>
+<p>Otwórz plik lub folder na <a href="/docs/files/sftp/">serwerze SSH</a>, w <a href="/docs/code/dev-containers/">kontenerze deweloperskim</a> lub w <a href="/docs/code/wsl/">WSL</a>, a jego kod będzie działał tam, w folderze pliku. Najpierw brane jest środowisko wirtualne projektu, potem jądra dostępne tam w Jupyter. Serwer potrzebuje Pythona 3.</p>
+<p>Aby użyć już działającego serwera Jupyter (JupyterLab, Notebook lub JupyterHub):</p>
+<ol>
+<li>Wybierz <b>Uruchom &gt; Select Kernel…</b>.</li>
+<li>W sekcji <b>Use a running Jupyter server</b> wklej adres wypisany przez Jupyter wraz z tokenem i naciśnij <b>Connect</b>.</li>
+<li>Wybierz jedno z jego jąder.</li>
+</ol>
+<p>Kod działa wtedy na tym serwerze, w jego folderze, a nie w folderze dokumentu. NotepadEX zapamiętuje adres, a token przechowuje w systemowym magazynie poświadczeń. Serwery, które wymagają hasła i nie mają tokena, nie są obsługiwane.</p>
+
+<h2>Notatniki Jupyter</h2>
+<p>Notatnik (<code>.ipynb</code>) otwiera się jako skrypt z komórkami i ich wynikami pod spodem. Zapis tworzy z powrotem notatnik z wynikami komórek, które uruchomiłeś. Aplikacja webowa otwiera notatniki z wynikami, ale nie uruchamia jąder.</p>

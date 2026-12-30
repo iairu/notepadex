@@ -13,7 +13,7 @@ description: Otvorte v NotepadEX priečinok ako pracovný priestor a prezerajte,
 <ol class="steps" data-howto="Otvorte priečinok ako pracovný priestor v NotepadEX">
 <li>Zvoľte <b>Súbor &gt; Otvoriť priečinok ako pracovný priestor...</b>, alebo pustite priečinok na okno.</li>
 <li>Vyberte priečinok. Otvorí sa panel <b>Priečinok ako pracovný priestor</b> s jeho stromom.</li>
-<li>Dvojitým kliknutím otvoríte súbor. Ďalšie priečinky otvoríte rovnako: každý sa stane ďalším koreňom stromu.</li>
+<li>Dvojitým kliknutím súbor otvoríte, alebo ho potiahnite na editor. Priečinok tam pretiahnutý otvorí všetky súbory v ňom a v podpriečinkoch; ak ich je viac než 200, NotepadEX povie koľko a najprv sa opýta. Ďalšie priečinky otvoríte rovnako: každý sa stane ďalším koreňom stromu.</li>
 </ol>
 <p>Z terminálu urobí to isté <code>notepadex -openFoldersAsWorkspace ~/src/app</code>. Kliknite pravým tlačidlom na kartu a zvoľte <b>Otvoriť v &gt; Otvoriť priečinok súboru ako pracovný priestor</b>, ak chcete pridať priečinok daného súboru.</p>
 </div><!-- /panel -->
@@ -21,18 +21,97 @@ description: Otvorte v NotepadEX priečinok ako pracovný priestor a prezerajte,
 <p>V prehliadačoch Chrome, Edge a ďalších prehliadačoch Chromium na počítači otvorí <b>Súbor &gt; Otvoriť priečinok ako pracovný priestor...</b> priečinok a <b>Súbor &gt; Uložiť</b> zapisuje priamo do súborov. Pri ďalšej návšteve kliknite v Prieskumníkovi na <b>Allow Access</b> a pokračujte. Ostatné prehliadače otvoria kópiu priečinka len na čítanie a uloženie súbor stiahne.</p>
 </div><!-- /panel -->
 </div><!-- /os -->
-<p>Či sa priečinok pustený na okno otvorí ako pracovný priestor alebo sa otvoria všetky jeho súbory, nastavíte v <b>Nastavenia &gt; Predvoľby &gt; Predvolený priečinok</b>.</p>
+<p>Či priečinok pustený na okno otvorí pracovný priestor alebo všetky svoje súbory, nastavíte v <b>Nastavenia &gt; Predvoľby &gt; Predvolený priečinok</b>. Tam sa nad 200 súborov pýta tiež.</p>
 
 <h2>Vytváranie, premenovanie a mazanie súborov</h2>
 <p>Panel v Notepad++ slúži iba na prezeranie. V NotepadEX kliknite pravým tlačidlom na priečinok alebo súbor v strome a máte k dispozícii:</p>
 <ul>
 <li><b>New File...</b> a <b>New Folder...</b>, ktoré sa vytvoria v priečinku, na ktorý ste klikli;</li>
-<li><b>Rename...</b> a <b>Delete</b> (súbor otvorený v karte sa premenuje spolu s ňou);</li>
+<li><b>Premenovať...</b> a <b>Odstrániť</b> (súbor otvorený v karte sa s ním premenuje a <a href="/docs/notes/linked-notes-and-graph/#rename">odkazy v poznámkach</a> ho môžu nasledovať);</li>
 <li><b>Copy Path</b> a <b>Copy File Name</b>;</li>
 <li><b>Open Terminal Here</b>, ktoré otvorí <a href="/docs/code/terminal/">terminál</a> v danom priečinku;</li>
 <li><b>Reveal in File Manager</b>, ktoré ho ukáže v Prieskumníkovi, Finderi alebo vo vašom správcovi súborov.</li>
 </ul>
 <p>V repozitári gitu sú názvy zafarbené podľa svojho <a href="/docs/code/git/">stavu v gite</a>, ako v Zede a VS Code. Symbolické odkazy sa sledujú, iba ak to povoľuje <b>Predvoľby &gt; Rôzne</b>.</p>
+
+<h2 id="trust">Dôvera k priečinku</h2>
+<p>Súbory projektu môžu spúšťať programy: jeho nastavenia menujú formátovač, jeho zostavovacie súbory bežia, keď ich jazykový server načíta, a jeho nastavenia git môžu obsahovať príkazy. Preto sa NotepadEX pred prvým spustením niečoho takého opýta <b>Do you trust this folder?</b>. Pred odpoveďou môžete všetko čítať, hľadať a upravovať.</p>
+<p>Kým priečinku nedôverujete:</p>
+<ul>
+<li><a href="/docs/code/formatting/">Prettier a ostatné formátovacie programy</a> nebežia a uloženie uloží súbor tak, ako je.</li>
+<li><a href="/docs/code/language-servers/">Jazykové servery</a> sa preň nespúšťajú ani nesťahujú. Vlastné dokončovanie a kontroly NotepadEX fungujú ďalej.</li>
+<li><a href="/docs/code/git/">Git</a> ukazuje vetvu a vaše zmeny, ale nespúšťa hooky a pred stage, commitom, pullom a pushom sa pýta. Keď by nastavenia repozitára mohli spustiť program, git čaká úplne.</li>
+<li>Testy sa nespúšťajú pri každom uložení, prostredie Pythonu projektu sa nepoužíva v nových termináloch a notebookoch, vývojové kontajnery sa nespúšťajú a agent nerobí kópie projektu.</li>
+</ul>
+<p>Úlohy, testy, ladenie, bunky notebooku a terminály, ktoré spustíte sami, bežia v <a href="#restricted-mode">obmedzenom režime</a> bez vašich ostatných súborov a bez internetu.</p>
+<p><b>Trust Folder</b> platí aj pre všetky priečinky vnútri a <b>Trust Everything in</b> nadradeného priečinka je pre miesto, kde držíte vlastné projekty. Pamätá sa aj <b>Don't Trust</b>: stavový riadok potom hlási <b>Not trusted</b> a kliknutím naň sa opýta znova. Ak otázku zatvoríte, NotepadEX sa opýta znova pri ďalšom spustení. <b>Súbor &gt; Trusted Folders...</b> vypisuje vaše odpovede a mení ich. Ostávajú na tomto počítači a nesynchronizujú sa.</p>
+<p>Súbor otvorený samostatne, mimo priečinka, dostane väčšinu jazykových serverov bez otázky, lebo projekt okolo nevidia.</p>
+
+<h2 id="program-access">Čo smú programy otvoriť</h2>
+<p>AI agenti ako Claude Code, servery MCP a jazykové servery sú samostatné programy. Na Linuxe a macOS ich NotepadEX obmedzuje na projekt, vlastné súbory a nástroje nainštalované na počítači. Vaše dokumenty, iné projekty, SSH kľúče, uložené heslá a prehliadače ostávajú zatvorené pre ne aj pre každý program, ktorý spustia.</p>
+<p><b>Súbor &gt; Program Access...</b> to mení:</p>
+<ul>
+<li>Zrušením políčka hore prestanete obmedzovať agentov, servery MCP alebo jazykové servery.</li>
+<li>Zrušte políčko jedného programu pod <b>Programs</b>, keď potrebuje všetky vaše súbory. Programy sa vypisujú po prvom spustení.</li>
+<li><b>Allow a Folder...</b> otvorí im všetkým ďalší priečinok, napríklad knižnicu vedľa projektu. Zaškrtnite <b>May change it</b>, ak tam smú aj zapisovať.</li>
+</ul>
+<p>Programy sa spustia znova s novou voľbou. Ostáva na tomto počítači a nesynchronizuje sa.</p>
+<p>Agent nemôže použiť vaše kľúče SSH, preto robte push cez SSH z NotepadEX alebo z terminálu. Ak zlyhávajú príkazy, ktoré spúšťa Codex, pustite Codex z obmedzenia: má vlastné obmedzenie. Úlohy, testy, terminály a notebooky majú <a href="#restricted-mode">vlastné obmedzenia</a>. V Linuxe to vyžaduje verziu 5.13 alebo novšiu. Aj agenti a jazykové servery, ktoré bežia na serveri SSH, vo WSL alebo v dev kontajneri, sú tam obmedzení, ak tam beží Linux 5.13 alebo novší na procesore x64 či ARM64.</p>
+<p>Vo Windows majú jazykové servery, o ktorých je známe, že s týmito obmedzeniami fungujú, obmedzenia od začiatku. Políčko iného programu môžete zaškrtnúť a vyskúšať ho, ale agenti AI bežiaci na Node.js potom nemôžu spúšťať príkazy. Ak chcete obmedziť všetky programy, stlačte v tom okne <b>Set Up...</b>. NotepadEX potom pridá používateľa Windows, pod ktorým programy bežia, a Windows si raz vyžiada správcu. Dovtedy môže program bez zaškrtnutia otvoriť všetky vaše súbory. Potom môžu programy priečinky mimo vášho používateľského priečinka, ktoré smie čítať každý používateľ počítača, stále čítať, ale nie meniť. Prvé spustenie vo veľkom projekte trvá dlhšie. Programy z Microsoft Store takto nebežia. <b>Odstrániť...</b> používateľa opäť odstráni.</p>
+
+<h2 id="program-sites">Kam sa programy smú pripájať</h2>
+<p>V <b>Súbor &gt; Program Access...</b> zvoľte pri programe <b>Only these sites</b> a napíšte jednu stránku na riadok: <code>api.example.com</code>, <code>*.example.com</code> pre všetky jej subdomény alebo <code>localhost:3000</code> pre niečo na vašom počítači. Zoznam začína stránkami, ktoré program doteraz použil. Keď si vypýta inú, NotepadEX ju zablokuje a ponúkne ju povoliť.</p>
+<p><b>Súbor &gt; Program Connections...</b> ukazuje, ktorý program sa pripojil ku ktorej stránke, kedy, koľko poslal a čo sa zablokovalo. Na tomto počítači sa uchovávajú len názvy stránok. Program, ktorý sa smie pripájať na ľubovoľnú stránku, sa môže pripájať aj spôsobmi, ktoré tu nie sú uvedené.</p>
+<p>Obmedzený program, ktorý nevie použiť proxy, napríklad napísaný v Jave, sa nepripojí vôbec. Na Windowse musí byť zapnutá brána Windows Firewall, a ak ste Program Access nastavili v staršej verzii, stlačte raz <b>Set Up Sites...</b>.</p>
+<p>Na Windowse zoznam obsahuje aj vaše pluginy Notepad++. Pozrite <a href="/docs/extensions/notepad-plus-plus-plugins/#limits">čo môže obmedzený plugin otvoriť</a>.</p>
+
+<h2 id="restricted-mode">Obmedzený režim: kód projektu bez vašich ostatných súborov</h2>
+<p>V priečinku, ktorému <a href="#trust">nedôverujete</a> alebo ste ešte neodpovedali, bežia úlohy projektu, testy, ladené programy, terminály a notebooky v obmedzenom režime. Otvoria projekt, systém a nástroje nainštalované na počítači. Vaše dokumenty, iné projekty, SSH kľúče, uložené heslá a prehliadače ostávajú zatvorené a nedostanú kľúče a heslá z premenných prostredia, napríklad <code>GITHUB_TOKEN</code>. Terminál pri názve úlohy hlási <b>(restricted)</b> a nad terminálom <b>Restricted</b>.</p>
+<p>Kód sa nepripojí na žiadnu stránku, kým to nepovolíte. Keď to skúsi, NotepadEX stránku pomenuje a ponúkne ju povoliť. To, čo beží na vašom počítači, napríklad vývojový server alebo databáza, ostáva dostupné.</p>
+<p><b>Spustiť &gt; Restricted Mode...</b> to mení:</p>
+<ul>
+<li>V <b>Use Restricted Mode</b> vyberte priečinky, ktorým nedôverujete, každý priečinok, alebo len tie, ktoré vyberiete. V dôveryhodnom priečinku sa týka aj formátovačov.</li>
+<li>Zrušte <b>For terminals and notebooks too</b>, aby tie bežali bez obmedzení.</li>
+<li><b>Run this project's code in Restricted Mode</b> ho zapne alebo vypne pre projekt otvoreného súboru.</li>
+<li><b>Allow a Folder...</b> otvorí kódu projektu ďalší priečinok, napríklad knižnicu vedľa. Zaškrtnite <b>May change it</b>, ak tam smie aj zapisovať.</li>
+<li><b>It may connect to</b> obsahuje stránky, ktoré kód projektu smie používať, jednu na riadok, ako pri <a href="#program-sites">ostatných programoch</a>. <b>Any site</b> limit zruší.</li>
+</ul>
+<p>Čo nerobí:</p>
+<ul>
+<li>Kód môže meniť samotný projekt a medzipamäte stiahnutých súborov nástrojov ako cargo a npm. To, čo tam nechá, môže neskôr bežať bez obmedzení.</li>
+<li>Platí to aj na serveroch SSH, vo WSL a v dev kontajneroch, ak na nich beží Linux 5.13 alebo novší na procesore x64 či ARM64. Na inom serveri, napríklad na Macu, beží kód z priečinkov, ktorým nedôverujete, bez obmedzení. V dev kontajneri môže škodlivý kód obísť obmedzenie stránok. Jazykové servery a agenti, ktorí tam bežia, majú <a href="#program-access">vlastné obmedzenia</a>.</li>
+<li>Obmedzený terminál nepoužíva vaše štartovacie súbory ani históriu a <code>sudo</code> a SSH kľúče v ňom nefungujú. Už otvorený terminál si obmedzenia ponecháva: po dôvere priečinku otvorte nový.</li>
+<li>Program, ktorý nevie použiť proxy, napríklad napísaný v Jave, sa nedostane na žiadnu stránku, ani povolenú.</li>
+<li>Na Windowse sa obmedzený notebook dá reštartovať, ale nie prerušiť.</li>
+<li>Na Linuxe programy s oknami potrebujú Wayland a Docker je zatvorený. Niektoré systémy, napríklad nedávne verzie Ubuntu, nedovolia NotepadEX zatvoriť služby pracovnej plochy, ktoré vedia spúšťať programy bez obmedzení. Okno to vtedy povie.</li>
+<li>Debugger sa nemôže pripojiť k programu, ktorý beží mimo neho.</li>
+</ul>
+<p>Potrebuje to isté ako <a href="#program-access">Program Access</a>: Linux 5.13 alebo novší, macOS, alebo na Windowse používateľa, ktorého nastaví <b>Súbor &gt; Program Access...</b>. Bez toho kód z nedôveryhodných priečinkov beží bez obmedzení a kód projektov, pre ktoré ste zvolili obmedzený režim, nebeží.</p>
+
+<h2 id="new-window">Otvorenie podpriečinka v novom okne</h2>
+<p>Kliknite pravým tlačidlom na priečinok v strome a zvoľte <b>Open in New Window</b>. Otvorí sa druhé okno NotepadEX s týmto priečinkom ako pracovným priestorom a prvé ostane tak. Každé okno si pamätá vlastné priečinky. Vyžaduje to desktopovú aplikáciu.</p>
+
+<h2 id="parent-folder">Rozšírenie pracovného priestoru na nadradený priečinok</h2>
+<p>Keď ste otvorili priečinok príliš hlboko, kliknite pravým tlačidlom na jeho názov hore v strome alebo na prázdne miesto pod ním a zvoľte <b>Expand Workspace to Parent Folder</b>. Vyberte ktorýkoľvek z priečinkov nad ním: nahradí priečinok v tom istom okne a strom ostane otvorený tam, kde ste boli. Rovnaká položka je aj v ponuke <b>&#8943;</b> panela.</p>
+<p><b>Undo Expand Workspace</b> v tých istých ponukách sa vracia po krokoch, kým program neukončíte alebo priečinky nezmeníte inak.</p>
+
+<h2 id="narrow">Zúženie pracovného priestoru na jeden priečinok</h2>
+<p>Kliknite pravým tlačidlom na priečinok v strome a zvoľte <b>Narrow Workspace to This Folder</b>. Stane sa jediným priečinkom priestoru v tom istom okne a otvorené súbory ostanú otvorené. <b>Undo Narrow Workspace</b> v ponuke názvu priečinka hore v strome vráti skoršie priečinky.</p>
+
+<h2 id="close">Zatvorenie pracovného priestoru</h2>
+<p>Kliknite pravým tlačidlom na názov priečinka hore v strome alebo na prázdne miesto pod ním a zvoľte <b>Close This Workspace</b>, vedľa <b>Expand Workspace to Parent Folder</b>. Všetky priečinky opustia panel a otvorené súbory ostanú otvorené aj s neuloženými zmenami. Rovnaká položka je aj v ponuke <b>&#8943;</b> panela. Ak chcete odobrať len jeden z viacerých priečinkov, kliknite naň pravým tlačidlom a zvoľte <b>Remove Folder from Workspace</b>.</p>
+
+<h2 id="saved-workspaces">Uloženie pracovného priestoru a návrat k nemu</h2>
+<p><b>Súbor &gt; Workspaces &gt; Save Workspace...</b> dá tomu, čo máte otvorené, názov. Nepotrebujete priečinok: stačí pár súborov s rozložením, ktoré sa vám páči. Uložený pracovný priestor obsahuje:</p>
+<ul>
+<li>otvorené súbory s kartami, kurzormi a záložkami;</li>
+<li>rozdelené pohľady a ich veľkosti;</li>
+<li>panely vrátane terminálu a panela Agent Panel s ich miestami a veľkosťami;</li>
+<li>priečinky panela Explorer, ak nejaké sú.</li>
+</ul>
+<p>Otvoríte ho výberom názvu v <b>Súbor &gt; Workspaces</b> alebo ho napíšete do palety príkazov. Nahradí to, čo je otvorené. Dokumenty s neuloženými zmenami a bez súboru ostanú otvorené, takže sa nič nestratí, ale súčasťou priestoru sa stanú až po uložení do súboru.</p>
+<p>Kým je pracovný priestor otvorený, NotepadEX ho udržiava aktuálny: presuňte panel alebo otvorte súbor a nabudúce tam bude. Vráti sa aj pri spustení NotepadEX. <b>Close This Workspace</b> ho ponechá tak a rovnako aj otvorenie nedávneho priečinka. Chýbajúci súbor, napríklad na nepripojenom disku, ostane v priestore a otvorí sa po návrate. Ak chcete chýbajúce súbory odstrániť, uložte priestor znova pod rovnakým názvom.</p>
+<p><b>Rename Workspace...</b> a <b>Delete Workspace</b> sú v tej istej ponuke. Zmazaním priestoru sa jeho súbory nemažú. Priestory sa uchovávajú na vašom počítači a nesynchronizujú sa; <a href="/docs/files/sessions-and-backup/#move">zálohy</a> ich obsahujú.</p>
 
 <h2>Panely projektu</h2>
 <p><b>Zobraziť &gt; Projekt &gt; Panel projektu 1</b> (2 a 3 fungujú rovnako) otvorí panel, ktorý obsahuje jeden súbor pracovného priestoru vo formáte Notepad++, takže pracovné priestory vytvorené v Notepad++ sa otvoria bez zmien.</p>

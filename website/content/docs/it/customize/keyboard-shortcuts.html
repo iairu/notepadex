@@ -9,7 +9,7 @@ description: NotepadEX ha le scorciatoie da tastiera di Notepad++. Cambiale in C
 
 <h2 id="mac">Su macOS</h2>
 <div class="os">
-<div data-os="mac" data-label="macOS"><p>Le scorciatoie usano il tasto <kbd>Cmd</kbd> al posto di <kbd>Ctrl</kbd>, e i menu le mostrano così: <kbd>Cmd+S</kbd> salva. Dove queste pagine dicono <kbd>Ctrl</kbd>, premi <kbd>Cmd</kbd>. macOS tiene per sé alcuni di questi tasti, e lì la scorciatoia resta su Control: <kbd>Ctrl+H</kbd> (Sostituisci), <kbd>Ctrl+M</kbd> (Evidenzia), <kbd>Ctrl+Q</kbd> (commento), <kbd>Ctrl+Tab</kbd> (documento successivo) e <kbd>Ctrl+Space</kbd> (completa la parola). Control funziona anche per le altre scorciatoie, tranne che nel terminale, dove è della shell.</p></div><!-- /panel -->
+<div data-os="mac" data-label="macOS"><p>Le scorciatoie usano il tasto <kbd>Cmd</kbd> al posto di <kbd data-fixed="">Ctrl</kbd>, e i menu le mostrano così: <kbd>Cmd+S</kbd> salva. Dove queste pagine dicono <kbd data-fixed="">Ctrl</kbd>, premi <kbd>Cmd</kbd>. macOS tiene per sé alcuni di questi tasti, e lì la scorciatoia resta su Control: <kbd>Ctrl+H</kbd> (Sostituisci), <kbd>Ctrl+M</kbd> (Evidenzia), <kbd>Ctrl+Q</kbd> (commento), <kbd>Ctrl+Tab</kbd> (documento successivo) e <kbd>Ctrl+Space</kbd> (completa la parola). Control funziona anche per le altre scorciatoie, tranne che nel terminale, dove è della shell.</p></div><!-- /panel -->
 <div data-os="windows,linux,web" data-label="Windows, Linux e web"><p>Le scorciatoie sono quelle di Notepad++. Nell'app web il browser tiene per sé alcuni tasti, come <kbd>Ctrl+N</kbd>, <kbd>Ctrl+T</kbd> e <kbd>Ctrl+W</kbd> in alcuni browser; per quelli usa il menu o la palette dei comandi.</p></div><!-- /panel -->
 </div><!-- /os -->
 
@@ -34,11 +34,43 @@ description: NotepadEX ha le scorciatoie da tastiera di Notepad++. Cambiale in C
 </tbody>
 </table>
 
+<p>Il <a href="/docs/reference/shortcuts/">riferimento</a> li elenca tutti.</p>
+
 <h2 id="mapper">Cambiare una scorciatoia</h2>
 <ol class="steps" data-howto="Cambiare una scorciatoia da tastiera in NotepadEX">
 <li>Scegli <b>Configurazione &gt; Tasti di scelta rapida...</b>.</li>
 <li>Scegli la scheda: <b>Menu principale</b>, <b>Macro</b>, <b>Avvia comando</b>, <b>Comandi plugin</b> o <b>Comandi Scintilla</b> (i tasti propri dell'editor). Scrivi in <b>Filtra</b> per trovare un comando.</li>
-<li>Fai doppio clic su di esso, oppure selezionalo e fai clic su <b>Modifica</b>. Spunta <b>Ctrl</b>, <b>Alt</b> e <b>Shift</b> secondo necessità, scegli il tasto e fai clic su <b>Conferma</b>.</li>
+<li>Fai doppio clic su di esso, o selezionalo e fai clic su <b>Modifica</b>. Premi insieme i tasti della scorciatoia, poi premi <kbd>Enter</kbd> o fai clic su <b>Conferma</b>.</li>
 </ol>
-<p>Una scorciatoia già usata da un altro comando viene segnalata come conflitto in fondo alla finestra. <b>Pulisci</b> rimuove una scorciatoia, ed <b>Elimina</b> rimuove una macro o un comando Esegui.</p>
+<p>Una scorciatoia già usata da un altro comando viene segnalata come conflitto in fondo alla finestra, con il nome di quel comando. <b>Pulisci</b> rimuove una scorciatoia, e <b>Elimina</b> rimuove una macro o un comando di Esegui.</p>
+
+<h2 id="press">Premere i tasti</h2>
+<p>Il campo della scorciatoia è in ascolto appena si apre la finestra del passo 3. Tieni premuto <kbd>Ctrl</kbd>, <kbd>Alt</kbd> o <kbd>Shift</kbd> e premi il tasto: il campo mostra ciò che hai premuto, e nient'altro in NotepadEX reagisce. Premi altri tasti per cambiarla, o fai clic sulla × nel campo per non avere scorciatoia.</p>
+<p><kbd>Tab</kbd>, <kbd>Enter</kbd> ed <kbd>Esc</kbd> da soli comandano la finestra. Per usare uno di essi come scorciatoia, o tasti che il sistema o il browser prende per sé, spunta le caselle e scegli il tasto nell'elenco sotto il campo.</p>
+
+<h2 id="place">Una scorciatoia per un solo posto</h2>
+<p>Un tasto può fare una cosa nel terminale e un'altra ovunque altrove. Nella finestra del passo 3, scegli il posto in <b>Works in</b>: <b>Editor</b>, <b>Terminal</b>, <b>Esplora Risorse</b>, <b>Risultati trovati</b> o <b>Agent Panel</b>. Il tasto esegue allora il comando solo quando la tastiera è lì, e prevale su ciò che quel posto ne fa. Per esempio, assegna a <b>File &gt; Nuovo</b> il tasto <kbd>Ctrl+T</kbd> nel terminale: la shell non lo riceve più, e nell'editor <kbd>Ctrl+T</kbd> fa quello che faceva prima.</p>
+<p>Un comando può avere un tasto ovunque e un altro in ciascun posto. Lo stesso tasto in due posti non è un conflitto.</p>
+
+<h2 id="condition">Una scorciatoia per un solo linguaggio</h2>
+<p>Un tasto può anche funzionare a una condizione: in un linguaggio, con del testo selezionato, in una modalità di Vim. Nella stessa finestra, scegli <b>On a condition...</b> in <b>Works in</b> e digita la <b>Condition</b>, o scegli ciò che richiede in <b>Aggiungi</b>. In quell'elenco il documento in primo piano viene per primo.</p>
+<figure><img src="/docs-img/shortcut-condition.webp" alt="La finestra Shortcut con Ctrl+Alt+U, Works in impostato su On a condition e la condizione Editor and language is Python"><figcaption>Una scorciatoia per i file Python.</figcaption></figure>
+<p>Le condizioni si scrivono come nel <code>context</code> di <code>keymap.json</code> di Zed:</p>
+<table>
+<thead><tr><th>Condizione</th><th>Il tasto funziona</th></tr></thead>
+<tbody>
+<tr><td><code>language == Python</code></td><td>nei documenti Python. Metti tra virgolette un nome con uno spazio: <code>language == "Shell Script"</code></td></tr>
+<tr><td><code>extension == md</code></td><td>nei file che terminano in .md</td></tr>
+<tr><td><code>selection</code>, <code>multiple_selections</code></td><td>quando c'è del testo selezionato, o ci sono più cursori</td></tr>
+<tr><td><code>read_only</code>, <code>showing_completions</code>, <code>in_snippet</code></td><td>in un documento in sola lettura, mentre è aperto l'elenco di completamento, mentre compili uno snippet</td></tr>
+<tr><td><code>vim_mode == normal</code></td><td>in una modalità di Vim o Helix: <code>normal</code>, <code>insert</code>, <code>replace</code>, <code>visual</code>, <code>helix_normal</code>, <code>helix_select</code>, <code>waiting</code> (un comando è digitato a metà) o <code>command</code> (la riga di comando)</td></tr>
+<tr><td><code>Editor</code>, <code>Terminal</code>, <code>Explorer</code>, <code>SearchResults</code>, <code>AgentPanel</code></td><td>quando la tastiera è lì</td></tr>
+<tr><td><code>debugger_running</code></td><td>mentre si fa il debug di un programma</td></tr>
+<tr><td><code>os == windows</code></td><td>su un sistema: <code>windows</code>, <code>macos</code>, <code>linux</code> o <code>web</code></td></tr>
+</tbody>
+</table>
+<p>Uniscile con <code>&amp;&amp;</code> (e), <code>||</code> (o), <code>!</code> (non), <code>!=</code> e parentesi: <code>language == Python &amp;&amp; !selection</code>. Ciò che riguarda il documento vale solo quando la tastiera è nel suo testo. Quando più scorciatoie hanno lo stesso tasto, viene prima la condizione che richiede di più, poi il posto, poi il tasto che funziona ovunque.</p>
+<p>Un profilo importato da VS Code porta con sé queste condizioni, come <code>editorLangId == python</code>.</p>
+
+<h2 id="file">Il file delle scorciatoie</h2>
 <p>Le scorciatoie sono conservate in <code>shortcuts.xml</code> nella cartella delle impostazioni, nel formato di Notepad++, quindi puoi copiare le tue da Notepad++. <b>Esegui &gt; Convalida shortcuts.xml</b> controlla il file dopo che lo hai modificato a mano.</p>

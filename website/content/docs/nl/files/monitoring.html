@@ -24,6 +24,20 @@ description: Hoe NotepadEX merkt dat andere programma's bestanden wijzigen, ze o
 <figure><img src="/docs-img/prefs-misc.webp" alt="De pagina Overig van Voorkeuren met Bestandswijziging detecteren en de opties ervan tussen andere instellingen"><figcaption>Voorkeuren &gt; Overig.</figcaption></figure>
 <p>Een document met niet-opgeslagen wijzigingen wordt nooit zonder vraag opnieuw geladen, want dan zouden je wijzigingen verloren gaan.</p>
 
+<h2>Als je over een gewijzigd bestand opslaat</h2>
+<p>Vlak voordat de desktop-app opslaat, kijkt ze nog eens naar het bestand, ook als File Status Auto-Detection uitstaat. Heeft een ander programma het bestand gewijzigd sinds je het hebt geopend of voor het laatst opgeslagen, dan wordt er niets geschreven totdat je kiest:</p>
+<table>
+<thead><tr><th>Knop</th><th>Wat het doet</th></tr></thead>
+<tbody>
+<tr><td>Vergelijken</td><td>Slaat nog niet op en toont je tekst naast het bestand op schijf</td></tr>
+<tr><td>Merge...</td><td>Opent de samenvoegeditor met beide sets wijzigingen. Alleen regels die jullie beiden hebben gewijzigd, moet je zelf beslissen. <b>Complete Merge</b> slaat het resultaat op</td></tr>
+<tr><td>Overwrite</td><td>Slaat je tekst op. De wijzigingen van het andere programma gaan verloren</td></tr>
+<tr><td>Save As...</td><td>Slaat je tekst op in een ander bestand</td></tr>
+<tr><td>Cancel</td><td>Slaat niet op</td></tr>
+</tbody>
+</table>
+<p>Een bestand dat alleen is aangeraakt, met dezelfde tekst als eerder, wordt zonder vraag opgeslagen. Vergelijken en Samenvoegen worden niet aangeboden voor Excel-werkmappen, met een wachtwoord beveiligde bestanden en bestanden boven 16 MB.</p>
+
 <h2>Een logbestand volgen</h2>
 <figure><img src="/docs-img/monitoring.webp" alt="Een logbestand in de monitormodus, met het monitorpictogram op het tabblad en de nieuwste regels onderaan"><figcaption>Een logbestand gevolgd met Beeld &gt; Monitoren.</figcaption></figure>
 <ol class="steps" data-howto="Een logbestand volgen in NotepadEX">
@@ -32,5 +46,6 @@ description: Hoe NotepadEX merkt dat andere programma's bestanden wijzigen, ze o
 <li>Het document wordt alleen-lezen en laadt zichzelf opnieuw zodra het bestand groeit, terwijl het op de laatste regel blijft.</li>
 <li>Kies de opdracht nogmaals om te stoppen.</li>
 </ol>
+<p>Om de niveaus in kleur te zien, de regels te filteren of het met andere logs samen te voegen, gebruik je de <a href="/docs/files/log-viewer/">logboekviewer</a>.</p>
 <p>Monitoren werkt alleen voor een document dat in een bestand is opgeslagen. Om te starten met een bestand dat al wordt gevolgd, voer je <code>notepadex -monitor app.log</code> uit.</p>
-<div class="callout"><p>De web-app ziet alleen de kopie van een bestand dat je hebt geopend, niet het bestand op schijf, dus hij merkt geen wijzigingen op en kan geen bestanden monitoren.</p></div>
+<div class="callout"><p>In Chrome, Edge en andere Chromium-browsers merkt de web-app binnen enkele seconden dat een geopend bestand op schijf verandert. In andere browsers heeft ze alleen de kopie die je hebt geopend.</p></div>

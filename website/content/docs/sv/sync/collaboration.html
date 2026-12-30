@@ -1,0 +1,113 @@
+<!--
+title: Redigera tillsammans
+seo: Redigera ett dokument tillsammans i realtid
+description: Dela öppna dokument från NotepadEX, redigera dem samtidigt med andra och prata, totalsträckskrypterat, utan konto eller server emellan.
+-->
+<p>Flera personer kan redigera samma dokument samtidigt och se varandras markörer. En person delar och de andra ansluter direkt till den personens NotepadEX. Inget konto behövs. Det finns i skrivbordsprogrammet, under <b>Arkiv &gt; Collaborate</b>. Webbappen kan gå med i en session som använder ett <a href="#who-can-connect">relä</a>, och <a href="#web">starta en</a> själv.</p>
+<figure><img src="/docs-img/collab-share.webp" alt="Fönstret Collaborate efter att ett dokument har delats, med knappen Copy Invitation, personerna i sessionen och de delade dokumenten"><figcaption>Ett delat dokument. Skicka inbjudan till dem du vill arbeta med.</figcaption></figure>
+
+<h2>Dela ett dokument</h2>
+<ol class="steps">
+<li>Öppna dokumentet och välj <b>Arkiv &gt; Collaborate &gt; Share This Document…</b>.</li>
+<li>Kontrollera namnet de andra ser, om de får redigera eller bara titta, om folk på internet får gå med och när inbjudningar går ut. Tryck på <b>Share</b>.</li>
+<li>Tryck på <b>Copy Invitation</b> och skicka raden som börjar med <code>notepadex-share:</code> till de andra.</li>
+<li>När någon kommer med den frågar NotepadEX dig. Tryck på <b>Let In</b> eller <b>Decline</b>.</li>
+</ol>
+<div class="callout"><p>Namnet i frågan är det den andra personen skrev. Väntar du inte dem, neka.</p></div>
+<p>Samma kommando för ett annat dokument lägger till det i sessionen. Fönstret Collaborate listar personerna och dokumenten, slutar dela ett, tar bort någon och avslutar sessionen. Lösenordsskyddade dokument, bilder, PDF-filer och dokument över 32 MB kan inte delas.</p>
+<h3 id="secrets">Lösenord och nycklar i delade dokument</h3>
+<p>NotepadEX frågar innan det delar ett dokument som verkar innehålla ett lösenord eller en nyckel. Klistrar du in ett i ett delat dokument väntar dina ändringar tills du tar bort det eller trycker på <b>Send Anyway</b>.</p>
+
+<h2 id="let-in">Välj vilka som släpps in</h2>
+<p>Ingen ser något av en session innan du har släppt in dem. Någon vars anslutning bryts kommer tillbaka utan fråga inom tre minuter.</p>
+<ul>
+<li>En inbjudan går ut en timme efter att du senast kopierade den. <b>Invitations expire after</b> ändrar det till 15 minuter, 8 timmar eller 1 dag.</li>
+<li>Därefter skapar <b>Copy Invitation</b> en ny.</li>
+<li><b>New Invitation</b> skapar en direkt, och de som skickats tidigare släpper inte längre in någon.</li>
+</ul>
+<p>De som redan är med i sessionen stannar. En <a href="#channels">kanal</a> frågar bara en gång för varje person.</p>
+
+<h2 id="project-folder">Dela en projektmapp</h2>
+<p><b>Arkiv &gt; Collaborate &gt; Share Project Folder…</b> delar en hel mapp: en som är öppen i Mapp som arbetsyta, eller en annan. De andra får panelen <b>Shared Project</b>, där de kan:</p>
+<ul>
+<li>bläddra bland filerna, filtrera dem efter namn och se vem som är i vilken fil,</li>
+<li>öppna en fil med ett klick och redigera den med alla som har den öppen,</li>
+<li>söka i texten i alla filer, inklusive osparade ändringar,</li>
+<li>spara med <kbd>Ctrl+S</kbd>, som skriver filen i din mapp,</li>
+<li>skapa, byta namn på och ta bort filer och mappar, med knapparna ovanför filerna eller ett högerklick.</li>
+</ul>
+<p>Filerna de öppnar visas i flikar bakom dina och stängs igen när ingen använder dem. Det de andra tar bort hamnar i din dators papperskorg, och du får veta vem som ändrade vad. De som bara tittar kan inte ändra något.</p>
+<p>Dolda filer, filer namngivna i <code>.gitignore</code> och filer som oftast innehåller nycklar, till exempel <code>.env</code> eller <code>id_rsa</code>, utelämnas: de andra kan varken se, öppna eller söka i dem.</p>
+<p>En fil där NotepadEX hittar ett lösenord eller en nyckel öppnas för de andra först när du har godkänt det, och sökningar visar <code>*</code> i dess ställe.</p>
+<div class="callout"><p>Alla lösenord i en fil går inte att känna igen, och den som får redigera kan ändra filer som du senare kör. Dela en mapp bara med folk du litar på, eller låt dem bara titta.</p></div>
+<p>Båda sidor behöver en version av NotepadEX med den här funktionen.</p>
+
+<h2 id="terminal">Dela en terminal</h2>
+<p>Du kan visa de andra en terminal och låta dem skriva i den. Det är avstängt tills du slår på det, på nytt i varje session.</p>
+<ol class="steps">
+<li>Välj <b>Arkiv &gt; Collaborate &gt; Share Terminal…</b>.</li>
+<li>Bocka för <b>The others can type in it</b> om de ska kunna göra mer än att titta.</li>
+<li>Tryck på <b>Share Terminal</b>. Ett nytt skal startar i din terminalpanel, och de andra ser det i panelen <b>Shared Terminal</b>. Dina andra terminaler förblir privata.</li>
+</ol>
+<div class="callout"><p>Den som får skriva kan köra vilket kommando som helst på din dator, som du, och nå alla dina filer, inte bara den delade mappen. Tillåt det bara för folk du skulle låta sitta vid ditt tangentbord.</p></div>
+<p><b>Stop Sharing</b> ovanför terminalen återkallar det direkt. Skalet förblir öppet för dig, och program som startats i det fortsätter köra tills du avslutar dem.</p>
+
+<h2 id="web">Dela från webbappen</h2>
+<p>I webbappen startar <b>Arkiv &gt; Collaborate &gt; Share This Document…</b> en session via ditt eget <a href="#who-can-connect">relä</a>. Håll sidan öppen: sessionen avslutas när du stänger eller laddar om den. Du kan prata i den och <a href="#screen">visa din skärm</a> också.</p>
+<p>Projektmappar kan delas från webbläsare som öppnar mappar. Chrome och Edge kan även spara i dem. Tänk på följande:</p>
+<ul>
+<li>Låt sidan synas, till exempel i ett eget fönster. Webbläsare stoppar en sida som är dold, och filer öppnas för de andra först när den är tillbaka.</li>
+<li>Du tillfrågas innan någon tar bort en fil, eftersom webbläsare saknar papperskorg.</li>
+</ul>
+<p>Terminaler och kanaler kräver skrivbordsprogrammet.</p>
+
+<h2 id="screen">Visa din skärm</h2>
+<p>Alla i en session eller kanal kan visa en skärm, och de andra väljer om de vill titta. Upp till fyra personer kan göra det samtidigt.</p>
+<ol class="steps">
+<li>Tryck på <b>Share Screen…</b> i fönstret Collaborate eller Channels, eller välj <b>Arkiv &gt; Collaborate &gt; Share Screen…</b>.</li>
+<li>Välj skärm och tryck på <b>Share Screen</b>. I webbappen frågar webbläsaren och erbjuder även enskilda fönster och flikar.</li>
+<li>De andra trycker på <b>Watch</b> under ditt namn. Ett fönster öppnas med din skärm, i <b>Fit to Window</b> eller <b>Actual Size</b>.</li>
+</ol>
+<div class="callout"><p>De som tittar ser allt på den skärmen: meddelanden som dyker upp och andra fönster. NotepadEX <a href="/docs/files/password-protected-files/#hide">döljer lösenorden och nycklarna</a> som det hittar i sina egna fönster under tiden, men kan missa något. Stäng först det som inte är för dem.</p></div>
+<p><b>Stop Sharing Screen</b> avslutar det. Medan din skärm visas säger statusfältet det. Ingenting skickas när ingen tittar. Text förblir skarp, men videor spelas inte mjukt och ljud skickas inte.</p>
+<p>macOS frågar en gång om NotepadEX får spela in skärmen. I Linux med Wayland frågar skrivbordet vilken skärm som ska visas, och NotepadEX behöver GStreamer med dess PipeWire-tillägg.</p>
+
+<h2>Gå med i en session</h2>
+<p>Välj <b>Arkiv &gt; Collaborate &gt; Join Session…</b>, klistra in inbjudan och tryck på <b>Join</b>. Den som delar tillfrågas om du ska släppas in. Sedan öppnas de delade dokumenten i flikar. De finns inte i någon fil på din dator, så spara ett för att behålla en kopia.</p>
+
+<h2>Medan ni arbetar tillsammans</h2>
+<ul>
+<li>Alla har en färg, och namnet visas vid en markör när den har flyttats.</li>
+<li><b>Go To</b> visar var någon är, och <b>Follow</b> fortsätter visa det tills du flyttar din egen markör.</li>
+<li>Ångra och Gör om tar bara tillbaka dina egna ändringar.</li>
+<li>När en anslutning bryts kan båda sidor fortsätta redigera. NotepadEX försöker återansluta i ungefär tre minuter, och sedan får båda det de missade.</li>
+</ul>
+
+<h2 id="calls">Prata med varandra</h2>
+<p>Tryck på <b>Start Call</b> i fönstret Collaborate för att prata medan ni arbetar. De andra ser att ett samtal pågår och trycker på <b>Join Call</b>. <a href="/docs/sync/voice-calls/">Röstsamtal</a> förklarar hur man stänger av ljudet, väljer mikrofon och löser problem.</p>
+
+<h2 id="channels">Träffas igen i en kanal</h2>
+<p>En session avslutas när den som delar den slutar. En kanal finns kvar, för dem du ofta arbetar med. Den behöver ingen server: den som kommer först öppnar den, och den pågår tills den sista lämnar.</p>
+<ol class="steps">
+<li>Välj <b>Arkiv &gt; Collaborate &gt; Channels…</b>, skriv ett namn och tryck på <b>Create Channel</b>. Ange ett <a href="#who-can-connect">relä</a> om medlemmarna inte alla finns i samma nätverk eller VPN.</li>
+<li>Tryck på <b>Copy Invitation</b> och skicka raden som börjar med <code>notepadex-channel:</code> till de andra.</li>
+<li>De klistrar in den under <b>Add a channel you were invited to</b>. Alla i kanalen tillfrågas: tryck på <b>Let In</b> eller <b>Decline</b>.</li>
+<li>Därefter är de medlemmar, och <b>Enter</b> räcker.</li>
+</ol>
+<ul>
+<li><b>Start Call</b> startar ett <a href="/docs/sync/voice-calls/">röstsamtal</a> med dem som är där.</li>
+<li><b>Open Notes</b> öppnar ett dokument som alla i kanalen kan skriva i. Varje medlem har en kopia, och det som skrivits var för sig slås ihop när ni träffas.</li>
+<li><b>Share "…" Here</b> delar det aktuella dokumentet och visar det för kanalen.</li>
+<li><b>More &gt; Enter When NotepadEX Starts</b> går in av sig själv.</li>
+<li>Den som skapade kanalen kan <b>Ta bort</b> en medlem, även en som är borta. De andra förblir medlemmar.</li>
+</ul>
+<p>En inbjudan går ut som en sessions och låter bara någon fråga. Bredvid namnet i frågan finns en kod som den andra personen också ser: be om den för att vara säker på vem det är.</p>
+<div class="callout"><p>I en kanal skapad med en tidigare version kan alla som har inbjudan komma in utan fråga. Om du skapade den trycker du på <b>Ask Before Anybody Joins…</b> och skickar de andra en ny inbjudan.</p></div>
+
+<h2>Vem kan ansluta</h2>
+<ul>
+<li><b>I samma nätverk eller VPN</b> fungerar det som det är. Systemet kan fråga en gång om NotepadEX får ta emot anslutningar.</li>
+<li><b>Över internet</b> bockar du för <b>Let people on the internet join</b>. NotepadEX ber din router öppna en port och stänger den i slutet. Fönstret säger om det lyckades.</li>
+<li><b>Via ett relä</b> när ingen direkt anslutning är möjlig: en liten server som båda sidor ansluter till, som inte kan läsa det den skickar vidare. Det finns ingen offentlig än; <a href="{{repo}}/blob/main/docs/COLLABORATION.md">anvisningarna</a> visar hur du kör en egen.</li>
+</ul>
+<p>Anslutningarna krypteras från en deltagare till den andra med en hemlighet som bara finns i inbjudan.</p>

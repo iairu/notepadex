@@ -1,0 +1,60 @@
+<!--
+title: Vim 與 Helix 模式
+seo: Vim 模式、Helix 模式與按鍵配置預設
+description: 在 NotepadEX 中使用 Vim 或 Helix 按鍵編輯、查看前置鍵之後可按的按鍵，或使用 VS Code、Zed、Sublime Text、JetBrains IDE 或 Emacs 的快速鍵。
+-->
+<p>NotepadEX 預設使用 Notepad++ 的按鍵。<b>設定 &gt; 偏好設定 &gt; Keymap</b> 提供其他選擇：如 Vim 或 Helix 的模式編輯，以及其他編輯器的快速鍵。它們在 Windows、macOS、Linux 和網頁版上運作相同。</p>
+<figure><img src="/docs-img/vim-mode.webp" alt="按下 g 鍵後的 Vim 模式：狀態列顯示 NORMAL，底部方塊列出接下來可按的按鍵"><figcaption>Vim 模式。按下 g 之類的按鍵後，方塊會列出接下來可按的鍵。</figcaption></figure>
+
+<h2>Vim 模式</h2>
+<p>在 <b>偏好設定 &gt; Keymap</b> 中開啟，或用<a href="/docs/customize/title-bar-and-palette/">命令選擇區</a>的 Vim 命令開啟。狀態列顯示模式，<kbd>Esc</kbd> 或 <kbd>Ctrl+[</kbd> 回到 Normal 模式。它包含：</p>
+<ul>
+<li>Normal、Insert、Replace、Visual、Visual Line 和 Visual Block 模式，支援次數（<code>3dd</code>）和用 <code>.</code> 重複上次變更。</li>
+<li>搭配移動指令和文字物件的運算子：<code>dw</code>、<code>ci"</code>、<code>yap</code>、<code>gUiw</code>、<code>=</code>、<code>&lt;</code> 和 <code>&gt;</code>。</li>
+<li>暫存器（<code>"a</code> 到 <code>"z</code>、<code>"0</code>、代表剪貼簿的 <code>"+</code>、<code>"_</code>）、標記（<code>ma</code>、<code>'a</code>）和巨集（<code>qa</code>、<code>@a</code>、<code>@@</code>）。</li>
+<li>用 <code>/</code> 和 <code>?</code> 搜尋，用 <code>*</code> 和 <code>#</code> 搜尋游標處字詞，摺疊用 <code>zo</code>、<code>zc</code>、<code>za</code>、<code>zR</code> 和 <code>zM</code>。</li>
+</ul>
+<p>Vim 未使用的按鍵（例如 <kbd>Ctrl+S</kbd>、<kbd>F3</kbd> 和 <kbd>Alt</kbd> 加字母）在 NotepadEX 中維持原有功能。</p>
+
+<h3>命令列</h3>
+<table>
+<thead><tr><th>命令</th><th>作用</th></tr></thead>
+<tbody>
+<tr><td><code>:w</code>, <code>:wa</code>, <code>:sav</code></td><td>儲存文件、所有文件，或以另一個名稱儲存</td></tr>
+<tr><td><code>:q</code>, <code>:wq</code>, <code>:x</code>, <code>:qa</code></td><td>關閉頁籤、儲存後關閉，或結束</td></tr>
+<tr><td><code>:e file</code>, <code>:enew</code></td><td>開啟檔案或新文件</td></tr>
+<tr><td><code>:sp</code>, <code>:vs</code></td><td>同時在第二個檢視中顯示該文件</td></tr>
+<tr><td><code>:bn</code>, <code>:bp</code></td><td>下一個和上一個頁籤</td></tr>
+<tr><td><code>:s/old/new/g</code>, <code>:%s/old/new/g</code></td><td>在行內或文件中取代</td></tr>
+<tr><td><code>:g/text/d</code>, <code>:v/text/d</code></td><td>對符合或不符合的行執行命令</td></tr>
+<tr><td><code>:norm</code>, <code>:sort</code>, <code>:d</code>, <code>:m</code>, <code>:t</code>, <code>:j</code></td><td>執行 Normal 模式按鍵、排序、刪除、移動、複製和合併行</td></tr>
+<tr><td><code>:set wrap</code>, <code>:set list</code>, <code>:set ic</code>, <code>:set scs</code></td><td>自動換行、符號、忽略大小寫和智慧大小寫；在名稱前加 <code>no</code> 可關閉某項</td></tr>
+<tr><td><code>:noh</code>, <code>:reg</code></td><td>移除搜尋標記、列出暫存器</td></tr>
+</tbody>
+</table>
+
+<h2>Helix 模式</h2>
+<p>勾選 <b>Enable Helix mode</b>。在 Helix 中先選取再操作：<code>w</code> 選取下一個字詞，<code>x</code> 選取整行，接著 <code>d</code> 刪除、<code>c</code> 變更、<code>y</code> 複製、<code>p</code> 貼上。多個選取就是多個游標：<code>C</code> 在下一行新增一個，<code>s</code> 在選取範圍內選出符合樣式的內容。</p>
+<p>四個按鍵會開啟更多按鍵的選單：</p>
+<table>
+<thead><tr><th>按鍵</th><th>選單</th><th>範例</th></tr></thead>
+<tbody>
+<tr><td><kbd>Space</kbd></td><td>編輯器命令</td><td><code>f</code> 前往檔案、<code>b</code> 開啟中的頁籤、<code>s</code> 符號、<code>r</code> 重新命名、<code>a</code> 程式碼動作、<code>/</code> 在檔案中尋找、<code>g</code> Git、<code>t</code> 終端機、<code>?</code> 命令選擇區</td></tr>
+<tr><td><kbd>g</kbd></td><td>跳至</td><td><code>g</code> 第一行、<code>e</code> 最後一行、<code>d</code> 定義、<code>r</code> 參照、<code>n</code> 和 <code>p</code> 下一個和上一個頁籤</td></tr>
+<tr><td><kbd>m</kbd></td><td>Match</td><td><code>m</code> 對應括號，<code>i</code> 和 <code>a</code> 內部和周圍，<code>s</code>、<code>r</code> 和 <code>d</code> 新增、取代和刪除包圍的成對符號</td></tr>
+<tr><td><kbd>z</kbd></td><td>View</td><td><code>z</code> 將該行置中，<code>t</code> 和 <code>b</code> 置於頂端或底部</td></tr>
+</tbody>
+</table>
+
+<h2>前置鍵之後的按鍵</h2>
+<p>勾選 <b>Show the keys that can follow a prefix</b> 後，當某個按鍵等待下一個鍵時，右下角的方塊會列出接下來的選項：Vim 的 <code>g</code>、<code>z</code> 和 <code>d</code>、Helix 的選單，或 Emacs 按鍵配置的 <kbd>Ctrl+X</kbd>。</p>
+
+<h2>其他設定</h2>
+<ul>
+<li><b>Let Vim and Helix use Ctrl keys</b> 讓它們使用 <kbd>Ctrl+D</kbd>、<kbd>Ctrl+U</kbd>、<kbd>Ctrl+F</kbd>、<kbd>Ctrl+B</kbd> 等。未開啟時，這些按鍵維持在 NotepadEX 中的意義。</li>
+<li><b>Yank and put use the system clipboard</b> 讓 <code>y</code> 和 <code>p</code> 與其他程式共用剪貼簿。</li>
+</ul>
+
+<h2>按鍵配置預設</h2>
+<p>在 <b>Keymap Preset</b> 底下選擇 <b>VS Code</b>、<b>Zed</b>、<b>Sublime Text</b>、<b>JetBrains</b> 或 <b>Emacs</b>，讓命令使用你熟悉的按鍵。<b>Notepad++ (default)</b> 恢復它的按鍵。你的巨集和 Run 命令保留原按鍵。每個按鍵仍可在<a href="/docs/customize/keyboard-shortcuts/">快速鍵對映表</a>中逐一變更。</p>
+<figure><img src="/docs-img/prefs-keymap.webp" alt="偏好設定的 Keymap 頁面，含 Vim 和 Helix 模式的選項以及按鍵配置預設清單"><figcaption>設定 &gt; 偏好設定 &gt; Keymap。</figcaption></figure>

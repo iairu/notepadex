@@ -1,0 +1,60 @@
+<!--
+title: Режимы Vim и Helix
+seo: Режим Vim, режим Helix и наборы клавиш
+description: Редактируйте клавишами Vim или Helix в NotepadEX, смотрите продолжения префиксов или берите сочетания VS Code, Zed, Sublime Text, JetBrains и Emacs.
+-->
+<p>NotepadEX запускается с клавишами Notepad++. В <b>Опции &gt; Настройки &gt; Keymap</b> есть и другие: модальное редактирование, как в Vim или Helix, и сочетания других редакторов. Они одинаково работают в Windows, macOS, Linux и веб-приложении.</p>
+<figure><img src="/docs-img/vim-mode.webp" alt="Режим Vim после клавиши g: в строке состояния NORMAL, а внизу окно со списком возможных следующих клавиш"><figcaption>Режим Vim. После клавиши, например g, окно показывает, что может следовать.</figcaption></figure>
+
+<h2>Режим Vim</h2>
+<p>Включается в <b>Настройки &gt; Keymap</b> или командой Vim из <a href="/docs/customize/title-bar-and-palette/">палитры команд</a>. Строка состояния показывает режим, а <kbd>Esc</kbd> или <kbd>Ctrl+[</kbd> возвращают в режим Normal. Есть:</p>
+<ul>
+<li>режимы Normal, Insert, Replace, Visual, Visual Line и Visual Block со счётчиками (<code>3dd</code>) и <code>.</code> для повтора последнего изменения;</li>
+<li>операторы с перемещениями и текстовыми объектами: <code>dw</code>, <code>ci"</code>, <code>yap</code>, <code>gUiw</code>, <code>=</code>, <code>&lt;</code> и <code>&gt;</code>;</li>
+<li>регистры (от <code>"a</code> до <code>"z</code>, <code>"0</code>, <code>"+</code> для буфера обмена, <code>"_</code>), метки (<code>ma</code>, <code>'a</code>) и макросы (<code>qa</code>, <code>@a</code>, <code>@@</code>);</li>
+<li>поиск <code>/</code> и <code>?</code>, <code>*</code> и <code>#</code> для слова у курсора и сворачивание командами <code>zo</code>, <code>zc</code>, <code>za</code>, <code>zR</code> и <code>zM</code>;</li>
+</ul>
+<p>клавиши, которые Vim не использует, например <kbd>Ctrl+S</kbd>, <kbd>F3</kbd> и <kbd>Alt</kbd> с буквой, продолжают делать то же, что в NotepadEX.</p>
+
+<h3>Командная строка</h3>
+<table>
+<thead><tr><th>Команда</th><th>Что делает</th></tr></thead>
+<tbody>
+<tr><td><code>:w</code>, <code>:wa</code>, <code>:sav</code></td><td>Сохраняет документ, все документы или под другим именем</td></tr>
+<tr><td><code>:q</code>, <code>:wq</code>, <code>:x</code>, <code>:qa</code></td><td>Закрывает вкладку, сохраняет и закрывает или выходит</td></tr>
+<tr><td><code>:e file</code>, <code>:enew</code></td><td>Открывает файл или новый документ</td></tr>
+<tr><td><code>:sp</code>, <code>:vs</code></td><td>Показывает документ также во втором представлении</td></tr>
+<tr><td><code>:bn</code>, <code>:bp</code></td><td>Следующая и предыдущая вкладки</td></tr>
+<tr><td><code>:s/old/new/g</code>, <code>:%s/old/new/g</code></td><td>Заменяет в строке или в документе</td></tr>
+<tr><td><code>:g/text/d</code>, <code>:v/text/d</code></td><td>Выполняет команду на строках, подходящих или не подходящих под шаблон</td></tr>
+<tr><td><code>:norm</code>, <code>:sort</code>, <code>:d</code>, <code>:m</code>, <code>:t</code>, <code>:j</code></td><td>Выполняет клавиши режима Normal, сортирует, удаляет, перемещает, копирует и объединяет строки</td></tr>
+<tr><td><code>:set wrap</code>, <code>:set list</code>, <code>:set ic</code>, <code>:set scs</code></td><td>Перенос строк, символы, игнорирование регистра и умный регистр; с <code>no</code> перед названием — отключает</td></tr>
+<tr><td><code>:noh</code>, <code>:reg</code></td><td>Убирает пометки поиска, перечисляет регистры</td></tr>
+</tbody>
+</table>
+
+<h2>Режим Helix</h2>
+<p>Отметьте <b>Enable Helix mode</b>. В Helix сначала выделяют, потом действуют: <code>w</code> выделяет следующее слово, а <code>x</code> — строку, затем <code>d</code> удаляет, <code>c</code> изменяет, <code>y</code> копирует, а <code>p</code> вставляет. Несколько выделений — это несколько курсоров: <code>C</code> добавляет курсор на строке ниже, а <code>s</code> выделяет внутри выделений то, что подходит под шаблон.</p>
+<p>Четыре клавиши открывают меню с дополнительными клавишами:</p>
+<table>
+<thead><tr><th>Клавиша</th><th>Меню</th><th>Примеры</th></tr></thead>
+<tbody>
+<tr><td><kbd>Space</kbd></td><td>Команды редактора</td><td><code>f</code> перейти к файлу, <code>b</code> открытые вкладки, <code>s</code> символы, <code>r</code> переименовать, <code>a</code> действия с кодом, <code>/</code> найти в файлах, <code>g</code> Git, <code>t</code> терминал, <code>?</code> палитра команд</td></tr>
+<tr><td><kbd>g</kbd></td><td>Перейти к</td><td><code>g</code> первая строка, <code>e</code> последняя строка, <code>d</code> определение, <code>r</code> ссылки, <code>n</code> и <code>p</code> следующая и предыдущая вкладка</td></tr>
+<tr><td><kbd>m</kbd></td><td>Match</td><td><code>m</code> парная скобка, <code>i</code> и <code>a</code> внутри и вокруг, <code>s</code>, <code>r</code> и <code>d</code> добавить, заменить и удалить окружающую пару</td></tr>
+<tr><td><kbd>z</kbd></td><td>View</td><td><code>z</code> центрирует строку, <code>t</code> и <code>b</code> ставят её вверх или вниз</td></tr>
+</tbody>
+</table>
+
+<h2>Клавиши после префикса</h2>
+<p>Если отмечено <b>Show the keys that can follow a prefix</b>, окно внизу справа перечисляет возможные продолжения, когда клавиша ждёт следующую: <code>g</code>, <code>z</code> и <code>d</code> в Vim, меню Helix или <kbd>Ctrl+X</kbd> в раскладке Emacs.</p>
+
+<h2>Другие настройки</h2>
+<ul>
+<li><b>Let Vim and Helix use Ctrl keys</b> отдаёт им <kbd>Ctrl+D</kbd>, <kbd>Ctrl+U</kbd>, <kbd>Ctrl+F</kbd>, <kbd>Ctrl+B</kbd> и остальные. Без этого они сохраняют своё значение в NotepadEX.</li>
+<li><b>Yank and put use the system clipboard</b> делает так, что <code>y</code> и <code>p</code> используют общий с другими программами буфер обмена.</li>
+</ul>
+
+<h2>Наборы сочетаний клавиш</h2>
+<p>В поле <b>Keymap Preset</b> выберите <b>VS Code</b>, <b>Zed</b>, <b>Sublime Text</b>, <b>JetBrains</b> или <b>Emacs</b>, чтобы назначить командам знакомые вам клавиши. <b>Notepad++ (default)</b> возвращает его клавиши. Ваши макросы и команды «Запуск» сохраняют свои клавиши. Любую клавишу по-прежнему можно изменить отдельно в <a href="/docs/customize/keyboard-shortcuts/">Shortcut Mapper</a>.</p>
+<figure><img src="/docs-img/prefs-keymap.webp" alt="Страница Keymap в настройках с параметрами режимов Vim и Helix и списком наборов клавиш"><figcaption>Settings &gt; Preferences &gt; Keymap.</figcaption></figure>

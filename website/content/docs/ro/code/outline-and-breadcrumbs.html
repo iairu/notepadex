@@ -14,19 +14,27 @@ description: Navighează prin cod cu panoul Lista funcțiilor, cu breadcrumbs de
 <p>Bara de deasupra fiecărei vizualizări arată unde se află cursorul: calea fișierului, pornind de la folderul spațiului de lucru dacă se află într-unul, urmată de elementele din jurul cursorului, de exemplu <code>impl Display for Point › fn fmt</code>. Dă clic pe un element ca să ajungi la el sau pe cale ca să deschizi structura fișierului în paleta de comenzi. <b>Afișare &gt; Breadcrumbs</b> afișează sau ascunde bara.</p>
 <figure><img src="/docs-img/breadcrumbs.webp" alt="Bara breadcrumbs deasupra unui fișier Rust, cu calea fișierului, impl fmt::Display for Point și metoda fmt, plus un balon de informații pe un element"><figcaption>Breadcrumbs deasupra editorului.</figcaption></figure>
 
-<h2>Linii fixate</h2>
-<p>Când derulați o funcție lungă, liniile care deschid blocurile din jur rămân în partea de sus a editorului, cel mult cinci. Faceți clic pe una pentru a merge la ea. Se activează cu <b>Sticky Scroll</b> din meniul Afișare.</p>
+<h2>Antet fix la derulare</h2>
+<p>Când derulezi printr-o funcție lungă, liniile care deschid blocurile în care te afli, cum ar fi <code>impl</code>, funcția și bucla, rămân fixate în partea de sus a editorului, cel mult cinci. Clic pe o linie fixată ca să mergi la ea. Merge în orice limbaj care pliază. La început e dezactivat: <b>Afișare &gt; Sticky Scroll</b> îl activează sau dezactivează, iar <b>Preferințe &gt; Editing 1 &gt; Enable sticky scroll by default for each document</b> îl activează pentru fiecare filă nouă.</p>
 
-<h2>Minimap și semne pe bara de derulare</h2>
-<p>Minimap-ul din dreapta arată documentul în miniatură; faceți clic sau trageți în el pentru a derula. Semnele de pe bară arată în stânga modificările de la ultimul commit, la mijloc rezultatele căutării și în dreapta erorile și avertismentele. Se activează cu <b>Minimap</b> și <b>Scroll Bar Marks</b> din meniul Afișare.</p>
+<h2>Minihartă și marcaje pe bara de derulare</h2>
+<p>Miniharta din dreapta editorului arată documentul în miniatură, în culorile textului. Clic în ea ca să mergi acolo sau trage zona umbrită ca să derulezi. Se ascunde într-un editor îngust și cât e deschisă Harta documentului.</p>
+<p>Marcajele de pe bara de derulare și din minihartă arată unde se află lucrurile în tot documentul:</p>
+<ul>
+<li><b>Stânga:</b> linii adăugate, modificate sau șterse de la ultimul commit git.</li>
+<li><b>Mijloc:</b> rezultate ale căutării: potrivirile dialogului Căutare cât e deschis sau cât una e selectată, celelalte apariții ale cuvântului selectat și textul marcat.</li>
+<li><b>Dreapta:</b> erori, avertismente și note ale <a href="/docs/code/language-servers/">serverului de limbaj</a>.</li>
+</ul>
+<p><b>Afișare &gt; Minimap</b> și <b>Afișare &gt; Scroll Bar Marks</b> le activează sau dezactivează, la fel și un clic dreapta în minihartă.</p>
 
 <h2>Structura în paletă</h2>
 <p>Apasă <kbd>Ctrl+Shift+P</kbd> și tastează <code>@</code> ca să listezi simbolurile documentului; continuă să scrii ca să filtrezi și apasă <kbd>Enter</kbd> ca să ajungi acolo. Tastează în schimb <code>#</code> ca să cauți în simbolurile întregului proiect; pentru asta ai nevoie de un <a href="/docs/code/language-servers/">server de limbaj</a>.</p>
+<p><kbd>Alt+Page Down</kbd> merge la următorul titlu sau funcție din document, iar <kbd>Alt+Page Up</kbd> la anteriorul.</p>
 <figure><img src="/docs-img/outline-palette.webp" alt="Paleta de comenzi după tastarea @, care listează pub struct Point, câmpurile ei, impl Display for Point, fn fmt, mod geometry și fn main, cu numerele liniilor"><figcaption><code>@</code> listează structura cu numerele liniilor.</figcaption></figure>
 
 <h2>Lista documentelor și Harta documentului</h2>
 <ul>
 <li><b>Afișare &gt; Lista documentelor</b> listează documentele deschise într-un panou, cu extensia lor; dă clic pe unul ca să treci la el.</li>
-<li><b>Afișare &gt; Harta documentului</b> afișează o miniatură a întregului document; dă clic sau trage în ea ca să derulezi.</li>
+<li><b>Afișare &gt; Harta documentului</b> arată o miniatură a documentului într-un panou, cu aceleași marcaje ca miniharta; clic sau trage în ea ca să derulezi.</li>
 </ul>
 <figure><img src="/docs-img/panel-document-list.webp" alt="Panoul Lista documentelor în stânga, cu trei fișiere deschise, și Harta documentului în dreapta, cu o miniatură a codului"><figcaption>Lista documentelor în stânga, Harta documentului în dreapta.</figcaption></figure>

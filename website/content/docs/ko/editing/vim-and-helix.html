@@ -1,0 +1,60 @@
+<!--
+title: Vim·Helix 모드
+seo: Vim 모드, Helix 모드, 키맵 프리셋
+description: NotepadEX에서 Vim이나 Helix 키로 편집하고, 접두 키 뒤에 올 키를 보거나, VS Code, Zed, Sublime Text, JetBrains IDE, Emacs의 단축키를 쓰세요.
+-->
+<p>NotepadEX는 Notepad++의 키로 시작합니다. <b>설정 &gt; 환경설정 &gt; Keymap</b> 페이지에는 Vim이나 Helix 같은 모드 편집과 다른 편집기의 단축키가 있습니다. Windows, macOS, Linux, 웹 앱에서 똑같이 동작합니다.</p>
+<figure><img src="/docs-img/vim-mode.webp" alt="g 키를 누른 뒤의 Vim 모드: 상태 표시줄에 NORMAL이 보이고, 아래 상자에 이어질 수 있는 키가 나열됩니다"><figcaption>Vim 모드. g 같은 키를 누르면 이어질 수 있는 키가 상자에 나열됩니다.</figcaption></figure>
+
+<h2>Vim 모드</h2>
+<p><b>환경설정 &gt; Keymap</b> 페이지에서 켜거나 <a href="/docs/customize/title-bar-and-palette/">명령 팔레트</a>의 Vim 명령을 사용합니다. 상태 표시줄에 모드가 표시되고 <kbd>Esc</kbd> 또는 <kbd>Ctrl+[</kbd> 키로 Normal 모드로 돌아갑니다. 다음이 있습니다.</p>
+<ul>
+<li>Normal, Insert, Replace, Visual, Visual Line, Visual Block 모드, 횟수(<code>3dd</code>)와 마지막 변경을 반복하는 <code>.</code> 키.</li>
+<li>모션 및 텍스트 객체와 함께 쓰는 연산자: <code>dw</code>, <code>ci"</code>, <code>yap</code>, <code>gUiw</code>, <code>=</code>, <code>&lt;</code>, <code>&gt;</code>.</li>
+<li>레지스터(<code>"a</code>~<code>"z</code>, <code>"0</code>, 클립보드용 <code>"+</code>, <code>"_</code>), 마크(<code>ma</code>, <code>'a</code>), 매크로(<code>qa</code>, <code>@a</code>, <code>@@</code>).</li>
+<li>검색 <code>/</code>, <code>?</code>, 캐럿의 단어 <code>*</code>, <code>#</code>, 접기 <code>zo</code>, <code>zc</code>, <code>za</code>, <code>zR</code>, <code>zM</code>.</li>
+</ul>
+<p><kbd>Ctrl+S</kbd>, <kbd>F3</kbd>, <kbd>Alt</kbd>+글자처럼 Vim이 쓰지 않는 키는 NotepadEX의 동작을 그대로 합니다.</p>
+
+<h3>명령줄</h3>
+<table>
+<thead><tr><th>명령</th><th>하는 일</th></tr></thead>
+<tbody>
+<tr><td><code>:w</code>, <code>:wa</code>, <code>:sav</code></td><td>문서, 모든 문서, 또는 다른 이름으로 저장합니다</td></tr>
+<tr><td><code>:q</code>, <code>:wq</code>, <code>:x</code>, <code>:qa</code></td><td>탭 닫기, 저장 후 닫기, 종료</td></tr>
+<tr><td><code>:e file</code>, <code>:enew</code></td><td>파일이나 새 문서를 엽니다</td></tr>
+<tr><td><code>:sp</code>, <code>:vs</code></td><td>문서를 두 번째 보기에도 표시합니다</td></tr>
+<tr><td><code>:bn</code>, <code>:bp</code></td><td>다음 탭과 이전 탭</td></tr>
+<tr><td><code>:s/old/new/g</code>, <code>:%s/old/new/g</code></td><td>현재 줄이나 문서에서 바꿉니다</td></tr>
+<tr><td><code>:g/text/d</code>, <code>:v/text/d</code></td><td>일치하는 줄 또는 일치하지 않는 줄에 명령을 실행합니다</td></tr>
+<tr><td><code>:norm</code>, <code>:sort</code>, <code>:d</code>, <code>:m</code>, <code>:t</code>, <code>:j</code></td><td>Normal 모드 키 실행, 정렬, 삭제, 이동, 복사, 줄 합치기</td></tr>
+<tr><td><code>:set wrap</code>, <code>:set list</code>, <code>:set ic</code>, <code>:set scs</code></td><td>줄 바꿈, 기호, 대소문자 무시와 smartcase. 이름 앞에 <code>no</code>를 붙이면 끕니다</td></tr>
+<tr><td><code>:noh</code>, <code>:reg</code></td><td>검색 표시를 지우고 레지스터를 나열합니다</td></tr>
+</tbody>
+</table>
+
+<h2>Helix 모드</h2>
+<p><b>Enable Helix mode</b> 항목을 선택합니다. Helix는 먼저 선택하고 그다음 동작합니다. <code>w</code> 키는 다음 단어, <code>x</code> 키는 줄을 선택하고, <code>d</code> 삭제, <code>c</code> 변경, <code>y</code> 복사, <code>p</code> 붙여넣기입니다. 여러 선택 영역이 여러 커서입니다. <code>C</code> 키는 아래 줄에 커서를 추가하고 <code>s</code> 키는 선택 영역 안에서 패턴에 맞는 것을 선택합니다.</p>
+<p>네 개의 키는 추가 키 메뉴를 엽니다.</p>
+<table>
+<thead><tr><th>키</th><th>메뉴</th><th>예</th></tr></thead>
+<tbody>
+<tr><td><kbd>Space</kbd></td><td>편집기 명령</td><td><code>f</code> 파일로 이동, <code>b</code> 열린 탭, <code>s</code> 기호, <code>r</code> 이름 바꾸기, <code>a</code> 코드 작업, <code>/</code> 파일에서 찾기, <code>g</code> Git, <code>t</code> 터미널, <code>?</code> 명령 팔레트</td></tr>
+<tr><td><kbd>g</kbd></td><td>줄 찾아가기</td><td><code>g</code> 첫 줄, <code>e</code> 마지막 줄, <code>d</code> 정의, <code>r</code> 참조, <code>n</code> 및 <code>p</code> 다음·이전 탭</td></tr>
+<tr><td><kbd>m</kbd></td><td>짝 맞추기</td><td><code>m</code> 짝 괄호, <code>i</code> 및 <code>a</code> 안쪽과 둘레, <code>s</code>, <code>r</code>, <code>d</code> 둘러싸는 쌍 추가·교체·삭제</td></tr>
+<tr><td><kbd>z</kbd></td><td>보기</td><td><code>z</code> 줄을 가운데로, <code>t</code> 및 <code>b</code> 위나 아래로</td></tr>
+</tbody>
+</table>
+
+<h2>접두 키 뒤의 키</h2>
+<p><b>Show the keys that can follow a prefix</b> 항목을 선택하면, 키가 다른 키를 기다릴 때 오른쪽 아래 상자에 다음에 올 수 있는 키가 나열됩니다: Vim의 <code>g</code>, <code>z</code>, <code>d</code>, Helix의 메뉴, Emacs 키맵의 <kbd>Ctrl+X</kbd>.</p>
+
+<h2>기타 설정</h2>
+<ul>
+<li><b>Let Vim and Helix use Ctrl keys</b> 옵션은 <kbd>Ctrl+D</kbd>, <kbd>Ctrl+U</kbd>, <kbd>Ctrl+F</kbd>, <kbd>Ctrl+B</kbd> 등의 키를 Vim과 Helix에 줍니다. 끄면 NotepadEX의 의미를 유지합니다.</li>
+<li><b>Yank and put use the system clipboard</b> 옵션은 <code>y</code>, <code>p</code> 키가 다른 프로그램과 클립보드를 공유하게 합니다.</li>
+</ul>
+
+<h2>키맵 프리셋</h2>
+<p><b>Keymap Preset</b> 항목에서 <b>VS Code</b>, <b>Zed</b>, <b>Sublime Text</b>, <b>JetBrains</b>, <b>Emacs</b> 중 하나를 고르면 익숙한 키가 명령에 지정됩니다. <b>Notepad++ (default)</b> 값은 원래 키로 되돌립니다. 매크로와 실행 명령의 키는 유지됩니다. 모든 키는 <a href="/docs/customize/keyboard-shortcuts/">단축키 설정</a>에서 하나씩 바꿀 수 있습니다.</p>
+<figure><img src="/docs-img/prefs-keymap.webp" alt="Vim·Helix 모드 옵션과 키맵 프리셋 목록이 있는 환경설정의 Keymap 페이지"><figcaption>설정 &gt; 환경설정 &gt; Keymap.</figcaption></figure>

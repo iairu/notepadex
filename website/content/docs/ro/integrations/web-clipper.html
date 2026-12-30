@@ -1,0 +1,26 @@
+<!--
+title: Web Clipper
+seo: Web Clipper: pagini web ca notițe Markdown
+description: Salvează o pagină web sau partea selectată din Chrome, Edge ori Firefox ca notiță Markdown într-un folder de pe calculator cu Web Clipper.
+-->
+<p>Web Clipper NotepadEX este o extensie de browser pentru Chrome, Edge, Firefox și alte browsere Chromium. Salvează o pagină web sau partea selectată ca notiță Markdown într-un folder de pe calculator.</p>
+<figure><img src="/docs-img/web-clipper.webp" alt="Setările Web Clipper cu portul, folderul pentru decupaje și cheia de asociere"><figcaption>Setările Web Clipper în NotepadEX.</figcaption></figure>
+
+<h2>Configurează-l</h2>
+<ol class="steps">
+<li>În NotepadEX, deschide <b>Unelte &gt; Integrations &gt; Web Clipper...</b> și bifează <b>Receive clips from the browser extension</b>.</li>
+<li>Alege un folder dacă nu vrei <code>Documents/NotepadEX/Clippings</code>. Copiază cheia de asociere și dă clic pe <b>Salvare</b>.</li>
+<li>Ia <a href="{{repo}}/tree/main/clipper">folderul <code>clipper</code></a> al proiectului. În Chrome sau Edge, deschide <code>chrome://extensions</code>, activează <b>Developer mode</b>, dă clic pe <b>Load unpacked</b> și alege acel folder. În Firefox, deschide <code>about:debugging#/runtime/this-firefox</code>, dă clic pe <b>Load Temporary Add-on...</b> și alege <code>manifest.json</code> din el.</li>
+<li>Deschide opțiunile extensiei, lipește cheia de asociere și dă clic pe <b>Test Connection</b>.</li>
+</ol>
+
+<h2>Decupează o pagină</h2>
+<ul>
+<li>Butonul din bara de unelte (<kbd>Alt+Shift+K</kbd>) deschide o fereastră mică în care poți schimba titlul, alege <b>Article</b>, <b>Whole page</b> sau <b>Selection</b> și adăuga etichete.</li>
+<li>Clic dreapta pe o pagină sau o selecție pentru aceleași opțiuni.</li>
+<li><kbd>Alt+Shift+J</kbd> decupează imediat: selecția dacă există, altfel articolul. Butonul arată ✓ când notița a fost salvată.</li>
+</ul>
+<p><b>Article</b> păstrează textul principal și omite meniurile, barele laterale și subsolul. Fiecare decupaj e un fișier nou numit după titlu, cu adresa, data și etichetele la început. Nicio notiță nu e suprascrisă vreodată.</p>
+
+<h2>E sigur?</h2>
+<p>Receptorul rulează doar cât e bifată caseta și doar pe calculatorul tău: alții din rețea nu pot ajunge la el, iar paginile web sunt refuzate. Extensia trebuie să trimită cheia de asociere, iar <b>New Key</b> o înlocuiește. Notițele se scriu doar în folderul ales.</p>

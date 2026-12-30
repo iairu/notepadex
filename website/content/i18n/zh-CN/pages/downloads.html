@@ -1,13 +1,13 @@
 title: 下载
 summary: 下载适用于 Windows、macOS 和 Linux 的 NotepadEX：安装程序、便携版软件包和 SHA-256 摘要，或者直接在浏览器中运行网页版。
 seotitle: 下载适用于 Windows、macOS 和 Linux 的 NotepadEX | NotepadEX
-updated: 2026-12-10
+updated: 2026-12-30
 ---
 <h1 class="title">下载</h1>
 <div class="notice">
   <p class="label">当前版本：{{version}}</p>
   <p class="actions">{{buttons}}</p>
-  <p class="small">便携版软件包、网页版软件包和 SHA-256 摘要都在 <a href="{{latest}}">v{{version}} 发布页面</a>上。第一个版本还没有代码签名或公证，因此 Windows 和 macOS 在第一次打开前会询问一次。</p>
+  <p class="small">便携软件包、网页版软件包和 SHA-256 摘要在 <a href="{{latest}}">v{{version}} 发布页面</a>上。软件包尚未进行代码签名或公证，因此 Windows 和 macOS 在打开前会询问一次。</p>
 </div>
 
 <h2 class="heading">所有版本</h2>
@@ -24,12 +24,18 @@ updated: 2026-12-10
     <tr><td><code>NotepadEX-&lt;version&gt;-macos-universal.dmg</code>、<code>.zip</code></td><td>适用于 Apple 芯片和 Intel Mac 的 macOS 应用。把它拖到“应用程序”文件夹中即可。</td></tr>
     <tr><td><code>notepadex_&lt;version&gt;_amd64.deb</code></td><td>适用于 64 位 Debian、Ubuntu 及其衍生发行版的软件包。</td></tr>
     <tr><td><code>NotepadEX-&lt;version&gt;-linux-x64.tar.gz</code></td><td>适用于带 GTK 3 的 64 位 Linux 的便携版软件包。</td></tr>
+    <tr><td><code>NotepadEX-&lt;version&gt;-linux-x64.AppImage</code></td><td>单个文件，可在大多数 64 位 Linux 系统上运行，无需安装。</td></tr>
     <tr><td><code>NotepadEX-&lt;version&gt;-web.zip</code></td><td>静态文件形式的网页版，可以托管在你自己的服务器上。</td></tr>
     <tr><td><code>*.sha256</code></td><td>上述每个文件的 SHA-256 摘要，用于校验下载的文件。</td></tr>
+    <tr><td><code>*.sha256.minisig</code></td><td>每个摘要的签名。参见<a href="/code-signing-policy/#check">检查下载内容</a>。</td></tr>
+    <tr><td><code>*.patch</code></td><td>自某个早期版本以来的变化。NotepadEX 更新时会自行下载。</td></tr>
     <tr><td>源代码</td><td>来自 GitHub 的已打标签源代码，提供 zip 和 tar.gz 格式。</td></tr>
   </tbody>
 </table>
 </div>
+<h2 class="heading" id="code-signing-policy">代码签名政策</h2>
+<p>NotepadEX 正在向 SignPath Foundation 申请为其 Windows 软件包签名：免费代码签名由 <a href="https://signpath.io/">SignPath.io</a> 提供，证书由 <a href="https://signpath.org/">SignPath Foundation</a> 提供。在此之前软件包未签名。<a href="/code-signing-policy/">代码签名政策</a>说明谁批准发布以及如何检查下载内容，<a href="/privacy/">隐私政策</a>说明 NotepadEX 通过互联网发送什么。</p>
+
 <p class="muted small">目前还没有 32 位 x86 和 ARM64 版本。</p>
 
 <h2 class="heading" id="web-app">网页版</h2>

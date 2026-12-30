@@ -1,0 +1,32 @@
+<!--
+title: Hồ sơ thiết đặt
+seo: Hồ sơ thiết đặt, nhập từ VS Code
+description: Chuyển giữa các bộ sở thích, phím tắt, chủ đề, bảng trong NotepadEX, gắn một bộ với thư mục, và nhập thiết đặt từ VS Code hay Notepad++.
+-->
+<p>Hồ sơ là một bộ thiết đặt có tên: sở thích, phím tắt, chủ đề, tiện ích và bố cục bảng. Chuyển hồ sơ đổi tất cả cùng lúc, không cần khởi động lại. Mọi thứ nằm trong <b>Thiết đặt &gt; Profiles</b>, và trên thanh trạng thái khi đã có hồ sơ thứ hai.</p>
+<figure><img src="/docs-img/settings-profiles.webp" alt="Cửa sổ Profiles với hồ sơ Default và các nút New Profile, Import, Add Folder, Duplicate, Export"><figcaption>Cửa sổ Profiles.</figcaption></figure>
+
+<h2>Tạo một hồ sơ</h2>
+<p><b>New Profile...</b> bắt đầu từ bản sao của hồ sơ khác, từ mặc định của NotepadEX, hoặc từ mẫu: Writing, Presentation hoặc Code Review. <b>Mặc định</b> là các thiết đặt bạn vẫn dùng.</p>
+<p>Với mỗi phần, bạn chọn hồ sơ có bản riêng hay dùng của Default:</p>
+<table>
+<thead><tr><th>Thành phần</th><th>Là gì</th></tr></thead>
+<tbody>
+<tr><td>Sở thích</td><td>Cửa sổ Sở thích, menu Xem và <code>settings.json</code></td></tr>
+<tr><td>Phím tắt</td><td>Ánh xạ phím tắt, keymap, macro và lệnh Run</td></tr>
+<tr><td>Chủ đề</td><td>Sáng hay tối, chủ đề và Cấu hình kiểu dáng</td></tr>
+<tr><td>Tiện ích Zed</td><td>Tiện ích đã cài nào đang bật</td></tr>
+<tr><td>Bố cục bảng</td><td>Bảng nào đang mở, và ở đâu</td></tr>
+</tbody>
+</table>
+
+<h2>Hồ sơ cho một thư mục</h2>
+<p>Gắn thư mục với một hồ sơ trong <b>Thiết đặt &gt; Profiles</b>, và cửa sổ mở thư mục đó dùng hồ sơ này cho đến khi rời đi. <code>notepadex -profile="Name"</code> khởi động với một hồ sơ.</p>
+
+<h2>Xuất và nhập</h2>
+<p><b>Export Profile...</b> ghi một tệp <code>.nexprofile</code> với những phần bạn đánh dấu. Token, tài khoản và thư mục của máy này được bỏ ra. <b>Import Profile...</b> cho xem trước trong tệp có gì, và luôn tạo hồ sơ mới.</p>
+<ul>
+<li><b>Import from VS Code...</b> tự tìm VS Code, VSCodium, Cursor và Windsurf rồi lấy thiết đặt trình soạn thảo, phông, chủ đề nếu ở đây có cái tương tự, và các phím tắt bạn đã đổi. Những gì không lấy được sẽ được liệt kê.</li>
+<li><b>Import from Notepad++...</b> lấy sở thích, phím tắt, macro, kiểu dáng, chủ đề và ngôn ngữ người dùng tự định nghĩa.</li>
+</ul>
+<p>Để có hồ sơ trên mọi thiết bị, đánh dấu <b>Profiles</b> trong <a href="/docs/sync/settings-sync/">đồng bộ thiết đặt</a>.</p>

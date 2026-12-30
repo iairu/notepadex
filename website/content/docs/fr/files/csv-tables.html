@@ -1,0 +1,87 @@
+<!--
+title: Tableaux CSV et Markdown
+seo: CSV en tableur et tableaux Markdown
+description: Modifiez CSV, TSV et Excel en tableur, avec formules, filtres, graphiques et tableaux croisés, et formatez et triez les tableaux Markdown.
+-->
+<h2>Les fichiers CSV en tableau</h2>
+<p><b>Affichage &gt; CSV Table View</b> affiche le fichier CSV ou TSV actif sous forme de tableur, dans l’onglet même du fichier. Chaque onglet garde son choix, même après un redémarrage. <b>Open as Text</b>, ou la même commande encore, revient au texte, avec le curseur dans la cellule sélectionnée. Un changement dans le tableau est une seule étape d’annulation du document. Seuls les champs modifiés sont écrits ; le reste du fichier reste tel quel.</p>
+<figure><img src="/docs-img/csv-table.webp" alt="CSV Table View avec une liste de voyages dans l’onglet du fichier, un bloc de cellules sélectionné, et leur somme et moyenne en dessous"><figcaption>Un fichier CSV en tableur, dans son propre onglet.</figcaption></figure>
+<ul>
+<li>Les boutons fléchés à côté de la lettre d’une colonne trient selon elle : croissant, décroissant, et retour à l’ordre du fichier. Le fichier garde son ordre tant que vous ne cliquez pas sur <b>Apply Sort to File</b>.</li>
+<li><b>Filter</b> ne montre que les lignes contenant le texte tapé. Pour filtrer <a href="#filters">une colonne</a>, utilisez l’entonnoir à côté de sa lettre.</li>
+<li>Le <b>Délimiteur</b> est détecté tout seul. Choisissez virgule, point-virgule, tabulation ou barre verticale quand la détection est fausse, et cochez <b>First row is header</b> si c’est le cas : l’en-tête reste alors visible.</li>
+<li>Faites glisser le bord de la lettre d’une colonne pour la dimensionner, ou double-cliquez dessus pour l’ajuster au texte.</li>
+<li>Faites glisser les barres de défilement à droite et en bas pour aller à n’importe quelle ligne et colonne. Les lettres de colonnes, l’en-tête et les numéros de lignes restent visibles.</li>
+<li><b>Recherche &gt; Rechercher</b> cherche dans le fichier et sélectionne la cellule trouvée.</li>
+<li>Pour voir le texte et le tableau côte à côte, faites un clic droit sur l’onglet et choisissez <b>Cloner vers l’autre vue</b> : l’une des deux vues peut montrer le tableau, l’autre le texte.</li>
+</ul>
+
+<h3 id="cells">Sélectionner et taper</h3>
+<ul>
+<li>Faites glisser sur des cellules, ou maintenez <kbd>Shift</kbd> avec un clic ou une flèche, pour sélectionner un bloc. Le numéro d’une ligne et la lettre d’une colonne la sélectionnent en entier.</li>
+<li>Tapez pour remplacer une cellule. <kbd>F2</kbd> ou un double-clic modifie son texte, de même que le champ au-dessus du tableau. <kbd>Enter</kbd> descend, <kbd>Tab</kbd> va à droite et <kbd>Esc</kbd> laisse la cellule comme avant.</li>
+<li><kbd>Ctrl</kbd> avec une flèche saute à la fin des cellules remplies. <kbd>Home</kbd>, <kbd>End</kbd>, <kbd>Page Up</kbd> et <kbd>Page Down</kbd> fonctionnent comme dans les autres tableurs, et <kbd>Ctrl+Space</kbd> et <kbd>Shift+Space</kbd> sélectionnent colonnes et lignes.</li>
+<li>La ligne et la colonne marquées <b>+</b> sont vides : tapez-y pour en ajouter une.</li>
+</ul>
+
+<h3 id="blocks">Copier, coller et remplir</h3>
+<ul>
+<li>Coupez, copiez et collez des blocs de cellules, aussi depuis et vers Excel, LibreOffice et Google Sheets. Le tableau s’agrandit quand un bloc a besoin de place.</li>
+<li>Collez une valeur dans une sélection plus grande pour la remplir entièrement. <kbd>Ctrl+D</kbd> répète la première ligne sélectionnée dans celles du dessous, et <kbd>Del</kbd> vide les cellules.</li>
+</ul>
+
+<h3 id="rows-and-columns">Lignes et colonnes</h3>
+<p>Les boutons <b>Insertion</b> et <b>Supprimer</b>, et le menu d’un clic droit, ajoutent et suppriment autant de lignes ou colonnes que sélectionnées. Les formules suivent les cellules qu’elles désignent.</p>
+
+<h3 id="formulas">Sommes et formules</h3>
+<p>La ligne sous le tableau montre la somme, la moyenne, le minimum, le maximum et le nombre des cellules sélectionnées. <b>Σ Sum</b> écrit une telle somme sous les cellules sélectionnées, ou sous toute la colonne quand une cellule est sélectionnée.</p>
+<p>Une cellule qui commence par <code>=</code> est une formule : <code>=B2*C2</code>, <code>=SUM(D2:D20)</code>, <code>=IF(C2&gt;10,"many","few")</code>. Le fichier garde la formule, qu’Excel et LibreOffice calculent aussi à l’ouverture, et le tableau montre le résultat. Pendant que vous tapez une formule, cliquez ou faites glisser sur des cellules pour les y insérer. <code>$</code> fige une référence quand la formule est copiée, comme dans <code>$B$1</code>.</p>
+<ul>
+<li>Nombres : <code>SUM</code>, <code>AVERAGE</code>, <code>MIN</code>, <code>MAX</code>, <code>MEDIAN</code>, <code>PRODUCT</code>, <code>COUNT</code>, <code>COUNTA</code>, <code>COUNTBLANK</code>, <code>SUMIF</code>, <code>COUNTIF</code>, <code>AVERAGEIF</code>, <code>ROUND</code>, <code>ROUNDUP</code>, <code>ROUNDDOWN</code>, <code>TRUNC</code>, <code>INT</code>, <code>ABS</code>, <code>SQRT</code>, <code>POWER</code>, <code>MOD</code></li>
+<li>Conditions : <code>IF</code>, <code>IFERROR</code>, <code>AND</code>, <code>OR</code>, <code>NOT</code></li>
+<li>Texte : <code>CONCAT</code>, <code>LEFT</code>, <code>RIGHT</code>, <code>MID</code>, <code>LEN</code>, <code>UPPER</code>, <code>LOWER</code>, <code>TRIM</code> et <code>&amp;</code> pour joindre des textes</li>
+</ul>
+<p>Dans un fichier dont les nombres ont une virgule décimale, comme <code>2,5</code>, les formules l’utilisent aussi, avec des points-virgules entre les arguments : <code>=ROUND(A2*1,2;1)</code>.</p>
+<p>Pour un programme qui ne lit pas les formules, sélectionnez les cellules et choisissez <b>Replace Formulas with Results</b> dans le menu d’un clic droit.</p>
+
+<h2 id="filters">Filtrer par colonne</h2>
+<p>L’entonnoir à côté de la lettre d’une colonne ouvre le filtre de cette colonne. Choisissez une condition, comme <b>Contains</b>, <b>Is more than</b> ou <b>Is between</b>, ou décochez les valeurs que vous ne voulez pas voir. Une recherche trouve une valeur dans une longue liste, et le nombre à côté de chacune indique combien de lignes l’ont.</p>
+<figure><img src="/docs-img/csv-filter.webp" alt="Le filtre de la colonne Region, avec la valeur East décochée et les trois autres régions cochées"><figcaption>Les lignes de la région East sont masquées.</figcaption></figure>
+<p>Une ligne s’affiche quand elle passe les filtres de toutes les colonnes. Un entonnoir en couleur signale un filtre actif, et <b>Clear Filters</b> les retire tous. Les filtres ne masquent des lignes que dans le tableau : le fichier les garde toutes.</p>
+
+<h2 id="pivot-tables">Tableaux croisés dynamiques</h2>
+<p><b>Pivot Table</b>, en haut du tableau, groupe les lignes selon les valeurs d’une colonne et en totalise une autre. Choisissez ce qui forme les <b>Rows</b>, ce qui forme les <b>Columns</b> si vous en voulez, et ce qu’il faut calculer sous <b>Values</b> : somme, nombre, moyenne, minimum, maximum ou nombre de valeurs différentes. Les dates comme <code>2026-12-24</code> peuvent être groupées par mois, trimestre ou année.</p>
+<figure><img src="/docs-img/csv-pivot.webp" alt="Un tableau croisé avec les unités vendues dans chaque région, une colonne par produit et des totaux"><figcaption>Unités vendues, par région et produit.</figcaption></figure>
+<p>Il ne compte que les lignes que les filtres laissent passer, et suit chaque changement du tableau. <b>Copier</b> le met dans le presse-papiers, <b>Open as CSV</b> l’ouvre dans un nouvel onglet et <b>Chart It</b> le dessine.</p>
+
+<h2 id="charts">Graphiques</h2>
+<p><b>Chart</b> dessine les lignes affichées en colonnes, barres, courbes, aires, secteurs ou nuage de points. Choisissez la colonne qui nomme les groupes et une ou plusieurs colonnes de valeurs. Quand plusieurs lignes ont le même nom, <b>Same name</b> les additionne, les compte ou en fait la moyenne. Pointez une partie du graphique pour lire ses chiffres.</p>
+<figure><img src="/docs-img/csv-chart.webp" alt="Un graphique à colonnes empilées pour chaque région, une couleur par produit, et les chiffres d’une région à côté du pointeur"><figcaption>Un graphique du tableau croisé.</figcaption></figure>
+<p><b>Copy Picture</b>, <b>Save as PNG</b> et <b>Save as SVG</b> vous donnent le graphique sur fond blanc, pour un document ou une diapositive. NotepadEX mémorise le graphique et le tableau croisé de chaque fichier.</p>
+
+<h2 id="excel">Fichiers Excel</h2>
+<p>Ouvrez un classeur <code>.xlsx</code> ou <code>.xlsm</code> comme tout autre fichier. Son onglet montre une feuille sous forme de tableau, et <b>Sheet</b> mène aux autres. Modifiez cellules, lignes et colonnes comme dans un fichier CSV, et enregistrez avec <kbd>Ctrl+S</kbd>. Seules les cellules modifiées sont écrites dans le classeur : sa mise en forme, ses graphiques, ses macros et ses autres feuilles restent.</p>
+<figure><img src="/docs-img/excel.webp" alt="Un classeur avec un budget : la feuille en tableau avec des dates, des montants et des pourcentages"><figcaption>Une feuille d’un classeur Excel.</figcaption></figure>
+<ul>
+<li><b>Open as Text</b> affiche la feuille en CSV, avec les formules telles qu’elles sont dans Excel.</li>
+<li>Un résultat en gris vient d’Excel : NotepadEX ne sait pas calculer cette formule, et montre ce qu’Excel avait à l’enregistrement. Excel recalcule toutes les formules à l’ouverture du classeur.</li>
+<li><b>Save as Excel</b> enregistre une copie d’un fichier CSV sous forme de classeur, et <b>Save as CSV</b> enregistre ce que montre une feuille. <b>Fichier &gt; Enregistrer sous</b> avec l’extension <code>.xlsx</code> ou <code>.csv</code> fait de même et continue avec le nouveau fichier.</li>
+</ul>
+<p>Quelques points à connaître avant de modifier un classeur :</p>
+<ul>
+<li>L’insertion ou la suppression de lignes et colonnes déplace les cellules mais pas leur mise en forme, et les formules d’autres feuilles ne suivent pas.</li>
+<li>Les graphiques et tableaux croisés créés ici ne sont pas écrits dans le classeur.</li>
+<li>Les anciens fichiers <code>.xls</code> et les classeurs protégés par mot de passe ne peuvent pas être ouverts.</li>
+<li>Dans l’application web, enregistrez avant de passer à une autre feuille.</li>
+</ul>
+<p>L’application de bureau lit et modifie les classeurs dans un <a href="/docs/files/image-and-pdf-viewers/#protection">processus verrouillé</a> : un classeur malveillant ne peut donc pas atteindre vos autres fichiers.</p>
+
+<h2>Tableaux Markdown</h2>
+<p>Avec le curseur dans un tableau Markdown, <b>Édition &gt; Markdown Table</b> propose les commandes pour le travailler :</p>
+<ul>
+<li><b>Format Table</b> aligne les colonnes.</li>
+<li>Insérer et supprimer des lignes et colonnes, et déplacer une colonne à gauche ou à droite.</li>
+<li>Aligner une colonne à gauche, au centre ou à droite.</li>
+<li>Trier les lignes selon la colonne du curseur, croissant ou décroissant.</li>
+</ul>
+<p><kbd>Tab</kbd> et <kbd>Shift+Tab</kbd> passent d’une cellule à l’autre. <b>Insert Table</b> en commence un nouveau, et <b>Convert CSV/TSV Selection to Table</b> en fait un à partir des lignes sélectionnées.</p>

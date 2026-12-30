@@ -19,6 +19,9 @@ description: Använd NotepadEX i Windows med filer i WSL: öppna dem från ett L
 <h2>Språkservrar</h2>
 <p>En fil i en distribution får de språkservrar som är installerade <i>i den distributionen</i>, startade där med <code>PATH</code> från ditt inloggningsskal, så <code>~/.cargo/bin</code>, <code>~/go/bin</code> och nvm:s Node hittas. Filsökvägar översätts åt båda hållen. När en server saknas talar statusfältet om vad du ska installera i distributionen; NotepadEX:s egna nedladdningar är Windows-program, så de används inte där.</p>
 
+<h2>Felsökning och tester</h2>
+<p>För ett projekt i en distribution körs <a href="/docs/code/debugger/#elsewhere">felsökaren</a> och ditt program i distributionen, och <a href="/docs/code/test-explorer/">testutforskaren</a> kör och felsöker projektets tester med verktygen som är installerade där.</p>
+
 <h2>Terminal</h2>
 <ul>
 <li><b>Visa &gt; Terminal &gt; New WSL Terminal</b> öppnar standarddistributionens skal i den aktuella mappen; kommandopaletten har <b>New WSL Terminal (&lt;distro&gt;)</b> för varje installerad distribution.</li>

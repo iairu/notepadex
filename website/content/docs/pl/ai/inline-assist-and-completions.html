@@ -1,0 +1,87 @@
+<!--
+title: Inline Assist i uzupełnienia
+seo: Inline Assist i uzupełnienia AI w locie
+description: Przepisz zaznaczony tekst, opisując zmianę, otrzymuj w NotepadEX szare uzupełnienia AI przy kursorze i przewidywanie następnej edycji.
+-->
+<h2>Inline Assist</h2>
+<p>Inline Assist zmienia zaznaczony tekst lub pisze nowy przy kursorze. Używa modelu lub agenta wybranego w <a href="/docs/ai/agent-panel/">panelu agenta</a>, a w samym polu możesz wybrać inny.</p>
+<figure><img src="/docs-img/inline-assist.webp" alt="Funkcja w edytorze z liniami do usunięcia na czerwono i nowymi na zielono pod nimi, a poniżej pole Inline Assist: instrukcja, model i przyciski Accept, Reject i Regenerate"><figcaption>Inline Assist pokazuje zmianę w dokumencie, zanim ją zaakceptujesz.</figcaption></figure>
+<ol class="steps">
+<li>Zaznacz tekst lub ustaw kursor tam, gdzie ma się pojawić nowy.</li>
+<li>Naciśnij <kbd>Ctrl+Shift+I</kbd> lub wybierz <b>Edycja &gt; Inline Assist...</b>.</li>
+<li>Wpisz, czego chcesz, i naciśnij <kbd>Enter</kbd>. Zmiana pojawi się w samym dokumencie: linie do usunięcia na czerwono, nowe na zielono.</li>
+<li><b>Accept</b> (<kbd>Ctrl+Enter</kbd>) wstawia zmianę jako jeden krok cofania, <b>Reject</b> (<kbd>Esc</kbd>) pozostawia tekst bez zmian, a <b>Regenerate</b> pyta ponownie.</li>
+</ol>
+<p>Dokument nie zmienia się, dopóki nie zaakceptujesz. Pole pozostaje widoczne, gdy zmiana jest dłuższa niż okno, a <b>&#9650;</b> i <b>&#9660;</b> przechodzą do poprzedniego i następnego zmienionego miejsca.</p>
+<h3 id="inline-agents">Wybór modelu lub agenta</h3>
+<p>Lista obok instrukcji zawiera wszystkie modele z panelu agenta, a w programie na komputer także pozycję <b>External Agents</b>, na przykład Claude Code, Gemini CLI i Codex. Przy agencie druga lista pokazuje modele, które on oferuje. Wybór dokonany tutaj obowiązuje też w panelu agenta.</p>
+<p>Agent odpowiada diffem, tak jak model. Może czytać inne pliki twojego projektu. NotepadEX odmawia mu wszystkiego, o co prosi o zgodę, na przykład zmiany pliku, więc takie zadania zlecaj w panelu agenta.</p>
+<p>Program agenta działa dalej w tle, więc następny Inline Assist nie musi czekać na jego uruchomienie. Kończy się, gdy przez 30 minut nic go nie używa, a każdy Inline Assist liczy ten czas od nowa. Inny czas ustawisz w <b>Ustawienia &gt; AI Agent &gt; Keep running for</b>; 0 kończy go od razu.</p>
+
+<h2>Podpowiedzi podczas pisania</h2>
+<p><b>Edycja &gt; AI Completion &gt; Completions as You Type</b> pokazuje po krótkiej przerwie w pisaniu przypuszczenie modelu, co będzie dalej, szarym tekstem przy kursorze.</p>
+<figure><img src="/docs-img/ai-completion-settings.webp" alt="Ustawienia AI Completion: pole wyboru pokazywania uzupełnień podczas pisania, serwer Ollama, model, pauza przed zapytaniem i maksymalna liczba linii"><figcaption>Ustawienia AI Completion.</figcaption></figure>
+<table>
+<thead><tr><th>Klawisz</th><th>Co robi</th></tr></thead>
+<tbody>
+<tr><td><kbd>Tab</kbd></td><td>Przyjmuje całe uzupełnienie</td></tr>
+<tr><td><kbd>Ctrl+Right</kbd></td><td>Przyjmuje następne słowo</td></tr>
+<tr><td><kbd>Esc</kbd></td><td>Odrzuca je</td></tr>
+<tr><td><kbd>Alt+\</kbd></td><td>Prosi o uzupełnienie teraz, także gdy opcja jest wyłączona</td></tr>
+</tbody>
+</table>
+<p>W <b>AI Completion Settings...</b> wybierzesz serwer, model, pauzę i maksymalną liczbę linii uzupełnienia. Najszybciej odpowiadają małe modele stworzone do uzupełniania kodu, na przykład:</p>
+<pre><code>ollama pull qwen2.5-coder:1.5b</code></pre>
+
+<h2 id="built-in">Uzupełnienia bez Ollama</h2>
+<p>W programie na komputer NotepadEX potrafi sam uruchomić mały model. Nic nie jest pobierane, dopóki o to nie poprosisz, a wszystko inne działa bez tego.</p>
+<ol class="steps">
+<li>Wybierz <b>Edycja &gt; AI Completion &gt; AI Completion Settings...</b> i zaznacz <b>Built in, offline</b>.</li>
+<li>Naciśnij <b>Download</b> obok modelu. <b>Qwen2.5-Coder 0.5B</b> (874 MB) jest szybki i dobrze kończy linie. <b>Qwen2.5-Coder 1.5B</b> (1,9 GB) pisze lepszy kod, ale jest dwa do trzech razy wolniejszy.</li>
+<li>Włącz <b>Show completions as you type</b>.</li>
+</ol>
+<p>Od tej pory działa bez internetu, a twój tekst zostaje na komputerze. Podczas używania model zajmuje od 1 do 2,2 GB pamięci. Nie przewiduje następnej edycji. <b>Wyczyść</b> usuwa go z powrotem.</p>
+
+<h2 id="next-edit">Twoja następna edycja</h2>
+<p>Po edycji często zostaje coś do zmiany w innym miejscu: przemianowana zmienna jest nadal używana pod starą nazwą, brakuje nowego pola lub argumentu tam, gdzie jest potrzebny. <b>Edycja &gt; AI Completion &gt; Predict the Next Edit</b> proponuje tę zmianę w jej miejscu, ze starym tekstem na czerwono i nową linią w zielonej ramce. Jest włączone, gdy włączone są uzupełnienia podczas pisania.</p>
+<table>
+<thead><tr><th>Klawisz</th><th>Co robi</th></tr></thead>
+<tbody>
+<tr><td><kbd>Tab</kbd></td><td>Przechodzi do edycji. Gdy kursor jest w jej linii, wykonuje ją jako jeden krok cofania i proponuje następną</td></tr>
+<tr><td><kbd>Esc</kbd></td><td>Odrzuca propozycję. Tak samo działa pisanie lub przesunięcie kursora</td></tr>
+<tr><td><kbd>Alt+F9</kbd></td><td>Prosi o propozycję teraz, także gdy opcja <b>Predict the Next Edit</b> jest wyłączona. Uzupełnienia podczas pisania muszą być włączone, ponieważ to one przechowują ostatnie edycje</td></tr>
+</tbody>
+</table>
+<p>Jeśli edycji nie widać, etykieta na brzegu tekstu podaje, w której linii się znajduje. Edycja w jednym pliku prowadzi też do kolejnych: przełącz się na plik, który korzysta z tego, co zmieniłeś, a zmiana zostanie tam zaproponowana.</p>
+<p>Sprawdza się każdy model czatowy lub do kodu; te, które tylko wypełniają środek, nie działają. Model o około 3 miliardach parametrów znajduje wyraźnie więcej niż mniejszy, a <b>Model for edits</b> w oknie ustawień może być inny niż do uzupełnień:</p>
+<pre><code>ollama pull qwen2.5-coder:3b</code></pre>
+
+<h3 id="other-files">Co jest wysyłane z innych plików</h3>
+<p>Model dostaje twoje ostatnie edycje jako diffy oraz fragmenty innych plików, w których występują te same nazwy co w tekście wokół kursora: z otwartych dokumentów i z plików w tym samym folderze, o których wspomina tekst, na przykład w imporcie. Pliki, które po nazwie wyglądają na zawierające sekrety (<code>.env</code>, klucze, hasła), oraz zaszyfrowane dokumenty są pomijane, a <a href="/docs/ai/agent-panel/#hidden-secrets">hasła i klucze w innych plikach są ukrywane</a>. Opcja <b>Send related parts of other files</b> w oknie ustawień wyłącza tę funkcję. Modele hostowane nie dostają nic z innych plików, dopóki nie zaznaczysz też <b>Also to hosted models</b>.</p>
+
+<h3 id="copilot">GitHub Copilot</h3>
+<p>W programie na komputer uzupełnienia może zamiast modelu dostarczać GitHub Copilot. Potrzebujesz konta GitHub z planem Copilot; istnieje plan bezpłatny.</p>
+<ol class="steps">
+<li>Wybierz <b>Edycja &gt; AI Completion &gt; AI Completion Settings...</b> i zaznacz <b>GitHub Copilot</b>.</li>
+<li>Naciśnij <b>Install and Sign In</b>. Za pierwszym razem pobierany jest serwer języka Copilot od GitHub, około 150 MB.</li>
+<li>Naciśnij <b>Copy Code and Open GitHub</b>, wklej kod na stronie, która się otworzy, i zezwól na dostęp.</li>
+<li>Włącz <b>Show completions as you type</b>.</li>
+</ol>
+<p>Klawisze są takie same, a <b>Predict the Next Edit</b> również działa. Dla Copilota na serwerze GitHub Enterprise wpisz jego adres w polu <b>GitHub address</b>.</p>
+<p>Dokumenty, w których korzystasz z uzupełnień, są wysyłane do GitHub, z wyjątkiem plików, które po nazwie wyglądają na zawierające sekrety, dokumentów, w których NotepadEX znajdzie hasło lub klucz, oraz zaszyfrowanych dokumentów. O innych otwartych plikach i folderach projektu Copilot dowiaduje się tylko wtedy, gdy zaznaczysz <b>Let Copilot use other open files and the project's folders</b>.</p>
+
+<h3 id="zeta">Zeta od Zed</h3>
+<p>Zeta 2.1 to model przewidywania edycji z edytora Zed. Zed publikuje go na licencji Apache 2.0, a NotepadEX może go używać w twojej Ollama. Daje uzupełnienia i następne edycje, także w środku linii. Nic nie jest wysyłane do Zed i nie potrzebujesz konta Zed. Model nie jest dołączony do NotepadEX.</p>
+<ol class="steps">
+<li>Zainstaluj <a href="https://ollama.com/download">Ollama</a> i uruchom ją.</li>
+<li>Wybierz <b>Edycja &gt; AI Completion &gt; AI Completion Settings...</b> i zaznacz <b>Zed's Zeta</b>.</li>
+<li>Naciśnij <b>Download</b>. Ollama pobiera model jednorazowo, 5,1 GB z huggingface.co. <b>Wyczyść</b> usuwa go z powrotem.</li>
+<li>Włącz <b>Show completions as you type</b>.</li>
+</ol>
+<p>Model potrzebuje około 6 GB pamięci i bez karty graficznej działa wolno. Pobierany plik to <a href="https://huggingface.co/mradermacher/zeta-2.1-GGUF">konwersja dla Ollama</a>, której nie wykonał Zed; NotepadEX sprawdza go ze znaną sumą kontrolną i usuwa plik, który się różni.</p>
+<p>Jeśli masz już w Ollama model Zeta 2 lub 2.1, także w innym rozmiarze, zaznacz <b>An AI model</b> i wybierz go tam. Działa to też w aplikacji webowej.</p>
+
+<h3>W aplikacji webowej</h3>
+<p>Strona komunikuje się z Ollama z twojej przeglądarki, więc Ollama musi zezwolić stronie na dostęp. Okno ustawień pokazuje dokładne polecenie, które wygląda tak:</p>
+<pre><code>OLLAMA_ORIGINS=https://www.notepadex.com ollama serve</code></pre>
+<p>Safari nie pozwala stronom internetowym łączyć się z serwerem na twoim komputerze. Użyj Chrome, Edge lub Firefox.</p>

@@ -1,0 +1,67 @@
+<!--
+title: Diagramy UMLet
+seo: Diagramy UMLet: UML i pliki .uxf
+description: Rysuj w NotepadEX diagramy klas, sekwencji, stanów i inne, opisuj elementy tekstem, otwieraj i zapisuj pliki .uxf i eksportuj do SVG, PDF, PNG.
+-->
+<p>NotepadEX otwiera pliki <code>.uxf</code> programu <a href="https://www.umlet.com">UMLet</a> jako diagramy i zapisuje je tak, że UMLet otwiera je ponownie. <b>Plik &gt; New UMLet Diagram</b> rozpoczyna nowy. Java nie jest potrzebna.</p>
+<p>To, co czyni UMLet szybkim, jest i tutaj: bierzesz elementy z palety i opisujesz je zwykłym tekstem, bez okien dialogowych.</p>
+<figure><img src="/docs-img/umlet-diagram.webp" alt="Diagram klas w NotepadEX z paletą elementów i tekstem zaznaczonej klasy obok" width="1400" height="860" loading="lazy"><figcaption>Diagram, paleta elementów i tekst zaznaczonej klasy.</figcaption></figure>
+
+<h2>Rysowanie diagramu</h2>
+<table>
+<thead><tr><th>Zrób to</th><th>Aby</th></tr></thead>
+<tbody>
+<tr><td>Kliknij dwukrotnie element palety lub go przeciągnij</td><td>Dodaje go do diagramu</td></tr>
+<tr><td>Przeciągnij element</td><td>Przesuwa go po siatce; jego relacje podążają za nim lub zostają przy przytrzymanym <kbd>Shift</kbd></td></tr>
+<tr><td>Przeciągnij krawędź lub róg zaznaczonego elementu</td><td>Zmienia rozmiar</td></tr>
+<tr><td>Przeciągnij koniec relacji na krawędź elementu</td><td>Przyczepia go tam</td></tr>
+<tr><td>Przeciągnij linię relacji</td><td>Zagina ją; wyprostuj zagięcie, aby je usunąć</td></tr>
+<tr><td>Przeciągnij kwadrat pośrodku relacji</td><td>Przesuwa całą relację</td></tr>
+<tr><td>Kliknij dwukrotnie element diagramu, <kbd>Ctrl+D</kbd></td><td>Powiela go</td></tr>
+<tr><td><kbd>Ctrl</kbd> i kliknięcie, <kbd>Ctrl</kbd> i przeciągnięcie po tle</td><td>Zaznacza więcej lub zaznacza prostokątem</td></tr>
+<tr><td><kbd>G</kbd>, <kbd>U</kbd></td><td>Grupuje i rozgrupowuje zaznaczenie</td></tr>
+<tr><td><kbd>Enter</kbd></td><td>Przechodzi do tekstu zaznaczonego elementu</td></tr>
+<tr><td>Klawisze strzałek, <kbd>Delete</kbd></td><td>Przesuwa lub usuwa zaznaczenie</td></tr>
+<tr><td>Przeciągnięcie tła, <kbd>Ctrl</kbd> i kółko</td><td>Poruszanie się, powiększanie</td></tr>
+<tr><td><kbd>Ctrl+F</kbd></td><td>Szukanie tekstu w diagramie</td></tr>
+</tbody>
+</table>
+<p>Pod prawym przyciskiem są kolory, wyrównywanie, warstwy i schowek. Wycinanie, kopiowanie, wklejanie, cofanie i ponawianie działają jak w edytorze.</p>
+
+<h2>Opisywanie elementów tekstem</h2>
+<p>Pole w prawym dolnym rogu zawiera tekst zaznaczonego elementu. Każda linia jest w nim pokazana, a niektóre mają znaczenie:</p>
+<table>
+<thead><tr><th>Linia</th><th>Robi</th></tr></thead>
+<tbody>
+<tr><td><code>--</code></td><td>Linia w poprzek klasy, między jej nazwą, atrybutami i operacjami</td></tr>
+<tr><td><code>*bold*</code>, <code>/italic/</code>, <code>_underlined_</code></td><td>Styl tekstu</td></tr>
+<tr><td><code>bg=yellow</code>, <code>fg=#3355ff</code></td><td>Kolory, po nazwie lub jako <code>#RRGGBB</code></td></tr>
+<tr><td><code>lt=&lt;&lt;-</code></td><td>Linia relacji i jej końce: <code>&lt;-</code> strzałka, <code>&lt;&lt;-</code> dziedziczenie, <code>&lt;&lt;&lt;&lt;-</code> agregacja, <code>&lt;&lt;&lt;&lt;&lt;-</code> kompozycja, <code>&lt;.</code> przerywana</td></tr>
+<tr><td><code>m1=0..n</code>, <code>r1=owner</code></td><td>Liczność i rola na początku relacji; <code>m2</code> i <code>r2</code> na jej końcu</td></tr>
+<tr><td><code>lw=2</code>, <code>fontsize=18</code>, <code>halign=left</code></td><td>Grubość linii, rozmiar tekstu, wyrównanie</td></tr>
+<tr><td><code>style=autoresize</code></td><td>Element jest tak duży jak jego tekst</td></tr>
+<tr><td><code>layer=2</code></td><td>Elementy wyższych warstw są na wierzchu</td></tr>
+</tbody>
+</table>
+<p><b>+ Property</b> wyświetla je wszystkie dla zaznaczonego elementu, a <kbd>Ctrl+Space</kbd> uzupełnia wpisywaną. Gdy nic nie zaznaczono, pole zawiera notatki diagramu; <code>fontsize=</code> tam zmienia cały jego tekst.</p>
+
+<h2>Palety</h2>
+<p>Lista nad paletą ma ich 18: klasy, przypadki użycia, aktywności, sekwencje, stany, pakiety, wdrożenia, schematy blokowe, wykresy i inne. Zaznacz elementy diagramu i wybierz <b>Add to My Palette</b> z menu pod prawym przyciskiem, aby zachować je dla innych diagramów. W programie na komputer pliki <code>.uxf</code> w folderze <code>umlet-palettes</code> w folderze ustawień NotepadEX też pojawiają się jako palety.</p>
+
+<h2>Eksport i drukowanie</h2>
+<p><b>Eksportuj</b> nad diagramem zapisuje go jako SVG, PDF, PNG, JPEG, GIF, BMP lub EPS, a <b>Copy as Picture</b> umieszcza go w schowku. <b>Plik &gt; Drukuj</b> drukuje diagram dopasowany do strony. W Windows otwiera się jako PDF do wydrukowania.</p>
+<p>Wiersz poleceń konwertuje pliki bez otwierania okna, z przełącznikami, które ma UMLet:</p>
+<pre><code>notepadex -action=convert -format=pdf -filename="*.uxf"
+notepadex -action=convertoverwrite -format=svg -filename=shop.uxf -output=docs/shop.svg</code></pre>
+
+<h2 id="convert">Konwersja do innego formatu</h2>
+<p><b>Convert</b> nad diagramem tworzy z niego rysunek Excalidraw, diagram draw.io lub canvas, w nowej karcie. Ten sam przycisk tam tworzy diagram UMLet. Zobacz <a href="/docs/files/excalidraw-and-drawio/#convert">co przechodzi razem</a>.</p>
+
+<h2>Warto wiedzieć</h2>
+<ul>
+<li>Diagram jest pokazywany w kolorach twojego motywu, także gdy element ma kolor, taki jak <code>bg=yellow</code>. Plik zachowuje własne. <b>White</b> nad diagramem pokazuje je na białym tle, tak jak przy eksporcie.</li>
+<li><b>Open as Text</b> pokazuje XML pliku. Cofanie i zapis działają jak w każdym innym pliku.</li>
+<li>Tekst może być nieco węższy lub szerszy niż w UMLet, który mierzy go innymi czcionkami.</li>
+<li>Elementy z własnym kodem Java są rysowane, gdy kod trzyma się poleceń rysowania UMLet.</li>
+</ul>
+<p>UMLet jest inspiracją dla tego edytora. Kod należy do NotepadEX; <b>? &gt; About UMLet</b> zawiera informacje o autorach.</p>

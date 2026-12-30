@@ -1,0 +1,33 @@
+<!--
+title: Notas diárias e modelos
+seo: Notas diárias, rascunho e modelos
+description: Uma nota para cada dia no NotepadEX, um rascunho que se salva sozinho e documentos a partir de modelos com data e título preenchidos.
+-->
+<h2>Notas diárias</h2>
+<p><b>Arquivo &gt; Daily Notes &gt; Today's Daily Note</b> (<kbd>Ctrl+Alt+D</kbd>) abre a nota com o nome da data de hoje. Na primeira vez de cada dia, ela é criada a partir do modelo de nota diária. O menu também tem as notas de ontem e de amanhã.</p>
+<figure><img src="/docs-img/daily-notes-settings.webp" alt="O Daily Notes Settings com a pasta, o nome de arquivo yyyy-MM-dd, o modelo e o caminho da nota de hoje"><figcaption>Daily Notes Settings.</figcaption></figure>
+<p><b>Daily Notes Settings...</b> escolhe a pasta, que no início é <code>Documents/NotepadEX/Daily notes</code>, o modelo e o nome do arquivo como uma data, como <code>yyyy-MM-dd</code>. Um <code>/</code> no nome cria pastas, por exemplo uma para cada mês.</p>
+
+<h2>Rascunho</h2>
+<p><b>Arquivo &gt; Scratchpad</b> abre um documento para anotações rápidas. Cada mudança é salva um instante depois, então não há nada a salvar nem nomear.</p>
+
+<h2 id="quick-note">Nota rápida de qualquer lugar</h2>
+<p><kbd data-fixed="">Ctrl+Alt+Shift+M</kbd> funciona em todos os programas: abre uma pequena janela na frente do que você está fazendo. Digite, pressione <kbd>Enter</kbd>, e a nota é guardada. A janela some, e você volta para onde estava.</p>
+<p>A nota vai para a nota diária de hoje, para o Scratchpad ou para suas tarefas. Clique no que quiser ou pressione <kbd>Ctrl+1</kbd>, <kbd>Ctrl+2</kbd> ou <kbd>Ctrl+3</kbd>. A última escolha permanece. Uma tarefa aceita palavras como <code>Call Mia tomorrow 15:00</code>, como no painel To-Do, e você é lembrado dela na hora certa. <kbd>Shift+Enter</kbd> começa uma nova linha, e <kbd>Esc</kbd> fecha a janela e guarda o que você digitou para a próxima vez.</p>
+<p>O NotepadEX precisa estar em execução. A janela dele pode estar minimizada ou na bandeja, e o menu do ícone da bandeja e <b>Arquivo &gt; Quick Note</b> também abrem a janela pequena. <b>Arquivo &gt; Quick Note Settings...</b> muda o atalho ou o desativa e pode manter o NotepadEX na bandeja quando você fecha a janela. Nenhum outro programa recebe o atalho enquanto o NotepadEX o tem.</p>
+<p>No Linux, o atalho precisa de um desktop X11. O Wayland não tem atalhos desse tipo. O aplicativo web não tem a Nota rápida.</p>
+
+<h2>Modelos</h2>
+<p><b>Arquivo &gt; New from Template</b> cria um documento a partir de um arquivo na pasta de modelos. Há três exemplos para começar. <b>Save as Template...</b> guarda o documento atual como modelo, e <b>Manage Templates...</b> os edita.</p>
+<p>Estes são preenchidos, cada um entre chaves duplas:</p>
+<table>
+<thead><tr><th>Nome</th><th>Vira</th></tr></thead>
+<tbody>
+<tr><td><code>date</code>, <code>time</code>, <code>datetime</code></td><td>Agora</td></tr>
+<tr><td><code>date:dddd d MMMM yyyy</code></td><td>A data do jeito que você a escreve, como sexta-feira, 18 de dezembro de 2026</td></tr>
+<tr><td><code>yesterday</code>, <code>tomorrow</code></td><td>Os dias ao redor</td></tr>
+<tr><td><code>title</code>, <code>filename</code></td><td>O nome do documento</td></tr>
+<tr><td><code>cursor</code></td><td>Onde o cursor fica</td></tr>
+</tbody>
+</table>
+<p>O aplicativo web guarda notas diárias, modelos e o rascunho no navegador.</p>

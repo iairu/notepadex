@@ -1,0 +1,37 @@
+<!--
+title: 동기화 폴더
+seo: 컴퓨터 간에 폴더 통째로 동기화
+description: Dropbox, Google Drive, OneDrive를 통해 모든 컴퓨터에서 폴더 전체를 똑같이 유지하세요. 서로 다른 변경은 병합하고 이전 버전도 보관합니다.
+-->
+<p>Cloud Sync는 <i>열어 둔</i> 문서를 모든 기기에 유지하며, 닫으면 클라우드에서 제거합니다. <b>동기화 폴더</b>는 항상 어디에나 있어야 하는 파일용입니다. 노트 폴더, 스크립트 모음 등입니다. 열려 있든 아니든 동기화합니다. 웹 앱이 아닌 데스크톱 프로그램에서 동작합니다.</p>
+<figure><img src="/docs-img/synced-folders.webp" alt="동기화 폴더가 두 개인 Cloud Sync 창: 이 기기에서 최신인 Notes, 다른 컴퓨터가 공유하며 여기서 Sync Here로 받을 수 있는 Shapes"><figcaption>Cloud Sync 창의 동기화 폴더 두 개.</figcaption></figure>
+
+<h2 id="add">폴더 동기화</h2>
+<ol class="steps" data-howto="NotepadEX로 컴퓨터 간 폴더 동기화">
+<li><a href="/docs/sync/dropbox-sync/">Dropbox 동기화</a> 또는 <a href="/docs/sync/google-drive-onedrive/">Google Drive와 OneDrive</a>의 설명대로 <b>설정 &gt; Cloud Sync...</b> 창에서 서비스를 연결합니다.</li>
+<li><b>Synced Folders</b> 아래에서 <b>폴더 추가...</b> 버튼을 클릭해 폴더를 고릅니다.</li>
+<li>같은 계정에 연결된 다른 컴퓨터에서는 같은 창에 폴더가 나열됩니다. <b>Sync Here...</b> 버튼을 클릭해 놓을 위치를 고릅니다. 그 위치에 다른 파일이 있으면 그 안에 새 폴더가 만들어집니다.</li>
+</ol>
+<p>파일은 NotepadEX가 실행되는 동안 동기화합니다. 큰 폴더는 처음에 시간이 걸리며 창에 남은 파일 수가 표시됩니다.</p>
+
+<h2 id="both">두 컴퓨터의 변경</h2>
+<p>텍스트의 다른 줄에 대한 변경은 병합합니다. 두 컴퓨터가 같은 줄을 바꿨을 때도 잃는 것은 없습니다. 한 버전이 원래 이름을 유지하고 다른 버전은 옆에 <code>name (conflicted copy, computer)</code> 이름으로 남습니다. 한 컴퓨터에서 바꾸고 다른 컴퓨터에서 삭제한 파일은 남습니다.</p>
+<p>파일이 열려 있으면 탭은 묻지 않고 새 텍스트를 받아, 아직 저장하지 않은 내용과 병합합니다.</p>
+
+<h2 id="versions">이전 버전</h2>
+<p><b>Older Versions...</b> 버튼은 삭제한 것을 포함해 폴더의 파일을 나열합니다. 하나를 골라 이전 버전을 열거나, 파일과 비교하거나, 복원합니다. 버전은 각 컴퓨터에 30일 동안 파일당 최대 50개 보관합니다. 4 MB를 넘는 파일과 텍스트가 아닌 파일은 교체하거나 삭제하기 전에만 보관합니다.</p>
+
+<h2 id="left-out">제외되는 것</h2>
+<ul>
+<li><code>.git</code>, <code>.hg</code>, <code>.svn</code>, <code>.jj</code>, <code>node_modules</code> 폴더와 폴더의 <code>.gitignore</code>에 적힌 모든 것.</li>
+<li>창에서 정한 크기 제한을 넘는 파일과 <code>a:b.txt</code>처럼 모든 시스템이 허용하지는 않는 이름. 창의 <b>Not synced</b> 아래에 나열됩니다.</li>
+<li>빈 폴더와 링크.</li>
+</ul>
+
+<h2 id="stop">동기화 중지</h2>
+<ul>
+<li><b>Stop Syncing</b> 버튼은 이 컴퓨터에서 동기화를 끝냅니다. 파일은 여기와 클라우드에 남습니다.</li>
+<li><b>삭제...</b> 버튼은 폴더를 클라우드에서 뺍니다. 모든 컴퓨터는 파일을 유지한 채 동기화를 멈춥니다.</li>
+<li><b>Unlink</b> 버튼은 이 컴퓨터의 모든 동기화 폴더를 멈춥니다.</li>
+</ul>
+<p>드라이브가 연결되어 있지 않으면 아무것도 삭제하지 않습니다. 폴더의 모든 파일이 갑자기 없어지면 NotepadEX가 되살릴지 모든 곳에서 삭제할지 묻습니다.</p>

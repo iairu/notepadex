@@ -13,7 +13,7 @@ description: 在 NotepadEX 中以工作的形式執行建置命令、測試和�
 <li><b>執行 &gt; Rerun Last Task</b> 會再次執行上一個工作。</li>
 <li><b>執行 &gt; Stop Task</b> 會停止正在執行的工作。</li>
 </ul>
-<p>工作的輸出會顯示在<a href="/docs/code/terminal/">終端機</a>面板中，執行中標示 ▶，成功時標示 ✓，失敗時標示 ✗。</p>
+<p>工作的輸出顯示在<a href="/docs/code/terminal/">終端機</a>面板中，執行中標示 ▶，成功標示 ✓，失敗標示 ✗。名稱旁的 <b>(restricted)</b> 表示它以<a href="/docs/files/workspace-and-projects/#restricted-mode">受限模式</a>執行，就像在你未信任的資料夾中一樣。</p>
 
 <h2>編輯器中的錯誤</h2>
 <p>工作輸出含有檔案和行號的錯誤時，NotepadEX 會在該檔案中加上底線：錯誤為紅色，警告為黃色。將指標停在上面即可查看訊息。<b>外掛 &gt; Language Server &gt; Show Problems</b> 會列出所有檔案的錯誤以及語言伺服器回報的問題，狀態列會顯示數量。</p>
@@ -78,7 +78,7 @@ description: 在 NotepadEX 中以工作的形式執行建置命令、測試和�
 <p>新增語言的擴充功能可以在 <code>languages/&lt;name&gt;/tasks.json</code> 中以 Zed 的格式為該語言提供工作。擴充功能啟用期間，這些工作會在該語言的文件中列出。</p>
 
 <h2>Web 應用程式中的工作</h2>
-<p>Web 應用程式在瀏覽器的背景 worker 中執行 JavaScript。一次性命令會當作 JavaScript 執行；對已開啟文件執行 <code>node</code>, <code>deno</code>, <code>bun</code> 的工作會執行該文件。輸出顯示在獨立的分頁中，<b>執行 &gt; Stop Task</b> 可將其停止。瀏覽器中沒有專案資料夾，因此工作來自名為 <code>tasks.json</code> 的已開啟文件；<b>執行 &gt; Edit Project Tasks</b> 可以建立一個。</p>
+<p>網頁版在瀏覽器的背景工作執行緒中執行 JavaScript。一次性命令以 JavaScript 執行，對開啟中文件執行 <code>node</code>、<code>deno</code>、<code>bun</code> 的工作會執行該文件。輸出顯示在自己的頁籤中，<b>執行 &gt; Stop Task</b> 可停止。工作取自開啟中名為 <code>tasks.json</code> 的文件；<b>執行 &gt; Edit Project Tasks</b> 可建立一個。</p>
 
 <h2>經典的執行選單</h2>
 <p><b>執行 &gt; 執行</b>（<kbd>F5</kbd>）是 Notepad++ 原有的功能：輸入含有 <code>$(FULL_CURRENT_PATH)</code> 等變數的命令並執行，或用名稱和快速鍵 <b>儲存</b> 它，讓它出現在執行選單底部。這些命令會啟動程式，但不會顯示其輸出；工作則會顯示。</p>

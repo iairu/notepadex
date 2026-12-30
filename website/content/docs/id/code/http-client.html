@@ -1,0 +1,134 @@
+<!--
+title: Klien HTTP
+seo: Klien HTTP untuk berkas .http
+description: Tulis permintaan HTTP di berkas .http, kirim dari editor dan baca respons di sampingnya, dengan WebSocket, gRPC, skrip uji, variabel, dan cURL.
+-->
+<p>Tulis permintaan HTTP di berkas <code>.http</code> atau <code>.rest</code>, kirim dari editor, dan baca respons di sampingnya. Formatnya sama dengan ekstensi REST Client untuk VS Code dan HTTP Client di IDE JetBrains, jadi sebagian besar berkasnya berfungsi apa adanya.</p>
+<figure><img src="/docs-img/http-client.webp" alt="Berkas .http dengan tiga permintaan, panah hijau di samping masing-masing, dan respons JSON salah satunya di panel HTTP Response"><figcaption>Permintaan di berkas .http, dan respons di sampingnya.</figcaption></figure>
+<pre><code>@page = 2
+
+### Log in
+# @name login
+POST {{host}}/login
+Content-Type: application/json
+
+{"user": "me", "password": "{{password}}"}
+
+### The items, with the token of the response above
+GET {{host}}/items?page={{page}}
+Authorization: Bearer {{login.response.body.$.token}}</code></pre>
+<p>Klik ▶ di margin, atau tekan <kbd>Ctrl+Shift+Enter</kbd> dengan karet di dalam permintaan. Sisanya ada di <b>Jalankan &gt; HTTP Client</b>. <b>New HTTP Request</b> membuka contoh untuk memulai.</p>
+
+<h2>Permintaan</h2>
+<ul>
+<li><code>###</code> berada di antara permintaan. Teks sesudahnya adalah judul.</li>
+<li>Sebuah permintaan terdiri dari metode dan alamat, lalu header, baris kosong, dan body. Tanpa metode, ia berupa <code>GET</code>.</li>
+<li><code>#</code> dan <code>//</code> memulai komentar sebelum body.</li>
+<li><code>&lt; ./file.json</code> sebagai baris body mengirim berkas itu, dan <code>&lt;@ ./file.json</code> lebih dulu mengisi variabelnya.</li>
+<li><code>Authorization: Basic user:password</code> dikodekan untuk Anda.</li>
+<li><code>GRAPHQL address</code> mengirim kueri GraphQL: kueri, baris kosong, lalu variabel sebagai JSON.</li>
+<li>Perintah <code>curl</code> sebagai pengganti permintaan dikirim apa adanya.</li>
+</ul>
+<table>
+<thead><tr><th>Komentar</th><th>Fungsinya</th></tr></thead>
+<tbody>
+<tr><td><code># @name login</code></td><td>Memberi nama permintaan, agar permintaan lain bisa memakai responsnya</td></tr>
+<tr><td><code># @no-redirect</code></td><td>Menampilkan redirect alih-alih mengikutinya</td></tr>
+<tr><td><code># @timeout 5</code></td><td>Jumlah detik menunggu, 120 bila tidak ada</td></tr>
+<tr><td><code># @no-cookie-jar</code></td><td>Tidak mengirim dan tidak menyimpan cookie</td></tr>
+<tr><td><code># @proto ./api.proto</code></td><td>Menjelaskan layanan gRPC</td></tr>
+<tr><td><code># @import-path ./protos</code></td><td>Tempat mencari import dari berkas tersebut</td></tr>
+</tbody>
+</table>
+
+<h2 id="http2">HTTP/2</h2>
+<p>Server <code>https</code> yang punya HTTP/2 diajak bicara dengannya, yang lain dengan HTTP/1.1. Tulis <code>HTTP/1.1</code> atau <code>HTTP/2</code> setelah alamat untuk memilih, seperti pada <code>GET https://example.com/ HTTP/2</code>. Panel menunjukkan mana yang dipakai.</p>
+
+<h2 id="websocket">WebSocket</h2>
+<pre><code>### Chat
+WEBSOCKET ws://localhost:3000/chat
+
+{"join": "room"}
+=== wait-for-server
+{"say": "Hello"}</code></pre>
+<p><code>===</code> pada satu baris berada di antara pesan, dan <code>=== wait-for-server</code> menunggu jawaban sebelum pesan berikutnya. Panel menampilkan pesan dari kedua pihak saat datang. Koneksi tetap terbuka: ketik pesan lagi di kotak di bawah, kirim dengan <kbd>Ctrl+Enter</kbd>, dan tekan <b>Disconnect</b> bila sudah selesai. <b>Send All Requests in File</b> menutupnya setelah pesan terakhir.</p>
+
+<h2 id="grpc">gRPC</h2>
+<pre><code>### One item
+# @proto ./shop.proto
+GRPC localhost:50051/shop.Items/Get
+
+{"id": 7}</code></pre>
+<p>Alamat diakhiri nama layanan dan metode, header menjadi metadata, dan pesannya JSON. Tanpa <code># @proto</code>, server diminta menjelaskan dirinya (server reflection). Tulis <code>grpcs://</code> sebelum alamat untuk koneksi terenkripsi. Metode dengan stream juga berfungsi: beberapa pesan diletakkan di antara <code>===</code>, dan jawabannya tampil saat datang.</p>
+
+<h2 id="scripts">Skrip yang memeriksa jawaban</h2>
+<p>JavaScript di dalam <code>&gt; {% ... %}</code> setelah permintaan menerima responsnya. Di dalam <code>&lt; {% ... %}</code> sebelum permintaan, ia berjalan sebelum permintaan dikirim. <code>&gt; ./check.js</code> menjalankan sebuah berkas.</p>
+<pre><code>POST {{host}}/login
+Content-Type: application/json
+
+{"user": "me"}
+
+&gt; {%
+  client.test("Logged in", () =&gt; {
+    client.assert(response.status === 200, "The status is " + response.status);
+  });
+  client.global.set("token", response.body.token);
+%}</code></pre>
+<p>Halaman <b>Tests</b> di panel menunjukkan tes mana yang lulus, apa yang dicatat skrip, dan variabel yang diaturnya. Jumlah yang lulus juga tertera setelah baris permintaan.</p>
+<table>
+<thead><tr><th>Di dalam skrip</th><th>Fungsinya</th></tr></thead>
+<tbody>
+<tr><td><code>client.test(name, function)</code></td><td>Sebuah tes, yang gagal bila fungsinya melempar galat</td></tr>
+<tr><td><code>client.assert(condition, message)</code></td><td>Melempar galat bila kondisinya salah</td></tr>
+<tr><td><code>client.log(...)</code></td><td>Menulis ke halaman <b>Tests</b></td></tr>
+<tr><td><code>client.global.set(name, value)</code></td><td>Mengatur variabel untuk semua permintaan berikutnya, sampai NotepadEX ditutup</td></tr>
+<tr><td><code>request.variables.set(name, value)</code></td><td>Mengatur variabel hanya untuk permintaan ini</td></tr>
+<tr><td><code>response.status</code>, <code>response.body</code></td><td>Jawabannya; body berupa objek bila JSON</td></tr>
+<tr><td><code>response.headers.valueOf(name)</code></td><td>Salah satu header-nya</td></tr>
+<tr><td><code>response.messages</code></td><td>Pesan-pesan sebuah WebSocket</td></tr>
+<tr><td><code>response.grpc.status</code></td><td>Cara panggilan gRPC berakhir, misalnya <code>NOT_FOUND</code></td></tr>
+</tbody>
+</table>
+<p>Skrip tidak bisa menjangkau berkas maupun jaringan, dan dihentikan setelah 10 detik.</p>
+
+<h2>Variabel</h2>
+<p>Nama dalam kurung kurawal ganda dicari di berkas (<code>@name = value</code>), lalu di environment yang dipilih. Variabel tanpa nilai adalah kesalahan, bukan teks kosong.</p>
+<table>
+<thead><tr><th>Variabel</th><th>Nilai</th></tr></thead>
+<tbody>
+<tr><td><code>$uuid</code></td><td>UUID acak</td></tr>
+<tr><td><code>$randomInt 1 100</code></td><td>Angka dari 1 sampai 99</td></tr>
+<tr><td><code>$timestamp</code>, <code>$timestamp -1 d</code></td><td>Waktu Unix, digeser bila mau</td></tr>
+<tr><td><code>$isoTimestamp</code>, <code>$datetime "YYYY-MM-DD"</code></td><td>Tanggal dalam UTC; <code>$localDatetime</code> dalam waktu setempat</td></tr>
+<tr><td><code>$processEnv NAME</code>, <code>$dotenv NAME</code></td><td>Variabel lingkungan sistem, atau dari berkas <code>.env</code> terdekat</td></tr>
+<tr><td><code>login.response.body.$.items[0].id</code></td><td>Dari respons atas permintaan bernama <code>login</code></td></tr>
+<tr><td><code>login.response.headers.Location</code></td><td>Salah satu header-nya</td></tr>
+</tbody>
+</table>
+
+<h2>Environment</h2>
+<p><code>http-client.env.json</code>, di folder dokumen atau di atasnya, berisi variabel tiap environment. <code>$shared</code> berlaku untuk semuanya. Pilih environment di bagian atas panel respons.</p>
+<pre><code>{
+  "$shared": { "version": "v1" },
+  "dev": { "host": "http://localhost:3000" },
+  "production": { "host": "https://api.example.com" }
+}</code></pre>
+<div class="callout"><p>Rahasia ditaruh di <code>http-client.private.env.json</code>, yang bentuknya sama. Nilainya mengalahkan yang lain. Jangan masukkan berkas itu ke git.</p></div>
+
+<h2>Respons</h2>
+<p>Panel menampilkan status, waktu dan ukuran, serta body dengan warnanya, atau gambarnya. JSON dan XML diberi indentasi; <b>Raw</b> menampilkannya seperti saat datang. <b>Headers</b> memuat redirect juga, <b>Request</b> menunjukkan apa yang dikirim, dan <b>Simpan…</b> menulis body ke berkas.</p>
+<p><b>History</b> berisi 200 permintaan terakhir. Antar sesi hanya waktu, alamat, berkas, dan hasilnya yang disimpan, tidak pernah header, body, atau rahasia.</p>
+
+<h2>cURL</h2>
+<ul>
+<li><b>Copy Request as cURL</b> menyalin permintaan di karet untuk shell, dengan nilai variabelnya, termasuk rahasia.</li>
+<li><b>Paste cURL as HTTP Request</b> mengubah perintah di papan klip, seperti yang diberikan <b>Copy as cURL</b> di browser, menjadi permintaan.</li>
+</ul>
+
+<h2>Batasan</h2>
+<ul>
+<li>Sertifikat harus valid, dan tidak ada HTTP/3.</li>
+<li>Body disimpan sampai 50 MB.</li>
+<li>Baris klien JetBrains yang menulis respons ke berkas (<code>&gt;&gt; file</code>) diabaikan, dan panel memberitahukannya.</li>
+<li>Di aplikasi web, browser yang mengirim permintaan, jadi hanya menjangkau server yang mengizinkannya (CORS). Browser tidak bisa mengirim gRPC, atau header bersama WebSocket.</li>
+</ul>

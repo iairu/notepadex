@@ -1,0 +1,67 @@
+<!--
+title: UMLet-diagrammen
+seo: UMLet-diagrammen: UML tekenen en .uxf openen
+description: Teken klasse-, sequentie-, toestands- en andere diagrammen, beschrijf elementen in tekst, open .uxf van UMLet en exporteer naar SVG, PDF of PNG.
+-->
+<p>NotepadEX opent de <code>.uxf</code>-bestanden van <a href="https://www.umlet.com">UMLet</a> als diagrammen en slaat ze zo op dat UMLet ze weer opent. <b>Bestand &gt; New UMLet Diagram</b> begint er een. Java is niet nodig.</p>
+<p>Wat UMLet snel maakt, is er ook hier: je neemt elementen uit een palet en beschrijft ze in gewone tekst, zonder dialoogvensters.</p>
+<figure><img src="/docs-img/umlet-diagram.webp" alt="Een klassendiagram in NotepadEX met een palet van elementen en de tekst van de geselecteerde klasse ernaast" width="1400" height="860" loading="lazy"><figcaption>Een diagram, het palet van elementen en de tekst van de geselecteerde klasse.</figcaption></figure>
+
+<h2>Een diagram tekenen</h2>
+<table>
+<thead><tr><th>Doe dit</th><th>Om</th></tr></thead>
+<tbody>
+<tr><td>Dubbelklik op een element van het palet, of sleep het</td><td>Het aan het diagram toevoegen</td></tr>
+<tr><td>Sleep een element</td><td>Het op een raster verplaatsen; de relaties erop volgen, of blijven met <kbd>Shift</kbd> ingedrukt</td></tr>
+<tr><td>Sleep een rand of hoek van het geselecteerde element</td><td>De grootte wijzigen</td></tr>
+<tr><td>Sleep een uiteinde van een relatie naar de rand van een element</td><td>Het daar vastmaken</td></tr>
+<tr><td>Sleep de lijn van een relatie</td><td>Haar buigen; trek de knik recht om die te verwijderen</td></tr>
+<tr><td>Sleep het vierkant in het midden van een relatie</td><td>Alles verplaatsen</td></tr>
+<tr><td>Dubbelklik op een element van het diagram, <kbd>Ctrl+D</kbd></td><td>Het dupliceren</td></tr>
+<tr><td><kbd>Ctrl</kbd> en klik, <kbd>Ctrl</kbd> en sleep op de achtergrond</td><td>Meer selecteren, of met een rechthoek selecteren</td></tr>
+<tr><td><kbd>G</kbd>, <kbd>U</kbd></td><td>De selectie groeperen en degroeperen</td></tr>
+<tr><td><kbd>Enter</kbd></td><td>Naar de tekst van het geselecteerde element gaan</td></tr>
+<tr><td>Pijltoetsen, <kbd>Delete</kbd></td><td>De selectie verschuiven of verwijderen</td></tr>
+<tr><td>Sleep de achtergrond, <kbd>Ctrl</kbd> en het wiel</td><td>Rondbewegen, zoomen</td></tr>
+<tr><td><kbd>Ctrl+F</kbd></td><td>Tekst in het diagram zoeken</td></tr>
+</tbody>
+</table>
+<p>Een rechtsklik biedt kleuren, uitlijnen, lagen en het klembord. Knippen, kopiëren, plakken, ongedaan maken en opnieuw werken zoals in de editor.</p>
+
+<h2>Elementen in tekst beschrijven</h2>
+<p>Het veld rechtsonder bevat de tekst van het geselecteerde element. Elke regel wordt erin getoond, en sommige regels hebben een betekenis:</p>
+<table>
+<thead><tr><th>Regel</th><th>Doet</th></tr></thead>
+<tbody>
+<tr><td><code>--</code></td><td>Een lijn dwars door een klasse, tussen de naam, attributen en bewerkingen</td></tr>
+<tr><td><code>*bold*</code>, <code>/italic/</code>, <code>_underlined_</code></td><td>De stijl van de tekst</td></tr>
+<tr><td><code>bg=yellow</code>, <code>fg=#3355ff</code></td><td>Kleuren, op naam of als <code>#RRGGBB</code></td></tr>
+<tr><td><code>lt=&lt;&lt;-</code></td><td>De lijn van een relatie en de uiteinden: <code>&lt;-</code> een pijl, <code>&lt;&lt;-</code> overerving, <code>&lt;&lt;&lt;&lt;-</code> een aggregatie, <code>&lt;&lt;&lt;&lt;&lt;-</code> een compositie, <code>&lt;.</code> gestreept</td></tr>
+<tr><td><code>m1=0..n</code>, <code>r1=owner</code></td><td>Multipliciteit en rol aan het begin van een relatie; <code>m2</code> en <code>r2</code> aan het eind</td></tr>
+<tr><td><code>lw=2</code>, <code>fontsize=18</code>, <code>halign=left</code></td><td>Lijndikte, tekstgrootte, uitlijning</td></tr>
+<tr><td><code>style=autoresize</code></td><td>Het element is zo groot als zijn tekst</td></tr>
+<tr><td><code>layer=2</code></td><td>Elementen van hogere lagen liggen bovenop</td></tr>
+</tbody>
+</table>
+<p><b>+ Property</b> somt ze allemaal op voor het geselecteerde element, en <kbd>Ctrl+Space</kbd> vult de eigenschap die je typt aan. Is niets geselecteerd, dan bevat het veld de notities van het diagram; <code>fontsize=</code> wijzigt daar al zijn tekst.</p>
+
+<h2>Paletten</h2>
+<p>De lijst boven het palet bevat er 18: klassen, use cases, activiteiten, sequenties, toestanden, pakketten, deployments, stroomdiagrammen, plots en meer. Selecteer elementen van een diagram en kies <b>Add to My Palette</b> in het snelmenu om ze voor andere diagrammen te bewaren. Op de desktop verschijnen ook <code>.uxf</code>-bestanden in de map <code>umlet-palettes</code> van de instellingenmap van NotepadEX als paletten.</p>
+
+<h2>Exporteren en afdrukken</h2>
+<p><b>Exporteren</b> boven het diagram slaat het op als SVG, PDF, PNG, JPEG, GIF, BMP of EPS, en <b>Copy as Picture</b> zet het op het klembord. <b>Bestand &gt; Afdrukken</b> drukt het diagram passend op de pagina af. Op Windows opent het als PDF om van af te drukken.</p>
+<p>De opdrachtregel zet bestanden om zonder een venster te openen, met de schakelopties die UMLet heeft:</p>
+<pre><code>notepadex -action=convert -format=pdf -filename="*.uxf"
+notepadex -action=convertoverwrite -format=svg -filename=shop.uxf -output=docs/shop.svg</code></pre>
+
+<h2 id="convert">Omzetten naar een ander formaat</h2>
+<p><b>Convert</b> boven het diagram maakt er een Excalidraw-tekening, een draw.io-diagram of een canvas van, in een nieuw tabblad. Dezelfde knop daarin maakt een UMLet-diagram. Zie <a href="/docs/files/excalidraw-and-drawio/#convert">wat meekomt</a>.</p>
+
+<h2>Goed om te weten</h2>
+<ul>
+<li>Het diagram wordt getoond in de kleuren van je thema, ook waar een element een kleur zoals <code>bg=yellow</code> heeft. Het bestand behoudt zijn eigen kleuren. <b>White</b> boven het diagram toont ze op wit, zoals het wordt geëxporteerd.</li>
+<li><b>Open as Text</b> toont de XML van het bestand. Ongedaan maken en opslaan werken zoals bij elk ander bestand.</li>
+<li>Tekst kan iets smaller of breder zijn dan in UMLet, dat met andere lettertypen meet.</li>
+<li>Elementen met eigen Java-code worden getekend als de code zich aan de tekenopdrachten van UMLet houdt.</li>
+</ul>
+<p>UMLet is de inspiratie voor deze editor. De code is die van NotepadEX zelf; <b>? &gt; About UMLet</b> bevat de vermeldingen.</p>

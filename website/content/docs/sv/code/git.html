@@ -1,7 +1,7 @@
 <!--
 title: Git
-seo: Git: ändringar, stage, commit, push, blame
-description: Använd git i NotepadEX: ändrade rader i marginalen, grenen i statusfältet, Git-panelen för stage, commit, pull och push, samt diff och blame.
+seo: Git: blame, commitgraf, rebase och worktrees
+description: Git i NotepadEX: inline-blame, stage av hunkar, grenar, commitgraf, interaktiv rebase, taggar, worktrees, ångra, stashar och sammanslagningskonflikter.
 -->
 <p>När en fil ligger i ett git-repo visar NotepadEX vad som har ändrats och låter dig göra en commit utan att lämna redigeraren. Den kör <code>git</code>-programmet som är installerat på datorn, i bakgrunden, så redigeraren behöver aldrig vänta på det.</p>
 <figure><img src="/docs-img/git-panel.webp" alt="Git-panelen till vänster med grenen main, knapparna Pull, Push och Fetch, en ruta för commit-meddelande och listor över stagade och ändrade filer, samt ändringsmarkeringar i redigerarens marginal"><figcaption>Git-panelen och ändringsmarkeringarna i marginalen.</figcaption></figure>
@@ -11,7 +11,7 @@ description: Använd git i NotepadEX: ändrade rader i marginalen, grenen i stat
 <li>Rader som lagts till sedan senaste commit markeras med grönt i marginalen, ändrade rader med blått, och en röd markering visar var rader har tagits bort.</li>
 <li><b>Git &gt; Next Change</b> och <b>Previous Change</b> hoppar mellan dem.</li>
 <li>Statusfältet visar grenen.</li>
-<li><b>Inline-blame</b>: efter slutet av markörens rad, i svag färg, vem som senast ändrade den, hur länge sedan och commitens sammanfattning (”Ada, 3 days ago • Fix the parser”). Hovra för commitens id, författarens e-post och datum. Rader du ändrat och inte committat visar ”You, uncommitted changes”. Stäng av med <b>Visa &gt; Git &gt; Inline Blame</b>.</li>
+<li><b>Inline-blame</b>: efter slutet på markörens rad står det i svag färg vem som senast ändrade den, hur länge sedan det var och committens sammanfattning (”Ada, 3 days ago • Fix the parser”). Håll pekaren över texten för att se committens id, författarens e-postadress och datumet. Rader som du har ändrat men inte committat visar ”You, uncommitted changes”. Stäng av det med <b>Visa &gt; Git &gt; Inline Blame</b>, eller med <b>Show who last changed the current line (Git blame)</b> under <b>Inställningar &gt; Redigering 1</b>.</li>
 <li>I panelen Mapp som arbetsyta färgas filerna efter sin git-status.</li>
 </ul>
 
@@ -24,27 +24,60 @@ description: Använd git i NotepadEX: ändrade rader i marginalen, grenen i stat
 <li>Klicka på pilen före en fil för att se ändringarna en i taget (hunkar). <b>+ Stage</b> köar bara den ändringen, och i Staged Changes tar <b>− Unstage</b> bort en igen, så att en commit kan innehålla en del av en fils ändringar. Klicka på en ändrings radnummer för att gå dit.</li>
 <li>Skriv ett meddelande och klicka på <b>Commit</b> för att göra en commit av de stagade ändringarna, eller på <b>Commit All</b> för att staga alla ändringar, även nya filer, och göra en commit.</li>
 </ul>
+<p>Under knapparna växlar <b>Changes</b>, <b>History</b>, <b>Stashes</b>, <b>Tags</b> och <b>Worktrees</b> vad panelen visar.</p>
+<p>Panelen visar repot för den aktiva filen. Om filen inte ligger i något repo säger en liten notis överst det, och panelen visar repot för mappen som är öppen i utforskaren. Om ingen av dem ligger i ett repo erbjuder panelen att initiera ett för mappen. För en fil utanför den mappen varnar den dig och erbjuder även filens egen mapp.</p>
 
 <h2>Historik, stashar och permalänkar</h2>
-<p><b>History</b> i Git-panelen (<b>Visa &gt; Git &gt; Commit Graph</b>) visar alla grenars commits som en graf med gren- och taggnamn; klicka på en commit för att öppna den, eller högerklicka för att kopiera dess hash eller länk, checka ut, cherry-picka eller återställa den. <b>Stashes</b> lägger undan ändringar med ett meddelande (även nya filer, eller bara köade ändringar) och har <b>Apply</b>, <b>Pop</b> och ta bort. <b>Copy Permalink to Line</b> kopierar en länk till markörens rad eller de markerade raderna på GitHub, GitLab eller Bitbucket vid aktuell commit; <b>Open Line on Remote</b> öppnar den i webbläsaren.</p>
+<p><b>Historik.</b> <b>History</b> i Git-panelen, eller <b>Visa &gt; Git &gt; Commit Graph</b>, listar alla grenars commits, nyast först, med en graf över hur de förgrenas och slås ihop. Grenar och taggar visas som etiketter före en commits sammanfattning, den utcheckade committen har en punkt med ring och en sammanslagningscommit en ihålig. Bocka för <b>Current branch only</b> för att utelämna de andra grenarna.</p>
+<ul>
+<li>Klicka på en commit för att öppna den, med filer och ändringar, i en ny flik. Håll pekaren över den för att se hela id:t, författaren och datumet.</li>
+<li>Högerklicka på en commit för <b>Copy Commit Hash</b>, <b>Copy Commit Permalink</b>, <b>Check Out (Detached)</b>, <b>Cherry-Pick</b> och <b>Revert</b>, och för kommandona för rebase, reset, grenar, taggar och worktrees nedan.</li>
+<li>Ctrl+klicka på commits, eller Shift+klicka på ett intervall, för att cherry-picka eller återställa flera på en gång. Cherry-picks görs äldst först, återställningar nyast först.</li>
+</ul>
+
+<p><b>Stashes.</b> <b>Stashes</b> i Git-panelen, eller <b>Visa &gt; Git &gt; Stashes</b>, lägger ändringar åt sidan så att du kan arbeta med något annat och hämta tillbaka dem senare.</p>
+<ul>
+<li>Skriv ett meddelande om du vill och klicka på <b>Stash</b>: ändringarna läggs undan och filerna går tillbaka till senaste committen. <b>New files too</b> stashar även filer som git inte spårar än. <b>Stash Staged</b> lägger bara undan de stagade ändringarna.</li>
+<li>Varje stash visar sitt meddelande, grenen den skapades på och hur länge sedan det var. Klicka på den för att se ändringarna i en ny flik.</li>
+<li><b>Verkställ</b> hämtar tillbaka ändringarna och behåller stashen, <b>Pop</b> hämtar tillbaka dem och tar bort den, och <b>🗑</b>, klickad två gånger, tar bort den.</li>
+<li><b>Visa &gt; Git &gt; Stash Changes</b> och <b>Pop Latest Stash</b> gör detsamma utan panelen.</li>
+</ul>
+
+<p><b>Permalänkar.</b> <b>Visa &gt; Git &gt; Copy Permalink to Line</b> kopierar en länk till markörens rad, eller till de markerade raderna, på GitHub, GitLab eller Bitbucket, vid den aktuella committen, så att länken fortsätter peka på samma text efter att filen ändrats. <b>Open Line on Remote</b> öppnar den i webbläsaren i stället. Länken använder fjärrförrådet som grenen följer, annars <code>origin</code>. Egna GitHub Enterprise-, GitLab- och Bitbucket-servrar fungerar när adressen namnger dem (till exempel <code>gitlab.example.com</code>). NotepadEX talar om när committen inte är pushad än, eller när filen har ändringar som inte är committade, eftersom raderna på fjärrförrådet då kan skilja sig.</p>
+<p>Båda kommandona finns i paletten som <b>Git: …</b>, och kan få kortkommandon eller läggas till i redigerarens högerklicksmeny.</p>
 
 <h2>Grenar</h2>
 <p>Klicka på grenens namn överst i Git-panelen, eller använd <b>Visa &gt; Git &gt; Switch Branch…</b>, för att öppna grenväljaren. Den listar de lokala grenarna, de senast ändrade först, och sedan fjärrgrenarna. Skriv för att filtrera och klicka på en gren (eller tryck Retur) för att byta till den; en fjärrgren checkas ut som en lokal gren som följer den. Skapa en gren genom att skriva namnet och klicka på <b>Create branch</b>: den utgår från aktuell commit och checkas ut. Om bytet skulle skriva över dina ändringar vägrar git och panelen visar varför.</p>
 
 <h2>Skriva om historiken</h2>
-<p>Högerklicka på en commit i <b>History</b> och välj <b>Interactive Rebase from Here…</b>. Dra commits till en annan ordning, eller flytta dem med <b>Alt+Up</b>/<b>Alt+Down</b>, och välj för var och en <b>Pick</b>, <b>Reword</b>, <b>Edit</b>, <b>Squash</b>, <b>Fixup</b>, <b>Drop</b>: behåll, ändra meddelandet, stanna där, slå ihop med den föregående (med eller utan meddelandet) eller ta bort.</p>
-<p><b>Reset … to Here…</b> flyttar grenen till en commit: <b>Soft</b> behåller ändringarna köade, <b>Mixed</b> behåller dem i filerna och <b>Hard</b> kastar dem. Fönstret säger först vad som går förlorat.</p>
-<p><b>Undo…</b> i Git-panelen ångrar den senaste åtgärden i NotepadEX, till exempel en commit, rebase eller reset. Ändringar som inte är committade behålls. <b>Force Push…</b> ersätter grenen på fjärrservern efter omskrivningen.</p>
+<p><b>Interaktiv rebase.</b> Högerklicka på en commit i <b>History</b> och välj <b>Interactive Rebase from Here…</b> för att ändra den committen och dem efter den. <b>Visa &gt; Git &gt; Interactive Rebase…</b> tar de commits du inte har pushat än, eller de tio senaste. Committerna listas äldst först. Dra en i <b>☰</b> för att flytta den, eller tryck på <b>Alt+Up</b> och <b>Alt+Down</b>, och välj vad som händer med var och en:</p>
+<table>
+<thead><tr><th>Val</th><th>Tangent</th><th>Vad det gör</th></tr></thead>
+<tbody>
+<tr><td>Pick</td><td>P</td><td>Behåller committen</td></tr>
+<tr><td>Reword</td><td>R</td><td>Behåller den med ett nytt meddelande, som skrivs under listan</td></tr>
+<tr><td>Edit</td><td>E</td><td>Stannar efter den. Staga ändringarna du vill lägga till i den och klicka sedan på <b>Continue</b></td></tr>
+<tr><td>Squash</td><td>S</td><td>Slår ihop den med committen ovanför och slår ihop meddelandena, som du kan redigera</td></tr>
+<tr><td>Fixup</td><td>F</td><td>Slår ihop den med committen ovanför och behåller bara den commitens meddelande</td></tr>
+<tr><td>Drop</td><td>D</td><td>Utelämnar committen</td></tr>
+</tbody>
+</table>
+<p>Ocommittade ändringar kan läggas undan medan rebasen körs. Fönstret varnar dig när några av committerna redan är pushade, när commits tas bort och när sammanslagningscommits kommer att utelämnas. <b>Rebase … onto This…</b> i en commits meny lägger den aktuella grenens egna commits ovanpå den committen.</p>
+<p><b>Reset.</b> <b>Reset … to Here…</b> flyttar grenen till en commit. <b>Soft</b> behåller ändringarna stagade, <b>Mixed</b> behåller dem i filerna och <b>Hard</b> kastar dem. Fönstret anger hur många commits som lämnar grenen och hur många filer som förlorar ocommittade ändringar.</p>
+<p><b>Ångra.</b> <b>Ångra…</b> överst i Git-panelen, eller <b>Visa &gt; Git &gt; Undo Last Git Action…</b>, backar den senaste åtgärden gjord i NotepadEX: en commit, rebase, cherry-pick, återställning (revert), reset, pull eller ett grenbyte, en ny eller borttagen tagg, en ny gren, en stash eller en worktree. Det talar först om vad det ska göra. Klicka igen för åtgärden före den. Ocommittade ändringar behålls, och ändringarna som en hård reset kastade kommer tillbaka. Det vägrar när repot sedan dess har ändrats av ett annat program. Listan börjar tom varje gång NotepadEX startas, och en push kan inte ångras.</p>
+<p><b>Force Push…</b> i <b>Visa &gt; Git</b> ersätter grenen på fjärrförrådet efter att dess historik har ändrats. Git vägrar om någon annan har pushat commits som du inte har hämtat.</p>
 
 <h2>Taggar och worktrees</h2>
-<p><b>Tags</b> visar taggarna, som du kan skapa, pusha eller ta bort. <b>Worktrees</b> visar mapparna där arkivet är utcheckat. <b>New Worktree…</b> öppnar en gren i en egen mapp, och <b>Remove…</b> tar bort mappen men behåller grenen.</p>
+<p><b>Tags</b> listar taggarna, nyast först. Klicka på en för att se den, <b>Push</b> skickar den till fjärrförrådet, eller ta bort den här med <b>🗑</b>. <b>New Tag…</b> taggar den utcheckade committen och <b>New Tag Here…</b> i en commits meny taggar just den. Med ett meddelande blir det en annoterad tagg.</p>
+<p><b>Worktrees</b> listar mapparna där repot är utcheckat, så att du kan arbeta med två grenar samtidigt. <b>New Worktree…</b> checkar ut en ny gren, en befintlig eller en enskild commit i en mapp bredvid repot och öppnar den i Mapp som arbetsyta. <b>Ta bort…</b> tar bort mappen och behåller grenen; den varnar dig först om filer där inte är committade. <b>Lock</b> hindrar att en worktree tas bort, och <b>Prune</b> glömmer dem vars mappar är borta.</p>
 
 <h2>Sammanslagningskonflikter</h2>
-<p>När en merge, rebase, cherry-pick eller revert stannar på grund av konflikter säger Git-panelen det, listar filerna under <b>Merge Conflicts</b> och erbjuder <b>Continue</b> och <b>Abort</b>. Öppna en fil för att lösa den:</p>
+<p>När en merge, rebase, cherry-pick eller revert stannar på grund av konflikter säger Git-panelen det, listar filerna under <b>Merge Conflicts</b> och erbjuder <b>Continue</b>, <b>Hoppa över…</b> (utelämna den här committen) och <b>Abort…</b>. Öppna en fil för att lösa den:</p>
 <ul>
 <li>Varje konflikt är färgad: din aktuella ändring grön, den inkommande blå och den gemensamma basen (med konfliktstilen diff3) grå.</li>
 <li>Efter raden <code>&lt;&lt;&lt;&lt;&lt;&lt;&lt;</code>, klicka på <b>Accept Current</b>, <b>Accept Incoming</b>, <b>Accept Both</b> eller <b>Accept Neither</b>. Ångra lägger tillbaka konflikten.</li>
 <li><b>Visa &gt; Git</b> har också <b>Next Conflict</b>, <b>Previous Conflict</b> och de tre Accept-kommandona för konflikten vid markören, som du kan ge kortkommandon.</li>
+<li>För en vy med den gemensamma basen och båda sidorna klickar du på <b>Merge</b> bredvid filen i panelen, eller använder <b>Open in Merge Editor</b>; se <a href="/docs/code/compare/#merge-three-ways">Slå ihop tre versioner</a>.</li>
 <li>Spara filen och klicka på <b>✓</b> bredvid den i panelen (eller på <b>Mark File as Resolved</b>) för att köa den. När inga konflikter är kvar avslutar <b>Continue</b> sammanslagningen.</li>
 </ul>
 
@@ -64,6 +97,7 @@ description: Använd git i NotepadEX: ändrade rader i marginalen, grenen i stat
 <p>För att se ändringarna sida vid sida använder du <b>Visa &gt; Compare &gt; Compare with Last Commit</b>; se <a href="/docs/code/compare/">Jämför</a>.</p>
 
 <h2>Vad du behöver</h2>
+<p>Git läser bara i en mapp som du inte har <a href="/docs/files/workspace-and-projects/#trust">litat på</a>: repots hooks och inställningar kan starta program.</p>
 <div class="os">
 <div data-os="windows">
 <p>Installera <a href="https://git-scm.com/download/win">Git for Windows</a>. För repon i en WSL-distribution använder NotepadEX distributionens egen git; se <a href="/docs/code/wsl/">WSL</a>.</p>

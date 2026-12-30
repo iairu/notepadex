@@ -1,0 +1,73 @@
+<!--
+title: settings.json
+seo: settings.json и настройки для одного языка
+description: Задайте всё в NotepadEX текстом: табуляцию, перенос и форматирование для языка или проекта в файле settings.json в формате Zed.
+-->
+<p><b>Опции &gt; Настройки</b> содержит настройки Notepad++. Кроме того, NotepadEX читает <code>settings.json</code> в формате Zed. В нём можно задать всё, что есть в настройках и меню «Вид», настройки, для которых там нет места, и настройки только для одного языка.</p>
+<figure><img src="/docs-img/settings-json.webp" alt="Новый settings.json: комментарии о назначении файла и настройки, которые можно включить для всех файлов и отдельных языков"><figcaption>settings.json, который NotepadEX создаёт для вас, перечисляет настройки, которые можно включить.</figcaption></figure>
+<p>Откройте его кнопкой <b>Edit settings.json...</b> внизу окна настроек. В первый раз он создаётся из шаблона с комментариями. У проекта может быть собственный <code>.zed/settings.json</code> в корневой папке.</p>
+<pre><code>{
+  "tab_size": 4,
+  "show_whitespaces": "none",
+  "languages": {
+    "Python": { "tab_size": 4, "hard_tabs": false, "format_on_save": "on" },
+    "Makefile": { "hard_tabs": true },
+    "Markdown": { "soft_wrap": "preferred_line_length", "preferred_line_length": 80 }
+  }
+}</code></pre>
+<p>Изменения применяются сразу после сохранения файла. Если в нём ошибка, строка состояния указывает где, а прежние настройки действуют, пока файл не будет сохранён без неё. Комментарии и запятые в конце списков допустимы.</p>
+
+<h2>Клавиши</h2>
+<table>
+<thead><tr><th>Клавиша</th><th>Что делает</th></tr></thead>
+<tbody>
+<tr><td><code>tab_size</code></td><td>Ширина табуляции и размер отступа, от 1 до 64</td></tr>
+<tr><td><code>hard_tabs</code></td><td><code>true</code> — отступ табуляцией, <code>false</code> — пробелами</td></tr>
+<tr><td><code>backspace_unindents</code></td><td>При <code>true</code> клавиша <kbd>Backspace</kbd> в отступе удаляет целый уровень</td></tr>
+<tr><td><code>auto_indent</code></td><td>Включает и выключает автоотступ</td></tr>
+<tr><td><code>soft_wrap</code></td><td><code>"none"</code>, <code>"editor_width"</code>, <code>"preferred_line_length"</code> или <code>"bounded"</code></td></tr>
+<tr><td><code>preferred_line_length</code></td><td>Столбец, на котором переносятся строки, без него 80</td></tr>
+<tr><td><code>show_whitespaces</code></td><td><code>"all"</code> показывает пробелы и табуляции, <code>"none"</code> скрывает</td></tr>
+<tr><td><code>remove_trailing_whitespace_on_save</code></td><td>Обрезает пробелы в концах строк при сохранении</td></tr>
+<tr><td><code>ensure_final_newline_on_save</code></td><td>Завершает файл переводом строки при сохранении</td></tr>
+<tr><td><code>use_autoclose</code></td><td><code>false</code> отключает вставку закрывающих скобок и кавычек</td></tr>
+<tr><td><code>syntax_errors</code></td><td><code>false</code> отключает подчёркивание неверного синтаксиса</td></tr>
+<tr><td><code>deceptive_characters</code></td><td><code>false</code> отключает пометку невидимых, меняющих направление и похожих символов</td></tr>
+<tr><td><code>gutter.line_numbers</code></td><td><code>false</code> скрывает номера строк</td></tr>
+<tr><td><code>formatter</code>, <code>format_on_save</code>, <code>prettier</code></td><td>См. <a href="/docs/code/formatting/">Форматирование</a></td></tr>
+<tr><td><code>buffer_font_features</code>, <code>buffer_font_fallbacks</code></td><td>См. <a href="/docs/customize/fonts/">Шрифты</a></td></tr>
+<tr><td><code>sleep_tabs_after</code></td><td>Через сколько минут неиспользуемая вкладка <a href="/docs/files/windows-and-tabs/#sleeping-tabs">засыпает</a> (10; <code>0</code> — никогда)</td></tr>
+<tr><td><code>tabs_memory_limit</code></td><td>Сколько мегабайт могут занимать все открытые вкладки вместе, примерно, прежде чем невидимые <a href="/docs/files/windows-and-tabs/#sleeping-tabs">уснут</a> раньше (256; <code>0</code> — без ограничения)</td></tr>
+<tr><td><code>terminal.shell_integration</code>, <code>terminal.restore</code></td><td><code>false</code> отключает пометки у команд или восстановление терминалов прошлого сеанса</td></tr>
+<tr><td><code>terminal.keep_running</code></td><td><code>false</code> завершает оболочки вместе с NotepadEX вместо того, чтобы <a href="/docs/code/terminal/#programs-that-keep-running">они продолжали работать</a> во время обновления или перезапуска</td></tr>
+<tr><td><code>terminal.warn_before_paste</code></td><td><code>false</code> вставляет в терминал <a href="/docs/code/terminal/#paste">без вопроса</a></td></tr>
+</tbody>
+</table>
+
+<h2 id="all">Все настройки</h2>
+<p>Ваш <code>settings.json</code> содержит раздел для каждой страницы настроек, для меню «Вид» и для окон, например проверки орфографии, панели Agent Panel и HEX-Editor:</p>
+<pre><code>{
+  "tab_bar": { "vertical": true },
+  "dark_mode": { "mode": "system", "tone": "blue" },
+  "view": { "minimap": true, "zoom": 2 }
+}</code></pre>
+<p>Нажмите <b>All settings</b> внизу окна настроек, чтобы вывести их все в новой вкладке: что делает каждая, какие значения принимает и какое значение сейчас. Скопируйте нужное в свой <code>settings.json</code>.</p>
+<ul>
+<li>То, что есть в файле, имеет приоритет над настройками. Когда вы меняете такую настройку в окне настроек или в меню, NotepadEX записывает новое значение в файл и не трогает ваши комментарии.</li>
+<li>Уберите настройку из файла, и снова будет действовать прежнее значение.</li>
+<li><code>.zed/settings.json</code> проекта не может задавать эти настройки, поэтому открытая вами папка не может изменить программу.</li>
+<li>Паролей, токенов и ключей API в файле никогда нет.</li>
+<li>Веб-приложение не читает <code>settings.json</code>.</li>
+</ul>
+
+<h2>Какая настройка побеждает</h2>
+<p>От самой слабой к самой сильной:</p>
+<ol>
+<li>Настройки</li>
+<li>Ваш <code>settings.json</code></li>
+<li><code>.zed/settings.json</code> проекта</li>
+<li>Блок для языка документа в вашем файле</li>
+<li>Блок для этого языка в файле проекта</li>
+<li><code>.editorconfig</code> файла</li>
+</ol>
+<p>Языковой блок находится по названию языка в меню «Синтаксисы» или в Zed, например <code>"C++"</code> или <code>"Shell Script"</code>.</p>

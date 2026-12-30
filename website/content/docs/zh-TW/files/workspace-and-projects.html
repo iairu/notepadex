@@ -13,7 +13,7 @@ description: 在 NotepadEX 中把資料夾當作工作區開啟，以瀏覽、�
 <ol class="steps" data-howto="在 NotepadEX 中把資料夾當作工作區開啟">
 <li>選擇 <b>檔案 &gt; 開啟資料夾工作區...</b>，或把資料夾拖放到視窗上。</li>
 <li>選擇資料夾。<b>資料夾工作區</b> 面板會開啟並顯示其樹狀結構。</li>
-<li>按兩下檔案即可開啟。用同樣的方式開啟更多資料夾：每個資料夾都會成為樹狀結構的另一個根節點。</li>
+<li>按兩下檔案即開啟，或拖到編輯器上。拖到那裡的資料夾會開啟其中及子資料夾裡的所有檔案；若超過 200 個，NotepadEX 會告知數量並先詢問。以同樣方式開啟更多資料夾：每個都成為樹的另一個根。</li>
 </ol>
 <p>在終端機中，<code>notepadex -openFoldersAsWorkspace ~/src/app</code> 的效果相同。在頁籤上按右鍵並選擇 <b>開啟至 &gt; 在資料夾工作區內開啟檔案位置</b>，即可加入該檔案所在的資料夾。</p>
 </div><!-- /panel -->
@@ -21,18 +21,97 @@ description: 在 NotepadEX 中把資料夾當作工作區開啟，以瀏覽、�
 <p>在電腦上的 Chrome、Edge 和其他 Chromium 瀏覽器中，<b>檔案 &gt; 開啟資料夾工作區...</b> 可開啟資料夾，<b>檔案 &gt; 儲存</b> 會直接寫入檔案本身。下次造訪時，在檔案總管中按一下 <b>Allow Access</b> 即可繼續。其他瀏覽器開啟的是資料夾的唯讀副本，儲存時會下載檔案。</p>
 </div><!-- /panel -->
 </div><!-- /os -->
-<p>拖放到視窗上的資料夾要以工作區開啟，還是開啟其中所有檔案，可以在 <b>設定 &gt; 偏好設定 &gt; 預設資料夾</b> 中設定。</p>
+<p>拖放到視窗上的資料夾是作為工作區開啟，還是開啟其所有檔案，在 <b>設定 &gt; 偏好設定 &gt; 預設資料夾</b> 中設定。超過 200 個檔案時那裡同樣會詢問。</p>
 
 <h2>建立、重新命名和刪除檔案</h2>
 <p>Notepad++ 的面板只能瀏覽。在 NotepadEX 中，於樹狀結構中的資料夾或檔案上按右鍵，可以使用：</p>
 <ul>
 <li><b>New File...</b> 和 <b>New Folder...</b>：在你按下的資料夾中建立；</li>
-<li><b>重新命名...</b> 和 <b>刪除</b>（在頁籤中開啟的檔案會一併重新命名）；</li>
+<li><b>重新命名...</b> 和 <b>刪除</b>（在頁籤中開啟的檔案會一併重新命名，<a href="/docs/notes/linked-notes-and-graph/#rename">筆記中的連結</a>可跟著更新）；</li>
 <li><b>複製文件路徑</b> 和 <b>複製檔名</b>；</li>
 <li><b>Open Terminal Here</b>：在該資料夾中開啟<a href="/docs/code/terminal/">終端機</a>；</li>
 <li><b>Reveal in File Manager</b>：在檔案總管、Finder 或你的檔案管理員中顯示它。</li>
 </ul>
 <p>在 git 儲存庫中，名稱會依其 <a href="/docs/code/git/">git 狀態</a>上色，就像 Zed 和 VS Code 一樣。只有在 <b>偏好設定 &gt; 其他</b> 允許時，才會跟隨符號連結。</p>
+
+<h2 id="trust">信任資料夾</h2>
+<p>專案自己的檔案可能啟動程式：其設定指定格式化工具、建置檔案在語言伺服器載入時執行，git 設定也可能含有命令。因此 NotepadEX 在其中之一首次啟動前會詢問 <b>Do you trust this folder?</b>。回答之前，你可以讀取、搜尋和編輯所有內容。</p>
+<p>在你信任該資料夾之前：</p>
+<ul>
+<li><a href="/docs/code/formatting/">Prettier 和其他格式化程式</a>不執行，儲存時檔案維持原樣。</li>
+<li>不為它啟動或下載<a href="/docs/code/language-servers/">語言伺服器</a>。NotepadEX 自己的自動完成和檢查仍可用。</li>
+<li><a href="/docs/code/git/">Git</a> 顯示分支和你的變更，但不執行掛鉤，暫存、提交、拉取或推送前會詢問。當存放庫設定可能啟動程式時，git 完全暫停。</li>
+<li>不會每次儲存都執行測試，新終端機和筆記本不使用專案的 Python 環境，開發容器不啟動，代理不製作專案副本。</li>
+</ul>
+<p>你自己啟動的工作、測試、偵錯、筆記本儲存格和終端機在<a href="#restricted-mode">受限模式</a>中執行，無法存取你的其他檔案和網際網路。</p>
+<p><b>Trust Folder</b> 也適用於其中所有資料夾，上層資料夾的 <b>Trust Everything in</b> 則用於存放你自己專案的地方。<b>Don't Trust</b> 也會記住：狀態列會顯示 <b>Not trusted</b>，按一下會再詢問。若你關閉詢問，NotepadEX 下次啟動會再問。<b>檔案 &gt; Trusted Folders...</b> 列出並可變更你的回答。它們只保存在這台電腦上，不會同步。</p>
+<p>單獨開啟、不在資料夾中的檔案，大多數語言伺服器不經詢問就啟用，因為它們看不到周圍的專案。</p>
+
+<h2 id="program-access">程式可以開啟什麼</h2>
+<p>Claude Code 之類的 AI 代理、MCP 伺服器和語言伺服器是獨立的程式。在 Linux 和 macOS 上，NotepadEX 把它們限制在專案、它們自己的檔案和電腦上安裝的工具內。你的文件、其他專案、SSH 金鑰、儲存的密碼和瀏覽器對它們以及它們啟動的每個程式都是關閉的。</p>
+<p><b>檔案 &gt; Program Access...</b> 可變更此設定：</p>
+<ul>
+<li>清除頂端的方塊，即可停止限制代理、MCP 伺服器或語言伺服器。</li>
+<li>當某個程式需要你的所有檔案時，清除 <b>Programs</b> 底下該程式的方塊。程式執行過一次後才會列出。</li>
+<li><b>Allow a Folder...</b> 向全部程式開放另一個資料夾，例如專案旁的函式庫。若它們也可寫入，請勾選 <b>May change it</b>。</li>
+</ul>
+<p>程式會以新選擇重新啟動。此設定只保存在這台電腦上，不會同步。</p>
+<p>代理無法使用你的 SSH 金鑰，因此請從 NotepadEX 或終端機透過 SSH 推送。若 Codex 執行的命令失敗，請解除對 Codex 的限制：它有自己的限制。工作、測試、終端機和筆記本有<a href="#restricted-mode">各自的限制</a>。在 Linux 上需要 5.13 以上版本。在 SSH 伺服器、WSL 或開發容器中執行的代理和語言伺服器，若該環境在 x64 或 ARM64 處理器上執行 Linux 5.13 以上，在那裡同樣受限。</p>
+<p>在 Windows 上，已知在這些限制下能運作的語言伺服器一開始就套用限制。你可以勾選另一個程式的方塊來嘗試，但以 Node.js 執行的 AI 代理屆時無法啟動命令。要限制所有程式，請在該視窗按 <b>Set Up...</b>。NotepadEX 接著新增一個供它們執行的 Windows 使用者，Windows 會要求一次系統管理員權限。在此之前，未勾選的程式可開啟你的所有檔案。之後程式仍可讀取（但不能變更）使用者資料夾以外、電腦上所有使用者都能讀取的資料夾。大型專案第一次啟動較久。Microsoft Store 的程式無法以此方式執行。<b>移除...</b> 會再刪除該使用者。</p>
+
+<h2 id="program-sites">程式可以連往哪裡</h2>
+<p>在 <b>檔案 &gt; Program Access...</b> 中，於程式旁選擇 <b>Only these sites</b>，每行寫一個網站：<code>api.example.com</code>、代表所有子網域的 <code>*.example.com</code>，或電腦上服務的 <code>localhost:3000</code>。清單起初是該程式目前用過的網站。它要求另一個網站時，NotepadEX 會封鎖並提供允許選項。</p>
+<p><b>檔案 &gt; Program Connections...</b> 顯示哪個程式何時連到哪個網站、傳送多少，以及哪些被封鎖。只在這台電腦上保存網站名稱。可連任何網站的程式也可能以未列出的方式連線。</p>
+<p>無法使用代理伺服器的受限程式（例如用 Java 寫的）完全無法連線。在 Windows 上，Windows 防火牆必須開啟；若你以較舊版本設定過程式存取，請按一次 <b>Set Up Sites...</b>。</p>
+<p>在 Windows 上，清單中還有你的 Notepad++ 外掛程式。參見<a href="/docs/extensions/notepad-plus-plus-plugins/#limits">受限外掛程式可以開啟什麼</a>。</p>
+
+<h2 id="restricted-mode">受限模式：執行專案程式碼而不讓它存取你的其他檔案</h2>
+<p>在你不<a href="#trust">信任</a>或尚未回答的資料夾中，專案的工作、測試、你偵錯的程式、終端機和筆記本在受限模式中執行。它們可開啟專案、系統和電腦上安裝的工具。你的文件、其他專案、SSH 金鑰、儲存的密碼和瀏覽器對它們是關閉的，也拿不到環境變數中的金鑰和密碼，例如 <code>GITHUB_TOKEN</code>。終端機在工作名稱旁顯示 <b>(restricted)</b>，終端機上方顯示 <b>Restricted</b>。</p>
+<p>程式碼在你允許前不會連到任何網站。它嘗試時，NotepadEX 會指出網站並提供允許選項。你自己電腦上執行的項目（如開發伺服器或資料庫）仍可連到。</p>
+<p><b>執行 &gt; Restricted Mode...</b> 可變更此設定：</p>
+<ul>
+<li>在 <b>Use Restricted Mode</b> 底下選擇你不信任的資料夾、每個資料夾，或僅你選擇的資料夾。在信任的資料夾中也涵蓋格式化工具。</li>
+<li>清除 <b>For terminals and notebooks too</b> 即可讓它們不受限制地執行。</li>
+<li><b>Run this project's code in Restricted Mode</b> 為開啟中檔案的專案開啟或關閉此模式。</li>
+<li><b>Allow a Folder...</b> 向本專案的程式碼開放另一個資料夾，例如旁邊的函式庫。若它也可寫入，請勾選 <b>May change it</b>。</li>
+<li><b>It may connect to</b> 列出本專案程式碼可使用的網站，每行一個，寫法同<a href="#program-sites">其他程式</a>。<b>Any site</b> 解除限制。</li>
+</ul>
+<p>它做不到的事：</p>
+<ul>
+<li>程式碼可以變更專案本身，以及 cargo 和 npm 等工具的下載快取。它留在那裡的內容日後可不受限制地執行。</li>
+<li>在 SSH 伺服器、WSL 和開發容器中同樣有效，前提是它們在 x64 或 ARM64 處理器上執行 Linux 5.13 以上。在其他伺服器（如 Mac）上，你不信任資料夾中的程式碼不受限制。在開發容器中，惡意程式碼可繞過網站限制。在那裡執行的語言伺服器和代理有<a href="#program-access">各自的限制</a>。</li>
+<li>受限終端機不使用你自己的啟動檔和歷程，<code>sudo</code> 和 SSH 金鑰在其中無法使用。已開啟的終端機保持原有限制：信任資料夾後請開新的。</li>
+<li>無法使用代理伺服器的程式（例如用 Java 寫的）連不到任何網站，即使是允許的網站。</li>
+<li>在 Windows 上，受限筆記本可以重新啟動但無法中斷。</li>
+<li>在 Linux 上，有視窗的程式需要 Wayland，Docker 無法使用。某些系統（如近期版本的 Ubuntu）不允許 NotepadEX 關閉桌面服務，而這些服務可不受限制地啟動程式。此時視窗會說明。</li>
+<li>偵錯工具無法附加到在它之外執行的程式。</li>
+</ul>
+<p>它的需求與<a href="#program-access">程式存取</a>相同：Linux 5.13 以上、macOS，或在 Windows 上由 <b>檔案 &gt; Program Access...</b> 設定的使用者。否則你不信任資料夾中的程式碼不受限制地執行，你為其選擇受限模式的專案程式碼則不執行。</p>
+
+<h2 id="new-window">在新視窗開啟子資料夾</h2>
+<p>在樹中的資料夾上按右鍵，選 <b>Open in New Window</b>。第二個 NotepadEX 視窗以該資料夾為工作區開啟，第一個視窗維持原樣。每個視窗記住自己的資料夾。此功能需要桌面版應用程式。</p>
+
+<h2 id="parent-folder">將工作區擴展到上層資料夾</h2>
+<p>若開啟的資料夾太深，在樹頂端的名稱或其下方空白處按右鍵，選 <b>Expand Workspace to Parent Folder</b>。挑選上方任一資料夾：它在同一視窗中取代原資料夾，樹仍保持在你原來的展開位置。面板的 <b>&#8943;</b> 選單有相同項目。</p>
+<p>同一選單中的 <b>Undo Expand Workspace</b> 可逐步返回，直到你結束程式或以其他方式變更資料夾。</p>
+
+<h2 id="narrow">將工作區縮小到單一資料夾</h2>
+<p>在樹中的資料夾上按右鍵，選 <b>Narrow Workspace to This Folder</b>。它在同一視窗中成為工作區唯一的資料夾，開啟的檔案維持開啟。樹頂端資料夾名稱選單中的 <b>Undo Narrow Workspace</b> 可帶回先前的資料夾。</p>
+
+<h2 id="close">關閉工作區</h2>
+<p>在樹頂端的資料夾名稱或其下方空白處按右鍵，選 <b>Expand Workspace to Parent Folder</b> 旁的 <b>Close This Workspace</b>。所有資料夾從面板移除，開啟的檔案及其未儲存變更維持開啟。面板的 <b>&#8943;</b> 選單有相同項目。若只要移除多個資料夾中的一個，請在它上面按右鍵選 <b>Remove Folder from Workspace</b>。</p>
+
+<h2 id="saved-workspaces">儲存工作區並回到它</h2>
+<p><b>檔案 &gt; Workspaces &gt; Save Workspace...</b> 為你開啟的內容命名。不需要資料夾：幾個檔案加上喜歡的版面就夠了。儲存的工作區包含：</p>
+<ul>
+<li>開啟的檔案及其頁籤、游標和書籤；</li>
+<li>分割檢視及其大小；</li>
+<li>面板（包括終端機和代理面板）及其位置和大小；</li>
+<li>檔案總管的資料夾（若有）。</li>
+</ul>
+<p>要開啟工作區，在 <b>檔案 &gt; Workspaces</b> 中選其名稱，或在命令選擇區輸入。它會取代目前開啟的內容。有未儲存變更的文件和沒有檔案的文件維持開啟，因此不會遺失，但在儲存成檔案前不屬於工作區。</p>
+<p>工作區開啟期間，NotepadEX 持續更新它：移動面板或開啟檔案，下次就在那裡。啟動 NotepadEX 時它也會回來。<b>Close This Workspace</b> 讓它保持原樣，開啟最近使用的資料夾亦然。遺失的檔案（例如在未插上的磁碟上）仍留在工作區，回來後再開啟。要移除遺失的檔案，請以相同名稱再次儲存工作區。</p>
+<p><b>Rename Workspace...</b> 和 <b>Delete Workspace</b> 在同一選單中。刪除工作區不會刪除其檔案。工作區保存在你的電腦上，不會同步；<a href="/docs/files/sessions-and-backup/#move">備份</a>包含它們。</p>
 
 <h2>專案面板</h2>
 <p><b>檢視 &gt; 專案 &gt; 專案面板 1</b>（2 和 3 的用法相同）會開啟一個面板，存放一個 Notepad++ 格式的工作區檔案，所以你在 Notepad++ 中建立的工作區可以原封不動地開啟。</p>

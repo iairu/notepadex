@@ -3,52 +3,65 @@ title: Nyelvi szerverek
 seo: Nyelvi szerverek (LSP): kiegészítés, átnevezés
 description: A NotepadEX nyelvi szervereket futtat kiegészítéshez, definíciókhoz, hivatkozásokhoz, átnevezéshez, kódműveletekhez, diagnosztikához, és telepíti is őket.
 -->
-<p>A nyelvi szerver olyan program, amely mélyen érti az adott nyelvet: tudja, hol van definiálva egy függvény, milyen típusú egy változó, és mely sorokban van hiba. A NotepadEX az aktív fülön lévő fájlhoz a megfelelő nyelvi szervert indítja el, ahogy a Zed és a VS Code, és első alkalommal telepíti is Önnek. Körülbelül 70 szervert ismer, a rust-analyzertől és a clangd-től a Pyrightig, a goplsig és a TypeScript-szerverig.</p>
+<p>A nyelvi szerver egy program, amely egy nyelvet mélyen ért: tudja, hol van definiálva egy függvény, milyen típusú egy változó, és melyik sorokban van hiba. A NotepadEX az aktív lapon lévő fájlhoz elindítja a megfelelő nyelvi szervert, ahogy a Zed és a VS Code is, és első alkalommal felajánlja, hogy telepíti. Körülbelül 70 szervert ismer, a rust-analyzertől és a clangdtől a Pyrighton és a goplson át a TypeScript-szerverig.</p>
 <figure><img src="/docs-img/lsp-completion.webp" alt="Egy Go-fájl aláhúzott hibával és az üzenetével egy eszköztippben, valamint a gopls megnyitott kiegészítési listájával"><figcaption>A gopls egy Go-fájlban: diagnosztika, az eszköztippje és kiegészítések.</figcaption></figure>
 
 <h2>Amit külön teendő nélkül kap</h2>
 <ul>
 <li><b>Diagnosztika:</b> a hibák és figyelmeztetések hullámos vonallal aláhúzva; vigye föléjük az egeret az elolvasásukhoz. Az állapotsor megszámolja őket.</li>
 <li><b>Súgó az egér alatt:</b> vigye az egeret egy név fölé, hogy lássa a típusát és a dokumentációját.</li>
-<li><b>Kiegészítés</b> gépelés közben vagy a <kbd>Ctrl+Space</kbd> billentyűkkel, és <b>paraméter-javaslatok</b> a <code>(</code> és a <code>,</code> után.</li>
+<li><b>Kiegészítés</b> gépelés közben vagy a(z) <kbd>Ctrl+Space</kbd> billentyűkkel, és <b>paraméterjavaslatok</b> a(z) <code>(</code> és <code>,</code> után. A kiválasztott elem dokumentációja a lista mellett jelenik meg, a másik fájlból vagy modulból származó elem pedig az importot is hozzáadja.</li>
+<li><b>Összekapcsolt címkék:</b> ha módosítja egy HTML- vagy JSX-címke nevét, a zárócímke követi.</li>
+<li>A szövegben a <b>színek</b> a saját színükkel vannak aláhúzva, a nem használt kód halványabb, az elavult nevek áthúzottak.</li>
+<li><b>Az importok követik a fájlokat:</b> ha átnevez vagy áthelyez egy fájlt az Explorerben, az azt importáló fájlok frissülnek. Mentetlenek maradnak, így átnézheti a módosítást.</li>
 <li><b>Ugrás a definícióra:</b> <kbd>Ctrl</kbd>+kattintás egy névre.</li>
 <li>A kurzor alatti szimbólum többi előfordulása kiemelődik.</li>
 <li>A <a href="/docs/code/outline-and-breadcrumbs/">Függvénylista, az útvonalsáv</a> és az összecsukás a fájl szerver szerinti szerkezetét használja.</li>
 </ul>
+<p>38 nyelvhez nincs telepíthető szerver, köztük a Batch, AutoIt, Visual Basic, Tcl, NSIS, Inno Setup, SAS, PostScript, INI és a regisztrációs fájlokhoz. Ezekhez a NotepadEX-nek saját motorja van, amelyet az állapotsor <b>built-in</b> néven mutat. Kiegészíti és elmagyarázza a nyelv neveit, megtalálja a definíciókat és használatokat, átnevez, és megjelöli a lezáratlan blokkokat, nyitott sztringeket és nem létező címkékre ugrásokat. A HEX-fájlok ellenőrzőösszegeit, a javítófoltok sorszámait és a cron-táblák időpontjait is ellenőrzi. A típusokat nem ismeri. Kikapcsolásához állítsa be a(z) <code>"built-in": { "enabled": false }</code> értéket a(z) <code>lsp.json</code> fájl <code>servers</code> részében.</p>
 
 <h2>Parancsok</h2>
-<p>A többi a <b>Bővítmények &gt; Language Server</b> menüben van, ahol a Notepad++ a pluginek által hozzáadottakat tartja, valamint a parancspalettán <b>Language Server: …</b> néven.</p>
+<p>A többi a(z) <b>Bővítmények &gt; Language Server</b> menüben van, ahol a Notepad++ a bővítmények által hozzáadottakat tartja, valamint a parancspalettán <b>Language Server: …</b> néven.</p>
 <table>
 <thead><tr><th>Parancs</th><th>Mit csinál</th></tr></thead>
 <tbody>
 <tr><td>Go to Definition, Declaration, Type Definition, Implementation</td><td>Odaugrik; ha több hely van, a Keresés eredményei panelen sorolja fel őket</td></tr>
-<tr><td>Find All References</td><td>Minden használatot felsorol a Keresés eredményei panelen, fájlonként csoportosítva</td></tr>
+<tr><td>Find All References</td><td>Minden használatot szerkeszthető részletként nyit meg a keresési eredmények paneljén, fájlonként csoportosítva</td></tr>
 <tr><td>Go to Symbol in Document / in Project</td><td>A paletta <code>@</code> jellel (a fájl vázlata) vagy <code>#</code> jellel (az egész projekt szimbólumai)</td></tr>
-<tr><td>Show Calls To / From, Show Supertypes / Subtypes</td><td>A hívási és a típushierarchia</td></tr>
+<tr><td>Show Calls To / From, Show Supertypes / Subtypes</td><td>A hívási és a típushierarchia fa formájában a Hierarchy panelen. Nyisson le egy ágat a hívások további követéséhez, és nyomja meg az <kbd>Enter</kbd> billentyűt vagy kattintson duplán az odaugráshoz</td></tr>
+<tr><td>Edit Color at Caret</td><td>Színválasztó, azokkal a módokkal, ahogy a szerver a színt le tudja írni</td></tr>
 <tr><td>Rename Symbol</td><td>Az egész projektben átnevez; a meg nem nyitott fájlok mentetlenül nyílnak meg, így átnézheti és visszavonhatja a módosítást</td></tr>
 <tr><td>Code Actions</td><td>Gyorsjavítások, refaktorálások és a sor kódlencséi</td></tr>
-<tr><td>Organize Imports, Format Document, Format Selection</td><td>Egyetlen visszavonási lépésként alkalmazva</td></tr>
+<tr><td>Organize Imports</td><td>Egyetlen visszavonási lépésként alkalmazva</td></tr>
+<tr><td>Format Document, Format Selection, Format on Save</td><td>Ugyanaz, mint a(z) <b>Szerkesztés &gt; Formátum (számrendszer)</b> menüben: lásd <a href="/docs/code/formatting/">formázás</a></td></tr>
 <tr><td>Show Parameter Info</td><td>Az aláírás, az aktuális paraméter félkövéren</td></tr>
 <tr><td>Expand Selection, Shrink Selection</td><td>A kijelölést a körülvevő kifejezésre, utasításra, blokkra… bővíti</td></tr>
 <tr><td>Open Link at Caret</td><td>Megnyit egy hivatkozást, amelyet a szerver a dokumentumban talált</td></tr>
-<tr><td>Show Problems</td><td>A projekt összes hibája és figyelmeztetése a Keresés eredményei panelen</td></tr>
-<tr><td>Inlay Hints, Semantic Highlighting, Code Lenses, Format on Save</td><td>Kapcsolók; a tippek és a lencsék a soruk vége után jelennek meg</td></tr>
+<tr><td>Show Problems</td><td>A projekt minden hibája és figyelmeztetése szerkeszthető részletként a keresési eredmények paneljén, minden üzenet a sorai alatt</td></tr>
+<tr><td>Inlay Hints, Semantic Highlighting, Code Lenses, Linked Editing, Document Colors</td><td>Kapcsolók; a tippek és a lencsék a soruk vége után jelennek meg</td></tr>
 </tbody>
 </table>
 <figure><img src="/docs-img/lsp-symbols-inlay.webp" alt="Beágyazott tippek Rust-függvényhívások után a paramétertípusokkal, és a paletta a fájl szimbólumaival a @ begépelése után"><figcaption>Beágyazott tippek, és a palettán a <code>@</code> a fájl szimbólumaihoz.</figcaption></figure>
 
 <h2>Hogyan települnek a szerverek</h2>
-<p>Ha olyan fájlt nyit meg, amelynek a szervere nincs a számítógépén, a NotepadEX egyszer, a háttérben telepíti, és amikor elkészült, elindítja. Az állapotsor mutatja a folyamatot.</p>
+<p>Ha olyan fájlt nyit meg, amelynek a szervere nincs meg a gépén, a NotepadEX telepítés előtt megkérdezi. Az állapotsor például ezt mutatja: <b>Install taplo?</b> Kattintson rá a szerver, a verziója és a forrása megtekintéséhez, és válasszon:</p>
+<ul>
+<li>A(z) <b>Telepítés</b> a háttérben telepíti, és elindítja, ha kész. Az állapotsor mutatja az előrehaladást.</li>
+<li>A(z) <b>Not Now</b> a NotepadEX újraindítása után újra kérdez.</li>
+<li>A(z) <b>Don't Ask Again</b> kihagyja ezt a szervert, amíg ki nem választja a palettán a <b>Language Server: Install for This Language</b> parancsot.</li>
+</ul>
 <table>
 <thead><tr><th>Fajta</th><th>Hogyan</th><th>Példák</th></tr></thead>
 <tbody>
-<tr><td>Letöltött</td><td>A rendszeréhez tartozó legújabb kiadás a szerver GitHub-kiadásai közül</td><td>rust-analyzer, clangd, lua-language-server, texlab, Eclipse JDT LS</td></tr>
+<tr><td>Letöltött</td><td>A rendszerének megfelelő kiadás a szerver GitHub-kiadásaiból</td><td>rust-analyzer, clangd, lua-language-server, texlab, Eclipse JDT LS</td></tr>
 <tr><td>npm</td><td>npm-mel telepítve. Ha nincs Node.js a számítógépen, a NotepadEX előbb letölti a Node.js LTS saját példányát</td><td>Pyright, a TypeScript-, HTML-, CSS- és JSON-szerverek, bash-language-server, ESLint, Tailwind CSS</td></tr>
 <tr><td>go, cargo, pip, gem, dotnet</td><td>Az adott eszközkészlet telepíti, ha megvan a számítógépén</td><td>gopls, ruby-lsp, cmake-language-server, OmniSharp</td></tr>
 <tr><td>Kézzel</td><td>Az állapotsor megmondja, mit kell telepíteni</td><td>Haskell (ghcup), OCaml (opam), Swift (az eszközkészlettel érkezik)</td></tr>
 </tbody>
 </table>
-<p>A szerverek a beállításmappa <code>lsp-servers</code> mappájában vannak. A <code>PATH</code> változóban már meglévő szerver mindig elsőbbséget élvez a letöltöttel szemben, így a saját maga által telepített verzió kerül használatra. Ha inkább kérésre szeretne telepíteni, állítsa be a <code>"auto_install": false</code> értéket (lásd lent), és használja a palettán a <b>Language Server: Install for This Language</b> parancsot.</p>
+<p>Projektmappában a NotepadEX előbb megkérdezi, <a href="/docs/files/workspace-and-projects/#trust">megbízik-e a mappában</a>, mert a szerver azt futtatja, amit a projekt fájljai mondanak. Linuxon és macOS-en a szerver <a href="/docs/files/workspace-and-projects/#program-access">a projektet és a saját fájljait</a> nyitja meg, a saját mappája többi részét nem.</p>
+<p>A szerverek a beállítások mappájában lévő <code>lsp-servers</code> mappában vannak. A(z) <code>PATH</code> útvonalon már meglévő szerver mindig előnyt élvez a letöltöttel szemben, így a saját maga telepített verziót használja. Ha kérdés nélkül szeretne szervereket telepíteni, állítsa be a(z) <code>"auto_install": true</code> értéket a(z) <code>lsp.json</code> fájlban (lent). A(z) <code>false</code> értékkel soha nem kérdez, és a palettán a <b>Language Server: Install for This Language</b> parancs telepít egyet.</p>
+<p>Minden NotepadEX a szerverek rögzített verzióit telepíti, nem az aznapi legújabbat. Letöltéseknél, npm- és Python-csomagoknál, Node.js és Java esetén azt is ellenőrzi, hogy a fájlok pontosan a vártak-e, és nem futtat módosított fájlt. A szerverek újabb verziói a NotepadEX újabb verzióival érkeznek. Két eszköz nincs rögzítve: a GitHub Copilot nyelvi szervere, amelynek a GitHub szerint frissnek kell lennie, és amit a Zed bővítményei töltenek le.</p>
 <p>Egyes szerverek a fő szerver mellett futnak: az ESLint, a Tailwind CSS és a Biome a TypeScript-szerver mellett, a Ruff a Pyright mellett. Az ESLint, a Tailwind CSS és a Biome csak olyan projektekben indul el, amelyekben megvan a konfigurációs fájljuk.</p>
 
 <h2>Beállítások: lsp.json</h2>
@@ -58,7 +71,10 @@ description: A NotepadEX nyelvi szervereket futtat kiegészítéshez, definíci�
   "inlay_hints": true,
   "semantic_tokens": false,
   "code_lens": false,
-  "auto_install": true,
+  "linked_edits": true,
+  "document_colors": true,
+  "update_imports_on_rename": true,
+  "auto_install": false,
   "servers": {
     "pyright": { "enabled": false },
     "rust-analyzer": { "settings": { "rust-analyzer": { "checkOnSave": true } } },
@@ -74,6 +90,36 @@ description: A NotepadEX nyelvi szervereket futtat kiegészítéshez, definíci�
 </ul>
 <p>A Zed-bővítmények is hozhatnak nyelvi szervereket; lásd: <a href="/docs/extensions/zed-extensions/">Zed-bővítmények</a>.</p>
 
+<h2 id="python">A Python-környezet kiválasztása</h2>
+<p>Python-fájlnál az állapotsor a projekt által használt környezetet mutatja, például <b>Python 3.12 (.venv)</b>. Kattintson rá másik választásához. A lista tartalmazza a projekthez talált venv-, uv- és Poetry-féle virtuális környezeteket és a conda-környezeteket, valamint a(z) <b>System Python (PATH)</b> elemet. A választás projektenként megmarad.</p>
+<p>Amíg nem választ, az érték <b>Automatic</b>: a projektben lévő virtuális környezet az első, a többi előtt a(z) <code>.venv</code> és <code>venv</code>. A fájl mappájában vagy egy fölötte lévőben keresi, a megnyitott mappáig vagy a tárolóig (illetve legfeljebb három mappával feljebb, ha a fájl egyikben sincs benne), akkor is, ha a projekt nyitva tartása közben hozza létre.</p>
+<p>Máshol lévő környezethez válassza a(z) <b>Link Environment Folder...</b>, Python-programhoz a(z) <b>Link Interpreter...</b> parancsot. Ezután minden projekt listájában szerepel, amíg meg nem nyomja a(z) <b>Unlink</b> gombot. A(z) <b>New Environment or Packages...</b> <a href="/docs/code/notebooks-and-repl/#packages">sablonból</a> készít egyet.</p>
+<p>A nyelvi szerverek, feladatok, tesztek, a hibakereső, az új terminálok és a <a href="/docs/code/notebooks-and-repl/#python-environment">notebookok</a> a környezetet használják.</p>
+<p>A Pyright, a basedpyright, a pylsp és a Ruff ezzel a környezettel indul, a <a href="/docs/code/tasks/">feladatok</a> és az új <a href="/docs/code/terminal/">terminálok</a> pedig aktivált állapotában futnak. Ez csak az asztali alkalmazásban van.</p>
+
+<h2 id="toolchains">A Node.js, Rust, Go vagy Java verziójának kiválasztása</h2>
+<p>JavaScript-, TypeScript-, Rust-, Go-, Java-, Kotlin-, Groovy- vagy Scala-fájlnál az állapotsor a projekt által használt verziót mutatja, például <b>Node.js 22.13</b>. Kattintson rá, hogy a gépre telepített verziók közül másikat válasszon. A választás projektenként megmarad; egy munkaterület csomagjai osztoznak rajta.</p>
+<table>
+<thead><tr><th>Nyelv</th><th>Megtalált verziók</th><th>Verziót kérő fájlok</th></tr></thead>
+<tbody>
+<tr><td>Node.js</td><td>nvm, fnm, Volta, nodenv, n, asdf, mise, Homebrew és a(z) <code>PATH</code> útvonalon lévő</td><td><code>.nvmrc</code>, <code>.node-version</code>, a Voltáé a(z) <code>package.json</code> fájlban</td></tr>
+<tr><td>Rust</td><td>A rustup eszközkészletei</td><td><code>rust-toolchain.toml</code>, amelyet a rustup maga olvas</td></tr>
+<tr><td>Go</td><td><code>go install golang.org/dl/...</code>, a go parancs által letöltöttek, goenv, gvm, asdf, mise, Homebrew és a rendszeré</td><td><code>.go-version</code>, valamint <code>go.mod</code>, amelyet a go parancs maga olvas</td></tr>
+<tr><td>Java</td><td>Az SDKMAN!, az IntelliJ IDEA, a Gradle, az asdf, a mise, a Homebrew, a rendszer mappáinak és a(z) <code>JAVA_HOME</code> JDK-i</td><td><code>.java-version</code>, <code>.sdkmanrc</code></td></tr>
+</tbody>
+</table>
+<p>A(z) <b>Automatic</b> beállítással a projekt azt a verziót kapja, amelyet egy ilyen fájl kér, a(z) <code>.tool-versions</code> vagy a(z) <code>mise.toml</code> fájlból is, különben a rendszerét. Ha az a verzió nincs telepítve, a lista jelzi; a NotepadEX nem telepíti. Verzió telepítése vagy ilyen fájl módosítása után válassza a(z) <b>Refresh Versions</b> parancsot a listában.</p>
+<p>A projekt <a href="/docs/code/tasks/">feladatai</a>, <a href="/docs/code/test-explorer/">tesztjei</a>, <a href="/docs/code/debugger/">hibakeresője</a>, formázói és új <a href="/docs/code/terminal/">termináljai</a> a verziót használják. Ugyanígy a rust-analyzer és a gopls, az Eclipse JDT LS pedig ezzel a JDK-val ellenőrzi a kódot. A JavaScript- és TypeScript-szerverek továbbra is saját Node.js-en futnak. A már nyitott terminál megtartja a verzióját, és a shell indítófájljai még módosíthatják.</p>
+<p>Ez az asztali alkalmazásban, a gépen lévő fájlokra vonatkozik. WSL-ben, SSH-n és fejlesztői konténerben az ott telepített verziót használja.</p>
+
+<h2 id="resting">A nem használt szerverek pihennek</h2>
+<p>A 30 perce nem használt nyelvi szerver leáll, hogy ne foglaljon memóriát. Ez akkor történik, ha egyik fájlja sem volt a képernyőn, vagy ha Ön semmit sem csinált a NotepadEX-ben. Az állapotsor ekkor <b>resting</b> jelzéssel mutatja, a megtalált hibák pedig ott maradnak.</p>
+<p>Magától újraindul, amikor visszatér valamelyik fájljához, és újra beolvassa a projektet, mint az első megnyitáskor. Az idő módosításához állítsa a(z) <code>lsp.json</code> fájlban a(z) <code>"rest_after"</code> értékét más percszámra, vagy <code>0</code> értékre, hogy a szerverek futva maradjanak.</p>
+
+<h2 id="memory">Ha egy szerver túl sok memóriát használ</h2>
+<p>A NotepadEX leállítja a gép memóriájának felénél többet használó szervert, mielőtt az mindent lelassítana, és jelzi Önnek. A szerver egyszer magától újraindul. Ha egy órán belül ugyanez történik, leállítva marad, amíg ki nem választja a <b>Language Server: Restart</b> parancsot.</p>
+<p>A(z) <b>Fájl &gt; Helper Programs</b> megmutatja, mennyi memóriát és processzoridőt használ minden nyelvi szerver, ügynök és MCP-szerver. Itt leállíthatja vagy újraindíthatja őket, és más korlátot vagy korlát nélkülit választhat. Az ügynökök az általuk futtatott buildek miatt túlléphetik a korlátot, de ha a gép memóriája majdnem elfogy, és <a href="/docs/files/windows-and-tabs/#sleeping-tabs">amit a NotepadEX maga felszabadít</a>, nem elég, a legnagyobb program leáll, az ügynökök is. A más gépen, konténerben vagy WSL-ben futó szervereket nem méri.</p>
+
 <h2>Platformonkénti megjegyzések</h2>
 <div class="os">
 <div data-os="windows">
@@ -83,8 +129,9 @@ description: A NotepadEX nyelvi szervereket futtat kiegészítéshez, definíci�
 <p>Elsőként a <code>PATH</code> változóban lévő szervert használja. A Dockból vagy az alkalmazások menüjéből indított alkalmazások rövidebb <code>PATH</code> változót kaphatnak, mint a terminál; ha a <code>~/.cargo/bin</code>, a <code>~/go/bin</code> mappába vagy nvm-mel telepített szerver nem található, adja meg a teljes elérési útját <code>command</code> értékként az <code>lsp.json</code> fájlban, vagy indítsa a NotepadEX-et terminálból.</p>
 </div><!-- /panel -->
 <div data-os="web">
-<p>A webalkalmazásban ezekhez van nyelvi szerver: <b>JSON</b>, <b>CSS</b> (SCSS, Less), <b>HTML</b>, <b>JavaScript</b> és <b>TypeScript</b>, <b>TOML</b> és <b>YAML</b>. Az alkalmazás részei, és a böngészőben futnak, így nincs mit telepíteni, és a szöveg nem kerül sehova. Egy szerver akkor töltődik le, amikor először nyit meg egy fájlt a nyelvén, utána internet nélkül is működik. Az olyan fájlokhoz, mint a <code>package.json</code> és a <code>Cargo.toml</code>, a szerver a fájl sémáját is letölti a <code>schemastore.org</code> oldalról.</p>
-<p>Ha a projekt mappáját munkaterületként nyitja meg, a szerverek a többi fájljában is keresnek: a definíciók, a hivatkozások és az átnevezés fájlokon át működnek, a TypeScript pedig olvassa a <code>node_modules</code> csomagjainak típusait. Az önmagában megnyitott fájl csak magában áll. A Python, a shell-szkriptek, a Vue, a Svelte, az Astro, a Markdown, az XML, a GraphQL, a Dockerfile, a Prisma és az Elm is kap szervert. A C, a C++, a C#, a Java, a Go, a Rust és még körülbelül 50 nyelv nevek alapján, típusok nélkül működik: a saját szervereikhez az asztali program kell, mert a böngésző nem tud programokat indítani.</p>
+<p>A webalkalmazásban nyelvi szerver van a következőkhöz: <b>JSON</b>, <b>CSS</b> (SCSS-sel és Lesszel), <b>HTML</b>, <b>JavaScript</b> és <b>TypeScript</b>, <b>TOML</b> és <b>YAML</b>, <b>Python</b> (basedpyright és Ruff), <b>shellszkriptek</b>, <b>Vue</b>, <b>Svelte</b> és <b>Astro</b>, <b>Markdown</b>, <b>XML</b>, <b>GraphQL</b>, <b>Dockerfile</b>, <b>Prisma</b> és <b>Elm</b>. A Batch, AutoIt és a többi szerver nélküli nyelv beépített motorja is működik ott. Mind az alkalmazás része, és a böngészőben fut, így nincs mit telepíteni, és a szöveg sehova nem kerül elküldésre. A szerver az adott nyelv fájljának első megnyitásakor töltődik le, utána offline is működik. Az olyan fájlokhoz, mint a(z) <code>package.json</code> és a(z) <code>Cargo.toml</code>, a szerver a fájl sémáját is letölti innen: <code>schemastore.org</code>, így ki tudja egészíteni a kulcsokat és ellenőrizni az értékeket. Elm esetén a(z) <code>elm.json</code> által megnevezett csomagokat a GitHubról tölti le.</p>
+<p>Nyissa meg a projektet a(z) <b>Fájl &gt; Mappa megnyitása munkaterületként</b> paranccsal, és a szerverek a többi fájlját is átnézik: a definíciók, hivatkozások és átnevezés fájlról fájlra haladnak, a HTML-osztályok a stíluslapjaikhoz vezetnek, a TypeScript pedig beolvassa a(z) <code>node_modules</code> mappában lévő csomagok típusait. Egy önmagában megnyitott fájl magában áll. A(z) <code>lsp.json</code> is működik, és a böngészőben tárolódik.</p>
+<p><b>C</b>, <b>C++</b>, <b>C#</b>, <b>Java</b>, <b>Ugrás</b>, <b>Rust</b>, <b>PHP</b>, <b>Ruby</b>, <b>Kotlin</b>, <b>Swift</b> és további körülbelül 50 nyelv egyetlen szerveren osztozik, amely azt olvassa, mi hol van definiálva. Vázlatot, projektszimbólumokat, definíciókat, hivatkozásokat, lebegő súgót, paraméterjavaslatokat és kiegészítést ad. Nevek alapján működik, típusokat nem ismer, ezért két azonos nevű dolog esetén mindkettőt látja, és csak egy függvényen belüli nevek nevezhetők át. A PHP, Ruby, Lua és Go az első szintaktikai hibákat is mutatja, a Go-kód pedig formázható. Egy <a href="/docs/extensions/zed-extensions/">Zed-bővítmény</a> elhozhatja az adott nyelvhez készült szervert, ahogy a PHP-bővítmény teszi, ha az csak Node.js-t igényel; ekkor a közös helyére lép. A programként futó szerverekhez, például a clangdhez vagy a rust-analyzerhez az asztali program kell, mert a böngésző nem tud programokat indítani.</p>
 </div><!-- /panel -->
 </div><!-- /os -->
 

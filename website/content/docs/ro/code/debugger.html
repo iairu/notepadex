@@ -19,20 +19,54 @@ description: Depanează programe în NotepadEX cu adaptoarele extensiilor Zed: p
 
 <h2>Ce afișează panoul</h2>
 <ul>
+<li><b>Threads</b>: fiecare fir de execuție al programului și dacă e în pauză. Clic pe unul ca să-i vezi stiva de apeluri și variabilele; butoanele de pas mută apoi acel fir.</li>
 <li><b>Call Stack</b>: funcțiile care au dus la această linie; dă clic pe una ca să ajungi acolo.</li>
 <li><b>Variables</b>: variabilele locale și valorile lor, care se desfac în câmpuri și elemente.</li>
-<li><b>Breakpoints</b>: toate punctele de întrerupere, ca să mergi la ele sau să le elimini.</li>
+<li><b>Breakpoints</b>: fiecare punct de întrerupere, de vizitat, dezactivat, editat sau eliminat.</li>
+<li><b>Stop on Exceptions</b>: tipurile de excepții care opresc programul.</li>
 <li><b>Output</b>: ce afișează programul și adaptorul, cu un câmp în care poți evalua o expresie în programul oprit.</li>
 </ul>
 
-<h2>Oprirea la excepții</h2>
-<p>La <b>Stop on Exceptions</b>, bifați tipurile de excepții la care programul trebuie să se oprească; fiecare adaptor le oferă pe ale sale. Lista apare după prima pornire a adaptorului, iar alegerea se păstrează pentru sesiunile următoare.</p>
+<h2>Oprire la excepții</h2>
+<p>La <b>Stop on Exceptions</b>, bifează tipurile de excepții la care să se facă pauză. Fiecare adaptor de depanare are tipurile lui: debugpy oferă excepțiile ridicate, neprinse și neprinse de utilizator, gdb oferă excepțiile C++ la aruncare, rearuncare sau prindere. Unele acceptă o condiție. Lista apare după ce adaptorul a pornit prima dată, iar alegerea ta e păstrată pentru sesiunile următoare.</p>
+<p>Când programul se oprește, panoul arată deasupra firelor tipul și mesajul excepției, dacă adaptorul le oferă.</p>
 
-<h2>Modificarea unei valori</h2>
-<p>Cât timp programul este în pauză, faceți dublu clic pe o valoare din <b>Variables</b> sau din panoul Watch, scrieți noua valoare și apăsați <kbd>Enter</kbd>; <kbd>Esc</kbd> anulează.</p>
+<h2>Schimbă o valoare</h2>
+<p>Cât programul e în pauză, dă dublu clic pe o valoare în <b>Variables</b> sau în panoul <b>Watch</b>, ori clic pe creionul ei. Scrie noua valoare așa cum ai scrie-o în limbajul programului, apoi apasă <kbd>Enter</kbd>, sau <kbd>Esc</kbd> ca să renunți. Programul continuă cu valoarea nouă. Dacă adaptorul o refuză, panoul spune de ce.</p>
 
 <h2>Condiții, logpoints și expresii urmărite</h2>
 <p><b>Edit Breakpoint</b> dă unui punct de întrerupere o condiție, un număr de treceri sau un mesaj scris în loc de oprire. <b>Zed Extensions &gt; Debug &gt; Watch</b> deschide un panou de expresii evaluate la fiecare oprire.</p>
+
+<h2 id="value-changes">Pauză când o valoare se schimbă</h2>
+<p>Ca să afli ce schimbă o valoare, lasă programul să îți spună. Cât e în pauză, deschide meniul <b>…</b> al unei variabile sau al unei expresii din panoul <b>Watch</b> și alege <b>Pause When It Changes</b>. <b>Continue</b>, iar programul se oprește la modificare, cu valoarea veche și cea nouă deasupra stivei de apeluri. Meniul îl poate opri și când valoarea e citită.</p>
+<p>În editor, selectează o expresie și folosește <b>Zed Extensions &gt; Debug &gt; Pause When Selection Changes</b>. Aceste puncte de întrerupere sunt în lista <b>Breakpoints</b>, de unde le elimini, și se termină odată cu sesiunea.</p>
+<p>Adaptorul de depanare trebuie să permită asta: CodeLLDB și GDB o fac, debugpy nu. Procesoarele urmăresc doar câteva locuri deodată, adesea patru. Elimină punctul de întrerupere de pe o variabilă locală după ce funcția ei a revenit, pentru că alte valori îi iau locul în memorie.</p>
+
+<h2 id="memory">Vizualizează memoria</h2>
+<p><b>Zed Extensions &gt; Debug &gt; Memory</b> arată octeții programului în pauză. Scrie o adresă sau o expresie, precum <code>0x7ffe10</code>, <code>&amp;count</code> sau <code>$sp</code>, ori alege <b>View Memory</b> din meniul <b>…</b> al unei variabile. Un pointer arată spre ce indică.</p>
+<ul>
+<li>Deplasează-te cu rotița mouse-ului, butoanele săgeată sau tastatura.</li>
+<li>Clic pe un octet ca să îl citești ca numere întregi și în virgulă mobilă. Tastează două cifre hexazecimale ca să îl modifici, dacă adaptorul poate scrie în memorie.</li>
+<li>După un pas, octeții modificați sunt roșii. O expresie este recalculată la fiecare oprire.</li>
+<li><code>??</code> este memorie care nu poate fi citită.</li>
+</ul>
+
+<h2 id="disassembly">Vizualizează codul mașină</h2>
+<p><b>Zed Extensions &gt; Debug &gt; Disassembly</b> arată instrucțiunile mașinii din jurul locului unde programul e în pauză, cu liniile sursă din care provin. Urmează programul și cadrul selectat în stiva de apeluri. Scrie o adresă sau un nume de funcție ca să te uiți în alt loc.</p>
+<ul>
+<li>Clic pe o instrucțiune ca să pui sau să elimini un punct de întrerupere pe ea.</li>
+<li><b>Step Over Instruction</b> și <b>Step Into Instruction</b> avansează cu o instrucțiune în loc de o linie.</li>
+<li>Registrele sunt la <b>Variables</b>.</li>
+</ul>
+<p>Memoria și codul mașină cer un adaptor pentru programe native, precum CodeLLDB sau GDB.</p>
+
+<h2 id="elsewhere">Depanează pe un server, într-un container sau în WSL</h2>
+<p>Când proiectul este un folder deschis prin SSH, într-un <a href="/docs/code/dev-containers/">container de dezvoltare</a> sau în <a href="/docs/code/wsl/">WSL</a>, depanatorul funcționează la fel, iar adaptorul de depanare și programul tău rulează acolo. Punctele de întrerupere, stiva de apeluri și rezultatele sunt cele ale fișierelor din editor.</p>
+<ul>
+<li>Scenariile sunt citite din <code>.zed/debug.json</code> și <code>.vscode/launch.json</code> ale folderului de acolo, iar sarcinile lor de build rulează acolo.</li>
+<li>Un adaptor descărcat de NotepadEX este copiat prima dată în <code>~/.cache/notepadex</code> pe server. Ce îi trebuie adaptorului, cum ar fi Python sau Node.js, trebuie instalat acolo.</li>
+<li>Nu trebuie deschis nimic în firewall: totul trece prin conexiunea SSH.</li>
+</ul>
 
 <p>Comenzile se găsesc și în paletă, ca <b>Debug: …</b>, și le poți atribui taste în Lista combinațiilor de taste, de exemplu <kbd>F9</kbd> pentru punctele de întrerupere și <kbd>F10</kbd> și <kbd>F11</kbd> pentru rularea pas cu pas.</p>
 <div class="callout"><p>Depanatorul are nevoie de programul desktop. Ceea ce un adaptor nu poate face, cum ar fi modificarea unei valori, nu este oferit.</p></div>

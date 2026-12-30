@@ -1,0 +1,87 @@
+<!--
+title: Inline Assist a dokončovanie
+seo: Inline Assist a AI dokončovanie pri písaní
+description: Prepíšte vybraný text popisom zmeny, získavajte sivé AI dokončenia pri kurzore počas písania a nechajte NotepadEX predpovedať ďalšiu úpravu.
+-->
+<h2>Inline Assist</h2>
+<p>Inline Assist mení vybraný text alebo píše nový text na mieste kurzora. Používa model alebo agenta zvoleného v paneli <a href="/docs/ai/agent-panel/">Agent Panel</a> a priamo v poli si môžete vybrať iný.</p>
+<figure><img src="/docs-img/inline-assist.webp" alt="Funkcia v editore s riadkami, ktoré by zmizli, na červenom pozadí a novými na zelenom pod nimi, a pod ňou pole Inline Assist: pokyn, model a tlačidlá Accept, Reject a Regenerate"><figcaption>Inline Assist ukáže zmenu v dokumente skôr, než ju prijmete.</figcaption></figure>
+<ol class="steps">
+<li>Vyberte text alebo umiestnite kurzor tam, kam má prísť nový text.</li>
+<li>Stlačte <kbd>Ctrl+Shift+I</kbd> alebo zvoľte <b>Úpravy &gt; Inline Assist...</b>.</li>
+<li>Napíšte, čo chcete, a stlačte <kbd>Enter</kbd>. Zmena sa ukáže priamo v dokumente: riadky, ktoré by zmizli, sú červené, nové zelené.</li>
+<li><b>Accept</b> (<kbd>Ctrl+Enter</kbd>) ju vloží ako jeden krok späť, <b>Reject</b> (<kbd>Esc</kbd>) nechá text bez zmeny a <b>Regenerate</b> sa opýta znova.</li>
+</ol>
+<p>Dokument sa nezmení, kým zmenu neprijmete. Pole ostáva na očiach, aj keď je zmena dlhšia než okno, a <b>&#9650;</b> a <b>&#9660;</b> prechádzajú na predchádzajúce a nasledujúce zmenené miesto.</p>
+<h3 id="inline-agents">Výber modelu alebo agenta</h3>
+<p>Zoznam vedľa pokynu obsahuje všetky modely z panela Agent Panel a na desktope aj <b>External Agents</b>, napríklad Claude Code, Gemini CLI a Codex. Pri agentovi ponúka druhý zoznam modely, ktoré agent poskytuje. To, čo vyberiete tu, sa vyberie aj v paneli Agent Panel.</p>
+<p>Agent odpovedá diffom rovnako ako model. Môže čítať ďalšie súbory projektu. Všetko, na čo žiada povolenie, napríklad zmenu súboru, mu NotepadEX odmietne, takže takéto úlohy zadajte v paneli Agent Panel.</p>
+<p>Program agenta beží ďalej na pozadí, takže ďalší Inline Assist nemusí čakať, kým sa spustí. Skončí, keď ho 30 minút nič nepoužíva, a každý Inline Assist začne tento čas odznova. Iný čas nastavíte cez <b>Predvoľby &gt; AI Agent &gt; Keep running for</b>; 0 ho ukončí hneď.</p>
+
+<h2>Dokončovanie počas písania</h2>
+<p><b>Úpravy &gt; AI Completion &gt; Completions as You Type</b> zobrazí sivým písmom pri kurzore, čo podľa modelu nasleduje, krátko po tom, ako prestanete písať.</p>
+<figure><img src="/docs-img/ai-completion-settings.webp" alt="Nastavenia AI Completion: začiarkavacie políčko na zobrazovanie dokončení pri písaní, server Ollama, model, pauza pred otázkou a najväčší počet riadkov"><figcaption>Nastavenia AI Completion.</figcaption></figure>
+<table>
+<thead><tr><th>Kláves</th><th>Čo robí</th></tr></thead>
+<tbody>
+<tr><td><kbd>Tab</kbd></td><td>Prijme celé dokončenie</td></tr>
+<tr><td><kbd>Ctrl+Right</kbd></td><td>Prijme ďalšie slovo</td></tr>
+<tr><td><kbd>Esc</kbd></td><td>Zahodí ho</td></tr>
+<tr><td><kbd>Alt+\</kbd></td><td>Vyžiada si ho hneď, aj keď je nastavenie vypnuté</td></tr>
+</tbody>
+</table>
+<p><b>AI Completion Settings...</b> určuje server, model, pauzu a najväčší počet riadkov dokončenia. Najrýchlejšie odpovedajú malé modely určené na dopĺňanie kódu, napríklad:</p>
+<pre><code>ollama pull qwen2.5-coder:1.5b</code></pre>
+
+<h2 id="built-in">Dokončovanie bez Ollama</h2>
+<p>Na desktope dokáže NotepadEX spustiť malý model sám. Nič sa nestiahne, kým o to nepožiadate, a všetko ostatné funguje aj bez neho.</p>
+<ol class="steps">
+<li>Zvoľte <b>Úpravy &gt; AI Completion &gt; AI Completion Settings...</b> a vyberte <b>Built in, offline</b>.</li>
+<li>Pri modeli stlačte <b>Download</b>. <b>Qwen2.5-Coder 0.5B</b> (874 MB) je rýchly a dobrý na dokončenie riadka. <b>Qwen2.5-Coder 1.5B</b> (1,9 GB) píše lepší kód a je dva- až trikrát pomalší.</li>
+<li>Zapnite <b>Show completions as you type</b>.</li>
+</ol>
+<p>Odvtedy funguje bez internetu a váš text ostáva na počítači. Počas používania model potrebuje 1 až 2,2 GB pamäte. Ďalšiu úpravu nepredpovedá. <b>Odstrániť</b> ho zasa odstráni.</p>
+
+<h2 id="next-edit">Vaša ďalšia úprava</h2>
+<p>Úprava často zanechá niečo, čo treba zmeniť inde: premenovaná premenná sa ešte používa pod starým názvom, nové pole alebo argument chýba tam, kde je potrebný. <b>Úpravy &gt; AI Completion &gt; Predict the Next Edit</b> ponúkne túto zmenu na danom mieste, so starým textom na červenom pozadí a novým riadkom v zelenom rámčeku. Je zapnuté, keď je zapnuté dokončovanie pri písaní.</p>
+<table>
+<thead><tr><th>Kláves</th><th>Čo robí</th></tr></thead>
+<tbody>
+<tr><td><kbd>Tab</kbd></td><td>Prejde na úpravu. Keď je kurzor na jej riadku, vykoná ju ako jeden krok späť a ponúkne ďalšiu</td></tr>
+<tr><td><kbd>Esc</kbd></td><td>Zahodí ju. To isté urobí písanie alebo pohyb kurzora</td></tr>
+<tr><td><kbd>Alt+F9</kbd></td><td>Vyžiada si ju hneď, aj keď je <b>Predict the Next Edit</b> vypnuté. Dokončovanie pri písaní musí byť zapnuté, pretože si pamätá nedávne úpravy</td></tr>
+</tbody>
+</table>
+<p>Ak je úprava mimo obrazovky, štítok na okraji textu povie, v ktorom riadku je. Úprava v jednom súbore vedie aj k ďalším: prepnite sa na súbor, ktorý používa to, čo ste zmenili, a zmena sa ponúkne tam.</p>
+<p>Funguje každý chatový alebo kódový model; tie, ktoré iba dopĺňajú stred, nie. Model s približne 3 miliardami parametrov nájde zreteľne viac než menší a <b>Model for edits</b> v okne nastavení môže byť iný než na dokončovanie:</p>
+<pre><code>ollama pull qwen2.5-coder:3b</code></pre>
+
+<h3 id="other-files">Čo sa posiela z iných súborov</h3>
+<p>Model dostáva vaše nedávne úpravy ako diffy a časti iných súborov, ktoré majú s textom okolo kurzora spoločné názvy: z otvorených dokumentov a zo súborov v tom istom priečinku, ktoré text spomína, napríklad import. Súbory, ktoré podľa názvu obsahujú tajné údaje (<code>.env</code>, kľúče, heslá), a šifrované dokumenty sa vynechávajú a <a href="/docs/ai/agent-panel/#hidden-secrets">heslá a kľúče v iných súboroch sú skryté</a>. Voľba <b>Send related parts of other files</b> v okne nastavení to vypne. Hostované modely z iných súborov nič nedostanú, kým nezaškrtnete aj <b>Also to hosted models</b>.</p>
+
+<h3 id="copilot">GitHub Copilot</h3>
+<p>Na desktope môže namiesto modelu dokončovať GitHub Copilot. Potrebujete účet GitHub s plánom Copilot; existuje aj bezplatný.</p>
+<ol class="steps">
+<li>Zvoľte <b>Úpravy &gt; AI Completion &gt; AI Completion Settings...</b> a vyberte <b>GitHub Copilot</b>.</li>
+<li>Stlačte <b>Install and Sign In</b>. Prvýkrát sa tým stiahne jazykový server Copilot od GitHubu, približne 150 MB.</li>
+<li>Stlačte <b>Copy Code and Open GitHub</b>, na stránke, ktorá sa otvorí, vložte kód a povoľte prístup.</li>
+<li>Zapnite <b>Show completions as you type</b>.</li>
+</ol>
+<p>Klávesy sú rovnaké a funguje aj <b>Predict the Next Edit</b>. Pre Copilot na serveri GitHub Enterprise zadajte jeho adresu do poľa <b>GitHub address</b>.</p>
+<p>Dokumenty, v ktorých dokončujete, sa posielajú na GitHub, okrem súborov, ktoré podľa názvu obsahujú tajné údaje, dokumentov, v ktorých NotepadEX nájde heslo alebo kľúč, a šifrovaných dokumentov. O ďalších otvorených súboroch a priečinkoch projektu sa Copilot dozvie, len keď zaškrtnete <b>Let Copilot use other open files and the project's folders</b>.</p>
+
+<h3 id="zeta">Zeta od Zed</h3>
+<p>Zeta 2.1 je model na predpovedanie úprav z editora Zed. Zed ho zverejňuje pod licenciou Apache 2.0 a NotepadEX ho môže používať na vašom vlastnom Ollama. Poskytuje dokončenia aj ďalšie úpravy, aj uprostred riadka. Do Zed sa nič neposiela a účet Zed nepotrebujete. Model nie je súčasťou NotepadEX.</p>
+<ol class="steps">
+<li>Nainštalujte <a href="https://ollama.com/download">Ollama</a> a spustite ho.</li>
+<li>Zvoľte <b>Úpravy &gt; AI Completion &gt; AI Completion Settings...</b> a vyberte <b>Zed's Zeta</b>.</li>
+<li>Stlačte <b>Download</b>. Ollama model stiahne raz, 5,1 GB z huggingface.co. <b>Odstrániť</b> ho zasa odstráni.</li>
+<li>Zapnite <b>Show completions as you type</b>.</li>
+</ol>
+<p>Potrebuje približne 6 GB pamäte a bez grafickej karty je pomalý. Sťahuje sa <a href="https://huggingface.co/mradermacher/zeta-2.1-GGUF">konverzia pre Ollama</a>, ktorú Zed nevytvoril; NotepadEX ju porovná so známym kontrolným súčtom a súbor, ktorý sa líši, vymaže.</p>
+<p>Ak už v Ollama máte Zeta 2 alebo 2.1, aj v inej veľkosti, vyberte <b>An AI model</b> a zvoľte ho tam. Funguje to aj vo webovej aplikácii.</p>
+
+<h3>Vo webovej aplikácii</h3>
+<p>Stránka komunikuje s Ollama z vášho prehliadača, takže Ollama musí stránku povoliť. Okno nastavení ukazuje presný príkaz, ktorý vyzerá takto:</p>
+<pre><code>OLLAMA_ORIGINS=https://www.notepadex.com ollama serve</code></pre>
+<p>Safari nedovoľuje webovým stránkam pripojiť sa k serveru na vašom počítači. Použite Chrome, Edge alebo Firefox.</p>

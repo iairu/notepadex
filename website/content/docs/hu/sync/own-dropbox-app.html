@@ -9,7 +9,7 @@ description: Regisztráljon ingyenes saját Dropbox-alkalmazást, hogy a szinkro
 
 <h2>Az alkalmazás regisztrálása</h2>
 <ol class="steps" data-howto="Saját Dropbox-alkalmazás használata a NotepadEX szinkronizálásához">
-<li>A NotepadEX-ben válassza a <b>Beállítások &gt; Dropbox Sync...</b> parancsot, és nyissa meg a <b>Your own Dropbox app</b> részt. Ha a Dropbox össze van kapcsolva, előbb kattintson az <b>Unlink</b> gombra: az alkalmazás csak leválasztott állapotban módosítható.</li>
+<li>A NotepadEX-ben válassza a(z) <b>Settings &gt; Cloud Sync...</b> parancsot, és nyissa meg a(z) <b>Your own Dropbox app</b> részt. Ha a Dropbox össze van kapcsolva, előbb válassza ezt: <b>Unlink</b>. Az alkalmazás csak összekapcsolás nélkül módosítható.</li>
 <li>Nyissa meg a <a href="https://www.dropbox.com/developers/apps/create" rel="noopener">Dropbox App Console</a> oldalt, és hozzon létre egy alkalmazást <b>Scoped access</b> és <b>App folder</b> beállítással, olyan névvel, amely nem tartalmazza a „Dropbox” szót, például <code>NotepadEX sync Alex</code>.</li>
 <li>A <b>Permissions</b> fülön jelölje be a <code>files.metadata.read</code>, a <code>files.content.read</code> és a <code>files.content.write</code> jogosultságot, majd kattintson a <b>Submit</b> gombra.</li>
 <li>A <b>Settings</b> fülön, az <b>OAuth 2 &gt; Redirect URIs</b> résznél adja hozzá mindkét címet pontosan úgy, ahogy a NotepadEX mutatja (használja a <b>Copy</b> gombokat): <code>http://127.0.0.1:48735/</code> és <code>https://www.notepadex.com/app/</code>. Az <b>Allow public clients (Implicit Grant &amp; PKCE)</b> maradjon engedélyezve. Alkalmazástitokra nincs szükség.</li>

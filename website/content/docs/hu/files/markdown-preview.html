@@ -12,7 +12,17 @@ description: A Nézet > Markdown Preview gépelés közben a szerkesztő mellett
 <li>Válassza a <b>Nézet &gt; Markdown Preview</b> parancsot, vagy futtassa a <b>View: Markdown Preview</b> parancsot a <a href="/docs/customize/title-bar-and-palette/">parancspalettáról</a> (<kbd>Ctrl+Shift+P</kbd>).</li>
 <li>Az előnézet mindig az éppen aktív Markdown-dokumentumot követi. A bezárásához válassza ismét a parancsot.</li>
 </ol>
-<p>Az előnézet megjeleníti a címsorokat, listákat, táblázatokat, feladatlistákat, kódblokkokat, idézeteket és hivatkozásokat. Egy fájl a kiterjesztése alapján számít Markdownnak, vagy ha a nyelvét Markdownra állítja.</p>
+<p>Az előnézet címsorokat, listákat, táblázatokat, feladatlistákat, kódblokkokat, idézeteket és hivatkozásokat jelenít meg. Azt is mutatja, amit az <a href="/docs/notes/live-markdown/">élő Markdown-szerkesztés</a> tesz: a kiemelő blokkokat, például <code>&gt; [!warning] Title</code>, a színükben, a(z) <code>==highlighted==</code> szöveget, a(z) <code>&lt;u&gt;</code>, <code>&lt;sup&gt;</code>, <code>&lt;sub&gt;</code> és <code>&lt;kbd&gt;</code> elemeket, a(z) <code>#tags</code> címkéket és a(z) <code>[[note links]]</code> hivatkozásokat, amelyek rájuk kattintva megnyitják a jegyzetet. Egy fájl a kiterjesztése alapján számít Markdownnak, vagy ha a nyelvét Markdownra állítja.</p>
+
+<h2 id="web-pictures">Képek a webről és hálózati szerverekről</h2>
+<p>A webes kép elárulja a webhelyének, hogy megnyitotta a dokumentumot. A hálózati szerveren lévő (<code>\\server\share</code>) arra késztetheti a Windowst, hogy elküldje neki a bejelentkezési adatait. Ezért egyik sem töltődik be magától. Helyette az ablak alján egy sáv nevezi meg a webhelyeket és szervereket:</p>
+<ul>
+<li>A(z) <b>Show</b> betölti ezeknek a webhelyeknek a webes képeit a NotepadEX bezárásáig.</li>
+<li>A(z) <b>Always Show</b> ettől kezdve minden webes képet betölt. A visszaállításhoz kapcsolja ki a(z) <b>Gépház &gt; Felhő és hivatkozások</b> pontban a(z) <b>Show web pictures without asking</b> beállítást.</li>
+<li>Hálózati szerver esetén a(z) <b>Show...</b> előbb a <a href="/docs/files/sessions-and-backup/#network-paths">Hálózati útvonal figyelmeztetéssel</a> kérdez rá.</li>
+<li>A(z) <b>Not Now</b> a NotepadEX bezárásáig elrejti a sávot ezeknél a webhelyeknél vagy szervereknél.</li>
+</ul>
+<p>A gépén lévő fájlok képei a korábbiak szerint jelennek meg, ahogy azok is, amelyek azon a szerveren vannak, ahonnan a dokumentumot megnyitotta. Ugyanez igaz az <a href="/docs/notes/live-markdown/">élő Markdown-szerkesztésre</a>, a jegyzetek felvételeire, a vásznakra, diagramokra, pull requestekre, issue-kra és az MI-válaszokra. Az export kihagyja, amit nem engedélyezett, és felsorolja.</p>
 
 <h2>Feladatlisták kipipálása az előnézetben</h2>
 <p>A feladatlisták négyzetei (<code>- [ ] item</code>) az előnézetben is kipipálhatók, és a dokumentum követi a változást: a szövegben a <code>[ ]</code> helyére <code>[x]</code> kerül, egyetlen visszavonható lépésként.</p>
