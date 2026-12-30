@@ -317,6 +317,7 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
                     if ui
                         .add_sized([75.0, 22.0], egui::Button::new("Cancel"))
                         .clicked()
+                        || ui.input(|i| i.key_pressed(egui::Key::Escape))
                     {
                         answer = Some(false);
                     }
