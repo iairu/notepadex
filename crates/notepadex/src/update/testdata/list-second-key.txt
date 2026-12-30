@@ -1,0 +1,7 @@
+untrusted comment: signature from minisign secret key
+RUSi+Kspeam4Q2D5hCoaOjLcQZdTir2TyyfvbWrujD60szXclrvvoWM4p4ANHJaV7E8aoP/C80w8hniWq2Rxan4if5c+JvungQ4=
+trusted comment: NotepadEX withdrawn versions
+MCv47wjw5CyUogVu5S2BV1PAECr+j7ugaVpZY9p0c8et8bEaDht2Qeoy0ciDZ2M0QsRARdthj2dL1oIpVw99Bw==
+NotepadEX withdrawn versions
+issued 2026-12-30T19:06:23Z
+expires 2027-03-30T19:06:23Z

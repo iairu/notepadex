@@ -11,5 +11,9 @@ crates/nex-grammar/vendor/harper-core/** text eol=lf linguist-vendored
 
 crates/notepadex/src/context_menu.xml text eol=lf
 
+# The signatures in it are for these very bytes.
+crates/notepadex/src/update/key-chain.txt -text
+crates/notepadex/src/update/testdata/** -text
+
 # eframe with changes (its NOTEPADEX.md).
 crates/notepadex/vendor/** linguist-vendored

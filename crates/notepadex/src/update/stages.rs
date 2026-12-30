@@ -35,6 +35,10 @@ pub struct Turn<'a> {
     pub signed: bool,
     /// The version that the user asked for: it does not wait.
     pub asked: Option<&'a str>,
+    /// The version that runs here was withdrawn: the next one does not wait.
+    pub hurry: bool,
+    /// Whether a version was withdrawn ([`super::trust`]).
+    pub withdrawn: &'a dyn Fn(&str) -> bool,
 }
 
 /// The place of this computer in the line for `version`: 0 to 99.
@@ -43,7 +47,7 @@ fn place(seed: &str, version: &str) -> u32 {
     u32::from_be_bytes([hash[0], hash[1], hash[2], hash[3]]) % 100
 }
 
-fn version(release: &Value) -> &str {
+pub fn version(release: &Value) -> &str {
     let tag = release["tag_name"].as_str().unwrap_or_default();
     tag.trim_start_matches(['v', 'V'])
 }
@@ -53,6 +57,9 @@ impl Turn<'_> {
     /// names the one for this copy, when there is one.
     pub fn has_come(&self, release: &Value, package: Option<&str>) -> bool {
         let version = version(release);
+        if (self.withdrawn)(version) {
+            return false;
+        }
         if self.asked == Some(version) {
             return true;
         }
@@ -82,6 +89,7 @@ impl Turn<'_> {
         };
         let place = place(self.seed, version);
         has(EVERYBODY)
+            || self.hurry
             || STAGES
                 .iter()
                 .any(|(hours, share)| self.now >= since + hours * 3600 && place < *share)
@@ -97,21 +105,29 @@ impl Turn<'_> {
         current: &str,
         package: impl Fn(&str) -> Option<String>,
     ) -> Option<&'r Value> {
-        let mut best: Option<&Value> = None;
-        for r in releases.as_array().into_iter().flatten() {
-            let v = version(r);
-            if r["draft"] != false
-                || r["prerelease"] != false
-                || !newer(v, best.map_or(current, version))
-            {
-                continue;
-            }
-            if self.has_come(r, package(v).as_deref()) {
-                best = Some(r);
-            }
-        }
-        best
+        newest(releases, current, |r| {
+            self.has_come(r, package(version(r)).as_deref())
+        })
     }
+}
+
+/// The newest of `releases` that is newer than `current` and `good`.
+pub fn newest<'r>(
+    releases: &'r Value,
+    current: &str,
+    good: impl Fn(&Value) -> bool,
+) -> Option<&'r Value> {
+    let mut best: Option<&Value> = None;
+    for r in releases.as_array().into_iter().flatten() {
+        if r["draft"] == false
+            && r["prerelease"] == false
+            && newer(version(r), best.map_or(current, version))
+            && good(r)
+        {
+            best = Some(r);
+        }
+    }
+    best
 }
 
 /// A random number for this computer. Without one it is in no early stage.
@@ -122,7 +138,7 @@ pub fn new_seed() -> Option<String> {
 }
 
 /// `2026-12-24T18:02:57Z`, as GitHub writes a time.
-fn seconds(time: &str) -> Option<i64> {
+pub fn seconds(time: &str) -> Option<i64> {
     let (day, clock) = time.strip_suffix('Z')?.split_once('T')?;
     Some(crate::todo::date::parse_iso(day)? * 86_400 + of_day(clock)?)
 }
@@ -181,6 +197,8 @@ mod tests {
             now,
             signed: true,
             asked: None,
+            hurry: false,
+            withdrawn: &|_| false,
         }
     }
 
@@ -244,6 +262,33 @@ mod tests {
         };
         assert!(asked.has_come(&paused, Some(MSI)));
         assert!(!asked.has_come(&release("9.1.1", &[PAUSED]), Some(MSI)));
+    }
+
+    #[test]
+    fn a_withdrawn_release_is_for_nobody() {
+        let now = signed_at() + 48 * HOUR;
+        let list = json!([release("9.1.2", &[EVERYBODY]), release("9.1.1", &[])]);
+        let t = Turn {
+            asked: Some("9.1.2"),
+            withdrawn: &|v| v == "9.1.2",
+            ..turn("x", now)
+        };
+        let found = t.newest(&list, "9.1.0", |_| Some(MSI.into()));
+        assert_eq!(found.map(version), Some("9.1.1"));
+        // who has a withdrawn one gets the next at once, but not a paused one
+        let hurry = |r: &Value| {
+            let come = |n: &i32| {
+                let seed = n.to_string();
+                let t = Turn {
+                    hurry: true,
+                    ..turn(&seed, signed_at())
+                };
+                t.has_come(r, Some(MSI))
+            };
+            (0..100).filter(come).count()
+        };
+        assert_eq!(hurry(&release("9.1.1", &[])), 100);
+        assert_eq!(hurry(&release("9.1.1", &[PAUSED])), 0);
     }
 
     #[test]
