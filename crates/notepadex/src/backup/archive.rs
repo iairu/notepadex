@@ -223,7 +223,7 @@ fn write_new(
     }
     if vault::locked() {
         // NotepadEX was locked meanwhile: the keys are not in it
-        return Err(LOCKED.into());
+        return Err(std::io::Error::other(LOCKED));
     }
     let mut passwords = BTreeMap::new();
     if parts.contains(&Part::Passwords) {
