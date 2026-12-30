@@ -6,6 +6,13 @@ edition.workspace = true
 license.workspace = true
 publish = false
 
+# Only for the fuzzer (src/fuzz.rs, tools/fuzz.py): no other build compiles it.
+[target.'cfg(nex_fuzz)'.dependencies]
+libfuzzer-sys = { version = "0.4.13", default-features = false, features = ["link_libfuzzer"] }
+
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ["cfg(nex_fuzz)"] }
+
 [dev-dependencies]
 nex-convert = { path = "../nex-convert" }
 nex-core = { path = "../nex-core" }
