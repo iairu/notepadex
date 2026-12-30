@@ -188,6 +188,9 @@ margins.fold_style|Editor/Gutter|Show Folds|Text Editor|editor.showFoldingContro
 editing.fold_commands_toggle|Editor/Gutter|Fold Commands Toggle|Text Editor|editor.foldingCommandsToggle|Whether Fold Current Level unfolds what is folded already.
 margins.change_history_margin|Editor/Gutter|Change History In Gutter|Text Editor|editor.changeHistory.gutter|Whether changed lines are marked in the gutter.
 margins.change_history_in_text|Editor/Gutter|Change History In Text|Text Editor|editor.changeHistory.text|Whether changed text is marked in the text.
+view.compare_modern_look|Editor/Diff|Modern Look|Text Editor/Diff Editor|diffEditor.modernLook|Whether comparisons, also those of the ComparePlus plugin, have softer colours and a bar along changed lines. Off is the classic look.|=true
+view.compare_unified|Editor/Diff|Unified View|Text Editor/Diff Editor|diffEditor.unified|Whether a comparison in the modern look is one column, with the lines that went above those that came.
+view.compare_hide_unchanged|Editor/Diff|Hide Unchanged Lines|Text Editor/Diff Editor|diffEditor.hideUnchangedRegions.enabled|Whether a comparison in the modern look leaves out the lines far from a change.
 view.scroll_bar_marks|Editor/Scrollbar|Scroll Bar Marks|Text Editor|editor.overviewRulerMarks|Whether the scroll bar shows changes, matches, bookmarks and errors.
 view.minimap|Editor/Minimap|Show|Text Editor/Minimap|editor.minimap.enabled|Whether to show the whole document small beside the text.
 view.breadcrumbs|Editor/Toolbar|Breadcrumbs|Workbench/Breadcrumbs|breadcrumbs.enabled|Whether to show the path of the file and of the place in it above the text.
