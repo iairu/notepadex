@@ -7047,6 +7047,7 @@ dependencies = [
  "getrandom 0.4.4",
  "hkdf",
  "hmac",
+ "libc",
  "lz4_flex",
  "memchr",
  "regex",

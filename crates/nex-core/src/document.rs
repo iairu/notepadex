@@ -14,6 +14,7 @@
 //!   is held with `\n` inside and written back with `\r`.
 
 use crate::asleep::{Bed, Bedding, Cell, Packed, Packer};
+use crate::secret::{Secret, Wiped};
 use crate::encoding::{decode, encode, Encoding, Eol};
 use std::collections::{BTreeSet, HashMap, HashSet};
 use std::io;
@@ -108,7 +109,7 @@ impl FileContent {
     pub fn to_bytes(&self) -> io::Result<Vec<u8>> {
         let plain = self.plain();
         match &self.encryption {
-            Some(e) => Ok(crate::age::encrypt(&plain, &e.password, e.armor)?),
+            Some(e) => Ok(crate::age::encrypt(&plain, e.password(), e.armor)?),
             None => Ok(plain),
         }
     }
@@ -320,7 +321,8 @@ pub trait FileFormat: Send + Sync {
 /// document is written, so its plain text never reaches the disk.
 #[derive(Clone)]
 pub struct Encryption {
-    password: String,
+    /// Empty while the document is [sealed](Document::seal).
+    password: Secret,
     /// Written ASCII-armored (`age -a`), as the file was when opened.
     pub armor: bool,
     id: u64,
@@ -337,7 +339,7 @@ impl PartialEq for Encryption {
 impl Eq for Encryption {}
 
 impl Encryption {
-    pub fn new(password: impl Into<String>, armor: bool) -> Self {
+    pub fn new(password: impl Into<Secret>, armor: bool) -> Self {
         static NEXT: AtomicU64 = AtomicU64::new(1);
         Encryption {
             password: password.into(),
@@ -359,7 +361,10 @@ impl Encryption {
     pub fn seal(&self, plain: &[u8]) -> Result<String, crate::age::Error> {
         let mut sealer = self.sealer.lock().unwrap_or_else(|e| e.into_inner());
         if sealer.is_none() {
-            *sealer = Some(crate::age::Sealer::new(&self.password)?);
+            if self.password.bytes().is_empty() {
+                return Err(crate::age::Error::Damaged("the password is locked away"));
+            }
+            *sealer = Some(crate::age::Sealer::new(self.password())?);
         }
         let sealed = sealer.as_ref().map(|s| s.seal(plain, true));
         let sealed = sealed.unwrap_or(Err(crate::age::Error::Damaged("key")))?;
@@ -367,17 +372,22 @@ impl Encryption {
     }
 
     pub fn password(&self) -> &str {
-        &self.password
+        self.password.as_str()
     }
-}
 
-impl Drop for Encryption {
-    /// Overwrites the password, so it does not linger in freed memory.
-    fn drop(&mut self) {
-        // SAFETY: zero bytes are valid UTF-8
-        for b in unsafe { self.password.as_bytes_mut() } {
-            unsafe { std::ptr::write_volatile(b, 0) };
-        }
+    /// Takes out the password, and what was made of it.
+    fn hide(&mut self) -> [Secret; 2] {
+        let sealer = std::mem::take(&mut self.sealer);
+        let sealer = sealer.lock().unwrap_or_else(|e| e.into_inner());
+        let sealer = sealer.as_ref().map(|s| s.secret()).unwrap_or_default();
+        let password = std::mem::replace(&mut self.password, Secret::from(""));
+        [password, Secret::from(sealer)]
+    }
+
+    /// Puts back what [`hide`](Self::hide) gave.
+    fn show(&mut self, [password, sealer]: [Secret; 2]) {
+        self.password = password;
+        self.sealer = Arc::new(Mutex::new(crate::age::Sealer::from_secret(sealer.as_str())));
     }
 }
 
@@ -599,6 +609,9 @@ pub struct Document {
     /// The bookmarked lines and the folded ones, while the document sleeps
     /// (the session is stored with them again and again).
     asleep_marks: (BTreeSet<usize>, BTreeSet<usize>),
+    /// The password of [`encryption`](Self::encryption), encrypted, while the
+    /// document is sealed.
+    hidden_password: Option<(Vec<u8>, Vec<u8>)>,
     /// See [`Document::outside`].
     outside: Option<u64>,
     /// See [`Document::lineage`].
@@ -748,6 +761,7 @@ impl Document {
             hidden: Vec::new(),
             fold_revision: 0,
             asleep_marks: Default::default(),
+            hidden_password: None,
             outside: None,
             lineage: next_lineage(),
         };
@@ -1041,7 +1055,7 @@ impl Document {
     /// `plain`, encrypted if the document is.
     fn sealed(&self, plain: Vec<u8>) -> io::Result<Vec<u8>> {
         match &self.encryption {
-            Some(e) => Ok(crate::age::encrypt(&plain, &e.password, e.armor)?),
+            Some(e) => Ok(crate::age::encrypt(&plain, e.password(), e.armor)?),
             None => Ok(plain),
         }
     }
@@ -1368,11 +1382,80 @@ impl Document {
         Some(Bedding(self.buffer.sleep(bed.packed), before))
     }
 
+    /// Whether the text is encrypted: see [`Document::seal`].
+    pub fn is_sealed(&self) -> bool {
+        self.buffer.asleep().is_some_and(|p| p.is_sealed())
+    }
+
+    /// Encrypts the text of a sleeping document in memory, its undo steps and
+    /// its password, with the next key of `keys`, which is not kept. True once
+    /// it is [sealed](Self::is_sealed).
+    ///
+    /// Until [`Document::unseal`] nobody can have the text: who asks for it
+    /// is ended ([`TextIsSealed`](crate::TextIsSealed)). What is known of a
+    /// document that sleeps is known on.
+    pub fn seal(&mut self, keys: &mut crate::TextKeys) -> bool {
+        let Some(packed) = self.buffer.asleep().filter(|p| !p.is_sealed()) else {
+            return self.is_sealed();
+        };
+        let (number, key) = keys.take();
+        // all of it, before any of it is let go of
+        let Some(sealed) = packed.sealed(number, &key) else {
+            return false;
+        };
+        let Some(steps) = self.settled.sealed(&key) else {
+            return false;
+        };
+        let mut hidden = None;
+        if let Some(e) = &mut self.encryption {
+            let parts = e.hide();
+            let seal = |s: &Secret| crate::asleep::seal_checked(&key, s.bytes());
+            hidden = seal(&parts[0]).zip(seal(&parts[1]));
+            if hidden.is_none() {
+                e.show(parts);
+                return false;
+            }
+        }
+        self.settled.hide(steps);
+        self.hidden_password = hidden;
+        self.since = Default::default();
+        self.buffer.put_packed(sealed);
+        true
+    }
+
+    /// Decrypts what [`Document::seal`] encrypted. False when `keys` are
+    /// others: it stays as it is then.
+    pub fn unseal(&mut self, keys: &mut crate::TextKeysAgain) -> bool {
+        let Some(packed) = self.buffer.asleep().filter(|p| p.is_sealed()) else {
+            return true;
+        };
+        let Some(key) = packed.sealed_with().map(|n| keys.key(n)) else {
+            return false;
+        };
+        let Some(open) = packed.opened(&key) else {
+            return false;
+        };
+        let Some(steps) = self.settled.opened(&key) else {
+            return false;
+        };
+        if let (Some(e), Some((password, sealer))) = (&mut self.encryption, &self.hidden_password) {
+            let open = |b: &[u8]| Some(Secret::new(&Wiped(crate::seal::open(&key, b)?)));
+            let Some(parts) = open(password).zip(open(sealer)) else {
+                return false;
+            };
+            e.show([parts.0, parts.1]);
+        }
+        self.hidden_password = None;
+        self.settled.show(steps);
+        self.buffer.put_packed(open);
+        true
+    }
+
     /// Puts `text` after that of a sleeping document, which sleeps on, and
     /// counts as saved: its file has the text already (View > Monitoring).
     /// It is no undo step. False when the document is awake.
     pub fn append_asleep(&mut self, text: &str) -> bool {
-        if !self.is_asleep() || self.is_dirty() {
+        if !self.is_asleep() || self.is_sealed() || self.is_dirty() {
             return false;
         }
         if text.is_empty() {
@@ -3506,6 +3589,58 @@ mod tests {
         let bed = doc.packer().expect("may sleep").pack();
         assert!(doc.sleep(bed).is_some());
         assert!(doc.is_asleep());
+    }
+
+    #[test]
+    fn a_sealed_document_has_no_text_until_it_is_opened() {
+        const LETTER: &str = "the text of a letter, FAKE SECRET\r\n";
+        let start = crate::seal::Key::random().unwrap();
+        let mut keys = crate::TextKeys::new(start.clone());
+        let mut docs: Vec<Document> = [0, 1, 60_000]
+            .map(|n| Document::from_bytes(LETTER.repeat(n).as_bytes()))
+            .into();
+        for (n, doc) in docs.iter_mut().enumerate() {
+            assert!(!doc.seal(&mut keys), "it is awake");
+            doc.insert("new ");
+            doc.insert("words ");
+            doc.undo();
+            doc.set_encryption((n == 1).then(|| Encryption::new("a password", true)));
+            let bed = doc.packer_unsaved().unwrap().pack();
+            assert!(doc.sleep(bed).is_some());
+            let of = |d: &Document| {
+                let is = (d.is_dirty(), d.can_undo(), d.can_redo(), d.is_encrypted());
+                (d.len_chars(), d.len_bytes(), d.len_lines(), d.revision(), is)
+            };
+            let before = of(doc);
+            assert_ne!(doc.settled.step_texts(), "");
+            assert!(doc.seal(&mut keys) && doc.is_sealed() && doc.is_asleep());
+            assert_eq!(of(doc), before);
+            assert!(!doc.append_asleep("more"));
+            assert_eq!(doc.settled.step_texts(), "");
+            if let Some(e) = doc.encryption() {
+                assert_eq!(e.password(), "");
+                assert!(e.seal(b"").is_err());
+            }
+            let asked = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| doc.text()));
+            assert!(asked.unwrap_err().is::<crate::TextIsSealed>());
+            assert!(doc.is_sealed());
+        }
+        // who took the keys that are left cannot open them
+        let mut later = crate::TextKeysAgain::new(keys.take().1);
+        let mut again = crate::TextKeysAgain::new(start);
+        for (n, doc) in docs.iter_mut().enumerate().rev() {
+            assert!(!doc.unseal(&mut later) && doc.is_sealed());
+            assert!(doc.unseal(&mut again) && !doc.is_sealed());
+            let text = LETTER.repeat([0, 1, 60_000][n]);
+            assert_eq!(doc.text(), format!("new {text}"));
+            doc.redo();
+            assert_eq!(doc.text(), format!("new words {text}"));
+            doc.undo();
+            doc.undo();
+            assert_eq!(doc.text(), text);
+            assert!(!doc.is_dirty() || n == 1);
+            assert_eq!(doc.encryption().map(|e| e.password()), (n == 1).then_some("a password"));
+        }
     }
 
     #[test]
