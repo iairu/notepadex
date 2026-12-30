@@ -24,6 +24,13 @@ names=$(gh api --paginate "repos/$GITHUB_REPOSITORY/contributors?per_page=100" \
   --jq '.[] | select(.type != "Bot") | .login' |
   awk -v owner="${GITHUB_REPOSITORY%%/*}" '$0 != owner && $0 != "claude" { print "@" $0 }')
 
+# People who helped without a commit of their own, with reports and debugging.
+# They are always named, after the others and only once.
+helpers='@assemblerbot
+@endmarsfr
+@Koaxz'
+names=$(printf '%s\n' "$names" "$helpers" | awk 'NF && !seen[tolower($0)]++')
+
 printf '%s\n' "$changes"
 if [ -n "$names" ]; then
   # a, b and c

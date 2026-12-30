@@ -200,12 +200,18 @@ pub struct Connection {
     spare: Option<Spare>,
     /// The models it said last, in any session.
     models: Option<Models>,
+    /// When it was used last, in egui's time.
+    used: f64,
 }
 
 /// The running agents.
 #[derive(Default)]
 pub struct Connections {
     pub list: Vec<Connection>,
+    /// The models of those that were ended because nothing used them.
+    models: HashMap<String, Models>,
+    /// Inline Assist used up its session: the next one is to be opened.
+    warm: bool,
 }
 
 impl Connections {
@@ -262,6 +268,7 @@ impl Connection {
             pending: HashMap::new(),
             spare: None,
             models: None,
+            used: ctx.input(|i| i.time),
         };
         let who = Who {
             kind: Kind::Agent,
@@ -306,6 +313,11 @@ impl Connection {
     fn opening(&self, place: &Place) -> bool {
         let is = |p: &Pending| matches!(p, Pending::SpareSession(at) if at == place);
         self.pending.values().any(is)
+    }
+
+    /// It was asked something that matters, and has not answered yet.
+    fn answering(&self) -> bool {
+        self.pending.values().any(|p| !matches!(p, Pending::Close))
     }
 
     /// Ends a session, and what it is doing.
@@ -476,6 +488,28 @@ pub(super) fn end_assist(a: &mut Agent) {
     let conn = t.external.and_then(|id| a.connections.get_mut(&id));
     if let (Some(conn), Some(session)) = (conn, t.session) {
         conn.end(&session);
+        a.connections.warm = true;
+    }
+}
+
+/// Opens the session for the next Inline Assist as soon as the last one is
+/// used up, so that it does not have to be waited for.
+fn warm_up(app: &mut App) {
+    let a = &app.agent;
+    if !a.connections.warm || a.assist.is_some() {
+        return;
+    }
+    let id = a.settings.external.clone();
+    let dir = cwd(app, &id);
+    let a = &mut app.agent;
+    a.connections.warm = false;
+    let here = std::slice::from_ref(&dir);
+    let ready = a.connections.get(&id).is_some_and(|c| {
+        let may = |open: &Vec<PathBuf>| crate::fence::covers(open, here);
+        c.state == ConnState::Ready && c.may_open.as_ref().is_none_or(may)
+    });
+    if ready && a.settings.keep_minutes > 0 {
+        open_spare(a, &id, &dir);
     }
 }
 
@@ -564,6 +598,10 @@ fn spare_opened(a: &mut Agent, id: &str, place: Place, r: Result<Value, super::r
             conn.request(method, params, Pending::SetSpareModel(want));
         }
     }
+    // (one for another folder, or other MCP servers)
+    if let Some(old) = conn.spare.take().filter(|s| s.session != session) {
+        conn.end(&old.session);
+    }
     conn.spare = Some(Spare {
         session,
         place,
@@ -585,16 +623,43 @@ fn no_longer(name: &str, model: &str, m: &Models) -> String {
     )
 }
 
-/// The agents that run but have no thread end, except the one picked.
-pub(super) fn end_unused(a: &mut Agent) {
-    let used: Vec<String> = std::iter::once(&a.thread)
-        .chain(&a.history)
-        .chain(&a.assist)
-        .filter(|t| t.session.is_some() || t.busy())
-        .filter_map(|t| t.external.clone())
-        .chain([a.settings.external.clone()])
-        .collect();
-    a.connections.list.retain(|c| used.contains(&c.spec.id));
+/// Every frame: ends the agents that nothing has used for as long as the
+/// settings keep them. A thread with an open session uses its agent, and so
+/// does Inline Assist while its prompt is open: the time starts over then.
+fn end_unused(a: &mut Agent, ctx: &egui::Context) {
+    if a.connections.list.is_empty() {
+        return;
+    }
+    let now = ctx.input(|i| i.time);
+    let keep = a.settings.keep_minutes as f64 * 60.0;
+    let picked = a.settings.external.clone();
+    let mut list = std::mem::take(&mut a.connections.list);
+    list.retain_mut(|c| {
+        let id = c.spec.id.as_str();
+        let own = |t: &Thread| t.external.as_deref() == Some(id);
+        let uses = |t: &Thread| own(t) && (t.session.is_some() || t.busy());
+        if a.threads().chain(&a.assist).any(uses)
+            || (a.inline.is_some() && picked == id)
+            || c.answering()
+        {
+            c.used = now;
+            return true;
+        }
+        // (why it failed is shown as long as it is picked)
+        if matches!(c.state, ConnState::Failed(_)) && picked == id {
+            return true;
+        }
+        let left = c.used + keep - now;
+        if left > 0.0 {
+            ctx.request_repaint_after(std::time::Duration::from_secs_f64(left));
+            return true;
+        }
+        if let Some(m) = c.models.take() {
+            a.connections.models.insert(id.to_string(), m);
+        }
+        false
+    });
+    a.connections.list = list;
 }
 
 impl Agent {
@@ -618,7 +683,9 @@ impl Agent {
     pub(super) fn agent_models(&self, id: &str) -> Option<&Models> {
         let own = self.thread.external.as_deref() == Some(id);
         let own = own.then_some(self.thread.models.as_ref()).flatten();
-        own.or_else(|| self.connections.get(id)?.models.as_ref())
+        let running = || self.connections.get(id)?.models.as_ref();
+        own.or_else(running)
+            .or_else(|| self.connections.models.get(id))
     }
 
     /// The model picked for external agent `id`: the thread's, else the
@@ -1020,6 +1087,8 @@ pub(super) fn start_again(a: &mut Agent, id: &str) {
 
 /// Every frame: what the agents sent.
 pub fn frame(app: &mut App, ctx: &egui::Context) {
+    end_unused(&mut app.agent, ctx);
+    warm_up(app);
     let mut i = 0;
     while i < app.agent.connections.list.len() {
         let got: Vec<Incoming> = match app.agent.connections.list[i].peer.as_ref() {

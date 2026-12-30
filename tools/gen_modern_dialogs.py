@@ -502,7 +502,8 @@ page("IDD_PREFERENCE_SUB_GENERAL",
               Gap(10), lbl("IDC_STATIC_DIALOG_FONT_SIZE", 22), cmb("IDC_COMBO_DIALOG_FONT_SIZE", 40))))
 
 page("IDD_PREFERENCE_SUB_TOOLBAR",
-     Card(None, Row(chk("IDC_CHECK_HIDE"), btn("IDC_TOOLBAR_CUSTOMIZE_BUTTON", 100)), new="Toolbar"),
+     Card(None, Row(chk("IDC_CHECK_HIDE"), btn("IDC_TOOLBAR_CUSTOMIZE_BUTTON", 100)),
+          chk("IDC_CHECK_WRAPTOOLBAR"), new="Toolbar"),
      Cols(Card(None,
                chk("IDC_RADIO_SMALLICON"), chk("IDC_RADIO_BIGICON"), chk("IDC_RADIO_SMALLICON2"),
                chk("IDC_RADIO_BIGICON2"), chk("IDC_RADIO_STANDARD"),
