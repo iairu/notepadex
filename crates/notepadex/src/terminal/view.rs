@@ -455,7 +455,7 @@ impl Pane {
             vec2(w, 28.0),
         );
         // it keeps the clicks from the text under it
-        let back = ui.interact(bar, find_id().with("bar"), Sense::click_and_drag());
+        let back = ui.interact(bar, find_id().with("bar"), Sense::CLICK | Sense::DRAG);
         crate::a11y::hidden(&back);
         ui.painter().rect_filled(bar, 3.0, t.dialog_bg);
         ui.painter()

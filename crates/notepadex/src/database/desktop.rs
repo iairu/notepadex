@@ -2092,7 +2092,7 @@ pub fn panel_ui(app: &mut App, ui: &mut Ui) {
         results_ui(db, ui, &t, &mut acts);
     });
     let id = ui.scope_id().with("db_split");
-    let resp = ui.interact(line.expand(3.0), id, Sense::drag());
+    let resp = ui.interact(line.expand(3.0), id, Sense::DRAG);
     let hot = resp.hovered() || resp.dragged();
     if hot {
         ctx.set_cursor_icon(if wide {

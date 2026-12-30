@@ -985,7 +985,7 @@ fn rebase_row(ui: &mut Ui, p: &mut Plan, i: usize, to: &mut Option<(usize, usize
             grip,
             // the commit's own, so a drag goes on while its row moves
             egui::Id::unique(("rebase_grip", &item.oid)),
-            egui::Sense::drag(),
+            egui::Sense::DRAG,
         )
         .on_hover_cursor(egui::CursorIcon::Grab)
         .on_hover_text("Drag to move the commit");

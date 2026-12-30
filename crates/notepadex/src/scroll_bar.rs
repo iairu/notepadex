@@ -24,7 +24,7 @@ pub fn scroll_bar(
         return None;
     }
     let id = ui.scope_id().with(("scroll_bar", vertical));
-    let resp = ui.interact(rect, id, Sense::click_and_drag());
+    let resp = ui.interact(rect, id, Sense::CLICK | Sense::DRAG);
     let (start, size) = if vertical {
         (rect.top(), rect.height())
     } else {

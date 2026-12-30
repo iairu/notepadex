@@ -144,7 +144,11 @@ impl App {
         // (In the web app the browser owns the window: nothing to drag. On
         // macOS the system does it: mac_window.rs.)
         if !IS_WEB && !mac_window::ON {
-            let drag = ui.interact(strip, Id::unique("titlebar-drag"), Sense::click_and_drag());
+            let drag = ui.interact(
+                strip,
+                Id::unique("titlebar-drag"),
+                Sense::CLICK | Sense::DRAG,
+            );
             crate::a11y::hidden(&drag);
             if drag.double_clicked() {
                 ctx.send_viewport_cmd(ViewportCommand::Maximized(!maximized));
@@ -263,7 +267,7 @@ impl App {
                 pos2(bar.right() - BUTTON_W * (3 - i) as f32, bar.top()),
                 vec2(BUTTON_W, bar.height()),
             );
-            let resp = ui.interact(r, Id::unique(("window-button", i)), Sense::click());
+            let resp = ui.interact(r, Id::unique(("window-button", i)), Sense::CLICK);
             crate::a11y::button(&resp, label);
             let hot = resp.hovered();
             if hot {
@@ -381,6 +385,9 @@ impl App {
         // Shift+Delete forgets a recent task. (Before plain Enter: that
         // matches Alt+Enter too.)
         let tasks_mode = self.palette.mode() == crate::palette::Mode::Tasks;
+        if tasks_mode {
+            crate::tab_order::leave(ctx);
+        }
         let task_keys = if tasks_mode {
             ctx.input_mut(|i| {
                 let ctrl_alt = i.consume_key(Modifiers::COMMAND | Modifiers::ALT, Key::Enter);
@@ -909,7 +916,7 @@ impl App {
         );
         for (i, (rect, direction, cursor)) in zones.into_iter().enumerate() {
             let resp = edges
-                .interact(rect, Id::unique(("window-edge", i)), Sense::drag())
+                .interact(rect, Id::unique(("window-edge", i)), Sense::DRAG)
                 .on_hover_cursor(cursor);
             crate::a11y::hidden(&resp);
             if resp.drag_started() {

@@ -523,7 +523,7 @@ pub fn overlay(app: &mut App, ui: &mut Ui, index: usize) {
         se: 5,
     };
     // a click between the buttons is not the text's
-    ui.interact(rect, Id::unique("inline_find"), Sense::click_and_drag());
+    ui.interact(rect, Id::unique("inline_find"), Sense::CLICK | Sense::DRAG);
     if ui.rect_contains_pointer(rect) {
         ctx.set_cursor_icon(egui::CursorIcon::Default);
     }

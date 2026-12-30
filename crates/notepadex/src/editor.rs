@@ -2765,6 +2765,7 @@ fn show_editor(
         view.focus = false;
     }
     if had_focus || pasted {
+        crate::tab_order::keeps(ui.ctx(), id);
         ui.memory_mut(|m| {
             m.set_focus_lock_filter(
                 id,

@@ -10,7 +10,7 @@ use egui::epaint::{ClippedShape, Shape, TextShape};
 use egui::{Color32, Key, Modifiers, Rect};
 use std::collections::BTreeSet;
 
-fn control(role: Role) -> bool {
+pub fn control(role: Role) -> bool {
     matches!(
         role,
         Role::Button

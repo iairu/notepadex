@@ -700,7 +700,7 @@ fn handles(ui: &mut Ui, v: &mut View, what: Chosen, at: &[(Pos2, Grip)], k: f32,
         let resp = ui.interact(
             Rect::from_center_size(*p, Vec2::splat(13.0)),
             id,
-            Sense::drag(),
+            Sense::DRAG,
         );
         if resp.hovered() || resp.dragged() {
             ui.ctx().set_cursor_icon(match grip {

@@ -1215,6 +1215,8 @@ fn window(
                     egui::TextEdit::multiline(text)
                         .font(look.font.clone())
                         .code_editor()
+                        // (Tab goes on to the next control)
+                        .lock_focus(false)
                         .desired_width(f32::INFINITY)
                         .desired_rows(rows)
                         .hint_text(hint),
