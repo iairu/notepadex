@@ -1,0 +1,41 @@
+<!--
+title: NotepadEX-insticksprogram
+seo: NotepadEX-insticksprogram för alla plattformar
+description: Installera NotepadEX:s insticksprogram, som körs i en sandlåda i Windows, macOS, Linux och webbappen, styr vad de får göra eller skriv ett i Rust.
+-->
+<p>Ett NotepadEX-insticksprogram är en enda <code>.wasm</code>-fil som körs i Windows, macOS, Linux och webbappen. Det kan lägga till kommandon, menyposter, paneler, markeringar i redigeraren och inställningar. Det körs i en sandlåda och kan bara göra det du tillåter.</p>
+<figure><img src="/docs-img/notepadex-plugins.webp" alt="Fönstret NotepadEX Plugins med knapparna Install Plugin, Install the Sample, Reload och Write a Plugin"><figcaption>Fönstret NotepadEX Plugins, före det första insticksprogrammet.</figcaption></figure>
+
+<h2>Installera ett insticksprogram</h2>
+<ol class="steps">
+<li>Välj <b>Insticksprogram &gt; NotepadEX Plugins...</b> och klicka på <b>Install Plugin...</b>.</li>
+<li>Välj <code>.wasm</code>-filen. NotepadEX visar vad insticksprogrammet begär.</li>
+<li>Avmarkera det du inte vill ge och klicka på <b>Allow and Turn On</b>. Ingenting i insticksprogrammet körs innan dess.</li>
+</ol>
+<p><b>Install the Sample</b> installerar TODO Lens, som markerar TODO och FIXME och listar dem i en panel.</p>
+
+<h2>Behörigheter</h2>
+<table>
+<thead><tr><th>Behörighet</th><th>Vad insticksprogrammet får göra</th></tr></thead>
+<tbody>
+<tr><td><code>documents:read</code></td><td>Läsa de öppna dokumenten, men aldrig lösenordsskyddade</td></tr>
+<tr><td><code>documents:write</code></td><td>Ändra öppna dokument och skapa nya</td></tr>
+<tr><td><code>workspace:read</code></td><td>Lista och läsa filerna i utforskarens mappar</td></tr>
+<tr><td><code>workspace:write</code></td><td>Skapa och skriva över filer där</td></tr>
+</tbody>
+</table>
+<p>Du kan ändra detta senare i samma fönster. En uppdatering som begär mer väntar på ditt svar igen. Fönstret har också varje insticksprograms inställningar och logg, och stänger av det eller tar bort det.</p>
+
+<h2>Skriv ett insticksprogram</h2>
+<p>Insticksprogram skrivs i Rust med biblioteket <code>nex-plugin</code>. Ett kommando som gör markeringen högljuddare är så här kort:</p>
+<pre><code>impl Plugin for Shout {
+    fn command(&amp;mut self, _id: &amp;str) -&gt; Result&lt;()&gt; {
+        let doc = Document::active()?;
+        let text = doc.selected_text()?;
+        doc.replace_selection(&amp;format!("{}!", text.to_uppercase()))
+    }
+}</code></pre>
+<p><a href="{{repo}}/blob/main/docs/PLUGIN_SDK.md">Pluginguiden</a> går igenom det första insticksprogrammet steg för steg och listar allt ett insticksprogram kan använda.</p>
+
+<h2>Andra slags tillägg</h2>
+<p>NotepadEX tar även <a href="/docs/extensions/notepad-plus-plus-plugins/">Notepad++-insticksprogram</a> i Windows och <a href="/docs/extensions/zed-extensions/">Zed-tillägg</a> i skrivbordsprogrammet.</p>

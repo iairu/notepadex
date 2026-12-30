@@ -24,6 +24,20 @@ description: NotepadEX 如何发现被其他程序修改的文件，询问或不
 <figure><img src="/docs-img/prefs-misc.webp" alt="首选项的其他页面，其中包括自动检测文件状态及其选项等设置"><figcaption>首选项 &gt; 其他。</figcaption></figure>
 <p>有未保存更改的文档绝不会在不询问的情况下重新加载，因为重新加载会丢弃你的更改。</p>
 
+<h2>保存时文件已被改动</h2>
+<p>即使关闭了文件状态自动检测，桌面版应用在保存前也会再查看一次文件。如果自你打开或上次保存以来另一个程序改过它，在你做出选择前什么都不写入：</p>
+<table>
+<thead><tr><th>按钮</th><th>作用</th></tr></thead>
+<tbody>
+<tr><td>比较</td><td>暂不保存，将你的文本与磁盘上的文件并排显示</td></tr>
+<tr><td>Merge...</td><td>打开合并编辑器，包含双方更改。只有双方都改过的行需要你决定。<b>Complete Merge</b> 保存结果</td></tr>
+<tr><td>Overwrite</td><td>保存你的文本。另一个程序的更改将丢失</td></tr>
+<tr><td>Save As...</td><td>将你的文本保存到另一个文件</td></tr>
+<tr><td>Cancel</td><td>不保存</td></tr>
+</tbody>
+</table>
+<p>仅被“碰过”、文本与之前相同的文件直接保存，不再询问。Excel 工作簿、受密码保护的文件和超过 16 MB 的文件不提供比较和合并。</p>
+
 <h2>跟踪日志文件</h2>
 <figure><img src="/docs-img/monitoring.webp" alt="处于监视模式的日志文件，标签页上显示监视图标，最新的行在底部"><figcaption>用视图 &gt; 监视文件跟踪的日志文件。</figcaption></figure>
 <ol class="steps" data-howto="在 NotepadEX 中跟踪日志文件">
@@ -32,5 +46,6 @@ description: NotepadEX 如何发现被其他程序修改的文件，询问或不
 <li>文档变为只读，每当文件增长时都会自动重新加载，并停留在最后一行。</li>
 <li>再次选择该命令即可停止。</li>
 </ol>
+<p>要以彩色查看级别、过滤行或与其他日志合并，请使用<a href="/docs/files/log-viewer/">日志查看器</a>。</p>
 <p>监视功能需要文档已保存为文件。如果想在启动时就跟踪某个文件，请运行 <code>notepadex -monitor app.log</code>。</p>
-<div class="callout"><p>网页版只能看到你打开的文件副本，而不是磁盘上的文件，因此既不会发现文件变更，也不能监视文件。</p></div>
+<div class="callout"><p>在 Chrome、Edge 和其他 Chromium 浏览器中，网页版会在几秒内察觉你打开的文件在磁盘上发生了变化。在其他浏览器中它只有你打开的那份副本。</p></div>

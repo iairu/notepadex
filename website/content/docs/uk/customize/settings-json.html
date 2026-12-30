@@ -1,0 +1,73 @@
+<!--
+title: settings.json
+seo: settings.json і параметри для однієї мови
+description: Налаштовуйте все в NotepadEX текстом, а табуляцію, перенесення та форматування для кожної мови чи проєкту — файлом settings.json у формі Zed.
+-->
+<p><b>Налаштування &gt; Налаштування</b> містить параметри Notepad++. Крім того, NotepadEX читає <code>settings.json</code> у формі Zed. Він може задати все, що й Preferences та меню «Подання», параметри, для яких там немає місця, і параметри лише однієї мови.</p>
+<figure><img src="/docs-img/settings-json.webp" alt="Новий settings.json: коментарі про призначення файлу та параметри, які можна ввімкнути, для всіх файлів і окремих мов"><figcaption>settings.json, який створює NotepadEX, перелічує параметри, які можна ввімкнути.</figcaption></figure>
+<p>Відкрийте його через <b>Edit settings.json...</b> унизу вікна Preferences. Першого разу він створюється з шаблону з коментарями. Проєкт може мати власний <code>.zed/settings.json</code> у кореневій теці.</p>
+<pre><code>{
+  "tab_size": 4,
+  "show_whitespaces": "none",
+  "languages": {
+    "Python": { "tab_size": 4, "hard_tabs": false, "format_on_save": "on" },
+    "Makefile": { "hard_tabs": true },
+    "Markdown": { "soft_wrap": "preferred_line_length", "preferred_line_length": 80 }
+  }
+}</code></pre>
+<p>Зміни застосовуються, щойно файл збережено. Якщо в ньому є помилка, рядок стану показує де, а попередній вміст діє, доки файл не збережуть без неї. Коментарі та кінцеві коми дозволені.</p>
+
+<h2>Клавіші</h2>
+<table>
+<thead><tr><th>Клавіша</th><th>Що вона робить</th></tr></thead>
+<tbody>
+<tr><td><code>tab_size</code></td><td>Ширина табуляції та розмір відступу, від 1 до 64</td></tr>
+<tr><td><code>hard_tabs</code></td><td><code>true</code> відступає табуляцією, <code>false</code> пробілами</td></tr>
+<tr><td><code>backspace_unindents</code></td><td>З <code>true</code> клавіша <kbd>Backspace</kbd> у відступі прибирає цілий рівень</td></tr>
+<tr><td><code>auto_indent</code></td><td>Вмикає чи вимикає автовідступ</td></tr>
+<tr><td><code>soft_wrap</code></td><td><code>"none"</code>, <code>"editor_width"</code>, <code>"preferred_line_length"</code> або <code>"bounded"</code></td></tr>
+<tr><td><code>preferred_line_length</code></td><td>Стовпець, на якому переносяться рядки, без нього 80</td></tr>
+<tr><td><code>show_whitespaces</code></td><td><code>"all"</code> показує пробіли та табуляції, <code>"none"</code> ховає їх</td></tr>
+<tr><td><code>remove_trailing_whitespace_on_save</code></td><td>Обрізає кінці рядків під час збереження</td></tr>
+<tr><td><code>ensure_final_newline_on_save</code></td><td>Завершує файл переносом рядка під час збереження</td></tr>
+<tr><td><code>use_autoclose</code></td><td><code>false</code> припиняє вставляння закривних дужок і лапок</td></tr>
+<tr><td><code>syntax_errors</code></td><td><code>false</code> припиняє підкреслення неправильного синтаксису</td></tr>
+<tr><td><code>deceptive_characters</code></td><td><code>false</code> припиняє позначення невидимих, перевернутих і схожих символів</td></tr>
+<tr><td><code>gutter.line_numbers</code></td><td><code>false</code> ховає номери рядків</td></tr>
+<tr><td><code>formatter</code>, <code>format_on_save</code>, <code>prettier</code></td><td>Див. <a href="/docs/code/formatting/">Форматування</a></td></tr>
+<tr><td><code>buffer_font_features</code>, <code>buffer_font_fallbacks</code></td><td>Див. <a href="/docs/customize/fonts/">Шрифти</a></td></tr>
+<tr><td><code>sleep_tabs_after</code></td><td>Скільки хвилин минає, перш ніж невикористана вкладка <a href="/docs/files/windows-and-tabs/#sleeping-tabs">засинає</a> (10; <code>0</code> — ніколи)</td></tr>
+<tr><td><code>tabs_memory_limit</code></td><td>Приблизна кількість мегабайтів, які можуть займати всі відкриті вкладки разом, перш ніж невидимі <a href="/docs/files/windows-and-tabs/#sleeping-tabs">заснуть</a> раніше (256; <code>0</code> — без обмежень)</td></tr>
+<tr><td><code>terminal.shell_integration</code>, <code>terminal.restore</code></td><td><code>false</code> вимикає позначки біля команд або повернення терміналів останнього сеансу</td></tr>
+<tr><td><code>terminal.keep_running</code></td><td><code>false</code> завершує оболонки разом із NotepadEX замість того, щоб вони <a href="/docs/code/terminal/#programs-that-keep-running">працювали далі</a> під час його оновлення чи перезапуску</td></tr>
+<tr><td><code>terminal.warn_before_paste</code></td><td><code>false</code> вставляє в термінал без <a href="/docs/code/terminal/#paste">запитання</a></td></tr>
+</tbody>
+</table>
+
+<h2 id="all">Усі параметри</h2>
+<p>Ваш власний <code>settings.json</code> має розділ для кожної сторінки Preferences, для меню «Подання» та для вікон, як-от Spell Check, Agent Panel і HEX-Editor:</p>
+<pre><code>{
+  "tab_bar": { "vertical": true },
+  "dark_mode": { "mode": "system", "tone": "blue" },
+  "view": { "minimap": true, "zoom": 2 }
+}</code></pre>
+<p>Натисніть <b>All settings</b> унизу вікна Preferences, щоб перелічити всі в новій вкладці: що кожен робить, які значення приймає та яке зараз. Скопіюйте потрібне у свій <code>settings.json</code>.</p>
+<ul>
+<li>Записане у файлі має пріоритет над Preferences. Коли ви змінюєте такий параметр у Preferences чи в меню, NotepadEX записує нове значення у файл і не чіпає ваших коментарів.</li>
+<li>Приберіть параметр із файлу, і знову діятиме попереднє значення.</li>
+<li><code>.zed/settings.json</code> проєкту не може задавати такі параметри, тож відкрита вами тека не може змінити програму.</li>
+<li>Паролі, токени та ключі API ніколи не потрапляють у файл.</li>
+<li>Вебзастосунок не читає <code>settings.json</code>.</li>
+</ul>
+
+<h2>Який параметр перемагає</h2>
+<p>Від найслабшого до найсильнішого:</p>
+<ol>
+<li>Налаштування</li>
+<li>Ваш <code>settings.json</code></li>
+<li><code>.zed/settings.json</code> проєкту</li>
+<li>Блок мови документа у вашому файлі</li>
+<li>Блок мови у файлі проєкту</li>
+<li><code>.editorconfig</code> файлу</li>
+</ol>
+<p>Мовний блок знаходиться за назвою мови в меню Language або в Zed, наприклад <code>"C++"</code> чи <code>"Shell Script"</code>.</p>

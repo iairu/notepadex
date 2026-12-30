@@ -13,7 +13,7 @@ description: Führen Sie Builds, Tests und Skripte als Tasks aus: tasks.json von
 <li><b>Ausführen &gt; Rerun Last Task</b> führt den letzten erneut aus.</li>
 <li><b>Ausführen &gt; Stop Task</b> beendet den laufenden.</li>
 </ul>
-<p>Die Ausgabe des Tasks erscheint im Fenster <a href="/docs/code/terminal/">Terminal</a>, markiert mit ▶ während er läuft, mit ✓ bei Erfolg und mit ✗ bei einem Fehler.</p>
+<p>Die Ausgabe des Tasks erscheint im <a href="/docs/code/terminal/">Terminal</a>-Fenster, mit ▶ markiert, solange er läuft, ✓ bei Erfolg und ✗ bei Fehlschlag. <b>(restricted)</b> neben seinem Namen bedeutet, dass er im <a href="/docs/files/workspace-and-projects/#restricted-mode">eingeschränkten Modus</a> läuft, wie in einem nicht vertrauten Ordner.</p>
 
 <h2>Fehler im Editor</h2>
 <p>Wenn ein Task einen Fehler mit Datei und Zeile ausgibt, unterstreicht NotepadEX ihn in dieser Datei: Fehler rot, Warnungen gelb. Halten Sie den Mauszeiger darauf, um die Meldung zu sehen. <b>Plugins &gt; Language Server &gt; Show Problems</b> listet sie für alle Dateien auf, zusammen mit den Meldungen der Sprachserver, und die Statusleiste zählt sie.</p>
@@ -78,7 +78,7 @@ description: Führen Sie Builds, Tests und Skripte als Tasks aus: tasks.json von
 <p>Eine Erweiterung, die eine Sprache hinzufügt, kann dafür Tasks in <code>languages/&lt;name&gt;/tasks.json</code> im Format von Zed mitbringen. Sie werden für Dokumente in dieser Sprache angezeigt, solange die Erweiterung aktiviert ist.</p>
 
 <h2>Tasks in der Web-App</h2>
-<p>Die Web-App führt JavaScript im Browser aus, in einem Worker im Hintergrund. Ein einmaliger Befehl läuft als JavaScript, und ein Task, der <code>node</code>, <code>deno</code>, <code>bun</code> mit einem geöffneten Dokument startet, führt dieses Dokument aus. Die Ausgabe erscheint in einem eigenen Tab, und <b>Ausführen &gt; Stop Task</b> beendet sie. Der Browser hat keine Projektordner, daher stammen die Tasks aus geöffneten Dokumenten namens <code>tasks.json</code>; <b>Ausführen &gt; Edit Project Tasks</b> legt eines an.</p>
+<p>Die Web-App führt JavaScript im Browser aus, in einem Hintergrund-Worker. Ein einmaliger Befehl läuft als JavaScript, und ein Task, der <code>node</code>, <code>deno</code> oder <code>bun</code> auf einem geöffneten Dokument ausführt, führt dieses Dokument aus. Die Ausgabe erscheint in einem eigenen Tab, und <b>Ausführen &gt; Stop Task</b> stoppt ihn. Tasks kommen aus geöffneten Dokumenten namens <code>tasks.json</code>; <b>Ausführen &gt; Edit Project Tasks</b> erstellt eines.</p>
 
 <h2>Das klassische Menü Ausführen</h2>
 <p><b>Ausführen &gt; Externes Programm ausführen</b> (<kbd>F5</kbd>) stammt aus Notepad++: Geben Sie einen Befehl mit Variablen wie <code>$(FULL_CURRENT_PATH)</code> ein und führen Sie ihn aus, oder <b>Speichern</b> Sie ihn unter einem Namen und einem Tastenkürzel unten im Menü Ausführen. Diese Befehle starten ein Programm, zeigen aber seine Ausgabe nicht an; Tasks tun das.</p>

@@ -1,7 +1,7 @@
 <!--
 title: Tô sáng cú pháp và ngôn ngữ
 nav: Tô sáng cú pháp
-seo: Tô sáng cú pháp cho hơn 90 ngôn ngữ
+seo: Tô sáng cú pháp cho hơn 120 ngôn ngữ
 description: Cách NotepadEX tô sáng mã bằng tree-sitter cho mọi ngôn ngữ của Notepad++ và ngữ pháp từ tiện ích, cách đặt ngôn ngữ và cách đổi màu.
 -->
 <p>NotepadEX tô sáng mã bằng ngữ pháp tree-sitter, cùng bộ phân tích mà Zed sử dụng, cho gần như mọi ngôn ngữ Notepad++ hỗ trợ, và cho thêm nhiều ngôn ngữ khác từ tiện ích Zed. Bộ phân tích hiểu cấu trúc của mã, nên tên hàm, kiểu và từ khóa đều có màu riêng, và mã nằm bên trong mã khác, chẳng hạn JavaScript và CSS của một trang HTML hay các khối mã trong Markdown, được tô sáng theo đúng ngôn ngữ của nó.</p>
@@ -10,7 +10,7 @@ description: Cách NotepadEX tô sáng mã bằng tree-sitter cho mọi ngôn ng
 <h2>Ngôn ngữ của tài liệu</h2>
 <p>NotepadEX chọn ngôn ngữ theo phần mở rộng của tên tệp, hoặc theo các tên quen thuộc như <code>Makefile</code>, <code>CMakeLists.txt</code> và <code>Gemfile</code>. Thanh trạng thái hiển thị ngôn ngữ ở bên trái.</p>
 <ul>
-<li>Để thay đổi, hãy chọn một ngôn ngữ trong menu <b>Ngôn ngữ</b>, được sắp theo chữ cái đầu.</li>
+<li>Để đổi, chọn một ngôn ngữ trong menu <b>Ngôn ngữ</b>, được xếp theo chữ cái đầu, hoặc gõ tên nó vào bảng lệnh (<kbd>Ctrl+Shift+P</kbd>).</li>
 <li>Để dùng một ngôn ngữ cho phần mở rộng mà nó không nhận biết, hãy thêm phần mở rộng vào ô <b>Đuôi tập người dùng</b> của ngôn ngữ đó trong <b>Thiết đặt &gt; Cấu hình kiểu dáng</b>.</li>
 <li><b>Sở thích &gt; Ngôn ngữ</b> ẩn khỏi menu những ngôn ngữ bạn không bao giờ dùng, có thể biến menu thành một danh sách phẳng, và đặt kích thước tab cũng như dùng tab hay dấu cách cho từng ngôn ngữ.</li>
 <li>Trên dòng lệnh, <code>-l&lt;language&gt;</code> mở một tệp với ngôn ngữ chỉ định.</li>
@@ -25,7 +25,7 @@ description: Cách NotepadEX tô sáng mã bằng tree-sitter cho mọi ngôn ng
 <figure><img src="/docs-img/highlight-rust.webp" alt="Mã Rust ở chế độ tối với macro, thuộc tính, lifetime, kiểu và chuỗi có màu riêng biệt"><figcaption>Rust ở chế độ tối.</figcaption></figure>
 
 <h2>Thêm ngôn ngữ từ tiện ích</h2>
-<p>Cài một tiện ích Zed mang theo ngôn ngữ, như Kotlin, Zig, Elixir hay Svelte, từ <b>Zed Extensions &gt; Zed Extensions Manager</b>. Ngữ pháp của nó được biên dịch ở lần đầu tiên mở một tệp của ngôn ngữ đó, và ngôn ngữ xuất hiện trong menu Ngôn ngữ.</p>
+<p>Ngoài các ngôn ngữ của Notepad++, NotepadEX có sẵn Markdown, Kotlin, Zig, Elixir, Dart, Scala, Svelte, Vue, Astro, SCSS, Terraform, Dockerfile, GraphQL và hơn nữa. Với ngôn ngữ khác, cài một tiện ích Zed mang theo nó, như Roc hay Racket, từ <b>Zed Extensions &gt; Zed Extensions Manager</b>. Ngữ pháp của nó được biên dịch ở lần đầu mở tệp thuộc ngôn ngữ đó, và ngôn ngữ xuất hiện trong menu Ngôn ngữ.</p>
 <figure><img src="/docs-img/highlight-kotlin-extension.webp" alt="Một tệp Kotlin được tô sáng bằng ngữ pháp của tiện ích zedex kotlin"><figcaption>Kotlin, được tô sáng bằng ngữ pháp của một tiện ích.</figcaption></figure>
 
 <h2>Ngôn ngữ của riêng bạn</h2>
@@ -33,7 +33,17 @@ description: Cách NotepadEX tô sáng mã bằng tree-sitter cho mọi ngôn ng
 
 <h2>Cú pháp sai</h2>
 <p>Khi bạn gõ, NotepadEX gạch chân lượn sóng màu đỏ dưới cú pháp sai, chẳng hạn một dấu ngoặc không bao giờ được đóng, và đánh dấu đỏ trên thanh cuộn. Đặt chuột lên đó để xem sai ở đâu. Tính năng này không cần máy chủ ngôn ngữ và dùng được với hầu hết các ngôn ngữ, trong đó có JavaScript, TypeScript, Python, Java, C#, PHP, Go, Rust, Ruby, HTML, CSS, JSON, XML và YAML. Với C, C++, SQL, Pascal, PowerShell và ngôn ngữ từ tiện ích mở rộng, chỉ dấu ngoặc và dấu nháy thiếu nửa còn lại được đánh dấu, và trong C, C++ còn có một số dấu chấm phẩy bị thiếu.</p>
-<p>Để tắt, bỏ chọn <b>Sở thích &gt; Highlighting &gt; Underline incorrect syntax while typing</b>, hoặc đặt <code>"syntax_errors": false</code> cho một ngôn ngữ trong <a href="/docs/customize/settings-json/">settings.json</a>. Tệp trên 16 MB không được kiểm tra.</p>
+<p>Để tắt, bỏ chọn <b>Sở thích &gt; Tô sáng &gt; Underline incorrect syntax while typing</b>, hoặc đặt <code>"syntax_errors": false</code> cho một ngôn ngữ trong <a href="/docs/customize/settings-json/">settings.json</a>. Tệp trên 16 MB không được kiểm tra.</p>
+
+<h2>Ký tự đánh lừa</h2>
+<p>Một số ký tự khiến mã trông như một thứ khác. NotepadEX đánh dấu chúng trong mọi tài liệu, và một thanh ở cuối cửa sổ cho biết có bao nhiêu:</p>
+<ul>
+<li><b>Ký tự ẩn làm đổi thứ tự văn bản</b> có một vạch đỏ tại chỗ của chúng. NotepadEX hiển thị mã quanh chúng theo đúng thứ tự viết, trừ khi dòng có chữ Ả Rập hoặc Do Thái.</li>
+<li><b>Ký tự vô hình</b> cũng có vạch đỏ. Khi chúng giấu một đoạn văn bản, chú giải công cụ hiển thị đoạn đó.</li>
+<li><b>Chữ cái chỉ trông giống chữ Latinh</b>, như chữ Cyrillic “а” trong một tên, được đóng khung.</li>
+</ul>
+<p>Để chuột lên một dấu để xem có gì ở đó, hoặc nhấp chuột phải để xóa ký tự hay thay bằng chữ Latinh. Trên thanh, <b>Show Next</b> đi lần lượt từng cái, <b>Fix All</b> sửa tất cả trong một bước mà <b>Hoàn tác</b> hoàn tác được, và <b>Not Now</b> đóng thanh. Văn bản thường bằng ngôn ngữ khác và emoji không bị đánh dấu.</p>
+<p>Để tắt, bỏ đánh dấu <b>Sở thích &gt; Tô sáng &gt; Mark hidden and look-alike characters</b>, hoặc đặt <code>"deceptive_characters": false</code> cho một ngôn ngữ trong <a href="/docs/customize/settings-json/">settings.json</a>. Tệp lớn hơn kích thước trong <b>Sở thích &gt; Hiệu năng</b> (200 MB) không được kiểm tra, tệp trên 4 MB trong ứng dụng web cũng vậy.</p>
 
 <h2>Tắt tô sáng</h2>
 <p><b>Xem &gt; Syntax Highlighting</b> bật và tắt tô sáng cho mọi tài liệu. Tệp lớn cũng được tô sáng: trên 16 MB, chỉ phần quanh các dòng đang hiển thị được đọc, để chúng luôn nhanh.</p>

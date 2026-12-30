@@ -1,13 +1,13 @@
 title: 下載
 summary: 下載適用於 Windows、macOS 和 Linux 的 NotepadEX：安裝程式、可攜式套件和 SHA-256 摘要值，或直接在瀏覽器中執行網頁版。
 seotitle: 下載適用於 Windows、macOS 和 Linux 的 NotepadEX | NotepadEX
-updated: 2026-12-10
+updated: 2026-12-30
 ---
 <h1 class="title">下載</h1>
 <div class="notice">
   <p class="label">目前版本：{{version}}</p>
   <p class="actions">{{buttons}}</p>
-  <p class="small">可攜式套件、網頁版套件和 SHA-256 摘要值都在 <a href="{{latest}}">v{{version}} 版本頁面</a>上。第一個版本尚未進行程式碼簽署或公證，因此 Windows 和 macOS 在第一次開啟時會先詢問一次。</p>
+  <p class="small">可攜套件、網頁版套件和 SHA-256 摘要位於 <a href="{{latest}}">v{{version}} 版本頁面</a>。套件尚未經程式碼簽章或公證，因此 Windows 和 macOS 開啟前會詢問一次。</p>
 </div>
 
 <h2 class="heading">所有版本</h2>
@@ -24,12 +24,18 @@ updated: 2026-12-10
     <tr><td><code>NotepadEX-&lt;version&gt;-macos-universal.dmg</code>、<code>.zip</code></td><td>適用於 Apple 晶片和 Intel Mac 的 macOS 應用程式。把它拖曳到「應用程式」資料夾即可。</td></tr>
     <tr><td><code>notepadex_&lt;version&gt;_amd64.deb</code></td><td>適用於 64 位元 Debian、Ubuntu 及其衍生版本的套件。</td></tr>
     <tr><td><code>NotepadEX-&lt;version&gt;-linux-x64.tar.gz</code></td><td>適用於安裝了 GTK 3 的 64 位元 Linux 的可攜式套件。</td></tr>
+    <tr><td><code>NotepadEX-&lt;version&gt;-linux-x64.AppImage</code></td><td>單一檔案，可在大多數 64 位元 Linux 系統執行，無需安裝。</td></tr>
     <tr><td><code>NotepadEX-&lt;version&gt;-web.zip</code></td><td>以靜態檔案形式提供的網頁版，可架設在你自己的伺服器上。</td></tr>
     <tr><td><code>*.sha256</code></td><td>上述每個檔案的 SHA-256 摘要值，用來檢查下載的檔案。</td></tr>
+    <tr><td><code>*.sha256.minisig</code></td><td>每個摘要的簽章。參見<a href="/code-signing-policy/#check">查驗下載內容</a>。</td></tr>
+    <tr><td><code>*.patch</code></td><td>自較早版本以來的變更內容。NotepadEX 更新時自行下載。</td></tr>
     <tr><td>原始碼</td><td>來自 GitHub、已加上標籤的原始碼，提供 zip 和 tar.gz 格式。</td></tr>
   </tbody>
 </table>
 </div>
+<h2 class="heading" id="code-signing-policy">程式碼簽署政策</h2>
+<p>NotepadEX 正向 SignPath Foundation 申請為其 Windows 套件簽章：由 <a href="https://signpath.io/">SignPath.io</a> 提供免費程式碼簽署，憑證由 <a href="https://signpath.org/">SignPath Foundation</a> 提供。在此之前套件未簽章。<a href="/code-signing-policy/">程式碼簽署政策</a>說明誰核准版本以及如何查驗下載，<a href="/privacy/">隱私權政策</a>說明 NotepadEX 透過網際網路傳送什麼。</p>
+
 <p class="muted small">目前尚未提供 32 位元 x86 和 ARM64 版本。</p>
 
 <h2 class="heading" id="web-app">網頁版</h2>

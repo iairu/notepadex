@@ -13,55 +13,58 @@ description: अपने दस्तावेज़ पढ़ने और ब
 <li><b>पसंदगी (Preferences) &gt; Integrations</b> पर, <b>Connect</b> के नीचे अपना असिस्टेंट चुनें।</li>
 <li><b>Copy Setup</b> पर क्लिक करें और उसे वहाँ रखें जहाँ उसके नीचे की लाइन बताती है, जैसा नीचे की तालिका में है।</li>
 </ol>
-<p>जब तक आपने पोर्ट नहीं बदला, पता <code>http://127.0.0.1:39217/mcp</code> है।</p>
+<p>पता <code>http://127.0.0.1:39217/mcp</code> है, जब तक आपने पोर्ट न बदला हो। कॉपी किए setup में सर्वर की <a href="/docs/integrations/claude-mcp/#key">की</a> भी है, जो नीचे <code>&lt;key&gt;</code> के रूप में दिखाई गई है। 0.6.7 या पुराने से कॉपी किए setup में कोई नहीं और वह अस्वीकार होता है: फिर कॉपी करें।</p>
 
 <h2 id="clients">हर क्लाइंट इसे कहाँ रखता है</h2>
 <table>
 <thead><tr><th>क्लाइंट</th><th>सेटअप कहाँ जाता है</th></tr></thead>
 <tbody>
 <tr><td>Claude Code</td><td>कॉपी की गई <code>claude mcp add</code> कमांड टर्मिनल में चलाएँ</td></tr>
-<tr><td>Claude Desktop</td><td><b>Settings &gt; Developer &gt; Edit Config</b>, <code>claude_desktop_config.json</code> में</td></tr>
-<tr><td>Cursor</td><td><code>~/.cursor/mcp.json</code>, या किसी प्रोजेक्ट में <code>.cursor/mcp.json</code></td></tr>
-<tr><td>VS Code (GitHub Copilot)</td><td><code>.vscode/mcp.json</code>, या कमांड <b>MCP: Open User Configuration</b></td></tr>
+<tr><td>Claude Desktop</td><td><b>सेटिंग &gt; Developer &gt; Edit Config</b>, <code>claude_desktop_config.json</code> में</td></tr>
+<tr><td>Cursor</td><td><code>~/.cursor/mcp.json</code></td></tr>
+<tr><td>VS Code (GitHub Copilot)</td><td>वह फ़ाइल जो <b>MCP: Open User Configuration</b> कमांड खोलता है</td></tr>
 <tr><td>Windsurf</td><td><code>~/.codeium/windsurf/mcp_config.json</code></td></tr>
 <tr><td>Zed</td><td>Zed की <code>settings.json</code> (<b>zed: open settings</b>)</td></tr>
-<tr><td>OpenAI Codex CLI</td><td>कॉपी की गई <code>codex mcp add</code> कमांड टर्मिनल में चलाएँ</td></tr>
+<tr><td>OpenAI Codex CLI</td><td><code>~/.codex/config.toml</code></td></tr>
 <tr><td>Gemini CLI</td><td><code>~/.gemini/settings.json</code></td></tr>
 </tbody>
 </table>
+<p>setup को प्रोजेक्ट की किसी फ़ाइल, जैसे <code>.vscode/mcp.json</code>, में न डालें: की उसकी रिपॉज़िटरी में चली जाएगी।</p>
 
 <h3>क्या कॉपी होता है</h3>
 <h4>Cursor</h4>
 <pre><code>{
   "mcpServers": {
-    "notepadex": { "url": "http://127.0.0.1:39217/mcp" }
+    "notepadex": { "url": "http://127.0.0.1:39217/mcp", "headers": { "Authorization": "Bearer &lt;key&gt;" } }
   }
 }</code></pre>
 <h4>VS Code</h4>
 <pre><code>{
   "servers": {
-    "notepadex": { "type": "http", "url": "http://127.0.0.1:39217/mcp" }
+    "notepadex": { "type": "http", "url": "http://127.0.0.1:39217/mcp", "headers": { "Authorization": "Bearer &lt;key&gt;" } }
   }
 }</code></pre>
 <h4>Windsurf</h4>
 <pre><code>{
   "mcpServers": {
-    "notepadex": { "serverUrl": "http://127.0.0.1:39217/mcp" }
+    "notepadex": { "serverUrl": "http://127.0.0.1:39217/mcp", "headers": { "Authorization": "Bearer &lt;key&gt;" } }
   }
 }</code></pre>
 <h4>Zed</h4>
 <pre><code>{
   "context_servers": {
-    "notepadex": { "url": "http://127.0.0.1:39217/mcp" }
+    "notepadex": { "url": "http://127.0.0.1:39217/mcp", "headers": { "Authorization": "Bearer &lt;key&gt;" } }
   }
 }</code></pre>
 <h4>Codex CLI</h4>
-<pre><code>codex mcp add notepadex --url http://127.0.0.1:39217/mcp</code></pre>
+<pre><code>[mcp_servers.notepadex]
+url = "http://127.0.0.1:39217/mcp"
+http_headers = { "Authorization" = "Bearer &lt;key&gt;" }</code></pre>
 <h4>Gemini CLI</h4>
 <pre><code>{
   "mcpServers": {
-    "notepadex": { "httpUrl": "http://127.0.0.1:39217/mcp" }
+    "notepadex": { "httpUrl": "http://127.0.0.1:39217/mcp", "headers": { "Authorization": "Bearer &lt;key&gt;" } }
   }
 }</code></pre>
-<p>जो क्लाइंट सर्वर केवल प्रोग्राम के रूप में शुरू कर सकता है, वह Claude Desktop की तरह <code>notepadex --mcp-stdio</code> चला सकता है।</p>
+<p>जो क्लाइंट सर्वर को सिर्फ़ प्रोग्राम के रूप में शुरू कर सकता है, वह इसके बजाय Claude Desktop की तरह <code>notepadex --mcp-stdio</code> चला सकता है, की environment variable <code>NOTEPADEX_MCP_KEY</code> में।</p>
 <div class="callout"><p>असिस्टेंट को वही टूल मिलते हैं जो Claude को, जिनकी सूची <a href="/docs/integrations/claude-mcp/#tools">Claude कनेक्ट करें</a> पर है। उन्हें केवल पढ़ने देने के लिए MCP Server पेज पर <b>Allow changes to documents</b> से टिक हटाएँ।</p></div>

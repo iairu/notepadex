@@ -1,0 +1,25 @@
+<!--
+title: Tệp khổng lồ
+seo: Mở tệp nhiều gigabyte
+description: Mở ngay nhật ký và bản dump nhiều gigabyte trong NotepadEX, tìm, sửa và lưu mà không nạp vào bộ nhớ.
+-->
+<p>Tệp từ 512 MB trở lên mở ngay và ở lại trên đĩa. NotepadEX chỉ đọc các dòng trên màn hình và chỉ giữ thay đổi của bạn trong bộ nhớ. Thanh phía trên văn bản ghi <b>Huge file</b>.</p>
+<figure><img src="/docs-img/huge-file.webp" alt="Một tệp CSV ba triệu dòng với thanh Huge file phía trên, có ô để đi đến dòng và các nút Find, Open in Editor"><figcaption>Một tệp khổng lồ, với thanh phía trên văn bản.</figcaption></figure>
+
+<h2>Những gì hoạt động</h2>
+<ul>
+<li>Cuộn đến bất cứ đâu, số dòng, xuống dòng tự động, tô sáng, gập từng khối một, và <a href="/docs/files/monitoring/">theo dõi</a>.</li>
+<li><b>Tìm</b> (<kbd>Ctrl+F</kbd>) có phân biệt hoa thường, nguyên từ và biểu thức chính quy, cùng số lượng chỗ khớp.</li>
+<li><b>Thay thế</b> (<kbd>Ctrl+H</kbd>) và Replace All, gõ, cắt, sao chép, dán, hoàn tác và làm lại.</li>
+<li><b>Đi tới</b> đến một dòng, <code>+n</code> hoặc <code>-n</code> dòng từ đây, hoặc một vị trí như <code>50%</code>.</li>
+<li>Ghi và phát macro.</li>
+</ul>
+<p>Tìm kiếm, Replace All và lưu chạy ở nền, và bạn hủy được. Lưu ghi một tệp mới, nên đĩa cần đủ chỗ.</p>
+
+<h2 id="after-a-crash">Sau khi sập</h2>
+<p>NotepadEX ghi lại từng thay đổi chưa lưu khi bạn thực hiện, được mã hóa như <a href="/docs/files/sessions-and-backup/#encryption">văn bản chưa lưu</a> khác. Sau khi sập hoặc mất điện, lần khởi động sau đưa thay đổi của bạn trở lại, vẫn chưa lưu, và bạn hoàn tác được.</p>
+<p>Các thay đổi chỉ khớp với tệp nơi chúng được tạo ra. Nếu chương trình khác đổi tệp trước lần khởi động sau, NotepadEX báo cho bạn và mở văn bản bạn đã đưa vào thành tài liệu mới. Văn bản thêm vào cuối tệp thì không sao.</p>
+<p>Đóng NotepadEX vẫn hỏi có lưu tệp khổng lồ không.</p>
+
+<h2>Nạp toàn bộ tệp</h2>
+<p>Những gì cần toàn bộ văn bản, như Gập tất cả và plugin, cần <b>Open in Editor</b>. Nó nạp tệp tối đa 2 GB vào bộ nhớ với mọi tính năng. Lệnh <b>Huge File: Open on Demand / in Editor</b> trong bảng lệnh chuyển qua lại, cả với tệp nhỏ hơn.</p>

@@ -1,0 +1,46 @@
+<!--
+title: Végpontok közti titkosítás
+seo: Szinkronizált fájlok titkosítása a felhőben
+description: Titkosítsa a szinkronizált dokumentumokat, beállításokat és mappákat saját jelszóval, hogy a Dropbox, Google vagy Microsoft ne olvashassa őket.
+-->
+<p>Titkosítás nélkül a NotepadEX által szinkronizált fájlokat elolvashatja a tároló szolgáltatás, és bárki, aki ott bejut a fiókjába. <b>End-to-End Encryption</b> esetén az eszköze küldés előtt titkosítja őket, és csak az Ön eszközei tudják elolvasni. Mindenre kiterjed, amit a felhőszinkronizálás tárol: a nyitott dokumentumokra, munkamenetekre, beállításokra és szinkronizált mappákra, a nevekkel együtt. Ki van kapcsolva, amíg be nem kapcsolja.</p>
+<div class="note warn"><p>Ha elveszti a jelszót, és nem marad szinkronizáló eszköze, <b>a felhőben lévő minden elveszik</b>. A jelszót senki nem állíthatja vissza. Az eszközein lévő fájlok változatlanok maradnak.</p></div>
+
+<h2 id="turn-on">Bekapcsolás</h2>
+<ol class="steps" data-howto="A NotepadEX-szel szinkronizált fájlok titkosítása">
+<li>Frissítse a NotepadEX-et minden eszközén. A <a href="#older">régebbi verziók</a> nem tudják olvasni a titkosított fájlokat.</li>
+<li>Nyissa meg a(z) <b>Beállítások &gt; Cloud Sync...</b> ablakot egy összekapcsolt eszközön, és kattintson a(z) <b>Turn On...</b> gombra a(z) <b>End-to-End Encryption</b> alatt.</li>
+<li>Válasszon legalább 10 karakteres jelszót. Néhány véletlen szó jó jelszó. Mentse biztonságos helyre, például jelszókezelőbe.</li>
+<li>Kattintson a(z) <b>Turn On</b> gombra. A felhőben már meglévő adatok most titkosítódnak. Az ablak megmondja, hány fájl van hátra.</li>
+</ol>
+<p>Az olvasható fájlok csak azután törlődnek, hogy mindegyik titkosítva lett, és a másolatokat ellenőrizték. Addig a szinkronizálás szünetel. Folytathatja a munkát, és bezárhatja a NotepadEX-et: a következő indításkor folytatja.</p>
+<p>A Dropbox és a OneDrive egy ideig megőrzi a törölt fájlokat. Végleg a szolgáltatás weboldalán törölheti őket: a Dropboxban a <b>Deleted files</b> alatt, a OneDrive-ban a <b>Recycle bin</b> mappában.</p>
+
+<h2 id="devices">A többi eszköze</h2>
+<p>Mindegyik leállítja a szinkronizálást, és egyszer kéri a jelszót a(z) <b>Beállítások &gt; Cloud Sync...</b> ablakban. Az asztali program a kulcsot a rendszer hitelesítőadat-tárolójában tartja, vagy ha ilyen nincs, csak Ön által olvasható fájlban. A webalkalmazás a böngészőben tartja. A(z) <b>Unlink</b> eltávolítja.</p>
+
+<h2 id="password">A jelszó módosítása</h2>
+<p>Kattintson a(z) <b>Change Password...</b> gombra egy szinkronizáló eszközön. Nem kéri a régi jelszót, így akkor is használhatja, ha elfelejtette. A már szinkronizáló eszközöktől nem kérdez újra.</p>
+<p>Az új jelszó magát a kulcsot nem változtatja meg. Ha valaki ismeri a régi jelszót, és lemásolhatta a fájljait, kapcsolja ki, majd be újra a titkosítást.</p>
+
+<h2 id="older">Régebbi verziójú eszközök</h2>
+<p>A 0.6.8 előtti verzió számára a titkosított fájlok eltűntnek látszanak. Bezárja a mentetlen szöveg nélküli szinkronizált lapokat, és leállítja a mappák szinkronizálását, amelyek fájljai megmaradnak. Amit ott később módosít, olvashatóan kerül a felhőbe. A többi eszköz ablaka ekkor megmondja, hány fájl olvasható még: frissítse a régi eszközt, és kattintson a(z) <b>Encrypt Them</b> gombra.</p>
+
+<h2 id="visible">Amit a szolgáltatás továbbra is lát</h2>
+<ul>
+<li>Hogy hány dokumentum, munkamenet és mappa van, mekkorák a fájlok, hogy kettő közülük azonos-e, és hogy mikor változnak.</li>
+<li>Azokat a fájlokat, amelyeket Ön maga tesz a NotepadEX felhőbeli mappájába, almappákon belüli mappákban.</li>
+</ul>
+<p>Törölhet fájlokat vagy visszahozhat régebbieket, de a tartalmukat nem módosíthatja, és a NotepadEX <a href="#old-files">ezt észreveszi</a>. A saját eszközein lévő fájlokat ez nem titkosítja. Egyes fájlokhoz használja ezt: <b>Fájl &gt; Password Protection</b>.</p>
+
+<h2 id="old-files">Amikor a felhő régi fájlokat ad vissza</h2>
+<p>Minden eszköz megjegyzi minden látott fájl legújabb verzióját, az eszközei pedig titkosított nyilvántartást vezetnek a módosításaikról a felhőben. Ha egy fájl ott hiányzik vagy régi verziójú, és egyik eszköze sem rögzített ilyen változást, a NotepadEX békén hagyja a fájljait: nem zárul be lap, és semmi nem törlődik vagy cserélődik le. Két perc után szól, és felsorolja a fájlokat a(z) <b>Beállítások &gt; Cloud Sync...</b> ablakban:</p>
+<ul>
+<li>A(z) <b>Keep This Device's Files</b> újra elküldi a felhőbe, ami ezen az eszközön van. Akkor használja, ha nem tudja, miért változtak a fájlok.</li>
+<li>A(z) <b>Use What Is in the Cloud</b> minden eszközén átveszi a változást. Akkor használja, ha Ön állította vissza vagy törölte a fájlokat, például a szolgáltatás weboldalán.</li>
+</ul>
+<p>Ha egy eszközön a NotepadEX ilyen nyilvántartást nem vezető verziója van, ugyanez a figyelmeztetés jelenik meg, amikor bezár vagy töröl valamit: frissítse. Ha nem talál okot, változtassa meg a fiókja jelszavát a szolgáltatásnál, és ellenőrizze, ki fér hozzá.</p>
+<p>A NotepadEX nem tudja észrevenni azt a változást, amelyet a szolgáltatás a nyilvántartásával együtt teljesen elrejt egy eszköz elől. A szinkronizált mappa új fájljai csak akkor kerülnek nyilvántartásba, amikor módosulnak, így ha egy sosem érkezik meg egy második eszközre, azt ott nem jelzi.</p>
+
+<h2 id="turn-off">Kikapcsolás</h2>
+<p>Kattintson a(z) <b>Turn Off...</b> gombra. A felhőben minden visszafejtődik. A többi eszköze leáll, és rákérdez, mielőtt titkosítás nélkül szinkronizál. Ha nem Ön kapcsolta ki, ne egyezzen bele: lehet, hogy valaki törölte a kulcsot, hogy olvashatóvá tegye a fájljait.</p>

@@ -1,0 +1,67 @@
+<!--
+title: Diagrame UMLet
+seo: Diagrame UMLet: desenează UML, fișiere .uxf
+description: Desenează diagrame de clase, secvență, stare și altele în NotepadEX, descrie elementele în text, deschide fișiere .uxf și exportă în SVG sau PDF.
+-->
+<p>NotepadEX deschide fișierele <code>.uxf</code> ale <a href="https://www.umlet.com">UMLet</a> ca diagrame și le salvează astfel încât UMLet să le deschidă din nou. <b>Fișier &gt; New UMLet Diagram</b> începe una. Java nu e necesar.</p>
+<p>Și ce face UMLet rapid e aici: iei elemente dintr-o paletă și le descrii în text simplu, fără dialoguri.</p>
+<figure><img src="/docs-img/umlet-diagram.webp" alt="O diagramă de clase în NotepadEX cu o paletă de elemente și textul clasei selectate alături" width="1400" height="860" loading="lazy"><figcaption>O diagramă, paleta de elemente și textul clasei selectate.</figcaption></figure>
+
+<h2>Desenează o diagramă</h2>
+<table>
+<thead><tr><th>Fă asta</th><th>Ca să</th></tr></thead>
+<tbody>
+<tr><td>Dublu clic pe un element al paletei sau trage-l</td><td>Îl adaugă în diagramă</td></tr>
+<tr><td>Trage un element</td><td>Îl mută pe o grilă; relațiile de pe el urmează sau rămân cu <kbd>Shift</kbd> ținut apăsat</td></tr>
+<tr><td>Trage o margine sau un colț al elementului selectat</td><td>Îl redimensionează</td></tr>
+<tr><td>Trage capătul unei relații la marginea unui element</td><td>Îl atașează acolo</td></tr>
+<tr><td>Trage linia unei relații</td><td>O îndoaie; trage îndoitura drept ca să o elimini</td></tr>
+<tr><td>Trage pătratul din mijlocul unei relații</td><td>O mută toată</td></tr>
+<tr><td>Dublu clic pe un element al diagramei, <kbd>Ctrl+D</kbd></td><td>Îl dublează</td></tr>
+<tr><td><kbd>Ctrl</kbd> și clic, <kbd>Ctrl</kbd> și tragere pe fundal</td><td>Selectează mai multe sau selectează cu un dreptunghi</td></tr>
+<tr><td><kbd>G</kbd>, <kbd>U</kbd></td><td>Grupează și degrupează selecția</td></tr>
+<tr><td><kbd>Enter</kbd></td><td>Merge la textul elementului selectat</td></tr>
+<tr><td>Taste săgeată, <kbd>Delete</kbd></td><td>Deplasează ușor sau șterge selecția</td></tr>
+<tr><td>Trage fundalul, <kbd>Ctrl</kbd> și rotița</td><td>Deplasare, zoom</td></tr>
+<tr><td><kbd>Ctrl+F</kbd></td><td>Caută text în diagramă</td></tr>
+</tbody>
+</table>
+<p>Un clic dreapta are culori, aliniere, straturi și clipboard. Decuparea, copierea, lipirea, anularea și refacerea funcționează ca în editor.</p>
+
+<h2>Descrie elementele în text</h2>
+<p>Câmpul din dreapta jos conține textul elementului selectat. Fiecare linie apare în el, iar unele au un sens:</p>
+<table>
+<thead><tr><th>Linie</th><th>Face</th></tr></thead>
+<tbody>
+<tr><td><code>--</code></td><td>O linie peste o clasă, între nume, atribute și operații</td></tr>
+<tr><td><code>*bold*</code>, <code>/italic/</code>, <code>_underlined_</code></td><td>Stilul textului</td></tr>
+<tr><td><code>bg=yellow</code>, <code>fg=#3355ff</code></td><td>Culori, după nume sau ca <code>#RRGGBB</code></td></tr>
+<tr><td><code>lt=&lt;&lt;-</code></td><td>Linia unei relații și capetele ei: <code>&lt;-</code> o săgeată, <code>&lt;&lt;-</code> moștenire, <code>&lt;&lt;&lt;&lt;-</code> o agregare, <code>&lt;&lt;&lt;&lt;&lt;-</code> o compoziție, <code>&lt;.</code> punctată</td></tr>
+<tr><td><code>m1=0..n</code>, <code>r1=owner</code></td><td>Multiplicitatea și rolul la începutul unei relații; <code>m2</code> și <code>r2</code> la final</td></tr>
+<tr><td><code>lw=2</code>, <code>fontsize=18</code>, <code>halign=left</code></td><td>Grosimea liniei, mărimea textului, alinierea</td></tr>
+<tr><td><code>style=autoresize</code></td><td>Elementul e cât textul lui</td></tr>
+<tr><td><code>layer=2</code></td><td>Elementele straturilor superioare sunt deasupra</td></tr>
+</tbody>
+</table>
+<p><b>+ Property</b> le listează pe toate pentru elementul selectat, iar <kbd>Ctrl+Space</kbd> o completează pe cea tastată. Fără nimic selectat, câmpul conține notițele diagramei; <code>fontsize=</code> acolo schimbă tot textul ei.</p>
+
+<h2>Palete</h2>
+<p>Lista de deasupra paletei are 18: clase, cazuri de utilizare, activități, secvențe, stări, pachete, implementări, scheme logice, grafice și altele. Selectează elemente ale unei diagrame și alege <b>Add to My Palette</b> din meniul de clic dreapta ca să le păstrezi pentru alte diagrame. Pe desktop, fișierele <code>.uxf</code> din folderul <code>umlet-palettes</code> al folderului de setări NotepadEX apar și ele ca palete.</p>
+
+<h2>Export și tipărire</h2>
+<p><b>Export</b> de deasupra diagramei o salvează ca SVG, PDF, PNG, JPEG, GIF, BMP sau EPS, iar <b>Copy as Picture</b> o pune în clipboard. <b>Fișier &gt; Tipărire</b> tipărește diagrama potrivită la pagină. Pe Windows se deschide ca PDF din care să tipărești.</p>
+<p>Linia de comandă convertește fișiere fără să deschidă o fereastră, cu opțiunile pe care le are UMLet:</p>
+<pre><code>notepadex -action=convert -format=pdf -filename="*.uxf"
+notepadex -action=convertoverwrite -format=svg -filename=shop.uxf -output=docs/shop.svg</code></pre>
+
+<h2 id="convert">Conversie în alt format</h2>
+<p><b>Convert</b> de deasupra diagramei face din ea un desen Excalidraw, o diagramă draw.io sau un canvas, într-o filă nouă. Același buton în acelea face o diagramă UMLet. Vezi <a href="/docs/files/excalidraw-and-drawio/#convert">ce se păstrează</a>.</p>
+
+<h2>Bine de știut</h2>
+<ul>
+<li>Diagrama apare în culorile temei tale, și unde un element are o culoare precum <code>bg=yellow</code>. Fișierul și le păstrează pe ale lui. <b>White</b> de deasupra diagramei le arată pe alb, cum e exportată.</li>
+<li><b>Open as Text</b> arată XML-ul fișierului. Anularea și salvarea funcționează ca la orice fișier.</li>
+<li>Textul poate fi puțin mai îngust sau mai lat decât în UMLet, care îl măsoară cu alte fonturi.</li>
+<li>Elementele cu cod Java propriu se desenează când codul se ține de comenzile de desen ale UMLet.</li>
+</ul>
+<p>UMLet este inspirația acestui editor. Codul este al NotepadEX; <b>? &gt; About UMLet</b> are meritele.</p>

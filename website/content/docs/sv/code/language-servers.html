@@ -3,52 +3,65 @@ title: Språkservrar
 seo: Språkservrar (LSP): komplettering, namnbyte
 description: NotepadEX kör språkservrar för komplettering, hovring, definitioner, referenser, namnbyte, kodåtgärder, inlay-tips och diagnostik, och installerar dem.
 -->
-<p>En språkserver är ett program som förstår ett språk på djupet: den vet var en funktion är definierad, vilken typ en variabel har och vilka rader som innehåller fel. NotepadEX startar rätt språkserver för filen i den aktiva fliken, precis som Zed och VS Code, och installerar den åt dig första gången. Den känner till omkring 70 servrar, från rust-analyzer och clangd till Pyright, gopls och TypeScript-servern.</p>
+<p>En språkserver är ett program som förstår ett språk på djupet: den vet var en funktion är definierad, vilken typ en variabel har och vilka rader som har fel. NotepadEX startar rätt språkserver för filen i den aktiva fliken, som Zed och VS Code gör, och erbjuder att installera den åt dig första gången. Det känner till omkring 70 servrar, från rust-analyzer och clangd till Pyright, gopls och TypeScript-servern.</p>
 <figure><img src="/docs-img/lsp-completion.webp" alt="En Go-fil med ett fel understruket och felmeddelandet i ett verktygstips, och kompletteringslistan från gopls öppen"><figcaption>gopls i en Go-fil: en diagnostik, dess verktygstips och kompletteringar.</figcaption></figure>
 
 <h2>Det du får utan att göra något</h2>
 <ul>
 <li><b>Diagnostik:</b> fel och varningar understrukna med en vågig linje; vila musen på en för att läsa den. Statusfältet räknar dem.</li>
 <li><b>Hovring:</b> vila musen på ett namn för att se dess typ och dokumentation.</li>
-<li><b>Komplettering</b> medan du skriver, eller med <kbd>Ctrl+Space</kbd>, och <b>parametertips</b> efter <code>(</code> och <code>,</code>.</li>
+<li><b>Komplettering</b> medan du skriver, eller med <kbd>Ctrl+Space</kbd>, och <b>parametertips</b> efter <code>(</code> och <code>,</code>. Dokumentationen för den valda posten visas bredvid listan, och en post från en annan fil eller modul lägger också till sin import.</li>
+<li><b>Länkade taggar:</b> ändra namnet på en HTML- eller JSX-tagg, så följer sluttaggen med.</li>
+<li><b>Färger</b> i texten understryks med sig själva, oanvänd kod tonas ned och föråldrade namn stryks över.</li>
+<li><b>Importer följer filerna:</b> byt namn på eller flytta en fil i utforskaren, så uppdateras filerna som importerar den. De lämnas osparade, så att du kan granska ändringen.</li>
 <li><b>Gå till definition:</b> <kbd>Ctrl</kbd>+klicka på ett namn.</li>
 <li>Övriga förekomster av symbolen vid markören markeras.</li>
 <li><a href="/docs/code/outline-and-breadcrumbs/">Funktionslistan, sökvägsraden (breadcrumbs)</a> och kodgrupperingen använder serverns bild av filen.</li>
 </ul>
+<p>38 språk har ingen server som går att installera, däribland Batch, AutoIt, Visual Basic, Tcl, NSIS, Inno Setup, SAS, PostScript, INI- och registerfiler. För dem har NotepadEX en egen motor, som visas som <b>built-in</b> i statusfältet. Den kompletterar och förklarar språkets namn, hittar definitioner och användningar, byter namn och markerar block utan slut, öppna strängar och hopp till etiketter som inte finns. Den kontrollerar också kontrollsummor i HEX-filer, radantal i patchar och tider i cron-tabeller. Den känner inte till typer. Stäng av den genom att ange <code>"built-in": { "enabled": false }</code> under <code>servers</code> i <code>lsp.json</code>.</p>
 
 <h2>Kommandon</h2>
-<p>Resten finns i <b>Insticksprogram &gt; Language Server</b>, där Notepad++ samlar det som insticksprogram lägger till, och i kommandopaletten som <b>Language Server: …</b>.</p>
+<p>Resten finns i <b>Insticksprogram &gt; Language Server</b>, där Notepad++ har det som insticksprogram lägger till, och i kommandopaletten som <b>Language Server: …</b>.</p>
 <table>
 <thead><tr><th>Kommando</th><th>Vad det gör</th></tr></thead>
 <tbody>
 <tr><td>Go to Definition, Declaration, Type Definition, Implementation</td><td>Hoppar dit; finns det flera ställen listas de i panelen Sökresultat</td></tr>
-<tr><td>Find All References</td><td>Listar varje användning i panelen Sökresultat, grupperade per fil</td></tr>
+<tr><td>Find All References</td><td>Öppnar alla användningar som redigerbara utdrag i panelen Sökresultat, grupperade per fil</td></tr>
 <tr><td>Go to Symbol in Document / in Project</td><td>Paletten med <code>@</code> (den här filens disposition) eller <code>#</code> (symboler i hela projektet)</td></tr>
-<tr><td>Show Calls To / From, Show Supertypes / Subtypes</td><td>Anrops- och typhierarkin</td></tr>
+<tr><td>Show Calls To / From, Show Supertypes / Subtypes</td><td>Anrops- och typhierarkin som ett träd i panelen Hierarchy. Öppna en gren för att följa anropen längre, och tryck på <kbd>Enter</kbd> eller dubbelklicka för att gå dit</td></tr>
+<tr><td>Edit Color at Caret</td><td>En färgväljare, med de sätt servern kan skriva färgen på</td></tr>
 <tr><td>Rename Symbol</td><td>Byter namn i hela projektet; filer som inte var öppna öppnas osparade, så att du kan granska ändringen och ångra den</td></tr>
 <tr><td>Code Actions</td><td>Snabbkorrigeringar, refaktoreringar och radens code lenses</td></tr>
-<tr><td>Organize Imports, Format Document, Format Selection</td><td>Tillämpas som ett enda ångrasteg</td></tr>
+<tr><td>Organize Imports</td><td>Tillämpas som ett enda ångrasteg</td></tr>
+<tr><td>Format Document, Format Selection, Format on Save</td><td>Samma som i <b>Redigera &gt; Format</b>: se <a href="/docs/code/formatting/">Formatering</a></td></tr>
 <tr><td>Show Parameter Info</td><td>Signaturen, med den aktuella parametern i fetstil</td></tr>
 <tr><td>Expand Selection, Shrink Selection</td><td>Utökar markeringen till det omgivande uttrycket, satsen, blocket…</td></tr>
 <tr><td>Open Link at Caret</td><td>Öppnar en länk som servern hittade i dokumentet</td></tr>
-<tr><td>Show Problems</td><td>Alla fel och varningar i projektet i panelen Sökresultat</td></tr>
-<tr><td>Inlay Hints, Semantic Highlighting, Code Lenses, Format on Save</td><td>Av/på-lägen; tips och lenses ritas efter slutet av sin rad</td></tr>
+<tr><td>Show Problems</td><td>Alla fel och varningar i projektet som redigerbara utdrag i panelen Sökresultat, varje meddelande under sina rader</td></tr>
+<tr><td>Inlay Hints, Semantic Highlighting, Code Lenses, Linked Editing, Document Colors</td><td>Av/på-lägen; tips och lenses ritas efter slutet av sin rad</td></tr>
 </tbody>
 </table>
 <figure><img src="/docs-img/lsp-symbols-inlay.webp" alt="Inlay-tips efter funktionsanrop i Rust som visar parametertyper, och paletten som listar filens symboler efter att @ skrivits"><figcaption>Inlay-tips, och <code>@</code> i paletten för filens symboler.</figcaption></figure>
 
 <h2>Hur servrar installeras</h2>
-<p>När du öppnar en fil vars server inte finns på datorn installerar NotepadEX den en gång, i bakgrunden, och startar den när den är klar. Statusfältet visar förloppet.</p>
+<p>När du öppnar en fil vars server inte finns på din dator frågar NotepadEX innan det installerar den. Statusfältet visar till exempel <b>Install taplo?</b> Klicka på det för att se servern, dess version och var den kommer ifrån, och välj:</p>
+<ul>
+<li><b>Installera</b> installerar den i bakgrunden och startar den när den är klar. Statusfältet visar förloppet.</li>
+<li><b>Not Now</b> frågar igen när du har startat om NotepadEX.</li>
+<li><b>Don't Ask Again</b> utelämnar servern, tills du väljer <b>Language Server: Install for This Language</b> i paletten.</li>
+</ul>
 <table>
 <thead><tr><th>Typ</th><th>Hur</th><th>Exempel</th></tr></thead>
 <tbody>
-<tr><td>Nedladdad</td><td>Den senaste versionen för ditt system, från serverns GitHub-releaser</td><td>rust-analyzer, clangd, lua-language-server, texlab, Eclipse JDT LS</td></tr>
+<tr><td>Nedladdad</td><td>En utgåva för ditt system, från serverns utgåvor på GitHub</td><td>rust-analyzer, clangd, lua-language-server, texlab, Eclipse JDT LS</td></tr>
 <tr><td>npm</td><td>Installeras med npm. Finns inte Node.js på datorn laddar NotepadEX först ner en egen kopia av Node.js LTS</td><td>Pyright, servrarna för TypeScript, HTML, CSS och JSON, bash-language-server, ESLint, Tailwind CSS</td></tr>
 <tr><td>go, cargo, pip, gem, dotnet</td><td>Den verktygskedjan installerar den, om den finns på datorn</td><td>gopls, ruby-lsp, cmake-language-server, OmniSharp</td></tr>
 <tr><td>För hand</td><td>Statusfältet talar om vad du ska installera</td><td>Haskell (ghcup), OCaml (opam), Swift (följer med verktygskedjan)</td></tr>
 </tbody>
 </table>
-<p>Servrarna sparas i <code>lsp-servers</code> i inställningsmappen. En server som redan finns i din <code>PATH</code> vinner alltid över en nedladdad, så en version som du själv har installerat används. Vill du i stället installera på begäran sätter du <code>"auto_install": false</code> (se nedan) och använder <b>Language Server: Install for This Language</b> i paletten.</p>
+<p>I en projektmapp frågar NotepadEX först om du <a href="/docs/files/workspace-and-projects/#trust">litar på mappen</a>, eftersom en server kör det som projektets filer säger åt den. I Linux och macOS öppnar en server <a href="/docs/files/workspace-and-projects/#program-access">projektet och sina egna filer</a>, inte resten av din hemmapp.</p>
+<p>Servrarna sparas i <code>lsp-servers</code> i inställningsmappen. En server som redan finns i din <code>PATH</code> går alltid före en nedladdad, så en version som du själv har installerat används. För att installera servrar utan att bli tillfrågad anger du <code>"auto_install": true</code> i <code>lsp.json</code> (nedan). Med <code>false</code> blir du aldrig tillfrågad, och <b>Language Server: Install for This Language</b> i paletten installerar en.</p>
+<p>Varje NotepadEX-version installerar fasta versioner av servrarna, inte det som råkar vara nyast den dagen. För nedladdningar, npm- och Python-paket, Node.js och Java kontrollerar det också att filerna är exakt de förväntade och kör inte en fil som har ändrats. Nyare serverversioner kommer med nyare versioner av NotepadEX. Två verktyg är inte fasta: GitHub Copilots språkserver, som GitHub kräver ska vara ny, och det som Zed-tillägg laddar ner.</p>
 <p>Vissa servrar körs bredvid huvudservern: ESLint, Tailwind CSS och Biome bredvid TypeScript-servern, Ruff bredvid Pyright. ESLint, Tailwind CSS och Biome startar bara i projekt som har deras konfigurationsfil.</p>
 
 <h2>Inställningar: lsp.json</h2>
@@ -58,7 +71,10 @@ description: NotepadEX kör språkservrar för komplettering, hovring, definitio
   "inlay_hints": true,
   "semantic_tokens": false,
   "code_lens": false,
-  "auto_install": true,
+  "linked_edits": true,
+  "document_colors": true,
+  "update_imports_on_rename": true,
+  "auto_install": false,
   "servers": {
     "pyright": { "enabled": false },
     "rust-analyzer": { "settings": { "rust-analyzer": { "checkOnSave": true } } },
@@ -74,6 +90,36 @@ description: NotepadEX kör språkservrar för komplettering, hovring, definitio
 </ul>
 <p>Zed-tillägg kan också föra med sig språkservrar; se <a href="/docs/extensions/zed-extensions/">Zed-tillägg</a>.</p>
 
+<h2 id="python">Välj Python-miljö</h2>
+<p>För en Python-fil visar statusfältet miljön som projektet använder, till exempel <b>Python 3.12 (.venv)</b>. Klicka på det för att välja en annan. Listan har de virtuella miljöerna från venv, uv och Poetry och conda-miljöerna som hittats för projektet, och <b>System Python (PATH)</b>. Valet sparas för varje projekt.</p>
+<p>Tills du väljer en är det <b>Automatic</b>: en virtuell miljö i projektet går först, <code>.venv</code> och <code>venv</code> före andra. Den hittas i filens mapp eller en mapp ovanför, upp till den öppnade mappen eller repot (eller upp till tre mappar ovanför en fil som inte ligger i någondera), även om du skapar den medan projektet är öppet.</p>
+<p>För en miljö någon annanstans väljer du <b>Link Environment Folder...</b>, eller <b>Link Interpreter...</b> för ett Python-program. Den finns sedan i listan för alla projekt, tills du trycker på <b>Unlink</b>. <b>New Environment or Packages...</b> skapar en <a href="/docs/code/notebooks-and-repl/#packages">från en mall</a>.</p>
+<p>Språkservrar, uppgifter, tester, felsökaren, nya terminaler och <a href="/docs/code/notebooks-and-repl/#python-environment">anteckningsböcker</a> använder miljön.</p>
+<p>Pyright, basedpyright, pylsp och Ruff startar med den miljön, och <a href="/docs/code/tasks/">uppgifter</a> och nya <a href="/docs/code/terminal/">terminaler</a> körs med den aktiverad. Detta finns bara i skrivbordsprogrammet.</p>
+
+<h2 id="toolchains">Välj version av Node.js, Rust, Go eller Java</h2>
+<p>För en JavaScript-, TypeScript-, Rust-, Go-, Java-, Kotlin-, Groovy- eller Scala-fil visar statusfältet versionen som projektet använder, till exempel <b>Node.js 22.13</b>. Klicka på det för att välja en annan av versionerna som är installerade på din dator. Valet sparas för varje projekt; paketen i en arbetsyta delar det.</p>
+<table>
+<thead><tr><th>Språk</th><th>Versioner den hittar</th><th>Filer som begär en version</th></tr></thead>
+<tbody>
+<tr><td>Node.js</td><td>nvm, fnm, Volta, nodenv, n, asdf, mise, Homebrew och den i <code>PATH</code></td><td><code>.nvmrc</code>, <code>.node-version</code>, Voltas i <code>package.json</code></td></tr>
+<tr><td>Rust</td><td>rustups verktygskedjor</td><td><code>rust-toolchain.toml</code>, som rustup själv läser</td></tr>
+<tr><td>Go</td><td><code>go install golang.org/dl/...</code>, de som go-kommandot har laddat ner, goenv, gvm, asdf, mise, Homebrew och systemets</td><td><code>.go-version</code> och <code>go.mod</code>, som go-kommandot själv läser</td></tr>
+<tr><td>Java</td><td>JDK:er från SDKMAN!, IntelliJ IDEA, Gradle, asdf, mise, Homebrew, systemets mappar och <code>JAVA_HOME</code></td><td><code>.java-version</code>, <code>.sdkmanrc</code></td></tr>
+</tbody>
+</table>
+<p>Med <b>Automatic</b> får ett projekt den version som en sådan fil begär, även från <code>.tool-versions</code> eller <code>mise.toml</code>, och annars systemets. När versionen inte är installerad säger listan det; NotepadEX installerar ingen. När du har installerat en version eller ändrat en sådan fil väljer du <b>Refresh Versions</b> i listan.</p>
+<p>Projektets <a href="/docs/code/tasks/">uppgifter</a>, <a href="/docs/code/test-explorer/">tester</a>, <a href="/docs/code/debugger/">felsökare</a>, formaterare och nya <a href="/docs/code/terminal/">terminaler</a> använder versionen. Det gör även rust-analyzer och gopls, och Eclipse JDT LS kontrollerar din kod mot den JDK:n. Servrarna för JavaScript och TypeScript fortsätter att köras på en egen Node.js. En terminal som redan är öppen behåller sin version, och skalets startfiler kan fortfarande ändra den.</p>
+<p>Detta gäller filer på den här datorn, i skrivbordsprogrammet. I WSL, över SSH och i utvecklingscontainrar används versionen som är installerad där.</p>
+
+<h2 id="resting">Servrar du inte använder vilar</h2>
+<p>En språkserver som du inte har använt på 30 minuter stoppas, så att den inte tar minne. Det gäller när ingen av dess filer har synts på skärmen, eller när du inte har gjort något i NotepadEX. Statusfältet visar den då som <b>resting</b>, och felen den hittade ligger kvar.</p>
+<p>Den startar igen av sig själv när du återvänder till en av dess filer och läser projektet på nytt, som när du först öppnade filen. Ändra tiden genom att ange <code>"rest_after"</code> i <code>lsp.json</code> till ett annat antal minuter, eller till <code>0</code> för att låta servrarna fortsätta köra.</p>
+
+<h2 id="memory">När en server använder för mycket minne</h2>
+<p>NotepadEX stoppar en server som använder mer än halva datorns minne, innan den gör allt annat långsamt, och talar om det för dig. Servern startar en gång av sig själv. Händer samma sak inom en timme förblir den stoppad tills du väljer <b>Language Server: Restart</b>.</p>
+<p><b>Arkiv &gt; Helper Programs</b> visar hur mycket minne och processortid varje språkserver, agent och MCP-server använder. Du kan stoppa eller starta om dem där och välja en annan gräns eller ingen. Agenter får använda mer än gränsen på grund av byggena de kör, men när datorn nästan är slut på minne och <a href="/docs/files/windows-and-tabs/#sleeping-tabs">det NotepadEX själv frigör</a> inte räcker stoppas det största programmet, även agenter. Servrar på en annan dator, i en container eller i WSL mäts inte.</p>
+
 <h2>Plattformsanteckningar</h2>
 <div class="os">
 <div data-os="windows">
@@ -83,8 +129,9 @@ description: NotepadEX kör språkservrar för komplettering, hovring, definitio
 <p>En server i din <code>PATH</code> används först. Program som startas från Dock eller programmenyn kan få en kortare <code>PATH</code> än din terminal; om en server som du har installerat i <code>~/.cargo/bin</code>, <code>~/go/bin</code> eller med nvm inte hittas, anger du dess fullständiga sökväg som <code>command</code> i <code>lsp.json</code>, eller startar NotepadEX från en terminal.</p>
 </div><!-- /panel -->
 <div data-os="web">
-<p>Webbappen har språkservrar för <b>JSON</b>, <b>CSS</b> (SCSS, Less), <b>HTML</b>, <b>JavaScript</b> och <b>TypeScript</b>, <b>TOML</b> och <b>YAML</b>. De är en del av appen och körs i webbläsaren, så det finns inget att installera och din text skickas ingenstans. En server hämtas första gången du öppnar en fil på dess språk och fungerar sedan även offline. För filer som <code>package.json</code> och <code>Cargo.toml</code> hämtar servern också filens schema från <code>schemastore.org</code>.</p>
-<p>Om du öppnar projektmappen som arbetsyta tittar servrarna även i dess andra filer: definitioner, referenser och namnbyten går från fil till fil, och TypeScript läser typerna för paketen i <code>node_modules</code>. En fil som öppnas för sig står för sig själv. Även Python, skalskript, Vue, Svelte, Astro, Markdown, XML, GraphQL, Dockerfile, Prisma och Elm har servrar. C, C++, C#, Java, Go, Rust och ungefär 50 andra språk läses efter namn, utan typer: deras egna servrar kräver skrivbordsprogrammet, eftersom en webbläsare inte kan starta program.</p>
+<p>Webbappen har språkservrar för <b>JSON</b>, <b>CSS</b> (med SCSS och Less), <b>HTML</b>, <b>JavaScript</b> och <b>TypeScript</b>, <b>TOML</b> och <b>YAML</b>, <b>Python</b> (basedpyright och Ruff), <b>skalskript</b>, <b>Vue</b>, <b>Svelte</b> och <b>Astro</b>, <b>Markdown</b>, <b>XML</b>, <b>GraphQL</b>, <b>Dockerfile</b>, <b>Prisma</b> och <b>Elm</b>. Den inbyggda motorn för Batch, AutoIt och de andra språken utan server fungerar också där. Alla ingår i appen och körs i webbläsaren, så inget behöver installeras och din text skickas ingenstans. En server hämtas första gången du öppnar en fil på dess språk och fungerar sedan offline. För filer som <code>package.json</code> och <code>Cargo.toml</code> laddar servern även ner filens schema från <code>schemastore.org</code>, så att den kan komplettera nycklarna och kontrollera värdena. För Elm laddar den ner paketen som <code>elm.json</code> namnger från GitHub.</p>
+<p>Öppna projektet med <b>Arkiv &gt; Öppna mapp som arbetsyta</b>, så tittar servrarna även i dess andra filer: definitioner, referenser och namnbyten går från fil till fil, klasser i HTML leder till sina stilmallar och TypeScript läser typerna för paketen i <code>node_modules</code>. En fil som öppnas ensam står för sig själv. <code>lsp.json</code> fungerar också och sparas i webbläsaren.</p>
+<p><b>C</b>, <b>C++</b>, <b>C#</b>, <b>Java</b>, <b>Gå</b>, <b>Rust</b>, <b>PHP</b>, <b>Ruby</b>, <b>Kotlin</b>, <b>Swift</b> och omkring 50 andra språk delar en server, som läser vad som definieras var. Den har disposition, projektets symboler, definitioner, referenser, information vid pekning, parametertips och komplettering. Den går efter namn och känner inte till typer, så när två saker har samma namn ser du båda, och bara namn inom en funktion kan bytas. PHP, Ruby, Lua och Go visar även de första syntaxfelen, och Go-kod kan formateras. Ett <a href="/docs/extensions/zed-extensions/">Zed-tillägg</a> kan ta med servern som är gjord för ett språk, som PHP-tillägget gör, om den bara behöver Node.js; den tar då den delade serverns plats. Servrar som är program, till exempel clangd eller rust-analyzer, kräver skrivbordsprogrammet, eftersom en webbläsare inte kan starta program.</p>
 </div><!-- /panel -->
 </div><!-- /os -->
 

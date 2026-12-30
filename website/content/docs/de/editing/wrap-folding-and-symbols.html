@@ -2,7 +2,7 @@
 title: Zeilenumbruch, Faltung und Anzeige
 nav: Umbruch, Faltung und Symbole
 seo: Zeilenumbruch, Code-Faltung und Symbole anzeigen
-description: Lange Zeilen umbrechen, Code falten, Leerzeichen, Tabs und Zeilenenden anzeigen, zoomen und Vollbild, Post-it oder ablenkungsfreien Modus nutzen.
+description: Lange Zeilen in NotepadEX umbrechen, Code-Blöcke falten, Leerzeichen, Tabs und Zeilenenden zeigen, zoomen, Vollbild, Post-it, Zen und Typewriter.
 -->
 <p>Diese Einstellungen ändern, wie ein Dokument angezeigt wird, nicht seinen Text: lange Zeilen umbrechen, Blöcke wegfalten, unsichtbare Zeichen anzeigen und das Fenster an die Arbeit anpassen.</p>
 
@@ -12,6 +12,7 @@ description: Lange Zeilen umbrechen, Code falten, Leerzeichen, Tabs und Zeilenen
 <li><b>Optionen &gt; Bearbeiten 1 &gt; Zeilenumbruch</b> legt fest, wo umgebrochene Reihen beginnen: am linken Rand (<b>Standard</b>), unter dem Textanfang (<b>Ausgerichtet</b>) oder eine Einrückung weiter (<b>Eingerückt</b>).</li>
 <li><b>Ansicht &gt; Symbole anzeigen &gt; Symbol bei automatischem Umbruch</b> markiert die Reihen, die eine Zeile fortsetzen.</li>
 <li><b>Optionen &gt; Bearbeiten 1 &gt; Enable word wrap by default for each document</b> schaltet ihn für jeden neuen Tab ein.</li>
+<li><b>Ansicht &gt; Word Wrap Column</b> bricht die Zeilen an einer Spalte Ihrer Wahl statt am Fensterrand um. <b>Center Wrapped Text</b> dort setzt den Text in die Fenstermitte: Die Zeilen behalten ihre Länge, und die Zeilennummern bleiben links.</li>
 </ul>
 <p>Um Zeilen in der Datei selbst umzubrechen, wählen Sie sie aus und verwenden Sie <b>Bearbeiten &gt; Zeilenoperationen &gt; Zeile am Fensterrand teilen</b> (<kbd>Ctrl+I</kbd>).</p>
 <figure><img src="/docs-img/word-wrap.webp" alt="Ein Dokument, dessen langer Absatz und langer Funktionsaufruf am Fensterrand umgebrochen sind, mit eingerückten umgebrochenen Reihen"><figcaption>Zeilenumbruch mit der Einstellung Eingerückt.</figcaption></figure>
@@ -39,22 +40,29 @@ description: Lange Zeilen umbrechen, Code falten, Leerzeichen, Tabs und Zeilenen
 <tr><td>Ebene 1 bis 8 aufklappen</td><td><kbd>Alt+Shift+1</kbd> bis <kbd>Alt+Shift+8</kbd></td></tr>
 </tbody>
 </table>
-<p>Faltungen ergeben sich aus Klammern in C-ähnlichen Sprachen, aus Tags in HTML und XML, aus den Faltungswörtern einer <a href="/docs/code/user-defined-languages/">benutzerdefinierten Sprache</a>, aus der Einrückung in Python und YAML und, wenn einer läuft, aus dem Language Server. <b>Optionen &gt; Ränder/Rahmen/Umrandung &gt; Faltungsstil am Rand</b> wählt das Aussehen der Kästchen: einfach, Pfeil, Kreisbaum oder Kastenbaum.</p>
+<p>Jede Sprache faltet nach ihren eigenen Blöcken: Klammern in C-ähnlichen Sprachen und JSON; <code>begin</code>/<code>end</code> und Verwandte in Pascal, Ruby, Lua, SQL, Ada, VHDL, Verilog, MATLAB, Shell-Skripten und CMake; <code>Sub</code>/<code>End Sub</code>, <code>If</code>/<code>End If</code> und Ähnliches in Visual Basic, AutoIt und den anderen BASICs sowie in Fortran; Tags in HTML und XML (samt den Klammern ihrer Skripte und Stile); Abschnitte in INI-, TOML- und Registry-Dateien sowie in Diffs; Einrückung in Python, YAML und Nim; und die Faltschlüsselwörter einer <a href="/docs/code/user-defined-languages/">benutzerdefinierten Sprache</a>. Die Faltbereiche eines Language Servers übernehmen, solange einer läuft.</p>
+<p>In jeder Sprache lassen sich mehrzeilige Kommentare falten, ebenso Folgen von zwei oder mehr Kommentarzeilen, Präprozessorblöcke (<code>#if</code> ... <code>#endif</code>) und in Kommentaren markierte Regionen: <code>#region</code> ... <code>#endregion</code>, <code>// region</code> ... <code>// endregion</code>, <code>{$REGION}</code> ... <code>{$ENDREGION}</code> oder <code>&lt;!-- #region --&gt;</code> ... <code>&lt;!-- #endregion --&gt;</code>.</p>
+<p><b>Optionen &gt; Ränder/Rahmen/Umrandung &gt; Faltungsstil am Rand</b> wählt das Aussehen des Rands: einfach, Pfeil, Kreisbaum oder Kästchenbaum. Die Baumstile ziehen an jedem offenen Block eine Linie entlang, mit einer Ecke am Ende. Die Markierungen des Blocks, in dem der Cursor steht, nehmen die Farbe <b>Fold active</b> des Stil-Konfigurators an, die anderen die Farben von <b>Fold</b>.</p>
 
 <h2>Zoom</h2>
-<p><kbd>Ctrl</kbd> mit dem Mausrad, <kbd>Ctrl+Plus</kbd> und <kbd>Ctrl+Minus</kbd> vergrößern und verkleinern den Text; <kbd>Ctrl+0</kbd> (<b>Ansicht &gt; Zoom &gt; Standardgröße</b>) stellt ihn zurück. <b>Zwischen Ansichten synchronisieren</b> zoomt beide Ansichten gemeinsam. Die Grundgröße des Textes ist die Schriftgröße von <b>Standardschrift</b> im <a href="/docs/customize/dark-mode-and-styles/">Stil-Konfigurator</a>.</p>
+<p><kbd>Ctrl</kbd> mit dem Mausrad, <kbd>Ctrl+Plus</kbd> und <kbd>Ctrl+Minus</kbd> vergrößern und verkleinern den Text; <kbd>Ctrl+0</kbd> (<b>Ansicht &gt; Zoom &gt; Standardgröße</b>) setzt zurück. Unter macOS ist es jeweils <kbd>Cmd</kbd>. <b>Zwischen Ansichten synchronisieren</b> zoomt beide Ansichten gemeinsam. Die Grundgröße des Textes ist die Schriftgröße von <b>Default Style</b> im <a href="/docs/customize/dark-mode-and-styles/">Stil-Konfigurator</a>.</p>
+<p><b>Ansicht &gt; Interface Zoom</b> vergrößert oder verkleinert alles andere: Menüs, Symbolleiste, Tabs, Fenster, Dialoge und Statusleiste, von 50 % bis 300 %. Der Text behält seine Größe. Die Tasten sind <kbd>Ctrl+Alt+PageUp</kbd>, <kbd>Ctrl+Alt+PageDown</kbd> und, um zu 100 % zurückzukehren, <kbd>Ctrl+Alt+Home</kbd>. Beide Zoomstufen werden gemerkt.</p>
 
-<h2>Fenstermodi</h2>
+<h2 id="window-modes">Fenstermodi</h2>
 <table>
 <thead><tr><th>Modus</th><th>Tasten</th><th>Was er tut</th></tr></thead>
 <tbody>
 <tr><td>Vollbild</td><td><kbd>F11</kbd></td><td>Füllt den Bildschirm und blendet die Titelleiste aus</td></tr>
 <tr><td>Post-it</td><td><kbd>F12</kbd></td><td>Blendet Titelleiste, Menü, Symbolleiste, Tableiste und Statusleiste aus: Nur der Text bleibt, wie auf einem Haftzettel</td></tr>
 <tr><td>Ablenkungsfreier Modus</td><td></td><td>Vollbild mit dem Text in einer Spalte in der Mitte; die Breite wird unter <b>Optionen &gt; Ränder/Rahmen/Umrandung &gt; Freiraum/Einrückung</b> festgelegt</td></tr>
+<tr><td>Zen-Modus</td><td><kbd>Shift+F11</kbd></td><td>Vollbild mit nichts als dem Text, in derselben Spalte: keine Leisten, Fenster, Zeilennummern, anderen Ränder oder Bildlaufleiste</td></tr>
+<tr><td>Typewriter-Modus</td><td><kbd>Ctrl+Shift+F11</kbd></td><td>Hält die getippte Zeile in der Fenstermitte und bewegt stattdessen den Text</td></tr>
 <tr><td>Immer im Vordergrund halten</td><td></td><td>Hält NotepadEX über anderen Fenstern</td></tr>
 </tbody>
 </table>
-<p>Drücken Sie dieselbe Taste oder im ablenkungsfreien Modus <kbd>Esc</kbd>, um zurückzukehren.</p>
+<p>Drücken Sie dieselbe Taste, um zurückzukehren. Zweimal <kbd>Esc</kbd> verlässt den Zen-Modus ebenfalls, außer mit Vim- oder Helix-Tasten, die es selbst verwenden.</p>
+<figure><img src="/docs-img/zen-mode.webp" alt="Eine Kurzgeschichte in einer Spalte in der Mitte eines sonst leeren Fensters, ohne Leisten, Zeilennummern oder Fenster"><figcaption>Zen-Modus und Typewriter-Modus zusammen.</figcaption></figure>
+<p>Zen-Modus und Typewriter-Modus funktionieren einzeln oder zusammen. Die geöffneten Fenster kommen zurück, wenn Sie den Zen-Modus verlassen, und die <a href="/docs/customize/title-bar-and-palette/">Befehlspalette</a> (<kbd>Ctrl+Shift+P</kbd>) führt jeden Befehl aus, während die Menüs ausgeblendet sind. Im Typewriter-Modus rückt die angeklickte Zeile sofort in die Mitte. Das Rad scrollt von ihr weg, und die nächste Taste oder der nächste Klick holt sie zurück.</p>
 
 <h2>Miniaturansicht und Datei-Info</h2>
 <p><b>Ansicht &gt; Miniaturansicht</b> zeigt das ganze Dokument verkleinert neben dem Text, mit umrandetem sichtbaren Teil; klicken oder ziehen Sie darin, um zu scrollen. <b>Ansicht &gt; Datei-Info</b> zählt Zeichen, Wörter, Zeilen und Bytes des Dokuments und der Auswahl.</p>

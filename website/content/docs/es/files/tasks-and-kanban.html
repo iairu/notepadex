@@ -1,0 +1,55 @@
+<!--
+title: Tareas y tableros Kanban
+seo: Lista de tareas y tableros Kanban en Markdown
+description: Lleva tareas como Markdown en NotepadEX: tableros Kanban con tarjetas que arrastras y un panel To-Do con fechas, avisos, prioridades y calendario.
+-->
+<p>Las tareas en NotepadEX son líneas de Markdown sin más. Un <b>tablero Kanban</b> muestra un archivo Markdown como columnas de tarjetas, y el panel <b>To-Do</b> reúne las tareas de todas tus notas y los comentarios <code>TODO</code> de tu proyecto en una lista o un calendario. Los archivos siguen siendo legibles en cualquier otro editor y usan las mismas marcas que los plugins Kanban y Tasks de Obsidian.</p>
+<figure><img src="/docs-img/kanban-board.webp" alt="Un tablero Kanban en NotepadEX con las columnas Backlog, In progress, Review y Done"><figcaption>Un archivo Markdown mostrado como tablero Kanban.</figcaption></figure>
+
+<h2 id="kanban">Crear un tablero Kanban</h2>
+<ol class="steps" data-howto="Crear un tablero Kanban en NotepadEX">
+<li>Elige <b>Archivo &gt; New Kanban Board</b>.</li>
+<li>Haz clic en <b>Add a card</b> bajo una columna y escribe. <kbd>Enter</kbd> añade la tarjeta y empieza la siguiente.</li>
+<li>Arrastra tarjetas entre columnas, y arrastra una columna por su título para moverla.</li>
+<li>Guarda el tablero como archivo <code>.md</code>. A partir de entonces se abre como tablero.</li>
+</ol>
+<p>El menú <b>⋮</b> de una columna la renombra, pone un límite de tarjetas, ordena sus tarjetas y marca la columna como terminada, para que una tarjeta soltada ahí quede marcada. Haz clic derecho en una tarjeta para cambiar su prioridad, fecha límite o estado, o para archivarla. <b>Archive Done</b> mueve todas las tarjetas terminadas al archivo del final del documento.</p>
+<p>Cada cambio es una edición del documento, así que puedes deshacerlo. <b>Open as Text</b> muestra el Markdown que hay detrás del tablero: cada columna es un encabezado <code>##</code> y cada tarjeta, una línea <code>- [ ]</code>.</p>
+
+<h2 id="to-do">Ver todas tus tareas</h2>
+<p><b>Vista &gt; To-Do</b> abre un panel con las tareas de tu carpeta de notas, del espacio de trabajo abierto y de los archivos abiertos. También encuentra comentarios como <code>TODO</code> y <code>FIXME</code> en el código fuente. Marca una tarea en el panel y su archivo cambia, esté abierto o no. Haz clic en una tarea para ir a su línea.</p>
+<figure><img src="/docs-img/todo-calendar.webp" alt="El panel To-Do de NotepadEX mostrando tareas en un calendario mensual"><figcaption>El calendario del panel To-Do.</figcaption></figure>
+<p><b>Calendar</b> muestra las tareas por su fecha límite. Arrastra una tarea a un día para moverla allí. Los círculos vacíos son las próximas fechas de las tareas que se repiten.</p>
+<p>Escribe en el cuadro de arriba para añadir una tarea. NotepadEX lee de las palabras la fecha, la prioridad y la repetición: <code>Send invoices friday !high every month #money</code> o <code>Call Mia tomorrow 15:00</code>. Las tareas nuevas van a <code>Documents/NotepadEX/Tasks.md</code>, salvo que elijas otro archivo en los ajustes del panel (el menú <b>☰</b>).</p>
+
+<h2 id="reminders">Recibir avisos</h2>
+<p>Una tarea con hora además de fecha recibe una notificación de tu sistema cuando vence. <b>Done</b> en la notificación marca la tarea, <b>Snooze</b> la vuelve a mostrar 10 minutos después, y un clic en la notificación lleva a la tarea. Si te pierdes la notificación, o tu sistema no muestra ninguna, el aviso espera en una pequeña ventana dentro de NotepadEX.</p>
+<p>Cuando se inicia NotepadEX, y cuando empieza un día nuevo, enumera lo que vence hoy y, plegado, lo atrasado. Marca una tarea ahí, haz clic en ella para ir a ella o pospónla. <b>Hide Until Tomorrow</b> aparta la lista el resto del día. <b>Due Today</b>, en la <a href="/docs/customize/title-bar-and-palette/">paleta de comandos</a>, la muestra en cualquier momento.</p>
+<p>NotepadEX tiene que estar en marcha para avisarte. Para que siga en marcha al cerrar su ventana, elige <b>Configuración &gt; Preferencias &gt; Varios &gt; la barra de notificaciones</b>. Un aviso que vencía mientras NotepadEX estaba cerrado llega en el siguiente arranque. El menú <b>☰</b> del panel To-Do, en <b>Configuración</b>, desactiva la lista y las notificaciones y cambia cuánto espera Snooze.</p>
+
+<h2 id="marks">Fechas, prioridades y repeticiones</h2>
+<p>Haz clic derecho en una tarea, o pon el cursor en ella y ejecuta <b>Edit Task at Caret</b> desde la <a href="/docs/customize/title-bar-and-palette/">paleta de comandos</a>, para definirlas en una ventana. <kbd>Ctrl+Alt+X</kbd> marca la tarea del cursor, o convierte la línea en tarea.</p>
+<table>
+<thead><tr><th>Marca</th><th>Significado</th></tr></thead>
+<tbody>
+<tr><td><code>📅 2026-12-24</code></td><td>Fecha límite. También se leen <code>due:2026-12-24</code>, <code>[due:: 2026-12-24]</code> y <code>@{2026-12-24}</code>.</td></tr>
+<tr><td><code>⏰ 15:00</code></td><td>La hora de la fecha límite, cuando se te avisa. También se leen <code>time:15:00</code>, <code>[time:: 15:00]</code>, <code>@@{15:00}</code> y una hora justo después de la fecha límite. <code>⏰ 2026-12-23 15:00</code> te avisa en un día distinto de la fecha límite.</td></tr>
+<tr><td><code>⏳ 2026-12-24</code>, <code>🛫 2026-12-24</code></td><td>Fecha programada y fecha de inicio.</td></tr>
+<tr><td><code>🔺 ⏫ 🔼 🔽 ⏬</code></td><td>Prioridad, de la más alta a la más baja.</td></tr>
+<tr><td><code>🔁 every week on Friday</code></td><td>Repetición. Al marcar la tarea se añade la siguiente con su nueva fecha.</td></tr>
+<tr><td><code>✅ 2026-12-24</code></td><td>El día en que se hizo, añadido al marcarla.</td></tr>
+</tbody>
+</table>
+
+<h2 id="filter">Filtrar la lista</h2>
+<p>El filtro admite palabras y estos términos. Pon <code>-</code> delante de un término para excluir lo que encuentre, y <code>OR</code> entre términos para encontrar cualquiera.</p>
+<table>
+<thead><tr><th>Término</th><th>Encuentra</th></tr></thead>
+<tbody>
+<tr><td><code>#home</code></td><td>Tareas con la etiqueta, o una anidada en ella.</td></tr>
+<tr><td><code>due:today</code>, <code>due:week</code>, <code>due:month</code>, <code>due:overdue</code>, <code>due:none</code></td><td>Tareas por fecha límite.</td></tr>
+<tr><td><code>p:high</code></td><td>Tareas de una prioridad.</td></tr>
+<tr><td><code>is:task</code>, <code>is:repeating</code>, <code>is:todo</code>, <code>is:fixme</code></td><td>Tareas o comentarios de un tipo.</td></tr>
+<tr><td><code>path:src</code>, <code>in:heading</code></td><td>Tareas de un archivo o bajo un encabezado.</td></tr>
+</tbody>
+</table>

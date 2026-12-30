@@ -1,0 +1,50 @@
+<!--
+title: Visor de registros
+nav: Visor de registros
+seo: Visor de registros: niveles, filtros y fusión
+description: Sigue archivos de registro en NotepadEX: colores por nivel, filtros, reglas de resaltado, salto a una hora, varios registros fusionados y rotados.
+-->
+<p>El visor de registros muestra un archivo de registro con sus niveles en color y lo sigue mientras se escribe. Oculta las líneas que no necesitas, va a una hora y reúne varios registros en el orden de sus marcas de tiempo.</p>
+<figure><img src="/docs-img/log-viewer.webp" alt="Dos registros fusionados en el visor de registros, con los errores en rojo, los avisos en amarillo y una línea de tiempo sobre las líneas"><figcaption>Dos registros fusionados por hora.</figcaption></figure>
+
+<h2>Abrir un registro</h2>
+<ol class="steps" data-howto="Abrir un registro en el visor de NotepadEX">
+<li>Abre el archivo de registro.</li>
+<li>Elige <b>Vista &gt; Log Viewer</b>.</li>
+<li>Las líneas nuevas aparecen a medida que se escriben. Desplázate hacia arriba y la vista se queda donde estás; <kbd>Ctrl</kbd>+<kbd>End</kbd> vuelve al final.</li>
+<li>Elige <b>Open as Text</b> para volver al editor, en la línea que seleccionaste.</li>
+</ol>
+<p>El visor usa la <a href="/docs/files/monitoring/">monitorización (tail -f)</a>: la casilla <b>Follow</b> la desactiva y activa. Para abrir así todos los archivos <code>.log</code>, marca <b>Open .log files in the log viewer</b> en <b>Highlight...</b>.</p>
+
+<h2>Mostrar solo lo que importa</h2>
+<ul>
+<li><b>Niveles.</b> Los botones de arriba cuentan las entradas fatal, error, warning, info, debug y trace. Haz clic en uno para ocultar ese nivel, o <kbd>Ctrl</kbd>+clic para verlo solo.</li>
+<li><b>Texto.</b> Escribe en <b>Filter lines</b> para ver solo las líneas que coinciden, como texto o como expresión regular. <b>Keep</b> añade el filtro a la fila de abajo y <b>Ocultar</b> deja fuera las líneas que coinciden. Con varios filtros conservados, una línea se muestra cuando coincide con cualquiera de ellos.</li>
+<li><b>Hora.</b> Arrastra sobre la línea de tiempo para ver solo esa parte, o haz clic derecho en una línea y elige <b>Hide Lines Before This Time</b> o <b>Hide Lines After This Time</b>.</li>
+</ul>
+<p>Una traza de pila pertenece a la entrada que tiene encima: tiene el mismo color y los filtros las muestran u ocultan juntas. Haz clic derecho en una palabra para filtrar por ella, resaltarla o buscarla. <b>Show This Line without Filters</b> muestra lo que ocurrió alrededor de una línea.</p>
+
+<h2>Reglas de resaltado</h2>
+<p><b>Highlight...</b> abre las reglas que colorean texto, o líneas enteras, en todos los registros. Cada una tiene su color y puede ser una expresión regular. Cuando dos reglas coinciden con el mismo texto, gana la primera.</p>
+
+<h2>Ir a una hora</h2>
+<p>Pulsa <kbd>Ctrl</kbd>+<kbd>G</kbd> y escribe:</p>
+<table>
+<thead><tr><th>Escribe</th><th>Para ir a</th></tr></thead>
+<tbody>
+<tr><td><code>15:30</code></td><td>Esa hora del día que estás mirando</td></tr>
+<tr><td><code>2026-12-22 15:30</code></td><td>Una fecha y hora</td></tr>
+<tr><td><code>+5m</code>, <code>-1h30m</code></td><td>Más tarde o más pronto que la línea seleccionada</td></tr>
+<tr><td><code>120</code></td><td>Un número de línea</td></tr>
+</tbody>
+</table>
+<p>Un clic en la línea de tiempo lleva a ese momento. Los botones <b>Error</b> van de un error al siguiente.</p>
+
+<h2>Varios registros juntos</h2>
+<p><b>Add Log</b> añade archivos o documentos abiertos. Sus líneas se fusionan por marca de tiempo, cada una con el nombre de su registro en el margen. Haz clic en el nombre de un registro para ocultarlo, sacarlo o desplazar sus horas cuando su reloj está mal.</p>
+<p>Se reconocen las formas habituales de marcas de tiempo, entre ellas ISO 8601, syslog, Apache, nginx, líneas JSON y tiempo Unix. Una marca sin zona horaria se toma como hora local.</p>
+
+<h2>Registros rotados</h2>
+<p>Cuando un registro se renombra o se vacía y se empieza de nuevo, el visor lee el archivo antiguo hasta el final y sigue con el nuevo; una línea marca el punto. Para ver lo que hay en archivos más antiguos como <code>app.log.1</code> o <code>app.log.2.gz</code>, haz clic en el nombre del registro y elige <b>Load Older Files</b>.</p>
+<p>De un registro muy grande se muestran los últimos 256 MB.</p>
+<div class="callout"><p>La aplicación web muestra la copia del registro que abriste. No puede seguir el archivo en el disco ni cargar sus archivos antiguos.</p></div>

@@ -1,7 +1,7 @@
 <!--
 title: Görüntü ve PDF görüntüleyiciler
 seo: NotepadEX'te görüntüleri ve PDF dosyalarını görüntüleyin
-description: NotepadEX, görüntüleri ve PDF dosyalarını bayt olarak değil sekmelerinde gösterir: yakınlaştırın, sığdırın, PDF metnini arayın ve kopyalayın ya da Notepad++ gibi metin olarak açın.
+description: NotepadEX resimleri ve PDF'leri bayt yerine sekmede gösterir: yakınlaştırın, kırpın, resim ve PDF metnini kopyalayın ya da Notepad++ gibi metin olarak açın.
 -->
 <p>Notepad++'ta bir resim ya da PDF açtığınızda ekran dolusu ikili karakter görürsünüz. NotepadEX, Zed gibi, onu görülmesi gerektiği şekilde gösterir ve istediğinizde baytlarını yine metin olarak açmanıza izin verir.</p>
 
@@ -11,11 +11,25 @@ description: NotepadEX, görüntüleri ve PDF dosyalarını bayt olarak değil s
 <ul>
 <li><kbd>Ctrl</kbd> ve fare tekerleği, <kbd>Ctrl+Plus</kbd> ve <kbd>Ctrl+Minus</kbd> ya da düğmelerle yakınlaştırın. <b>Fit</b> resmi sekmeye sığdırır, <b>100%</b> gerçek boyutunda gösterir.</li>
 <li>Resim sekmeden büyükse taşımak için onu sürükleyin.</li>
+<li><kbd>Ctrl+C</kbd> ya da <b>Düzen &gt; Kopyala</b> resmin tamamını, kendi boyutunda, başka bir programa yapıştırmak için resim olarak kopyalar.</li>
+<li><b>Crop</b> resmin üzerine bir çerçeve koyar, bkz. <a href="#crop-images">Resim kırpma</a>.</li>
 <li><b>Open as Text</b> ya da <b>Görünüm &gt; Show Image as Text</b>, dosyanın baytlarını düzenleyicide gösterir.</li>
+<li><b>Copy Text</b> resimdeki metni okur ve panoya kopyalar. <b>Open Text from Picture in New Tab</b> için sağ tıklayın.</li>
 </ul>
+<h3 id="crop-images">Resim kırpma</h3>
+<ol>
+<li>Başlıktaki <b>Crop</b> düğmesine basın ve tutulacak bölümün üzerinde sürükleyin. Çerçeveyi taşımak için sürükleyin; boyutunu değiştirmek için kenarlarından ve köşelerinden çekin. Ok tuşları onu bir piksel, <kbd>Shift</kbd> ile birlikte on piksel taşır.</li>
+<li><b>Shape</b> çerçeveyi 1:1 ya da 16:9 gibi bir oranda tutar. İki sayı, piksel cinsinden genişliği ve yüksekliğidir: onları sürükleyin ya da yazmak için birine tıklayın. <b>Fit to Content</b> tek renkli kenarları dışarıda bırakır.</li>
+<li><kbd>Enter</kbd> tuşuna ya da <b>Apply Crop</b> düğmesine basın. <kbd>Esc</kbd> resmi olduğu gibi bırakır.</li>
+</ol>
+<p><kbd>Ctrl+Z</kbd> işlemi geri alır ve dosya yalnızca <kbd>Ctrl+S</kbd> ile kaydettiğinizde değişir. Resim biçimini, renk profilini ve fotoğraftaki tarih ile yeri korur. Hareketli GIF'ler tüm karelerini korur. Çerçeve açıkken <kbd>Ctrl+C</kbd> yalnızca içindekini kopyalar.</p>
+<p>JPEG resimler yüksek kalitede yeniden sıkıştırılır. WebP resimler kayıpsız yazılır, bu nedenle dosya büyüyebilir. Hareketli PNG ve WebP resimler, birkaç sayfalı TIFF dosyaları, imleçler ve birkaç boyutlu simgeler kırpılamaz.</p>
+
+<h3 id="text-in-pictures">Resimlerdeki metin</h3>
+<p>Metin resimleri belgelerde de metne dönüşür. Bir belgeye <kbd>Ctrl+V</kbd> ile ekran görüntüsü yapıştırın; metni imlece yapıştırılır ya da <b>Düzen &gt; Paste Text from Picture (OCR)</b> kullanın. Metin, bilgisayarınızda Latin alfabesini okuyan yerleşik bir OCR motoruyla okunur. Modelleri (12 MB) ilk kullanımda indirilir.</p>
 <div class="os">
-<div data-os="windows,mac,linux" data-label="Masaüstü"><p>Yukarıdaki tüm biçimler görüntüleyicide açılır.</p></div><!-- /panel -->
-<div data-os="web" data-label="Web uygulaması"><p>Web uygulaması PNG, BMP ve ICO dosyalarını görüntüleyicide gösterir; diğer görüntüler metin olarak açılır.</p></div><!-- /panel -->
+<div data-os="windows,mac,linux" data-label="Masaüstü"><p>Yukarıdaki tüm biçimler görüntüleyicide açılır ve resimlerin metni kopyalanabilir.</p></div><!-- /panel -->
+<div data-os="web" data-label="Web uygulaması"><p>Web uygulaması PNG, BMP ve ICO dosyalarını görüntüleyicide gösterir; diğer resimler metin olarak açılır. Resimlerin metnini okuma yalnızca masaüstü uygulamasındadır.</p></div><!-- /panel -->
 </div><!-- /os -->
 
 <h2 id="pdf">PDF dosyaları</h2>
@@ -25,20 +39,45 @@ description: NotepadEX, görüntüleri ve PDF dosyalarını bayt olarak değil s
 <li><b>Page</b>: bulunduğunuz sayfa. O sayfaya gitmek için bir numara yazın.</li>
 <li><b>Zoom</b>: <b>Automatic</b>, <b>Fit Width</b> ya da <b>Fit Page</b> veya &minus; ve + düğmeleri. Fare tekerleğiyle <kbd>Ctrl</kbd>, <kbd>Ctrl+Plus</kbd>, <kbd>Ctrl+Minus</kbd> ve <kbd>Ctrl+0</kbd> da çalışır.</li>
 <li><b>Search</b>: <kbd>Ctrl+F</kbd> tuşlarına basın, yazın, ardından sonraki ve önceki eşleşme için <kbd>Enter</kbd> ve <kbd>Shift+Enter</kbd>.</li>
+<li><b>Görünüm</b>: sayfalar art arda, iki sayfa yan yana ya da kapak sayfalı iki sayfa. Kâğıt asıl renginde, sepya ya da koyu olabilir. Resimler koyu kâğıtta renklerini korur. NotepadEX iki seçimi de hatırlar.</li>
 <li>Seçmek için metnin üzerinde sürükleyin. <kbd>Ctrl+C</kbd> kopyalar, <kbd>Ctrl+A</kbd> hepsini seçer.</li>
 </ul>
+<p>Parola korumalı bir PDF açtığınızda parolasını sorar.</p>
 <figure><img src="/docs-img/pdf-search.webp" alt="Bir PDF'te bulunan bir sözcük, eşleşmeleri sayfada vurgulanmış"><figcaption>Ctrl+F ile bir PDF'te arama.</figcaption></figure>
 <figure><img src="/docs-img/pdf-selection.webp" alt="Fareyle seçilmiş, kopyalanmaya hazır bir PDF paragrafı"><figcaption>Kopyalamak için metin seçme.</figcaption></figure>
 
-<h3 id="pdf-review">PDF'leri inceleme ve doldurma</h3>
+<figure><img src="/docs-img/pdf-thumbnails.webp" alt="Solda sayfaların küçük resimlerini gösteren bir panelle, geçerli sayfası işaretli PDF"><figcaption>Sayfa küçük resimleri.</figcaption></figure>
+
+<h3 id="pdf-review">PDF inceleme ve doldurma</h3>
+<figure><img src="/docs-img/pdf-review.webp" alt="Vurgulanmış metni, solda yorum listesi ve yazılmakta olan bir yorumla PDF"><figcaption>Vurgular ve yorumlar.</figcaption></figure>
 <ul>
-<li><b>Contents</b>: soldaki panelde PDF'in içindekiler tablosu, yanında da tüm yorumların listesi olan <b>Comments</b>. Gitmek için bir girdiye tıklayın.</li>
-<li><b>Bağlantılar</b>: Tıklayınca ilgili sayfaya gidilir ya da web adresi açılır. Başlıktaki ⏴ sizi geri götürür.</li>
-<li><b>Highlight</b>: metni seçip <b>Highlight</b> düğmesine basın ya da önce düğmeye basıp metnin üzerinde sürükleyin. Yanındaki noktada renkler, <b>Underline</b> (altını çizme) ve <b>Strikethrough</b> (üstünü çizme) bulunur.</li>
-<li><b>Comment</b>: seçili metne ya da ardından tıkladığınız yere yorum ekler. Değiştirmek, yanıtlamak veya silmek için bir yoruma ya da vurguya tıklayın.</li>
-<li><b>Formlar</b>: yazmak, işaretlemek veya seçmek için bir alana tıklayın. <kbd>Tab</kbd> sonraki alana geçer.</li>
+<li><b>Contents</b>: solda PDF'nin içindekiler tablosunu, tüm yorumların listesi <b>Comments</b> ve sayfaların küçük resimleri <b>Thumbnails</b> ile bir panel açar. Oraya gitmek için bir girdiye ya da resme tıklayın. Yan yana daha fazla ya da daha az küçük resim sığdırmak için panelin kenarını sürükleyin. NotepadEX üçünden en son hangisini kullandığınızı hatırlar.</li>
+<li><b>Links</b>: Sayfasına gitmek ya da web adresini açmak için bir bağlantıya tıklayın. Başlıktaki ⏴ sizi geri götürür.</li>
+<li><b>Highlight</b>: metni seçip <b>Highlight</b> düğmesine basın ya da önce basıp metnin üzerinde sürükleyin. Yanındaki noktada renkler, <b>Altı çizili</b> ve <b>Strikethrough</b> bulunur.</li>
+<li><b>Yorum</b>: seçili metne ya da sonra tıkladığınız yere yorum yazın. Değiştirmek, yanıtlamak ya da silmek için bir yorum ya da vurguya tıklayın.</li>
+<li><b>Forms</b>: yazmak, işaretlemek ya da seçmek için bir alana tıklayın. <kbd>Tab</kbd> sonraki alana gider.</li>
 </ul>
-<p>Değişiklikler PDF'in parçası olur, bu yüzden diğer PDF programları da onları gösterir. <kbd>Ctrl+S</kbd> kaydeder, <kbd>Ctrl+Z</kbd> geri alır. Şifrelenmiş PDF'ler okunabilir ama değiştirilemez ve formlardaki betikler çalışmaz.</p>
+<p>Değişiklikler PDF'nin parçası olur; diğer PDF programları da gösterir. <kbd>Ctrl+S</kbd> kaydeder, <kbd>Ctrl+Z</kbd> geri alır. Şifreli PDF'ler okunabilir ama değiştirilemez ve formlardaki betikler çalışmaz.</p>
+
+<h3 id="pdf-edit">PDF düzenleme</h3>
+<p>Başlıktaki <b>Edit PDF</b> düğmesine basın. Araç çubuğu görünür; üzerine geldiğinizde sayfanın metin satırları ve resimleri bir çerçeve alır.</p>
+<ul>
+<li><b>Yazı</b>: bir satıra tıklayıp üzerine yazın. <kbd>Enter</kbd> değişikliği tutar, <kbd>Esc</kbd> atar. Taşımak için satırı sürükleyin ya da ok tuşlarına basın (<kbd>Shift</kbd> ile daha büyük adımlarla). Çubukta boyutu ve rengi bulunur, <kbd>Del</kbd> siler. Her satır kendi başınadır: altındaki satırlar kaymaz.</li>
+<li><b>Pictures</b>: taşımak için bir resmi, boyutunu değiştirmek için köşelerini sürükleyin. <b>Picture&hellip;</b> sayfaya kendi resimlerinizden birini koyar.</li>
+<li><b>Text boxes and drawings</b>: <b>Text Box</b>, <b>Pen</b>, çizgiler, oklar, dikdörtgenler ve elipsler; renk, dolgu, çizgi kalınlığı ve saydamlıkla. Düz çizgi, kare ya da daire için <kbd>Shift</kbd> tuşunu basılı tutun.</li>
+<li><b>Pages</b>: <b>Page</b> menüsü sayfaları döndürür, kırpar, çoğaltır, siler ve ayıklar; boş sayfalar ya da başka bir PDF'nin sayfalarını ekler. <b>Thumbnails</b> altında <kbd>Ctrl</kbd> ya da <kbd>Shift</kbd> ile birkaç sayfa seçin, yeni bir sıraya sürükleyin ya da üzerlerine sağ tıklayın.</li>
+</ul>
+<h3 id="pdf-crop">Sayfa kırpma</h3>
+<p>Başlıktaki <b>Crop</b> düğmesine basın ve sayfanın gösterilecek bölümü üzerinde sürükleyin. <b>Fit to Content</b> boş kenarları dışarıda bırakır. <b>This Page</b> seçeneğini ya da her birinden aynı miktarda kesmek için <b>All Pages</b> seçeneğini seçin ve <kbd>Enter</kbd> tuşuna ya da <b>Apply Crop</b> düğmesine basın. Sayfaların bir kısmını kırpmak için onları <b>Thumbnails</b> altında seçin, sağ tıklayın ve <b>Crop Pages&hellip;</b> seçeneğini seçin.</p>
+<p>Kırpma, çerçevenin dışında kalanı silmez, gizler: <b>Page</b> menüsündeki <b>Remove Crop</b> onu yeniden gösterir; dosyaya sahip olan herkes de bunu yapabilir, temiz bir kopyada bile.</p>
+
+<h3 id="pdf-edits">Bir düzenlemenin dosyada bıraktıkları</h3>
+<p>Düzenleme PDF'nin sonuna eklenir; böylece hızlıdır ve diğer programlar aynı sayfaları gösterir. Bu yüzden dosya sildiğiniz şeyleri hâlâ içerir. PDF'yi onlar olmadan vermek için <b>Page &gt; Save Clean Copy&hellip;</b> seçin; yalnızca sayfaların şu an gösterdiğini içeren yeni bir dosya yazar.</p>
+
+<h2 id="protection">Zararlı dosyalardan korunma</h2>
+<p>Tanımadığınız birinden gelen resim ya da PDF, onu açan programa saldırmak için hazırlanmış olabilir. Masaüstü uygulamasında NotepadEX bu yüzden resim ve PDF'leri, dosyalarınızı açamayan, interneti kullanamayan ve başka program başlatamayan ayrı ve kilitli bir süreçte okur. Zararlı bir dosya onu çökertirse yalnızca o dosya kapalı kalır: NotepadEX ve belgeleriniz devam eder.</p>
+<p>İçe aktardığınız Word, EPUB ve Excel dosyaları ile web sayfaları da aynı şekilde, her biri kendi sürecinde okunur.</p>
+<p>Sisteminiz NotepadEX'in kilitli süreci başlatmasına izin vermezse NotepadEX bunu söyler ve dosyayı okumaz. <b>Open Without Protection</b> ya da Office dosyaları için <b>Continue Without Protection</b>, NotepadEX'i kapatana kadar dosyaları koruma olmadan okur. Yalnızca güvendiğiniz dosyalarda kullanın.</p>
 
 <h2 id="turn-off">Görüntüleyicileri kapatma</h2>
 <p>Görüntüleri ya da PDF dosyalarını Notepad++ gibi her seferinde metin olarak açmak için <b>Görünüm &gt; Image Viewer</b> ya da <b>Görünüm &gt; PDF Viewer</b> işaretini kaldırın. Görüntüleyicinin başlığındaki <b>Open as Text</b>, bunu tek bir dosya için yapar.</p>

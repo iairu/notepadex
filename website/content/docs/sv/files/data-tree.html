@@ -1,0 +1,56 @@
+<!--
+title: Dataträd för JSON, YAML, TOML och XML
+nav: Dataträd
+seo: JSON, YAML, TOML och XML som träd
+description: Redigera JSON, YAML, TOML och XML som träd bredvid texten: JSONPath och XPath, formatera, minimera, sortera, konvertera och kontroll mot JSON Schema.
+-->
+<p>Dataträdet visar ett JSON-, YAML-, TOML- eller XML-dokument som ett träd bredvid texten. De hänger ihop: klicka på ett värde i trädet så går markören dit, flytta markören så följer trädet, ändra det ena så ändras det andra.</p>
+<figure><img src="/docs-img/data-tree.webp" alt="En JSON-fil med dess dataträd till höger och resultaten av en JSONPath-fråga under det"><figcaption>En JSON-fil, dess träd och resultaten av en fråga.</figcaption></figure>
+
+<h2>Öppna trädet</h2>
+<ol class="steps" data-howto="Öppna dataträdet i NotepadEX">
+<li>Öppna en JSON-, YAML-, TOML- eller XML-fil.</li>
+<li>Välj <b>Visa &gt; Data Tree</b>.</li>
+<li>Om filen har en annan filändelse väljer du formatet uppe till vänster i panelen.</li>
+</ol>
+
+<h2>Redigera i trädet</h2>
+<table>
+<thead><tr><th>För att</th><th>Gör så här</th></tr></thead>
+<tbody>
+<tr><td>Ändra ett värde</td><td>Dubbelklicka på det, eller tryck på <kbd>Enter</kbd></td></tr>
+<tr><td>Byt namn på en nyckel</td><td>Dubbelklicka på den, eller tryck på <kbd>F2</kbd></td></tr>
+<tr><td>Ta bort</td><td><kbd>Delete</kbd></td></tr>
+<tr><td>Flytta uppåt eller nedåt</td><td><kbd>Alt</kbd>+<kbd>↑</kbd> eller <kbd>Alt</kbd>+<kbd>↓</kbd></td></tr>
+<tr><td>Ångra</td><td><kbd>Ctrl</kbd>+<kbd>Z</kbd></td></tr>
+<tr><td>Lägg till, duplicera, byt typ, sortera, kopiera sökvägen</td><td>Högerklicka</td></tr>
+</tbody>
+</table>
+<p>En ändring ändrar bara sin egen plats i texten. Kommentarer, blanktecken och ordningen på allt annat förblir som de är. När en ändring inte kan göras säkert, till exempel i en YAML-fil med ovanliga ankare, säger panelen det och lämnar texten orörd.</p>
+
+<h2>Hitta värden med en fråga</h2>
+<p>Skriv en fråga i fältet ovanför trädet: JSONPath för JSON, YAML och TOML, XPath 1.0 för XML. Resultaten listas nedanför och markeras i trädet. <kbd>Enter</kbd> går till det första och <b>Kopiera</b> kopierar värdena.</p>
+<table>
+<thead><tr><th>Fråga</th><th>Hittar</th></tr></thead>
+<tbody>
+<tr><td><code>$.books[0].title</code></td><td>Titeln på första boken</td></tr>
+<tr><td><code>$..price</code></td><td>Alla priser, på alla djup</td></tr>
+<tr><td><code>$.books[?@.price &lt; 10].title</code></td><td>Titlarna på böcker under 10</td></tr>
+<tr><td><code>//book[@id='1']/title</code></td><td>I XML, titeln på boken med det id:t</td></tr>
+<tr><td><code>count(//book)</code></td><td>I XML, hur många böcker det finns</td></tr>
+</tbody>
+</table>
+
+<h2>Formatera, minimera, sortera och konvertera</h2>
+<p>Dessa är knappar i panelen och kommandon i <b>Redigera &gt; Structured Data</b> som fungerar utan den. Med JSON eller XML markerat i ett dokument, till exempel en rad i en logg, arbetar kommandona i menyn på markeringen.</p>
+<ul>
+<li><b>Format</b> lägger upp dokumentet med språkets indrag. Kommentarerna blir kvar.</li>
+<li><b>Minify</b> gör det så litet det går och tar bort kommentarerna.</li>
+<li><b>Sortera</b> sorterar alla nycklar. För att sortera en lista efter ett värde eller ett av fälten högerklickar du på listan.</li>
+<li><b>Convert</b> öppnar dokumentet som JSON, YAML, TOML eller XML i en ny flik. Ett meddelande säger vad det andra formatet inte har plats för, till exempel null i TOML.</li>
+</ul>
+
+<h2>Kontrollera mot ett schema</h2>
+<p><b>Schema</b> kontrollerar JSON, YAML och TOML mot ett JSON Schema: det som dokumentet anger, en fil eller ett öppet dokument. Problemen listas under trädet, och kontrollen körs igen medan du redigerar.</p>
+<p>En <a href="/docs/code/language-servers/">språkserver</a> som körs för dokumentet kontrollerar redan schemat som dokumentet anger och markerar problemen i texten. För XML använder du XML-språkservern, som kan XSD och DTD.</p>
+<div class="callout"><p>I webbappen måste ett schema vara öppet i en annan flik, eller finnas på en webbadress vars webbplats tillåter det.</p></div>

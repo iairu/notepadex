@@ -1,5 +1,5 @@
 <!--
-title: Atajos de teclado y Configurador de accesos directos
+title: Atajos de teclado y accesos directos
 nav: Atajos de teclado
 seo: Atajos de teclado y accesos directos
 description: NotepadEX tiene los atajos de Notepad++. Cambia cualquiera en el Configurador de accesos directos, incluidos macros, comandos de Ejecutar y Scintilla.
@@ -9,7 +9,7 @@ description: NotepadEX tiene los atajos de Notepad++. Cambia cualquiera en el Co
 
 <h2 id="mac">En macOS</h2>
 <div class="os">
-<div data-os="mac" data-label="macOS"><p>Los atajos usan la tecla <kbd>Cmd</kbd> en lugar de <kbd>Ctrl</kbd>, y los menús los muestran así: <kbd>Cmd+S</kbd> guarda. Donde estas páginas dicen <kbd>Ctrl</kbd>, pulsa <kbd>Cmd</kbd>. macOS se reserva algunas de estas teclas, y ahí el atajo sigue en Control: <kbd>Ctrl+H</kbd> (Reemplazar), <kbd>Ctrl+M</kbd> (Marcar), <kbd>Ctrl+Q</kbd> (comentar), <kbd>Ctrl+Tab</kbd> (documento siguiente) y <kbd>Ctrl+Space</kbd> (completar la palabra). Control también sirve para los demás atajos, salvo en el terminal, donde es del shell.</p></div><!-- /panel -->
+<div data-os="mac" data-label="macOS"><p>Los atajos usan la tecla <kbd>Cmd</kbd> en lugar de <kbd data-fixed="">Ctrl</kbd>, y los menús los muestran así: <kbd>Cmd+S</kbd> guarda. Donde estas páginas dicen <kbd data-fixed="">Ctrl</kbd>, pulsa <kbd>Cmd</kbd>. macOS se reserva algunas de estas teclas, y ahí el atajo sigue en Control: <kbd>Ctrl+H</kbd> (Reemplazar), <kbd>Ctrl+M</kbd> (Marcar), <kbd>Ctrl+Q</kbd> (comentar), <kbd>Ctrl+Tab</kbd> (documento siguiente) y <kbd>Ctrl+Space</kbd> (completar la palabra). Control también sirve para los demás atajos, salvo en el terminal, donde es del shell.</p></div><!-- /panel -->
 <div data-os="windows,linux,web" data-label="Windows, Linux y web"><p>Los atajos son como en Notepad++. En la aplicación web, el navegador se reserva algunas teclas, como <kbd>Ctrl+N</kbd>, <kbd>Ctrl+T</kbd> y <kbd>Ctrl+W</kbd> en algunos navegadores; para esas, usa el menú o la paleta de comandos.</p></div><!-- /panel -->
 </div><!-- /os -->
 
@@ -34,11 +34,43 @@ description: NotepadEX tiene los atajos de Notepad++. Cambia cualquiera en el Co
 </tbody>
 </table>
 
+<p>La <a href="/docs/reference/shortcuts/">referencia</a> los lista todos.</p>
+
 <h2 id="mapper">Cambiar un atajo</h2>
 <ol class="steps" data-howto="Cambiar un atajo de teclado en NotepadEX">
 <li>Elige <b>Configuración &gt; Configurador de accesos directos...</b>.</li>
 <li>Elige la pestaña: <b>Menú principal</b>, <b>Macros</b>, <b>Comandos de Ejecutar</b>, <b>Comandos de Complementos</b> o <b>Comandos Scintilla</b> (las teclas propias del editor). Escribe en <b>Filtro</b> para encontrar un comando.</li>
-<li>Haz doble clic en él, o selecciónalo y haz clic en <b>Modificar</b>. Marca <b>Ctrl</b>, <b>Alt</b> y <b>Shift</b> según haga falta, elige la tecla y haz clic en <b>Aceptar</b>.</li>
+<li>Haz doble clic en él, o selecciónalo y haz clic en <b>Modificar</b>. Pulsa a la vez las teclas del atajo y luego pulsa <kbd>Enter</kbd> o haz clic en <b>Aceptar</b>.</li>
 </ol>
-<p>Un atajo que ya usa otro comando se indica como conflicto en la parte inferior de la ventana. <b>Limpiar</b> quita un atajo, y <b>Borrar</b> elimina una macro o un comando de Ejecutar.</p>
+<p>Un atajo que ya usa otro comando se indica como conflicto en la parte inferior de la ventana, con el nombre de ese comando. <b>Limpiar</b> quita un atajo, y <b>Borrar</b> borra una macro o un comando de Ejecutar.</p>
+
+<h2 id="press">Pulsar las teclas</h2>
+<p>El campo del atajo escucha en cuanto se abre la ventana del paso 3. Mantén pulsado <kbd>Ctrl</kbd>, <kbd>Alt</kbd> o <kbd>Shift</kbd> y pulsa la tecla: el campo muestra lo que has pulsado y nada más de NotepadEX reacciona. Pulsa otras teclas para cambiarlo, o haz clic en la × del campo para no tener atajo.</p>
+<p><kbd>Tab</kbd>, <kbd>Enter</kbd> y <kbd>Esc</kbd> por sí solas manejan la ventana. Para usar una de ellas como atajo, o teclas que tu sistema o navegador se reservan, marca las casillas y elige la tecla en la lista que hay bajo el campo.</p>
+
+<h2 id="place">Un atajo para un solo sitio</h2>
+<p>Una tecla puede hacer una cosa en el terminal y otra en el resto. En la ventana del paso 3, elige el sitio en <b>Works in</b>: <b>Editor</b>, <b>Terminal</b>, <b>Explorador de archivos</b>, <b>Encontrar resultados</b> o <b>Agent Panel</b>. La tecla ejecuta entonces el comando solo mientras el teclado está ahí, y tiene prioridad sobre lo que el sitio haga con ella. Por ejemplo, asigna a <b>Archivo &gt; Nuevo</b> la tecla <kbd>Ctrl+T</kbd> en el terminal: el shell ya no la recibe, y en el editor <kbd>Ctrl+T</kbd> hace lo mismo que antes.</p>
+<p>Un comando puede tener una tecla en todas partes y otra en cada sitio. La misma tecla en dos sitios no es un conflicto.</p>
+
+<h2 id="condition">Un atajo para un lenguaje</h2>
+<p>Una tecla también puede funcionar con una condición: en un lenguaje, mientras haya texto seleccionado, en un modo de Vim. En la misma ventana, elige <b>On a condition...</b> en <b>Works in</b> y escribe la <b>Condition</b>, o elige lo que pregunta en <b>Añadir</b>. El documento que está delante aparece primero en esa lista.</p>
+<figure><img src="/docs-img/shortcut-condition.webp" alt="La ventana Shortcut con Ctrl+Alt+U, Works in en On a condition y la condición Editor and language is Python"><figcaption>Un atajo para archivos Python.</figcaption></figure>
+<p>Las condiciones se escriben como en el <code>context</code> del <code>keymap.json</code> de Zed:</p>
+<table>
+<thead><tr><th>Condición</th><th>La tecla funciona</th></tr></thead>
+<tbody>
+<tr><td><code>language == Python</code></td><td>en documentos Python. Pon entre comillas un nombre con espacios: <code>language == "Shell Script"</code></td></tr>
+<tr><td><code>extension == md</code></td><td>en archivos que terminan en .md</td></tr>
+<tr><td><code>selection</code>, <code>multiple_selections</code></td><td>mientras haya texto seleccionado o varios cursores</td></tr>
+<tr><td><code>read_only</code>, <code>showing_completions</code>, <code>in_snippet</code></td><td>en un documento de solo lectura, mientras está abierta la lista de autocompletado o mientras rellenas un fragmento</td></tr>
+<tr><td><code>vim_mode == normal</code></td><td>en un modo de Vim o Helix: <code>normal</code>, <code>insert</code>, <code>replace</code>, <code>visual</code>, <code>helix_normal</code>, <code>helix_select</code>, <code>waiting</code> (hay un comando a medio escribir) u <code>command</code> (la línea de comandos)</td></tr>
+<tr><td><code>Editor</code>, <code>Terminal</code>, <code>Explorer</code>, <code>SearchResults</code>, <code>AgentPanel</code></td><td>mientras el teclado está ahí</td></tr>
+<tr><td><code>debugger_running</code></td><td>mientras se depura un programa</td></tr>
+<tr><td><code>os == windows</code></td><td>en un sistema: <code>windows</code>, <code>macos</code>, <code>linux</code> o <code>web</code></td></tr>
+</tbody>
+</table>
+<p>Únelas con <code>&amp;&amp;</code> (y), <code>||</code> (o), <code>!</code> (no), <code>!=</code> y paréntesis: <code>language == Python &amp;&amp; !selection</code>. Lo que pregunta por el documento solo se cumple mientras el teclado está en su texto. Cuando varios atajos usan la misma tecla, va primero la condición que más pide, luego el sitio y después la tecla que funciona en todas partes.</p>
+<p>Un perfil importado de VS Code trae consigo estas condiciones, como <code>editorLangId == python</code>.</p>
+
+<h2 id="file">El archivo de atajos</h2>
 <p>Los atajos se guardan en <code>shortcuts.xml</code>, en la carpeta de configuración, con el formato de Notepad++, así que puedes copiar los tuyos desde Notepad++. <b>Ejecutar &gt; Validar shortcuts.xml</b> comprueba el archivo después de editarlo a mano.</p>

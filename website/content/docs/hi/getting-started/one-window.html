@@ -1,0 +1,69 @@
+<!--
+title: सब कुछ एक विंडो में
+seo: डायग्राम, नोट और लॉग एक विंडो में
+description: NotepadEX स्क्रीनशॉट का हर हिस्सा खुद खोलें: Explorer, draw.io, Excalidraw, लाइव Markdown, लॉग व्यूअर और Graph View, मेनू या पैलेट से।
+-->
+<p>यह एक NotepadEX विंडो है, जिसमें एक डायग्राम, एक ड्रॉइंग, एक नोट और एक लॉग अगल-बगल खुले हैं, बाईं ओर Explorer और दाईं ओर नोट का graph। इसमें किसी चीज़ को प्लगइन नहीं चाहिए। यह पेज बताता है कि हर हिस्सा कैसे खोलें, मेनू और <a href="/docs/customize/title-bar-and-palette/">कमांड पैलेट</a> से।</p>
+<figure><img src="/docs-img/workspace.webp" alt="डार्क मोड में NotepadEX: बाईं ओर Explorer, Excalidraw ड्रॉइंग के ऊपर draw.io डायग्राम, split view में एक Markdown नोट और एक लॉग फ़ाइल, और दाईं ओर Graph View"><figcaption>एक विंडो में NotepadEX के छह हिस्से।</figcaption></figure>
+
+<h2>हर हिस्सा और उसका कमांड</h2>
+<p><kbd>Ctrl+Shift+P</kbd> दबाएँ, आखिरी कॉलम के नाम के कुछ अक्षर टाइप करें और <kbd>Enter</kbd> दबाएँ।</p>
+<table>
+<thead><tr><th>स्क्रीनशॉट में</th><th>मेनू में</th><th>कमांड पैलेट में</th></tr></thead>
+<tbody>
+<tr><td><a href="#explorer">Explorer</a>, बाएँ</td><td><b>व्यू &gt; Explorer (Folder as Workspace)</b></td><td><code>View: Explorer (Folder as Workspace)</code></td></tr>
+<tr><td><a href="#drawio">draw.io डायग्राम</a>, ऊपर</td><td><b>फाईल &gt; New draw.io Diagram</b></td><td><code>File: New draw.io Diagram</code></td></tr>
+<tr><td><a href="#excalidraw">Excalidraw ड्रॉइंग</a>, नीचे बाएँ</td><td><b>फाईल &gt; New Excalidraw Drawing</b></td><td><code>File: New Excalidraw Drawing</code></td></tr>
+<tr><td><a href="#markdown">लाइव Markdown</a>, नीचे दाएँ</td><td><b>व्यू &gt; Live Markdown Editing</b> (<kbd>Ctrl+Shift+M</kbd>)</td><td><code>View: Live Markdown Editing</code></td></tr>
+<tr><td><a href="#log">लॉग व्यूअर</a>, नोट के नीचे</td><td><b>व्यू &gt; Log Viewer</b></td><td><code>View: Log Viewer</code></td></tr>
+<tr><td><a href="#graph">Graph View</a>, दाएँ</td><td><b>व्यू &gt; Graph View</b></td><td><code>View: Graph View</code></td></tr>
+<tr><td><a href="#split">Split view</a></td><td><b>व्यू &gt; वर्तमान दस्तावेज़ मूव/क्लोन करें &gt; दूसरे व्यू में जायें</b></td><td><code>View: Move/Clone Current Document: Move to Other View</code></td></tr>
+</tbody>
+</table>
+
+<h2 id="explorer">Explorer</h2>
+<p><b>फाईल &gt; फोल्डर को वर्कस्पेस की तरह खोलें...</b> (<code>File: Open Folder as Workspace...</code>) चुनें और फ़ोल्डर चुनें। Explorer उसकी फ़ाइलों के साथ खुलता है। बाद में <b>व्यू &gt; Explorer (Folder as Workspace)</b> उसे दिखाता-छिपाता है।</p>
+<ul>
+<li><b>Open Editors</b> खुले दस्तावेज़ सूचीबद्ध करता है। badge बिना सेव वालों को गिनता है, जिन पर बिंदु होता है।</li>
+<li>फ़ोल्डर ट्री पर आपके फ़ोल्डर का नाम होता है। खोलने के लिए फ़ाइल पर क्लिक करें।</li>
+<li>नीचे के <b>Outline</b> और <b>Timeline</b> शुरू में मुड़े होते हैं। मौजूदा फ़ाइल के symbol या उसके पुराने संस्करण देखने के लिए एक पर क्लिक करें।</li>
+</ul>
+<p><a href="/docs/files/workspace-and-projects/">वर्कस्पेस और प्रोजेक्ट</a> में और।</p>
+
+<h2 id="drawio">draw.io डायग्राम</h2>
+<p><code>.drawio</code> फ़ाइल को किसी भी दूसरी की तरह खोलें, या <b>फाईल &gt; New draw.io Diagram</b> से एक शुरू करें। आकृतियाँ बाईं ओर, पेज डायग्राम के नीचे, और रंग, रेखाएँ व <b>Layers</b> दाईं ओर हैं। <b>Panels</b> बटन (<code>Diagram: Show / Hide Panels</code>) दोनों ओर छिपाता है। डायग्राम के रंग आपकी थीम के होते हैं; <b>Original</b> (<code>Diagram: Original Colours On / Off</code>) फ़ाइल वाले दिखाता है, और <b>Open as Text</b> (<code>Diagram: Show as Text / as Diagram</code>) XML दिखाता है।</p>
+
+<h2 id="excalidraw">Excalidraw ड्रॉइंग</h2>
+<p>कोई <code>.excalidraw</code> फ़ाइल खोलें, या <b>फाईल &gt; New Excalidraw Drawing</b> चुनें। स्क्रीनशॉट वाले पेन के लिए <kbd>P</kbd>, तीर के लिए <kbd>A</kbd> और टेक्स्ट के लिए <kbd>T</kbd> दबाएँ। दाईं ओर का पैनल अगली या चुनी आकृति का stroke, भराव, sloppiness, किनारे और तीर का प्रकार तय करता है।</p>
+<p>दोनों के बारे में और <a href="/docs/files/excalidraw-and-drawio/">Excalidraw और draw.io</a> में।</p>
+
+<h2 id="markdown">लाइव Markdown संपादन</h2>
+<p>कोई <code>.md</code> फ़ाइल खोलें और <kbd>Ctrl+Shift+M</kbd> दबाएँ, या <b>व्यू &gt; Live Markdown Editing</b> चुनें। शीर्षक, सूचियाँ और टेबल वैसे दिखते हैं जैसे बनेंगे, और कर्सर वाली पंक्ति अपना Markdown दिखाती है। <b>व्यू &gt; Markdown Formatting Bar</b> (<code>View: Markdown Formatting Bar</code>) नोट के ऊपर की पट्टी दिखाता-छिपाता है।</p>
+<p>मार्जिन के रंग बदलाव का इतिहास हैं: नारंगी अभी सेव न की पंक्तियों के लिए, हरा सेव वालों के लिए। <a href="/docs/notes/live-markdown/">लाइव Markdown संपादन</a> में और।</p>
+
+<h2 id="log">लॉग व्यूअर</h2>
+<p>लॉग खोलें और <b>व्यू &gt; Log Viewer</b> चुनें। ऊपर के बटन हर level की पंक्तियाँ गिनते हैं, और क्लिक वह level छिपाता है: स्क्रीनशॉट में <b>Info</b> बंद है, इसलिए त्रुटियाँ और चेतावनियाँ बचती हैं। उसमें ये कमांड चलते हैं:</p>
+<table>
+<thead><tr><th>इसके लिए</th><th>व्यूअर में</th><th>कमांड पैलेट में</th></tr></thead>
+<tbody>
+<tr><td>समय से दूसरा लॉग मिलाएँ</td><td><b>Add Log</b></td><td><code>Log Viewer: Add Logs</code></td></tr>
+<tr><td>किसी समय पर जाएँ</td><td><b>गो टु</b> फ़ील्ड (<kbd>Ctrl+G</kbd>)</td><td><code>Log Viewer: Go to Time</code></td></tr>
+<tr><td>अगली या पिछली त्रुटि पर जाएँ</td><td>दो <b>Error</b> बटन</td><td><code>Log Viewer: Next Error</code>, <code>Log Viewer: Previous Error</code></td></tr>
+<tr><td>शब्द या पंक्तियाँ रंगें</td><td><b>Highlight...</b></td><td><code>Log Viewer: Highlight Rules</code></td></tr>
+<tr><td>हर पंक्ति फिर दिखाएँ</td><td></td><td><code>Log Viewer: Clear Filters</code></td></tr>
+</tbody>
+</table>
+<p><a href="/docs/files/log-viewer/">लॉग व्यूअर</a> में और।</p>
+
+<h2 id="graph">Graph View</h2>
+<p>अपने नोट वाला फ़ोल्डर खोलें, फिर <b>व्यू &gt; Graph View</b> चुनें। हर बिंदु एक नोट है और हर रेखा एक लिंक; नोट खोलने के लिए बिंदु पर क्लिक करें। <b>Local</b> बटन, या <b>व्यू &gt; Local Graph</b> (<code>View: Local Graph</code>), सिर्फ़ मौजूदा के पास के नोट दिखाता है। दो तीर वाला बटन (<code>Graph: Large Graph</code>) graph को विंडो पर बड़ा करता है।</p>
+<p><a href="/docs/notes/linked-notes-and-graph/">लिंक, टैग और graph</a> में और।</p>
+
+<h2 id="split">उन्हें अगल-बगल रखें</h2>
+<ol class="steps" data-howto="NotepadEX में दस्तावेज़ अगल-बगल सजाएँ">
+<li>दस्तावेज़ खोलें। हर एक को टैब मिलता है।</li>
+<li>किसी टैब को view के बाएँ, दाएँ, ऊपरी या निचले किनारे पर खींचें। एक हाइलाइट दिखाता है कि वह कहाँ जाएगा।</li>
+<li>छोड़ दें, और आकार बदलने के लिए view के बीच की पट्टियाँ खींचें।</li>
+<li>किसी पैनल, जैसे Explorer या Graph View, को उसके शीर्षक से विंडो की दूसरी ओर खींचें।</li>
+</ol>
+<p>कीबोर्ड से, <code>View: Move/Clone Current Document: Move to Other View</code> दस्तावेज़ हिलाता है और <kbd>F8</kbd> (<code>View: Focus on Another View</code>) अगले view पर जाता है। <a href="/docs/editing/tabs-and-views/">टैब और split view</a> में और।</p>

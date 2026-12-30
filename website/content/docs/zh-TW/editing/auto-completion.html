@@ -4,14 +4,15 @@ nav: 自動完成
 seo: NotepadEX 中的自動完成與參數提示
 description: 在 NotepadEX 中啟用字詞和函式自動完成、查看參數提示、補齊路徑、自動補上括號和引號，並使用語言伺服器。
 -->
-<p>NotepadEX 提供兩種自動完成。傳統的方式會補齊文件中的字詞以及語言 API 檔案中的函式，就和 Notepad++ 一樣。當檔案有<a href="/docs/code/language-servers/">語言伺服器</a>在執行時，伺服器提供的自動完成項目（包含型別和說明文件）也會加入清單中。</p>
+<p>NotepadEX 提供兩種自動完成。經典的一種像 Notepad++ 一樣完成文件中的字詞和該語言 API 檔案中的函式。當檔案有<a href="/docs/code/language-servers/">語言伺服器</a>執行時，它的建議（含型別和說明）也會加入清單。沒有伺服器的語言（如 Batch 和 AutoIt）由 NotepadEX 內建引擎提供。</p>
 <figure><img src="/docs-img/lsp-completion.webp" alt="一個 Go 檔案，在輸入 fmt.Pr 後開啟了自動完成清單，列出 Print、Printf、Println 等函式及其簽章，上方有一道診斷底線"><figcaption>來自 Go 語言伺服器的自動完成，附有每個函式的簽章。</figcaption></figure>
 
 <figure><img src="/docs-img/prefs-auto-completion.webp" alt="偏好設定的自動完成頁面，包含每次輸入時自動完成、函式與字詞自動完成、從第幾個字元開始、插入選取項目的按鍵，以及自動補齊的成對符號"><figcaption>偏好設定 &gt; 自動完成。</figcaption></figure>
 
 <h2>邊輸入邊完成</h2>
 <p>在 <b>偏好設定 &gt; 自動完成</b> 中，勾選 <b>啟用自動完成功能</b>，選擇 <b>函式</b>、<b>字詞</b> 或 <b>函式與字詞</b>，並設定從第幾個字元開始顯示清單。<b>忽略數字</b> 會讓數字不出現在字詞清單中。</p>
-<p>在清單中，<kbd>Enter</kbd> 或 <kbd>Tab</kbd> 會插入選取的項目（由該頁面設定使用哪些按鍵），<kbd>Esc</kbd> 則會關閉清單。</p>
+<p><b>函式自動完成</b>提供語言的函式和關鍵字，來自 Notepad++ 為 34 種語言附帶的清單，包括 C、C++、C#、Java、PHP、Python、Lua、Perl、SQL 和 PowerShell。對於你自己的語言，請將 Notepad++ 格式的清單放在設定資料夾的 <code>autoCompletion</code> 資料夾中，以語言命名（<code>My language.xml</code>）；與內建同名的檔案（<code>python.xml</code>）會取代它。NotepadEX 只讀取一次，變更後請重新啟動。</p>
+<p>在清單中，<kbd>Enter</kbd> 或 <kbd>Tab</kbd> 插入選取項目（該頁面設定哪些按鍵有效），<kbd>Esc</kbd> 關閉清單。<a href="/docs/editing/snippets/">程式碼片段</a>也在清單中。</p>
 
 <h2>需要時再完成</h2>
 <table>
@@ -24,6 +25,7 @@ description: 在 NotepadEX 中啟用字詞和函式自動完成、查看參數�
 <tr><td>路徑自動完成</td><td><kbd>Ctrl+Alt+Space</kbd></td></tr>
 </tbody>
 </table>
+<p>參數提示顯示函式的呼叫方式，適用於語言清單中附參數的函式以及文件中定義的函式。它標示游標所在的參數，隨你輸入 <code>,</code> 前進，離開巢狀呼叫時顯示外層函式。</p>
 <p>有語言伺服器時，<kbd>Ctrl+Space</kbd> 會顯示伺服器提供的自動完成項目，而且當你輸入 <code>(</code> 或 <code>,</code> 時，參數提示會自動開啟，目前的參數會以粗體顯示。</p>
 
 <h2>成對符號與標籤</h2>

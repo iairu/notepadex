@@ -1,8 +1,8 @@
 title: NotepadEX
 url: /
-summary: NotepadEX, Rust में दोबारा बनाया गया Notepad: जाने-पहचाने मेनू और शॉर्टकट, सिंटैक्स हाइलाइटिंग, वर्ड रैप, कमांड पैलेट और Zed थीम के साथ। मुफ़्त, GPL-3.0।
+summary: NotepadEX, Rust में फिर बना Notepad: परिचित मेनू व शॉर्टकट, कोड, नोट और टीम के tools, Windows, macOS, Linux और web पर। मुफ़्त, GPL-3.0।
 seotitle: NotepadEX: Rust में दोबारा बना Notepad, मुफ़्त और ओपन सोर्स
-updated: 2026-12-10
+updated: 2026-12-30
 ---
 <section class="hero">
   <p class="label">Rust में दोबारा बनाया गया Notepad</p>
@@ -20,57 +20,58 @@ updated: 2026-12-10
 </figure>
 
 <h2 class="heading">NotepadEX क्या है</h2>
-<p>NotepadEX एक मुफ़्त सोर्स कोड एडिटर और Notepad का विकल्प है: Rust में लिखा गया, हर क्लासिक एडिटर फ़ीचर के साथ। यह GNU General Public License, संस्करण 3 के तहत जारी किया गया है। यह Windows, macOS, Linux और ब्राउज़र में चलता है।</p>
-<p>पहला लक्ष्य एक पूरा क्लासिक एडिटर है। फ़ाईलों मे खोजें, डॉक्यूमेंट मैप, फंक्शन लिस्ट, मैक्रो, सत्र, पसंदगी: हर एक अपना नाम, अपनी जगह और अपना व्यवहार बनाए रखता है। EX का मतलब है extended और extensible, यानी विस्तारित और विस्तार योग्य। जब यह पूरा हो जाएगा, तो इसके ऊपर नए फ़ीचर और नए प्लेटफ़ॉर्म बनाए जाएँगे।</p>
+<p>NotepadEX Rust में लिखा मुफ़्त source code एडिटर और Notepad का विकल्प है, हर क्लासिक एडिटर सुविधा के साथ। यह GNU General Public License, संस्करण 3 या बाद के तहत जारी है। यह Windows, macOS, Linux और ब्राउज़र में चलता है।</p>
+<p>यह Notepad++ के पूरे port के रूप में शुरू हुआ: Find in Files, Document Map, Function List, Macro, Session और Preferences के नाम, जगह और व्यवहार वही हैं। EX का मतलब है extended और extensible, और कोड, नोट व टीम के tools उसके ऊपर बने हैं।</p>
 
 <div class="notice">
-  <p class="label">स्थिति: शुरुआती विकास</p>
-  <p>पहला सार्वजनिक बिल्ड, <a href="{{latest}}">v{{version}}</a>, Windows, macOS और Linux के लिए आ चुका है। आप NotepadEX को <a href="/app/">वेब ऐप</a> में भी चला सकते हैं, या <a href="/downloads/#build-from-source">सोर्स से बिल्ड</a> कर सकते हैं। पोर्ट अभी लिखा जा रहा है, और यह साइट हर हिस्से को उसके आते ही सूची में जोड़ती है। जो फ़ीचर अभी पोर्ट नहीं हुआ, उसे "अभी पोर्ट नहीं हुआ" कहा जाता है।</p>
+  <p class="label">मौजूदा संस्करण: {{version}}</p>
+  <p>NotepadEX <a href="{{latest}}">Windows, macOS और Linux</a> के लिए उपलब्ध है, और ब्राउज़र में <a href="/app/">वेब ऐप</a> के रूप में चलता है। यह नया है, और ज़्यादातर दिन नया संस्करण आता है: <a href="/docs/help/whats-new/">नया क्या है</a> बदलाव बताता है, और <a href="/compare/">तुलना</a> बताती है कि दूसरे एडिटर अभी कहाँ आगे हैं।</p>
 </div>
 
-<h2 class="heading" id="features">आज क्या काम करता है</h2>
+<h2 class="heading" id="features">यह क्या करता है</h2>
 <div class="features">
   <section>
     <h3 class="heading sub">क्लासिक लेआउट</h3>
-    <p>पूरा मेनू बार, टूलबार, टैब और स्टेटस बार, हर कैप्शन और शॉर्टकट अपनी जगह पर। सभी 70 डायलॉग, और पसंदगी जिसमें हर कंट्रोल अपनी जगह पर है।</p>
+    <p>Notepad++ के मेनू, टूलबार, टैब, डायलॉग और शॉर्टकट, हर एक अपनी जगह। पहली बार शुरू करने पर आप इसकी जगह VS Code, Zed, Sublime Text, JetBrains, Emacs या Vim की की चुन सकते हैं।</p>
   </section>
   <section>
     <h3 class="heading sub">कमांड पैलेट</h3>
-    <p>टाइटल बार के बीच में VS Code जैसा एक पैलेट है। <kbd>Ctrl+Shift+P</kbd> हर मेनू कमांड, कॉन्टेक्स्ट मेनू एंट्री और पसंदगी की सेटिंग खोजता है, दस्तावेज़ों के बीच स्विच करता है, और <code>:</code> किसी लाइन पर ले जाता है।</p>
+    <p><kbd>Ctrl+Shift+P</kbd> हर मेनू कमांड, context menu प्रविष्टि और Preferences सेटिंग खोजता है। पैलेट दस्तावेज़ों के बीच बदलता है और पंक्ति या symbol पर भी जाता है।</p>
   </section>
   <section>
-    <h3 class="heading sub">सिंटैक्स हाइलाइटिंग</h3>
-    <p>54 भाषाओं के लिए tree-sitter ग्रामर, भाषाओं के अंदर भाषाओं के साथ: HTML की स्क्रिप्ट और स्टाइल, Markdown के कोड ब्लॉक। रंग स्टाइल कॉन्फिगुरेटर और उसकी 22 थीम से, या किसी एक्सटेंशन थीम से आते हैं।</p>
+    <h3 class="heading sub">कोड टूल</h3>
+    <p>कम्प्लीशन, errors और rename वाले <a href="/docs/code/language-servers/">लैंग्वेज सर्वर</a>, <a href="/docs/code/debugger/">डीबगर</a>, <a href="/docs/code/terminal/">टर्मिनल</a>, <a href="/docs/code/git/">git</a>, tests, notebook और डेटाबेस। हाइलाइटिंग 120 से ज़्यादा भाषाएँ कवर करती है।</p>
   </section>
   <section>
-    <h3 class="heading sub">वर्ड रैप</h3>
-    <p>व्यू &gt; वर्ड रैप लंबी लाइनों को विंडो के किनारे पर किसी स्पेस के बाद तोड़ता है। Up, Down और Page कुंजियाँ दिखने वाली पंक्ति के हिसाब से चलती हैं, और लाइन नंबर लाइन की पहली पंक्ति पर रहते हैं।</p>
+    <h3 class="heading sub">नोट</h3>
+    <p><a href="/docs/notes/live-markdown/">लाइव Markdown संपादन</a>, नोट के बीच <code>[[links]]</code> और graph, daily note, canvas, हस्तलेखन, और Kanban board पर टास्क।</p>
   </section>
   <section>
-    <h3 class="heading sub">Zed थीम और एक्सटेंशन</h3>
-    <p>Zed Extensions मेनू Zed एक्सटेंशन रजिस्ट्री से थीम, भाषाएँ और स्निपेट इंस्टॉल करता है, जैसे Catppuccin। थीम पूरी विंडो को रंगती है, टाइटल बार सहित। प्लगइन अलग हैं और अभी पोर्ट नहीं हुए।</p>
+    <h3 class="heading sub">टेबल, PDF और डायग्राम</h3>
+    <p><a href="/docs/files/csv-tables/">CSV और Excel फ़ाइलें</a> सूत्र और chart वाली spreadsheet के रूप में, संपादन करने वाला PDF viewer, और अपने एडिटर में draw.io, Excalidraw और UMLet फ़ाइलें।</p>
   </section>
   <section>
-    <h3 class="heading sub">मल्टी-कर्सर और कॉलम एडिटिंग</h3>
-    <p><kbd>Ctrl</kbd>+क्लिक कैरेट जोड़ता है, <kbd>Alt</kbd>+ड्रैग एक कॉलम चुनता है, और Multi-select Next अगला मिलान चुनता है। कॉलम एडिटर टेक्स्ट और नंबरों के क्रम डालता है।</p>
+    <h3 class="heading sub">AI, अगर आप चाहें</h3>
+    <p><a href="/docs/ai/agent-panel/">Agent</a>, inline संपादन और कम्प्लीशन, स्थानीय Ollama मॉडल पर या hosted के लिए आपकी अपनी की से। आपके मॉडल सेट करने से पहले कुछ नहीं भेजा जाता।</p>
   </section>
   <section>
-    <h3 class="heading sub">लैंग्वेज सर्वर</h3>
-    <p>टाइप करते समय एरर के नीचे रेखा, होवर मदद, कम्प्लीशन और परिभाषा पर जाने के लिए Ctrl+क्लिक, हर भाषा के लैंग्वेज सर्वर से। कोई सर्वर न हो तो NotepadEX उसे इंस्टॉल करने की पेशकश करता है।</p>
+    <h3 class="heading sub">प्लगइन और थीम</h3>
+    <p>Windows पर <a href="/docs/extensions/notepad-plus-plus-plugins/">Notepad++ प्लगइन</a>, <a href="/docs/extensions/zed-extensions/">Zed एक्सटेंशन</a>, sandbox वाले प्लगइन और Lua script। थीम पूरी विंडो को रंगती हैं।</p>
   </section>
   <section>
-    <h3 class="heading sub">पैनल</h3>
-    <p>फोल्डर वर्कस्पेस की तरह, Document List, डॉक्यूमेंट मैप और फंक्शन लिस्ट, विंडो के किनारों पर डॉक किए हुए।</p>
+    <h3 class="heading sub">कुछ नहीं खोता</h3>
+    <p>हर विंडो अपने दस्तावेज़ों के साथ, बिना सेव टेक्स्ट समेत, फिर खुलती है, और Undo restart के बाद भी चलता है। <a href="/docs/files/sessions-and-backup/">स्वचालित बैकअप</a> हर दिन बन सकते हैं।</p>
   </section>
   <section>
-    <h3 class="heading sub">सत्र और Dropbox सिंक</h3>
-    <p>हर विंडो अपने दस्तावेज़ों के साथ फिर से खुलती है, बिना सेव किए टेक्स्ट सहित। Dropbox लिंक करें, और आपकी खुली फ़ाइलें आपके दूसरे कंप्यूटरों और वेब ऐप तक आपके साथ चलती हैं। फ़ाइल बंद करें, और वह क्लाउड से हट जाती है।</p>
+    <h3 class="heading sub">Sync और सहयोग</h3>
+    <p>खुले दस्तावेज़ और पूरे फ़ोल्डर आपके अपने <a href="/docs/sync/">Dropbox, Google Drive या OneDrive</a> से sync होते हैं, चाहें तो एन्क्रिप्ट होकर। कई लोग साथ संपादन कर सकते हैं, voice call और स्क्रीन साझा करने के साथ।</p>
   </section>
   <section>
-    <h3 class="heading sub">टैब, विंडो और मैक्रो</h3>
-    <p>किसी टैब को दूसरी विंडो में या बाहर खींचकर नई विंडो में ले जाएँ। मैक्रो रिकॉर्ड करें, सेव करें और दोबारा चलाएँ, और किसी को कई बार चलाएँ। मॉनिटरिंग किसी लॉग फ़ाइल को उसके बढ़ने के साथ फ़ॉलो करती है।</p>
+    <h3 class="heading sub">बड़ी फ़ाइलें</h3>
+    <p>512 MB तक की फ़ाइलें आम संपादन के लिए खुलती हैं, और कई gigabyte के लॉग तुरंत खुलते हैं, आगे बढ़ते हुए डिस्क से पढ़े जाते हैं।</p>
   </section>
 </div>
+<p><a href="/docs/">दस्तावेज़</a> इनमें से हर एक को समझाते हैं।</p>
 
 <figure class="shot">
   <picture>
@@ -83,29 +84,29 @@ updated: 2026-12-10
 <h2 class="heading">लक्ष्य</h2>
 <ol>
   <li><strong>एक पूरा क्लासिक एडिटर।</strong> हर फ़ीचर, हर डायलॉग और हर मेनू एंट्री, यहाँ तक कि पसंदगी विंडो में हर कंट्रोल कहाँ है, वहाँ तक।</li>
-  <li><strong>विस्तारित।</strong> उसके बाद, ऊपर से नए फ़ीचर। प्लगइन, थीम और पोर्ट को पूरी अहमियत।</li>
-  <li><strong>हर जगह।</strong> पहले Windows। दूसरे प्लेटफ़ॉर्म उसके बाद।</li>
+  <li><strong>विस्तारित.</strong> ऊपर से नई सुविधाएँ जिन्हें प्लगइन नहीं चाहिए, और बाकी के लिए प्लगइन, थीम और script।</li>
+  <li><strong>हर जगह.</strong> Windows, macOS, Linux और ब्राउज़र में वही एडिटर।</li>
 </ol>
 
 <h2 class="heading" id="faq">सवाल और जवाब</h2>
 
 <h3 class="heading sub faq-q">क्या NotepadEX मुफ़्त है?</h3>
-<p>हाँ। NotepadEX GNU General Public License, संस्करण 3 के तहत फ़्री सॉफ़्टवेयर है। आप इसे घर पर और काम पर, व्यावसायिक उपयोग सहित, इस्तेमाल कर सकते हैं, और इसका सोर्स कोड पढ़ और बदल सकते हैं।</p>
+<p>हाँ। NotepadEX GNU General Public License, संस्करण 3 या बाद के तहत मुफ़्त software है। आप इसे घर और काम पर, व्यावसायिक इस्तेमाल समेत, इस्तेमाल कर सकते हैं, और इसका source code पढ़ और बदल सकते हैं।</p>
 
 <h3 class="heading sub faq-q">क्या मैं आज NotepadEX डाउनलोड कर सकता हूँ?</h3>
-<p>हाँ। <a href="/downloads/">डाउनलोड पेज</a> पर संस्करण {{version}} में 64-बिट Windows 10 या बाद के लिए एक इंस्टॉलर (.msi) और एक पोर्टेबल zip, Apple silicon और Intel के लिए एक macOS ऐप, और 64-बिट Linux के लिए एक .deb पैकेज और एक पोर्टेबल आर्काइव है। यह एक शुरुआती बिल्ड है और अभी कोड-साइन नहीं है।</p>
+<p>हाँ। संस्करण {{version}} में 64-bit Windows 10 या बाद के लिए installer (.msi) और portable zip, Apple silicon और Intel के लिए macOS ऐप, और 64-bit Linux के लिए .deb package, AppImage और portable archive <a href="/downloads/">downloads पेज</a> पर हैं। package अभी code-signed नहीं, इसलिए Windows और macOS उन्हें खोलने से पहले एक बार पूछते हैं।</p>
 
 <h3 class="heading sub faq-q">क्या NotepadEX ब्राउज़र में चलता है?</h3>
-<p>हाँ। <a href="/app/">वेब ऐप</a> वही प्रोग्राम है जो WebAssembly में कंपाइल किया गया है। इसमें 54 की जगह 30 सबसे ज़्यादा इस्तेमाल होने वाले ग्रामर हैं, और इसे फ़ोन या टैबलेट की होम स्क्रीन पर जोड़ा जा सकता है। लैंग्वेज सर्वर के लिए डेस्कटॉप प्रोग्राम चाहिए।</p>
+<p>हाँ। <a href="/app/">वेब ऐप</a> वही प्रोग्राम है जो WebAssembly में compile किया गया है, और इसे फ़ोन या tablet की home screen पर जोड़ा जा सकता है। इसमें टर्मिनल, डीबगर या git नहीं, क्योंकि ब्राउज़र प्रोग्राम नहीं चला सकता। <a href="/docs/getting-started/web-app/">दस्तावेज़</a> में अंतर लिखे हैं।</p>
 
 <h3 class="heading sub faq-q">क्या मेरे प्लगइन, थीम और सेटिंग काम करेंगे?</h3>
-<p>थीम करती हैं: स्टाइल कॉन्फिगुरेटर की 22 थीम बिल्ट-इन हैं, और सेटिंग फ़ोल्डर में रखी थीम फ़ाइल भी ले ली जाती है। प्लगइन, User Defined Languages और अनुवाद अभी पोर्ट नहीं हुए। <a href="/resources/">संसाधन पेज</a> हर एक की स्थिति दिखाता है।</p>
+<p>ज़्यादातर। Notepad++ प्लगइन Windows पर चलते हैं, हालाँकि हर एक नहीं, और Notepad++ की थीम, User Defined Languages, macro, session और शॉर्टकट जैसे हैं वैसे पढ़े जाते हैं। <a href="/docs/getting-started/coming-from-notepad-plus-plus/">Notepad++ से आना</a> बताता है कि उन्हें कैसे लाएँ।</p>
 
 <h3 class="heading sub faq-q">क्या NotepadEX macOS या Linux पर चलता है?</h3>
-<p>हाँ। Windows पहला प्लेटफ़ॉर्म है, और संस्करण {{version}} macOS ऐप और Linux पैकेज के रूप में भी आता है। वेब ऐप किसी भी मौजूदा ब्राउज़र में चलता है।</p>
+<p>हाँ। संस्करण {{version}} macOS ऐप और Linux package के रूप में भी आता है, और वेब ऐप किसी भी मौजूदा ब्राउज़र में चलता है। सिर्फ़ Notepad++ प्लगइन को Windows चाहिए।</p>
 
 <h3 class="heading sub faq-q">EX का क्या मतलब है?</h3>
-<p>EX का मतलब है extended और extensible, यानी विस्तारित और विस्तार योग्य। NotepadEX पहले क्लासिक एडिटर को फ़ीचर-दर-फ़ीचर पूरा करता है, फिर नए फ़ीचर और प्लेटफ़ॉर्म जोड़ता है।</p>
+<p>EX का मतलब extended और extensible है: पहले पूरा क्लासिक एडिटर, और उसके ऊपर नई सुविधाएँ और platform।</p>
 
 <h3 class="heading sub faq-q">Rust क्यों?</h3>
 <p>क्लासिक एडिटर अक्सर C++ में Win32 API के लिए लिखे जाते हैं, जो उन्हें Windows से बाँध देता है। एक नेटिव Rust कोडबेस वही इंटरफ़ेस रखता है और फिर भी दूसरे प्लेटफ़ॉर्म तक पहुँचता है और नए फ़ीचर जोड़ता है।</p>

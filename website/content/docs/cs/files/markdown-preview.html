@@ -12,7 +12,17 @@ description: Zapněte v NotepadEX Zobrazit > Markdown Preview a uvidíte Markdow
 <li>Zvolte <b>Zobrazit &gt; Markdown Preview</b>, nebo spusťte <b>View: Markdown Preview</b> z <a href="/docs/customize/title-bar-and-palette/">palety příkazů</a> (<kbd>Ctrl+Shift+P</kbd>).</li>
 <li>Náhled sleduje ten dokument v Markdownu, který je právě aktivní. Dalším zvolením příkazu ho zavřete.</li>
 </ol>
-<p>Náhled vykreslí nadpisy, seznamy, tabulky, seznamy úkolů, bloky kódu, citace a odkazy. Soubor se považuje za Markdown podle přípony, nebo když mu nastavíte jazyk Markdown.</p>
+<p>Náhled vykresluje nadpisy, seznamy, tabulky, seznamy úkolů, bloky kódu, citace a odkazy. Ukazuje také to, co umí <a href="/docs/notes/live-markdown/">Live Markdown Editing</a>: upozorňovací bloky jako <code>&gt; [!warning] Title</code> v jejich barvě, text <code>==highlighted==</code>, <code>&lt;u&gt;</code>, <code>&lt;sup&gt;</code>, <code>&lt;sub&gt;</code> a <code>&lt;kbd&gt;</code>, <code>#tags</code> a <code>[[note links]]</code>, které po kliknutí otevřou poznámku. Soubor se považuje za Markdown podle přípony nebo když mu nastavíte jazyk Markdown.</p>
+
+<h2 id="web-pictures">Obrázky z webu a ze síťových serverů</h2>
+<p>Obrázek na webu sdělí svému serveru, že jste dokument otevřeli. Obrázek na síťovém serveru (<code>\\server\share</code>) může způsobit, že Windows tomuto serveru pošle vaše přihlašovací údaje. Žádný se proto nenačítá sám. Lišta dole v okně místo toho jmenuje weby a servery:</p>
+<ul>
+<li><b>Show</b> načítá webové obrázky z těchto webů, dokud nezavřete NotepadEX.</li>
+<li><b>Always Show</b> od nynějška načítá všechny webové obrázky. Chcete-li to změnit zpět, vypněte <b>Show web pictures without asking</b> v <b>Volby &gt; Cloud a odkazy</b>.</li>
+<li><b>Show...</b> u síťového serveru se nejdřív zeptá přes <a href="/docs/files/sessions-and-backup/#network-paths">Upozornění na síťovou cestu</a>.</li>
+<li><b>Not Now</b> skryje lištu pro tyto weby či servery, dokud nezavřete NotepadEX.</li>
+</ul>
+<p>Obrázky v souborech na vašem počítači se zobrazují jako dřív, stejně jako ty na serveru, ze kterého jste dokument otevřeli. Totéž platí pro <a href="/docs/notes/live-markdown/">Live Markdown Editing</a>, nahrávky v poznámkách, plátna, diagramy, pull requesty a issues a odpovědi AI. Export vynechá, co nebylo povoleno, a vypíše to.</p>
 
 <h2>Odškrtávání úkolů v náhledu</h2>
 <p>Políčka seznamu úkolů (<code>- [ ] item</code>) můžete v náhledu zaškrtnout a dokument se přizpůsobí: <code>[ ]</code> se v textu změní na <code>[x]</code>, jako jeden krok, který lze vrátit.</p>

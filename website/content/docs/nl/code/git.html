@@ -1,7 +1,7 @@
 <!--
 title: Git
-seo: Git: wijzigingen, stagen, commit, push, blame
-description: Git in NotepadEX: gewijzigde regels in de marge, de branch in de statusbalk, het Git-paneel om te stagen, committen, pullen en pushen, en diff en blame.
+seo: Git: blame, commitgraaf, rebase en worktrees
+description: Git in NotepadEX: inline blame, hunks stagen, branches, commitgraaf, interactieve rebase, tags, worktrees, stashes en mergeconflicten oplossen.
 -->
 <p>Staat een bestand in een git-repository, dan toont NotepadEX wat er is gewijzigd en kun je committen zonder de editor te verlaten. Het gebruikt het <code>git</code>-programma dat op je computer is geïnstalleerd, op de achtergrond, zodat de editor er nooit op hoeft te wachten.</p>
 <figure><img src="/docs-img/git-panel.webp" alt="Het Git-paneel links met de branch main, de knoppen Pull, Push en Fetch, een vak voor het commitbericht en lijsten met gestagede en gewijzigde bestanden, en wijzigingsmarkeringen in de marge van de editor"><figcaption>Het Git-paneel en de wijzigingsmarkeringen in de marge.</figcaption></figure>
@@ -11,7 +11,7 @@ description: Git in NotepadEX: gewijzigde regels in de marge, de branch in de st
 <li>Regels die sinds de laatste commit zijn toegevoegd, krijgen een groene markering in de marge, gewijzigde regels een blauwe, en een rode markering toont waar regels zijn verwijderd.</li>
 <li><b>Git &gt; Next Change</b> en <b>Previous Change</b> springen ertussen heen en weer.</li>
 <li>De statusbalk toont de branch.</li>
-<li><b>Inline blame</b>: achter het einde van de cursorregel, in een vage kleur, wie hem het laatst wijzigde, hoe lang geleden en de samenvatting van de commit (‘Ada, 3 days ago • Fix the parser’). Wijs hem aan voor de commit-id, het e-mailadres van de auteur en de datum. Regels die u wijzigde en nog niet commitde, tonen ‘You, uncommitted changes’. Uitzetten met <b>Beeld &gt; Git &gt; Inline Blame</b>.</li>
+<li><b>Inline blame</b>: achter het einde van de regel met de cursor staat vaag wie die regel het laatst heeft gewijzigd, hoe lang geleden en de samenvatting van de commit („Ada, 3 days ago • Fix the parser”). Wijs het aan voor de id van de commit, het e-mailadres van de auteur en de datum. Regels die je hebt gewijzigd en niet gecommit, tonen „You, uncommitted changes”. Zet het uit met <b>Beeld &gt; Git &gt; Inline Blame</b>, of met <b>Show who last changed the current line (Git blame)</b> in <b>Voorkeuren &gt; Bewerken 1</b>.</li>
 <li>In het paneel Map als werkruimte krijgen bestanden een kleur naar hun git-status.</li>
 </ul>
 
@@ -24,27 +24,60 @@ description: Git in NotepadEX: gewijzigde regels in de marge, de branch in de st
 <li>Klik op het pijltje voor een bestand om de wijzigingen één voor één te zien (hunks). <b>+ Stage</b> staget alleen die wijziging, en in Staged Changes haalt <b>− Unstage</b> er een weer uit, zodat een commit een deel van de wijzigingen van een bestand kan bevatten. Klik op de regelnummers van een wijziging om erheen te gaan.</li>
 <li>Typ een bericht en klik op <b>Commit</b> om de gestagede wijzigingen te committen, of op <b>Commit All</b> om elke wijziging te stagen, ook nieuwe bestanden, en te committen.</li>
 </ul>
+<p>Onder de knoppen schakelen <b>Changes</b>, <b>History</b>, <b>Stashes</b>, <b>Tags</b> en <b>Worktrees</b> wat het paneel toont.</p>
+<p>Het paneel toont de repository van het actieve bestand. Zit dat bestand in geen repository, dan zegt een korte melding bovenaan dat en toont het paneel de repository van de map die in de Verkenner is geopend. Zit geen van beide in een repository, dan biedt het paneel aan er een voor de map te initialiseren. Voor een bestand buiten die map waarschuwt het je en biedt het ook de eigen map van het bestand aan.</p>
 
 <h2>Geschiedenis, stashes en permalinks</h2>
-<p><b>History</b> in het Git-paneel (<b>Beeld &gt; Git &gt; Commit Graph</b>) toont de commits van alle branches als graaf, met namen van branches en tags; klik op een commit om hem te openen, of klik met rechts om de hash of link te kopiëren, uit te checken, te cherry-picken of terug te draaien. <b>Stashes</b> zet wijzigingen opzij met een bericht (ook nieuwe bestanden, of alleen gestagede wijzigingen) en biedt <b>Apply</b>, <b>Pop</b> en verwijderen. <b>Copy Permalink to Line</b> kopieert een link naar de regel van de cursor of de geselecteerde regels op GitHub, GitLab of Bitbucket bij de huidige commit; <b>Open Line on Remote</b> opent hem in de browser.</p>
+<p><b>Geschiedenis.</b> <b>History</b> in het Git-paneel, of <b>Beeld &gt; Git &gt; Commit Graph</b>, toont de commits van elke branch, nieuwste eerst, met een graaf van hoe ze vertakken en samenkomen. Branches en tags staan als labels vóór de samenvatting van een commit, de uitgecheckte commit heeft een omringde stip en een mergecommit een open stip. Vink <b>Current branch only</b> aan om de andere branches weg te laten.</p>
+<ul>
+<li>Klik op een commit om die met zijn bestanden en wijzigingen in een nieuw tabblad te openen. Wijs hem aan voor de volledige id, de auteur en de datum.</li>
+<li>Klik met de rechtermuisknop op een commit voor <b>Copy Commit Hash</b>, <b>Copy Commit Permalink</b>, <b>Check Out (Detached)</b>, <b>Cherry-Pick</b> en <b>Revert</b>, en voor de opdrachten voor rebase, reset, branch, tag en worktree hieronder.</li>
+<li>Ctrl+klik op commits, of Shift+klik voor een reeks, om er meerdere tegelijk te cherry-picken of terug te draaien. Cherry-picks gaan van oud naar nieuw, reverts van nieuw naar oud.</li>
+</ul>
+
+<p><b>Stashes.</b> <b>Stashes</b> in het Git-paneel, of <b>Beeld &gt; Git &gt; Stashes</b>, zet wijzigingen opzij zodat je aan iets anders kunt werken, en haalt ze later terug.</p>
+<ul>
+<li>Typ desgewenst een bericht en klik op <b>Stash</b>: de wijzigingen gaan opzij en de bestanden gaan terug naar de laatste commit. <b>New files too</b> stasht ook bestanden die git nog niet volgt. <b>Stash Staged</b> zet alleen de gestagede wijzigingen opzij.</li>
+<li>Elke stash toont zijn bericht, de branch waarop hij is gemaakt en hoe lang geleden. Klik erop om de wijzigingen in een nieuw tabblad te zien.</li>
+<li><b>Toepassen</b> haalt de wijzigingen terug en behoudt de stash, <b>Pop</b> haalt ze terug en verwijdert hem, en <b>🗑</b>, twee keer geklikt, verwijdert hem.</li>
+<li><b>Beeld &gt; Git &gt; Stash Changes</b> en <b>Pop Latest Stash</b> doen hetzelfde zonder het paneel.</li>
+</ul>
+
+<p><b>Permalinks.</b> <b>Beeld &gt; Git &gt; Copy Permalink to Line</b> kopieert een koppeling naar de regel met de cursor, of naar de geselecteerde regels, op GitHub, GitLab of Bitbucket, bij de huidige commit, zodat de koppeling naar dezelfde tekst blijft wijzen als het bestand verandert. <b>Open Line on Remote</b> opent haar in de browser. De koppeling gebruikt de remote die de branch volgt, anders <code>origin</code>. Zelf gehoste GitHub Enterprise-, GitLab- en Bitbucket-servers werken als hun adres ze noemt (bijvoorbeeld <code>gitlab.example.com</code>). NotepadEX meldt wanneer de commit nog niet is gepusht, of wanneer het bestand niet-gecommitte wijzigingen heeft, omdat de regels op de remote dan kunnen afwijken.</p>
+<p>Beide opdrachten staan in het palet als <b>Git: …</b> en kunnen een sneltoets krijgen of aan het snelmenu van de editor worden toegevoegd.</p>
 
 <h2>Branches</h2>
 <p>Klik op de branchnaam boven in het Git-paneel, of gebruik <b>Beeld &gt; Git &gt; Switch Branch…</b>, om de branchkiezer te openen. Die toont de lokale branches, de laatst gewijzigde eerst, en daarna de externe. Typ om de lijst te filteren en klik op een branch (of druk op Enter) om ernaar over te schakelen; een externe branch wordt uitgecheckt als lokale branch die hem volgt. Typ voor een nieuwe branch de naam en klik op <b>Create branch</b>: hij begint bij de huidige commit en wordt uitgecheckt. Zou het wisselen uw wijzigingen overschrijven, dan weigert git en toont het paneel waarom.</p>
 
 <h2>Geschiedenis herschrijven</h2>
-<p>Klik met de rechtermuisknop op een commit in <b>History</b> en kies <b>Interactive Rebase from Here…</b>. Sleep de commits in een andere volgorde of verplaats ze met <b>Alt+Up</b>/<b>Alt+Down</b>, en kies voor elke commit <b>Pick</b>, <b>Reword</b>, <b>Edit</b>, <b>Squash</b>, <b>Fixup</b>, <b>Drop</b>: behouden, het bericht wijzigen, daar stoppen, samenvoegen met de vorige (met of zonder het bericht) of weglaten.</p>
-<p><b>Reset … to Here…</b> verplaatst de branch naar een commit: <b>Soft</b> houdt de wijzigingen gestaged, <b>Mixed</b> houdt ze in de bestanden en <b>Hard</b> gooit ze weg. Het venster zegt vooraf wat er verloren gaat.</p>
-<p><b>Undo…</b> in het Git-paneel maakt de laatste actie in NotepadEX ongedaan, zoals een commit, rebase of reset. Niet-gecommitte wijzigingen blijven behouden. <b>Force Push…</b> vervangt na het herschrijven de branch op de remote.</p>
+<p><b>Interactieve rebase.</b> Klik met rechts op een commit in <b>History</b> en kies <b>Interactive Rebase from Here…</b> om die commit en de latere te wijzigen. <b>Beeld &gt; Git &gt; Interactive Rebase…</b> neemt de commits die je nog niet hebt gepusht, of de laatste tien. De commits staan van oud naar nieuw. Sleep er een aan <b>☰</b> om hem te verplaatsen, of druk op <b>Alt+Up</b> en <b>Alt+Down</b>, en kies wat er met elk gebeurt:</p>
+<table>
+<thead><tr><th>Keuze</th><th>Toets</th><th>Wat het doet</th></tr></thead>
+<tbody>
+<tr><td>Pick</td><td>P</td><td>Behoudt de commit</td></tr>
+<tr><td>Reword</td><td>R</td><td>Behoudt hem met een nieuw bericht, getypt onder de lijst</td></tr>
+<tr><td>Edit</td><td>E</td><td>Stopt erna. Stage de wijzigingen om eraan toe te voegen en klik op <b>Continue</b></td></tr>
+<tr><td>Squash</td><td>S</td><td>Voegt hem samen met de commit erboven en voegt de berichten samen, die je kunt bewerken</td></tr>
+<tr><td>Fixup</td><td>F</td><td>Voegt hem samen met de commit erboven en behoudt alleen diens bericht</td></tr>
+<tr><td>Drop</td><td>D</td><td>Laat de commit weg</td></tr>
+</tbody>
+</table>
+<p>Niet-gecommitte wijzigingen kunnen tijdens de rebase opzij worden gezet. Het venster waarschuwt als sommige commits al zijn gepusht, als commits worden verwijderd en als mergecommits worden weggelaten. <b>Rebase … onto This…</b> in het menu van een commit zet de eigen commits van de huidige branch op die commit.</p>
+<p><b>Reset.</b> <b>Reset … to Here…</b> verplaatst de branch naar een commit. <b>Soft</b> houdt de wijzigingen gestaged, <b>Mixed</b> houdt ze in de bestanden en <b>Hard</b> gooit ze weg. Het venster zegt hoeveel commits de branch verlaten en hoeveel bestanden niet-gecommitte wijzigingen verliezen.</p>
+<p><b>Ongedaan maken.</b> <b>Ongedaan maken…</b> bovenaan het Git-paneel, of <b>Beeld &gt; Git &gt; Undo Last Git Action…</b>, draait de laatste in NotepadEX gedane actie terug: een commit, rebase, cherry-pick, revert, reset, pull of branchwissel, een nieuwe of verwijderde tag, een nieuwe branch, een stash of een worktree. Het zegt eerst wat het gaat doen. Klik nogmaals voor de actie daarvóór. Niet-gecommitte wijzigingen blijven behouden, en de bij een harde reset weggegooide wijzigingen komen terug. Het weigert als de repository sindsdien door een ander programma is gewijzigd. De lijst begint leeg bij elke start van NotepadEX, en een push kan niet ongedaan worden gemaakt.</p>
+<p><b>Force Push…</b> in <b>Beeld &gt; Git</b> vervangt de branch op de remote nadat de geschiedenis is veranderd. Git weigert als iemand anders commits heeft gepusht die je niet hebt opgehaald.</p>
 
 <h2>Tags en worktrees</h2>
-<p><b>Tags</b> toont de tags, die u kunt maken, pushen of verwijderen. <b>Worktrees</b> toont de mappen waarin de repository is uitgecheckt. <b>New Worktree…</b> opent een branch in een eigen map, en <b>Remove…</b> verwijdert de map en behoudt de branch.</p>
+<p><b>Tags</b> toont de tags, nieuwste eerst. Klik op een tag om hem te zien, gebruik <b>Push</b> om hem naar de remote te sturen, of verwijder hem hier met <b>🗑</b>. <b>New Tag…</b> tagt de uitgecheckte commit, en <b>New Tag Here…</b> in het menu van een commit tagt die commit. Met een bericht is het een geannoteerde tag.</p>
+<p><b>Worktrees</b> toont de mappen waarin de repository is uitgecheckt, zodat je aan twee branches tegelijk kunt werken. <b>New Worktree…</b> checkt een nieuwe branch, een bestaande of één commit uit in een map naast de repository en opent die in Map als Werkruimte. <b>Verwijderen…</b> verwijdert de map en behoudt de branch; het waarschuwt eerst als bestanden daar niet zijn gecommit. <b>Lock</b> voorkomt dat een worktree wordt verwijderd, en <b>Prune</b> vergeet de worktrees waarvan de map weg is.</p>
 
 <h2>Mergeconflicten</h2>
-<p>Als een merge, rebase, cherry-pick of revert stopt door conflicten, meldt het Git-paneel dat, toont het de bestanden onder <b>Merge Conflicts</b> en biedt het <b>Continue</b> en <b>Abort</b>. Open een bestand om het op te lossen:</p>
+<p>Als een merge, rebase, cherry-pick of revert stopt door conflicten, meldt het Git-paneel dat, toont het de bestanden onder <b>Merge Conflicts</b> en biedt het <b>Continue</b>, <b>Overslaan…</b> (deze commit weglaten) en <b>Abort…</b>. Open een bestand om het op te lossen:</p>
 <ul>
 <li>Elk conflict heeft kleur: uw huidige wijziging groen, de binnenkomende blauw en de gemeenschappelijke basis (met de conflictstijl diff3) grijs.</li>
 <li>Klik achter de regel <code>&lt;&lt;&lt;&lt;&lt;&lt;&lt;</code> op <b>Accept Current</b>, <b>Accept Incoming</b>, <b>Accept Both</b> of <b>Accept Neither</b>. Ongedaan maken zet het conflict terug.</li>
 <li><b>Beeld &gt; Git</b> heeft ook <b>Next Conflict</b>, <b>Previous Conflict</b> en de drie Accept-opdrachten voor het conflict bij de cursor, waaraan u sneltoetsen kunt geven.</li>
+<li>Voor een weergave met de gemeenschappelijke basis en beide kanten klik je op <b>Merge</b> naast het bestand in het paneel, of gebruik je <b>Open in Merge Editor</b>; zie <a href="/docs/code/compare/#merge-three-ways">Drieweg samenvoegen</a>.</li>
 <li>Sla het bestand op en klik ernaast in het paneel op <b>✓</b> (of op <b>Mark File as Resolved</b>) om het te stagen. Zijn er geen conflicten meer, dan rondt <b>Continue</b> de merge af.</li>
 </ul>
 
@@ -64,6 +97,7 @@ description: Git in NotepadEX: gewijzigde regels in de marge, de branch in de st
 <p>Voor een weergave van de wijzigingen naast elkaar gebruik je <b>Beeld &gt; Compare &gt; Compare with Last Commit</b>; zie <a href="/docs/code/compare/">Vergelijken</a>.</p>
 
 <h2>Wat je nodig hebt</h2>
+<p>In een map die je niet <a href="/docs/files/workspace-and-projects/#trust">vertrouwt</a>, leest Git alleen: de hooks en instellingen van de repository kunnen programma's starten.</p>
 <div class="os">
 <div data-os="windows">
 <p>Installeer <a href="https://git-scm.com/download/win">Git for Windows</a>. Voor repository's binnen een WSL-distributie gebruikt NotepadEX de git van die distributie; zie <a href="/docs/code/wsl/">WSL</a>.</p>

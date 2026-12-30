@@ -1,0 +1,37 @@
+<!--
+title: 同步文件夹
+seo: 在电脑之间同步整个文件夹
+description: 通过 Dropbox、Google Drive 或 OneDrive 让整个文件夹在每台电脑上保持一致，更改自动合并，并保留旧版本。无论文件是否打开都会同步（桌面版）。
+-->
+<p>云同步让你<i>打开的</i>文档在每台设备上可用，关闭某个文档会将其从云端移除。<b>同步文件夹</b>用于你希望随时随地都有的文件：笔记文件夹、一组脚本。无论是否打开都会同步。此功能在桌面版程序中有效，网页版没有。</p>
+<figure><img src="/docs-img/synced-folders.webp" alt="云同步窗口中的两个同步文件夹：本设备上已是最新的 Notes，以及另一台电脑共享、本机可用 Sync Here 获取的 Shapes"><figcaption>云同步窗口中的两个同步文件夹。</figcaption></figure>
+
+<h2 id="add">同步文件夹</h2>
+<ol class="steps" data-howto="用 NotepadEX 在电脑之间同步文件夹">
+<li>在 <b>设置 &gt; Cloud Sync...</b> 中链接某个服务，如 <a href="/docs/sync/dropbox-sync/">Dropbox 同步</a>或 <a href="/docs/sync/google-drive-onedrive/">Google Drive 和 OneDrive</a> 所述。</li>
+<li>在 <b>Synced Folders</b> 下点击 <b>添加文件夹...</b> 并选择文件夹。</li>
+<li>在链接同一账户的其他电脑上，该文件夹列在同一窗口中。点击 <b>Sync Here...</b> 并选择放置位置。如果那里有其他文件，该文件夹会在其中获得一个自己的新文件夹。</li>
+</ol>
+<p>NotepadEX 运行时同步文件。大文件夹首次需要一些时间；窗口显示剩余文件数。</p>
+
+<h2 id="both">两台电脑上的更改</h2>
+<p>文本不同行的更改会合并。当两台电脑更改了相同的行时不会丢失任何内容：一个版本保留原名，另一个以 <code>name (conflicted copy, computer)</code> 放在旁边。在一台电脑上更改而在另一台上删除的文件会保留。</p>
+<p>如果文件已打开，其标签页直接载入新文本，不询问，并与你尚未保存的内容合并。</p>
+
+<h2 id="versions">旧版本</h2>
+<p><b>Older Versions...</b> 列出文件夹中的文件（含已删除的）。选择一个可打开旧版本、与当前文件比较或恢复它。版本在每台电脑上保留 30 天，每个文件最多 50 个。超过 4 MB 的文件和非文本文件只在被替换或删除前保留。</p>
+
+<h2 id="left-out">哪些不同步</h2>
+<ul>
+<li><code>.git</code>、<code>.hg</code>、<code>.svn</code>、<code>.jj</code> 和 <code>node_modules</code> 文件夹，以及文件夹的 <code>.gitignore</code> 列出的所有内容。</li>
+<li>超过窗口中所设大小上限的文件，以及并非所有系统都允许的名称（如 <code>a:b.txt</code>）。窗口将它们列在 <b>Not synced</b> 下。</li>
+<li>空文件夹和链接。</li>
+</ul>
+
+<h2 id="stop">停止同步</h2>
+<ul>
+<li><b>Stop Syncing</b> 在本机结束同步。文件保留在本机和云端。</li>
+<li><b>移除...</b> 将文件夹从云端移除。每台电脑保留其文件并停止同步。</li>
+<li><b>Unlink</b> 停止本机的所有同步文件夹。</li>
+</ul>
+<p>如果驱动器未连接，不会删除任何内容。如果某个文件夹中的文件突然全部消失，NotepadEX 会询问是恢复它们还是在所有地方删除。</p>

@@ -1,0 +1,58 @@
+<!--
+title: Pull request của GitHub và GitLab
+seo: Pull request GitHub, GitLab trong trình viết mã
+nav: Pull request
+description: Liệt kê, review, tạo, merge, đóng và gắn nhãn pull request GitHub và merge request GitLab, và làm việc với issue, trong NotepadEX.
+-->
+<p>Bảng Pull Requests hiển thị pull request và issue của kho bạn đang làm, ngay cạnh mã. Bạn có thể đọc pull request, bình luận trên dòng, gửi review, check out, merge và mở cái mới mà không cần vào trình duyệt. Trên GitLab, nó hiển thị merge request thay cho chúng.</p>
+<p>Mở bằng <b>Xem &gt; Git &gt; Pull Requests and Issues</b>. Nó hoạt động trong ứng dụng máy tính, cho kho có remote trên github.com hoặc gitlab.com, hoặc trên máy chủ riêng có “github” hay “gitlab” trong địa chỉ.</p>
+<figure><img src="/docs-img/github-panel.webp" alt="Bảng GitHub bên phải với thẻ Files của một pull request: các dòng đã đổi của một tệp màu xanh lá, một bình luận của người review dưới một dòng và một bình luận mới đang được viết"><figcaption>Bình luận trên một dòng của pull request.</figcaption></figure>
+
+<h2 id="sign-in">Đăng nhập</h2>
+<p>Kho công khai đọc được không cần tài khoản, trong giới hạn số yêu cầu của trang. GitLab chỉ hiển thị bình luận và nhãn khi bạn đã đăng nhập. Để bình luận, review, tạo, merge hoặc xem kho riêng tư, nhấp <b>Sign In…</b> và chọn một cách:</p>
+<ul>
+<li><b>Dùng đăng nhập của GitHub CLI</b> (hoặc của GitLab CLI), khi <code>gh</code> hoặc <code>glab</code> đã cài và đăng nhập. NotepadEX hỏi token từ nó mỗi lần và không sao chép lại.</li>
+<li>Một <b>personal access token</b>. <b>Create Token…</b> mở đúng trang. Trên GitHub, token kiểu cổ điển cần phạm vi <code>repo</code>, còn fine-grained token cần Pull requests, Issues và Contents (đọc và ghi), cùng Checks và Commit statuses (đọc). Contents có thể để mức đọc nếu bạn không merge từ NotepadEX. Trên GitLab, token cần phạm vi <code>api</code>.</li>
+</ul>
+<p>Token được giữ trong Windows Credential Manager, macOS Keychain hoặc Secret Service trên Linux. Trên hệ Linux không có kho này, nó được giữ trong một tệp trong thư mục thiết đặt mà chỉ bạn đọc được. Nó chỉ được gửi đến máy chủ bạn đã đăng nhập. Nhấp tên bạn ở đầu bảng để đăng xuất.</p>
+
+<h2>Tìm pull request hoặc issue</h2>
+<ul>
+<li>Chuyển giữa <b>Pull Requests</b> và <b>Issues</b>, giữa mở, đã đóng, đã merge và tất cả, và giữa của mọi người, của bạn, được giao cho bạn và đang chờ bạn review.</li>
+<li>Gõ vào ô tìm kiếm rồi nhấn Enter. Các từ khóa của GitHub cũng dùng được, như <code>label:bug</code> hoặc <code>author:ada</code>. Trên GitLab, dùng được <code>label:</code>, <code>author:</code>, <code>assignee:</code>, <code>reviewer:</code> và <code>milestone:</code>.</li>
+<li>Khi có nhiều remote, hoặc trong một fork, chọn kho ở đầu. Remote tên <code>upstream</code> đứng trước.</li>
+<li><b>Xem &gt; Git &gt; Pull Request of This Branch</b> đến pull request của nhánh đang check out.</li>
+</ul>
+
+<h2>Đọc và check out</h2>
+<ul>
+<li><b>Conversation</b> có phần mô tả, bình luận và review, cùng ô để thêm bình luận.</li>
+<li><b>Files</b> có thay đổi của mọi tệp. Đánh dấu ô của tệp khi bạn đã xem xong. Shift cùng con lăn chuột cuộn ngang các dòng dài. Nhấp đúp vào một dòng để mở trong trình soạn thảo, và <b>Open Diff in a Tab</b> hiển thị tất cả thành một tài liệu.</li>
+<li><b>Checks</b> có trạng thái của từng lần kiểm tra, lần thất bại trước, và theo dõi những lần còn đang chạy. Nhấp vào để mở trong trình duyệt.</li>
+<li><b>Check Out</b> fetch các thay đổi và chuyển sang chúng. Nhánh của chính kho được check out theo tên của nó, nên bạn có thể push lên. Pull request từ fork trở thành nhánh <code>pr/123</code> (trên GitLab là <code>mr/123</code>), được <b>Pull</b> trong bảng Git cập nhật. Nếu bạn có thay đổi sẽ bị ghi đè, git từ chối và bảng cho biết lý do.</li>
+</ul>
+
+<h2>Review</h2>
+<ol>
+<li>Trong <b>Files</b>, nhấp <b>+</b> trước một dòng. Shift+nhấp <b>+</b> của dòng khác để bình luận cả các dòng ở giữa.</li>
+<li>Viết bình luận rồi nhấp <b>Add to Review</b>. Chưa ai thấy nó. <b>Comment Now</b> đăng riêng nó ngay.</li>
+<li>Mở <b>Review</b> ở đầu, viết nhận xét chung, rồi nhấp <b>Chú thích</b>, <b>Approve</b> hoặc <b>Request Changes</b>.</li>
+</ol>
+<p>Review chưa gửi được giữ lại khi bạn đóng NotepadEX. Nếu pull request thay đổi bên dưới một bình luận của bạn, bảng báo trước khi bạn gửi. GitHub không cho bạn tự phê duyệt pull request của mình.</p>
+<p>Trên GitLab trước phiên bản 19.7, gửi review cũng đăng luôn các bình luận bạn để chờ trên trang web GitLab cho cùng merge request. Nếu GitLab không ghi nhận rằng bạn yêu cầu thay đổi, bảng sẽ báo cho bạn.</p>
+<p>Bình luận của người khác hiện dưới dòng của chúng, kèm <b>Reply</b>. Bình luận trên những dòng đã thay đổi nằm ở cuối tệp.</p>
+
+<h2>Tạo</h2>
+<p><b>New Pull Request</b> (cũng có trong <b>Xem &gt; Git</b>) điền tiêu đề và nội dung từ các commit của nhánh, hoặc từ mẫu pull request của kho. Chọn nhánh đích, đánh dấu <b>Draft</b> nếu chưa sẵn sàng, rồi nhấp <b>Push and Create Pull Request</b>: nhánh được push trước nếu chưa có trên máy chủ, không bao giờ ép buộc. <b>New Issue</b> nằm bên cạnh danh sách issue.</p>
+
+<h2>Merge, đóng và gắn nhãn</h2>
+<p>Mở một pull request hoặc issue khi đã đăng nhập. Các nút dưới tiêu đề là những nút tài khoản của bạn được dùng.</p>
+<ul>
+<li><b>Merge…</b> trước hết hỏi cách làm: <b>Merge</b>, <b>Squash and Merge</b> hoặc <b>Rebase and Merge</b>, trong phạm vi kho cho phép. Viết thông điệp commit, hoặc để trống để dùng mặc định. Trên GitHub, dòng đầu của nó là tiêu đề commit. Đánh dấu <b>Delete branch</b> để xóa nhánh sau đó. Không có gì được merge cho đến khi bạn nhấp nút ghi tên nhánh đích.</li>
+<li>Chỉ những commit bạn thấy được merge. Nếu ai đó đã push commit mới từ lúc đó, việc merge dừng lại, và bạn có thể xem chúng trước.</li>
+<li>Một dòng dưới tiêu đề cho biết điều gì đang cản trở, như xung đột, thiếu phê duyệt hoặc kiểm tra thất bại. Khi có xung đột, check out pull request và giải quyết trong <a href="/docs/code/git/">bảng Git</a>.</li>
+<li><b>Ready for Review</b> dành cho bản nháp, chưa merge được trước khi dùng nút này.</li>
+<li><b>Close Pull Request</b> và <b>Close Issue</b> đóng lại, còn <b>Reopen</b> mở lại. Trên GitHub, <b>Close as Not Planned</b> đóng một issue sẽ không được làm.</li>
+<li><b>Labels…</b> liệt kê các nhãn của kho. Đánh dấu những nhãn cần có rồi nhấp <b>Save Labels</b>.</li>
+</ul>
+<p>Trên GitLab, thiết đặt dự án quyết định <b>Merge</b> có thêm commit merge hay không. Việc resolve thread, giao việc và chọn người review được làm trên trang web: <b>Open on GitHub</b> hoặc <b>Open on GitLab</b> đưa bạn đến đó.</p>

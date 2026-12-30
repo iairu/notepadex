@@ -1,0 +1,50 @@
+<!--
+title: Log-Anzeige
+nav: Log-Anzeige
+seo: Log-Anzeige: Stufen, Filter, Zusammenführen
+description: Logdateien in NotepadEX verfolgen: Zeilen nach Stufe gefärbt, Filter, Hervorhebungsregeln, Sprung zu einer Zeit, Logs zusammenführen, Rotation.
+-->
+<p>Die Log-Anzeige zeigt eine Logdatei mit farbigen Stufen und folgt ihr, während geschrieben wird. Sie blendet unnötige Zeilen aus, springt zu einer Zeit und führt mehrere Logs in der Reihenfolge ihrer Zeitstempel zusammen.</p>
+<figure><img src="/docs-img/log-viewer.webp" alt="Zwei in der Log-Anzeige zusammengeführte Logs, Fehler in Rot, Warnungen in Gelb und eine Zeitleiste über den Zeilen"><figcaption>Zwei nach Zeit zusammengeführte Logs.</figcaption></figure>
+
+<h2>Ein Log öffnen</h2>
+<ol class="steps" data-howto="Ein Log in der Log-Anzeige von NotepadEX öffnen">
+<li>Öffnen Sie die Logdatei.</li>
+<li>Wählen Sie <b>Ansicht &gt; Log Viewer</b>.</li>
+<li>Neue Zeilen erscheinen, sobald sie geschrieben werden. Scrollen Sie nach oben, bleibt die Ansicht stehen; <kbd>Ctrl</kbd>+<kbd>End</kbd> führt ans Ende zurück.</li>
+<li>Wählen Sie <b>Open as Text</b>, um an der markierten Zeile zum Editor zurückzukehren.</li>
+</ol>
+<p>Die Anzeige verwendet <a href="/docs/files/monitoring/">Überwachung (tail -f)</a>: Das Kästchen <b>Follow</b> schaltet sie aus und ein. Um jede <code>.log</code>-Datei so zu öffnen, haken Sie <b>Open .log files in the log viewer</b> unter <b>Highlight...</b> an.</p>
+
+<h2>Nur zeigen, was zählt</h2>
+<ul>
+<li><b>Stufen.</b> Die Schaltflächen oben zählen die Einträge der Stufen fatal, error, warning, info, debug und trace. Ein Klick blendet die Stufe aus, <kbd>Ctrl</kbd>+Klick zeigt nur sie.</li>
+<li><b>Text.</b> Tippen Sie in <b>Filter lines</b>, um nur die passenden Zeilen zu sehen, als Text oder regulärer Ausdruck. <b>Keep</b> fügt den Filter der Zeile darunter hinzu, <b>Ausblenden</b> lässt die passenden Zeilen weg. Bei mehreren behaltenen Filtern wird eine Zeile gezeigt, wenn sie zu einem passt.</li>
+<li><b>Zeit.</b> Ziehen Sie über die Zeitleiste, um nur diesen Teil zu sehen, oder klicken Sie mit rechts auf eine Zeile und wählen Sie <b>Hide Lines Before This Time</b> oder <b>Hide Lines After This Time</b>.</li>
+</ul>
+<p>Ein Stacktrace gehört zum Eintrag darüber: Er hat dieselbe Farbe, und Filter zeigen oder verbergen beide gemeinsam. Klicken Sie mit rechts auf ein Wort, um danach zu filtern, es hervorzuheben oder zu suchen. <b>Show This Line without Filters</b> zeigt, was rund um eine Zeile passiert ist.</p>
+
+<h2>Hervorhebungsregeln</h2>
+<p><b>Highlight...</b> öffnet die Regeln, die Text oder ganze Zeilen in jedem Log einfärben. Jede hat eine eigene Farbe und kann ein regulärer Ausdruck sein. Passen zwei Regeln auf denselben Text, gewinnt die erste.</p>
+
+<h2>Zu einer Zeit springen</h2>
+<p>Drücken Sie <kbd>Ctrl</kbd>+<kbd>G</kbd> und tippen Sie:</p>
+<table>
+<thead><tr><th>Eingabe</th><th>Um zu gelangen zu</th></tr></thead>
+<tbody>
+<tr><td><code>15:30</code></td><td>Diese Zeit am angezeigten Tag</td></tr>
+<tr><td><code>2026-12-22 15:30</code></td><td>Datum und Uhrzeit</td></tr>
+<tr><td><code>+5m</code>, <code>-1h30m</code></td><td>Später oder früher als die markierte Zeile</td></tr>
+<tr><td><code>120</code></td><td>Eine Zeilennummer</td></tr>
+</tbody>
+</table>
+<p>Ein Klick auf die Zeitleiste führt zu diesem Moment. Die Schaltflächen <b>Fehler</b> gehen von einem Fehler zum nächsten.</p>
+
+<h2>Mehrere Logs zusammen</h2>
+<p><b>Add Log</b> fügt Dateien oder geöffnete Dokumente hinzu. Ihre Zeilen werden nach Zeitstempel zusammengeführt, jede mit dem Namen ihres Logs am Rand. Klicken Sie auf den Namen eines Logs, um es auszublenden, zu entfernen oder seine Zeiten zu verschieben, wenn seine Uhr falsch geht.</p>
+<p>Die üblichen Formen von Zeitstempeln werden erkannt, darunter ISO 8601, syslog, Apache, nginx, JSON Lines und Unix-Zeit. Ein Stempel ohne Zeitzone gilt als Ortszeit.</p>
+
+<h2>Rotierte Logs</h2>
+<p>Wird ein Log umbenannt oder geleert und neu begonnen, liest die Anzeige die alte Datei zu Ende und fährt mit der neuen fort; eine Linie markiert die Stelle. Um zu sehen, was in älteren Dateien wie <code>app.log.1</code> oder <code>app.log.2.gz</code> steht, klicken Sie auf den Namen des Logs und wählen <b>Load Older Files</b>.</p>
+<p>Von einem sehr großen Log werden die letzten 256 MB gezeigt.</p>
+<div class="callout"><p>Die Web-App zeigt die Kopie eines geöffneten Logs. Sie kann weder der Datei auf der Festplatte folgen noch ältere Dateien laden.</p></div>

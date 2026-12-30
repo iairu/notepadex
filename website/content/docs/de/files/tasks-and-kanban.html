@@ -1,0 +1,55 @@
+<!--
+title: Aufgaben und Kanban-Boards
+seo: To-do-Liste und Kanban-Boards in Markdown
+description: Aufgaben in NotepadEX als Markdown: Kanban-Boards mit ziehbaren Karten und ein To-Do-Fenster mit Fristen, Erinnerungen, Prioritäten, Kalender.
+-->
+<p>Aufgaben in NotepadEX sind Zeilen reinen Markdowns. Ein <b>Kanban-Board</b> zeigt eine Markdown-Datei als Spalten von Karten, und das Fenster <b>To-Do</b> sammelt die Aufgaben all Ihrer Notizen und die <code>TODO</code>-Kommentare Ihres Projekts in einer Liste oder einem Kalender. Die Dateien bleiben in jedem anderen Editor lesbar und verwenden dieselben Zeichen wie die Plugins Kanban und Tasks von Obsidian.</p>
+<figure><img src="/docs-img/kanban-board.webp" alt="Ein Kanban-Board in NotepadEX mit den Spalten Backlog, In progress, Review und Done"><figcaption>Eine Markdown-Datei als Kanban-Board.</figcaption></figure>
+
+<h2 id="kanban">Ein Kanban-Board erstellen</h2>
+<ol class="steps" data-howto="Ein Kanban-Board in NotepadEX erstellen">
+<li>Wählen Sie <b>Datei &gt; New Kanban Board</b>.</li>
+<li>Klicken Sie unter einer Spalte auf <b>Add a card</b> und tippen Sie. <kbd>Enter</kbd> fügt die Karte hinzu und beginnt die nächste.</li>
+<li>Ziehen Sie Karten zwischen Spalten, und ziehen Sie eine Spalte am Titel, um sie zu verschieben.</li>
+<li>Speichern Sie das Board als <code>.md</code>-Datei. Von da an öffnet es sich als Board.</li>
+</ol>
+<p>Das Menü <b>⋮</b> einer Spalte benennt sie um, setzt ein Kartenlimit, sortiert ihre Karten und markiert die Spalte als erledigt, sodass eine dort abgelegte Karte abgehakt wird. Ein Rechtsklick auf eine Karte ändert Priorität, Fälligkeitsdatum oder Status oder archiviert sie. <b>Archive Done</b> verschiebt alle fertigen Karten ins Archiv am Ende der Datei.</p>
+<p>Jede Änderung ist eine Bearbeitung des Dokuments und lässt sich rückgängig machen. <b>Open as Text</b> zeigt das Markdown hinter dem Board: Jede Spalte ist eine <code>##</code>-Überschrift, jede Karte eine <code>- [ ]</code>-Zeile.</p>
+
+<h2 id="to-do">Alle Aufgaben sehen</h2>
+<p><b>Ansicht &gt; To-Do</b> öffnet ein Fenster mit den Aufgaben Ihres Notizordners, des geöffneten Arbeitsbereichs und der geöffneten Dateien. Es findet auch Kommentare wie <code>TODO</code> und <code>FIXME</code> im Quellcode. Haken Sie eine Aufgabe im Fenster an, wird ihre Datei geändert, ob offen oder nicht. Ein Klick auf eine Aufgabe führt zu ihrer Zeile.</p>
+<figure><img src="/docs-img/todo-calendar.webp" alt="Das To-Do-Fenster von NotepadEX mit Aufgaben in einem Monatskalender"><figcaption>Der Kalender des To-Do-Fensters.</figcaption></figure>
+<p><b>Calendar</b> zeigt die Aufgaben nach Fälligkeitsdatum. Ziehen Sie eine Aufgabe auf einen Tag, um sie dorthin zu verschieben. Offene Kreise sind die kommenden Termine wiederkehrender Aufgaben.</p>
+<p>Tippen Sie in das Feld oben, um eine Aufgabe hinzuzufügen. NotepadEX liest Datum, Priorität und Wiederholung aus den Wörtern: <code>Send invoices friday !high every month #money</code> oder <code>Call Mia tomorrow 15:00</code>. Neue Aufgaben kommen nach <code>Documents/NotepadEX/Tasks.md</code>, außer Sie wählen in den Einstellungen des Fensters (Menü <b>☰</b>) eine andere Datei.</p>
+
+<h2 id="reminders">Sich erinnern lassen</h2>
+<p>Eine Aufgabe mit Uhrzeit und Datum bekommt eine Benachrichtigung Ihres Systems, wenn sie fällig ist. <b>Done</b> auf der Benachrichtigung hakt die Aufgabe ab, <b>Snooze</b> bringt sie 10 Minuten später zurück, und ein Klick darauf führt zur Aufgabe. Verpassen Sie die Benachrichtigung oder zeigt Ihr System keine, wartet die Erinnerung in einem kleinen Fenster in NotepadEX.</p>
+<p>Beim Start von NotepadEX und an jedem neuen Tag listet es auf, was heute fällig ist, und eingeklappt, was überfällig ist. Haken Sie dort eine Aufgabe ab, klicken Sie darauf, um hinzugehen, oder verschieben Sie sie auf später. <b>Hide Until Tomorrow</b> hält die Liste für den Rest des Tages fern. <b>Due Today</b> in der <a href="/docs/customize/title-bar-and-palette/">Befehlspalette</a> zeigt sie jederzeit.</p>
+<p>NotepadEX muss laufen, um Sie zu erinnern. Damit es beim Schließen des Fensters weiterläuft, wählen Sie <b>Einstellungen &gt; Optionen &gt; Diverses &gt; Infobereich (Tray)</b>. Eine während des Schließens fällige Erinnerung kommt beim nächsten Start. Das Menü <b>☰</b> des To-Do-Fensters schaltet unter <b>Einstellungen</b> die Liste und die Benachrichtigungen ab und ändert, wie lange Snooze wartet.</p>
+
+<h2 id="marks">Termine, Prioritäten und Wiederholungen</h2>
+<p>Klicken Sie mit rechts auf eine Aufgabe oder setzen Sie den Cursor darauf und führen Sie <b>Edit Task at Caret</b> aus der <a href="/docs/customize/title-bar-and-palette/">Befehlspalette</a> aus, um diese in einem Fenster festzulegen. <kbd>Ctrl+Alt+X</kbd> hakt die Aufgabe am Cursor ab oder macht aus der Zeile eine Aufgabe.</p>
+<table>
+<thead><tr><th>Zeichen</th><th>Bedeutung</th></tr></thead>
+<tbody>
+<tr><td><code>📅 2026-12-24</code></td><td>Fälligkeitsdatum. Auch <code>due:2026-12-24</code>, <code>[due:: 2026-12-24]</code> und <code>@{2026-12-24}</code> werden gelesen.</td></tr>
+<tr><td><code>⏰ 15:00</code></td><td>Die Uhrzeit am Fälligkeitstag, zu der Sie erinnert werden. Auch <code>time:15:00</code>, <code>[time:: 15:00]</code>, <code>@@{15:00}</code> und eine Uhrzeit direkt nach dem Datum werden gelesen. <code>⏰ 2026-12-23 15:00</code> erinnert Sie an einem anderen Tag als dem Fälligkeitsdatum.</td></tr>
+<tr><td><code>⏳ 2026-12-24</code>, <code>🛫 2026-12-24</code></td><td>Geplantes Datum und Startdatum.</td></tr>
+<tr><td><code>🔺 ⏫ 🔼 🔽 ⏬</code></td><td>Priorität, von der höchsten zur niedrigsten.</td></tr>
+<tr><td><code>🔁 every week on Friday</code></td><td>Wiederholung. Beim Abhaken der Aufgabe wird die nächste mit neuem Datum angelegt.</td></tr>
+<tr><td><code>✅ 2026-12-24</code></td><td>Der Tag, an dem sie erledigt wurde, beim Abhaken hinzugefügt.</td></tr>
+</tbody>
+</table>
+
+<h2 id="filter">Die Liste filtern</h2>
+<p>Der Filter nimmt Wörter und diese Begriffe. Setzen Sie <code>-</code> vor einen Begriff, um seine Treffer wegzulassen, und <code>OR</code> zwischen Begriffe, um einen von beiden zu finden.</p>
+<table>
+<thead><tr><th>Begriff</th><th>Findet</th></tr></thead>
+<tbody>
+<tr><td><code>#home</code></td><td>Aufgaben mit dem Tag oder einem darin verschachtelten.</td></tr>
+<tr><td><code>due:today</code>, <code>due:week</code>, <code>due:month</code>, <code>due:overdue</code>, <code>due:none</code></td><td>Aufgaben nach Fälligkeitsdatum.</td></tr>
+<tr><td><code>p:high</code></td><td>Aufgaben einer Priorität.</td></tr>
+<tr><td><code>is:task</code>, <code>is:repeating</code>, <code>is:todo</code>, <code>is:fixme</code></td><td>Aufgaben oder Kommentare einer Art.</td></tr>
+<tr><td><code>path:src</code>, <code>in:heading</code></td><td>Aufgaben in einer Datei oder unter einer Überschrift.</td></tr>
+</tbody>
+</table>

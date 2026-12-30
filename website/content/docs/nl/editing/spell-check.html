@@ -1,0 +1,33 @@
+<!--
+title: Spellingcontrole
+seo: Spellingcontrole zoals in DSpellCheck
+description: Controleer de spelling van teksten, commentaar en strings in één of meer talen, en grammatica en stijl van Engelse teksten, offline.
+-->
+<p>NotepadEX heeft de spellingcontrole die Notepad++ meelevert, DSpellCheck, ingebouwd. Verkeerd gespelde woorden krijgen een rode golvende streep. Het gebruikt Hunspell-woordenboeken, zoals LibreOffice en Firefox.</p>
+<figure><img src="/docs-img/spell-check.webp" alt="Een brief met rode golvende strepen onder de verkeerd gespelde woorden"><figcaption>Verkeerd gespelde woorden krijgen een rode golvende streep.</figcaption></figure>
+
+<h2>Aanzetten</h2>
+<p><b>Plugins &gt; DSpellCheck &gt; Spell check document automatically</b> zet de strepen aan en uit. Engels (Verenigde Staten) wordt met het programma meegeleverd.</p>
+<ul>
+<li>Klik met de rechtermuisknop op een onderstreept woord om verbeteringen te zien, het woord te negeren of aan je woordenboek toe te voegen.</li>
+<li>In code worden alleen commentaar en strings gecontroleerd. In platte tekst, Markdown, LaTeX en HTML alles, behalve code, koppelingen en tags. De instellingen kunnen dit uitzetten.</li>
+</ul>
+
+<h2>Talen</h2>
+<p><b>Plugins &gt; DSpellCheck &gt; Change Current Language</b> kiest de taal, en <b>More Languages...</b> opent de lijst met woordenboeken om te downloaden. Vink er meerdere aan om tegen allemaal tegelijk te controleren: een woord is goed als een ervan het heeft.</p>
+<p>Het desktopprogramma vindt ook de Hunspell-woordenboeken die al op de computer staan, die van Notepad++, LibreOffice of het systeem. De web-app downloadt de woordenboeken bij elk bezoek opnieuw, tenzij de browser ze nog heeft.</p>
+
+<h2>Je eigen woorden</h2>
+<p>Het instellingenvenster van DSpellCheck heeft een pagina <b>User Dictionary</b> met de woorden die je hebt toegevoegd, één per regel. <b>Clear Ignored Words</b> vergeet de woorden die je wilde negeren.</p>
+
+<h2 id="grammar">Grammatica en stijl</h2>
+<p><b>Plugins &gt; DSpellCheck &gt; Check Grammar and Style</b> controleert ook de zinnen van Engelse teksten. Fouten, zoals <i>an car</i>, <i>should of</i> of een tweemaal geschreven woord, krijgen een blauwe golvende streep. Stijlkwesties, zoals <i>in order to</i>, <i>free gift</i> en heel lange zinnen, krijgen een paarse. Het staat uit totdat je het aanzet, omdat het laden van de regels ongeveer een seconde duurt en zo'n 150 MB geheugen kost.</p>
+<p>Alles wordt op je computer gecontroleerd. Het werkt zonder internet, en je tekst wordt nergens naartoe gestuurd. De web-app controleert op dezelfde manier in de browser.</p>
+<figure><img src="/docs-img/grammar.webp" alt="Een notitie met blauwe en paarse golvende strepen, en een tip over een overbodige uitdrukking"><figcaption>Fouten zijn blauw en stijlkwesties paars.</figcaption></figure>
+<ul>
+<li>Houd de muis op een streep om te lezen wat er mis is. Klik met rechts om een verbetering te kiezen, ze te negeren totdat NotepadEX sluit of de regel uit te zetten die ze vond.</li>
+<li><b>Next Grammar or Style Issue</b> en <b>Previous Grammar or Style Issue</b> in hetzelfde menu lopen door het hele document, en de statusbalk zegt bij elke stop wat er mis is.</li>
+<li>In Markdown, HTML en LaTeX worden de alinea's gecontroleerd zonder opmaakcodes, code en formules. In code het commentaar.</li>
+<li>Alinea's in andere talen blijven ongemoeid. De spelling wordt nog steeds met de woordenboeken hierboven gecontroleerd.</li>
+</ul>
+<p><b>Grammar and Style Settings...</b> zet fouten, stijl en het commentaar van code apart aan en uit, en kiest Amerikaans, Brits, Canadees, Australisch of Indiaas Engels. Standaard is het het Engels van je spellingwoordenboek. De lijst eronder bevat elke regel, meer dan 900. Sommige staan aan het begin uit omdat ze een kwestie van smaak zijn, zoals <b>Oxford Comma</b>. De lijdende vorm is er ook een. De meeste regels zijn die van <a href="https://writewithharper.com">Harper</a>, een opensource grammaticacontrole.</p>

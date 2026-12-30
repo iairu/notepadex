@@ -1,0 +1,101 @@
+<!--
+title: Panel Agen
+seo: Panel Agen: agen AI untuk proyek Anda
+description: Biarkan agen AI membaca, menulis, dan mencari di proyek Anda di NotepadEX, setujui atau urungkan tiap perubahan, atau pakai Claude Code atau Codex.
+-->
+<p><b>Tampilan &gt; Agent Panel</b> membuka obrolan dengan agen yang bisa membaca dan mengubah berkas proyek Anda: folder di Explorer, atau bila tidak ada, folder berkas yang terbuka. Agen juga bekerja pada dokumen yang terbuka, termasuk yang belum disimpan. Siapkan model lebih dulu, lihat <a href="/docs/ai/">AI</a>.</p>
+<div class="callout"><p>Panel ini juga berfungsi di <a href="/docs/getting-started/web-app/">aplikasi web</a>, dengan model Ollama, Claude, OpenAI, OpenRouter, dan Gemini. Agen eksternal, server MCP, dan salinan proyek memerlukan program desktop.</p></div>
+<figure><img src="/docs-img/agent-panel.webp" alt="Sebuah utas di Panel Agen: permintaan menambahkan lingkaran, berkas yang sudah dibaca agen, jawabannya, dan suntingan yang menunggu Allow atau Deny"><figcaption>Agen sudah membaca sebuah berkas dan menunggu jawaban Anda sebelum menyuntingnya.</figcaption></figure>
+
+<h2>Menyetujui perubahan</h2>
+<p>Alat yang mengubah sesuatu menunggu pada kartu yang menampilkan perubahan sebagai diff:</p>
+<ul>
+<li><b>Allow</b> menjalankannya sekali.</li>
+<li><b>Always Allow</b> menjalankan alat itu tanpa bertanya lagi mulai saat itu, kecuali di luar proyek dan pada <a href="#what-it-reads">berkas berisi rahasia</a>. Pengaturan mendaftar alat-alat ini dan dapat mencabut izinnya.</li>
+<li><b>Deny</b> memberi tahu model bahwa permintaannya ditolak.</li>
+</ul>
+<p>Profil di samping model menentukan apa saja yang boleh dipakai agen:</p>
+<table>
+<thead><tr><th>Profil</th><th>Alat</th></tr></thead>
+<tbody>
+<tr><td>Write</td><td>Semuanya</td></tr>
+<tr><td>Ask</td><td>Hanya yang membaca dan mencari</td></tr>
+<tr><td>Minimal</td><td>Tidak ada: obrolan biasa</td></tr>
+</tbody>
+</table>
+<p>Model yang tidak bisa memakai alat tetap menjawab, dan setiap blok kode punya <b>New File</b>, <b>Sisipkan</b>, dan <b>Salin</b>.</p>
+<p>Di kotak pesan yang kosong, <kbd>↑</kbd> dan <kbd>↓</kbd> menelusuri pesan yang Anda kirim sebelumnya. Kotak Inline Assist juga begitu.</p>
+
+<h2 id="what-it-reads">Apa yang boleh dibacanya</h2>
+<p>Agen membaca berkas proyek dan dokumen terbuka tanpa bertanya. Dengan model yang dihosting, apa yang dibacanya dikirim ke penyedia tersebut. Karena itu, di setiap profil, agen bertanya dulu sebelum membuka:</p>
+<ul>
+<li><b>berkas atau folder di luar proyek</b>, juga bila tautan di dalam proyek mengarah ke sana;</li>
+<li><b>berkas yang mungkin berisi kata sandi atau key</b>, di dalam proyek atau terbuka di tab: <code>.env</code>, <code>*.pem</code>, <code>id_rsa</code>, <code>credentials.json</code>, semua yang ada di <code>.ssh</code>, dan sejenisnya. Pencarian mengecualikan berkas-berkas ini.</li>
+</ul>
+<p>Kartu menunjukkan letak berkas yang sebenarnya. <b>Allow</b> berlaku sekali, dan <b>Allow in This Thread</b> berlaku juga untuk kali berikutnya di utas yang sama. <b>Always Allow</b> tidak mencakup berkas-berkas ini, jadi perubahan padanya juga ditanyakan. Agar agen bebas memakai folder lain, tambahkan folder itu ke ruang kerja.</p>
+<h3 id="hidden-secrets">Kata sandi dan key yang disembunyikan</h3>
+<p><b>Kata sandi dan key di dalam berkas biasa disembunyikan.</b> Sebagai gantinya model mendapat penanda seperti <code>&lt;HIDDEN_SECRET_1a2b3c4d&gt;</code>, di agen, di Inline Assist, dan di pelengkapan. Saat agen menyunting berkas, rahasianya dikembalikan. <b>Hide passwords and keys in the text that models get</b> di pengaturan panel mematikan fitur ini.</p>
+<div class="callout"><p>Tidak semua rahasia bisa dikenali, jadi sebisa mungkin jangan taruh di berkas sumber. Agen eksternal dan server MCP tidak bertanya sebelum membaca. Di Linux dan macOS mereka hanya membuka <a href="/docs/files/workspace-and-projects/#program-access">proyek dan berkas mereka sendiri</a>. Tidak ada yang disembunyikan dari agen eksternal.</p></div>
+<p>Tanpa ruang kerja, berkas yang dibuka langsung di folder beranda atau di akar drive tidak menjadikan seluruh folder itu proyek. Agen lalu hanya bekerja dengan berkas yang terbuka.</p>
+
+<h2>Menambahkan berkas ke pesan</h2>
+<p>Ketik <code>@</code> dan sebagian nama untuk memasukkan berkas proyek ke dalam pesan, <code>@selection</code> untuk teks yang dipilih, atau <code>@open</code> untuk dokumen yang terbuka. Berkas yang mungkin berisi kata sandi atau key tidak ditambahkan dengan cara ini.</p>
+<p><code>/</code> memiliki perintah: <code>/compact</code> meringkas percakapan, <code>/clear</code> memulai utas baru, <code>/rules</code> menampilkan aturan yang dipakai, dan <code>/skills</code> mendaftar skill. Skill adalah folder berisi <code>SKILL.md</code> di folder <code>skills</code> proyek, atau di folder <code>skills</code> di samping pengaturan NotepadEX.</p>
+
+<h2>Mengurungkan hasil kerjanya</h2>
+<p>Setelah agen mengubah dokumen, bilah di atasnya menunjukkan jumlah baris baru dan baris yang hilang. <b>Accept</b> mempertahankan perubahan dan <b>Reject</b> membatalkannya. Bilah hilang begitu Anda menyunting dokumen sendiri.</p>
+<p>Di bawah setiap pesan Anda yang menghasilkan perubahan, <b>Restore Checkpoint</b> mengembalikan semua berkas dan dokumen ke keadaan sebelum pesan itu. Tombol ini ada untuk pesan yang dikirim sejak NotepadEX dijalankan.</p>
+
+<h2>Pekerjaan panjang</h2>
+<ul>
+<li>Setelah 200 putaran alat, atau bila mengulang-ulang, agen berhenti sejenak sampai Anda menekan <b>Continue</b>. Jumlahnya ada di pengaturan.</li>
+<li>Bila percakapan hampir memenuhi kapasitas baca model, bagian lamanya diringkas. <b>Condense</b> melakukannya seketika.</li>
+<li><b>New Thread</b> memulai utas lain, dan <b>History</b> membuka kembali 100 utas terakhir. Utas hanya disimpan di komputer ini, dan penyimpanannya bisa dimatikan di pengaturan.</li>
+</ul>
+
+<h2 id="several-jobs">Beberapa pekerjaan sekaligus</h2>
+<p>Sebuah utas tetap mengerjakan tugasnya saat Anda memulai atau membuka utas lain. Daftar di bagian atas panel menunjukkan utas mana yang sedang bekerja, menunggu jawaban Anda, atau punya perubahan untuk ditinjau.</p>
+<p>Utas yang dimulai saat utas lain sedang bekerja mendapat salinan proyek sendiri, yaitu git worktree. Pilihan di bawah kotak pesan, <b>In the project</b> atau <b>In its own copy</b>, menentukannya untuk setiap utas baru. Di salinannya agen menyunting tanpa bertanya, dan di akhir Anda meninjau semuanya:</p>
+<ul>
+<li><b>Apply to Project</b> menggabungkan berkas yang dicentang dengan apa yang Anda ubah sementara itu. Bila Anda berdua mengubah baris yang sama, Anda memilih di editor.</li>
+<li><b>Discard</b> membuang perubahannya.</li>
+<li><b>Urungkan</b> membatalkan salah satu dari keduanya.</li>
+</ul>
+<p>Proyek harus berada dalam repositori git di komputer ini. Berkas yang diabaikan git tidak ada di salinan.</p>
+
+<h2>Pengaturan</h2>
+<p><b>Pengaturan &gt; Preferensi &gt; AI Agent</b> berisi penyedia, key-nya, dan model, serta tampilan panel: <b>Group with panels</b> menjadikannya tab di antara panel lain. Penyedia <b>OpenAI-compatible</b> untuk server milik Anda sendiri, misalnya LM Studio.</p>
+
+<h2 id="unsafe-options">Opsi tidak aman</h2>
+<p><b>Unsafe Options...</b> di halaman yang sama memiliki empat opsi yang awalnya mati. Masing-masing menjelaskan apa yang bisa salah, dan hanya dapat dinyalakan dengan mengetik kalimatnya sendiri:</p>
+<ul>
+<li><b>Allow every request of external agents</b>: agen menjalankan perintah dan mengubah berkas tanpa bertanya.</li>
+<li><b>Keep API keys as plain text</b>: di <code>apiKeys.json</code> dalam folder pengaturan, bukan di penyimpanan kredensial sistem.</li>
+<li><b>Let agents overwrite my edits</b>: berkas yang diubah agen menggantikan dokumen yang terbuka, termasuk suntingan yang belum disimpan, dan <b>Reject</b> juga membatalkan apa yang Anda ketik setelah agen.</li>
+<li><b>Let @ attach files with passwords</b>: berkas dikirim ke model apa adanya, begitu pula berkas di luar proyek.</li>
+</ul>
+<p>Panel menunjukkan berapa yang aktif. Opsi ini hanya untuk komputer ini, disimpan di tempat API key disimpan dan bukan di <code>settings.json</code> atau <code>agent.json</code>, dan <b>Turn Off</b> tidak perlu mengetik apa pun.</p>
+
+<h2>Aturan</h2>
+<p>Agen mengikuti berkas aturan pertama yang ditemukannya di akar folder proyek, seperti <code>.rules</code>, <code>.cursorrules</code>, <code>AGENTS.md</code>, atau <code>CLAUDE.md</code>. <b>Pengaturan &gt; Rules &gt; Edit My Rules</b> berisi aturan Anda sendiri untuk semua proyek.</p>
+
+<h2>Bila model tidak bisa dipakai</h2>
+<p>Saat Anda memilih model atau agen eksternal, panel memeriksa apakah ia berfungsi. Bila tidak, utas menjelaskan sebabnya: server tidak dapat dijangkau, model belum terpasang, API key ditolak, atau program agen tidak ada. Perbaiki lalu tekan <b>Check Again</b>, atau pilih yang lain. Pesan yang dikirim kepadanya juga dijawab dengan alasannya.</p>
+
+<h2>Agen eksternal</h2>
+<p>Bagian atas daftar model berisi <b>External Agents</b>. Mereka berjalan dengan model, login, dan tagihan sendiri, dan menampilkan rencana, jawaban, serta kartu untuk setiap pemanggilan alat di sini.</p>
+<table>
+<thead><tr><th>Agen</th><th>Memerlukan</th></tr></thead>
+<tbody>
+<tr><td>Claude Code</td><td>Node.js 22</td></tr>
+<tr><td>Gemini CLI</td><td><code>npm install -g @google/gemini-cli</code></td></tr>
+<tr><td>Codex</td><td>Node.js</td></tr>
+<tr><td>OpenCode</td><td>Program <code>opencode</code></td></tr>
+<tr><td>Antigravity</td><td>Program <code>agy</code></td></tr>
+</tbody>
+</table>
+<p><b>Pengaturan &gt; External agents</b> menambahkan agen lain yang mendukung <a href="https://agentclientprotocol.com">Agent Client Protocol</a>, lewat baris perintahnya.</p>
+<p>Daftar di samping agen berisi <b>model milik agen itu sendiri</b>. Pilihan Anda dipakai mulai pesan berikutnya, dan di utas baru.</p>
+
+<h2>Alat tambahan dari server MCP</h2>
+<p><b>Pengaturan &gt; MCP servers</b> menambahkan server Model Context Protocol dengan nama dan baris perintah. Alat mereka bergabung dengan alat bawaan agen. Yang hanya membaca langsung dijalankan, dan yang lain bertanya dulu. Lihat juga <a href="/docs/integrations/context-servers/">server konteks</a>.</p>

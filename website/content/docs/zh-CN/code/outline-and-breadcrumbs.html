@@ -14,19 +14,27 @@ description: 用函数列表面板、编辑器上方的导航路径，以及命�
 <p>每个视图上方的导航栏会显示光标所在的位置：文件的路径（如果文件位于工作区中，则从工作区文件夹开始），后面是光标周围的项目，例如 <code>impl Display for Point › fn fmt</code>。点击某一项即可跳转过去，点击路径则会在命令面板中打开该文件的大纲。<b>视图 &gt; Breadcrumbs</b> 用于显示或隐藏导航栏。</p>
 <figure><img src="/docs-img/breadcrumbs.webp" alt="Rust 文件上方的导航栏，显示文件路径、impl fmt::Display for Point 和方法 fmt，某一项上显示了工具提示"><figcaption>编辑器上方的导航路径。</figcaption></figure>
 
-<h2>固定的行</h2>
-<p>滚动较长的函数时，打开外围代码块的行会固定在编辑器顶部，最多五行。单击某一行即可转到该处。在“视图”菜单中用 <b>Sticky Scroll</b> 打开或关闭。</p>
+<h2>粘性滚动</h2>
+<p>在长函数中滚动时，开启你当前所处代码块的行（例如 <code>impl</code>、函数和循环）会固定在编辑器顶部，最多五行。点击固定行可跳到该处。它适用于所有支持折叠的语言。默认关闭：<b>视图 &gt; Sticky Scroll</b> 可开关它，<b>首选项 &gt; 编辑1 &gt; Enable sticky scroll by default for each document</b> 使每个新标签页默认启用。</p>
 
 <h2>缩略图和滚动条标记</h2>
-<p>右侧的缩略图以缩小的形式显示文档；在其中单击或拖动即可滚动。滚动条上的标记：左侧是自上次提交以来的更改，中间是搜索结果，右侧是错误和警告。在“视图”菜单中用 <b>Minimap</b> 和 <b>Scroll Bar Marks</b> 打开或关闭。</p>
+<p>编辑器右侧的缩略图以文本颜色显示文档缩影。点击可跳到该处，拖动阴影部分可滚动。编辑器较窄或文档结构图打开时它会隐藏。</p>
+<p>滚动条旁和缩略图中的标记显示内容在整个文档中的位置：</p>
+<ul>
+<li><b>左：</b> 自上次 git 提交以来新增、修改或删除的行。</li>
+<li><b>中：</b> 搜索结果：查找对话框打开时或某个匹配项被选中时的匹配项、选中单词的其他出现位置，以及已标记的文本。</li>
+<li><b>右：</b> <a href="/docs/code/language-servers/">语言服务器</a>的错误、警告和提示。</li>
+</ul>
+<p><b>视图 &gt; Minimap</b> 和 <b>视图 &gt; Scroll Bar Marks</b> 可开关它们，在缩略图中右键点击也可以。</p>
 
 <h2>命令面板中的大纲</h2>
 <p>按 <kbd>Ctrl+Shift+P</kbd> 并输入 <code>@</code>，即可列出文档中的符号；继续输入可以筛选，按 <kbd>Enter</kbd> 跳转过去。改为输入 <code>#</code> 则搜索整个项目的符号，这需要<a href="/docs/code/language-servers/">语言服务器</a>。</p>
+<p><kbd>Alt+Page Down</kbd> 跳到文档的下一个标题或函数，<kbd>Alt+Page Up</kbd> 跳到上一个。</p>
 <figure><img src="/docs-img/outline-palette.webp" alt="输入 @ 后的命令面板，列出 pub struct Point、它的字段、impl Display for Point、fn fmt、mod geometry 和 fn main 及其行号"><figcaption><code>@</code> 会列出带行号的大纲。</figcaption></figure>
 
 <h2>文档列表和文档结构图</h2>
 <ul>
 <li><b>视图 &gt; 文档列表</b>会在面板中列出打开的文档及其扩展名；点击某个文档即可切换过去。</li>
-<li><b>视图 &gt; 文档结构图</b>会显示整个文档的缩略图；在其中点击或拖动即可滚动。</li>
+<li><b>视图 &gt; 文档结构图</b> 在面板中显示文档缩影，带有与缩略图相同的标记；点击或拖动可滚动。</li>
 </ul>
 <figure><img src="/docs-img/panel-document-list.webp" alt="左侧的文档列表面板列出三个打开的文件，右侧的文档结构图显示代码的缩略图"><figcaption>左侧是文档列表，右侧是文档结构图。</figcaption></figure>

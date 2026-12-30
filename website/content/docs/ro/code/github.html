@@ -1,0 +1,58 @@
+<!--
+title: Pull request-uri GitHub și GitLab
+seo: Pull request-uri GitHub și GitLab în editor
+nav: Pull request-uri
+description: Listează, verifică, creează, îmbină, închide și etichetează pull request-uri GitHub și merge request-uri GitLab și lucrează cu issues în NotepadEX.
+-->
+<p>Panoul Pull Requests arată pull request-urile și issue-urile depozitului în care lucrezi, lângă cod. Poți citi un pull request, comenta liniile lui, trimite o evaluare, îl poți extrage, îmbina și poți deschide unul nou fără să mergi în browser. Pe GitLab arată în locul lor merge request-urile.</p>
+<p>Deschide-l cu <b>Afișare &gt; Git &gt; Pull Requests and Issues</b>. Funcționează în aplicația de desktop, pentru depozite cu un remote pe github.com sau gitlab.com, ori pe un server propriu a cărui adresă conține „github” sau „gitlab”.</p>
+<figure><img src="/docs-img/github-panel.webp" alt="Panoul GitHub din dreapta cu fila Files a unui pull request: liniile modificate ale unui fișier în verde, un comentariu al unui recenzent sub o linie și un comentariu nou în curs de scriere"><figcaption>Un comentariu la o linie dintr-un pull request.</figcaption></figure>
+
+<h2 id="sign-in">Autentificare</h2>
+<p>Depozitele publice pot fi citite fără cont, în limita de cereri a site-ului. GitLab arată comentariile și etichetele doar când ești autentificat. Ca să comentezi, să evaluezi, să creezi, să îmbini sau să vezi depozite private, dă clic pe <b>Sign In…</b> și alege una:</p>
+<ul>
+<li><b>Use the GitHub CLI's Sign-In</b> (sau cea a CLI-ului GitLab), când <code>gh</code> sau <code>glab</code> este instalat și autentificat. NotepadEX îi cere tokenul de fiecare dată și nu îl copiază.</li>
+<li>Un <b>token de acces personal</b>. <b>Create Token…</b> deschide pagina potrivită. Pe GitHub, un token clasic are nevoie de permisiunea <code>repo</code>, iar unul detaliat de Pull requests, Issues și Contents (citire și scriere), plus Checks și Commit statuses (citire). Contents poate rămâne la citire dacă nu îmbini din NotepadEX. Pe GitLab, un token are nevoie de permisiunea <code>api</code>.</li>
+</ul>
+<p>Tokenul este păstrat în Windows Credential Manager, macOS Keychain sau Secret Service pe Linux. Pe un sistem Linux fără un astfel de serviciu, este păstrat într-un fișier din folderul de setări pe care doar tu îl poți citi. Este trimis doar la serverul la care te-ai autentificat. Clic pe numele tău din partea de sus a panoului ca să te deconectezi.</p>
+
+<h2>Găsește un pull request sau un issue</h2>
+<ul>
+<li>Comută între <b>Pull Requests</b> și <b>Issues</b>, între deschise, închise, îmbinate și toate, și între ale tuturor, ale tale, cele atribuite ție și cele care așteaptă evaluarea ta.</li>
+<li>Scrie în câmpul de căutare și apasă Enter. Merg și termenii GitHub, precum <code>label:bug</code> sau <code>author:ada</code>. Pe GitLab funcționează <code>label:</code>, <code>author:</code>, <code>assignee:</code>, <code>reviewer:</code> și <code>milestone:</code>.</li>
+<li>Cu mai multe remote-uri sau într-un fork, alege depozitul sus. Un remote numit <code>upstream</code> are prioritate.</li>
+<li><b>Afișare &gt; Git &gt; Pull Request of This Branch</b> merge la pull request-ul ramurii extrase.</li>
+</ul>
+
+<h2>Citește și extrage</h2>
+<ul>
+<li><b>Conversation</b> are descrierea, comentariile și evaluările, plus un câmp pentru adăugat un comentariu.</li>
+<li><b>Files</b> are modificările fiecărui fișier. Bifează caseta unui fișier după ce l-ai verificat. Shift și rotița mouse-ului derulează lateral liniile lungi. Dublu clic pe o linie ca să o deschizi în editor, iar <b>Open Diff in a Tab</b> arată totul ca un singur document.</li>
+<li><b>Checks</b> are starea fiecărei verificări, cele eșuate primele, și le urmărește pe cele care încă rulează. Clic pe una ca să o deschizi în browser.</li>
+<li><b>Check Out</b> descarcă modificările și trece la ele. O ramură a depozitului însuși este extrasă cu numele ei, deci poți trimite în ea. Un pull request dintr-un fork devine ramura <code>pr/123</code> (pe GitLab, <code>mr/123</code>), pe care <b>Pull</b> din panoul Git o ține la zi. Dacă ai modificări care ar fi suprascrise, git refuză, iar panoul arată de ce.</li>
+</ul>
+
+<h2>Evaluare</h2>
+<ol>
+<li>În <b>Files</b>, dă clic pe <b>+</b> din fața unei linii. Shift+clic pe <b>+</b> al altei linii ca să comentezi toate liniile dintre ele.</li>
+<li>Scrie comentariul și dă clic pe <b>Add to Review</b>. Nu îl vede încă nimeni. <b>Comment Now</b> îl publică singur imediat.</li>
+<li>Deschide <b>Review</b> sus, scrie ce crezi despre întreg și dă clic pe <b>Comment</b>, <b>Approve</b> sau <b>Request Changes</b>.</li>
+</ol>
+<p>O evaluare netrimisă este păstrată când închizi NotepadEX. Dacă pull request-ul se schimbă sub unul dintre comentariile tale, panoul îți spune înainte să trimiți. GitHub nu te lasă să îți aprobi propriul pull request.</p>
+<p>Pe GitLab înainte de versiunea 19.7, trimiterea unei evaluări publică și comentariile pe care le-ai lăsat în așteptare pe site-ul GitLab pentru același merge request. Dacă GitLab nu înregistrează că ai cerut modificări, panoul îți spune.</p>
+<p>Comentariile altora apar sub liniile lor, cu <b>Reply</b>. Cele de la linii modificate între timp sunt la sfârșitul fișierului.</p>
+
+<h2>Creează</h2>
+<p><b>New Pull Request</b> (și în <b>Afișare &gt; Git</b>) completează titlul și textul din commiturile ramurii sau din șablonul de pull request al depozitului. Alege ramura în care intră, bifează <b>Draft</b> dacă nu e gata și dă clic pe <b>Push and Create Pull Request</b>: ramura este trimisă mai întâi dacă nu e încă pe server, niciodată forțat. <b>New Issue</b> este lângă lista de issues.</p>
+
+<h2>Îmbinare, închidere și etichetare</h2>
+<p>Deschide un pull request sau un issue când ești autentificat. Butoanele de sub titlu sunt cele pe care contul tău le poate folosi.</p>
+<ul>
+<li><b>Merge…</b> întreabă mai întâi cum: <b>Merge</b>, <b>Squash and Merge</b> sau <b>Rebase and Merge</b>, în măsura în care le permite depozitul. Scrie un mesaj de commit sau lasă-l gol pentru cel obișnuit. Pe GitHub, prima linie este titlul commitului. Bifează <b>Delete branch</b> ca să elimini ramura după aceea. Nimic nu e îmbinat până nu dai clic pe butonul care numește ramura de bază.</li>
+<li>Sunt îmbinate doar commiturile pe care le vezi. Dacă cineva a trimis între timp altele noi, îmbinarea se oprește și le poți vedea mai întâi.</li>
+<li>O linie sub titlu spune ce stă în cale, cum ar fi conflicte, o aprobare lipsă sau o verificare eșuată. La conflicte, extrage pull request-ul și rezolvă-le în <a href="/docs/code/git/">panoul Git</a>.</li>
+<li><b>Ready for Review</b> există pentru o ciornă, care nu poate fi îmbinată înainte.</li>
+<li><b>Close Pull Request</b> și <b>Close Issue</b> îl închid, iar <b>Reopen</b> revine asupra închiderii. Pe GitHub, <b>Close as Not Planned</b> închide un issue care nu va fi rezolvat.</li>
+<li><b>Labels…</b> listează etichetele depozitului. Bifează-le pe cele pe care trebuie să le aibă și dă clic pe <b>Save Labels</b>.</li>
+</ul>
+<p>Pe GitLab, setările proiectului decid dacă <b>Merge</b> adaugă un commit de îmbinare. Rezolvarea discuțiilor, atribuirea persoanelor și alegerea recenzenților se fac pe site: <b>Open on GitHub</b> sau <b>Open on GitLab</b> duce acolo.</p>

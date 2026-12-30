@@ -15,10 +15,36 @@ description: Solutions aux problèmes courants : premier démarrage, fenêtre ab
 
 <h2 id="window">La fenêtre n’apparaît pas ou s’affiche mal</h2>
 <ul>
-<li>NotepadEX dessine avec OpenGL. Sur un ordinateur ou une machine virtuelle sans pilotes graphiques fonctionnels, mettez d’abord les pilotes à jour.</li>
+<li id="graphics">NotepadEX dessine avec OpenGL. Sous Windows sans pilote OpenGL fonctionnel, par exemple sur un bureau à distance, dans une machine virtuelle ou avec un vieux pilote, il utilise DirectX 12, au besoin sans carte graphique. <b>? &gt; Informations de débogage</b> indique lequel il utilise, après <b>Graphics</b>.</li>
+<li>Si la fenêtre s’ouvre sous Windows mais paraît fausse, fermez NotepadEX et démarrez-le avec <code>notepadex -graphics=directx</code>, ou avec <code>notepadex -graphics=software</code> pour dessiner sans la carte graphique, ce qui est plus lent. Pour toujours dessiner avec une autre méthode ou carte graphique, sous Linux aussi, choisissez-la dans <a href="/docs/customize/preferences/#graphics">Préférences &gt; Graphics</a>. Si NotepadEX ne fonctionne pas avec votre choix, il revient de lui-même.</li>
+<li id="rendering-mode">Si les lettres paraissent fausses ou trop fines sous Windows, essayez un autre <b>mode de rendu</b> dans <b>Préférences &gt; Divers</b> : GDI, DirectWrite, ou DirectWrite dessinant vers un DC GDI, qui suit les réglages ClearType de Windows pour le contraste. Le changement est immédiat. Les modes dessinent les lettres différemment ; les colonnes et ligatures restent les mêmes.</li>
+<li>Si un message dit que la fenêtre ne peut être dessinée, mettez à jour le pilote de la carte graphique ou de la machine virtuelle. Le message liste ce qui a été essayé.</li>
+<li>Si un pilote graphique fait fermer NotepadEX au démarrage, <a href="#safe-start">démarrez-le en mode sans échec</a> : sous Windows, ce mode dessine avec DirectX au lieu d’OpenGL.</li>
 <li>Si NotepadEX s’ouvre hors de l’écran après un changement d’écrans, lancez-le avec <code>notepadex -x0 -y0</code> pour le placer en haut à gauche.</li>
 <li>Si la barre de titre ne convient pas à votre bureau, cochez <b>Use the system's title bar</b> dans <a href="/docs/customize/title-bar-and-palette/">Préférences &gt; Title Bar</a>.</li>
 </ul>
+
+<h2 id="safe-start">NotepadEX se ferme ou se bloque juste après son démarrage</h2>
+<p>Rouvrez-le. Si NotepadEX a planté, ou s’est bloqué jusqu’à ce que vous l’arrêtiez, dans ses 20 premières secondes, il demande comment démarrer cette fois :</p>
+<ul>
+<li><b>Start Safely</b> laisse de côté les plugins, scripts de démarrage, extensions Zed et la dernière session. Rien n’est supprimé : la session et son texte non enregistré s’ouvrent au prochain démarrage normal. Un démarrage sans échec n’a pas de session à lui : enregistrez donc ce que vous y écrivez. <b>Restart Normally</b> dans sa fenêtre <b>Safe Start</b> le termine.</li>
+<li><b>Return to</b> la version précédente apparaît quand NotepadEX a été mis à jour et que la nouvelle version n’a pas encore bien démarré. Voir <a href="/docs/getting-started/updating/#return">Mises à jour</a>.</li>
+<li><b>Start Normally</b> réessaie avec tout.</li>
+</ul>
+<p>Sous Windows, les boutons s’appellent <b>Oui</b>, <b>Non</b>, <b>Enregistrer</b> et <b>Annuler</b>, et le texte dit ce que fait chacun. Pour démarrer en mode sans échec à tout moment, lancez <code>notepadex -safeStart</code>.</p>
+
+<h2 id="slow-start">NotepadEX démarre lentement</h2>
+<p><b>? &gt; Informations de débogage</b> montre la durée de ce démarrage et ses trois étapes les plus longues, après <b>Start</b>. Les 20 derniers démarrages sont dans <code>starts.log</code> du dossier des paramètres de cet ordinateur, pour retrouver un démarrage lent ensuite. Le fichier contient des étapes et des durées, aucun nom de vos fichiers. Sous Windows, sa première ligne est le temps avant le début du code de NotepadEX, qui va à Windows et aux antivirus.</p>
+<p>Si vous <a href="{{newissue}}">signalez un démarrage lent</a>, joignez ce fichier.</p>
+
+<h2 id="freeze">NotepadEX se bloque ou une partie échoue</h2>
+<p>Quand une partie de NotepadEX échoue, ou que la fenêtre ne répond pas pendant plus d’une seconde, NotepadEX écrit un rapport sur votre ordinateur. <b>? &gt; Crash Reports...</b> les liste :</p>
+<ul>
+<li><b>Show Report</b> en ouvre un. Un rapport de blocage dit où dans le programme NotepadEX s’est bloqué, ce qui tournait et pendant combien de temps. Il ne contient ni noms ni texte de vos documents.</li>
+<li><b>Report on GitHub...</b> ouvre une nouvelle issue dans votre navigateur, et le dossier du rapport pour que vous le joigniez. NotepadEX n’envoie jamais de rapport lui-même.</li>
+<li><b>Count This Crash</b> informe le développeur que cela s’est produit. Un clic envoie la version, le système et la fonction en échec à notepadex.com, et rien d’autre ; la fenêtre affiche cette ligne auparavant.</li>
+</ul>
+<p>Si vous avez dû arrêter NotepadEX pendant un blocage, le démarrage suivant affiche le rapport, et vos <a href="/docs/files/sessions-and-backup/#snapshot">documents non enregistrés</a> reviennent. L’application web n’écrit pas de rapports.</p>
 
 <h2 id="reset">Démarrer avec des paramètres vierges</h2>
 <p>Pour savoir si un paramètre cause un problème, démarrez une fois avec un dossier de paramètres vide, sans toucher au vôtre :</p>
@@ -28,6 +54,7 @@ description: Solutions aux problèmes courants : premier démarrage, fenêtre ab
 <h2 id="plugins">Un module d’extension ou une extension se comporte mal</h2>
 <ul>
 <li>Lancez <code>notepadex -noPlugin</code> pour démarrer sans les modules d’extension Notepad++.</li>
+<li>Si un plugin Notepad++ manque quelque chose, faites-le <a href="/docs/extensions/notepad-plus-plus-plugins/#separate">s’exécuter dans NotepadEX</a>.</li>
 <li>Désactivez les extensions une par une dans <b>Zed Extensions &gt; Zed Extensions Manager</b>.</li>
 </ul>
 
@@ -37,7 +64,7 @@ description: Solutions aux problèmes courants : premier démarrage, fenêtre ab
 <h2 id="unsaved">J’ai fermé NotepadEX et mon texte a disparu</h2>
 <ul>
 <li>Avec l’<a href="/docs/files/sessions-and-backup/#snapshot">instantané de session</a> activé (par défaut), les documents non enregistrés reviennent au démarrage suivant. Lancez NotepadEX normalement, sans <code>-nosession</code>.</li>
-<li>Pour un fichier enregistré, <a href="/docs/files/local-history/">Fichier &gt; Local History</a> conserve ses enregistrements précédents.</li>
+<li>Pour un fichier enregistré, revenez à un commit antérieur si son dossier est <a href="/docs/files/local-history/">dans git</a>.</li>
 <li>Dans l’application web, le texte se trouve dans le stockage du navigateur pour le site : il faut utiliser le même navigateur et le même profil, et les données du site ne doivent pas avoir été effacées.</li>
 </ul>
 
@@ -46,7 +73,7 @@ description: Solutions aux problèmes courants : premier démarrage, fenêtre ab
 
 <h2 id="sync">La synchronisation Dropbox s’arrête</h2>
 <ul>
-<li>Ouvrez <b>Paramètres &gt; Dropbox Sync...</b> : il affiche les éventuelles erreurs. <b>Sync now</b> réessaie immédiatement.</li>
+<li>Ouvrez <b>Paramètres &gt; Cloud Sync...</b> : il montre toute erreur. <b>Sync now</b> réessaie aussitôt.</li>
 <li>Si Dropbox ne vous laisse pas lier votre compte, <a href="/docs/sync/own-dropbox-app/">utilisez votre propre application Dropbox</a>.</li>
 <li>Un onglet nommé <b>(conflicted copy)</b> signifie qu’un document a été modifié sur deux appareils en même temps ; voir <a href="/docs/sync/dropbox-sync/#conflicts">Modifications sur deux appareils</a>.</li>
 </ul>

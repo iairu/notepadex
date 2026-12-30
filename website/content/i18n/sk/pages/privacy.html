@@ -1,0 +1,45 @@
+title: Zásady ochrany súkromia
+summary: Čo NotepadEX a notepadex.com posielajú cez internet, kedy a komu. Nie je tu účet, telemetria ani reklama.
+seotitle: Zásady ochrany súkromia NotepadEX
+updated: 2026-12-30
+---
+<h1 class="title">Zásady ochrany súkromia</h1>
+<p>NotepadEX o vás nezbiera údaje. Nemá účet, telemetriu ani reklamu a projekt neprevádzkuje server, ktorý by dostával vaše dokumenty. Vaše súbory, nastavenia a hlásenia o pádoch ostávajú na vašom počítači, pokiaľ nepoužijete funkciu, ktorá ich niekam posiela.</p>
+
+<h2 class="heading" id="by-itself">Čo program robí sám od seba</h2>
+<p><b>Hľadá aktualizácie.</b> Desktopový program sa pri spustení a potom každých šesť hodín, kým je otvorený, spýta GitHubu na najnovšie vydanie a stiahne novšie (kópia nainštalovaná cez winget vás naň iba upozorní). V požiadavke stojí, že pochádza od aktualizátora NotepadEX. Nové vydanie sa k niektorým počítačom dostane skôr než k iným; o tom rozhoduje každý počítač sám podľa náhodného čísla, ktoré neposiela. Ako každý server, ku ktorému sa pripájate, aj GitHub vidí vašu IP adresu. Ak to chcete vypnúť, nastavte <b>Predvoľby &gt; Rôzne &gt; Automatická aktualizácia</b> na <b>Zakázať</b>.</p>
+
+<h2 class="heading" id="on-request">Čo posiela, keď použijete funkciu</h2>
+<p>Tieto funkcie idú online, lebo ich spustíte, nastavíte alebo povolíte. Služba, ku ktorej sa pripájate, dostane to, čo funkcia potrebuje, a platia jej vlastné zásady ochrany súkromia.</p>
+<ul>
+  <li><b>AI.</b> Agent, úpravy priamo v texte, dopĺňanie a vyhľadávanie podľa významu posielajú vaše zadania a potrebný text, ktorý môže obsahovať časti vašich súborov, modelu, ktorý si vyberiete. S Ollama na vašom počítači ten text ostáva tam. S hostovaným modelom, napríklad od <a href="https://www.anthropic.com/legal/privacy">Anthropic</a>, <a href="https://openai.com/policies/privacy-policy/">OpenAI</a> alebo <a href="https://openrouter.ai/privacy">OpenRouter</a>, ide tomu poskytovateľovi. Nič sa neposiela, kým nenastavíte model.</li>
+  <li><b>Cloudová synchronizácia.</b> To, čo sa rozhodnete synchronizovať, ide do vášho vlastného <a href="https://www.dropbox.com/privacy">Dropboxu</a>, <a href="https://policies.google.com/privacy">Google Drive</a> alebo <a href="https://privacy.microsoft.com/privacystatement">OneDrive</a>.</li>
+  <li><b>Spolupráca.</b> Dokumenty, hlas, obrazovky a terminály, ktoré zdieľate, idú ľuďom, ktorých pozvete, šifrované od konca po koniec. Ak používate relay, údaje len prenáša a nemôže ich čítať.</li>
+  <li><b>Hľadať na Internete</b> otvorí váš prehliadač s vybraným textom vo vyhľadávači, ktorý ste si zvolili.</li>
+  <li><b>Git, GitHub, GitLab, databázy, SSH, HTTP klient a webhooky</b> sa pripájajú k serverom, ktoré uvediete.</li>
+  <li><b>Sťahovanie.</b> Jazykové servery, rozšírenia, pluginy, pravopisné slovníky a modely na diktovanie, čítanie textu z obrázkov a vstavanú AI pochádzajú od ich vydavateľov, ako sú GitHub, npm, Zed, jsDelivr alebo Hugging Face.</li>
+  <li><b>Obrázky z webu</b> vo vašich poznámkach sa načítajú až po vašom povolení.</li>
+</ul>
+<p>Jazykové servery, rozšírenia, pluginy a AI agenti sú programy iných ľudí. Po nainštalovaní môže niektorý ísť online sám. Napríklad jazykový server JSON sťahuje opisy bežných formátov súborov zo schemastore.org. Platia ich vlastné zásady.</p>
+
+<h2 class="heading" id="crashes">Hlásenia o pádoch</h2>
+<p>Keď zlyhá niektorá časť NotepadEX alebo jeho okno zamrzne, zapíše správu do priečinka s nastaveniami vo vašom počítači. Sama sa nikdy neodosiela. Môžete si ju pozrieť a sami ju priložiť k hláseniu problému na GitHube.</p>
+<p>Okno Crash Reports má tiež tlačidlo <b>Count This Crash</b>. Každé stlačenie odošle na notepadex.com jeden riadok, ktorý vám okno predtým ukáže: verziu NotepadEX, systém (napríklad „windows x86_64“) a funkciu, ktorá zlyhala. Web si tento riadok a čas jeho doručenia uchováva u služby <a href="https://vercel.com/legal/privacy-policy">Vercel</a>, nie však vašu IP adresu ani nič iné o vás. Ak tlačidlo nestlačíte, nič sa neodošle.</p>
+
+<h2 class="heading" id="community">Keď sa zapojíte do projektu</h2>
+<p>NotepadEX sa vyvíja verejne na GitHube. Na používanie programu nepotrebujete účet, ale potrebujete ho tam na nahlásenie chyby či poslanie zmeny. Platí <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">vyhlásenie GitHubu o ochrane súkromia</a>.</p>
+<ul>
+  <li><b>Issues, diskusie a pull requesty</b> sú verejné, s vaším menom na GitHube a všetkým, čo priložíte. Najprv si prejdite hlásenia o pádoch, ladiace informácie, snímky obrazovky a ukážkové súbory: môžu obsahovať názvy priečinkov, vaše používateľské meno alebo súkromný text.</li>
+  <li><b>Commity</b> nesú meno a e-mailovú adresu nastavené vo vašom Git. Po zlúčení zmeny ostávajú vo verejnej histórii a v každej jej kópii a naozaj sa nedajú vziať späť. Ak si chcete adresu ponechať súkromnú, použite <a href="https://docs.github.com/en/account-and-profile/how-tos/email-preferences/setting-your-commit-email-address">adresu no-reply</a>, ktorú vám dá GitHub.</li>
+  <li><b>Bezpečnostné hlásenia</b> poslané cez <a href="{{repo}}/security/policy">bezpečnostné zásady</a> sú súkromné medzi vami a správcom. Zverejnené upozornenie vám poďakuje menom, pokiaľ nechcete byť menovaný.</li>
+</ul>
+<p>Projekt tieto údaje používa len na prácu na NotepadEX a nepredáva ich ani z nich nevytvára profily. Vlastné komentáre na GitHube môžete upraviť či zmazať, alebo požiadať o odstránenie issue. <a href="/terms/#contribute">Podmienky používania</a> hovoria, akú licenciu dostane váš príspevok.</p>
+
+<h2 class="heading" id="website">Tento web a webová aplikácia</h2>
+<p>notepadex.com nemá analytiku ani reklamu. Nenastavuje žiadne cookies. Pamätá si len vo vašom prehliadači dennú či nočnú tému, ktorú si zvolíte, a v dokumentácii váš systém. Web hostuje <a href="https://vercel.com/legal/privacy-policy">Vercel</a>, ktorý spracúva technické údaje, ako sú IP adresy, aby ho doručil. Webová aplikácia beží vo vašom prehliadači a vaše dokumenty a nastavenia uchováva v úložisku prehliadača.</p>
+
+<h2 class="heading" id="remove">Odstránenie vašich údajov</h2>
+<p>Odinštalujte NotepadEX a potom zmažte jeho priečinok nastavení. <a href="/docs/getting-started/install/">Inštalácia NotepadEX</a> hovorí, ako na to a kde priečinok je na každom systéme. Pri údajoch v službe, ktorú ste pripojili, použite tú službu.</p>
+
+<h2 class="heading" id="contact">Otázky a zmeny</h2>
+<p>NotepadEX spravuje <a href="https://github.com/iairu">iairu</a>. Vo všetkom, čo sa týka vašich osobných údajov, píšte na <a href="mailto:hello@iairu.com">hello@iairu.com</a>. Ostatné otázky môžu ísť do <a href="{{repo}}/issues">sledovača problémov</a>, kde ich môže čítať každý. Zmeny tejto stránky sa zaznamenávajú v <a href="{{repo}}/commits/develop/website/content/pages/privacy.html">histórii jej súboru</a>.</p>

@@ -1,5 +1,5 @@
 <!--
-title: Thư mục như là không gian làm việc và Bảng Dự án
+title: Thư mục làm không gian làm việc và Bảng Dự án
 nav: Không gian làm việc và dự án
 seo: Thư mục làm không gian làm việc và Bảng Dự án
 description: Mở thư mục làm không gian làm việc trong NotepadEX để duyệt, tạo, đổi tên và xóa tệp, hoặc gom tệp từ bất kỳ đâu vào không gian làm việc của Bảng Dự án.
@@ -13,7 +13,7 @@ description: Mở thư mục làm không gian làm việc trong NotepadEX để 
 <ol class="steps" data-howto="Mở một thư mục làm không gian làm việc trong NotepadEX">
 <li>Chọn <b>Tệp &gt; Mở thư mục như là không gian làm việc...</b>, hoặc thả một thư mục vào cửa sổ.</li>
 <li>Chọn thư mục. Bảng <b>Thư mục như là không gian làm việc</b> mở ra cùng cây thư mục.</li>
-<li>Nhấp đúp vào một tệp để mở nó. Mở thêm thư mục theo cùng cách: mỗi thư mục trở thành một gốc khác của cây.</li>
+<li>Nhấp đúp tệp để mở, hoặc kéo vào trình soạn thảo. Thư mục kéo vào đó sẽ mở mọi tệp trong nó và các thư mục con; nếu hơn 200, NotepadEX cho biết số lượng và hỏi trước. Mở thêm thư mục theo cùng cách: mỗi thư mục thành một gốc khác của cây.</li>
 </ol>
 <p>Từ terminal, <code>notepadex -openFoldersAsWorkspace ~/src/app</code> làm điều tương tự. Nhấp chuột phải vào một thẻ và chọn <b>Mở vào &gt; Mở thư mục chứa như là không gian làm việc</b> để thêm thư mục của tệp đó.</p>
 </div><!-- /panel -->
@@ -21,18 +21,97 @@ description: Mở thư mục làm không gian làm việc trong NotepadEX để 
 <p>Trong Chrome, Edge và các trình duyệt Chromium khác trên máy tính, <b>Tệp &gt; Mở thư mục như là không gian làm việc...</b> mở một thư mục và <b>Tệp &gt; Lưu</b> ghi thẳng vào tệp. Ở lần truy cập sau, bấm <b>Allow Access</b> trong Explorer để tiếp tục. Các trình duyệt khác mở một bản sao chỉ đọc của thư mục, và khi lưu thì tệp được tải xuống.</p>
 </div><!-- /panel -->
 </div><!-- /os -->
-<p>Việc một thư mục được thả vào cửa sổ sẽ mở thành không gian làm việc hay mở tất cả các tệp của nó được đặt trong <b>Thiết đặt &gt; Sở thích &gt; Thư mục mặc định</b>.</p>
+<p>Thư mục thả vào cửa sổ mở thành workspace hay mở mọi tệp được đặt trong <b>Thiết đặt &gt; Sở thích &gt; Thư mục mặc định</b>. Hơn 200 tệp cũng được hỏi ở đó.</p>
 
 <h2>Tạo, đổi tên và xóa tệp</h2>
 <p>Bảng của Notepad++ chỉ dùng để duyệt. Trong NotepadEX, nhấp chuột phải vào một thư mục hoặc tệp trong cây để có:</p>
 <ul>
 <li><b>New File...</b> và <b>New Folder...</b>, được tạo bên trong thư mục bạn đã nhấp;</li>
-<li><b>Đổi tên...</b> và <b>Xóa</b> (tệp đang mở trong một thẻ cũng được đổi tên theo);</li>
+<li><b>Đổi tên...</b> và <b>Xóa</b> (tệp đang mở trong thẻ được đổi tên theo, và <a href="/docs/notes/linked-notes-and-graph/#rename">liên kết trong ghi chú</a> có thể theo);</li>
 <li><b>Sao chép đường dẫn</b> và <b>Sao chép tên tệp</b>;</li>
 <li><b>Open Terminal Here</b>, mở <a href="/docs/code/terminal/">terminal</a> trong thư mục đó;</li>
 <li><b>Reveal in File Manager</b>, hiển thị mục đó trong Explorer, Finder hoặc trình quản lý tệp của bạn.</li>
 </ul>
 <p>Trong một kho git, các tên được tô màu theo <a href="/docs/code/git/">trạng thái git</a>, như trong Zed và VS Code. Liên kết tượng trưng chỉ được đi theo khi <b>Sở thích &gt; KHÁC</b> cho phép.</p>
+
+<h2 id="trust">Tin cậy một thư mục</h2>
+<p>Tệp của dự án có thể khởi chạy chương trình: thiết đặt của nó nêu tên trình định dạng, tệp build chạy khi máy chủ ngôn ngữ nạp chúng, và thiết đặt git có thể chứa lệnh. Vì vậy NotepadEX hỏi <b>Do you trust this folder?</b> lần đầu một trong số này sắp khởi chạy. Bạn đọc, tìm và sửa mọi thứ được trước khi trả lời.</p>
+<p>Cho đến khi bạn tin cậy thư mục:</p>
+<ul>
+<li><a href="/docs/code/formatting/">Prettier và trình định dạng khác</a> không chạy, và lưu sẽ lưu tệp nguyên trạng.</li>
+<li><a href="/docs/code/language-servers/">Máy chủ ngôn ngữ</a> không được khởi động hay tải về cho nó. Hoàn thành và kiểm tra riêng của NotepadEX vẫn hoạt động.</li>
+<li><a href="/docs/code/git/">Git</a> hiển thị nhánh và thay đổi, nhưng không chạy hook, và hỏi trước khi stage, commit, pull hay push. Khi thiết đặt của kho có thể khởi chạy chương trình, git chờ hoàn toàn.</li>
+<li>Kiểm thử không chạy mỗi lần lưu, môi trường Python của dự án không được dùng trong terminal và notebook mới, dev container không khởi động, và tác tử không tạo bản sao dự án.</li>
+</ul>
+<p>Tác vụ, kiểm thử, gỡ lỗi, ô notebook và terminal bạn tự khởi chạy chạy ở <a href="#restricted-mode">chế độ hạn chế</a>, không có các tệp khác của bạn và không có internet.</p>
+<p><b>Trust Folder</b> áp dụng cho mọi thư mục bên trong, và <b>Trust Everything in</b> thư mục phía trên dành cho nơi bạn giữ dự án của mình. <b>Don't Trust</b> cũng được nhớ: thanh trạng thái khi đó ghi <b>Not trusted</b>, nhấp vào để hỏi lại. Nếu bạn đóng câu hỏi, NotepadEX hỏi lại ở lần khởi động sau. <b>Tệp &gt; Trusted Folders...</b> liệt kê các câu trả lời và cho đổi. Chúng ở lại trên máy này và không đồng bộ.</p>
+<p>Tệp bạn mở riêng, ngoài thư mục, được hầu hết máy chủ ngôn ngữ mà không bị hỏi, vì chúng không thấy dự án xung quanh.</p>
+
+<h2 id="program-access">Chương trình được mở những gì</h2>
+<p>Tác tử AI như Claude Code, máy chủ MCP và máy chủ ngôn ngữ là chương trình riêng. Trên Linux và macOS, NotepadEX giới hạn chúng trong dự án, tệp của chính chúng và công cụ đã cài trên máy. Tài liệu, dự án khác, khóa SSH, mật khẩu đã lưu và trình duyệt của bạn vẫn đóng với chúng, và với mọi chương trình chúng khởi chạy.</p>
+<p><b>Tệp &gt; Program Access...</b> thay đổi điều này:</p>
+<ul>
+<li>Bỏ đánh dấu một ô ở trên để thôi giới hạn tác tử, máy chủ MCP hoặc máy chủ ngôn ngữ.</li>
+<li>Bỏ đánh dấu ô của một chương trình dưới <b>Programs</b> khi nó cần mọi tệp của bạn. Chương trình được liệt kê sau khi đã chạy.</li>
+<li><b>Allow a Folder...</b> mở thêm một thư mục cho tất cả, như thư viện bên cạnh dự án. Đánh dấu <b>May change it</b> nếu chúng cũng được ghi vào đó.</li>
+</ul>
+<p>Các chương trình khởi động lại với lựa chọn mới. Nó ở lại trên máy này và không đồng bộ.</p>
+<p>Agent không thể dùng khóa SSH của bạn, nên hãy push qua SSH từ NotepadEX hoặc một terminal. Nếu các lệnh mà Codex chạy bị lỗi, hãy bỏ giới hạn cho Codex: nó có giới hạn riêng. Tác vụ, kiểm thử, terminal và notebook có <a href="#restricted-mode">giới hạn riêng</a>. Trên Linux cần phiên bản 5.13 trở lên. Agent và máy chủ ngôn ngữ chạy trên máy chủ SSH, trong WSL hoặc trong dev container cũng bị giới hạn ở đó, nếu nơi ấy chạy Linux 5.13 trở lên trên bộ xử lý x64 hoặc ARM64.</p>
+<p>Trên Windows, những máy chủ ngôn ngữ được biết là hoạt động tốt với các giới hạn này được áp dụng ngay từ đầu. Bạn có thể đánh dấu ô của một chương trình khác để thử, nhưng khi đó các agent AI chạy trên Node.js không thể khởi động lệnh. Để giới hạn mọi chương trình, nhấn <b>Set Up...</b> trong cửa sổ đó. Khi đó NotepadEX thêm một người dùng Windows để các chương trình chạy dưới tên đó, và Windows yêu cầu quyền quản trị viên một lần. Cho đến lúc đó, chương trình không được đánh dấu có thể mở mọi tệp của bạn. Sau đó, các chương trình vẫn đọc được, nhưng không sửa được, những thư mục nằm ngoài thư mục người dùng của bạn mà mọi người dùng máy tính đều được đọc. Lần khởi động đầu tiên trong một dự án lớn mất nhiều thời gian hơn. Chương trình từ Microsoft Store không chạy theo cách này. <b>Loại bỏ...</b> xóa người dùng đó đi.</p>
+
+<h2 id="program-sites">Chương trình được kết nối đến đâu</h2>
+<p>Trong <b>Tệp &gt; Program Access...</b>, chọn <b>Only these sites</b> bên cạnh một chương trình và viết mỗi dòng một trang: <code>api.example.com</code>, <code>*.example.com</code> cho mọi tên miền con, hoặc <code>localhost:3000</code> cho thứ trên máy bạn. Danh sách bắt đầu với các trang chương trình đã dùng. Khi nó xin trang khác, NotepadEX chặn và đề nghị cho phép.</p>
+<p><b>Tệp &gt; Program Connections...</b> cho biết chương trình nào đã kết nối trang nào, khi nào, gửi bao nhiêu và cái gì bị chặn. Chỉ tên trang được giữ, trên máy này. Chương trình được kết nối đến mọi trang cũng có thể kết nối theo cách không được liệt kê.</p>
+<p>Chương trình bị giới hạn không dùng được proxy, như chương trình viết bằng Java, hoàn toàn không kết nối được. Trên Windows, Windows Firewall phải bật, và nếu bạn thiết lập Program Access bằng bản cũ, nhấn <b>Set Up Sites...</b> một lần.</p>
+<p>Trên Windows, danh sách cũng có plugin Notepad++ của bạn. Xem <a href="/docs/extensions/notepad-plus-plus-plugins/#limits">plugin bị giới hạn mở được gì</a>.</p>
+
+<h2 id="restricted-mode">Chế độ hạn chế: chạy mã của dự án mà không có các tệp khác của bạn</h2>
+<p>Trong thư mục bạn không <a href="#trust">tin cậy</a>, hoặc chưa trả lời, tác vụ, kiểm thử, chương trình bạn gỡ lỗi, terminal và notebook của dự án chạy ở chế độ hạn chế. Chúng mở dự án, hệ thống và công cụ đã cài trên máy. Tài liệu, dự án khác, khóa SSH, mật khẩu đã lưu và trình duyệt của bạn vẫn đóng với chúng, và chúng không nhận khóa, mật khẩu trong biến môi trường, như <code>GITHUB_TOKEN</code>. Terminal ghi <b>(restricted)</b> bên cạnh tên tác vụ, và <b>Restricted</b> phía trên terminal.</p>
+<p>Mã không kết nối đến trang nào cho đến khi bạn cho phép. Khi nó thử, NotepadEX nêu tên trang và đề nghị cho phép. Những gì chạy trên máy bạn, như máy chủ phát triển hay cơ sở dữ liệu, vẫn truy cập được.</p>
+<p><b>Chạy &gt; Restricted Mode...</b> thay đổi điều này:</p>
+<ul>
+<li>Trong <b>Use Restricted Mode</b>, chọn thư mục bạn không tin cậy, mọi thư mục, hoặc chỉ thư mục bạn chọn. Trong thư mục tin cậy, nó cũng áp dụng cho trình định dạng.</li>
+<li>Bỏ đánh dấu <b>For terminals and notebooks too</b> để chạy chúng không giới hạn.</li>
+<li><b>Run this project's code in Restricted Mode</b> bật hoặc tắt cho dự án của tệp đang mở.</li>
+<li><b>Allow a Folder...</b> mở thêm một thư mục cho mã của dự án này, như thư viện bên cạnh. Đánh dấu <b>May change it</b> nếu nó cũng được ghi vào đó.</li>
+<li><b>It may connect to</b> có các trang mà mã của dự án này được dùng, mỗi dòng một trang, như với <a href="#program-sites">chương trình khác</a>. <b>Any site</b> bỏ giới hạn.</li>
+</ul>
+<p>Những gì nó không làm:</p>
+<ul>
+<li>Mã có thể thay đổi chính dự án và cache tải xuống của các công cụ như cargo và npm. Những gì nó để lại ở đó có thể chạy sau này không giới hạn.</li>
+<li>Trên máy chủ SSH, trong WSL và trong dev container, giới hạn cũng có hiệu lực, nếu chúng chạy Linux 5.13 trở lên trên bộ xử lý x64 hoặc ARM64. Trên máy chủ khác, chẳng hạn máy Mac, mã của những thư mục bạn không tin cậy chạy không bị giới hạn. Trong dev container, mã có ý đồ xấu có thể lách qua giới hạn về trang web. Máy chủ ngôn ngữ và agent chạy ở đó có <a href="#program-access">giới hạn riêng</a>.</li>
+<li>Terminal bị hạn chế không dùng tệp khởi động và lịch sử của bạn, <code>sudo</code> và khóa SSH không hoạt động trong đó. Terminal đã mở sẵn giữ giới hạn của nó: hãy mở cái mới sau khi tin cậy thư mục.</li>
+<li>Chương trình không dùng được proxy, như chương trình viết bằng Java, không đến được trang nào, kể cả trang được phép.</li>
+<li>Trên Windows, notebook bị hạn chế khởi động lại được nhưng không ngắt được.</li>
+<li>Trên Linux, chương trình có cửa sổ cần Wayland, và Docker bị đóng. Một số hệ, như bản Ubuntu gần đây, không cho NotepadEX đóng các dịch vụ của desktop, vốn có thể khởi chạy chương trình không giới hạn. Khi đó cửa sổ sẽ nói vậy.</li>
+<li>Trình gỡ lỗi không gắn được vào chương trình chạy bên ngoài nó.</li>
+</ul>
+<p>Nó cần giống <a href="#program-access">Program Access</a>: Linux 5.13 trở lên, macOS, hoặc trên Windows là người dùng mà <b>Tệp &gt; Program Access...</b> thiết lập. Không có chúng, mã của thư mục bạn không tin cậy chạy không giới hạn, và mã của dự án bạn chọn chế độ hạn chế không chạy.</p>
+
+<h2 id="new-window">Mở thư mục con trong cửa sổ mới</h2>
+<p>Nhấp chuột phải vào thư mục trong cây và chọn <b>Open in New Window</b>. Cửa sổ NotepadEX thứ hai mở với thư mục đó làm workspace, cửa sổ đầu giữ nguyên. Mỗi cửa sổ nhớ thư mục riêng. Cần ứng dụng máy tính.</p>
+
+<h2 id="parent-folder">Mở rộng workspace ra thư mục cha</h2>
+<p>Khi bạn mở một thư mục quá sâu, nhấp chuột phải vào tên nó ở đầu cây, hoặc khoảng trống bên dưới, rồi chọn <b>Expand Workspace to Parent Folder</b>. Chọn bất kỳ thư mục nào phía trên: nó thế chỗ thư mục trong cùng cửa sổ, và cây vẫn mở ở chỗ bạn đang đứng. Menu <b>&#8943;</b> của bảng cũng có mục này.</p>
+<p><b>Undo Expand Workspace</b> trong cùng các menu lùi lại, mỗi lần một bước, cho đến khi bạn thoát hoặc đổi thư mục theo cách khác.</p>
+
+<h2 id="narrow">Thu hẹp workspace về một thư mục</h2>
+<p>Nhấp chuột phải vào thư mục trong cây và chọn <b>Narrow Workspace to This Folder</b>. Nó thành thư mục duy nhất của workspace trong cùng cửa sổ, và các tệp đang mở vẫn mở. <b>Undo Narrow Workspace</b>, trong menu của tên thư mục ở đầu cây, đưa các thư mục trước đó trở lại.</p>
+
+<h2 id="close">Đóng workspace</h2>
+<p>Nhấp chuột phải vào tên thư mục ở đầu cây, hoặc khoảng trống bên dưới, rồi chọn <b>Close This Workspace</b>, cạnh <b>Expand Workspace to Parent Folder</b>. Mọi thư mục rời bảng, còn tệp đang mở vẫn mở, cùng thay đổi chưa lưu. Menu <b>&#8943;</b> của bảng có cùng mục. Để chỉ bỏ một trong nhiều thư mục, nhấp chuột phải vào nó rồi chọn <b>Remove Folder from Workspace</b>.</p>
+
+<h2 id="saved-workspaces">Lưu workspace và quay lại sau</h2>
+<p><b>Tệp &gt; Workspaces &gt; Save Workspace...</b> đặt tên cho những gì bạn đang mở. Bạn không cần thư mục: vài tệp với bố cục bạn thích là đủ. Workspace đã lưu có:</p>
+<ul>
+<li>các tệp đang mở, cùng thẻ, con trỏ và dấu trang;</li>
+<li>các khung chia và kích thước;</li>
+<li>các bảng, gồm terminal và bảng tác tử, cùng vị trí và kích thước;</li>
+<li>các thư mục của Explorer, nếu có.</li>
+</ul>
+<p>Để mở một workspace, chọn tên trong <b>Tệp &gt; Workspaces</b>, hoặc gõ trong bảng lệnh. Nó thế chỗ những gì đang mở. Tài liệu có thay đổi chưa lưu và tài liệu chưa có tệp vẫn mở, nên không mất gì, nhưng chúng không thuộc workspace cho đến khi bạn lưu thành tệp.</p>
+<p>Khi một workspace đang mở, NotepadEX cập nhật nó: di chuyển bảng hay mở tệp, lần sau vẫn còn. Nó cũng trở lại khi bạn khởi động NotepadEX. <b>Close This Workspace</b> để nó nguyên, mở thư mục gần đây cũng vậy. Tệp thiếu, ví dụ trên ổ chưa cắm, vẫn nằm trong workspace và mở lại khi có. Để bỏ tệp thiếu, lưu workspace lại dưới cùng tên.</p>
+<p><b>Rename Workspace...</b> và <b>Delete Workspace</b> nằm trong cùng menu. Xóa workspace không xóa tệp của nó. Workspace được giữ trên máy bạn và không đồng bộ; <a href="/docs/files/sessions-and-backup/#move">bản sao lưu</a> bao gồm chúng.</p>
 
 <h2>Bảng Dự án</h2>
 <p><b>Xem &gt; Dự án &gt; Bảng điều khiển dự án 1</b> (2 và 3 hoạt động tương tự) mở một bảng chứa một tệp không gian làm việc theo định dạng của Notepad++, nên các không gian làm việc bạn tạo trong Notepad++ mở được nguyên vẹn.</p>

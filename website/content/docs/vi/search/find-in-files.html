@@ -15,11 +15,40 @@ description: Tìm và thay thế trên một thư mục và các thư mục con 
 <li>Đánh dấu <b>Trong tất cả các thư mục con</b> để tìm cả bên dưới, và <b>Trong thư mục ẩn</b> để bao gồm các thư mục như <code>.git</code>.</li>
 <li>Nhấp <b>Tìm tất cả</b>.</li>
 </ol>
+<p>Kết quả hiện trong bảng khi tìm thấy, trong lúc việc tìm vẫn tiếp tục. Một dòng phía trên đếm số tệp đã tìm. Để kết thúc sớm, nhấp <b>Stop</b> ở đó hoặc trong hộp thoại, nơi nó thay chỗ <b>Tìm tất cả</b>: kết quả đã tìm được vẫn còn.</p>
 <p>Phân biệt hoa thường, khớp cả từ và chế độ tìm kiếm, kể cả <a href="/docs/search/regular-expressions/">biểu thức chính quy</a>, hoạt động như trong một tài liệu đơn lẻ.</p>
 
 <h2>Thay thế trong tệp</h2>
-<p>Điền <b>Thay bằng</b> và nhấp <b>Thay thế trong tệp</b>. NotepadEX yêu cầu xác nhận, rồi thay đổi và lưu mọi tệp khớp, kể cả các tệp chưa mở.</p>
-<div class="callout warn"><p><b>Thay thế trong tệp không thể hoàn tác</b> đối với các tệp chưa mở, vì chúng được lưu ngay lập tức. Hãy dùng <b>Tìm tất cả</b> trước để kiểm tra các kết quả khớp, và làm việc trong một thư mục có git, nơi <a href="/docs/code/git/">Git</a> hiển thị và hoàn nguyên thay đổi.</p></div>
+<p>Điền <b>Thay bằng</b> rồi nhấp <b>Thay thế trong tệp</b>. NotepadEX tìm ở nền và trước hết liệt kê mọi thay đổi, với dòng trước và sau. Chưa có gì thay đổi.</p>
+<ol class="steps">
+<li>Bỏ đánh dấu các thay đổi bạn không muốn, hoặc cả một tệp. Nhấp một dòng để xem trong trình soạn thảo.</li>
+<li>Nhấp <b>Replace … matches in … files</b>. <b>Stop</b> kết thúc sớm, và những gì đã đổi hoàn tác được.</li>
+<li>Để lấy lại, nhấp <b>Hoàn tác</b>, hoặc sau này chọn <b>Tìm &gt; Undo Replace in Files</b>. Nó khôi phục mọi tệp cùng lúc. Chọn lần nữa cho lần thay trước đó.</li>
+</ol>
+<p>Tài liệu đang mở được đổi trong trình soạn thảo và không lưu. Tệp khác được lưu ngay.</p>
+<p>Một tệp bị bỏ ra, và cửa sổ cho biết lý do, khi nó bị đổi sau khi tìm, khi bị khóa ghi, hoặc khi biên mã của nó không chứa được văn bản mới.</p>
+
+<p>Trong <a href="/docs/files/sftp/">thư mục từ xa</a>, tệp được đổi trên máy chủ, theo cùng quy tắc. Toàn bộ văn bản mới được gửi trước khi tệp đầu tiên bị đổi, nên mất kết nối không để lại tệp ghi dở.</p>
+
+<h2 id="undo">Hoàn tác việc thay thế sau khi khởi động lại</h2>
+<p>Bạn hoàn tác được việc thay thế trong 30 ngày, cả sau khi đóng NotepadEX hoặc nó sập. Với lần trước khi khởi động lại, NotepadEX trước hết nói đã thay gì, trong bao nhiêu tệp và khi nào, rồi hoàn tác khi bạn nhấp <b>Hoàn tác</b>. Nếu NotepadEX bị đóng giữa chừng, nó báo ở lần khởi động sau.</p>
+<ul>
+<li>Giữ 20 lần thay gần nhất. Tệp bạn đã đổi sau khi thay bị bỏ ra.</li>
+<li>Những gì cần để hoàn tác gồm văn bản đã bị thay. Nó được <a href="/docs/files/sessions-and-backup/#encryption">mã hóa như văn bản chưa lưu</a>.</li>
+<li>Thay đổi trên <a href="/docs/files/password-protected-files/">tài liệu có mật khẩu bảo vệ</a> đang mở chỉ hoàn tác được cho đến khi đóng NotepadEX.</li>
+<li>Trong ứng dụng web, Undo dùng được cho đến khi đóng trang.</li>
+</ul>
+
+<h2 id="big-projects">Dự án lớn</h2>
+<p>NotepadEX giữ chỉ mục của các thư mục trong <a href="/docs/files/workspace-and-projects/">Explorer</a>, để tìm kiếm chỉ mở tệp có thể chứa kết quả. Không cần thiết lập gì: chỉ mục được tạo ở nền khi bạn mở thư mục, và thư mục khác có chỉ mục sau khi bạn tìm trong nó hai lần trong một phiên.</p>
+<ul>
+<li>Kết quả giống như khi không có chỉ mục. Mỗi lần tìm kiểm tra kích thước và thời gian của mọi tệp, và đọc tệp đã đổi.</li>
+<li>Từ hiếm được lợi nhiều nhất. Tìm một hai ký tự, hoặc thứ có trong đa số tệp, vẫn phải đọc tệp.</li>
+<li>Tìm kiếm ra hàng triệu kết quả liệt kê tất cả, và bảng vẫn cuộn mượt, cả khi bật <b>Tự ngắt chữ ở các dòng dài</b>. Với dòng rất dài, như trong tệp đã thu gọn, bảng hiện 2.048 ký tự đầu, như Notepad++. Sao chép cho cả dòng.</li>
+<li>Chỉ mục nằm trong <code>search-index</code> ở thư mục thiết đặt của máy này và không đồng bộ. Nó chứa tên tệp và các nhóm ba ký tự xuất hiện trong chúng, không chứa văn bản. Bạn xóa được bất cứ lúc nào.</li>
+<li>Tệp mà OneDrive hay iCloud Drive chỉ giữ trực tuyến không được tải về cho chỉ mục.</li>
+<li>Thư mục từ xa được tìm trên máy chủ của chúng, không có chỉ mục. Ứng dụng web cũng không có.</li>
+</ul>
 
 <h2>Tìm trong các dự án</h2>
 <p>Thẻ <b>Tìm trong các dự án</b> tìm trong các tệp của <a href="/docs/files/workspace-and-projects/">Bảng Dự án</a> thay vì một thư mục. Đánh dấu Bảng dự án 1, 2 hoặc 3, rồi nhấp <b>Tìm tất cả</b> hoặc <b>Thay thế trong các dự án</b>.</p>

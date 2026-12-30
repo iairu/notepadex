@@ -1,0 +1,58 @@
+<!--
+title: Pull request GitHub dan GitLab
+seo: Pull request GitHub dan GitLab di editor
+nav: Pull request
+description: Daftar, tinjau, buat, gabung, tutup, dan labeli pull request GitHub dan merge request GitLab, serta kerjakan issue, di NotepadEX.
+-->
+<p>Panel Pull Requests menampilkan pull request dan issue repositori yang sedang Anda kerjakan, di samping kode. Anda bisa membaca pull request, mengomentari barisnya, mengirim tinjauan, men-check out, menggabungkannya, dan membuka yang baru tanpa pergi ke browser. Di GitLab, panel ini menampilkan merge request sebagai gantinya.</p>
+<p>Buka dengan <b>Tampilan &gt; Git &gt; Pull Requests and Issues</b>. Fitur ini berfungsi di aplikasi desktop, untuk repositori dengan remote di github.com atau gitlab.com, atau di server Anda sendiri yang alamatnya mengandung “github” atau “gitlab”.</p>
+<figure><img src="/docs-img/github-panel.webp" alt="Panel GitHub di kanan dengan tab Files sebuah pull request: baris yang berubah dalam berkas berwarna hijau, komentar peninjau di bawah sebuah baris, dan komentar baru yang sedang ditulis"><figcaption>Komentar pada satu baris pull request.</figcaption></figure>
+
+<h2 id="sign-in">Masuk</h2>
+<p>Repositori publik bisa dibaca tanpa akun, sampai batas permintaan situs tersebut. GitLab hanya menampilkan komentar dan label saat Anda sudah masuk. Untuk berkomentar, meninjau, membuat, menggabungkan, atau melihat repositori privat, klik <b>Sign In…</b> lalu pilih salah satu:</p>
+<ul>
+<li><b>Use the GitHub CLI's Sign-In</b> (atau milik GitLab CLI), bila <code>gh</code> atau <code>glab</code> terpasang dan sudah masuk. NotepadEX meminta token darinya setiap kali dan tidak menyalinnya.</li>
+<li><b>Personal access token</b>. <b>Create Token…</b> membuka halaman yang tepat. Di GitHub, token klasik memerlukan scope <code>repo</code>, dan token fine-grained memerlukan Pull requests, Issues, dan Contents (baca dan tulis), serta Checks dan Commit statuses (baca). Contents boleh tetap baca saja bila Anda tidak menggabungkan dari NotepadEX. Di GitLab, token memerlukan scope <code>api</code>.</li>
+</ul>
+<p>Token disimpan di Windows Credential Manager, macOS Keychain, atau Secret Service di Linux. Di sistem Linux yang tidak punya itu, token disimpan dalam berkas di folder pengaturan yang hanya bisa dibaca oleh Anda. Token hanya dikirim ke server tempat Anda masuk. Klik nama Anda di atas panel untuk keluar.</p>
+
+<h2>Mencari pull request atau issue</h2>
+<ul>
+<li>Beralih antara <b>Pull Requests</b> dan <b>Issues</b>, antara terbuka, ditutup, digabung, dan semua, serta antara milik semua orang, milik Anda, yang ditugaskan kepada Anda, dan yang menunggu tinjauan Anda.</li>
+<li>Ketik di kolom pencarian lalu tekan Enter. Istilah milik GitHub juga berfungsi, misalnya <code>label:bug</code> atau <code>author:ada</code>. Di GitLab, <code>label:</code>, <code>author:</code>, <code>assignee:</code>, <code>reviewer:</code>, dan <code>milestone:</code> berfungsi.</li>
+<li>Bila ada beberapa remote, atau di fork, pilih repositori di bagian atas. Remote bernama <code>upstream</code> didahulukan.</li>
+<li><b>Tampilan &gt; Git &gt; Pull Request of This Branch</b> menuju pull request cabang yang di-check out.</li>
+</ul>
+
+<h2>Membaca dan men-check out</h2>
+<ul>
+<li><b>Conversation</b> berisi deskripsi, komentar, dan tinjauan, serta kolom untuk menambah komentar.</li>
+<li><b>Files</b> berisi perubahan tiap berkas. Centang kotak berkas setelah Anda memeriksanya. Shift dan roda tetikus menggulir baris panjang ke samping. Klik ganda baris untuk membukanya di editor, dan <b>Open Diff in a Tab</b> menampilkan semuanya sebagai satu dokumen.</li>
+<li><b>Checks</b> berisi status tiap pemeriksaan, yang gagal di atas, dan mengikuti yang masih berjalan. Klik salah satu untuk membukanya di browser.</li>
+<li><b>Check Out</b> mengambil perubahan dan beralih kepadanya. Cabang milik repositori itu sendiri di-check out dengan namanya, sehingga Anda bisa mem-push ke sana. Pull request dari fork menjadi cabang <code>pr/123</code> (di GitLab, <code>mr/123</code>), yang diperbarui oleh <b>Pull</b> di panel Git. Bila Anda punya perubahan yang akan tertimpa, git menolak dan panel menunjukkan sebabnya.</li>
+</ul>
+
+<h2>Meninjau</h2>
+<ol>
+<li>Di <b>Files</b>, klik <b>+</b> sebelum sebuah baris. Shift+klik <b>+</b> pada baris lain untuk mengomentari semua baris di antaranya.</li>
+<li>Tulis komentar lalu klik <b>Add to Review</b>. Belum ada yang melihatnya. <b>Comment Now</b> mengirimnya sendiri seketika.</li>
+<li>Buka <b>Review</b> di atas, tulis pendapat Anda tentang keseluruhannya, lalu klik <b>Komentar</b>, <b>Approve</b>, atau <b>Request Changes</b>.</li>
+</ol>
+<p>Tinjauan yang belum dikirim disimpan saat Anda menutup NotepadEX. Bila pull request berubah di bawah salah satu komentar Anda, panel memberi tahu Anda sebelum Anda mengirim. GitHub tidak mengizinkan Anda menyetujui pull request sendiri.</p>
+<p>Di GitLab sebelum versi 19.7, mengirim tinjauan juga menerbitkan komentar yang Anda biarkan tertunda di situs GitLab untuk merge request yang sama. Bila GitLab tidak mencatat bahwa Anda meminta perubahan, panel memberi tahu Anda.</p>
+<p>Komentar orang lain ditampilkan di bawah barisnya, dengan <b>Reply</b>. Komentar pada baris yang sejak itu berubah ada di akhir berkas.</p>
+
+<h2>Membuat</h2>
+<p><b>New Pull Request</b> (juga di <b>Tampilan &gt; Git</b>) mengisi judul dan teks dari commit cabang, atau dari templat pull request repositori. Pilih cabang tujuannya, centang <b>Draft</b> bila belum siap, lalu klik <b>Push and Create Pull Request</b>: cabang di-push dulu bila belum ada di server, tidak pernah secara paksa. <b>New Issue</b> ada di samping daftar issue.</p>
+
+<h2>Menggabungkan, menutup, dan melabeli</h2>
+<p>Buka pull request atau issue saat Anda sudah masuk. Tombol di bawah judulnya adalah yang boleh dipakai akun Anda.</p>
+<ul>
+<li><b>Merge…</b> bertanya dulu caranya: <b>Merge</b>, <b>Squash and Merge</b>, atau <b>Rebase and Merge</b>, sejauh yang diizinkan repositori. Tulis pesan commit, atau kosongkan untuk memakai yang biasa. Di GitHub, baris pertamanya menjadi judul commit. Centang <b>Delete branch</b> untuk menghapus cabang sesudahnya. Tidak ada yang digabung sebelum Anda mengklik tombol yang menyebut cabang dasar.</li>
+<li>Hanya commit yang Anda lihat yang digabung. Bila sejak itu ada yang mem-push commit baru, penggabungan berhenti, dan Anda bisa memeriksanya dulu.</li>
+<li>Sebuah baris di bawah judul menyebutkan penghalangnya, seperti konflik, persetujuan yang belum ada, atau pemeriksaan yang gagal. Bila ada konflik, check out pull request itu dan selesaikan di <a href="/docs/code/git/">panel Git</a>.</li>
+<li><b>Ready for Review</b> tersedia untuk draf, yang tidak bisa digabung sebelum itu.</li>
+<li><b>Close Pull Request</b> dan <b>Close Issue</b> menutupnya, dan <b>Reopen</b> membatalkannya. Di GitHub, <b>Close as Not Planned</b> menutup issue yang tidak akan dikerjakan.</li>
+<li><b>Labels…</b> mendaftar label repositori. Centang yang harus dimilikinya lalu klik <b>Save Labels</b>.</li>
+</ul>
+<p>Di GitLab, pengaturan proyek menentukan apakah <b>Merge</b> menambah commit merge. Menyelesaikan utas, menugaskan orang, dan memilih peninjau dilakukan di situs web: <b>Open on GitHub</b> atau <b>Open on GitLab</b> membawa Anda ke sana.</p>

@@ -2,7 +2,7 @@
 title: NotepadEX'i kurun
 nav: Kurulum
 seo: NotepadEX'i Windows, macOS, Linux'a kurun
-description: NotepadEX nasıl indirilir ve kurulur: Windows kurulum programı ya da taşınabilir zip, macOS disk görüntüsü, Linux .deb ya da .tar.gz ve web uygulaması.
+description: NotepadEX nasıl indirilip kurulur: Windows yükleyicisi ya da taşınabilir zip, macOS disk kalıbı, Linux .deb, AppImage, .tar.gz ve web uygulaması.
 -->
 <p>NotepadEX, GPL-3.0 lisansı altında ücretsiz ve açık kaynaklıdır. Her sürümde Windows, macOS ve Linux için derlemeler ile web uygulaması bulunur. En yenisini <a href="/downloads/">indirme sayfasından</a> ya da <a href="{{repo}}/releases/latest">GitHub sürümlerinden</a> edinin. İndirmeyi doğrulamanız için her dosyanın yanında bir <code>.sha256</code> dosyası vardır.</p>
 
@@ -11,16 +11,16 @@ description: NotepadEX nasıl indirilir ve kurulur: Windows kurulum programı ya
 <div data-os="windows">
 <p>x64 üzerinde Windows 10 ve Windows 11 desteklenir. İki derleme vardır:</p>
 <ul>
-<li><a href="/downloads/latest/windows-msi/"><b>Kurulum programı (.msi)</b></a>: <code>C:\Program Files\NotepadEX</code> konumuna kurar, Başlat menüsüne bir öğe ekler ve Gezgin'in sağ tık menüsüne <b>Edit with NotepadEX</b> öğesini ekler.</li>
+<li><a href="/downloads/latest/windows-msi/"><b>Yükleyici (.msi)</b></a>: <code>C:\Program Files\NotepadEX</code> klasörüne kurar, Başlat menüsüne girdi ve Explorer sağ tık menüsüne <b>Edit with NotepadEX</b> ekler.</li>
 <li><a href="/downloads/latest/windows-zip/"><b>Taşınabilir (.zip)</b></a>: herhangi bir yere, örneğin bir USB belleğe açın ve <code>notepadex.exe</code> dosyasını çalıştırın. Kayıt defterine hiçbir şey yazılmaz.</li>
 </ul>
 <ol class="steps" data-howto="NotepadEX'i Windows'a kurun">
 <li>İndirme sayfasından <b>NotepadEX-windows-x64.msi</b> dosyasını indirin.</li>
 <li>Çalıştırın. Kurulum programı henüz kod imzalı olmadığından Microsoft Defender SmartScreen ilk seferde uyarı verebilir: <b>Ek bilgi</b>'yi, ardından <b>Yine de çalıştır</b>'ı seçin.</li>
 <li>Sihirbazı izleyin: karşılama, lisans, kurulum klasörü, kuruluma hazır.</li>
-<li>Son sayfada istediklerinizi işaretleyin: <b>Launch NotepadEX</b>, <b>.md</b> dosyalarını NotepadEX ile açma ve <b>.txt</b> dosyalarını NotepadEX ile açma. <b>Finish</b>'e tıklayın. <code>notepadex</code> ve <code>nex</code> komutları isteğe bağlıdır: kurulum programının son sayfasında <b>Install the notepadex and nex commands</b> kutusunu işaretleyin ya da bunları daha sonra Tercihler'in <b>MISC.</b> sayfasında açıp kapatın.</li>
+<li>Son sayfada istediklerinizi işaretleyin: <b>Launch NotepadEX</b>, <a href="/docs/getting-started/updating/"><b>Update NotepadEX automatically</b></a>, <b>.md</b> dosyalarını NotepadEX ile aç ve <b>.txt</b> dosyalarını NotepadEX ile aç. <b>Finish</b> düğmesine tıklayın. <code>notepadex</code> ve <code>nex</code> komutları isteğe bağlıdır: yükleyicinin son sayfasında <b>Install the notepadex and nex commands</b> kutusunu işaretleyin ya da sonradan <b>Çeşitli</b> sayfasındaki Tercihler'den açıp kapatın.</li>
 </ol>
-<figure><img src="/docs-img/installer-wizard.webp" alt="Windows için NotepadEX kurulum programının altı sayfası: karşılama, lisans, hedef klasör, kuruluma hazır, bir yükseltme bildirimi ve üç onay kutulu bitiş sayfası"><figcaption>Kurulum programının sayfaları. Var olan bir sürüm aynı adımda değiştirilir ve ayarlarınız korunur.</figcaption></figure>
+<figure><img src="/docs-img/installer-wizard.webp" alt="NotepadEX Windows yükleyicisinin altı sayfası: karşılama, lisans, hedef klasör, kurmaya hazır, yükseltme bildirimi ve onay kutulu bitiş sayfası"><figcaption>Kurulum programının sayfaları. Var olan bir sürüm aynı adımda değiştirilir ve ayarlarınız korunur.</figcaption></figure>
 <p>Windows, daha önce seçtiğiniz varsayılan uygulamayı korur. .txt ya da .md dosyaları zaten başka bir programla açılıyorsa, kurulum programı <b>Ayarlar &gt; Varsayılan uygulamalar</b> sayfasını NotepadEX bölümünde açar; orada tek tıkla değişikliği onaylarsınız.</p>
 <p>NotepadEX'i kaldırmak için <b>Ayarlar &gt; Uygulamalar &gt; Yüklü uygulamalar</b>'ı kullanın. Ayarlarınız <code>%APPDATA%\NotepadEX</code> içinde kalır; tamamen temiz bir kaldırma için bu klasörü de silin.</p>
 </div><!-- /panel -->
@@ -39,11 +39,14 @@ description: NotepadEX nasıl indirilir ve kurulur: Windows kurulum programı ya
 <ul>
 <li>Debian, Ubuntu, Linux Mint, Pop!_OS ve diğer Debian tabanlı sistemler için <a href="/downloads/latest/linux-deb/"><b>Paket (.deb)</b></a>. NotepadEX'i uygulamalar menüsüne, <code>notepadex</code> komutunu da <code>PATH</code> içine ekler.</li>
 <li>Her dağıtım için <a href="/downloads/latest/linux-tar/"><b>Taşınabilir (.tar.gz)</b></a>.</li>
+<li>Her dağıtım için <a href="/downloads/latest/linux-appimage/"><b>AppImage</b></a>: tek dosya, açılacak ya da kurulacak bir şey yok.</li>
 </ul>
 <ol class="steps" data-howto="NotepadEX'i Linux'a kurun">
-<li>İndirme sayfasından .deb ya da .tar.gz dosyasını indirin.</li>
+<li>İndirme sayfasından .deb, .tar.gz ya da AppImage indirin.</li>
 <li>.deb için, indirdiğiniz klasörde <code>sudo apt install ./notepadex_*_amd64.deb</code> komutunu çalıştırın.</li>
-<li>.tar.gz için arşivi açın ve <code>./notepadex</code> komutunu çalıştırın. Programı simgesiyle uygulamalar menüsüne eklemek için, açılan klasörden <code>packaging/linux/install.sh</code> betiğini çalıştırın.</li>
+<li>.tar.gz için onu açıp <code>./notepadex</code> çalıştırın.</li>
+<li>AppImage için <code>chmod +x NotepadEX-*.AppImage</code> çalıştırın (ya da dosya özelliklerinden çalışmasına izin verin), sonra açın. FUSE eksik diyorsa dağıtımınızın <code>fuse3</code> paketini yükleyin ya da <code>--appimage-extract-and-run</code> ile başlatın.</li>
+<li>AppImage'ı ya da açılmış programı simgesiyle uygulama menüsüne koymak için dosyayı kalacağı yere taşıyın, başlatın ve <b>Ayarlar &gt; Add to Applications Menu...</b> seçin. <b>For all users</b> <code>/usr/share/applications/notepadex.desktop</code> dosyasını yazar ve yönetici parolası ister; <b>Only for me</b> <code>~/.local/share/applications</code> içine yazar ve hiçbir şey istemez. Aynı pencere girdiyi yeniden kaldırır.</li>
 </ol>
 <p>Ayarlarınız <code>~/.config/notepadex</code> (ya da <code>$XDG_CONFIG_HOME/notepadex</code>) içinde tutulur.</p>
 </div><!-- /panel -->
@@ -54,7 +57,7 @@ description: NotepadEX nasıl indirilir ve kurulur: Windows kurulum programı ya
 </div><!-- /os -->
 
 <h2>NotepadEX ayarlarınızı nerede tutar</h2>
-<p>Tercihler, kısayollar, temalar, oturumlar, makrolar ve yerel geçmiş tek bir ayar klasöründe, Notepad++'takiyle aynı yapıdaki dosyalardır (<code>config.xml</code>, <code>shortcuts.xml</code>, <code>stylers.xml</code> vb.):</p>
+<p>Tercihler, kısayollar, temalar, oturumlar ve makrolar Notepad++'ınkiyle aynı biçimde tek bir ayar klasöründeki dosyalardır (<code>config.xml</code>, <code>shortcuts.xml</code>, <code>stylers.xml</code> vb.):</p>
 <table>
 <thead><tr><th>Platform</th><th>Ayar klasörü</th></tr></thead>
 <tbody>
@@ -76,5 +79,5 @@ cargo build --release</code></pre>
 <h2>Sık sorulanlar</h2>
 <details class="faq"><summary>NotepadEX ücretsiz mi?</summary><p>Evet. NotepadEX, GNU Genel Kamu Lisansı sürüm 3 altında özgür bir yazılımdır. Ücretli sürümü, hesabı ve telemetrisi yoktur.</p></details>
 <details class="faq"><summary>Windows kurulum programı için neden uyarı veriyor?</summary><p>Kurulum programı henüz kod imzalı değildir, bu yüzden SmartScreen onu tanımaz. Ek bilgi'yi, ardından Yine de çalıştır'ı seçin. İndirmeyi yanında yayımlanan .sha256 dosyasıyla doğrulayabilirsiniz.</p></details>
-<details class="faq"><summary>NotepadEX'i kurmadan çalıştırabilir miyim?</summary><p>Evet. Windows'ta taşınabilir .zip'i, Linux'ta .tar.gz'yi kullanın ya da web uygulamasını bir tarayıcıda açın.</p></details>
+<details class="faq"><summary>NotepadEX'i kurmadan çalıştırabilir miyim?</summary><p>Evet. Windows'ta taşınabilir .zip'i, Linux'ta AppImage ya da .tar.gz'yi kullanın veya web uygulamasını tarayıcıda açın.</p></details>
 <details class="faq"><summary>NotepadEX ve Notepad++ yan yana kurulabilir mi?</summary><p>Evet. Farklı klasörler ve ayarlar kullanırlar; NotepadEX, Notepad++'ın dosyalarını asla değiştirmez.</p></details>

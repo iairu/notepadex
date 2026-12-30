@@ -9,7 +9,7 @@ description: NotepadEX 沿用 Notepad++ 的键盘快捷键。你可以在设置 
 
 <h2 id="mac">在 macOS 上</h2>
 <div class="os">
-<div data-os="mac" data-label="macOS"><p>快捷键使用 <kbd>Cmd</kbd> 键代替 <kbd>Ctrl</kbd>，菜单中也这样显示：<kbd>Cmd+S</kbd> 保存。本文档中写 <kbd>Ctrl</kbd> 的地方，请按 <kbd>Cmd</kbd>。其中少数按键由 macOS 自己使用，这些快捷键仍使用 Control：<kbd>Ctrl+H</kbd>（替换）、<kbd>Ctrl+M</kbd>（标记）、<kbd>Ctrl+Q</kbd>（切换注释）、<kbd>Ctrl+Tab</kbd>（下一个文档）和 <kbd>Ctrl+Space</kbd>（补全单词）。其他快捷键也可以用 Control，但在终端中除外，那里 Control 属于 shell。</p></div><!-- /panel -->
+<div data-os="mac" data-label="macOS"><p>快捷键使用 <kbd>Cmd</kbd> 键代替 <kbd data-fixed="">Ctrl</kbd>，菜单中也这样显示：<kbd>Cmd+S</kbd> 保存。本文档中写 <kbd data-fixed="">Ctrl</kbd> 的地方，请按 <kbd>Cmd</kbd>。其中少数按键由 macOS 自己使用，这些快捷键仍使用 Control：<kbd>Ctrl+H</kbd>（替换）、<kbd>Ctrl+M</kbd>（标记）、<kbd>Ctrl+Q</kbd>（切换注释）、<kbd>Ctrl+Tab</kbd>（下一个文档）和 <kbd>Ctrl+Space</kbd>（补全单词）。其他快捷键也可以用 Control，但在终端中除外，那里 Control 属于 shell。</p></div><!-- /panel -->
 <div data-os="windows,linux,web" data-label="Windows、Linux 和网页版"><p>快捷键与 Notepad++ 相同。在网页版中，浏览器会自己保留少数按键，例如某些浏览器中的 <kbd>Ctrl+N</kbd>、<kbd>Ctrl+T</kbd> 和 <kbd>Ctrl+W</kbd>；这些命令请通过菜单或命令面板使用。</p></div><!-- /panel -->
 </div><!-- /os -->
 
@@ -34,11 +34,43 @@ description: NotepadEX 沿用 Notepad++ 的键盘快捷键。你可以在设置 
 </tbody>
 </table>
 
+<p><a href="/docs/reference/shortcuts/">参考页面</a>列出了全部快捷键。</p>
+
 <h2 id="mapper">修改快捷键</h2>
 <ol class="steps" data-howto="在 NotepadEX 中修改键盘快捷键">
 <li>选择<b>设置 &gt; 管理快捷键...</b>。</li>
 <li>选择标签页：<b>主菜单</b>、<b>宏</b>、<b>运行命令</b>、<b>插件命令</b>或 <b>Scintilla 命令</b>（编辑器自身的按键）。在<b>过滤</b>中输入文字即可查找命令。</li>
-<li>双击该命令，或选中后点击<b>修改</b>。根据需要勾选 <b>Ctrl</b>、<b>Alt</b> 和 <b>Shift</b>，选择按键，然后点击<b>确定</b>。</li>
+<li>双击它，或选中它后点击 <b>修改</b>。同时按下快捷键的各个键，然后按 <kbd>Enter</kbd> 或点击 <b>确定</b>。</li>
 </ol>
-<p>如果某个快捷键已被其他命令占用，窗口底部会提示冲突。<b>清空</b>会移除快捷键，<b>删除</b>会删除宏或运行命令。</p>
+<p>如果快捷键已被其他命令使用，窗口底部会报告冲突并显示该命令名称。<b>清空</b> 移除快捷键，<b>删除</b> 删除宏或运行命令。</p>
+
+<h2 id="press">按下按键</h2>
+<p>第 3 步的窗口一打开，快捷键字段就开始监听。按住 <kbd>Ctrl</kbd>、<kbd>Alt</kbd> 或 <kbd>Shift</kbd> 再按键：字段显示你按下的组合，NotepadEX 中的其他部分不会对它做出反应。按其他键可更改，或点击字段中的 × 不设快捷键。</p>
+<p>单独的 <kbd>Tab</kbd>、<kbd>Enter</kbd> 和 <kbd>Esc</kbd> 用于操作窗口。要将其中之一或系统、浏览器自用的按键用作快捷键，请勾选相应复选框，并在字段下方列表中选择按键。</p>
+
+<h2 id="place">限于某处的快捷键</h2>
+<p>一个按键可以在终端中做一件事，在其他地方做另一件事。在第 3 步的窗口中，于 <b>Works in</b> 中选择位置：<b>Editor</b>、<b>Terminal</b>、<b>文件管理器</b>、<b>搜索结果</b> 或 <b>Agent Panel</b>。该键仅在键盘焦点位于该处时运行命令，并优先于该处对它的处理。例如，在终端中为 <b>文件 &gt; 新建</b> 指定 <kbd>Ctrl+T</kbd>：shell 不再收到它，而在编辑器中 <kbd>Ctrl+T</kbd> 仍执行原来的功能。</p>
+<p>一个命令可以有一个全局按键，并在每个位置另有按键。同一按键用于两个位置不算冲突。</p>
+
+<h2 id="condition">限于某种语言的快捷键</h2>
+<p>按键也可按条件生效：在某种语言中、选中文本时、处于某个 Vim 模式时。在同一窗口中，于 <b>Works in</b> 中选择 <b>On a condition...</b>，并输入 <b>Condition</b>，或在 <b>添加</b> 中选取它要求的内容。当前文档的情况排在该列表首位。</p>
+<figure><img src="/docs-img/shortcut-condition.webp" alt="快捷键窗口，按键为 Ctrl+Alt+U，Works in 设为 On a condition，条件为编辑器且语言为 Python"><figcaption>用于 Python 文件的快捷键。</figcaption></figure>
+<p>条件的写法与 Zed 的 <code>keymap.json</code> 中的 <code>context</code> 相同：</p>
+<table>
+<thead><tr><th>条件</th><th>按键生效范围</th></tr></thead>
+<tbody>
+<tr><td><code>language == Python</code></td><td>在 Python 文档中。含空格的名称用引号括起：<code>language == "Shell Script"</code></td></tr>
+<tr><td><code>extension == md</code></td><td>在以 .md 结尾的文件中</td></tr>
+<tr><td><code>selection</code>, <code>multiple_selections</code></td><td>选中文本时，或有多个光标时</td></tr>
+<tr><td><code>read_only</code>, <code>showing_completions</code>, <code>in_snippet</code></td><td>在只读文档中、补全列表打开时、填写代码片段时</td></tr>
+<tr><td><code>vim_mode == normal</code></td><td>在 Vim 或 Helix 的某个模式中：<code>normal</code>、<code>insert</code>、<code>replace</code>、<code>visual</code>、<code>helix_normal</code>、<code>helix_select</code>、<code>waiting</code>（命令输入到一半）或 <code>command</code>（命令行）</td></tr>
+<tr><td><code>Editor</code>, <code>Terminal</code>, <code>Explorer</code>, <code>SearchResults</code>, <code>AgentPanel</code></td><td>当键盘焦点在该处时</td></tr>
+<tr><td><code>debugger_running</code></td><td>程序调试期间</td></tr>
+<tr><td><code>os == windows</code></td><td>在某个系统上：<code>windows</code>、<code>macos</code>、<code>linux</code> 或 <code>web</code></td></tr>
+</tbody>
+</table>
+<p>用 <code>&amp;&amp;</code>（与）、<code>||</code>（或）、<code>!</code>（非）、<code>!=</code> 和括号组合它们：<code>language == Python &amp;&amp; !selection</code>。涉及文档的条件仅在键盘焦点位于文本中时成立。多个快捷键使用同一按键时，要求更多的条件优先，其次是位置，最后是全局按键。</p>
+<p>从 VS Code 导入的配置档会带来这些条件，例如 <code>editorLangId == python</code>。</p>
+
+<h2 id="file">快捷键文件</h2>
 <p>快捷键保存在设置文件夹的 <code>shortcuts.xml</code> 中，格式与 Notepad++ 相同，因此你可以直接从 Notepad++ 复制过来。手动编辑该文件后，可以用<b>运行 &gt; 验证shortcuts.xml文件</b>检查它。</p>

@@ -1,0 +1,26 @@
+<!--
+title: Web Clipper
+seo: Web Clipper: weboldalak mentése jegyzetnek
+description: Mentsen egy weboldalt vagy a kijelölt részét Chrome-ból, Edge-ből vagy Firefoxból Markdown-jegyzetként egy mappába a gépén a Web Clipperrel.
+-->
+<p>A NotepadEX Web Clipper böngészőbővítmény Chrome-hoz, Edge-hez, Firefoxhoz és más Chromium böngészőkhöz. Egy weboldalt vagy a kijelölt részét Markdown-jegyzetként menti a gépén lévő mappába.</p>
+<figure><img src="/docs-img/web-clipper.webp" alt="A Web Clipper beállításai a porttal, a kivágások mappájával és a párosítási kulccsal"><figcaption>A Web Clipper beállításai a NotepadEX-ben.</figcaption></figure>
+
+<h2>Beállítás</h2>
+<ol class="steps">
+<li>A NotepadEX-ben nyissa meg a(z) <b>Eszközök &gt; Integrations &gt; Web Clipper...</b> pontot, és jelölje be a(z) <b>Receive clips from the browser extension</b> lehetőséget.</li>
+<li>Ha nem ezt szeretné: <code>Documents/NotepadEX/Clippings</code>, válasszon mappát. Másolja ki a párosítási kulcsot, és kattintson a(z) <b>Mentés</b> gombra.</li>
+<li>Töltse le a projekt <a href="{{repo}}/tree/main/clipper"><code>clipper</code> mappáját</a>. Chrome-ban vagy Edge-ben nyissa meg a(z) <code>chrome://extensions</code> oldalt, kapcsolja be a <b>Developer mode</b> módot, kattintson a <b>Load unpacked</b> gombra, és válassza azt a mappát. Firefoxban nyissa meg a(z) <code>about:debugging#/runtime/this-firefox</code> oldalt, kattintson a <b>Load Temporary Add-on...</b> gombra, és válassza a benne lévő <code>manifest.json</code> fájlt.</li>
+<li>Nyissa meg a bővítmény beállításait, illessze be a párosítási kulcsot, és kattintson a <b>Test Connection</b> gombra.</li>
+</ol>
+
+<h2>Oldal kivágása</h2>
+<ul>
+<li>Az eszköztárgomb (<kbd>Alt+Shift+K</kbd>) felugró ablakot nyit, ahol módosíthatja a címet, választhat az <b>Article</b>, <b>Whole page</b> vagy <b>Selection</b> lehetőség közül, és címkéket adhat hozzá.</li>
+<li>Kattintson jobb gombbal egy oldalra vagy kijelölésre ugyanezekhez a lehetőségekhez.</li>
+<li>A(z) <kbd>Alt+Shift+J</kbd> azonnal kivág: a kijelölést, ha van, különben a cikket. A gomb ✓ jelet mutat, ha a jegyzet elmentődött.</li>
+</ul>
+<p>Az <b>Article</b> a fő szöveget tartja meg, és elhagyja a menüket, oldalsávokat és a láblécet. Minden kivágás a címe alapján elnevezett új fájl, tetején a címmel, a dátummal és a címkékkel. Soha nem ír felül jegyzetet.</p>
+
+<h2>Biztonságos?</h2>
+<p>A fogadó csak bejelölt négyzet mellett fut, és csak az Ön gépén: a hálózat többi tagja nem éri el, a weboldalakat pedig elutasítja. A bővítménynek el kell küldenie a párosítási kulcsot, és a(z) <b>New Key</b> lecseréli azt. Jegyzeteket csak a választott mappán belülre ír.</p>

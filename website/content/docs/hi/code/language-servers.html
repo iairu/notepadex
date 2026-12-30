@@ -3,52 +3,65 @@ title: लैंग्वेज सर्वर
 seo: लैंग्वेज सर्वर (LSP): कम्प्लीशन, rename
 description: NotepadEX कम्प्लीशन, hover, परिभाषा, रेफ़रेंस, rename, code action, inlay hint और डायग्नोस्टिक के लिए लैंग्वेज सर्वर चलाता और इंस्टॉल करता है।
 -->
-<p>लैंग्वेज सर्वर एक ऐसा प्रोग्राम है जो किसी एक भाषा को गहराई से समझता है: उसे पता होता है कि कोई फ़ंक्शन कहाँ परिभाषित है, किसी वेरिएबल का टाइप क्या है और किन पंक्तियों में गलतियाँ हैं। NotepadEX सक्रिय टैब की फ़ाइल के लिए सही लैंग्वेज सर्वर शुरू करता है, जैसे Zed और VS Code करते हैं, और पहली बार में उसे आपके लिए इंस्टॉल कर देता है। यह लगभग 70 सर्वर जानता है, rust-analyzer और clangd से लेकर Pyright, gopls और TypeScript सर्वर तक।</p>
+<p>लैंग्वेज सर्वर ऐसा प्रोग्राम है जो एक भाषा को गहराई से समझता है: उसे पता होता है कि function कहाँ परिभाषित है, वेरिएबल का प्रकार क्या है और किन पंक्तियों में त्रुटियाँ हैं। NotepadEX, Zed और VS Code की तरह, सक्रिय टैब की फ़ाइल के लिए सही लैंग्वेज सर्वर शुरू करता है, और पहली बार उसे आपके लिए इंस्टॉल करने की पेशकश करता है। यह लगभग 70 सर्वर जानता है, rust-analyzer और clangd से लेकर Pyright, gopls और TypeScript सर्वर तक।</p>
 <figure><img src="/docs-img/lsp-completion.webp" alt="एक Go फ़ाइल जिसमें एक गलती रेखांकित है और उसका संदेश टूलटिप में है, और gopls की कम्प्लीशन सूची खुली है"><figcaption>Go फ़ाइल में gopls: एक डायग्नोस्टिक, उसका टूलटिप और कम्प्लीशन।</figcaption></figure>
 
 <h2>बिना कुछ किए क्या मिलता है</h2>
 <ul>
 <li><b>डायग्नोस्टिक:</b> गलतियाँ और चेतावनियाँ लहरदार रेखा से रेखांकित; पढ़ने के लिए माउस उस पर रखें। स्टेटस बार उनकी गिनती दिखाता है।</li>
 <li><b>Hover:</b> किसी नाम का टाइप और दस्तावेज़ देखने के लिए माउस उस पर रखें।</li>
-<li>टाइप करते समय या <kbd>Ctrl+Space</kbd> से <b>कम्प्लीशन</b>, और <code>(</code> व <code>,</code> के बाद <b>पैरामीटर संकेत</b>।</li>
+<li>टाइप करते समय, या <kbd>Ctrl+Space</kbd> से, <b>कम्प्लीशन</b>, और <code>(</code> व <code>,</code> के बाद <b>पैरामीटर संकेत</b>। चुनी प्रविष्टि का दस्तावेज़ीकरण सूची के पास दिखता है, और किसी दूसरी फ़ाइल या मॉड्यूल की प्रविष्टि उसका import भी जोड़ती है।</li>
+<li><b>जुड़े हुए टैग:</b> किसी HTML या JSX टैग का नाम बदलें, और उसका बंद करने वाला टैग साथ बदलता है।</li>
+<li>टेक्स्ट के <b>रंग</b> उन्हीं रंगों से रेखांकित होते हैं, इस्तेमाल न हुआ कोड हल्का दिखता है और deprecated नाम कटे हुए दिखते हैं।</li>
+<li><b>import फ़ाइलों के साथ चलते हैं:</b> Explorer में किसी फ़ाइल का नाम बदलें या उसे हिलाएँ, और उसे import करने वाली फ़ाइलें अपडेट होती हैं। वे बिना सेव किए छोड़ी जाती हैं, ताकि आप बदलाव जाँच सकें।</li>
 <li><b>परिभाषा पर जाएँ:</b> किसी नाम पर <kbd>Ctrl</kbd>+क्लिक करें।</li>
 <li>कैरेट के नीचे वाले सिंबल की बाकी जगहें हाइलाइट होती हैं।</li>
 <li><a href="/docs/code/outline-and-breadcrumbs/">फंक्शन लिस्ट, ब्रेडक्रम्ब</a> और फ़ोल्डिंग फ़ाइल को सर्वर की नज़र से देखते हैं।</li>
 </ul>
+<p>38 भाषाओं के लिए कोई इंस्टॉल करने लायक सर्वर नहीं है, जिनमें Batch, AutoIt, Visual Basic, Tcl, NSIS, Inno Setup, SAS, PostScript, INI और रजिस्ट्री फ़ाइलें हैं। इनके लिए NotepadEX का अपना इंजन है, जो स्टेटस बार पर <b>built-in</b> दिखता है। यह भाषा के नाम पूरे करता और समझाता है, परिभाषाएँ और इस्तेमाल ढूँढता है, rename करता है, और बिना अंत वाले ब्लॉक, खुली string और न मौजूद label पर jump चिह्नित करता है। यह HEX फ़ाइलों के checksum, patch की पंक्ति गिनती और cron टेबल के समय भी जाँचता है। यह प्रकार (type) नहीं जानता। इसे बंद करने के लिए <code>lsp.json</code> में <code>servers</code> के नीचे <code>"built-in": { "enabled": false }</code> सेट करें।</p>
 
 <h2>कमांड</h2>
-<p>बाकी सब <b>प्लगिन्स &gt; Language Server</b> में है, जहाँ Notepad++ प्लगइन से जुड़ी चीज़ें रखता है, और कमांड पैलेट में <b>Language Server: …</b> के रूप में।</p>
+<p>बाकी <b>प्लगिन्स &gt; Language Server</b> में है, जहाँ Notepad++ प्लगइन की जोड़ी चीज़ें रखता है, और कमांड पैलेट में <b>Language Server: …</b> के रूप में।</p>
 <table>
 <thead><tr><th>कमांड</th><th>यह क्या करता है</th></tr></thead>
 <tbody>
 <tr><td>Go to Definition, Declaration, Type Definition, Implementation</td><td>वहाँ ले जाता है; कई जगहें हों तो वे खोज परिणाम पैनल में दिखती हैं</td></tr>
-<tr><td>Find All References</td><td>हर इस्तेमाल को खोज परिणाम पैनल में फ़ाइल के हिसाब से समूह बनाकर दिखाता है</td></tr>
+<tr><td>Find All References</td><td>हर इस्तेमाल को Search results पैनल में फ़ाइल के हिसाब से समूहबद्ध, संपादन योग्य अंशों के रूप में खोलता है</td></tr>
 <tr><td>Go to Symbol in Document / in Project</td><td><code>@</code> (इस फ़ाइल की रूपरेखा) या <code>#</code> (पूरे प्रोजेक्ट के सिंबल) के साथ पैलेट</td></tr>
-<tr><td>Show Calls To / From, Show Supertypes / Subtypes</td><td>कॉल और टाइप का पदानुक्रम</td></tr>
+<tr><td>Show Calls To / From, Show Supertypes / Subtypes</td><td>कॉल और टाइप का पदानुक्रम, Hierarchy पैनल में ट्री के रूप में। कॉल आगे तक देखने के लिए कोई शाखा खोलें, और वहाँ जाने के लिए <kbd>Enter</kbd> दबाएँ या डबल-क्लिक करें</td></tr>
+<tr><td>Edit Color at Caret</td><td>एक कलर पिकर, उन तरीकों के साथ जिनमें सर्वर रंग लिख सकता है</td></tr>
 <tr><td>Rename Symbol</td><td>पूरे प्रोजेक्ट में नाम बदलता है; जो फ़ाइलें खुली नहीं थीं वे बिना सेव किए खुलती हैं, ताकि आप बदलाव देख सकें और उसे undo कर सकें</td></tr>
 <tr><td>Code Actions</td><td>त्वरित सुधार, रीफ़ैक्टरिंग और पंक्ति के code lens</td></tr>
-<tr><td>Organize Imports, Format Document, Format Selection</td><td>एक ही undo स्टेप के रूप में लागू होते हैं</td></tr>
+<tr><td>Organize Imports</td><td>एक ही undo स्टेप के रूप में लागू होते हैं</td></tr>
+<tr><td>Format Document, Format Selection, Format on Save</td><td>वही जो <b>एडिट &gt; फॉर्मेट</b> में है: <a href="/docs/code/formatting/">फ़ॉर्मैटिंग</a> देखें</td></tr>
 <tr><td>Show Parameter Info</td><td>सिग्नेचर, मौजूदा पैरामीटर बोल्ड में</td></tr>
 <tr><td>Expand Selection, Shrink Selection</td><td>चयन को आसपास के एक्सप्रेशन, स्टेटमेंट, ब्लॉक… तक बढ़ाता है</td></tr>
 <tr><td>Open Link at Caret</td><td>सर्वर को दस्तावेज़ में मिला लिंक खोलता है</td></tr>
-<tr><td>Show Problems</td><td>प्रोजेक्ट की हर गलती और चेतावनी खोज परिणाम पैनल में</td></tr>
-<tr><td>Inlay Hints, Semantic Highlighting, Code Lenses, Format on Save</td><td>चालू/बंद स्विच; hint और lens अपनी पंक्ति के अंत के बाद दिखते हैं</td></tr>
+<tr><td>Show Problems</td><td>प्रोजेक्ट की हर त्रुटि और चेतावनी Search results पैनल में संपादन योग्य अंशों के रूप में, हर संदेश अपनी पंक्तियों के नीचे</td></tr>
+<tr><td>Inlay Hints, Semantic Highlighting, Code Lenses, Linked Editing, Document Colors</td><td>चालू/बंद स्विच; hint और lens अपनी पंक्ति के अंत के बाद दिखते हैं</td></tr>
 </tbody>
 </table>
 <figure><img src="/docs-img/lsp-symbols-inlay.webp" alt="Rust फ़ंक्शन कॉल के बाद पैरामीटर टाइप दिखाते inlay hint, और @ टाइप करने के बाद फ़ाइल के सिंबल की सूची दिखाता पैलेट"><figcaption>Inlay hint, और फ़ाइल के सिंबल के लिए पैलेट में <code>@</code>।</figcaption></figure>
 
 <h2>सर्वर कैसे इंस्टॉल होते हैं</h2>
-<p>जब आप ऐसी फ़ाइल खोलते हैं जिसका सर्वर आपके कंप्यूटर पर नहीं है, तो NotepadEX उसे एक बार बैकग्राउंड में इंस्टॉल करता है और तैयार होते ही शुरू कर देता है। स्टेटस बार प्रगति दिखाता है।</p>
+<p>जब आप ऐसी फ़ाइल खोलते हैं जिसका सर्वर आपके कंप्यूटर पर नहीं है, तो NotepadEX इंस्टॉल करने से पहले पूछता है। स्टेटस बार, उदाहरण के लिए, <b>Install taplo?</b> दिखाता है। सर्वर, उसका संस्करण और वह कहाँ से आता है, देखने के लिए उस पर क्लिक करें और चुनें:</p>
+<ul>
+<li><b>इनस्टॉल</b> इसे पृष्ठभूमि में इंस्टॉल करता है और तैयार होने पर शुरू करता है। स्टेटस बार प्रगति दिखाता है।</li>
+<li><b>Not Now</b> NotepadEX दोबारा शुरू करने के बाद फिर पूछता है।</li>
+<li><b>Don't Ask Again</b> इस सर्वर को छोड़ देता है, जब तक आप पैलेट में <b>Language Server: Install for This Language</b> न चुनें।</li>
+</ul>
 <table>
 <thead><tr><th>प्रकार</th><th>कैसे</th><th>उदाहरण</th></tr></thead>
 <tbody>
-<tr><td>डाउनलोड किए गए</td><td>सर्वर के GitHub releases से आपके सिस्टम के लिए सबसे नई रिलीज़</td><td>rust-analyzer, clangd, lua-language-server, texlab, Eclipse JDT LS</td></tr>
+<tr><td>डाउनलोड किए गए</td><td>सर्वर की GitHub release में से आपके सिस्टम की release</td><td>rust-analyzer, clangd, lua-language-server, texlab, Eclipse JDT LS</td></tr>
 <tr><td>npm</td><td>npm से इंस्टॉल। कंप्यूटर पर Node.js न हो, तो NotepadEX पहले Node.js LTS की अपनी कॉपी डाउनलोड करता है</td><td>Pyright, TypeScript, HTML, CSS और JSON सर्वर, bash-language-server, ESLint, Tailwind CSS</td></tr>
 <tr><td>go, cargo, pip, gem, dotnet</td><td>वह टूलचेन इसे इंस्टॉल करता है, अगर वह आपके कंप्यूटर पर है</td><td>gopls, ruby-lsp, cmake-language-server, OmniSharp</td></tr>
 <tr><td>हाथ से</td><td>स्टेटस बार बताता है कि क्या इंस्टॉल करना है</td><td>Haskell (ghcup), OCaml (opam), Swift (टूलचेन के साथ आता है)</td></tr>
 </tbody>
 </table>
-<p>सर्वर सेटिंग फ़ोल्डर के <code>lsp-servers</code> में रखे जाते हैं। आपके <code>PATH</code> पर पहले से मौजूद सर्वर को हमेशा डाउनलोड किए गए सर्वर पर प्राथमिकता मिलती है, इसलिए आपका खुद इंस्टॉल किया संस्करण इस्तेमाल होता है। इसके बजाय माँगने पर इंस्टॉल करने के लिए <code>"auto_install": false</code> सेट करें (नीचे देखें) और पैलेट में <b>Language Server: Install for This Language</b> इस्तेमाल करें।</p>
+<p>प्रोजेक्ट फ़ोल्डर में NotepadEX पहले पूछता है कि क्या आप <a href="/docs/files/workspace-and-projects/#trust">फ़ोल्डर पर भरोसा करते हैं</a>, क्योंकि सर्वर वही चलाता है जो प्रोजेक्ट की फ़ाइलें उसे कहें। Linux और macOS पर सर्वर <a href="/docs/files/workspace-and-projects/#program-access">प्रोजेक्ट और अपनी फ़ाइलें</a> खोलता है, आपके होम फ़ोल्डर का बाकी हिस्सा नहीं।</p>
+<p>सर्वर सेटिंग फ़ोल्डर के <code>lsp-servers</code> में रखे जाते हैं। आपके <code>PATH</code> पर पहले से मौजूद सर्वर हमेशा डाउनलोड किए गए पर भारी पड़ता है, इसलिए आपका खुद इंस्टॉल किया संस्करण इस्तेमाल होता है। बिना पूछे सर्वर इंस्टॉल करने के लिए <code>lsp.json</code> (नीचे) में <code>"auto_install": true</code> सेट करें। <code>false</code> होने पर आपसे कभी नहीं पूछा जाता, और पैलेट में <b>Language Server: Install for This Language</b> उसे इंस्टॉल करता है।</p>
+<p>हर NotepadEX सर्वरों के तय संस्करण इंस्टॉल करता है, उस दिन का सबसे नया नहीं। डाउनलोड, npm और Python पैकेज, Node.js और Java के लिए यह भी जाँचता है कि फ़ाइलें ठीक वही हैं जो होनी चाहिए, और बदली हुई फ़ाइल नहीं चलाता। सर्वरों के नए संस्करण NotepadEX के नए संस्करणों के साथ आते हैं। दो टूल तय नहीं हैं: GitHub Copilot का लैंग्वेज सर्वर, जिसका हालिया होना GitHub के लिए ज़रूरी है, और जो Zed एक्सटेंशन डाउनलोड करते हैं।</p>
 <p>कुछ सर्वर मुख्य सर्वर के साथ-साथ चलते हैं: TypeScript सर्वर के साथ ESLint, Tailwind CSS और Biome, Pyright के साथ Ruff। ESLint, Tailwind CSS और Biome सिर्फ़ उन्हीं प्रोजेक्ट में शुरू होते हैं जिनमें उनकी कॉन्फ़िगरेशन फ़ाइल हो।</p>
 
 <h2>सेटिंग: lsp.json</h2>
@@ -58,7 +71,10 @@ description: NotepadEX कम्प्लीशन, hover, परिभाषा
   "inlay_hints": true,
   "semantic_tokens": false,
   "code_lens": false,
-  "auto_install": true,
+  "linked_edits": true,
+  "document_colors": true,
+  "update_imports_on_rename": true,
+  "auto_install": false,
   "servers": {
     "pyright": { "enabled": false },
     "rust-analyzer": { "settings": { "rust-analyzer": { "checkOnSave": true } } },
@@ -74,6 +90,36 @@ description: NotepadEX कम्प्लीशन, hover, परिभाषा
 </ul>
 <p>Zed एक्सटेंशन भी लैंग्वेज सर्वर ला सकते हैं; देखें <a href="/docs/extensions/zed-extensions/">Zed एक्सटेंशन</a>।</p>
 
+<h2 id="python">Python environment चुनें</h2>
+<p>Python फ़ाइल के लिए स्टेटस बार वह environment दिखाता है जो उसका प्रोजेक्ट इस्तेमाल करता है, जैसे <b>Python 3.12 (.venv)</b>। दूसरा चुनने के लिए उस पर क्लिक करें। सूची में venv, uv और Poetry के virtual environment और प्रोजेक्ट के लिए मिले conda environment होते हैं, और <b>System Python (PATH)</b>। चुनाव हर प्रोजेक्ट के लिए रखा जाता है।</p>
+<p>जब तक आप न चुनें, यह <b>Automatic</b> होता है: प्रोजेक्ट का virtual environment पहले आता है, <code>.venv</code> और <code>venv</code> बाकी से पहले। यह फ़ाइल के फ़ोल्डर या उससे ऊपर के फ़ोल्डर में, खोले गए फ़ोल्डर या रिपॉज़िटरी तक (या दोनों में न होने वाली फ़ाइल से तीन फ़ोल्डर ऊपर तक) मिलता है, प्रोजेक्ट खुला रहते हुए बनाने पर भी।</p>
+<p>कहीं और के environment के लिए <b>Link Environment Folder...</b>, या Python प्रोग्राम के लिए <b>Link Interpreter...</b> चुनें। तब वह हर प्रोजेक्ट की सूची में रहता है, जब तक आप <b>Unlink</b> न दबाएँ। <b>New Environment or Packages...</b> <a href="/docs/code/notebooks-and-repl/#packages">टेम्पलेट से</a> एक बनाता है।</p>
+<p>लैंग्वेज सर्वर, टास्क, टेस्ट, डीबगर, नए टर्मिनल और <a href="/docs/code/notebooks-and-repl/#python-environment">नोटबुक</a> उसी environment को इस्तेमाल करते हैं।</p>
+<p>Pyright, basedpyright, pylsp और Ruff उसी environment के साथ शुरू होते हैं, और <a href="/docs/code/tasks/">टास्क</a> व नए <a href="/docs/code/terminal/">टर्मिनल</a> उसे सक्रिय करके चलते हैं। यह सिर्फ़ डेस्कटॉप ऐप में है।</p>
+
+<h2 id="toolchains">Node.js, Rust, Go या Java का संस्करण चुनें</h2>
+<p>JavaScript, TypeScript, Rust, Go, Java, Kotlin, Groovy या Scala फ़ाइल के लिए स्टेटस बार वह संस्करण दिखाता है जो उसका प्रोजेक्ट इस्तेमाल करता है, जैसे <b>Node.js 22.13</b>। आपके कंप्यूटर पर इंस्टॉल दूसरे संस्करण चुनने के लिए उस पर क्लिक करें। चुनाव हर प्रोजेक्ट के लिए रखा जाता है; एक वर्कस्पेस के पैकेज इसे साझा करते हैं।</p>
+<table>
+<thead><tr><th>Language</th><th>मिलने वाले संस्करण</th><th>संस्करण माँगने वाली फ़ाइलें</th></tr></thead>
+<tbody>
+<tr><td>Node.js</td><td>nvm, fnm, Volta, nodenv, n, asdf, mise, Homebrew और <code>PATH</code> वाला</td><td><code>.nvmrc</code>, <code>.node-version</code>, <code>package.json</code> में Volta वाला</td></tr>
+<tr><td>Rust</td><td>rustup के toolchain</td><td><code>rust-toolchain.toml</code>, जिसे rustup खुद पढ़ता है</td></tr>
+<tr><td>Go</td><td><code>go install golang.org/dl/...</code>, go कमांड के डाउनलोड किए, goenv, gvm, asdf, mise, Homebrew और सिस्टम वाले</td><td><code>.go-version</code>, और <code>go.mod</code>, जिसे go कमांड खुद पढ़ता है</td></tr>
+<tr><td>Java</td><td>SDKMAN!, IntelliJ IDEA, Gradle, asdf, mise, Homebrew के JDK, सिस्टम के फ़ोल्डर और <code>JAVA_HOME</code></td><td><code>.java-version</code>, <code>.sdkmanrc</code></td></tr>
+</tbody>
+</table>
+<p><b>Automatic</b> होने पर प्रोजेक्ट को वही संस्करण मिलता है जो ऐसी फ़ाइल माँगती है, <code>.tool-versions</code> या <code>mise.toml</code> से भी, वरना सिस्टम वाला। वह संस्करण इंस्टॉल न हो तो सूची यह बताती है; NotepadEX कोई इंस्टॉल नहीं करता। संस्करण इंस्टॉल करने या ऐसी फ़ाइल बदलने के बाद सूची में <b>Refresh Versions</b> चुनें।</p>
+<p>प्रोजेक्ट के <a href="/docs/code/tasks/">टास्क</a>, <a href="/docs/code/test-explorer/">टेस्ट</a>, <a href="/docs/code/debugger/">डीबगर</a>, फ़ॉर्मैटर और नए <a href="/docs/code/terminal/">टर्मिनल</a> वही संस्करण इस्तेमाल करते हैं। rust-analyzer और gopls भी, और Eclipse JDT LS आपका कोड उसी JDK के हिसाब से जाँचता है। JavaScript और TypeScript सर्वर अपने अलग Node.js पर चलते रहते हैं। पहले से खुला टर्मिनल अपना संस्करण रखता है, और आपके शेल की startup फ़ाइलें अब भी उसे बदल सकती हैं।</p>
+<p>यह इसी कंप्यूटर की फ़ाइलों के लिए है, डेस्कटॉप ऐप में। WSL, SSH और डेव कंटेनर में वहाँ इंस्टॉल संस्करण इस्तेमाल होता है।</p>
+
+<h2 id="resting">जो सर्वर आप इस्तेमाल नहीं करते, वे आराम करते हैं</h2>
+<p>जिस लैंग्वेज सर्वर को आपने 30 मिनट से इस्तेमाल नहीं किया, वह रुक जाता है, ताकि कोई मेमोरी न ले। ऐसा तब होता है जब उसकी कोई फ़ाइल स्क्रीन पर न थी, या जब आपने NotepadEX में कुछ नहीं किया। तब स्टेटस बार उसे <b>resting</b> दिखाता है, और उसकी मिली त्रुटियाँ अपनी जगह रहती हैं।</p>
+<p>उसकी किसी फ़ाइल पर लौटने पर यह अपने-आप फिर शुरू होता है, और आपका प्रोजेक्ट दोबारा पढ़ता है, जैसे पहली बार फ़ाइल खोलने पर। समय बदलने के लिए <code>lsp.json</code> में <code>"rest_after"</code> को मिनटों की दूसरी संख्या पर सेट करें, या सर्वर चलाए रखने के लिए <code>0</code> पर।</p>
+
+<h2 id="memory">जब कोई सर्वर बहुत ज़्यादा मेमोरी ले</h2>
+<p>NotepadEX आपके कंप्यूटर की आधी से ज़्यादा मेमोरी लेने वाले सर्वर को, बाकी सब धीमा होने से पहले, रोक देता है और आपको बताता है। सर्वर एक बार अपने-आप फिर शुरू होता है। एक घंटे के अंदर दोबारा ऐसा हो, तो वह तब तक रुका रहता है जब तक आप <b>Language Server: Restart</b> न चुनें।</p>
+<p><b>फाईल &gt; Helper Programs</b> दिखाता है कि हर लैंग्वेज सर्वर, एजेंट और MCP सर्वर कितनी मेमोरी और प्रोसेसर समय लेता है। आप उन्हें वहीं रोक या दोबारा शुरू कर सकते हैं, और कोई दूसरी सीमा चुन सकते हैं या कोई नहीं। एजेंट अपने चलाए builds के कारण सीमा से ज़्यादा ले सकते हैं, पर जब कंप्यूटर की मेमोरी लगभग खत्म हो जाए और <a href="/docs/files/windows-and-tabs/#sleeping-tabs">NotepadEX खुद जो खाली करता है</a> वह काफ़ी न हो, तो सबसे बड़ा प्रोग्राम रोक दिया जाता है, एजेंट भी। दूसरे कंप्यूटर, कंटेनर या WSL के सर्वर नहीं मापे जाते।</p>
+
 <h2>प्लेटफ़ॉर्म से जुड़ी बातें</h2>
 <div class="os">
 <div data-os="windows">
@@ -83,8 +129,9 @@ description: NotepadEX कम्प्लीशन, hover, परिभाषा
 <p>आपके <code>PATH</code> पर मौजूद सर्वर पहले इस्तेमाल होता है। Dock या ऐप्लिकेशन मेनू से शुरू किए गए ऐप्स को आपके टर्मिनल से छोटा <code>PATH</code> मिल सकता है; अगर <code>~/.cargo/bin</code>, <code>~/go/bin</code> में या nvm से इंस्टॉल किया गया सर्वर नहीं मिलता, तो <code>lsp.json</code> में <code>command</code> के रूप में उसका पूरा पाथ दें, या NotepadEX को टर्मिनल से शुरू करें।</p>
 </div><!-- /panel -->
 <div data-os="web">
-<p>वेब ऐप में <b>JSON</b>, <b>CSS</b> (SCSS, Less), <b>HTML</b>, <b>JavaScript</b> और <b>TypeScript</b>, <b>TOML</b> और <b>YAML</b> के लैंग्वेज सर्वर हैं। वे ऐप का हिस्सा हैं और ब्राउज़र के अंदर चलते हैं, इसलिए कुछ इंस्टॉल नहीं करना पड़ता और आपका टेक्स्ट कहीं नहीं भेजा जाता। किसी भाषा की फ़ाइल पहली बार खोलने पर उसका सर्वर डाउनलोड होता है और उसके बाद ऑफ़लाइन भी चलता है। <code>package.json</code> और <code>Cargo.toml</code> जैसी फ़ाइलों के लिए सर्वर <code>schemastore.org</code> से फ़ाइल का स्कीमा भी डाउनलोड करता है।</p>
-<p>प्रोजेक्ट का फ़ोल्डर वर्कस्पेस के रूप में खोलें, तो सर्वर उसकी दूसरी फ़ाइलों में भी देखते हैं: परिभाषाएँ, संदर्भ और नाम बदलना एक फ़ाइल से दूसरी फ़ाइल तक चलते हैं, और TypeScript <code>node_modules</code> के पैकेज के टाइप पढ़ता है। अकेली खोली गई फ़ाइल अपने आप तक सीमित रहती है। Python, शेल स्क्रिप्ट, Vue, Svelte, Astro, Markdown, XML, GraphQL, Dockerfile, Prisma और Elm के भी सर्वर हैं। C, C++, C#, Java, Go, Rust और लगभग 50 दूसरी भाषाएँ नामों से पढ़ी जाती हैं, टाइप के बिना: उनके अपने सर्वरों के लिए डेस्कटॉप प्रोग्राम चाहिए, क्योंकि ब्राउज़र प्रोग्राम शुरू नहीं कर सकता।</p>
+<p>वेब ऐप में इनके लिए लैंग्वेज सर्वर हैं: <b>JSON</b>, <b>CSS</b> (SCSS और Less समेत), <b>HTML</b>, <b>JavaScript</b> और <b>TypeScript</b>, <b>TOML</b> और <b>YAML</b>, <b>Python</b> (basedpyright और Ruff), <b>शेल स्क्रिप्ट</b>, <b>Vue</b>, <b>Svelte</b> और <b>Astro</b>, <b>Markdown</b>, <b>XML</b>, <b>GraphQL</b>, <b>Dockerfile</b>, <b>Prisma</b> और <b>Elm</b>। Batch, AutoIt और बिना सर्वर वाली दूसरी भाषाओं का अंदरूनी इंजन भी वहाँ चलता है। ये सब ऐप का हिस्सा हैं और ब्राउज़र के अंदर चलते हैं, इसलिए कुछ इंस्टॉल नहीं करना पड़ता और आपका टेक्स्ट कहीं नहीं भेजा जाता। सर्वर पहली बार उसकी भाषा की फ़ाइल खोलने पर लाया जाता है, और उसके बाद ऑफ़लाइन चलता है। <code>package.json</code> और <code>Cargo.toml</code> जैसी फ़ाइलों के लिए सर्वर <code>schemastore.org</code> से फ़ाइल का schema भी डाउनलोड करता है, ताकि वह key पूरी कर सके और मान जाँच सके। Elm के लिए यह <code>elm.json</code> में नामित पैकेज GitHub से डाउनलोड करता है।</p>
+<p>प्रोजेक्ट को <b>फाईल &gt; फोल्डर को वर्कस्पेस की तरह खोलें</b> से खोलें, और सर्वर उसकी दूसरी फ़ाइलों में भी देखते हैं: परिभाषाएँ, reference और rename एक फ़ाइल से दूसरी तक जाते हैं, HTML की class उनकी style sheet तक ले जाती है, और TypeScript <code>node_modules</code> के पैकेज के प्रकार पढ़ता है। अकेली खोली गई फ़ाइल अकेली ही रहती है। <code>lsp.json</code> भी काम करती है और ब्राउज़र में रखी जाती है।</p>
+<p><b>C</b>, <b>C++</b>, <b>C#</b>, <b>Java</b>, <b>जाओ</b>, <b>Rust</b>, <b>PHP</b>, <b>Ruby</b>, <b>Kotlin</b>, <b>Swift</b> और लगभग 50 और भाषाएँ एक साझा सर्वर इस्तेमाल करती हैं, जो पढ़ता है कि क्या कहाँ परिभाषित है। इसमें रूपरेखा, प्रोजेक्ट के symbol, परिभाषाएँ, reference, hover, पैरामीटर संकेत और कम्प्लीशन हैं। यह नामों से चलता है और प्रकार नहीं जानता, इसलिए दो चीज़ों का एक ही नाम हो तो आपको दोनों दिखती हैं, और सिर्फ़ एक function के अंदर के नाम rename हो सकते हैं। PHP, Ruby, Lua और Go सिंटैक्स की पहली गलतियाँ भी दिखाते हैं, और Go कोड फ़ॉर्मैट हो सकता है। कोई <a href="/docs/extensions/zed-extensions/">Zed एक्सटेंशन</a> किसी भाषा के लिए बना सर्वर ला सकता है, जैसा PHP एक्सटेंशन करता है, बशर्ते उसे सिर्फ़ Node.js चाहिए; तब वह साझा वाले की जगह ले लेता है। clangd या rust-analyzer जैसे प्रोग्राम वाले सर्वर के लिए डेस्कटॉप प्रोग्राम चाहिए, क्योंकि ब्राउज़र प्रोग्राम शुरू नहीं कर सकता।</p>
 </div><!-- /panel -->
 </div><!-- /os -->
 

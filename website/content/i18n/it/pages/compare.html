@@ -1,7 +1,7 @@
 title: Confronto delle funzionalità
 summary: NotepadEX confrontato funzione per funzione con Notepad++, VS Code, Zed, Sublime Text, Blocco note di Windows, Obsidian, OneNote, Typora e Logseq.
 seotitle: NotepadEX a confronto con VS Code, Zed, Obsidian e OneNote
-updated: 2026-12-23
+updated: 2026-12-30
 wide: yes
 ---
 <style>
@@ -112,57 +112,90 @@ wide: yes
 </style>
 <div class="cmp">
 <div class="band top"><div class="wrap">
-<h1 id="top-title">NotepadEX è primo con il 98%, davanti a VS Code e Zed</h1>
-<p class="lede">NotepadEX ha integrate 70 delle 72 funzioni confrontate. Le novità: cartelle via SSH e nei dev container, collaborazione in tempo reale, un debugger completo, vista a grafo, tag e query sulle note, lavagne e web clipper. Resta indietro qui: non ha un'app propria per il telefono, sincronizza solo i documenti aperti e uno screen reader riceve solo le righe sullo schermo.</p>
+<h1 id="top-title">NotepadEX copre il 90% di questo elenco, più di ogni altro prodotto qui, ma non sempre bene quanto il migliore</h1>
+<p class="lede">È l'unico qui che vuole essere insieme un editor di codice e un'app per note, quindi ottiene punti in aree dove gli altri non ci provano. Area per area spesso non è primo: Zed e VS Code sono avanti negli strumenti di codice e nell'IA, Obsidian nelle note, OneNote nei file e nella sincronizzazione, Notepad++ nella personalizzazione. Il suo agente non può eseguire comandi come quello di Zed, pochi plugin sono fatti per esso, le cartelle intere non si sincronizzano sul web o su un telefono e non ha un'app propria per telefono o tablet.</p>
+<p class="lede">La percentuale conta le funzioni. Non dice quanto siano mature: gran parte di NotepadEX è molto più giovane della stessa funzione in VS Code o Notepad++.</p>
 <div class="figs" id="figs"></div>
 <div class="scroll"><table class="heat" id="heat" aria-label="Quota di ogni area integrata, per prodotto"></table></div>
-<div class="key"><span>Ogni cella: quota delle funzioni di quell'area integrate (parziale vale metà; i plugin non contano). Fai clic su un'area per andarci.</span></div>
+<div class="key"><span>Ogni cella: quota delle funzioni di quell'area che sono integrate (parziale, cioè nettamente dietro il migliore della riga, conta la metà; i plugin non contano nulla). Fai clic su un'area per andarvi.</span></div>
 </div></div>
 
 <div class="band" style="padding-top:0"><div class="wrap">
 <section class="sec" id="typing">
 <h2>Velocità di digitazione</h2>
-<p>Il tempo dalla pressione di un tasto al cambio del pixel sullo schermo; meno è meglio. NotepadEX è più veloce di Zed in ogni test su entrambi i computer. VS Code è stato misurato solo sul primo, dove è il più veloce.</p>
+<p>Il tempo dalla pressione di un tasto al pixel cambiato sullo schermo; meno è meglio. NotepadEX è il più veloce su entrambi i computer in ogni test in cui è stato misurato un altro editor. VS Code è stato misurato solo sul primo; nel file da 50 MB è indietro di meno di 1 ms. La versione più recente confrontata con altri editor è la v0.6.11; la v0.6.19 non è stata misurata rispetto a loro.</p>
 <h3>Computer Linux senza scheda grafica</h3>
+<p><b>Questi numeri sono aggiornati per la v0.6.8+.</b> Le versioni precedenti non hanno il disegno più veloce.</p>
 <div class="scroll"><table class="spd">
-<thead><tr><th scope="col">File</th><th scope="col" class="ex">NotepadEX</th><th scope="col">VS Code</th><th scope="col">Zed</th><th scope="col">Zed − NotepadEX</th></tr></thead>
+<thead><tr><th scope="col">File</th><th scope="col" class="ex">NotepadEX</th><th scope="col">VS Code</th><th scope="col">Zed</th></tr></thead>
 <tbody>
-<tr><th scope="row">Rust, 227 KB<small>Completamento automatico attivo</small></th><td class="ex">11,3 ms</td><td class="w">7,5 ms</td><td>14,4 ms</td><td>+3,1 ms</td></tr>
-<tr><th scope="row">Rust, 227 KB<small>Completamento automatico disattivato</small></th><td class="ex">11,6 ms</td><td class="w">8,3 ms</td><td>14,8 ms</td><td>+3,2 ms</td></tr>
-<tr><th scope="row">JSON, 50 MB<small>Completamento automatico attivo</small></th><td class="ex">13,5 ms</td><td class="w">7,3 ms</td><td>31,1 ms</td><td>+17,6 ms</td></tr>
-<tr><th scope="row">JSON, 50 MB<small>Completamento automatico disattivato</small></th><td class="ex">13,4 ms</td><td class="w">7,4 ms</td><td>34,0 ms</td><td>+20,6 ms</td></tr>
+<tr><th scope="row">Rust, 227 KB<small>Completamento automatico attivo</small></th><td class="ex w">4,4 ms</td><td>7,7 ms</td><td>18,6 ms</td></tr>
+<tr><th scope="row">Rust, 227 KB<small>Completamento automatico disattivato</small></th><td class="ex w">4,5 ms</td><td>8,1 ms</td><td>19,4 ms</td></tr>
+<tr><th scope="row">JSON, 50 MB<small>Completamento automatico attivo</small></th><td class="ex w">6,5 ms</td><td>7,0 ms</td><td>non stabile</td></tr>
+<tr><th scope="row">JSON, 50 MB<small>Completamento automatico disattivato</small></th><td class="ex w">6,3 ms</td><td>6,6 ms</td><td>non stabile</td></tr>
 </tbody></table></div>
 <ul>
-<li>Mediane di 50 tasti, un'esecuzione per valore, misurate il 23 dicembre 2026. Il più veloce di ogni riga è in grassetto.</li>
+<li>Ogni numero è quello centrale di tre esecuzioni di 50 tasti, misurate il 24 dicembre 2026. Il più veloce in ogni riga è in grassetto.</li>
 <li>Il computer aveva 4 core e nessuna scheda grafica.</li>
 <li>VS Code ha mostrato il file da 50 MB senza i colori della sintassi.</li>
-<li>NotepadEX <code>55d4bbf</code>, VS Code 1.151.1, Zed 1.33.0; Ubuntu 24.04, Intel Xeon.</li>
+<li>Zed non ha dato un numero stabile nel file da 50 MB: le esecuzioni completate avevano mediane da 293 a 473 ms, alcune con tasti che impiegavano più di 3 secondi, e altre non sono terminate. Il giorno prima, singole esecuzioni davano 31 e 34 ms.</li>
+<li>NotepadEX <code>21d09a4</code>, VS Code 1.151.1, Zed 1.33.0; Ubuntu 24.04, Intel Xeon.</li>
 </ul>
 <h3>Portatile Windows</h3>
+<p>NotepadEX v0.6.11 su entrambe le schede grafiche dello stesso portatile, con le animazioni disattivate. I numeri di Zed sono del 23 dicembre, misurati allo stesso modo.</p>
 <div class="scroll"><table class="spd">
 <thead><tr><th scope="col">File</th><th scope="col" class="ex">NotepadEX</th><th scope="col">Zed</th><th scope="col">Zed − NotepadEX</th></tr></thead>
 <tbody>
-<tr><th scope="row">Rust, 227 KB<small>Completamento automatico attivo · Intel UHD</small></th><td class="ex w">21,7 ms</td><td>31,0 ms</td><td>+9,3 ms</td></tr>
-<tr><th scope="row">Rust, 227 KB<small>Completamento automatico disattivato · Intel UHD</small></th><td class="ex w">21,8 ms</td><td>31,5 ms</td><td>+9,7 ms</td></tr>
-<tr><th scope="row">JSON, 50 MB<small>Completamento automatico attivo · Intel UHD</small></th><td class="ex w">73,2 ms</td><td>409,8 ms</td><td>+336,6 ms</td></tr>
-<tr><th scope="row">JSON, 50 MB<small>Completamento automatico disattivato · Intel UHD</small></th><td class="ex w">24,6 ms</td><td>549,3 ms</td><td>+524,7 ms</td></tr>
-<tr><th scope="row">Rust, 227 KB<small>Completamento automatico attivo · NVIDIA T1200</small></th><td class="ex w">25,3 ms</td><td>30,2 ms</td><td>+4,9 ms</td></tr>
-<tr><th scope="row">Rust, 227 KB<small>Completamento automatico disattivato · NVIDIA T1200</small></th><td class="ex w">24,9 ms</td><td>31,5 ms</td><td>+6,6 ms</td></tr>
-<tr><th scope="row">JSON, 50 MB<small>Completamento automatico attivo · NVIDIA T1200</small></th><td class="ex w">76,7 ms</td><td>400,9 ms</td><td>+324,2 ms</td></tr>
-<tr><th scope="row">JSON, 50 MB<small>Completamento automatico disattivato · NVIDIA T1200</small></th><td class="ex w">25,4 ms</td><td>536,8 ms</td><td>+511,4 ms</td></tr>
+<tr><th scope="row">Rust, 8 KB<small>Completamento automatico attivo · Intel UHD</small></th><td class="ex">22,0 ms</td><td>non misurato</td><td>–</td></tr>
+<tr><th scope="row">Rust, 227 KB<small>Completamento automatico attivo · Intel UHD</small></th><td class="ex w">20,6 ms</td><td>31,0 ms</td><td>+10,4 ms</td></tr>
+<tr><th scope="row">Rust, 227 KB<small>Completamento automatico disattivato · Intel UHD</small></th><td class="ex w">20,2 ms</td><td>31,5 ms</td><td>+11,3 ms</td></tr>
+<tr><th scope="row">JSON, 5 MB<small>Completamento automatico attivo · Intel UHD</small></th><td class="ex">27,9 ms</td><td>non misurato</td><td>–</td></tr>
+<tr><th scope="row">JSON, 50 MB<small>Completamento automatico attivo · Intel UHD</small></th><td class="ex w">24,2 ms</td><td>409,8 ms</td><td>+385,6 ms</td></tr>
+<tr><th scope="row">JSON, 50 MB<small>Completamento automatico disattivato · Intel UHD</small></th><td class="ex w">22,8 ms</td><td>549,3 ms</td><td>+526,5 ms</td></tr>
+<tr><th scope="row">Rust, 8 KB<small>Completamento automatico attivo · NVIDIA T1200</small></th><td class="ex">27,1 ms</td><td>non misurato</td><td>–</td></tr>
+<tr><th scope="row">Rust, 227 KB<small>Completamento automatico attivo · NVIDIA T1200</small></th><td class="ex w">25,0 ms</td><td>30,2 ms</td><td>+5,2 ms</td></tr>
+<tr><th scope="row">Rust, 227 KB<small>Completamento automatico disattivato · NVIDIA T1200</small></th><td class="ex w">25,0 ms</td><td>31,5 ms</td><td>+6,5 ms</td></tr>
+<tr><th scope="row">JSON, 5 MB<small>Completamento automatico attivo · NVIDIA T1200</small></th><td class="ex">27,6 ms</td><td>non misurato</td><td>–</td></tr>
+<tr><th scope="row">JSON, 50 MB<small>Completamento automatico attivo · NVIDIA T1200</small></th><td class="ex w">26,2 ms</td><td>400,9 ms</td><td>+374,7 ms</td></tr>
+<tr><th scope="row">JSON, 50 MB<small>Completamento automatico disattivato · NVIDIA T1200</small></th><td class="ex w">27,1 ms</td><td>536,8 ms</td><td>+509,7 ms</td></tr>
 </tbody></table></div>
 <ul>
-<li>Ogni numero è il valore centrale di tre esecuzioni da 50 tasti, misurate il 23 dicembre 2026.</li>
-<li>Lo schermo a 60 Hz cambia solo ogni 16,7 ms, quindi la differenza nel file Rust si nota appena.</li>
+<li>Ogni numero è quello centrale di tre esecuzioni di 50 tasti. NotepadEX è stato misurato il 26 dicembre 2026, Zed il 23 dicembre 2026.</li>
+<li>Lo schermo a 60 Hz cambia solo ogni 16,7 ms, quindi differenze di pochi ms sono difficili da notare.</li>
 <li>Nel file da 50 MB le esecuzioni di Zed sono variate molto: da 265 a 593 ms.</li>
-<li>Questo NotepadEX non aveva ancora il completamento automatico più veloce per i file grandi; quello misurato su Linux sì.</li>
-<li>NotepadEX <code>2045c49</code>, Zed 1.33.0; Windows 11, Intel Core i7-12800H.</li>
+<li>Le animazioni sono attive per impostazione predefinita nella v0.6.11. Con esse attive, le mediane di digitazione erano entro 1,5 ms da queste.</li>
+<li>NotepadEX v0.6.11, Zed 1.33.0; Windows 11, Intel Core i7-12800H.</li>
+</ul>
+<h3>Avvio, cursore e chiusura sul portatile</h3>
+<p>Solo NotepadEX v0.6.11; qui non è stato misurato nessun altro editor. L'avvio è il tempo fino alla comparsa della finestra, poi fino a quando la sua immagine smette di cambiare.</p>
+<div class="scroll"><table class="spd">
+<thead><tr><th scope="col">Avvio con</th><th scope="col">Intel UHD</th><th scope="col">NVIDIA T1200</th></tr></thead>
+<tbody>
+<tr><th scope="row">Nessun file</th><td>0,20 s; 0,33 s</td><td>1,24 s; 1,66 s</td></tr>
+<tr><th scope="row">Rust, 8 KB</th><td>0,17 s; 0,34 s</td><td>0,87 s; 1,26 s</td></tr>
+<tr><th scope="row">Rust, 227 KB</th><td>0,18 s; 0,34 s</td><td>0,86 s; 1,26 s</td></tr>
+<tr><th scope="row">JSON, 5 MB</th><td>0,18 s; 0,85 s</td><td>0,80 s; 1,66 s</td></tr>
+<tr><th scope="row">JSON, 50 MB</th><td>0,18 s; 0,89 s</td><td>0,84 s; 1,73 s</td></tr>
+</tbody></table></div>
+<div class="scroll"><table class="spd">
+<thead><tr><th scope="col">Azione</th><th scope="col">Intel UHD</th><th scope="col">NVIDIA T1200</th></tr></thead>
+<tbody>
+<tr><th scope="row">Spostare il cursore<small>A sinistra e in basso, tutti i file</small></th><td>da 17 a 21 ms</td><td>da 22 a 29 ms</td></tr>
+<tr><th scope="row">Pagina giù, finché la pagina resta ferma<small>Animazioni disattivate</small></th><td>circa 50 ms</td><td>circa 65 ms</td></tr>
+<tr><th scope="row">Pagina giù, finché la pagina resta ferma<small>Animazioni attive</small></th><td>circa 350 ms</td><td>circa 415 ms</td></tr>
+<tr><th scope="row">Chiusura, fino alla scomparsa della finestra<small>Tutti i file</small></th><td>meno di 25 ms</td><td>meno di 25 ms</td></tr>
+</tbody></table></div>
+<ul>
+<li>Avvio: quello centrale di cinque avvii, con impostazioni nuove e nessun plugin. NotepadEX era stato avviato poco prima, quindi il primo avvio dopo l'accensione del computer può essere più lento.</li>
+<li>Senza file, gli avvii sulla T1200 variavano da 0,8 a 1,8 secondi.</li>
+<li>Cursore: mediane di 30 pressioni, tre esecuzioni per ogni file. Pagina giù: 40 pressioni per ogni numero, nel file da 227 KB.</li>
+<li>NotepadEX qui usa la grafica Intel se non gli si dice altrimenti, e lo schermo del portatile è collegato ad essa.</li>
 </ul>
 </section>
 
 <section class="sec" id="matrix">
 <h2>La matrice completa</h2>
-<div class="key"><span><i class="g y"></i>Integrata</span><span><i class="g p"></i>Parziale</span><span><i class="g x"></i>Tramite un plugin o un'estensione</span><span><i class="g n"></i>Non disponibile</span></div>
+<div class="key"><span><i class="g y"></i>Integrato</span><span><i class="g p"></i>Parziale: c'è, ma nettamente dietro il migliore della riga</span><span><i class="g x"></i>Tramite un plugin o un'estensione</span><span><i class="g n"></i>Non disponibile</span></div>
 <div class="ctl" role="group" aria-label="Filtri">
 <button data-k="grp" data-v="" aria-pressed="true">Tutti i prodotti</button>
 <button data-k="grp" data-v="code" aria-pressed="false">Editor di codice</button>
@@ -176,12 +209,8 @@ wide: yes
 
 <section class="sec" id="register">
 <h2>Le lacune aperte di NotepadEX</h2>
-<p>Ogni funzione che a NotepadEX manca ancora o che ha realizzato solo in parte, rispetto a Notepad++ e a Zed, con il suo stato e un impegno indicativo: S fino a un giorno, M qualche giorno, L da una a tre settimane, XL un mese o più.</p>
-<div class="cols">
-<div><div class="ctl" role="group" aria-label="Filtro dell'elenco">
-<button data-r="" aria-pressed="true">Entrambi</button><button data-r="np" aria-pressed="false">Notepad++</button><button data-r="zed" aria-pressed="false">Zed</button></div>
-<div class="cnt" id="rcnt"></div></div>
-</div>
+<p>Ciò che manca ancora a NotepadEX o è realizzato solo in parte, rispetto a Zed, con stato e sforzo approssimativo: S fino a un giorno, M pochi giorni, L da una a tre settimane, XL un mese o più. Alla v0.6.19; rispetto a Notepad++ non resta nulla in questo elenco.</p>
+<div class="cnt" id="rcnt"></div>
 <div id="reg"></div>
 </section>
 </div></div>
@@ -189,20 +218,20 @@ wide: yes
 <div class="band foot"><div class="wrap">
 <h2>Perché questi prodotti, e come è stato verificato</h2>
 <ul>
-<li><b>Notepad++ e Zed</b> sono i due prodotti da cui NotepadEX effettua il porting; le loro colonne e l'elenco delle lacune aperte derivano dal loro codice sorgente e da quello di NotepadEX.</li>
-<li><b>VS Code</b> è l'editor con cui la maggior parte delle persone confronterebbe NotepadEX; <b>Sublime Text</b> è il più vicino nello spirito: nativo, veloce e a pagamento. Il <b>Blocco note di Windows</b> ora ha schede, formattazione Markdown, tabelle e strumenti di testo con IA.</li>
-<li><b>Obsidian</b> e <b>OneNote</b> sono le app per note più conosciute. <b>Typora</b> è il riferimento per scrivere Markdown in modo visuale, e <b>Logseq</b> è l'outliner open source con link e grafo.</li>
-<li>Esclusi: Notion (un database web, non un editor di file), Joplin (qui simile a Obsidian), Cursor e altri fork di VS Code, gli IDE JetBrains, Vim, Helix e Kate.</li>
-<li>La colonna di NotepadEX è ricavata dal suo codice sorgente al 23 dicembre 2026, su <code>develop</code> dopo la PR 380; le ultime novità potrebbero non essere ancora in una versione pubblicata. Le altre colonne derivano dalle note di rilascio e dalla documentazione dei produttori a dicembre 2026; i segni per gli screen reader e per alcune funzioni disponibili solo tramite plugin sono una valutazione ragionata, non un test.</li>
-<li>Versioni: VS Code 1.150, Sublime Text build 4213, Zed 1.x, Blocco note di Windows 11, Obsidian 1.14, OneNote per Microsoft 365, Typora 1.14, Logseq 0.10 e la beta database 2.0 dove indicato.</li>
-<li>Fonti: <a href="https://zed.dev/blog/zed-1-0">Zed è alla 1.0</a>, <a href="https://zed.dev/docs/feedback-and-support">Feedback e supporto di Zed</a>, <a href="https://code.visualstudio.com/docs/agent-customization/model-providers">Fornitori di modelli e modelli locali in VS Code</a>, <a href="https://obsidian.md/help/translations">Traduzioni della guida di Obsidian</a>, <a href="https://code.visualstudio.com/updates/archive">Note di rilascio di VS Code</a>, <a href="https://alternativeto.net/news/2026/9/sublime-text-build-4213-brings-python-3-14-support-and-syntax-highlighting-improvements/">Sublime Text build 4213</a>, <a href="https://blogs.windows.com/windows-insider/2026/01/21/notepad-and-paint-updates-begin-rolling-out-to-windows-insiders/">Blocco note, gennaio 2026</a>, <a href="https://www.windowslatest.com/2026/01/16/windows-11s-notepad-create-a-table-feature-is-now-available-along-with-ai-streaming-results">Tabelle nel Blocco note</a>, <a href="https://obsidian.md/changelog/2026-02-10-desktop-v1.12.0/">Obsidian 1.12</a>, <a href="https://obsidian.md/changelog/2026-09-29-desktop-v1.14.3/">Obsidian 1.14.3</a>, <a href="https://www.hubsite365.com/en-ww/crm-pages/7-new-features-in-microsoft-onenote-for-2026.htm">OneNote nel 2026</a>, <a href="https://support.typora.io/What's-New-1.14/">Typora 1.14</a>, <a href="https://discuss.logseq.com/t/logseq-db-changelog/30013?page=2">Changelog di Logseq DB</a>.</li>
+<li><b>Notepad++ e Zed</b> sono i due prodotti da cui NotepadEX porta funzioni; le loro colonne e l'elenco delle lacune aperte derivano dal loro codice sorgente e da quello di NotepadEX.</li>
+<li><b>VS Code</b> è l'editor con cui la maggior parte delle persone confronterebbe NotepadEX; <b>Sublime Text</b> è il più vicino nello spirito: nativo, veloce e a pagamento. <b>Windows Blocco note</b> ora ha schede, formattazione Markdown, tabelle e strumenti di testo con IA.</li>
+<li><b>Obsidian</b> e <b>OneNote</b> sono le app per note più note. <b>Typora</b> è il riferimento per scrivere Markdown in modo visuale, e <b>Logseq</b> è l'outliner open source con link e grafo.</li>
+<li>Esclusi: Notion (un database web, non un editor di file), Joplin (vicino a Obsidian in questo), Cursor e altri fork di VS Code, gli IDE JetBrains, Vim, Helix e Kate.</li>
+<li>La colonna di NotepadEX è ricavata dal suo codice sorgente e dalla documentazione il 30 dicembre 2026, per la v0.6.19. Ha 65 dei 72 punti; VS Code ne ha 49,5 e Zed 47,5. Un conteggio precedente gliene dava 71. Il 29 dicembre la griglia è stata valutata più severamente: una funzione presente ma nettamente dietro il miglior prodotto della riga è ora parziale, il che ha cambiato 13 righe per NotepadEX e quattro segni di altri prodotti. L'elenco inoltre favorisce NotepadEX: è partito da ciò che ha Notepad++ ed è cresciuto con ciò che NotepadEX ha aggiunto, quindi tutte le righe di modifica sono cose che possiede. Le altre colonne derivano dalle note di rilascio e dalla documentazione dei produttori a dicembre 2026; i segni per gli screen reader e alcune funzioni disponibili solo come plugin sono una valutazione, non un test.</li>
+<li>Versioni: VS Code 1.150, Sublime Text build 4213, Zed 1.x, Blocco note per Windows 11, Obsidian 1.14, OneNote per Microsoft 365, Typora 1.14, Logseq 0.10 e la beta 2.0 con database dove indicato.</li>
+<li>Fonti: <a href="https://zed.dev/blog/zed-1-0">Zed is 1.0</a>, <a href="https://zed.dev/docs/feedback-and-support">Zed feedback and support</a>, <a href="https://zed.dev/docs/ai/tools.html">Zed agent tools</a>, <a href="https://zed.dev/docs/remote-development">Zed remote development</a>, <a href="https://zed.dev/docs/debugger">Zed debugger</a>, <a href="https://code.visualstudio.com/docs/agent-customization/model-providers">VS Code model providers and local models</a>, <a href="https://obsidian.md/help/translations">Obsidian Help translations</a>, <a href="https://code.visualstudio.com/updates/archive">VS Code release notes</a>, <a href="https://alternativeto.net/news/2026/9/sublime-text-build-4213-brings-python-3-14-support-and-syntax-highlighting-improvements/">Sublime Text build 4213</a>, <a href="https://blogs.windows.com/windows-insider/2026/01/21/notepad-and-paint-updates-begin-rolling-out-to-windows-insiders/">Notepad, January 2026</a>, <a href="https://www.windowslatest.com/2026/01/16/windows-11s-notepad-create-a-table-feature-is-now-available-along-with-ai-streaming-results">Notepad tables</a>, <a href="https://obsidian.md/changelog/2026-02-10-desktop-v1.12.0/">Obsidian 1.12</a>, <a href="https://obsidian.md/changelog/2026-09-29-desktop-v1.14.3/">Obsidian 1.14.3</a>, <a href="https://www.hubsite365.com/en-ww/crm-pages/7-new-features-in-microsoft-onenote-for-2026.htm">OneNote in 2026</a>, <a href="https://support.typora.io/What's-New-1.14/">Typora 1.14</a>, <a href="https://discuss.logseq.com/t/logseq-db-changelog/30013?page=2">Logseq DB changelog</a>.</li>
 </ul>
 </div></div>
 <noscript><p class="band">Le tabelle di confronto richiedono JavaScript.</p></noscript>
 </div>
 <script>
 {
-const P=[["ex","NotepadEX","23 dic 2026","code"],["np","Notepad++","8.9.9","code"],["zd","Zed","1.x","code"],["vs","VS Code","1.150","code"],["st","Sublime Text","build 4213","code"],["nt","Notepad","Windows 11","note"],["ob","Obsidian","1.14","note"],["on","OneNote","Microsoft 365","note"],["ty","Typora","1.14","note"],["lq","Logseq","0.10 / 2.0 beta","note"]];
+const P=[["ex","NotepadEX","0.6.19","code"],["np","Notepad++","8.9.9","code"],["zd","Zed","1.x","code"],["vs","VS Code","1.150","code"],["st","Sublime Text","build 4213","code"],["nt","Notepad","Windows 11","note"],["ob","Obsidian","1.14","note"],["on","OneNote","Microsoft 365","note"],["ty","Typora","1.14","note"],["lq","Logseq","0.10 / 2.0 beta","note"]];
 const K=P.map(p=>p[0]);
 // codes in product order: ex np zd vs st nt ob on ty lq ; y built in, p partial, x plugin, n none
 const M=[
@@ -223,68 +252,68 @@ const M=[
 ["Modifica","Selezione a colonne (rettangolare)","yyyyynnnnn",{}],
 ["Modifica","Trova e sostituisci con espressioni regolari","yyyyynpnyn",{ex:"Formato di sostituzione di Boost: cambi di maiuscole \\U \\L \\E e condizionali (?1yes:no)",nt:"Trova e sostituisci semplice",ob:"Regex nella ricerca, niente sostituzione con regex"}],
 ["Modifica","Cerca nei file o tra le note","yyyyynyyyy",{}],
-["Modifica","Raggruppamento","yyyyynypny",{ob:"Titoli ed elenchi",on:"Comprime i livelli della struttura",lq:"Comprime i blocchi"}],
+["Modifica","Raggruppamento","yyyyynypny",{ex:"In base ai blocchi propri di ogni linguaggio, commenti, #region e rientro",ob:"Titoli ed elenchi",on:"Comprime i livelli della struttura",lq:"Comprime i blocchi"}],
 ["Modifica","Registrazione di macro","yynxynnnnn",{st:"Registra e salva macro"}],
-["Modifica","Tasti in stile Vim","ynyxynynnn",{st:"Modalità Vintage, integrata",ob:"Modalità Vim nelle impostazioni"}],
-["Modifica","Controllo ortografico","yxxxyyyyyy",{np:"Plugin DSpellCheck, proposto dal programma di installazione",zd:"Estensioni con language server per il controllo ortografico"}],
-["Modifica","Codifiche e fine riga","yypyypnnpn",{nt:"ANSI, UTF-8 e UTF-16",ob:"Solo Markdown UTF-8"}],
-["Modifica","Confronto tra due file","yxyypnnnnn",{np:"Plugin ComparePlus",zd:"Vista diff",st:"Diff git nel margine; diff completo in Sublime Merge"}],
+["Modifica","Tasti in stile Vim","ynyxynynnn",{ex:"Modalità Vim con operatori, oggetti di testo, registri, macro e la riga di comando :; anche modalità Helix",st:"Modalità Vintage, integrata",ob:"Modalità Vim nelle impostazioni"}],
+["Modifica","Controllo ortografico","yxxxyyyyyy",{ex:"Integrato come Plugins > DSpellCheck, con dizionari Hunspell in 70 lingue; grammatica e stile dell'inglese controllati offline",np:"Plugin DSpellCheck, proposto dal programma di installazione",zd:"Estensioni con language server per il controllo ortografico"}],
+["Modifica","Codifiche e caratteri di fine riga","yypyypnnpn",{ex:"Il menu Formato completo, con rilevamento delle code page tradizionali",nt:"ANSI, UTF-8 e UTF-16",ob:"Solo Markdown UTF-8"}],
+["Modifica","Confronto tra due file","yxyypnnnnn",{ex:"Visualizza > Compare: scrivi in entrambi i lati, modifiche a livello di parola e blocchi spostati, rispetto a un altro documento, al file salvato, agli appunti o all'ultimo commit; anche cartelle e merge a tre vie",np:"Plugin ComparePlus",zd:"Vista diff",st:"Diff git nel margine; diff completo in Sublime Merge"}],
 ["Modifica","Minimappa o mappa documento","yyyyynnnnn",{}],
 ["Modifica","Palette dei comandi","ynyyynynny",{ex:"Trova anche ogni controllo delle Preferenze"}],
 ["Modifica","Seguire un file mentre cresce (tail -f)","yynnnnnnnn",{}],
 
 ["Strumenti per il codice","Completamento di parole e funzioni","yyyyynnnnn",{}],
-["Strumenti per il codice","Language server: definizione, riferimenti, rinomina, hover","yxyyxnnnnn",{np:"Plugin LSP della comunità",st:"Pacchetto LSP"}],
-["Strumenti per il codice","Diagnostica e correzioni rapide","yxyyxnnnnn",{ex:"Tramite i language server"}],
-["Strumenti per il codice","Struttura o elenco funzioni","yyyyynynyp",{ob:"Struttura dei titoli",ty:"Pannello della struttura",lq:"La pagina stessa è una struttura"}],
+["Strumenti per il codice","Language server: definizione, riferimenti, rinomina, hover","yxyyxnnnnn",{ex:"70 server noti, installati come in Zed, e un motore integrato per 38 linguaggi che non ne hanno; nell'app web 18 server, e uno che legge gli altri linguaggi per nomi",np:"Plugin LSP della comunità",st:"Pacchetto LSP"}],
+["Strumenti per il codice","Diagnostica e correzioni rapide","yxyyxnnnnn",{ex:"Tramite language server e il motore integrato"}],
+["Strumenti per il codice","Struttura o elenco funzioni","yyyyynynyp",{ex:"I parser dell'Elenco funzioni di Notepad++, breadcrumb e la @ della palette, dall'albero sintattico o dai language server",ob:"Struttura dei titoli",ty:"Pannello della struttura",lq:"La pagina stessa è una struttura"}],
 ["Strumenti per il codice","Breadcrumb","ynyynnnnnn",{ex:"Percorso ed elementi della struttura intorno al cursore, sopra ogni vista"}],
 ["Strumenti per il codice","Formattazione","yxyyxnnnnn",{ex:"Prettier, comandi di formattazione da settings.json, language server, formattazione al salvataggio"}],
 ["Strumenti per il codice","Eseguire comandi e task di build","ypyyynnnnn",{ex:"tasks.json, ▶ accanto a test e main, menu Esegui",np:"Menu Esegui",st:"Build system"}],
-["Strumenti per il codice","Debugger","ynyynnnnnn",{}],
-["Strumenti per il codice","Terminale integrato","yxyyxnnnnn",{np:"Console NppExec",st:"Pacchetto Terminus"}],
-["Strumenti per il codice","Git","ynyypnxnnp",{st:"Diff nel margine e stato; Sublime Merge per il resto",ob:"Plugin Obsidian Git",lq:"Commit automatico facoltativo"}],
-["Strumenti per il codice","Sviluppo remoto (SSH, container)","ynyynnnnnn",{}],
+["Strumenti per il codice","Debugger","pnyynnnnnn",{ex:"Breakpoint condizionali, logpoint, eccezioni, espressioni osservate, memoria e pausa al cambio di un valore. Ma ogni linguaggio richiede prima l'adattatore di debug installato come estensione di Zed, l'avvio spesso significa modificare JSON e non c'è un debugger per Java"}],
+["Strumenti per il codice","Terminale integrato","yxyyxnnnnn",{ex:"Visualizza > Terminal: la tua shell con schede, pannelli divisi, ricerca, percorsi cliccabili e immagini; solo desktop",np:"Console NppExec",st:"Pacchetto Terminus"}],
+["Strumenti per il codice","Git","ynyypnxnnp",{ex:"Righe modificate nel margine, blame inline, un pannello Git per mettere in stage file o singoli hunk, grafo dei commit, stash, rebase interattivo, worktree, un risolutore di conflitti di merge e pull request e issue di GitHub e GitLab",st:"Diff nel margine e stato; Sublime Merge per il resto",ob:"Plugin Obsidian Git",lq:"Commit automatico facoltativo"}],
+["Strumenti per il codice","Sviluppo remoto (SSH, container)","pnyynnnnnn",{ex:"Cartelle via SSH, in WSL e nei dev container, con terminale, task, git, language server e debugger in esecuzione lì. I server con Windows non sono supportati, e il profiler lì non funziona"}],
 
-["IA","Completamenti mentre scrivi","ynyynnxnnn",{zd:"Edit predictions",vs:"GitHub Copilot",ob:"Plugin della comunità"}],
-["IA","Chat e agenti","ynyynnxynx",{zd:"Pannello agente e agenti esterni",vs:"Modalità agente di Copilot",on:"Copilot in OneNote"}],
-["IA","Riscrivere e riassumere testo","ynyynyxynx",{ex:"Edit > Inline Assist (Ctrl+Maiusc+I) riscrive la selezione e mostra la modifica come diff",nt:"Scrivi, Riscrivi e Riassumi",on:"Copilot"}],
-["IA","Modelli locali (Ollama)","yxyyxpxnnx",{ex:"Il pannello agente e Inline Assist usano modelli Ollama locali",np:"Plugin IA di terze parti",zd:"Ollama e LM Studio come fornitori di modelli",vs:"Ollama tramite Manage Models",st:"Pacchetti di terze parti",nt:"Modelli sul dispositivo nei PC Copilot+; nessuna scelta del modello",ob:"Plugin della comunità",lq:"Plugin"}],
+["IA","Completamenti mentre scrivi","ynyynnxnnn",{ex:"AI Completion con GitHub Copilot, il modello aperto Zeta 2.1 di Zed o un altro modello Ollama locale, oppure un modello ospitato Claude, OpenAI, Gemini o OpenRouter con la tua chiave",zd:"Edit predictions",vs:"GitHub Copilot",ob:"Plugin della comunità"}],
+["IA","Chat e agenti","pnyynnxpnx",{ex:"Visualizza > Agent Panel, con modelli Ollama, Claude, OpenAI, Gemini o OpenRouter: legge e modifica file, con checkpoint, più lavori insieme e strumenti MCP. Dietro quello di Zed: il suo agente non può eseguire comandi, vedere gli errori dei language server, aprire pagine web né passare lavoro ad altri agenti. Agenti esterni come Claude Code possono farlo, sul desktop",zd:"Pannello agente e agenti esterni",vs:"Modalità agente di Copilot",on:"Copilot in OneNote: una chat, non un agente"}],
+["IA","Riscrivere e riassumere testo","ynyynyxynx",{ex:"Modifica > Inline Assist (Ctrl+Shift+I) riscrive la selezione o scrive al cursore, mostrato nel documento come modifica da accettare o rifiutare",nt:"Scrivi, Riscrivi e Riassumi",on:"Copilot"}],
+["IA","Modelli locali (Ollama)","yxyyxpxnnx",{ex:"L'Agent Panel e Inline Assist funzionano con Ollama, elencando ogni modello locale con dimensione, finestra di contesto e supporto agli strumenti; i completamenti possono usare anche un piccolo modello dentro NotepadEX, un download facoltativo",np:"Plugin IA di terze parti",zd:"Ollama e LM Studio come fornitori di modelli",vs:"Ollama tramite Manage Models",st:"Pacchetti di terze parti",nt:"Modelli sul dispositivo nei PC Copilot+; nessuna scelta del modello",ob:"Plugin della comunità",lq:"Plugin"}],
 ["IA","L'IA crea nuovi file","ynyynnxnnn",{ex:"Il pannello agente crea e modifica file dopo il tuo consenso; gli agenti MCP hanno lo strumento create_file",zd:"L'agente crea e modifica file",vs:"La modalità agente crea e modifica file",ob:"Plugin della comunità"}],
 
-["Note e documenti","Testo formattato o Markdown dal vivo","ynnnnpyyyy",{nt:"Formattazione Markdown con una barra degli strumenti",ob:"Live Preview",ty:"Markdown WYSIWYG senza interruzioni"}],
-["Note e documenti","Anteprima Markdown","yxyyxyynyy",{np:"Plugin MarkdownViewer++",zd:"Scheda di anteprima",vs:"Scheda di anteprima"}],
-["Note e documenti","Tabelle","ynnnnyyyyy",{nt:"Inserisci tabella, da gennaio 2026",ob:"Modifica delle tabelle in Live Preview",lq:"Viste a tabella dei blocchi con tag nella 2.0"}],
-["Note e documenti","Immagini nel documento","ynpppnyyyy",{zd:"Scheda visualizzatore di immagini",vs:"Scheda visualizzatore di immagini",st:"Scheda visualizzatore di immagini"}],
-["Note e documenti","Formule e diagrammi","ynppnnypyp",{zd:"Mermaid nell'anteprima Markdown",vs:"Formule nell'anteprima; Mermaid tramite estensione",ob:"LaTeX e Mermaid",on:"Editor di equazioni e formule a mano",ty:"MathJax 4 e Mermaid 11",lq:"LaTeX; diagrammi tramite plugin"}],
-["Note e documenti","Link tra note e backlink","ynnnnnypny",{on:"Link [[Pagina]], niente backlink"}],
-["Note e documenti","Vista a grafo","ynnnnnynny",{}],
-["Note e documenti","Tag, proprietà e query","ynnnnnypny",{ob:"Proprietà e Bases (viste database)",on:"Tag delle note e riepilogo dei tag",lq:"Tag, proprietà e query"}],
-["Note e documenti","Note giornaliere e modelli","ynnnnnyyny",{on:"Modelli di pagina",lq:"Diari"}],
-["Note e documenti","Canvas o pagina libera","ynnnnnyynp",{ob:"Canvas",on:"Ogni pagina è libera",lq:"Lavagne nella versione basata su file"}],
-["Note e documenti","Penna, registrazione audio e OCR","pnnnnnxynn",{on:"Penna e riproduzione dell'inchiostro, audio, testo dalle immagini"}],
-["Note e documenti","Web clipper","ynnnnnyynn",{}],
-["Note e documenti","Stampa o esportazione in PDF","yynxxyyyyy",{np:"Stampa nativa e NppExport",ty:"PDF, HTML, Word e altro"}],
+["Note e documenti","Testo formattato o Markdown dal vivo","ynnnnpyyyy",{ex:"Visualizza > Modifica Markdown dal vivo rende ogni riga tranne quella in modifica, immagini comprese",nt:"Formattazione Markdown con una barra degli strumenti",ob:"Live Preview",ty:"Markdown WYSIWYG senza interruzioni"}],
+["Note e documenti","Anteprima Markdown","yxyyxyynyy",{ex:"Pannello di anteprima dal vivo, desktop e app web, con immagini, formule e Mermaid; le caselle delle attività si possono spuntare",np:"Plugin MarkdownViewer++",zd:"Scheda di anteprima",vs:"Scheda di anteprima"}],
+["Note e documenti","Tabelle","ynnnnpyyyy",{ex:"File CSV ed Excel come foglio di calcolo con formule, un filtro per ogni colonna, tabelle pivot e grafici; strumenti per tabelle Markdown con Tab tra le celle",nt:"Inserisce tabelle semplici, da gennaio 2026",ob:"Modifica delle tabelle in Live Preview",lq:"Viste a tabella dei blocchi con tag nella 2.0"}],
+["Note e documenti","Immagini nel documento","ynpppnyyyy",{ex:"Le immagini compaiono nella nota con la Modifica Markdown dal vivo; quelle incollate e trascinate vengono salvate accanto. Anche una scheda di visualizzazione immagini",zd:"Scheda visualizzatore di immagini",vs:"Scheda visualizzatore di immagini",st:"Scheda visualizzatore di immagini"}],
+["Note e documenti","Formule e diagrammi","ynppnnypyp",{ex:"Formule LaTeX e Mermaid nell'anteprima Markdown",zd:"Mermaid nell'anteprima Markdown",vs:"Formule nell'anteprima; Mermaid tramite estensione",ob:"LaTeX e Mermaid",on:"Editor di equazioni e formule a mano",ty:"MathJax 4 e Mermaid 11",lq:"LaTeX; diagrammi tramite plugin"}],
+["Note e documenti","Link tra note e backlink","ynnnnnypny",{ex:"[[wiki links]] e un pannello Backlink",on:"Link [[Pagina]], niente backlink"}],
+["Note e documenti","Vista a grafo","ynnnnnynny",{ex:"Visualizza > Vista grafo dei [[wiki links]], intera o attorno a una nota"}],
+["Note e documenti","Tag, proprietà e query","pnnnnnypny",{ex:"Pannello Tag, proprietà modificate come campi, query Dataview e Obsidian Bases. Mancano le query di attività e calendario, i campi inline, le query JavaScript e i riepiloghi di Bases",ob:"Proprietà e Bases (viste database)",on:"Tag delle note e riepilogo dei tag",lq:"Tag, proprietà e query"}],
+["Note e documenti","Note giornaliere e modelli","ynnnnnyyny",{ex:"Note giornaliere, un blocco appunti e Nuovo da modello",on:"Modelli di pagina",lq:"Diari"}],
+["Note e documenti","Canvas o pagina libera","ynnnnnyynp",{ex:"Lavagne nel formato .canvas di Obsidian, con schede, note, link, gruppi e frecce",ob:"Canvas",on:"Ogni pagina è libera",lq:"Lavagne nella versione basata su file"}],
+["Note e documenti","Penna, registrazione audio e OCR","pnnnnnxynn",{ex:"Scrittura a mano con pressione della penna nelle note Markdown, registrazioni con trascrizione cliccabile, testo dalle immagini. Nessuna riproduzione dell'inchiostro, e registrazione, riproduzione e testo dalle immagini richiedono l'app desktop",on:"Penna e riproduzione dell'inchiostro, audio, testo dalle immagini"}],
+["Note e documenti","Web clipper","pnnnnnyynn",{ex:"Estensione per Chrome, Edge e Firefox che salva le pagine come Markdown; va installata a mano, perché non è negli store dei browser"}],
+["Note e documenti","Stampa o esportazione in PDF","yynxxyyyyy",{ex:"Finestra Stampa con anteprima, Stampa ora ed Esporta in PDF",np:"Stampa nativa e NppExport",ty:"PDF, HTML, Word e altro"}],
 
 ["File, sincronizzazione e cronologia","Albero di cartelle o progetto","yyyyynyyyp",{ex:"Cartella come Area di Lavoro e Pannelli Progetti",on:"Blocchi appunti e sezioni",lq:"Elenco di tutte le pagine"}],
-["File, sincronizzazione e cronologia","Creare, rinominare ed eliminare nell'albero","ynyyynyyyy",{np:"Cartella come Area di Lavoro permette solo di sfogliare"}],
+["File, sincronizzazione e cronologia","Creare, rinominare ed eliminare nell'albero","ynyyynyyyy",{ex:"Cartella come area di lavoro: nuovo file o cartella, rinomina, eliminazione nel Cestino, colori git; anche sui server SSH",np:"Cartella come Area di Lavoro permette solo di sfogliare"}],
 ["File, sincronizzazione e cronologia","Conserva il lavoro non salvato tra un avvio e l'altro","yyyyyyyypy",{ty:"Il salvataggio automatico è un'impostazione"}],
-["File, sincronizzazione e cronologia","Sincronizzazione dei documenti tra dispositivi","pnnnnnyynp",{vs:"Solo Settings Sync",ob:"Obsidian Sync (a pagamento) o qualsiasi sincronizzazione di cartelle",on:"OneDrive",lq:"Sincronizzazione nella beta 2.0"}],
-["File, sincronizzazione e cronologia","Collaborazione in tempo reale","ynyxnnnynp",{zd:"Progetti e canali condivisi",vs:"Estensione Live Share",on:"Blocchi appunti condivisi",lq:"Nella beta 2.0"}],
-["File, sincronizzazione e cronologia","Cronologia delle versioni","ynpynnyypp",{ex:"Cronologia locale di ogni salvataggio (confronto, ripristino), più git: modifiche dall'ultimo commit, cronologia e blame di un file",zd:"Tramite git",vs:"Cronologia locale in Timeline",ob:"Recupero file; Sync conserva le versioni",on:"Versioni delle pagine",ty:"Dal sistema operativo",lq:"Tramite git o sincronizzazione"}],
-["File, sincronizzazione e cronologia","Note cifrate","yxnnnnpynp",{np:"Plugin NppCrypt",ob:"Sync è cifrato end-to-end",on:"Sezioni protette da password",lq:"Sincronizzazione cifrata nella 2.0"}],
+["File, sincronizzazione e cronologia","Sincronizzazione dei documenti tra dispositivi","pnnnnnyynp",{ex:"Dropbox, Google Drive o OneDrive: documenti aperti su desktop e web, con le modifiche di righe diverse unite. Le cartelle intere si sincronizzano solo tra desktop, non sull'app web o su un telefono",vs:"Solo Settings Sync",ob:"Obsidian Sync (a pagamento) o qualsiasi sincronizzazione di cartelle",on:"OneDrive",lq:"Sincronizzazione nella beta 2.0"}],
+["File, sincronizzazione e cronologia","Collaborazione in tempo reale","pnyxnnnynp",{ex:"File > Collaborate: cifrata, con i cursori di tutti, chiamate vocali e condivisione dello schermo. Quando non è possibile una connessione diretta serve un tuo relay, e l'app web non ha terminale condiviso né canali",zd:"Progetti e canali condivisi",vs:"Estensione Live Share",on:"Blocchi appunti condivisi",lq:"Nella beta 2.0"}],
+["File, sincronizzazione e cronologia","Cronologia delle versioni","pnpynnyypp",{ex:"Tramite git, e nelle cartelle sincronizzate per 30 giorni: un comando rende una cartella un repository; modifiche dall'ultimo commit, cronologia di un file e blame",zd:"Tramite git",vs:"Cronologia locale in Timeline",ob:"Recupero file; Sync conserva le versioni",on:"Versioni delle pagine",ty:"Dal sistema operativo",lq:"Tramite git o sincronizzazione"}],
+["File, sincronizzazione e cronologia","Note cifrate","yxnnnnpynp",{ex:"File protetti da password in formato age",np:"Plugin NppCrypt",ob:"Sync è cifrato end-to-end",on:"Sezioni protette da password",lq:"Sincronizzazione cifrata nella 2.0"}],
 
 ["Personalizzazione e accessibilità","Temi","yyyyypypyy",{nt:"Chiaro e scuro",on:"Chiaro e scuro"}],
-["Personalizzazione e accessibilità","Plugin o estensioni","yyyyynyppy",{on:"Componenti aggiuntivi COM, solo Windows desktop",ty:"Solo temi e CSS"}],
-["Personalizzazione e accessibilità","Riassegnazione delle scorciatoie","yyyyynynpy",{ty:"Tramite il file di configurazione"}],
-["Personalizzazione e accessibilità","Interfaccia tradotta","yynynyyyyy",{ex:"Circa 90 lingue, le traduzioni di Notepad++",zd:"Solo inglese",st:"Solo inglese"}],
-["Personalizzazione e accessibilità","Screen reader","pypynypypp",{}],
+["Personalizzazione e accessibilità","Plugin o estensioni","pypyynyppy",{ex:"Plugin di Notepad++ su Windows, la maggior parte delle estensioni di Zed, plugin WebAssembly e script Lua. Ma vive dei cataloghi di altri editor: pochi plugin sono fatti per NotepadEX stesso, e quelli di VS Code non funzionano",on:"Componenti aggiuntivi COM, solo Windows desktop",ty:"Solo temi e CSS",zd:"Linguaggi, temi, server e debugger; le estensioni non possono aggiungere pannelli"}],
+["Personalizzazione e accessibilità","Riassegnazione delle scorciatoie","yyyyynynpy",{ex:"Tasti di scelta rapida e keymap di VS Code, Sublime Text, JetBrains ed Emacs",ty:"Tramite il file di configurazione"}],
+["Personalizzazione e accessibilità","Interfaccia tradotta","pynynyyyyy",{ex:"Menu e finestre di Notepad++ in circa 90 lingue; gran parte di ciò che NotepadEX vi aggiunge è in inglese",zd:"Solo inglese",st:"Solo inglese"}],
+["Personalizzazione e accessibilità","Screen reader","pypynypypp",{ex:"Realizzata per l'intero documento, finestre, menu, terminale e app web, ma nessuno che usi uno screen reader ha ancora confermato quanto funzioni bene"}],
 ["Personalizzazione e accessibilità","Icona nell'area di notifica","yynnnnnnnn",{}],
 ["Personalizzazione e accessibilità","Opzioni da riga di comando","yyyyynynpn",{ex:"Tutte le opzioni di Notepad++, più --diff",ob:"CLI dalla 1.12"}],
 
-["Aiuto e integrazioni","Documentazione online con ricerca","yyyyppyyyy",{ex:"notepadex.com/docs: 70 pagine con ricerca, selettore della piattaforma e screenshot; prima in inglese, traduzioni in arrivo",np:"npp-user-manual.org",st:"Pagine di riferimento senza casella di ricerca",nt:"Articoli del supporto Microsoft"}],
-["Aiuto e integrazioni","Documentazione in molte lingue","ynnnnyyypn",{ex:"Inglese e 22 traduzioni",np:"Solo inglese",zd:"Solo inglese",vs:"Solo inglese; l'interfaccia è tradotta",nt:"Supporto Microsoft in molte lingue",ob:"Guida tradotta dalla comunità",on:"Supporto Microsoft in molte lingue",ty:"Inglese e cinese"}],
+["Aiuto e integrazioni","Documentazione online con ricerca","yyyyppyyyy",{ex:"notepadex.com/docs: ogni funzione, con barra di ricerca, indice in ogni pagina e selettore di piattaforma dove Windows, macOS, Linux e app web differiscono",np:"npp-user-manual.org",st:"Pagine di riferimento senza casella di ricerca",nt:"Articoli del supporto Microsoft"}],
+["Aiuto e integrazioni","Documentazione in molte lingue","ynnnnyyypn",{ex:"Inglese e 22 traduzioni; solo gli elenchi di riferimento di comandi, scorciatoie e impostazioni sono solo in inglese",np:"Solo inglese",zd:"Solo inglese",vs:"Solo inglese; l'interfaccia è tradotta",nt:"Supporto Microsoft in molte lingue",ob:"Guida tradotta dalla comunità",on:"Supporto Microsoft in molte lingue",ty:"Inglese e cinese"}],
 ["Aiuto e integrazioni","Segnalare un problema dall'app","ynyynynynn",{ex:"? > Submit Feedback... apre una nuova segnalazione su GitHub con la versione già compilata; le segnalazioni su GitHub sono il supporto",np:"Informazioni di debug da incollare in una segnalazione",zd:"Help > File Bug Report",vs:"Help > Report Issue",nt:"Invia feedback, tramite Hub di Feedback",on:"Guida > Feedback"}],
-["Aiuto e integrazioni","Collegamenti ad altre app e servizi","ynyynnxynx",{ex:"Preferenze > Integrations: Claude e altri sette client MCP, GitHub Gist, webhook di Slack, Discord, Mattermost e Google Chat, Dropbox; context server delle estensioni",zd:"Context server MCP, fornitori di IA e host git",vs:"Server MCP ed estensioni",ob:"Plugin della comunità",on:"Outlook, Teams e Power Automate",lq:"Plugin"}],
+["Aiuto e integrazioni","Collegamenti ad altre app e servizi","pnpynnxynx",{ex:"Client MCP come Claude e Cursor, GitHub Gist, webhook per Slack, Discord, Mattermost e Google Chat, e Dropbox, Google Drive e OneDrive; molti meno di quanti ne raggiungano le estensioni di VS Code",zd:"Context server MCP, fornitori di IA e host git",vs:"Server MCP ed estensioni",ob:"Plugin della comunità",on:"Outlook, Teams e Power Automate",lq:"Plugin"}],
 ];
 const R=M.map(([a,f,c,n],i)=>({i,a,f,c:[...c],n}));
 const cats=[...new Set(R.map(r=>r.a))];
@@ -298,10 +327,10 @@ const rank=[...tot].sort((a,b)=>b-a).indexOf(tot[0])+1;
 const lacks=R.filter(r=>r.c[0]!=="y"&&r.c.some((v,j)=>j&&v==="y")).length;
 const nr=R.filter(r=>r.a==="Note e documenti"),notesOnly=nr.filter(r=>r.c[0]==="n").length;
 document.getElementById("figs").innerHTML=[
- ["hi",`${Math.round(tot[0]*100)}%`,"delle funzioni che NotepadEX ha integrate"],
+["hi",`${Math.round(tot[0]*100)}%`,"Quota di NotepadEX dell'elenco, con le funzioni parziali a metà"],
  ["",`${rank} su 10`,"la sua posizione secondo questa misura"],
  ["",R.length,"funzioni confrontate, in "+cats.length+" aree"],
- ["",lacks,"in cui un altro prodotto ce l'ha e NotepadEX no"],
+["",lacks,"dove un altro prodotto fa meglio di NotepadEX"],
  ["",`${notesOnly} su ${nr.length}`,"funzioni per note e documenti che NotepadEX non ha affatto"]
 ].map(([c,b,s])=>`<div class="fg ${c}"><b>${b}</b><span>${s}</span></div>`).join("");
 // heat grid
@@ -333,8 +362,8 @@ document.querySelectorAll("#heat button").forEach(b=>b.addEventListener("click",
  if(t)w.scrollTop=t.offsetTop-40}));
 sync();render();
 
-// gap register, updated on 23 December 2026 on develop after PR 380
-const D=[["np", "Visualizza e pannelli", "Gestione dell'aggancio", "p", "S", "I pannelli dei plugin di Notepad++ hanno aree di ancoraggio proprie e non le condividono con quelli di NotepadEX.", ""], ["np", "Plugin", "API dei plugin di Notepad++", "p", "M", "La maggior parte dei plugin funziona, ma forse non quelli che disegnano nelle finestre di Notepad++.", ""], ["zed", "Language server", "Language server nell'app web", "p", "L", "Hanno un server anche Python, gli script shell, Vue, Svelte, Astro, Markdown, XML, GraphQL, Dockerfile, Prisma ed Elm. C, C++, C#, Java, Go, Rust e circa altri 50 linguaggi sono letti per nomi, senza tipi: i loro server richiedono il programma desktop, perché un browser non può avviare programmi.", ""], ["zed", "Estensioni", "Dettagli delle estensioni oltre i nove tipi", "p", "M", "Sul desktop funziona tutto. Nell’app web funzionano i server di linguaggio e di contesto delle estensioni che richiedono solo Node.js. I programmi per un solo sistema, come quelli scritti in Rust o Go, gli adattatori di debug e le grammatiche che colorano i linguaggi richiedono il programma desktop.", ""], ["zed", "Modifica", "Mappe di tasti di base ed editor delle mappe", "p", "M", "Ci sono le scorciatoie di VS Code, Sublime Text, JetBrains ed Emacs, ma una scorciatoia non può essere limitata a un contesto.", ""], ["zed", "Modifica", "Edit predictions e Copilot", "p", "L", "Completamenti da GitHub Copilot o da modelli Ollama, Claude, OpenAI o OpenRouter. Senza le previsioni di Zed.", ""], ["zed", "IA e collaborazione", "Collaborazione in tempo reale", "p", "S", "Si condividono documenti aperti, cartelle di progetto, un terminale e lo schermo, con chiamate vocali e canali con note comuni. L’app web fa tutto questo tramite un relay proprio, tranne condividere un terminale e i canali. Un relay pubblico non è previsto.", ""], ["zed", "Area di lavoro e interfaccia", "File e interfaccia delle impostazioni", "p", "M", "settings.json copre le impostazioni di modifica; il resto è solo nelle Preferenze.", ""], ["zed", "Area di lavoro e interfaccia", "Sviluppo remoto", "p", "M", "Il debugger non gira sul server né nel container.", ""]];
+// gap register, updated on 30 December 2026 for v0.6.19
+const D=[["zed", "IA e collaborazione", "Strumenti dell'agente integrato", "p", "L", "Legge, cerca e modifica file. Non può eseguire comandi in un terminale, leggere gli errori dei language server, aprire pagine web né avviare altri agenti per una parte del lavoro, e non c'è una vista che lo segua tra i file. Agenti esterni come Claude Code portano strumenti propri, sul desktop.", ""], ["zed", "Sviluppo remoto", "Server che eseguono Windows", "m", "L", "Cartelle remote e dev container richiedono un server con Linux o macOS.", ""], ["zed", "Debugger", "Adattatori di debug inclusi nel programma", "p", "M", "Zed esegue il debug di C, C++, Go, JavaScript, PHP, Python e Rust senza estensioni. In NotepadEX l'adattatore di ogni linguaggio va prima installato come estensione, e non ce n'è uno per Java.", ""], ["zed", "Language server", "Language server nell'app web", "p", "L", "Veri language server per JavaScript e TypeScript, Python, shell, Vue, Svelte, Astro, JSON, CSS, HTML, XML, Markdown, YAML, TOML, GraphQL, Dockerfile, Prisma ed Elm, sulla cartella aperta. C, C++, C#, Java, Go, Rust e circa altri 50 linguaggi vengono letti per nomi, senza tipi: i loro server sono programmi che nessun browser può avviare.", ""], ["zed", "Estensioni", "Dettagli sulle estensioni", "p", "M", "Tutto funziona sul desktop. Nell'app web, i language server e i context server delle estensioni funzionano quando richiedono solo Node.js. Quelli che sono programmi per un solo sistema, come quelli scritti in Rust o Go, gli adattatori di debug e le grammatiche, che colorano i linguaggi di un'estensione, richiedono il programma desktop.", ""], ["zed", "IA e collaborazione", "Collaborazione in tempo reale", "p", "S", "Vengono condivisi documenti aperti, cartelle di progetto, un terminale e uno schermo, con cursori e possibilità di seguire. Chiamate vocali e canali con note condivise. L'app web lo fa tramite il tuo relay, tranne la condivisione di un terminale e i canali. Un relay pubblico non è previsto.", ""]];
 const SL={m:"Mancante",p:"Parziale",s:"Abbozzo"};
 const rg=D.map(r=>({s:r[0],a:r[1],f:r[2],st:r[3],e:r[4],n:r[5],ev:r[6]}));
 let RF="";

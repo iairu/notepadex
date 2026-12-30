@@ -14,21 +14,42 @@ description: Inštalujte doplnky Notepad++ na Windowse cez Správu doplnkov, pou
 <tr><td>MIME Tools</td><td>Kódovanie a dekódovanie Base64 (s doplnením, po riadkoch, striktne, bezpečne pre URL), Quoted-printable, kódovanie a dekódovanie URL, dekódovanie SAML</td></tr>
 <tr><td>Converter</td><td>ASCII na HEX, HEX na ASCII a Conversion Panel medzi ASCII a desiatkovou, šestnástkovou, osmičkovou a dvojkovou sústavou</td></tr>
 <tr><td>NppExport</td><td>Export do RTF alebo HTML, alebo kopírovanie RTF, HTML či oboch do schránky, s farbami syntaxe</td></tr>
+<tr><td>Pixel Cats</td><td>Tri mačky pobehujúce v spodnej časti editora a za ukazovateľom myši, vedľa textu, kde je miesto, a pred ním, kde vypĺňa šírku: <b>Tiny Chasers</b> alebo <b>Cherry Blossom Scene</b> s priehľadným pozadím. Spočiatku vypnuté; vypnuté <b>Let Them Run</b> ich necháva sedieť a <b>Change Less Often</b> ich necháva dlhšie odpočívať medzi behmi</td></tr>
+<tr><td>Power Mode Effects</td><td>Efekty pri písaní: Screen Shake, Sparks, Explosions on Delete, Shockwaves on New Line, Flames od komba 10, Fireworks pri každých 25, Fiesta Opening (ohňostroj, konfety a serpentíny z textového kurzora pri zapnutí, pri štarte NotepadEX so zapnutým a pri každom kombe 100), Confetti on Save a Combo Counter. <b>Turn On Power Mode</b> zapína celú vec a každý efekt má vlastný prepínač. Spočiatku vypnuté</td></tr>
 </tbody>
 </table>
-<p>Pracujú s výberom, alebo s celým dokumentom, keď nie je nič vybrané, v desktopovom programe aj vo webovej aplikácii.</p>
+<p>MIME Tools, Converter a NppExport pracujú s výberom, alebo s celým dokumentom, keď nič nie je vybrané, v desktopovom programe aj vo webovej aplikácii.</p>
+
+<h2 id="built-into-notepadex">Pluginy, ktoré už nepotrebujete</h2>
+<p>NotepadEX robí sám to, čo pridávajú mnohé pluginy Notepad++. Plugins Admin na Windowse ich zobrazuje ako <b>Built In</b> v stĺpci <b>Typ</b> karty <b>Available</b>. Vyberte niektorý a pole pod zoznamom povie, kde funkcia je; <b>Open Built-In</b> tam prejde. Niekoľko, napríklad tie, ktoré menia text, len uvádza, kde sú.</p>
+<table>
+<thead><tr><th>Doplnok</th><th>V NotepadEX</th></tr></thead>
+<tbody>
+<tr><td>ComparePlus</td><td><b>Zobraziť &gt; Compare</b></td></tr>
+<tr><td>Explorer, FileFinder, NavigateTo</td><td><b>Zobraziť &gt; Priečinok ako pracovný priestor</b> a <b>Súbor &gt; Go to File</b></td></tr>
+<tr><td>Markdown Panel, MarkdownReader a ďalšie náhľady Markdown</td><td><b>Zobraziť &gt; Markdown Preview</b></td></tr>
+<tr><td>JSON Viewer, XML Tree, XML Navigator</td><td><b>Zobraziť &gt; Data Tree</b></td></tr>
+<tr><td>CSV Visual Editor, xsvViewer++</td><td><b>Zobraziť &gt; CSV Table View</b></td></tr>
+<tr><td>GitSCM</td><td><b>Zobraziť &gt; Git &gt; Git Panel</b></td></tr>
+<tr><td>NppVim, VSCode Keymap NPP</td><td><b>Nastavenia &gt; Predvoľby &gt; Keymap</b></td></tr>
+<tr><td>HEX-Editor, DSpellCheck, LuaScript, Mime tools, Npp Converter, NppExport</td><td>Ponuka <b>Doplnky</b></td></tr>
+</tbody>
+</table>
+<p>Ak uprednostňujete plugin, kliknite na <b>Install Anyway</b>. Pluginy, ktoré už máte, fungujú ďalej a naďalej dostávajú aktualizácie. Pluginy, ktoré robia aj niečo, čo NotepadEX nerobí, napríklad NppFTP, NppExec, JSON Tools a XML Tools, sa inštalujú ako predtým.</p>
 
 <h2 id="dll">DLL doplnkov Notepad++</h2>
 <div class="os">
 <div data-os="windows" data-label="Windows">
 <ol class="steps" data-howto="Nainštalujte doplnok Notepad++ do NotepadEX">
 <li>Zvoľte <b>Doplnky &gt; Správa doplnkov...</b>.</li>
-<li>Karta <b>Dostupné</b> uvádza doplnky z vlastného zoznamu doplnkov Notepad++ pre váš procesor (x64 alebo ARM64). Zaškrtnite tie, ktoré chcete, a kliknite na <b>Inštalovať</b>.</li>
-<li>Reštartujte NotepadEX. Doplnky sa objavia v ponuke <b>Doplnky</b> s vlastnými príkazmi a nastaveniami.</li>
+<li>Karta <b>Available</b> vypisuje pluginy z vlastného zoznamu pluginov Notepad++ pre váš procesor (x64 alebo ARM64). Zaškrtnite tie, ktoré chcete, a kliknite na <b>Inštalovať</b>. Pri plugine označenom <b>Built In</b> pozrite <a href="#built-into-notepadex">nižšie</a>.</li>
+<li>Reštartujte NotepadEX. Pluginy sa objavia v ponuke <b>Doplnky</b> pod <b>Notepad++ Plugins</b> s vlastnými príkazmi a nastaveniami.</li>
 </ol>
 <p>Karta <b>Aktualizácie</b> ponúka novšie verzie a <b>Nainštalované</b> uvádza, čo máte, pripravené na odstránenie. Ak chcete pridať DLL doplnku, ktorú ste si stiahli sami, vložte ju do <code>plugins\&lt;Name&gt;\&lt;Name&gt;.dll</code> v priečinku uvedenom nižšie a reštartujte.</p>
 <p>Doplnky sa načítavajú z priečinka <code>plugins</code> vedľa <code>notepadex.exe</code>, ako v Notepad++, a z <code>%APPDATA%\NotepadEX\plugins</code>, kam ich inštaluje Správa doplnkov. Ich nastavenia sa ukladajú do <code>%APPDATA%\NotepadEX\plugins\Config</code>.</p>
-<div class="callout"><p>NotepadEX odpovedá na API doplnkov Notepad++ (správy <code>NPPM_*</code> a Scintilla <code>SCI_*</code>) sám, bez okna Scintilla. Väčšina doplnkov funguje. Ak sa niektorý správa zle, spustite raz <code>notepadex -noPlugin</code> a <a href="{{newissue}}">dajte nám vedieť v issue</a>.</p></div>
+<p>Panely pluginov sa ukotvujú ako panely NotepadEX: ťahajte ho za titulok na inú stranu, na iný panel, aby zdieľal jeho miesto ako karta, alebo von z okna, aby plával. Dvojité kliknutie na titulok plávajúceho ho opäť ukotví. Panely, ktoré boli otvorené, sa pri ďalšom štarte vrátia.</p>
+<p>Plugin môže namiesto textu zobraziť aj niečo vlastné, napríklad HexEditor so svojím <b>View in HEX</b>. Bajty, ktoré tam upravíte, sú bajty, ktoré sa uložia.</p>
+<div class="callout"><p>NotepadEX odpovedá na plugin API Notepad++ (správy <code>NPPM_*</code> a správy Scintilla <code>SCI_*</code>) sám, bez editora Scintilla. Väčšina pluginov funguje, aj tie, ktoré kreslia priamo na text a nemajú vlastné okno. Ak sa niektorý správa zle, spustite raz s <code>notepadex -noPlugin</code> a <a href="{{newissue}}">dajte nám vedieť v issue</a>.</p></div>
 </div><!-- /panel -->
 <div data-os="mac,linux" data-label="macOS a Linux">
 <p>Doplnky Notepad++ sú DLL pre Windows, preto nemôžu bežať na macOS ani Linuxe. Vstavané doplnky uvedené vyššie tam sú a <a href="/docs/extensions/zed-extensions/">rozšírenia pre Zed</a> zvládnu väčšinu toho, čo robia ostatné doplnky. Správa doplnkov na týchto systémoch zobrazuje a inštaluje rozšírenia pre Zed.</p>
@@ -38,3 +59,27 @@ description: Inštalujte doplnky Notepad++ na Windowse cez Správu doplnkov, pou
 </div><!-- /panel -->
 </div><!-- /os -->
 <p>V Správe doplnkov sú rozšírenia pre Zed vedľa DLL: register rozšírení plní karty <b>Dostupné</b> a <b>Aktualizácie</b> a rozšírenia, ktoré sa nedajú načítať, sú v karte <b>Nekompatibilné</b>. <b>Nastavenia &gt; Import &gt; Importovať doplnky (Zed)...</b> nainštaluje rozšírenie z priečinka so súborom <code>extension.toml</code>.</p>
+
+<h2 id="separate">Keď plugin Notepad++ spadne</h2>
+<p>Každý plugin beží vo vlastnom procese, takže jeho pád nezatvorí NotepadEX. NotepadEX vás upozorní, pokračuje bez pluginu a pri ďalšom štarte ho znova načíta. Plugin, ktorý musí byť vnútri NotepadEX, napríklad HexEditor, beží tam. Keď NotepadEX nájde iný taký, požiada vás o reštart.</p>
+<p>Ak pluginu niečo chýba alebo je pri veľkých dokumentoch pomalý, vyberte ho na karte <b>Installed</b>, kliknite na <b>Run Inside</b> a reštartujte. Pád tohto pluginu potom zatvorí aj NotepadEX. <b>Run Separately</b> to vráti.</p>
+
+<h2 id="limits">Obmedzenie toho, čo plugin smie otvoriť</h2>
+<p>Na Windowse dokáže NotepadEX plugin obmedziť na váš pracovný priestor a vlastné priečinky pluginov. Ostatné dokumenty, SSH kľúče, uložené heslá a prehliadače preňho zostanú zatvorené. Používa sa rovnaký používateľ Windows ako pri <a href="/docs/files/workspace-and-projects/#program-access">Program Access</a>: zvoľte <b>Súbor &gt; Program Access...</b> a raz stlačte <b>Set Up...</b>.</p>
+<ul>
+<li><b>Pluginy, ktoré už máte, nie sú obmedzené.</b> Ak chcete niektorý obmedziť, zaškrtnite jeho políčko v <b>Súbor &gt; Program Access...</b> a reštartujte NotepadEX.</li>
+<li><b>Pluginy pridané po Set Up sú obmedzené</b> a NotepadEX to povie pri prvom spustení každého z nich. Pluginy, o ktorých je známe, že potrebujú vaše ostatné súbory alebo programy, napríklad NppExec, PythonScript, Explorer a ComparePlus, sa vynechávajú.</li>
+<li>Ak obmedzenému pluginu niečo chýba, zrušte jeho zaškrtnutie, alebo mu otvorte ďalší priečinok cez <b>Allow a Folder...</b> a reštartujte.</li>
+<li>Keď obmedzený plugin požiada NotepadEX o otvorenie či uloženie súboru inde, NotepadEX sa vás najprv opýta.</li>
+<li>Ak chcete obmedziť, kam sa plugin pripája, zvoľte vedľa neho <b>Only these sites</b>. Prázdny zoznam nepovolí nič. Dovtedy sa smie pripojiť na ľubovoľnú stránku.</li>
+</ul>
+<p>Čo treba vedieť:</p>
+<ul>
+<li>Plugin, ktorý beží vnútri NotepadEX, napríklad HexEditor, obmedziť nemožno.</li>
+<li>Obmedzený plugin beží ako iný používateľ Windows. Jeho dialógy súborov začínajú v priečinkoch tohto používateľa a nenájde nastavenia, ktoré ukladal do vašej časti registra.</li>
+<li>Otvára priečinky, ktoré boli v pracovnom priestore pri štarte NotepadEX. Po neskoršom pridaní priečinka reštartujte.</li>
+<li>Všetky pluginy zdieľajú jeden priečinok nastavení, takže obmedzený plugin môže čítať, čo tam iný uložil.</li>
+<li>Plugin, ktorý je obmedzený na niektoré stránky a nepozná proxy, sa nepripojí vôbec.</li>
+<li>Obmedzené pluginy sa nespustia, kým NotepadEX beží ako správca.</li>
+<li>Obmedzenia chránia vaše súbory pred chybami a zvedavosťou pluginu. Nezastavia plugin vytvorený na škodenie: vidí dokumenty, ktoré máte otvorené, a môže používať ponuky a klávesy NotepadEX rovnako ako vy.</li>
+</ul>

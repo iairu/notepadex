@@ -9,7 +9,7 @@ description: Зареєструйте власний безкоштовний з
 
 <h2>Реєстрація застосунку</h2>
 <ol class="steps" data-howto="Використання власного застосунку Dropbox для синхронізації NotepadEX">
-<li>У NotepadEX виберіть <b>Налаштування &gt; Dropbox Sync...</b> і відкрийте <b>Your own Dropbox app</b>. Якщо Dropbox під'єднано, спершу натисніть <b>Unlink</b>: застосунок можна змінити лише тоді, коли під'єднання немає.</li>
+<li>У NotepadEX виберіть <b>Settings &gt; Cloud Sync...</b> і відкрийте <b>Your own Dropbox app</b>. Якщо Dropbox під’єднано, спершу <b>Unlink</b>: застосунок можна змінити лише у від’єднаному стані.</li>
 <li>Відкрийте <a href="https://www.dropbox.com/developers/apps/create" rel="noopener">Dropbox App Console</a> і створіть застосунок із <b>Scoped access</b>, <b>App folder</b> і назвою без слова «Dropbox», наприклад <code>NotepadEX sync Alex</code>.</li>
 <li>На вкладці <b>Permissions</b> позначте <code>files.metadata.read</code>, <code>files.content.read</code> і <code>files.content.write</code>, а потім натисніть <b>Submit</b>.</li>
 <li>На вкладці <b>Settings</b> у розділі <b>OAuth 2 &gt; Redirect URIs</b> додайте обидві адреси точно так, як їх показує NotepadEX (скористайтеся кнопками <b>Copy</b>): <code>http://127.0.0.1:48735/</code> і <code>https://www.notepadex.com/app/</code>. Залиште <b>Allow public clients (Implicit Grant &amp; PKCE)</b> дозволеним. Секрет застосунку не потрібен.</li>

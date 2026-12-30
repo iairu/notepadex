@@ -1,0 +1,31 @@
+<!--
+title: Fájlelőzmények gittel
+seo: Fájlelőzmények gittel
+description: A NotepadEX a fájljai előzményeit a gitre bízza. Egy paranccsal tegyen git-tárolóvá egy mappát, commitolja a munkáját, és térjen vissza korábbiakra.
+-->
+<p>A NotepadEX maga nem őriz másolatot a mentéseiről: ezt a <a href="/docs/code/git/">git</a> jobban végzi. A(z) <b>Initialize Git Repository</b> előkészít egy mappát hozzá.</p>
+
+<h2>Miért a git</h2>
+<ul>
+<li>A commit a teljes mappa verziója, a törölt fájlokkal együtt, nem egyetlen fájlé.</li>
+<li>Ön dönti el, mi egy verzió, és leírja, mi változott.</li>
+<li>A verziók nem járnak le, és nincs a NotepadEX-ből adódó méretkorlátjuk.</li>
+<li>Az előzményeket szerverre, például GitHubra másolhatja, és más programok is olvassák.</li>
+</ul>
+
+<h2>Előzmények indítása</h2>
+<ol class="steps">
+<li>Telepítse a <a href="https://git-scm.com/downloads">gitet</a>, ha még nincs.</li>
+<li>Nyissa meg a mappa egyik fájlját, vagy magát a mappát a(z) <b>Fájl &gt; Mappa megnyitása munkaterületként</b> paranccsal.</li>
+<li>Válassza a(z) <b>Fájl &gt; Initialize Git Repository...</b> parancsot. A gomb a Git panelen és az Explorer <b>Timeline</b> része alatt is megvan.</li>
+<li>Ellenőrizze az ablakban a mappát, és kattintson a(z) <b>Initialize</b> gombra. Ez egy rejtett <code>.git</code> mappát ad hozzá, a fájljain semmit nem változtat.</li>
+<li>A Git panelen írjon be egy üzenetet, és kattintson a(z) <b>Commit All</b> gombra. Ez az első verzió.</li>
+</ol>
+<p>Semmi nem marad meg, amíg nem commitol, ezért commitoljon, amikor vissza szeretne tudni térni.</p>
+
+<h2>Korábbi verziók megtekintése</h2>
+<p>A(z) <b>Nézet &gt; Git &gt; History of Current File</b> a fájlt módosító commitokat sorolja fel, a(z) <b>Diff of Current File</b> pedig azt mutatja, mit változtatott az utolsó óta. A többit a <a href="/docs/code/git/">Git</a> oldal írja le.</p>
+
+<h2>A régebbi NotepadEX által őrzött verziók</h2>
+<p>A 0.6.7-es verzióig a NotepadEX minden mentésről másolatot őrzött, Local History néven. Ezek a másolatok nem törlődnek: közönséges fájlok a beállítások mappájának <code>history</code> mappájában. Minden benne lévő mappában a(z) <code>entries.json</code> megnevezi a fájlt, amelyről a másolatok készültek. Törölje a(z) <code>history</code> mappát, ha nincs rájuk szüksége.</p>
+<div class="callout"><p>A git a gépén lévő program, ezért ez az asztali programban van, a webalkalmazásban nincs.</p></div>

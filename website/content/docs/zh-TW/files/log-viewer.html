@@ -1,0 +1,50 @@
+<!--
+title: 記錄檔檢視器
+nav: 記錄檔檢視器
+seo: 記錄檔檢視器：層級、篩選與合併記錄
+description: 在 NotepadEX 中即時追蹤記錄檔：各行依記錄層級上色、用篩選和醒目提示規則聚焦重點、直接跳至指定的時間、依時間戳記合併多個記錄檔，並且能處理經過輪替的記錄檔案。
+-->
+<p>記錄檔檢視器以顏色顯示記錄檔的各個層級，並在檔案寫入時持續追蹤。它能隱藏不需要的行、跳至某個時間，並依時間戳記順序把多個記錄排在一起。</p>
+<figure><img src="/docs-img/log-viewer.webp" alt="記錄檔檢視器中合併的兩個記錄，錯誤為紅色、警告為黃色，行的上方有時間軸"><figcaption>依時間合併的兩個記錄。</figcaption></figure>
+
+<h2>開啟記錄</h2>
+<ol class="steps" data-howto="在 NotepadEX 記錄檔檢視器中開啟記錄">
+<li>開啟記錄檔。</li>
+<li>選擇 <b>檢視 &gt; Log Viewer</b>。</li>
+<li>新的行在寫入時即顯示。向上捲動後畫面會停在原處；<kbd>Ctrl</kbd>+<kbd>End</kbd> 回到結尾。</li>
+<li>選擇 <b>Open as Text</b> 返回編輯器，並停在你所選的行。</li>
+</ol>
+<p>檢視器使用<a href="/docs/files/monitoring/">監看（tail -f）</a>：<b>Follow</b> 核取方塊可關閉或開啟它。若要讓所有 <code>.log</code> 檔案都以這種方式開啟，請在 <b>Highlight...</b> 底下勾選 <b>Open .log files in the log viewer</b>。</p>
+
+<h2>只顯示重要內容</h2>
+<ul>
+<li><b>層級。</b>頂端的按鈕統計 fatal、error、warning、info、debug 和 trace 項目的數量。按一下某個按鈕即可隱藏該層級，<kbd>Ctrl</kbd>+按一下則只顯示它。</li>
+<li><b>文字。</b> 在 <b>Filter lines</b> 中輸入即可只看相符的行，可用一般文字或規則運算式。<b>Keep</b> 把篩選加入下方那一列，<b>隱藏</b> 排除相符的行。保留多個篩選時，只要符合其中任何一個就顯示該行。</li>
+<li><b>時間。</b> 在時間軸上拖曳即可只看該段，或在某行上按右鍵選擇 <b>Hide Lines Before This Time</b> 或 <b>Hide Lines After This Time</b>。</li>
+</ul>
+<p>堆疊追蹤屬於它上方的項目：顏色相同，篩選時一起顯示或隱藏。在某個字詞上按右鍵可依它篩選、醒目提示或尋找。<b>Show This Line without Filters</b> 顯示某行前後發生了什麼。</p>
+
+<h2>醒目提示規則</h2>
+<p><b>Highlight...</b> 開啟規則，這些規則會在每個記錄中為文字或整行上色。每條規則有自己的色彩，可以是規則運算式。兩條規則相符同一段文字時，以第一條為準。</p>
+
+<h2>跳至某個時間</h2>
+<p>按 <kbd>Ctrl</kbd>+<kbd>G</kbd> 並輸入：</p>
+<table>
+<thead><tr><th>輸入</th><th>要前往</th></tr></thead>
+<tbody>
+<tr><td><code>15:30</code></td><td>你目前所看那一天的該時間</td></tr>
+<tr><td><code>2026-12-22 15:30</code></td><td>日期與時間</td></tr>
+<tr><td><code>+5m</code>, <code>-1h30m</code></td><td>比所選行晚或早</td></tr>
+<tr><td><code>120</code></td><td>行號</td></tr>
+</tbody>
+</table>
+<p>在時間軸上按一下即可前往該時刻。<b>錯誤</b> 按鈕可在錯誤之間逐一移動。</p>
+
+<h2>同時查看多個記錄</h2>
+<p><b>Add Log</b> 加入檔案或開啟中的文件。它們的行依時間戳記合併，邊界中標示各自的記錄名稱。按一下記錄名稱可隱藏它、移除它，或在它的時鐘不準時調整時間偏移。</p>
+<p>可辨識常見的時間戳記格式，包括 ISO 8601、syslog、Apache、nginx、JSON lines 和 Unix 時間。沒有時區的時間戳記視為本地時間。</p>
+
+<h2>輪替的記錄</h2>
+<p>當記錄被重新命名，或清空後重新開始時，檢視器會把舊檔案讀到結尾，再接著讀新檔案；切換處有一行標記。若要查看 <code>app.log.1</code> 或 <code>app.log.2.gz</code> 這類較舊檔案的內容，請按一下記錄名稱並選擇 <b>Load Older Files</b>。</p>
+<p>非常大的記錄只顯示最後 256 MB。</p>
+<div class="callout"><p>網頁版顯示的是你開啟的記錄副本，無法追蹤磁碟上的檔案，也無法載入較舊的檔案。</p></div>

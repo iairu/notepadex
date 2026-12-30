@@ -218,7 +218,9 @@ pub fn chord_frame(app: &mut App, ctx: &egui::Context, commands: &mut Vec<i32>) 
                     app.chords.pending = None;
                     continue;
                 }
-                if modifiers.ctrl || modifiers.command {
+                // (Control with a digit comes as Alt with it on a Mac)
+                let digit = shortcuts::mac::on_control(*modifiers, Some(*key));
+                if modifiers.ctrl || modifiers.command || digit {
                     match ctrl_char(*key) {
                         // Ctrl+G cancels, as in Emacs
                         Some('g') if emacs => {

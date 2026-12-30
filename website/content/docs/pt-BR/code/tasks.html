@@ -13,7 +13,7 @@ description: Execute builds, testes e scripts como tarefas no NotepadEX, com tas
 <li><b>Executar &gt; Rerun Last Task</b> executa a última novamente.</li>
 <li><b>Executar &gt; Stop Task</b> interrompe a que está em execução.</li>
 </ul>
-<p>A saída da tarefa aparece no painel do <a href="/docs/code/terminal/">terminal</a>, marcada com ▶ enquanto roda, ✓ quando teve sucesso e ✗ quando falhou.</p>
+<p>A saída da tarefa aparece no painel do <a href="/docs/code/terminal/">terminal</a>, marcada com ▶ enquanto roda, ✓ quando teve sucesso e ✗ quando falhou. <b>(restricted)</b> ao lado do nome significa que ela roda no <a href="/docs/files/workspace-and-projects/#restricted-mode">Modo Restrito</a>, como acontece em uma pasta na qual você não confiou.</p>
 
 <h2>Erros no editor</h2>
 <p>Quando uma tarefa escreve um erro com arquivo e linha, o NotepadEX o sublinha nesse arquivo: erros em vermelho, avisos em amarelo. Deixe o ponteiro sobre ele para ver a mensagem. <b>Plugins &gt; Language Server &gt; Show Problems</b> lista os de todos os arquivos junto com o que os servidores de linguagem relatam, e a barra de status mostra a contagem.</p>
@@ -78,7 +78,7 @@ description: Execute builds, testes e scripts como tarefas no NotepadEX, com tas
 <p>Uma extensão que adiciona uma linguagem pode trazer tarefas para ela em <code>languages/&lt;name&gt;/tasks.json</code>, no formato do Zed. Elas aparecem para documentos nessa linguagem enquanto a extensão está ativada.</p>
 
 <h2>Tarefas no aplicativo web</h2>
-<p>O aplicativo web executa JavaScript no navegador, em um worker em segundo plano. Um comando avulso é executado como JavaScript, e uma tarefa que executa <code>node</code>, <code>deno</code>, <code>bun</code> em um documento aberto executa esse documento. A saída aparece em uma aba própria, e <b>Executar &gt; Stop Task</b> a interrompe. O navegador não tem pastas de projeto, então as tarefas vêm de documentos abertos chamados <code>tasks.json</code>; <b>Executar &gt; Edit Project Tasks</b> cria um.</p>
+<p>O aplicativo web executa JavaScript no navegador, em um worker em segundo plano. Um comando avulso roda como JavaScript, e uma tarefa que executa <code>node</code>, <code>deno</code> ou <code>bun</code> sobre um documento aberto executa esse documento. A saída aparece em uma aba própria, e <b>Executar &gt; Stop Task</b> a para. As tarefas vêm de documentos abertos chamados <code>tasks.json</code>; <b>Executar &gt; Edit Project Tasks</b> cria um.</p>
 
 <h2>O menu Executar clássico</h2>
 <p><b>Executar &gt; Executar</b> (<kbd>F5</kbd>) é o do Notepad++: digite um comando com variáveis como <code>$(FULL_CURRENT_PATH)</code> e execute-o, ou use <b>Salvar</b> para guardá-lo com um nome e um atalho no fim do menu Executar. Esses comandos iniciam um programa e não mostram a saída dele; as tarefas mostram.</p>

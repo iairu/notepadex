@@ -1426,6 +1426,7 @@ impl App {
         crate::drives::start(ctx);
         ctx.add_plugin(crate::a11y::Outputs::default());
         crate::shortcuts::mac::start(ctx);
+        ctx.add_plugin(crate::shortcuts::mac::Characters::default());
         #[cfg(target_arch = "wasm32")]
         crate::a11y_web::start(ctx);
         ctx.add_plugin(crate::conceal::Conceal);
@@ -1495,7 +1496,8 @@ impl App {
                 text.push('+');
             }
             if *alt {
-                text.push_str("Alt+");
+                let control = crate::shortcuts::mac::on_control(modifiers, vk_name_to_key(vk));
+                text.push_str(if control { "Control+" } else { "Alt+" });
             }
             if *shift {
                 text.push_str("Shift+");
