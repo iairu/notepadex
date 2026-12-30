@@ -1,0 +1,37 @@
+<!--
+title: Szinkronizált mappák
+seo: Mappák szinkronizálása számítógépek között
+description: Tartsa egész mappáit egyformán minden számítógépén Dropboxon, Google Drive-on vagy OneDrive-on át, összefésült módosításokkal és régi verziókkal.
+-->
+<p>A felhőszinkronizálás a <i>nyitott</i> dokumentumokat tartja meg minden eszközön, és ha bezár egyet, az eltűnik a felhőből. A <b>szinkronizált mappák</b> azokra a fájlokra valók, amelyeket mindig mindenhol szeretne: egy jegyzetmappa, egy szkriptgyűjtemény. Akkor is szinkronizálódnak, ha nincsenek megnyitva. Ez az asztali programban működik, a webalkalmazásban nem.</p>
+<figure><img src="/docs-img/synced-folders.webp" alt="A Cloud Sync ablak két szinkronizált mappával: a Notes naprakész ezen az eszközön, a Shapes-t pedig egy másik számítógép osztja meg, és ez a Sync Here gombbal veheti át"><figcaption>Két szinkronizált mappa a Cloud Sync ablakban.</figcaption></figure>
+
+<h2 id="add">Mappa szinkronizálása</h2>
+<ol class="steps" data-howto="Mappa szinkronizálása számítógépek között a NotepadEX-szel">
+<li>Kapcsoljon össze egy szolgáltatást a(z) <b>Beállítások &gt; Cloud Sync...</b> ablakban, a <a href="/docs/sync/dropbox-sync/">Dropbox-szinkronizálás</a> vagy a <a href="/docs/sync/google-drive-onedrive/">Google Drive és OneDrive</a> oldalon leírtak szerint.</li>
+<li>A(z) <b>Synced Folders</b> alatt kattintson a(z) <b>Mappa hozzáadása...</b> gombra, és válassza ki a mappát.</li>
+<li>A többi, ugyanahhoz a fiókhoz kapcsolt számítógépén a mappa ugyanabban az ablakban szerepel. Kattintson a(z) <b>Sync Here...</b> gombra, és válassza ki, hová kerüljön. Ha azon a helyen más fájlok vannak, a mappa ott saját új mappát kap.</li>
+</ol>
+<p>A fájlok addig szinkronizálódnak, amíg a NotepadEX fut. Egy nagy mappa első alkalommal eltart egy ideig; az ablak megmondja, hány fájl van hátra.</p>
+
+<h2 id="both">Módosítások két számítógépen</h2>
+<p>A szöveg különböző soraiban végzett módosítások összefésülődnek. Ha mindkét számítógép ugyanazokat a sorokat módosította, semmi nem vész el: az egyik verzió megtartja a nevet, a másik mellette van <code>name (conflicted copy, computer)</code> néven. Az egyik számítógépen módosított, a másikon törölt fájl megmarad.</p>
+<p>Ha a fájl meg van nyitva, a lapja kérdés nélkül átveszi az új szöveget, és összefésüli azzal, amit még nem mentett.</p>
+
+<h2 id="versions">Régebbi verziók</h2>
+<p>A(z) <b>Older Versions...</b> a mappa fájljait sorolja fel, a törölteket is. Válasszon egyet egy régebbi verzió megnyitásához, a fájllal való összehasonlításához vagy visszaállításához. A verziók minden számítógépen 30 napig maradnak meg, fájlonként legfeljebb 50. A 4 MB-nál nagyobb és a nem szöveges fájlokból csak a lecserélés vagy törlés előtti marad meg.</p>
+
+<h2 id="left-out">Mi marad ki</h2>
+<ul>
+<li>A(z) <code>.git</code>, <code>.hg</code>, <code>.svn</code>, <code>.jj</code> és <code>node_modules</code> mappák, és minden, amit a mappa <code>.gitignore</code> fájlja megnevez.</li>
+<li>Az ablakban beállított méretkorlát fölötti fájlok, és a nem minden rendszeren engedélyezett nevek, például <code>a:b.txt</code>. Az ablak a(z) <b>Not synced</b> alatt sorolja fel őket.</li>
+<li>Üres mappák és linkek.</li>
+</ul>
+
+<h2 id="stop">A szinkronizálás leállítása</h2>
+<ul>
+<li>A(z) <b>Stop Syncing</b> ezen a számítógépen állítja le. A fájlok itt és a felhőben maradnak.</li>
+<li>A(z) <b>Eltávolítás...</b> kiveszi a mappát a felhőből. Minden számítógép megtartja a fájljait, és leállítja a szinkronizálásukat.</li>
+<li>A(z) <b>Unlink</b> leállítja a számítógép összes szinkronizált mappáját.</li>
+</ul>
+<p>Ha egy meghajtó nincs csatlakoztatva, semmi nem törlődik. Ha egy mappa összes fájlja hirtelen eltűnik, a NotepadEX megkérdezi, visszahozza-e őket, vagy törölje mindenhol.</p>

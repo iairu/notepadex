@@ -11,7 +11,10 @@ pub static ANNOTATIONS_STR: &str = include_str!("../../annotations.json");
 /// An in-memory database that contains everything necessary to parse and analyze English text.
 ///
 /// See also: [`super::FstDictionary`] and [`super::MutableDictionary`].
-#[blanket(derive(Arc, Ref))]
+// NotepadEX: one by one. The macro writes several in an order that changes with
+// every build (NOTEPADEX.md).
+#[blanket(derive(Arc))]
+#[blanket(derive(Ref))]
 pub trait Dictionary: Send + Sync {
     /// Check if the dictionary contains any capitalization of a given word.
     fn contains_word(&self, word: &[char]) -> bool;

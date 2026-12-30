@@ -9,7 +9,7 @@ description: Registreer een eigen gratis Dropbox-app en geef NotepadEX de sleute
 
 <h2>Je app registreren</h2>
 <ol class="steps" data-howto="Je eigen Dropbox-app gebruiken voor synchronisatie met NotepadEX">
-<li>Kies in NotepadEX <b>Instellingen &gt; Dropbox Sync...</b> en open <b>Your own Dropbox app</b>. Is Dropbox gekoppeld, klik dan eerst op <b>Unlink</b>: de app kan alleen worden gewijzigd als er niets gekoppeld is.</li>
+<li>Kies in NotepadEX <b>Settings &gt; Cloud Sync...</b> en open <b>Your own Dropbox app</b>. Is Dropbox gekoppeld, klik dan eerst op <b>Unlink</b>: de app kan alleen worden gewijzigd als er niet is gekoppeld.</li>
 <li>Open de <a href="https://www.dropbox.com/developers/apps/create" rel="noopener">Dropbox App Console</a> en maak een app met <b>Scoped access</b>, <b>App folder</b> en een naam zonder "Dropbox", bijvoorbeeld <code>NotepadEX sync Alex</code>.</li>
 <li>Vink op het tabblad <b>Permissions</b> <code>files.metadata.read</code>, <code>files.content.read</code> en <code>files.content.write</code> aan en klik op <b>Submit</b>.</li>
 <li>Voeg op het tabblad <b>Settings</b>, onder <b>OAuth 2 &gt; Redirect URIs</b>, beide adressen toe precies zoals NotepadEX ze toont (gebruik de knoppen <b>Copy</b>): <code>http://127.0.0.1:48735/</code> en <code>https://www.notepadex.com/app/</code>. Laat <b>Allow public clients (Implicit Grant &amp; PKCE)</b> op toegestaan staan. Er is geen app secret nodig.</li>

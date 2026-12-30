@@ -9,7 +9,7 @@ description: Cari dan ganti di NotepadEX: dialog Temukan dan opsinya, mode Norma
 <ol class="steps" data-howto="Mencari teks di NotepadEX">
 <li>Tekan <kbd>Ctrl+F</kbd>.</li>
 <li>Ketik apa yang dicari di <b>Temukan apa</b>. Pencarian sebelumnya ada di daftarnya.</li>
-<li>Klik <b>Temukan Selanjutnya</b> atau tekan <kbd>Enter</kbd>. Setiap tekanan menuju ke temuan berikutnya.</li>
+<li>Klik <b>Temukan Selanjutnya</b> atau tekan <kbd>Enter</kbd>. Setiap tekanan menuju temuan berikutnya, dan <kbd>Ctrl+Enter</kbd> ke yang sebelumnya.</li>
 <li>Tutup dialog dengan <kbd>Esc</kbd>, lalu lanjutkan dengan <kbd>F3</kbd> (berikutnya) dan <kbd>Shift+F3</kbd> (sebelumnya).</li>
 </ol>
 <p>Tombol lain di tab Temukan:</p>
@@ -27,6 +27,7 @@ description: Cari dan ganti di NotepadEX: dialog Temukan dan opsinya, mode Norma
 <tr><td>Cocokkan besar/kecil</td><td>Membedakan huruf kapital dari huruf kecil</td></tr>
 <tr><td>Cakup sekitarnya</td><td>Melanjutkan dari ujung dokumen yang lain</td></tr>
 <tr><td>Dalam pilihan</td><td>Mencari dan mengganti hanya di dalam pilihan</td></tr>
+<tr><td>Sorot semua temuan</td><td>Menandai setiap temuan di teks, saat Anda mengetik, selama tab Find atau Replace terbuka. Aktif secara bawaan</td></tr>
 <tr><td>Transparansi</td><td>Membuat dialog tembus pandang, selalu atau saat kehilangan fokus</td></tr>
 </tbody>
 </table>
@@ -47,6 +48,21 @@ description: Cari dan ganti di NotepadEX: dialog Temukan dan opsinya, mode Norma
 <p><b>Ganti Semua dalam Semua Dokumen Terbuka</b> melakukan hal yang sama di setiap tab. Setiap Ganti Semua adalah satu langkah urungkan: <kbd>Ctrl+Z</kbd> membatalkan semuanya.</p>
 <figure><img src="/docs-img/replace-dialog.webp" alt="Dialog Ganti yang mencari Hello dan menggantinya, dengan tombol Ganti, Ganti Semua, dan Ganti Semua dalam Semua Dokumen Terbuka" loading="lazy"><figcaption>Ganti, dengan opsi dan mode pencarian di bagian bawah.</figcaption></figure>
 
+<h2 id="inline">Temukan dan ganti inline</h2>
+<p>Centang <b>Preferensi &gt; Pencarian &gt; Find and Replace inline</b> untuk mendapat bilah kecil di sudut kanan atas teks sebagai pengganti dialog, seperti di VS Code. <kbd>Ctrl+F</kbd> membukanya untuk mencari, <kbd>Ctrl+H</kbd> untuk mengganti, dan panah di kirinya menampilkan atau menyembunyikan kolom ganti. Ia menuju temuan pertama saat Anda mengetik dan memberi tahu temuan ke berapa, seperti <b>2 of 17</b>. Teks bergulir keluar dari bawah bilah bila temuan akan berada di belakangnya.</p>
+<table>
+<thead><tr><th>Tombol di bilah</th><th>Fungsinya</th></tr></thead>
+<tbody>
+<tr><td><kbd>Enter</kbd> / <kbd>Ctrl+Enter</kbd> atau <kbd>Shift+Enter</kbd></td><td>Temuan berikutnya / sebelumnya. Di kolom ganti, <kbd>Enter</kbd> mengganti temuan dan menuju yang berikutnya</td></tr>
+<tr><td><kbd>Ctrl+Alt+Enter</kbd></td><td>Ganti Semua</td></tr>
+<tr><td><kbd>Alt+Enter</kbd></td><td>Memilih semua temuan, untuk menyuntingnya bersama</td></tr>
+<tr><td><kbd>Alt+C</kbd>, <kbd>Alt+W</kbd>, <kbd>Alt+R</kbd>, <kbd>Alt+X</kbd></td><td>Cocokkan huruf besar-kecil, kata utuh, ekspresi reguler, mode Extended</td></tr>
+<tr><td><kbd>Alt+L</kbd></td><td>Mencari dan mengganti hanya di dalam teks yang saat ini dipilih, sampai ditekan lagi</td></tr>
+<tr><td><kbd>Esc</kbd></td><td>Menutup bilah</td></tr>
+</tbody>
+</table>
+<p>Tombol <b>…</b> membuka dialog Temukan, untuk Count, Find All, dan tombol lain. Find in Files dan Mark selalu memakai dialog.</p>
+
 <h2>Pencarian cepat tanpa dialog</h2>
 <table>
 <thead><tr><th>Perintah (menu Cari)</th><th>Tombol</th><th>Fungsinya</th></tr></thead>
@@ -62,4 +78,4 @@ description: Cari dan ganti di NotepadEX: dialog Temukan dan opsinya, mode Norma
 <p>Di <a href="/docs/customize/title-bar-and-palette/">palet perintah</a>, <code>:</code> diikuti angka juga menuju ke baris itu.</p>
 
 <h2>Pengaturan pencarian</h2>
-<p><b>Preferensi &gt; Pencarian</b> mengatur perilaku dialog: apakah <b>Temukan apa</b> diisi dari pilihan dan sampai berapa karakter, apakah pilihan besar otomatis mencentang <b>Dalam pilihan</b>, apakah dialog tetap terbuka setelah Temukan Selanjutnya, apakah Ganti berhenti setelah temuan terakhir, dan bagaimana jendela Hasil pencarian mencantumkan temuan.</p>
+<p><b>Preferensi &gt; Pencarian</b> mengatur perilaku dialog: apakah mengisi <b>Temukan apa</b> dari pilihan dan sampai berapa karakter, apakah pilihan besar mencentang <b>Dalam pilihan</b> sendiri, apakah semua temuan disorot, apakah Temukan dan Ganti terbuka <a href="#inline">inline</a>, apakah tetap terbuka setelah Find Next, apakah Replace berhenti setelah temuan terakhir, dan bagaimana jendela Hasil pencarian mendaftar temuan.</p>

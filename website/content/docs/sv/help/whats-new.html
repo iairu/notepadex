@@ -2,10 +2,254 @@
 title: Nyheter i NotepadEX
 nav: Nyheter
 seo: Nyheter i NotepadEX
-description: Det senaste i NotepadEX: v0.2.9 ger den här dokumentationen, Integrations och Submit Feedback; v0.2.8 uppgifter, formaterare, lokal historik och PDF.
+description: De senaste ändringarna i NotepadEX per version: namngivna arbetsytor, PDF-redigering, skarpare text, automatiska säkerhetskopior och mycket mer.
 -->
 <p>NotepadEX utvecklas snabbt: en ny version kommer ut de flesta dagar. De fullständiga anteckningarna för varje version finns på <a href="{{repo}}/releases">sidan Releases</a> på GitHub, och de större stegen finns på <a href="/news/">nyhetssidan</a>.</p>
 <p>NotepadEX meddelar i statusfältet när en ny version finns; se <a href="/docs/getting-started/updating/">Uppdatera</a>.</p>
+
+<h2 id="v0-6-19">Version 0.6.19</h2>
+<ul>
+<li><a href="/docs/files/workspace-and-projects/#saved-workspaces">Arbetsytor med namn</a>: <b>Arkiv &gt; Workspaces</b> sparar de öppna filerna, vyerna, panelerna och mapparna och för tillbaka dem. Ingen mapp behövs.</li>
+<li><a href="/docs/editing/bookmarks-and-highlighting/#partial-opacity">Visa committad eller sparad text delvis genomskinlig</a>, så att det du har ändrat framträder.</li>
+<li><a href="/docs/customize/toolbar-and-tab-bar/#menu-status">Ett litet moln i statusfältet</a> visar hur molnsynkroniseringen går.</li>
+<li><a href="/docs/files/markdown-preview/">Markdown-förhandsvisningen</a> och utskriften visar informationsrutor, överstrykningar, taggar och anteckningslänkar som Markdown-redigering i realtid gör, och tabeller har linjer.</li>
+<li><a href="/docs/code/git/">Git-panelen</a> visar repot för den öppna mappen även när filen längst fram inte ligger i något, och erbjuder att skapa ett.</li>
+<li><kbd>Ctrl+C</kbd> i <a href="/docs/files/image-and-pdf-viewers/#images">bildvisaren</a> kopierar bilden.</li>
+<li>macOS: namnlisten har systemets fönsterknappar. Linux: <b>Inställningar &gt; Övrigt</b> installerar kommandona <code>notepadex</code> och <code>nex</code>.</li>
+</ul>
+
+<h2 id="v0-6-18">Version 0.6.18</h2>
+<ul>
+<li>Windows: text och ikoner är skarpa i alla skalor, och <a href="/docs/customize/fonts/">Smooth font</a> väljer hur bokstäver jämnas ut.</li>
+<li>Flikfältet: en pil listar alla flikar när de inte får plats på en rad.</li>
+<li>Terminalen: <kbd>Ctrl</kbd> och hjulet ändrar textens storlek.</li>
+<li>Linux: <a href="/docs/getting-started/install/">Settings &gt; Add to Applications Menu</a> lägger till AppImage eller det uppackade programmet.</li>
+<li>Cloud Sync visar en förloppsindikator när du loggar in och stannar inte längre före första synkroniseringen.</li>
+<li>En uppdatering som avbröts under nedladdningen fortsätter vid nästa start.</li>
+</ul>
+
+<h2 id="v0-6-17">Version 0.6.17</h2>
+<ul>
+<li><a href="/docs/files/image-and-pdf-viewers/#pdf-edit">Redigera PDF:er</a>: ändra text, bilder och sidor och rita.</li>
+<li>Sök och ersätt markerar alla träffar medan du skriver och kan vara <a href="/docs/search/find-and-replace/#inline">ett litet fält över texten</a>.</li>
+<li><a href="/docs/ai/inline-assist-and-completions/">Inline-hjälpen</a> visar sin ändring i dokumentet innan du godkänner den och kan använda en extern agent.</li>
+<li><a href="/docs/editing/wrap-folding-and-symbols/">Center Wrapped Text</a> lägger ett radbrutet dokument mitt i fönstret.</li>
+<li><a href="/docs/notes/live-markdown/#font">Ett teckensnitt för varje Markdown-dokument</a> och <a href="/docs/customize/preferences/#frame-rate">ett val av bildfrekvenser</a>.</li>
+</ul>
+
+<h2 id="v0-6-16">Version 0.6.16</h2>
+<ul>
+<li>Bilder, handskrift, inspelningar och andra filer i en anteckning <a href="/docs/sync/dropbox-sync/">synkroniseras med den</a>, upp till 50 MB var.</li>
+<li>macOS: kortkommandona <a href="/docs/customize/keyboard-shortcuts/#mac">använder Cmd</a>.</li>
+<li>Menyraden kan döljas av sig själv, och <a href="/docs/customize/preferences/#menu-bar">Alt kan flytta tangentbordet till den</a>.</li>
+<li>Fönstret öppnas där det var och så stort det var.</li>
+</ul>
+
+<h2 id="v0-6-15">Version 0.6.14 och 0.6.15</h2>
+<ul>
+<li><a href="/docs/customize/accessibility/#seeing">Gränssnittszoom</a> gör menyer, flikar, paneler och dialogrutor större eller mindre, från 50 % till 300 %.</li>
+<li>Videor i Markdown spelas upp, i MP4 och WebM.</li>
+<li>Power Mode Effects: gnistor, fyrverkerier med mera medan du skriver, avstängt som standard.</li>
+<li>Radbrytning, molnsynkronisering, långsamma diskar och Notepad++-insticksprogram får inte längre fönstret att stanna, och stora JSON-, HTML-, PHP- och XML-filer tar mycket mindre minne.</li>
+</ul>
+
+<h2 id="v0-6-13">Version 0.6.13</h2>
+<ul>
+<li><a href="/docs/files/printing/">Ett utskriftsfönster med förhandsvisning</a>, som även sparar alla sorters filer som PDF.</li>
+<li><a href="/docs/files/sessions-and-backup/#automatic-backups">Automatiska krypterade säkerhetskopior</a> varje dag eller vecka.</li>
+<li><a href="/docs/files/password-protected-files/#hide">Dölj lösenord och nycklar</a> på skärmen, och markeringar vid osynliga, omvända och förväxlingsbara tecken i kod.</li>
+<li><a href="/docs/sync/collaboration/#screen">Skärmdelning</a>, och röstsamtal och delade projektmappar i webbappen.</li>
+<li><a href="/docs/customize/preferences/#graphics">Välj grafikkort</a> och hur fönstret ritas.</li>
+<li><a href="/docs/customize/keyboard-shortcuts/#condition">Kortkommandon som fungerar på ett villkor</a>, till exempel bara i ett språk.</li>
+<li><a href="/docs/code/notebooks-and-repl/#packages">Saknade Python-paket</a> installeras med ett klick.</li>
+<li>Animationer och mjuk rullning är avstängda som standard.</li>
+</ul>
+
+<h2 id="v0-6-12">Version 0.6.12</h2>
+<ul>
+<li><a href="/docs/files/sessions-and-backup/#undo-after-restart">Ångra fungerar även efter en omstart</a>. Stegen lagras krypterade.</li>
+<li><a href="/docs/customize/preferences/#styles">En guide vid första starten</a>: tangenterna och inställningarna i redigeraren du känner.</li>
+<li><a href="/docs/customize/preferences/#background-image">En bild bakom texten</a> i redigeraren.</li>
+<li>Efter en hård krasch startar NotepadEX av sig självt igen med dina filer, och osparade ändringar i lösenordsskyddade filer behålls.</li>
+<li>Uppdateringar laddar bara ner det som ändrats, omkring 19 MB i stället för 82 MB för Windows-installationsprogrammet.</li>
+</ul>
+
+<h2 id="v0-6-11">Version 0.6.11</h2>
+<ul>
+<li><a href="/docs/code/terminal/#programs-that-keep-running">Program i terminalen fortsätter köra</a> medan NotepadEX uppdateras, startas om eller har kraschat.</li>
+<li><a href="/docs/files/sessions-and-backup/#lock">Lås NotepadEX</a> med <kbd>Ctrl+Shift+F12</kbd>, eller automatiskt när du är borta.</li>
+<li>Material Icon Theme är inbyggt.</li>
+<li>Att skriva i filer med mycket långa rader går ungefär tre gånger snabbare, och webbappen startar efter 5 MB i stället för 24 MB.</li>
+</ul>
+
+<h2 id="v0-6-10">Version 0.6.10</h2>
+<ul>
+<li><a href="/docs/editing/snippets/">Egna kodavsnitt</a>: skriv ett kort ord och tryck på <kbd>Tab</kbd> för att infoga ett textblock med fält att fylla i. Kodavsnitt från VS Code och Zed kan importeras, och Zed-tilläggens fungerar också.</li>
+<li><a href="/docs/files/sessions-and-backup/#automatic-saving">Automatisk sparning</a>: filer sparas av sig själva efter en paus och när du byter bort, i alla mappar eller bara i dem du väljer. Det är avstängt tills du slår på det och frågar innan det skriver över ett annat programs ändring.</li>
+<li><a href="/docs/files/live-preview/">Liveförhandsvisning av webbsidor</a>: en HTML-sida i webbläsaren uppdateras medan du skriver, med CSS och JavaScript, och öppnas på telefonen om du tillåter det.</li>
+<li><a href="/docs/files/tasks-and-kanban/#reminders">Påminnelser för uppgifter</a>: ge en uppgift ett klockslag och få en avisering med <b>Done</b> och <b>Snooze</b>. Det som förfaller i dag listas när NotepadEX startar.</li>
+<li><a href="/docs/notes/daily-notes-and-templates/#quick-note">Snabbanteckning</a>: <kbd data-fixed="">Ctrl+Alt+Shift+M</kbd> i vilket program som helst öppnar ett litet fönster, och det du skriver hamnar i dagens dagliga anteckning, i kladdblocket eller bland dina uppgifter.</li>
+<li><a href="/docs/editing/wrap-folding-and-symbols/#window-modes">Zen-läge och skrivmaskinsläge</a>: fyll skärmen med bara texten och håll raden du skriver mitt i fönstret.</li>
+<li><a href="/docs/customize/fonts/">Välj teckensnitt efter utseendet</a>: varje teckensnitt listas med sina egna bokstäver, med sökning, filter och förhandsvisning. Redigerarens teckensnitt finns nu under <b>Inställningar &gt; Fonts</b>.</li>
+<li><a href="/docs/files/excalidraw-and-drawio/">Diagram har ditt temas färger</a>, i draw.io-, Excalidraw- och <a href="/docs/files/umlet-diagrams/">UMLet</a>-filer. Filerna behåller sina egna färger.</li>
+<li><a href="/docs/extensions/themes-and-icon-themes/">Zeds ikonteman</a> färglägger alla ikoner: verktygsfältet, flikarna, utforskaren och funktionslistan. Teman som visade tomma sidor för många filtyper visar nu sina ikoner.</li>
+<li><a href="/docs/files/csv-tables/">CSV Table View öppnas i filens egen flik</a>, i stället för texten, med rullningslister som alltid syns. Excel-arbetsböcker öppnas på samma sätt.</li>
+<li><a href="/docs/files/image-and-pdf-viewers/#pdf-review">Sidminiatyrer i PDF-visaren</a>: små bilder av sidorna i panelen till vänster, bredvid Contents och Comments.</li>
+<li><a href="/docs/files/workspace-and-projects/#restricted-mode">Begränsat läge</a> omfattar även terminaler och anteckningsböcker, och projektets kod ansluter inte till någon webbplats förrän du tillåter det.</li>
+<li><a href="/docs/extensions/notepad-plus-plus-plugins/#limits">Begränsa vad ett Notepad++-insticksprogram får öppna</a> och vilka webbplatser det ansluter till.</li>
+<li><a href="/docs/extensions/zed-extensions/#updates">Se vad en uppdatering av ett Zed-tillägg ändrar</a> innan den installeras, och gå tillbaka till versionen före.</li>
+<li><a href="/docs/files/image-and-pdf-viewers/#protection">Word-, EPUB-, HTML- och Excel-filer</a> läses i den låsta processen som redan läser bilder och PDF:er.</li>
+<li><a href="/docs/search/find-in-files/#big-projects">Sök i filer</a> är ungefär fem gånger snabbare för ord som finns i de flesta filer, och listor med miljontals träffar rullar mjukt.</li>
+<li><a href="/docs/files/windows-and-tabs/#sleeping-tabs">Många öppna flikar tar mindre minne</a>: alla flikar delar en gräns, och de du tittade på längst sedan ger plats först.</li>
+<li>Sparande, jämförelse och ångrande i stora dokument, och flikbyten, får inte längre fönstret att stanna en stund.</li>
+<li><a href="/docs/code/language-servers/">Språkservrar och Prettier</a> erbjuds i statusfältet, inte i ett fönster över ditt dokument.</li>
+<li>Fönstret öppnas direkt, även när ett långt dokument fortfarande läses in, och är borta direkt när du stänger det. Det som återstår, till exempel en sista molnsynkronisering, fortsätter i bakgrunden, och du kan öppna NotepadEX igen under tiden.</li>
+<li><a href="/docs/help/troubleshooting/#freeze">Frysningsrapporter</a> anger var NotepadEX hängde sig. De stannar på din dator.</li>
+<li>Ett strömavbrott direkt efter en sparning eller under Ersätt i filer kostar inte längre någon text.</li>
+<li>Rättat: ändringar av ett Zed-tema i Stilkonfigureringen sparas, undermenyer täcker inte längre menyn de hör till, och i Markdown-redigering i realtid ligger en rad kvar när markören kommer till den.</li>
+</ul>
+
+<h2 id="v0-6-9">Version 0.6.9</h2>
+<ul>
+<li><a href="/docs/ai/inline-assist-and-completions/#built-in">AI-kompletteringar</a> och <a href="/docs/search/search-by-meaning/">Sök efter betydelse</a> utan Ollama: en liten modell körs inuti NotepadEX och fungerar offline. Den laddas ner bara om du ber om det.</li>
+<li><a href="/docs/search/find-in-files/#big-projects">Snabbare sökning i stora projekt</a>: Sök i filer öppnar bara de filer som kan innehålla en träff, och Gå till fil listar upp till 500 000 filer.</li>
+<li><a href="/docs/files/workspace-and-projects/#restricted-mode">Begränsat läge</a>: uppgifter, tester och felsökning i en mapp du inte litar på körs utan åtkomst till dina andra filer. <b>Kör &gt; Restricted Mode</b> slår på det för vilket projekt som helst.</li>
+<li><a href="/docs/files/workspace-and-projects/#program-access">Program begränsas till projektet</a>: AI-agenter, MCP-servrar och språkservrar öppnar inte längre resten av dina filer. Arkiv &gt; Program Access tillåter mer. I Windows ställer du först in det där.</li>
+<li><a href="/docs/files/image-and-pdf-viewers/#protection">Skadliga bilder och PDF:er låses in</a>: skrivbordsprogrammet läser dem i en separat process som inte kan öppna dina filer eller använda internet.</li>
+<li><a href="/docs/files/workspace-and-projects/#program-sites">Välj vart AI-agenter ansluter</a>: begränsa en agent, MCP-server eller språkserver till webbplatserna du listar och se dess anslutningar i <b>Arkiv &gt; Program Connections</b>.</li>
+<li><a href="/docs/code/language-servers/#memory">En språkserver kan inte längre förbruka ditt minne</a>: en som går för långt stoppas, och <b>Arkiv &gt; Helper Programs</b> visar vad var och en använder.</li>
+<li>Lösenord och nycklar i vanliga filer stannar hos dig: AI-modeller <a href="/docs/ai/agent-panel/#hidden-secrets">får platshållare</a>, och NotepadEX frågar innan något av dem hamnar i <a href="/docs/integrations/gist-and-webhooks/">en gist, en chatt</a> eller <a href="/docs/sync/collaboration/#secrets">en delad session</a>.</li>
+<li><a href="/docs/editing/encodings-and-line-endings/#lost-characters">NotepadEX frågar innan en sparning tappar tecken</a>: text som en äldre kodning som ANSI inte rymmer sparas inte längre som <code>?</code> utan ett ord, och ett klick sparar filen som UTF-8 i stället.</li>
+<li><a href="/docs/code/terminal/#paste">Säkrare inklistringar i terminalen</a>: NotepadEX visar texten och frågar först när den skulle köras direkt eller har dolda tecken.</li>
+<li><a href="/docs/code/databases/#dangerous">NotepadEX frågar före farlig SQL</a>: <code>DROP</code>, <code>TRUNCATE</code> och <code>DELETE</code> eller <code>UPDATE</code> utan <code>WHERE</code>. På en anslutning du markerar som produktion frågar det före varje ändring.</li>
+<li><a href="/docs/files/workspace-and-projects/#trust">NotepadEX frågar innan det litar på en mapp</a>: tills du säger ja kan ett projekt du har laddat ner inte starta formaterare, språkservrar eller program i sina git-inställningar.</li>
+<li><a href="/docs/help/troubleshooting/#window">Fungerar utan bra grafik</a>: på fjärrskrivbord i Windows, virtuella maskiner och gamla drivrutiner utan OpenGL ritar NotepadEX med DirectX i stället för att stängas utan meddelande.</li>
+<li><a href="/docs/extensions/zed-extensions/#permissions">Zed-tillägg frågar först</a>: innan ett laddar ner något, skickar data eller startar ett program visar NotepadEX vad det är och väntar på ditt svar.</li>
+<li><a href="/docs/code/profiler/">En profilerare</a>: kör ett program eller test och se de långsamma raderna i redigeraren, med en flamgraf över vart tiden går.</li>
+<li>En säkrare webbapp: AI-nycklar och inloggningen till Cloud Sync är <a href="/docs/ai/">krypterade i webbläsaren</a>, skadade inställningar återställs från en kopia och sidan kör inga andra skript än sina egna.</li>
+<li>Säkrare anteckningar: bilder <a href="/docs/files/markdown-preview/#web-pictures">från webben och nätverksservrar</a> läses in bara när du säger till. Förut kunde en bild i ett dokument tala om för en webbplats att du öppnat det, eller få Windows att skicka dina inloggningsuppgifter till en server.</li>
+<li><a href="/docs/notes/publish-as-website/">Publicera anteckningar som webbplats</a>: en mapp med anteckningar blir en webbplats med fungerande länkar, sökning, graf och diagram, som vanliga filer för vilket webbhotell som helst.</li>
+<li><a href="/docs/sync/collaboration/#let-in">Du tillfrågas innan någon går med i din session</a> eller <a href="/docs/sync/collaboration/#channels">kanal</a>, och inbjudningar går ut.</li>
+<li><a href="/docs/sync/encryption/">Totalsträckskryptering</a> av allt Cloud Sync lagrar, med ett lösenord som bara du känner till. Den är avstängd tills du slår på den. NotepadEX <a href="/docs/sync/encryption/#old-files">varnar dig när molnet returnerar gamla filer</a> eller utelämnar några.</li>
+<li>AI-assistenter behöver <a href="/docs/integrations/claude-mcp/#key">en nyckel</a> för att ansluta till NotepadEX:s MCP-server, så att andra program inte kan läsa dina dokument via den. Om en assistent redan är ansluten kopierar du dess konfiguration igen.</li>
+<li><a href="/docs/files/sftp/#shared-connection">Snabbare arbete på servrar</a>: git och filkommandon i en fjärrmapp delar en anslutning, som återupprättas av sig själv, och filer som andra program ändrar där visas automatiskt.</li>
+<li><a href="/docs/files/sessions-and-backup/#closed-without-saving">Dokument stängda utan att sparas</a> kan hämtas tillbaka i 7 dagar, med <kbd>Ctrl+Shift+T</kbd> eller från menyn Arkiv.</li>
+<li><a href="/docs/files/sessions-and-backup/#undo-after-restart">Ångra fungerar även efter en omstart</a> eller krasch, i osparade dokument och sparade filer.</li>
+<li><a href="/docs/files/sessions-and-backup/#encryption">Osparad text krypteras</a> på disken, liksom nycklarna till dina <a href="/docs/sync/collaboration/#channels">kanaler</a>.</li>
+<li><a href="/docs/files/sessions-and-backup/#master-password">Huvudlösenord</a>: krypterar osparad text och sparade lösenord även på datorer utan nyckelring och i portabla inställningsmappar.</li>
+<li><a href="/docs/search/structural-search/">Structural Replace</a> kan ångras, i alla filer på en gång och även i de som inte är öppna.</li>
+<li><a href="/docs/search/find-in-files/#undo">Ersätt i filer kan ångras efter en omstart</a> eller krasch, i 30 dagar.</li>
+<li><a href="/docs/files/sessions-and-backup/#move">Säkerhetskopiera allt</a> till en fil med lösenord och återställ den på en annan dator: inställningar, sessioner, osparad text, insticksprogram, tillägg och lösenord.</li>
+<li><a href="/docs/help/troubleshooting/#safe-start">Starta säkert efter en misslyckad start</a>, eller gå tillbaka till versionen före.</li>
+</ul>
+
+<h2 id="v0-6-8">Version 0.6.8</h2>
+<ul>
+<li>Local History är borta: tidigare versioner av filer är gits uppgift. <a href="/docs/files/local-history/">Initialize Git Repository</a> i menyn Arkiv förbereder en mapp och förklarar varför.</li>
+<li><a href="/docs/code/github/">Slå ihop, stäng och etikettera pull requests</a> utan att lämna redigeraren, och arbeta med GitLabs merge requests och ärenden i samma panel.</li>
+<li><a href="/docs/code/language-servers/#toolchains">Välj version av Node.js, Rust, Go eller Java</a> för varje projekt i statusfältet.</li>
+<li><a href="/docs/code/notebooks-and-repl/">Anteckningsböcker</a> visar tabeller, kör <a href="/docs/code/notebooks-and-repl/#widgets">interaktiva widgetar</a>, låter kod <a href="/docs/code/notebooks-and-repl/#input">be om inmatning</a> och körs <a href="/docs/code/notebooks-and-repl/#servers">på servrar, i containrar och på en Jupyter-server</a>.</li>
+<li><a href="/docs/code/debugger/#elsewhere">Felsök på servrar, i utvecklingscontainrar och i WSL</a>, även enskilda tester. <a href="/docs/code/test-explorer/">Testutforskaren</a> fungerar också i WSL.</li>
+<li>Felsökning på låg nivå: <a href="/docs/code/debugger/#value-changes">pausa när ett värde ändras</a>, och visa och ändra <a href="/docs/code/debugger/#memory">minne</a> och <a href="/docs/code/debugger/#disassembly">maskinkod</a>.</li>
+<li><a href="/docs/code/dev-containers/#ssh">Utvecklingscontainrar på SSH-servrar</a>: öppna en mapp på en server i dess container, som byggs och körs där.</li>
+<li><a href="/docs/notes/handwriting-and-recordings/">Handskrift och inspelningar i anteckningar</a>: skriv med penna inuti en Markdown-anteckning, spela in medan du skriver och klicka i utskriften för att höra ett ställe igen.</li>
+<li><a href="/docs/code/http-client/">HTTP-klienten</a> talar <a href="/docs/code/http-client/#http2">HTTP/2</a>, <a href="/docs/code/http-client/#websocket">WebSocket</a> och <a href="/docs/code/http-client/#grpc">gRPC</a>, och <a href="/docs/code/http-client/#scripts">skript kontrollerar svaren</a>.</li>
+<li><a href="/docs/code/databases/">Databaspanelen</a> kompletterar <a href="/docs/code/databases/#names">tabell- och kolumnnamn</a> i SQL-dokument, visar <a href="/docs/code/databases/#plans">frågeplaner</a> och ansluter <a href="/docs/code/databases/#ssh">via SSH</a>.</li>
+<li><a href="/docs/code/databases/#design">Utforma databaser</a> utan SQL: skapa och ändra tabeller i ett fönster, se <a href="/docs/code/databases/#diagram">ett diagram över hur de är kopplade</a> och anslut till <a href="/docs/code/databases/#sql-server">SQL Server</a>.</li>
+<li><a href="/docs/sync/collaboration/#project-folder">Dela en projektmapp</a>: de du arbetar med bläddrar, öppnar, söker i och sparar filerna, och skapar, byter namn på och tar bort dem.</li>
+<li><a href="/docs/sync/collaboration/#terminal">Dela en terminal</a>: andra tittar på den, eller skriver i den medan du låter dem.</li>
+<li><a href="/docs/sync/collaboration/#web">Dela dokument från webbappen</a> via ditt eget relä.</li>
+<li><a href="/docs/sync/voice-calls/">Röstsamtal</a> med dem du delar med, och <a href="/docs/sync/collaboration/#channels">kanaler</a>: platser där samma personer träffas igen för att prata och skriva anteckningar, utan server.</li>
+<li><a href="/docs/ai/inline-assist-and-completions/#next-edit">Din nästa ändring förutsägs</a>: efter en ändring erbjuder modellen vad mer den kräver på andra ställen i filen, och <kbd>Tab</kbd> går dit och gör det. Kompletteringar läser också relaterade delar av andra filer.</li>
+<li><a href="/docs/sync/synced-folders/">Synkroniserade mappar</a>: håll hela mappar likadana på alla datorer, öppna eller inte, med sammanslagning och äldre versioner.</li>
+<li><a href="/docs/files/csv-tables/">CSV Table View</a> är ett kalkylblad: markera och klistra in block av celler, lägg till och ta bort rader och kolumner, flytta med tangentbordet och använd summor och formler. Det har <a href="/docs/files/csv-tables/#filters">filter för varje kolumn</a>, <a href="/docs/files/csv-tables/#charts">diagram</a> och <a href="/docs/files/csv-tables/#pivot-tables">pivottabeller</a>.</li>
+<li><a href="/docs/files/csv-tables/#excel">Excel-filer öppnas som tabell</a>: ändra cellerna på alla blad och spara, så behåller arbetsboken sin formatering, sina diagram och makron.</li>
+<li><a href="/docs/notes/linked-notes-and-graph/#rename">Länkar följer en omdöpt eller flyttad anteckning</a>: se vilka länkar som ändras i alla anteckningar och ångra dem tillsammans med namnbytet.</li>
+<li><a href="/docs/customize/accessibility/#reading">Skärmläsare får hela dokumentet</a>, även i webbappen, och <kbd>Alt+Page Down</kbd> och <kbd>Alt+Page Up</kbd> går från rubrik till rubrik och funktion till funktion.</li>
+<li><a href="/docs/customize/preferences/#scrolling">Rullning med mittenklick</a>, som i webbläsare, med en inställning för att stänga av den.</li>
+<li><a href="/docs/editing/spell-check/#grammar">Grammatik- och stilkontroll</a> för engelska texter, vid sidan av stavningskontrollen. Den fungerar offline, och inget du skriver skickas någonstans.</li>
+<li><a href="/docs/customize/settings-json/#all">Alla inställningar i <code>settings.json</code></a>: Inställningar, menyn Visa och fönster som Stavningskontroll, med en lista över alla.</li>
+<li><a href="/docs/customize/keyboard-shortcuts/#place">Kortkommandon för en plats</a>, till exempel en tangent som bara fungerar i terminalen.</li>
+<li><a href="/docs/customize/preferences/#scrolling">Disable smooth-scrolling</a> i Inställningar, skilt från <b>Disable all animations</b>.</li>
+<li>Kommandona <code>notepadex</code> och <code>nex</code> är <a href="/docs/getting-started/command-line/">valfria</a>: en bock i Windows-installationsprogrammet, eller en inställning i Inställningar. Har du dem behåller uppdateringar dem.</li>
+<li>PDF-visaren är <a href="/docs/files/image-and-pdf-viewers/#pdf-review">bra för granskning</a>: innehållsförteckning, länkar, överstrykningar, kommentarer och formulär, sparade i själva PDF:en.</li>
+<li>Det du skriver visas snabbare: NotepadEX ritar bara den del av fönstret som ändrades. På en dator utan grafikkort tar det mindre än halva tiden för en bokstav att visas.</li>
+<li>Plugins Admin markerar <a href="/docs/extensions/notepad-plus-plus-plugins/#built-into-notepadex">Notepad++-insticksprogram som NotepadEX ersätter</a> som <b>Built In</b> och öppnar funktionen i stället för att installera dem.</li>
+<li><a href="/docs/code/test-explorer/">Testutforskaren</a> kör även tester för Java, C#, C++, PHP och Ruby och kan <a href="/docs/code/test-explorer/#on-save">köra berörda tester vid varje sparning</a>.</li>
+<li>Anteckningsböcker och <code># %%</code>-celler körs i <a href="/docs/code/notebooks-and-repl/#python-environment">projektets Python-miljö</a>: mappen <code>venv</code> som standard, eller en miljö eller tolk du länkar.</li>
+<li>Jupyter-kärnor avslutas med NotepadEX, <strong>Interrupt Kernel</strong> fungerar i Windows och en cell som skriver ut utan slut fyller inte längre minnet.</li>
+<li>Den automatiska kompletteringen tystnar inte längre efter att du tittat på dess sida i <a href="/docs/customize/preferences/">Inställningar</a>. Stängda dokument lämnar tillbaka allt sitt minne.</li>
+</ul>
+
+<h2 id="v0-6-7">Version 0.6.7</h2>
+<ul>
+<li><a href="/docs/files/excalidraw-and-drawio/">Excalidraw-teckningar och draw.io-diagram</a>: skapa, öppna och redigera <code>.excalidraw</code>- och <code>.drawio</code>-filer i en flik och exportera till SVG, PNG eller PDF. draw.io-diagram har sidor, <a href="/docs/files/excalidraw-and-drawio/#layers">lager</a> och <a href="/docs/files/excalidraw-and-drawio/#line-jumps">linjehopp</a>.</li>
+<li><a href="/docs/files/umlet-diagrams/">UMLet-diagram</a>: rita UML från paletter och vanlig text, öppna och spara <code>.uxf</code>-filer och exportera till SVG, PDF eller PNG.</li>
+<li><a href="/docs/files/excalidraw-and-drawio/#convert">Konvertera</a> mellan Excalidraw-teckningar, draw.io-diagram, UMLet-diagram och canvasar, med en knapp ovanför varje.</li>
+<li><a href="/docs/help/help-book/">Hjälpboken</a>: dokumentationen inuti NotepadEX (<kbd>Shift+F1</kbd>), i ett fönster, en panel eller en flik.</li>
+<li><a href="/docs/notes/live-markdown/">Markdown-redigering i realtid</a> visar tabeller, formler och diagram på plats och har ett formateringsfält.</li>
+<li><a href="/docs/notes/linked-notes-and-graph/">Grafen över länkade anteckningar</a> har grupper, taggar, pilar, en tidslapsuppspelning och export till SVG.</li>
+<li><a href="/docs/sync/collaboration/">Samarbeta var som helst ifrån</a> via ett krypterat relä, och gå med från webbappen.</li>
+<li>Filer med <a href="/docs/code/syntax-highlighting/">felaktig syntax</a> understryks medan du skriver.</li>
+<li><a href="/docs/search/find-in-files/">Sök i filer</a> söker på alla processorkärnor, visar resultat efter hand och kan stoppas. Ersätt i filer har förhandsvisning och ångra och fungerar i fjärrmappar.</li>
+<li><a href="/docs/code/debugger/">Felsökaren</a> stannar vid undantag, ändrar värden och listar trådar.</li>
+<li><a href="/docs/code/databases/">Databaspanelen</a> ändrar rader i rutnätet och visar SQL-koden innan den committar.</li>
+<li><a href="/docs/code/notebooks-and-repl/">Anteckningsböcker</a> visar diagram under sina celler.</li>
+<li><a href="/docs/code/compare/">Jämför</a>: skriv på båda sidor, och flyttade block visas som flyttade.</li>
+<li><a href="/docs/editing/auto-completion/">Funktionskomplettering</a> med parametertips från Notepad++:s listor, för 34 språk.</li>
+<li><a href="/docs/editing/macros/">Makron</a> spelar in Sök och ersätt.</li>
+<li><a href="/docs/sync/dropbox-sync/">Molnsynkroniseringen</a> slår ihop ändringar från två enheter och märker ändringar direkt.</li>
+<li><code>nex</code> och <code>notepadex</code> <a href="/docs/getting-started/command-line/">öppnar en mapp som projekt</a> från kommandoraden.</li>
+<li>Mapp som arbetsyta öppnar vilken <a href="/docs/files/workspace-and-projects/#new-window">undermapp som helst i ett nytt fönster</a>, och <a href="/docs/files/workspace-and-projects/#parent-folder">utökas till en överordnad mapp</a> eller <a href="/docs/files/workspace-and-projects/#narrow">begränsas till en mapp</a>, båda med ångra. <a href="/docs/files/workspace-and-projects/#close">Close This Workspace</a> tar bort alla mappar och behåller dina öppna filer öppna.</li>
+<li>Stora filer förblir snabba att redigera och behåller sina kodfunktioner.</li>
+<li><a href="/docs/files/windows-and-tabs/#sleeping-tabs">Oanvända flikar somnar</a> och frigör det mesta av sitt minne.</li>
+<li>Filer på långsamma enheter eller nätverksenheter fryser inte längre fönstret: de öppnas, sparas och jämförs i bakgrunden.</li>
+<li>Ersätt alla och Sök är snabbare i stora filer.</li>
+<li>Windows: Notepad++-insticksprogram <a href="/docs/extensions/notepad-plus-plus-plugins/#separate">körs i egna processer</a>, så en krasch i ett stänger inte NotepadEX. De få som måste köras inuti utelämnas vid nästa start efter en krasch.</li>
+<li>Ångra tar inte längre allt mer minne, och gränsen finns <a href="/docs/customize/preferences/">i Inställningar</a>.</li>
+<li><a href="/docs/customize/toolbar-and-tab-bar/#customize-toolbar">Customize Toolbar</a>: lägg vilket menykommando som helst i verktygsfältet, ta bort valfri knapp och visa eller dölj varje insticksprograms knappar.</li>
+<li><a href="/docs/customize/preferences/#animations">Disable all animations</a> i Inställningar.</li>
+</ul>
+
+<h2 id="v0-6-6">Version 0.6.6</h2>
+<ul>
+<li><a href="/docs/sync/collaboration/">Samarbete</a>: dela dokument och redigera dem tillsammans.</li>
+<li>Nya paneler: <a href="/docs/code/test-explorer/">testutforskaren</a>, <a href="/docs/code/github/">GitHub</a>, <a href="/docs/code/databases/">databaser</a>, <a href="/docs/files/data-tree/">dataträdet</a> för JSON, YAML, TOML och XML och <a href="/docs/files/tasks-and-kanban/">att göra-listor och Kanban-tavlor</a>.</li>
+<li><a href="/docs/search/structural-search/">Strukturell sökning</a> hittar kod efter dess syntax, och <a href="/docs/search/search-by-meaning/">Sök efter betydelse</a> utifrån en fråga.</li>
+<li><a href="/docs/code/http-client/">HTTP-klienten</a> skickar anropen i <code>.http</code>-filer.</li>
+<li><a href="/docs/files/huge-files/">Jättefiler</a> på många gigabyte öppnas direkt, och <a href="/docs/files/log-viewer/">loggvisaren</a> färglägger, filtrerar och slår ihop loggar.</li>
+<li><a href="/docs/code/git/">Git</a>: interaktiv rebase, reset, taggar, worktrees och ångra senaste åtgärden.</li>
+<li><a href="/docs/code/compare/">Jämför mappar</a> och slå ihop tre versioner av en fil.</li>
+<li><a href="/docs/code/terminal/">Terminalen</a> har delade rutor, sökning och klickbara sökvägar.</li>
+<li><a href="/docs/code/dev-containers/">Utvecklingscontainrar</a> med Docker och Podman.</li>
+<li><a href="/docs/editing/dictation/">Diktering</a> utan internetanslutning, och text från ljudfiler.</li>
+<li><a href="/docs/files/word-epub-and-html/">Word, EPUB och HTML</a>: exportera Markdown till dem och importera dem.</li>
+<li><a href="/docs/files/note-properties-and-queries/">Anteckningsegenskaper</a> som fält, och levande tabeller över anteckningar.</li>
+<li><a href="/docs/extensions/notepadex-plugins/">NotepadEX-insticksprogram</a> i en sandlåda på alla plattformar, och <a href="/docs/extensions/lua-scripts/">Lua-skript</a> som arbetar med redigeraren.</li>
+<li><a href="/docs/customize/settings-profiles/">Inställningsprofiler</a>, med import från VS Code och Notepad++, och <a href="/docs/customize/fonts/">teckensnitt</a> med ligaturer och reserver.</li>
+<li><a href="/docs/code/outline-and-breadcrumbs/">Fästa blockrubriker och en minikarta</a>.</li>
+<li><a href="/docs/getting-started/web-app/">Webbappen</a> öppnar mappar, sparar filer på plats och kör språkservrar.</li>
+<li>Filer och osparad text förblir säkra efter en krasch, ett strömavbrott eller en full disk.</li>
+<li>Uppdateringar laddas ner i bakgrunden och installeras när du avslutat, och Linux har en AppImage.</li>
+</ul>
+
+<h2 id="v0-6-1">Version 0.6.1 till 0.6.5</h2>
+<ul>
+<li><a href="/docs/files/sftp/">Fjärrmappar</a> över SSH, med terminalen, git och språkservrar på servern.</li>
+<li><a href="/docs/code/notebooks-and-repl/">Anteckningsböcker och en REPL</a> som körs i Jupyter-kärnor, och ett val av <a href="/docs/code/language-servers/#python">Python-miljö</a>.</li>
+<li><a href="/docs/ai/agent-panel/">Agentpanelen</a> fungerar med modeller från Claude, OpenAI och OpenRouter och med agenter som Claude Code, Gemini CLI och Codex.</li>
+<li><a href="/docs/notes/canvas/">Canvas</a>-tavlor, en graf över anteckningar och en Tags-panel.</li>
+<li><a href="/docs/integrations/web-clipper/">Web Clipper</a> för Chrome och Firefox.</li>
+<li><a href="/docs/editing/vim-and-helix/">Helix-läge</a>, och kortkommandona från JetBrains IDE:er och Emacs.</li>
+<li>En <a href="/docs/files/hex-editor/">hexredigerare</a> för alla dokument.</li>
+<li>Synkronisering med <a href="/docs/sync/google-drive-onedrive/">Google Drive och OneDrive</a>, och <a href="/docs/sync/settings-sync/">inställningssynkronisering</a>.</li>
+<li><a href="/docs/search/search-results/">Sökresultat</a> kan redigeras på plats.</li>
+<li><a href="/docs/files/image-and-pdf-viewers/">Text ur bilder</a>, även ur inklistrade skärmbilder.</li>
+<li><a href="/docs/code/debugger/">Felsökaren</a> har villkor, loggpunkter, en lista med bevakade uttryck och flera sessioner.</li>
+<li><a href="/docs/customize/preferences/">Inställningar</a> har en sökning, och <a href="/docs/customize/settings-json/">settings.json</a> ställer in vilken inställning som helst per språk.</li>
+<li>Catppuccin är standard<a href="/docs/customize/dark-mode-and-styles/">temat</a>, mörkt och ljust.</li>
+<li><a href="/docs/customize/accessibility/">Skärmläsare</a>: NVDA, Skärmläsaren och VoiceOver.</li>
+</ul>
 
 <h2 id="v0-6-0">Version 0.6.0</h2>
 <ul>
@@ -19,12 +263,12 @@ description: Det senaste i NotepadEX: v0.2.9 ger den här dokumentationen, Integ
 <li><a href="/docs/files/sftp/">Öppna och spara filer på en server</a> via SFTP/SSH.</li>
 <li>Inbyggd stavningskontroll under <b>Insticksprogram &gt; DSpellCheck</b>, som i Notepad++.</li>
 <li>Vim-läge och kortkommandon från VS Code och Sublime Text i <a href="/docs/customize/keyboard-shortcuts/">Shortcut Mapper</a>.</li>
-<li>Anteckningar: <code>[[wiki links]]</code> mellan filer och en Backlinks-panel, dagsanteckningar, ett kladdblock och <b>File &gt; New from Template</b>.</li>
-<li><b>View &gt; Live Markdown Editing</b> visar Markdown formaterad medan du skriver, och <a href="/docs/files/markdown-preview/">Markdown-förhandsvisningen</a> visar bilder, formler och Mermaid-diagram.</li>
-<li><b>View &gt; CSV Table View</b> och verktyg för Markdown-tabeller i menyn Edit.</li>
+<li>Anteckningar: <code>[[wiki links]]</code> mellan filer och en Backlinks-panel, dagsanteckningar, ett kladdblock och <b>Arkiv &gt; New from Template</b>.</li>
+<li><b>Visa &gt; Live Markdown Editing</b> <a href="/docs/notes/live-markdown/">återger Markdown på plats</a> medan du skriver, med ett formateringsfält, och <a href="/docs/files/markdown-preview/">Markdown-förhandsvisningen</a> visar bilder, matematik och Mermaid-diagram.</li>
+<li><b>Visa &gt; CSV Table View</b> och verktyg för Markdown-tabeller i menyn Edit.</li>
 <li><a href="/docs/files/printing/">Utskrift</a> via systemets utskriftsdialog, Print Now och Export to PDF.</li>
 <li>Lösenordsskyddade filer, krypterade med <code>age</code>.</li>
-<li><b>View &gt; Word Wrap Column</b> radbryter vid kolumn 72, 80, 100, 120 eller valfri kolumn, med en linjal, och följer <code>max_line_length</code> i <code>.editorconfig</code>.</li>
+<li><b>Visa &gt; Word Wrap Column</b> radbryter vid kolumn 72, 80, 100, 120 eller valfri kolumn, med en linjal, och följer <code>max_line_length</code> i <code>.editorconfig</code>.</li>
 <li>Regnbågsparenteser och varje språks egna automatiska par.</li>
 <li>Arabisk, hebreisk och indisk text formas och visas i läsordning.</li>
 <li>Äldre teckenuppsättningar känns igen när en fil öppnas, och styrtecken tar sin egen bredd.</li>
@@ -35,7 +279,7 @@ description: Det senaste i NotepadEX: v0.2.9 ger den här dokumentationen, Integ
 <li><a href="/docs/editing/tabs-and-views/">Delade vyer</a> i valfri form: dra en flik till kanten av valfri vy för att dela den där, sida vid sida eller staplat.</li>
 <li>Varje dialogruta öppnas i ett eget fönster, modal eller icke-modal som i Notepad++.</li>
 <li>Sessioner behåller bokmärken, vikningar, språk, markeringar, rullning, vyer och kloner, och Load Session / Save Session läser och skriver Notepad++:s <code>session.xml</code>.</li>
-<li>Go to File (<b>Ctrl+P</b>) över arbetsytans filer, och senaste mappar.</li>
+<li>Gå till fil (<b>Ctrl+P</b>) bland arbetsytans filer, och <b>Arkiv &gt; Recent Folders</b>.</li>
 <li><a href="/docs/code/git/">Git</a>: inline-blame, en grenväljare, köa enstaka hunkar och en lösare för sammanslagningskonflikter.</li>
 <li>Mapp som arbetsyta följer ändringar från andra program, och filer flyttas eller kopieras med dra och släpp.</li>
 <li><code>.editorconfig</code>-filer gäller de filer de täcker.</li>
@@ -60,7 +304,6 @@ description: Det senaste i NotepadEX: v0.2.9 ger den här dokumentationen, Integ
 <li><a href="/docs/sync/synced-sessions/">Synced Sessions</a>: en sessionshanterare, även som dockbar panel, och en storleksgräns per synkad fil.</li>
 <li><a href="/docs/code/formatting/">Formaterare</a>: Prettier, egna formateringskommandon och formatering vid sparning.</li>
 <li>Alla Notepad++:s <a href="/docs/getting-started/command-line/">kommandoradsväxlar</a>, och Boosts ersättningsformat.</li>
-<li><a href="/docs/files/local-history/">Lokal historik</a> för varje sparning.</li>
 <li><a href="/docs/sync/own-dropbox-app/">Din egen Dropbox-app</a> för synk.</li>
 <li><a href="/docs/files/image-and-pdf-viewers/#pdf">PDF-visaren</a>.</li>
 </ul>

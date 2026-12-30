@@ -1,0 +1,134 @@
+<!--
+title: HTTP-Client
+seo: HTTP-Client für .http-Dateien
+description: HTTP-Anfragen in .http-Dateien schreiben, aus dem Editor senden und die Antwort daneben lesen, mit WebSocket, gRPC, Testskripten, Variablen und cURL.
+-->
+<p>Schreiben Sie HTTP-Anfragen in eine <code>.http</code>- oder <code>.rest</code>-Datei, senden Sie sie aus dem Editor und lesen Sie die Antwort daneben. Das Format ist das der Extension REST Client von VS Code und des HTTP Client der JetBrains-IDEs, die meisten ihrer Dateien funktionieren also unverändert.</p>
+<figure><img src="/docs-img/http-client.webp" alt="Eine .http-Datei mit drei Anfragen, neben jeder ein grüner Pfeil, und die JSON-Antwort einer davon im Fenster HTTP Response"><figcaption>Anfragen in einer .http-Datei und daneben die Antwort.</figcaption></figure>
+<pre><code>@page = 2
+
+### Log in
+# @name login
+POST {{host}}/login
+Content-Type: application/json
+
+{"user": "me", "password": "{{password}}"}
+
+### The items, with the token of the response above
+GET {{host}}/items?page={{page}}
+Authorization: Bearer {{login.response.body.$.token}}</code></pre>
+<p>Klicken Sie im Rand auf ▶ oder drücken Sie <kbd>Ctrl+Shift+Enter</kbd> mit dem Cursor in einer Anfrage. <b>Ausführen &gt; HTTP Client</b> bietet den Rest. <b>New HTTP Request</b> öffnet ein Beispiel als Ausgangspunkt.</p>
+
+<h2>Anfragen</h2>
+<ul>
+<li><code>###</code> steht zwischen Anfragen. Der Text dahinter ist ein Titel.</li>
+<li>Eine Anfrage besteht aus Methode und Adresse, dann den Headern, einer Leerzeile und dem Body. Ohne Methode ist es ein <code>GET</code>.</li>
+<li><code>#</code> und <code>//</code> beginnen Kommentare vor dem Body.</li>
+<li><code>&lt; ./file.json</code> als Zeile des Body sendet diese Datei, und <code>&lt;@ ./file.json</code> setzt zuerst ihre Variablen ein.</li>
+<li><code>Authorization: Basic user:password</code> wird für Sie kodiert.</li>
+<li><code>GRAPHQL address</code> sendet eine GraphQL-Abfrage: die Abfrage, eine Leerzeile und die Variablen als JSON.</li>
+<li>Ein <code>curl</code>-Befehl anstelle einer Anfrage wird so gesendet, wie er ist.</li>
+</ul>
+<table>
+<thead><tr><th>Kommentar</th><th>Was er tut</th></tr></thead>
+<tbody>
+<tr><td><code># @name login</code></td><td>Benennt die Anfrage, damit andere ihre Antwort verwenden können</td></tr>
+<tr><td><code># @no-redirect</code></td><td>Zeigt eine Weiterleitung, statt ihr zu folgen</td></tr>
+<tr><td><code># @timeout 5</code></td><td>Die Wartezeit in Sekunden, ohne Angabe 120</td></tr>
+<tr><td><code># @no-cookie-jar</code></td><td>Sendet und behält keine Cookies</td></tr>
+<tr><td><code># @proto ./api.proto</code></td><td>Beschreibt einen gRPC-Dienst</td></tr>
+<tr><td><code># @import-path ./protos</code></td><td>Wo die Importe dieser Datei gesucht werden</td></tr>
+</tbody>
+</table>
+
+<h2 id="http2">HTTP/2</h2>
+<p>Mit einem <code>https</code>-Server, der HTTP/2 kann, wird damit gesprochen, mit anderen mit HTTP/1.1. Schreiben Sie <code>HTTP/1.1</code> oder <code>HTTP/2</code> hinter die Adresse, um zu wählen, wie in <code>GET https://example.com/ HTTP/2</code>. Das Fenster zeigt, welches verwendet wurde.</p>
+
+<h2 id="websocket">WebSocket</h2>
+<pre><code>### Chat
+WEBSOCKET ws://localhost:3000/chat
+
+{"join": "room"}
+=== wait-for-server
+{"say": "Hello"}</code></pre>
+<p><code>===</code> auf einer Zeile steht zwischen Nachrichten, und <code>=== wait-for-server</code> wartet vor der nächsten auf eine Antwort. Das Fenster zeigt die Nachrichten beider Seiten, sobald sie kommen. Die Verbindung bleibt offen: Tippen Sie weitere Nachrichten in das Feld darunter, senden Sie sie mit <kbd>Ctrl+Enter</kbd> und klicken Sie auf <b>Disconnect</b>, wenn Sie fertig sind. <b>Send All Requests in File</b> schließt sie nach der letzten Nachricht.</p>
+
+<h2 id="grpc">gRPC</h2>
+<pre><code>### One item
+# @proto ./shop.proto
+GRPC localhost:50051/shop.Items/Get
+
+{"id": 7}</code></pre>
+<p>Die Adresse endet mit Dienst und Methode, die Header sind die Metadaten, und die Nachricht ist JSON. Ohne <code># @proto</code> wird der Server gebeten, sich selbst zu beschreiben (Server Reflection). Schreiben Sie <code>grpcs://</code> vor die Adresse für eine verschlüsselte Verbindung. Methoden mit Streams funktionieren auch: Mehrere Nachrichten stehen zwischen <code>===</code>, und die Antworten erscheinen, sobald sie kommen.</p>
+
+<h2 id="scripts">Skripte, die die Antworten prüfen</h2>
+<p>JavaScript in <code>&gt; {% ... %}</code> nach einer Anfrage erhält deren Antwort. In <code>&lt; {% ... %}</code> vor der Anfrage läuft es, bevor sie gesendet wird. <code>&gt; ./check.js</code> führt eine Datei aus.</p>
+<pre><code>POST {{host}}/login
+Content-Type: application/json
+
+{"user": "me"}
+
+&gt; {%
+  client.test("Logged in", () =&gt; {
+    client.assert(response.status === 200, "The status is " + response.status);
+  });
+  client.global.set("token", response.body.token);
+%}</code></pre>
+<p>Die Seite <b>Tests</b> des Fensters zeigt, welche Tests bestanden wurden, was die Skripte protokolliert haben und welche Variablen sie gesetzt haben. Wie viele bestanden wurden, steht auch hinter der Zeile der Anfrage.</p>
+<table>
+<thead><tr><th>In einem Skript</th><th>Was er tut</th></tr></thead>
+<tbody>
+<tr><td><code>client.test(name, function)</code></td><td>Ein Test, der fehlschlägt, wenn die Funktion eine Ausnahme wirft</td></tr>
+<tr><td><code>client.assert(condition, message)</code></td><td>Wirft eine Ausnahme, wenn die Bedingung falsch ist</td></tr>
+<tr><td><code>client.log(...)</code></td><td>Schreibt auf die Seite <b>Tests</b></td></tr>
+<tr><td><code>client.global.set(name, value)</code></td><td>Setzt eine Variable für alle späteren Anfragen, bis NotepadEX beendet wird</td></tr>
+<tr><td><code>request.variables.set(name, value)</code></td><td>Setzt eine Variable nur für diese Anfrage</td></tr>
+<tr><td><code>response.status</code>, <code>response.body</code></td><td>Die Antwort; der Body ist ein Objekt, wenn er JSON ist</td></tr>
+<tr><td><code>response.headers.valueOf(name)</code></td><td>Einer ihrer Header</td></tr>
+<tr><td><code>response.messages</code></td><td>Die Nachrichten eines WebSocket</td></tr>
+<tr><td><code>response.grpc.status</code></td><td>Wie ein gRPC-Aufruf endete, etwa <code>NOT_FOUND</code></td></tr>
+</tbody>
+</table>
+<p>Skripte erreichen keine Dateien und kein Netzwerk und werden nach 10 Sekunden gestoppt.</p>
+
+<h2>Variablen</h2>
+<p>Ein Name in doppelten geschweiften Klammern wird in der Datei (<code>@name = value</code>) und dann in der gewählten Umgebung gesucht. Eine Variable ohne Wert ist ein Fehler, kein leerer Text.</p>
+<table>
+<thead><tr><th>Variable</th><th>Wert</th></tr></thead>
+<tbody>
+<tr><td><code>$uuid</code></td><td>Eine zufällige UUID</td></tr>
+<tr><td><code>$randomInt 1 100</code></td><td>Eine Zahl von 1 bis 99</td></tr>
+<tr><td><code>$timestamp</code>, <code>$timestamp -1 d</code></td><td>Unix-Zeit, auf Wunsch verschoben</td></tr>
+<tr><td><code>$isoTimestamp</code>, <code>$datetime "YYYY-MM-DD"</code></td><td>Das Datum in UTC; <code>$localDatetime</code> in Ortszeit</td></tr>
+<tr><td><code>$processEnv NAME</code>, <code>$dotenv NAME</code></td><td>Eine Umgebungsvariable des Systems oder aus der nächsten <code>.env</code>-Datei</td></tr>
+<tr><td><code>login.response.body.$.items[0].id</code></td><td>Aus der Antwort auf die Anfrage namens <code>login</code></td></tr>
+<tr><td><code>login.response.headers.Location</code></td><td>Einer ihrer Header</td></tr>
+</tbody>
+</table>
+
+<h2>Umgebungen</h2>
+<p><code>http-client.env.json</code> im Ordner des Dokuments oder in einem darüber enthält die Variablen jeder Umgebung. <code>$shared</code> gilt für alle. Wählen Sie die Umgebung oben im Antwortfenster.</p>
+<pre><code>{
+  "$shared": { "version": "v1" },
+  "dev": { "host": "http://localhost:3000" },
+  "production": { "host": "https://api.example.com" }
+}</code></pre>
+<div class="callout"><p>Geheimnisse gehören in <code>http-client.private.env.json</code>, die dieselbe Form hat. Ihre Werte haben Vorrang. Halten Sie diese Datei aus Git heraus.</p></div>
+
+<h2>Die Antwort</h2>
+<p>Das Fenster zeigt Status, Zeit und Größe sowie den Body mit seinen Farben oder das Bild. JSON und XML werden eingerückt; <b>Raw</b> zeigt sie so, wie sie kamen. <b>Headers</b> enthält auch die Weiterleitungen, <b>Request</b> zeigt, was gesendet wurde, und <b>Speichern…</b> schreibt den Body in eine Datei.</p>
+<p><b>History</b> enthält die letzten 200 Anfragen. Zwischen den Sitzungen bleiben nur Zeit, Adresse, Datei und das Ergebnis erhalten, nie Header, Bodys oder Geheimnisse.</p>
+
+<h2>cURL</h2>
+<ul>
+<li><b>Copy Request as cURL</b> kopiert die Anfrage an der Cursorposition für eine Shell, mit den Werten ihrer Variablen, Geheimnisse eingeschlossen.</li>
+<li><b>Paste cURL as HTTP Request</b> macht aus einem Befehl in der Zwischenablage, wie ihn <b>Copy as cURL</b> eines Browsers liefert, eine Anfrage.</li>
+</ul>
+
+<h2>Grenzen</h2>
+<ul>
+<li>Zertifikate müssen gültig sein, und HTTP/3 gibt es nicht.</li>
+<li>Bis zu 50 MB eines Body werden behalten.</li>
+<li>Zeilen des JetBrains-Clients, die die Antwort in eine Datei schreiben (<code>&gt;&gt; file</code>), werden ausgelassen, und das Fenster sagt es.</li>
+<li>In der Web-App sendet der Browser die Anfragen, sie erreichen daher nur Server, die das erlauben (CORS). Ein Browser kann weder gRPC noch Header bei einem WebSocket senden.</li>
+</ul>

@@ -50,6 +50,10 @@ jobs:
           echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
       - name: Rust packages
         run: .github/scripts/scan-packages.sh rust
+      # as ci.yml does before: a tag that is pushed by hand has not been there
+      - name: Reviewed packages
+        if: ${{ !cancelled() && hashFiles('supply-chain/config.toml') != '' }}
+        run: .github/scripts/scan-packages.sh reviews
       - name: npm packages
         if: ${{ !cancelled() }}
         run: .github/scripts/scan-packages.sh npm

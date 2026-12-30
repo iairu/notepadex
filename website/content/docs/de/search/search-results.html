@@ -27,14 +27,22 @@ description: Das Fenster Suchergebnisse: mit F4 zwischen Treffern springen, in E
 <tr><td>Gewählte(n) Pfadnamen öffnen</td><td>Öffnet die Dateien der ausgewählten Ergebnisse</td></tr>
 <tr><td>Zeilenumbruch bei langen Zeilen</td><td>Bricht lange Ergebniszeilen um</td></tr>
 <tr><td>Vor jeder Suche leeren</td><td>Ersetzt die alten Ergebnisse bei jeder neuen Suche, statt sie zu ergänzen</td></tr>
+<tr><td>Suchergebnisse bearbeiten (<kbd>Ctrl+E</kbd>)</td><td>Macht aus der Suche bearbeitbare Ausschnitte ihrer Dateien; siehe unten</td></tr>
 </tbody>
 </table>
 
 <h2>Ergebnisse direkt bearbeiten</h2>
-<p><b>Edit search results</b> (<kbd>Strg+E</kbd> im Fenster) zeigt die Suche der gewählten Zeile als Ausschnitte ihrer Dateien: jeden Treffer mit zwei Zeilen darüber und darunter. Tippen Sie in einen beliebigen Ausschnitt und drücken Sie dann <b>Save all</b> oder <kbd>Strg+S</kbd>: Geöffnete Dateien übernehmen die Änderungen als ein Rückgängig-Schritt und werden gespeichert, nicht geöffnete werden auf der Festplatte geändert, mit ihrer Kodierung und ihren Zeilenenden. <b>Discard edits</b> stellt die Ausschnitte wieder her, <b>Back to results</b> führt zurück zur Liste.</p>
+<p><b>Edit search results</b> (<kbd>Ctrl+E</kbd> im Fenster) zeigt die Suche der gewählten Zeile als Ausschnitte ihrer Dateien: jeden Treffer mit zwei Zeilen darüber und darunter, unter dem Pfad seiner Datei. Tippen Sie in einen Ausschnitt, um diese Zeilen zu ändern, in so vielen Dateien Sie wollen, dann drücken Sie <b>Save all</b> oder <kbd>Ctrl+S</kbd>:</p>
+<ul>
+<li>In einem Tab offene Dateien übernehmen die Änderungen als einen Rückgängig-Schritt und werden gespeichert.</li>
+<li>Nicht geöffnete Dateien werden auf der Festplatte geändert, mit ihrer Codierung und ihren Zeilenenden.</li>
+<li>Wurden seit der Suche Zeilen über einem Ausschnitt eingefügt oder entfernt, landet die Änderung trotzdem in den richtigen Zeilen. Haben sich die Zeilen des Ausschnitts selbst geändert, bleibt die Datei unberührt, und ihre Änderungen bleiben im Fenster.</li>
+</ul>
+<p>Klicken Sie auf den Pfad einer Datei, um sie beim ersten Treffer zu öffnen. <b>Discard edits</b> stellt die Ausschnitte wieder her, und <b>Back to results</b> führt zur Liste zurück.</p>
 
 <h2>Auch Language Server nutzen es</h2>
-<p>Befehle wie <b>Find All References</b>, <b>Go to Implementation</b> und <b>Show Problems</b> der <a href="/docs/code/language-servers/">Language Server</a> listen ihre Ergebnisse im selben Fenster auf, sodass dieselben Tasten und dasselbe Menü auch für sie funktionieren.</p>
+<p>Befehle wie <b>Find All References</b>, <b>Go to Implementation</b> und <b>Show Problems</b> der <a href="/docs/code/language-servers/">Language Server</a> listen ihre Ergebnisse im selben Fenster auf, dieselben Tasten und dasselbe Menü funktionieren also auch dort.</p>
+<p><b>Find All References</b> und <b>Show Problems</b> öffnen direkt als bearbeitbare Ausschnitte, wie Zed sie zeigt: jede Stelle mit zwei Zeilen drumherum, bereit zum Bearbeiten und Speichern wie oben. Die Zeilennummer jedes Problems bekommt dessen Farbe, sein Bereich ist unterstrichen, und seine Meldung steht unter dem Ausschnitt; ein Klick auf die Meldung führt dorthin. <b>Back to results</b> zeigt die einfache Liste. Werden andere Ergebnisse mit nicht gespeicherten Änderungen bearbeitet, bleiben diese vorn, und die neue Liste kommt nur ins Fenster hinzu.</p>
 
 <h2>Einstellungen und Andocken</h2>
 <p><b>Optionen &gt; Suche</b> kann einen Eintrag pro Zeile anzeigen, auch wenn eine Zeile mehrere Treffer hat. Wie andere Fenster lässt sich das Fenster Suchergebnisse an eine andere Seite des Fensters ziehen oder schweben lassen; siehe <a href="/docs/files/workspace-and-projects/">Arbeitsbereich und Projekte</a>.</p>

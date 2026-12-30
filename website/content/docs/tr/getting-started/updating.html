@@ -6,11 +6,31 @@ description: NotepadEX yeni sürümü nasıl bildirir ve Windows, macOS, Linux i
 -->
 <p>Yeterince çalışma biriktiğinde, çoğu zaman haftada birkaç kez, yeni bir NotepadEX sürümü yayımlanır. Her sürümün notları <a href="/downloads/">indirme sayfasında</a>, <a href="/news/">haberlerde</a> ve <a href="{{repo}}/releases">GitHub sürümlerinde</a> bulunur.</p>
 
-<h2>Nasıl haberdar olursunuz</h2>
-<p>NotepadEX başlarken GitHub'a en yeni sürümü sorar. Sizinkinden daha yeniyse arka planda indirilir (ilerleme durum çubuğunda görünür) ve NotepadEX'ten çıktıktan sonra kurulur. <b>? &gt; Güncellemeleri Denetle</b> istediğiniz an denetler ve indirmeyi önerir.</p>
-<p>Başlangıçtaki denetim <b>Tercihler &gt; Çeşitli &gt; Oto-Güncelleyici</b> ile ayarlanır. Bir proxy arkasındaysanız onu <b>? &gt; Güncelleme Proxy Sunucusu Ayarları…</b> içine girin.</p>
+<h2>Güncellemeler kendiliğinden yüklenir</h2>
+<p>NotepadEX başladığında GitHub'dan en yeni sürümü sorar. Sizinkinden yeniyse siz çalışırken arka planda indirilir. Durum çubuğu indirmenin ne kadar ilerlediğini gösterir; iptal etmek ya da yenilikleri okumak için oraya tıklayın.</p>
+<p>Yeni bir sürüm önce on bilgisayardan birine, bir gün sonra yarısına ve iki gün sonra hepsine gider; böylece bir hata, herkes ona sahip olmadan önce bulunur. Bilgisayarınız sırasını her sürüm için yeniden kendisi çeker ve hiçbir yere göndermez. Sırası gelene kadar bir önceki sürümü alır. En yenisini hemen almak için <b>? &gt; Update NotepadEX</b> seçin.</p>
+<p>İndirme, bağlantı koptuğu, NotepadEX'ten çıktığınız ya da bilgisayarı kapattığınız için kesilirse sonraki açılışta kaldığı yerden sürer. Kesilen bir kurulum güncellemeyi yeniden indirmeden bir kez daha denenir.</p>
+<p>Güncelleme, ne kadar sürerse sürsün, NotepadEX'ten çıktıktan sonra yüklenir. AppImage yerinde değiştirilir ve dosya adını korur. NotepadEX'i asla kapatmaz ve son pencereyi bekler. Hemen almak için durum çubuğunda <b>Update ready</b> yazısına tıklayıp <b>Restart Now</b> seçin: oturumunuz geri gelir. Windows yükleyicisi ve .deb paketinde sistem, bir şey yüklemeden önce izin ister. Reddederseniz o sürüm siz isteyene kadar yeniden denenmez.</p>
+<p>Her güncelleme, GitHub'da tutulmayan bir anahtarla geliştirici tarafından imzalanır. NotepadEX bir şey yüklemeden önce imzayı denetler ve imzasız güncellemeyi reddeder. Yeni yayımlanan bir sürümün imzalanması biraz sürebilir; NotepadEX sonrasında onu sunar.</p>
+<p>Bir sürümün macOS paketleri diğerlerinden bir süre sonra gelebilir. <a href="/downloads/">İndirme sayfası</a> ve web uygulaması onlar gelene kadar önceki sürümde kalır.</p>
+<p><b>Tercihler &gt; Çeşitli &gt; Oto-Güncelleyici</b> üç seçenek içerir:</p>
+<ul>
+<li><b>Enable on NotepadEX startup</b> yukarıda anlatıldığı gibi çalışır.</li>
+<li><b>Enable on NotepadEX exit</b> güncellemeyi yalnızca siz çıktıktan sonra arar, indirir ve yükler. Kesilen indirme bir sonraki çıkışınızda sürer.</li>
+<li><b>Etkisizleştir</b> işi size bırakır: <b>? &gt; Update NotepadEX</b> istediğiniz zaman denetler.</li>
+</ul>
+<p>Windows yükleyicisi de bunu son sayfasındaki <b>Update NotepadEX automatically</b> ile sorar. İşaret önceki durumunuzla başlar ve NotepadEX'in kendisinin yüklediği güncelleme yeniden sormaz.</p>
+<p>Proxy arkasındaysanız onu <b>? &gt; Güncelleme Proxy Sunucusu Ayarları</b> içine girin. winget dışında başka bir paket yöneticisinden gelen ya da yazamadığınız bir klasördeki kopya kendini güncellemez; durum çubuğu yalnızca yeni sürümü bildirir.</p>
 
-<h2>Güncellemeyi kurun</h2>
+<h2 id="winget">winget ile kurulduğunda</h2>
+<p>NotepadEX winget ile kurulduğunda kendini güncellemez. Yalnızca yeni sürümü bildirir. Güncellemek için NotepadEX'ten çıkıp bunu terminalde çalıştırın:</p>
+<pre><code>winget upgrade iairu.notepadex</code></pre>
+<p>Yeni bir sürümün winget'e girmesi biraz sürebilir. NotepadEX bu kurala kavuşmadan önce winget ile kurduysanız o kopya kendini yine günceller. winget'e geri vermek için kaldırıp winget ile yeniden kurun; ayarlarınız kalır.</p>
+
+<h2 id="return">Önceki sürüme dönme</h2>
+<p>Yeni sürüm ilk 20 saniyesinde çöker ya da takılırsa NotepadEX'i yeniden açın: eski sürüme dönmeyi önerir. Taşınabilir Windows derlemesi, macOS uygulaması, AppImage ve .tar.gz o sürümü yeni sürüm düzgün başlayana kadar tutar; böylece hemen geri gelir. Windows yükleyicisi ve .deb paketiyle NotepadEX <a href="/docs/help/troubleshooting/#safe-start">güvenli başlar</a>, önceki sürümü indirip çıkışınızdan sonra yükler; bu, özelliğe sahip ikinci sürümden itibaren çalışır. Bıraktığınız sürüm kendiliğinden yeniden yüklenmez.</p>
+
+<h2>Güncellemeyi elle yükleme</h2>
 <div class="os">
 <div data-os="windows">
 <p>Yeni <b>.msi</b> dosyasını indirip çalıştırın. Kurulu sürümü tek adımda değiştirir; ayarlarınızı ve oturumunuzu korur. Taşınabilir sürüm için yeni sürümü eski klasörün üzerine açın.</p>
@@ -19,7 +39,7 @@ description: NotepadEX yeni sürümü nasıl bildirir ve Windows, macOS, Linux i
 <p>Yeni <b>.dmg</b> dosyasını indirin, NotepadEX'i Uygulamalar klasörüne sürükleyin ve <b>Değiştir</b>'i seçin. Önce NotepadEX'ten çıkın.</p>
 </div><!-- /panel -->
 <div data-os="linux">
-<p>.deb için yeni paketi indirin ve <code>sudo apt install ./notepadex_*_amd64.deb</code> komutunu yeniden çalıştırın. .tar.gz için yeni sürümü eski klasörün üzerine açın.</p>
+<p>.deb için yeni paketi indirip <code>sudo apt install ./notepadex_*_amd64.deb</code> komutunu yeniden çalıştırın. .tar.gz için yeni sürümü eski klasörün üstüne açın. AppImage için dosyayı yenisiyle değiştirin.</p>
 </div><!-- /panel -->
 <div data-os="web">
 <p>Web uygulaması kendi kendini günceller: sayfayı yeniden yükleyin ya da kurulu uygulamayı kapatıp yeniden açın. Açık belgeler yerinde kalır.</p>

@@ -1,0 +1,30 @@
+<!--
+title: 파일로 이동
+seo: Ctrl+P로 파일 이동과 최근 폴더
+description: 작업 공간 폴더의 파일을 이름 일부만 입력해 빠르게 열고, 열려 있는 문서 사이를 전환하고, 원하는 줄로 이동하고, 최근에 연 폴더를 다시 여세요.
+-->
+<p><kbd>Ctrl+P</kbd> 키를 누르거나 <b>파일 &gt; Go to File...</b> 메뉴를 선택하고 파일 이름 일부를 입력합니다. 명령 팔레트에 열린 문서와 <a href="/docs/files/workspace-and-projects/">Explorer</a> 폴더의 파일이 잘 맞는 순으로 나오며, 같으면 마지막에 쓴 것이 먼저입니다. 입력하기 전에는 직전 문서가 맨 위라 <kbd>Ctrl+P</kbd>, <kbd>Enter</kbd> 키로 돌아갑니다. <kbd>Enter</kbd> 키는 선택한 것을 엽니다.</p>
+<figure><img src="/docs-img/go-to-file.webp" alt="geo를 입력한 명령 팔레트에서 찾은 geometry.rs 파일"><figcaption>파일로 이동은 이름 일부로 파일을 찾습니다.</figcaption></figure>
+<ul>
+<li>이름 어디의 글자든, 또는 <code>src/main</code> 같은 경로 일부를 입력합니다.</li>
+<li><code>.git</code>, <code>node_modules</code>, <code>target</code> 폴더와 숨김 폴더는 제외됩니다.</li>
+<li>최대 500,000개 파일을 나열하며 웹 앱은 50,000개까지입니다.</li>
+</ul>
+
+<h2>첫 문자가 하는 일</h2>
+<table>
+<thead><tr><th>입력</th><th>하는 일</th></tr></thead>
+<tbody>
+<tr><td>이름</td><td>파일을 열거나 열린 문서로 전환</td></tr>
+<tr><td><code>&gt;</code></td><td>명령 실행 또는 설정 찾기, <kbd>Ctrl+Shift+P</kbd> 키와 같음</td></tr>
+<tr><td><code>:</code></td><td>줄로 이동</td></tr>
+<tr><td><code>~</code></td><td>최근 폴더 열기</td></tr>
+<tr><td><code>?</code></td><td>전체 보기</td></tr>
+</tbody>
+</table>
+
+<h2>최근 폴더</h2>
+<p>NotepadEX는 작업 공간으로 연 최근 폴더 15개를 기억합니다. <b>파일 &gt; Recent Folders</b> 메뉴는 현재 폴더 대신 다시 엽니다.</p>
+
+<h2>Ctrl+P로 인쇄</h2>
+<p>Notepad++에서 <kbd>Ctrl+P</kbd> 키는 인쇄입니다. <b>환경설정 &gt; Title Bar &gt; Command Palette &gt; 사용하지 않음</b>에서 팔레트를 끄면 여기서도 그렇습니다. <a href="/docs/customize/keyboard-shortcuts/">단축키 설정</a>에서 인쇄에 다른 키를 지정할 수도 있습니다.</p>

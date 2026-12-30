@@ -1,0 +1,45 @@
+title: 隐私政策
+summary: NotepadEX 和 notepadex.com 通过互联网发送什么、何时发送以及发给谁。没有账号、没有遥测、没有广告。本页列出程序自行发送的内容和使用某项功能时发送的内容。
+seotitle: NotepadEX 隐私政策
+updated: 2026-12-30
+---
+<h1 class="title">隐私政策</h1>
+<p>NotepadEX 不收集关于你的数据。它没有账号、遥测和广告，项目也不运行任何接收你文档的服务器。你的文件、设置和崩溃报告保留在你的电脑上，除非你使用会将它们发送到某处的功能。</p>
+
+<h2 class="heading" id="by-itself">程序自行做什么</h2>
+<p><b>检查更新。</b>桌面版程序在启动时以及打开期间每六小时向 GitHub 查询最新版本，并下载更新的版本（由 winget 安装的副本只会告知）。请求中表明它来自 NotepadEX 更新程序。新版本会先推送给部分电脑，后推送给其他电脑；每台电脑根据一个它不发送的随机数自行决定。像你连接的每个服务器一样，GitHub 也能看到你的 IP 地址。要关闭，请将 <b>首选项 &gt; 其他 &gt; 自动更新</b> 设为 <b>禁用</b>。</p>
+
+<h2 class="heading" id="on-request">使用某项功能时发送什么</h2>
+<p>这些功能联网是因为你启动、设置或允许了它们。你连接的服务接收该功能所需内容，并适用其自身的隐私政策。</p>
+<ul>
+  <li><b>AI。</b>代理、内联编辑、补全和语义搜索将你的提示和所需文本（可能包含文件的部分内容）发送给你选择的模型。使用你自己电脑上的 Ollama 时，文本留在本机。使用托管模型（如 <a href="https://www.anthropic.com/legal/privacy">Anthropic</a>、<a href="https://openai.com/policies/privacy-policy/">OpenAI</a> 或 <a href="https://openrouter.ai/privacy">OpenRouter</a> 的模型）时，会发送给该提供商。设置模型之前不发送任何内容。</li>
+  <li><b>云同步。</b>你选择同步的内容发送到你自己的 <a href="https://www.dropbox.com/privacy">Dropbox</a>、<a href="https://policies.google.com/privacy">Google Drive</a> 或 <a href="https://privacy.microsoft.com/privacystatement">OneDrive</a>。</li>
+  <li><b>协作。</b>你共享的文档、语音、屏幕和终端发送给你邀请的人，端到端加密。如果使用中继，它只转发数据，无法读取。</li>
+  <li><b>在线搜索</b>用你选定的搜索引擎，在浏览器中打开你选中的文本。</li>
+  <li><b>Git、GitHub、GitLab、数据库、SSH、HTTP 客户端和 webhook</b> 连接你指定的服务器。</li>
+  <li><b>下载。</b>语言服务器、扩展、插件、拼写词典，以及听写、图片文字识别和内置 AI 的模型来自其发布者，例如 GitHub、npm、Zed、jsDelivr 或 Hugging Face。</li>
+  <li>笔记中的<b>网络图片</b>只在你允许后加载。</li>
+</ul>
+<p>语言服务器、扩展、插件和 AI 代理是他人的程序。一旦安装，它们可能自行联网。例如，JSON 语言服务器会从 schemastore.org 获取常见文件格式的描述。适用它们各自的政策。</p>
+
+<h2 class="heading" id="crashes">崩溃报告</h2>
+<p>当 NotepadEX 的某部分失效或窗口卡死时，它会将报告写入你电脑的设置文件夹。报告从不自行发送。你可以查看它，并自行附到 GitHub 议题上。</p>
+<p>“崩溃报告”窗口还有一个按钮 <b>Count This Crash</b>。每按一次向 notepadex.com 发送一行，窗口会事先显示给你：NotepadEX 版本、系统（如“windows x86_64”）和失败的函数。网站在 <a href="https://vercel.com/legal/privacy-policy">Vercel</a> 保存该行及其到达时间，不保存你的 IP 地址或任何其他关于你的信息。除非你按下它，否则不发送任何内容。</p>
+
+<h2 class="heading" id="community">当你参与项目时</h2>
+<p>NotepadEX 在 GitHub 上公开开发。使用程序无需账号，但报告缺陷或提交更改需要 GitHub 账号。适用 <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub 的隐私声明</a>。</p>
+<ul>
+  <li><b>议题、讨论和拉取请求</b>是公开的，带你的 GitHub 名称和你附加的所有内容。请先检查崩溃报告、调试信息、截图和示例文件：它们可能包含文件夹名、你的用户名或私人文本。</li>
+  <li><b>提交</b>带有你 Git 中设置的姓名和电子邮件地址。更改合并后，它们保留在公开历史及其所有副本中，实际上无法收回。要让地址保密，请使用 GitHub 提供的<a href="https://docs.github.com/en/account-and-profile/how-tos/email-preferences/setting-your-commit-email-address">no-reply 地址</a>。</li>
+  <li>通过<a href="{{repo}}/security/policy">安全政策</a>发送的<b>安全报告</b>仅在你和维护者之间私下进行。发布的公告会署名致谢，除非你不愿被署名。</li>
+</ul>
+<p>本项目仅将这些信息用于开发 NotepadEX，不出售，也不据此建立画像。你可以在 GitHub 上编辑或删除自己的评论，或请求移除某个议题。<a href="/terms/#contribute">服务条款</a>说明你的贡献采用哪种许可证。</p>
+
+<h2 class="heading" id="website">本网站和网页版</h2>
+<p>notepadex.com 没有分析统计和广告。它不设置 cookie。它只在你的浏览器中记住你选择的日间或夜间主题，以及在文档中选择的系统。网站由 <a href="https://vercel.com/legal/privacy-policy">Vercel</a> 托管，它处理 IP 地址等技术数据以提供网站。网页版在浏览器中运行，文档和设置保存在浏览器存储中。</p>
+
+<h2 class="heading" id="remove">删除你的数据</h2>
+<p>卸载 NotepadEX，然后删除其设置文件夹。<a href="/docs/getting-started/install/">安装 NotepadEX</a> 说明操作方法以及各系统上文件夹的位置。对于你连接的服务中的数据，请使用该服务。</p>
+
+<h2 class="heading" id="contact">疑问和变更</h2>
+<p>NotepadEX 由 <a href="https://github.com/iairu">iairu</a> 维护。有关你个人数据的任何事宜，请写信给 <a href="mailto:hello@iairu.com">hello@iairu.com</a>。其他问题可提到<a href="{{repo}}/issues">问题跟踪器</a>，所有人都能看到。本页的更改记录在<a href="{{repo}}/commits/develop/website/content/pages/privacy.html">其文件历史</a>中。</p>

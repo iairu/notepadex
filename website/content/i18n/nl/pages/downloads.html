@@ -1,13 +1,13 @@
 title: Downloads
 summary: Download NotepadEX voor Windows, macOS en Linux: installatieprogramma, draagbare pakketten en SHA-256-hashes, of gebruik de web-app in je browser.
 seotitle: NotepadEX downloaden voor Windows, macOS en Linux | NotepadEX
-updated: 2026-12-10
+updated: 2026-12-30
 ---
 <h1 class="title">Downloads</h1>
 <div class="notice">
   <p class="label">Huidige versie: {{version}}</p>
   <p class="actions">{{buttons}}</p>
-  <p class="small">Draagbare pakketten, het pakket van de web-app en de SHA-256-hashes staan op de <a href="{{latest}}">releasepagina van v{{version}}</a>. De eerste build heeft nog geen codehandtekening en is nog niet genotariseerd, dus Windows en macOS vragen één keer om bevestiging voordat ze hem openen.</p>
+  <p class="small">Portable pakketten, het web-app-pakket en de SHA-256-hashes staan op de <a href="{{latest}}">releasepagina van v{{version}}</a>. De pakketten zijn nog niet met een code ondertekend of genotariseerd, dus Windows en macOS vragen het één keer voordat ze worden geopend.</p>
 </div>
 
 <h2 class="heading">Alle releases</h2>
@@ -24,18 +24,24 @@ updated: 2026-12-10
     <tr><td><code>NotepadEX-&lt;version&gt;-macos-universal.dmg</code>, <code>.zip</code></td><td>De macOS-app voor Macs met Apple silicon en Intel. Sleep hem naar Apps.</td></tr>
     <tr><td><code>notepadex_&lt;version&gt;_amd64.deb</code></td><td>Pakket voor 64-bits Debian, Ubuntu en afgeleiden.</td></tr>
     <tr><td><code>NotepadEX-&lt;version&gt;-linux-x64.tar.gz</code></td><td>Draagbaar pakket voor 64-bits Linux met GTK 3.</td></tr>
+    <tr><td><code>NotepadEX-&lt;version&gt;-linux-x64.AppImage</code></td><td>Eén bestand dat op de meeste 64-bits Linux-systemen draait, zonder iets te installeren.</td></tr>
     <tr><td><code>NotepadEX-&lt;version&gt;-web.zip</code></td><td>De web-app als statische bestanden, om op je eigen server te hosten.</td></tr>
     <tr><td><code>*.sha256</code></td><td>De SHA-256-hash van elk bestand hierboven, om de download te controleren.</td></tr>
+    <tr><td><code>*.sha256.minisig</code></td><td>De handtekening van elke hash. Zie <a href="/code-signing-policy/#check">Een download controleren</a>.</td></tr>
+    <tr><td><code>*.patch</code></td><td>Wat er sinds een eerdere versie is veranderd. NotepadEX downloadt het zelf om bij te werken.</td></tr>
     <tr><td>Broncode</td><td>De getagde broncode, als zip en tar.gz, van GitHub.</td></tr>
   </tbody>
 </table>
 </div>
+<h2 class="heading" id="code-signing-policy">Beleid voor codeondertekening</h2>
+<p>NotepadEX vraagt bij SignPath Foundation ondertekening van zijn Windows-pakketten aan: gratis codeondertekening geleverd door <a href="https://signpath.io/">SignPath.io</a>, certificaat van <a href="https://signpath.org/">SignPath Foundation</a>. Tot dan zijn ze niet ondertekend. Het <a href="/code-signing-policy/">beleid voor codeondertekening</a> zegt wie releases goedkeurt en hoe je een download controleert, en het <a href="/privacy/">privacybeleid</a> wat NotepadEX over internet verstuurt.</p>
+
 <p class="muted small">Builds voor 32-bits x86 en ARM64 zijn nog niet beschikbaar.</p>
 
 <h2 class="heading" id="web-app">Web-app</h2>
 <p>De <a href="/app/">web-app van NotepadEX</a> draait hetzelfde programma in je browser, zonder iets te installeren. Voeg hem op een telefoon of tablet toe aan het beginscherm om hem als een app te openen.</p>
 
-<h2 class="heading" id="build-from-source">Zelf bouwen uit de broncode</h2>
+<h2 class="heading" id="build-from-source">Bouwen vanaf de broncode</h2>
 <p>Je hebt de stabiele <a href="https://rustup.rs/">Rust</a>-toolchain nodig. Op Windows ook de MSVC-buildtools die <code>rustup</code> aanbiedt te installeren.</p>
 <pre><code>git clone https://github.com/iairu/notepadex
 cd notepadex

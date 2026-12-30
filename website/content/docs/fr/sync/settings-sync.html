@@ -1,0 +1,26 @@
+<!--
+title: Settings Sync
+seo: Synchroniser réglages et raccourcis
+description: Gardez Préférences, raccourcis clavier, macros, thèmes et langages définis par l’utilisateur identiques partout, via Dropbox, Google Drive ou OneDrive.
+-->
+<p>Cloud Sync garde les documents ouverts sur chaque appareil. <b>Settings Sync</b> fait de même pour la configuration de NotepadEX : vos Préférences, raccourcis clavier, thèmes et langages définis par l’utilisateur passent par le même compte Dropbox, Google Drive ou OneDrive, et un changement fait sur un appareil atteint les autres en quelques secondes, sans redémarrage.</p>
+<figure><img src="/docs-img/settings-sync.webp" alt="La fenêtre Cloud Sync d’un appareil lié, avec des cases sous Settings Sync pour ce qui est transmis aux autres appareils"><figcaption>Settings Sync, en bas de la fenêtre Cloud Sync.</figcaption></figure>
+
+<h2 id="turn-on">Activer Settings Sync</h2>
+<ol class="steps" data-howto="Synchroniser les réglages de NotepadEX entre appareils">
+<li>Liez un service dans <b>Paramètres &gt; Cloud Sync...</b>, comme décrit dans <a href="/docs/sync/dropbox-sync/">synchronisation Dropbox</a> ou <a href="/docs/sync/google-drive-onedrive/">Google Drive et OneDrive</a>.</li>
+<li>Sous <b>Settings Sync</b> dans la même fenêtre, cochez ce qui doit rester identique sur chaque appareil.</li>
+<li>Faites de même sur vos autres appareils, liés au même compte.</li>
+</ol>
+<p>La première fois qu’un élément est activé, la copie déjà dans le cloud remplace celle de cet appareil. Activez-le donc d’abord sur l’appareil dont vous voulez garder les réglages : il les envoie, et chaque appareil qui l’active ensuite les reprend. À partir de là, le dernier changement l’emporte.</p>
+
+<h2 id="what">Ce qui peut être synchronisé</h2>
+<ul>
+<li><b>Preferences and View settings</b> : <code>config.xml</code>, tout ce que la boîte Preferences et le menu View retiennent. Le dossier des réglages choisi dans <b>Préférences &gt; Cloud &amp; Lien</b> appartient à chaque appareil et reste à part.</li>
+<li><b>Keyboard shortcuts, macros, Run commands and snippets</b> : <code>shortcuts.xml</code>, tel que l’écrit le Shortcut Mapper, et <code>snippets.json</code>.</li>
+<li><b>Themes and Style Configurator changes</b> : <code>stylers.xml</code> et les fichiers du dossier <code>themes</code>.</li>
+<li><b>User-defined languages</b> : <code>userDefineLang.xml</code> et le dossier <code>userDefineLangs</code>.</li>
+<li><b>Profiles</b> : les profils de réglages créés dans <b>Paramètres &gt; Profiles</b>, chacun avec ses propres réglages. Les cases ci-dessus concernent le profil Default. Le profil qu’utilise un appareil, et ceux liés à un dossier, restent sur l’appareil.</li>
+<li><b>Open documents and sessions</b> : activé par défaut, comme Cloud Sync l’a toujours fait. Décochez-le pour ne synchroniser que les réglages sur cet appareil : ses documents restent chez lui, et les documents des autres appareils ne s’ouvrent pas ici.</li>
+</ul>
+<p>Les réglages sont dans un dossier <code>settings</code> à côté des documents, dans le dossier de votre compte qui appartient à NotepadEX. Désactiver un élément arrête l’envoi et la réception par cet appareil ; la copie dans le cloud reste pour les autres. De même, un thème ou un langage supprimé sur un appareil reste sur les autres, et ne revient sur le premier que si un autre appareil le modifie.</p>

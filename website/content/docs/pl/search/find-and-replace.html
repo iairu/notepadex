@@ -9,7 +9,7 @@ description: Szukanie i zamiana w NotepadEX: okno wyszukiwania i opcje, tryby No
 <ol class="steps" data-howto="Szukanie tekstu w NotepadEX">
 <li>Naciśnij <kbd>Ctrl+F</kbd>.</li>
 <li>Wpisz szukany tekst w polu <b>Szukany tekst</b>. Wcześniejsze wyszukiwania są na jego liście.</li>
-<li>Kliknij <b>Znajdź następny</b> lub naciśnij <kbd>Enter</kbd>. Każde naciśnięcie przechodzi do następnego wystąpienia.</li>
+<li>Kliknij <b>Następne wystąpienie</b> lub naciśnij <kbd>Enter</kbd>. Każde naciśnięcie przechodzi do następnego dopasowania, a <kbd>Ctrl+Enter</kbd> do poprzedniego.</li>
 <li>Zamknij okno klawiszem <kbd>Esc</kbd>, a potem kontynuuj klawiszami <kbd>F3</kbd> (następne) i <kbd>Shift+F3</kbd> (poprzednie).</li>
 </ol>
 <p>Inne przyciski na karcie Znajdź:</p>
@@ -27,6 +27,7 @@ description: Szukanie i zamiana w NotepadEX: okno wyszukiwania i opcje, tryby No
 <tr><td>Uwzględnij wielkość liter</td><td>Odróżnia wielkie litery od małych</td></tr>
 <tr><td>Wracaj na początek pliku</td><td>Kontynuuje od drugiego końca dokumentu</td></tr>
 <tr><td>W zaznaczeniu</td><td>Szuka i zamienia tylko wewnątrz zaznaczenia</td></tr>
+<tr><td>Wyróżnij wszystkie dopasowania</td><td>Oznacza każde dopasowanie w tekście w trakcie pisania, gdy otwarta jest karta Szukaj lub Zamień. Domyślnie włączone</td></tr>
 <tr><td>Przezroczystość</td><td>Sprawia, że okno jest przezroczyste, zawsze lub gdy traci fokus</td></tr>
 </tbody>
 </table>
@@ -47,6 +48,21 @@ description: Szukanie i zamiana w NotepadEX: okno wyszukiwania i opcje, tryby No
 <p><b>Zamień we wszystkich otwartych plikach</b> robi to samo na każdej karcie. Każde Zamień wszystko to jeden krok cofania: <kbd>Ctrl+Z</kbd> cofa całość.</p>
 <figure><img src="/docs-img/replace-dialog.webp" alt="Okno Zamień szukające Hello i zamieniające je, z przyciskami Zamień, Zamień wszystko i Zamień we wszystkich otwartych plikach" loading="lazy"><figcaption>Zamiana, z opcjami i trybami szukania na dole.</figcaption></figure>
 
+<h2 id="inline">Znajdź i zamień w linii</h2>
+<p>Zaznacz <b>Ustawienia &gt; Wyszukiwanie &gt; Find and Replace inline</b>, aby zamiast okna dialogowego mieć mały pasek nad prawym górnym rogiem tekstu, jak w VS Code. <kbd>Ctrl+F</kbd> otwiera go do szukania, <kbd>Ctrl+H</kbd> do zamiany, a strzałka po lewej pokazuje lub ukrywa pole zamiany. W trakcie pisania przechodzi do pierwszego dopasowania i mówi, na którym jesteś, na przykład <b>2 of 17</b>. Tekst przewija się spod paska, gdy dopasowanie byłoby za nim.</p>
+<table>
+<thead><tr><th>Klawisze w pasku</th><th>Co robią</th></tr></thead>
+<tbody>
+<tr><td><kbd>Enter</kbd> / <kbd>Ctrl+Enter</kbd> lub <kbd>Shift+Enter</kbd></td><td>Następne / poprzednie dopasowanie. W polu zamiany <kbd>Enter</kbd> zamienia dopasowanie i przechodzi do następnego</td></tr>
+<tr><td><kbd>Ctrl+Alt+Enter</kbd></td><td>Zamień wszystkie</td></tr>
+<tr><td><kbd>Alt+Enter</kbd></td><td>Zaznacza wszystkie dopasowania, aby je edytować razem</td></tr>
+<tr><td><kbd>Alt+C</kbd>, <kbd>Alt+W</kbd>, <kbd>Alt+R</kbd>, <kbd>Alt+X</kbd></td><td>Wielkość liter, całe słowo, wyrażenie regularne, tryb rozszerzony</td></tr>
+<tr><td><kbd>Alt+L</kbd></td><td>Szuka i zamienia tylko w zaznaczonym teraz tekście, aż do ponownego naciśnięcia</td></tr>
+<tr><td><kbd>Esc</kbd></td><td>Zamyka pasek</td></tr>
+</tbody>
+</table>
+<p>Przycisk <b>…</b> otwiera okno Szukaj, dla Zlicz, Znajdź wszystkie i pozostałych przycisków. Szukaj w plikach i Oznacz zawsze używają okna.</p>
+
 <h2>Szybkie wyszukiwanie bez okna</h2>
 <table>
 <thead><tr><th>Polecenie (menu Szukaj)</th><th>Klawisze</th><th>Co robi</th></tr></thead>
@@ -62,4 +78,4 @@ description: Szukanie i zamiana w NotepadEX: okno wyszukiwania i opcje, tryby No
 <p>W <a href="/docs/customize/title-bar-and-palette/">palecie poleceń</a> <code>:</code> z numerem także przechodzi do tej linii.</p>
 
 <h2>Ustawienia wyszukiwania</h2>
-<p><b>Ustawienia &gt; Wyszukiwanie</b> określa zachowanie okna: czy wypełnia pole <b>Szukany tekst</b> zaznaczeniem i do ilu znaków, czy duże zaznaczenie samo zaznacza opcję <b>W zaznaczeniu</b>, czy okno pozostaje otwarte po Znajdź następny, czy zamiana zatrzymuje się po ostatnim wystąpieniu oraz jak okno wyników wyszukiwania wyświetla wystąpienia.</p>
+<p><b>Ustawienia &gt; Wyszukiwanie</b> określa zachowanie okna: czy wypełnia <b>Szukany tekst</b> z zaznaczenia i do ilu znaków, czy duże zaznaczenie samo zaznacza <b>W zaznaczeniu</b>, czy wszystkie dopasowania są wyróżniane, czy Znajdź i Zamień otwierają się <a href="#inline">w linii</a>, czy zostaje otwarte po Znajdź następny, czy Zamień zatrzymuje się po ostatnim dopasowaniu i jak okno wyników wyszukiwania wyświetla dopasowania.</p>

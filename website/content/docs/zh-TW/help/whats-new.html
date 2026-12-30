@@ -2,10 +2,254 @@
 title: NotepadEX 的新功能
 nav: 新功能
 seo: NotepadEX 的新功能
-description: NotepadEX 的最新變更：v0.2.9 帶來這份說明文件、Integrations 和 Submit Feedback；v0.2.8 帶來工作、格式化工具、本機歷程記錄和 PDF。
+description: NotepadEX 各版本的最新變更：具名工作區、PDF 編輯、更清晰的文字、自動加密備份、重新啟動後仍可復原、記錄檔檢視器改進以及更多新功能。
 -->
 <p>NotepadEX 進展飛快：幾乎每天都有新版本推出。每個版本的完整說明都在 GitHub 上的 <a href="{{repo}}/releases">Releases 頁面</a>，較大的進展則在<a href="/news/">最新消息頁面</a>。</p>
 <p>有新版本推出時，NotepadEX 會在狀態列上通知你；請參閱<a href="/docs/getting-started/updating/">更新</a>。</p>
+
+<h2 id="v0-6-19">版本 0.6.19</h2>
+<ul>
+<li><a href="/docs/files/workspace-and-projects/#saved-workspaces">具名工作區</a>：<b>檔案 &gt; Workspaces</b> 儲存開啟的檔案、檢視、面板和資料夾，並可再帶回。不需要資料夾。</li>
+<li><a href="/docs/editing/bookmarks-and-highlighting/#partial-opacity">以半透明顯示已提交或已儲存的文字</a>，讓你的變更更突出。</li>
+<li><a href="/docs/customize/toolbar-and-tab-bar/#menu-status">狀態列的小雲朵</a>顯示雲端同步狀況。</li>
+<li><a href="/docs/files/markdown-preview/">Markdown 預覽</a>和列印像即時 Markdown 編輯一樣顯示提示框、醒目提示、標籤和筆記連結，表格有格線。</li>
+<li><a href="/docs/code/git/">Git 面板</a>即使目前檔案不屬於任何存放庫，也顯示開啟資料夾的存放庫，並提供建立選項。</li>
+<li>在<a href="/docs/files/image-and-pdf-viewers/#images">圖片檢視器</a>中按 <kbd>Ctrl+C</kbd> 複製圖片。</li>
+<li>macOS：標題列使用系統的視窗按鈕。Linux：<b>偏好設定 &gt; 其他</b> 安裝 <code>notepadex</code> 和 <code>nex</code> 命令。</li>
+</ul>
+
+<h2 id="v0-6-18">版本 0.6.18</h2>
+<ul>
+<li>Windows：文字和圖示在任何縮放比例下都清晰，<a href="/docs/customize/fonts/">平滑字型</a>可選擇字元的平滑方式。</li>
+<li>頁籤列：頁籤一行放不下時，箭頭列出所有頁籤。</li>
+<li>終端機：<kbd>Ctrl</kbd> 加滾輪變更文字大小。</li>
+<li>Linux：<a href="/docs/getting-started/install/">設定 &gt; Add to Applications Menu</a> 新增 AppImage 或解壓縮的程式。</li>
+<li>雲端同步在登入時顯示進度列，不再於首次同步前停住。</li>
+<li>下載中斷的更新在下次啟動時繼續。</li>
+</ul>
+
+<h2 id="v0-6-17">版本 0.6.17</h2>
+<ul>
+<li><a href="/docs/files/image-and-pdf-viewers/#pdf-edit">編輯 PDF</a>：變更文字、圖片和頁面，以及繪圖。</li>
+<li>尋找與取代在輸入時醒目提示所有相符項目，也可以是<a href="/docs/search/find-and-replace/#inline">文字上方的小列</a>。</li>
+<li><a href="/docs/ai/inline-assist-and-completions/">Inline Assist</a> 在你接受前於文件中顯示變更，並可使用外部代理。</li>
+<li><a href="/docs/editing/wrap-folding-and-symbols/">置中換行文字</a>將自動換行的文件置於視窗中央。</li>
+<li><a href="/docs/notes/live-markdown/#font">每份 Markdown 文件各有字型</a>，以及<a href="/docs/customize/preferences/#frame-rate">影格率選擇</a>。</li>
+</ul>
+
+<h2 id="v0-6-16">版本 0.6.16</h2>
+<ul>
+<li>筆記中的圖片、手寫、錄音和其他檔案<a href="/docs/sync/dropbox-sync/">隨筆記同步</a>，每個最大 50 MB。</li>
+<li>macOS：快速鍵<a href="/docs/customize/keyboard-shortcuts/#mac">使用 Cmd</a>。</li>
+<li>選單列可自動隱藏，<a href="/docs/customize/preferences/#menu-bar">Alt 可將鍵盤焦點移到它</a>。</li>
+<li>視窗在原位置以原大小開啟。</li>
+</ul>
+
+<h2 id="v0-6-15">版本 0.6.14 與 0.6.15</h2>
+<ul>
+<li><a href="/docs/customize/accessibility/#seeing">介面縮放</a>可將選單、頁籤、面板和對話方塊放大或縮小，從 50% 到 300%。</li>
+<li>Markdown 中的 MP4 和 WebM 影片可播放。</li>
+<li>Power Mode Effects：輸入時的火花、煙火等，預設關閉。</li>
+<li>自動換行、雲端同步、慢速磁碟和 Notepad++ 外掛程式不再讓視窗停住，大型 JSON、HTML、PHP 和 XML 檔案佔用記憶體大幅減少。</li>
+</ul>
+
+<h2 id="v0-6-13">版本 0.6.13</h2>
+<ul>
+<li><a href="/docs/files/printing/">附預覽的列印視窗</a>，也能將任何類型的檔案儲存為 PDF。</li>
+<li>每天或每週的<a href="/docs/files/sessions-and-backup/#automatic-backups">自動加密備份</a>。</li>
+<li><a href="/docs/files/password-protected-files/#hide">在螢幕上隱藏密碼和金鑰</a>，並標示程式碼中的不可見、反向和外觀相似字元。</li>
+<li><a href="/docs/sync/collaboration/#screen">螢幕分享</a>，以及網頁版中的語音通話和共用專案資料夾。</li>
+<li><a href="/docs/customize/preferences/#graphics">選擇顯示卡</a>及視窗繪製方式。</li>
+<li><a href="/docs/customize/keyboard-shortcuts/#condition">依條件生效的快速鍵</a>，例如僅限某一語言。</li>
+<li><a href="/docs/code/notebooks-and-repl/#packages">缺少的 Python 套件</a>一鍵安裝。</li>
+<li>動畫和平滑捲動預設關閉。</li>
+</ul>
+
+<h2 id="v0-6-12">版本 0.6.12</h2>
+<ul>
+<li><a href="/docs/files/sessions-and-backup/#undo-after-restart">重新啟動後仍可繼續復原</a>。步驟以加密方式儲存。</li>
+<li><a href="/docs/customize/preferences/#styles">首次啟動設定</a>：你熟悉的編輯器的按鍵與偏好設定。</li>
+<li>編輯器<a href="/docs/customize/preferences/#background-image">文字後方的圖片</a>。</li>
+<li>嚴重當機後，NotepadEX 會帶著你的檔案自行重新啟動，受密碼保護檔案的未儲存變更也會保留。</li>
+<li>更新只下載變更的部分，Windows 安裝程式約 19 MB，而非 82 MB。</li>
+</ul>
+
+<h2 id="v0-6-11">版本 0.6.11</h2>
+<ul>
+<li>NotepadEX 更新、重新啟動或當機時，<a href="/docs/code/terminal/#programs-that-keep-running">終端機中的程式繼續執行</a>。</li>
+<li>用 <kbd>Ctrl+Shift+F12</kbd> <a href="/docs/files/sessions-and-backup/#lock">鎖定 NotepadEX</a>，或離開時自動鎖定。</li>
+<li>內建 Material Icon Theme。</li>
+<li>在超長行的檔案中輸入速度約快三倍，網頁版下載 5 MB 後即啟動，而非 24 MB。</li>
+</ul>
+
+<h2 id="v0-6-10">版本 0.6.10</h2>
+<ul>
+<li><a href="/docs/editing/snippets/">自訂程式碼片段</a>：輸入短詞後按 <kbd>Tab</kbd>，插入含待填欄位的文字區塊。可匯入 VS Code 和 Zed 的片段，Zed 擴充功能的片段也可用。</li>
+<li><a href="/docs/files/sessions-and-backup/#automatic-saving">自動儲存</a>：停頓後和切換離開時檔案自行儲存，可在所有資料夾或僅你選擇的資料夾啟用。預設關閉，覆寫其他程式的變更前會詢問。</li>
+<li><a href="/docs/files/live-preview/">網頁即時預覽</a>：瀏覽器中的 HTML 頁面連同 CSS 和 JavaScript 隨輸入更新，若你允許也能在手機上開啟。</li>
+<li><a href="/docs/files/tasks-and-kanban/#reminders">工作提醒</a>：給工作設定時間即可收到含 <b>Done</b> 和 <b>Snooze</b> 的通知。NotepadEX 啟動時列出今天到期的工作。</li>
+<li><a href="/docs/notes/daily-notes-and-templates/#quick-note">快速筆記</a>：在任何程式中按 <kbd data-fixed="">Ctrl+Alt+Shift+M</kbd> 開啟小視窗，輸入內容會進入今天的每日筆記、暫存筆記本或你的工作。</li>
+<li><a href="/docs/editing/wrap-folding-and-symbols/#window-modes">禪模式與打字機模式</a>：讓文字佔滿螢幕，並使正在輸入的行保持在視窗中央。</li>
+<li><a href="/docs/customize/fonts/">依外觀選字型</a>：每個字型以自身字元列出，可搜尋、篩選和預覽。編輯器字型現在在 <b>偏好設定 &gt; Fonts</b>。</li>
+<li>draw.io、Excalidraw 和 <a href="/docs/files/umlet-diagrams/">UMLet</a> 檔案中的<a href="/docs/files/excalidraw-and-drawio/">圖表使用你佈景主題的色彩</a>。檔案保留自己的色彩。</li>
+<li><a href="/docs/extensions/themes-and-icon-themes/">Zed 圖示主題</a>為所有圖示上色：工具列、頁籤、檔案總管和函式清單。過去許多檔案類型顯示空白頁面的主題現在顯示其圖示。</li>
+<li><a href="/docs/files/csv-tables/">CSV 表格檢視在檔案自己的頁籤中開啟</a>，取代文字，捲軸一直可見。Excel 活頁簿以相同方式開啟。</li>
+<li><a href="/docs/files/image-and-pdf-viewers/#pdf-review">PDF 檢視器中的頁面縮圖</a>：左側面板中的頁面小圖，位於目錄和註解旁。</li>
+<li><a href="/docs/files/workspace-and-projects/#restricted-mode">受限模式</a>也涵蓋終端機和筆記本，專案程式碼在你允許前不連任何網站。</li>
+<li><a href="/docs/extensions/notepad-plus-plus-plugins/#limits">限制 Notepad++ 外掛程式可開啟的內容</a>及可連線的網站。</li>
+<li>安裝前<a href="/docs/extensions/zed-extensions/#updates">查看 Zed 擴充功能更新變更了什麼</a>，並可回到先前版本。</li>
+<li><a href="/docs/files/image-and-pdf-viewers/#protection">Word、EPUB、HTML 和 Excel 檔案</a>在已用於讀取圖片和 PDF 的受限程序中讀取。</li>
+<li><a href="/docs/search/find-in-files/#big-projects">在檔案中尋找</a>對出現在大多數檔案中的字詞約快五倍，數百萬筆相符結果的清單可流暢捲動。</li>
+<li><a href="/docs/files/windows-and-tabs/#sleeping-tabs">大量開啟的頁籤佔用更少記憶體</a>：所有頁籤共用一個上限，最久未看的先讓出空間。</li>
+<li>大型文件的儲存、比較和復原，以及切換頁籤，不再讓視窗短暫停住。</li>
+<li><a href="/docs/code/language-servers/">語言伺服器和 Prettier</a> 在狀態列中提供，而非覆蓋文件的視窗。</li>
+<li>即使長文件仍在讀取，視窗也會立即開啟，關閉時立即消失。剩餘工作（例如最後一次雲端同步）在背景進行，期間你可以再次開啟 NotepadEX。</li>
+<li><a href="/docs/help/troubleshooting/#freeze">停止回應報告</a>說明 NotepadEX 卡在哪裡。報告保留在你的電腦上。</li>
+<li>儲存後或「在檔案中取代」期間突然斷電不再遺失文字。</li>
+<li>已修正：樣式設定中對 Zed 佈景主題的變更會儲存；子選單不再蓋住所屬選單；即時 Markdown 編輯中游標移到某行時該行位置不動。</li>
+</ul>
+
+<h2 id="v0-6-9">版本 0.6.9</h2>
+<ul>
+<li>不需 Ollama 的 <a href="/docs/ai/inline-assist-and-completions/#built-in">AI 自動完成</a>和<a href="/docs/search/search-by-meaning/">語意搜尋</a>：小型模型在 NotepadEX 內執行並可離線使用。僅在你要求時下載。</li>
+<li><a href="/docs/search/find-in-files/#big-projects">大型專案搜尋更快</a>：在檔案中尋找只開啟可能相符的檔案，前往檔案最多列出 500,000 個檔案。</li>
+<li><a href="/docs/files/workspace-and-projects/#restricted-mode">受限模式</a>：不信任資料夾中的工作、測試和偵錯無法存取你的其他檔案。<b>執行 &gt; Restricted Mode</b> 可對任何專案啟用。</li>
+<li><a href="/docs/files/workspace-and-projects/#program-access">程式限制在專案範圍內</a>：AI 代理、MCP 伺服器和語言伺服器不再開啟你的其他檔案。File &gt; Program Access 可放寬。在 Windows 上請先在那裡設定。</li>
+<li><a href="/docs/files/image-and-pdf-viewers/#protection">有害圖片和 PDF 被隔離</a>：桌面版應用程式在無法開啟你檔案或使用網際網路的獨立程序中讀取它們。</li>
+<li><a href="/docs/files/workspace-and-projects/#program-sites">選擇 AI 代理的連線目標</a>：將代理、MCP 伺服器或語言伺服器限制於你列出的網站，並在 <b>檔案 &gt; Program Connections</b> 中查看其連線。</li>
+<li><a href="/docs/code/language-servers/#memory">語言伺服器不再能耗盡記憶體</a>：超出過多的會被停止，<b>檔案 &gt; Helper Programs</b> 顯示各自的用量。</li>
+<li>一般檔案中的密碼和金鑰不外流：AI 模型<a href="/docs/ai/agent-panel/#hidden-secrets">取得預留位置</a>，在送入<a href="/docs/integrations/gist-and-webhooks/">gist、聊天</a>或<a href="/docs/sync/collaboration/#secrets">共用工作階段</a>前 NotepadEX 會詢問。</li>
+<li><a href="/docs/editing/encodings-and-line-endings/#lost-characters">儲存會遺失字元前 NotepadEX 會詢問</a>：舊編碼（如 ANSI）無法容納的文字不再默默存為 <code>?</code>，按一下即改以 UTF-8 儲存。</li>
+<li><a href="/docs/code/terminal/#paste">更安全的終端機貼上</a>：當文字會立即執行或含隱藏字元時，NotepadEX 會顯示文字並先詢問。</li>
+<li><a href="/docs/code/databases/#dangerous">危險 SQL 前 NotepadEX 會詢問</a>：<code>DROP</code>、<code>TRUNCATE</code>，以及沒有 <code>WHERE</code> 的 <code>DELETE</code> 或 <code>UPDATE</code>。在標為正式環境的連線上，每次變更前都詢問。</li>
+<li><a href="/docs/files/workspace-and-projects/#trust">NotepadEX 信任資料夾前會詢問</a>：在你同意前，下載的專案無法啟動格式化工具、語言伺服器或其 git 設定中的程式。</li>
+<li><a href="/docs/help/troubleshooting/#window">沒有好的圖形支援也能使用</a>：在沒有 OpenGL 的 Windows 遠端桌面、虛擬機器和舊驅動程式上，NotepadEX 改用 DirectX 繪製，不再無訊息關閉。</li>
+<li><a href="/docs/extensions/zed-extensions/#permissions">Zed 擴充功能先詢問</a>：在下載、傳送資料或啟動程式前，NotepadEX 顯示其內容並等你回答。</li>
+<li><a href="/docs/code/profiler/">效能分析器</a>：執行程式或測試，在編輯器中查看緩慢的行，並以火焰圖呈現時間花在哪裡。</li>
+<li>更安全的網頁版：AI 金鑰和雲端同步登入資訊<a href="/docs/ai/">在瀏覽器中加密</a>，損毀的設定從副本復原，頁面只執行自身的指令碼。</li>
+<li>更安全的筆記：<a href="/docs/files/markdown-preview/#web-pictures">來自網路和網路伺服器的圖片</a>只在你同意時載入。之前文件中的圖片可能讓網站知道你開啟了它，或使 Windows 把登入資訊傳給伺服器。</li>
+<li><a href="/docs/notes/publish-as-website/">將筆記發佈為網站</a>：筆記資料夾變成含可用連結、搜尋、關係圖和圖表的網站，以純檔案形式放到任何網頁主機。</li>
+<li><a href="/docs/sync/collaboration/#let-in">任何人加入你的工作階段</a>或<a href="/docs/sync/collaboration/#channels">頻道</a>前會先詢問你，邀請會過期。</li>
+<li>雲端同步儲存的所有內容以只有你知道的密碼進行<a href="/docs/sync/encryption/">端對端加密</a>。預設關閉。當雲端傳回舊檔案或遺漏檔案時，NotepadEX <a href="/docs/sync/encryption/#old-files">會警告你</a>。</li>
+<li>AI 助理需要<a href="/docs/integrations/claude-mcp/#key">金鑰</a>才能連到 NotepadEX 的 MCP 伺服器，使其他程式無法透過它讀取你的文件。若已有助理連接，請重新複製其設定。</li>
+<li><a href="/docs/files/sftp/#shared-connection">在伺服器上工作更快</a>：遠端資料夾中的 git 和檔案命令共用一條會自行恢復的連線，其他程式在那裡變更的檔案會自行顯示。</li>
+<li><a href="/docs/files/sessions-and-backup/#closed-without-saving">未儲存即關閉的文件</a>可在 7 天內用 <kbd>Ctrl+Shift+T</kbd> 或從檔案選單取回。</li>
+<li>重新啟動或當機後<a href="/docs/files/sessions-and-backup/#undo-after-restart">仍可繼續復原</a>，未儲存文件和已儲存檔案皆適用。</li>
+<li>磁碟上的<a href="/docs/files/sessions-and-backup/#encryption">未儲存文字已加密</a>，你<a href="/docs/sync/collaboration/#channels">頻道</a>的金鑰亦同。</li>
+<li><a href="/docs/files/sessions-and-backup/#master-password">主密碼</a>：在沒有金鑰圈的電腦和可攜式設定資料夾中也能加密未儲存文字和儲存的密碼。</li>
+<li><a href="/docs/search/structural-search/">結構化取代</a>可一次復原其所有檔案，包括未開啟的檔案。</li>
+<li><a href="/docs/search/find-in-files/#undo">「在檔案中取代」在重新啟動後</a>或當機後 30 天內仍可復原。</li>
+<li>用密碼將<a href="/docs/files/sessions-and-backup/#move">所有內容備份</a>到一個檔案，並在另一台電腦還原：設定、工作階段、未儲存文字、外掛程式、擴充功能和密碼。</li>
+<li><a href="/docs/help/troubleshooting/#safe-start">啟動失敗後安全啟動</a>，或回到先前版本。</li>
+</ul>
+
+<h2 id="v0-6-8">版本 0.6.8</h2>
+<ul>
+<li>Local History 已移除：檔案的舊版本是 git 的工作。檔案選單中的 <a href="/docs/files/local-history/">Initialize Git Repository</a> 會設定資料夾並說明原因。</li>
+<li>不離開編輯器即可<a href="/docs/code/github/">合併、關閉和加標籤於拉取要求</a>，並在同一面板處理 GitLab 的合併要求和議題。</li>
+<li>在狀態列<a href="/docs/code/language-servers/#toolchains">選擇每個專案的 Node.js、Rust、Go 或 Java 版本</a>。</li>
+<li><a href="/docs/code/notebooks-and-repl/">筆記本</a>顯示表格、執行<a href="/docs/code/notebooks-and-repl/#widgets">互動式小工具</a>、讓程式碼<a href="/docs/code/notebooks-and-repl/#input">要求輸入</a>，並可在<a href="/docs/code/notebooks-and-repl/#servers">伺服器、容器和 Jupyter 伺服器上</a>執行。</li>
+<li><a href="/docs/code/debugger/#elsewhere">在伺服器、開發容器和 WSL 中偵錯</a>，包括單一測試。<a href="/docs/code/test-explorer/">測試總管</a>在 WSL 中也可使用。</li>
+<li>低階偵錯：<a href="/docs/code/debugger/#value-changes">值改變時暫停</a>，並檢視與變更<a href="/docs/code/debugger/#memory">記憶體</a>和<a href="/docs/code/debugger/#disassembly">機器碼</a>。</li>
+<li><a href="/docs/code/dev-containers/#ssh">SSH 伺服器上的開發容器</a>：在伺服器上的容器中開啟其資料夾，容器在那裡建置和執行。</li>
+<li><a href="/docs/notes/handwriting-and-recordings/">筆記中的手寫與錄音</a>：在 Markdown 筆記中用筆書寫，邊打字邊錄音，按一下逐字稿即可重聽該處。</li>
+<li><a href="/docs/code/http-client/">HTTP 用戶端</a>支援 <a href="/docs/code/http-client/#http2">HTTP/2</a>、<a href="/docs/code/http-client/#websocket">WebSocket</a> 和 <a href="/docs/code/http-client/#grpc">gRPC</a>，<a href="/docs/code/http-client/#scripts">指令碼可檢查回應</a>。</li>
+<li><a href="/docs/code/databases/">資料庫面板</a>在 SQL 文件中自動完成<a href="/docs/code/databases/#names">資料表和欄位名稱</a>、顯示<a href="/docs/code/databases/#plans">查詢計畫</a>並<a href="/docs/code/databases/#ssh">透過 SSH</a> 連線。</li>
+<li>不用 SQL <a href="/docs/code/databases/#design">設計資料庫</a>：在視窗中建立和變更資料表、查看<a href="/docs/code/databases/#diagram">它們如何連結的圖表</a>，並連接 <a href="/docs/code/databases/#sql-server">SQL Server</a>。</li>
+<li><a href="/docs/sync/collaboration/#project-folder">共用專案資料夾</a>：合作者可瀏覽、開啟、搜尋和儲存其中檔案，以及建立、重新命名和刪除。</li>
+<li><a href="/docs/sync/collaboration/#terminal">共用終端機</a>：他人可觀看，或在你允許時輸入。</li>
+<li>透過你自己的中繼伺服器<a href="/docs/sync/collaboration/#web">從網頁版共用文件</a>。</li>
+<li>與共用對象<a href="/docs/sync/voice-calls/">語音通話</a>，以及<a href="/docs/sync/collaboration/#channels">頻道</a>：同一群人再次相聚交談和寫筆記的地方，不需伺服器。</li>
+<li><a href="/docs/ai/inline-assist-and-completions/#next-edit">預測你的下一步編輯</a>：變更後，模型建議檔案他處還需要什麼，按 <kbd>Tab</kbd> 前往並完成。自動完成也會讀取其他檔案的相關部分。</li>
+<li><a href="/docs/sync/synced-folders/">同步資料夾</a>：讓整個資料夾在每台電腦上保持一致，無論是否開啟，含合併和舊版本。</li>
+<li><a href="/docs/files/csv-tables/">CSV 表格檢視</a>是一個試算表：選取和貼上儲存格區塊、新增和刪除列與欄、用鍵盤移動、使用加總和公式。它有<a href="/docs/files/csv-tables/#filters">每欄篩選</a>、<a href="/docs/files/csv-tables/#charts">圖表</a>和<a href="/docs/files/csv-tables/#pivot-tables">樞紐分析表</a>。</li>
+<li><a href="/docs/files/csv-tables/#excel">Excel 檔案以表格開啟</a>：變更任一工作表的儲存格後儲存，活頁簿保留其格式、圖表和巨集。</li>
+<li><a href="/docs/notes/linked-notes-and-graph/#rename">連結跟隨重新命名或移動的筆記</a>：查看所有筆記中哪些連結會改變，並可連同重新命名一起復原。</li>
+<li><a href="/docs/customize/accessibility/#reading">螢幕閱讀器取得整份文件</a>，網頁版也是；<kbd>Alt+Page Down</kbd> 和 <kbd>Alt+Page Up</kbd> 可在標題之間和函式之間移動。</li>
+<li>如網頁瀏覽器般的<a href="/docs/customize/preferences/#scrolling">中鍵捲動</a>，有設定可關閉。</li>
+<li>英文文字的<a href="/docs/editing/spell-check/#grammar">文法與風格檢查</a>，搭配拼字檢查。可離線使用，你寫的內容不會傳送到任何地方。</li>
+<li><a href="/docs/customize/settings-json/#all"><code>settings.json</code> 中的所有設定</a>：偏好設定、檢視選單以及拼字檢查等視窗，附完整清單。</li>
+<li><a href="/docs/customize/keyboard-shortcuts/#place">僅限某處的快速鍵</a>，例如只在終端機中有效的按鍵。</li>
+<li>在偏好設定中<a href="/docs/customize/preferences/#scrolling">停用平滑捲動</a>，與 <b>Disable all animations</b> 分開。</li>
+<li><code>notepadex</code> 和 <code>nex</code> 命令為<a href="/docs/getting-started/command-line/">選用</a>：在 Windows 安裝程式中勾選，或在偏好設定中設定。若你已有，更新會保留它們。</li>
+<li>PDF 檢視器<a href="/docs/files/image-and-pdf-viewers/#pdf-review">適合審閱</a>：目錄、連結、醒目提示、註解和表單，都儲存在 PDF 本身。</li>
+<li>輸入顯示得更快：NotepadEX 只繪製視窗中改變的部分。在沒有顯示卡的電腦上，一個字母出現所需時間不到一半。</li>
+<li>Plugins Admin 將 <a href="/docs/extensions/notepad-plus-plus-plugins/#built-into-notepadex">NotepadEX 取代的 Notepad++ 外掛程式</a>標為 <b>Built In</b>，並開啟該功能而非安裝它們。</li>
+<li><a href="/docs/code/test-explorer/">測試總管</a>也執行 Java、C#、C++、PHP 和 Ruby 的測試，並可<a href="/docs/code/test-explorer/#on-save">每次儲存時執行受影響的測試</a>。</li>
+<li>筆記本和 <code># %%</code> 儲存格在<a href="/docs/code/notebooks-and-repl/#python-environment">專案的 Python 環境</a>中執行：預設為其 <code>venv</code> 資料夾，或你連結的任何環境或直譯器。</li>
+<li>Jupyter 核心隨 NotepadEX 結束，<strong>Interrupt Kernel</strong> 在 Windows 上可用，不停輸出的儲存格不再塞滿記憶體。</li>
+<li>在<a href="/docs/customize/preferences/">偏好設定</a>中查看自動完成頁面後，自動完成不再失靈。關閉的文件歸還所有記憶體。</li>
+</ul>
+
+<h2 id="v0-6-7">版本 0.6.7</h2>
+<ul>
+<li><a href="/docs/files/excalidraw-and-drawio/">Excalidraw 繪圖與 draw.io 圖表</a>：在頁籤中建立、開啟和編輯 <code>.excalidraw</code> 和 <code>.drawio</code> 檔案，並匯出為 SVG、PNG 或 PDF。draw.io 圖表有頁面、<a href="/docs/files/excalidraw-and-drawio/#layers">圖層</a>和<a href="/docs/files/excalidraw-and-drawio/#line-jumps">跨線跳躍</a>。</li>
+<li><a href="/docs/files/umlet-diagrams/">UMLet 圖表</a>：從元素面板和純文字繪製 UML，開啟和儲存 <code>.uxf</code> 檔案，並匯出為 SVG、PDF 或 PNG。</li>
+<li><a href="/docs/files/excalidraw-and-drawio/#convert">轉換</a> Excalidraw 繪圖、draw.io 圖表、UMLet 圖表和畫布，每種上方各有按鈕。</li>
+<li><a href="/docs/help/help-book/">說明書</a>：NotepadEX 內的本文件（<kbd>Shift+F1</kbd>），以視窗、面板或頁籤呈現。</li>
+<li><a href="/docs/notes/live-markdown/">即時 Markdown 編輯</a>原地顯示表格、公式和圖表，並有格式工具列。</li>
+<li><a href="/docs/notes/linked-notes-and-graph/">連結筆記關係圖</a>有群組、標籤、箭頭、縮時播放和匯出為 SVG。</li>
+<li>透過加密中繼伺服器<a href="/docs/sync/collaboration/">隨處協作</a>，也可從網頁版加入。</li>
+<li><a href="/docs/code/syntax-highlighting/">語法錯誤</a>的檔案在輸入時加底線。</li>
+<li><a href="/docs/search/find-in-files/">在檔案中尋找</a>使用所有處理器核心搜尋，結果陸續顯示且可停止。「在檔案中取代」有預覽和復原，並適用於遠端資料夾。</li>
+<li><a href="/docs/code/debugger/">偵錯工具</a>在例外處停止、可修改值並列出執行緒。</li>
+<li><a href="/docs/code/databases/">資料庫面板</a>可在表格中修改資料列，提交前顯示 SQL。</li>
+<li><a href="/docs/code/notebooks-and-repl/">筆記本</a>在儲存格下方顯示繪圖。</li>
+<li><a href="/docs/code/compare/">比較</a>：兩側都可輸入，移動的區塊顯示為已移動。</li>
+<li>依 Notepad++ 清單提供附參數提示的<a href="/docs/editing/auto-completion/">函式自動完成</a>，支援 34 種語言。</li>
+<li><a href="/docs/editing/macros/">巨集</a>可錄製尋找與取代。</li>
+<li><a href="/docs/sync/dropbox-sync/">雲端同步</a>合併兩部裝置的編輯，並立即察覺變更。</li>
+<li><code>nex</code> 和 <code>notepadex</code> 可從命令列<a href="/docs/getting-started/command-line/">將資料夾作為專案開啟</a>。</li>
+<li>資料夾即工作區可<a href="/docs/files/workspace-and-projects/#new-window">在新視窗開啟任一子資料夾</a>，並可<a href="/docs/files/workspace-and-projects/#parent-folder">擴展到上層資料夾</a>或<a href="/docs/files/workspace-and-projects/#narrow">縮小到單一資料夾</a>，兩者都可復原。<a href="/docs/files/workspace-and-projects/#close">Close This Workspace</a> 移出所有資料夾並保留開啟的檔案。</li>
+<li>大型檔案編輯仍然快速，並保留程式碼功能。</li>
+<li><a href="/docs/files/windows-and-tabs/#sleeping-tabs">未使用的頁籤會休眠</a>，釋放大部分記憶體。</li>
+<li>慢速或網路磁碟上的檔案不再凍結視窗：開啟、儲存和比較都在背景進行。</li>
+<li>大型檔案中的全部取代和尋找更快。</li>
+<li>Windows：Notepad++ 外掛程式<a href="/docs/extensions/notepad-plus-plus-plugins/#separate">在各自的程序中執行</a>，因此某個當機不會關閉 NotepadEX。少數必須在內部執行的，當機後下次啟動時略過。</li>
+<li>復原不再佔用越來越多記憶體，其上限<a href="/docs/customize/preferences/">在偏好設定中</a>。</li>
+<li><a href="/docs/customize/toolbar-and-tab-bar/#customize-toolbar">Customize Toolbar</a>：將任何選單命令放到工具列、移除任何按鈕，並顯示或隱藏各外掛程式的按鈕。</li>
+<li>在偏好設定中<a href="/docs/customize/preferences/#animations">停用所有動畫</a>。</li>
+</ul>
+
+<h2 id="v0-6-6">版本 0.6.6</h2>
+<ul>
+<li><a href="/docs/sync/collaboration/">協作</a>：共用文件並一起編輯。</li>
+<li>新面板：<a href="/docs/code/test-explorer/">測試總管</a>、<a href="/docs/code/github/">GitHub</a>、<a href="/docs/code/databases/">資料庫</a>、適用於 JSON、YAML、TOML 和 XML 的<a href="/docs/files/data-tree/">資料樹</a>，以及<a href="/docs/files/tasks-and-kanban/">待辦清單與看板</a>。</li>
+<li><a href="/docs/search/structural-search/">結構化搜尋</a>依語法尋找程式碼，<a href="/docs/search/search-by-meaning/">語意搜尋</a>依問題尋找。</li>
+<li><a href="/docs/code/http-client/">HTTP 用戶端</a>傳送 <code>.http</code> 檔案中的要求。</li>
+<li>數 GB 的<a href="/docs/files/huge-files/">超大型檔案</a>立即開啟，<a href="/docs/files/log-viewer/">記錄檔檢視器</a>為記錄上色、篩選和合併。</li>
+<li><a href="/docs/code/git/">Git</a>：互動式 rebase、reset、標籤、worktree 和復原上一個動作。</li>
+<li><a href="/docs/code/compare/">比較資料夾</a>，以及合併檔案的三個版本。</li>
+<li><a href="/docs/code/terminal/">終端機</a>有分割窗格、搜尋和可按的路徑。</li>
+<li>Docker 和 Podman 的<a href="/docs/code/dev-containers/">開發容器</a>。</li>
+<li>無需網路連線的<a href="/docs/editing/dictation/">聽寫</a>，以及音訊檔的文字。</li>
+<li><a href="/docs/files/word-epub-and-html/">Word、EPUB 和 HTML</a>：將 Markdown 匯出為這些格式並匯入它們。</li>
+<li>以欄位呈現的<a href="/docs/files/note-properties-and-queries/">筆記屬性</a>，以及即時筆記表格。</li>
+<li>在各平台沙箱中執行的 <a href="/docs/extensions/notepadex-plugins/">NotepadEX 外掛程式</a>，以及可操作編輯器的 <a href="/docs/extensions/lua-scripts/">Lua 指令碼</a>。</li>
+<li><a href="/docs/customize/settings-profiles/">設定檔</a>，可從 VS Code 和 Notepad++ 匯入，以及含連字和備用字型的<a href="/docs/customize/fonts/">字型</a>。</li>
+<li><a href="/docs/code/outline-and-breadcrumbs/">固定捲動和迷你地圖</a>。</li>
+<li><a href="/docs/getting-started/web-app/">網頁版</a>可開啟資料夾、原地儲存檔案並執行語言伺服器。</li>
+<li>當機、斷電或磁碟已滿後，檔案和未儲存文字仍然安全。</li>
+<li>更新在背景下載、結束後安裝，Linux 有 AppImage。</li>
+</ul>
+
+<h2 id="v0-6-1">版本 0.6.1 到 0.6.5</h2>
+<ul>
+<li>透過 SSH 的<a href="/docs/files/sftp/">遠端資料夾</a>，終端機、git 和語言伺服器在伺服器上。</li>
+<li>在 Jupyter 核心中執行的<a href="/docs/code/notebooks-and-repl/">筆記本與 REPL</a>，並可選擇 <a href="/docs/code/language-servers/#python">Python 環境</a>。</li>
+<li><a href="/docs/ai/agent-panel/">代理面板</a>支援 Claude、OpenAI 和 OpenRouter 模型，以及 Claude Code、Gemini CLI 和 Codex 等代理。</li>
+<li><a href="/docs/notes/canvas/">畫布</a>看板、筆記關係圖和標籤面板。</li>
+<li>適用於 Chrome 和 Firefox 的 <a href="/docs/integrations/web-clipper/">Web Clipper</a>。</li>
+<li><a href="/docs/editing/vim-and-helix/">Helix 模式</a>，以及 JetBrains IDE 和 Emacs 的快速鍵。</li>
+<li>適用於任何文件的<a href="/docs/files/hex-editor/">十六進位編輯器</a>。</li>
+<li>與 <a href="/docs/sync/google-drive-onedrive/">Google Drive 和 OneDrive</a> 同步，以及<a href="/docs/sync/settings-sync/">設定同步</a>。</li>
+<li><a href="/docs/search/search-results/">搜尋結果</a>可原地編輯。</li>
+<li><a href="/docs/files/image-and-pdf-viewers/">圖片中的文字</a>，貼上的螢幕擷取畫面亦可。</li>
+<li><a href="/docs/code/debugger/">偵錯工具</a>有條件、記錄點、監看清單和多個工作階段。</li>
+<li><a href="/docs/customize/preferences/">偏好設定</a>有搜尋功能，<a href="/docs/customize/settings-json/">settings.json</a> 可依語言設定任何項目。</li>
+<li>Catppuccin 是預設<a href="/docs/customize/dark-mode-and-styles/">佈景主題</a>，有深色和淺色。</li>
+<li><a href="/docs/customize/accessibility/">螢幕閱讀器</a>：NVDA、朗讀程式和 VoiceOver。</li>
+</ul>
 
 <h2 id="v0-6-0">版本 0.6.0</h2>
 <ul>
@@ -19,12 +263,12 @@ description: NotepadEX 的最新變更：v0.2.9 帶來這份說明文件、Integ
 <li>透過 SFTP/SSH <a href="/docs/files/sftp/">開啟並儲存伺服器上的檔案</a>。</li>
 <li>內建拼字檢查，位於 <b>外掛 &gt; DSpellCheck</b>，與 Notepad++ 相同。</li>
 <li>Vim 模式，以及 <a href="/docs/customize/keyboard-shortcuts/">Shortcut Mapper</a> 中的 VS Code 和 Sublime Text 鍵位預設。</li>
-<li>筆記：檔案之間的 <code>[[wiki links]]</code> 和 Backlinks 面板、每日筆記、草稿本和 <b>File &gt; New from Template</b>。</li>
-<li><b>View &gt; Live Markdown Editing</b> 在輸入時就地呈現 Markdown，<a href="/docs/files/markdown-preview/">Markdown 預覽</a>可顯示圖片、數學公式和 Mermaid 圖表。</li>
-<li><b>View &gt; CSV Table View</b>，以及 Edit 選單中的 Markdown 表格工具。</li>
+<li>筆記：檔案之間的 <code>[[wiki links]]</code> 和 Backlinks 面板、每日筆記、草稿本和 <b>檔案 &gt; New from Template</b>。</li>
+<li><b>檢視 &gt; Live Markdown Editing</b> 在輸入時<a href="/docs/notes/live-markdown/">原地呈現 Markdown</a>，附格式工具列，<a href="/docs/files/markdown-preview/">Markdown 預覽</a>顯示圖片、數學式和 Mermaid 圖表。</li>
+<li><b>檢視 &gt; CSV Table View</b>，以及 Edit 選單中的 Markdown 表格工具。</li>
 <li>透過系統列印對話方塊<a href="/docs/files/printing/">列印</a>、Print Now 和 Export to PDF。</li>
 <li>受密碼保護的檔案，使用 <code>age</code> 加密。</li>
-<li><b>View &gt; Word Wrap Column</b> 在第 72、80、100、120 或任意欄換行，並在該處顯示尺規，也遵循 <code>.editorconfig</code> 中的 <code>max_line_length</code>。</li>
+<li><b>檢視 &gt; Word Wrap Column</b> 在第 72、80、100、120 或任意欄換行，並在該處顯示尺規，也遵循 <code>.editorconfig</code> 中的 <code>max_line_length</code>。</li>
 <li>彩虹括號，以及每種語言自己的自動配對。</li>
 <li>阿拉伯文、希伯來文和印度文字會正確成形並依閱讀順序顯示。</li>
 <li>開啟檔案時可識別舊字元集，控制字元佔用自己的寬度。</li>
@@ -35,7 +279,7 @@ description: NotepadEX 的最新變更：v0.2.9 帶來這份說明文件、Integ
 <li>任意形狀的<a href="/docs/editing/tabs-and-views/">分割檢視</a>：把索引標籤拖到任一檢視的邊緣，即可在該處左右或上下分割。</li>
 <li>每個對話方塊都在獨立視窗中開啟，像 Notepad++ 一樣分為強制回應或非強制回應。</li>
 <li>工作階段會保留書籤、摺疊、語言、選取範圍、捲動位置、檢視和複製，Load Session / Save Session 可讀寫 Notepad++ 的 <code>session.xml</code>。</li>
-<li>針對工作區檔案的 Go to File（<b>Ctrl+P</b>），以及最近的資料夾。</li>
+<li>在工作區檔案中前往檔案（<b>Ctrl+P</b>），以及 <b>檔案 &gt; Recent Folders</b>。</li>
 <li><a href="/docs/code/git/">Git</a>：行內 blame、分支選擇器、逐區塊暫存和合併衝突解決工具。</li>
 <li>工作區資料夾會即時反映其他程式的變更，檔案可用拖放移動或複製。</li>
 <li><code>.editorconfig</code> 檔案會套用到它涵蓋的檔案。</li>
@@ -60,7 +304,6 @@ description: NotepadEX 的最新變更：v0.2.9 帶來這份說明文件、Integ
 <li><a href="/docs/sync/synced-sessions/">Synced Sessions</a>：工作階段管理員（也可作為可停駐的面板），以及每個同步檔案的大小限制。</li>
 <li><a href="/docs/code/formatting/">格式化工具</a>：Prettier、你自己的格式化命令，以及儲存時自動格式化。</li>
 <li>Notepad++ 的所有<a href="/docs/getting-started/command-line/">命令列參數</a>，以及 Boost 的取代格式。</li>
-<li>保存每一次儲存的<a href="/docs/files/local-history/">本機歷程記錄</a>。</li>
 <li>用於同步的<a href="/docs/sync/own-dropbox-app/">你自己的 Dropbox 應用程式</a>。</li>
 <li><a href="/docs/files/image-and-pdf-viewers/#pdf">PDF 檢視器</a>。</li>
 </ul>

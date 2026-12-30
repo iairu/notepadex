@@ -9,7 +9,7 @@ description: Zaregistrujte si vlastnú bezplatnú aplikáciu Dropbox a zadajte j
 
 <h2>Registrácia aplikácie</h2>
 <ol class="steps" data-howto="Použite vlastnú aplikáciu Dropbox na synchronizáciu NotepadEX">
-<li>V NotepadEX zvoľte <b>Nastavenia &gt; Dropbox Sync...</b> a otvorte <b>Your own Dropbox app</b>. Ak je Dropbox prepojený, najprv kliknite na <b>Unlink</b>: aplikáciu možno zmeniť iba bez prepojenia.</li>
+<li>V NotepadEX zvoľte <b>Settings &gt; Cloud Sync...</b> a otvorte <b>Your own Dropbox app</b>. Ak je Dropbox prepojený, najprv <b>Unlink</b>: aplikáciu možno zmeniť len bez prepojenia.</li>
 <li>Otvorte <a href="https://www.dropbox.com/developers/apps/create" rel="noopener">Dropbox App Console</a> a vytvorte aplikáciu so <b>Scoped access</b>, <b>App folder</b> a názvom, ktorý neobsahuje „Dropbox“, napríklad <code>NotepadEX sync Alex</code>.</li>
 <li>Na karte <b>Permissions</b> zaškrtnite <code>files.metadata.read</code>, <code>files.content.read</code> a <code>files.content.write</code> a potom kliknite na <b>Submit</b>.</li>
 <li>Na karte <b>Settings</b> v časti <b>OAuth 2 &gt; Redirect URIs</b> pridajte obe adresy presne tak, ako ich ukazuje NotepadEX (použite tlačidlá <b>Copy</b>): <code>http://127.0.0.1:48735/</code> a <code>https://www.notepadex.com/app/</code>. Možnosť <b>Allow public clients (Implicit Grant &amp; PKCE)</b> nechajte povolenú. Tajný kľúč aplikácie nie je potrebný.</li>

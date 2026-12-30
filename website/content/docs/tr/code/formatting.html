@@ -4,19 +4,19 @@ nav: Biçimlendirme
 seo: Prettier ve biçimlendiricilerle kod biçimlendirme
 description: NotepadEX'te belgeleri Prettier, dil sunucusu ya da rustfmt, gofmt, black, clang-format gibi bir biçimlendiriciyle, istediğinizde ya da her kayıtta biçimlendirin.
 -->
-<p><b>Düzen &gt; Format &gt; Format Document</b> tüm dosyayı, <b>Format Selection</b> ise yalnızca seçimi biçimlendirir. <b>Format on Save</b> her kaydettiğinizde biçimlendirir. NotepadEX, Zed'in yaptığı gibi sizin için bir biçimlendirici bulur.</p>
+<p><b>Düzen &gt; Biçim &gt; Format Document</b> tüm dosyayı, <b>Format Selection</b> ise yalnızca seçimi biçimlendirir. <b>Format on Save</b> her kaydettiğinizde biçimlendirir. NotepadEX, Zed'in yaptığı gibi sizin için bir biçimlendirici bulur.</p>
 <figure><img src="/docs-img/format-prettier.webp" alt="Bir nesnesi ve bir fonksiyonu tek satırda olan, Prettier ile biçimlendirilmek üzere olan bir JavaScript dosyası"><figcaption>Prettier biçimlendirmeden önce bir JavaScript dosyası.</figcaption></figure>
 
 <h2>Hangi biçimlendirici çalışır</h2>
 <p>Varsayılan olarak (<code>"formatter": "auto"</code>) NotepadEX sırayla şunları dener:</p>
 <ol>
-<li>Biçimlendirebildiği diller için <b>Prettier</b>: JavaScript, TypeScript, JSON, CSS, SCSS, HTML, Markdown, YAML, GraphQL ve daha fazlası. Projenin kendi Prettier'ını (<code>node_modules/.bin/prettier</code>), <code>PATH</code> üzerindekini kullanır ya da ilk seferde npm ile yükler. Projedeki bir Prettier yapılandırma dosyasına uyulur.</li>
+<li>Biçimlendirdiği diller için <b>Prettier</b>: JavaScript, TypeScript, JSON, CSS, SCSS, HTML, Markdown, YAML, GraphQL ve daha fazlası. Projenin kendi Prettier'ını (<code>node_modules/.bin/prettier</code>) ya da <code>PATH</code> üzerindekini kullanır, yoksa npm ile yüklemeyi önerir: durum çubuğundaki <b>Install Prettier?</b> yazısına tıklayın. Bir belgeyi elle biçimlendirdiğinizde soru kendiliğinden açılır. Projedeki Prettier yapılandırma dosyasına uyulur.</li>
 <li>Biçimlendirebiliyorsa dosyanın <b>dil sunucusu</b>.</li>
 <li>Bilgisayarınızda bulunan bir <b>biçimlendirici program</b>: rustfmt, gofmt, ruff ya da black, clang-format, shfmt, stylua veya taplo gibi.</li>
 </ol>
 
 <h2>Biçimlendirici seçme: settings.json</h2>
-<p>Biçimlendirme, Zed'in <code>settings.json</code> biçimini kullanır; böylece Zed için ayarlanmış bir proje olduğu gibi çalışır. <b>Düzen &gt; Format &gt; Edit Project Settings</b> projenin <code>.zed/settings.json</code> dosyasını, <b>Edit Global Settings</b> ise ayarlar klasöründeki <code>settings.json</code> dosyasını açar. Projenin dosyası önceliklidir.</p>
+<p>Biçimlendirme, Zed'in <code>settings.json</code> biçimini kullanır; böylece Zed için ayarlanmış bir proje olduğu gibi çalışır. <b>Düzen &gt; Biçim &gt; Edit Project Settings</b> projenin <code>.zed/settings.json</code> dosyasını, <b>Edit Global Settings</b> ise ayarlar klasöründeki <code>settings.json</code> dosyasını açar. Projenin dosyası önceliklidir.</p>
 <pre><code>{
   "format_on_save": "on",
   "formatter": "auto",
@@ -27,5 +27,6 @@ description: NotepadEX'te belgeleri Prettier, dil sunucusu ya da rustfmt, gofmt,
   }
 }</code></pre>
 <p><code>"formatter"</code> değeri <code>"auto"</code>, <code>"language_server"</code>, <code>"prettier"</code>, harici bir komut (metni standart girdisinden alır ve argümanlarındaki <code>{buffer_path}</code> dosyanın yoludur) ya da bunların art arda çalıştırılan bir listesi olabilir.</p>
+<p><a href="/docs/files/workspace-and-projects/#trust">Güvenmediğiniz</a> bir klasörde, proje ayarları ne derse desin hiçbir biçimlendirici program çalışmaz.</p>
 <p>Biçimlendirme tek bir geri alma adımıdır: <kbd>Ctrl+Z</kbd> onu geri alır.</p>
-<div class="callout"><p>Web uygulaması yerleşik <a href="/docs/code/language-servers/">dil sunucularıyla</a> biçimlendirir: JSON, CSS, HTML, JavaScript, TypeScript ve YAML. Prettier ve diğer biçimlendirme programları masaüstü programını gerektirir.</p></div>
+<div class="callout"><p>Web uygulaması yerleşik <a href="/docs/code/language-servers/">dil sunucularıyla</a> biçimlendirir: JSON, CSS, HTML, JavaScript, TypeScript, YAML, Python, Go ve Dockerfile. Prettier ve diğer biçimlendirici programlar masaüstü programını gerektirir.</p></div>

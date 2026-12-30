@@ -1,0 +1,46 @@
+<!--
+title: Šifrování typu end-to-end
+seo: Šifrování synchronizovaných souborů v cloudu
+description: Zašifrujte dokumenty, nastavení a složky, které NotepadEX synchronizuje, heslem jen pro vás, aby je nečetl Dropbox, Google ani Microsoft.
+-->
+<p>Bez šifrování jsou soubory, které NotepadEX synchronizuje, čitelné pro službu, která je ukládá, i pro každého, kdo se dostane do vašeho účtu. S <b>End-to-End Encryption</b> je vaše zařízení zašifruje před odesláním a číst je mohou jen vaše zařízení. Týká se to všeho, co Cloud Sync ukládá: otevřených dokumentů, relací, nastavení a synchronizovaných složek, včetně názvů. Je vypnuté, dokud ho nezapnete.</p>
+<div class="note warn"><p>Pokud ztratíte heslo a nezbude vám žádné synchronizující zařízení, <b>vše v cloudu je ztraceno</b>. Heslo nikdo nedokáže obnovit. Soubory na vašich zařízeních zůstanou, jak jsou.</p></div>
+
+<h2 id="turn-on">Zapnutí</h2>
+<ol class="steps" data-howto="Šifrování souborů synchronizovaných s NotepadEX">
+<li>Aktualizujte NotepadEX na všech zařízeních. <a href="#older">Starší verze</a> šifrované soubory nepřečtou.</li>
+<li>Na propojeném zařízení otevřete <b>Nastavení &gt; Cloud Sync...</b> a pod <b>End-to-End Encryption</b> klikněte na <b>Turn On...</b>.</li>
+<li>Zvolte heslo o alespoň 10 znacích. Dobré je několik náhodných slov. Uložte ho na bezpečné místo, například do správce hesel.</li>
+<li>Klikněte na <b>Turn On</b>. To, co už v cloudu je, se teď zašifruje. Okno říká, kolik souborů zbývá.</li>
+</ol>
+<p>Čitelné soubory se smažou až poté, co jsou všechny zašifrované a kopie zkontrolované. Do té doby je synchronizace pozastavená. Můžete dál pracovat i zavřít NotepadEX: při příštím spuštění bude pokračovat.</p>
+<p>Dropbox a OneDrive smazané soubory nějakou dobu uchovávají. Odstraňte je nadobro na webu služby: v Dropbox pod <b>Deleted files</b>, v OneDrive v <b>Recycle bin</b>.</p>
+
+<h2 id="devices">Vaše ostatní zařízení</h2>
+<p>Každé z nich přestane synchronizovat a jednou se zeptá na heslo v <b>Nastavení &gt; Cloud Sync...</b>. Desktopový program uchovává klíč v úložišti přihlašovacích údajů systému, nebo, pokud žádné není, v souboru čitelném jen pro vás. Webová aplikace ho uchovává v prohlížeči. <b>Unlink</b> ho odstraní.</p>
+
+<h2 id="password">Změna hesla</h2>
+<p>Na zařízení, které synchronizuje, klikněte na <b>Change Password...</b>. Na staré heslo se neptá, takže ho můžete použít i po jeho zapomenutí. Zařízení, která už synchronizují, se znovu neptají.</p>
+<p>Nové heslo nemění samotný klíč. Pokud někdo zná staré heslo a mohl si vaše soubory zkopírovat, vypněte šifrování a zapněte ho znovu.</p>
+
+<h2 id="older">Zařízení se starší verzí</h2>
+<p>Verzi starší než 0.6.8 šifrované soubory připadají, jako by zmizely. Zavře synchronizované karty bez neuloženého textu a přestane synchronizovat složky, jejichž soubory zůstanou. To, co tam později změníte, jde do cloudu čitelné. Okno na ostatních zařízeních pak řekne, kolik souborů lze stále číst: aktualizujte staré zařízení a klikněte na <b>Encrypt Them</b>.</p>
+
+<h2 id="visible">Co služba stále vidí</h2>
+<ul>
+<li>Kolik je dokumentů, relací a složek, jak velké jsou soubory, zda jsou dva z nich stejné a kdy se mění.</li>
+<li>Soubory, které do složky NotepadEX v cloudu vložíte sami do vnořených složek.</li>
+</ul>
+<p>Může soubory mazat nebo vracet starší, ale ne měnit jejich obsah, a NotepadEX <a href="#old-files">si toho všimne</a>. Soubory na vašich zařízeních se tím nešifrují. Pro jednotlivé soubory použijte <b>Soubor &gt; Password Protection</b>.</p>
+
+<h2 id="old-files">Když cloud vrátí staré soubory</h2>
+<p>Každé zařízení si pamatuje nejnovější verzi každého souboru, který vidělo, a vaše zařízení uchovávají v cloudu šifrovaný záznam svých změn. Pokud tam soubor chybí nebo má starou verzi a žádné z vašich zařízení takovou změnu nezaznamenalo, NotepadEX vaše soubory ponechá, jak jsou: žádná karta se nezavře a nic se nesmaže ani nenahradí. Po dvou minutách vám to řekne a soubory vypíše v <b>Nastavení &gt; Cloud Sync...</b>:</p>
+<ul>
+<li><b>Keep This Device's Files</b> znovu odešle do cloudu to, co má toto zařízení. Použijte to, když nevíte, proč se soubory změnily.</li>
+<li><b>Use What Is in the Cloud</b> převezme změnu na všech vašich zařízeních. Použijte to, když jste soubory obnovili nebo smazali sami, například na webu služby.</li>
+</ul>
+<p>Zařízení s verzí NotepadEX, která tento záznam nevede, způsobí stejné varování, když něco zavře nebo smaže: aktualizujte ho. Když nenajdete důvod, změňte heslo svého účtu u služby a zkontrolujte, kdo k němu má přístup.</p>
+<p>Změny, kterou služba před zařízením zcela skryje i s jejím záznamem, si NotepadEX všimnout nemůže. Nové soubory v synchronizované složce se zaznamenají až po změně, takže soubor, který na druhé zařízení nikdy nedorazí, se tam nenahlásí.</p>
+
+<h2 id="turn-off">Vypnutí</h2>
+<p>Klikněte na <b>Turn Off...</b>. Vše v cloudu se dešifruje. Vaše ostatní zařízení se zastaví a zeptají se, než budou synchronizovat bez šifrování. Pokud jste ho nevypnuli sami, nesouhlaste: někdo mohl smazat klíč, aby vaše soubory zpřístupnil.</p>

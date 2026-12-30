@@ -1,0 +1,51 @@
+<!--
+title: Strukturální hledání a nahrazování
+seo: Strukturální hledání a nahrazování v kódu
+description: Najděte a nahraďte v NotepadEX kód podle syntaxe: vzory s metaproměnnými, náhled každé změny a hledání v dokumentu nebo v celé složce.
+-->
+<p>Strukturální hledání najde kód podle jeho syntaxe, ne textu. Napište kus kódu, dejte <code>$NAME</code> tam, kde může být cokoli, a NotepadEX najde každé místo postavené stejně, bez ohledu na mezery a zalomení, a nikdy v komentáři ani řetězci. Zvolte <b>Najít &gt; Structural Search and Replace</b>. <a href="/docs/search/find-and-replace/">Dialog Najít</a> zůstává, jak je.</p>
+<figure><img src="/docs-img/structural-search.webp" alt="Okno Structural Search and Replace se vzorem console.log se třemi tečkami argumentů, náhradou a seznamem změn ve třech souborech, staré řádky červeně a nové zeleně, každý se zaškrtávacím políčkem"><figcaption>Každá změna se ukáže dřív, než se provede.</figcaption></figure>
+
+<h2>Hledání kódu</h2>
+<ol class="steps" data-howto="Hledání kódu podle syntaxe v NotepadEX">
+<li>Zvolte <b>Najít &gt; Structural Search and Replace</b>. Vybraný kód se stane vzorem.</li>
+<li>Do <b>Find code like</b> napište hledaný kód s metaproměnnými pro části, které se liší: <code>console.log($$$ARGS)</code>.</li>
+<li>V <b>Search in</b> vyberte aktuální dokument, výběr, všechny otevřené dokumenty nebo složku.</li>
+<li>Shody se vypisují během psaní. U složky klikněte na <b>Najít vše</b> nebo stiskněte <kbd>Ctrl+Enter</kbd>.</li>
+<li>Kliknutím na shodu na ni přejdete, nebo klikněte na <b>Show in Search Results</b> a procházejte je klávesou <kbd>F4</kbd> v panelu <a href="/docs/search/search-results/">Výsledky hledání</a>.</li>
+</ol>
+
+<h2>Vzory</h2>
+<p>Vzor je kód v jazyce dokumentu, jako v <a href="https://ast-grep.github.io/">ast-grep</a>. Názvy metaproměnných jsou velkými písmeny.</p>
+<table>
+<thead><tr><th>Write</th><th>Zastupuje</th></tr></thead>
+<tbody>
+<tr><td><code>$NAME</code></td><td>Libovolný jeden výraz, název nebo příkaz</td></tr>
+<tr><td><code>$$$NAME</code></td><td>Libovolný počet, i žádný: argumenty volání, příkazy bloku</td></tr>
+<tr><td><code>$$NAME</code></td><td>Libovolnou jednu věc, i operátor: <code>$A $$OP $B</code></td></tr>
+<tr><td><code>$_</code></td><td>Libovolnou jednu věc, pokaždé jinou</td></tr>
+<tr><td><code>\$NAME</code></td><td>Samotný text <code>$NAME</code></td></tr>
+</tbody>
+</table>
+<p>Název použitý dvakrát musí být pokaždé stejný kód: <code>$A == $A</code> najde porovnání něčeho sama se sebou. Fungují i několik příkazů za sebou.</p>
+
+<h2>Nahrazení kódu</h2>
+<ol class="steps" data-howto="Nahrazení kódu podle syntaxe v NotepadEX">
+<li>Zaškrtněte <b>Nahradit</b> a napište nový kód se stejnými metaproměnnými: <code>log.debug($$$ARGS)</code>. Prázdné pole kód odstraní.</li>
+<li>Projděte změny. Staré řádky jsou červené a nové zelené. Zrušením zaškrtnutí změnu nebo celý soubor vynecháte.</li>
+<li>Klikněte na <b>Nahradit</b>.</li>
+<li>Chcete-li to vrátit, klikněte na <b>Zpět</b>, nebo později zvolte <b>Najít &gt; Undo Structural Replace</b>. Obnoví všechny soubory najednou.</li>
+</ol>
+<p>Otevřené dokumenty se mění v editoru a ještě se neuloží; <kbd>Ctrl+Z</kbd> to v některém z nich vrátí. Neotevřené soubory se uloží hned. Vrácení funguje 30 dní, <a href="/docs/search/find-in-files/#undo">i po restartu</a>. Soubor se vynechá, když se od hledání změnil, je chráněný proti zápisu nebo nepojme nový text ve svém kódování, a vrácení vynechá soubor, který jste po nahrazení změnili.</p>
+
+<h2>Zúžení shod</h2>
+<p>Otevřete <b>Only where</b> a napište na každý řádek jednu podmínku:</p>
+<ul>
+<li><code>$A ~ ^get</code>: kód odpovídá <a href="/docs/search/regular-expressions/">regulárnímu výrazu</a>.</li>
+<li><code>$A !~ ^get</code>: neodpovídá.</li>
+<li><code>$A is identifier</code>: je to tento druh uzlu v gramatice jazyka.</li>
+</ul>
+
+<h2>Jazyky a složky</h2>
+<p>Funguje v každém jazyce, který má <a href="/docs/code/syntax-highlighting/">gramatiku tree-sitter</a>. Vzor se čte v jazyce aktuálního dokumentu, pokud nevyberete jiný. Ve složce se prohledávají jen soubory tohoto jazyka a vzor JavaScriptu hledá i v souborech TypeScript a TSX, vzor C v C++. <b>Files</b> přijímá filtry z <a href="/docs/search/find-in-files/">Najít v souborech</a>. Skryté složky a složky jako <code>node_modules</code> a <code>target</code> se vynechávají. Složky na serveru se neprohledávají, jen dokumenty z nich otevřené. Ve webové aplikaci můžete prohledávat otevřené dokumenty.</p>
+<p>Co gramatika nečte jako kód, se nenajde: volání uvnitř argumentů makra v Rustu jako <code>assert!</code> je pro ni jen řada tokenů.</p>

@@ -1,0 +1,87 @@
+<!--
+title: Inline Assist dan pelengkapan
+seo: Inline Assist dan pelengkapan AI saat mengetik
+description: Tulis ulang teks terpilih dengan menjelaskan perubahannya, lihat pelengkapan AI abu-abu di karet saat mengetik, dan prediksi suntingan berikutnya.
+-->
+<h2>Inline Assist</h2>
+<p>Inline Assist mengubah teks yang Anda pilih, atau menulis teks baru di karet. Ia memakai model atau agen yang dipilih di <a href="/docs/ai/agent-panel/">Panel Agen</a>, dan Anda bisa memilih yang lain di kotaknya sendiri.</p>
+<figure><img src="/docs-img/inline-assist.webp" alt="Sebuah fungsi di editor dengan baris yang akan hilang berlatar merah dan baris baru berlatar hijau di bawahnya, dan di bawahnya kotak Inline Assist: instruksi, model, serta tombol Accept, Reject, dan Regenerate"><figcaption>Inline Assist menampilkan perubahan di dokumen sebelum Anda menerimanya.</figcaption></figure>
+<ol class="steps">
+<li>Pilih teksnya, atau taruh karet di tempat teks baru akan masuk.</li>
+<li>Tekan <kbd>Ctrl+Shift+I</kbd>, atau pilih <b>Edit &gt; Inline Assist...</b>.</li>
+<li>Ketik yang Anda inginkan lalu tekan <kbd>Enter</kbd>. Perubahan tampil di dokumen itu sendiri: baris yang akan hilang berlatar merah, yang baru hijau.</li>
+<li><b>Accept</b> (<kbd>Ctrl+Enter</kbd>) memasukkannya sebagai satu langkah urungkan, <b>Reject</b> (<kbd>Esc</kbd>) membiarkan teks seperti semula, dan <b>Regenerate</b> meminta ulang.</li>
+</ol>
+<p>Dokumen tidak berubah sampai Anda menerima. Kotak tetap terlihat saat perubahan lebih panjang dari jendela, dan <b>&#9650;</b> serta <b>&#9660;</b> menuju tempat berubah sebelumnya dan berikutnya.</p>
+<h3 id="inline-agents">Memilih model atau agen</h3>
+<p>Daftar di samping instruksi berisi semua model Panel Agen dan, di desktop, <b>External Agents</b> seperti Claude Code, Gemini CLI, dan Codex. Dengan agen, daftar kedua berisi model yang ditawarkan agen itu. Yang Anda pilih di sini juga terpilih di Panel Agen.</p>
+<p>Agen menjawab dengan diff seperti halnya model. Ia boleh membaca berkas lain di proyek Anda. NotepadEX menolak apa pun yang dimintakan izinnya, misalnya mengubah berkas, jadi berikan pekerjaan semacam itu ke Panel Agen.</p>
+<p>Program agen tetap berjalan di latar belakang, sehingga Inline Assist berikutnya tidak perlu menunggu sampai program itu dimulai. Program berakhir bila tidak ada yang memakainya selama 30 menit, dan setiap Inline Assist memulai hitungan waktu itu dari awal. <b>Preferensi &gt; AI Agent &gt; Keep running for</b> mengatur waktu lain; 0 mengakhirinya seketika.</p>
+
+<h2>Pelengkapan saat mengetik</h2>
+<p><b>Edit &gt; AI Completion &gt; Completions as You Type</b> menampilkan tebakan model tentang lanjutan teks berwarna abu-abu di karet, sesaat setelah Anda berhenti mengetik.</p>
+<figure><img src="/docs-img/ai-completion-settings.webp" alt="Pengaturan AI Completion: kotak centang untuk menampilkan pelengkapan saat mengetik, server Ollama, model, jeda sebelum meminta, dan jumlah baris maksimum"><figcaption>Pengaturan AI Completion.</figcaption></figure>
+<table>
+<thead><tr><th>Tombol</th><th>Fungsinya</th></tr></thead>
+<tbody>
+<tr><td><kbd>Tab</kbd></td><td>Mengambil seluruh pelengkapan</td></tr>
+<tr><td><kbd>Ctrl+Right</kbd></td><td>Mengambil kata berikutnya</td></tr>
+<tr><td><kbd>Esc</kbd></td><td>Membuangnya</td></tr>
+<tr><td><kbd>Alt+\</kbd></td><td>Meminta satu sekarang, juga bila pengaturan itu mati</td></tr>
+</tbody>
+</table>
+<p><b>AI Completion Settings...</b> memilih server, model, jeda, dan jumlah baris maksimum pelengkapan. Model kecil yang dibuat untuk mengisi kode menjawab paling cepat, misalnya:</p>
+<pre><code>ollama pull qwen2.5-coder:1.5b</code></pre>
+
+<h2 id="built-in">Pelengkapan tanpa Ollama</h2>
+<p>Di desktop, NotepadEX bisa menjalankan model kecil sendiri. Tidak ada yang diunduh sebelum Anda memintanya, dan semua fitur lain berfungsi tanpanya.</p>
+<ol class="steps">
+<li>Pilih <b>Edit &gt; AI Completion &gt; AI Completion Settings...</b> lalu pilih <b>Built in, offline</b>.</li>
+<li>Tekan <b>Download</b> di samping sebuah model. <b>Qwen2.5-Coder 0.5B</b> (874 MB) cepat dan bagus untuk menyelesaikan satu baris. <b>Qwen2.5-Coder 1.5B</b> (1,9 GB) menulis kode yang lebih baik dan dua sampai tiga kali lebih lambat.</li>
+<li>Nyalakan <b>Show completions as you type</b>.</li>
+</ol>
+<p>Sejak itu ia berfungsi tanpa internet, dan teks Anda tetap di komputer Anda. Model memerlukan memori 1 sampai 2,2 GB selama dipakai. Ia tidak memprediksi suntingan Anda berikutnya. <b>Hapus</b> menghapusnya kembali.</p>
+
+<h2 id="next-edit">Suntingan Anda berikutnya</h2>
+<p>Sebuah suntingan sering menyisakan hal lain yang perlu diubah: variabel yang diganti namanya masih dipakai dengan nama lama, field atau argumen baru belum ada di tempat yang membutuhkannya. <b>Edit &gt; AI Completion &gt; Predict the Next Edit</b> menawarkan perubahan itu di tempatnya, dengan teks lama berlatar merah dan baris baru dalam kotak hijau. Fitur ini aktif bila pelengkapan saat mengetik aktif.</p>
+<table>
+<thead><tr><th>Tombol</th><th>Fungsinya</th></tr></thead>
+<tbody>
+<tr><td><kbd>Tab</kbd></td><td>Menuju suntingan. Bila karet sudah di barisnya, menerapkannya sebagai satu langkah urungkan, lalu menawarkan yang sesudahnya</td></tr>
+<tr><td><kbd>Esc</kbd></td><td>Membuangnya. Mengetik atau memindahkan karet juga begitu</td></tr>
+<tr><td><kbd>Alt+F9</kbd></td><td>Meminta satu sekarang, juga bila <b>Predict the Next Edit</b> mati. Pelengkapan saat mengetik harus aktif, karena itulah yang menyimpan suntingan terakhir</td></tr>
+</tbody>
+</table>
+<p>Bila suntingan di luar pandangan, label di tepi teks menyebutkan di baris mana letaknya. Suntingan di satu berkas juga menuntun ke berkas lain: beralihlah ke berkas yang memakai apa yang Anda ubah, dan perubahannya ditawarkan di sana.</p>
+<p>Model chat atau kode apa pun bisa dipakai; yang hanya mengisi bagian tengah tidak bisa. Model sekitar 3 miliar parameter menemukan jauh lebih banyak daripada yang lebih kecil, dan <b>Model for edits</b> di jendela pengaturan boleh berbeda dari model untuk pelengkapan:</p>
+<pre><code>ollama pull qwen2.5-coder:3b</code></pre>
+
+<h3 id="other-files">Apa yang dikirim dari berkas lain</h3>
+<p>Model menerima suntingan terakhir Anda sebagai diff, dan bagian berkas lain yang memiliki nama yang sama dengan teks di sekitar karet: dari dokumen yang terbuka, dan dari berkas di folder yang sama yang disebut teks, misalnya lewat import. Berkas yang menurut namanya berisi rahasia (<code>.env</code>, key, kata sandi) dan dokumen terenkripsi tidak disertakan, dan <a href="/docs/ai/agent-panel/#hidden-secrets">kata sandi serta key di berkas lain disembunyikan</a>. <b>Send related parts of other files</b> di jendela pengaturan mematikan fitur ini. Model yang dihosting tidak menerima apa pun dari berkas lain sampai Anda juga mencentang <b>Also to hosted models</b>.</p>
+
+<h3 id="copilot">GitHub Copilot</h3>
+<p>Di desktop, GitHub Copilot bisa memberi pelengkapan sebagai pengganti model. Anda memerlukan akun GitHub dengan paket Copilot; ada paket gratisnya.</p>
+<ol class="steps">
+<li>Pilih <b>Edit &gt; AI Completion &gt; AI Completion Settings...</b> lalu pilih <b>GitHub Copilot</b>.</li>
+<li>Tekan <b>Install and Sign In</b>. Pada kali pertama, ini mengunduh server bahasa Copilot milik GitHub, sekitar 150 MB.</li>
+<li>Tekan <b>Copy Code and Open GitHub</b>, tempel kodenya di halaman yang terbuka, dan izinkan aksesnya.</li>
+<li>Nyalakan <b>Show completions as you type</b>.</li>
+</ol>
+<p>Tombolnya sama, dan <b>Predict the Next Edit</b> juga berfungsi. Untuk Copilot di server GitHub Enterprise, masukkan alamatnya di bawah <b>GitHub address</b>.</p>
+<p>Dokumen tempat Anda memakai pelengkapan dikirim ke GitHub, kecuali berkas yang menurut namanya berisi rahasia, dokumen yang di dalamnya NotepadEX menemukan kata sandi atau key, dan dokumen terenkripsi. Copilot baru mengetahui berkas terbuka lainnya dan folder proyek bila Anda mencentang <b>Let Copilot use other open files and the project's folders</b>.</p>
+
+<h3 id="zeta">Zeta dari Zed</h3>
+<p>Zeta 2.1 adalah model prediksi suntingan dari editor Zed. Zed menerbitkannya di bawah lisensi Apache 2.0, dan NotepadEX bisa memakainya di Ollama Anda sendiri. Model ini memberi pelengkapan dan suntingan berikutnya, juga di tengah baris. Tidak ada yang dikirim ke Zed, dan Anda tidak perlu akun Zed. Model ini tidak disertakan dengan NotepadEX.</p>
+<ol class="steps">
+<li>Pasang <a href="https://ollama.com/download">Ollama</a> lalu jalankan.</li>
+<li>Pilih <b>Edit &gt; AI Completion &gt; AI Completion Settings...</b> lalu pilih <b>Zed's Zeta</b>.</li>
+<li>Tekan <b>Download</b>. Ollama mengambil model sekali saja, 5,1 GB dari huggingface.co. <b>Hapus</b> menghapusnya kembali.</li>
+<li>Nyalakan <b>Show completions as you type</b>.</li>
+</ol>
+<p>Model ini memerlukan memori sekitar 6 GB dan lambat tanpa kartu grafis. Unduhannya adalah <a href="https://huggingface.co/mradermacher/zeta-2.1-GGUF">konversi untuk Ollama</a> yang tidak dibuat oleh Zed; NotepadEX memeriksanya dengan checksum yang sudah diketahui dan menghapus berkas yang berbeda.</p>
+<p>Bila Anda sudah punya Zeta 2 atau 2.1 di Ollama, juga dalam ukuran lain, pilih <b>An AI model</b> lalu pilih model itu di sana. Cara ini juga berfungsi di aplikasi web.</p>
+
+<h3>Di aplikasi web</h3>
+<p>Halaman berbicara dengan Ollama dari browser Anda, jadi Ollama harus mengizinkan halaman itu. Jendela pengaturan menampilkan perintah persisnya, yang bentuknya seperti ini:</p>
+<pre><code>OLLAMA_ORIGINS=https://www.notepadex.com ollama serve</code></pre>
+<p>Safari tidak mengizinkan halaman web menjangkau server di komputer Anda. Pakai Chrome, Edge, atau Firefox.</p>

@@ -1,0 +1,113 @@
+<!--
+title: Közös szerkesztés
+seo: Dokumentum valós idejű közös szerkesztése
+description: Osszon meg nyitott dokumentumokat, szerkesszék őket együtt és beszélgessenek, végpontok közti titkosítással, fiók és köztes szerver nélkül.
+-->
+<p>Többen szerkeszthetik egyszerre ugyanazokat a dokumentumokat, és látják egymás kurzorát. Egy valaki megoszt, a többiek pedig közvetlenül az ő NotepadEX-éhez csatlakoznak. Nincs fiók. Az asztali programban, a(z) <b>Fájl &gt; Collaborate</b> alatt található. A webalkalmazás csatlakozhat <a href="#who-can-connect">átjátszót</a> használó munkamenethez, és maga is <a href="#web">indíthat ilyet</a>.</p>
+<figure><img src="/docs-img/collab-share.webp" alt="A Collaborate ablak egy dokumentum megosztása után, a Copy Invitation gombbal, a munkamenet résztvevőivel és a megosztott dokumentumokkal"><figcaption>Megosztott dokumentum. Küldje el a meghívót azoknak, akikkel dolgozni szeretne.</figcaption></figure>
+
+<h2>Dokumentum megosztása</h2>
+<ol class="steps">
+<li>Nyissa meg a dokumentumot, és válassza a(z) <b>Fájl &gt; Collaborate &gt; Share This Document…</b> parancsot.</li>
+<li>Ellenőrizze a nevet, amelyet a többiek látnak, hogy szerkeszthetnek-e vagy csak nézhetnek, hogy csatlakozhatnak-e az internetről, és hogy mikor járnak le a meghívók. Nyomja meg a(z) <b>Share</b> gombot.</li>
+<li>Nyomja meg a(z) <b>Copy Invitation</b> gombot, és küldje el a többieknek a(z) <code>notepadex-share:</code> kezdetű sort.</li>
+<li>Ha valaki ezzel érkezik, a NotepadEX megkérdezi Önt. Nyomja meg a(z) <b>Let In</b> vagy a(z) <b>Decline</b> gombot.</li>
+</ol>
+<div class="callout"><p>A kérdésben szereplő név az, amit a másik személy beírt. Ha nem számít rá, utasítsa el.</p></div>
+<p>Ugyanez a parancs egy másik dokumentumon azt is a munkamenethez adja. A Collaborate ablak felsorolja a résztvevőket és a dokumentumokat, megszünteti egy dokumentum megosztását, eltávolít valakit, és lezárja a munkamenetet. A jelszóval védett dokumentumok, képek, PDF-fájlok és a 32 MB-nál nagyobb dokumentumok nem oszthatók meg.</p>
+<h3 id="secrets">Jelszavak és kulcsok a megosztott dokumentumokban</h3>
+<p>A NotepadEX rákérdez, mielőtt megoszt egy dokumentumot, amely jelszót vagy kulcsot látszik tartalmazni. Ha ilyet illeszt be egy megosztott dokumentumba, a módosításai várakoznak, amíg ki nem veszi, vagy meg nem nyomja a(z) <b>Send Anyway</b> gombot.</p>
+
+<h2 id="let-in">Válassza meg, ki jöhet be</h2>
+<p>Senki nem lát semmit a munkamenetből, amíg be nem engedi. Akinek megszakad a kapcsolata, három percen belül kérdés nélkül visszatér.</p>
+<ul>
+<li>A meghívó egy órával az után jár le, hogy utoljára lemásolta. A(z) <b>Invitations expire after</b> ezt 15 percre, 8 órára vagy 1 napra módosítja.</li>
+<li>Ezután a(z) <b>Copy Invitation</b> újat készít.</li>
+<li>A(z) <b>New Invitation</b> azonnal készít egyet, a korábban elküldöttek pedig többé senkit nem engednek be.</li>
+</ul>
+<p>Akik már a munkamenetben vannak, maradnak. Egy <a href="#channels">csatorna</a> minden személynél csak egyszer kérdez.</p>
+
+<h2 id="project-folder">Projektmappa megosztása</h2>
+<p>A(z) <b>Fájl &gt; Collaborate &gt; Share Project Folder…</b> egy egész mappát oszt meg: a Folder as Workspace-ben nyitva lévőt vagy egy másikat. A többiek a(z) <b>Shared Project</b> panelt kapják, ahol:</p>
+<ul>
+<li>böngészhetik a fájlokat, név szerint szűrhetik őket, és látják, ki melyik fájlban van,</li>
+<li>kattintással megnyithatnak egy fájlt, és együtt szerkeszthetik mindenkivel, akinél nyitva van,</li>
+<li>kereshetnek az összes fájl szövegében, a mentetlen módosításokkal együtt,</li>
+<li>menthetnek a(z) <kbd>Ctrl+S</kbd> billentyűkkel, ami az Ön mappájába írja a fájlt,</li>
+<li>fájlokat és mappákat hozhatnak létre, nevezhetnek át és törölhetnek, a fájlok fölötti gombokkal vagy jobb kattintással.</li>
+</ul>
+<p>Az általuk megnyitott fájlok az Önéi mögötti lapokon jelennek meg, és bezáródnak, amikor senki nem használja őket. Amit a többiek törölnek, az a számítógépe lomtárába kerül, és Ön értesül arról, ki mit módosított. Akik csak néznek, semmit nem változtathatnak meg.</p>
+<p>A rejtett fájlok, a(z) <code>.gitignore</code> fájlban megnevezettek és a rendszerint kulcsot tartalmazó fájlok, például <code>.env</code> vagy <code>id_rsa</code>, kimaradnak: a többiek nem láthatják, nyithatják meg és kereshetik őket.</p>
+<p>Az a fájl, amelyben a NotepadEX jelszót vagy kulcsot talál, csak az Ön hozzájárulása után nyílik meg a többieknek, a keresések pedig <code>*</code> jelet mutatnak a helyén.</p>
+<div class="callout"><p>Nem minden jelszó ismerhető fel egy fájlban, és aki szerkeszthet, módosíthat olyan fájlokat, amelyeket Ön később futtat. Csak olyanokkal osszon meg mappát, akikben megbízik, vagy csak nézni engedje őket.</p></div>
+<p>Mindkét oldalon a NotepadEX ezt a funkciót tartalmazó verziója kell.</p>
+
+<h2 id="terminal">Terminál megosztása</h2>
+<p>Megmutathat a többieknek egy terminált, és engedheti, hogy gépeljenek bele. Ki van kapcsolva, amíg be nem kapcsolja, minden munkamenetben újra.</p>
+<ol class="steps">
+<li>Válassza a(z) <b>Fájl &gt; Collaborate &gt; Share Terminal…</b> parancsot.</li>
+<li>Jelölje be a(z) <b>The others can type in it</b> lehetőséget, ha a nézésen túl többet is tehetnek.</li>
+<li>Nyomja meg a(z) <b>Share Terminal</b> gombot. Új parancsértelmező indul a Terminál panelen, a többiek pedig a(z) <b>Shared Terminal</b> panelen látják. A többi terminálja magánjellegű marad.</li>
+</ol>
+<div class="callout"><p>Aki gépelhet, bármilyen parancsot futtathat a számítógépén, az Ön nevében, és elérheti az összes fájlját, nem csak a megosztott mappát. Csak olyanoknak engedje meg, akiket a billentyűzetéhez is leültetne.</p></div>
+<p>A terminál fölötti <b>Stop Sharing</b> azonnal visszaveszi. A parancsértelmező nyitva marad Önnek, és a benne indított programok tovább futnak, amíg be nem fejezi őket.</p>
+
+<h2 id="web">Megosztás a webalkalmazásból</h2>
+<p>A webalkalmazásban a(z) <b>Fájl &gt; Collaborate &gt; Share This Document…</b> a saját <a href="#who-can-connect">átjátszóján</a> keresztül indít munkamenetet. Tartsa nyitva az oldalt: a munkamenet véget ér, ha bezárja vagy újratölti. Beszélgethet is benne, és <a href="#screen">megmutathatja a képernyőjét</a>.</p>
+<p>Projektmappát a mappák megnyitására képes böngészőkből lehet megosztani. A Chrome és az Edge menteni is tud bennük. Ezeket tartsa szem előtt:</p>
+<ul>
+<li>Hagyja látható helyen az oldalt, például saját ablakban. A böngészők leállítják a rejtett oldalt, és a fájlok csak akkor nyílnak meg a többieknek, amikor az visszatér.</li>
+<li>Törlés előtt Önt megkérdezik, mert a böngészőknek nincs lomtáruk.</li>
+</ul>
+<p>A terminálokhoz és csatornákhoz az asztali program kell.</p>
+
+<h2 id="screen">A képernyő megmutatása</h2>
+<p>Egy munkamenetben vagy csatornában mindenki megmutathatja a képernyőjét, a többiek pedig eldöntik, megnézik-e. Egyszerre legfeljebb négyen tehetik ezt.</p>
+<ol class="steps">
+<li>Nyomja meg a(z) <b>Share Screen…</b> gombot a Collaborate vagy a Channels ablakban, vagy válassza a(z) <b>Fájl &gt; Collaborate &gt; Share Screen…</b> parancsot.</li>
+<li>Válassza ki a képernyőt, és nyomja meg a(z) <b>Share Screen</b> gombot. A webalkalmazásban a böngésző kérdez, és egyes ablakokat és lapokat is felkínál.</li>
+<li>A többiek az Ön neve alatt a(z) <b>Watch</b> gombot nyomják meg. Ablak nyílik az Ön képernyőjével, <b>Fit to Window</b> vagy <b>Actual Size</b> nézetben.</li>
+</ol>
+<div class="callout"><p>Akik nézik, mindent látnak azon a képernyőn: a felugró üzeneteket és a többi ablakot is. A NotepadEX közben <a href="/docs/files/password-protected-files/#hide">elrejti a jelszavakat és kulcsokat</a>, amelyeket a saját ablakaiban talál, de egyet-egyet kihagyhat. Előbb zárja be, ami nem rájuk tartozik.</p></div>
+<p>A(z) <b>Stop Sharing Screen</b> befejezi. Amíg a képernyője látható, az állapotsor ezt jelzi. Semmi nem küldődik, amíg senki nem nézi. A szöveg éles marad, de a videók nem futnak simán, hang pedig nem megy át.</p>
+<p>A macOS egyszer megkérdezi, rögzítheti-e a NotepadEX a képernyőt. Linuxon Waylanddel az asztali környezet kérdezi meg, melyik képernyőt mutassa, a NotepadEX-nek pedig GStreamerre van szüksége a PipeWire bővítményével.</p>
+
+<h2>Csatlakozás munkamenethez</h2>
+<p>Válassza a(z) <b>Fájl &gt; Collaborate &gt; Join Session…</b> parancsot, illessze be a meghívót, és nyomja meg a(z) <b>Join</b> gombot. A megosztót megkérdezik, beengedi-e Önt. Ezután a megosztott dokumentumok lapokon nyílnak meg. Nincsenek fájlban a számítógépén, ezért mentse, amelyikből másolatot szeretne megtartani.</p>
+
+<h2>Közös munka közben</h2>
+<ul>
+<li>Mindenkinek van egy színe, és a név megjelenik a kurzornál, miután az elmozdul.</li>
+<li>A(z) <b>Go To</b> megmutatja, hol van valaki, a(z) <b>Follow</b> pedig folyamatosan mutatja, amíg el nem mozdítja a saját kurzorát.</li>
+<li>A Visszavonás és a Mégis csak az Ön módosításait veszi vissza.</li>
+<li>Ha megszakad a kapcsolat, mindkét oldal tovább szerkeszthet. A NotepadEX körülbelül három percig próbál újracsatlakozni, majd mindkét fél megkapja, amiről lemaradt.</li>
+</ul>
+
+<h2 id="calls">Beszélgetés egymással</h2>
+<p>Nyomja meg a(z) <b>Start Call</b> gombot a Collaborate ablakban, hogy munka közben beszélgessen. A többiek látják, hogy hívás folyik, és a(z) <b>Join Call</b> gombot nyomják meg. A <a href="/docs/sync/voice-calls/">Hanghívások</a> oldal elmagyarázza a némítást, a mikrofon kiválasztását és a hibák megoldását.</p>
+
+<h2 id="channels">Újra találkozás egy csatornában</h2>
+<p>A munkamenet véget ér, amikor a megosztó leállítja. A csatorna megmarad, azoknak, akikkel gyakran dolgozik. Nem kell hozzá szerver: aki először érkezik, megnyitja, és addig tart, amíg az utolsó ki nem lép.</p>
+<ol class="steps">
+<li>Válassza a(z) <b>Fájl &gt; Collaborate &gt; Channels…</b> parancsot, írjon be egy nevet, és nyomja meg a(z) <b>Create Channel</b> gombot. Adjon meg <a href="#who-can-connect">átjátszót</a>, ha a tagok nem mind egy hálózatban vagy VPN-ben vannak.</li>
+<li>Nyomja meg a(z) <b>Copy Invitation</b> gombot, és küldje el a többieknek a(z) <code>notepadex-channel:</code> kezdetű sort.</li>
+<li>Ők a(z) <b>Add a channel you were invited to</b> alá illesztik be. A csatorna minden tagját megkérdezik: nyomja meg a(z) <b>Let In</b> vagy a(z) <b>Decline</b> gombot.</li>
+<li>Ezután tagok, és az <b>Enter</b> elég.</li>
+</ol>
+<ul>
+<li>A(z) <b>Start Call</b> <a href="/docs/sync/voice-calls/">hanghívást</a> indít a jelen lévőkkel.</li>
+<li>A(z) <b>Open Notes</b> olyan dokumentumot nyit meg, amelybe a csatorna minden tagja írhat. Minden tag megtart egy másolatot, és a külön írtak találkozáskor összefésülődnek.</li>
+<li>A <b>Share "…" Here</b> megosztja az aktuális dokumentumot, és megmutatja a csatornának.</li>
+<li>A(z) <b>More &gt; Enter When NotepadEX Starts</b> magától lép be.</li>
+<li>A csatorna létrehozója a(z) <b>Eltávolítás</b> paranccsal eltávolíthat tagot, olyat is, aki nincs jelen. A többiek tagok maradnak.</li>
+</ul>
+<p>A meghívó úgy jár le, mint a munkameneté, és csak kérni enged. A kérdésben a név mellett egy kód áll, amelyet a másik személy is lát: kérje el tőle, hogy biztos legyen, ki az.</p>
+<div class="callout"><p>Korábbi verzióval létrehozott csatornába mindenki kérdés nélkül bejöhet, akinek megvan a meghívója. Ha Ön hozta létre, nyomja meg a(z) <b>Ask Before Anybody Joins…</b> gombot, és küldjön a többieknek új meghívót.</p></div>
+
+<h2>Ki csatlakozhat</h2>
+<ul>
+<li><b>Ugyanabban a hálózatban vagy VPN-ben</b> úgy működik, ahogy van. A rendszer egyszer megkérdezheti, fogadhat-e a NotepadEX kapcsolatokat.</li>
+<li><b>Interneten keresztül</b> jelölje be: <b>Let people on the internet join</b>. A NotepadEX megkéri az útválasztóját, hogy nyisson portot, és a végén bezárja. Az ablak megmondja, sikerült-e.</li>
+<li><b>Átjátszón keresztül</b>, ha közvetlen kapcsolat nem lehetséges: ez egy kis szerver, amelyhez mindkét oldal csatlakozik, és amely nem tudja elolvasni, amit továbbít. Nyilvános még nincs; az <a href="{{repo}}/blob/main/docs/COLLABORATION.md">útmutató</a> leírja, hogyan futtathat sajátot.</li>
+</ul>
+<p>A kapcsolatok az egyik résztvevőtől a másikig titkosítva vannak egy olyan titokkal, amely csak a meghívóban szerepel.</p>

@@ -1,0 +1,89 @@
+<!--
+title: Anteckningsböcker och REPL
+seo: Jupyter-anteckningsböcker och kod i celler
+description: Öppna Jupyter-anteckningsböcker i NotepadEX och kör kod cell för cell i en Jupyter-kärna, Python eller Node.js, med utdata och diagram under koden.
+-->
+<p>Kör en bit kod och se dess utdata under den, i redigeraren. Koden körs i en kärna som lever kvar mellan körningarna, så senare celler ser variablerna från tidigare.</p>
+<figure><img src="/docs-img/notebook.webp" alt="En anteckningsbok med en textcell och tre kodceller, det utskrivna resultatet för en och ett stapeldiagram under en annan"><figcaption>En Jupyter-anteckningsbok, med utdata under varje cell.</figcaption></figure>
+
+<h2>Kör kod</h2>
+<p><b>Kör &gt; Run Cell or Selection</b> (<kbd>Ctrl+Shift+Enter</kbd>) kör:</p>
+<ul>
+<li>markeringen, om det finns en,</li>
+<li>annars cellen vid markören, när skriptet är uppdelat i celler med rader som börjar med <code># %%</code>,</li>
+<li>annars markörens rad.</li>
+</ul>
+<p>Markören flyttas sedan till nästa cell eller rad, så att du kan trycka på tangenten igen för att fortsätta. <b>Run All Cells</b> kör hela dokumentet.</p>
+<pre><code># %% Load
+import math
+values = [math.sin(x / 10) for x in range(100)]
+
+# %% Look
+max(values)</code></pre>
+
+<h2 id="cells" data-en>Cellerna i en anteckningsbok</h2>
+<p>I en anteckningsbok (<code>.ipynb</code>) är varje cell ett fält med en egen körknapp. Det är fortfarande ett enda dokument: skriv var som helst, och sök, ångra och markera över celler.</p>
+<ul>
+<li>Klicka på <b>&#9654;</b> bredvid en cell för att köra den. Medan den körs avbryter samma knapp kärnan.</li>
+<li>Tryck på <kbd>Enter</kbd> för att lägga till rader: fältet växer med texten.</li>
+<li>Peka på en cell och klicka på <b>+ Code</b> eller <b>+ Text</b> ovanför dess fält för att lägga till en cell under den. Textceller är Markdown.</li>
+<li>Dela en cell genom att skriva <code># %%</code> på en egen rad. För att slå ihop eller ta bort celler går du med piltangenterna till raden ovanför ett fält: dess <code># %%</code> visas där, och du kan redigera eller ta bort den.</li>
+</ul>
+<p>En linje under koden i en anteckningsbok betyder ett verkligt problem, till exempel ett namn som inte finns eller ett <a href="#packages">paket som inte är installerat</a>. Det som är normalt i en cell får ingen: kommandon som <code>%matplotlib inline</code> och <code>!pip install</code>, värdet på sista raden och ordningen på importerna. Stavningen kontrolleras i textceller och kommentarer.</p>
+
+<h2>Kärnor</h2>
+<p>NotepadEX använder en Jupyter-kärna för dokumentets språk när en är installerad: ipykernel, IJulia, IRkernel, evcxr och andra. Utan Jupyter fungerar Python och Node.js ändå med en inbyggd REPL. <b>Kör &gt; Select Kernel…</b> väljer en annan, och varje dokument har en egen kärna.</p>
+<p>Kärnan för en fil på en SSH-server, i en utvecklingscontainer eller i WSL körs där; se <a href="#servers">Servrar och containrar</a>.</p>
+<p><b>Interrupt Kernel</b> stoppar kod som tar för lång tid, <b>Restart Kernel</b> börjar om med tomma variabler och <b>Shut Down Kernel</b> avslutar den.</p>
+<p>I en mapp som du inte har litat på körs kärnan i <a href="/docs/files/workspace-and-projects/#restricted-mode">begränsat läge</a>: utan dina andra filer, och utan internet tills du tillåter en webbplats.</p>
+
+<h2 id="python-environment">Projektets Python-miljö</h2>
+<p>Anteckningsböcker och Python-celler körs i miljön som statusfältet visar: projektets mapp <code>.venv</code> eller <code>venv</code> när en finns, eller <a href="/docs/code/language-servers/#python">en annan som du väljer eller länkar</a>. Med ipykernel installerat i den är det en Jupyter-kärna. Utan det är det den inbyggda REPL:en med miljöns paket, som också visar diagram och tabeller. För widgetar, och för magics som <code>%timeit</code>, installerar du ipykernel med <a href="#packages">Run &gt; Python Packages…</a> och startar om kärnan.</p>
+<p>Om du väljer en annan miljö stoppas kärnan, och nästa cell du kör startar en i den nya miljön. En anteckningsbok som anger en egen kärna, annan än <code>python3</code>, får den när den är installerad. <b>Kör &gt; Select Kernel…</b> listar alla.</p>
+
+<h2 id="packages">Installera paketen en anteckningsbok behöver</h2>
+<p>En import vars paket inte är installerat understryks i anteckningsböcker och Python-filer, även utan språkserver. Klicka på den för att installera paketet:</p>
+<ul>
+<li><b>Install to .venv</b> installerar det i projektets miljö, med pip, <code>uv add</code>, <code>uv pip</code> eller <code>poetry add</code>, beroende på hur miljön skapades. Rutan visar först kommandot, och det körs i terminalen.</li>
+<li><b>Install All</b> installerar även de andra saknade paketen i filen som NotepadEX känner till.</li>
+<li>Utan miljö skapar <b>Install to a New Environment</b> först en mapp <code>.venv</code> i projektet, med uv om du har det, annars med Pythons egen venv.</li>
+<li>Du kan också installera i en annan miljö, som projektet sedan använder.</li>
+<li><b>Never Underline This</b> är till för moduler som kommer från något ställe där NotepadEX inte tittar.</li>
+</ul>
+<p>Ett paket kan ha ett annat namn än sin modul: <code>cv2</code> kommer från <code>opencv-python</code>. NotepadEX känner till namnen på flera hundra populära paket. För övriga säger det att namnet är en gissning; öppna sidan på PyPI för att kontrollera, eftersom vem som helst kan publicera ett paket under ett ledigt namn.</p>
+<h3>Börja från en mall</h3>
+<p><b>Kör &gt; Python Packages…</b> skapar en miljö med paketen för en viss sorts arbete: anteckningsböcker, dataanalys, diagram, statistik och vetenskap, maskininlärning, djupinlärning eller data från webben. Den kan också ta det som den öppna filen importerar, eller projektets <code>requirements.txt</code>. Ändra paketlistan som du vill och tryck på <b>Create</b>. För att lägga till paket i en befintlig miljö väljer du den under <b>Install to</b>.</p>
+<p>Ingenting installeras i en mapp som du inte har <a href="/docs/files/workspace-and-projects/#trust">litat på</a>, eller i systemets egen Python. Detta fungerar för filer på den här datorn, inte på servrar, i containrar eller i WSL.</p>
+
+<h2>Utdata</h2>
+<ul>
+<li>Diagram från <a href="https://matplotlib.org/">Matplotlib</a>, seaborn och pandas och andra bilder visas under cellen, med eller utan <code>plt.show()</code>. Bara biblioteket måste vara <a href="#packages">installerat</a>. <b>Kör &gt; Open Pictures of Cell</b> öppnar dem i bildvisaren.</li>
+<li>Tabeller, till exempel en pandas DataFrame, visas som tabeller. Klicka på ett kolumnnamn för att sortera efter det, och <b>Open as CSV</b> för att arbeta med tabellen i en egen flik.</li>
+<li>Markdown, HTML-text och LaTeX-formler visas formaterade.</li>
+<li>Interaktiva webbsidor, till exempel Plotly- och Bokeh-diagram, har en knapp som öppnar dem i din webbläsare. Då körs skripten i dem, så använd den bara för anteckningsböcker du litar på.</li>
+<li>Lång utdata visar de första raderna. Klicka på raden som anger hur många fler det finns för att se allt. Av en cell som skriver ut utan slut behålls de första 20 MB.</li>
+<li><b>Clear Outputs</b> tar bort utdata.</li>
+</ul>
+
+<h2 id="input">Kod som ber om inmatning</h2>
+<p>När koden anropar <code>input()</code> eller <code>getpass()</code> visas ett fält under cellen. Skriv svaret och tryck på <kbd>Enter</kbd>; sedan fortsätter koden. Detta fungerar i Jupyter-kärnor och i den inbyggda Python-REPL:en.</p>
+
+<h2 id="widgets">Interaktiva widgetar</h2>
+<p>Widgetarna i <a href="https://ipywidgets.readthedocs.io/">ipywidgets</a> fungerar under cellen: reglage, textfält, listor, knappar, datum- och färgväljare, filuppladdning, förloppsindikatorer (även tqdm), flikar och rutor och <code>interact</code>.</p>
+<pre><code># %%
+from ipywidgets import interact
+interact(lambda x: x * x, x=(0, 20))</code></pre>
+<p>Widgetar kräver en Jupyter-kärna med ipywidgets installerat. När anteckningsboken sparas behålls deras utseende; kör cellen igen för att använda dem. Widgetar som har med sig egen JavaScript, till exempel ipympl och anywidget, kräver Jupyter i en webbläsare.</p>
+
+<h2 id="servers">Servrar och containrar</h2>
+<p>Öppna en fil eller mapp på en <a href="/docs/files/sftp/">SSH-server</a>, i en <a href="/docs/code/dev-containers/">utvecklingscontainer</a> eller i <a href="/docs/code/wsl/">WSL</a>, så körs koden där, i filens mapp. En virtuell miljö i projektet går först, sedan kärnorna som Jupyter har där. Servern behöver Python 3.</p>
+<p>Så här använder du en Jupyter-server som redan körs (JupyterLab, Notebook eller JupyterHub):</p>
+<ol>
+<li>Välj <b>Kör &gt; Select Kernel…</b>.</li>
+<li>Under <b>Use a running Jupyter server</b> klistrar du in adressen som Jupyter skrev ut, med dess token, och trycker på <b>Connect</b>.</li>
+<li>Välj en av dess kärnor.</li>
+</ol>
+<p>Koden körs sedan på den servern, i dess mapp och inte dokumentets. NotepadEX kommer ihåg adressen och förvarar token i systemets lagring för inloggningsuppgifter. Servrar som frågar efter ett lösenord och saknar token stöds inte.</p>
+
+<h2>Jupyter-anteckningsböcker</h2>
+<p>En anteckningsbok (<code>.ipynb</code>) öppnas som ett skript med celler och deras utdata under. När du sparar skrivs en anteckningsbok igen, med utdata för cellerna du har kört. Webbappen öppnar anteckningsböcker med utdata men kör inga kärnor.</p>

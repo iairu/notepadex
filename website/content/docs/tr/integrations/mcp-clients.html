@@ -13,55 +13,58 @@ description: Belgelerinizi okuyup düzenlemeleri için Cursor, Copilot'lu VS Cod
 <li><b>Tercihler &gt; Integrations</b> sayfasında, <b>Connect</b> altında asistanınızı seçin.</li>
 <li><b>Copy Setup</b>'a tıklayın ve kopyalananı, altındaki satırın söylediği yere, aşağıdaki tablodaki gibi yerleştirin.</li>
 </ol>
-<p>Bağlantı noktasını değiştirmediyseniz adres <code>http://127.0.0.1:39217/mcp</code>'dir.</p>
+<p>Bağlantı noktasını değiştirmediyseniz adres <code>http://127.0.0.1:39217/mcp</code> olur. Kopyalanan kurulumda ayrıca sunucunun aşağıda <code>&lt;key&gt;</code> olarak gösterilen <a href="/docs/integrations/claude-mcp/#key">anahtarı</a> vardır. 0.6.7 ya da önceki sürümden kopyalanan kurulumda yoktur ve reddedilir: yeniden kopyalayın.</p>
 
 <h2 id="clients">Her istemci kurulumu nerede tutar</h2>
 <table>
 <thead><tr><th>İstemci</th><th>Kurulum nereye gider</th></tr></thead>
 <tbody>
 <tr><td>Claude Code</td><td>Kopyalanan <code>claude mcp add</code> komutunu bir terminalde çalıştırın</td></tr>
-<tr><td>Claude Desktop</td><td><b>Settings &gt; Developer &gt; Edit Config</b>, <code>claude_desktop_config.json</code> içinde</td></tr>
-<tr><td>Cursor</td><td><code>~/.cursor/mcp.json</code> ya da bir projede <code>.cursor/mcp.json</code></td></tr>
-<tr><td>VS Code (GitHub Copilot)</td><td><code>.vscode/mcp.json</code> ya da <b>MCP: Open User Configuration</b> komutu</td></tr>
+<tr><td>Claude Desktop</td><td><b>Ayarlar &gt; Developer &gt; Edit Config</b>, <code>claude_desktop_config.json</code> içinde</td></tr>
+<tr><td>Cursor</td><td><code>~/.cursor/mcp.json</code></td></tr>
+<tr><td>VS Code (GitHub Copilot)</td><td><b>MCP: Open User Configuration</b> komutunun açtığı dosya</td></tr>
 <tr><td>Windsurf</td><td><code>~/.codeium/windsurf/mcp_config.json</code></td></tr>
 <tr><td>Zed</td><td>Zed'in <code>settings.json</code> dosyası (<b>zed: open settings</b>)</td></tr>
-<tr><td>OpenAI Codex CLI</td><td>Kopyalanan <code>codex mcp add</code> komutunu bir terminalde çalıştırın</td></tr>
+<tr><td>OpenAI Codex CLI</td><td><code>~/.codex/config.toml</code></td></tr>
 <tr><td>Gemini CLI</td><td><code>~/.gemini/settings.json</code></td></tr>
 </tbody>
 </table>
+<p>Kurulumu <code>.vscode/mcp.json</code> gibi bir proje dosyasına koymayın: anahtar o projenin deposuna girer.</p>
 
 <h3>Neler kopyalanır</h3>
 <h4>Cursor</h4>
 <pre><code>{
   "mcpServers": {
-    "notepadex": { "url": "http://127.0.0.1:39217/mcp" }
+    "notepadex": { "url": "http://127.0.0.1:39217/mcp", "headers": { "Authorization": "Bearer &lt;key&gt;" } }
   }
 }</code></pre>
 <h4>VS Code</h4>
 <pre><code>{
   "servers": {
-    "notepadex": { "type": "http", "url": "http://127.0.0.1:39217/mcp" }
+    "notepadex": { "type": "http", "url": "http://127.0.0.1:39217/mcp", "headers": { "Authorization": "Bearer &lt;key&gt;" } }
   }
 }</code></pre>
 <h4>Windsurf</h4>
 <pre><code>{
   "mcpServers": {
-    "notepadex": { "serverUrl": "http://127.0.0.1:39217/mcp" }
+    "notepadex": { "serverUrl": "http://127.0.0.1:39217/mcp", "headers": { "Authorization": "Bearer &lt;key&gt;" } }
   }
 }</code></pre>
 <h4>Zed</h4>
 <pre><code>{
   "context_servers": {
-    "notepadex": { "url": "http://127.0.0.1:39217/mcp" }
+    "notepadex": { "url": "http://127.0.0.1:39217/mcp", "headers": { "Authorization": "Bearer &lt;key&gt;" } }
   }
 }</code></pre>
 <h4>Codex CLI</h4>
-<pre><code>codex mcp add notepadex --url http://127.0.0.1:39217/mcp</code></pre>
+<pre><code>[mcp_servers.notepadex]
+url = "http://127.0.0.1:39217/mcp"
+http_headers = { "Authorization" = "Bearer &lt;key&gt;" }</code></pre>
 <h4>Gemini CLI</h4>
 <pre><code>{
   "mcpServers": {
-    "notepadex": { "httpUrl": "http://127.0.0.1:39217/mcp" }
+    "notepadex": { "httpUrl": "http://127.0.0.1:39217/mcp", "headers": { "Authorization": "Bearer &lt;key&gt;" } }
   }
 }</code></pre>
-<p>Sunucuları yalnızca program olarak başlatabilen bir istemci, Claude Desktop'ın yaptığı gibi bunun yerine <code>notepadex --mcp-stdio</code> çalıştırabilir.</p>
+<p>Sunucuları yalnızca program olarak başlatabilen istemci, Claude Desktop'un yaptığı gibi, <code>NOTEPADEX_MCP_KEY</code> ortam değişkenindeki anahtarla <code>notepadex --mcp-stdio</code> çalıştırabilir.</p>
 <div class="callout"><p>Asistanlar, <a href="/docs/integrations/claude-mcp/#tools">Claude'u bağlayın</a> sayfasında listelenen, Claude ile aynı araçları alır. Yalnızca okumalarına izin vermek için MCP Server sayfasında <b>Allow changes to documents</b> kutusunun işaretini kaldırın.</p></div>

@@ -1,0 +1,53 @@
+title: Kod imzalama politikası
+summary: NotepadEX sürümleri nasıl derlenir, onaylanır ve imzalanır, bunu kim yapabilir ve bir indirmenin gerçek olduğu nasıl denetlenir.
+seotitle: NotepadEX kod imzalama politikası
+updated: 2026-12-25
+---
+<h1 class="title">Kod imzalama politikası</h1>
+<p>Bu sayfa NotepadEX'i kimin yayımlayabileceğini, paketlerin nasıl derlenip imzalandığını ve bir indirmeyi nasıl denetleyebileceğinizi anlatır.</p>
+
+<div class="notice">
+  <p class="label">Durum: başvuruda</p>
+  <p>NotepadEX, Windows paketlerindeki imza için SignPath Foundation'a başvuruyor. Kabul edilene kadar bu paketlerin Windows imzası yoktur ve Windows bilinmeyen yayımcı konusunda uyarır. Aşağıda anlatılan güncelleme imzası buna bağlı değildir.</p>
+</div>
+
+<h2 class="heading" id="windows">Windows paketlerindeki imza</h2>
+<p>İmzalı paketler için: ücretsiz kod imzalama <a href="https://signpath.io/">SignPath.io</a> tarafından sağlanır, sertifika <a href="https://signpath.org/">SignPath Foundation</a> tarafındandır. Windows o zaman yayımcı olarak SignPath Foundation'ı gösterir.</p>
+<ul>
+  <li>İmzalananlar kurulum dosyası (<code>.msi</code>), kurulum dosyasındaki ve taşınabilir <code>.zip</code> içindeki <code>notepadex.exe</code> ile Gezgin menüsündeki girdi olan <code>notepadex_shell.dll</code>.</li>
+  <li>Yalnızca GitHub Actions'ın <a href="{{repo}}">herkese açık depodaki</a> kaynak kodundan derlediği dosyalar imzalanır. <a href="{{repo}}/blob/develop/.github/workflows/release.yml">Sürüm iş akışı</a> o deponun parçasıdır.</li>
+  <li>Her sürüm imzalanmadan önce elle onaylanır.</li>
+  <li>NotepadEX yalnızca kendi programlarını imzalar, başka projelerinkini değil.</li>
+</ul>
+
+<h2 class="heading" id="roles">Ekip rolleri</h2>
+<ul>
+  <li>Commit yetkilileri ve inceleyiciler: <a href="https://github.com/iairu">iairu</a>. Başka birinin önerdiği değişiklikler birleştirilmeden önce incelenir.</li>
+  <li>Onaylayıcılar: <a href="https://github.com/iairu">iairu</a></li>
+</ul>
+<p>Bu rollerden birine sahip herkes GitHub ve SignPath için çok faktörlü kimlik doğrulama kullanmalıdır.</p>
+
+<h2 class="heading" id="source">Kaynak kod nasıl izlenir</h2>
+<p>Sürümler herkese açık depodan derlendiği için sorunlar önce orada bulunmalıdır. Şunlar açıktır:</p>
+<ul>
+  <li><b>Kod taraması.</b> CodeQL, <code>main</code> dalına yapılan her push'ta programın, web uygulamasının, bu web sitesinin ve sürüm iş akışlarının kodunda güvenlik hatalarını arar.</li>
+  <li><b>Bağımlılık uyarıları.</b> Dependabot, NotepadEX'in kullandığı bir pakette bilinen bir güvenlik açığını bildirir. Her sürüm ayrıca bilinen açık listelerine karşı denetlenir ve denetim başarısız olursa yayımlanmaz.</li>
+  <li><b>Gizli bilgi taraması.</b> GitHub depoda parola ve anahtar arar ve tanıdığını içeren bir push'u durdurur.</li>
+  <li><b>Özel bildirimler.</b> Herkes <a href="{{repo}}/security/advisories/new">bir güvenlik açığını özel olarak bildirebilir</a>. <a href="{{repo}}/security/policy">Güvenlik politikası</a> o zaman ne olacağını anlatır ve düzeltilen sorunlar <a href="{{repo}}/security/advisories">güvenlik duyuruları</a> olarak yayımlanır.</li>
+</ul>
+
+<h2 class="heading" id="updates">Güncellemelerdeki imza</h2>
+<p>Her paketin sağlama toplamı ayrıca Windows, macOS ve Linux için ayrı bir anahtarla imzalanır. Anahtar GitHub'da değil, bakımcının kendi bilgisayarındadır; bu yüzden GitHub hesabını ele geçiren biri onunla imzalayamaz. 0.6.8'den sonraki sürümler güncellemeyi kurmadan önce bu imzayı denetler.</p>
+
+<h2 class="heading" id="check">İndirmeyi denetleme</h2>
+<p>Her paketin yanında bir <code>.sha256</code> dosyası vardır ve o dosyanın <code>.minisig</code> ile biten bir imzası vardır. <a href="https://jedisct1.github.io/minisign/">minisign</a> ile önce imzayı denetleyin:</p>
+<pre><code>minisign -Vm NotepadEX-&lt;version&gt;-windows-x64.msi.sha256 -P RWSJJGLBWtgQ3107W/uXwVUZ1sirJ/nlj/pmID5oI1Xfp+JXYRWLt/iJ</code></pre>
+<p>Sonra paketin sağlama toplamını dosyadakiyle karşılaştırın. PowerShell'de:</p>
+<pre><code>Get-FileHash .\NotepadEX-&lt;version&gt;-windows-x64.msi -Algorithm SHA256</code></pre>
+<p>Bu imzalar 0.6.8 sürümüyle başlar.</p>
+
+<h2 class="heading" id="privacy">Gizlilik</h2>
+<p>NotepadEX'te hesap, reklam ve telemetri yoktur. <a href="/privacy/">Gizlilik politikası</a> neyi ne zaman gönderdiğini listeler.</p>
+
+<h2 class="heading" id="report">Sorun bildirme</h2>
+<p>Bir dosya NotepadEX olduğunu öne sürüyor ve imzası uymuyorsa çalıştırmayın ve <a href="{{repo}}/issues/new/choose">bir sorun kaydı açın</a>. SignPath Foundation sertifikasının kötüye kullanımını bildirmek için SignPath'e <a href="mailto:support@signpath.io">support@signpath.io</a> adresinden yazın.</p>

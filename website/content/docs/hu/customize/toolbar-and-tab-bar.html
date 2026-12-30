@@ -10,15 +10,28 @@ description: Válassza ki az eszköztár ikonjait és színeit, jelenítse meg a
 <figure><img src="/docs-img/prefs-toolbar.webp" alt="A Gépház Eszköztár oldala az ikonkészletekkel, a Színezés résszel és a színválasztással"><figcaption>Gépház &gt; Eszköztár.</figcaption></figure>
 <ul>
 <li>Az eszköztár <b>Elrejtése</b>, vagy az ikonok kiválasztása: <b>Fluent UI</b> vagy <b>kitöltött Fluent UI</b>, kicsi vagy nagy, vagy a Notepad++ <b>hagyományos ikonjai</b>.</li>
+<li>A <b>Wrap icons onto more lines when the window is too narrow</b> minden gombot annyi sorban jelenít meg, amennyi kell. Kezdetben ki van kapcsolva.</li>
 <li><b>Színezés</b>: <b>Teljes</b> vagy <b>Részleges</b>, tetszőleges színnel: piros, zöld, kék, lila, cián, olajzöld, sárga, az alapértelmezett, a rendszer kiemelőszíne vagy egyéni szín.</li>
 </ul>
+
+<h2 id="customize-toolbar">Az eszköztár gombjainak kiválasztása</h2>
+<figure><img src="/docs-img/customize-toolbar.webp" alt="A Customize Toolbar ablak, bal oldalon a menüparancsok, jobb oldalon az eszköztár gombjai"><figcaption>Beállítások &gt; Customize Toolbar.</figcaption></figure>
+<p>A(z) <b>Beállítások &gt; Customize Toolbar</b> dönti el, mi van az eszköztáron. Az Eszköztár oldal <b>Customize Buttons</b> gombja és az eszköztár jobb egérgombos menüje is megnyitja. A változások azonnal látszanak.</p>
+<ul>
+<li>A(z) <b>Menu commands</b> a menük minden parancsát felsorolja. Jelöljön be egyet, hogy az eszköztárra kerüljön, és vegye ki a jelölést, hogy lekerüljön, a NotepadEX alapértelmezett gombjait is beleértve. A keresőmező név szerint találja meg a parancsot.</li>
+<li>A(z) <b>On the toolbar</b> a gombokat sorrendben sorolja fel. Húzza őket, vagy használja a(z) <b>Mozgatás feljebb</b> és <b>Mozgatás lejjebb</b> gombot. A(z) <b>Add Separator</b> vonalat tesz a kiválasztott gomb után.</li>
+<li>A(z) <b>Text on the button</b> szöveget mutat az ikon mellett. Az ikon nélküli parancs az első betűit mutatja, amíg nem ad neki szöveget.</li>
+<li>A(z) <b>Show the buttons of these plugins</b> egy bővítmény összes gombját együtt jeleníti meg vagy rejti el. Maga a bővítmény bekapcsolva marad.</li>
+<li>A(z) <b>Reset to Default</b> visszahozza azt az eszköztárat, amellyel a NotepadEX indul.</li>
+</ul>
+<p>A mentett makrók, a Futtatás parancsok és a Lua-szkriptek is lehetnek gombok. A legutóbbi fájlok és a megnyitott dokumentumok nem. Az ablakba nem férő gombok az eszköztár végén lévő <b>»</b> menüben vannak, hacsak nem engedi az ikonok tördelését. Az elrendezés a beállítási profiljához tartozik.</p>
 
 <h2 id="tab-bar">Fülsáv</h2>
 <figure><img src="/docs-img/prefs-tab-bar.webp" alt="A Gépház Dokumentumfülek oldala a Viselkedés és a Megjelenés és működés beállításaival"><figcaption>Gépház &gt; Dokumentumfülek.</figcaption></figure>
 <p>A <b>Viselkedés</b> résznél:</p>
 <ul>
 <li><b>Függőleges megjelenítés</b>: a fülek oszlopban állnak a szerkesztő bal oldalán.</li>
-<li><b>Többsoros elrendezés</b>: a ki nem férő fülek görgetés helyett újabb sorokba törnek.</li>
+<li><b>Többsoros elrendezés</b>: az el nem férő fülek több sorba törnek. Kikapcsolva a fülsáv végén egy kis nyíl jelenik meg, ha nem férnek el; ez az összes fület felsorolja, és a sáv a kiválasztotthoz mozog.</li>
 <li><b>Fülek rögzítése („fogd és vidd” kikapcsolása)</b>, <b>Bezárás dupla kattintással</b>, <b>Kilépés az utolsó fül bezárásakor</b> és <b>Maximális fülcímkehossz</b>.</li>
 </ul>
 <p>A <b>Megjelenés és működés</b> résznél: <b>Csökkentett méret</b> (kisebb fülek), <b>Alternatív ikonok</b>, <b>Az inaktív fülek elsötétítése</b>, <b>Az aktív fül színes sávval jelölése</b>, <b>Bezárásgomb megjelenítése</b>, <b>Fülek kitűzésének engedélyezése</b>, <b>Csak a „kitűzve” állapotú gomb megjelenítése</b> és <b>Gombok megjelenítése az inaktív füleken</b>.</p>
@@ -33,4 +46,13 @@ description: Válassza ki az eszköztár ikonjait és színeit, jelenítse meg a
 <li>Az <b>Állapotsor: Elrejtés</b> elrejti az állapotsort.</li>
 <li>A <b>Párbeszédablak-betűtípus</b> a párbeszédablakok betűtípusát és méretét állítja be; újraindítás után lép életbe.</li>
 </ul>
+<p>Amíg a dokumentumok <a href="/docs/sync/dropbox-sync/">Dropboxszal, Google Drive-val vagy OneDrive-val</a> szinkronizálódnak, az állapotsor egy kis felhőt mutat. A jele megmondja, hogy minden naprakész-e, küldés alatt áll, a titkosítási jelszóra vár, vagy meghiúsult. A részletekhez vigye rá a mutatót, és kattintson rá a Cloud Sync ablak megnyitásához.</p>
 <p>Ha csak szöveget szeretne látni az ablakban, használja a <b>Nézet &gt; Ne zavarjanak mód</b>, a <b>Nézet &gt; Teljes képernyős mód</b> (<kbd>F11</kbd>) vagy a <b>Nézet &gt; Cetlimód</b> (<kbd>F12</kbd>) parancsot.</p>
+
+<h2 id="right-click-menus">Jobb gombos menük</h2>
+<p>A(z) <b>Beállítások &gt; Felugró menü szerkesztése</b> a(z) <code>contextMenu.xml</code> fájlt nyitja meg, amely a szerkesztő jobb gombos menüjének tartalmát adja meg. A Notepad++ formátumát használja, így az onnan származó fájl is működik.</p>
+<ul>
+<li>Az elemek lehetnek menüparancsok, bővítmények parancsai, mentett makrók és Futtatás-parancsok, tetszőleges néven és almenükben.</li>
+<li>A beállítások mappájában lévő <code>tabContextMenu.xml</code> ugyanezt teszi a fülek menüjével.</li>
+<li>A változtatások a fájl mentésekor azonnal érvénybe lépnek. Ha hiba van benne, az állapotsor jelzi.</li>
+</ul>

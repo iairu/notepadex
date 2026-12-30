@@ -1,0 +1,33 @@
+<!--
+title: Notas diarias y plantillas
+seo: Notas diarias, borrador y plantillas
+description: Lleva una nota por día en NotepadEX, escribe en un borrador que se guarda solo y empieza documentos desde plantillas con la fecha y el título.
+-->
+<h2>Notas diarias</h2>
+<p><b>Archivo &gt; Daily Notes &gt; Today's Daily Note</b> (<kbd>Ctrl+Alt+D</kbd>) abre la nota con el nombre de la fecha de hoy. La primera vez de cada día se crea a partir de la plantilla de nota diaria. El menú tiene también las notas de ayer y de mañana.</p>
+<figure><img src="/docs-img/daily-notes-settings.webp" alt="La ventana Daily Notes Settings con la carpeta, el nombre de archivo yyyy-MM-dd, la plantilla y la ruta de la nota de hoy"><figcaption>Daily Notes Settings.</figcaption></figure>
+<p><b>Daily Notes Settings...</b> elige la carpeta, que al principio es <code>Documents/NotepadEX/Daily notes</code>, la plantilla y el nombre de archivo como una fecha, por ejemplo <code>yyyy-MM-dd</code>. Un <code>/</code> en el nombre crea carpetas, por ejemplo una por mes.</p>
+
+<h2>Borrador (Scratchpad)</h2>
+<p><b>Archivo &gt; Scratchpad</b> abre un documento para anotaciones rápidas. Cada cambio se guarda un momento después, así que no hay nada que guardar ni nombrar.</p>
+
+<h2 id="quick-note">Nota rápida desde cualquier sitio</h2>
+<p><kbd data-fixed="">Ctrl+Alt+Shift+M</kbd> funciona en cualquier programa: abre una pequeña ventana delante de lo que estés haciendo. Escribe, pulsa <kbd>Enter</kbd> y la nota se guarda. La ventana desaparece y vuelves donde estabas.</p>
+<p>La nota va a la nota diaria de hoy, al Scratchpad o a tus tareas. Haz clic en la que quieras o pulsa <kbd>Ctrl+1</kbd>, <kbd>Ctrl+2</kbd> o <kbd>Ctrl+3</kbd>. La última elección se mantiene. Una tarea admite palabras como <code>Call Mia tomorrow 15:00</code>, igual que en el panel To-Do, y entonces se te avisa. <kbd>Shift+Enter</kbd> empieza una línea nueva, y <kbd>Esc</kbd> cierra la ventana y conserva lo que escribiste para la próxima vez.</p>
+<p>NotepadEX tiene que estar en marcha. Su ventana puede estar minimizada o en la bandeja, y el menú del icono de la bandeja y <b>Archivo &gt; Quick Note</b> también abren la ventana pequeña. <b>Archivo &gt; Quick Note Settings...</b> cambia el atajo o lo desactiva, y puede mantener NotepadEX en la bandeja al cerrar su ventana. Ningún otro programa recibe el atajo mientras lo tiene NotepadEX.</p>
+<p>En Linux, el atajo necesita un escritorio X11. Wayland no tiene atajos de este tipo. La aplicación web no tiene Quick Note.</p>
+
+<h2>Plantillas</h2>
+<p><b>Archivo &gt; New from Template</b> crea un documento nuevo a partir de un archivo de la carpeta de plantillas. Hay tres ejemplos para empezar. <b>Save as Template...</b> guarda el documento actual como plantilla, y <b>Manage Templates...</b> las edita.</p>
+<p>Se rellenan estos, cada uno entre llaves dobles:</p>
+<table>
+<thead><tr><th>Nombre</th><th>Se convierte en</th></tr></thead>
+<tbody>
+<tr><td><code>date</code>, <code>time</code>, <code>datetime</code></td><td>Ahora</td></tr>
+<tr><td><code>date:dddd d MMMM yyyy</code></td><td>La fecha como la escribes tú, por ejemplo viernes 18 de diciembre de 2026</td></tr>
+<tr><td><code>yesterday</code>, <code>tomorrow</code></td><td>Los días anterior y posterior</td></tr>
+<tr><td><code>title</code>, <code>filename</code></td><td>El nombre del documento</td></tr>
+<tr><td><code>cursor</code></td><td>Dónde va el cursor</td></tr>
+</tbody>
+</table>
+<p>La aplicación web guarda las notas diarias, las plantillas y el borrador en el navegador.</p>

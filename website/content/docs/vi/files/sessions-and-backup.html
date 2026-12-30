@@ -13,6 +13,14 @@ description: Cách NotepadEX mở lại tệp và giữ thay đổi chưa lưu g
 <p><b>Ghi nhớ các tệp không truy cập được từ phiên trước</b> giữ lại thẻ cho một tệp bị thiếu lúc khởi động, chẳng hạn trên một ổ đĩa chưa cắm vào, thay vì bỏ nó đi.</p>
 <p>Để khởi động một lần mà không có phiên làm việc trước, hãy chạy <code>notepadex -nosession</code>.</p>
 
+<h2 id="layout-and-views">Bố cục chia khung và chế độ xem tài liệu</h2>
+<p>Các khung chia trở lại như cũ, cạnh nhau hay chồng lên nhau và lớn như bạn để, mỗi khung với thẻ riêng. Nếu mọi tệp của một khung đã mất, khung bên cạnh chiếm chỗ.</p>
+<p>Mỗi tài liệu cũng trở lại như lần cuối bạn xem: nhật ký trong <a href="/docs/files/log-viewer/">trình xem nhật ký</a> hoặc dạng văn bản, ghi chú bật hoặc tắt <a href="/docs/notes/live-markdown/">Live Markdown Editing</a>, tệp dạng hex, và bản vẽ, bảng, hình hay PDF ở dạng của nó hoặc dạng văn bản.</p>
+
+<h2 id="panels">Bảng của mỗi workspace</h2>
+<p>NotepadEX nhớ bảng nào đang mở cho mỗi <a href="/docs/files/workspace-and-projects/">workspace</a>, gồm terminal, bảng tác tử, bảng điều khiển script, Debugger và Search results, cùng vị trí và kích thước. Chúng trở lại khi bạn khởi động NotepadEX và khi mở lại thư mục đó. Làm việc không có thư mục tính là một workspace riêng. Thư mục mở lần đầu giữ các bảng đang mở lúc đó. Để giữ nhiều hơn một bố cục, cả khi không có thư mục, hãy <a href="/docs/files/workspace-and-projects/#saved-workspaces">lưu một workspace</a>.</p>
+<p>Thông tin này chỉ giữ trên máy bạn và không đồng bộ. Ở chế độ đa hiện thể và với <code>-nosession</code>, chỉ các bảng được đánh dấu trong <b>Sở thích &gt; Đa-hiện-thể &amp; Ngày giờ &gt; Panel State</b> trở lại khi khởi động. Bảng của plugin Notepad++ giống nhau ở mọi workspace.</p>
+
 <h2 id="snapshot">Bản chụp phiên và sao lưu định kỳ</h2>
 <p>Khi bật <b>Kích hoạt bản chụp phiên và sao lưu định kì</b> (mặc định), NotepadEX còn giữ lại các thay đổi chưa lưu của bạn, và cả những tài liệu chưa từng được lưu, sau mỗi vài giây (mặc định là 7, đặt bên cạnh hộp kiểm). Khi đó, thoát chương trình sẽ không hỏi có lưu không: mọi thứ trở lại như cũ, vẫn ở trạng thái chưa lưu, kể cả sau khi chương trình gặp sự cố hoặc mất điện.</p>
 <div class="os">
@@ -22,6 +30,108 @@ description: Cách NotepadEX mở lại tệp và giữ thay đổi chưa lưu g
 <div data-os="web" data-label="Ứng dụng web"><p>Ứng dụng web luôn hoạt động theo cách này: các thẻ và văn bản chưa lưu được giữ trong bộ nhớ của trình duyệt dành cho trang web này. Xóa dữ liệu của trang web trong trình duyệt sẽ xóa chúng.</p></div><!-- /panel -->
 </div><!-- /os -->
 <p>Tắt bản chụp đi, NotepadEX lại hoạt động như một trình soạn thảo cổ điển: nó hỏi về từng tài liệu chưa lưu khi bạn đóng.</p>
+
+<h2 id="automatic-saving">Lưu tự động</h2>
+<p>Ảnh chụp phiên giữ thay đổi của bạn, nhưng tệp vẫn như cũ cho đến khi bạn lưu. Nếu muốn NotepadEX lưu cả tệp, mở <b>Tệp &gt; Automatic Saving...</b> trên máy tính. Nó tắt cho đến khi bạn bật ở đó.</p>
+<ul>
+<li><b>Save files automatically in all folders</b> bật cho mọi tệp, trừ trong thư mục có lựa chọn riêng.</li>
+<li><b>After a pause of</b> lưu khi bạn đã ngừng gõ đủ lâu (mặc định 1 giây).</li>
+<li><b>When I switch to another tab or program</b> lưu tài liệu bạn rời đi, hoặc tất cả khi bạn sang chương trình khác. Với một trong hai lựa chọn, đóng thẻ sẽ lưu mà không hỏi.</li>
+<li><b>Folders</b> có thể có lựa chọn riêng: <b>Saves itself</b> hoặc <b>Saved by hand</b>. Nó áp dụng cho mọi thứ trong thư mục, thư mục gần nhất được ưu tiên.</li>
+</ul>
+<p>Cần biết:</p>
+<ul>
+<li>Nếu chương trình khác đã đổi tệp, NotepadEX hỏi trước khi ghi đè thay đổi đó. Nếu bạn nhấn <b>Huỷ</b>, tệp không tự lưu nữa cho đến khi bạn lưu. Tệp đã bị xóa không được tạo lại.</li>
+<li>Nếu tệp không lưu được, hoặc ký tự sẽ mất theo biên mã của nó, thanh trạng thái cho biết. Hãy tự lưu tệp để tiếp tục.</li>
+<li>Tệp không được định dạng khi tự lưu, và sau khi ngừng, dòng đang gõ giữ khoảng trắng cuối.</li>
+<li><b>Sao lưu khi lưu</b> chép phiên bản trước lần lưu tự động đầu tiên, không phải mỗi lần.</li>
+<li>Tệp trên máy chủ được gửi khi bạn chuyển đi, không phải sau mỗi lần ngừng, trừ khi ngừng là lựa chọn duy nhất bạn đánh dấu.</li>
+<li>Tài liệu chưa có tệp, sổ làm việc, tệp PDF và tệp quá lớn để nạp được lưu bằng tay.</li>
+</ul>
+
+<h2 id="undo-after-restart">Hoàn tác sau khi khởi động lại</h2>
+<p>Trên máy tính, <kbd>Ctrl+Z</kbd> cũng lấy lại những gì bạn làm trước khi đóng NotepadEX, hoặc trước khi nó sập. Điều này áp dụng cho tài liệu chưa lưu và tệp đã lưu đang mở.</p>
+<ul>
+<li>Các bước hoàn tác chứa văn bản đã xóa, nên chỉ được giữ ở dạng mã hóa. Không có keyring, hoặc trong thư mục thiết đặt chọn bằng <code>-settingsDir</code>, đặt <a href="#master-password">mật khẩu chính</a> để có chúng sau khi khởi động lại.</li>
+<li>Nếu chương trình khác đổi tệp khi NotepadEX đóng, tệp đó mở mà không có các bước hoàn tác.</li>
+<li><a href="/docs/files/password-protected-files/">Tài liệu có mật khẩu bảo vệ</a> có lại các bước hoàn tác khi bạn mở khóa thay đổi chưa lưu. Không có thay đổi chưa lưu thì nó bắt đầu không có chúng.</li>
+<li>Tài liệu người khác sửa cùng bạn bắt đầu không có bước hoàn tác.</li>
+<li>Đóng thẻ sẽ quên các bước hoàn tác của nó.</li>
+</ul>
+<p>Để tắt, bỏ đánh dấu <b>Sở thích &gt; Sao lưu &gt; Keep the undo history of open documents after a restart, encrypted</b>. Những gì đã giữ bị xóa.</p>
+
+<h2 id="closed-without-saving">Tài liệu đóng mà không lưu</h2>
+<p>Nếu bạn đóng tài liệu và trả lời <b>Không</b> khi NotepadEX hỏi có lưu không, bạn vẫn lấy lại được văn bản trong 7 ngày:</p>
+<ul>
+<li><b>Tệp &gt; Khôi phục tệp được đóng gần đây</b> (<kbd>Ctrl+Shift+T</kbd>) đưa lại thứ bạn đóng cuối cùng, kèm thay đổi chưa lưu.</li>
+<li><b>Tệp &gt; Closed Without Saving</b> liệt kê mọi tài liệu này kèm thời điểm bạn đóng. <b>Delete All</b> ở cuối xóa chúng vĩnh viễn.</li>
+</ul>
+<p>Văn bản và tên được giữ mã hóa trên máy này. Nơi NotepadEX không mã hóa được, ví dụ không có keyring trên Linux và không có <a href="#master-password">mật khẩu chính</a>, không ghi gì ra đĩa và tài liệu chỉ lấy lại được cho đến khi đóng cửa sổ. Trong ứng dụng web, lấy lại được cho đến khi rời trang. <a href="/docs/files/password-protected-files/">Tài liệu có mật khẩu bảo vệ</a> và tệp quá lớn để nạp không được giữ.</p>
+<p>Để tắt, bỏ đánh dấu <b>Sở thích &gt; Sao lưu &gt; Keep documents closed without saving for 7 days, encrypted</b>. Tài liệu đã giữ trước đó vẫn còn đến khi hết hạn hoặc bạn xóa.</p>
+
+<h2 id="encryption">Văn bản chưa lưu được mã hóa</h2>
+<p>Trên máy tính, văn bản trong ảnh chụp phiên được mã hóa. Khóa nằm trong Windows Credential Manager, macOS Keychain hoặc keyring của Linux. Người dùng khác của máy, bản sao lưu và chương trình quét tệp của bạn không thấy gì đọc được. Chương trình chạy dưới tài khoản của bạn vẫn xin được khóa, như NotepadEX.</p>
+<ul>
+<li>Những gì NotepadEX giữ để <a href="/docs/search/find-in-files/#undo">hoàn tác Replace in Files sau khi khởi động lại</a> cũng được mã hóa như vậy.</li>
+<li>Văn bản do phiên bản trước lưu vẫn mở như trước, và được mã hóa khi NotepadEX lưu lại.</li>
+<li>Nếu không đọc được khóa khi NotepadEX khởi động, ví dụ vì keyring đang khóa, NotepadEX báo và để văn bản tại chỗ. Nó mở ở lần khởi động sau khi đọc được khóa.</li>
+<li>Tên tệp của bạn, và những gì bạn tự lưu ra tệp, không được mã hóa. Cho việc đó có <a href="/docs/files/password-protected-files/">tệp được bảo vệ bằng mật khẩu</a>.</li>
+<li>Không có keyring (trên Linux: <code>secret-tool</code> và keyring đang chạy), và trong thư mục thiết đặt chọn bằng <code>-settingsDir</code>, có thể di chuyển giữa các máy, văn bản không được mã hóa trừ khi bạn đặt <a href="#master-password">mật khẩu chính</a>.</li>
+</ul>
+<p>Văn bản mã hóa chỉ mở được trên máy đã lưu nó. Để mang sang máy mới, hoặc giữ khi cài lại hệ thống, hãy <a href="#move">tạo bản sao lưu</a>.</p>
+
+<h2 id="move">Chuyển sang máy mới</h2>
+<p><b>Thiết đặt &gt; Back Up NotepadEX...</b> ghi mọi thứ NotepadEX giữ cho bạn vào một tệp, mã hóa bằng mật khẩu bạn chọn. Bạn chọn đưa vào gì:</p>
+<ul>
+<li><b>Cài đặt:</b> sở thích, phím tắt, macro, chủ đề, ngôn ngữ, hồ sơ, script, các cuộc trò chuyện với tác tử và kênh.</li>
+<li><b>Phiên, văn bản chưa lưu và ghi chú:</b> cửa sổ và thẻ của bạn, văn bản chưa từng lưu, và ghi chú trong thư mục thiết đặt.</li>
+<li><b>Plugins and extensions</b>, cùng thiết đặt của chúng.</li>
+<li><b>Passwords and API keys</b> của mô hình AI, cơ sở dữ liệu, GitHub, GitLab, Jupyter và máy chủ MCP.</li>
+</ul>
+<p>Trên máy mới, cài NotepadEX, chọn <b>Thiết đặt &gt; Restore a Backup...</b> rồi khởi động lại. Phiên được thêm vào các phiên đã có. Thiết đặt bị thay, bản cũ được giữ trong <code>before-restore</code> ở thư mục thiết đặt.</p>
+<ul>
+<li>Tệp của riêng bạn không nằm trong bản sao lưu, chỉ có danh sách tệp đang mở. Hãy tự chép chúng, vào đúng vị trí trong thư mục home, trước khi khởi động lại.</li>
+<li>Không có mật khẩu thì không ai mở được bản sao lưu.</li>
+<li>Đăng nhập lại <a href="/docs/sync/dropbox-sync/">Cloud Sync</a> trên máy mới. Máy chủ ngôn ngữ và mô hình giọng nói được tải lại, mô hình của AI tích hợp cũng vậy khi bạn chọn Download.</li>
+<li>Chỉ khôi phục bản sao lưu do bạn tạo: chúng mang theo script và plugin sẽ chạy.</li>
+</ul>
+<p>Ứng dụng web không có sao lưu.</p>
+
+<h2 id="automatic-backups">Sao lưu tự động</h2>
+<p><b>Thiết đặt &gt; Automatic Backups...</b> tạo bản sao lưu như vậy mỗi ngày hoặc mỗi tuần, ở nền:</p>
+<ol>
+<li>Chọn <b>Every day</b> hoặc <b>Every week</b>, và một thư mục. Tốt nhất là trên ổ khác, hoặc thư mục đồng bộ lên đám mây.</li>
+<li>Chọn giữ bao nhiêu bản. Bản cũ hơn bị xóa, nhưng chỉ những bản tạo theo cách này.</li>
+<li>Gõ mật khẩu hai lần rồi nhấn <b>Lưu</b>. Bản đầu tiên được tạo ngay.</li>
+</ol>
+<p>Nếu NotepadEX không chạy khi đến hạn sao lưu, nó làm sau lần khởi động kế tiếp. Nếu ổ chưa kết nối, nó thử lại mỗi giờ và báo cho bạn. Bạn cần mật khẩu để khôi phục: NotepadEX không lưu mật khẩu, và không ai khôi phục được.</p>
+
+<h2 id="master-password">Mật khẩu chính</h2>
+<p>Với mật khẩu chính, NotepadEX mã hóa những gì nó giữ cho bạn trên mọi máy, cả Linux không có keyring và thư mục thiết đặt di động (<code>-settingsDir</code>) mà bạn mang trên USB. Nó bao gồm văn bản chưa lưu, tài liệu đóng không lưu, khóa API và các mật khẩu khác lưu trong thiết đặt.</p>
+<ol>
+<li>Mở <b>Sở thích &gt; Sao lưu</b> rồi nhấn <b>Master Password...</b></li>
+<li>Gõ mật khẩu hai lần rồi nhấn <b>Set Password</b>. Những gì đã lưu không mã hóa giờ được mã hóa.</li>
+</ol>
+<p>Từ đó, NotepadEX hỏi mật khẩu khi khởi động. <b>Continue Without It</b> mở NotepadEX không có phiên trước, và văn bản chưa lưu không được cất cho đến khi bạn nhập mật khẩu ở lần sau. Cùng nút đó trong Sở thích đổi hoặc bỏ mật khẩu.</p>
+<p><b>Không ai khôi phục được mật khẩu đã quên.</b> <b>Forgot the password?</b> cho bạn bắt đầu lại: tệp của bạn không bị ảnh hưởng, nhưng văn bản chưa lưu và mật khẩu đã mã hóa bằng nó không mở được nữa.</p>
+<p>Ứng dụng web không có mật khẩu chính.</p>
+
+<h2 id="lock">Khóa NotepadEX khi bạn vắng mặt</h2>
+<p>Với mật khẩu chính, NotepadEX khóa sau 10 phút không dùng phím hay chuột, hoặc khóa ngay bằng <b>Tệp &gt; Lock NotepadEX</b> (<kbd>Ctrl+Shift+F12</kbd>). Nó che tệp, tên tệp và mọi cửa sổ cho đến khi bạn nhập mật khẩu. Mọi cửa sổ NotepadEX khóa và mở khóa cùng nhau.</p>
+<p>Để đổi thời gian hoặc tắt, mở <b>Sở thích &gt; Sao lưu &gt; Master Password...</b>. Nếu chưa có mật khẩu chính, <b>Lock NotepadEX</b> sẽ yêu cầu bạn đặt.</p>
+<p>Không mất gì bạn đã gõ, và công việc vẫn chạy sau màn khóa: tác tử AI, tác vụ, đồng bộ và tài liệu chia sẻ. Khi đang khóa:</p>
+<ul>
+<li><a href="/docs/notes/daily-notes-and-templates/#quick-note">Ghi chú nhanh</a> không mở. Những gì bạn đã gõ trong đó vẫn còn sau khi mở khóa.</li>
+<li><a href="/docs/files/tasks-and-kanban/#reminders">Lời nhắc</a> vẫn đến, nhưng chỉ cho biết có bao nhiêu việc đến hạn.</li>
+<li><a href="/docs/files/live-preview/">Xem trước trực tiếp</a> tạm dừng rồi tự tiếp tục. Trang đang mở trong trình duyệt vẫn ở trên màn hình, và điện thoại phải được cho vào lại.</li>
+<li>Tệp có <a href="#automatic-saving">tự lưu</a> được lưu khi khóa.</li>
+<li>Trợ lý AI kết nối qua <a href="/docs/integrations/claude-mcp/">máy chủ MCP</a> không đọc được tài liệu của bạn.</li>
+<li>Bạn có thể thoát. Nếu có thay đổi chưa lưu không thể giữ cho lần khởi động sau, NotepadEX vẫn mở và báo cho bạn.</li>
+</ul>
+<p>Khóa dành cho người đi ngang qua máy bạn. Nó không bảo vệ tệp khỏi chương trình khác, nên khi rời đi hãy khóa cả Windows, macOS hoặc Linux.</p>
+
+<h2 id="background-save">Lưu ở nền</h2>
+<p>Khi bạn lưu, NotepadEX lấy văn bản đúng lúc đó và ghi trong khi bạn vẫn gõ, nên tệp lớn hay ổ mạng chậm không làm bạn chờ. Thẻ vẫn được đánh dấu đã sửa cho đến khi tệp được ghi. Nếu bạn đóng thẻ hoặc cửa sổ trong lúc đó, nó đóng sau khi tệp lưu xong; nếu lưu thất bại, nó vẫn mở và cho biết lý do.</p>
 
 <h2 id="session-files">Lưu và nạp tệp phiên làm việc</h2>
 <p>Tệp phiên làm việc liệt kê một tập hợp tệp đang mở, để bạn có thể chuyển giữa các dự án hoàn chỉnh. <b>Tệp &gt; Lưu phiên làm việc...</b> ghi các thẻ đang mở vào một tệp, và <b>Tệp &gt; Nạp phiên làm việc...</b> mở các tệp của một phiên. Định dạng là của Notepad++, nên phiên làm việc từ Notepad++ cũng nạp được.</p>
@@ -37,9 +147,9 @@ description: Cách NotepadEX mở lại tệp và giữ thay đổi chưa lưu g
 <tr><td>Sao lưu chi tiết</td><td><code>nppBackup/name.YYYY-MM-DD_HHMMSS.bak</code> bên cạnh tệp, một bản mới cho mỗi lần lưu</td></tr>
 </tbody>
 </table>
-<p>Đánh dấu <b>Thư mục sao lưu tuỳ chỉnh</b> và chọn một thư mục để lưu các bản sao ở đó. Để có lịch sử các lần lưu mà bạn có thể duyệt và so sánh, <a href="/docs/files/local-history/">lịch sử cục bộ</a> thường tiện hơn.</p>
+<p>Đánh dấu <b>Thư mục sao lưu tuỳ chỉnh</b> và chọn thư mục để giữ bản sao ở đó. Để có lịch sử duyệt và so sánh được, hãy giữ tệp <a href="/docs/files/local-history/">trong git</a>.</p>
 
 <h2 id="network-paths">Đường dẫn mạng</h2>
-<p>Trên Windows, mở một tệp trên thư mục chia sẻ mạng (<code>\\server\share\...</code>) khiến Windows đăng nhập vào máy chủ đó bằng tài khoản của bạn, điều này có thể làm lộ thông tin đăng nhập cho một máy chủ bạn không tin tưởng. Vì vậy, giống như Notepad++, NotepadEX hỏi bằng một <b>Network Path Warning</b> trước khi tự mở một tệp như vậy: từ phiên làm việc trước lúc khởi động, từ <b>Tệp &gt; Nạp phiên làm việc</b>, từ không gian làm việc của Bảng Dự án hoặc từ một liên kết <code>file://</code>. Các tệp bạn tự mở bằng <b>Tệp &gt; Mở</b> hoặc trên dòng lệnh sẽ mở mà không hỏi.</p>
+<p>Trên Windows, mở tệp trên ổ chia sẻ mạng (<code>\\server\share\...</code>) khiến Windows đăng nhập vào máy chủ đó bằng tài khoản của bạn, có thể làm lộ thông tin đăng nhập cho máy chủ bạn không tin cậy. Vì vậy, giống Notepad++, NotepadEX hỏi bằng <b>Network Path Warning</b> trước khi tự mở tệp như vậy: từ phiên trước lúc khởi động, từ <b>Tệp &gt; Nạp phiên làm việc</b>, từ workspace của Project Panel hoặc từ liên kết <code>file://</code>. Tệp bạn tự mở bằng <b>Tệp &gt; Mở</b> hay dòng lệnh thì mở không hỏi. Hình mà tài liệu nêu trên máy chủ như vậy <a href="/docs/files/markdown-preview/#web-pictures">được bỏ ra cho đến khi bạn yêu cầu</a>.</p>
 <figure><img src="/docs-img/network-path-warning.webp" alt="Hộp thoại Network Path Warning hỏi có nạp một tệp từ thư mục chia sẻ mạng không"><figcaption>Network Path Warning.</figcaption></figure>
 <p>Câu trả lời của bạn, kể cả các máy chủ bạn luôn cho phép, được lưu trong <code>serverWhiteList.xml</code> trong thư mục thiết đặt.</p>

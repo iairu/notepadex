@@ -7,7 +7,7 @@ description: Mit der Befehlspalette (Ctrl+Shift+P) Befehle ausführen, Einstellu
 <figure><img src="/docs-img/title-bar.webp" alt="Die Titelleiste von NotepadEX mit dem Logo links, einem Suchfeld mit dem Dateinamen in der Mitte und den Fensterschaltflächen rechts"><figcaption>Die Titelleiste von NotepadEX.</figcaption></figure>
 
 <h2 id="palette">Die Befehlspalette</h2>
-<p>Drücken Sie <kbd>Ctrl+Shift+P</kbd> (auf dem Mac <kbd>Cmd+Shift+P</kbd>) oder klicken Sie auf das Suchfeld in der Titelleiste. Das erste Zeichen, das Sie tippen, bestimmt, was die Palette tut:</p>
+<p>Drücken Sie <kbd data-fixed="">Ctrl+Shift+P</kbd> (<kbd>Cmd+Shift+P</kbd> auf einem Mac) oder klicken Sie auf das Suchfeld in der Titelleiste. Das erste getippte Zeichen bestimmt, was die Palette tut:</p>
 <table>
 <thead><tr><th>Eingabe</th><th>Zweck</th></tr></thead>
 <tbody>
@@ -22,6 +22,7 @@ description: Mit der Befehlspalette (Ctrl+Shift+P) Befehle ausführen, Einstellu
 </tbody>
 </table>
 <p><kbd>Ctrl+Shift+P</kbd> öffnet sie mit bereits eingetipptem <code>&gt;</code>. Befehle werden mit ihrem Menüpfad aufgeführt, daher findet <code>&gt;view wrap</code> den Befehl <b>View: Word wrap</b>.</p>
+<p>Jede Liste der Palette ist gleich sortiert: Am meisten zählt, wie gut ein Treffer zur Eingabe passt, dann, was Sie zuvor verwendet haben, das Neueste und Häufigste zuerst, und dann, wie wichtig es ist. Häufige Befehle wie <b>File: Save</b> kommen vor seltenen, Einstellungen und Kontextmenüeinträge zuletzt. Bevor Sie etwas tippen, listet <code>&gt;</code> Ihre zuletzt verwendeten Befehle, dann die häufigen. NotepadEX merkt sie sich zwischen Neustarts, in der Web-App aber nur, bis die Seite geschlossen wird.</p>
 <figure><img src="/docs-img/system-title-bar.webp" alt="Die Befehlspalette mit der Eingabe syn und passenden Befehlen wie Syntax Highlighting: Toggle und View: Synchronize Vertical Scrolling"><figcaption>Befehle, die auf <code>syn</code> passen.</figcaption></figure>
 <figure><img src="/docs-img/help-about-palette.webp" alt="Die Befehlspalette mit der Eingabe help: about und den Einträgen About NotepadEX, About Notepad++ und About Zed"><figcaption>Jeder Menüeintrag ist da, bis hin zu den Info-Fenstern.</figcaption></figure>
 <p>Einstellungen werden als <b>Optionen: Seite: Einstellung</b> aufgeführt; wählen Sie eine, öffnen sich die Optionen an diesem Bedienelement. Siehe <a href="/docs/customize/preferences/#find">Eine Einstellung finden</a>.</p>
@@ -31,5 +32,6 @@ description: Mit der Befehlspalette (Ctrl+Shift+P) Befehle ausführen, Einstellu
 <ul>
 <li><b>Use the system's title bar</b>: Windows, macOS oder Ihr Linux-Desktop zeichnet Titel, Rahmen und Schaltflächen statt NotepadEX. Die Palette liegt dann weiterhin auf <kbd>Ctrl+Shift+P</kbd>.</li>
 <li><b>Command Palette: Disable</b>: <kbd>Ctrl+Shift+P</kbd> und das Suchfeld der Titelleiste öffnen die Palette nicht mehr, und <kbd>Ctrl+Shift+P</kbd> führt wieder <b>Makros &gt; Makro ausführen</b> von Notepad++ aus. Gehe zu Symbol und Slash-Befehle behalten ihre Listen, und alle Befehle bleiben in den Menüs.</li>
+<li><b>Command Palette: Move to an icon in the title bar</b>: Statt des Suchfelds öffnet dann eine Lupe links neben den Fensterschaltflächen die Palette, und die Mitte der Titelleiste zeigt nur den Titel.</li>
 </ul>
-<p>Ziehen Sie an der Titelleiste von NotepadEX, um das Fenster zu verschieben, und doppelklicken Sie darauf, um es zu maximieren; Ränder und Ecken des Fensters ändern seine Größe. In der Web-App ersetzen Tab und Adressleiste des Browsers die Titelleiste, und die Palette funktioniert genauso.</p>
+<p>Ziehen Sie die Titelleiste von NotepadEX, um das Fenster zu bewegen, und doppelklicken Sie darauf, um es zu maximieren; Ränder und Ecken ändern die Größe. Auf einem Mac hat die Titelleiste links die eigenen Fensterschaltflächen des Systems und das Logo neben dem Suchfeld, und ein Doppelklick tut, was die Systemeinstellungen sagen. In der Web-App treten Tab und Adressleiste des Browsers an die Stelle der Titelleiste, und die Palette funktioniert gleich.</p>

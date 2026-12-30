@@ -392,3 +392,89 @@ fn the_status_bar_says_how_it_goes() {
         ui.shot("status-error");
     });
 }
+
+/// Paused, the link stays and nothing is sent, over a restart too; resumed,
+/// the cloud gets what was typed meanwhile.
+#[test]
+fn pausing_and_resuming() {
+    super::isolated("cloud_sync::pausing_and_resuming", || {
+        const PAUSED: &str = "Cloud Sync, Dropbox: Sync is paused on this device.";
+        let (server, config) = linked();
+        let file = work_dir().join("plan.txt");
+        std::fs::write(&file, "first").unwrap();
+        let size = egui::vec2(1000.0, 900.0);
+        let start = || Ui::sized(false, std::slice::from_ref(&file), size);
+        let mut ui = start();
+        let tab = ui.app().tabs[0].id;
+        wait(&mut ui, "tracked", |ui| {
+            ui.app().cloud.doc_id(tab).is_some()
+        });
+        wait(&mut ui, "sent", |ui| {
+            shows(ui, "Cloud Sync, Dropbox: Everything is up to date.")
+        });
+
+        let device = Other {
+            server,
+            disk: DiskFolders::new(work_dir().join("other config")),
+        };
+        // What a device that was not here before gets, of every session.
+        let texts = || -> Vec<Vec<u8>> {
+            let mut other = SyncEngine::new("app-key", Some(LINK));
+            let report = now(other.sync_once(&device));
+            assert_eq!(report.error, None);
+            let bytes = |action| match action {
+                Action::Open { bytes, .. } => Some(bytes),
+                _ => None,
+            };
+            report.actions.into_iter().filter_map(bytes).collect()
+        };
+        assert_eq!(texts(), [b"first".to_vec()]);
+
+        ui.app().cloud.window_open = true;
+        ui.settle();
+        press(&mut ui, "Pause");
+        assert!(shows(&ui, PAUSED));
+        assert!(shows(&ui, "Unlink") && shows(&ui, "Resume"));
+        assert!(!shows(&ui, "Sync now"));
+        ui.shot("cloud-paused");
+        let quiet = |ui: &mut Ui| {
+            let until = std::time::Instant::now() + std::time::Duration::from_secs(3);
+            while std::time::Instant::now() < until {
+                std::thread::sleep(std::time::Duration::from_millis(50));
+                ui.settle();
+            }
+        };
+        ui.app().doc().replace_range(0, 5, "second");
+        quiet(&mut ui);
+        assert_eq!(texts(), [b"first".to_vec()]);
+        assert!(shows(&ui, PAUSED));
+        ui.app().doc().mark_clean();
+        std::fs::write(&file, "second").unwrap();
+        drop(ui);
+
+        let mut ui = start();
+        wait(&mut ui, "started", |ui| shows(ui, PAUSED));
+        quiet(&mut ui);
+        assert_eq!(ui.text(), "second");
+        assert_eq!(texts(), [b"first".to_vec()]);
+
+        // Another window of this computer resumes it.
+        std::fs::write(config.join("sync-paused.json"), "false").unwrap();
+        wait(&mut ui, "resumed", |_| {
+            texts().contains(&b"second".to_vec())
+        });
+        wait(&mut ui, "synced", |ui| {
+            shows(ui, "Cloud Sync, Dropbox: Everything is up to date.")
+        });
+
+        // The menu of the field in the status bar.
+        let field = "Cloud Sync, Dropbox: Everything";
+        let mut all = ui.seen().into_iter();
+        let field = all.find(|s| s.label.starts_with(field)).unwrap();
+        ui.press_at(field.rect.center(), egui::PointerButton::Secondary);
+        ui.settle();
+        press(&mut ui, "Pause Cloud Sync");
+        assert!(shows(&ui, PAUSED));
+        assert!(!ui.app().cloud.window_open);
+    });
+}

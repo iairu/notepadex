@@ -1,13 +1,13 @@
 title: Download
 summary: Scarica NotepadEX per Windows, macOS e Linux: programma di installazione, pacchetti portable e impronte SHA-256, oppure usa l'app web nel browser.
 seotitle: Scarica NotepadEX per Windows, macOS e Linux | NotepadEX
-updated: 2026-12-10
+updated: 2026-12-30
 ---
 <h1 class="title">Download</h1>
 <div class="notice">
   <p class="label">Versione attuale: {{version}}</p>
   <p class="actions">{{buttons}}</p>
-  <p class="small">I pacchetti portable, il pacchetto dell'app web e le impronte SHA-256 sono nella <a href="{{latest}}">pagina della release v{{version}}</a>. La prima build non ha ancora la firma del codice né la notarizzazione, quindi Windows e macOS chiedono conferma una volta prima di aprirla.</p>
+  <p class="small">I pacchetti portatili, il pacchetto dell'app web e i digest SHA-256 sono nella <a href="{{latest}}">pagina della release v{{version}}</a>. I pacchetti non sono ancora firmati né autenticati (notarizzati), quindi Windows e macOS chiedono conferma una volta prima di aprirlo.</p>
 </div>
 
 <h2 class="heading">Tutte le versioni</h2>
@@ -24,18 +24,24 @@ updated: 2026-12-10
     <tr><td><code>NotepadEX-&lt;version&gt;-macos-universal.dmg</code>, <code>.zip</code></td><td>L'app per macOS, per Mac con Apple silicon e Intel. Trascinala in Applicazioni.</td></tr>
     <tr><td><code>notepadex_&lt;version&gt;_amd64.deb</code></td><td>Pacchetto per Debian, Ubuntu e derivate a 64 bit.</td></tr>
     <tr><td><code>NotepadEX-&lt;version&gt;-linux-x64.tar.gz</code></td><td>Pacchetto portable per Linux a 64 bit con GTK 3.</td></tr>
+    <tr><td><code>NotepadEX-&lt;version&gt;-linux-x64.AppImage</code></td><td>Un solo file che funziona sulla maggior parte dei sistemi Linux a 64 bit, senza nulla da installare.</td></tr>
     <tr><td><code>NotepadEX-&lt;version&gt;-web.zip</code></td><td>L'app web come file statici, da ospitare sul tuo server.</td></tr>
     <tr><td><code>*.sha256</code></td><td>L'impronta SHA-256 di ciascun file qui sopra, per verificare il download.</td></tr>
+    <tr><td><code>*.sha256.minisig</code></td><td>La firma di ogni digest. Vedi <a href="/code-signing-policy/#check">Verificare un download</a>.</td></tr>
+    <tr><td><code>*.patch</code></td><td>Ciò che è cambiato rispetto a una versione precedente. NotepadEX lo scarica da sé per aggiornarsi.</td></tr>
     <tr><td>Codice sorgente</td><td>Il sorgente del tag, in zip e tar.gz, da GitHub.</td></tr>
   </tbody>
 </table>
 </div>
+<h2 class="heading" id="code-signing-policy">Politica di firma del codice</h2>
+<p>NotepadEX sta presentando richiesta a SignPath Foundation per far firmare i suoi pacchetti Windows: firma del codice gratuita fornita da <a href="https://signpath.io/">SignPath.io</a>, certificato di <a href="https://signpath.org/">SignPath Foundation</a>. Fino ad allora non sono firmati. La <a href="/code-signing-policy/">politica di firma del codice</a> dice chi approva le release e come verificare un download, e l'<a href="/privacy/">informativa sulla privacy</a> cosa NotepadEX invia su Internet.</p>
+
 <p class="muted small">Le build per x86 a 32 bit e ARM64 non sono ancora disponibili.</p>
 
 <h2 class="heading" id="web-app">App web</h2>
 <p>L'<a href="/app/">app web di NotepadEX</a> esegue lo stesso programma nel browser, senza nulla da installare. Su un telefono o un tablet, aggiungila alla schermata Home per aprirla come un'app.</p>
 
-<h2 class="heading" id="build-from-source">Compilare dal sorgente</h2>
+<h2 class="heading" id="build-from-source">Compilare dal codice sorgente</h2>
 <p>Ti serve la toolchain stabile di <a href="https://rustup.rs/">Rust</a>. Su Windows, anche gli strumenti di build MSVC che <code>rustup</code> propone di installare.</p>
 <pre><code>git clone https://github.com/iairu/notepadex
 cd notepadex

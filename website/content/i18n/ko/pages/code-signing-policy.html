@@ -1,0 +1,53 @@
+title: 코드 서명 정책
+summary: NotepadEX 릴리스를 누가 어떻게 빌드하고 승인하고 서명하는지, 그리고 다운로드한 파일이 진짜인지 확인하는 방법을 설명합니다.
+seotitle: NotepadEX 코드 서명 정책
+updated: 2026-12-25
+---
+<h1 class="title">코드 서명 정책</h1>
+<p>이 페이지는 누가 NotepadEX를 릴리스할 수 있는지, 패키지를 어떻게 빌드하고 서명하는지, 다운로드를 어떻게 확인하는지 설명합니다.</p>
+
+<div class="notice">
+  <p class="label">상태: 신청 중</p>
+  <p>NotepadEX는 Windows 패키지의 서명을 위해 SignPath Foundation에 신청 중입니다. 승인되기 전까지 해당 패키지에는 Windows 서명이 없으며, Windows는 알 수 없는 게시자라고 경고합니다. 아래에 설명한 업데이트 서명은 여기에 의존하지 않습니다.</p>
+</div>
+
+<h2 class="heading" id="windows">Windows 패키지의 서명</h2>
+<p>서명된 패키지: <a href="https://signpath.io/">SignPath.io</a>가 무료 코드 서명을 제공하며, 인증서는 <a href="https://signpath.org/">SignPath Foundation</a>에서 발급합니다. 그러면 Windows는 게시자로 SignPath Foundation을 표시합니다.</p>
+<ul>
+  <li>서명 대상은 설치 프로그램(<code>.msi</code>), 설치 프로그램과 휴대용 <code>.zip</code>에 있는 <code>notepadex.exe</code>, 그리고 Explorer 메뉴 항목인 <code>notepadex_shell.dll</code>입니다.</li>
+  <li><a href="{{repo}}">공개 저장소</a>의 소스 코드에서 GitHub Actions가 빌드한 파일만 서명합니다. <a href="{{repo}}/blob/develop/.github/workflows/release.yml">릴리스 워크플로</a>는 그 저장소의 일부입니다.</li>
+  <li>모든 릴리스는 서명하기 전에 사람이 직접 승인합니다.</li>
+  <li>NotepadEX는 자신의 프로그램만 서명하며, 다른 프로젝트의 프로그램은 서명하지 않습니다.</li>
+</ul>
+
+<h2 class="heading" id="roles">팀 역할</h2>
+<ul>
+  <li>커미터 및 검토자: <a href="https://github.com/iairu">iairu</a>. 다른 사람이 제안한 변경은 병합하기 전에 검토합니다.</li>
+  <li>승인자: <a href="https://github.com/iairu">iairu</a></li>
+</ul>
+<p>이 역할 중 하나를 가진 모든 사람은 GitHub와 SignPath에 다중 인증을 사용해야 합니다.</p>
+
+<h2 class="heading" id="source">소스 코드 감시 방법</h2>
+<p>릴리스는 공개 저장소에서 빌드하므로 문제는 거기서 먼저 발견되어야 합니다. 다음이 켜져 있습니다.</p>
+<ul>
+  <li><b>코드 스캐닝.</b> CodeQL은 <code>main</code> 브랜치에 푸시할 때마다 프로그램, 웹 앱, 이 웹 사이트, 릴리스 워크플로의 코드에서 보안 실수를 찾습니다.</li>
+  <li><b>종속성 알림.</b> Dependabot은 NotepadEX가 쓰는 패키지의 알려진 취약점을 보고합니다. 각 릴리스는 알려진 취약점 목록과도 대조하며, 검사에 실패하면 게시하지 않습니다.</li>
+  <li><b>비밀 스캐닝.</b> GitHub는 저장소에서 비밀번호와 키를 찾고, 인식한 것이 담긴 푸시를 차단합니다.</li>
+  <li><b>비공개 제보.</b> 누구나 <a href="{{repo}}/security/advisories/new">취약점을 비공개로 제보</a>할 수 있습니다. 이후 절차는 <a href="{{repo}}/security/policy">보안 정책</a>에 있으며, 수정한 문제는 <a href="{{repo}}/security/advisories">보안 권고</a>로 게시합니다.</li>
+</ul>
+
+<h2 class="heading" id="updates">업데이트의 서명</h2>
+<p>Windows, macOS, Linux의 각 패키지 체크섬도 별도의 키로 서명합니다. 키는 GitHub가 아닌 관리자 본인의 컴퓨터에 있으므로, GitHub 계정을 탈취한 사람도 그 키로 서명할 수 없습니다. 0.6.8 이후 버전은 업데이트를 설치하기 전에 이 서명을 확인합니다.</p>
+
+<h2 class="heading" id="check">다운로드 확인</h2>
+<p>각 패키지 옆에는 <code>.sha256</code> 파일이 있고, 그 파일에는 이름이 <code>.minisig</code> 형식으로 끝나는 서명이 있습니다. <a href="https://jedisct1.github.io/minisign/">minisign</a>으로 먼저 서명을 확인합니다.</p>
+<pre><code>minisign -Vm NotepadEX-&lt;version&gt;-windows-x64.msi.sha256 -P RWSJJGLBWtgQ3107W/uXwVUZ1sirJ/nlj/pmID5oI1Xfp+JXYRWLt/iJ</code></pre>
+<p>그런 다음 패키지의 체크섬을 파일의 값과 비교합니다. PowerShell에서는 다음과 같습니다.</p>
+<pre><code>Get-FileHash .\NotepadEX-&lt;version&gt;-windows-x64.msi -Algorithm SHA256</code></pre>
+<p>이 서명은 0.6.8 버전부터 있습니다.</p>
+
+<h2 class="heading" id="privacy">개인정보</h2>
+<p>NotepadEX에는 계정, 광고, 원격 분석이 없습니다. 무엇을 언제 전송하는지는 <a href="/privacy/">개인정보 처리방침</a>에 있습니다.</p>
+
+<h2 class="heading" id="report">문제 신고</h2>
+<p>NotepadEX라고 주장하는 파일의 서명이 일치하지 않으면 실행하지 말고 <a href="{{repo}}/issues/new/choose">이슈를 등록</a>하세요. SignPath Foundation 인증서의 오용을 신고하려면 <a href="mailto:support@signpath.io">support@signpath.io</a>로 SignPath에 연락하세요.</p>

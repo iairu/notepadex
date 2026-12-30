@@ -1,0 +1,85 @@
+<!--
+title: Excalidraw 與 draw.io
+seo: 在 NotepadEX 中編輯 Excalidraw 和 draw.io 檔案
+description: 在 NotepadEX 頁籤中建立、開啟和編輯 .excalidraw 繪圖與 .drawio 圖表，支援圖形庫、連接線和多頁面，並匯出為 SVG、PNG 或 PDF。
+-->
+<p>NotepadEX 將 <a href="https://excalidraw.com">Excalidraw</a> 和 <a href="https://www.drawio.com">draw.io</a> 的檔案以繪圖形式在頁籤中開啟，儲存後那些程式仍可開啟。編輯器是 NotepadEX 的一部分：不需瀏覽器和帳戶，離線也能用。</p>
+<p><b>檔案</b> 選單中的 <b>New Excalidraw Drawing</b> 和 <b>New draw.io Diagram</b> 可建立新檔。兩種格式有各自的編輯器，但使用相同的工具和按鍵。</p>
+<figure><img src="/docs-img/excalidraw-drawing.webp" alt="NotepadEX 的 Excalidraw 編輯器中的手繪風格圖表，右側是所選圖形的屬性" width="1400" height="860" loading="lazy"><figcaption>選取了一個圖形的 Excalidraw 繪圖。</figcaption></figure>
+
+<h2>檔案</h2>
+<table>
+<thead><tr><th>格式</th><th>檔案</th></tr></thead>
+<tbody>
+<tr><td>Excalidraw</td><td><code>.excalidraw</code>, <code>.excalidraw.json</code></td></tr>
+<tr><td>draw.io</td><td><code>.drawio</code>、<code>.dio</code>、<code>.drawio.xml</code>，包括壓縮頁面</td></tr>
+</tbody>
+</table>
+<p>一項變更只寫入檔案中相關的部分，因此 Git 中的圖表只顯示少量差異。圖表上方的 <b>Open as Text</b> 顯示 JSON 或 XML，復原和儲存與其他檔案相同。</p>
+
+<h2>繪圖</h2>
+<table>
+<thead><tr><th>按鍵</th><th>工具</th></tr></thead>
+<tbody>
+<tr><td><kbd>V</kbd> 或 <kbd>1</kbd></td><td>選取與移動</td></tr>
+<tr><td><kbd>R</kbd>、<kbd>D</kbd>、<kbd>O</kbd> 或 <kbd>2</kbd>、<kbd>3</kbd>、<kbd>4</kbd></td><td>矩形、菱形、橢圓</td></tr>
+<tr><td><kbd>A</kbd>、<kbd>L</kbd> 或 <kbd>5</kbd>、<kbd>6</kbd></td><td>箭頭和線條：拖曳，或逐點按一下並以 <kbd>Escape</kbd> 結束</td></tr>
+<tr><td><kbd>P</kbd> 或 <kbd>7</kbd></td><td>用畫筆繪圖</td></tr>
+<tr><td><kbd>T</kbd> 或 <kbd>8</kbd></td><td>文字</td></tr>
+<tr><td><kbd>E</kbd> 或 <kbd>0</kbd></td><td>橡皮擦</td></tr>
+<tr><td><kbd>F</kbd></td><td>畫框，或 draw.io 中的容器</td></tr>
+<tr><td><kbd>H</kbd>，或按住 <kbd>Space</kbd></td><td>平移</td></tr>
+<tr><td><kbd>Q</kbd></td><td>繪製後保持工具</td></tr>
+</tbody>
+</table>
+<table>
+<thead><tr><th>操作方式</th><th>用途</th></tr></thead>
+<tbody>
+<tr><td>按兩下圖形或線條，或選取後按 <kbd>Enter</kbd></td><td>輸入其文字；<kbd>Escape</kbd> 結束</td></tr>
+<tr><td>將箭頭末端拖到圖形上</td><td>連接它：圖形移動時箭頭跟著移動</td></tr>
+<tr><td>拖曳直角箭頭某一段的中點</td><td>移動該段，圖形移動時它保持原位；在 Excalidraw 檔案中按兩下它可讓箭頭恢復自己的路徑</td></tr>
+<tr><td>按選取圖形旁的箭頭，或拖到另一個圖形</td><td>新增一個已連接的複本，或連接兩者</td></tr>
+<tr><td><kbd>Ctrl+G</kbd>, <kbd>Ctrl+Shift+G</kbd></td><td>群組與取消群組</td></tr>
+<tr><td><kbd>Ctrl+D</kbd></td><td>複製一份</td></tr>
+<tr><td><kbd>Ctrl+]</kbd>, <kbd>Ctrl+[</kbd></td><td>上移一層、下移一層；加 <kbd>Shift</kbd> 則移到最前或最後</td></tr>
+<tr><td>方向鍵</td><td>微移選取項目</td></tr>
+<tr><td><kbd>Ctrl</kbd> 加滾輪、<kbd>Ctrl+0</kbd>、<kbd>Ctrl+1</kbd></td><td>縮放、配合圖表大小、實際大小</td></tr>
+<tr><td><kbd>Ctrl+F</kbd></td><td>在圖表中尋找文字</td></tr>
+</tbody>
+</table>
+<p>右側面板有所選項目的色彩、線條、填滿、字型、大小和連結，以及排序和對齊按鈕。右鍵有更多功能，例如鎖定。貼上圖片即可加入，或選擇 <b>插入 &gt; Picture</b>。</p>
+
+<h2>圖形庫</h2>
+<p>左側面板放置可按一下或拖曳到圖表中的圖形，並有搜尋欄位。draw.io 有一般、流程圖、UML、BPMN、箭頭圖形和連接線。Excalidraw 在你開啟圖形庫或保存了自己的選取後才顯示。</p>
+<p><b>插入 &gt; Shape Library</b> 開啟 <a href="https://libraries.excalidraw.com">Excalidraw 圖形庫</a>的 <code>.excalidrawlib</code> 檔案和 draw.io 的圖形庫檔案。它們留在面板中；網頁版保存在你的瀏覽器中。右鍵選單中的 <b>Add to My Library</b> 保存選取內容，供同格式的其他圖表使用。</p>
+
+<h2>draw.io 檔案的頁面</h2>
+<p>draw.io 圖表下方的頁籤是其頁面。<b>+</b> 新增一頁，在上面按右鍵可複製目前顯示的頁面。在頁面上按右鍵可重新命名、移動或刪除。</p>
+<h2 id="layers">draw.io 檔案的圖層</h2>
+<p>右側面板底部的 <b>Layers</b> 列出頁面的圖層，最上層排最前。新圖形放到你按一下的圖層。眼睛圖示隱藏圖層，掛鎖圖示鎖定；<b>+</b> 新增，按兩下重新命名。按右鍵可上移或下移、將選取項目移到該層，或連同圖形刪除。圖形右鍵選單中的 <b>Move to Layer</b> 可從圖表上做同樣的事。</p>
+
+<h2 id="line-jumps">draw.io 檔案的跨線跳躍</h2>
+<p>draw.io 連接線可以跳過與它交叉的連接線。選取它，在右側 <b>Line jumps</b> 底下選擇 <b>Arc</b>、<b>Gap</b>、<b>Sharp</b> 或 <b>行</b>；<b>Jump size</b> 設定跳躍寬度。兩條交叉時，位於前面的那條跳過。</p>
+<figure><img src="/docs-img/drawio-diagram.webp" alt="NotepadEX 的 draw.io 編輯器中的流程圖，左側是圖形，右側是屬性，下方是頁面" width="1400" height="860" loading="lazy"><figcaption>深色佈景主題下的 draw.io 圖表。</figcaption></figure>
+
+<h2>匯出與列印</h2>
+<p>圖表上方的 <b>匯出</b> 將它儲存為 SVG、PNG 或 PDF，也可複製為圖片或 SVG。<b>檔案 &gt; 列印</b> 列印。</p>
+
+<h2 id="convert">轉換成其他格式</h2>
+<p>圖表上方的 <b>Convert</b> 可將它轉成 Excalidraw 繪圖、draw.io 圖表、<a href="/docs/files/umlet-diagrams/">UMLet 圖表</a>或<a href="/docs/notes/canvas/">畫布</a>，四種格式之間可任意互轉。結果在尚未儲存的新頁籤中開啟，原檔案保持原樣。</p>
+<p>圖形、文字、色彩、群組和帶標籤的箭頭都會一併帶過去，箭頭保持連接。各格式容納的內容不同，因此部分會改變：</p>
+<ul>
+<li>另一格式沒有的圖形，會變成相近的圖形，或看起來像它的線條。</li>
+<li>畫布只有卡片、群組和它們之間的箭頭。每個帶文字的圖形變成卡片，未連接兩個圖形的線條會略去。</li>
+<li>UMLet 的元素線條和文字只有一種色彩，沒有圖片和連結，只能填滿方框、橢圓和它自己的圖形。</li>
+<li>draw.io 檔案只轉換目前顯示的頁面。</li>
+</ul>
+<p>狀態列會列出被略去的內容。</p>
+
+<h2>值得注意</h2>
+<ul>
+<li>圖表以你佈景主題的色彩、在其他檔案的背景上顯示，並隨之改變。檔案保留自己的色彩：在其他程式、匯出和列印時看起來和以往一樣。圖表上方的 <b>Original</b> 可顯示原色。</li>
+<li>未包含 draw.io 的圖示庫（例如雲端供應商和網路的圖示）。這些圖示顯示為帶名稱的方框，在檔案中保持原樣。</li>
+<li>draw.io 檔案以連結方式引用的網路圖片，在顯示圖表時下載，並成為匯出內容的一部分。檔案保留連結。沒有網路連線，或網站不允許網頁版讀取圖片時，顯示預留圖示。</li>
+</ul>
+<p>NotepadEX 與 Excalidraw 或 draw.io 沒有隸屬關係。<b>? &gt; About Excalidraw and draw.io</b> 有致謝名單。</p>
