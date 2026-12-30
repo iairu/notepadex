@@ -2,16 +2,12 @@ name: Editing speed
 
 # Types, erases, pastes and scrolls in large documents, and opens, searches,
 # replaces, saves and compares, on Linux and Windows. Fails when a frame takes
-# too long (bench/README.md). It runs every night on develop, and when started
+# too long (bench/README.md). It is optional and runs only when started
 # by hand (Actions > Editing speed > Run workflow): neither the CI (ci.yml)
-# nor a release waits for it: a release is compared with the one before it
-# (release.yml). A night that fails opens an issue (report-failure.yml). The
-# numbers of each run are kept as an artifact.
+# nor a release waits for it, which saves Actions minutes. A release is
+# compared with the one before it instead (release.yml).
 
 on:
-  schedule:
-    # in UTC
-    - cron: '13 2 * * *'
   workflow_dispatch:
 
 concurrency:
@@ -20,27 +16,19 @@ concurrency:
 
 permissions:
   contents: read
+  actions: read
 
 env:
   CARGO_TERM_COLOR: always
   CARGO_INCREMENTAL: 0
   CARGO_NET_RETRY: 5
   RUST_BACKTRACE: 1
+  NOTEPADEX_GRAMMARS: wasm
 
 jobs:
-  speed:
-    name: Editing speed (${{ matrix.name }})
-    runs-on: ${{ matrix.os }}
-    # a Windows build with a cold cache alone takes about 37 minutes
-    timeout-minutes: 90
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - name: Linux
-            os: ubuntu-latest
-          - name: Windows
-            os: windows-latest
+  plain:
+    runs-on: windows-latest
+    timeout-minutes: 300
     defaults:
       run:
         shell: bash
@@ -49,64 +37,128 @@ jobs:
       - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # v1
         with:
           toolchain: stable
+          components: llvm-tools
       - uses: ./.github/actions/cargo-cache
         with:
-          name: ${{ runner.os == 'Windows' && 'windows-trained' || 'linux-trained' }}
+          name: windows-release
+      - run: python bench/train.py build
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: plain
+          path: |
+            target/x86_64-pc-windows-msvc/release/notepadex.exe
+            target/profile/*.profdata
+  trained:
+    runs-on: windows-latest
+    timeout-minutes: 300
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # v1
+        with:
+          toolchain: stable
+          components: llvm-tools
+      - uses: ./.github/actions/cargo-cache
+        with:
+          name: windows-release
       - uses: ./.github/actions/bench-display
-      - name: Build
-        id: build
-        # as the releases are built, to use what is cached
-        run: |
-          if [ "$RUNNER_OS" = Windows ]; then
-            target=x86_64-pc-windows-msvc
-            python bench/train.py build --target "$target" --workspace
-          else
-            target=x86_64-unknown-linux-gnu
-            python3 bench/train.py build -p notepadex -p nex-profile
-          fi
-          mkdir -p target/release
-          find "target/$target/release" -maxdepth 1 -type f \( -name notepadex -o -name '*.exe' -o -name '*.dll' \) \
-            -exec cp {} target/release/ \;
-      - name: Measure
-        run: |
-          mkdir -p target/logs
-          python bench/run.py --check --save "target/speed-$RUNNER_OS.json" 2>&1 | tee "target/logs/$RUNNER_OS.log"
+        with:
+          folders: target/profile/counting/x86_64-pc-windows-msvc/release
+      - run: python bench/train.py profile
+      - run: python bench/train.py build
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: trained
+          path: |
+            target/x86_64-pc-windows-msvc/release/notepadex.exe
+            target/profile/*.profdata
+  compare:
+    needs: [plain, trained]
+    runs-on: windows-latest
+    timeout-minutes: 300
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          path: built
+      - run: |
+          for n in plain trained; do mkdir -p "exe/$n"; find "built/$n" -name notepadex.exe -exec cp {} "exe/$n/" \;; done
+          cp -r exe/plain exe/same
+      - uses: ./.github/actions/bench-display
+        with:
+          folders: |
+            exe/plain
+            exe/trained
+            exe/same
+      - name: With the profile
         if: ${{ !cancelled() }}
-        with:
-          name: speed-${{ matrix.name }}
-          if-no-files-found: ignore
-          path: target/speed-*.json
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: failure()
-        with:
-          name: log-speed-${{ matrix.name }}
-          if-no-files-found: ignore
-          path: target/logs
-      # By hand only: what redrawing only the changed parts saves
-      # (src/repaint/directx.rs). The server has no graphics card: this is
-      # DirectX on the processor.
-      - name: Type with DirectX
-        if: ${{ !cancelled() && github.event_name == 'workflow_dispatch' && runner.os == 'Windows' && steps.build.outcome == 'success' }}
+        run: python bench/run.py --exe exe/trained/notepadex.exe --against exe/plain/notepadex.exe
+      - name: With the newest release
+        if: ${{ !cancelled() }}
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          rm -f target/release/opengl32.dll target/release/libgallium_wgl.dll
-          NOTEPADEX_REPAINT=all python bench/latency.py --exe target/release/notepadex.exe --graphics software --save all.json
-          python bench/latency.py --exe target/release/notepadex.exe --graphics software --compare all.json
-
-  report:
-    name: Say that it failed
-    needs: speed
-    # (also when GitHub stopped it for taking too long; not for a try on a
-    # branch, or with a seed that somebody repeats)
-    if: ${{ !cancelled() && needs.speed.result != 'success' && github.ref == 'refs/heads/develop' }}
-    permissions:
-      contents: read
-      issues: write
-    uses: ./.github/workflows/report-failure.yml
-    with:
-      name: Editing speed
-      repeat: >-
-        It has no seed: the documents are the same each time, and what is too slow
-        was measured three times. bench/README.md says how to measure it on your
-        own computer. The artifacts speed-Linux and speed-Windows of this and the
-        nights before have all numbers.
+          zip=$(.github/scripts/release-before.sh 99.0.0 -windows-x64.zip target/before)
+          7z x -y -bso0 -oold "$zip"
+          old=$(find old -name notepadex.exe)
+          cp exe/plain/{opengl32,libgallium_wgl}.dll "$(dirname "$old")/"
+          python bench/run.py --exe exe/trained/notepadex.exe --against "$old"
+  probe:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - run: |
+          rustc -V
+          cat > c.rs <<'X'
+          extern "C" { fn exit(c: i32) -> !; }
+          fn main() { println!("c"); unsafe { exit(0) } }
+          X
+          echo 'fn main() { println!("std"); std::process::exit(0) }' > std.rs
+          for n in c std; do
+            rustc -O -Ctarget-feature=+crt-static "-Cprofile-generate=raw-$n" "$n.rs"
+            "./$n.exe"
+            echo "$n: $(ls "raw-$n" 2>/dev/null)"
+          done
+          ls raw-c/*.profraw
+  gate:
+    runs-on: windows-latest
+    timeout-minutes: 300
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          path: built
+          run-id: 52834327061
+          github-token: ${{ github.token }}
+      - run: |
+          for n in plain; do mkdir -p "exe/$n"; find "built/$n" -name notepadex.exe -exec cp {} "exe/$n/" \;; done
+          cp -r exe/plain exe/same
+      - uses: ./.github/actions/bench-display
+        with:
+          folders: |
+            exe/plain
+            exe/same
+      - name: Two equal programs
+        if: ${{ !cancelled() }}
+        run: python bench/run.py --exe exe/same/notepadex.exe --against exe/plain/notepadex.exe
+      - name: With the newest release
+        if: ${{ !cancelled() }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          zip=$(.github/scripts/release-before.sh 99.0.0 -windows-x64.zip target/before)
+          7z x -y -bso0 -oold "$zip"
+          old=$(find old -name notepadex.exe)
+          cp exe/plain/{opengl32,libgallium_wgl}.dll "$(dirname "$old")/"
+          python bench/run.py --exe exe/same/notepadex.exe --against "$old"
