@@ -24,6 +24,7 @@ struct Reader {
     got: usize,
     first_line: usize,
     headings: Option<Headings>,
+    marks: Option<Marks>,
 }
 
 impl Reader {
@@ -39,6 +40,7 @@ impl Reader {
             got: 0,
             first_line: 0,
             headings: None,
+            marks: None,
         }
     }
 
@@ -66,6 +68,7 @@ impl Reader {
                 col_w: 8.0,
                 tab: 4,
                 advances: None,
+                marks: self.marks.as_ref(),
             };
             let lines = (first, (first + 20).min(doc.len_lines()));
             crate::a11y::editor(ui, &resp, doc, lines, &place, self.headings.as_ref(), false);
@@ -126,6 +129,85 @@ fn random(seed: &mut u64, below: usize) -> usize {
     *seed ^= *seed >> 7;
     *seed ^= *seed << 17;
     (*seed % below.max(1) as u64) as usize
+}
+
+fn mark(what: What, range: Range<usize>, text: &str) -> Mark {
+    let text = text.to_string();
+    Mark { what, range, text }
+}
+
+#[test]
+fn what_is_underlined_is_told_where_it_is() {
+    let mut r = Reader::new(Limits::default());
+    let long = "é".repeat(600);
+    let d = doc(&format!("let teh = ;\n{long}\n{}", numbered(100)));
+    let lines = [
+        (
+            0,
+            vec![
+                mark(What::Error, 8..11, "Error: no value"),
+                mark(What::Spelling, 4..7, "Misspelt"),
+            ],
+        ),
+        (1, vec![mark(What::Spelling, 300..310, "Misspelt")]),
+    ];
+    r.marks = Some(Marks {
+        lines: lines.into(),
+        split: true,
+    });
+    r.show(&d);
+    assert_eq!(r.text(), d.text());
+    let at = |r: &Reader, pos: usize| {
+        let node = r.node();
+        let place = node.text_position_from_global_usv_index(pos).unwrap();
+        let mut range = place.to_degenerate_range();
+        range.set_end(place.forward_to_character_end());
+        assert_eq!(range.text(), d.slice(pos, pos + 1));
+        range.to_text_selection().focus.node
+    };
+    let told = |r: &Reader, pos: usize| {
+        let state = r.tree.as_ref().unwrap().state();
+        let node = state.node_by_tree_local_id(at(r, pos), TreeId::ROOT);
+        let data = node.unwrap().data().clone();
+        (
+            data.description().map(str::to_string),
+            data.is_spelling_error(),
+            data.underline().is_some(),
+        )
+    };
+    let spelling = (Some("Misspelt".to_string()), true, true);
+    let error = (Some("Error: no value".to_string()), false, true);
+    let nothing = (None, false, false);
+    let line = d.line_start(1);
+    for (pos, want) in [
+        (3, &nothing),
+        (4, &spelling),
+        (6, &spelling),
+        (7, &nothing),
+        (8, &error),
+        (10, &error),
+        (line + 299, &nothing),
+        (line + 300, &spelling),
+        (line + 309, &spelling),
+        (line + 310, &nothing),
+    ] {
+        assert_eq!(&told(&r, pos), want, "at {pos}");
+    }
+    // the same again is nothing new
+    r.show(&d);
+    assert!(r.got < 10, "{} nodes for nothing new", r.got);
+    // the caret is where it was, whatever is underlined
+    let mut d2 = doc(&d.text());
+    for pos in (0..12).chain([line + 300, line + 305, line + 600]) {
+        d2.set_caret(pos, false);
+        r.show(&d2);
+        assert_eq!(r.selection(), (pos, pos));
+    }
+    // put right, or scrolled away
+    r.marks = None;
+    r.show(&d);
+    assert_eq!(r.text(), d.text());
+    assert_eq!((told(&r, 5), told(&r, 9)), (nothing.clone(), nothing));
 }
 
 #[test]
@@ -205,6 +287,21 @@ fn edits_of_all_kinds_are_followed() {
             if step % 17 == 0 {
                 r.frame(None, Vec::new(), 1);
             }
+            // on some lines something is underlined, on each of them now and
+            // then something else
+            let mut marks = Marks {
+                split: seed % 3 != 0,
+                ..Default::default()
+            };
+            for line in r.first_line..(r.first_line + 20).min(d.len_lines()) {
+                let len = d.line_end(line) - d.line_start(line);
+                if len > 0 && random(&mut seed, 3) == 0 {
+                    let a = random(&mut seed, len);
+                    let b = a + 1 + random(&mut seed, len - a);
+                    marks.lines.insert(line, vec![mark(What::Error, a..b, "x")]);
+                }
+            }
+            r.marks = Some(marks);
             r.frame(Some(&d), Vec::new(), 1 + step % 2);
             let (text, whole) = (r.text(), d.text());
             let caret = r.selection().1;
@@ -337,6 +434,7 @@ fn wrapped_lines_have_their_rows() {
         col_w: 8.0,
         tab: 4,
         advances: None,
+        marks: None,
     };
     let text = d.line_text(0);
     let at = place.place(0, &text);

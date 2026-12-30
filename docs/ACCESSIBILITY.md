@@ -15,6 +15,20 @@ reader asks for it, so it costs nothing otherwise.
   the caret, select text and scroll, and dictation and braille keyboards type
   into it (not in read-only documents). Of a document of more than 200,000
   lines or 16 million characters it gets that much around the caret.
+- **What is drawn on a line**: once the caret rests on a line, its errors and
+  warnings, misspelt words, grammar mistakes and deceptive characters are
+  announced, and its breakpoint, its bookmark, and that it was changed. A
+  change over several lines is said once, where the caret enters it. An error
+  that appears on the line of the caret is announced too, after a pause in
+  typing. Preferences > MISC. > Line Under the Caret turns each of these off,
+  and has sounds for them, which play without a screen reader too.
+  (`line_notes.rs`)
+- **Underlined text** on the screen is marked as such in the text: errors
+  and misspelt words are parts of their own with a wavy underline in its
+  colour, for screen readers that tell how a text looks. AccessKit's tree also
+  has them as spelling and grammar errors, but its adapters for Windows, macOS
+  and Linux (0.25) do not pass that on yet, so "spelling error" is said by the
+  announcement and not by the screen reader itself.
 - **Headings and functions**: <kbd>Alt+Page Down</kbd> and
   <kbd>Alt+Page Up</kbd> move the caret to the next and the previous one (what
   the Outline lists) and say its name and line. They are **Go: Next Heading or
@@ -54,7 +68,8 @@ place has the button that turns it off.
 While it is on, the page has the same description as elements that are not
 seen: buttons, lists, fields and dialogs, and the document as lines of text.
 Headings and functions are headings there, so the screen reader's own keys for
-headings go through them too (H in NVDA and JAWS). Activating a line puts the
+headings go through them too (H in NVDA and JAWS). A line on the screen with
+an error or a misspelt word has `aria-invalid` and says what it is. Activating a line puts the
 caret there. What the caret moves over, and what gets the keyboard, is said by
 a live region. Of a document of more than 50,000 lines or 4 million characters
 the page has that much around the caret.

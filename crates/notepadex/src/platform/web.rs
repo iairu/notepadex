@@ -79,6 +79,8 @@ extern "C" {
     fn socket_close_js(socket: &JsValue);
     #[wasm_bindgen(js_name = beep)]
     fn beep_js();
+    #[wasm_bindgen(js_name = tones)]
+    fn tones_js(tones: &[f32]);
     #[wasm_bindgen(js_name = runScript)]
     fn run_script_js(code: &str, name: &str, echo: bool, deliver: &JsValue) -> JsValue;
     #[wasm_bindgen(js_name = stopScript)]
@@ -515,6 +517,13 @@ pub fn poll(app: &mut App, ctx: &egui::Context) {
 /// The alert sound: a short tone through Web Audio.
 pub fn beep() {
     beep_js();
+}
+
+/// Plays `tones` (hertz and milliseconds, 0 hertz is silence) one after the
+/// other. Tones that are still heard give way to new ones.
+pub fn tones(tones: &[(f32, u32)]) {
+    let flat: Vec<f32> = tones.iter().flat_map(|t| [t.0, t.1 as f32]).collect();
+    tones_js(&flat);
 }
 
 /// Opens `url` in a new browser tab.

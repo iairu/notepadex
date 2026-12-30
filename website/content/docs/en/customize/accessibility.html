@@ -19,9 +19,15 @@ description: NotepadEX works with screen readers (Narrator, NVDA, JAWS, VoiceOve
 <p>A screen reader gets the whole document, not only what is on the screen: it reads on through the file, and by character, word, line or paragraph with its own keys.</p>
 <ul>
 <li><kbd>Alt+Page Down</kbd> goes to the next heading or function and <kbd>Alt+Page Up</kbd> to the previous one, and its name and line are said. They work in every document that has an <a href="/docs/code/outline-and-breadcrumbs/">outline</a>, with or without a screen reader.</li>
+<li>When the caret rests on a line, its errors, spelling mistakes, breakpoint and bookmark are said, and that it was changed. See <a href="#line">Errors and changes</a>.</li>
 <li>In the web app, headings and functions are headings of the page too, for the screen reader's own heading keys. Activating a line puts the caret there.</li>
 <li>Of a very long document (200,000 lines; 50,000 in the web app) the screen reader gets the part around the caret, which moves along with it.</li>
 </ul>
+
+<h2 id="line">Errors and changes on a line</h2>
+<p>Some things are only drawn on a line: the red line under an error or a misspelt word, and the marks in the margin. Your screen reader says them a moment after the caret comes to the line. A change over several lines is said once, where you enter it. If an error appears on the line you are typing, it is said when you pause.</p>
+<p>Under <b>Preferences &gt; MISC. &gt; Line Under the Caret</b> you choose what is said: <b>Errors and warnings</b>, <b>Spelling and grammar</b>, <b>Changed lines</b>, <b>Breakpoints and bookmarks</b>.</p>
+<p><b>Play a sound for them</b> adds a short sound for each kind, and works without a screen reader too: an error falls, a breakpoint rises, a spelling mistake is two quick ticks and a change is one. It is off until you turn it on, and silent while <b>Mute all sounds</b> is checked.</p>
 
 <h2 id="keyboard">Keyboard</h2>
 <ul>

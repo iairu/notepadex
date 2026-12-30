@@ -178,6 +178,7 @@ mod live_images;
 mod live_markdown;
 // a browser page cannot listen for others
 #[cfg(not(target_arch = "wasm32"))]
+mod line_notes;
 mod live_page;
 mod log_viewer;
 #[cfg(unix)]
