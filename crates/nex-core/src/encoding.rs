@@ -115,31 +115,91 @@ fn codec(cp: u16) -> Option<&'static encoding_rs::Encoding> {
     })
 }
 
-fn oem_table(cp: u16) -> Option<&'static [char; 128]> {
+/// ISO 8859-1: every byte is the character of its number. encoding_rs reads
+/// it as Windows-1252, as browsers do, whose "€" is no ISO 8859-1.
+const LATIN_1: [char; 128] = {
+    let mut t = ['\0'; 128];
+    let mut i = 0;
+    while i < 128 {
+        t[i] = (0x80 + i as u8) as char;
+        i += 1;
+    }
+    t
+};
+
+/// ISO 8859-9: ISO 8859-1 but for six Turkish letters.
+const LATIN_5: [char; 128] = {
+    let mut t = LATIN_1;
+    t[0x50] = 'Ğ';
+    t[0x5D] = 'İ';
+    t[0x5E] = 'Ş';
+    t[0x70] = 'ğ';
+    t[0x7D] = 'ı';
+    t[0x7E] = 'ş';
+    t
+};
+
+/// The upper half of a code page that is not read by encoding_rs.
+fn own_table(cp: u16) -> Option<&'static [char; 128]> {
+    match cp {
+        28591 => return Some(&LATIN_1),
+        28599 => return Some(&LATIN_5),
+        _ => {}
+    }
     crate::oem::OEM
         .iter()
         .find(|(c, _)| *c == cp)
         .map(|(_, t)| t)
 }
 
+fn table_byte(t: &[char; 128], c: char) -> Option<u8> {
+    if c.is_ascii() {
+        return Some(c as u8);
+    }
+    // (most of ISO 8859 is where Unicode has it)
+    let same = (c as usize).wrapping_sub(0x80);
+    let at = if t.get(same) == Some(&c) {
+        same
+    } else {
+        t.iter().position(|x| *x == c)?
+    };
+    Some(at as u8 + 0x80)
+}
+
+/// The private character for a byte that a single-byte character set has no
+/// character for (0xD2 in Windows-1253): U+F7D2. As on Windows, where they
+/// are private characters too, the byte survives being read and saved.
+fn stand_in(byte: u8) -> char {
+    char::from_u32(0xF700 + u32::from(byte)).unwrap_or('\u{FFFD}')
+}
+
+/// The byte `c` is the [`stand_in`] for in `enc`.
+fn stood_for(enc: &'static encoding_rs::Encoding, c: char) -> Option<u8> {
+    let byte = u8::try_from((c as u32).checked_sub(0xF700)?).ok()?;
+    (enc.is_single_byte() && enc.decode_without_bom_handling(&[byte]).1).then_some(byte)
+}
+
 /// Decodes `bytes` as code page `cp`.
 pub fn decode_code_page(bytes: &[u8], cp: u16) -> String {
-    if let Some(enc) = codec(cp) {
-        return enc.decode_without_bom_handling(bytes).0.into_owned();
+    if let Some(t) = own_table(cp) {
+        let char_of = |&b: &u8| match b {
+            0..=0x7F => b as char,
+            _ => t[b as usize - 0x80],
+        };
+        return bytes.iter().map(char_of).collect();
     }
-    match oem_table(cp) {
-        Some(t) => bytes
-            .iter()
-            .map(|&b| {
-                if b < 0x80 {
-                    b as char
-                } else {
-                    t[b as usize - 0x80]
-                }
-            })
-            .collect(),
-        None => String::from_utf8_lossy(bytes).into_owned(),
+    let Some(enc) = codec(cp) else {
+        return String::from_utf8_lossy(bytes).into_owned();
+    };
+    let (text, bad) = enc.decode_without_bom_handling(bytes);
+    if !bad || !enc.is_single_byte() {
+        return text.into_owned();
     }
+    // (one character a byte: those it could not read are U+FFFD)
+    text.chars()
+        .zip(bytes)
+        .map(|(c, &b)| if c == '\u{FFFD}' { stand_in(b) } else { c })
+        .collect()
 }
 
 fn encode_with(enc: &'static encoding_rs::Encoding, text: &str) -> Vec<u8> {
@@ -158,6 +218,23 @@ fn encode_to(
     text: &str,
     mut sink: impl FnMut(Result<&[u8], char>),
 ) {
+    // encoding_rs makes these a "\\" and a "~" without a word
+    if enc == encoding_rs::SHIFT_JIS || enc == encoding_rs::EUC_JP {
+        for part in text.split_inclusive(['¥', '‾']) {
+            let held = part.trim_end_matches(['¥', '‾']);
+            encode_part(enc, held, &mut sink);
+            part[held.len()..].chars().for_each(|c| sink(Err(c)));
+        }
+    } else {
+        encode_part(enc, text, &mut sink);
+    }
+}
+
+fn encode_part(
+    enc: &'static encoding_rs::Encoding,
+    text: &str,
+    sink: &mut impl FnMut(Result<&[u8], char>),
+) {
     let mut encoder = enc.new_encoder();
     let mut buf = [0u8; 4096];
     let mut rest = text;
@@ -169,7 +246,10 @@ fn encode_to(
         match result {
             encoding_rs::EncoderResult::InputEmpty => break,
             encoding_rs::EncoderResult::OutputFull => {}
-            encoding_rs::EncoderResult::Unmappable(c) => sink(Err(c)),
+            encoding_rs::EncoderResult::Unmappable(c) => match stood_for(enc, c) {
+                Some(byte) => sink(Ok(&[byte])),
+                None => sink(Err(c)),
+            },
         }
     }
 }
@@ -187,37 +267,29 @@ pub fn lost_characters(text: &str, encoding: Encoding, mut lost: impl FnMut(char
     if text.is_ascii() && cp != 50220 {
         return;
     }
-    if let Some(enc) = codec(cp) {
+    if let Some(t) = own_table(cp) {
+        text.chars()
+            .filter(|c| table_byte(t, *c).is_none())
+            .for_each(lost);
+    } else if let Some(enc) = codec(cp) {
         encode_to(enc, text, |part| {
             if let Err(c) = part {
                 lost(c);
             }
         });
-    } else if let Some(t) = oem_table(cp) {
-        text.chars()
-            .filter(|c| !c.is_ascii() && !t.contains(c))
-            .for_each(lost);
     }
 }
 
 /// Encodes `text` in code page `cp`; what it cannot hold becomes `?`.
 pub fn encode_code_page(text: &str, cp: u16) -> Vec<u8> {
-    if let Some(enc) = codec(cp) {
-        return encode_with(enc, text);
-    }
-    match oem_table(cp) {
-        Some(t) => text
+    if let Some(t) = own_table(cp) {
+        return text
             .chars()
-            .map(|c| {
-                if (c as u32) < 0x80 {
-                    c as u8
-                } else {
-                    t.iter()
-                        .position(|x| *x == c)
-                        .map_or(b'?', |i| (i + 0x80) as u8)
-                }
-            })
-            .collect(),
+            .map(|c| table_byte(t, c).unwrap_or(b'?'))
+            .collect();
+    }
+    match codec(cp) {
+        Some(enc) => encode_with(enc, text),
         None => text.as_bytes().to_vec(),
     }
 }
@@ -847,6 +919,124 @@ mod tests {
             assert_eq!(encode_code_page(&text, *cp), bytes, "{cp}");
             assert!(!text.contains('\u{fffd}'), "{cp}");
         }
+    }
+
+    /// Every encoding of the Encoding menu, and those only detected.
+    fn all() -> Vec<Encoding> {
+        let mut all = vec![
+            Encoding::Ansi,
+            Encoding::Utf8,
+            Encoding::Utf8Bom,
+            Encoding::Utf16BeBom,
+            Encoding::Utf16LeBom,
+        ];
+        all.extend(CHARACTER_SETS.iter().map(|c| Encoding::CodePage(c.1)));
+        all.extend(DETECTED_ONLY.iter().map(|c| Encoding::CodePage(c.0)));
+        all
+    }
+
+    fn read(bytes: &[u8], encoding: Encoding) -> String {
+        decode_as(bytes, encoding).0
+    }
+
+    #[test]
+    fn every_byte_survives_in_every_single_byte_set() {
+        let bytes: Vec<u8> = (0..=255).collect();
+        for (_, cp, name) in CHARACTER_SETS {
+            if [932, 936, 949, 950, 51949].contains(cp) {
+                continue;
+            }
+            let text = decode_code_page(&bytes, *cp);
+            assert_eq!(text.chars().count(), 256, "{name}");
+            assert!(!text.contains('\u{fffd}'), "{name}");
+            assert_eq!(encode_code_page(&text, *cp), bytes, "{name}");
+            let mut lost = String::new();
+            lost_characters(&text, Encoding::CodePage(*cp), |c| lost.push(c));
+            assert_eq!(lost, "", "{name}");
+        }
+    }
+
+    /// Characters that come back as another one that is the same in the set:
+    /// a minus sign of Shift-JIS, vertical forms of GBK, and the narrow
+    /// katakana, which mail (ISO-2022-JP) does not have.
+    fn same_twice(c: char, set: Encoding) -> bool {
+        match set {
+            Encoding::CodePage(932 | 51932) => c == '−',
+            Encoding::CodePage(936) => ('\u{E78D}'..='\u{E864}').contains(&c),
+            Encoding::CodePage(50220) => c == '−' || ('｡'..='ﾟ').contains(&c),
+            _ => false,
+        }
+    }
+
+    /// Text of each encoding converted to each other one: what comes back is
+    /// the text, with a "?" for just the characters that are told as lost.
+    #[test]
+    fn every_encoding_converts_to_every_other() {
+        let mut wrong = Vec::new();
+        let samples: Vec<(Encoding, String)> = all()
+            .into_iter()
+            .map(|e| {
+                // letters of many alphabets, and all that the set has of
+                // every 23rd character
+                let mut text = String::from("aé€¥‾ŽжΩאعไ한日本語ｱ猫😀\u{F7D2}\r\nz");
+                let some = (0x80..0x600).chain((0x600..0x1_0000).step_by(23));
+                text.extend(some.filter_map(char::from_u32));
+                let mut lost = std::collections::HashSet::new();
+                lost_characters(&text, e, |c| {
+                    lost.insert(c);
+                });
+                text.retain(|c| !lost.contains(&c));
+                assert!(text.len() > 60, "{e:?}");
+                (e, text)
+            })
+            .collect();
+        for (from, text) in &samples {
+            let text = read(&encode(text, *from), *from);
+            for to in all() {
+                let mut lost = std::collections::HashSet::new();
+                lost_characters(&text, to, |c| {
+                    lost.insert(c);
+                });
+                let want: String = text
+                    .chars()
+                    .map(|c| if lost.contains(&c) { '?' } else { c })
+                    .collect();
+                let back = read(&encode(&text, to), to);
+                let differs: Vec<(char, char)> = want
+                    .chars()
+                    .zip(back.chars())
+                    .filter(|(a, b)| a != b)
+                    .filter(|(a, _)| !same_twice(*a, to))
+                    .take(5)
+                    .collect();
+                if !differs.is_empty() || want.chars().count() != back.chars().count() {
+                    wrong.push(format!("{from:?} to {to:?}: {differs:?}"));
+                }
+            }
+        }
+        assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+    }
+
+    #[test]
+    fn iso_8859_is_not_windows() {
+        let lost = |text: &str, cp| {
+            let mut out = String::new();
+            lost_characters(text, Encoding::CodePage(cp), |c| out.push(c));
+            out
+        };
+        for cp in [28591, 28599] {
+            assert_eq!(decode_code_page(&[0x80, 0x9F, 0xE9], cp), "\u{80}\u{9F}é");
+            assert_eq!(encode_code_page("\u{80}é", cp), [0x80, 0xE9]);
+            assert_eq!(lost("“é” €", cp), "“”€");
+        }
+        assert_eq!(
+            encode_code_page("ĞİŞğış", 28599),
+            *b"\xD0\xDD\xDE\xF0\xFD\xFE"
+        );
+        assert_eq!(lost("ğ", 28591), "ğ");
+        // no "\\" in the place of a "¥" without asking
+        assert_eq!(lost("100 ¥", 932), "¥");
+        assert_eq!(encode_code_page("日¥本", 932), *b"\x93\xFA?\x96{");
     }
 
     #[test]

@@ -12,7 +12,7 @@ description: How NotepadEX reads and writes UTF-8, UTF-8 with BOM, UTF-16 and le
 <li><b>ANSI, UTF-8, UTF-8-BOM, UTF-16 BE BOM, UTF-16 LE BOM</b> and the <b>Character sets</b> submenu <i>read the file again</i> as that encoding. Use them when a file opened with the wrong characters, such as <code>Ã©</code> instead of <code>é</code>.</li>
 <li><b>Convert to ANSI, Convert to UTF-8</b> and the other <b>Convert to</b> entries <i>keep the text</i> and change the encoding it is saved in. Use them to turn a file into UTF-8.</li>
 </ul>
-<p>The <b>Character sets</b> submenu lists the legacy code pages by region, such as Windows-1250 for Central European, Windows-1251 for Cyrillic, Shift-JIS for Japanese, GB2312 and Big5 for Chinese, and the OEM code pages of DOS.</p>
+<p>The <b>Character sets</b> submenu lists the legacy code pages by region, such as Windows-1250 for Central European, Windows-1251 for Cyrillic, Shift-JIS for Japanese, GB2312 and Big5 for Chinese, and the OEM code pages of DOS. A file with a byte order mark (UTF-8-BOM or UTF-16) says itself which encoding it is in, so a character set has no effect on it.</p>
 <p>New documents use the encoding set in <b>Preferences &gt; New Document</b>, UTF-8 by default. On the same page, <b>Apply to opened ANSI files</b> treats files without special characters as UTF-8.</p>
 <div class="callout"><p>NotepadEX recognises UTF-8, UTF-16 and files with a byte order mark reliably. Guessing which legacy code page an old file uses is harder; if the characters look wrong, pick the right one in <b>Encoding &gt; Character sets</b>.</p></div>
 

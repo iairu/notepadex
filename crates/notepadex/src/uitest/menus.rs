@@ -866,3 +866,174 @@ fn encoding_loses_no_characters() {
         problems.finish();
     });
 }
+
+/// Every entry of the Encoding menu chosen in a document of every encoding:
+/// reading in another set keeps the bytes, converting keeps the text, and
+/// what is saved is the text in the encoding shown.
+#[test]
+fn every_encoding_to_every_other() {
+    isolated("menus::every_encoding_to_every_other", || {
+        use crate::resources::{cmd::*, command_id};
+        use nex_core::Encoding::{self, *};
+        nex_core::set_system_locale("en_US");
+        let read = [
+            (IDM_FORMAT_ANSI, Ansi),
+            (IDM_FORMAT_AS_UTF_8, Utf8),
+            (IDM_FORMAT_UTF_8, Utf8Bom),
+            (IDM_FORMAT_UTF_16BE, Utf16BeBom),
+            (IDM_FORMAT_UTF_16LE, Utf16LeBom),
+        ];
+        let convert = [
+            (IDM_FORMAT_CONV2_ANSI, Ansi),
+            (IDM_FORMAT_CONV2_AS_UTF_8, Utf8),
+            (IDM_FORMAT_CONV2_UTF_8, Utf8Bom),
+            (IDM_FORMAT_CONV2_UTF_16BE, Utf16BeBom),
+            (IDM_FORMAT_CONV2_UTF_16LE, Utf16LeBom),
+        ];
+        let sets: Vec<(i32, Encoding)> = nex_core::CHARACTER_SETS
+            .iter()
+            .map(|(name, cp, _)| (command_id(name).unwrap(), CodePage(*cp)))
+            .collect();
+        let entries: Vec<(i32, Encoding)> = read.iter().chain(&sets).copied().collect();
+        let marked = |e| matches!(e, Utf8Bom | Utf16BeBom | Utf16LeBom);
+        let is_set = |e| matches!(e, Ansi | CodePage(_));
+
+        let path = work_dir().join("text.txt");
+        std::fs::write(&path, "").unwrap();
+        let mut ui = Ui::sized(false, std::slice::from_ref(&path), TALL);
+        let ctx = ui.h.ctx.clone();
+        let mut problems = Problems::default();
+        for &(_, from) in &entries {
+            // the characters of the set for some bytes
+            let bytes: Vec<u8> = match from {
+                Utf8 | Utf8Bom | Utf16BeBom | Utf16LeBom => {
+                    nex_core::encode("Žluťoučký Привет 日本 😀\r\n", from)
+                }
+                // (two bytes a character in the East Asian sets)
+                _ => b"a \xB0\xA1\xC4\xE3\xD2\xBB\r\n".to_vec(),
+            };
+            std::fs::write(&path, &bytes).unwrap();
+            let start = |ui: &mut Ui, dirty: bool| {
+                let mut doc = nex_core::Document::from_bytes_as(&bytes, Some(from));
+                doc.path = Some(path.clone());
+                doc.mark_clean();
+                if dirty {
+                    doc.replace_range(0, 0, "x");
+                }
+                *ui.app().doc() = doc;
+            };
+            for dirty in [false, true] {
+                for &(id, to) in &entries {
+                    let what = format!("{from:?} read as {to:?}, changed: {dirty}");
+                    start(&mut ui, dirty);
+                    let before = (ui.app().doc().text(), ui.app().doc().to_bytes());
+                    ui.app().run_command(&ctx, id);
+                    let boxes = ui.app().dialogs.take_message().is_some();
+                    let doc = ui.app().doc();
+                    let after = (doc.text(), doc.to_bytes(), doc.encoding);
+                    if doc.encoding != to {
+                        // refused: nothing has changed, and it says so
+                        let kept = after.0 == before.0 && after.1 == before.1;
+                        problems.check(kept && doc.encoding == from, || {
+                            format!("{what}: {after:?}")
+                        });
+                        let mark = marked(from) && is_set(to) && to != Ansi;
+                        problems.check(boxes || mark, || format!("{what}: refused silently"));
+                    } else if is_set(from) && is_set(to) || from == Utf8 && is_set(to) {
+                        let same = after.1 == before.1 || !dirty && doc.lost_characters().is_some();
+                        problems.check(same, || format!("{what}: other bytes, {after:?}"));
+                        problems.check(doc.is_dirty() == dirty, || format!("{what}: dirty"));
+                        // and back
+                        let back = entries.iter().find(|e| e.1 == from).unwrap().0;
+                        ui.app().run_command(&ctx, back);
+                        let doc = ui.app().doc();
+                        let again = (doc.text(), doc.encoding);
+                        problems.check(again == (before.0.clone(), from), || {
+                            format!("{what} and back: {again:?}")
+                        });
+                    }
+                    // one entry is ticked: the encoding of the document
+                    let now = ui.app().doc().encoding;
+                    for &(entry, e) in &entries {
+                        let ticked = ui.app().command_checked(entry);
+                        problems.check(ticked == (e == now), || format!("{what}: tick of {e:?}"));
+                    }
+                }
+                for &(id, to) in &convert {
+                    let what = format!("{from:?} converted to {to:?}, changed: {dirty}");
+                    start(&mut ui, dirty);
+                    let text = ui.app().doc().text();
+                    ui.app().run_command(&ctx, id);
+                    let doc = ui.app().doc();
+                    let got = (doc.text(), doc.encoding, doc.is_dirty());
+                    let want = (text.clone(), to, dirty || from != to);
+                    problems.check(got == want, || format!("{what}: {got:?}, not {want:?}"));
+                    // saved and opened again it is the same text
+                    let lost = doc.lost_characters().is_some();
+                    match doc.file_bytes() {
+                        Ok(b) => {
+                            let back = nex_core::Document::from_bytes_as(&b, Some(to)).text();
+                            problems.check(!lost && back == text, || format!("{what}: {back:?}"));
+                        }
+                        Err(e) => problems.check(lost && nex_core::Lost::is_reason(&e), || {
+                            format!("{what}: {e}")
+                        }),
+                    }
+                }
+            }
+        }
+        problems.finish();
+    });
+}
+
+/// Encoding > Character sets where the bytes are no text in the set, or the
+/// text has characters that are in no bytes.
+#[test]
+fn character_sets_lose_nothing() {
+    isolated("menus::character_sets_lose_nothing", || {
+        use crate::resources::cmd::*;
+        use nex_core::Encoding::*;
+        let mut problems = Problems::default();
+        let path = work_dir().join("text.txt");
+        // "é" and a line break: no Shift-JIS
+        let bytes = b"caf\xe9\ncr\xe8me";
+        std::fs::write(&path, bytes).unwrap();
+        let mut ui = Ui::sized(false, std::slice::from_ref(&path), TALL);
+        let run = |ui: &mut Ui, id| {
+            let ctx = ui.h.ctx.clone();
+            ui.app().run_command(&ctx, id);
+            encoding_state(ui)
+        };
+        // a file without changes is shown all the same, and comes back
+        let shown = run(&mut ui, IDM_FORMAT_SHIFT_JIS);
+        problems.check(shown.1 == CodePage(932) && !shown.2, || {
+            format!("{shown:?}")
+        });
+        problems.check(ui.app().doc().file_bytes().is_err(), || "saved".into());
+        let back = run(&mut ui, IDM_FORMAT_WIN_1252);
+        let want = ("café\ncrème".to_string(), CodePage(1252), false);
+        problems.check(back == want, || format!("{back:?}"));
+
+        // one with changes is left alone: they are nowhere else
+        ui.app().doc().replace_range(0, 0, "x");
+        let before = encoding_state(&mut ui);
+        let got = run(&mut ui, IDM_FORMAT_SHIFT_JIS);
+        problems.check(got == before, || format!("changed: {got:?}"));
+        ui.settle();
+        problems.check(!ui.dialogs().is_empty(), || "nothing said why".into());
+        ui.app().dialogs.take_message();
+
+        // typed, but not in the set: it stays, and saving asks
+        ui.app().doc().replace_range(0, 0, "猫");
+        let got = run(&mut ui, IDM_FORMAT_WIN_1251);
+        problems.check(got.0 == "猫xcafé\ncrème", || format!("typed: {got:?}"));
+
+        // read-only
+        let mut ui = Ui::sized(false, &[path], TALL);
+        ui.app().tab().view.read_only = true;
+        let before = encoding_state(&mut ui);
+        let got = run(&mut ui, IDM_FORMAT_WIN_1251);
+        problems.check(got == before, || format!("read-only: {got:?}"));
+        problems.finish();
+    });
+}
