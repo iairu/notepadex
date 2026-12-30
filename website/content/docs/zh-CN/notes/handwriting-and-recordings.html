@@ -1,0 +1,40 @@
+<!--
+title: 笔记中的手写和录音
+nav: 手写和录音
+seo: 笔记中的手写和录音
+description: 在 Markdown 笔记中手写，边记笔记边录下讲座，点击转录文本中的某一行即可重新听一遍。所有内容都保存在纯文件中。转录在你自己的电脑上完成。
+-->
+<p>Markdown 笔记可以容纳你手写的内容和录制的声音。两者都作为普通文件保存在笔记旁：图片（SVG）和声音文件（Ogg）。其他程序可显示和播放它们，笔记仍是纯 Markdown。</p>
+<p>两个命令都在 <b>编辑 &gt; Markdown</b> 中、笔记上方的工具栏和<a href="/docs/customize/title-bar-and-palette/">命令面板</a>中。如果<a href="/docs/notes/live-markdown/">实时 Markdown 编辑</a>未开启，它们会将其开启。</p>
+
+<h2 id="handwriting">手写</h2>
+<figure><img src="/docs-img/handwriting.webp" alt="NotepadEX 的 Markdown 笔记中手写的公式，笔记上方是画笔工具"><figcaption>纸页在笔记中，画笔工具在其上方。</figcaption></figure>
+<ol class="steps" data-howto="在 NotepadEX 的笔记中手写">
+<li>将光标放在手写内容应出现的位置，选择 <b>编辑 &gt; Markdown &gt; Handwriting</b>。</li>
+<li>用笔、手指或鼠标在纸页上书写或绘图。支持压感的笔会画出粗细不同的线条。写到末尾时纸页会变长。</li>
+<li>按 <kbd>Esc</kbd> 或点击 <b>Done</b>，或直接执行其他命令。</li>
+</ol>
+<ul>
+<li>工具栏有画笔、位于墨迹下方的荧光笔和擦除整笔画的橡皮擦，有六种颜色和三种粗细。</li>
+<li><kbd>Ctrl+Z</kbd> 撤消一笔，<kbd>Ctrl+Y</kbd> 恢复。</li>
+<li>以后要继续绘制，双击它，或点击其上方出现的铅笔图标。</li>
+<li>第一种颜色即文字颜色：浅色页面上为深色，深色页面上为浅色。</li>
+</ul>
+<p>尚未保存的笔记没有文件夹。其手写内容会保存在笔记本身的链接中。没有打开文件夹时，网页版也是如此。</p>
+
+<h2 id="record">边记笔记边录音</h2>
+<ol class="steps" data-howto="在 NotepadEX 的笔记中录音">
+<li>先保存笔记，使录音有存放的文件夹。</li>
+<li>选择 <b>编辑 &gt; Markdown &gt; Record Audio</b>。录音插入笔记中，你可以在其下方继续输入。</li>
+<li>点击底部栏中的 <b>Stop</b>，或再次选择该命令。</li>
+</ol>
+<p>一小时约占 11 MB。声音在录制时即写入磁盘，因此即使电脑停机，此前录下的内容仍在。也可以把音频文件拖到笔记上插入。</p>
+
+<h2 id="play">播放</h2>
+<figure><img src="/docs-img/recording-transcript.webp" alt="NotepadEX 笔记中的录音及其播放器，下方是转录文本，正在播放的行高亮显示"><figcaption>点击时间即可听到那里说的内容。</figcaption></figure>
+<p>录音显示为播放器：播放和暂停、可点击跳到任意位置的进度条，以及速度（从减速到两倍速，声音保持原音调）。<b>编辑 &gt; Markdown &gt; Play or Pause Recording</b> 可用键盘对光标处的录音执行相同操作。<a href="/docs/files/markdown-preview/">Markdown 预览</a>中也有播放器。</p>
+
+<h2 id="transcript">转为文字</h2>
+<p>停止录音后，如果你有语音模型，转录会自动生成；其他录音请点击播放器上的 <b>Transcribe</b>。转录写在录音下方，每句话一行，前面带时间。点击时间即可听那一处。录音播放时，正在听的行会高亮。</p>
+<p>转录<b>在你自己的电脑上</b>完成，使用与<a href="/docs/editing/dictation/">听写</a>相同的语音模型。如果还没有，NotepadEX 会询问下载哪一个。这些行是笔记中的纯文本：可以修改、删除或搜索。</p>
+<p>录音和播放是桌面版应用的功能。在网页版中，录音只显示名称，其转录文本可以阅读。</p>

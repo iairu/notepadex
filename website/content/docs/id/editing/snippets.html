@@ -1,0 +1,55 @@
+<!--
+title: Snippet
+seo: Snippet: blok teks dari sebuah kata pendek
+description: Ketik kata pendek, tekan Tab, dan dapatkan satu blok teks dengan tempat yang perlu diisi. Buat snippet untuk semua berkas atau satu bahasa.
+-->
+<p>Snippet adalah blok teks di balik kata pendek: sebuah fungsi, balasan email, sebuah tabel. Ketik katanya, tekan <kbd>Tab</kbd>, dan blok itu menggantikannya. <kbd>Tab</kbd> lalu berpindah dari satu tempat isian ke berikutnya.</p>
+<figure><img src="/docs-img/snippets.webp" alt="Jendela Snippets dengan daftar snippet di kiri dan kata pendek, nama, bahasa, serta teks salah satunya di kanan"><figcaption>Pengaturan &gt; Snippets.</figcaption></figure>
+
+<h2>Membuat snippet</h2>
+<ol>
+<li>Buka <b>Pengaturan &gt; Snippets...</b> lalu tekan <b>Baru</b>. Bila ada teks dipilih di dokumen, snippet dimulai dengannya.</li>
+<li>Ketik <b>Short word</b>, atau beberapa dipisahkan koma.</li>
+<li>Pilih <b>Bahasa</b>, atau <b>All languages</b>. Snippet baru berlaku untuk bahasa dokumen.</li>
+<li>Tulis <b>Teks</b>. Pilih sebagian lalu tekan <b>Add Place</b> untuk menjadikannya tempat isian, dan tekan <b>Add End</b> di tempat karet harus berakhir.</li>
+</ol>
+<p>Perubahan disimpan saat Anda membuatnya. <b>Impor...</b> menambahkan snippet dari berkas snippet VS Code atau Zed; ini tidak ada di aplikasi web.</p>
+
+<h2>Menyisipkannya</h2>
+<table>
+<thead><tr><th>Tombol</th><th>Fungsinya</th></tr></thead>
+<tbody>
+<tr><td><kbd>Tab</kbd> setelah kata pendek</td><td>Menyisipkan snippet, diindentasi seperti baris tempatnya</td></tr>
+<tr><td><kbd>Tab</kbd></td><td>Menuju tempat berikutnya, dan akhirnya ke ujung</td></tr>
+<tr><td><kbd>Shift+Tab</kbd></td><td>Kembali ke tempat sebelumnya</td></tr>
+<tr><td><kbd>Esc</kbd></td><td>Meninggalkan snippet; begitu juga memindahkan karet keluar dari tempat-tempatnya</td></tr>
+</tbody>
+</table>
+<p>Satu <b>Urungkan</b> membatalkan seluruh blok. Snippet juga ada di <a href="/docs/editing/auto-completion/">daftar pelengkapan</a> dan, sebagai <b>Snippet: name</b>, di palet perintah, yang bisa membungkus teks terpilih dengannya.</p>
+<p>Di tempat lain <kbd>Tab</kbd> melakukan yang biasa. Saat daftar pelengkapan terbuka, <kbd>Tab</kbd> mengambil entri yang Anda tuju dengan tombol panah. Bila tidak, kata pendek yang lengkap menjadi snippet-nya. Pelengkapan AI yang tampil di karet didahulukan.</p>
+<p>Bila beberapa snippet punya kata yang sama, milik Anda didahulukan daripada milik ekstensi, dan yang untuk satu bahasa didahulukan daripada yang untuk semua.</p>
+
+<h2 id="text">Apa yang bisa dimuat teks</h2>
+<table>
+<thead><tr><th>Write</th><th>Hasilnya</th></tr></thead>
+<tbody>
+<tr><td><code>$1</code>, <code>$2</code></td><td>Tempat isian, sesuai urutan ini</td></tr>
+<tr><td><code>${1:name}</code></td><td>Tempat dengan teks untuk dipertahankan atau ditimpa</td></tr>
+<tr><td><code>$1</code> lagi</td><td>Yang diketik di tempat pertama, diulang saat Anda mengetik</td></tr>
+<tr><td><code>${1|one,two|}</code></td><td>Tempat dengan daftar pilihan</td></tr>
+<tr><td><code>$0</code></td><td>Tempat karet berakhir; tanpanya, di ujung</td></tr>
+<tr><td><code>$TM_FILENAME</code>, <code>$TM_FILENAME_BASE</code>, <code>$TM_DIRECTORY</code>, <code>$TM_FILEPATH</code></td><td>Nama berkas dokumen, dengan dan tanpa ekstensi, folder, dan jalurnya</td></tr>
+<tr><td><code>$TM_SELECTED_TEXT</code>, <code>$CLIPBOARD</code></td><td>Teks yang tadinya dipilih, atau ada di papan klip</td></tr>
+<tr><td><code>$TM_CURRENT_LINE</code>, <code>$TM_CURRENT_WORD</code>, <code>$TM_LINE_NUMBER</code>, <code>$TM_LINE_INDEX</code></td><td>Baris, kata di karet, dan nomor baris mulai 1 atau mulai 0</td></tr>
+<tr><td><code>$CURRENT_YEAR</code>, <code>$CURRENT_MONTH</code>, <code>$CURRENT_DATE</code>, <code>$CURRENT_HOUR</code>, <code>$CURRENT_MINUTE</code>, <code>$CURRENT_SECOND</code></td><td>Tanggal dan waktu dalam angka; juga <code>$CURRENT_MONTH_NAME</code>, <code>$CURRENT_DAY_NAME</code>, bentuk <code>_SHORT</code>-nya, <code>$CURRENT_YEAR_SHORT</code>, dan <code>$CURRENT_SECONDS_UNIX</code></td></tr>
+<tr><td><code>$UUID</code>, <code>$RANDOM</code>, <code>$RANDOM_HEX</code></td><td>Pengenal baru, enam digit acak, enam digit heksadesimal acak</td></tr>
+<tr><td><code>\$</code>, <code>\}</code>, <code>\\</code></td><td>Tanda dolar, kurung kurawal, atau garis miring terbalik apa adanya</td></tr>
+</tbody>
+</table>
+<p>Nama lain setelah tanda dolar, seperti <code>$this</code>, tetap apa adanya. Perubahan pada nilai, seperti <code>${TM_FILENAME/(.*)/${1:/upcase}/}</code> di VS Code, diabaikan: nilai itu sendiri yang disisipkan.</p>
+
+<h2>Snippet dari ekstensi</h2>
+<p><a href="/docs/extensions/zed-extensions/">Ekstensi Zed</a> bisa membawa snippet, yang bekerja sama begitu ekstensi terpasang. Jendela mendaftarnya di bawah nama ekstensi. <b>Copy to My Snippets</b> membuat milik Anda sendiri yang bisa Anda ubah.</p>
+
+<h2>Tempat penyimpanannya</h2>
+<p>Di <code>snippets.json</code> dalam folder pengaturan, dengan format berkas <code>.code-snippets</code> milik VS Code. <a href="/docs/sync/settings-sync/">Settings Sync</a> membawanya bersama pintasan keyboard, dan cadangan juga memuatnya. Semua profil berbagi snippet ini.</p>

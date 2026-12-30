@@ -1,0 +1,55 @@
+<!--
+title: Fragmenty kodu (snippets)
+seo: Fragmenty kodu: tekst ze skrótu
+description: Wpisz krótkie słowo, naciśnij Tab i otrzymaj cały blok z miejscami do wypełnienia. Twórz fragmenty dla wszystkich plików lub języka albo z Zed.
+-->
+<p>Fragment kodu to blok tekstu pod krótkim słowem: funkcja, odpowiedź na e-mail, tabela. Wpisz słowo, naciśnij <kbd>Tab</kbd>, a blok zajmie jego miejsce. <kbd>Tab</kbd> przechodzi potem od jednego miejsca do wypełnienia do następnego.</p>
+<figure><img src="/docs-img/snippets.webp" alt="Okno fragmentów z listą fragmentów po lewej oraz krótkim słowem, nazwą, językiem i tekstem jednego z nich po prawej"><figcaption>Ustawienia &gt; Snippets.</figcaption></figure>
+
+<h2>Tworzenie fragmentu</h2>
+<ol>
+<li>Otwórz <b>Ustawienia &gt; Snippets...</b> i naciśnij <b>Nowy</b>. Jeśli w dokumencie jest zaznaczony tekst, fragment zaczyna się od niego.</li>
+<li>Wpisz <b>Short word</b> albo kilka, rozdzielonych przecinkami.</li>
+<li>Wybierz <b>Składnia</b> lub <b>All languages</b>. Nowy fragment jest dla języka dokumentu.</li>
+<li>Napisz <b>Tekst</b>. Zaznacz jego część i naciśnij <b>Add Place</b>, aby zrobić z niej miejsce do wypełnienia, a naciśnij <b>Add End</b> tam, gdzie ma skończyć kursor.</li>
+</ol>
+<p>Zmiany są zapisywane na bieżąco. <b>Importuj...</b> dodaje fragmenty z pliku fragmentów VS Code lub Zed; nie ma go w aplikacji webowej.</p>
+
+<h2>Wstawianie</h2>
+<table>
+<thead><tr><th>Klawisz</th><th>Co robi</th></tr></thead>
+<tbody>
+<tr><td><kbd>Tab</kbd> po krótkim słowie</td><td>Wstawia fragment z wcięciem takim jak linia, w której jest</td></tr>
+<tr><td><kbd>Tab</kbd></td><td>Przechodzi do następnego miejsca, a na końcu na koniec</td></tr>
+<tr><td><kbd>Shift+Tab</kbd></td><td>Wraca do poprzedniego miejsca</td></tr>
+<tr><td><kbd>Esc</kbd></td><td>Opuszcza fragment; tak samo działa wyjście kursorem poza jego miejsca</td></tr>
+</tbody>
+</table>
+<p>Jedno <b>Cofnij</b> cofa cały blok. Fragmenty są też na <a href="/docs/editing/auto-completion/">liście uzupełnień</a> oraz, jako <b>Snippet: name</b>, w palecie poleceń, która może otoczyć takim fragmentem zaznaczony tekst.</p>
+<p>Wszędzie indziej <kbd>Tab</kbd> działa jak dotąd. Gdy otwarta jest lista uzupełnień, <kbd>Tab</kbd> przyjmuje pozycję, do której przeszedłeś strzałkami. Jeśli tego nie zrobiłeś, pełne krótkie słowo staje się swoim fragmentem. Uzupełnienie AI pokazane przy kursorze ma pierwszeństwo.</p>
+<p>Jeśli kilka fragmentów ma to samo słowo, twój ma pierwszeństwo przed fragmentem z rozszerzenia, a fragment dla języka przed fragmentem dla wszystkich.</p>
+
+<h2 id="text">Co może zawierać tekst</h2>
+<table>
+<thead><tr><th>Pisanie</th><th>Aby uzyskać</th></tr></thead>
+<tbody>
+<tr><td><code>$1</code>, <code>$2</code></td><td>Miejsca do wypełnienia, w tej kolejności</td></tr>
+<tr><td><code>${1:name}</code></td><td>Miejsce z tekstem do zachowania lub nadpisania</td></tr>
+<tr><td>Ponownie <code>$1</code></td><td>To, co wpisano w pierwszym, powtarzane w trakcie pisania</td></tr>
+<tr><td><code>${1|one,two|}</code></td><td>Miejsce z listą do wyboru</td></tr>
+<tr><td><code>$0</code></td><td>Gdzie kończy kursor; bez tego na końcu</td></tr>
+<tr><td><code>$TM_FILENAME</code>, <code>$TM_FILENAME_BASE</code>, <code>$TM_DIRECTORY</code>, <code>$TM_FILEPATH</code></td><td>Nazwa pliku dokumentu, z rozszerzeniem i bez, jego folder i ścieżka</td></tr>
+<tr><td><code>$TM_SELECTED_TEXT</code>, <code>$CLIPBOARD</code></td><td>Tekst, który był zaznaczony lub jest w schowku</td></tr>
+<tr><td><code>$TM_CURRENT_LINE</code>, <code>$TM_CURRENT_WORD</code>, <code>$TM_LINE_NUMBER</code>, <code>$TM_LINE_INDEX</code></td><td>Linia, słowo przy kursorze i numer linii liczony od 1 lub od 0</td></tr>
+<tr><td><code>$CURRENT_YEAR</code>, <code>$CURRENT_MONTH</code>, <code>$CURRENT_DATE</code>, <code>$CURRENT_HOUR</code>, <code>$CURRENT_MINUTE</code>, <code>$CURRENT_SECOND</code></td><td>Data i czas cyframi; także <code>$CURRENT_MONTH_NAME</code>, <code>$CURRENT_DAY_NAME</code>, ich formy <code>_SHORT</code>, <code>$CURRENT_YEAR_SHORT</code> i <code>$CURRENT_SECONDS_UNIX</code></td></tr>
+<tr><td><code>$UUID</code>, <code>$RANDOM</code>, <code>$RANDOM_HEX</code></td><td>Nowy identyfikator, sześć losowych cyfr, sześć losowych cyfr szesnastkowych</td></tr>
+<tr><td><code>\$</code>, <code>\}</code>, <code>\\</code></td><td>Znak dolara, klamra lub ukośnik odwrotny bez zmian</td></tr>
+</tbody>
+</table>
+<p>Inne nazwy po znaku dolara, takie jak <code>$this</code>, pozostają bez zmian. Przekształcenia wartości, takie jak <code>${TM_FILENAME/(.*)/${1:/upcase}/}</code> w VS Code, są pomijane: wstawiana jest sama wartość.</p>
+
+<h2>Fragmenty z rozszerzeń</h2>
+<p><a href="/docs/extensions/zed-extensions/">Rozszerzenia Zed</a> mogą dostarczać fragmenty, które działają tak samo od razu po zainstalowaniu rozszerzenia. Okno wyświetla je pod nazwą rozszerzenia. <b>Copy to My Snippets</b> tworzy twój własny, który możesz zmieniać.</p>
+
+<h2>Gdzie są przechowywane</h2>
+<p>W <code>snippets.json</code> w folderze ustawień, w formacie plików <code>.code-snippets</code> VS Code. <a href="/docs/sync/settings-sync/">Settings Sync</a> przenosi je razem ze skrótami klawiszowymi i obejmuje je też kopia zapasowa. Wszystkie profile je współdzielą.</p>

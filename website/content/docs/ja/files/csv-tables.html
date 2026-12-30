@@ -1,0 +1,87 @@
+<!--
+title: CSV と Markdown の表
+seo: CSV を表計算のように、Markdown の表も編集
+description: CSV、TSV、Excel のファイルを表計算のように編集し、数式、フィルター、グラフ、ピボットテーブルを使えます。Markdown の表は入力しながら整形、並べ替え、拡張できます。
+-->
+<h2>CSV ファイルを表として扱う</h2>
+<p><b>表示 &gt; CSV Table View</b> は、アクティブな CSV や TSV ファイルを、そのファイル自身のタブで表計算のように表示します。各タブは再起動後も選択を保持します。<b>Open as Text</b> か同じコマンドでテキストに戻り、キャレットは選択していたセルに置かれます。表での変更は、文書の 1 回の元に戻す操作です。変更したフィールドだけが書き込まれ、ファイルの残りはそのままです。</p>
+<figure><img src="/docs-img/csv-table.webp" alt="ファイルのタブに表示した旅行一覧の CSV Table View。セルのまとまりが選択され、下に合計と平均があります"><figcaption>専用のタブで表計算のように表示した CSV ファイル。</figcaption></figure>
+<ul>
+<li>列の文字の横の矢印ボタンは、昇順、降順、ファイルの順に並べ替えます。<b>Apply Sort to File</b> をクリックするまで、ファイルの順序は変わりません。</li>
+<li><b>Filter</b> は、入力した文字を含む行だけを表示します。<a href="#filters">1 つの列</a>を絞り込むには、列の文字の横の漏斗を使います。</li>
+<li><b>区切り記号</b> は自動で判別されます。判別が違う場合は、コンマ、セミコロン、タブ、パイプから選びます。先頭行が見出しなら <b>First row is header</b> をチェックすると、見出しが常に表示されます。</li>
+<li>列の文字の端をドラッグすると幅を変え、ダブルクリックするとテキストに合わせます。</li>
+<li>右と下のスクロールバーで、任意の行と列に移動します。列の文字、見出し、行番号は常に表示されます。</li>
+<li><b>検索 &gt; 検索</b> はファイルを検索し、見つけたセルを選択します。</li>
+<li>テキストと表を並べて見るには、タブを右クリックして <b>別のビューへ複製</b> を選びます。一方に表、他方にテキストを表示できます。</li>
+</ul>
+
+<h3 id="cells">選択して入力する</h3>
+<ul>
+<li>セルの上をドラッグするか、<kbd>Shift</kbd> を押しながらクリックや矢印キーで、範囲を選択します。行番号や列の文字は、その全体を選択します。</li>
+<li>入力するとセルが置き換わります。<kbd>F2</kbd> やダブルクリック、表の上の欄でテキストを編集します。<kbd>Enter</kbd> は下へ、<kbd>Tab</kbd> は右へ移動し、<kbd>Esc</kbd> はセルを元のままにします。</li>
+<li><kbd>Ctrl</kbd> と矢印キーで、入力済みセルの端に移動します。<kbd>Home</kbd>、<kbd>End</kbd>、<kbd>Page Up</kbd>、<kbd>Page Down</kbd> は他の表計算ソフトと同じく動作し、<kbd>Ctrl+Space</kbd> と <kbd>Shift+Space</kbd> で列と行を選択します。</li>
+<li><b>+</b> の付いた行と列は空です。そこに入力すると追加されます。</li>
+</ul>
+
+<h3 id="blocks">コピー、貼り付け、連続入力</h3>
+<ul>
+<li>セルの範囲を切り取り、コピー、貼り付けできます。Excel、LibreOffice、Google スプレッドシートとの間でも可能です。範囲に必要な場合、表は広がります。</li>
+<li>1 つの値を広い選択範囲に貼り付けると、すべて埋まります。<kbd>Ctrl+D</kbd> は選択範囲の先頭行を下の行に繰り返し、<kbd>Del</kbd> はセルを空にします。</li>
+</ul>
+
+<h3 id="rows-and-columns">行と列</h3>
+<p><b>挿入</b> と <b>削除</b> のボタンや右クリックメニューで、選択した数だけの行や列を追加・削除します。数式は参照先のセルに追従します。</p>
+
+<h3 id="formulas">合計と数式</h3>
+<p>表の下の行には、選択セルの合計、平均、最小、最大、件数が表示されます。<b>Σ Sum</b> は、選択セルの下（1 つだけ選択した場合は列全体の下）に合計を書き込みます。</p>
+<p><code>=</code> で始まるセルは数式です（<code>=B2*C2</code>、<code>=SUM(D2:D20)</code>、<code>=IF(C2&gt;10,"many","few")</code>）。ファイルには数式が保存され、Excel や LibreOffice で開いても計算されます。表には結果が表示されます。数式の入力中は、セルをクリックやドラッグして参照を入れます。<code>$</code> を使うと、<code>$B$1</code> のように、コピーしても参照が固定されます。</p>
+<ul>
+<li>数値: <code>SUM</code>、<code>AVERAGE</code>、<code>MIN</code>、<code>MAX</code>、<code>MEDIAN</code>、<code>PRODUCT</code>、<code>COUNT</code>、<code>COUNTA</code>、<code>COUNTBLANK</code>、<code>SUMIF</code>、<code>COUNTIF</code>、<code>AVERAGEIF</code>、<code>ROUND</code>、<code>ROUNDUP</code>、<code>ROUNDDOWN</code>、<code>TRUNC</code>、<code>INT</code>、<code>ABS</code>、<code>SQRT</code>、<code>POWER</code>、<code>MOD</code></li>
+<li>条件: <code>IF</code>、<code>IFERROR</code>、<code>AND</code>、<code>OR</code>、<code>NOT</code></li>
+<li>テキスト: <code>CONCAT</code>、<code>LEFT</code>、<code>RIGHT</code>、<code>MID</code>、<code>LEN</code>、<code>UPPER</code>、<code>LOWER</code>、<code>TRIM</code>、テキストの結合は <code>&amp;</code></li>
+</ul>
+<p><code>2,5</code> のように小数点にコンマを使うファイルでは、数式もコンマを使い、引数はセミコロンで区切ります: <code>=ROUND(A2*1,2;1)</code>。</p>
+<p>数式を読めないプログラム向けには、セルを選択して右クリックメニューの <b>Replace Formulas with Results</b> を選びます。</p>
+
+<h2 id="filters">列で絞り込む</h2>
+<p>列の文字の横の漏斗で、その列のフィルターを開きます。<b>Contains</b>、<b>Is more than</b>、<b>Is between</b> などの条件を選ぶか、表示したくない値のチェックを外します。長い一覧は検索でき、各値の横の数字はその値を持つ行数です。</p>
+<figure><img src="/docs-img/csv-filter.webp" alt="Region 列のフィルター。East の値のチェックが外れ、他の 3 地域にチェックがあります"><figcaption>East 地域の行は非表示です。</figcaption></figure>
+<p>すべての列のフィルターを通る行が表示されます。色付きの漏斗は有効なフィルターで、<b>Clear Filters</b> ですべて解除します。フィルターは表の行を隠すだけで、ファイルにはすべての行が残ります。</p>
+
+<h2 id="pivot-tables">ピボットテーブル</h2>
+<p>表の上部の <b>Pivot Table</b> は、ある列の値で行をまとめ、別の列を集計します。<b>Rows</b> にするもの、必要なら <b>Columns</b> にするもの、<b>Values</b> で求めるもの（合計、件数、平均、最小、最大、異なる値の数）を選びます。<code>2026-12-24</code> のような日付は、月、四半期、年でまとめられます。</p>
+<figure><img src="/docs-img/csv-pivot.webp" alt="各地域の販売数を製品ごとの列に分け、合計を付けたピボットテーブル"><figcaption>地域と製品ごとの販売数。</figcaption></figure>
+<p>フィルターを通った行だけを数え、表の変更に追従します。<b>コピー</b> はクリップボードにコピーし、<b>Open as CSV</b> は新しいタブで開き、<b>Chart It</b> はグラフを描きます。</p>
+
+<h2 id="charts">グラフ</h2>
+<p><b>Chart</b> は、表示中の行を縦棒、横棒、折れ線、面、円、散布図で描きます。グループ名の列と、値の列（1 つ以上）を選びます。同じ名前の行が複数ある場合、<b>Same name</b> で合計、件数、平均を選びます。グラフの一部にポインターを合わせると数値を読めます。</p>
+<figure><img src="/docs-img/csv-chart.webp" alt="各地域の積み上げ縦棒と製品ごとの色、ポインター横に 1 地域の数値があるグラフ"><figcaption>ピボットテーブルのグラフ。</figcaption></figure>
+<p><b>Copy Picture</b>、<b>Save as PNG</b>、<b>Save as SVG</b> で、文書やスライド向けに白背景のグラフを取得できます。NotepadEX は、各ファイルのグラフとピボットテーブルを記憶します。</p>
+
+<h2 id="excel">Excel ファイル</h2>
+<p><code>.xlsx</code> や <code>.xlsm</code> のブックは、他のファイルと同じように開けます。タブにはシートの 1 つが表として表示され、<b>Sheet</b> で他のシートに移動します。CSV ファイルと同じようにセル、行、列を変更し、<kbd>Ctrl+S</kbd> で保存します。変更したセルだけがブックに書き込まれ、書式、グラフ、マクロ、他のシートはそのまま残ります。</p>
+<figure><img src="/docs-img/excel.webp" alt="予算のブック: 日付、金額、割合のある表としてのシート"><figcaption>Excel ブックのシート。</figcaption></figure>
+<ul>
+<li><b>Open as Text</b> は、Excel と同じ数式を含む CSV としてシートを表示します。</li>
+<li>灰色の結果は Excel から取得したものです。NotepadEX はその数式を計算できないため、Excel がファイル保存時に持っていた値を表示します。Excel はブックを開くときにすべての数式を再計算します。</li>
+<li><b>Save as Excel</b> は CSV ファイルのコピーをブックとして保存し、<b>Save as CSV</b> はシートの表示内容を保存します。<b>ファイル &gt; 名前を付けて保存</b> で拡張子 <code>.xlsx</code> や <code>.csv</code> を指定しても同じで、以後は新しいファイルで作業を続けます。</li>
+</ul>
+<p>ブックを変更する前に知っておくこと:</p>
+<ul>
+<li>行や列の挿入・削除では、セルは移動しますが書式は移動せず、他のシートの数式は追従しません。</li>
+<li>ここで作るグラフやピボットテーブルは、ブックに書き込まれません。</li>
+<li>古い <code>.xls</code> ファイルとパスワード付きのブックは開けません。</li>
+<li>Web アプリでは、別のシートに移る前に保存してください。</li>
+</ul>
+<p>デスクトップ版は、ブックを<a href="/docs/files/image-and-pdf-viewers/#protection">隔離されたプロセス</a>で読み込み・変更するため、有害なファイルがほかのファイルに到達することはできません。</p>
+
+<h2>Markdown の表</h2>
+<p>キャレットが Markdown の表にあるとき、<b>編集 &gt; Markdown Table</b> に表を操作するコマンドがあります。</p>
+<ul>
+<li><b>Format Table</b> は列をそろえます。</li>
+<li>行と列の挿入と削除、列の左右への移動。</li>
+<li>列の左揃え、中央揃え、右揃え。</li>
+<li>キャレットの列で行を昇順・降順に並べ替え。</li>
+</ul>
+<p><kbd>Tab</kbd> と <kbd>Shift+Tab</kbd> はセル間を移動します。<b>Insert Table</b> は新しい表を作り、<b>Convert CSV/TSV Selection to Table</b> は選択した行を表にします。</p>

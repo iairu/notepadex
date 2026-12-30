@@ -53,6 +53,7 @@ pub fn jumps() -> bool {
 pub fn startup(stored: &crate::config::Values) {
     let mut off = stored_off(stored);
     if !off && stored_follow(stored) {
+        #[cfg(not(target_arch = "wasm32"))]
         crate::system_prefs::first();
         off = crate::system_prefs::reduced_motion();
     }

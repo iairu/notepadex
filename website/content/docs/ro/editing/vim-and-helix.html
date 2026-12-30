@@ -1,0 +1,60 @@
+<!--
+title: Modurile Vim și Helix
+seo: Modul Vim, modul Helix și presetări de taste
+description: Editează cu taste Vim sau Helix în NotepadEX, vezi tastele care pot urma unui prefix sau folosește scurtături VS Code, Zed, JetBrains ori Emacs.
+-->
+<p>NotepadEX pornește cu tastele Notepad++. <b>Setări &gt; Preferințe &gt; Keymap</b> le are pe celelalte: editare modală ca în Vim sau Helix și scurtăturile altor editoare. Funcționează la fel pe Windows, macOS, Linux și în aplicația web.</p>
+<figure><img src="/docs-img/vim-mode.webp" alt="Modul Vim după tasta g: bara de stare spune NORMAL, iar o casetă de jos listează tastele care pot urma"><figcaption>Modul Vim. După o tastă precum g, o casetă listează ce poate urma.</figcaption></figure>
+
+<h2>Modul Vim</h2>
+<p>Activează-l în <b>Preferințe &gt; Keymap</b> sau cu comanda Vim din <a href="/docs/customize/title-bar-and-palette/">paleta de comenzi</a>. Bara de stare arată modul, iar <kbd>Esc</kbd> sau <kbd>Ctrl+[</kbd> revine la modul Normal. Are:</p>
+<ul>
+<li>Modurile Normal, Insert, Replace, Visual, Visual Line și Visual Block, cu contoare (<code>3dd</code>) și <code>.</code> pentru a repeta ultima modificare.</li>
+<li>Operatori cu mișcări și obiecte text: <code>dw</code>, <code>ci"</code>, <code>yap</code>, <code>gUiw</code>, <code>=</code>, <code>&lt;</code> și <code>&gt;</code>.</li>
+<li>Registre (<code>"a</code> până la <code>"z</code>, <code>"0</code>, <code>"+</code> pentru clipboard, <code>"_</code>), marcaje (<code>ma</code>, <code>'a</code>) și macrouri (<code>qa</code>, <code>@a</code>, <code>@@</code>).</li>
+<li><code>/</code> și <code>?</code> pentru căutare, <code>*</code> și <code>#</code> pentru cuvântul de la cursor și pliuri cu <code>zo</code>, <code>zc</code>, <code>za</code>, <code>zR</code> și <code>zM</code>.</li>
+</ul>
+<p>Tastele pe care Vim nu le folosește, precum <kbd>Ctrl+S</kbd>, <kbd>F3</kbd> și <kbd>Alt</kbd> cu o literă, continuă să facă ce fac în NotepadEX.</p>
+
+<h3>Linia de comandă</h3>
+<table>
+<thead><tr><th>Comandă</th><th>Ce face</th></tr></thead>
+<tbody>
+<tr><td><code>:w</code>, <code>:wa</code>, <code>:sav</code></td><td>Salvează documentul, toate documentele sau sub alt nume</td></tr>
+<tr><td><code>:q</code>, <code>:wq</code>, <code>:x</code>, <code>:qa</code></td><td>Închide fila, o salvează și o închide, sau iese din program</td></tr>
+<tr><td><code>:e file</code>, <code>:enew</code></td><td>Deschide un fișier sau un document nou</td></tr>
+<tr><td><code>:sp</code>, <code>:vs</code></td><td>Arată documentul și într-o a doua vedere</td></tr>
+<tr><td><code>:bn</code>, <code>:bp</code></td><td>Fila următoare și cea anterioară</td></tr>
+<tr><td><code>:s/old/new/g</code>, <code>:%s/old/new/g</code></td><td>Înlocuiește în linie sau în document</td></tr>
+<tr><td><code>:g/text/d</code>, <code>:v/text/d</code></td><td>Rulează o comandă pe liniile care se potrivesc sau care nu se potrivesc</td></tr>
+<tr><td><code>:norm</code>, <code>:sort</code>, <code>:d</code>, <code>:m</code>, <code>:t</code>, <code>:j</code></td><td>Rulează taste din modul Normal, sortează, șterge, mută, copiază și unește linii</td></tr>
+<tr><td><code>:set wrap</code>, <code>:set list</code>, <code>:set ic</code>, <code>:set scs</code></td><td>Încadrarea textului, simboluri, ignorarea majusculelor și smart case; cu <code>no</code> în fața numelui ca să dezactivezi una</td></tr>
+<tr><td><code>:noh</code>, <code>:reg</code></td><td>Elimină marcajele de căutare, listează registrele</td></tr>
+</tbody>
+</table>
+
+<h2>Modul Helix</h2>
+<p>Bifează <b>Enable Helix mode</b>. În Helix selectezi întâi și acționezi apoi: <code>w</code> selectează cuvântul următor și <code>x</code> linia, apoi <code>d</code> șterge, <code>c</code> modifică, <code>y</code> copiază și <code>p</code> lipește. Mai multe selecții sunt mai multe cursoare: <code>C</code> adaugă unul pe linia de dedesubt, iar <code>s</code> selectează ce se potrivește unui model în selecții.</p>
+<p>Patru taste deschid un meniu cu alte taste:</p>
+<table>
+<thead><tr><th>Tastă</th><th>Meniu</th><th>Exemple</th></tr></thead>
+<tbody>
+<tr><td><kbd>Space</kbd></td><td>Comenzile editorului</td><td><code>f</code> mergi la fișier, <code>b</code> file deschise, <code>s</code> simboluri, <code>r</code> redenumire, <code>a</code> acțiuni de cod, <code>/</code> găsește în fișiere, <code>g</code> Git, <code>t</code> terminal, <code>?</code> paleta de comenzi</td></tr>
+<tr><td><kbd>g</kbd></td><td>Salt la</td><td><code>g</code> prima linie, <code>e</code> ultima linie, <code>d</code> definiția, <code>r</code> referințele, <code>n</code> și <code>p</code> fila următoare și anterioară</td></tr>
+<tr><td><kbd>m</kbd></td><td>Potrivire</td><td><code>m</code> paranteza pereche, <code>i</code> și <code>a</code> interior și jur, <code>s</code>, <code>r</code> și <code>d</code> adaugă, înlocuiește și șterge perechea din jur</td></tr>
+<tr><td><kbd>z</kbd></td><td>Vedere</td><td><code>z</code> centrează linia, <code>t</code> și <code>b</code> o pun sus sau jos</td></tr>
+</tbody>
+</table>
+
+<h2>Taste care urmează unui prefix</h2>
+<p>Cu <b>Show the keys that can follow a prefix</b> bifat, o casetă din dreapta jos listează ce poate urma când o tastă așteaptă alta: <code>g</code>, <code>z</code> și <code>d</code> din Vim, meniurile Helix sau <kbd>Ctrl+X</kbd> din keymap-ul Emacs.</p>
+
+<h2>Alte setări</h2>
+<ul>
+<li><b>Let Vim and Helix use Ctrl keys</b> le dă <kbd>Ctrl+D</kbd>, <kbd>Ctrl+U</kbd>, <kbd>Ctrl+F</kbd>, <kbd>Ctrl+B</kbd> și celelalte. Fără ea, acestea își păstrează sensul din NotepadEX.</li>
+<li><b>Yank and put use the system clipboard</b> face ca <code>y</code> și <code>p</code> să împartă clipboardul cu alte programe.</li>
+</ul>
+
+<h2>Presetări de taste</h2>
+<p>La <b>Keymap Preset</b>, alege <b>VS Code</b>, <b>Zed</b>, <b>Sublime Text</b>, <b>JetBrains</b> sau <b>Emacs</b> ca să dai comenzilor tastele pe care le știi. <b>Notepad++ (default)</b> readuce tastele ei. Macrourile și comenzile Run își păstrează tastele. Fiecare tastă poate fi totuși schimbată individual în <a href="/docs/customize/keyboard-shortcuts/">Lista combinațiilor de taste</a>.</p>
+<figure><img src="/docs-img/prefs-keymap.webp" alt="Pagina Keymap din Preferințe, cu opțiunile pentru modurile Vim și Helix și lista presetărilor de taste"><figcaption>Setări &gt; Preferințe &gt; Keymap.</figcaption></figure>

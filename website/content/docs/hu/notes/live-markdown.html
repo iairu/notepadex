@@ -1,0 +1,50 @@
+<!--
+title: Élő Markdown-szerkesztés
+seo: Vizuális Markdown-szerkesztés a NotepadEX-ben
+description: Szerkesszen helyben megjelenített Markdownt a NotepadEX-ben: formázósáv, billentyűk, táblázatok, képletek, Mermaid, kiemelő blokkok, listák.
+-->
+<p>A(z) <b>Nézet &gt; Live Markdown Editing</b> (<kbd>Ctrl+Shift+M</kbd>) a Markdown-dokumentumot magában a szerkesztőben megjelenítve mutatja, mint az Obsidian és a Typora. A kurzor sora a Markdownját mutatja, minden más sor azt, amit jelent. A fájl sima Markdown marad.</p>
+<figure><img src="/docs-img/live-markdown.webp" alt="Jegyzet a NotepadEX-ben: a szerkesztőben megjelenített címsorok, feladatlista, kiemelő blokk, táblázat és képlet, fölötte a formázósáv"><figcaption>Jegyzet, a kinézete szerint szerkesztve.</figcaption></figure>
+<p>Ez továbbra is a szerkesztő: minden sor megtartja a számát, és a keresés, a több kurzor és minden más parancs a szokásos módon működik. A sima forrás megtekintéséhez válassza újra a parancsot. Minden dokumentum megjegyzi, hogy be van-e kapcsolva, újraindítás után is, a következőnek megnyitott dokumentum pedig az utolsó választásával indul.</p>
+
+<h2>Mi jelenik meg</h2>
+<ul>
+<li>A címsorok a méretükben, szerkesztés közben is, valamint félkövér, dőlt, áthúzott, <code>==highlighted==</code>, kód, hivatkozások, <code>[[note links]]</code> és <code>#tags</code>.</li>
+<li>Táblázatok igazított oszlopokkal. Az oszlophoz túl hosszú szöveg a cellájában tördelődik.</li>
+<li>Képletek <code>$</code> vagy <code>$$</code> jelek között, <code>mermaid</code> diagramok és képek. <a href="/docs/notes/handwriting-and-recordings/">Kézzel</a> készített rajzok és felvételek is. Ha a kurzor egy képletben vagy diagramban van, a forrása a rajz fölött jelenik meg, amely gépelés közben követi. A 20 másodpercnél tovább rajzolódó diagram leáll; a webalkalmazás legfeljebb 100 nyíllal rajzol diagramot (szekvenciadiagramokat bármilyen méretben).</li>
+<li>Kiemelő blokkok, például <code>&gt; [!tip]</code>, <code>&gt; [!warning]</code> és <code>&gt; [!question]</code>, a saját színükben.</li>
+<li>Kódblokkok a színeikkel, a mutató alatt <b>Másolás</b> gombbal.</li>
+</ul>
+<p>Kattintson egy feladat négyzetére a kipipálásához. A(z) <kbd>Ctrl</kbd>+kattintás hivatkozást vagy jegyzetet nyit meg.</p>
+<p>A sorok az ablak szélénél törnek, a látott szöveg szerint. A(z) <b>Nézet &gt; Wrap Lines in Live Markdown</b> ezt kikapcsolja.</p>
+
+<h2>Szöveg formázása</h2>
+<p>A dokumentum fölötti sávon a címsorszint, a félkövér, a dőlt, a listák, hivatkozások, táblázatok és blokkok vannak. A gomb világít, ha a kurzor abban van, amit létrehoz, és újbóli használatra leveszi a formázást. A(z) <b>Nézet &gt; Markdown Formatting Bar</b> elrejti.</p>
+
+<h2 id="font">A dokumentum betűtípusa</h2>
+<p>A formázósávon, a címsorszint melletti betűtípuslista az egész dokumentumnak saját betűtípust ad, például talpas betűt egy hosszú szöveghez. Ez a <a href="/docs/customize/fonts/">Gépház &gt; Fonts</a> listája kereséssel, szűrőkkel és előnézettel, a tetején a nemrég választott betűtípusokkal. A kód egyenközű betűtípusban marad: a szerkesztőében, ha az ilyen.</p>
+<p>A NotepadEX megjegyzi minden fájl betűtípusát. Maga a fájl nem változik, és a többi dokumentum megtartja a sajátját. A visszatéréshez válassza az <b>(editor font)</b> elemet. A webalkalmazásban nincs lista, mert a böngészők nem engedik a betűtípusai olvasását.</p>
+
+<p>Minden parancs megvan a(z) <b>Szerkesztés &gt; Markdown</b> menüben, a helyi menüben és a <a href="/docs/customize/title-bar-and-palette/">parancspalettán</a> is: írja be: <code>Markdown:</code>. Itt lábjegyzetet, kiemelő blokkot vagy tartalomjegyzéket is készíthet, és újraszámozhat egy listát.</p>
+<p>Amíg az élő Markdown-szerkesztés be van kapcsolva, ezek a billentyűk Markdown-dokumentumban működnek. Más dokumentumokban azt teszik, amit a Notepad++-ban, és a billentyűparancs-összerendelésekben más parancsnak adott billentyű azé a parancsé marad.</p>
+<table>
+<thead><tr><th>Billentyű</th><th>Mit csinál</th></tr></thead>
+<tbody>
+<tr><td><kbd>Ctrl+B</kbd></td><td>Félkövér</td></tr>
+<tr><td><kbd>Ctrl+I</kbd></td><td>Dőlt</td></tr>
+<tr><td><kbd>Ctrl+E</kbd></td><td>Soron belüli kód</td></tr>
+<tr><td><kbd>Ctrl+K</kbd></td><td>Hivatkozás</td></tr>
+<tr><td><kbd>Ctrl+1</kbd>–<kbd>Ctrl+6</kbd></td><td>1–6. szintű címsor</td></tr>
+</tbody>
+</table>
+
+<h2>Listák, idézetek és táblázatok</h2>
+<ul>
+<li>Az <kbd>Enter</kbd> folytatja a listát, feladatlistát vagy idézetet. Üres elemnél befejezi a listát. A(z) <kbd>Shift+Enter</kbd> új sort kezd ugyanabban az elemben.</li>
+<li>A(z) <kbd>Tab</kbd> és a(z) <kbd>Shift+Tab</kbd> beljebb és kijjebb viszi az elemet, az alatta lévőkkel. A számozott listák újraszámozódnak.</li>
+<li>Táblázatban a(z) <kbd>Tab</kbd> a következő cellára, az <kbd>Enter</kbd> az alatta lévőre lép. Az utolsó sor után újat ad hozzá.</li>
+<li>Kijelölt szövegre illesztett webcím hivatkozást készít belőle.</li>
+<li>Kijelölt szöveggel írja be a(z) <code>*</code>, <code>_</code>, <code>~</code>, <code>=</code>, <code>$</code> vagy <code>`</code> jelet, hogy a szöveg köré kerüljön.</li>
+</ul>
+<p>Az utolsó és a táblázat <kbd>Enter</kbd> billentyűje kivételével az élő Markdown-szerkesztés kikapcsolva is működik.</p>
+<p>Ha inkább a szöveg mellett szeretné látni a megjelenített dokumentumot, használja a <a href="/docs/files/markdown-preview/">Markdown-előnézetet</a>. A táblázatparancsokhoz lásd: <a href="/docs/files/csv-tables/#markdown-tables">Markdown-táblázatok</a>.</p>

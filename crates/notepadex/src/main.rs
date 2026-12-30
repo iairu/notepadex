@@ -172,6 +172,7 @@ mod lang_prefs;
 mod leaks;
 #[cfg(not(target_arch = "wasm32"))]
 mod leaving;
+mod line_notes;
 mod links;
 mod live_blocks;
 mod live_images;
@@ -391,6 +392,10 @@ fn main() -> eframe::Result {
     foreign::begin();
     // the process that reads pictures, PDFs and Office files: shut in before anything else
     if let Some(code) = apart::run_if_asked() {
+        std::process::exit(code);
+    }
+    // the process that reads SQLite files: shut in as well
+    if let Some(code) = nex_db::run_if_asked() {
         std::process::exit(code);
     }
     // the process that decodes a video: shut in as well, on Windows

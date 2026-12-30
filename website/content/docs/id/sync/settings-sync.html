@@ -1,0 +1,26 @@
+<!--
+title: Settings Sync
+seo: Sinkronkan pengaturan antarperangkat
+description: Jaga Preferensi, pintasan keyboard, makro, tema, dan bahasa buatan pengguna tetap sama di setiap perangkat, lewat Dropbox, Google Drive, OneDrive.
+-->
+<p>Cloud Sync menyimpan dokumen terbuka di setiap perangkat. <b>Settings Sync</b> melakukan hal yang sama untuk cara NotepadEX disiapkan: Preferensi, pintasan keyboard, tema, dan bahasa buatan pengguna Anda berpindah lewat akun Dropbox, Google Drive, atau OneDrive yang sama, dan perubahan di satu perangkat sampai ke yang lain dalam hitungan detik, tanpa memulai ulang.</p>
+<figure><img src="/docs-img/settings-sync.webp" alt="Jendela Cloud Sync pada perangkat tertaut, dengan kotak centang di bawah Settings Sync untuk apa yang berpindah ke perangkat lain"><figcaption>Settings Sync, di bagian bawah jendela Cloud Sync.</figcaption></figure>
+
+<h2 id="turn-on">Menyalakan Settings Sync</h2>
+<ol class="steps" data-howto="Menyinkronkan pengaturan NotepadEX antarperangkat">
+<li>Tautkan layanan di <b>Pengaturan &gt; Cloud Sync...</b>, seperti dijelaskan di <a href="/docs/sync/dropbox-sync/">Sinkronisasi Dropbox</a> atau <a href="/docs/sync/google-drive-onedrive/">Google Drive dan OneDrive</a>.</li>
+<li>Di bawah <b>Settings Sync</b> di jendela yang sama, centang apa yang dijaga sama di setiap perangkat.</li>
+<li>Lakukan hal yang sama di perangkat lain, yang tertaut ke akun yang sama.</li>
+</ol>
+<p>Saat sesuatu dinyalakan pertama kali, salinan yang sudah ada di awan menggantikan yang ada di perangkat ini. Jadi nyalakan dulu di perangkat yang pengaturannya ingin Anda pertahankan: ia mengunggahnya, dan setiap perangkat yang menyalakannya sesudahnya mengambilnya. Sejak itu, perubahan terbaru yang menang.</p>
+
+<h2 id="what">Apa yang bisa disinkronkan</h2>
+<ul>
+<li><b>Preferences and View settings</b>: <code>config.xml</code>, semua yang diingat dialog Preferensi dan menu Tampilan. Folder pengaturan yang dipilih di <b>Preferensi &gt; Awan &amp; Tautan</b> milik tiap perangkat dan tidak ikut.</li>
+<li><b>Keyboard shortcuts, macros, Run commands and snippets</b>: <code>shortcuts.xml</code>, seperti ditulis Peta Pintasan, dan <code>snippets.json</code>.</li>
+<li><b>Themes and Style Configurator changes</b>: <code>stylers.xml</code> dan berkas di folder <code>themes</code>.</li>
+<li><b>User-defined languages</b>: <code>userDefineLang.xml</code> dan folder <code>userDefineLangs</code>.</li>
+<li><b>Profiles</b>: profil pengaturan yang Anda buat di <b>Pengaturan &gt; Profiles</b>, masing-masing dengan pengaturannya. Kotak di atas berkaitan dengan profil Default. Profil mana yang dipakai sebuah perangkat, dan folder yang diikat ke satu, tetap di perangkat.</li>
+<li><b>Open documents and sessions</b>: aktif secara bawaan, seperti Cloud Sync selama ini. Hapus centang untuk hanya menyinkronkan pengaturan di perangkat ini: dokumennya tetap untuk dirinya, dan dokumen perangkat lain tidak terbuka di sini.</li>
+</ul>
+<p>Pengaturan ada di folder <code>settings</code> di samping dokumen, di folder milik NotepadEX di akun Anda. Mematikan sesuatu menghentikan perangkat ini mengirim dan mengambilnya; salinan di awan tetap untuk perangkat lain. Dengan cara yang sama, tema atau bahasa yang dihapus di satu perangkat tetap ada di yang lain, dan kembali ke perangkat pertama hanya bila perangkat lain mengubahnya.</p>

@@ -30,6 +30,8 @@
 mod adapter;
 #[cfg(all(target_os = "linux", target_env = "gnu"))]
 pub mod disk;
+#[cfg(all(target_os = "linux", target_env = "gnu"))]
+pub mod faults;
 mod journal;
 mod kill;
 mod life;

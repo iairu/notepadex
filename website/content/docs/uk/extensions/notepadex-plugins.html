@@ -1,0 +1,41 @@
+<!--
+title: Плагіни NotepadEX
+seo: Плагіни NotepadEX для всіх платформ
+description: Установлюйте власні плагіни NotepadEX у пісочниці (Windows, macOS, Linux і вебзастосунок), вирішуйте, що вони можуть, або напишіть свій на Rust.
+-->
+<p>Плагін NotepadEX — це один файл <code>.wasm</code>, що працює у Windows, macOS, Linux і вебзастосунку. Він може додавати команди, пункти меню, панелі, позначки в редакторі та налаштування. Він працює в пісочниці й може лише те, що ви дозволите.</p>
+<figure><img src="/docs-img/notepadex-plugins.webp" alt="Вікно NotepadEX Plugins із кнопками Install Plugin, Install the Sample, Reload і Write a Plugin"><figcaption>Вікно NotepadEX Plugins перед першим плагіном.</figcaption></figure>
+
+<h2>Установлення плагіна</h2>
+<ol class="steps">
+<li>Виберіть <b>Плагіни &gt; NotepadEX Plugins...</b> і натисніть <b>Install Plugin...</b>.</li>
+<li>Виберіть файл <code>.wasm</code>. NotepadEX покаже, чого просить плагін.</li>
+<li>Зніміть позначки з того, чого не хочете давати, і натисніть <b>Allow and Turn On</b>. До того нічого з плагіна не запускається.</li>
+</ol>
+<p><b>Install the Sample</b> установлює TODO Lens, який підсвічує TODO і FIXME та перелічує їх на панелі.</p>
+
+<h2>Дозволи</h2>
+<table>
+<thead><tr><th>Дозвіл</th><th>Що може плагін</th></tr></thead>
+<tbody>
+<tr><td><code>documents:read</code></td><td>Читати відкриті документи, але ніколи захищені паролем</td></tr>
+<tr><td><code>documents:write</code></td><td>Змінювати відкриті документи та створювати нові</td></tr>
+<tr><td><code>workspace:read</code></td><td>Переглядати та читати файли в теках Explorer</td></tr>
+<tr><td><code>workspace:write</code></td><td>Створювати та перезаписувати там файли</td></tr>
+</tbody>
+</table>
+<p>Їх можна змінити пізніше в тому самому вікні. Оновлення, що просить більше, знову чекає на вашу відповідь. Вікно також містить налаштування та журнал кожного плагіна, вимикає чи вилучає його.</p>
+
+<h2>Написання плагіна</h2>
+<p>Плагіни пишуть на Rust із бібліотекою <code>nex-plugin</code>. Команда, яка робить виділене «гучнішим», ось така коротка:</p>
+<pre><code>impl Plugin for Shout {
+    fn command(&amp;mut self, _id: &amp;str) -&gt; Result&lt;()&gt; {
+        let doc = Document::active()?;
+        let text = doc.selected_text()?;
+        doc.replace_selection(&amp;format!("{}!", text.to_uppercase()))
+    }
+}</code></pre>
+<p><a href="{{repo}}/blob/main/docs/PLUGIN_SDK.md">Посібник із плагінів</a> крок за кроком розбирає перший плагін і перелічує все, чим може користуватися плагін.</p>
+
+<h2>Інші види доповнень</h2>
+<p>NotepadEX також приймає <a href="/docs/extensions/notepad-plus-plus-plugins/">плагіни Notepad++</a> у Windows і <a href="/docs/extensions/zed-extensions/">розширення Zed</a> у настільній програмі.</p>

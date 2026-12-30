@@ -19,6 +19,9 @@ description: Používejte NotepadEX ve Windows se soubory ve WSL: otevírejte je
 <h2>Jazykové servery</h2>
 <p>Soubor uvnitř distribuce dostane jazykové servery nainstalované <i>v dané distribuci</i>, spuštěné v ní s <code>PATH</code> vašeho přihlašovacího shellu, takže se najdou <code>~/.cargo/bin</code>, <code>~/go/bin</code> i Node z nvm. Cesty k souborům se převádějí oběma směry. Když server chybí, stavový řádek řekne, co do distribuce nainstalovat; vlastní stažené servery NotepadEX jsou programy pro Windows, proto se tam nepoužívají.</p>
 
+<h2>Ladění a testy</h2>
+<p>U projektu uvnitř distribuce běží <a href="/docs/code/debugger/#elsewhere">debugger</a> i váš program v distribuci a <a href="/docs/code/test-explorer/">Test Explorer</a> spouští a ladí testy projektu s nástroji nainstalovanými tam.</p>
+
 <h2>Terminál</h2>
 <ul>
 <li><b>Zobrazit &gt; Terminal &gt; New WSL Terminal</b> otevře shell výchozí distribuce v aktuální složce; paleta příkazů nabízí <b>New WSL Terminal (&lt;distro&gt;)</b> pro každou nainstalovanou distribuci.</li>

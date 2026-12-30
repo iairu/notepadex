@@ -1,8 +1,8 @@
 <!--
-title: Porovnání souborů
+title: Porovnání souborů a složek
 nav: Compare
-seo: Porovnání dvou souborů vedle sebe v NotepadEX
-description: Porovnejte v NotepadEX dokument s uloženým souborem, jiným dokumentem, schránkou, souborem nebo posledním commitem, vedle sebe se změnami po slovech.
+seo: Porovnání souborů a složek a sloučení tří verzí
+description: Porovnávejte v NotepadEX soubory i celé složky vedle sebe, kopírujte změny oběma směry a slučujte tři verze: základ, obě strany a výsledek.
 -->
 <p><b>Zobrazit &gt; Compare</b> zobrazí dokument vedle jiného textu se zarovnanými řádky a barevně odlišenými rozdíly, podobně jako zobrazení rozdílů v Zed a VS Code. Není potřeba žádný plugin.</p>
 <figure><img src="/docs-img/compare.webp" alt="Dva soubory v Rustu vedle sebe: odstraněné řádky červeně vlevo, přidané řádky zeleně vpravo, změněná slova zvýrazněná a pravítko změn u pravého okraje"><figcaption>Porovnání vedle sebe se změnami po slovech.</figcaption></figure>
@@ -19,37 +19,60 @@ description: Porovnejte v NotepadEX dokument s uloženým souborem, jiným dokum
 <tr><td>Compare with Last Commit</td><td>Soubor tak, jak byl naposledy commitnut v gitu (desktop)</td></tr>
 </tbody>
 </table>
-<p>Z terminálu otevře <code>notepadex --diff old.txt new.txt</code> porovnání okamžitě, takže NotepadEX můžete použít i jako nástroj pro zobrazení rozdílů v gitu.</p>
+<p>Z terminálu otevře <code>notepadex --diff old.txt new.txt</code> porovnání hned; dvě složky se porovnají jako složky.</p>
 
 <h2>Čtení a používání porovnání</h2>
 <ul>
 <li>Druhý text je vlevo a váš dokument vpravo; <b>Swap Sides</b> strany prohodí.</li>
-<li>Odstraněné řádky jsou červené, přidané zelené, změněné řádky jsou na obou stranách se zvýrazněnými změněnými slovy a šrafované mezery stojí tam, kde jedna strana řádek nemá.</li>
+<li>Odstraněné řádky jsou červené, přidané zelené, změněné řádky jsou na obou stranách se zvýrazněnými změněnými slovy a tam, kde jedna strana řádek nemá, jsou mezery.</li>
+<li>Blok, který jen změnil místo, je na obou stranách fialový místo červeného a zeleného a má štítek jako <b>Moved to line 27</b>. Kliknutím na štítek přejdete na jeho druhé místo.</li>
 <li><b>Next Change</b> (<kbd>Alt+Down</kbd>) a <b>Previous Change</b> (<kbd>Alt+Up</kbd>) procházejí změnami; pravítko vpravo ukazuje všechny.</li>
-<li>Kliknutím na šipku mezi sloupci zkopírujete změnu z druhé strany do svého dokumentu.</li>
+<li>Kliknutím na šipku mezi sloupci zkopírujete změnu na stranu, na kterou ukazuje. Když je druhou stranou soubor, otevře se se změnou v kartě, abyste ji uložili nebo vrátili.</li>
 <li><b>Ignore Whitespace</b> a <b>Ignore Case</b> mění, co se počítá jako změna.</li>
-<li>Porovnání ukončíte klávesou <kbd>Esc</kbd> nebo příkazem <b>Close Compare</b>.</li>
+<li>Porovnání ukončíte klávesou <kbd>Esc</kbd> nebo volbou <b>Close Compare</b>.</li>
 </ul>
+
+<h2>Klasický, nebo moderní vzhled</h2>
+<p>Na konci nabídky <b>Zobrazit &gt; Compare</b> a tlačítky vpravo nahoře v porovnání si vyberete, jak má vypadat. NotepadEX si volbu pamatuje.</p>
+<ul>
+<li><b>Modern Look</b> má jemnější barvy, pruh podél změněných řádků a změny propojené mezi sloupci. Změněná slova zvýrazňuje jen tam, kde většina řádku zůstala stejná.</li>
+<li><b>Classic Look</b> má výraznější barvy, šrafované mezery a zvýrazňuje každé změněné slovo.</li>
+<li><b>Unified View</b> (Modern Look) zobrazuje jeden sloupec: řádky, které ubyly, stojí nad těmi, které přibyly, se znaky − a + na okraji. <b>Revert</b> vrátí změnu zpět. Chcete-li upravovat nebo kopírovat z druhého textu, přepněte zpět na dva sloupce.</li>
+<li><b>Hide Unchanged Lines</b> (Modern Look) ponechá jen změny a tři řádky kolem každé z nich. Kliknutím na pruh, například <b>40 unchanged lines</b>, je zobrazíte.</li>
+</ul>
+<p>Používáte-li plugin ComparePlus, <b>Modern Look</b> a <b>Classic Look</b> platí i pro jeho barvy a ikony na okraji.</p>
 
 <h2>Úpravy v porovnání</h2>
-<p>Obě strany jsou editory: klikněte do jedné a pište, rozdíly se průběžně aktualizují. Zpět, schránka i <b>Save</b> působí na stranu, ve které právě jste. Soubor, který není otevřený, se s vaší první změnou otevře na kartě. Uložený soubor, poslední commit, schránku a verze z místní historie nelze měnit, jen vybírat a kopírovat.</p>
+<p>Obě strany jsou editory: klikněte do jedné a pište a rozdíly se budou přizpůsobovat. Výběr, schránka, Zpět a Znovu fungují jako mimo porovnání a spolu s příkazy menu Úpravy a <b>Uložit</b> platí pro stranu, ve které jste. Hvězdička za názvem znamená, že tato strana má neuložené změny.</p>
+<ul>
+<li>Když je druhou stranou otevřený dokument, upravujete přímo ten.</li>
+<li>Když je to soubor, který není otevřený, s první změnou se otevře v kartě za porovnáním.</li>
+<li>Uložený soubor, poslední commit a schránku měnit nelze. Text z nich můžete vybrat a zkopírovat.</li>
+</ul>
 
 <h2>Porovnání složek</h2>
-<p><b>Zobrazit &gt; Compare &gt; Compare Folders…</b> zobrazí dvě složky vedle sebe jako jeden strom (desktop). Lišící se soubory jsou modré, soubory jen vlevo červené a jen vpravo zelené; shodné soubory jsou zpočátku skryté.</p>
+<p><b>Zobrazit &gt; Compare &gt; Compare Folders…</b> ukáže dvě složky jako jeden strom vedle sebe (desktop). V Průzkumníkovi klikněte pravým tlačítkem na složku nebo soubor a zvolte <b>Select for Compare</b>, pak klikněte pravým tlačítkem na jiný a zvolte <b>Compare with Selected</b>.</p>
 <ul>
-<li>Dvojklikem na soubor porovnáte jeho dvě verze.</li>
-<li><b>Copy to Left</b> (<kbd>Ctrl+Left</kbd>) a <b>Copy to Right</b> (<kbd>Ctrl+Right</kbd>) po potvrzení zkopírují vybrané soubory a složky; nahrazené soubory zůstanou v <a href="/docs/files/local-history/">místní historii</a>.</li>
+<li>Odlišné soubory jsou modré, soubory jen vlevo červené a jen vpravo zelené. Tlačítky nahoře zobrazíte nebo skryjete jednotlivé druhy; shodné soubory jsou zpočátku skryté.</li>
+<li>Dvojklikem na soubor (nebo klávesou <kbd>Enter</kbd>) porovnáte jeho dvě verze a tam můžete kopírovat jednotlivé změny oběma směry.</li>
+<li><b>Copy to Left</b> (<kbd>Ctrl+Left</kbd>) a <b>Copy to Right</b> (<kbd>Ctrl+Right</kbd>) kopírují vybrané soubory a složky. Nejdřív se program zeptá a nahrazené soubory jdou do Koše. Soubory, které jsou jen na druhé straně, zůstanou.</li>
+<li>Po kliknutí pravým tlačítkem jsou k dispozici <b>Delete Left</b> a <b>Delete Right</b>, které přesouvají soubory do Koše.</li>
+<li><b>Leave out</b> určuje soubory a složky, které se mají vynechat, se znaky <code>*</code> a <code>?</code>, oddělené znakem <code>;</code>. <b>Ignore Line Endings</b> považuje texty, které se liší jen konci řádků Windows a Unix, za shodné.</li>
 </ul>
 
-<h2>Třícestné slučování</h2>
-<p>Editor slučování ukazuje vedle sebe aktuální verzi, společný základ a příchozí verzi a pod nimi výsledek v běžném editoru. Otevřete ho přes <b>Zobrazit &gt; Compare &gt; Three-Way Merge…</b>, nebo tlačítkem <b>Merge</b> v <a href="/docs/code/git/">panelu Git</a>.</p>
+<h2>Sloučení tří verzí</h2>
+<p>Editor slučování ukazuje vedle sebe aktuální verzi, společný základ a příchozí verzi a pod nimi výsledek v normálním editoru. Otevřete ho přes <b>Zobrazit &gt; Compare &gt; Three-Way Merge…</b>, nebo u souboru s konflikty v gitu přes <b>Merge</b> v <a href="/docs/code/git/">panelu Git</a>.</p>
 <ul>
-<li>Změny provedené jen na jedné straně už ve výsledku jsou. U konfliktu zaškrtněte <b>Current</b>, <b>Incoming</b> nebo <b>Base</b>; zaškrtnutím obou stran ponecháte obě.</li>
-<li>Do výsledku můžete i psát. <b>Complete Merge</b> ho uloží, jakmile nezbývá žádný konflikt, a soubor v gitu označí jako vyřešený.</li>
+<li>Změny, které udělala jen jedna strana, už jsou ve výsledku; chcete-li některou vynechat, zrušte její zaškrtnutí.</li>
+<li>U konfliktu zaškrtněte <b>Current</b>, <b>Incoming</b> nebo <b>Base</b>. Zaškrtnutím obou stran se ponechají obě, v pořadí, v jakém jste je zaškrtli. <b>Combine</b> se objeví, když obě strany změnily různá slova na týchž řádcích.</li>
+<li>Do výsledku můžete také psát a Zpět funguje na všechno.</li>
+<li><kbd>Alt+Down</kbd> a <kbd>Alt+Up</kbd> přejdou na další a předchozí konflikt. <b>More</b> použije jednu stranu pro všechny otevřené konflikty, skryje základ nebo začne znovu.</li>
+<li><b>Complete Merge</b> uloží výsledek, jakmile nezbývá žádný konflikt, a v gitu označí soubor jako vyřešený.</li>
 </ul>
+<p>Z terminálu: <code>notepadex --merge current.txt incoming.txt base.txt result.txt</code>. Základ a výsledek lze vynechat.</p>
 
 <h2>Použití z gitu</h2>
-<p><b>Zobrazit &gt; Git &gt; Use NotepadEX as Git's Merge Tool…</b> nastaví git tak, že <code>git mergetool</code> otevírá editor slučování a <code>git difftool</code> porovnává soubory a složky.</p>
+<p><b>Zobrazit &gt; Git &gt; Use NotepadEX as Git's Merge Tool…</b> ukáže nastavení, která přidá do vaší globální konfigurace gitu, a nastaví je. Pak <code>git mergetool</code> otevře každý soubor s konflikty v editoru slučování, <code>git difftool</code> porovná soubory a <code>git difftool --dir-diff</code> porovná složky. Každé se otevře ve vlastním okně; když ho zavřete bez dokončení sloučení, git se dozví, že soubor není vyřešený.</p>
 
 <h2>Porovnání se starší verzí</h2>
-<p><a href="/docs/files/local-history/">Místní historie</a> uchovává dřívější uložení každého souboru. <b>Soubor &gt; Local History &gt; Compare with Previous Version</b> porovná dokument s předposledním uložením.</p>
+<p>Chcete-li porovnávat se staršími verzemi, mějte své soubory <a href="/docs/files/local-history/">v gitu</a>.</p>

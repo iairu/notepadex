@@ -1,0 +1,67 @@
+<!--
+title: Diagramy UMLet
+seo: Diagramy UMLet: kreslení UML a soubory .uxf
+description: Kreslete v NotepadEX diagramy tříd, sekvencí, stavů a další, popisujte prvky textem, otevírejte soubory .uxf a exportujte do SVG, PDF či PNG.
+-->
+<p>NotepadEX otevírá soubory <code>.uxf</code> z <a href="https://www.umlet.com">UMLet</a> jako diagramy a ukládá je tak, že je UMLet znovu otevře. <b>Soubor &gt; New UMLet Diagram</b> založí nový. Java není potřeba.</p>
+<p>I to, co dělá UMLet rychlým, tu je: prvky berete z palety a popisujete je prostým textem, bez dialogů.</p>
+<figure><img src="/docs-img/umlet-diagram.webp" alt="Diagram tříd v NotepadEX s paletou prvků a textem vybrané třídy vedle" width="1400" height="860" loading="lazy"><figcaption>Diagram, paleta prvků a text vybrané třídy.</figcaption></figure>
+
+<h2>Kreslení diagramu</h2>
+<table>
+<thead><tr><th>Udělejte toto</th><th>Chcete-li</th></tr></thead>
+<tbody>
+<tr><td>Poklepejte na prvek palety, nebo ho přetáhněte</td><td>Přidá ho do diagramu</td></tr>
+<tr><td>Přetáhněte prvek</td><td>Posouvá se po mřížce; vazby na něm ho následují, nebo s podrženým <kbd>Shift</kbd> zůstanou</td></tr>
+<tr><td>Táhněte za okraj nebo roh vybraného prvku</td><td>Změní jeho velikost</td></tr>
+<tr><td>Přetáhněte konec vazby na okraj prvku</td><td>Připojí ji tam</td></tr>
+<tr><td>Táhněte za čáru vazby</td><td>Ohne ji; narovnáním ohyb odstraníte</td></tr>
+<tr><td>Táhněte za čtvereček uprostřed vazby</td><td>Přesune ji celou</td></tr>
+<tr><td>Poklepejte na prvek diagramu, <kbd>Ctrl+D</kbd></td><td>Zduplikuje ho</td></tr>
+<tr><td><kbd>Ctrl</kbd> a kliknutí, <kbd>Ctrl</kbd> a tažení po pozadí</td><td>Vybere více, nebo vybere obdélníkem</td></tr>
+<tr><td><kbd>G</kbd>, <kbd>U</kbd></td><td>Seskupí a zruší seskupení výběru</td></tr>
+<tr><td><kbd>Enter</kbd></td><td>Přejde k textu vybraného prvku</td></tr>
+<tr><td>Šipky, <kbd>Delete</kbd></td><td>Jemně posune nebo smaže výběr</td></tr>
+<tr><td>Tažení pozadí, <kbd>Ctrl</kbd> a kolečko</td><td>Posun po ploše, přiblížení</td></tr>
+<tr><td><kbd>Ctrl+F</kbd></td><td>Hledání textu v diagramu</td></tr>
+</tbody>
+</table>
+<p>Pravé kliknutí nabízí barvy, zarovnání, vrstvy a schránku. Vyjmout, kopírovat, vložit, zpět a znovu fungují jako v editoru.</p>
+
+<h2>Popis prvků textem</h2>
+<p>Pole vpravo dole obsahuje text vybraného prvku. Každý řádek se v něm zobrazí a některé řádky mají význam:</p>
+<table>
+<thead><tr><th>Řádek</th><th>Co dělá</th></tr></thead>
+<tbody>
+<tr><td><code>--</code></td><td>Čára napříč třídou mezi názvem, atributy a operacemi</td></tr>
+<tr><td><code>*bold*</code>, <code>/italic/</code>, <code>_underlined_</code></td><td>Styl textu</td></tr>
+<tr><td><code>bg=yellow</code>, <code>fg=#3355ff</code></td><td>Barvy, názvem nebo jako <code>#RRGGBB</code></td></tr>
+<tr><td><code>lt=&lt;&lt;-</code></td><td>Čára vazby a její konce: <code>&lt;-</code> šipka, <code>&lt;&lt;-</code> dědičnost, <code>&lt;&lt;&lt;&lt;-</code> agregace, <code>&lt;&lt;&lt;&lt;&lt;-</code> kompozice, <code>&lt;.</code> čárkovaná</td></tr>
+<tr><td><code>m1=0..n</code>, <code>r1=owner</code></td><td>Násobnost a role na začátku vazby; <code>m2</code> a <code>r2</code> na jejím konci</td></tr>
+<tr><td><code>lw=2</code>, <code>fontsize=18</code>, <code>halign=left</code></td><td>Tloušťka čáry, velikost textu, zarovnání</td></tr>
+<tr><td><code>style=autoresize</code></td><td>Prvek je velký jako jeho text</td></tr>
+<tr><td><code>layer=2</code></td><td>Prvky vyšších vrstev jsou nahoře</td></tr>
+</tbody>
+</table>
+<p><b>+ Property</b> je všechny vypíše pro vybraný prvek a <kbd>Ctrl+Space</kbd> dokončí tu, kterou píšete. Když není nic vybrané, pole obsahuje poznámky diagramu; <code>fontsize=</code> v nich změní celý jeho text.</p>
+
+<h2>Palety</h2>
+<p>Seznam nad paletou jich má 18: třídy, případy užití, aktivity, sekvence, stavy, balíčky, nasazení, vývojové diagramy, grafy a další. Chcete-li prvky diagramu uchovat pro jiné diagramy, vyberte je a v nabídce po kliknutí pravým tlačítkem zvolte <b>Add to My Palette</b>. Na desktopu se jako palety zobrazují i soubory <code>.uxf</code> ve složce <code>umlet-palettes</code> ve složce nastavení NotepadEX.</p>
+
+<h2>Export a tisk</h2>
+<p><b>Export</b> nad diagramem ho uloží jako SVG, PDF, PNG, JPEG, GIF, BMP nebo EPS a <b>Copy as Picture</b> ho vloží do schránky. <b>Soubor &gt; Tisk</b> diagram vytiskne, přizpůsobený stránce. Ve Windows se otevře jako PDF, ze kterého tisknete.</p>
+<p>Příkazový řádek převádí soubory bez otevření okna, s přepínači, které má UMLet:</p>
+<pre><code>notepadex -action=convert -format=pdf -filename="*.uxf"
+notepadex -action=convertoverwrite -format=svg -filename=shop.uxf -output=docs/shop.svg</code></pre>
+
+<h2 id="convert">Převod do jiného formátu</h2>
+<p><b>Convert</b> nad diagramem z něj v nové kartě udělá kresbu Excalidraw, diagram draw.io nebo plátno. Stejné tlačítko v nich udělá diagram UMLet. Viz <a href="/docs/files/excalidraw-and-drawio/#convert">co se přenese</a>.</p>
+
+<h2>Dobré vědět</h2>
+<ul>
+<li>Diagram se zobrazuje v barvách vašeho motivu, i tam, kde má prvek barvu jako <code>bg=yellow</code>. Soubor si ponechá vlastní. <b>White</b> nad diagramem je ukáže na bílé, jako při exportu.</li>
+<li><b>Open as Text</b> ukáže XML souboru. Vracení a ukládání fungují jako u každého jiného souboru.</li>
+<li>Text může být o něco užší nebo širší než v UMLet, který ho měří jinými písmy.</li>
+<li>Prvky s vlastním kódem v Javě se vykreslí, pokud se kód drží kreslicích příkazů UMLet.</li>
+</ul>
+<p>Inspirací pro tento editor je UMLet. Kód je vlastní kód NotepadEX; uvedení autorů je v <b>? &gt; About UMLet</b>.</p>

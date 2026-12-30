@@ -2,10 +2,254 @@
 title: Có gì mới trong NotepadEX
 nav: Có gì mới
 seo: Có gì mới trong NotepadEX
-description: Những thay đổi mới nhất của NotepadEX: v0.2.9 mang đến tài liệu này, Integrations và Submit Feedback; v0.2.8 có tác vụ, trình định dạng, lịch sử cục bộ và PDF.
+description: Thay đổi mới nhất của NotepadEX theo phiên bản: workspace có tên, sửa PDF, chữ nét hơn, tự sao lưu, hoàn tác sau khởi động lại và hơn nữa.
 -->
 <p>NotepadEX phát triển rất nhanh: hầu như ngày nào cũng có phiên bản mới. Ghi chú đầy đủ của mọi phiên bản có trên <a href="{{repo}}/releases">trang Releases</a> trên GitHub, còn những bước tiến lớn hơn có trên <a href="/news/">trang Tin tức</a>.</p>
 <p>NotepadEX báo cho bạn trên thanh trạng thái khi có phiên bản mới; xem <a href="/docs/getting-started/updating/">Cập nhật</a>.</p>
+
+<h2 id="v0-6-19">Phiên bản 0.6.19</h2>
+<ul>
+<li><a href="/docs/files/workspace-and-projects/#saved-workspaces">Workspace có tên</a>: <b>Tệp &gt; Workspaces</b> lưu các tệp đang mở, khung nhìn, bảng và thư mục, rồi đưa chúng trở lại. Không cần thư mục.</li>
+<li><a href="/docs/editing/bookmarks-and-highlighting/#partial-opacity">Hiển thị văn bản đã commit hoặc đã lưu mờ đi</a>, để phần bạn đã đổi nổi bật.</li>
+<li><a href="/docs/customize/toolbar-and-tab-bar/#menu-status">Một đám mây nhỏ trên thanh trạng thái</a> cho biết đồng bộ đám mây đang thế nào.</li>
+<li><a href="/docs/files/markdown-preview/">Bản xem trước Markdown</a> và in ấn hiển thị callout, tô sáng, thẻ và liên kết ghi chú như Live Markdown Editing, và bảng có đường kẻ.</li>
+<li><a href="/docs/code/git/">Bảng Git</a> hiển thị kho của thư mục đang mở kể cả khi tệp đang xem không thuộc kho nào, và đề nghị tạo kho.</li>
+<li><kbd>Ctrl+C</kbd> trong <a href="/docs/files/image-and-pdf-viewers/#images">trình xem ảnh</a> sao chép hình.</li>
+<li>macOS: thanh tiêu đề có các nút cửa sổ của hệ thống. Linux: <b>Sở thích &gt; KHÁC</b> cài lệnh <code>notepadex</code> và <code>nex</code>.</li>
+</ul>
+
+<h2 id="v0-6-18">Phiên bản 0.6.18</h2>
+<ul>
+<li>Windows: chữ và biểu tượng sắc nét ở mọi tỷ lệ, và <a href="/docs/customize/fonts/">Smooth font</a> chọn cách làm mịn chữ.</li>
+<li>Thanh thẻ: một mũi tên liệt kê mọi thẻ khi chúng không vừa một dòng.</li>
+<li>Terminal: <kbd>Ctrl</kbd> cùng con lăn đổi cỡ chữ.</li>
+<li>Linux: <a href="/docs/getting-started/install/">Settings &gt; Add to Applications Menu</a> thêm AppImage hoặc chương trình đã giải nén.</li>
+<li>Cloud Sync hiện thanh tiến độ khi bạn đăng nhập, và không còn dừng trước lần đồng bộ đầu.</li>
+<li>Bản cập nhật bị ngắt khi đang tải sẽ tiếp tục ở lần khởi động sau.</li>
+</ul>
+
+<h2 id="v0-6-17">Phiên bản 0.6.17</h2>
+<ul>
+<li><a href="/docs/files/image-and-pdf-viewers/#pdf-edit">Sửa PDF</a>: đổi chữ, hình và trang, và vẽ.</li>
+<li>Tìm và Thay thế tô sáng mọi chỗ khớp khi bạn gõ, và có thể là <a href="/docs/search/find-and-replace/#inline">một thanh nhỏ phía trên văn bản</a>.</li>
+<li><a href="/docs/ai/inline-assist-and-completions/">Trợ lý tại chỗ</a> hiển thị thay đổi trong tài liệu trước khi bạn chấp nhận, và dùng được tác tử bên ngoài.</li>
+<li><a href="/docs/editing/wrap-folding-and-symbols/">Center Wrapped Text</a> đặt tài liệu xuống dòng tự động vào giữa cửa sổ.</li>
+<li><a href="/docs/notes/live-markdown/#font">Phông riêng cho mỗi tài liệu Markdown</a>, và <a href="/docs/customize/preferences/#frame-rate">lựa chọn tốc độ khung hình</a>.</li>
+</ul>
+
+<h2 id="v0-6-16">Phiên bản 0.6.16</h2>
+<ul>
+<li>Hình, chữ viết tay, bản ghi âm và tệp khác trong ghi chú <a href="/docs/sync/dropbox-sync/">được đồng bộ cùng ghi chú</a>, mỗi cái tối đa 50 MB.</li>
+<li>macOS: phím tắt <a href="/docs/customize/keyboard-shortcuts/#mac">dùng Cmd</a>.</li>
+<li>Thanh menu có thể tự ẩn, và <a href="/docs/customize/preferences/#menu-bar">Alt chuyển bàn phím đến nó được</a>.</li>
+<li>Cửa sổ mở ở đúng chỗ và cỡ cũ.</li>
+</ul>
+
+<h2 id="v0-6-15">Phiên bản 0.6.14 và 0.6.15</h2>
+<ul>
+<li><a href="/docs/customize/accessibility/#seeing">Interface Zoom</a> phóng to hoặc thu nhỏ menu, thẻ, bảng và hộp thoại, từ 50% đến 300%.</li>
+<li>Video trong Markdown phát được, dạng MP4 và WebM.</li>
+<li>Power Mode Effects: tia lửa, pháo hoa và hơn nữa khi gõ, mặc định tắt.</li>
+<li>Xuống dòng tự động, đồng bộ đám mây, đĩa chậm và plugin Notepad++ không còn làm đứng cửa sổ, và tệp JSON, HTML, PHP, XML lớn tốn bộ nhớ ít hơn nhiều.</li>
+</ul>
+
+<h2 id="v0-6-13">Phiên bản 0.6.13</h2>
+<ul>
+<li><a href="/docs/files/printing/">Cửa sổ Print có xem trước</a>, cũng lưu mọi loại tệp thành PDF.</li>
+<li><a href="/docs/files/sessions-and-backup/#automatic-backups">Tự sao lưu mã hóa</a> mỗi ngày hoặc mỗi tuần.</li>
+<li><a href="/docs/files/password-protected-files/#hide">Che mật khẩu và khóa</a> trên màn hình, và đánh dấu ký tự vô hình, đảo chiều, trông giống nhau trong mã.</li>
+<li><a href="/docs/sync/collaboration/#screen">Chia sẻ màn hình</a>, cùng gọi thoại và thư mục dự án dùng chung trong ứng dụng web.</li>
+<li><a href="/docs/customize/preferences/#graphics">Chọn card đồ họa</a> và cách vẽ cửa sổ.</li>
+<li><a href="/docs/customize/keyboard-shortcuts/#condition">Phím tắt theo điều kiện</a>, như chỉ trong một ngôn ngữ.</li>
+<li><a href="/docs/code/notebooks-and-repl/#packages">Gói Python còn thiếu</a> được cài bằng một cú nhấp.</li>
+<li>Hiệu ứng động và cuộn mượt mặc định tắt.</li>
+</ul>
+
+<h2 id="v0-6-12">Phiên bản 0.6.12</h2>
+<ul>
+<li><a href="/docs/files/sessions-and-backup/#undo-after-restart">Hoàn tác tiếp tục sau khi khởi động lại</a>. Các bước được lưu dạng mã hóa.</li>
+<li><a href="/docs/customize/preferences/#styles">Thiết lập ở lần khởi động đầu</a>: phím và Sở thích của trình soạn thảo bạn quen.</li>
+<li><a href="/docs/customize/preferences/#background-image">Hình phía sau văn bản</a> của trình soạn thảo.</li>
+<li>Sau khi sập nặng, NotepadEX tự khởi động lại cùng tệp của bạn, và giữ thay đổi chưa lưu ở tệp có mật khẩu.</li>
+<li>Bản cập nhật chỉ tải phần đã đổi, khoảng 19 MB thay vì 82 MB với trình cài đặt Windows.</li>
+</ul>
+
+<h2 id="v0-6-11">Phiên bản 0.6.11</h2>
+<ul>
+<li><a href="/docs/code/terminal/#programs-that-keep-running">Chương trình trong terminal vẫn chạy</a> khi NotepadEX được cập nhật, khởi động lại hoặc đã sập.</li>
+<li><a href="/docs/files/sessions-and-backup/#lock">Khóa NotepadEX</a> bằng <kbd>Ctrl+Shift+F12</kbd>, hoặc tự khóa khi bạn vắng.</li>
+<li>Material Icon Theme được tích hợp sẵn.</li>
+<li>Gõ trong tệp có dòng rất dài nhanh hơn khoảng ba lần, và ứng dụng web khởi động sau 5 MB thay vì 24 MB.</li>
+</ul>
+
+<h2 id="v0-6-10">Phiên bản 0.6.10</h2>
+<ul>
+<li><a href="/docs/editing/snippets/">Snippet của riêng bạn</a>: gõ một từ ngắn rồi nhấn <kbd>Tab</kbd> để chèn khối văn bản có chỗ cần điền. Nhập được snippet của VS Code và Zed, snippet của tiện ích Zed cũng dùng được.</li>
+<li><a href="/docs/files/sessions-and-backup/#automatic-saving">Lưu tự động</a>: tệp tự lưu sau khi ngừng gõ và khi bạn chuyển đi, ở mọi thư mục hoặc chỉ thư mục bạn chọn. Tắt cho đến khi bạn bật, và hỏi trước khi ghi đè thay đổi của chương trình khác.</li>
+<li><a href="/docs/files/live-preview/">Xem trước trực tiếp trang web</a>: trang HTML trong trình duyệt cập nhật khi bạn gõ, kèm CSS, JavaScript, và mở trên điện thoại nếu bạn cho phép.</li>
+<li><a href="/docs/files/tasks-and-kanban/#reminders">Nhắc việc</a>: đặt giờ cho việc và nhận thông báo có <b>Done</b> và <b>Snooze</b>. Việc đến hạn hôm nay được liệt kê khi NotepadEX khởi động.</li>
+<li><a href="/docs/notes/daily-notes-and-templates/#quick-note">Ghi chú nhanh</a>: <kbd data-fixed="">Ctrl+Alt+Shift+M</kbd> trong bất kỳ chương trình nào mở một cửa sổ nhỏ, những gì bạn gõ vào ghi chú ngày hôm nay, Scratchpad hoặc công việc.</li>
+<li><a href="/docs/editing/wrap-folding-and-symbols/#window-modes">Chế độ Zen và chế độ máy chữ</a>: phủ đầy màn hình chỉ bằng văn bản, và giữ dòng đang gõ ở giữa cửa sổ.</li>
+<li><a href="/docs/customize/fonts/">Chọn phông theo dáng vẻ</a>: mọi phông được liệt kê bằng chính chữ của nó, có tìm kiếm, bộ lọc và xem trước. Phông trình soạn thảo giờ ở <b>Sở thích &gt; Fonts</b>.</li>
+<li><a href="/docs/files/excalidraw-and-drawio/">Sơ đồ có màu của chủ đề</a>, trong tệp draw.io, Excalidraw và <a href="/docs/files/umlet-diagrams/">UMLet</a>. Tệp giữ màu riêng.</li>
+<li><a href="/docs/extensions/themes-and-icon-themes/">Chủ đề biểu tượng Zed</a> tô màu mọi biểu tượng: thanh công cụ, thẻ, Explorer và Danh sách hàm. Chủ đề từng hiện trang trắng cho nhiều loại tệp giờ hiện biểu tượng.</li>
+<li><a href="/docs/files/csv-tables/">CSV Table View mở ngay trong thẻ của tệp</a>, thay cho văn bản, với thanh cuộn luôn hiện. Sổ Excel mở theo cùng cách.</li>
+<li><a href="/docs/files/image-and-pdf-viewers/#pdf-review">Hình thu nhỏ trang trong trình xem PDF</a>: ảnh nhỏ của các trang trong bảng bên trái, cạnh Contents và Comments.</li>
+<li><a href="/docs/files/workspace-and-projects/#restricted-mode">Chế độ hạn chế</a> áp dụng cả cho terminal và notebook, và mã của dự án không kết nối trang nào cho đến khi bạn cho phép.</li>
+<li><a href="/docs/extensions/notepad-plus-plus-plugins/#limits">Giới hạn những gì plugin Notepad++ được mở</a>, và nó kết nối trang nào.</li>
+<li><a href="/docs/extensions/zed-extensions/#updates">Xem bản cập nhật tiện ích Zed thay đổi gì</a> trước khi cài, và quay về bản trước.</li>
+<li><a href="/docs/files/image-and-pdf-viewers/#protection">Tệp Word, EPUB, HTML và Excel</a> được đọc trong tiến trình bị khóa chặt vốn đã đọc hình và PDF.</li>
+<li><a href="/docs/search/find-in-files/#big-projects">Find in Files</a> nhanh hơn khoảng năm lần với từ có trong đa số tệp, và danh sách hàng triệu kết quả cuộn mượt.</li>
+<li><a href="/docs/files/windows-and-tabs/#sleeping-tabs">Nhiều thẻ mở tốn ít bộ nhớ hơn</a>: mọi thẻ chung một giới hạn, thẻ bạn xem lâu nhất về trước nhường chỗ đầu tiên.</li>
+<li>Lưu, so sánh, hoàn tác trong tài liệu lớn và chuyển thẻ không còn làm cửa sổ khựng lại.</li>
+<li><a href="/docs/code/language-servers/">Máy chủ ngôn ngữ và Prettier</a> được đề nghị trên thanh trạng thái, không phải trong cửa sổ đè lên tài liệu.</li>
+<li>Cửa sổ mở ngay, kể cả khi tài liệu dài còn đang đọc, và biến mất ngay khi bạn đóng. Phần còn lại, như lần đồng bộ đám mây cuối, chạy ở nền, và bạn mở lại NotepadEX được trong lúc đó.</li>
+<li><a href="/docs/help/troubleshooting/#freeze">Báo cáo treo</a> cho biết NotepadEX treo ở đâu. Chúng ở lại trên máy bạn.</li>
+<li>Mất điện ngay sau khi lưu hoặc trong khi Replace in Files không còn làm mất văn bản.</li>
+<li>Đã sửa: thay đổi chủ đề Zed trong Cấu hình kiểu dáng được lưu, menu con không còn che menu chứa nó, và trong Live Markdown Editing dòng đứng yên khi con trỏ đến.</li>
+</ul>
+
+<h2 id="v0-6-9">Phiên bản 0.6.9</h2>
+<ul>
+<li><a href="/docs/ai/inline-assist-and-completions/#built-in">Gợi ý AI</a> và <a href="/docs/search/search-by-meaning/">Tìm theo ý nghĩa</a> không cần Ollama: một mô hình nhỏ chạy bên trong NotepadEX và hoạt động ngoại tuyến. Chỉ tải khi bạn yêu cầu.</li>
+<li><a href="/docs/search/find-in-files/#big-projects">Tìm nhanh hơn trong dự án lớn</a>: Find in Files chỉ mở tệp có thể chứa kết quả, và Go to File liệt kê tới 500.000 tệp.</li>
+<li><a href="/docs/files/workspace-and-projects/#restricted-mode">Chế độ hạn chế</a>: tác vụ, kiểm thử, gỡ lỗi trong thư mục bạn không tin cậy chạy mà không truy cập được tệp khác. <b>Chạy &gt; Restricted Mode</b> bật cho dự án bất kỳ.</li>
+<li><a href="/docs/files/workspace-and-projects/#program-access">Chương trình bị giới hạn trong dự án</a>: tác tử AI, máy chủ MCP và máy chủ ngôn ngữ không còn mở phần còn lại của tệp. File &gt; Program Access cho phép thêm. Trên Windows, thiết lập ở đó trước.</li>
+<li><a href="/docs/files/image-and-pdf-viewers/#protection">Hình và PDF độc hại bị nhốt</a>: ứng dụng máy tính đọc chúng trong tiến trình riêng không mở được tệp của bạn hay dùng internet.</li>
+<li><a href="/docs/files/workspace-and-projects/#program-sites">Chọn nơi tác tử AI kết nối</a>: giới hạn tác tử, máy chủ MCP hay máy chủ ngôn ngữ vào các trang bạn liệt kê, và xem kết nối trong <b>Tệp &gt; Program Connections</b>.</li>
+<li><a href="/docs/code/language-servers/#memory">Máy chủ ngôn ngữ không còn ăn hết bộ nhớ</a>: cái nào đi quá xa bị dừng, và <b>Tệp &gt; Helper Programs</b> cho biết mỗi cái dùng bao nhiêu.</li>
+<li>Mật khẩu và khóa trong tệp thường ở lại với bạn: mô hình AI <a href="/docs/ai/agent-panel/#hidden-secrets">nhận chỗ giữ chỗ</a>, và NotepadEX hỏi trước khi một cái vào <a href="/docs/integrations/gist-and-webhooks/">gist, cuộc chat</a> hoặc <a href="/docs/sync/collaboration/#secrets">phiên chia sẻ</a>.</li>
+<li><a href="/docs/editing/encodings-and-line-endings/#lost-characters">NotepadEX hỏi trước khi lưu làm mất ký tự</a>: văn bản mà biên mã cũ như ANSI không chứa được không còn bị lưu thành <code>?</code> mà không báo, và một cú nhấp lưu tệp dạng UTF-8.</li>
+<li><a href="/docs/code/terminal/#paste">Dán vào terminal an toàn hơn</a>: NotepadEX hiển thị văn bản và hỏi trước khi nó sẽ chạy ngay hoặc có ký tự ẩn.</li>
+<li><a href="/docs/code/databases/#dangerous">NotepadEX hỏi trước SQL nguy hiểm</a>: <code>DROP</code>, <code>TRUNCATE</code>, và <code>DELETE</code> hoặc <code>UPDATE</code> không có <code>WHERE</code>. Trên kết nối đánh dấu production, nó hỏi trước mọi thay đổi.</li>
+<li><a href="/docs/files/workspace-and-projects/#trust">NotepadEX hỏi trước khi tin một thư mục</a>: đến khi bạn đồng ý, dự án tải về không khởi chạy được trình định dạng, máy chủ ngôn ngữ hay chương trình trong thiết đặt git.</li>
+<li><a href="/docs/help/troubleshooting/#window">Chạy được không cần đồ họa tốt</a>: trên remote desktop Windows, máy ảo và driver cũ không có OpenGL, NotepadEX vẽ bằng DirectX thay vì đóng không báo.</li>
+<li><a href="/docs/extensions/zed-extensions/#permissions">Tiện ích Zed hỏi trước</a>: trước khi tải gì, gửi dữ liệu hay khởi chạy chương trình, NotepadEX cho biết đó là gì và chờ bạn trả lời.</li>
+<li><a href="/docs/code/profiler/">Trình phân tích hiệu năng</a>: chạy chương trình hoặc bài kiểm thử và xem dòng chậm trong trình soạn thảo, cùng flame graph cho biết thời gian đi đâu.</li>
+<li>Ứng dụng web an toàn hơn: khóa AI và đăng nhập Cloud Sync được <a href="/docs/ai/">mã hóa trong trình duyệt</a>, thiết đặt hỏng được khôi phục từ bản sao, và trang không chạy script nào ngoài của nó.</li>
+<li>Ghi chú an toàn hơn: hình <a href="/docs/files/markdown-preview/#web-pictures">từ web và máy chủ mạng</a> chỉ nạp khi bạn đồng ý. Trước đây, hình trong tài liệu có thể báo cho một trang rằng bạn đã mở nó, hoặc khiến Windows gửi thông tin đăng nhập cho máy chủ.</li>
+<li><a href="/docs/notes/publish-as-website/">Xuất bản ghi chú thành trang web</a>: một thư mục ghi chú thành trang web với liên kết hoạt động, tìm kiếm, đồ thị và sơ đồ, là tệp thuần cho mọi máy chủ web.</li>
+<li><a href="/docs/sync/collaboration/#let-in">Bạn được hỏi trước khi ai tham gia phiên</a> hoặc <a href="/docs/sync/collaboration/#channels">kênh</a> của bạn, và lời mời có hạn.</li>
+<li><a href="/docs/sync/encryption/">Mã hóa đầu cuối</a> mọi thứ Cloud Sync lưu, bằng mật khẩu chỉ bạn biết. Tắt cho đến khi bạn bật. NotepadEX <a href="/docs/sync/encryption/#old-files">cảnh báo khi đám mây trả về tệp cũ</a> hoặc bỏ sót tệp.</li>
+<li>Trợ lý AI cần <a href="/docs/integrations/claude-mcp/#key">khóa</a> để kết nối máy chủ MCP của NotepadEX, nên chương trình khác không đọc được tài liệu của bạn qua đó. Nếu trợ lý đã kết nối, hãy sao chép lại thiết lập của nó.</li>
+<li><a href="/docs/files/sftp/#shared-connection">Làm việc trên máy chủ nhanh hơn</a>: git và lệnh tệp trong thư mục từ xa dùng chung một kết nối, tự khôi phục, và tệp chương trình khác đổi ở đó tự hiện.</li>
+<li><a href="/docs/files/sessions-and-backup/#closed-without-saving">Tài liệu đóng không lưu</a> lấy lại được trong 7 ngày, bằng <kbd>Ctrl+Shift+T</kbd> hoặc từ menu File.</li>
+<li><a href="/docs/files/sessions-and-backup/#undo-after-restart">Hoàn tác tiếp tục sau khởi động lại</a> hoặc sập, ở tài liệu chưa lưu và tệp đã lưu.</li>
+<li><a href="/docs/files/sessions-and-backup/#encryption">Văn bản chưa lưu được mã hóa</a> trên đĩa, khóa của <a href="/docs/sync/collaboration/#channels">các kênh</a> cũng vậy.</li>
+<li><a href="/docs/files/sessions-and-backup/#master-password">Mật khẩu chính</a>: mã hóa văn bản chưa lưu và mật khẩu đã lưu cả trên máy không có keyring và trong thư mục thiết đặt di động.</li>
+<li><a href="/docs/search/structural-search/">Thay thế theo cấu trúc</a> hoàn tác được, trên mọi tệp cùng lúc, cả tệp không mở.</li>
+<li><a href="/docs/search/find-in-files/#undo">Replace in Files hoàn tác được sau khởi động lại</a> hoặc sập, trong 30 ngày.</li>
+<li><a href="/docs/files/sessions-and-backup/#move">Sao lưu mọi thứ</a> vào một tệp có mật khẩu, và khôi phục trên máy khác: thiết đặt, phiên, văn bản chưa lưu, plugin, tiện ích và mật khẩu.</li>
+<li><a href="/docs/help/troubleshooting/#safe-start">Khởi động an toàn sau lần khởi động hỏng</a>, hoặc quay về bản trước.</li>
+</ul>
+
+<h2 id="v0-6-8">Phiên bản 0.6.8</h2>
+<ul>
+<li>Local History không còn: phiên bản trước của tệp là việc của git. <a href="/docs/files/local-history/">Initialize Git Repository</a> trong menu File thiết lập thư mục và nói lý do.</li>
+<li><a href="/docs/code/github/">Merge, đóng và gắn nhãn pull request</a> không rời trình soạn thảo, và làm việc với merge request, issue của GitLab trong cùng bảng.</li>
+<li><a href="/docs/code/language-servers/#toolchains">Chọn phiên bản Node.js, Rust, Go hoặc Java</a> của từng dự án trên thanh trạng thái.</li>
+<li><a href="/docs/code/notebooks-and-repl/">Notebook</a> hiển thị bảng, chạy <a href="/docs/code/notebooks-and-repl/#widgets">widget tương tác</a>, cho mã <a href="/docs/code/notebooks-and-repl/#input">yêu cầu nhập</a>, và chạy <a href="/docs/code/notebooks-and-repl/#servers">trên máy chủ, trong container và trên máy chủ Jupyter</a>.</li>
+<li><a href="/docs/code/debugger/#elsewhere">Gỡ lỗi trên máy chủ, trong dev container và WSL</a>, cả từng bài kiểm thử. <a href="/docs/code/test-explorer/">Test Explorer</a> cũng chạy trong WSL.</li>
+<li>Gỡ lỗi cấp thấp: <a href="/docs/code/debugger/#value-changes">dừng khi giá trị thay đổi</a>, xem và đổi <a href="/docs/code/debugger/#memory">bộ nhớ</a> và <a href="/docs/code/debugger/#disassembly">mã máy</a>.</li>
+<li><a href="/docs/code/dev-containers/#ssh">Dev container trên máy chủ SSH</a>: mở thư mục của máy chủ trong container của nó, được dựng và chạy ở đó.</li>
+<li><a href="/docs/notes/handwriting-and-recordings/">Viết tay và ghi âm trong ghi chú</a>: viết bằng bút ngay trong ghi chú Markdown, ghi âm khi gõ, và nhấp bản chép lời để nghe lại đoạn.</li>
+<li><a href="/docs/code/http-client/">HTTP client</a> nói <a href="/docs/code/http-client/#http2">HTTP/2</a>, <a href="/docs/code/http-client/#websocket">WebSocket</a> và <a href="/docs/code/http-client/#grpc">gRPC</a>, và <a href="/docs/code/http-client/#scripts">script kiểm tra câu trả lời</a>.</li>
+<li><a href="/docs/code/databases/">Bảng cơ sở dữ liệu</a> hoàn thành <a href="/docs/code/databases/#names">tên bảng và cột</a> trong tài liệu SQL, hiện <a href="/docs/code/databases/#plans">kế hoạch truy vấn</a> và kết nối <a href="/docs/code/databases/#ssh">qua SSH</a>.</li>
+<li><a href="/docs/code/databases/#design">Thiết kế cơ sở dữ liệu</a> không cần SQL: tạo và sửa bảng trong cửa sổ, xem <a href="/docs/code/databases/#diagram">sơ đồ liên kết</a>, và kết nối <a href="/docs/code/databases/#sql-server">SQL Server</a>.</li>
+<li><a href="/docs/sync/collaboration/#project-folder">Chia sẻ thư mục dự án</a>: những người cùng làm duyệt, mở, tìm và lưu tệp trong đó, và tạo, đổi tên, xóa tệp.</li>
+<li><a href="/docs/sync/collaboration/#terminal">Chia sẻ terminal</a>: người khác xem, hoặc gõ vào khi bạn cho phép.</li>
+<li><a href="/docs/sync/collaboration/#web">Chia sẻ tài liệu từ ứng dụng web</a> qua relay của riêng bạn.</li>
+<li><a href="/docs/sync/voice-calls/">Gọi thoại</a> với người bạn chia sẻ cùng, và <a href="/docs/sync/collaboration/#channels">kênh</a>: nơi cùng những người đó gặp lại để trò chuyện và viết ghi chú, không cần máy chủ.</li>
+<li><a href="/docs/ai/inline-assist-and-completions/#next-edit">Lần sửa kế tiếp được dự đoán</a>: sau một thay đổi, mô hình đề xuất chỗ khác trong tệp cần đổi, và <kbd>Tab</kbd> đến đó rồi thực hiện. Gợi ý hoàn thành cũng đọc phần liên quan của tệp khác.</li>
+<li><a href="/docs/sync/synced-folders/">Thư mục đồng bộ</a>: giữ cả thư mục giống nhau trên mọi máy, dù mở hay không, có gộp và phiên bản cũ.</li>
+<li><a href="/docs/files/csv-tables/">CSV Table View</a> là bảng tính: chọn và dán khối ô, thêm và xóa hàng, cột, di chuyển bằng bàn phím, dùng tổng và công thức. Nó có <a href="/docs/files/csv-tables/#filters">bộ lọc mỗi cột</a>, <a href="/docs/files/csv-tables/#charts">biểu đồ</a> và <a href="/docs/files/csv-tables/#pivot-tables">bảng tổng hợp</a>.</li>
+<li><a href="/docs/files/csv-tables/#excel">Tệp Excel mở thành bảng</a>: đổi ô của mọi trang tính và lưu, sổ giữ định dạng, biểu đồ và macro.</li>
+<li><a href="/docs/notes/linked-notes-and-graph/#rename">Liên kết đi theo ghi chú đổi tên hoặc di chuyển</a>: xem liên kết nào đổi trong mọi ghi chú, và hoàn tác cùng việc đổi tên.</li>
+<li><a href="/docs/customize/accessibility/#reading">Trình đọc màn hình nhận cả tài liệu</a>, cả trong ứng dụng web, và <kbd>Alt+Page Down</kbd>, <kbd>Alt+Page Up</kbd> đi giữa các tiêu đề và hàm.</li>
+<li><a href="/docs/customize/preferences/#scrolling">Cuộn bằng nút giữa chuột</a>, như trình duyệt web, có thiết đặt để tắt.</li>
+<li><a href="/docs/editing/spell-check/#grammar">Kiểm tra ngữ pháp và văn phong</a> cho tiếng Anh, bên cạnh kiểm tra chính tả. Chạy ngoại tuyến, và không gì bạn viết được gửi đi.</li>
+<li><a href="/docs/customize/settings-json/#all">Mọi thiết đặt trong <code>settings.json</code></a>: Sở thích, menu Xem và cửa sổ như Spell Check, kèm danh sách tất cả.</li>
+<li><a href="/docs/customize/keyboard-shortcuts/#place">Phím tắt cho một nơi</a>, như phím chỉ chạy trong terminal.</li>
+<li><a href="/docs/customize/preferences/#scrolling">Disable smooth-scrolling</a> trong Sở thích, tách khỏi <b>Disable all animations</b>.</li>
+<li>Lệnh <code>notepadex</code> và <code>nex</code> là <a href="/docs/getting-started/command-line/">tùy chọn</a>: một ô đánh dấu trong trình cài đặt Windows, hoặc thiết đặt trong Sở thích. Nếu bạn đã có, bản cập nhật giữ chúng.</li>
+<li>Trình xem PDF <a href="/docs/files/image-and-pdf-viewers/#pdf-review">tốt cho việc xem lại</a>: mục lục, liên kết, tô sáng, bình luận và biểu mẫu, lưu ngay trong PDF.</li>
+<li>Chữ gõ hiện sớm hơn: NotepadEX chỉ vẽ phần cửa sổ đã đổi. Trên máy không card đồ họa, một chữ mất chưa đến một nửa thời gian để hiện.</li>
+<li>Plugins Admin đánh dấu <a href="/docs/extensions/notepad-plus-plus-plugins/#built-into-notepadex">plugin Notepad++ mà NotepadEX thay thế</a> là <b>Built In</b>, và mở tính năng thay vì cài.</li>
+<li><a href="/docs/code/test-explorer/">Test Explorer</a> chạy cả kiểm thử của Java, C#, C++, PHP và Ruby, và có thể <a href="/docs/code/test-explorer/#on-save">chạy kiểm thử bị ảnh hưởng mỗi lần lưu</a>.</li>
+<li>Notebook và ô <code># %%</code> chạy trong <a href="/docs/code/notebooks-and-repl/#python-environment">môi trường Python của dự án</a>: mặc định là thư mục <code>venv</code>, hoặc môi trường hay trình thông dịch bạn liên kết.</li>
+<li>Kernel Jupyter kết thúc cùng NotepadEX, <strong>Interrupt Kernel</strong> hoạt động trên Windows, và ô in không ngừng không còn làm đầy bộ nhớ.</li>
+<li>Tự động hoàn thành không còn im lặng sau khi bạn xem trang của nó trong <a href="/docs/customize/preferences/">Sở thích</a>. Tài liệu đã đóng trả lại toàn bộ bộ nhớ.</li>
+</ul>
+
+<h2 id="v0-6-7">Phiên bản 0.6.7</h2>
+<ul>
+<li><a href="/docs/files/excalidraw-and-drawio/">Bản vẽ Excalidraw và sơ đồ draw.io</a>: tạo, mở, sửa tệp <code>.excalidraw</code> và <code>.drawio</code> trong một thẻ, xuất ra SVG, PNG hoặc PDF. Sơ đồ draw.io có trang, <a href="/docs/files/excalidraw-and-drawio/#layers">lớp</a> và <a href="/docs/files/excalidraw-and-drawio/#line-jumps">bước nhảy đường</a>.</li>
+<li><a href="/docs/files/umlet-diagrams/">Sơ đồ UMLet</a>: vẽ UML từ bảng mẫu và văn bản thuần, mở và lưu tệp <code>.uxf</code>, xuất SVG, PDF hay PNG.</li>
+<li><a href="/docs/files/excalidraw-and-drawio/#convert">Chuyển đổi</a> giữa bản vẽ Excalidraw, sơ đồ draw.io, sơ đồ UMLet và canvas, bằng nút phía trên mỗi loại.</li>
+<li><a href="/docs/help/help-book/">Sách trợ giúp</a>: tài liệu này bên trong NotepadEX (<kbd>Shift+F1</kbd>), trong cửa sổ, bảng hoặc thẻ.</li>
+<li><a href="/docs/notes/live-markdown/">Soạn Markdown trực tiếp</a> hiển thị bảng, công thức và sơ đồ tại chỗ, và có thanh định dạng.</li>
+<li><a href="/docs/notes/linked-notes-and-graph/">Đồ thị ghi chú liên kết</a> có nhóm, thẻ, mũi tên, timelapse và xuất SVG.</li>
+<li><a href="/docs/sync/collaboration/">Cộng tác từ bất cứ đâu</a> qua relay mã hóa, và tham gia từ ứng dụng web.</li>
+<li>Tệp có <a href="/docs/code/syntax-highlighting/">cú pháp sai</a> được gạch chân khi bạn gõ.</li>
+<li><a href="/docs/search/find-in-files/">Find in Files</a> tìm trên mọi nhân bộ xử lý, hiện kết quả khi có và dừng được. Replace in Files có xem trước và hoàn tác, chạy được trong thư mục từ xa.</li>
+<li><a href="/docs/code/debugger/">Trình gỡ lỗi</a> dừng ở ngoại lệ, đổi giá trị và liệt kê các luồng.</li>
+<li><a href="/docs/code/databases/">Bảng cơ sở dữ liệu</a> sửa hàng trên lưới và hiện SQL trước khi commit.</li>
+<li><a href="/docs/code/notebooks-and-repl/">Notebook</a> hiển thị biểu đồ dưới ô.</li>
+<li><a href="/docs/code/compare/">So sánh</a>: gõ được ở cả hai phía, và khối di chuyển hiện là đã di chuyển.</li>
+<li><a href="/docs/editing/auto-completion/">Hoàn thành hàm</a> với gợi ý tham số từ danh sách của Notepad++, cho 34 ngôn ngữ.</li>
+<li><a href="/docs/editing/macros/">Macro</a> ghi được Tìm và Thay thế.</li>
+<li><a href="/docs/sync/dropbox-sync/">Đồng bộ đám mây</a> gộp chỉnh sửa của hai thiết bị và nhận ra thay đổi ngay.</li>
+<li><code>nex</code> và <code>notepadex</code> <a href="/docs/getting-started/command-line/">mở thư mục làm dự án</a> từ dòng lệnh.</li>
+<li>Folder as Workspace mở <a href="/docs/files/workspace-and-projects/#new-window">thư mục con trong cửa sổ mới</a>, <a href="/docs/files/workspace-and-projects/#parent-folder">mở rộng ra thư mục cha</a> hoặc <a href="/docs/files/workspace-and-projects/#narrow">thu hẹp về một thư mục</a>, đều hoàn tác được. <a href="/docs/files/workspace-and-projects/#close">Close This Workspace</a> bỏ mọi thư mục và giữ tệp đang mở.</li>
+<li>Tệp lớn vẫn sửa nhanh và giữ các tính năng cho mã.</li>
+<li><a href="/docs/files/windows-and-tabs/#sleeping-tabs">Thẻ không dùng đi ngủ</a> và giải phóng phần lớn bộ nhớ.</li>
+<li>Tệp trên đĩa chậm hoặc ổ mạng không còn làm đứng cửa sổ: chúng được mở, lưu và so sánh ở nền.</li>
+<li>Replace All và Find nhanh hơn trong tệp lớn.</li>
+<li>Windows: plugin Notepad++ <a href="/docs/extensions/notepad-plus-plus-plugins/#separate">chạy trong tiến trình riêng</a>, nên một cái sập không đóng NotepadEX. Vài cái phải chạy bên trong bị bỏ ra ở lần khởi động sau khi sập.</li>
+<li>Hoàn tác không còn tốn bộ nhớ ngày càng nhiều, và giới hạn của nó <a href="/docs/customize/preferences/">nằm trong Sở thích</a>.</li>
+<li><a href="/docs/customize/toolbar-and-tab-bar/#customize-toolbar">Customize Toolbar</a>: đặt bất kỳ lệnh menu nào lên thanh công cụ, gỡ bất kỳ nút nào, và hiện hoặc ẩn nút của từng plugin.</li>
+<li><a href="/docs/customize/preferences/#animations">Disable all animations</a> trong Sở thích.</li>
+</ul>
+
+<h2 id="v0-6-6">Phiên bản 0.6.6</h2>
+<ul>
+<li><a href="/docs/sync/collaboration/">Cộng tác</a>: chia sẻ tài liệu và cùng sửa.</li>
+<li>Bảng mới: <a href="/docs/code/test-explorer/">Test Explorer</a>, <a href="/docs/code/github/">GitHub</a>, <a href="/docs/code/databases/">cơ sở dữ liệu</a>, <a href="/docs/files/data-tree/">Data Tree</a> cho JSON, YAML, TOML, XML, và <a href="/docs/files/tasks-and-kanban/">danh sách việc, bảng Kanban</a>.</li>
+<li><a href="/docs/search/structural-search/">Tìm kiếm theo cấu trúc</a> tìm mã theo cú pháp, và <a href="/docs/search/search-by-meaning/">Tìm theo ý nghĩa</a> từ một câu hỏi.</li>
+<li><a href="/docs/code/http-client/">HTTP client</a> gửi yêu cầu của tệp <code>.http</code>.</li>
+<li><a href="/docs/files/huge-files/">Tệp khổng lồ</a> nhiều gigabyte mở ngay, và <a href="/docs/files/log-viewer/">trình xem nhật ký</a> tô màu, lọc, gộp log.</li>
+<li><a href="/docs/code/git/">Git</a>: rebase tương tác, reset, tag, worktree và hoàn tác hành động cuối.</li>
+<li><a href="/docs/code/compare/">So sánh thư mục</a>, và gộp ba phiên bản của một tệp.</li>
+<li><a href="/docs/code/terminal/">Terminal</a> có khung chia, tìm kiếm và đường dẫn nhấp được.</li>
+<li><a href="/docs/code/dev-containers/">Dev container</a> của Docker và Podman.</li>
+<li><a href="/docs/editing/dictation/">Đọc chính tả</a> không cần internet, và văn bản từ tệp âm thanh.</li>
+<li><a href="/docs/files/word-epub-and-html/">Word, EPUB và HTML</a>: xuất Markdown ra các định dạng này và nhập chúng.</li>
+<li><a href="/docs/files/note-properties-and-queries/">Thuộc tính ghi chú</a> dạng trường, và bảng ghi chú sống động.</li>
+<li><a href="/docs/extensions/notepadex-plugins/">Plugin NotepadEX</a> trong sandbox trên mọi nền tảng, và <a href="/docs/extensions/lua-scripts/">script Lua</a> làm việc với trình soạn thảo.</li>
+<li><a href="/docs/customize/settings-profiles/">Hồ sơ thiết đặt</a>, nhập được từ VS Code và Notepad++, và <a href="/docs/customize/fonts/">phông chữ</a> có chữ ghép, phông dự phòng.</li>
+<li><a href="/docs/code/outline-and-breadcrumbs/">Cuộn dính và bản đồ thu nhỏ</a>.</li>
+<li><a href="/docs/getting-started/web-app/">Ứng dụng web</a> mở thư mục, lưu tệp tại chỗ và chạy máy chủ ngôn ngữ.</li>
+<li>Tệp và văn bản chưa lưu an toàn sau khi sập, mất điện hay đầy đĩa.</li>
+<li>Bản cập nhật tải ở nền và cài sau khi bạn thoát, và Linux có AppImage.</li>
+</ul>
+
+<h2 id="v0-6-1">Phiên bản 0.6.1 đến 0.6.5</h2>
+<ul>
+<li><a href="/docs/files/sftp/">Thư mục từ xa</a> qua SSH, với terminal, git và máy chủ ngôn ngữ trên máy chủ.</li>
+<li><a href="/docs/code/notebooks-and-repl/">Notebook và REPL</a> chạy trong kernel Jupyter, và chọn được <a href="/docs/code/language-servers/#python">môi trường Python</a>.</li>
+<li><a href="/docs/ai/agent-panel/">Bảng tác tử</a> làm việc với mô hình Claude, OpenAI, OpenRouter, và với tác tử như Claude Code, Gemini CLI, Codex.</li>
+<li>Bảng <a href="/docs/notes/canvas/">Canvas</a>, đồ thị ghi chú và bảng Tags.</li>
+<li><a href="/docs/integrations/web-clipper/">Web Clipper</a> cho Chrome và Firefox.</li>
+<li><a href="/docs/editing/vim-and-helix/">Chế độ Helix</a>, và phím tắt của IDE JetBrains và Emacs.</li>
+<li><a href="/docs/files/hex-editor/">Trình sửa hex</a> cho mọi tài liệu.</li>
+<li>Đồng bộ với <a href="/docs/sync/google-drive-onedrive/">Google Drive và OneDrive</a>, và <a href="/docs/sync/settings-sync/">Settings Sync</a>.</li>
+<li><a href="/docs/search/search-results/">Kết quả tìm kiếm</a> sửa được tại chỗ.</li>
+<li><a href="/docs/files/image-and-pdf-viewers/">Chữ trong hình</a>, cả từ ảnh chụp màn hình đã dán.</li>
+<li><a href="/docs/code/debugger/">Trình gỡ lỗi</a> có điều kiện, logpoint, danh sách Watch và nhiều phiên.</li>
+<li><a href="/docs/customize/preferences/">Sở thích</a> có tìm kiếm, và <a href="/docs/customize/settings-json/">settings.json</a> đặt mọi thiết đặt theo ngôn ngữ.</li>
+<li>Catppuccin là <a href="/docs/customize/dark-mode-and-styles/">chủ đề</a> mặc định, tối và sáng.</li>
+<li><a href="/docs/customize/accessibility/">Trình đọc màn hình</a>: NVDA, Narrator và VoiceOver.</li>
+</ul>
 
 <h2 id="v0-6-0">Phiên bản 0.6.0</h2>
 <ul>
@@ -19,12 +263,12 @@ description: Những thay đổi mới nhất của NotepadEX: v0.2.9 mang đế
 <li><a href="/docs/files/sftp/">Mở và lưu tệp trên máy chủ</a> qua SFTP/SSH.</li>
 <li>Kiểm tra chính tả tích hợp trong <b>Trình cắm &gt; DSpellCheck</b>, như trong Notepad++.</li>
 <li>Chế độ Vim và bộ phím tắt của VS Code và Sublime Text trong <a href="/docs/customize/keyboard-shortcuts/">Shortcut Mapper</a>.</li>
-<li>Ghi chú: <code>[[wiki links]]</code> giữa các tệp và bảng Backlinks, ghi chú hằng ngày, sổ nháp và <b>File &gt; New from Template</b>.</li>
-<li><b>View &gt; Live Markdown Editing</b> hiển thị Markdown ngay khi gõ, và <a href="/docs/files/markdown-preview/">bản xem trước Markdown</a> hiển thị hình ảnh, công thức và sơ đồ Mermaid.</li>
-<li><b>View &gt; CSV Table View</b> và công cụ bảng Markdown trong menu Edit.</li>
+<li>Ghi chú: <code>[[wiki links]]</code> giữa các tệp và bảng Backlinks, ghi chú hằng ngày, sổ nháp và <b>Tệp &gt; New from Template</b>.</li>
+<li><b>Xem &gt; Live Markdown Editing</b> <a href="/docs/notes/live-markdown/">hiển thị Markdown tại chỗ</a> khi bạn gõ, có thanh định dạng, và <a href="/docs/files/markdown-preview/">bản xem trước Markdown</a> hiển thị hình, công thức toán và sơ đồ Mermaid.</li>
+<li><b>Xem &gt; CSV Table View</b> và công cụ bảng Markdown trong menu Edit.</li>
 <li><a href="/docs/files/printing/">In</a> qua hộp thoại in của hệ thống, Print Now và Export to PDF.</li>
 <li>Tệp được bảo vệ bằng mật khẩu, mã hóa bằng <code>age</code>.</li>
-<li><b>View &gt; Word Wrap Column</b> ngắt dòng ở cột 72, 80, 100, 120 hoặc bất kỳ cột nào, kèm thước kẻ, và theo <code>max_line_length</code> trong <code>.editorconfig</code>.</li>
+<li><b>Xem &gt; Word Wrap Column</b> ngắt dòng ở cột 72, 80, 100, 120 hoặc bất kỳ cột nào, kèm thước kẻ, và theo <code>max_line_length</code> trong <code>.editorconfig</code>.</li>
 <li>Ngoặc cầu vồng và cặp tự động riêng của từng ngôn ngữ.</li>
 <li>Văn bản tiếng Ả Rập, Do Thái và Ấn Độ được định hình và hiển thị theo thứ tự đọc.</li>
 <li>Bảng mã cũ được nhận diện khi mở tệp, và ký tự điều khiển chiếm độ rộng riêng.</li>
@@ -35,7 +279,7 @@ description: Những thay đổi mới nhất của NotepadEX: v0.2.9 mang đế
 <li><a href="/docs/editing/tabs-and-views/">Chia khung</a> theo mọi hình dạng: kéo một tab đến cạnh của bất kỳ khung nào để chia nó tại đó, cạnh nhau hoặc chồng lên nhau.</li>
 <li>Mỗi hộp thoại mở trong cửa sổ riêng, có hoặc không chặn như trong Notepad++.</li>
 <li>Phiên làm việc giữ dấu trang, phần thu gọn, ngôn ngữ, vùng chọn, vị trí cuộn, các khung và bản sao, và Load Session / Save Session đọc và ghi <code>session.xml</code> của Notepad++.</li>
-<li>Go to File (<b>Ctrl+P</b>) trên các tệp trong không gian làm việc, và các thư mục gần đây.</li>
+<li>Go to File (<b>Ctrl+P</b>) trên các tệp của workspace, và <b>Tệp &gt; Recent Folders</b>.</li>
 <li><a href="/docs/code/git/">Git</a>: blame ngay trên dòng, bộ chọn nhánh, stage từng hunk và công cụ giải quyết xung đột merge.</li>
 <li>Thư mục không gian làm việc cập nhật theo thay đổi của chương trình khác, và tệp được di chuyển hoặc sao chép bằng kéo thả.</li>
 <li>Tệp <code>.editorconfig</code> được áp dụng cho các tệp mà nó bao phủ.</li>
@@ -60,7 +304,6 @@ description: Những thay đổi mới nhất của NotepadEX: v0.2.9 mang đế
 <li><a href="/docs/sync/synced-sessions/">Synced Sessions</a>: trình quản lý phiên làm việc, cũng có dạng bảng có thể neo, và giới hạn kích thước cho mỗi tệp đồng bộ.</li>
 <li><a href="/docs/code/formatting/">Trình định dạng</a>: Prettier, các lệnh định dạng của riêng bạn, và định dạng khi lưu.</li>
 <li>Mọi <a href="/docs/getting-started/command-line/">tham số dòng lệnh</a> của Notepad++, và các định dạng thay thế của Boost.</li>
-<li><a href="/docs/files/local-history/">Lịch sử cục bộ</a> của mọi lần lưu.</li>
 <li><a href="/docs/sync/own-dropbox-app/">Ứng dụng Dropbox của riêng bạn</a> để đồng bộ.</li>
 <li><a href="/docs/files/image-and-pdf-viewers/#pdf">Trình xem PDF</a>.</li>
 </ul>

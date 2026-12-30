@@ -9,7 +9,7 @@ description: NotepadEX hat die Tastenkürzel von Notepad++. Ändern Sie jedes un
 
 <h2 id="mac">Unter macOS</h2>
 <div class="os">
-<div data-os="mac" data-label="macOS"><p>Tastenkürzel verwenden <kbd>Cmd</kbd> anstelle von <kbd>Ctrl</kbd>, und die Menüs zeigen sie so an: <kbd>Cmd+S</kbd> speichert. Wo auf diesen Seiten <kbd>Ctrl</kbd> steht, drücken Sie <kbd>Cmd</kbd>. Einige dieser Tasten behält macOS für sich, dort bleibt das Kürzel auf Control: <kbd>Ctrl+H</kbd> (Ersetzen), <kbd>Ctrl+M</kbd> (Markieren), <kbd>Ctrl+Q</kbd> (Kommentar umschalten), <kbd>Ctrl+Tab</kbd> (nächstes Dokument) und <kbd>Ctrl+Space</kbd> (Wort vervollständigen). Control funktioniert auch für die anderen Kürzel, außer im Terminal, wo die Taste der Shell gehört.</p></div><!-- /panel -->
+<div data-os="mac" data-label="macOS"><p>Tastenkürzel verwenden <kbd>Cmd</kbd> anstelle von <kbd data-fixed="">Ctrl</kbd>, und die Menüs zeigen sie so an: <kbd>Cmd+S</kbd> speichert. Wo auf diesen Seiten <kbd data-fixed="">Ctrl</kbd> steht, drücken Sie <kbd>Cmd</kbd>. Einige dieser Tasten behält macOS für sich, dort bleibt das Kürzel auf Control: <kbd>Ctrl+H</kbd> (Ersetzen), <kbd>Ctrl+M</kbd> (Markieren), <kbd>Ctrl+Q</kbd> (Kommentar umschalten), <kbd>Ctrl+Tab</kbd> (nächstes Dokument) und <kbd>Ctrl+Space</kbd> (Wort vervollständigen). Control funktioniert auch für die anderen Kürzel, außer im Terminal, wo die Taste der Shell gehört.</p></div><!-- /panel -->
 <div data-os="windows,linux,web" data-label="Windows, Linux und Web"><p>Die Tastenkürzel sind wie in Notepad++. In der Web-App behält der Browser einige Tasten für sich, in manchen Browsern etwa <kbd>Ctrl+N</kbd>, <kbd>Ctrl+T</kbd> und <kbd>Ctrl+W</kbd>; verwenden Sie dafür das Menü oder die Befehlspalette.</p></div><!-- /panel -->
 </div><!-- /os -->
 
@@ -34,11 +34,43 @@ description: NotepadEX hat die Tastenkürzel von Notepad++. Ändern Sie jedes un
 </tbody>
 </table>
 
+<p>Die <a href="/docs/reference/shortcuts/">Referenz</a> listet alle auf.</p>
+
 <h2 id="mapper">Ein Tastenkürzel ändern</h2>
 <ol class="steps" data-howto="Ein Tastenkürzel in NotepadEX ändern">
 <li>Wählen Sie <b>Einstellungen &gt; Tastenkombinationen verwalten …</b>.</li>
 <li>Wählen Sie den Reiter: <b>Hauptmenü</b>, <b>Makros</b>, <b>Ausführen</b>, <b>Plugin-Befehle</b> oder <b>Scintilla-Befehle</b> (die Tasten des Editors selbst). Tippen Sie in <b>Filter</b>, um einen Befehl zu finden.</li>
-<li>Doppelklicken Sie darauf oder wählen Sie ihn aus und klicken Sie auf <b>Ändern</b>. Setzen Sie Häkchen bei <b>Ctrl</b>, <b>Alt</b> und <b>Shift</b> nach Bedarf, wählen Sie die Taste und klicken Sie auf <b>OK</b>.</li>
+<li>Doppelklicken Sie darauf oder markieren Sie es und klicken Sie auf <b>Ändern</b>. Drücken Sie die Tasten des Kürzels gemeinsam, dann <kbd>Enter</kbd> oder klicken Sie auf <b>Ausführen</b>.</li>
 </ol>
-<p>Ein Tastenkürzel, das bereits ein anderer Befehl verwendet, wird unten im Fenster als Konflikt gemeldet. <b>Löschen</b> entfernt ein Tastenkürzel, und <b>Entfernen</b> löscht ein Makro oder einen Ausführen-Befehl.</p>
+<p>Ein Kürzel, das schon ein anderer Befehl verwendet, wird unten im Fenster als Konflikt mit dem Namen dieses Befehls gemeldet. <b>Löschen</b> entfernt ein Kürzel, <b>Löschen</b> entfernt ein Makro oder einen Ausführen-Befehl.</p>
+
+<h2 id="press">Die Tasten drücken</h2>
+<p>Das Feld mit dem Kürzel lauscht, sobald sich das Fenster aus Schritt 3 öffnet. Halten Sie <kbd>Ctrl</kbd>, <kbd>Alt</kbd> oder <kbd>Shift</kbd> und drücken Sie die Taste: Das Feld zeigt, was Sie gedrückt haben, und nichts anderes in NotepadEX reagiert darauf. Drücken Sie andere Tasten, um es zu ändern, oder klicken Sie auf das × im Feld, um kein Kürzel zu haben.</p>
+<p><kbd>Tab</kbd>, <kbd>Enter</kbd> und <kbd>Esc</kbd> allein bedienen das Fenster. Um eine davon als Kürzel zu verwenden, oder Tasten, die System oder Browser für sich beanspruchen, haken Sie die Kästchen an und wählen die Taste in der Liste unter dem Feld.</p>
+
+<h2 id="place">Ein Kürzel für eine Stelle</h2>
+<p>Eine Taste kann im Terminal etwas anderes tun als überall sonst. Wählen Sie im Fenster aus Schritt 3 unter <b>Works in</b> die Stelle: <b>Editor</b>, <b>Terminal</b>, <b>Explorer</b>, <b>Suchergebnisse</b> oder <b>Agent Panel</b>. Die Taste führt den Befehl dann nur aus, solange die Tastatur dort ist, und hat Vorrang vor dem, was die Stelle damit tut. Geben Sie zum Beispiel <b>Datei &gt; Neu</b> im Terminal die Taste <kbd>Ctrl+T</kbd>: Die Shell bekommt sie nicht mehr, und im Editor tut <kbd>Ctrl+T</kbd>, was es vorher tat.</p>
+<p>Ein Befehl kann überall eine Taste haben und an jeder Stelle eine andere. Dieselbe Taste an zwei Stellen ist kein Konflikt.</p>
+
+<h2 id="condition">Ein Kürzel für eine Sprache</h2>
+<p>Eine Taste kann auch unter einer Bedingung gelten: in einer Sprache, bei markiertem Text, in einem Modus von Vim. Wählen Sie im selben Fenster <b>On a condition...</b> unter <b>Works in</b> und tippen Sie die <b>Condition</b> oder wählen Sie bei <b>Hinzufügen</b>, was sie abfragt. Das vorderste Dokument steht in dieser Liste an erster Stelle.</p>
+<figure><img src="/docs-img/shortcut-condition.webp" alt="Das Fenster Shortcut mit Ctrl+Alt+U, Works in auf On a condition und der Bedingung Editor and language is Python"><figcaption>Ein Kürzel für Python-Dateien.</figcaption></figure>
+<p>Bedingungen werden wie im <code>context</code> der <code>keymap.json</code> von Zed geschrieben:</p>
+<table>
+<thead><tr><th>Bedingung</th><th>Die Taste funktioniert</th></tr></thead>
+<tbody>
+<tr><td><code>language == Python</code></td><td>in Python-Dokumenten. Setzen Sie einen Namen mit Leerzeichen in Anführungszeichen: <code>language == "Shell Script"</code></td></tr>
+<tr><td><code>extension == md</code></td><td>in Dateien, die auf .md enden</td></tr>
+<tr><td><code>selection</code>, <code>multiple_selections</code></td><td>bei markiertem Text oder mehreren Cursorn</td></tr>
+<tr><td><code>read_only</code>, <code>showing_completions</code>, <code>in_snippet</code></td><td>in einem schreibgeschützten Dokument, bei offener Vervollständigungsliste, beim Ausfüllen eines Snippets</td></tr>
+<tr><td><code>vim_mode == normal</code></td><td>in einem Modus von Vim oder Helix: <code>normal</code>, <code>insert</code>, <code>replace</code>, <code>visual</code>, <code>helix_normal</code>, <code>helix_select</code>, <code>waiting</code> (ein Befehl ist halb getippt) oder <code>command</code> (die Befehlszeile)</td></tr>
+<tr><td><code>Editor</code>, <code>Terminal</code>, <code>Explorer</code>, <code>SearchResults</code>, <code>AgentPanel</code></td><td>solange die Tastatur dort ist</td></tr>
+<tr><td><code>debugger_running</code></td><td>während ein Programm debuggt wird</td></tr>
+<tr><td><code>os == windows</code></td><td>auf einem System: <code>windows</code>, <code>macos</code>, <code>linux</code> oder <code>web</code></td></tr>
+</tbody>
+</table>
+<p>Verbinden Sie sie mit <code>&amp;&amp;</code> (und), <code>||</code> (oder), <code>!</code> (nicht), <code>!=</code> und Klammern: <code>language == Python &amp;&amp; !selection</code>. Was nach dem Dokument fragt, gilt nur, solange die Tastatur in seinem Text ist. Haben mehrere Kürzel dieselbe Taste, geht die Bedingung vor, die mehr verlangt, dann die Stelle, dann die überall gültige Taste.</p>
+<p>Ein aus VS Code importiertes Profil bringt diese Bedingungen mit, etwa <code>editorLangId == python</code>.</p>
+
+<h2 id="file">Die Datei mit den Kürzeln</h2>
 <p>Tastenkürzel werden in <code>shortcuts.xml</code> im Einstellungsordner im Format von Notepad++ gespeichert, sodass Sie Ihre aus Notepad++ übernehmen können. <b>Ausführen &gt; Datei 'shortcuts.xml' prüfen</b> prüft die Datei, nachdem Sie sie von Hand bearbeitet haben.</p>

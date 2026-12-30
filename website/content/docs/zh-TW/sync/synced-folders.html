@@ -1,0 +1,37 @@
+<!--
+title: 同步資料夾
+seo: 在電腦間同步整個資料夾
+description: 透過 Dropbox、Google Drive 或 OneDrive 讓整個資料夾在每部電腦上保持一致，各處的變更會自動合併，檔案的舊版本也會保留下來，需要時可以隨時還原。
+-->
+<p>雲端同步讓你<i>開啟</i>的文件出現在每部裝置上，關閉文件即從雲端移除。<b>同步資料夾</b>適用於你想隨處隨時可用的檔案：筆記資料夾、一組指令碼。無論是否開啟都會同步。此功能在桌面版程式中，網頁版沒有。</p>
+<figure><img src="/docs-img/synced-folders.webp" alt="雲端同步視窗含兩個同步資料夾：此裝置上已是最新的 Notes，以及另一部電腦共用、此電腦可用 Sync Here 取得的 Shapes"><figcaption>雲端同步視窗中的兩個同步資料夾。</figcaption></figure>
+
+<h2 id="add">同步資料夾</h2>
+<ol class="steps" data-howto="用 NotepadEX 在電腦間同步資料夾">
+<li>依<a href="/docs/sync/dropbox-sync/">Dropbox 同步</a>或<a href="/docs/sync/google-drive-onedrive/">Google Drive 與 OneDrive</a> 的說明，在 <b>設定 &gt; Cloud Sync...</b> 中連結服務。</li>
+<li>在 <b>Synced Folders</b> 底下按一下 <b>新增資料夾...</b> 並選擇資料夾。</li>
+<li>在連結同一帳戶的其他電腦上，該資料夾列在同一視窗中。按一下 <b>Sync Here...</b> 並選擇存放位置。若該處已有其他檔案，資料夾會在那裡取得一個新的專屬資料夾。</li>
+</ol>
+<p>檔案在 NotepadEX 執行時同步。大型資料夾第一次需要一些時間；視窗顯示還剩多少檔案。</p>
+
+<h2 id="both">兩部電腦上的變更</h2>
+<p>文字中不同行的變更會合併。兩部電腦變更相同行時不會遺失任何內容：一個版本保留原名，另一個以 <code>name (conflicted copy, computer)</code> 放在旁邊。在一部電腦上變更、另一部上刪除的檔案會保留。</p>
+<p>若檔案正開啟，其頁籤不詢問直接取用新文字，並與你尚未儲存的內容合併。</p>
+
+<h2 id="versions">舊版本</h2>
+<p><b>Older Versions...</b> 列出資料夾的檔案（含已刪除的）。選一個可開啟舊版本、與目前檔案比較或還原。版本在每部電腦上保留 30 天，每個檔案最多 50 個。超過 4 MB 的檔案和非文字檔只在被取代或刪除前保留。</p>
+
+<h2 id="left-out">不同步的內容</h2>
+<ul>
+<li><code>.git</code>、<code>.hg</code>、<code>.svn</code>、<code>.jj</code> 和 <code>node_modules</code> 資料夾，以及資料夾 <code>.gitignore</code> 指定的所有內容。</li>
+<li>超過視窗中設定大小上限的檔案，以及並非每個系統都允許的名稱（如 <code>a:b.txt</code>）。視窗在 <b>Not synced</b> 底下列出它們。</li>
+<li>空資料夾和連結。</li>
+</ul>
+
+<h2 id="stop">停止同步</h2>
+<ul>
+<li><b>Stop Syncing</b> 在此電腦上結束同步。檔案保留在此和雲端。</li>
+<li><b>移除...</b> 將資料夾移出雲端。每部電腦保留其檔案並停止同步。</li>
+<li><b>Unlink</b> 停止這部電腦的所有同步資料夾。</li>
+</ul>
+<p>若磁碟機未連接，不會刪除任何東西。若資料夾的所有檔案突然消失，NotepadEX 會詢問要帶回它們還是在所有地方刪除。</p>

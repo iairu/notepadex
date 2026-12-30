@@ -1186,7 +1186,7 @@ fn start_save(
             return Done::Saved(Err(changed), state, becomes, None);
         }
         let backed_up = match backup.as_ref().and_then(|b| b.place()) {
-            Some(to) => std::fs::copy(&path, to).map(|_| ()).map_err(|e| {
+            Some(to) => nex_core::safe_write::copy(&path, to).map_err(|e| {
                 std::io::Error::other(format!(
                     "The previous version could not be backed up to \"{}\": {e}",
                     to.display()

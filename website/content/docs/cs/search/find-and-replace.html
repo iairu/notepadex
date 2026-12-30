@@ -9,7 +9,7 @@ description: Hledání a nahrazování v NotepadEX: dialog Najít a jeho volby, 
 <ol class="steps" data-howto="Hledání textu v NotepadEX">
 <li>Stiskněte <kbd>Ctrl+F</kbd>.</li>
 <li>Do pole <b>Najít co</b> napište, co hledáte. Dřívější hledání najdete v jeho seznamu.</li>
-<li>Klikněte na <b>Najít další</b> nebo stiskněte <kbd>Enter</kbd>. Každé stisknutí přejde na další shodu.</li>
+<li>Klikněte na <b>Najít další</b> nebo stiskněte <kbd>Enter</kbd>. Každý stisk přejde na další shodu a <kbd>Ctrl+Enter</kbd> na předchozí.</li>
 <li>Zavřete dialog klávesou <kbd>Esc</kbd> a pokračujte klávesami <kbd>F3</kbd> (další) a <kbd>Shift+F3</kbd> (předchozí).</li>
 </ol>
 <p>Další tlačítka na kartě Najít:</p>
@@ -27,6 +27,7 @@ description: Hledání a nahrazování v NotepadEX: dialog Najít a jeho volby, 
 <tr><td>Rozlišovat velikost písmen</td><td>Rozlišuje velká a malá písmena</td></tr>
 <tr><td>Dokola</td><td>Pokračuje od druhého konce dokumentu</td></tr>
 <tr><td>Ve vybraném</td><td>Hledá a nahrazuje jen uvnitř výběru</td></tr>
+<tr><td>Zvýraznit všechny shody</td><td>Během psaní označuje všechny shody v textu, dokud je otevřená karta Najít nebo Nahradit. Ve výchozím stavu zapnuto</td></tr>
 <tr><td>Průhlednost</td><td>Udělá dialog průhledný, vždy nebo když ztratí fokus</td></tr>
 </tbody>
 </table>
@@ -47,6 +48,21 @@ description: Hledání a nahrazování v NotepadEX: dialog Najít a jeho volby, 
 <p><b>Nahradit vše ve všech otevřených dokumentech</b> udělá totéž v každé kartě. Každé Nahradit vše je jeden krok zpět: <kbd>Ctrl+Z</kbd> ho celé vrátí.</p>
 <figure><img src="/docs-img/replace-dialog.webp" alt="Dialog Nahradit, který hledá Hello a nahrazuje ho, s tlačítky Nahradit, Nahradit vše a Nahradit vše ve všech otevřených dokumentech" loading="lazy"><figcaption>Nahrazování s volbami a režimy hledání dole.</figcaption></figure>
 
+<h2 id="inline">Hledání a nahrazování v řádku</h2>
+<p>Zaškrtnutím <b>Volby &gt; Vyhledávání &gt; Find and Replace inline</b> získáte místo dialogu malou lištu v pravém horním rohu textu, jako ve VS Code. <kbd>Ctrl+F</kbd> ji otevře pro hledání, <kbd>Ctrl+H</kbd> pro nahrazování a šipka vlevo zobrazí nebo skryje pole nahrazení. Během psaní přejde na první shodu a říká, na které shodě jste, například <b>2 of 17</b>. Text zpod lišty odjede, když by shoda byla za ní.</p>
+<table>
+<thead><tr><th>Klávesy v liště</th><th>Co dělají</th></tr></thead>
+<tbody>
+<tr><td><kbd>Enter</kbd> / <kbd>Ctrl+Enter</kbd> nebo <kbd>Shift+Enter</kbd></td><td>Další / předchozí shoda. V poli nahrazení <kbd>Enter</kbd> nahradí shodu a přejde na další</td></tr>
+<tr><td><kbd>Ctrl+Alt+Enter</kbd></td><td>Nahradit vše</td></tr>
+<tr><td><kbd>Alt+Enter</kbd></td><td>Vybere všechny shody, abyste je upravovali společně</td></tr>
+<tr><td><kbd>Alt+C</kbd>, <kbd>Alt+W</kbd>, <kbd>Alt+R</kbd>, <kbd>Alt+X</kbd></td><td>Rozlišovat velikost, celá slova, regulární výraz, rozšířený režim</td></tr>
+<tr><td><kbd>Alt+L</kbd></td><td>Hledá a nahrazuje jen uvnitř právě vybraného textu, dokud nestisknete znovu</td></tr>
+<tr><td><kbd>Esc</kbd></td><td>Zavře lištu</td></tr>
+</tbody>
+</table>
+<p>Tlačítko <b>…</b> otevře dialog Najít pro Počet, Najít vše a další tlačítka. Najít v souborech a Označit vždy používají dialog.</p>
+
 <h2>Rychlé hledání bez dialogu</h2>
 <table>
 <thead><tr><th>Příkaz (menu Najít)</th><th>Klávesy</th><th>Co dělá</th></tr></thead>
@@ -62,4 +78,4 @@ description: Hledání a nahrazování v NotepadEX: dialog Najít a jeho volby, 
 <p>V <a href="/docs/customize/title-bar-and-palette/">paletě příkazů</a> také přejdete na řádek, když napíšete <code>:</code> a za ní číslo.</p>
 
 <h2>Nastavení hledání</h2>
-<p><b>Volby &gt; Vyhledávání</b> určuje chování dialogu: zda vyplní <b>Najít co</b> z výběru a do kolika znaků, zda velký výběr sám zaškrtne <b>Ve vybraném</b>, zda dialog zůstane otevřený po Najít další, zda se nahrazování zastaví po poslední shodě a jak okno s výsledky vyhledávání vypisuje shody.</p>
+<p><b>Volby &gt; Vyhledávání</b> nastavuje chování dialogu: zda vyplní <b>Najít</b> z výběru a do kolika znaků, zda velký výběr sám zaškrtne <b>Ve vybraném</b>, zda se zvýrazňují všechny shody, zda se Najít a nahradit otevírají <a href="#inline">v řádku</a>, zda zůstane otevřený po Najít další, zda Nahradit zastaví po poslední shodě a jak okno Výsledky hledání vypisuje shody.</p>

@@ -1,0 +1,55 @@
+<!--
+title: Diktálás és hangfelvételek átírása
+seo: Offline hangdiktálás és hangátírás
+description: Diktáljon a kurzorhoz, és alakítson felvételeket dokumentummá vagy felirattá a NotepadEX-ben, a saját gépén futó Whisper beszédmodellel.
+-->
+<p>A NotepadEX a kurzornál leírja, amit mond, a hangfájlokat pedig dokumentummá vagy felirattá alakítja. A munkát egy Whisper beszédmodell végzi <b>a saját gépén</b>: sem hang, sem szöveg nem kerül elküldésre sehova, és a modell letöltése után internet nélkül is működik. A diktálás az asztali alkalmazás része. A webalkalmazásban nincs.</p>
+<figure><img src="/docs-img/dictation.webp" alt="Diktálás egy dokumentumba a NotepadEX-ben, a diktálósávval az ablak alján"><figcaption>Az alsó sáv jelzi, hogy a mikrofon be van kapcsolva.</figcaption></figure>
+
+<h2 id="set-up">A diktálás beállítása</h2>
+<ol class="steps" data-howto="A diktálás beállítása a NotepadEX-ben">
+<li>Válassza a(z) <b>Szerkesztés &gt; Dictation &gt; Dictation Settings</b> parancsot.</li>
+<li>Kattintson a(z) <b>Download</b> gombra egy beszédmodell mellett. A(z) <b>Base</b> jó kezdés.</li>
+<li>Válassza ki a beszélt nyelvet: <b>Nyelv</b>. A NotepadEX magától is rájöhet, de a kiválasztása gyorsabb és pontosabb.</li>
+</ol>
+<figure><img src="/docs-img/dictation-settings.webp" alt="A NotepadEX Dictation Settings ablaka négy beszédmodellel"><figcaption>Semmi nem töltődik le, amíg a Download gombra nem kattint.</figcaption></figure>
+<table>
+<thead><tr><th>Modell</th><th>Letöltés</th><th>Mire jó</th></tr></thead>
+<tbody>
+<tr><td>Tiny</td><td>43 MB</td><td>Lassú gépek, főleg angolul.</td></tr>
+<tr><td>Base</td><td>79 MB</td><td>Angol és más elterjedt nyelvek.</td></tr>
+<tr><td>Small</td><td>252 MB</td><td>A legtöbb nyelv. Körülbelül háromszor lassabb a Base-nél.</td></tr>
+<tr><td>Large v3 Turbo</td><td>1,1 GB</td><td>A legjobb pontosság minden nyelven, hangfájlokhoz. Lassú, és 2 GB memória kell hozzá.</td></tr>
+</tbody>
+</table>
+<p>A modellek körülbelül 100 nyelvet ismernek. Kisebb nyelvekhez, például a szlovákhoz vagy a csehhez, használja a Small vagy a Large v3 Turbo modellt.</p>
+
+<h2 id="dictate">Diktálás</h2>
+<p>Tegye a kurzort oda, ahová a szöveg kerüljön, és nyomja meg a(z) <kbd>Ctrl+F9</kbd> billentyűt, vagy válassza a(z) <b>Szerkesztés &gt; Dictation &gt; Dictate at the Caret</b> parancsot. Beszéljen, és tartson rövid szünetet: a szöveg minden szünet után beíródik. A leállításhoz nyomja meg újra a(z) <kbd>Ctrl+F9</kbd> billentyűt. A diktálás egy perc csend után magától is leáll; ez a beállításokban módosítható.</p>
+<p>A modell maga írja ki az írásjeleket. Ki is mondhatja őket, 19 nyelven:</p>
+<table>
+<thead><tr><th>Mondja</th><th>Ezt kapja</th></tr></thead>
+<tbody>
+<tr><td>vessző, pont, kérdőjel, kettőspont</td><td><code>,</code> <code>.</code> <code>?</code> <code>:</code></td></tr>
+<tr><td>idézőjel nyitása, idézőjel zárása, zárójel nyitása, zárójel zárása</td><td><code>“</code> <code>”</code> <code>(</code> <code>)</code></td></tr>
+<tr><td>új sor, új bekezdés</td><td>Sortörés, üres sor</td></tr>
+<tr><td>szó szerinti vessző</td><td>A „comma” szó (angolul)</td></tr>
+<tr><td>vond vissza</td><td>Visszaveszi a legutóbb írtat</td></tr>
+<tr><td>diktálás leállítása</td><td>Befejezi a diktálást</td></tr>
+</tbody>
+</table>
+<p>A <b>undo that</b> és a <b>stop dictation</b> parancsot önmagában mondja, előtte és utána szünettel. A beállítások <b>What you can say</b> pontja felsorolja a nyelvén használható szavakat. A(z) <b>Punctuation</b> alatt választhatja, hogy csak az Ön által mondott jeleket kapja, vagy csak a modell által írtakat.</p>
+<p>Vegye fel a neveket és ritka szavakat a(z) <b>Names and words</b> mezőbe, hogy a modell helyesen írja őket.</p>
+
+<h2 id="audio-files">Hangfájl átírása szöveggé</h2>
+<ol class="steps" data-howto="Hangfájl átírása a NotepadEX-ben">
+<li>Válassza a(z) <b>Szerkesztés &gt; Dictation &gt; Transcribe Audio File</b> parancsot, és jelöljön ki egy felvételt vagy videót.</li>
+<li>Válassza ki a nyelvet és azt, mit írjon: szöveget, időbélyeges szöveget vagy feliratot (SRT vagy WebVTT).</li>
+<li>Kattintson a(z) <b>Transcribe</b> gombra. A szöveg egy új dokumentumban jelenik meg, ahogy íródik.</li>
+</ol>
+<p>A NotepadEX MP3, M4A, WAV, FLAC, Ogg, Opus, AIFF és CAF fájlokat, valamint MP4, MOV, MKV és WebM videók hangját olvassa. A(z) <b>Translate into English</b> bármi is hangzik el, angolul ír, a Large v3 Turbo kivételével minden modellel.</p>
+
+<p>Ha egy felvételt jegyzetben szeretne tartani, átirattal, amelyre kattintva visszahallgathat egy részt, lásd: <a href="/docs/notes/handwriting-and-recordings/">kézírás és felvételek</a>.</p>
+
+<h2 id="problems">Ha nem hallja Önt</h2>
+<p>Windowson engedélyezze az asztali alkalmazásoknak a mikrofon használatát itt: <b>Beállítások &gt; Privacy &amp; security &gt; Microphone</b>. macOS-en engedélyezze a NotepadEX-et itt: <b>System Settings &gt; Privacy &amp; Security &gt; Microphone</b>. Linuxon a NotepadEX a(z) <code>parec</code>, <code>pw-record</code> vagy <code>arecord</code> segítségével rögzít, és ezek egyikének telepítve kell lennie. Ha több mikrofonja van, a diktálás beállításaiban válassza ki a megfelelőt.</p>

@@ -1,0 +1,31 @@
+<!--
+title: git ile dosya geçmişi
+seo: git ile dosya geçmişi
+description: NotepadEX dosyalarınızın geçmişini git'e bırakır. Bir klasörü tek komutla git deposu yapın, çalışmanızı commit edin, eski sürümlere dönün.
+-->
+<p>NotepadEX kayıtlarınızın kopyalarını kendisi tutmaz: <a href="/docs/code/git/">git</a> bunu daha iyi yapar. <b>Initialize Git Repository</b> bir klasörü bunun için hazırlar.</p>
+
+<h2>Neden git</h2>
+<ul>
+<li>Bir commit, tek bir dosyanın değil, silinen dosyalar dahil tüm klasörün bir sürümüdür.</li>
+<li>Sürümün ne olacağını siz seçer ve neyin değiştiğini yazarsınız.</li>
+<li>Sürümlerin süresi dolmaz ve NotepadEX'in bir boyut sınırı yoktur.</li>
+<li>Geçmişi GitHub gibi bir sunucuya kopyalayabilirsiniz; diğer programlar da okur.</li>
+</ul>
+
+<h2>Geçmiş başlatma</h2>
+<ol class="steps">
+<li>Sizde yoksa <a href="https://git-scm.com/downloads">git</a> yükleyin.</li>
+<li>Klasörün bir dosyasını açın ya da klasörün kendisini <b>Dosya &gt; Klasörü Çalışma Alanı Olarak Aç</b> ile açın.</li>
+<li><b>Dosya &gt; Initialize Git Repository...</b> seçin. Düğme Git panelinde ve Explorer'daki <b>Timeline</b> altında da vardır.</li>
+<li>Penceredeki klasörü denetleyip <b>Initialize</b> düğmesine tıklayın. Bu gizli bir <code>.git</code> klasörü ekler ve dosyalarınızdan hiçbirini değiştirmez.</li>
+<li>Git panelinde bir ileti yazıp <b>Commit All</b> düğmesine tıklayın. Bu ilk sürümünüzdür.</li>
+</ol>
+<p>Commit etmeden hiçbir şey tutulmaz; bu yüzden geri dönebilmek istediğiniz her zaman commit edin.</p>
+
+<h2>Eski sürümleri görme</h2>
+<p><b>Görünüm &gt; Git &gt; History of Current File</b> bir dosyayı değiştiren commit'leri listeler, <b>Diff of Current File</b> ise sonuncusundan beri neleri değiştirdiğinizi gösterir. Gerisini <a href="/docs/code/git/">Git</a> sayfası anlatır.</p>
+
+<h2>Eski NotepadEX'in tuttuğu sürümler</h2>
+<p>NotepadEX 0.6.7'ye kadar her kaydın Local History adlı bir kopyasını tutuyordu. Bu kopyalar silinmez: ayarlar klasörünün <code>history</code> dizinindeki olağan dosyalardır. Oradaki her klasörde <code>entries.json</code> kopyaların hangi dosyaya ait olduğunu belirtir. İhtiyacınız kalmadığında <code>history</code> klasörünü silin.</p>
+<div class="callout"><p>Git bilgisayarınızdaki bir programdır; bu yüzden bu masaüstü programındadır, web uygulamasında yoktur.</p></div>

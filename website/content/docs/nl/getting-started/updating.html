@@ -6,11 +6,31 @@ description: Hoe NotepadEX je op een nieuwe versie wijst en hoe je bijwerkt op W
 -->
 <p>Er verschijnt een nieuwe release van NotepadEX zodra er genoeg werk is gedaan, vaak meerdere keren per week. Elke release heeft release notes op de <a href="/downloads/">downloadpagina</a>, in het <a href="/news/">nieuws</a> en bij de <a href="{{repo}}/releases">GitHub-releases</a>.</p>
 
-<h2>Hoe je het te weten komt</h2>
-<p>Bij het starten vraagt NotepadEX aan GitHub wat de nieuwste release is. Is die nieuwer dan de jouwe, dan wordt die op de achtergrond gedownload (de statusbalk toont de voortgang) en geïnstalleerd nadat je NotepadEX hebt afgesloten. <b>? &gt; NotepadEX bijwerken</b> controleert op elk moment en biedt de download aan.</p>
-<p>De controle bij het opstarten stel je in via <b>Voorkeuren &gt; Overig &gt; Auto-updater</b>. Zit je achter een proxy, vul die dan in bij <b>? &gt; Proxy instellen voor bijwerken</b>.</p>
+<h2>Updates installeren zichzelf</h2>
+<p>Als NotepadEX start, vraagt het GitHub om de nieuwste release. Is die nieuwer dan de jouwe, dan wordt ze op de achtergrond gedownload terwijl je werkt. De statusbalk toont hoe ver de download is; klik daar om hem te annuleren of te lezen wat er nieuw is.</p>
+<p>Een nieuwe versie gaat eerst naar één op de tien computers, een dag later naar de helft en na twee dagen naar alle, zodat een fout wordt gevonden voordat iedereen die heeft. Je computer loot zijn plaats zelf, voor elke versie opnieuw, en stuurt die nergens heen. Tot hij aan de beurt is, krijgt hij de vorige versie. Wil je de nieuwste meteen, kies dan <b>? &gt; Update NotepadEX</b>.</p>
+<p>Wordt de download onderbroken, omdat de verbinding wegvalt of je NotepadEX of de computer afsluit, dan gaat hij bij de volgende start verder waar hij was. Een onderbroken installatie wordt nog één keer geprobeerd zonder de update opnieuw te downloaden.</p>
+<p>De update wordt geïnstalleerd nadat je NotepadEX hebt afgesloten, hoe lang dat ook duurt. Een AppImage wordt ter plaatse vervangen en houdt haar bestandsnaam. Het sluit NotepadEX nooit zelf, en wacht op het laatste venster. Wil je haar meteen, klik dan op <b>Update ready</b> in de statusbalk en kies <b>Restart Now</b>: je sessie komt terug. Bij het Windows-installatieprogramma en het .deb-pakket vraagt het systeem toestemming voordat het iets installeert. Weiger je, dan wordt die versie pas weer geprobeerd als je erom vraagt.</p>
+<p>Elke update is door de ontwikkelaar ondertekend, met een sleutel die niet op GitHub wordt bewaard. NotepadEX controleert de handtekening voordat het iets installeert, en weigert een update zonder. Een net gepubliceerde release kan even op ondertekening wachten; daarna biedt NotepadEX haar aan.</p>
+<p>De macOS-pakketten van een release kunnen enige tijd na de andere komen. De <a href="/downloads/">downloadpagina</a> en de web-app blijven op de vorige versie totdat ze er zijn.</p>
+<p><b>Voorkeuren &gt; Overig &gt; Auto-updater</b> heeft drie keuzes:</p>
+<ul>
+<li><b>Enable on NotepadEX startup</b> werkt zoals hierboven beschreven.</li>
+<li><b>Enable on NotepadEX exit</b> zoekt een update en downloadt en installeert die pas nadat je afsluit. Een onderbroken download gaat verder bij de volgende keer afsluiten.</li>
+<li><b>Uitschakelen</b> laat het aan jou over: <b>? &gt; Update NotepadEX</b> controleert op elk moment.</li>
+</ul>
+<p>Het Windows-installatieprogramma vraagt dit ook, met <b>Update NotepadEX automatically</b> op de laatste pagina. Het vinkje begint zoals je het had, en een update die NotepadEX zelf installeert, vraagt het niet opnieuw.</p>
+<p>Achter een proxy vul je die in bij <b>? &gt; Proxy instellen voor bijwerken</b>. Een kopie die via een andere pakketbeheerder dan winget kwam, of in een map staat waarin je niet kunt schrijven, werkt zichzelf niet bij; de statusbalk meldt dan alleen de nieuwe versie.</p>
 
-<h2>De update installeren</h2>
+<h2 id="winget">Geïnstalleerd met winget</h2>
+<p>NotepadEX werkt zichzelf niet bij als winget het heeft geïnstalleerd. Het meldt alleen een nieuwe versie. Om bij te werken sluit je NotepadEX af en voer je dit in een terminal uit:</p>
+<pre><code>winget upgrade iairu.notepadex</code></pre>
+<p>Het kan even duren voordat een nieuwe versie in winget staat. Heb je met winget geïnstalleerd voordat NotepadEX deze regel had, dan werkt die kopie zichzelf nog bij. Om haar aan winget terug te geven verwijder je haar en installeer je haar opnieuw met winget; je instellingen blijven.</p>
+
+<h2 id="return">Terug naar de vorige versie</h2>
+<p>Crasht of hangt een nieuwe versie binnen de eerste 20 seconden, open NotepadEX dan opnieuw: het biedt aan terug te gaan naar de versie die je had. De draagbare Windows-build, de macOS-app, de AppImage en de .tar.gz bewaren die versie totdat de nieuwe goed is gestart, dus ze is meteen terug. Bij het Windows-installatieprogramma en het .deb-pakket <a href="/docs/help/troubleshooting/#safe-start">start NotepadEX veilig</a>, downloadt het de vorige versie en installeert die nadat je afsluit; dit werkt vanaf de tweede versie met deze functie. De versie die je verliet, wordt niet vanzelf opnieuw geïnstalleerd.</p>
+
+<h2>Een update met de hand installeren</h2>
 <div class="os">
 <div data-os="windows">
 <p>Download de nieuwe <b>.msi</b> en voer die uit. Die vervangt de geïnstalleerde versie in één stap en behoudt je instellingen en sessie. Voor de draagbare versie pak je de nieuwe versie uit over de oude map.</p>
@@ -19,7 +39,7 @@ description: Hoe NotepadEX je op een nieuwe versie wijst en hoe je bijwerkt op W
 <p>Download de nieuwe <b>.dmg</b>, sleep NotepadEX naar Apps en kies <b>Vervang</b>. Sluit NotepadEX eerst af.</p>
 </div><!-- /panel -->
 <div data-os="linux">
-<p>Voor de .deb download je het nieuwe pakket en voer je opnieuw <code>sudo apt install ./notepadex_*_amd64.deb</code> uit. Voor de .tar.gz pak je de nieuwe versie uit over de oude map.</p>
+<p>Download voor de .deb het nieuwe pakket en voer <code>sudo apt install ./notepadex_*_amd64.deb</code> opnieuw uit. Pak voor de .tar.gz de nieuwe versie over de oude map uit. Vervang voor de AppImage het bestand door het nieuwe.</p>
 </div><!-- /panel -->
 <div data-os="web">
 <p>De web-app werkt zichzelf bij: laad de pagina opnieuw, of sluit de geïnstalleerde app en open hem opnieuw. De geopende documenten blijven staan.</p>

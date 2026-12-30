@@ -1,0 +1,27 @@
+<!--
+title: Fuentes
+seo: Fuentes, ligaduras y fuentes de reserva
+description: Elige la fuente del editor en NotepadEX, activa ligaduras y funciones OpenType, define fuentes de reserva para otros alfabetos y muestra emojis en color.
+-->
+<p><b>Configuración &gt; Preferencias &gt; Fonts</b> define la fuente del editor, con una vista previa en claro y en oscuro al lado. En la aplicación web las fuentes las elige el navegador.</p>
+<figure><img src="/docs-img/prefs-fonts.webp" alt="La página Fuentes de Preferencias: la fuente del editor, ligaduras y funciones OpenType, fuentes de reserva y cómo se dibuja el texto"><figcaption>Configuración &gt; Preferencias &gt; Fuentes.</figcaption></figure>
+
+<h2>Fuente del editor</h2>
+<p>Un tema tiene su propia fuente, definida en <b>Configuración &gt; Configurador de estilos</b> como en Notepad++; consulta <a href="/docs/customize/dark-mode-and-styles/">Modo oscuro y estilos</a>. La página muestra esa fuente hasta que cambies aquí la fuente, el tamaño, la negrita, la cursiva o el subrayado: eso marca <b>Use this font with every theme</b>. Desmárcala para volver a la fuente del tema. El grosor, el interlineado y el espaciado entre letras siempre cuentan.</p>
+
+<h2>Elegir una fuente</h2>
+<p>La lista muestra cada fuente instalada con sus propias letras. Escribe para buscarla por nombre, o haz clic en <b>Sans Serif</b>, <b>Serif</b>, <b>Monospace</b> u otro tipo para ver solo esas. La fuente bajo el puntero o las flechas se previsualiza debajo de la lista, en un texto que puedes cambiar; Intro o un clic la elige. Las fuentes que instales con NotepadEX abierto aparecen la próxima vez que se abra la lista. Las demás listas de fuentes, como <b>Generales &gt; Dialog Font</b> y las del Configurador de estilos, funcionan igual.</p>
+
+<h2>Ligaduras y funciones OpenType</h2>
+<ul>
+<li><b>Draw ligatures</b> une caracteres como <code>=&gt;</code> y <code>!=</code> cuando la fuente los tiene, como Fira Code y Cascadia Code. <b>Show the single characters while the caret is on a ligature</b> separa una mientras la editas.</li>
+<li><b>Features</b> admite nombres de funciones OpenType, como <code>ss01</code>, <code>zero</code>, <code>cv05=2</code> o <code>-calt</code>. La fuente determina cuáles hay.</li>
+</ul>
+
+<h2>Fuentes de reserva</h2>
+<p>Los caracteres que le faltan a la fuente del editor salen de la primera fuente de esta lista que los tenga. Separa los nombres con comas, por ejemplo <code>Noto Sans JP, Noto Sans Arabic</code>. <b>Installed</b> lista las fuentes de este equipo.</p>
+
+<h2>Renderizado</h2>
+<p>Los emojis pueden mostrarse en color, y el texto puede dibujarse más nítido: sus letras y columnas quedan entonces en píxeles enteros de la pantalla.</p>
+<p><b>Preferencias &gt; Edición 1 &gt; Smooth font</b> dice cómo se dibujan los bordes de las letras del editor. <b>Enabled</b> usa tonos entre el texto y el fondo (suavizado). <b>Disabled</b> no usa ninguno: cada píxel está encendido o apagado. <b>Default (System)</b> hace lo que esté configurado en Windows, y en otros sistemas es igual que <b>Enabled</b>. En <code>settings.json</code> es <code>smooth_font</code>: <code>system</code>, <code>disabled</code> o <code>enabled</code>.</p>
+<p>Los mismos ajustes son <code>buffer_font_features</code> y <code>buffer_font_fallbacks</code> en <a href="/docs/customize/settings-json/">settings.json</a>.</p>

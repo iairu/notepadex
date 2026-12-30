@@ -1,0 +1,87 @@
+<!--
+title: CSV- och Markdown-tabeller
+seo: CSV som kalkylblad och Markdown-tabeller
+description: Redigera CSV-, TSV- och Excel-filer som kalkylblad, med formler, filter, diagram och pivottabeller, och formatera, sortera och bygg ut Markdown-tabeller.
+-->
+<h2>CSV-filer som tabell</h2>
+<p><b>Visa &gt; CSV Table View</b> visar den aktiva CSV- eller TSV-filen som ett kalkylblad, i filens egen flik. Varje flik behåller sitt val, även efter en omstart. <b>Open as Text</b>, eller samma kommando igen, går tillbaka till texten, med markören i cellen du hade markerat. En ändring i tabellen är ett ångrasteg i dokumentet. Bara fälten du ändrar skrivs; resten av filen förblir som den är.</p>
+<figure><img src="/docs-img/csv-table.webp" alt="CSV Table View med en lista över resor i filens flik, ett block celler markerat och deras summa och medelvärde nedanför"><figcaption>En CSV-fil som kalkylblad, i sin egen flik.</figcaption></figure>
+<ul>
+<li>Pilknapparna bredvid en kolumns bokstav sorterar efter den: stigande, fallande och tillbaka som i filen. Filen behåller sin ordning tills du klickar på <b>Apply Sort to File</b>.</li>
+<li><b>Filter</b> visar bara raderna som innehåller texten du skriver. Vill du filtrera <a href="#filters">en kolumn</a> använder du tratten bredvid dess bokstav.</li>
+<li><b>Avgränsare</b> hittas automatiskt. Välj kommatecken, semikolon, tabb eller lodstreck om gissningen är fel, och bocka för <b>First row is header</b> om så är fallet: rubriken förblir då synlig.</li>
+<li>Dra i kanten av en kolumns bokstav för att ändra bredden, eller dubbelklicka på den för att anpassa efter texten.</li>
+<li>Dra i rullningslisterna till höger och längst ner för att gå till valfri rad och kolumn. Kolumnbokstäverna, rubriken och radnumren förblir synliga.</li>
+<li><b>Sök &gt; Sök</b> söker i filen och markerar cellen med träffen.</li>
+<li>Vill du se texten och tabellen sida vid sida högerklickar du på fliken och väljer <b>Klona till annan vy</b>: en av de två kan visa tabellen och den andra texten.</li>
+</ul>
+
+<h3 id="cells">Markera och skriv</h3>
+<ul>
+<li>Dra över celler, eller håll ner <kbd>Shift</kbd> med ett klick eller en piltangent, för att markera ett block. En rads nummer och en kolumns bokstav markerar hela raden eller kolumnen.</li>
+<li>Skriv för att ersätta en cell. <kbd>F2</kbd> eller ett dubbelklick redigerar texten, liksom fältet ovanför tabellen. <kbd>Enter</kbd> går nedåt, <kbd>Tab</kbd> går åt höger och <kbd>Esc</kbd> lämnar cellen som den var.</li>
+<li><kbd>Ctrl</kbd> med en piltangent hoppar till slutet av de ifyllda cellerna. <kbd>Home</kbd>, <kbd>End</kbd>, <kbd>Page Up</kbd> och <kbd>Page Down</kbd> fungerar som i andra kalkylprogram, och <kbd>Ctrl+Space</kbd> och <kbd>Shift+Space</kbd> markerar kolumner och rader.</li>
+<li>Raden och kolumnen märkta <b>+</b> är tomma: skriv där för att lägga till en.</li>
+</ul>
+
+<h3 id="blocks">Kopiera, klistra in och fyll</h3>
+<ul>
+<li>Klipp ut, kopiera och klistra in block av celler, även från och till Excel, LibreOffice och Google Kalkylark. Tabellen växer när ett block behöver mer plats.</li>
+<li>Klistra in ett värde i en större markering för att fylla hela. <kbd>Ctrl+D</kbd> upprepar den första markerade raden i raderna under, och <kbd>Del</kbd> tömmer cellerna.</li>
+</ul>
+
+<h3 id="rows-and-columns">Rader och kolumner</h3>
+<p>Knapparna <b>Infoga</b> och <b>Radera</b>, och högerklicksmenyn, lägger till och tar bort lika många rader eller kolumner som är markerade. Formler följer cellerna de hänvisar till.</p>
+
+<h3 id="formulas">Summor och formler</h3>
+<p>Raden under tabellen visar summa, medelvärde, minsta, största och antal för de markerade cellerna. <b>Σ Sum</b> skriver en sådan summa under de markerade cellerna, eller under hela kolumnen när en cell är markerad.</p>
+<p>En cell som börjar med <code>=</code> är en formel: <code>=B2*C2</code>, <code>=SUM(D2:D20)</code>, <code>=IF(C2&gt;10,"many","few")</code>. Filen behåller formeln, som även Excel och LibreOffice räknar ut när de öppnar den, och tabellen visar resultatet. Medan du skriver en formel klickar eller drar du över celler för att lägga in dem i den. <code>$</code> håller en referens på plats när formeln kopieras, som i <code>$B$1</code>.</p>
+<ul>
+<li>Tal: <code>SUM</code>, <code>AVERAGE</code>, <code>MIN</code>, <code>MAX</code>, <code>MEDIAN</code>, <code>PRODUCT</code>, <code>COUNT</code>, <code>COUNTA</code>, <code>COUNTBLANK</code>, <code>SUMIF</code>, <code>COUNTIF</code>, <code>AVERAGEIF</code>, <code>ROUND</code>, <code>ROUNDUP</code>, <code>ROUNDDOWN</code>, <code>TRUNC</code>, <code>INT</code>, <code>ABS</code>, <code>SQRT</code>, <code>POWER</code>, <code>MOD</code></li>
+<li>Villkor: <code>IF</code>, <code>IFERROR</code>, <code>AND</code>, <code>OR</code>, <code>NOT</code></li>
+<li>Text: <code>CONCAT</code>, <code>LEFT</code>, <code>RIGHT</code>, <code>MID</code>, <code>LEN</code>, <code>UPPER</code>, <code>LOWER</code>, <code>TRIM</code> och <code>&amp;</code> för att sätta ihop texter</li>
+</ul>
+<p>I en fil vars tal har decimalkomma, till exempel <code>2,5</code>, använder formlerna det också, med semikolon mellan argumenten: <code>=ROUND(A2*1,2;1)</code>.</p>
+<p>För ett program som inte kan läsa formler markerar du cellerna och väljer <b>Replace Formulas with Results</b> i högerklicksmenyn.</p>
+
+<h2 id="filters">Filtrera efter kolumn</h2>
+<p>Tratten bredvid en kolumns bokstav öppnar den kolumnens filter. Välj ett villkor, till exempel <b>Contains</b>, <b>Is more than</b> eller <b>Is between</b>, eller avmarkera värdena du inte vill se. En sökning hittar ett värde i en lång lista, och talet bredvid varje värde anger hur många rader som har det.</p>
+<figure><img src="/docs-img/csv-filter.webp" alt="Filtret för kolumnen Region, med värdet East avmarkerat och de tre andra regionerna förbockade"><figcaption>Rader i regionen East är dolda.</figcaption></figure>
+<p>En rad visas när den passerar alla kolumners filter. En tratt i färg är ett filter som är på, och <b>Clear Filters</b> tar bort alla. Filter döljer bara rader i tabellen: filen behåller alla rader.</p>
+
+<h2 id="pivot-tables">Pivottabeller</h2>
+<p><b>Pivot Table</b>, överst i tabellen, grupperar raderna efter värdena i en kolumn och summerar en annan. Välj vad som blir <b>Rows</b>, vad som blir <b>Columns</b> om du vill ha några, och vad som ska räknas ut under <b>Values</b>: summa, antal, medelvärde, minsta, största eller hur många olika värden det finns. Datum som <code>2026-12-24</code> kan grupperas per månad, kvartal eller år.</p>
+<figure><img src="/docs-img/csv-pivot.webp" alt="En pivottabell med sålda enheter i varje region, en kolumn per produkt, och totaler"><figcaption>Sålda enheter, per region och produkt.</figcaption></figure>
+<p>Den räknar bara raderna som filtren släpper igenom och följer varje ändring i tabellen. <b>Kopiera</b> lägger den i urklipp, <b>Open as CSV</b> öppnar den i en ny flik och <b>Chart It</b> ritar den.</p>
+
+<h2 id="charts">Diagram</h2>
+<p><b>Chart</b> ritar de visade raderna som stående staplar, liggande staplar, linjer, ett ytdiagram, ett cirkeldiagram eller ett punktdiagram. Välj kolumnen som namnger grupperna och en eller flera kolumner med värdena. När flera rader har samma namn summerar <b>Same name</b> dem, räknar dem eller tar deras medelvärde. Peka på en del av diagrammet för att läsa dess tal.</p>
+<figure><img src="/docs-img/csv-chart.webp" alt="Ett diagram med en staplad kolumn för varje region, en färg för varje produkt och talen för en region bredvid pekaren"><figcaption>Ett diagram över pivottabellen.</figcaption></figure>
+<p><b>Copy Picture</b>, <b>Save as PNG</b> och <b>Save as SVG</b> ger dig diagrammet på vit bakgrund, för ett dokument eller en bild i en presentation. NotepadEX kommer ihåg diagrammet och pivottabellen för varje fil.</p>
+
+<h2 id="excel">Excel-filer</h2>
+<p>Öppna en <code>.xlsx</code>- eller <code>.xlsm</code>-arbetsbok som vilken fil som helst. Fliken visar ett av bladen som tabell, och <b>Sheet</b> går till de andra. Ändra celler, rader och kolumner som i en CSV-fil och spara med <kbd>Ctrl+S</kbd>. Bara cellerna du ändrade skrivs till arbetsboken: dess formatering, diagram, makron och andra blad blir kvar.</p>
+<figure><img src="/docs-img/excel.webp" alt="En arbetsbok med en budget: bladet som tabell med datum, belopp och procenttal"><figcaption>Ett blad i en Excel-arbetsbok.</figcaption></figure>
+<ul>
+<li><b>Open as Text</b> visar bladet som CSV, med formlerna som de är i Excel.</li>
+<li>Ett resultat i grått kommer från Excel: NotepadEX kan inte räkna ut formeln och visar det Excel hade när filen sparades. Excel räknar om alla formler när det öppnar arbetsboken.</li>
+<li><b>Save as Excel</b> sparar en kopia av en CSV-fil som arbetsbok, och <b>Save as CSV</b> sparar det ett blad visar. <b>Arkiv &gt; Spara som</b> med filändelsen <code>.xlsx</code> eller <code>.csv</code> gör detsamma och fortsätter med den nya filen.</li>
+</ul>
+<p>Några saker att känna till innan du ändrar en arbetsbok:</p>
+<ul>
+<li>När du infogar eller tar bort rader och kolumner flyttas cellerna men inte deras formatering, och formler på andra blad följer inte med.</li>
+<li>Diagrammen och pivottabellerna du gör här skrivs inte till arbetsboken.</li>
+<li>Gamla <code>.xls</code>-filer och lösenordsskyddade arbetsböcker kan inte öppnas.</li>
+<li>I webbappen sparar du innan du går till ett annat blad.</li>
+</ul>
+<p>Skrivbordsprogrammet läser och ändrar arbetsböcker i en <a href="/docs/files/image-and-pdf-viewers/#protection">låst process</a>, så en skadlig kan inte nå dina andra filer.</p>
+
+<h2>Markdown-tabeller</h2>
+<p>Med markören i en Markdown-tabell innehåller <b>Redigera &gt; Markdown Table</b> kommandona för att arbeta med den:</p>
+<ul>
+<li><b>Format Table</b> radar upp kolumnerna.</li>
+<li>Infoga och ta bort rader och kolumner, och flytta en kolumn åt vänster eller höger.</li>
+<li>Justera en kolumn åt vänster, centrera den eller justera åt höger.</li>
+<li>Sortera raderna efter markörens kolumn, stigande eller fallande.</li>
+</ul>
+<p><kbd>Tab</kbd> och <kbd>Shift+Tab</kbd> går mellan cellerna. <b>Insert Table</b> startar en ny, och <b>Convert CSV/TSV Selection to Table</b> gör en av de markerade raderna.</p>

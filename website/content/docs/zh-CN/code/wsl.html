@@ -19,6 +19,9 @@ description: 在 Windows 上用 NotepadEX 处理 WSL 中的文件：从 Linux sh
 <h2>语言服务器</h2>
 <p>发行版中的文件会使用安装<i>在该发行版中</i>的语言服务器，这些服务器在发行版中以你的登录 shell 的 <code>PATH</code> 启动，因此能找到 <code>~/.cargo/bin</code>、<code>~/go/bin</code> 和 nvm 的 Node。文件路径会双向转换。如果缺少某个服务器，状态栏会提示需要在发行版中安装什么；NotepadEX 自己下载的是 Windows 程序，因此不会在发行版中使用。</p>
 
+<h2>调试和测试</h2>
+<p>对于发行版内的项目，<a href="/docs/code/debugger/#elsewhere">调试器</a>和你的程序在发行版中运行，<a href="/docs/code/test-explorer/">测试资源管理器</a>用那里安装的工具运行和调试项目的测试。</p>
+
 <h2>终端</h2>
 <ul>
 <li><b>视图 &gt; Terminal &gt; New WSL Terminal</b> 会在当前文件夹中打开默认发行版的 shell；命令面板中为每个已安装的发行版都提供了 <b>New WSL Terminal (&lt;distro&gt;)</b>。</li>

@@ -9,7 +9,7 @@ description: NotepadEX의 찾기와 바꾸기: 찾기 대화 상자와 옵션, �
 <ol class="steps" data-howto="NotepadEX에서 텍스트 찾기">
 <li><kbd>Ctrl+F</kbd>를 누릅니다.</li>
 <li><b>찾을 내용</b>에 찾을 것을 입력합니다. 이전 검색어는 목록에 있습니다.</li>
-<li><b>다음 찾기</b>를 클릭하거나 <kbd>Enter</kbd>를 누릅니다. 누를 때마다 다음 일치 항목으로 갑니다.</li>
+<li><b>다음 찾기</b> 버튼을 누르거나 <kbd>Enter</kbd> 키를 누릅니다. 누를 때마다 다음 일치로 가며 <kbd>Ctrl+Enter</kbd> 키는 이전 일치로 갑니다.</li>
 <li><kbd>Esc</kbd>로 대화 상자를 닫은 뒤에는 <kbd>F3</kbd>(다음)과 <kbd>Shift+F3</kbd>(이전)으로 계속 찾습니다.</li>
 </ol>
 <p>찾기 탭의 다른 단추:</p>
@@ -27,6 +27,7 @@ description: NotepadEX의 찾기와 바꾸기: 찾기 대화 상자와 옵션, �
 <tr><td>대소문자 구분</td><td>대문자와 소문자를 구별합니다</td></tr>
 <tr><td>되돌이 검색</td><td>문서 끝에 닿으면 반대쪽 끝에서 이어 찾습니다</td></tr>
 <tr><td>선택한 영역</td><td>선택 영역 안에서만 찾고 바꿉니다</td></tr>
+<tr><td>모든 일치 강조</td><td>찾기나 바꾸기 탭이 열린 동안 입력하는 대로 텍스트의 모든 일치를 표시합니다. 기본으로 켜져 있습니다</td></tr>
 <tr><td>투명도</td><td>대화 상자를 항상, 또는 포커스를 잃었을 때 반투명하게 합니다</td></tr>
 </tbody>
 </table>
@@ -47,6 +48,21 @@ description: NotepadEX의 찾기와 바꾸기: 찾기 대화 상자와 옵션, �
 <p><b>열린 파일에서 모두 바꾸기</b>는 모든 탭에서 같은 일을 합니다. 모두 바꾸기는 매번 실행 취소 한 단계이므로 <kbd>Ctrl+Z</kbd>로 전부 되돌릴 수 있습니다.</p>
 <figure><img src="/docs-img/replace-dialog.webp" alt="Hello를 찾아 바꾸는 바꾸기 대화 상자. 바꾸기, 모두 바꾸기, 열린 파일에서 모두 바꾸기 단추가 있습니다" loading="lazy"><figcaption>아래쪽에 옵션과 찾기 모드가 있는 바꾸기 탭.</figcaption></figure>
 
+<h2 id="inline">인라인 찾기와 바꾸기</h2>
+<p><b>환경설정 &gt; 찾기 &gt; Find and Replace inline</b> 확인란을 선택하면 대화 상자 대신 VS Code처럼 텍스트 오른쪽 위에 작은 막대가 나타납니다. <kbd>Ctrl+F</kbd> 키는 찾기, <kbd>Ctrl+H</kbd> 키는 바꾸기를 열고, 왼쪽 화살표는 바꿀 말 입력란을 표시하거나 숨깁니다. 입력하는 대로 첫 일치로 가며 <b>2 of 17</b> 처럼 몇 번째인지 알려 줍니다. 일치가 막대에 가려질 때는 텍스트가 밑에서 스크롤됩니다.</p>
+<table>
+<thead><tr><th>막대의 키</th><th>하는 일</th></tr></thead>
+<tbody>
+<tr><td><kbd>Enter</kbd> / <kbd>Ctrl+Enter</kbd> 또는 <kbd>Shift+Enter</kbd></td><td>다음 / 이전 일치. 바꿀 말 입력란에서 <kbd>Enter</kbd> 키는 바꾸고 다음으로 갑니다</td></tr>
+<tr><td><kbd>Ctrl+Alt+Enter</kbd></td><td>모두 바꾸기</td></tr>
+<tr><td><kbd>Alt+Enter</kbd></td><td>모든 일치를 선택해 함께 편집합니다</td></tr>
+<tr><td><kbd>Alt+C</kbd>, <kbd>Alt+W</kbd>, <kbd>Alt+R</kbd>, <kbd>Alt+X</kbd></td><td>대/소문자 구분, 단어 단위, 정규식, 확장 모드</td></tr>
+<tr><td><kbd>Alt+L</kbd></td><td>다시 누를 때까지 지금 선택한 텍스트 안에서만 찾고 바꿉니다</td></tr>
+<tr><td><kbd>Esc</kbd></td><td>막대를 닫습니다</td></tr>
+</tbody>
+</table>
+<p><b>…</b> 버튼은 개수 세기, 모두 찾기 등을 위해 찾기 대화 상자를 엽니다. 파일에서 찾기와 표시는 항상 대화 상자를 씁니다.</p>
+
 <h2>대화 상자 없이 빠르게 찾기</h2>
 <table>
 <thead><tr><th>명령(찾기 메뉴)</th><th>키</th><th>하는 일</th></tr></thead>
@@ -62,4 +78,4 @@ description: NotepadEX의 찾기와 바꾸기: 찾기 대화 상자와 옵션, �
 <p><a href="/docs/customize/title-bar-and-palette/">명령 팔레트</a>에서 <code>:</code> 뒤에 숫자를 입력해도 그 줄로 갑니다.</p>
 
 <h2>찾기 설정</h2>
-<p><b>환경설정 &gt; 찾기</b>에서 대화 상자의 동작을 정합니다. 선택 영역으로 <b>찾을 내용</b>을 채울지와 최대 몇 글자까지 채울지, 큰 선택 영역이면 <b>선택한 영역</b>을 자동으로 체크할지, 다음 찾기 후에도 대화 상자를 열어 둘지, 바꾸기가 마지막 일치 항목 뒤에서 멈출지, 찾기 결과 창에 일치 항목을 어떻게 나열할지 등입니다.</p>
+<p><b>환경설정 &gt; 찾기</b> 페이지는 대화 상자 동작을 정합니다: <b>찾을 내용</b> 입력란을 선택 영역에서 채울지와 최대 글자 수, 큰 선택이 <b>선택한 영역</b> 항목을 자동으로 선택할지, 모든 일치를 강조할지, 찾기·바꾸기를 <a href="#inline">인라인</a>으로 열지, 다음 찾기 후 열어 둘지, 바꾸기가 마지막 일치에서 멈출지, 검색 결과 창의 나열 방식.</p>

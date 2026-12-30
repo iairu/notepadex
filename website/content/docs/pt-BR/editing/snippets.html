@@ -1,0 +1,55 @@
+<!--
+title: Snippets
+seo: Snippets: blocos de texto de uma palavra curta
+description: Digite uma palavra curta, pressione Tab e receba um bloco de texto com lugares a preencher. Faça snippets próprios ou use os de uma extensão do Zed.
+-->
+<p>Um snippet é um bloco de texto por trás de uma palavra curta: uma função, uma resposta de e-mail, uma tabela. Digite a palavra, pressione <kbd>Tab</kbd>, e o bloco toma o lugar dela. <kbd>Tab</kbd> então vai de um lugar a preencher ao seguinte.</p>
+<figure><img src="/docs-img/snippets.webp" alt="A janela Snippets com a lista de snippets à esquerda e a palavra curta, o nome, a linguagem e o texto de um à direita"><figcaption>Configurações &gt; Snippets.</figcaption></figure>
+
+<h2>Criar um snippet</h2>
+<ol>
+<li>Abra <b>Configurações &gt; Snippets...</b> e pressione <b>Novo</b>. Se há texto selecionado no documento, o snippet começa com ele.</li>
+<li>Digite uma <b>Short word</b>, ou várias separadas por vírgulas.</li>
+<li>Escolha uma <b>Linguagem</b> ou <b>All languages</b>. Um snippet novo é para a linguagem do documento.</li>
+<li>Escreva o <b>Texto</b>. Selecione uma parte e pressione <b>Add Place</b> para torná-la um lugar a preencher, e pressione <b>Add End</b> onde o cursor deve terminar.</li>
+</ol>
+<p>As alterações são salvas conforme você as faz. <b>Importar...</b> adiciona os snippets de um arquivo de snippets do VS Code ou do Zed; não existe no aplicativo web.</p>
+
+<h2>Inserir</h2>
+<table>
+<thead><tr><th>Tecla</th><th>O que faz</th></tr></thead>
+<tbody>
+<tr><td><kbd>Tab</kbd> depois de uma palavra curta</td><td>Insere o snippet, indentado como a linha em que está</td></tr>
+<tr><td><kbd>Tab</kbd></td><td>Vai para o próximo lugar e, por último, para o fim</td></tr>
+<tr><td><kbd>Shift+Tab</kbd></td><td>Volta ao lugar anterior</td></tr>
+<tr><td><kbd>Esc</kbd></td><td>Sai do snippet; mover o cursor para fora dos lugares também</td></tr>
+</tbody>
+</table>
+<p>Um único <b>Desfazer</b> desfaz o bloco inteiro. Os snippets também estão na <a href="/docs/editing/auto-completion/">lista de sugestões</a> e, como <b>Snippet: nome</b>, na paleta de comandos, que pode colocar um ao redor do texto selecionado.</p>
+<p>Em todo o resto, <kbd>Tab</kbd> faz o que fazia antes. Quando a lista de sugestões está aberta, <kbd>Tab</kbd> aceita uma entrada à qual você foi com as setas. Se não foi, uma palavra curta completa vira o snippet dela. Uma sugestão de IA mostrada no cursor vem primeiro.</p>
+<p>Se vários snippets têm a mesma palavra, o seu vem antes do de uma extensão, e o de uma linguagem antes do de todas.</p>
+
+<h2 id="text">O que o texto pode conter</h2>
+<table>
+<thead><tr><th>Write</th><th>Para obter</th></tr></thead>
+<tbody>
+<tr><td><code>$1</code>, <code>$2</code></td><td>Lugares a preencher, nesta ordem</td></tr>
+<tr><td><code>${1:name}</code></td><td>Um lugar com um texto para manter ou sobrescrever</td></tr>
+<tr><td><code>$1</code> de novo</td><td>O que é digitado no primeiro, repetido enquanto você digita</td></tr>
+<tr><td><code>${1|one,two|}</code></td><td>Um lugar com uma lista para escolher</td></tr>
+<tr><td><code>$0</code></td><td>Onde o cursor termina; sem isso, no fim</td></tr>
+<tr><td><code>$TM_FILENAME</code>, <code>$TM_FILENAME_BASE</code>, <code>$TM_DIRECTORY</code>, <code>$TM_FILEPATH</code></td><td>O nome do arquivo do documento, com e sem extensão, a pasta e o caminho</td></tr>
+<tr><td><code>$TM_SELECTED_TEXT</code>, <code>$CLIPBOARD</code></td><td>O texto que estava selecionado ou que está na área de transferência</td></tr>
+<tr><td><code>$TM_CURRENT_LINE</code>, <code>$TM_CURRENT_WORD</code>, <code>$TM_LINE_NUMBER</code>, <code>$TM_LINE_INDEX</code></td><td>A linha, a palavra no cursor e o número da linha a partir de 1 ou de 0</td></tr>
+<tr><td><code>$CURRENT_YEAR</code>, <code>$CURRENT_MONTH</code>, <code>$CURRENT_DATE</code>, <code>$CURRENT_HOUR</code>, <code>$CURRENT_MINUTE</code>, <code>$CURRENT_SECOND</code></td><td>A data e a hora em números; também <code>$CURRENT_MONTH_NAME</code>, <code>$CURRENT_DAY_NAME</code>, as formas <code>_SHORT</code> deles, <code>$CURRENT_YEAR_SHORT</code> e <code>$CURRENT_SECONDS_UNIX</code></td></tr>
+<tr><td><code>$UUID</code>, <code>$RANDOM</code>, <code>$RANDOM_HEX</code></td><td>Um novo identificador, seis dígitos aleatórios, seis dígitos hexadecimais aleatórios</td></tr>
+<tr><td><code>\$</code>, <code>\}</code>, <code>\\</code></td><td>Um cifrão, uma chave ou uma barra invertida como são</td></tr>
+</tbody>
+</table>
+<p>Outros nomes depois de um cifrão, como <code>$this</code>, ficam como estão. Transformações de um valor, como <code>${TM_FILENAME/(.*)/${1:/upcase}/}</code> no VS Code, são deixadas de fora: o próprio valor é inserido.</p>
+
+<h2>Snippets de extensões</h2>
+<p><a href="/docs/extensions/zed-extensions/">Extensões do Zed</a> podem trazer snippets, que funcionam do mesmo jeito assim que a extensão é instalada. A janela os lista sob o nome da extensão. <b>Copy to My Snippets</b> cria um seu, que você pode alterar.</p>
+
+<h2>Onde são guardados</h2>
+<p>No <code>snippets.json</code> na pasta de configurações, no formato dos arquivos <code>.code-snippets</code> do VS Code. O <a href="/docs/sync/settings-sync/">Settings Sync</a> os leva junto com os atalhos de teclado, e um backup também os tem. Todos os perfis os compartilham.</p>

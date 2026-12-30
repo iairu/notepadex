@@ -161,6 +161,9 @@ pub fn modifiers(ctrl: bool, alt: bool, shift: bool) -> Modifiers {
 /// "Ctrl+Alt+Shift+Key", as the menus and the Shortcut Mapper show it: with
 /// Cmd on a Mac.
 pub fn label(s: &KeyboardShortcut) -> String {
+    if mac::on_control(s.modifiers, Some(s.logical_key)) {
+        return format!("Control+{}", key_name(s.logical_key));
+    }
     with_ctrl_as(mac::ctrl_name(s.modifiers, Some(s.logical_key)), s)
 }
 

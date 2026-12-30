@@ -1,0 +1,106 @@
+<!--
+title: Datenbanken
+nav: Datenbanken
+seo: SQL-Datenbanken in NotepadEX abfragen
+description: SQLite-, PostgreSQL-, MySQL- und SQL-Server-Datenbanken in NotepadEX ansehen und gestalten: Zeilen ändern, Diagramm, SQL ausführen, Abfragepläne lesen.
+-->
+<p><b>Ansicht &gt; Database</b> öffnet ein Fenster für SQLite-Dateien sowie für PostgreSQL, MySQL, MariaDB und Microsoft SQL Server. Es listet ihre Tabellen auf, zeigt deren Zeilen und führt das SQL aus, das Sie in einem Dokument schreiben. Sie können auch <a href="#design">Tabellen ohne SQL anlegen und ändern</a> und sehen, <a href="#diagram">wie sie verknüpft sind</a>. Das gibt es im Desktop-Programm; ein Browser kann sich nicht mit Datenbanken verbinden.</p>
+<figure><img src="/docs-img/database-grid.webp" alt="Das Datenbank-Fenster mit den Tabellen einer SQLite-Datei links und den Zeilen der Tabelle customers in einem Raster, eine Zelle geändert und eine Zeile zum Löschen markiert"><figcaption>Eine Tabelle einer SQLite-Datei mit zwei Änderungen, die noch nicht übernommen wurden.</figcaption></figure>
+
+<h2>Eine Datenbank öffnen</h2>
+<ul>
+<li><b>Eine SQLite-Datei:</b> Öffnen Sie sie wie jede andere Datei oder wählen Sie im Fenster <b>Neu &gt; Open SQLite File</b>. <b>New SQLite File</b> legt eine leere an.</li>
+<li><b>Ein Server:</b> Wählen Sie <b>Neu &gt; New Connection</b>, dann PostgreSQL, MySQL oder SQL Server, und tragen Sie Host, Benutzer, Passwort und Datenbanknamen ein.</li>
+</ul>
+<p><b>Encryption</b> ist automatisch: Verbindungen zu einem anderen Computer werden verschlüsselt und das Serverzertifikat geprüft, Verbindungen zu diesem Computer werden nicht verschlüsselt. Bei einem Server mit einem Zertifikat einer privaten Zertifizierungsstelle wählen Sie deren PEM-Datei unter <b>CA certificate</b>. Ist <b>Read-only</b> aktiv, schlagen Anweisungen fehl, die etwas ändern.</p>
+
+<h2 id="sql-server">Mit SQL Server verbinden</h2>
+<ul>
+<li>Tragen Sie den Namen des Servers unter <b>Host</b> ein. Für eine benannte Instanz schreiben Sie <code>server\instance</code>; NotepadEX fragt den Port beim SQL Server Browser des Servers ab.</li>
+<li>Geben Sie Benutzer und Passwort einer SQL-Server-Anmeldung ein. Unter Windows lassen Sie <b>User</b> leer, um sich mit Ihrem Windows-Konto anzumelden.</li>
+<li>In einem Dokument beendet <code>GO</code> in einer eigenen Zeile einen Batch, wie in den Werkzeugen von Microsoft.</li>
+</ul>
+
+<h2 id="ssh">Über SSH verbinden</h2>
+<p>Für eine Datenbank, die nur ein anderer Server erreicht, tragen Sie diesen Server im Verbindungsfenster unter <b>Through SSH</b> ein: <code>user@server</code>, <code>user@server:port</code> oder einen Namen aus Ihrer <code>~/.ssh/config</code>. <b>Host</b> ist dann die Adresse der Datenbank, wie der SSH-Server sie sieht; lassen Sie es leer, wenn die Datenbank auf diesem Server läuft.</p>
+<ul>
+<li>NotepadEX verwendet das Programm <code>ssh</code> Ihres Systems, daher funktionieren Ihre Schlüssel, der SSH-Agent und bekannte Hosts wie in einem Terminal.</li>
+<li>Lehnt der Server die Anmeldung ab, fragt NotepadEX nach einem Passwort oder der Passphrase Ihres Schlüssels. Es bleibt im Arbeitsspeicher, bis Sie NotepadEX schließen.</li>
+<li>Das Zertifikat eines MySQL-Servers auf einem anderen Host lässt sich über SSH nicht prüfen. Stellen Sie <b>Encryption</b> auf <b>On, accept any certificate</b> oder <b>Off</b>; der Weg zum SSH-Server ist in beiden Fällen verschlüsselt.</li>
+</ul>
+
+<h2>Passwörter</h2>
+<p>Ein Passwort wird in jeder Sitzung einmal erfragt und im Arbeitsspeicher gehalten. Haken Sie <b>Save it in the system's credential store</b> an, um es in der Windows-Anmeldeinformationsverwaltung, im macOS-Schlüsselbund oder im Linux-Schlüsselbund zu speichern. NotepadEX schreibt es nie in eine Datei, und wo es keinen Anmeldeinformationsspeicher gibt, kann es nicht gespeichert werden.</p>
+
+<h2>Tabellen ansehen</h2>
+<ul>
+<li>Klicken Sie auf den Pfeil einer Tabelle, um ihre Spalten, Indizes und Fremdschlüssel zu sehen.</li>
+<li>Doppelklicken Sie auf eine Tabelle, um ihre Zeilen zu sehen, jeweils 200. Klicken Sie zum Sortieren auf den Namen einer Spalte und tippen Sie zum Filtern eine Bedingung hinter <b>WHERE</b>.</li>
+<li>Klicken Sie mit rechts auf einen Wert, um ihn oder seine Zeile zu kopieren oder ihn mit <b>Show Value</b> vollständig zu sehen.</li>
+<li>Klicken Sie mit rechts auf eine Tabelle und wählen Sie <b>Show Definition</b>, das ihre <code>CREATE</code>-Anweisung als Dokument öffnet.</li>
+</ul>
+
+<h2>Zeilen ändern</h2>
+<ol>
+<li>Doppelklicken Sie auf eine Zelle einer Tabelle und tippen Sie. <kbd>Enter</kbd> übernimmt den neuen Wert, <kbd>Tab</kbd> geht zur nächsten Zelle weiter, und <kbd>Esc</kbd> lässt die Zelle, wie sie war. Ein langer oder mehrzeiliger Wert öffnet sich in einem Fenster.</li>
+<li>Klicken Sie mit rechts auf eine Zelle für <b>Set to NULL</b>, <b>Set to Empty Text</b>, <b>Undo Change</b> und <b>Delete Row</b>. <b>Add Row</b> legt eine neue Zeile an; Zellen, die Sie auslassen, bekommen den Standardwert der Spalte.</li>
+<li>Wählen Sie <b>Commit Changes</b>, um das SQL zu sehen, und dann <b>Commit</b>, um es auszuführen.</li>
+</ol>
+<figure><img src="/docs-img/database-review.webp" alt="Das Fenster Commit Changes mit einer DELETE- und einer UPDATE-Anweisung und den Schaltflächen Commit, Copy, Open as Document und Cancel"><figcaption>Sie sehen das SQL, bevor es läuft.</figcaption></figure>
+<p>Geschrieben wird erst, wenn Sie übernehmen. Es werden alle Änderungen vorgenommen oder keine: Schlägt eine Anweisung fehl oder ist ihre Zeile weg, werden die anderen rückgängig gemacht, und Ihre Änderungen bleiben im Raster. Ist eine Transaktion offen, werden die Änderungen Teil davon. Nicht übernommene Änderungen gehen verloren, wenn Sie NotepadEX schließen.</p>
+<p>Zeilen werden über ihren Primärschlüssel gefunden, in einer Tabelle ohne Primärschlüssel können Sie daher nur Zeilen hinzufügen. Views, generierte Spalten und schreibgeschützte Verbindungen lassen sich nicht ändern.</p>
+
+<h2 id="design">Tabellen ohne SQL anlegen und ändern</h2>
+<ol>
+<li>Wählen Sie im Fenster <b>Design &gt; New Table</b> oder klicken Sie mit rechts auf eine Tabelle und wählen Sie <b>Design Table</b>.</li>
+<li>Füllen Sie die Spalten aus: Name, Typ, ob sie zum Primärschlüssel gehört, ob sie erforderlich ist, ob sie selbst hochzählt, und ihren Standardwert. Darunter fügen Sie Fremdschlüssel und Indizes hinzu.</li>
+<li>Wählen Sie <b>Review SQL</b>, um die Anweisungen zu sehen, und führen Sie sie dann aus.</li>
+</ol>
+<figure><img src="/docs-img/database-design.webp" alt="Das Fenster Design Table der Tabelle orders mit ihren Spalten, einem Fremdschlüssel zu customers und Schaltflächen zum Hinzufügen von Spalten, Fremdschlüsseln und Indizes"><figcaption>Die Spalten, Fremdschlüssel und Indizes einer Tabelle.</figcaption></figure>
+<p>Es ändert sich nichts, bevor Sie die Anweisungen ausführen. Schlägt eine fehl, werden alle rückgängig gemacht, und das Fenster bleibt mit der Fehlermeldung offen. MySQL kann solche Änderungen nicht rückgängig machen: Die Meldung sagt dann, wie viele Anweisungen schon ausgeführt wurden.</p>
+<p>SQLite kann nur wenig an Ort und Stelle ändern. Für alles andere legt NotepadEX die Tabelle neu an und kopiert ihre Zeilen. Es weigert sich, wenn die Tabelle etwas enthält, das das Fenster nicht zeigt und das verloren ginge, etwa eine <code>CHECK</code>-Regel.</p>
+<p><b>Drop Table</b> im Rechtsklickmenü löscht eine Tabelle samt Zeilen, nachdem Ihnen das SQL gezeigt wurde. Bei schreibgeschützten Verbindungen lassen sich Tabellen nicht ändern.</p>
+
+<h2 id="diagram">Sehen, wie Tabellen verknüpft sind</h2>
+<p><b>Design &gt; Show Diagram</b> zeichnet die Tabellen mit ihren Spalten und eine Linie für jeden Fremdschlüssel. Ein gefüllter Punkt markiert einen Primärschlüssel. Das dreizinkige Ende einer Linie ist die Seite, die viele Zeilen haben kann, ein Strich die Seite mit einer.</p>
+<figure><img src="/docs-img/database-diagram.webp" alt="Ein Diagramm aus sieben Tabellen eines Shops mit Linien von Kunden zu Bestellungen und Adressen, von Bestellungen zu Bestellpositionen und von Lieferanten zu Produkten"><figcaption>Die Tabellen eines Shops.</figcaption></figure>
+<ul>
+<li>Ziehen Sie eine Tabelle, um sie zu verschieben. Ihr Platz wird gemerkt; <b>Arrange</b> ordnet alle neu an.</li>
+<li>Ziehen Sie den Hintergrund oder scrollen Sie, um sich zu bewegen, und halten Sie beim Scrollen <kbd>Ctrl</kbd> gedrückt, um zu zoomen. <b>Show All</b> passt alles ins Fenster ein.</li>
+<li>Zeigen Sie auf eine Tabelle, um ihre Verknüpfungen hervorzuheben, oder auf eine Linie, um ihre Spalten und das Verhalten beim Löschen zu sehen.</li>
+<li>Ziehen Sie vom Punkt einer Spalte zu einer Spalte einer anderen Tabelle, um sie zu verknüpfen. Das Fenster der Tabelle öffnet sich mit dem neuen Fremdschlüssel.</li>
+<li>Doppelklicken Sie auf eine Tabelle, um sie zu ändern, oder klicken Sie mit rechts darauf, um ihre Zeilen zu sehen oder sie zu löschen.</li>
+<li><b>Export SVG</b> speichert das Diagramm als Bild für Dokumente und Websites.</li>
+</ul>
+
+<h2>SQL aus einem Dokument ausführen</h2>
+<p>Wählen Sie die Verbindung oben im Fenster. In einem SQL-Dokument führt <kbd>Ctrl+Shift+Enter</kbd> die Auswahl aus oder die Anweisung an der Cursorposition. <b>Ausführen &gt; SQL &gt; Run All Statements</b> führt das ganze Dokument aus und stoppt beim ersten Fehler.</p>
+<p>Jede Anweisung, die Zeilen liefert, hat einen eigenen Tab. <b>Messages</b> listet jede Anweisung mit ihrer Laufzeit und den geänderten Zeilen auf; ein Klick auf einen Fehler führt zur betroffenen Stelle. <b>Stop</b> beendet eine Anweisung, die zu lange dauert. Solange eine Transaktion offen ist, zeigt das Fenster <b>Commit</b> und <b>Rollback</b>.</p>
+
+<h2 id="dangerous">NotepadEX fragt vor SQL, das viel löschen kann</h2>
+<p>Bevor NotepadEX das SQL eines Dokuments ausführt, zeigt es die Anweisungen, die man leicht bereut, und wartet auf Ihr <b>Ausführen</b>:</p>
+<ul>
+<li><code>DROP</code> sowie <code>ALTER TABLE</code>, das eine Spalte oder Partition entfernt.</li>
+<li><code>TRUNCATE</code>.</li>
+<li><code>DELETE</code> und <code>UPDATE</code> ohne <code>WHERE</code>.</li>
+</ul>
+<p>Bei einem Skript wird einmal gefragt, vor seiner ersten Anweisung. Wählen Sie <b>Abbrechen</b>, läuft nichts davon.</p>
+<p>Haken Sie im Fenster einer Verbindung <b>Production</b> an, wenn Fehler dort teuer sind. NotepadEX kennzeichnet die Verbindung dann im Fenster und fragt vor jeder Anweisung, die etwas ändert, etwa <code>INSERT</code> oder <code>CREATE</code>.</p>
+<p>NotepadEX richtet sich nach den Wörtern einer Anweisung. Was eine gespeicherte Prozedur oder Funktion beim Aufruf tut, sieht es nicht, ebenso wenig SQL, das ein Skript erst beim Laufen zusammensetzt. Um Änderungen auszuschließen, haken Sie stattdessen <b>Read-only</b> an.</p>
+
+<h2 id="names">Tabellen- und Spaltennamen beim Tippen</h2>
+<p>In einem SQL-Dokument bietet die Autovervollständigungsliste die Namen der verbundenen Datenbank oberhalb der Schlüsselwörter an:</p>
+<ul>
+<li>Nach <code>FROM</code>, <code>JOIN</code>, <code>UPDATE</code> oder <code>INTO</code>: ihre Tabellen und Views.</li>
+<li>In den anderen Teilen einer Anweisung: die Spalten der Tabellen, die die Anweisung verwendet. Eine Spalte, die zwei der Tabellen haben, wird mit ihrer Tabelle geschrieben.</li>
+<li>Nach <code>o.</code>: die Spalten der Tabelle, die in der Anweisung <code>o</code> heißt. Unterabfragen und <code>WITH</code>-Abfragen funktionieren auch.</li>
+</ul>
+<p>Namen, die Anführungszeichen brauchen, bekommen sie. Die Liste öffnet sich beim Tippen oder mit <kbd>Ctrl+Space</kbd>. Sie folgt der oben im Fenster gewählten Verbindung, und nur solange diese verbunden ist. Verwenden Sie <b>Refresh</b> im Rechtsklickmenü einer Verbindung, nachdem jemand anderes die Tabellen geändert hat.</p>
+
+<h2 id="plans">Sehen, warum eine Abfrage langsam ist</h2>
+<p><b>Explain &gt; Show Plan</b> im Fenster oder <b>Ausführen &gt; SQL &gt; Explain Statement</b> zeigt die Schritte, die die Datenbank für die Anweisung an der Cursorposition ausführt, ohne sie auszuführen. Schritte, die eine ganze Tabelle lesen, sind markiert: Dort kann ein Index helfen.</p>
+<p><b>Explain &gt; Run and Measure</b> führt die Abfrage aus und zeigt Zeit und Zeilen jedes Schritts. Zeilen sind hervorgehoben, wo die Datenbank eine ganz andere Anzahl erwartet hat. Eine Anweisung, die etwas ändert, wird abgelehnt, und SQLite kann seine Schritte nicht messen. MySQL kann es ab Version 8.0.18.</p>
+<p>Jeder Plan bleibt in einem eigenen Tab, sodass Sie ihn mit dem nächsten vergleichen können. <b>Open as Document</b> liefert den Plan so, wie die Datenbank ihn geschrieben hat.</p>
+
+<h2>Ergebnisse exportieren</h2>
+<p><b>Exportieren</b> schreibt die Zeilen als CSV, TSV, JSON, Markdown-Tabelle oder SQL-<code>INSERT</code>-Anweisungen in eine Datei, in die Zwischenablage oder in ein neues Dokument. Bei einer Tabelle exportiert <b>All Rows to File</b> jede Zeile, die dem Filter entspricht, nicht nur die angezeigte Seite.</p>

@@ -1,0 +1,26 @@
+<!--
+title: Web Clipper
+seo: Web Clipper: वेब पेज Markdown नोट में सेव करें
+description: Chrome, Edge या Firefox से पूरा वेब पेज, या चुना हिस्सा, Web Clipper से अपने कंप्यूटर के फ़ोल्डर में Markdown नोट के रूप में सेव करें।
+-->
+<p>NotepadEX Web Clipper Chrome, Edge, Firefox और दूसरे Chromium ब्राउज़रों का एक्सटेंशन है। यह वेब पेज, या उसका चुना हिस्सा, आपके कंप्यूटर के फ़ोल्डर में Markdown नोट के रूप में सेव करता है।</p>
+<figure><img src="/docs-img/web-clipper.webp" alt="पोर्ट, clipping के फ़ोल्डर और pairing key वाली Web Clipper सेटिंग"><figcaption>NotepadEX में Web Clipper की सेटिंग।</figcaption></figure>
+
+<h2>सेट अप करें</h2>
+<ol class="steps">
+<li>NotepadEX में <b>टूल्स &gt; Integrations &gt; Web Clipper...</b> खोलें और <b>Receive clips from the browser extension</b> पर टिक करें।</li>
+<li><code>Documents/NotepadEX/Clippings</code> न चाहें तो कोई फ़ोल्डर चुनें। pairing key कॉपी करें और <b>सेव करें</b> पर क्लिक करें।</li>
+<li>प्रोजेक्ट का <a href="{{repo}}/tree/main/clipper"><code>clipper</code> फ़ोल्डर</a> लें। Chrome या Edge में <code>chrome://extensions</code> खोलें, <b>Developer mode</b> चालू करें, <b>Load unpacked</b> पर क्लिक करके वह फ़ोल्डर चुनें। Firefox में <code>about:debugging#/runtime/this-firefox</code> खोलें, <b>Load Temporary Add-on...</b> पर क्लिक करके उसकी <code>manifest.json</code> चुनें।</li>
+<li>एक्सटेंशन के विकल्प खोलें, pairing key पेस्ट करें और <b>Test Connection</b> पर क्लिक करें।</li>
+</ol>
+
+<h2>पेज clip करें</h2>
+<ul>
+<li>टूलबार बटन (<kbd>Alt+Shift+K</kbd>) एक popup खोलता है जहाँ आप शीर्षक बदल सकते हैं, <b>Article</b>, <b>Whole page</b> या <b>Selection</b> चुन सकते हैं, और टैग जोड़ सकते हैं।</li>
+<li>इन्हीं विकल्पों के लिए पेज या चयन पर राइट-क्लिक करें।</li>
+<li><kbd>Alt+Shift+J</kbd> तुरंत clip करता है: चयन हो तो वह, वरना article। नोट सेव होने पर बटन ✓ दिखाता है।</li>
+</ul>
+<p><b>Article</b> मुख्य टेक्स्ट रखता है और मेनू, side bar और footer छोड़ देता है। हर clip शीर्षक के नाम की नई फ़ाइल है, ऊपर पता, तारीख और टैग के साथ। कोई नोट कभी ऊपर नहीं लिखा जाता।</p>
+
+<h2>क्या यह सुरक्षित है?</h2>
+<p>receiver सिर्फ़ बॉक्स टिका होने पर, और सिर्फ़ आपके कंप्यूटर पर चलता है: नेटवर्क के दूसरे उस तक नहीं पहुँचते, और वेब पेज अस्वीकार होते हैं। एक्सटेंशन को pairing key भेजनी होती है, और <b>New Key</b> उसे बदलता है। नोट सिर्फ़ आपके चुने फ़ोल्डर के अंदर लिखे जाते हैं।</p>

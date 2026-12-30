@@ -1,0 +1,53 @@
+title: Politica de semnare a codului
+summary: Cum sunt compilate, aprobate și semnate versiunile NotepadEX, cine poate face asta și cum verifici că o descărcare este autentică.
+seotitle: Politica NotepadEX de semnare a codului
+updated: 2026-12-25
+---
+<h1 class="title">Politica de semnare a codului</h1>
+<p>Această pagină spune cine poate publica NotepadEX, cum sunt compilate și semnate pachetele și cum poți verifica o descărcare.</p>
+
+<div class="notice">
+  <p class="label">Stare: cerere în curs</p>
+  <p>NotepadEX cere de la SignPath Foundation semnătura pentru pachetele sale Windows. Până când cererea este acceptată, acele pachete nu au semnătură Windows, iar Windows avertizează că editorul este necunoscut. Semnătura pentru actualizări, descrisă mai jos, nu depinde de ea.</p>
+</div>
+
+<h2 class="heading" id="windows">Semnătura pachetelor Windows</h2>
+<p>Pentru pachetele semnate: semnare gratuită a codului oferită de <a href="https://signpath.io/">SignPath.io</a>, certificat de la <a href="https://signpath.org/">SignPath Foundation</a>. Windows arată atunci SignPath Foundation ca editor.</p>
+<ul>
+  <li>Sunt semnate programul de instalare (<code>.msi</code>), <code>notepadex.exe</code> din programul de instalare și din arhiva portabilă <code>.zip</code>, precum și <code>notepadex_shell.dll</code>, intrarea din meniul Explorer.</li>
+  <li>Sunt semnate doar fișierele pe care GitHub Actions le-a compilat din codul sursă din <a href="{{repo}}">depozitul public</a>. <a href="{{repo}}/blob/develop/.github/workflows/release.yml">Fluxul de publicare</a> face parte din acel depozit.</li>
+  <li>Fiecare versiune este aprobată manual înainte de a fi semnată.</li>
+  <li>NotepadEX semnează doar propriile programe, nu pe cele ale altor proiecte.</li>
+</ul>
+
+<h2 class="heading" id="roles">Rolurile din echipă</h2>
+<ul>
+  <li>Autori de commit-uri și recenzori: <a href="https://github.com/iairu">iairu</a>. Modificările propuse de oricine altcineva sunt verificate înainte de a fi integrate.</li>
+  <li>Aprobatori: <a href="https://github.com/iairu">iairu</a></li>
+</ul>
+<p>Toți cei care au unul dintre aceste roluri trebuie să folosească autentificarea cu mai mulți factori pentru GitHub și pentru SignPath.</p>
+
+<h2 class="heading" id="source">Cum este supravegheat codul sursă</h2>
+<p>Versiunile sunt compilate din depozitul public, deci problemele ar trebui găsite mai întâi acolo. Sunt active:</p>
+<ul>
+  <li><b>Scanarea codului.</b> CodeQL caută greșeli de securitate în codul programului, al aplicației web, al acestui site și al fluxurilor de publicare, la fiecare push pe <code>main</code>.</li>
+  <li><b>Alerte pentru dependențe.</b> Dependabot raportează o vulnerabilitate cunoscută într-un pachet folosit de NotepadEX. Fiecare versiune este verificată și față de listele de vulnerabilități cunoscute și nu este publicată dacă verificarea eșuează.</li>
+  <li><b>Scanarea secretelor.</b> GitHub caută parole și chei în depozit și oprește un push care conține una pe care o recunoaște.</li>
+  <li><b>Rapoarte private.</b> Oricine poate <a href="{{repo}}/security/advisories/new">raporta privat o vulnerabilitate</a>. <a href="{{repo}}/security/policy">Politica de securitate</a> spune ce se întâmplă apoi, iar problemele rezolvate sunt publicate ca <a href="{{repo}}/security/advisories">avize de securitate</a>.</li>
+</ul>
+
+<h2 class="heading" id="updates">Semnătura actualizărilor</h2>
+<p>Suma de control a fiecărui pachet este semnată și cu o cheie separată, pentru Windows, macOS și Linux. Cheia se află pe calculatorul persoanei care întreține proiectul, nu pe GitHub, așa că cineva care ar prelua contul GitHub nu ar putea semna cu ea. Versiunile de după 0.6.8 verifică această semnătură înainte de a instala o actualizare.</p>
+
+<h2 class="heading" id="check">Verifică o descărcare</h2>
+<p>Fiecare pachet are alături un fișier <code>.sha256</code>, iar acel fișier are o semnătură care se termină în <code>.minisig</code>. Cu <a href="https://jedisct1.github.io/minisign/">minisign</a>, verifică mai întâi semnătura:</p>
+<pre><code>minisign -Vm NotepadEX-&lt;version&gt;-windows-x64.msi.sha256 -P RWSJJGLBWtgQ3107W/uXwVUZ1sirJ/nlj/pmID5oI1Xfp+JXYRWLt/iJ</code></pre>
+<p>Apoi compară suma de control a pachetului cu cea din fișier. În PowerShell:</p>
+<pre><code>Get-FileHash .\NotepadEX-&lt;version&gt;-windows-x64.msi -Algorithm SHA256</code></pre>
+<p>Aceste semnături încep cu versiunea 0.6.8.</p>
+
+<h2 class="heading" id="privacy">Confidențialitate</h2>
+<p>NotepadEX nu are cont, reclame sau telemetrie. <a href="/privacy/">Politica de confidențialitate</a> arată ce trimite și când.</p>
+
+<h2 class="heading" id="report">Raportează o problemă</h2>
+<p>Dacă un fișier pretinde că e NotepadEX și semnătura lui nu se potrivește, nu îl rula și <a href="{{repo}}/issues/new/choose">deschide o sesizare</a>. Ca să raportezi folosirea abuzivă a unui certificat SignPath Foundation, scrie către SignPath la <a href="mailto:support@signpath.io">support@signpath.io</a>.</p>

@@ -1,0 +1,55 @@
+<!--
+title: Uppgifter och Kanban-tavlor
+seo: Att göra-lista och Kanban-tavlor i Markdown
+description: Håll uppgifter som ren Markdown i NotepadEX: Kanban-tavlor med kort att dra, och en att göra-panel med datum, påminnelser, prioriteter och kalender.
+-->
+<p>Uppgifter i NotepadEX är rader med ren Markdown. En <b>Kanban-tavla</b> visar en Markdown-fil som kolumner med kort, och panelen <b>To-Do</b> samlar uppgifterna från alla dina anteckningar och <code>TODO</code>-kommentarerna i ditt projekt i en lista eller kalender. Filerna går att läsa i vilken annan redigerare som helst och använder samma märken som Obsidians tillägg Kanban och Tasks.</p>
+<figure><img src="/docs-img/kanban-board.webp" alt="En Kanban-tavla i NotepadEX med kolumnerna Backlog, In progress, Review och Done"><figcaption>En Markdown-fil visad som Kanban-tavla.</figcaption></figure>
+
+<h2 id="kanban">Skapa en Kanban-tavla</h2>
+<ol class="steps" data-howto="Skapa en Kanban-tavla i NotepadEX">
+<li>Välj <b>Arkiv &gt; New Kanban Board</b>.</li>
+<li>Klicka på <b>Add a card</b> under en kolumn och skriv. <kbd>Enter</kbd> lägger till kortet och börjar på nästa.</li>
+<li>Dra kort mellan kolumner, och dra en kolumn i rubriken för att flytta den.</li>
+<li>Spara tavlan som en <code>.md</code>-fil. Den öppnas som tavla från och med då.</li>
+</ol>
+<p>Menyn <b>⋮</b> för en kolumn byter namn på den, anger en kortgräns, sorterar korten och markerar kolumnen som klar, så att ett kort som släpps där bockas av. Högerklicka på ett kort för att ändra dess prioritet, förfallodatum eller status, eller för att arkivera det. <b>Archive Done</b> flyttar alla klara kort till arkivet i slutet av filen.</p>
+<p>Varje ändring är en redigering av dokumentet, så du kan ångra den. <b>Open as Text</b> visar Markdown-koden bakom tavlan: varje kolumn är en <code>##</code>-rubrik och varje kort en <code>- [ ]</code>-rad.</p>
+
+<h2 id="to-do">Se alla dina uppgifter</h2>
+<p><b>Visa &gt; To-Do</b> öppnar en panel med uppgifterna i din anteckningsmapp, i den öppna arbetsytan och i de öppna filerna. Den hittar även kommentarer som <code>TODO</code> och <code>FIXME</code> i källkod. Bocka av en uppgift i panelen så ändras dess fil, öppen eller inte. Klicka på en uppgift för att gå till dess rad.</p>
+<figure><img src="/docs-img/todo-calendar.webp" alt="NotepadEX:s att göra-panel med uppgifter i en månadskalender"><figcaption>Att göra-panelens kalender.</figcaption></figure>
+<p><b>Calendar</b> visar uppgifterna efter förfallodatum. Dra en uppgift till en dag för att flytta dit den. Öppna cirklar är kommande datum för uppgifter som upprepas.</p>
+<p>Skriv i rutan överst för att lägga till en uppgift. NotepadEX läser datum, prioritet och upprepning ur orden: <code>Send invoices friday !high every month #money</code> eller <code>Call Mia tomorrow 15:00</code>. Nya uppgifter hamnar i <code>Documents/NotepadEX/Tasks.md</code>, om du inte väljer en annan fil i panelens inställningar (menyn <b>☰</b>).</p>
+
+<h2 id="reminders">Få en påminnelse</h2>
+<p>En uppgift med både klockslag och datum ger en avisering från systemet när den förfaller. <b>Done</b> på aviseringen bockar av uppgiften, <b>Snooze</b> för tillbaka den 10 minuter senare, och ett klick på aviseringen går till uppgiften. Missar du aviseringen, eller om systemet inte visar någon, väntar påminnelsen i ett litet fönster i NotepadEX.</p>
+<p>När NotepadEX startar, och när en ny dag börjar, listar det vad som förfaller i dag och, hopfällt, vad som är försenat. Bocka av en uppgift där, klicka på den för att gå till den eller snooza den till senare. <b>Hide Until Tomorrow</b> håller listan borta resten av dagen. <b>Due Today</b> i <a href="/docs/customize/title-bar-and-palette/">kommandopaletten</a> visar den när som helst.</p>
+<p>NotepadEX måste köras för att påminna dig. För att det ska fortsätta köra när du stänger fönstret väljer du <b>Inställningar &gt; Inställningar &gt; Övrigt &gt; systemfältet</b>. En påminnelse som förföll medan NotepadEX var stängt kommer vid nästa start. Menyn <b>☰</b> i att göra-panelen, under <b>Inställningar</b>, stänger av listan och aviseringarna och ändrar hur länge Snooze väntar.</p>
+
+<h2 id="marks">Datum, prioriteter och upprepningar</h2>
+<p>Högerklicka på en uppgift, eller sätt markören på den och kör <b>Edit Task at Caret</b> från <a href="/docs/customize/title-bar-and-palette/">kommandopaletten</a>, för att ange dessa i ett fönster. <kbd>Ctrl+Alt+X</kbd> bockar av uppgiften vid markören, eller gör raden till en uppgift.</p>
+<table>
+<thead><tr><th>Märke</th><th>Betydelse</th></tr></thead>
+<tbody>
+<tr><td><code>📅 2026-12-24</code></td><td>Förfallodatum. <code>due:2026-12-24</code>, <code>[due:: 2026-12-24]</code> och <code>@{2026-12-24}</code> läses också.</td></tr>
+<tr><td><code>⏰ 15:00</code></td><td>Klockslaget på förfallodagen, då du påminns. <code>time:15:00</code>, <code>[time:: 15:00]</code>, <code>@@{15:00}</code> och ett klockslag direkt efter förfallodatumet läses också. <code>⏰ 2026-12-23 15:00</code> påminner dig en annan dag än förfallodatumet.</td></tr>
+<tr><td><code>⏳ 2026-12-24</code>, <code>🛫 2026-12-24</code></td><td>Planerat datum och startdatum.</td></tr>
+<tr><td><code>🔺 ⏫ 🔼 🔽 ⏬</code></td><td>Prioritet, från högsta till lägsta.</td></tr>
+<tr><td><code>🔁 every week on Friday</code></td><td>Upprepning. När uppgiften bockas av läggs nästa till med sitt nya datum.</td></tr>
+<tr><td><code>✅ 2026-12-24</code></td><td>Dagen den blev klar, läggs till när du bockar av den.</td></tr>
+</tbody>
+</table>
+
+<h2 id="filter">Filtrera listan</h2>
+<p>Filtret tar ord och dessa termer. Sätt <code>-</code> före en term för att utelämna det den hittar, och <code>OR</code> mellan termer för att hitta någon av dem.</p>
+<table>
+<thead><tr><th>Term</th><th>Hittar</th></tr></thead>
+<tbody>
+<tr><td><code>#home</code></td><td>Uppgifter med taggen, eller en nästlad i den.</td></tr>
+<tr><td><code>due:today</code>, <code>due:week</code>, <code>due:month</code>, <code>due:overdue</code>, <code>due:none</code></td><td>Uppgifter efter förfallodatum.</td></tr>
+<tr><td><code>p:high</code></td><td>Uppgifter med en viss prioritet.</td></tr>
+<tr><td><code>is:task</code>, <code>is:repeating</code>, <code>is:todo</code>, <code>is:fixme</code></td><td>Uppgifter eller kommentarer av en viss sort.</td></tr>
+<tr><td><code>path:src</code>, <code>in:heading</code></td><td>Uppgifter i en fil, eller under en rubrik.</td></tr>
+</tbody>
+</table>

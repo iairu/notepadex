@@ -9,7 +9,7 @@ description: NotepadEX の検索と置換: 検索ダイアログとそのオプ�
 <ol class="steps" data-howto="NotepadEX でテキストを検索する">
 <li><kbd>Ctrl+F</kbd> を押します。</li>
 <li><b>検索文字列</b> に検索する内容を入力します。以前の検索はリストに残っています。</li>
-<li><b>次を検索</b> をクリックするか、<kbd>Enter</kbd> を押します。押すたびに次の一致箇所に移動します。</li>
+<li><b>次を検索</b> をクリックするか <kbd>Enter</kbd> を押します。押すたびに次の一致に移動し、<kbd>Ctrl+Enter</kbd> は前の一致に移動します。</li>
 <li><kbd>Esc</kbd> でダイアログを閉じ、その後は <kbd>F3</kbd>（次）と <kbd>Shift+F3</kbd>（前）で検索を続けられます。</li>
 </ol>
 <p>検索タブのその他のボタン:</p>
@@ -27,6 +27,7 @@ description: NotepadEX の検索と置換: 検索ダイアログとそのオプ�
 <tr><td>大/小文字を区別</td><td>大文字と小文字を区別します</td></tr>
 <tr><td>先頭/末尾から再検索</td><td>文書の反対側の端から検索を続けます</td></tr>
 <tr><td>選択内のみ</td><td>選択範囲の中だけを検索・置換します</td></tr>
+<tr><td>すべての一致を強調表示</td><td>検索または置換のタブが開いている間、入力に合わせてテキスト内のすべての一致に印を付けます。既定はオンです</td></tr>
 <tr><td>透明化</td><td>ダイアログを常に、またはフォーカスを失ったときに半透明にします</td></tr>
 </tbody>
 </table>
@@ -47,6 +48,21 @@ description: NotepadEX の検索と置換: 検索ダイアログとそのオプ�
 <p><b>すべての文書で置換</b> は、同じことをすべてのタブで行います。すべて置換は 1 回の元に戻す操作にまとまるので、<kbd>Ctrl+Z</kbd> ですべて取り消せます。</p>
 <figure><img src="/docs-img/replace-dialog.webp" alt="Hello を検索して置換する置換ダイアログ。置換、すべて置換、すべての文書で置換のボタンがある" loading="lazy"><figcaption>置換。下部にオプションと検索モードがあります。</figcaption></figure>
 
+<h2 id="inline">インラインでの検索と置換</h2>
+<p><b>環境設定 &gt; 検索 &gt; Find and Replace inline</b> をチェックすると、VS Code のように、ダイアログの代わりにテキスト右上の小さなバーになります。<kbd>Ctrl+F</kbd> で検索、<kbd>Ctrl+H</kbd> で置換を開き、左の矢印で置換欄の表示を切り替えます。入力に合わせて最初の一致に移動し、<b>2 of 17</b> のように何番目の一致かを示します。一致がバーの裏に隠れる場合は、テキストがスクロールします。</p>
+<table>
+<thead><tr><th>バーのキー</th><th>働き</th></tr></thead>
+<tbody>
+<tr><td><kbd>Enter</kbd> / <kbd>Ctrl+Enter</kbd> または <kbd>Shift+Enter</kbd></td><td>次 / 前の一致。置換欄では <kbd>Enter</kbd> が一致を置換して次に移動</td></tr>
+<tr><td><kbd>Ctrl+Alt+Enter</kbd></td><td>すべて置換</td></tr>
+<tr><td><kbd>Alt+Enter</kbd></td><td>すべての一致を選択し、まとめて編集</td></tr>
+<tr><td><kbd>Alt+C</kbd>, <kbd>Alt+W</kbd>, <kbd>Alt+R</kbd>, <kbd>Alt+X</kbd></td><td>大文字小文字の区別、単語全体、正規表現、拡張モード</td></tr>
+<tr><td><kbd>Alt+L</kbd></td><td>もう一度押すまで、現在の選択範囲内だけを検索・置換</td></tr>
+<tr><td><kbd>Esc</kbd></td><td>バーを閉じる</td></tr>
+</tbody>
+</table>
+<p><b>…</b> ボタンは、カウント、すべて検索などのボタンがある検索ダイアログを開きます。複数ファイル内を検索とマークは常にダイアログを使います。</p>
+
 <h2>ダイアログを使わないすばやい検索</h2>
 <table>
 <thead><tr><th>コマンド（検索メニュー）</th><th>キー</th><th>動作</th></tr></thead>
@@ -62,4 +78,4 @@ description: NotepadEX の検索と置換: 検索ダイアログとそのオプ�
 <p><a href="/docs/customize/title-bar-and-palette/">コマンドパレット</a>で <code>:</code> に続けて数値を入力しても、その行に移動します。</p>
 
 <h2>検索の設定</h2>
-<p><b>環境設定 &gt; 検索</b> では、ダイアログの動作を設定します。選択範囲から <b>検索文字列</b> を入力するかどうかとその最大文字数、大きな選択範囲で自動的に <b>選択内のみ</b> にチェックを入れるかどうか、次を検索の後もダイアログを開いたままにするかどうか、置換が最後の一致で止まるかどうか、そして検索結果ウィンドウでの一致箇所の表示方法です。</p>
+<p><b>環境設定 &gt; 検索</b> では、ダイアログの動作を設定します: <b>検索文字列</b> に選択内容を入れるか（何文字までか）、大きな選択で <b>選択内のみ</b> を自動でチェックするか、すべての一致を強調するか、検索と置換を<a href="#inline">インライン</a>で開くか、次を検索の後も開いたままにするか、置換が最後の一致で止まるか、検索結果ウィンドウの一覧の形式。</p>

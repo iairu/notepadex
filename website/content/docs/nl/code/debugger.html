@@ -19,20 +19,54 @@ description: Debug programma's in NotepadEX met de debug-adapters van Zed-extens
 
 <h2>Wat het paneel toont</h2>
 <ul>
+<li><b>Threads</b>: elke thread van het programma, en of die gepauzeerd is. Klik op een thread om de aanroepstack en variabelen te zien; de stapknoppen verplaatsen dan die thread.</li>
 <li><b>Call Stack</b>: de functies die naar deze regel leidden; klik op een ervan om erheen te gaan.</li>
 <li><b>Variables</b>: de lokale variabelen en hun waarden, uit te klappen tot velden en elementen.</li>
-<li><b>Breakpoints</b>: elk breakpoint, om erheen te gaan of het te verwijderen.</li>
+<li><b>Breakpoints</b>: elk breakpoint, om ernaartoe te gaan, uit te zetten, te bewerken of te verwijderen.</li>
+<li><b>Stop on Exceptions</b>: de soorten uitzonderingen die het programma pauzeren.</li>
 <li><b>Output</b>: wat het programma en de adapter afdrukken, met een veld om een expressie in het gepauzeerde programma te evalueren.</li>
 </ul>
 
 <h2>Stoppen bij uitzonderingen</h2>
-<p>Vink onder <b>Stop on Exceptions</b> de soorten uitzonderingen aan waarbij het programma moet stoppen; elke adapter heeft zijn eigen. De lijst verschijnt nadat de adapter voor het eerst is gestart, en uw keuze blijft bewaard voor volgende sessies.</p>
+<p>Vink onder <b>Stop on Exceptions</b> de soorten uitzonderingen aan waarop moet worden gepauzeerd. Elke debugadapter heeft eigen soorten: debugpy biedt raised, uncaught en user uncaught, gdb biedt C++-uitzonderingen wanneer ze worden gegooid, opnieuw gegooid of gevangen. Sommige accepteren een voorwaarde. De lijst verschijnt zodra de adapter voor het eerst is gestart, en je keuze blijft bewaard voor volgende sessies.</p>
+<p>Als het programma stopt, toont het paneel boven de threads het type en de melding van de uitzondering, als de adapter die geeft.</p>
 
 <h2>Een waarde wijzigen</h2>
-<p>Dubbelklik terwijl het programma gepauzeerd is op een waarde in <b>Variables</b> of in het Watch-paneel, typ de nieuwe waarde en druk op <kbd>Enter</kbd>; <kbd>Esc</kbd> annuleert.</p>
+<p>Dubbelklik terwijl het programma gepauzeerd is op een waarde in <b>Variables</b> of in het paneel <b>Watch</b>, of klik op het potlood ernaast. Typ de nieuwe waarde zoals je die in de taal van het programma zou schrijven en druk op <kbd>Enter</kbd>, of op <kbd>Esc</kbd> om haar te laten staan. Het programma gaat door met de nieuwe waarde. Weigert de adapter ze, dan zegt het paneel waarom.</p>
 
 <h2>Voorwaarden, logpoints en gevolgde expressies</h2>
 <p><b>Edit Breakpoint</b> geeft een breekpunt een voorwaarde, een aantal keren of een bericht dat wordt geschreven in plaats van te stoppen. <b>Zed Extensions &gt; Debug &gt; Watch</b> opent een paneel met expressies die bij elke stop worden geëvalueerd.</p>
+
+<h2 id="value-changes">Pauzeren wanneer een waarde verandert</h2>
+<p>Wil je weten wat een waarde verandert, laat het programma het je dan vertellen. Open terwijl het gepauzeerd is het menu <b>…</b> van een variabele of van een expressie in het paneel <b>Watch</b> en kies <b>Pause When It Changes</b>. Kies <b>Continue</b>, en het programma pauzeert bij de wijziging, met de oude en nieuwe waarde boven de aanroepstack. Het menu kan ook pauzeren wanneer de waarde wordt gelezen.</p>
+<p>Selecteer in de editor een expressie en gebruik <b>Zed Extensions &gt; Debug &gt; Pause When Selection Changes</b>. Deze breakpoints staan in de lijst <b>Breakpoints</b>, waar je ze verwijdert, en eindigen met de sessie.</p>
+<p>De debugadapter moet dit ondersteunen: CodeLLDB en GDB doen dat, debugpy niet. Processors bewaken maar een paar plekken tegelijk, vaak vier. Verwijder het breakpoint op een lokale variabele zodra de functie is teruggekeerd, omdat andere waarden dan haar plaats in het geheugen innemen.</p>
+
+<h2 id="memory">Geheugen bekijken</h2>
+<p><b>Zed Extensions &gt; Debug &gt; Memory</b> toont de bytes van het gepauzeerde programma. Typ een adres of expressie, zoals <code>0x7ffe10</code>, <code>&amp;count</code> of <code>$sp</code>, of kies <b>View Memory</b> in het menu <b>…</b> van een variabele. Een pointer toont waarnaar hij wijst.</p>
+<ul>
+<li>Beweeg met het muiswiel, de pijlknoppen of het toetsenbord.</li>
+<li>Klik op een byte om die als geheel getal en als kommagetal te lezen. Typ twee hexcijfers om hem te wijzigen, als de adapter in het geheugen kan schrijven.</li>
+<li>Na een stap zijn de gewijzigde bytes rood. Een expressie wordt bij elke stop opnieuw berekend.</li>
+<li><code>??</code> is geheugen dat niet kan worden gelezen.</li>
+</ul>
+
+<h2 id="disassembly">Machinecode bekijken</h2>
+<p><b>Zed Extensions &gt; Debug &gt; Disassembly</b> toont de machine-instructies rond de plek waar het programma is gepauzeerd, met de bronregels waar ze uit komen. Het volgt het programma en het frame dat je in de aanroepstack selecteert. Typ een adres of functienaam om elders te kijken.</p>
+<ul>
+<li>Klik op een instructie om er een breakpoint op te zetten of te verwijderen.</li>
+<li><b>Step Over Instruction</b> en <b>Step Into Instruction</b> gaan één instructie verder in plaats van één regel.</li>
+<li>De registers staan onder <b>Variables</b>.</li>
+</ul>
+<p>Geheugen en machinecode vereisen een adapter voor native programma's, zoals CodeLLDB of GDB.</p>
+
+<h2 id="elsewhere">Debuggen op een server, in een container of in WSL</h2>
+<p>Is het project een map die via SSH is geopend, in een <a href="/docs/code/dev-containers/">devcontainer</a> of in <a href="/docs/code/wsl/">WSL</a>, dan werkt de debugger op dezelfde manier, en draaien de debugadapter en je programma daar. Breakpoints, de aanroepstack en de uitvoer zijn die van de bestanden die je in de editor ziet.</p>
+<ul>
+<li>Scenario's worden gelezen uit <code>.zed/debug.json</code> en <code>.vscode/launch.json</code> van de map daar, en hun bouwtaken draaien daar.</li>
+<li>Een adapter die NotepadEX downloadt, wordt de eerste keer naar <code>~/.cache/notepadex</code> op de server gekopieerd. Wat de adapter nodig heeft, zoals Python of Node.js, moet daar geïnstalleerd zijn.</li>
+<li>Je hoeft niets open te zetten in een firewall: alles gaat via de SSH-verbinding.</li>
+</ul>
 
 <p>De opdrachten staan ook in het palet als <b>Debug: …</b> en kunnen in de Sneltoetsen-mapper een toets krijgen, zoals <kbd>F9</kbd> voor breakpoints en <kbd>F10</kbd> en <kbd>F11</kbd> om te stappen.</p>
 <div class="callout"><p>De debugger heeft het desktopprogramma nodig. Wat een adapter niet kan, zoals een waarde wijzigen, wordt niet aangeboden.</p></div>

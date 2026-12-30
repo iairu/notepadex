@@ -24,6 +24,20 @@ description: Hogyan veszi észre a NotepadEX a más programok által módosítot
 <figure><img src="/docs-img/prefs-misc.webp" alt="A Gépház Egyéb oldala az Automatikus fájlállapot-felismerés beállításaival és más beállításokkal"><figcaption>Gépház &gt; Egyéb.</figcaption></figure>
 <p>A mentetlen módosításokat tartalmazó dokumentumot soha nem tölti újra kérdés nélkül, mert az újratöltés elvetné a módosításait.</p>
 
+<h2>Amikor megváltozott fájlt mentene felül</h2>
+<p>Közvetlenül a mentés előtt az asztali alkalmazás még egyszer megnézi a fájlt, akkor is, ha a fájlállapot automatikus észlelése ki van kapcsolva. Ha egy másik program módosította a fájlt a megnyitás vagy az utolsó mentés óta, semmi nem íródik, amíg nem választ:</p>
+<table>
+<thead><tr><th>Gomb</th><th>Mit csinál</th></tr></thead>
+<tbody>
+<tr><td>Összehasonlítás</td><td>Még nem ment, és a szövegét a lemezen lévő fájl mellett mutatja</td></tr>
+<tr><td>Merge...</td><td>Megnyitja az egyesítő szerkesztőt mindkét módosításkészlettel. Csak azok a sorok maradnak Önre, amelyeket mindketten módosítottak. A(z) <b>Complete Merge</b> menti az eredményt</td></tr>
+<tr><td>Overwrite</td><td>Menti a szövegét. A másik program módosításai elvesznek</td></tr>
+<tr><td>Save As...</td><td>A szövegét másik fájlba menti</td></tr>
+<tr><td>Cancel</td><td>Nem ment</td></tr>
+</tbody>
+</table>
+<p>A csak megérintett, változatlan szövegű fájl kérdés nélkül mentődik. Az összehasonlítás és egyesítés nem elérhető Excel-munkafüzeteknél, jelszóval védett és 16 MB-nál nagyobb fájloknál.</p>
+
 <h2>Naplófájl követése</h2>
 <figure><img src="/docs-img/monitoring.webp" alt="Egy naplófájl felügyeleti módban: a fülén a felügyelet ikonja, alul a legújabb sorok"><figcaption>A Nézet &gt; Fájlfelügyelet paranccsal követett naplófájl.</figcaption></figure>
 <ol class="steps" data-howto="Naplófájl követése a NotepadEX-ben">
@@ -32,5 +46,6 @@ description: Hogyan veszi észre a NotepadEX a más programok által módosítot
 <li>A dokumentum írásvédetté válik, és magától újratöltődik, valahányszor a fájl nő, az utolsó soron maradva.</li>
 <li>A leállításhoz válassza ismét a parancsot.</li>
 </ol>
+<p>A szintek színes megjelenítéséhez, a sorok szűréséhez vagy más naplókkal való egyesítéséhez használja a <a href="/docs/files/log-viewer/">naplónézőt</a>.</p>
 <p>A fájlfelügyelethez fájlba mentett dokumentum kell. Ha eleve követett fájllal szeretne indulni, futtassa a <code>notepadex -monitor app.log</code> parancsot.</p>
-<div class="callout"><p>A webalkalmazás csak a megnyitott fájl másolatát látja, a lemezen lévő fájlt nem, ezért sem a változásokat nem veszi észre, sem fájlfelügyeletet nem végez.</p></div>
+<div class="callout"><p>Chrome-ban, Edge-ben és más Chromium böngészőkben a webalkalmazás néhány másodpercen belül észreveszi, ha egy megnyitott fájl megváltozik a lemezen. Más böngészőkben csak a megnyitott másolata van meg.</p></div>

@@ -1,0 +1,27 @@
+<!--
+title: Písma
+seo: Písma, ligatury a náhradní písma
+description: Vyberte v NotepadEX písmo editoru, zapněte ligatury a funkce OpenType, nastavte náhradní písma pro jiná písma světa a zobrazte barevné emoji.
+-->
+<p><b>Nastavení &gt; Volby &gt; Fonts</b> nastavuje písmo editoru, s náhledem ve světlé i tmavé podobě vedle. Ve webové aplikaci písma volí prohlížeč.</p>
+<figure><img src="/docs-img/prefs-fonts.webp" alt="Stránka Fonts ve Volbách: písmo editoru, ligatury a funkce OpenType, náhradní písma a způsob vykreslování textu"><figcaption>Nastavení &gt; Volby &gt; Fonts.</figcaption></figure>
+
+<h2>Písmo editoru</h2>
+<p>Motiv má vlastní písmo, které se nastavuje v <b>Nastavení &gt; Upravit styl</b> stejně jako v Notepad++; viz <a href="/docs/customize/dark-mode-and-styles/">Tmavý režim a styly</a>. Stránka ukazuje toto písmo, dokud zde nezměníte písmo, velikost, tučnost, kurzívu nebo podtržení: tím se zaškrtne <b>Use this font with every theme</b>. Zrušením zaškrtnutí se vrátíte k písmu motivu. Tloušťka, výška řádku a rozestup písmen platí vždy.</p>
+
+<h2>Výběr písma</h2>
+<p>Seznam ukazuje každé nainstalované písmo jeho vlastními písmeny. Psaním hledáte podle názvu, nebo kliknutím na <b>Sans Serif</b>, <b>Serif</b>, <b>Monospace</b> či jiný druh zobrazíte jen ty. Písmo pod ukazatelem nebo šipkami se ukáže v náhledu pod seznamem, v textu, který můžete změnit; Enter nebo kliknutí ho vybere. Písma nainstalovaná při otevřeném NotepadEX uvidíte při dalším otevření seznamu. Ostatní seznamy písem, například <b>Obecné &gt; Dialog Font</b> a v dialogu Upravit styl, fungují stejně.</p>
+
+<h2>Ligatury a funkce OpenType</h2>
+<ul>
+<li><b>Draw ligatures</b> spojuje znaky jako <code>=&gt;</code> a <code>!=</code>, pokud je písmo má, jako Fira Code a Cascadia Code. <b>Show the single characters while the caret is on a ligature</b> ligaturu rozloží, když ji upravujete.</li>
+<li><b>Features</b> přijímá názvy funkcí OpenType, například <code>ss01</code>, <code>zero</code>, <code>cv05=2</code> nebo <code>-calt</code>. Které existují, záleží na písmu.</li>
+</ul>
+
+<h2>Náhradní písma</h2>
+<p>Znaky, které písmu editoru chybí, se berou z prvního písma v tomto seznamu, které je má. Názvy oddělte čárkami, například <code>Noto Sans JP, Noto Sans Arabic</code>. <b>Installed</b> vypíše písma na tomto počítači.</p>
+
+<h2>Vykreslování</h2>
+<p>Emoji lze zobrazit barevně a text vykreslit ostřeji: jeho písmena a sloupce pak leží na celých pixelech obrazovky.</p>
+<p><b>Volby &gt; Editace 1 &gt; Smooth font</b> určuje, jak se kreslí okraje písmen v editoru. <b>Enabled</b> používá odstíny mezi textem a pozadím (vyhlazování). <b>Disabled</b> žádné nepoužívá: každý pixel je buď zapnutý, nebo vypnutý. <b>Default (System)</b> se řídí nastavením Windows a v ostatních systémech je stejné jako <b>Enabled</b>. V <code>settings.json</code> se jmenuje <code>smooth_font</code>: <code>system</code>, <code>disabled</code> nebo <code>enabled</code>.</p>
+<p>Stejná nastavení jsou v <a href="/docs/customize/settings-json/">settings.json</a> <code>buffer_font_features</code> a <code>buffer_font_fallbacks</code>.</p>

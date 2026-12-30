@@ -1,0 +1,69 @@
+<!--
+title: 一个窗口装下一切
+seo: 一个窗口中的图、笔记和日志
+description: 亲手打开 NotepadEX 截图中的每个部分：资源管理器、draw.io、Excalidraw、实时 Markdown、日志查看器和关系图谱，可通过菜单或命令面板打开，无需任何插件。
+-->
+<p>这是一个 NotepadEX 窗口，并排打开着图表、绘图、笔记和日志，左侧是资源管理器，右侧是笔记关系图谱。其中没有任何部分需要插件。本页说明如何从菜单和<a href="/docs/customize/title-bar-and-palette/">命令面板</a>打开每个部分。</p>
+<figure><img src="/docs-img/workspace.webp" alt="深色模式下的 NotepadEX：左侧是资源管理器，分屏视图中上方是 draw.io 图，下面是 Excalidraw 绘图、Markdown 笔记和日志文件，右侧是关系图谱"><figcaption>一个窗口中的 NotepadEX 六个部分。</figcaption></figure>
+
+<h2>每个部分及其命令</h2>
+<p>按 <kbd>Ctrl+Shift+P</kbd>，输入最后一列中名称的几个字母，然后按 <kbd>Enter</kbd>。</p>
+<table>
+<thead><tr><th>截图中的部分</th><th>在菜单中</th><th>在命令面板中</th></tr></thead>
+<tbody>
+<tr><td><a href="#explorer">资源管理器</a>，左侧</td><td><b>视图 &gt; Explorer (Folder as Workspace)</b></td><td><code>View: Explorer (Folder as Workspace)</code></td></tr>
+<tr><td><a href="#drawio">draw.io 图</a>，上方</td><td><b>文件 &gt; New draw.io Diagram</b></td><td><code>File: New draw.io Diagram</code></td></tr>
+<tr><td><a href="#excalidraw">Excalidraw 绘图</a>，左下</td><td><b>文件 &gt; New Excalidraw Drawing</b></td><td><code>File: New Excalidraw Drawing</code></td></tr>
+<tr><td><a href="#markdown">实时 Markdown</a>，右下</td><td><b>视图 &gt; Live Markdown Editing</b> (<kbd>Ctrl+Shift+M</kbd>)</td><td><code>View: Live Markdown Editing</code></td></tr>
+<tr><td><a href="#log">日志查看器</a>，笔记下方</td><td><b>视图 &gt; Log Viewer</b></td><td><code>View: Log Viewer</code></td></tr>
+<tr><td><a href="#graph">关系图谱</a>，右侧</td><td><b>视图 &gt; Graph View</b></td><td><code>View: Graph View</code></td></tr>
+<tr><td><a href="#split">分屏视图</a></td><td><b>视图 &gt; 移动/复制当前文档 &gt; 移动到另一视图</b></td><td><code>View: Move/Clone Current Document: Move to Other View</code></td></tr>
+</tbody>
+</table>
+
+<h2 id="explorer">资源管理器</h2>
+<p>选择 <b>文件 &gt; 打开文件夹作为工作区...</b>（<code>File: Open Folder as Workspace...</code>）并挑选一个文件夹。资源管理器会打开并列出其文件。之后用 <b>视图 &gt; Explorer (Folder as Workspace)</b> 显示和隐藏它。</p>
+<ul>
+<li><b>Open Editors</b> 列出已打开的文档。徽标显示未保存文档的数量，它们带有圆点。</li>
+<li>文件夹树以你的文件夹名称命名。点击文件即可打开。</li>
+<li>底部的 <b>Outline</b> 和 <b>Timeline</b> 默认折叠。点击即可查看当前文件的符号或它的早期版本。</li>
+</ul>
+<p>详见<a href="/docs/files/workspace-and-projects/">工作区和项目</a>。</p>
+
+<h2 id="drawio">draw.io 图</h2>
+<p>像打开其他文件一样打开 <code>.drawio</code> 文件，或用 <b>文件 &gt; New draw.io Diagram</b> 新建一个。形状在左侧，页面在图下方，颜色、线条和 <b>Layers</b> 在右侧。<b>Panels</b> 按钮（<code>Diagram: Show / Hide Panels</code>）隐藏两侧。图使用你的主题配色；<b>Original</b>（<code>Diagram: Original Colours On / Off</code>）显示文件中的颜色，<b>Open as Text</b>（<code>Diagram: Show as Text / as Diagram</code>）显示 XML。</p>
+
+<h2 id="excalidraw">Excalidraw 绘图</h2>
+<p>打开 <code>.excalidraw</code> 文件，或选择 <b>文件 &gt; New Excalidraw Drawing</b>。按 <kbd>P</kbd> 使用截图中的画笔，<kbd>A</kbd> 画箭头，<kbd>T</kbd> 输入文字。右侧面板设置下一个形状或所选形状的描边、填充、手绘风格、边角和箭头类型。</p>
+<p>两者详见 <a href="/docs/files/excalidraw-and-drawio/">Excalidraw 和 draw.io</a>。</p>
+
+<h2 id="markdown">实时 Markdown 编辑</h2>
+<p>打开 <code>.md</code> 文件并按 <kbd>Ctrl+Shift+M</kbd>，或选择 <b>视图 &gt; Live Markdown Editing</b>。标题、列表和表格按最终效果显示，光标所在行显示其 Markdown 源码。<b>视图 &gt; Markdown Formatting Bar</b>（<code>View: Markdown Formatting Bar</code>）显示和隐藏笔记上方的工具栏。</p>
+<p>边栏中的颜色是变更记录：橙色表示尚未保存的行，绿色表示已保存的行。详见<a href="/docs/notes/live-markdown/">实时 Markdown 编辑</a>。</p>
+
+<h2 id="log">日志查看器</h2>
+<p>打开日志并选择 <b>视图 &gt; Log Viewer</b>。顶部按钮统计各级别的行数，点击即隐藏该级别：截图中 <b>Info</b> 已关闭，因此只剩错误和警告。其中可用这些命令：</p>
+<table>
+<thead><tr><th>用途</th><th>在查看器中</th><th>在命令面板中</th></tr></thead>
+<tbody>
+<tr><td>按时间合并另一个日志</td><td><b>Add Log</b></td><td><code>Log Viewer: Add Logs</code></td></tr>
+<tr><td>跳到某个时间</td><td><b>定位</b> 字段（<kbd>Ctrl+G</kbd>）</td><td><code>Log Viewer: Go to Time</code></td></tr>
+<tr><td>转到下一个或上一个错误</td><td>两个 <b>错误</b> 按钮</td><td><code>Log Viewer: Next Error</code>, <code>Log Viewer: Previous Error</code></td></tr>
+<tr><td>为单词或行着色</td><td><b>Highlight...</b></td><td><code>Log Viewer: Highlight Rules</code></td></tr>
+<tr><td>重新显示所有行</td><td></td><td><code>Log Viewer: Clear Filters</code></td></tr>
+</tbody>
+</table>
+<p>详见<a href="/docs/files/log-viewer/">日志查看器</a>。</p>
+
+<h2 id="graph">关系图谱</h2>
+<p>打开笔记所在的文件夹，然后选择 <b>视图 &gt; Graph View</b>。每个点是一篇笔记，每条线是一个链接；点击点即可打开笔记。<b>Local</b> 按钮或 <b>视图 &gt; Local Graph</b>（<code>View: Local Graph</code>）只显示当前笔记附近的笔记。双箭头按钮（<code>Graph: Large Graph</code>）将图谱放大覆盖整个窗口。</p>
+<p>详见<a href="/docs/notes/linked-notes-and-graph/">链接、标签和关系图谱</a>。</p>
+
+<h2 id="split">并排放置</h2>
+<ol class="steps" data-howto="在 NotepadEX 中并排排列文档">
+<li>打开文档。每个文档占一个标签页。</li>
+<li>将标签页拖到视图的左、右、上或下边缘。高亮区域显示它的落点。</li>
+<li>松开鼠标，拖动视图之间的分隔条调整大小。</li>
+<li>拖动面板（如资源管理器或关系图谱）的标题，可将其移到窗口的另一侧。</li>
+</ol>
+<p>用键盘操作时，<code>View: Move/Clone Current Document: Move to Other View</code> 移动文档，<kbd>F8</kbd>（<code>View: Focus on Another View</code>）转到下一个视图。详见<a href="/docs/editing/tabs-and-views/">标签页和分屏视图</a>。</p>

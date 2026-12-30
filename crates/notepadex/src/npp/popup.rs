@@ -986,7 +986,7 @@ pub fn draw_list(
                         let selected = list.selected == Some(i);
                         crate::a11y::item(&resp, &item.text, selected);
                         if selected {
-                            crate::a11y::active_item(ui.ctx(), owner, resp.id);
+                            crate::a11y::suggestion(ui.ctx(), &item.text, i + 1, n);
                             ui.painter().rect_filled(rect, 2.0, selected_back);
                         } else if resp.hovered() {
                             ui.painter().rect_filled(rect, 2.0, hover);

@@ -19,11 +19,23 @@ The program is written to `target/release/`. On Windows the NotepadEX icon is bu
 NOTEPADEX_FENCE="$PWD/target/fence" cargo build --release
 ```
 
-## The tables of the languages
+## The grammars
 
-Each tree-sitter grammar has tables of up to 13 MB, 96 MB for all of them. They are not in the program as they are: the build script of `crates/nex-syntax` takes them out of the C code of the grammars' crates and packs them to 7 MB, and the program unpacks those of a language when it first needs it. To add a grammar, name it in [`grammars.rs`](../crates/nex-syntax/src/grammars.rs) and in [`tests/packed.rs`](../crates/nex-syntax/tests/packed.rs), which compares the packed tables with the crate's own. If the grammar is not in the `src` folder of its crate, name its folder in [`build.rs`](../crates/nex-syntax/build.rs).
+The code of the tree-sitter grammars is generated C, and it reads every file you open. So that a file made to take over such code gets nowhere, the desktop program runs it as WebAssembly, in a memory of its own, as it does with the grammars of extensions. To compile it you need clang 17 or later with the target `wasm32`. The linker comes with Rust.
 
-The web app has the grammars unpacked, because it is compressed as a whole when it is downloaded.
+- **Windows:** install [LLVM](https://github.com/llvm/llvm-project/releases), for example with `winget install LLVM.LLVM`.
+- **macOS:** `brew install llvm`. Apple's own clang does not know `wasm32`.
+- **Linux:** the package `clang` of your distribution. `.github/scripts/grammar-tools.sh` gets a newer one on Ubuntu and Debian.
+
+Without it the build says so in a warning, and the grammars run in the program's own memory. Everything works then, but without this protection. `NOTEPADEX_GRAMMARS=wasm` makes that an error, as for the releases, and `NOTEPADEX_GRAMMARS=native` builds the grammars into the program on purpose, for example to compare the two.
+
+All grammars together take 109 MB. They are packed to 9 MB, and the program unpacks and compiles one when it first needs it, in the background: 20 to 200 ms for most, a second for Fortran. Built into the program, only their tables are packed: the build script of `crates/nex-syntax` takes them out of the C code.
+
+To add a grammar, name it in [`grammars.rs`](../crates/nex-syntax/src/grammars.rs) and in [`tests/packed.rs`](../crates/nex-syntax/tests/packed.rs), which compares its tables with those of its crate. If the grammar is not in the `src` folder of its crate, name its folder in [`build.rs`](../crates/nex-syntax/build.rs).
+
+What it costs, measured with files of 31 and 500 KB on Linux: a key takes 0 to 0.4 ms longer to parse, and a whole file 1.4 to 1.9 times as long (500 KB of Rust 106 ms instead of 74 ms). A process of its own (`nex-cell`) was the other way. There the tree would be in that process too, and folding, the outline, structural search and the colours all walk through it many times for each frame.
+
+The web app has the grammars unpacked, because it is compressed as a whole when it is downloaded. The browser shuts it in.
 
 ## Checks
 
@@ -76,6 +88,18 @@ This build also panics where a number overflows, which a release does not.
 
 The [Fuzzing workflow](../.github/workflows/fuzz.yml) does this on GitHub every night, and goes on with the files of the night before.
 
+## Drives that fail, and no memory
+
+On Linux the tests also save files, store sessions and write settings on a drive that fails: broken, pulled out, full, read-only, or with no memory left for it. It fails at the first step of the work, then at the second one and so on, for one step, for three or until the end ([`lost_drive.rs`](../crates/notepadex/src/uitest/lost_drive.rs)). A file must have its old content or the new one each time, and what counts as saved must be there.
+
+[`no_memory.rs`](../crates/notepadex/src/uitest/no_memory.rs) takes the memory away from NotepadEX until it ends, and looks at its files and its next start. `NEX_NO_MEMORY_RUNS=50` does that 50 times.
+
+One more test needs root, so it runs only by hand. It makes an ext4 drive in a file, lets a program save on it as fast as it can, and cuts the drive off with what was not on it yet. Then it mounts the drive again and compares:
+
+```sh
+sudo -E env "PATH=$PATH" NEX_REAL_DRIVE_CUTS=200 cargo test -p notepadex --bin notepadex -- --ignored lost_drive::a_real_drive
+```
+
 ## The test robot
 
 `cargo test` also lets a robot use the program at random, kill it and look for lost text, for some seconds. [ROBOT.md](ROBOT.md) says how to let it run for hours and how to repeat what it finds.
@@ -92,6 +116,11 @@ These run every night on `develop`, and can be started by hand under Actions:
 | [Editing speed](../.github/workflows/speed.yml) | [The benchmark](../bench/README.md) with its limits, on Linux and Windows |
 
 Each night has another seed. When one fails, it opens an issue "Nightly test failed: ..." with what was wrong, the seed and how to repeat it. While that is open, it gets a comment only for a failure that is not in it yet. Close it when the failures are repaired. Nothing waits for these workflows: neither a pull request nor a release.
+
+## Screen readers
+
+NVDA and Orca use the program too, and what they say is compared: [SCREEN-READER-TESTS.md](SCREEN-READER-TESTS.md).
+
 
 ## The real app
 

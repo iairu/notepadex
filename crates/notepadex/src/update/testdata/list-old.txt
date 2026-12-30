@@ -1,0 +1,8 @@
+untrusted comment: signature from minisign secret key
+RUSvNr+CY36wV8KEvGygrrjWO0mJxOAtDpXrhv5HPHK11B+ZKkA2J93JIp/tCJbuYWfzV+tODH8fkkIYMIgYN8ueWmMHLjPqVwE=
+trusted comment: NotepadEX withdrawn versions
+3V6AbLSqlRtzjhDTYNWnf9TX5TG87aaMYljfZBIKMyxjyV+3hITzK4bEEi59RZqMnXt3Vi+RpGzdtcp+c/FZCQ==
+NotepadEX withdrawn versions
+issued 2026-12-30T19:06:20Z
+expires 2027-03-30T19:06:20Z
+withdrawn 0.7.0 It can damage files.

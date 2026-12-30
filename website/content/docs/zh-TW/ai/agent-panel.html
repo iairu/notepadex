@@ -1,0 +1,101 @@
+<!--
+title: 代理面板
+seo: 代理面板：為你的專案服務的 AI 代理
+description: 在 NotepadEX 中讓 AI 代理讀取、寫入及搜尋專案檔案，逐項核准變更、隨時復原，也可以使用 Claude Code、Gemini CLI 或 Codex。
+-->
+<p><b>檢視 &gt; Agent Panel</b> 會開啟與代理的對話，代理可以讀取及變更專案的檔案：檔案總管中的資料夾；若沒有，則為開啟中檔案所在的資料夾。它也能處理開啟中的文件，包括尚未儲存的文件。請先設定模型，參見 <a href="/docs/ai/">AI</a>。</p>
+<div class="callout"><p>面板在<a href="/docs/getting-started/web-app/">網頁版</a>中也能使用，支援 Ollama、Claude、OpenAI、OpenRouter 和 Gemini 的模型。外部代理、MCP 伺服器和專案副本需要桌面版程式。</p></div>
+<figure><img src="/docs-img/agent-panel.webp" alt="代理面板中的一個對話串：新增圓形的要求、代理讀過的檔案、它的回答，以及一項等待 Allow 或 Deny 的編輯"><figcaption>代理已讀取檔案，正在等你回覆後才會編輯。</figcaption></figure>
+
+<h2>核准變更</h2>
+<p>會變更內容的工具會在卡片上等待，卡片以差異比較顯示變更內容：</p>
+<ul>
+<li><b>Allow</b> 只執行這一次。</li>
+<li><b>Always Allow</b> 之後執行該工具時不再詢問，但專案以外的檔案和<a href="#what-it-reads">含有機密的檔案</a>除外。設定中會列出這些工具，並可撤銷。</li>
+<li><b>Deny</b> 告訴模型它被拒絕了。</li>
+</ul>
+<p>模型旁的設定檔決定代理究竟可以使用哪些工具：</p>
+<table>
+<thead><tr><th>設定檔</th><th>工具</th></tr></thead>
+<tbody>
+<tr><td>Write</td><td>全部工具</td></tr>
+<tr><td>Ask</td><td>只有讀取與搜尋的工具</td></tr>
+<tr><td>Minimal</td><td>沒有：單純聊天</td></tr>
+</tbody>
+</table>
+<p>無法使用工具的模型仍會回答，每個程式碼區塊都有 <b>New File</b>、<b>插入</b> 和 <b>複製</b>。</p>
+<p>在空白的訊息框中，<kbd>↑</kbd> 和 <kbd>↓</kbd> 可以瀏覽你之前傳送過的訊息。Inline Assist 的輸入框也一樣。</p>
+
+<h2 id="what-it-reads">它能讀取什麼</h2>
+<p>代理讀取專案檔案和開啟中的文件時不會詢問。使用託管模型時，它讀取的內容會傳送給該供應商。因此在任何設定檔下，開啟以下項目之前它都會先詢問：</p>
+<ul>
+<li><b>專案以外的檔案或資料夾</b>，包括專案中的連結指向專案外時；</li>
+<li><b>可能含有密碼或金鑰的檔案</b>，無論是在專案中或在頁籤中開啟：<code>.env</code>、<code>*.pem</code>、<code>id_rsa</code>、<code>credentials.json</code>、<code>.ssh</code> 中的所有內容等等。搜尋不會包含這些檔案。</li>
+</ul>
+<p>卡片會顯示檔案實際所在的位置。<b>Allow</b> 僅限這一次，<b>Allow in This Thread</b> 則包括同一對話串中之後的次數。<b>Always Allow</b> 不涵蓋這些檔案，因此變更它們時也會詢問。若要讓代理自由使用另一個資料夾，請將它加入工作區。</p>
+<h3 id="hidden-secrets">隱藏密碼和金鑰</h3>
+<p><b>一般檔案中的密碼和金鑰會被隱藏。</b>模型看到的是像 <code>&lt;HIDDEN_SECRET_1a2b3c4d&gt;</code> 這樣的預留位置，在代理、Inline Assist 和自動完成中都是如此。代理編輯檔案時，原本的機密會放回原處。面板設定中的 <b>Hide passwords and keys in the text that models get</b> 可以關閉這項功能。</p>
+<div class="callout"><p>並非每一種機密都能辨識出來，因此請盡量不要把機密放在原始碼檔案中。外部代理和 MCP 伺服器讀取前不會詢問。在 Linux 和 macOS 上，它們只能開啟<a href="/docs/files/workspace-and-projects/#program-access">專案和它們自己的檔案</a>。對外部代理不會隱藏任何內容。</p></div>
+<p>沒有工作區時，直接在家目錄或磁碟根目錄中開啟的檔案，不會讓整個資料夾變成專案。此時代理只處理開啟中的檔案。</p>
+
+<h2>在訊息中附加檔案</h2>
+<p>輸入 <code>@</code> 加上部分名稱，可將專案中的檔案放入訊息；<code>@selection</code> 代表選取的文字，<code>@open</code> 代表開啟中的文件。可能含有密碼或金鑰的檔案無法用這種方式加入。</p>
+<p><code>/</code> 提供命令：<code>/compact</code> 壓縮對話內容，<code>/clear</code> 開始新的對話串，<code>/rules</code> 顯示目前使用的規則，<code>/skills</code> 列出技能。技能是一個資料夾，內含 <code>SKILL.md</code>，放在專案的 <code>skills</code> 資料夾中，或 NotepadEX 設定旁的 <code>skills</code> 資料夾中。</p>
+
+<h2>復原代理所做的變更</h2>
+<p>代理變更文件後，文件上方的列會顯示新增和刪除的行數。<b>Accept</b> 保留變更，<b>Reject</b> 撤銷變更。只要你自己編輯該文件，這個列就會消失。</p>
+<p>在每一則促成變更的訊息下方，<b>Restore Checkpoint</b> 可將所有檔案和文件還原到該訊息之前的狀態。它只適用於 NotepadEX 啟動後傳送的訊息。</p>
+
+<h2>長時間工作</h2>
+<ul>
+<li>經過 200 輪工具呼叫，或代理不斷重複時，它會暫停，直到你按下 <b>Continue</b>。次數可在設定中調整。</li>
+<li>當對話內容接近模型可讀取的上限時，較舊的部分會被摘要。<b>Condense</b> 可立即執行。</li>
+<li><b>New Thread</b> 開始另一個對話串，<b>History</b> 可回到最近的 100 個對話串。它們只保存在這台電腦上，可在設定中關閉。</li>
+</ul>
+
+<h2 id="several-jobs">同時進行多項工作</h2>
+<p>當你開始或開啟另一個對話串時，原本的對話串會繼續執行工作。面板上方的清單會顯示哪些對話串正在執行、需要你回覆，或有變更等待檢閱。</p>
+<p>在另一個對話串執行時開始的對話串，會取得自己的專案副本（git worktree）。訊息框下方的選項 <b>In the project</b> 或 <b>In its own copy</b> 決定新對話串使用哪一種。在副本中，代理編輯時不會詢問，最後由你檢閱所有內容：</p>
+<ul>
+<li><b>Apply to Project</b> 會將勾選的檔案與你在這段期間所做的變更合併。若雙方都改了相同的行，由你在編輯器中選擇。</li>
+<li><b>Discard</b> 捨棄變更。</li>
+<li><b>還原</b> 可撤銷上述任一操作。</li>
+</ul>
+<p>專案必須位於這台電腦上的 git 存放庫中。git 忽略的檔案不會包含在副本中。</p>
+
+<h2>設定</h2>
+<p><b>設定 &gt; 偏好設定 &gt; AI Agent</b> 中可以設定供應商、其金鑰和模型，以及面板外觀：<b>Group with panels</b> 會讓它成為其他面板之間的一個頁籤。供應商 <b>OpenAI-compatible</b> 用於你自己的伺服器，例如 LM Studio。</p>
+
+<h2 id="unsafe-options">不安全的選項</h2>
+<p>同一頁面上的 <b>Unsafe Options...</b> 有四個預設關閉的選項。每個選項都會說明可能出什麼問題，而且只能手動輸入指定的句子才能開啟：</p>
+<ul>
+<li><b>Allow every request of external agents</b>：它們執行命令和變更檔案時不會詢問。</li>
+<li><b>Keep API keys as plain text</b>：存放在設定資料夾中的 <code>apiKeys.json</code>，而不是系統的認證儲存區。</li>
+<li><b>Let agents overwrite my edits</b>：代理變更的檔案會取代開啟中的文件，包括未儲存的編輯，而且 <b>Reject</b> 也會一併撤銷你在代理之後輸入的內容。</li>
+<li><b>Let @ attach files with passwords</b>：這些檔案會原封不動送給模型，專案以外的檔案也一樣。</li>
+</ul>
+<p>面板會顯示有幾項已開啟。這些選項僅適用於本機，與 API 金鑰存放在同一處，而不是 <code>settings.json</code> 或 <code>agent.json</code>，且 <b>Turn Off</b> 不需要輸入任何文字。</p>
+
+<h2>規則</h2>
+<p>代理會採用在專案資料夾頂層找到的第一個規則檔案，例如 <code>.rules</code>、<code>.cursorrules</code>、<code>AGENTS.md</code> 或 <code>CLAUDE.md</code>。<b>設定 &gt; Rules &gt; Edit My Rules</b> 存放你適用於所有專案的個人規則。</p>
+
+<h2>模型無法使用時</h2>
+<p>當你選擇模型或外部代理時，面板會檢查它能否運作。若不能，對話串會說明原因：無法連到伺服器、模型未安裝、API 金鑰遭拒，或缺少代理程式。修正後按 <b>Check Again</b>，或改選其他項目。傳送給它的訊息也會以該原因回覆。</p>
+
+<h2>外部代理</h2>
+<p>模型清單最上方是 <b>External Agents</b>。它們使用自己的模型、登入和計費方式，並在這裡顯示其計畫、回答，以及每次工具呼叫的卡片。</p>
+<table>
+<thead><tr><th>代理</th><th>需要</th></tr></thead>
+<tbody>
+<tr><td>Claude Code</td><td>Node.js 22</td></tr>
+<tr><td>Gemini CLI</td><td><code>npm install -g @google/gemini-cli</code></td></tr>
+<tr><td>Codex</td><td>Node.js</td></tr>
+<tr><td>OpenCode</td><td><code>opencode</code> 程式</td></tr>
+<tr><td>Antigravity</td><td><code>agy</code> 程式</td></tr>
+</tbody>
+</table>
+<p><b>設定 &gt; External agents</b> 可依命令列新增任何其他支援 <a href="https://agentclientprotocol.com">Agent Client Protocol</a> 的代理。</p>
+<p>代理旁的清單中有<b>代理自己的模型</b>。你的選擇從下一則訊息起生效，新對話串也會沿用。</p>
+
+<h2>透過 MCP 伺服器取得更多工具</h2>
+<p><b>設定 &gt; MCP servers</b> 以名稱和命令列新增 Model Context Protocol 伺服器。它們的工具會加入代理自有的工具。只讀取的工具會立即執行，其他工具都會先詢問。另請參見<a href="/docs/integrations/context-servers/">內容伺服器</a>。</p>

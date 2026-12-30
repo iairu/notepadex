@@ -106,7 +106,7 @@ krilla = { version = "0.8", default-features = false, features = ["simple-text",
 subsetter = "0.2"
 # Printing a PDF: its pages, several on a sheet or in grey, put into a new
 # one as they are (the version that hayro's reader of PDF files goes with).
-hayro-write = "0.10"
+hayro-write = "0.11"
 # The script of a character (the system font that prints it) and font
 # metrics; the same version krilla shapes text with.
 rustybuzz = "0.20"

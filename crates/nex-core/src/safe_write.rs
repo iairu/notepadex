@@ -17,6 +17,9 @@
 //!    free spot. But only once that copy is made: without it they are
 //!    replaced, because the content matters more than the spot.
 //!
+//! A drive that fails (a cable, a stick that was pulled out) is no reason to
+//! write in place: the old file stays as it is, and the error is given.
+//!
 //! After a power cut, what was only in memory is gone. So the content is
 //! flushed before it gets its name, and with [`write`] the name is too:
 //! once that returns, the new content is there for good.
@@ -28,6 +31,11 @@ use std::io;
 use std::ops::Range;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
+
+/// What the name of a file ends in that a document too large to load is
+/// written into ([`crate::huge`]).
+#[cfg_attr(target_arch = "wasm32", allow(dead_code))]
+pub(crate) const PART: &str = ".nex-part";
 
 static RECOVERY_DIR: Mutex<Option<PathBuf>> = Mutex::new(None);
 
@@ -88,28 +96,80 @@ pub fn write_quick(path: impl AsRef<Path>, bytes: impl AsRef<[u8]>) -> io::Resul
 /// may be another file's. Once this returns, a power cut does not undo it.
 pub fn rename(temp: &Path, path: &Path) -> io::Result<()> {
     std::fs::rename(temp, path)?;
-    flush_name(path);
-    Ok(())
+    flush_name(path)
 }
 
-/// Waits until the disk has the new name of the file `path`.
-pub fn flush_name(path: &Path) {
+/// Waits until the disk has the new name of the file `path`. An error when
+/// the drive failed: nobody knows then which name it has. A file system that
+/// cannot be asked for it is none.
+pub fn flush_name(path: &Path) -> io::Result<()> {
     // the folder has the names of its files
     #[cfg(unix)]
-    if let Some(dir) = path.parent() {
-        let dir = match dir.as_os_str().is_empty() {
-            true => Path::new("."),
-            false => dir,
+    let flushed = {
+        let dir = match path.parent() {
+            Some(dir) if !dir.as_os_str().is_empty() => dir,
+            _ => Path::new("."),
         };
-        if let Ok(d) = std::fs::File::open(dir) {
-            let _ = d.sync_all();
-        }
-    }
+        std::fs::File::open(dir).and_then(|d| d.sync_all())
+    };
     // NTFS has them in its journal, which is flushed with any file
     #[cfg(not(unix))]
-    if let Ok(f) = std::fs::File::options().write(true).open(path) {
-        let _ = f.sync_all();
+    let flushed = std::fs::File::options()
+        .write(true)
+        .open(path)
+        .and_then(|f| f.sync_all());
+    match flushed {
+        Err(e) if drive_failed(&e) || is_away(&e) => Err(e),
+        _ => Ok(()),
     }
+}
+
+/// What a drive says that was pulled out, filled up or made read-only by the
+/// system right after it took a new name.
+fn is_away(e: &io::Error) -> bool {
+    matches!(
+        e.kind(),
+        io::ErrorKind::NotFound
+            | io::ErrorKind::ReadOnlyFilesystem
+            | io::ErrorKind::StorageFull
+            | io::ErrorKind::QuotaExceeded
+    )
+}
+
+/// Copies the file `from` to `to`, so that `to` is whole at every moment, as
+/// with [`write`]: what was there is lost only once all of the copy is on the
+/// disk. The copy has the permissions of `from`.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn copy(from: &Path, to: &Path) -> io::Result<()> {
+    imp::copy(from, to)
+}
+
+/// Whether an error says that the drive itself does not work, or that the
+/// system has no memory for it. Trying it in another way cannot help, and
+/// may damage what is still there.
+pub fn drive_failed(e: &io::Error) -> bool {
+    #[cfg(unix)]
+    // EIO, ENXIO, ENOMEM, ENODEV are the same everywhere
+    const FAILED: &[i32] = &[5, 6, 12, 19];
+    // not ready, bad CRC, seek, sector not found, write fault, read fault,
+    // general failure, wrong disk, no memory (2), the network is gone (6), it
+    // took too long, no such device, hardware error, I/O error, not
+    // connected, damaged (2), no resources, device removed
+    #[cfg(windows)]
+    const FAILED: &[i32] = &[
+        21, 23, 25, 27, 29, 30, 31, 34, 8, 14, 51, 53, 55, 59, 64, 67, 121, 433, 483, 1117, 1167,
+        1392, 1393, 1450, 1617,
+    ];
+    #[cfg(not(any(unix, windows)))]
+    const FAILED: &[i32] = &[];
+    e.raw_os_error().is_some_and(|n| FAILED.contains(&n))
+        || matches!(
+            e.kind(),
+            io::ErrorKind::OutOfMemory
+                | io::ErrorKind::StaleNetworkFileHandle
+                | io::ErrorKind::TimedOut
+                | io::ErrorKind::NotConnected
+        )
 }
 
 /// A write in place that the program did not live to finish.
@@ -174,6 +234,39 @@ mod imp {
 
     static NEXT: AtomicU32 = AtomicU32::new(0);
 
+    /// The files whose copies are still in the recovery folder: a write in
+    /// place left them damaged, or the drive would not remove the copy. Most
+    /// often there are none.
+    static LEFT: Mutex<Vec<(PathBuf, PathBuf)>> = Mutex::new(Vec::new());
+
+    fn left() -> std::sync::MutexGuard<'static, Vec<(PathBuf, PathBuf)>> {
+        LEFT.lock().unwrap_or_else(|e| e.into_inner())
+    }
+
+    /// Whether the copy is gone. Back after a power cut, or not removed now,
+    /// it would be taken for newer than what is saved next. (NTFS flushes this
+    /// with the next file.)
+    fn remove_copy(copy: &Path) -> bool {
+        let gone = match std::fs::remove_file(copy) {
+            Ok(()) => true,
+            // (or its whole drive is away)
+            Err(e) if e.kind() == io::ErrorKind::NotFound => {
+                return copy.parent().is_some_and(Path::is_dir);
+            }
+            Err(_) => false,
+        };
+        #[cfg(unix)]
+        if gone {
+            let _ = flush_name(copy);
+        }
+        gone
+    }
+
+    /// `path` is whole again: its copies are older than it.
+    fn is_whole(path: &Path) {
+        left().retain(|(file, copy)| file != path || !remove_copy(copy));
+    }
+
     /// `<pid>-<n>`: no other write uses it at the same time.
     fn unique() -> String {
         format!(
@@ -190,7 +283,11 @@ mod imp {
         wait: bool,
         safe: Option<&Path>,
     ) -> io::Result<()> {
-        write_beside(path, bytes, wait, safe, &desktops())
+        // a link stays a link: its target is written
+        let path = &std::fs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf());
+        write_beside(path, bytes, wait, safe, &desktops())?;
+        is_whole(path);
+        Ok(())
     }
 
     /// `desktops`: the folders whose files keep their place on the screen
@@ -202,8 +299,6 @@ mod imp {
         safe: Option<&Path>,
         desktops: &[PathBuf],
     ) -> io::Result<()> {
-        // a link stays a link: its target is written
-        let path = &std::fs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf());
         let old = match std::fs::metadata(path) {
             Ok(m) if m.is_file() => Some(m),
             // a device or a pipe (a folder gives the error it should)
@@ -211,6 +306,7 @@ mod imp {
                 let mut to = OpenOptions::new().write(true).truncate(true).open(path)?;
                 return bytes.write(0..bytes.len(), &mut to);
             }
+            Err(e) if drive_failed(&e) => return Err(e),
             Err(_) => None,
         };
         // a file that must not be written gives its error here: replacing
@@ -220,28 +316,27 @@ mod imp {
         }
         // a link to a file that does not exist: made by the plain write
         let dangling = old.is_none() && std::fs::symlink_metadata(path).is_ok();
-        let old_len = old.as_ref().map(Metadata::len);
         let has_icon = old.is_some()
             && path
                 .parent()
                 .is_some_and(|dir| desktops.iter().any(|d| d == dir));
         if has_icon {
             if let Some(copy) = safe.and_then(|dir| keep_copy(dir, path, bytes).ok()) {
-                return in_place(path, bytes, old_len, Some(copy));
+                return in_place(path, bytes, Some(copy));
             }
         }
         if !dangling && old.as_ref().is_none_or(|m| replaceable(path, m)) {
             match replace(path, bytes, old.as_ref(), wait) {
                 Ok(()) => return Ok(()),
                 // the old file is as it was
-                Err(e) if is_full(&e) => return Err(e),
-                Err(_) => {}
+                Err(Failure::Drive(e)) => return Err(e),
+                Err(Failure::Replacing) => {}
             }
         }
         // without a copy (the settings folder's disk is full) the file is
         // written all the same: the user asked for it
         let copy = safe.and_then(|dir| keep_copy(dir, path, bytes).ok());
-        in_place(path, bytes, old_len, copy)
+        in_place(path, bytes, copy)
     }
 
     /// The user's desktop and the one all users share, as `canonicalize`
@@ -309,31 +404,89 @@ mod imp {
         Some(name)
     }
 
+    /// Why a file was not replaced.
+    enum Failure {
+        /// The drive does not take the content: writing in place would only
+        /// damage what is there.
+        Drive(io::Error),
+        /// It cannot be done with this file, or in this folder.
+        Replacing,
+    }
+
+    impl Failure {
+        /// What an error of a step means that only replacing needs.
+        fn of(e: io::Error) -> Failure {
+            match is_full(&e) || drive_failed(&e) {
+                true => Failure::Drive(e),
+                false => Failure::Replacing,
+            }
+        }
+    }
+
     fn replace(
         path: &Path,
         bytes: &dyn Content,
         old: Option<&Metadata>,
         wait: bool,
-    ) -> io::Result<()> {
-        let mut name = temp_prefix(path)
-            .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidInput, "no file name"))?;
+    ) -> Result<(), Failure> {
+        let mut name = temp_prefix(path).ok_or(Failure::Replacing)?;
         name.push(unique());
         name.push(EXTENSION);
         let temp = path.with_file_name(name);
-        let done = fill(&temp, bytes, old.is_some())
-            .and_then(|()| old.map_or(Ok(()), |m| like_old(path, m, &temp)))
-            .and_then(|()| swap(&temp, path));
+        let done = create(&temp, old.is_some())
+            .map_err(Failure::of)
+            .and_then(|f| fill(f, bytes).map_err(Failure::Drive))
+            .and_then(|()| match old {
+                Some(m) => like_old(path, m, &temp).map_err(|e| match is_full(&e) {
+                    true => Failure::Drive(e),
+                    // (some file systems give odd errors for what they cannot
+                    // keep of a file, and the drive took the content)
+                    false => Failure::Replacing,
+                }),
+                None => Ok(()),
+            })
+            .and_then(|()| swap(&temp, path).map_err(Failure::of));
         if done.is_err() {
             let _ = std::fs::remove_file(&temp);
         } else if wait {
-            flush_name(path);
+            return flush_name(path).map_err(Failure::Drive);
         }
         done
     }
 
+    pub fn copy(from: &Path, to: &Path) -> io::Result<()> {
+        let to = &std::fs::canonicalize(to).unwrap_or_else(|_| to.to_path_buf());
+        let mut name = temp_prefix(to)
+            .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidInput, "no file name"))?;
+        name.push(unique());
+        name.push(EXTENSION);
+        let temp = to.with_file_name(name);
+        let done = std::fs::copy(from, &temp)
+            .and_then(|_| flush_copy(&temp))
+            .and_then(|()| swap(&temp, to));
+        if done.is_err() {
+            let _ = std::fs::remove_file(&temp);
+            return done;
+        }
+        flush_name(to)
+    }
+
+    fn flush_copy(temp: &Path) -> io::Result<()> {
+        // (that of a read-only file cannot be opened to write it, which
+        // Windows needs to flush it)
+        #[cfg(unix)]
+        return std::fs::File::open(temp)?.sync_all();
+        #[cfg(not(unix))]
+        match OpenOptions::new().write(true).open(temp) {
+            Ok(f) => f.sync_all(),
+            Err(e) if e.kind() == io::ErrorKind::PermissionDenied => Ok(()),
+            Err(e) => Err(e),
+        }
+    }
+
     /// `private`: readable by its owner alone until it has the permissions
     /// of the file it replaces.
-    fn fill(temp: &Path, bytes: &dyn Content, private: bool) -> io::Result<()> {
+    fn create(temp: &Path, private: bool) -> io::Result<std::fs::File> {
         let mut options = OpenOptions::new();
         options.write(true).create_new(true);
         #[cfg(unix)]
@@ -343,7 +496,10 @@ mod imp {
         }
         #[cfg(not(unix))]
         let _ = private;
-        let mut f = options.open(temp)?;
+        options.open(temp)
+    }
+
+    fn fill(mut f: std::fs::File, bytes: &dyn Content) -> io::Result<()> {
         bytes.write(0..bytes.len(), &mut f)?;
         // a name can get to the disk before the content does: the file would
         // be empty after a power cut
@@ -566,13 +722,8 @@ mod imp {
     // ----- in place -----
 
     /// `copy`: the new content in the recovery folder.
-    fn in_place(
-        path: &Path,
-        bytes: &dyn Content,
-        old_len: Option<u64>,
-        copy: Option<PathBuf>,
-    ) -> io::Result<()> {
-        let result = overwrite(path, bytes, old_len);
+    fn in_place(path: &Path, bytes: &dyn Content, copy: Option<PathBuf>) -> io::Result<()> {
+        let result = overwrite(path, bytes);
         match &result {
             Ok(()) => {}
             // nothing was changed
@@ -580,31 +731,32 @@ mod imp {
             // the file is damaged and the copy is what is left of it, but
             // the document is still open and its user is told: the copy
             // stays for the next start
-            Err((_, true)) => return result.map_err(|(e, _)| e),
+            Err((_, true)) => {
+                if let Some(copy) = copy {
+                    left().push((path.to_path_buf(), copy));
+                }
+                return result.map_err(|(e, _)| e);
+            }
         }
         if let Some(copy) = copy {
-            let _ = std::fs::remove_file(&copy);
-            // back after a power cut, it would be taken for newer than what
-            // is saved next (NTFS flushes this with the next file)
-            #[cfg(unix)]
-            flush_name(&copy);
+            if !remove_copy(&copy) {
+                left().push((path.to_path_buf(), copy));
+            }
         }
         result.map_err(|(e, _)| e)
     }
 
     /// The error, and whether the old content was touched.
-    fn overwrite(
-        path: &Path,
-        bytes: &dyn Content,
-        old_len: Option<u64>,
-    ) -> Result<(), (io::Error, bool)> {
+    fn overwrite(path: &Path, bytes: &dyn Content) -> Result<(), (io::Error, bool)> {
         let mut f = OpenOptions::new()
             .write(true)
             .create(true)
             .truncate(false)
             .open(path)
             .map_err(|e| (e, false))?;
-        let old_len = old_len.unwrap_or(0);
+        // (as the open file has it: a drive that comes and goes may have said
+        // before that there is none)
+        let old_len = f.metadata().map_err(|e| (e, false))?.len();
         let common = bytes.len().min(old_len as usize);
         // what makes the file longer goes first: a full disk is noticed
         // while the old content is still there
@@ -655,14 +807,15 @@ mod imp {
         head.extend_from_slice(format!("{name}\n{}\n", bytes.len()).as_bytes());
         let written = fill_copy(&copy, &head, bytes);
         if let Err(e) = written {
-            let _ = std::fs::remove_file(&copy);
+            if !remove_copy(&copy) {
+                left().push((path.to_path_buf(), copy));
+            }
             return Err(e);
         }
         Ok(copy)
     }
 
-    fn read_copy(copy: &Path) -> Option<Unfinished> {
-        let all = std::fs::read(copy).ok()?;
+    fn read_copy(copy: &Path, all: &[u8]) -> Option<Unfinished> {
         let rest = all.strip_prefix(HEADER)?;
         let mut parts = rest.splitn(3, |b| *b == b'\n');
         let path = std::str::from_utf8(parts.next()?).ok()?;
@@ -693,7 +846,11 @@ mod imp {
             if copy.extension().is_none_or(|e| e != "save") || is_recent(&copy, 2) {
                 continue;
             }
-            match read_copy(&copy) {
+            // one that cannot be read now may be the next time
+            let Ok(all) = std::fs::read(&copy) else {
+                continue;
+            };
+            match read_copy(&copy, &all) {
                 Some(u) if std::fs::read(&u.path).ok().as_ref() != Some(&u.bytes) => found.push(u),
                 _ => {
                     let _ = std::fs::remove_file(&copy);
@@ -713,7 +870,7 @@ mod imp {
             let name = entry.file_name().to_string_lossy().into_owned();
             let ours = name
                 .strip_prefix(&prefix)
-                .and_then(|n| n.strip_suffix(EXTENSION))
+                .and_then(|n| n.strip_suffix(EXTENSION).or(n.strip_suffix(PART)))
                 .is_some_and(|n| {
                     !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit() || b == b'-')
                 });
@@ -743,6 +900,23 @@ mod imp {
                 .collect();
             n.sort();
             n
+        }
+
+        #[test]
+        fn a_copy_is_whole_or_was_not_made() {
+            let dir = folder("copy");
+            let (from, to) = (dir.join("a.txt"), dir.join("a.bak"));
+            std::fs::write(&from, "new").unwrap();
+            copy(&from, &to).unwrap();
+            std::fs::write(&from, "newer, and longer").unwrap();
+            copy(&from, &to).unwrap();
+            assert_eq!(std::fs::read(&to).unwrap(), b"newer, and longer");
+            // the one there is stays when there is nothing to copy
+            std::fs::remove_file(&from).unwrap();
+            assert!(copy(&from, &to).is_err());
+            assert_eq!(std::fs::read(&to).unwrap(), b"newer, and longer");
+            assert_eq!(names(&dir), ["a.bak"]);
+            let _ = std::fs::remove_dir_all(&dir);
         }
 
         #[test]
@@ -926,6 +1100,9 @@ mod imp {
                 ".a.txt.12-0.nex-tmp",
                 ".a.txt.mine.nex-tmp",
                 ".b.txt.12-0.nex-tmp",
+                ".a.txt.12.nex-part",
+                // (whole: its user was told of it)
+                ".a.txt.12.nex-save",
             ] {
                 std::fs::write(dir.join(n), "x").unwrap();
                 let h = File::options().write(true).open(dir.join(n)).unwrap();
@@ -936,6 +1113,7 @@ mod imp {
             assert_eq!(
                 names(&dir),
                 [
+                    ".a.txt.12.nex-save",
                     ".a.txt.13-0.nex-tmp",
                     ".a.txt.mine.nex-tmp",
                     ".b.txt.12-0.nex-tmp",

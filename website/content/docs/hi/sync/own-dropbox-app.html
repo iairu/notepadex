@@ -9,7 +9,7 @@ description: अपना मुफ़्त Dropbox ऐप रजिस्ट�
 
 <h2>अपना ऐप रजिस्टर करें</h2>
 <ol class="steps" data-howto="NotepadEX सिंक के लिए अपना ख़ुद का Dropbox ऐप इस्तेमाल करें">
-<li>NotepadEX में <b>सेटिंग &gt; Dropbox Sync...</b> चुनें और <b>Your own Dropbox app</b> खोलें। अगर Dropbox लिंक है, तो पहले <b>Unlink</b> करें: ऐप केवल अनलिंक होने पर ही बदला जा सकता है।</li>
+<li>NotepadEX में <b>Settings &gt; Cloud Sync...</b> चुनें और <b>Your own Dropbox app</b> खोलें। Dropbox linked हो तो पहले <b>Unlink</b> करें: ऐप सिर्फ़ unlinked होने पर बदला जा सकता है।</li>
 <li><a href="https://www.dropbox.com/developers/apps/create" rel="noopener">Dropbox App Console</a> खोलें और <b>Scoped access</b>, <b>App folder</b> और ऐसे नाम के साथ एक ऐप बनाएँ जिसमें "Dropbox" न हो, जैसे <code>NotepadEX sync Alex</code>।</li>
 <li><b>Permissions</b> टैब पर <code>files.metadata.read</code>, <code>files.content.read</code> और <code>files.content.write</code> पर टिक करें, फिर <b>Submit</b> पर क्लिक करें।</li>
 <li><b>Settings</b> टैब पर, <b>OAuth 2 &gt; Redirect URIs</b> के नीचे, दोनों पते ठीक वैसे ही जोड़ें जैसे NotepadEX उन्हें दिखाता है (<b>Copy</b> बटन इस्तेमाल करें): <code>http://127.0.0.1:48735/</code> और <code>https://www.notepadex.com/app/</code>। <b>Allow public clients (Implicit Grant &amp; PKCE)</b> को allowed ही रहने दें। किसी app secret की ज़रूरत नहीं है।</li>

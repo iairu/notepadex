@@ -1,0 +1,113 @@
+<!--
+title: Cùng soạn thảo
+seo: Cùng sửa tài liệu theo thời gian thực
+description: Chia sẻ tài liệu đang mở trong NotepadEX, cùng sửa và trò chuyện, mã hóa đầu cuối, không cần tài khoản hay máy chủ trung gian.
+-->
+<p>Nhiều người cùng sửa được một tài liệu và thấy con trỏ của nhau. Một người chia sẻ, những người khác kết nối thẳng đến NotepadEX của người đó. Không có tài khoản. Tính năng này trong chương trình máy tính, ở <b>Tệp &gt; Collaborate</b>. Ứng dụng web tham gia được phiên dùng <a href="#who-can-connect">relay</a>, và tự <a href="#web">bắt đầu một phiên</a> được.</p>
+<figure><img src="/docs-img/collab-share.webp" alt="Cửa sổ Collaborate sau khi chia sẻ tài liệu, với nút Copy Invitation, người trong phiên và tài liệu được chia sẻ"><figcaption>Một tài liệu được chia sẻ. Gửi lời mời cho những người bạn muốn làm cùng.</figcaption></figure>
+
+<h2>Chia sẻ tài liệu</h2>
+<ol class="steps">
+<li>Mở tài liệu và chọn <b>Tệp &gt; Collaborate &gt; Share This Document…</b>.</li>
+<li>Kiểm tra tên người khác sẽ thấy, họ được sửa hay chỉ xem, người trên internet có được vào không, và khi nào lời mời hết hạn. Nhấn <b>Share</b>.</li>
+<li>Nhấn <b>Copy Invitation</b> rồi gửi dòng bắt đầu bằng <code>notepadex-share:</code> cho những người khác.</li>
+<li>Khi ai đó đến bằng lời mời, NotepadEX hỏi bạn. Nhấn <b>Let In</b> hoặc <b>Decline</b>.</li>
+</ol>
+<div class="callout"><p>Tên trong câu hỏi là tên người kia gõ vào. Nếu bạn không chờ họ, hãy từ chối.</p></div>
+<p>Cùng lệnh đó trên tài liệu khác thêm nó vào phiên. Cửa sổ Collaborate liệt kê người và tài liệu, ngừng chia sẻ một cái, loại một người và kết thúc phiên. Không chia sẻ được tài liệu có mật khẩu, hình, tệp PDF và tài liệu trên 32 MB.</p>
+<h3 id="secrets">Mật khẩu và khóa trong tài liệu chia sẻ</h3>
+<p>NotepadEX hỏi trước khi chia sẻ tài liệu có vẻ chứa mật khẩu hoặc khóa. Nếu bạn dán một cái vào tài liệu đang chia sẻ, thay đổi của bạn chờ cho đến khi bạn bỏ nó ra hoặc nhấn <b>Send Anyway</b>.</p>
+
+<h2 id="let-in">Chọn ai được vào</h2>
+<p>Không ai thấy gì của phiên trước khi bạn cho vào. Người bị mất kết nối quay lại trong vòng ba phút mà không bị hỏi.</p>
+<ul>
+<li>Lời mời hết hạn một giờ sau lần sao chép cuối. <b>Invitations expire after</b> đổi thành 15 phút, 8 giờ hoặc 1 ngày.</li>
+<li>Sau đó, <b>Copy Invitation</b> tạo lời mời mới.</li>
+<li><b>New Invitation</b> tạo ngay một lời mời mới, và các lời mời gửi trước đó không cho ai vào nữa.</li>
+</ul>
+<p>Người đã ở trong phiên vẫn ở lại. <a href="#channels">Kênh</a> chỉ hỏi một lần cho mỗi người.</p>
+
+<h2 id="project-folder">Chia sẻ thư mục dự án</h2>
+<p><b>Tệp &gt; Collaborate &gt; Share Project Folder…</b> chia sẻ cả thư mục: thư mục đang mở trong Folder as Workspace, hoặc thư mục khác. Những người khác có bảng <b>Shared Project</b>, nơi họ:</p>
+<ul>
+<li>duyệt tệp, lọc theo tên và xem ai đang ở tệp nào,</li>
+<li>mở tệp bằng một cú nhấp và cùng sửa với mọi người đang mở nó,</li>
+<li>tìm văn bản trong mọi tệp, kể cả thay đổi chưa lưu,</li>
+<li>lưu bằng <kbd>Ctrl+S</kbd>, ghi tệp vào thư mục của bạn,</li>
+<li>tạo, đổi tên, xóa tệp và thư mục, bằng nút phía trên danh sách hoặc nhấp chuột phải.</li>
+</ul>
+<p>Tệp họ mở xuất hiện trong thẻ phía sau thẻ của bạn, và đóng lại khi không ai dùng. Những gì họ xóa vào thùng rác máy bạn, và bạn được báo ai đổi gì. Người chỉ xem không đổi được gì.</p>
+<p>Tệp ẩn, tệp nêu trong <code>.gitignore</code> và tệp thường chứa khóa, như <code>.env</code> hoặc <code>id_rsa</code>, được bỏ ra: người khác không thấy, không mở, không tìm được.</p>
+<p>Tệp mà NotepadEX tìm thấy mật khẩu hoặc khóa chỉ mở cho người khác sau khi bạn đồng ý, và tìm kiếm hiện <code>*</code> thay cho nó.</p>
+<div class="callout"><p>Không phải mật khẩu nào trong tệp cũng nhận ra được, và ai sửa được thì đổi được tệp mà sau này bạn chạy. Chỉ chia sẻ thư mục với người bạn tin, hoặc chỉ cho họ xem.</p></div>
+<p>Cả hai phía cần phiên bản NotepadEX có tính năng này.</p>
+
+<h2 id="terminal">Chia sẻ terminal</h2>
+<p>Bạn cho người khác xem một terminal, và cho họ gõ vào. Tắt cho đến khi bạn bật, mỗi phiên lại từ đầu.</p>
+<ol class="steps">
+<li>Chọn <b>Tệp &gt; Collaborate &gt; Share Terminal…</b>.</li>
+<li>Đánh dấu <b>The others can type in it</b> nếu họ được làm hơn là xem.</li>
+<li>Nhấn <b>Share Terminal</b>. Một shell mới khởi động trong bảng Terminal của bạn, người khác thấy nó trong bảng <b>Shared Terminal</b>. Các terminal khác vẫn riêng tư.</li>
+</ol>
+<div class="callout"><p>Ai gõ được thì chạy được mọi lệnh trên máy bạn, dưới danh nghĩa bạn, và đến được mọi tệp của bạn, không chỉ thư mục chia sẻ. Chỉ cho phép người mà bạn chịu cho ngồi vào bàn phím của mình.</p></div>
+<p><b>Stop Sharing</b> phía trên terminal thu lại ngay. Shell vẫn mở cho bạn, và chương trình đã khởi chạy trong đó vẫn chạy cho đến khi bạn kết thúc.</p>
+
+<h2 id="web">Chia sẻ từ ứng dụng web</h2>
+<p>Trong ứng dụng web, <b>Tệp &gt; Collaborate &gt; Share This Document…</b> bắt đầu một phiên qua <a href="#who-can-connect">relay</a> của riêng bạn. Giữ trang mở: phiên kết thúc khi bạn đóng hoặc tải lại. Bạn cũng trò chuyện và <a href="#screen">trình chiếu màn hình</a> được.</p>
+<p>Thư mục dự án chia sẻ được từ trình duyệt mở được thư mục. Chrome và Edge còn lưu được vào đó. Lưu ý:</p>
+<ul>
+<li>Để trang trong tầm nhìn, ví dụ trong cửa sổ riêng. Trình duyệt dừng trang bị ẩn, và người khác chỉ mở được tệp khi trang hiện lại.</li>
+<li>Bạn được hỏi trước khi ai đó xóa tệp, vì trình duyệt không có thùng rác.</li>
+</ul>
+<p>Terminal và kênh cần chương trình máy tính.</p>
+
+<h2 id="screen">Trình chiếu màn hình</h2>
+<p>Mọi người trong phiên hoặc kênh đều trình chiếu được, người khác chọn có xem không. Tối đa bốn người cùng lúc.</p>
+<ol class="steps">
+<li>Nhấn <b>Share Screen…</b> trong cửa sổ Collaborate hoặc Channels, hoặc chọn <b>Tệp &gt; Collaborate &gt; Share Screen…</b>.</li>
+<li>Chọn màn hình rồi nhấn <b>Share Screen</b>. Trong ứng dụng web, trình duyệt hỏi, và cho cả cửa sổ đơn và thẻ.</li>
+<li>Người khác nhấn <b>Watch</b> dưới tên bạn. Một cửa sổ mở với màn hình của bạn, ở <b>Fit to Window</b> hoặc <b>Actual Size</b>.</li>
+</ol>
+<div class="callout"><p>Người xem thấy mọi thứ trên màn hình đó: tin nhắn bật lên và cửa sổ khác. Trong lúc đó NotepadEX <a href="/docs/files/password-protected-files/#hide">che mật khẩu và khóa</a> tìm thấy trong cửa sổ của nó, nhưng có thể sót. Hãy đóng trước những gì không dành cho họ.</p></div>
+<p><b>Stop Sharing Screen</b> kết thúc. Khi màn hình đang được chiếu, thanh trạng thái cho biết. Không gửi gì khi không ai xem. Chữ vẫn nét, nhưng video không mượt, và không gửi âm thanh.</p>
+<p>macOS hỏi một lần NotepadEX có được ghi màn hình không. Trên Linux với Wayland, desktop hỏi hiện màn hình nào, và NotepadEX cần GStreamer với plugin PipeWire.</p>
+
+<h2>Tham gia một phiên</h2>
+<p>Chọn <b>Tệp &gt; Collaborate &gt; Join Session…</b>, dán lời mời rồi nhấn <b>Join</b>. Người chia sẻ được hỏi có cho bạn vào không. Sau đó tài liệu chia sẻ mở trong thẻ. Chúng không nằm trong tệp nào trên máy bạn, nên hãy lưu để giữ bản sao.</p>
+
+<h2>Khi làm việc cùng nhau</h2>
+<ul>
+<li>Mỗi người có một màu, và tên hiện ở con trỏ sau khi nó di chuyển.</li>
+<li><b>Go To</b> cho biết ai đó đang ở đâu, và <b>Follow</b> tiếp tục hiển thị cho đến khi bạn di chuyển con trỏ của mình.</li>
+<li>Undo và Redo chỉ lấy lại thay đổi của riêng bạn.</li>
+<li>Khi kết nối rớt, hai phía vẫn sửa tiếp được. NotepadEX thử kết nối lại khoảng ba phút, rồi cả hai nhận những gì đã lỡ.</li>
+</ul>
+
+<h2 id="calls">Nói chuyện với nhau</h2>
+<p>Nhấn <b>Start Call</b> trong cửa sổ Collaborate để vừa nói vừa làm. Người khác thấy đang có cuộc gọi và nhấn <b>Join Call</b>. <a href="/docs/sync/voice-calls/">Gọi thoại</a> giải thích cách tắt tiếng, chọn micrô và xử lý sự cố.</p>
+
+<h2 id="channels">Gặp lại trong một kênh</h2>
+<p>Phiên kết thúc khi người chia sẻ ngừng. Kênh thì ở lại, cho những người bạn hay làm cùng. Không cần máy chủ: ai đến trước thì mở, và kênh tiếp tục cho đến khi người cuối rời đi.</p>
+<ol class="steps">
+<li>Chọn <b>Tệp &gt; Collaborate &gt; Channels…</b>, nhập tên rồi nhấn <b>Create Channel</b>. Nhập <a href="#who-can-connect">relay</a> nếu các thành viên không cùng một mạng hoặc VPN.</li>
+<li>Nhấn <b>Copy Invitation</b> rồi gửi dòng bắt đầu bằng <code>notepadex-channel:</code> cho những người khác.</li>
+<li>Họ dán vào <b>Add a channel you were invited to</b>. Mọi người trong kênh được hỏi: nhấn <b>Let In</b> hoặc <b>Decline</b>.</li>
+<li>Sau đó họ là thành viên, và <b>Enter</b> là đủ.</li>
+</ol>
+<ul>
+<li><b>Start Call</b> bắt đầu <a href="/docs/sync/voice-calls/">cuộc gọi thoại</a> với những người đang có mặt.</li>
+<li><b>Open Notes</b> mở một tài liệu mà mọi người trong kênh đều viết được. Mỗi thành viên giữ một bản, và những gì viết riêng được gộp khi gặp lại.</li>
+<li><b>Share "…" Here</b> chia sẻ tài liệu hiện tại và cho kênh thấy.</li>
+<li><b>More &gt; Enter When NotepadEX Starts</b> tự vào kênh.</li>
+<li>Người tạo kênh có thể <b>Loại bỏ</b> một thành viên, kể cả người đang vắng. Những người khác vẫn là thành viên.</li>
+</ul>
+<p>Lời mời hết hạn như của phiên, và chỉ cho người đó xin vào. Bên cạnh tên trong câu hỏi là một mã mà người kia cũng thấy: hỏi họ mã đó để chắc đúng người.</p>
+<div class="callout"><p>Trong kênh tạo bằng bản cũ, ai có lời mời đều vào được mà không bị hỏi. Nếu bạn tạo kênh đó, nhấn <b>Ask Before Anybody Joins…</b> rồi gửi lời mời mới cho mọi người.</p></div>
+
+<h2>Ai kết nối được</h2>
+<ul>
+<li><b>Trong cùng mạng hoặc VPN</b> thì dùng được ngay. Hệ thống có thể hỏi một lần NotepadEX có được nhận kết nối không.</li>
+<li><b>Qua internet</b>, đánh dấu <b>Let people on the internet join</b>. NotepadEX yêu cầu router mở một cổng và đóng khi kết thúc. Cửa sổ cho biết có được không.</li>
+<li><b>Qua relay</b> khi không kết nối trực tiếp được: một máy chủ nhỏ cả hai phía kết nối đến, không đọc được những gì nó chuyển. Chưa có cái công cộng nào; <a href="{{repo}}/blob/main/docs/COLLABORATION.md">hướng dẫn</a> chỉ cách tự chạy.</li>
+</ul>
+<p>Kết nối được mã hóa từ người này đến người kia bằng bí mật chỉ có trong lời mời.</p>

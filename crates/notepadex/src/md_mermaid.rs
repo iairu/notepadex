@@ -86,6 +86,14 @@ fn laid_out(source: &str, dark: bool, filled: bool) -> Result<String, String> {
 
 /// Lays the diagram out here and now, however long it takes.
 pub fn draw(source: &str, dark: bool, filled: bool) -> Result<String, String> {
+    // A label of 16,000 characters takes a quarter of a minute, twice as many
+    // four times that.
+    const LONGEST: usize = 5000;
+    if source.lines().any(|l| l.len() > LONGEST) {
+        return Err(format!(
+            "the diagram has a line of more than {LONGEST} characters"
+        ));
+    }
     let mut options = mermaid_rs_renderer::RenderOptions::default();
     if dark {
         options.theme = mermaid_rs_renderer::Theme::dark();
@@ -364,5 +372,11 @@ mod tests {
     #[test]
     fn reports_errors() {
         assert!(to_svg("this is not a diagram", false).is_err());
+    }
+
+    #[test]
+    fn an_endless_label_is_refused() {
+        let source = format!("flowchart LR\n  A[{}] --> B", "<a>".repeat(20_000));
+        assert!(draw(&source, false, true).is_err());
     }
 }

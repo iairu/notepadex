@@ -1,0 +1,53 @@
+title: Політика підписування коду
+summary: Як випуски NotepadEX збираються, схвалюються й підписуються, хто це може робити та як перевірити, що завантаження справжнє.
+seotitle: Політика підписування коду NotepadEX
+updated: 2026-12-25
+---
+<h1 class="title">Політика підписування коду</h1>
+<p>Ця сторінка каже, хто може випускати NotepadEX, як збираються й підписуються пакунки та як перевірити завантаження.</p>
+
+<div class="notice">
+  <p class="label">Стан: подано заявку</p>
+  <p>NotepadEX подає заявку до SignPath Foundation на підпис своїх пакунків Windows. Доки її не прийнято, ці пакунки не мають підпису Windows, і Windows попереджає про невідомого видавця. Підпис оновлень, описаний нижче, від цього не залежить.</p>
+</div>
+
+<h2 class="heading" id="windows">Підпис пакунків Windows</h2>
+<p>Для підписаних пакунків: безкоштовне підписування коду надає <a href="https://signpath.io/">SignPath.io</a>, сертифікат від <a href="https://signpath.org/">SignPath Foundation</a>. Тоді Windows показує видавцем SignPath Foundation.</p>
+<ul>
+  <li>Підписуються інсталятор (<code>.msi</code>), <code>notepadex.exe</code> в інсталяторі та в портативному <code>.zip</code> і <code>notepadex_shell.dll</code>, пункт у меню Провідника.</li>
+  <li>Підписуються лише файли, які GitHub Actions зібрав із вихідного коду в <a href="{{repo}}">публічному репозиторії</a>. <a href="{{repo}}/blob/develop/.github/workflows/release.yml">Робочий процес випуску</a> є частиною цього репозиторію.</li>
+  <li>Кожен випуск схвалюють вручну перед підписуванням.</li>
+  <li>NotepadEX підписує лише власні програми, а не програми інших проєктів.</li>
+</ul>
+
+<h2 class="heading" id="roles">Ролі команди</h2>
+<ul>
+  <li>Комітери та рецензенти: <a href="https://github.com/iairu">iairu</a>. Зміни, запропоновані кимось іншим, рецензуються перед злиттям.</li>
+  <li>Ті, хто схвалює: <a href="https://github.com/iairu">iairu</a></li>
+</ul>
+<p>Кожен, хто має одну з цих ролей, мусить використовувати багатофакторну автентифікацію для GitHub і SignPath.</p>
+
+<h2 class="heading" id="source">Як стежать за вихідним кодом</h2>
+<p>Випуски збираються з публічного репозиторію, тож проблеми мають знаходитися спершу там. Увімкнено таке:</p>
+<ul>
+  <li><b>Code scanning.</b> CodeQL шукає помилки безпеки в коді програми, вебзастосунку, цього вебсайту та робочих процесів випуску за кожного push у <code>main</code>.</li>
+  <li><b>Dependency alerts.</b> Dependabot повідомляє про відому вразливість у пакунку, який використовує NotepadEX. Кожен випуск також звіряється зі списками відомих вразливостей і не публікується, коли перевірка не пройдена.</li>
+  <li><b>Secret scanning.</b> GitHub шукає паролі та ключі в репозиторії й зупиняє push із тими, які розпізнає.</li>
+  <li><b>Private reports.</b> Будь-хто може <a href="{{repo}}/security/advisories/new">приватно повідомити про вразливість</a>. <a href="{{repo}}/security/policy">Політика безпеки</a> каже, що відбувається далі, а виправлені проблеми публікуються як <a href="{{repo}}/security/advisories">security advisories</a>.</li>
+</ul>
+
+<h2 class="heading" id="updates">Підпис оновлень</h2>
+<p>Контрольна сума кожного пакунка також підписується окремим ключем для Windows, macOS і Linux. Ключ лежить на комп’ютері супровідника, а не на GitHub, тож той, хто захопив би обліковий запис GitHub, не зміг би ним підписати. Версії після 0.6.8 перевіряють цей підпис перед установленням оновлення.</p>
+
+<h2 class="heading" id="check">Перевірка завантаження</h2>
+<p>Біля кожного пакунка є файл <code>.sha256</code>, а в нього підпис, що закінчується на <code>.minisig</code>. За допомогою <a href="https://jedisct1.github.io/minisign/">minisign</a> спершу перевірте підпис:</p>
+<pre><code>minisign -Vm NotepadEX-&lt;version&gt;-windows-x64.msi.sha256 -P RWSJJGLBWtgQ3107W/uXwVUZ1sirJ/nlj/pmID5oI1Xfp+JXYRWLt/iJ</code></pre>
+<p>Потім порівняйте контрольну суму пакунка з тією, що у файлі. У PowerShell:</p>
+<pre><code>Get-FileHash .\NotepadEX-&lt;version&gt;-windows-x64.msi -Algorithm SHA256</code></pre>
+<p>Ці підписи починаються з версії 0.6.8.</p>
+
+<h2 class="heading" id="privacy">Приватність</h2>
+<p>NotepadEX не має облікового запису, реклами й телеметрії. <a href="/privacy/">Політика приватності</a> перелічує, що він надсилає й коли.</p>
+
+<h2 class="heading" id="report">Повідомити про проблему</h2>
+<p>Якщо файл видає себе за NotepadEX, а його підпис не збігається, не запускайте його й <a href="{{repo}}/issues/new/choose">створіть issue</a>. Щоб повідомити про зловживання сертифікатом SignPath Foundation, напишіть у SignPath на <a href="mailto:support@signpath.io">support@signpath.io</a>.</p>

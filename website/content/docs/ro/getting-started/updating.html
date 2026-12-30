@@ -6,11 +6,31 @@ description: Cum afli de o versiune nouă de NotepadEX și cum o instalezi pe Wi
 -->
 <p>O versiune nouă de NotepadEX este publicată ori de câte ori s-a strâns destulă muncă, adesea de mai multe ori pe săptămână. Fiecare are notele sale pe <a href="/downloads/">pagina de descărcare</a>, în <a href="/news/">noutăți</a> și în <a href="{{repo}}/releases">versiunile de pe GitHub</a>.</p>
 
-<h2>Cum afli</h2>
-<p>Când pornește, NotepadEX întreabă GitHub care este cea mai nouă versiune. Dacă este mai nouă decât a ta, se descarcă în fundal (bara de stare arată progresul) și se instalează după ce închizi NotepadEX. <b>? &gt; Update NotepadEX</b> verifică oricând și îți oferă descărcarea.</p>
-<p>Verificarea la pornire se setează în <b>Preferințe &gt; DIVERSE &gt; Actualizare automată</b>. Dacă ești în spatele unui proxy, introdu-l în <b>? &gt; Setează proxy-ul pentru actualizare</b>.</p>
+<h2>Actualizările se instalează singure</h2>
+<p>Când pornește, NotepadEX întreabă GitHub care e ultima versiune. Dacă e mai nouă decât a ta, se descarcă în fundal cât lucrezi. Bara de stare arată cât s-a descărcat; dă clic acolo ca să anulezi sau să citești ce e nou.</p>
+<p>O versiune nouă ajunge mai întâi la un calculator din zece, la jumătate din ele o zi mai târziu și la toate după două zile, ca o eroare să fie găsită înainte s-o aibă toată lumea. Calculatorul tău își trage singur la sorți locul, pentru fiecare versiune din nou, și nu îl trimite nicăieri. Până îi vine rândul, primește versiunea dinainte. Ca să o ai imediat pe cea mai nouă, alege <b>? &gt; Update NotepadEX</b>.</p>
+<p>Dacă descărcarea se întrerupe, pentru că pică conexiunea, închizi NotepadEX sau oprești calculatorul, continuă de unde era la următoarea pornire. O instalare întreruptă se încearcă o dată în plus fără să descarci din nou actualizarea.</p>
+<p>Actualizarea se instalează după ce închizi NotepadEX, oricât durează. Un AppImage este înlocuit pe loc și își păstrează numele. Nu închide niciodată NotepadEX și așteaptă ultima fereastră. Ca să o ai imediat, dă clic pe <b>Update ready</b> în bara de stare și alege <b>Restart Now</b>: sesiunea revine. Cu programul de instalare Windows și pachetul .deb, sistemul cere permisiune înainte să instaleze ceva. Dacă refuzi, acea versiune nu se mai încearcă până nu o ceri.</p>
+<p>Fiecare actualizare este semnată de dezvoltator cu o cheie care nu e păstrată pe GitHub. NotepadEX verifică semnătura înainte să instaleze ceva și refuză o actualizare fără ea. Semnarea unui release abia publicat poate dura; NotepadEX îl oferă după aceea.</p>
+<p>Pachetele macOS ale unui release pot veni ceva mai târziu decât celelalte. <a href="/downloads/">Pagina de descărcare</a> și aplicația web rămân la versiunea anterioară până sunt acolo.</p>
+<p><b>Preferințe &gt; MISC. &gt; Auto-updater</b> are trei opțiuni:</p>
+<ul>
+<li><b>Enable on NotepadEX startup</b> funcționează cum e descris mai sus.</li>
+<li><b>Enable on NotepadEX exit</b> caută o actualizare, o descarcă și o instalează doar după ce închizi programul. O descărcare întreruptă continuă data viitoare când închizi.</li>
+<li><b>Disable</b> te lasă pe tine: <b>? &gt; Update NotepadEX</b> verifică oricând.</li>
+</ul>
+<p>Programul de instalare Windows întreabă și el asta, cu <b>Actualizează NotepadEX automat</b> pe ultima pagină. Bifa pornește cum ai avut-o, iar o actualizare instalată de NotepadEX singur nu întreabă din nou.</p>
+<p>În spatele unui proxy, introdu-l la <b>? &gt; Setează proxy-ul pentru actualizare</b>. O copie venită din alt manager de pachete decât winget sau dintr-un folder în care nu poți scrie nu se actualizează singură; bara de stare doar îți spune despre versiunea nouă.</p>
 
-<h2>Instalează actualizarea</h2>
+<h2 id="winget">Instalat cu winget</h2>
+<p>NotepadEX nu se actualizează singur când l-a instalat winget. Doar te anunță despre o versiune nouă. Ca să actualizezi, închide NotepadEX și rulează asta într-un terminal:</p>
+<pre><code>winget upgrade iairu.notepadex</code></pre>
+<p>O versiune nouă poate dura până ajunge în winget. Dacă ai instalat cu winget înainte ca NotepadEX să aibă această regulă, copia aceea încă se actualizează singură. Ca să o dai înapoi lui winget, dezinstaleaz-o și instaleaz-o din nou cu winget; setările rămân.</p>
+
+<h2 id="return">Revino la versiunea anterioară</h2>
+<p>Dacă o versiune nouă se blochează sau îngheață în primele 20 de secunde, deschide NotepadEX din nou: oferă să revii la versiunea pe care o aveai. Versiunea portabilă Windows, aplicația macOS, AppImage și .tar.gz păstrează acea versiune până pornește bine cea nouă, deci revine imediat. Cu programul de instalare Windows și pachetul .deb, NotepadEX <a href="/docs/help/troubleshooting/#safe-start">pornește în siguranță</a>, descarcă versiunea anterioară și o instalează după ce închizi; aceasta funcționează de la a doua versiune care are funcția. Versiunea părăsită nu se mai instalează singură.</p>
+
+<h2>Instalează manual o actualizare</h2>
 <div class="os">
 <div data-os="windows">
 <p>Descarcă noul <b>.msi</b> și rulează-l. Înlocuiește versiunea instalată într-un singur pas și îți păstrează setările și sesiunea. Pentru build-ul portabil, dezarhivează noua versiune peste folderul vechi.</p>
@@ -19,7 +39,7 @@ description: Cum afli de o versiune nouă de NotepadEX și cum o instalezi pe Wi
 <p>Descarcă noul <b>.dmg</b>, trage NotepadEX în Applications și alege <b>Replace</b>. Închide mai întâi NotepadEX.</p>
 </div><!-- /panel -->
 <div data-os="linux">
-<p>Pentru .deb, descarcă noul pachet și rulează din nou <code>sudo apt install ./notepadex_*_amd64.deb</code>. Pentru .tar.gz, dezarhivează noua versiune peste folderul vechi.</p>
+<p>Pentru .deb, descarcă pachetul nou și rulează din nou <code>sudo apt install ./notepadex_*_amd64.deb</code>. Pentru .tar.gz, dezarhivează versiunea nouă peste folderul vechi. Pentru AppImage, înlocuiește fișierul cu cel nou.</p>
 </div><!-- /panel -->
 <div data-os="web">
 <p>Aplicația web se actualizează singură: reîncarcă pagina sau închide și redeschide aplicația instalată. Documentele deschise rămân.</p>

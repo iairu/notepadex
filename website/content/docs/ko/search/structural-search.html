@@ -1,0 +1,51 @@
+<!--
+title: 구조 검색과 바꾸기
+seo: 코드의 구조 검색과 바꾸기
+description: NotepadEX에서 구문으로 코드를 찾고 바꾸세요. 메타변수 패턴, 모든 변경 미리 보기, 문서나 폴더 전체 검색을 지원합니다.
+-->
+<p>구조 검색은 텍스트 대신 구문으로 코드를 찾습니다. 코드 조각에서 아무것이나 올 자리에 <code>$NAME</code>를 쓰면, NotepadEX는 공백이나 줄 나눔과 관계없이 같은 구조를 모두 찾으며 주석과 문자열은 찾지 않습니다. <b>찾기 &gt; Structural Search and Replace</b> 메뉴를 선택합니다. <a href="/docs/search/find-and-replace/">찾기 대화 상자</a>는 그대로입니다.</p>
+<figure><img src="/docs-img/structural-search.webp" alt="console.log와 인수 점 세 개 패턴, 바꿀 내용, 세 파일의 변경 목록(이전 줄은 빨간색, 새 줄은 초록색, 확인란 포함)이 있는 Structural Search and Replace 창"><figcaption>모든 변경은 적용 전에 보여 줍니다.</figcaption></figure>
+
+<h2>코드 찾기</h2>
+<ol class="steps" data-howto="NotepadEX에서 구문으로 코드 찾기">
+<li><b>찾기 &gt; Structural Search and Replace</b> 메뉴를 선택합니다. 선택한 코드가 패턴이 됩니다.</li>
+<li><b>Find code like</b> 입력란에 찾을 코드를 쓰고 바뀌는 부분은 메타변수로 둡니다: <code>console.log($$$ARGS)</code>.</li>
+<li><b>Search in</b>에서 현재 문서, 선택 영역, 열린 모든 문서, 폴더를 고릅니다.</li>
+<li>입력하는 대로 일치가 나열됩니다. 폴더는 <b>모두 찾기</b> 버튼을 누르거나 <kbd>Ctrl+Enter</kbd> 키를 누릅니다.</li>
+<li>일치를 클릭해 가거나, <b>Show in Search Results</b> 버튼을 눌러 <a href="/docs/search/search-results/">검색 결과</a> 패널에서 <kbd>F4</kbd> 키로 차례로 봅니다.</li>
+</ol>
+
+<h2>패턴</h2>
+<p>패턴은 <a href="https://ast-grep.github.io/">ast-grep</a>처럼 문서 언어의 코드입니다. 메타변수 이름은 대문자입니다.</p>
+<table>
+<thead><tr><th>Write</th><th>의미</th></tr></thead>
+<tbody>
+<tr><td><code>$NAME</code></td><td>식, 이름, 문장 하나</td></tr>
+<tr><td><code>$$$NAME</code></td><td>몇 개든 또는 없음: 호출의 인수, 블록의 문장</td></tr>
+<tr><td><code>$$NAME</code></td><td>연산자를 포함한 아무것 하나: <code>$A $$OP $B</code></td></tr>
+<tr><td><code>$_</code></td><td>아무것 하나, 각각 다를 수 있음</td></tr>
+<tr><td><code>\$NAME</code></td><td><code>$NAME</code> 텍스트 자체</td></tr>
+</tbody>
+</table>
+<p>두 번 쓴 이름은 같은 코드여야 합니다. <code>$A == $A</code>는 자기 자신과의 비교를 찾습니다. 연속한 여러 문장도 됩니다.</p>
+
+<h2>코드 바꾸기</h2>
+<ol class="steps" data-howto="NotepadEX에서 구문으로 코드 바꾸기">
+<li><b>바꿀 내용</b> 확인란을 선택하고 같은 메타변수로 새 코드를 씁니다: <code>log.debug($$$ARGS)</code>. 비워 두면 코드를 삭제합니다.</li>
+<li>변경을 확인합니다. 이전 줄은 빨간색, 새 줄은 초록색입니다. 제외할 변경이나 파일 전체는 해제합니다.</li>
+<li><b>바꾸기</b> 버튼을 클릭합니다.</li>
+<li>되돌리려면 <b>실행 취소</b> 버튼을 클릭하거나 나중에 <b>찾기 &gt; Undo Structural Replace</b> 메뉴를 선택합니다. 모든 파일을 한 번에 되돌립니다.</li>
+</ol>
+<p>열린 문서는 편집기에서 바꾸며 아직 저장하지 않습니다. <kbd>Ctrl+Z</kbd> 키로 문서 하나를 되돌립니다. 열려 있지 않은 파일은 바로 저장합니다. 실행 취소는 <a href="/docs/search/find-in-files/#undo">다시 시작 후에도</a> 30일 동안 됩니다. 검색 후 바뀌었거나 쓰기 금지이거나 인코딩이 새 텍스트를 담지 못하는 파일은 제외되고, 실행 취소는 바꾼 뒤 직접 수정한 파일을 제외합니다.</p>
+
+<h2>일치 좁히기</h2>
+<p><b>Only where</b>를 열고 한 줄에 조건 하나씩 씁니다.</p>
+<ul>
+<li><code>$A ~ ^get</code>: 코드가 <a href="/docs/search/regular-expressions/">정규식</a>과 일치합니다.</li>
+<li><code>$A !~ ^get</code>: 일치하지 않습니다.</li>
+<li><code>$A is identifier</code>: 언어 문법의 이런 종류의 노드입니다.</li>
+</ul>
+
+<h2>언어와 폴더</h2>
+<p><a href="/docs/code/syntax-highlighting/">tree-sitter 문법</a>이 있는 모든 언어에서 동작합니다. 다른 언어를 고르지 않으면 패턴은 현재 문서의 언어로 읽습니다. 폴더에서는 그 언어의 파일만 검색하며, JavaScript 패턴은 TypeScript와 TSX 파일도, C 패턴은 C++도 봅니다. <b>Files</b>은 <a href="/docs/search/find-in-files/">파일에서 찾기</a>의 필터를 받습니다. 숨김 폴더와 <code>node_modules</code>, <code>target</code> 같은 폴더는 제외합니다. 서버의 폴더는 검색하지 않고 거기서 연 문서만 검색합니다. 웹 앱에서는 열린 문서를 검색합니다.</p>
+<p>문법이 코드로 읽지 않는 것은 찾지 못합니다. <code>assert!</code> 같은 Rust 매크로 인수 안의 호출은 토큰의 나열일 뿐입니다.</p>

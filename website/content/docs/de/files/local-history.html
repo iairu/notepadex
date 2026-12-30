@@ -1,0 +1,31 @@
+<!--
+title: Dateiverlauf mit Git
+seo: Dateiverlauf mit Git
+description: NotepadEX überlässt den Dateiverlauf Git: Ordner mit einem Befehl zum Git-Repository machen, Arbeit committen, zu früheren Versionen zurückkehren.
+-->
+<p>NotepadEX selbst bewahrt keine Kopien Ihrer Speicherungen auf: <a href="/docs/code/git/">Git</a> kann das besser. <b>Initialize Git Repository</b> richtet einen Ordner dafür ein.</p>
+
+<h2>Warum Git</h2>
+<ul>
+<li>Ein Commit ist eine Version des ganzen Ordners, gelöschte Dateien eingeschlossen, nicht einer Datei.</li>
+<li>Sie wählen, was eine Version ist, und notieren, was sich geändert hat.</li>
+<li>Versionen verfallen nicht und haben keine Größenbegrenzung durch NotepadEX.</li>
+<li>Sie können die Historie auf einen Server wie GitHub kopieren, und andere Programme lesen sie auch.</li>
+</ul>
+
+<h2>Eine Historie beginnen</h2>
+<ol class="steps">
+<li>Installieren Sie <a href="https://git-scm.com/downloads">Git</a>, falls Sie es nicht haben.</li>
+<li>Öffnen Sie eine Datei des Ordners oder den Ordner selbst mit <b>Datei &gt; Verzeichnis als Arbeitsbereich öffnen</b>.</li>
+<li>Wählen Sie <b>Datei &gt; Initialize Git Repository...</b>. Die Schaltfläche gibt es auch im Git-Fenster und unter <b>Timeline</b> im Explorer.</li>
+<li>Prüfen Sie den Ordner im Fenster und klicken Sie auf <b>Initialize</b>. Das fügt einen versteckten Ordner <code>.git</code> hinzu und ändert keine Ihrer Dateien.</li>
+<li>Tippen Sie im Git-Fenster eine Nachricht und klicken Sie auf <b>Commit All</b>. Das ist Ihre erste Version.</li>
+</ol>
+<p>Nichts wird behalten, bis Sie committen, committen Sie also immer, wenn Sie zurückkehren können möchten.</p>
+
+<h2>Frühere Versionen ansehen</h2>
+<p><b>Ansicht &gt; Git &gt; History of Current File</b> listet die Commits, die eine Datei geändert haben, und <b>Diff of Current File</b> zeigt, was Sie seit dem letzten geändert haben. <a href="/docs/code/git/">Git</a> beschreibt den Rest.</p>
+
+<h2>Von älteren NotepadEX-Versionen behaltene Versionen</h2>
+<p>Bis 0.6.7 behielt NotepadEX eine Kopie jeder Speicherung, den sogenannten lokalen Verlauf. Diese Kopien werden nicht gelöscht: Es sind gewöhnliche Dateien im Ordner <code>history</code> des Einstellungsordners. In jedem Ordner dort nennt <code>entries.json</code> die Datei, von der die Kopien stammen. Löschen Sie <code>history</code>, wenn Sie sie nicht brauchen.</p>
+<div class="callout"><p>Git ist ein Programm auf Ihrem Computer, daher gibt es das im Desktop-Programm und nicht in der Web-App.</p></div>

@@ -12,8 +12,10 @@ the waits between a key and its frame, drawing, and showing. It types at the
 pace of a fast typist, at moments that have nothing to do with the frames,
 into code of 700 lines, without and with Power Mode Effects and Pixel Cats.
 
-For X11 on Linux; without a display it starts Xvfb. Compare numbers of one
-computer only, and leave it alone meanwhile.
+For Windows, and X11 on Linux; without a display it starts Xvfb there. Compare
+numbers of one computer only, and leave it alone meanwhile. `--graphics` chooses
+what draws (`-graphics=` in src/graphics.rs), and `NOTEPADEX_REPAINT=all` draws
+the whole window for every frame.
 """
 
 import argparse
@@ -44,7 +46,8 @@ pub fn item_{n}(values: &[u32], name: &str) -> Option<String> {{
 }}
 
 """
-RETURN, DOWN = 0xFF0D, 0xFF54
+RETURN, DOWN, LETTER = 0xFF0D, 0xFF54, ord(";")
+WINDOWS = sys.platform == "win32"
 
 
 class Keyboard:
@@ -89,17 +92,44 @@ class Keyboard:
         self.x.XFlush(self.display)
 
 
+class WindowsKeyboard:
+    """The same with Windows' own functions, for an American keyboard."""
+
+    KEYS = {RETURN: 0x0D, DOWN: 0x28, LETTER: 0xBA}
+
+    def __init__(self):
+        self.user32 = ctypes.windll.user32
+
+    def press(self, symbol: int) -> float:
+        at = time.time()
+        for up in (0, 2):
+            self.user32.keybd_event(self.KEYS[symbol], 0, up, 0)
+        return at
+
+    def focus(self, x: int, y: int) -> None:
+        self.user32.SetCursorPos(x, y)
+        for button in (2, 4):
+            self.user32.mouse_event(button, 0, 0, 0, 0)
+
+
 def share(values: list[float], part: float) -> float:
     values = sorted(values)
     return values[min(len(values) - 1, int(len(values) * part))]
 
 
-def cpu(pid: int) -> float:
-    fields = Path(f"/proc/{pid}/stat").read_text().rsplit(")", 1)[1].split()
+def cpu(program: subprocess.Popen) -> float:
+    if WINDOWS:
+        times = [ctypes.c_uint64() for _ in range(4)]
+        handle = ctypes.c_void_p(int(program._handle))
+        ctypes.windll.kernel32.GetProcessTimes(handle, *map(ctypes.byref, times))
+        return (times[2].value + times[3].value) / 10_000_000
+    fields = Path(f"/proc/{program.pid}/stat").read_text().rsplit(")", 1)[1].split()
     return (int(fields[11]) + int(fields[12])) / os.sysconf("SC_CLK_TCK")
 
 
-def measure(exe: Path, view: str, seconds: float, settings: str | None) -> dict[str, float]:
+def measure(
+    exe: Path, view: str, seconds: float, settings: str | None, graphics: str | None
+) -> dict[str, float]:
     folder = Path(tempfile.mkdtemp())
     log = folder / "frames"
     code = folder / "code.rs"
@@ -112,11 +142,12 @@ def measure(exe: Path, view: str, seconds: float, settings: str | None) -> dict[
         (folder / "settings.json").write_text(settings)
     env = dict(os.environ, NOTEPADEX_CONFIG_DIR=str(folder), NOTEPADEX_FRAME_LOG=str(log))
     env.pop("WAYLAND_DISPLAY", None)
+    how = [f"-graphics={graphics}"] if graphics else []
     program = subprocess.Popen(
-        [str(exe), "-multiInst", "-x0", "-y0", str(code)], env=env, stderr=subprocess.DEVNULL
+        [str(exe), "-multiInst", "-x0", "-y0", *how, str(code)], env=env, stderr=subprocess.DEVNULL
     )
     try:
-        keys = Keyboard()
+        keys = WindowsKeyboard() if WINDOWS else Keyboard()
         for _ in range(120):  # the first start from a cold disk takes a while
             if program.poll() is not None:
                 sys.exit("NotepadEX has ended: start it by hand to see why")
@@ -132,16 +163,16 @@ def measure(exe: Path, view: str, seconds: float, settings: str | None) -> dict[
         time.sleep(4)
         chance = random.Random(1)
         pressed = []
-        first, began = time.time(), cpu(program.pid)
+        first, began = time.time(), cpu(program)
         end = first + seconds
         while time.time() < end:
             # (no words: a completion would take the keys after them)
             if len(pressed) % 40 == 39:
                 keys.press(RETURN)
-            pressed.append(keys.press(ord(";")))
+            pressed.append(keys.press(LETTER))
             time.sleep(chance.uniform(0.05, 0.12))
         time.sleep(0.3)
-        used = (cpu(program.pid) - began) / (time.time() - first)
+        used = (cpu(program) - began) / (time.time() - first)
         rest = time.time()
         time.sleep(3)
     finally:
@@ -179,10 +210,11 @@ def main() -> None:
     args.add_argument("--seconds", type=float, default=15)
     args.add_argument("--case", choices=VIEWS, action="append")
     args.add_argument("--settings", type=Path, help="a settings.json to start with")
+    args.add_argument("--graphics", help="opengl, or on Windows also directx or software")
     args.add_argument("--save", type=Path)
     args.add_argument("--compare", type=Path)
     args = args.parse_args()
-    if not os.environ.get("DISPLAY"):
+    if not WINDOWS and not os.environ.get("DISPLAY"):
         if not shutil.which("xvfb-run"):
             sys.exit("no display: install xvfb")
         screen = "-screen 0 1280x800x24"
@@ -191,7 +223,7 @@ def main() -> None:
     before = json.loads(args.compare.read_text()) if args.compare else {}
     result = {}
     for case in args.case or VIEWS:
-        result[case] = measure(args.exe.resolve(), VIEWS[case], args.seconds, settings)
+        result[case] = measure(args.exe.resolve(), VIEWS[case], args.seconds, settings, args.graphics)
         print(f"\n{case}")
         for name, value in result[case].items():
             old = before.get(case, {}).get(name)

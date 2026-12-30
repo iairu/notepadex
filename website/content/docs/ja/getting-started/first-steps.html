@@ -8,7 +8,7 @@ description: NotepadEX のウィンドウを案内します: メニュー、ツ�
 <h2>ウィンドウ</h2>
 <figure><img src="/docs-img/panels.webp" alt="左にワークスペース フォルダーパネル、タブに 2 つの文書、右に文書マップと関数リスト、下部にステータスバーがある NotepadEX"><figcaption>両側にパネルをドッキングした NotepadEX のウィンドウ。</figcaption></figure>
 <table>
-<thead><tr><th>部分</th><th>役割</th></tr></thead>
+<thead><tr><th>部分</th><th>動作</th></tr></thead>
 <tbody>
 <tr><td>タイトルバー</td><td>ファイル名とパス、ウィンドウのボタン、そして中央には<a href="/docs/customize/title-bar-and-palette/">コマンドパレット</a>（<kbd>Ctrl+Shift+P</kbd>）の検索ボックスがあります。</td></tr>
 <tr><td>メニューバー</td><td>ファイル、編集、検索、表示、エンコード、言語、設定、ツール、マクロ、実行、プラグイン、Zed Extensions、ウィンドウ管理、<b>?</b>（ヘルプ）。キーボードからは <kbd>Alt</kbd> または <kbd>F10</kbd> で移動できます。</td></tr>
@@ -22,14 +22,14 @@ description: NotepadEX のウィンドウを案内します: メニュー、ツ�
 
 <h2>開く、保存する、閉じる</h2>
 <table>
-<thead><tr><th>操作</th><th>方法</th></tr></thead>
+<thead><tr><th>動作</th><th>方法</th></tr></thead>
 <tbody>
 <tr><td>新しい文書を作る</td><td><b>ファイル &gt; 新規作成</b>、<kbd>Ctrl+N</kbd>、またはタブバーの空いている部分をダブルクリック</td></tr>
 <tr><td>ファイルを開く</td><td><b>ファイル &gt; 開く</b>、<kbd>Ctrl+O</kbd>、またはファイルをウィンドウにドロップ</td></tr>
 <tr><td>フォルダーを開く</td><td><b>ファイル &gt; フォルダーをワークスペースとして開く</b>、またはフォルダーをウィンドウにドロップ</td></tr>
-<tr><td>保存する</td><td><b>ファイル &gt; 上書き保存</b>、<kbd>Ctrl+S</kbd>。<b>名前を付けて保存</b> <kbd>Ctrl+Alt+S</kbd>。<b>すべて保存</b> <kbd>Ctrl+Shift+S</kbd></td></tr>
+<tr><td>保存する</td><td><b>ファイル &gt; 保存</b>、<kbd>Ctrl+S</kbd>。<b>名前を付けて保存</b> は <kbd>Ctrl+Alt+S</kbd>、<b>すべて保存</b> は <kbd>Ctrl+Shift+S</kbd>。<b>名前を付けて保存</b> は、<code>.rs</code> や <code>.csv</code> のように、言語やエディターに合う拡張子を提案します</td></tr>
 <tr><td>閉じる</td><td><b>ファイル &gt; 閉じる</b>、<kbd>Ctrl+W</kbd>、またはタブの ×。<b>すべて閉じる</b> <kbd>Ctrl+Shift+W</kbd></td></tr>
-<tr><td>最後に閉じたタブを開き直す</td><td><kbd>Ctrl+Shift+T</kbd></td></tr>
+<tr><td>最後に閉じたタブを開き直す</td><td><kbd>Ctrl+Shift+T</kbd>。<a href="/docs/files/sessions-and-backup/#closed-without-saving">保存せずに閉じた</a>場合も使えます</td></tr>
 <tr><td>ディスクから再読み込みする</td><td><b>ファイル &gt; 再読み込み</b>、<kbd>Ctrl+R</kbd></td></tr>
 <tr><td>最近使ったファイルを開く</td><td>ファイルメニューの下部にある一覧（件数は <b>環境設定 &gt; ファイル履歴</b> で設定）</td></tr>
 </tbody>
@@ -51,10 +51,11 @@ description: NotepadEX のウィンドウを案内します: メニュー、ツ�
 <figure><img src="/docs-img/command-palette.webp" alt="タイトルバーのコマンドパレット。conv up と入力してコマンドを絞り込み、Edit: Convert Case to UPPERCASE が選択されている"><figcaption>パレットではどのメニューコマンドも名前で実行でき、ショートカットも表示されます。</figcaption></figure>
 
 <h2>Mac でのショートカット</h2>
-<p>Mac ではショートカットに <kbd>Ctrl</kbd> の代わりに <kbd>Cmd</kbd> を使い、メニューとショートカット管理にもそのように表示されます。<kbd>Cmd+S</kbd> で保存、<kbd>Cmd+C</kbd>、<kbd>Cmd+X</kbd>、<kbd>Cmd+V</kbd> でコピー、切り取り、貼り付けができます。ショートカットは<a href="/docs/customize/keyboard-shortcuts/">設定 &gt; ショートカット管理</a>で変更できます。</p>
+<p>Mac ではショートカットに <kbd data-fixed="">Ctrl</kbd> の代わりに <kbd>Cmd</kbd> を使い、メニューとショートカット管理にもそのように表示されます。<kbd>Cmd+S</kbd> で保存、<kbd>Cmd+C</kbd>、<kbd>Cmd+X</kbd>、<kbd>Cmd+V</kbd> でコピー、切り取り、貼り付けができます。ショートカットは<a href="/docs/customize/keyboard-shortcuts/">設定 &gt; ショートカット管理</a>で変更できます。</p>
 
 <h2>次のステップ</h2>
 <ul>
+<li><a href="/docs/getting-started/one-window/">すべてを 1 つのウィンドウで</a>のように、図、ノート、ログを並べて開きます。</li>
 <li><a href="/docs/customize/dark-mode-and-styles/">ダークモードとスタイル</a>で見た目を選びます。</li>
 <li><a href="/docs/editing/multiple-cursors/">複数カーソル</a>と<a href="/docs/search/find-and-replace/">検索と置換</a>を覚えます。</li>
 <li>プロジェクトフォルダーを開いて<a href="/docs/code/language-servers/">言語サーバー</a>を有効にします。</li>

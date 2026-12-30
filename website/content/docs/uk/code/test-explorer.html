@@ -1,0 +1,51 @@
+<!--
+title: Test Explorer
+seo: Запуск, налагодження та покриття тестів
+description: Переглядайте, запускайте й налагоджуйте тести в NotepadEX: Rust, Python, JavaScript, Go, Java, C#, C++, PHP чи Ruby, також за кожного збереження.
+-->
+<p><b>Запустити &gt; Tests &gt; Test Explorer</b> перелічує тести відкритого проєкту й запускає їх власним інструментом проєкту. Нічого налаштовувати не треба.</p>
+<figure><img src="/docs-img/test-explorer.webp" alt="Test Explorer ліворуч із трьома тестами проєкту Rust, усі пройдені, та зеленими галочками біля тестів у коді"><figcaption>Test Explorer і результати біля коду.</figcaption></figure>
+<table>
+<thead><tr><th>Інструмент</th><th>Знаходиться за</th><th>Для покриття потрібно</th><th>Для налагодження потрібно</th></tr></thead>
+<tbody>
+<tr><td><code>cargo test</code></td><td><code>Cargo.toml</code></td><td><code>cargo install cargo-llvm-cov</code></td><td>Нічого: CodeLLDB завантажується під час першого використання</td></tr>
+<tr><td>pytest</td><td><code>test_*.py</code> і <code>*_test.py</code></td><td><code>pip install coverage</code></td><td><code>pip install debugpy</code></td></tr>
+<tr><td>Jest</td><td><code>jest</code> у <code>package.json</code></td><td>Нічого</td><td>Нічого: js-debug завантажується під час першого використання</td></tr>
+<tr><td>Vitest</td><td><code>vitest</code> у <code>package.json</code></td><td><code>npm install -D @vitest/coverage-v8</code></td><td>Те саме, що для Jest</td></tr>
+<tr><td><code>go test</code></td><td><code>go.mod</code></td><td>Нічого</td><td>Delve (<code>dlv</code>)</td></tr>
+<tr><td>Maven</td><td><code>pom.xml</code></td><td>Нічого: JaCoCo запускається через Maven</td><td>Недоступно</td></tr>
+<tr><td>Gradle</td><td><code>build.gradle</code> або <code>build.gradle.kts</code></td><td>Нічого: JaCoCo запускається через Gradle</td><td>Недоступно</td></tr>
+<tr><td><code>dotnet test</code> (xUnit, NUnit, MSTest)</td><td><code>.csproj</code> тестового проєкту</td><td><code>dotnet add package coverlet.collector</code>, який мають нові тестові проєкти</td><td>Нічого: netcoredbg завантажується під час першого використання. У macOS зберіть його й додайте в <code>PATH</code></td></tr>
+<tr><td>GoogleTest, Catch2 і doctest</td><td><code>CMakeLists.txt</code></td><td><code>pip install gcovr</code> та GCC чи Clang</td><td>Нічого: CodeLLDB завантажується під час першого використання</td></tr>
+<tr><td>PHPUnit і Pest</td><td><code>composer.json</code> або <code>phpunit.xml</code></td><td>Розширення PHP PCOV або Xdebug</td><td>Xdebug: його адаптер налагодження завантажується під час першого використання після вашої згоди й потребує Node.js</td></tr>
+<tr><td>RSpec і Minitest</td><td><code>*_spec.rb</code>, <code>*_test.rb</code> і <code>test_*.rb</code></td><td>Нічого</td><td><code>gem install debug</code></td></tr>
+</tbody>
+</table>
+<p>Коли чогось бракує, панель повідомляє про це й має кнопку, яка виконує команду в терміналі. Для Python використовується <code>.venv</code> проєкту, якщо він є.</p>
+<p>Java, C# і C++ спершу компілюються; вкладка <b>Log</b> показує, що каже компілятор. Проєкт C++ збирається в теці останнього збирання або в <code>build</code>, а для покриття — в <code>notepadex-coverage</code> всередині неї. Коли в цьому збиранні немає відомостей налагодження, налагодження створює його в <code>notepadex-debug</code>. Тести, відомі лише CTest, перелічуються під CTest після першого запуску.</p>
+
+<h2>Запуск тестів</h2>
+<ul>
+<li><b>Run All</b> запускає все, <b>Failed</b> лише невдалі тести, а ▶ — один тест, групу чи файл.</li>
+<li>▶ біля тесту в редакторі робить те саме й перетворюється на його результат: ✓, ✖ або – для пропущеного.</li>
+<li>Виберіть тест, щоб побачити його повідомлення, вивід і посилання на рядок, де він не пройшов. Цей рядок також показує повідомлення в редакторі.</li>
+<li>Тести, створені під час виконання, як-от набори параметрів, <code>test.each</code>, набори даних і підтести Go, з’являються під своїм тестом після першого запуску.</li>
+</ul>
+<p>У теці, якій ви не довірили, тести виконуються в <a href="/docs/files/workspace-and-projects/#restricted-mode">обмеженому режимі</a>. Тест, якому потрібен файл деінде або вебсайт, там не пройде, доки ви не дозволите.</p>
+
+<h2 id="on-save">Тести за кожного збереження</h2>
+<p>Увімкніть <b>Запустити &gt; Tests &gt; Run Affected Tests on Save</b> або кнопку <b>On Save</b> в Test Explorer. Щоразу, коли ви зберігаєте файл, запускаються тести в ньому, а також тести у файлах, які його використовують, прямо чи через інші файли. Результати з’являються на полі та на панелі. Повідомлення з’являється лише тоді, коли тести починають не проходити або знову проходять.</p>
+<p>Що використовує файл, читається з коду: імпорти в Rust, Python, Go, JavaScript і TypeScript, <code>#include</code> у C++ та назви класів у Java, C#, PHP і Ruby. Тест, який дістається до файлу інакше, наприклад читає його чи називає в рядку, не знаходиться: для таких скористайтеся <b>Run All</b>. Повторне збереження під час виконання тестів запускає їх знову з новим кодом. Тести, які ви запустили самі, спершу завершуються.</p>
+
+<h2>Налагодження тесту</h2>
+<p>Кнопка з жуком або <b>Debug Test</b> у контекстному меню запускає тест у <a href="/docs/code/debugger/">налагоджувачі</a> з вашими точками зупину. Java ще не має налагоджувача в NotepadEX. CodeLLDB збоїть на деяких класах GoogleTest; коли <code>lldb-dap</code> з LLVM є в <code>PATH</code>, натомість використовується він.</p>
+
+<h2>Покриття</h2>
+<p>Кнопка <b>Coverage</b> запускає тести й малює смужку на полі редактора: зелені рядки виконалися, червоні ні, а жовті пропустили гілку. Вкладка <b>Coverage</b> перелічує файли. <b>Запустити &gt; Tests &gt; Show Coverage in Margin</b> ховає смужку.</p>
+
+<h2 id="profile">Чому тест повільний</h2>
+<p><b>Profile Test</b> у контекстному меню або <b>Запустити &gt; Tests &gt; Profile Test at Caret</b> записує, на що тест витрачає час, і показує повільні рядки в редакторі. Див. <a href="/docs/code/profiler/">Профайлер</a>.</p>
+
+<h2>Віддалені теки, контейнери та WSL</h2>
+<p>У теці, відкритій через SSH, у <a href="/docs/code/dev-containers/">контейнері розробки</a> та в теці <a href="/docs/code/wsl/">WSL</a> тести виконуються там, із встановленими там інструментами, і їх можна <a href="/docs/code/debugger/#elsewhere">налагоджувати там</a>. CodeLLDB, js-debug, netcoredbg та адаптер для PHP копіюються на сервер під час першого використання; debugpy, Delve, Xdebug і gem debug для Ruby мають бути встановлені на ньому.</p>
+<p>Вебзастосунок не має Test Explorer, бо не може запускати програми.</p>

@@ -522,6 +522,8 @@ pub struct App {
     pub collab: crate::collab::Collab,
     /// View > Breadcrumbs (crate::breadcrumbs).
     pub breadcrumbs: crate::breadcrumbs::Breadcrumbs,
+    /// What was said of the line the caret is on (crate::line_notes).
+    pub line_said: crate::line_notes::Said,
     /// Go Back / Go Forward and Add Cursor Above / Below
     /// (crate::navigation).
     pub nav: crate::navigation::History,
@@ -1424,6 +1426,7 @@ impl App {
         crate::drives::start(ctx);
         ctx.add_plugin(crate::a11y::Outputs::default());
         crate::shortcuts::mac::start(ctx);
+        ctx.add_plugin(crate::shortcuts::mac::Characters::default());
         #[cfg(target_arch = "wasm32")]
         crate::a11y_web::start(ctx);
         ctx.add_plugin(crate::conceal::Conceal);
@@ -1493,7 +1496,8 @@ impl App {
                 text.push('+');
             }
             if *alt {
-                text.push_str("Alt+");
+                let control = crate::shortcuts::mac::on_control(modifiers, vk_name_to_key(vk));
+                text.push_str(if control { "Control+" } else { "Alt+" });
             }
             if *shift {
                 text.push_str("Shift+");
@@ -1640,6 +1644,7 @@ impl App {
             palette,
             collab: Default::default(),
             breadcrumbs: Default::default(),
+            line_said: Default::default(),
             nav: Default::default(),
             vim: crate::vim::Vim::new(),
             vim_tab: None,
@@ -2548,33 +2553,18 @@ impl App {
                 None => {
                     let name = self.tabs[i].full_name();
                     let mut answer = None;
-                    egui::Modal::new(egui::Id::unique("save_or_not")).show(ctx, |ui| {
+                    let modal = crate::a11y::modal(ctx, egui::Id::unique("save_or_not"), |ui| {
                         ui.set_min_width(crate::narrow::width(ui.ctx(), 300.0));
                         ui.heading("Save");
                         ui.add_space(8.0);
                         ui.label(format!("Save file \"{name}\" ?"));
                         ui.add_space(12.0);
-                        ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                            if ui
-                                .add_sized([75.0, 22.0], egui::Button::new("Cancel"))
-                                .clicked()
-                            {
-                                answer = Some(SaveOrNot::Cancel);
-                            }
-                            if ui
-                                .add_sized([75.0, 22.0], egui::Button::new("No"))
-                                .clicked()
-                            {
-                                answer = Some(SaveOrNot::No);
-                            }
-                            if ui
-                                .add_sized([75.0, 22.0], egui::Button::new("Yes"))
-                                .clicked()
-                            {
-                                answer = Some(SaveOrNot::Yes);
-                            }
-                        });
+                        answer = crate::a11y::answers(ui, &["Yes", "No", "Cancel"])
+                            .map(|i| [SaveOrNot::Yes, SaveOrNot::No, SaveOrNot::Cancel][i]);
                     });
+                    if modal.should_close() {
+                        answer = answer.or(Some(SaveOrNot::Cancel));
+                    }
                     answer
                 }
             };
@@ -5005,6 +4995,7 @@ impl App {
         crate::conceal::frame(self);
         // screen readers: the window's name and what the status bar says
         crate::a11y::window(&ctx, &self.title, false, false);
+        crate::line_notes::speak(self, &ctx);
         crate::a11y::live_region(&ctx);
         // dialogs in windows of their own: a modal one keeps the keys
         crate::os_window::begin_frame(&ctx, frame);

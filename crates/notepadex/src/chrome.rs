@@ -144,7 +144,11 @@ impl App {
         // (In the web app the browser owns the window: nothing to drag. On
         // macOS the system does it: mac_window.rs.)
         if !IS_WEB && !mac_window::ON {
-            let drag = ui.interact(strip, Id::unique("titlebar-drag"), Sense::click_and_drag());
+            let drag = ui.interact(
+                strip,
+                Id::unique("titlebar-drag"),
+                Sense::CLICK | Sense::DRAG,
+            );
             crate::a11y::hidden(&drag);
             if drag.double_clicked() {
                 ctx.send_viewport_cmd(ViewportCommand::Maximized(!maximized));
@@ -909,7 +913,8 @@ impl App {
         );
         for (i, (rect, direction, cursor)) in zones.into_iter().enumerate() {
             let resp = edges
-                .interact(rect, Id::unique(("window-edge", i)), Sense::drag())
+                // (not `Sense::drag()`: Tab would go there)
+                .interact(rect, Id::unique(("window-edge", i)), Sense::DRAG)
                 .on_hover_cursor(cursor);
             crate::a11y::hidden(&resp);
             if resp.drag_started() {

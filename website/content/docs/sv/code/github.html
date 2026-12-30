@@ -1,0 +1,58 @@
+<!--
+title: Pull requests på GitHub och GitLab
+seo: Pull requests på GitHub och GitLab i redigeraren
+nav: Pull requests
+description: Lista, granska, skapa, slå ihop, stäng och etikettera GitHubs pull requests och GitLabs merge requests och arbeta med ärenden i NotepadEX.
+-->
+<p>Panelen Pull Requests visar pull requests och ärenden för repot du arbetar i, bredvid koden. Du kan läsa en pull request, kommentera dess rader, skicka in en granskning, checka ut den, slå ihop den och öppna en ny utan att gå till webbläsaren. På GitLab visar den merge requests i stället.</p>
+<p>Öppna den med <b>Visa &gt; Git &gt; Pull Requests and Issues</b>. Den fungerar i skrivbordsprogrammet, för repon med ett fjärrförråd på github.com eller gitlab.com, eller på en egen server vars adress innehåller ”github” eller ”gitlab”.</p>
+<figure><img src="/docs-img/github-panel.webp" alt="GitHub-panelen till höger med fliken Files för en pull request: en fils ändrade rader i grönt, en granskares kommentar under en rad och en ny kommentar som håller på att skrivas"><figcaption>En kommentar på en rad i en pull request.</figcaption></figure>
+
+<h2 id="sign-in">Logga in</h2>
+<p>Offentliga repon kan läsas utan konto, upp till webbplatsens gräns för antalet anrop. GitLab visar kommentarer och etiketter bara när du är inloggad. För att kommentera, granska, skapa, slå ihop eller se privata repon klickar du på <b>Sign In…</b> och väljer något av följande:</p>
+<ul>
+<li><b>Use the GitHub CLI's Sign-In</b> (eller GitLab CLI:s), när <code>gh</code> eller <code>glab</code> är installerat och inloggat. NotepadEX ber det om token varje gång och kopierar den inte.</li>
+<li>En <b>personlig åtkomsttoken</b>. <b>Create Token…</b> öppnar rätt sida. På GitHub behöver en klassisk token omfattningen <code>repo</code>, och en detaljerad token behöver Pull requests, Issues och Contents (läsa och skriva) samt Checks och Commit statuses (läsa). Contents kan stanna på läsa om du inte slår ihop från NotepadEX. På GitLab behöver en token omfattningen <code>api</code>.</li>
+</ul>
+<p>Token sparas i Autentiseringshanteraren i Windows, Nyckelringen i macOS eller Secret Service i Linux. I ett Linux-system utan en sådan sparas den i en fil i inställningsmappen som bara du kan läsa. Den skickas bara till servern du loggade in på. Klicka på ditt namn överst i panelen för att logga ut.</p>
+
+<h2>Hitta en pull request eller ett ärende</h2>
+<ul>
+<li>Växla mellan <b>Pull Requests</b> och <b>Issues</b>, mellan öppna, stängda, sammanslagna och alla, och mellan allas, dina egna, dem som tilldelats dig och dem som väntar på din granskning.</li>
+<li>Skriv i sökfältet och tryck på Enter. GitHubs egna söktermer fungerar också, till exempel <code>label:bug</code> eller <code>author:ada</code>. På GitLab fungerar <code>label:</code>, <code>author:</code>, <code>assignee:</code>, <code>reviewer:</code> och <code>milestone:</code>.</li>
+<li>Med flera fjärrförråd, eller i en fork, väljer du repot överst. Ett fjärrförråd med namnet <code>upstream</code> kommer först.</li>
+<li><b>Visa &gt; Git &gt; Pull Request of This Branch</b> går till pull requesten för den utcheckade grenen.</li>
+</ul>
+
+<h2>Läs och checka ut</h2>
+<ul>
+<li><b>Conversation</b> innehåller beskrivningen, kommentarerna och granskningarna, och ett fält för att lägga till en kommentar.</li>
+<li><b>Files</b> innehåller varje fils ändringar. Bocka för en fils ruta när du har tittat på den. Shift och mushjulet rullar långa rader i sidled. Dubbelklicka på en rad för att öppna den i redigeraren, och <b>Open Diff in a Tab</b> visar allt som ett dokument.</li>
+<li><b>Checks</b> visar status för varje kontroll, de misslyckade först, och följer dem som fortfarande körs. Klicka på en för att öppna den i webbläsaren.</li>
+<li><b>Check Out</b> hämtar ändringarna och byter till dem. En gren i själva repot checkas ut under sitt namn, så att du kan pusha till den. En pull request från en fork blir grenen <code>pr/123</code> (på GitLab <code>mr/123</code>), som <b>Pull</b> i Git-panelen håller uppdaterad. Om du har ändringar som skulle skrivas över vägrar git och panelen visar varför.</li>
+</ul>
+
+<h2>Granska</h2>
+<ol>
+<li>I <b>Files</b> klickar du på <b>+</b> före en rad. Shift+klicka på <b>+</b> på en annan rad för att kommentera alla rader däremellan.</li>
+<li>Skriv kommentaren och klicka på <b>Add to Review</b>. Ingen ser den än. <b>Comment Now</b> publicerar den ensam direkt.</li>
+<li>Öppna <b>Review</b> överst, skriv vad du tycker om helheten och klicka på <b>Kommentar</b>, <b>Approve</b> eller <b>Request Changes</b>.</li>
+</ol>
+<p>En granskning som du inte har skickat in sparas när du stänger NotepadEX. Om pull requesten ändras under en av dina kommentarer talar panelen om det innan du skickar in. GitHub låter dig inte godkänna din egen pull request.</p>
+<p>På GitLab före version 19.7 publicerar en inskickad granskning även kommentarerna du har lämnat väntande på GitLabs webbplats för samma merge request. Om GitLab inte registrerar att du har begärt ändringar talar panelen om det.</p>
+<p>Andras kommentarer visas under sina rader, med <b>Reply</b>. De på rader som har ändrats sedan dess står sist i filen.</p>
+
+<h2>Skapa</h2>
+<p><b>New Pull Request</b> (även i <b>Visa &gt; Git</b>) fyller i titel och text utifrån grenens commits, eller repots mall för pull requests. Välj grenen den ska in i, bocka för <b>Draft</b> om den inte är klar och klicka på <b>Push and Create Pull Request</b>: grenen pushas först om den inte finns på servern än, aldrig med tvång. <b>New Issue</b> finns bredvid listan över ärenden.</p>
+
+<h2>Slå ihop, stäng och etikettera</h2>
+<p>Öppna en pull request eller ett ärende medan du är inloggad. Knapparna under titeln är de som ditt konto får använda.</p>
+<ul>
+<li><b>Merge…</b> frågar först hur: <b>Merge</b>, <b>Squash and Merge</b> eller <b>Rebase and Merge</b>, i den mån repot tillåter det. Skriv ett commitmeddelande, eller lämna det tomt för det vanliga. På GitHub är dess första rad committens titel. Bocka för <b>Delete branch</b> för att ta bort grenen efteråt. Ingenting slås ihop förrän du klickar på knappen med basgrenens namn.</li>
+<li>Bara de commits du ser slås ihop. Om någon har pushat nya sedan dess stoppas sammanslagningen, och du kan titta på dem först.</li>
+<li>En rad under titeln talar om vad som står i vägen, till exempel konflikter, ett saknat godkännande eller en misslyckad kontroll. Vid konflikter checkar du ut pull requesten och löser dem i <a href="/docs/code/git/">Git-panelen</a>.</li>
+<li><b>Ready for Review</b> finns för ett utkast, som inte kan slås ihop dessförinnan.</li>
+<li><b>Close Pull Request</b> och <b>Close Issue</b> stänger den respektive det, och <b>Reopen</b> ångrar det. På GitHub stänger <b>Close as Not Planned</b> ett ärende som inte kommer att åtgärdas.</li>
+<li><b>Labels…</b> listar repots etiketter. Bocka för dem som ska finnas och klicka på <b>Save Labels</b>.</li>
+</ul>
+<p>På GitLab avgör projektets inställningar om <b>Merge</b> lägger till en sammanslagningscommit. Att lösa trådar, tilldela personer och välja granskare görs på webbplatsen: <b>Open on GitHub</b> eller <b>Open on GitLab</b> leder dit.</p>
