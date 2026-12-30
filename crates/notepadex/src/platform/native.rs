@@ -863,6 +863,47 @@ pub fn beep() {
     }
 }
 
+/// Plays `tones` (hertz and milliseconds, 0 hertz is silence) one after the
+/// other. Tones that are still waiting give way to new ones.
+pub fn tones(tones: &[(f32, u32)]) {
+    use nex_speech::speaker::{Speaker, Stop};
+    use std::sync::mpsc::{channel, Sender};
+    use std::time::{Duration, Instant};
+    static PLAYER: std::sync::OnceLock<Sender<Vec<(f32, u32)>>> = std::sync::OnceLock::new();
+    if crate::outside::kept_in("tones", &format!("{tones:?}")) {
+        return;
+    }
+    let play = |tones: &[(f32, u32)]| -> Result<(), String> {
+        let mut speaker = Speaker::open(&Stop::default())?;
+        let wave = crate::line_notes::wave(tones, speaker.rate);
+        let both: Vec<f32> = wave.iter().flat_map(|s| [*s, *s]).collect();
+        speaker.write(&both)?;
+        speaker.end();
+        // a player that hangs is not waited for
+        let most = Duration::from_millis(1500)
+            + Duration::from_secs_f32(wave.len() as f32 / speaker.rate as f32);
+        let began = Instant::now();
+        while !speaker.done() && began.elapsed() < most {
+            std::thread::sleep(Duration::from_millis(10));
+        }
+        // what the device has taken is not heard yet
+        std::thread::sleep(Duration::from_millis(100));
+        Ok(())
+    };
+    let player = PLAYER.get_or_init(|| {
+        let (send, asked) = channel::<Vec<(f32, u32)>>();
+        std::thread::spawn(move || {
+            while let Ok(first) = asked.recv() {
+                let tones = asked.try_iter().last().unwrap_or(first);
+                // (a computer without loudspeakers has no sounds)
+                let _ = play(&tones);
+            }
+        });
+        send
+    });
+    let _ = player.send(tones.to_vec());
+}
+
 /// True for an address a browser opens (`https://...`, `mailto:...`).
 fn is_web_address(target: &str) -> bool {
     let lower = target.to_ascii_lowercase();

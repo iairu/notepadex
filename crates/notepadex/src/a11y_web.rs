@@ -126,7 +126,20 @@ fn looks_the_same(was: &Node, now: &Node) -> bool {
             && now.role() == Role::TextRun
             && was.value() == now.value()
             && was.level() == now.level()
+            && was.description() == now.description()
+            && invalid(was) == invalid(now)
             && was.previous_on_line() == now.previous_on_line())
+}
+
+/// What `aria-invalid` says of a line, for what is underlined on it: the
+/// worst of it.
+fn invalid(run: &Node) -> Option<&'static str> {
+    match () {
+        _ if run.invalid().is_some() => Some("true"),
+        _ if run.is_spelling_error() => Some("spelling"),
+        _ if run.is_grammar_error() => Some("grammar"),
+        _ => None,
+    }
 }
 
 /// A character as it is said alone: a live region leaves out the ones that
@@ -439,6 +452,12 @@ fn element(id: NodeId, node: &Node) -> Value {
             set("line", true.into());
             if let Some(level) = node.level() {
                 set("level", level.into());
+            }
+            if let Some(d) = node.description() {
+                set("description", d.into());
+            }
+            if let Some(i) = invalid(node) {
+                set("invalid", i.into());
             }
         }
         return e;

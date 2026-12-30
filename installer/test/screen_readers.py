@@ -35,6 +35,7 @@ from real_app import APART, WINDOWS, App, Failed, Linux, Portable, Windows, chec
 NOTES = "first line of notes\nsecond line has apples\n\nfourth line, the end\n"
 OTHER = "other file text\nand more of it\n"
 HEADINGS = "# Top heading\n\nintroduction\n\n## Sub heading\n\nlast words\n"
+CODE = "let one = 1;\nlet two = ;\nlet three = 3;\nlet four = 4;\n"
 TABLE = "Name,Price\nTea,3.20\nCoffee,4.50\n"
 BOARD = """{"nodes": [
 {"id": "b", "type": "text", "text": "Build", "x": 300, "y": 0, "width": 200, "height": 80},
@@ -385,7 +386,7 @@ def use(t: Test, files: dict[str, Path]) -> None:
     t.press("Delete a character", "backspace", "space", never=("window|frame",))
     t.type("Type a space", " ")
     t.press("Read the changed line", "up", "first line")
-    t.press("Read the changed line", "down", "pears second line has apples")
+    t.press("Read the changed line", "down", "pears second line has apples", "changed line")
 
     # finding
     t.press("Open Find", "ctrl+f", r"\bFind\b.*dialog", r"Find what")
@@ -445,6 +446,14 @@ def use(t: Test, files: dict[str, Path]) -> None:
     t.press("Next item", "alt+pagedown", "Build, card", r"comes from Plan \(?then")
     t.press("Its connection", "alt+pagedown", "Arrow from Plan to Build")
     t.press("The end", "alt+pagedown", "No item after this one")
+
+    # what is only drawn on a line: a wavy line, a mark in the margin
+    t.step("Open a program", lambda: app.launch(files["code"]), name("code.js"), "let one")
+    t.press("A line with an error", "down", "let two", "syntax error")
+    t.press("A line without one", "down", "let three", never=("error",))
+    t.press("Set a bookmark", "ctrl+f2")
+    t.press("Next line", "down", "let four", never=("bookmark",))
+    t.press("The line with the bookmark", "up", "let three", "bookmark")
     check(app.answers(), "NotepadEX still answers")
 
 
@@ -508,6 +517,7 @@ def main() -> None:
             "table": ("prices.csv", TABLE),
             "report": ("report.pdf", PDF),
             "board": ("plan.canvas", BOARD),
+            "code": ("code.js", CODE),
         }
         texts = [text for _, text in files.values()]
         files = {k: tmp / name for k, (name, _) in files.items()}

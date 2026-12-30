@@ -34,11 +34,12 @@ A step is one line in `use()` of the script: a key, and patterns for what is to 
 
 macOS lets no script read what VoiceOver says without rights that have to be given by hand on each computer. It takes about five minutes with the `.dmg` of the release.
 
-Before: put these three files in a folder.
+Before: put these four files in a folder.
 
 - `notes.txt`: `first line of notes`, `second line has apples`, an empty line, `fourth line, the end`
 - `other.txt`: `other file text`, `and more of it`
 - `headings.md`: `# Top heading`, an empty line, `introduction`, an empty line, `## Sub heading`, an empty line, `last words`
+- `code.js`: `let one = 1;`, `let two = ;`, `let three = 3;`
 
 Turn on VoiceOver with <kbd>⌘ F5</kbd>. Its caption panel (VoiceOver Utility > Visuals) shows what it says. Don't use the mouse. VO is <kbd>Control Option</kbd>.
 
@@ -61,6 +62,8 @@ Turn on VoiceOver with <kbd>⌘ F5</kbd>. Its caption panel (VoiceOver Utility >
 | <kbd>Tab</kbd>, then <kbd>Esc</kbd> | `No`, button, then `other.txt` |
 | Open `headings.md`, <kbd>⌥ Page Down</kbd> (<kbd>fn ⌥ ↓</kbd>) | `Sub heading, line 5` |
 | <kbd>⌘ ↑</kbd>, <kbd>VO A</kbd> | reads to `last words` without a stop |
+| Open `code.js`, <kbd>↓</kbd> | the line, then `Syntax error` and what is wrong |
+| <kbd>↓</kbd> again | the line and no error |
 | <kbd>VO M</kbd>, <kbd>→</kbd>, <kbd>↓</kbd> | the menus and their entries |
 
 What is wrong goes into an issue with the words it said. If NVDA or Orca could have the same fault, add the step to the script.
