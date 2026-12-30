@@ -34,7 +34,7 @@ python3 bench/run.py --exe target/release/notepadex --runs 3 --compare before.js
 ```
 
 `latency.py` measures what `run.py` leaves out: it presses real keys in a real
-window (X11 on Linux) and tells how long each letter took to be on the screen,
+window (Windows, and X11 on Linux) and tells how long each letter took to be on the screen,
 how even that is, and how many frames there are in a second. It does so without
 and with Power Mode Effects and Pixel Cats, and takes `--save` and `--compare`
 as well.
@@ -42,6 +42,10 @@ as well.
 ```
 python3 bench/latency.py --exe target/release/notepadex --save before.json
 ```
+
+`--graphics directx` chooses what draws the window on Windows, and with
+`NOTEPADEX_REPAINT=all` in the environment all of it is drawn for every frame,
+to see what redrawing only the changed parts saves.
 
 To see what a setting costs, run it once without and once with
 `--settings FILE`, a `settings.json` that every case is started with.

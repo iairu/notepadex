@@ -51,6 +51,7 @@ jobs:
         if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y xvfb libxkbcommon-x11-0 libgl1-mesa-dri
       - name: Build
+        id: build
         # the same commands as in build-caches.json, to use what is cached
         run: |
           if [ "$RUNNER_OS" = Windows ]; then
@@ -77,3 +78,11 @@ jobs:
         env:
           GALLIUM_DRIVER: llvmpipe
         run: python bench/run.py --check
+      # what redrawing only the changed parts saves (src/repaint/directx.rs).
+      # The server has no graphics card: this is DirectX on the processor.
+      - name: Type with DirectX
+        if: ${{ !cancelled() && runner.os == 'Windows' && steps.build.outcome == 'success' }}
+        run: |
+          rm -f target/release/opengl32.dll target/release/libgallium_wgl.dll
+          NOTEPADEX_REPAINT=all python bench/latency.py --exe target/release/notepadex.exe --graphics software --save all.json
+          python bench/latency.py --exe target/release/notepadex.exe --graphics software --compare all.json
