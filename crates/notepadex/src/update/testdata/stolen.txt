@@ -1,0 +1,8 @@
+untrusted comment: signature from minisign secret key
+RUSvNr+CY36wVwz5mxNqPdqn1aHOsSgobILxDIveEPnUC0Ts4HtVKXjVVT4iXofWHATkXVn4/J6djeo5s8Lsis+1adJPauge4QI=
+trusted comment: NotepadEX update keys
+Cv4Xy54pu0Bjj+23T/UM2sJDLJ6IbRuCD8Oe3HuVOi5xcLm5Ssl6KOnJ6TMSdhHO3WKpGUW6Vkz0yUDoFCs7Cw==
+NotepadEX update keys
+after e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+key RWSvNr+CY36wV4hZUQtRjZrxtgWx/HroBajonKUIl5vt0Xg6ufMB8rLd
+key RWSi+Kspeam4QwSYqbfwm9FSZto8nQkOUt8B0Ei3AILORr/uRawio7CP

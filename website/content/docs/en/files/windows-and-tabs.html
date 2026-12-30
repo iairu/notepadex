@@ -52,3 +52,17 @@ new: 0.6.7
 <p>An unpinned panel floats over the editor in a window of its own that you can move and resize. Dock it again from its ▾ menu or by dragging it to an edge.</p>
 <figure><img src="/docs-img/panels-floating.webp" alt="The Git panel and the terminal floating over the editor"><figcaption>Floating panels.</figcaption></figure>
 <p>Panels docked on the same side share it, with a tab for each at the bottom. Where every panel was is remembered for the next launch.</p>
+<h3 id="panels-by-keyboard">Panels by keyboard</h3>
+<p>The panel that has the keyboard has an orange line over its caption, like the active tab. The line of the tab is pale meanwhile.</p>
+<table>
+<thead><tr><th>Keys</th><th>What they do</th></tr></thead>
+<tbody>
+<tr><td><kbd>F6</kbd>, <kbd>Shift+F6</kbd></td><td>Go to the next or the previous panel, and to the text</td></tr>
+<tr><td><kbd>Ctrl+Shift+F6</kbd></td><td>Go to the next tab of panels that share a side</td></tr>
+<tr><td><kbd>Tab</kbd>, arrow keys</td><td>Go through the panel's buttons, fields and rows</td></tr>
+<tr><td><kbd>Esc</kbd></td><td>Go back to the text</td></tr>
+<tr><td><kbd>Ctrl+F6</kbd></td><td>Move or resize the panel</td></tr>
+</tbody>
+</table>
+<p>After <kbd>Ctrl+F6</kbd> the arrow keys dock the panel on that side, <kbd>Shift</kbd> with an arrow key resizes it, <kbd data-fixed="">Space</kbd> lets it float, <kbd>Ctrl</kbd> with an arrow key moves a floating panel, and <kbd>Tab</kbd> puts it beside the others on its side. <kbd>Enter</kbd> keeps the new place and <kbd>Esc</kbd> puts everything back. The keys are shown on the screen while you do it.</p>
+<p>The same steps are in <b>View &gt; Panels</b> and in the command palette, and each can get a key in the <a href="/docs/customize/keyboard-shortcuts/">Shortcut Mapper</a>.</p>

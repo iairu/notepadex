@@ -46,6 +46,8 @@ env:
   CARGO_TERM_COLOR: always
   CARGO_INCREMENTAL: 0
   CARGO_NET_RETRY: 5
+  # as in release.yml: the profile is for what is released
+  NOTEPADEX_GRAMMARS: wasm
 
 jobs:
   plan:
@@ -119,6 +121,10 @@ jobs:
         uses: ./.github/actions/cargo-cache
         with:
           name: ${{ matrix.cache.name }}
+      - name: Get what compiles the grammars
+        if: matrix.cache.profile
+        continue-on-error: true
+        run: .github/scripts/grammar-tools.sh
       - uses: ./.github/actions/bench-display
         if: matrix.cache.profile
         continue-on-error: true

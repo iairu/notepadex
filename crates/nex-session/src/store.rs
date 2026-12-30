@@ -811,7 +811,7 @@ mod tests {
         store.save(&s).unwrap();
         assert!(!store.holds_history(ID, &other));
         let again = store.previous().unwrap();
-        assert_eq!(again.tabs[0].history, [file.clone()]);
+        assert_eq!(again.tabs[0].history, std::slice::from_ref(&file));
         assert_eq!(store.read_history(ID, &file, false).unwrap(), b"steps");
         // a session is not locked for them
         cipher.set(false);

@@ -8,9 +8,12 @@
 //! The damage follows from a seed and a number, so a failure can be repeated.
 //! `tests/readers.rs` has the readers of the library crates, and
 //! `crates/notepadex/src/damaged.rs` those of the program itself.
-//! docs/BUILDING.md says how to run them for longer.
+//! docs/BUILDING.md says how to run them for longer, and how to let a fuzzer
+//! (`fuzz.rs`) look for the damage instead.
 
 mod damage;
+#[cfg(nex_fuzz)]
+mod fuzz;
 mod memory;
 mod run;
 

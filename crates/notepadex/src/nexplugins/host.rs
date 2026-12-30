@@ -37,6 +37,28 @@ pub fn answer(app: &mut App, ctx: &egui::Context, i: usize, json: &[u8]) -> Vec<
     serde_json::to_vec(&reply).unwrap_or_else(|_| br#"{"error":"no answer"}"#.to_vec())
 }
 
+/// Whether the call can be answered while no frame is drawn: it reads, or
+/// changes only what the next frame shows of the plugin. Not those that need
+/// the time of a frame, the clipboard, or that change documents.
+#[cfg(target_arch = "wasm32")]
+pub fn reads_only(json: &[u8]) -> bool {
+    matches!(
+        serde_json::from_slice(json),
+        Ok(Call::Documents
+            | Call::ActiveDocument
+            | Call::Text { .. }
+            | Call::Selections { .. }
+            | Call::Setting { .. }
+            | Call::Stored { .. }
+            | Call::Store { .. }
+            | Call::Time
+            | Call::Log { .. }
+            | Call::Decorate { .. }
+            | Call::SetCommand { .. }
+            | Call::SetPanel { .. })
+    )
+}
+
 /// The permission `call` needs. Network requests are checked with their
 /// address, in [`Request::send`].
 fn needs(call: &Call) -> Option<Permission> {
