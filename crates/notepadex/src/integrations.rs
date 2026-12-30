@@ -286,6 +286,9 @@ fn sync_states(app: &mut App) {
             .into_owned()
     };
     let dropbox = match app.cloud.linked_provider() {
+        Some(_) if app.cloud.is_paused() => {
+            crate::native_lang::ui("Cloud Sync: linked, and paused on this device.")
+        }
         Some(nex_sync::Provider::Dropbox) => crate::native_lang::ui(
             "Dropbox Sync: linked. The open documents sync to Apps/NotepadEX.",
         ),

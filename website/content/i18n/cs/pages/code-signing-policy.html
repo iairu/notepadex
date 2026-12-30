@@ -1,0 +1,53 @@
+title: Zásady podepisování kódu
+summary: Jak se sestavují, schvalují a podepisují vydání NotepadEX, kdo to smí a jak ověřit, že stažený soubor je pravý.
+seotitle: Zásady podepisování kódu NotepadEX
+updated: 2026-12-25
+---
+<h1 class="title">Zásady podepisování kódu</h1>
+<p>Tato stránka říká, kdo může vydávat NotepadEX, jak se balíčky sestavují a podepisují a jak můžete zkontrolovat stažený soubor.</p>
+
+<div class="notice">
+  <p class="label">Stav: podána žádost</p>
+  <p>NotepadEX žádá SignPath Foundation o podpis svých balíčků pro Windows. Dokud nebude přijat, tyto balíčky nemají podpis Windows a Windows varuje před neznámým vydavatelem. Podpis aktualizací, popsaný níže, na tom nezávisí.</p>
+</div>
+
+<h2 class="heading" id="windows">Podpis balíčků pro Windows</h2>
+<p>U podepsaných balíčků: bezplatné podepisování kódu poskytuje <a href="https://signpath.io/">SignPath.io</a>, certifikát vydává <a href="https://signpath.org/">SignPath Foundation</a>. Windows pak jako vydavatele zobrazuje SignPath Foundation.</p>
+<ul>
+  <li>Podepsány jsou instalátor (<code>.msi</code>), <code>notepadex.exe</code> v instalátoru i v přenosném <code>.zip</code> a <code>notepadex_shell.dll</code>, položka v menu Průzkumníka.</li>
+  <li>Podepisují se jen soubory, které GitHub Actions sestavil ze zdrojového kódu ve <a href="{{repo}}">veřejném repozitáři</a>. <a href="{{repo}}/blob/develop/.github/workflows/release.yml">Release workflow</a> je součástí tohoto repozitáře.</li>
+  <li>Každé vydání se před podpisem ručně schvaluje.</li>
+  <li>NotepadEX podepisuje jen vlastní programy, ne programy jiných projektů.</li>
+</ul>
+
+<h2 class="heading" id="roles">Role v týmu</h2>
+<ul>
+  <li>Committeři a recenzenti: <a href="https://github.com/iairu">iairu</a>. Změny navržené kýmkoli jiným se před sloučením zkontrolují.</li>
+  <li>Schvalovatelé: <a href="https://github.com/iairu">iairu</a></li>
+</ul>
+<p>Každý s jednou z těchto rolí musí pro GitHub i SignPath používat vícefaktorové ověřování.</p>
+
+<h2 class="heading" id="source">Jak se sleduje zdrojový kód</h2>
+<p>Vydání se sestavují z veřejného repozitáře, takže problémy by se měly najít nejprve tam. Zapnuto je toto:</p>
+<ul>
+  <li><b>Skenování kódu.</b> CodeQL hledá bezpečnostní chyby v kódu programu, webové aplikace, tohoto webu a release workflow při každém pushi do <code>main</code>.</li>
+  <li><b>Upozornění na závislosti.</b> Dependabot hlásí známou zranitelnost v balíčku, který NotepadEX používá. Každé vydání se také kontroluje proti seznamům známých zranitelností a při neúspěšné kontrole se nezveřejní.</li>
+  <li><b>Skenování tajemství.</b> GitHub hledá v repozitáři hesla a klíče a zastaví push, který obsahuje takové, jaké rozpozná.</li>
+  <li><b>Soukromá hlášení.</b> Kdokoli může <a href="{{repo}}/security/advisories/new">nahlásit zranitelnost soukromě</a>. <a href="{{repo}}/security/policy">Bezpečnostní zásady</a> říkají, co se stane potom, a opravené problémy se zveřejňují jako <a href="{{repo}}/security/advisories">bezpečnostní upozornění</a>.</li>
+</ul>
+
+<h2 class="heading" id="updates">Podpis aktualizací</h2>
+<p>Kontrolní součet každého balíčku se také podepisuje samostatným klíčem, pro Windows, macOS i Linux. Klíč je na vlastním počítači správce a ne na GitHubu, takže ten, kdo by se zmocnil účtu GitHub, by jím podepsat nemohl. Verze po 0.6.8 tento podpis před instalací aktualizace ověřují.</p>
+
+<h2 class="heading" id="check">Kontrola stažení</h2>
+<p>Každý balíček má vedle sebe soubor <code>.sha256</code> a ten má podpis končící na <code>.minisig</code>. Pomocí <a href="https://jedisct1.github.io/minisign/">minisign</a> nejdřív ověřte podpis:</p>
+<pre><code>minisign -Vm NotepadEX-&lt;version&gt;-windows-x64.msi.sha256 -P RWSJJGLBWtgQ3107W/uXwVUZ1sirJ/nlj/pmID5oI1Xfp+JXYRWLt/iJ</code></pre>
+<p>Potom porovnejte kontrolní součet balíčku s tím v souboru. V PowerShellu:</p>
+<pre><code>Get-FileHash .\NotepadEX-&lt;version&gt;-windows-x64.msi -Algorithm SHA256</code></pre>
+<p>Tyto podpisy začínají verzí 0.6.8.</p>
+
+<h2 class="heading" id="privacy">Soukromí</h2>
+<p>NotepadEX nemá účet, reklamu ani telemetrii. <a href="/privacy/">Zásady ochrany osobních údajů</a> uvádějí, co odesílá a kdy.</p>
+
+<h2 class="heading" id="report">Nahlášení problému</h2>
+<p>Pokud se soubor vydává za NotepadEX a jeho podpis neodpovídá, nespouštějte ho a <a href="{{repo}}/issues/new/choose">otevřete issue</a>. Zneužití certifikátu SignPath Foundation nahlaste SignPath na <a href="mailto:support@signpath.io">support@signpath.io</a>.</p>

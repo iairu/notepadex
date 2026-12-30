@@ -8,7 +8,7 @@ description: Przegląd okna NotepadEX: menu, pasek narzędzi, karty, marginesy e
 <h2>Okno programu</h2>
 <figure><img src="/docs-img/panels.webp" alt="NotepadEX z panelem Obszar roboczy po lewej, dwoma dokumentami na kartach, Mapą dokumentu i Listą funkcji po prawej oraz paskiem stanu na dole"><figcaption>Okno NotepadEX z panelami zadokowanymi po obu stronach.</figcaption></figure>
 <table>
-<thead><tr><th>Element</th><th>Do czego służy</th></tr></thead>
+<thead><tr><th>Element</th><th>Co robi</th></tr></thead>
 <tbody>
 <tr><td>Pasek tytułu</td><td>Nazwa i ścieżka pliku, przyciski okna, a pośrodku pole wyszukiwania <a href="/docs/customize/title-bar-and-palette/">palety poleceń</a> (<kbd>Ctrl+Shift+P</kbd>).</td></tr>
 <tr><td>Pasek menu</td><td>Plik, Edycja, Szukaj, Widok, Format, Składnia, Ustawienia, Narzędzia, Makra, Uruchom, Wtyczki, Zed Extensions, Karty i <b>?</b> (pomoc). Naciśnij <kbd>Alt</kbd> lub <kbd>F10</kbd>, aby przejść do niego z klawiatury.</td></tr>
@@ -25,11 +25,11 @@ description: Przegląd okna NotepadEX: menu, pasek narzędzi, karty, marginesy e
 <thead><tr><th>Aby</th><th>Użyj</th></tr></thead>
 <tbody>
 <tr><td>Utworzyć nowy dokument</td><td><b>Plik &gt; Nowy</b>, <kbd>Ctrl+N</kbd> lub kliknij dwukrotnie pustą część paska kart</td></tr>
-<tr><td>Otworzyć pliki</td><td><b>Plik &gt; Otwórz</b>, <kbd>Ctrl+O</kbd> lub upuść pliki na okno</td></tr>
+<tr><td>Otwieranie plików</td><td><b>Plik &gt; Otwórz</b>, <kbd>Ctrl+O</kbd> lub upuść pliki na okno</td></tr>
 <tr><td>Otworzyć folder</td><td><b>Plik &gt; Dodaj folder do obszaru roboczego</b> lub upuść folder na okno</td></tr>
-<tr><td>Zapisać</td><td><b>Plik &gt; Zapisz</b>, <kbd>Ctrl+S</kbd>; <b>Zapisz jako</b> <kbd>Ctrl+Alt+S</kbd>; <b>Zapisz wszystko</b> <kbd>Ctrl+Shift+S</kbd></td></tr>
+<tr><td>Zapisać</td><td><b>Plik &gt; Zapisz</b>, <kbd>Ctrl+S</kbd>; <b>Zapisz jako</b> <kbd>Ctrl+Alt+S</kbd>; <b>Zapisz wszystko</b> <kbd>Ctrl+Shift+S</kbd>. <b>Zapisz jako</b> proponuje rozszerzenie pasujące do języka lub edytora, takie jak <code>.rs</code> czy <code>.csv</code></td></tr>
 <tr><td>Zamknąć</td><td><b>Plik &gt; Zamknij</b>, <kbd>Ctrl+W</kbd> lub × na karcie; <b>Zamknij wszystko</b> <kbd>Ctrl+Shift+W</kbd></td></tr>
-<tr><td>Ponownie otworzyć ostatnio zamkniętą kartę</td><td><kbd>Ctrl+Shift+T</kbd></td></tr>
+<tr><td>Ponownie otworzyć ostatnio zamkniętą kartę</td><td><kbd>Ctrl+Shift+T</kbd>, także gdy <a href="/docs/files/sessions-and-backup/#closed-without-saving">zamknięto go bez zapisu</a></td></tr>
 <tr><td>Wczytać plik ponownie z dysku</td><td><b>Plik &gt; Odśwież z dysku</b>, <kbd>Ctrl+R</kbd></td></tr>
 <tr><td>Otworzyć ostatnio używany plik</td><td>Lista na dole menu Plik (liczbę pozycji ustawisz w <b>Ustawienia &gt; Historia ostatnich plików</b>)</td></tr>
 </tbody>
@@ -51,10 +51,11 @@ description: Przegląd okna NotepadEX: menu, pasek narzędzi, karty, marginesy e
 <figure><img src="/docs-img/command-palette.webp" alt="Paleta poleceń na pasku tytułu filtrująca polecenia podczas wpisywania conv up, z zaznaczonym poleceniem Edit: Convert Case to UPPERCASE"><figcaption>Paleta uruchamia każde polecenie menu po nazwie i pokazuje jego skrót.</figcaption></figure>
 
 <h2>Skróty na Macu</h2>
-<p>Na Macu skróty używają klawisza <kbd>Cmd</kbd> zamiast <kbd>Ctrl</kbd>, a menu i okno skrótów klawiszowych tak je pokazują: <kbd>Cmd+S</kbd> zapisuje, a <kbd>Cmd+C</kbd>, <kbd>Cmd+X</kbd> i <kbd>Cmd+V</kbd> kopiują, wycinają i wklejają. Każdy skrót zmienisz w <a href="/docs/customize/keyboard-shortcuts/">Ustawienia &gt; Skróty klawiszowe</a>.</p>
+<p>Na Macu skróty używają klawisza <kbd>Cmd</kbd> zamiast <kbd data-fixed="">Ctrl</kbd>, a menu i okno skrótów klawiszowych tak je pokazują: <kbd>Cmd+S</kbd> zapisuje, a <kbd>Cmd+C</kbd>, <kbd>Cmd+X</kbd> i <kbd>Cmd+V</kbd> kopiują, wycinają i wklejają. Każdy skrót zmienisz w <a href="/docs/customize/keyboard-shortcuts/">Ustawienia &gt; Skróty klawiszowe</a>.</p>
 
 <h2>Następne kroki</h2>
 <ul>
+<li>Otwieraj diagramy, notatki i logi obok siebie, jak w sekcji <a href="/docs/getting-started/one-window/">Wszystko w jednym oknie</a>.</li>
 <li>Wybierz wygląd na stronie <a href="/docs/customize/dark-mode-and-styles/">Tryb ciemny i style</a>.</li>
 <li>Poznaj <a href="/docs/editing/multiple-cursors/">wiele kursorów</a> oraz <a href="/docs/search/find-and-replace/">szukanie i zamianę</a>.</li>
 <li>Otwórz folder projektu i włącz <a href="/docs/code/language-servers/">serwery języków</a>.</li>

@@ -1,13 +1,13 @@
 title: Descărcări
 summary: Descarcă NotepadEX pentru Windows, macOS și Linux: program de instalare, pachete portabile și amprente SHA-256, sau rulează aplicația web în browser.
 seotitle: Descarcă NotepadEX pentru Windows, macOS și Linux | NotepadEX
-updated: 2026-12-10
+updated: 2026-12-30
 ---
 <h1 class="title">Descărcări</h1>
 <div class="notice">
   <p class="label">Versiunea actuală: {{version}}</p>
   <p class="actions">{{buttons}}</p>
-  <p class="small">Pachetele portabile, pachetul aplicației web și amprentele SHA-256 se află pe <a href="{{latest}}">pagina versiunii v{{version}}</a>. Prima versiune nu are încă semnătură de cod și nu este notarizată, așa că Windows și macOS te întreabă o dată înainte s-o deschidă.</p>
+  <p class="small">Pachetele portabile, pachetul aplicației web și rezumatele SHA-256 sunt pe <a href="{{latest}}">pagina versiunii v{{version}}</a>. Pachetele nu sunt încă semnate sau notarizate, așa că Windows și macOS întreabă o dată înainte de a le deschide.</p>
 </div>
 
 <h2 class="heading">Toate versiunile</h2>
@@ -24,12 +24,18 @@ updated: 2026-12-10
     <tr><td><code>NotepadEX-&lt;version&gt;-macos-universal.dmg</code>, <code>.zip</code></td><td>Aplicația macOS pentru Mac-uri cu Apple silicon și Intel. Trage-o în Applications.</td></tr>
     <tr><td><code>notepadex_&lt;version&gt;_amd64.deb</code></td><td>Pachet pentru Debian, Ubuntu și derivatele lor pe 64 de biți.</td></tr>
     <tr><td><code>NotepadEX-&lt;version&gt;-linux-x64.tar.gz</code></td><td>Pachet portabil pentru Linux pe 64 de biți cu GTK 3.</td></tr>
+    <tr><td><code>NotepadEX-&lt;version&gt;-linux-x64.AppImage</code></td><td>Un singur fișier care rulează pe majoritatea sistemelor Linux pe 64 de biți, fără să instalezi nimic.</td></tr>
     <tr><td><code>NotepadEX-&lt;version&gt;-web.zip</code></td><td>Aplicația web ca fișiere statice, de găzduit pe propriul server.</td></tr>
     <tr><td><code>*.sha256</code></td><td>Amprenta SHA-256 a fiecărui fișier de mai sus, ca să verifici descărcarea.</td></tr>
+    <tr><td><code>*.sha256.minisig</code></td><td>Semnătura fiecărui rezumat. Vezi <a href="/code-signing-policy/#check">Verifică o descărcare</a>.</td></tr>
+    <tr><td><code>*.patch</code></td><td>Ce s-a schimbat față de o versiune anterioară. NotepadEX îl descarcă singur ca să se actualizeze.</td></tr>
     <tr><td>Codul sursă</td><td>Sursa etichetată, ca zip și tar.gz, de pe GitHub.</td></tr>
   </tbody>
 </table>
 </div>
+<h2 class="heading" id="code-signing-policy">Politica de semnare a codului</h2>
+<p>NotepadEX cere de la SignPath Foundation semnarea pachetelor sale Windows: semnare gratuită a codului oferită de <a href="https://signpath.io/">SignPath.io</a>, certificat de la <a href="https://signpath.org/">SignPath Foundation</a>. Până atunci nu sunt semnate. <a href="/code-signing-policy/">Politica de semnare a codului</a> spune cine aprobă versiunile și cum verifici o descărcare, iar <a href="/privacy/">politica de confidențialitate</a> ce trimite NotepadEX prin internet.</p>
+
 <p class="muted small">Versiunile pentru x86 pe 32 de biți și ARM64 nu sunt încă disponibile.</p>
 
 <h2 class="heading" id="web-app">Aplicația web</h2>

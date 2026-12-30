@@ -19,20 +19,54 @@ description: Programok hibakeresése a NotepadEX-ben a Zed-bővítmények debug 
 
 <h2>Mit mutat a panel</h2>
 <ul>
+<li><b>Threads</b>: a program minden szála, és hogy szünetel-e. Kattintson egyre a hívási verme és a változói megtekintéséhez; a léptetőgombok ekkor azt a szálat mozgatják.</li>
 <li><b>Call Stack</b>: a függvények, amelyek ehhez a sorhoz vezettek; kattintson egyre, hogy odaugorjon.</li>
 <li><b>Variables</b>: a helyi változók és értékeik, mezőkre és elemekre kibontva.</li>
-<li><b>Breakpoints</b>: az összes töréspont, odaugráshoz vagy eltávolításhoz.</li>
+<li><b>Breakpoints</b>: minden töréspont, odaugráshoz, kikapcsoláshoz, szerkesztéshez vagy eltávolításhoz.</li>
+<li><b>Stop on Exceptions</b>: azok a kivételfajták, amelyek megállítják a programot.</li>
 <li><b>Output</b>: amit a program és az adapter kiír, egy mezővel, amelyben kifejezést értékelhet ki a megállított programban.</li>
 </ul>
 
 <h2>Megállás kivételeknél</h2>
-<p>A <b>Stop on Exceptions</b> alatt jelölje be, milyen kivételeknél álljon meg a program; minden adapter a sajátjait kínálja. A lista az adapter első indítása után jelenik meg, és a választás a következő munkamenetekre is megmarad.</p>
+<p>A(z) <b>Stop on Exceptions</b> alatt jelölje be, mely kivételfajtáknál álljon meg. Minden hibakereső adapternek sajátjai vannak: a debugpy a kiváltott, az el nem kapott és a felhasználói kódban el nem kapott kivételeket kínálja, a gdb a C++-kivételeket dobáskor, újradobáskor vagy elkapáskor. Némelyik feltételt is fogad. A lista az adapter első indulása után jelenik meg, és a választását a következő munkamenetekre megőrzi.</p>
+<p>Amikor a program megáll, a panel a szálak fölött megmutatja a kivétel típusát és üzenetét, ha az adapter megadja őket.</p>
 
 <h2>Érték módosítása</h2>
-<p>Amíg a program áll, kattintson duplán egy értékre a <b>Variables</b> részben vagy a Watch panelen, írja be az újat, és nyomja meg az <kbd>Enter</kbd> billentyűt; az <kbd>Esc</kbd> elveti.</p>
+<p>Amíg a program szünetel, kattintson duplán egy értékre a(z) <b>Variables</b> részben vagy a(z) <b>Watch</b> panelen, vagy kattintson a ceruzájára. Írja be az új értéket a program nyelvén szokásos módon, majd nyomja meg az <kbd>Enter</kbd> billentyűt, vagy az <kbd>Esc</kbd> billentyűvel hagyja el. A program az új értékkel folytatódik. Ha az adapter elutasítja, a panel megmondja, miért.</p>
 
 <h2>Feltételek, naplópontok és figyelt kifejezések</h2>
 <p>Az <b>Edit Breakpoint</b> feltételt, találatszámot vagy a megállás helyett kiírandó üzenetet ad egy törésponthoz. A <b>Zed Extensions &gt; Debug &gt; Watch</b> olyan kifejezések paneljét nyitja meg, amelyek minden megálláskor kiértékelődnek.</p>
+
+<h2 id="value-changes">Megállás, ha egy érték változik</h2>
+<p>Ha ki akarja deríteni, mi módosít egy értéket, hagyja, hogy a program szóljon. Amíg szünetel, nyissa meg egy változó vagy a(z) <b>Watch</b> panel egyik kifejezésének <b>…</b> menüjét, és válassza a(z) <b>Pause When It Changes</b> parancsot. Nyomja meg a(z) <b>Continue</b> gombot, és a program a változásnál megáll, a hívási verem felett a régi és az új értékkel. A menü az érték olvasásakor is meg tudja állítani.</p>
+<p>A szerkesztőben jelöljön ki egy kifejezést, és használja a(z) <b>Zed Extensions &gt; Debug &gt; Pause When Selection Changes</b> parancsot. Ezek a töréspontok a(z) <b>Breakpoints</b> listában vannak, ott távolíthatja el őket, és a munkamenettel megszűnnek.</p>
+<p>A hibakereső adapternek támogatnia kell: a CodeLLDB és a GDB tudja, a debugpy nem. A processzorok egyszerre csak néhány helyet figyelnek, gyakran négyet. Helyi változón lévő töréspontot a függvénye visszatérése után távolítson el, mert a helyére más értékek kerülnek a memóriában.</p>
+
+<h2 id="memory">Memória megtekintése</h2>
+<p>A(z) <b>Zed Extensions &gt; Debug &gt; Memory</b> a szüneteltetett program bájtjait mutatja. Írjon be címet vagy kifejezést, például <code>0x7ffe10</code>, <code>&amp;count</code> vagy <code>$sp</code>, vagy válassza a(z) <b>View Memory</b> parancsot egy változó <b>…</b> menüjében. A mutató azt mutatja, amire hivatkozik.</p>
+<ul>
+<li>Az egérgörgővel, a nyílgombokkal vagy a billentyűzettel mozoghat.</li>
+<li>Kattintson egy bájtra, hogy egész és lebegőpontos számként olvassa. Írjon be két hexadecimális számjegyet a módosításához, ha az adapter tud memóriát írni.</li>
+<li>Léptetés után a megváltozott bájtok pirosak. A kifejezést minden megállásnál újra kiszámítja.</li>
+<li>A(z) <code>??</code> nem olvasható memória.</li>
+</ul>
+
+<h2 id="disassembly">Gépi kód megtekintése</h2>
+<p>A(z) <b>Zed Extensions &gt; Debug &gt; Disassembly</b> a program megállási helye körüli gépi utasításokat mutatja azokkal a forrássorokkal, amelyekből származnak. Követi a programot és a hívási veremben kiválasztott keretet. Másutt körülnézni cím vagy függvénynév beírásával lehet.</p>
+<ul>
+<li>Kattintson egy utasításra töréspont beállításához vagy eltávolításához.</li>
+<li>A(z) <b>Step Over Instruction</b> és a(z) <b>Step Into Instruction</b> sorok helyett utasításonként lép.</li>
+<li>A regiszterek a(z) <b>Variables</b> részben vannak.</li>
+</ul>
+<p>A memóriához és a gépi kódhoz natív programokhoz való adapter kell, például CodeLLDB vagy GDB.</p>
+
+<h2 id="elsewhere">Hibakeresés szerveren, konténerben vagy WSL-ben</h2>
+<p>Ha a projekt SSH-n, <a href="/docs/code/dev-containers/">fejlesztői konténerben</a> vagy <a href="/docs/code/wsl/">WSL-ben</a> megnyitott mappa, a hibakereső ugyanúgy működik, a hibakereső adapter és a program pedig ott fut. A töréspontok, a hívási verem és a kimenet a szerkesztőben látott fájlokéi.</p>
+<ul>
+<li>A forgatókönyveket az ottani mappa <code>.zed/debug.json</code> és <code>.vscode/launch.json</code> fájljaiból olvassa, és a build-feladataik is ott futnak.</li>
+<li>A NotepadEX által letöltött adaptert első alkalommal átmásolja a szerver <code>~/.cache/notepadex</code> mappájába. Ami az adapternek kell, például a Python vagy a Node.js, annak ott telepítve kell lennie.</li>
+<li>Tűzfalon semmit nem kell megnyitni: minden az SSH-kapcsolaton megy.</li>
+</ul>
 
 <p>A parancsok a palettán is megtalálhatók <b>Debug: …</b> néven, és a Billentyűparancs-összerendelésekben billentyűt kaphatnak, például <kbd>F9</kbd> a töréspontokhoz, <kbd>F10</kbd> és <kbd>F11</kbd> a lépkedéshez.</p>
 <div class="callout"><p>A hibakereső az asztali programot igényli. Amire egy adapter nem képes, például egy érték módosítására, azt a program nem kínálja fel.</p></div>

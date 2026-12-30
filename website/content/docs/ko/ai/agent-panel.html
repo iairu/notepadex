@@ -1,0 +1,101 @@
+<!--
+title: Agent Panel
+seo: Agent Panel: 프로젝트를 위한 AI 에이전트
+description: NotepadEX에서 AI 에이전트가 프로젝트 파일을 읽고 쓰고 검색하게 하세요. 변경마다 승인하거나 되돌릴 수 있고, Claude Code, Gemini CLI, Codex도 쓸 수 있습니다.
+-->
+<p><b>보기 &gt; Agent Panel</b> 메뉴는 프로젝트 파일을 읽고 바꿀 수 있는 에이전트와의 채팅을 엽니다. 프로젝트란 Explorer에 있는 폴더이며, 없으면 열린 파일들의 폴더입니다. 저장하지 않은 문서를 포함해 열린 문서도 다룹니다. 먼저 모델을 설정하세요. <a href="/docs/ai/">AI</a> 문서를 참고하세요.</p>
+<div class="callout"><p>이 패널은 <a href="/docs/getting-started/web-app/">웹 앱</a>에서도 Ollama, Claude, OpenAI, OpenRouter, Gemini 모델로 동작합니다. 외부 에이전트, MCP 서버, 프로젝트 복사본에는 데스크톱 프로그램이 필요합니다.</p></div>
+<figure><img src="/docs-img/agent-panel.webp" alt="Agent Panel의 대화. 원을 추가해 달라는 요청, 에이전트가 읽은 파일, 그 답변, Allow 또는 Deny를 기다리는 편집이 보입니다"><figcaption>에이전트가 파일을 읽었고, 편집하기 전에 답을 기다립니다.</figcaption></figure>
+
+<h2>변경 승인</h2>
+<p>무언가를 바꾸는 도구는 변경 내용을 diff로 보여 주는 카드에서 대기합니다.</p>
+<ul>
+<li><b>Allow</b> 버튼은 한 번만 실행합니다.</li>
+<li><b>Always Allow</b> 버튼은 이후 그 도구를 묻지 않고 실행합니다. 단, 프로젝트 밖의 작업과 <a href="#what-it-reads">비밀 정보가 있는 파일</a>은 예외입니다. 설정에서 이 도구들의 목록을 보고 허용을 취소할 수 있습니다.</li>
+<li><b>Deny</b> 버튼은 모델에게 거부되었다고 알립니다.</li>
+</ul>
+<p>모델 옆의 프로필이 에이전트가 쓸 수 있는 범위를 정합니다.</p>
+<table>
+<thead><tr><th>프로필</th><th>도구</th></tr></thead>
+<tbody>
+<tr><td>Write</td><td>모든 도구</td></tr>
+<tr><td>Ask</td><td>읽고 검색하는 도구만</td></tr>
+<tr><td>Minimal</td><td>없음: 일반 채팅</td></tr>
+</tbody>
+</table>
+<p>도구를 쓸 수 없는 모델도 답변은 하며, 각 코드 블록에는 <b>New File</b>, <b>삽입</b>, <b>복사</b> 버튼이 있습니다.</p>
+<p>입력란이 비어 있을 때 <kbd>↑</kbd> 키와 <kbd>↓</kbd> 키로 이전에 보낸 메시지를 차례로 불러옵니다. Inline Assist의 입력란도 같습니다.</p>
+
+<h2 id="what-it-reads">읽을 수 있는 범위</h2>
+<p>에이전트는 프로젝트 파일과 열린 문서는 묻지 않고 읽습니다. 호스팅 모델을 쓰면 읽은 내용이 해당 공급자에게 전송됩니다. 그래서 다음을 열기 전에는 어떤 프로필에서든 먼저 묻습니다.</p>
+<ul>
+<li><b>프로젝트 밖의 파일이나 폴더</b>. 프로젝트 안의 링크가 밖을 가리키는 경우도 포함됩니다.</li>
+<li><b>비밀번호나 키가 있을 수 있는 파일</b>. 프로젝트 안에 있든 탭에 열려 있든 해당합니다: <code>.env</code>, <code>*.pem</code>, <code>id_rsa</code>, <code>credentials.json</code>, <code>.ssh</code> 안의 모든 파일 등. 검색에서는 이런 파일을 제외합니다.</li>
+</ul>
+<p>카드에는 파일의 실제 위치가 표시됩니다. <b>Allow</b> 버튼은 한 번만 허용하고, <b>Allow in This Thread</b> 버튼은 같은 대화의 이후 요청도 허용합니다. <b>Always Allow</b> 설정은 이런 파일에 적용되지 않으므로 변경할 때도 묻습니다. 에이전트가 다른 폴더를 자유롭게 쓰게 하려면 그 폴더를 작업 공간에 추가하세요.</p>
+<h3 id="hidden-secrets">숨겨지는 비밀번호와 키</h3>
+<p><b>일반 파일 속의 비밀번호와 키는 가려집니다.</b> 에이전트, Inline Assist, 자동 완성에서 모델은 그 자리에 <code>&lt;HIDDEN_SECRET_1a2b3c4d&gt;</code> 같은 자리 표시자를 받습니다. 에이전트가 파일을 편집하면 비밀 값이 다시 채워집니다. 패널 설정의 <b>Hide passwords and keys in the text that models get</b> 항목을 끄면 이 기능이 꺼집니다.</p>
+<div class="callout"><p>모든 비밀 값을 알아볼 수는 없으므로, 가능하면 소스 파일에 넣지 마세요. 외부 에이전트와 MCP 서버는 읽기 전에 묻지 않습니다. Linux와 macOS에서는 <a href="/docs/files/workspace-and-projects/#program-access">프로젝트와 자체 파일</a>만 열 수 있습니다. 외부 에이전트에게는 아무것도 가려지지 않습니다.</p></div>
+<p>작업 공간 없이 홈 폴더나 드라이브 최상위에 있는 파일을 바로 열어도 그 폴더 전체가 프로젝트가 되지는 않습니다. 이때 에이전트는 열린 파일만 다룹니다.</p>
+
+<h2>메시지에 파일 추가하기</h2>
+<p><code>@</code> 문자와 이름 일부를 입력하면 프로젝트 파일을 메시지에 넣고, <code>@selection</code> 입력은 선택한 텍스트를, <code>@open</code> 입력은 열린 문서를 넣습니다. 비밀번호나 키가 있을 수 있는 파일은 이 방법으로 추가되지 않습니다.</p>
+<p><code>/</code> 문자로 명령을 씁니다. <code>/compact</code> 명령은 대화를 압축하고, <code>/clear</code> 명령은 새 대화를 시작하며, <code>/rules</code> 명령은 적용 중인 규칙을, <code>/skills</code> 명령은 스킬 목록을 보여 줍니다. 스킬은 <code>SKILL.md</code> 파일이 든 폴더로, 프로젝트의 <code>skills</code> 폴더나 NotepadEX 설정 옆의 <code>skills</code> 폴더에 둡니다.</p>
+
+<h2>에이전트가 한 일 되돌리기</h2>
+<p>에이전트가 문서를 바꾸면 문서 위의 막대에 추가되고 삭제된 줄 수가 표시됩니다. <b>Accept</b> 버튼은 변경을 유지하고, <b>Reject</b> 버튼은 되돌립니다. 문서를 직접 편집하는 즉시 막대는 사라집니다.</p>
+<p>변경으로 이어진 내 메시지 아래의 <b>Restore Checkpoint</b> 버튼은 모든 파일과 문서를 그 메시지 이전 상태로 되돌립니다. NotepadEX를 시작한 뒤에 보낸 메시지에 표시됩니다.</p>
+
+<h2>오래 걸리는 작업</h2>
+<ul>
+<li>도구를 200회 실행했거나 같은 일을 반복하면 에이전트는 <b>Continue</b> 버튼을 누를 때까지 멈춥니다. 횟수는 설정에서 바꿀 수 있습니다.</li>
+<li>대화가 모델이 읽을 수 있는 분량에 거의 차면 오래된 부분이 요약됩니다. <b>Condense</b> 버튼을 누르면 바로 요약합니다.</li>
+<li><b>New Thread</b> 버튼은 새 대화를 시작하고, <b>History</b> 버튼은 최근 대화 100개까지 다시 볼 수 있게 합니다. 대화는 이 컴퓨터에만 저장되며, 설정에서 끌 수 있습니다.</li>
+</ul>
+
+<h2 id="several-jobs">여러 작업 동시에 하기</h2>
+<p>다른 대화를 시작하거나 열어도 기존 대화의 작업은 계속됩니다. 패널 위쪽 목록에서 어떤 대화가 작업 중인지, 답을 기다리는지, 검토할 변경이 있는지 볼 수 있습니다.</p>
+<p>다른 대화가 작업 중일 때 시작한 대화는 프로젝트의 자체 복사본(git worktree)을 받습니다. 메시지 입력란 아래의 <b>In the project</b> 또는 <b>In its own copy</b> 선택으로 새 대화의 방식을 정합니다. 복사본에서 에이전트는 묻지 않고 편집하며, 마지막에 모든 내용을 검토합니다.</p>
+<ul>
+<li><b>Apply to Project</b> 버튼은 선택한 파일을 그동안 직접 바꾼 내용과 병합합니다. 양쪽이 같은 줄을 바꿨다면 편집기에서 선택합니다.</li>
+<li><b>Discard</b> 버튼은 변경 사항을 버립니다.</li>
+<li><b>실행 취소</b> 버튼은 둘 중 어느 쪽이든 되돌립니다.</li>
+</ul>
+<p>프로젝트는 이 컴퓨터의 git 저장소에 있어야 합니다. git이 무시하는 파일은 복사본에 포함되지 않습니다.</p>
+
+<h2>설정</h2>
+<p><b>설정 &gt; 환경설정 &gt; AI Agent</b> 페이지에는 공급자, 키, 모델과 패널 모양 설정이 있습니다. <b>Group with panels</b> 옵션은 패널을 다른 패널들 사이의 탭으로 만듭니다. <b>OpenAI-compatible</b> 공급자는 LM Studio 같은 직접 운영하는 서버용입니다.</p>
+
+<h2 id="unsafe-options">안전하지 않은 옵션</h2>
+<p>같은 페이지의 <b>Unsafe Options...</b> 버튼에는 기본으로 꺼져 있는 옵션 네 개가 있습니다. 각 옵션은 어떤 문제가 생길 수 있는지 알려 주며, 해당 문장을 직접 입력해야만 켜집니다.</p>
+<ul>
+<li><b>Allow every request of external agents</b>: 묻지 않고 명령을 실행하고 파일을 바꿉니다.</li>
+<li><b>Keep API keys as plain text</b>: 시스템의 자격 증명 저장소 대신 설정 폴더의 <code>apiKeys.json</code> 파일에 저장합니다.</li>
+<li><b>Let agents overwrite my edits</b>: 에이전트가 바꾼 파일이 저장하지 않은 편집을 포함해 열린 문서를 대체하며, <b>Reject</b> 버튼은 에이전트 이후에 입력한 내용까지 되돌립니다.</li>
+<li><b>Let @ attach files with passwords</b>: 해당 파일이 그대로 모델에 전달되며, 프로젝트 밖의 파일도 마찬가지입니다.</li>
+</ul>
+<p>패널에는 켜진 옵션 수가 표시됩니다. 이 옵션들은 이 컴퓨터에만 적용되고, <code>settings.json</code> 파일이나 <code>agent.json</code> 파일이 아닌 API 키와 같은 곳에 보관되며, <b>Turn Off</b> 버튼은 입력 없이 끌 수 있습니다.</p>
+
+<h2>규칙</h2>
+<p>에이전트는 프로젝트 폴더 최상위에서 처음 발견한 규칙 파일을 따릅니다. 예: <code>.rules</code>, <code>.cursorrules</code>, <code>AGENTS.md</code>, <code>CLAUDE.md</code>. 모든 프로젝트에 적용할 나만의 규칙은 <b>설정 &gt; Rules &gt; Edit My Rules</b> 메뉴에 있습니다.</p>
+
+<h2>모델을 사용할 수 없을 때</h2>
+<p>모델이나 외부 에이전트를 고르면 패널이 동작하는지 확인합니다. 동작하지 않으면 대화에 이유가 표시됩니다. 서버에 연결할 수 없거나, 모델이 설치되지 않았거나, API 키가 거부되었거나, 에이전트 프로그램이 없는 경우입니다. 문제를 해결한 뒤 <b>Check Again</b> 버튼을 누르거나 다른 것을 선택하세요. 메시지를 보내도 같은 이유로 답합니다.</p>
+
+<h2>외부 에이전트</h2>
+<p>모델 목록 맨 위에 <b>External Agents</b> 항목이 있습니다. 외부 에이전트는 자체 모델, 로그인, 요금 체계로 동작하며, 계획과 답변, 도구 호출마다의 카드를 여기에 보여 줍니다.</p>
+<table>
+<thead><tr><th>에이전트</th><th>필요한 것</th></tr></thead>
+<tbody>
+<tr><td>Claude Code</td><td>Node.js 22</td></tr>
+<tr><td>Gemini CLI</td><td><code>npm install -g @google/gemini-cli</code></td></tr>
+<tr><td>Codex</td><td>Node.js</td></tr>
+<tr><td>OpenCode</td><td><code>opencode</code> 프로그램</td></tr>
+<tr><td>Antigravity</td><td><code>agy</code> 프로그램</td></tr>
+</tbody>
+</table>
+<p><b>설정 &gt; External agents</b> 메뉴에서 <a href="https://agentclientprotocol.com">Agent Client Protocol</a>을 지원하는 다른 에이전트를 명령줄로 추가할 수 있습니다.</p>
+<p>에이전트 옆의 목록에는 <b>해당 에이전트 자체의 모델</b>이 있습니다. 선택은 다음 메시지부터, 그리고 새 대화에 적용됩니다.</p>
+
+<h2>MCP 서버의 추가 도구</h2>
+<p><b>설정 &gt; MCP servers</b> 메뉴에서 이름과 명령줄로 Model Context Protocol 서버를 추가합니다. 서버의 도구는 에이전트 도구에 합쳐집니다. 읽기만 하는 도구는 바로 실행되고, 나머지는 먼저 묻습니다. <a href="/docs/integrations/context-servers/">컨텍스트 서버</a>도 참고하세요.</p>

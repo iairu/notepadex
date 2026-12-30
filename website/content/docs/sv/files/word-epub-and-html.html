@@ -1,0 +1,41 @@
+<!--
+title: Konvertera Markdown till och från Word, EPUB och HTML
+nav: Word, EPUB och HTML
+seo: Konvertera Markdown till och från Word och EPUB
+description: Exportera Markdown från NotepadEX till Word, EPUB eller webbsida, med bilder, tabeller och matematik, och importera dem som Markdown. Utan Pandoc.
+-->
+<p>NotepadEX exporterar ett Markdown-dokument som Word-dokument, EPUB-bok eller webbsida och gör om Word-dokument, EPUB-böcker och webbsidor till Markdown. Konverteraren är en del av programmet: det finns inget att installera, och den fungerar offline i skrivbordsprogrammet och webbappen.</p>
+
+<h2>Exportera Markdown</h2>
+<p>Med ett Markdown-dokument längst fram väljer du <b>Arkiv &gt; Export Markdown</b> och något av:</p>
+<ul>
+<li><b>Word Document (.docx)</b>: med Words egna rubriker, listor, tabeller, fotnoter och kryssrutor. Formler blir ekvationer du kan redigera i Word.</li>
+<li><b>EPUB Book (.epub)</b>: en EPUB 3-bok med kapitel och innehållsförteckning, för e-boksläsare.</li>
+<li><b>Web Page (.html)</b>: en fil med bilderna inuti. Den öppnas i vilken webbläsare som helst utan anslutning, i ljusa eller mörka färger.</li>
+</ul>
+<figure><img src="/docs-img/export-markdown.webp" alt="NotepadEX:s meny Export Markdown öppen över ett Markdown-dokument, med Word Document, EPUB Book och Web Page"><figcaption>Arkiv &gt; Export Markdown.</figcaption></figure>
+<p>För en PDF använder du <a href="/docs/files/printing/#pdf-file">Print to File (PDF)</a>.</p>
+<h3>Vad som exporteras</h3>
+<p>Rubriker, listor och uppgiftslistor, tabeller, citat och varningsrutor, kod, länkar, fotnoter, definitionslistor, <code>$math$</code>, Mermaid-diagram och bilder från filer, webbadresser och <code>data:</code>-adresser. Om en bild inte hittas eller ett diagram inte kan ritas skrivs filen ändå, och ett meddelande listar vad som saknas.</p>
+<p>Titel, författare, datum och språk kommer från YAML överst i dokumentet. En EPUB-bok hämtar också sitt omslag därifrån:</p>
+<pre><code>---
+title: Field report
+author: [Ada Lovelace, Grace Hopper]
+date: 2026-12-22
+lang: en
+cover: cover.jpg
+---</code></pre>
+
+<h2>Importera som Markdown</h2>
+<p>Välj <b>Arkiv &gt; Import as Markdown...</b> och välj ett Word-dokument (<code>.docx</code>), en EPUB-bok eller en webbsida. NotepadEX frågar var Markdown-filen ska sparas, lägger bilderna i en mapp bredvid (<code>report-media</code> för <code>report.md</code>) och öppnar den. I webbappen öppnas Markdown-texten i en ny flik med bilderna inuti.</p>
+<ul>
+<li>Words ekvationer och MathML blir <code>$math$</code>.</li>
+<li>Fotnoter, tabeller, nästlade listor och kryssrutor förblir vad de är.</li>
+<li>Spårade ändringar läses som godkända. Kommentarer, sidhuvuden, sidfötter och innehållsförteckningen utelämnas.</li>
+</ul>
+
+<p>Skrivbordsprogrammet läser dessa filer i en <a href="/docs/files/image-and-pdf-viewers/#protection">låst process</a>, så en skadlig kan inte nå dina andra filer.</p>
+
+<h2>Vad som inte följer med</h2>
+<p>Markdown har inga teckensnitt, färger, sidlayouter eller sammanfogade celler, så de tas bort vid import. Gamla <code>.doc</code>-filer måste först sparas som <code>.docx</code>, och kopieringsskyddade e-böcker kan inte läsas.</p>
+<p>För att göra en webbplats av en hel mapp med anteckningar, se <a href="/docs/notes/publish-as-website/">Publicera anteckningar som webbplats</a>.</p>

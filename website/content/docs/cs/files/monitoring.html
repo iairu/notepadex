@@ -24,6 +24,20 @@ description: Jak NotepadEX zjistí soubory změněné jinými programy, načte j
 <figure><img src="/docs-img/prefs-misc.webp" alt="Stránka Různé ve Volbách s Automatickou detekcí stavu souboru a jejími možnostmi mezi dalšími nastaveními"><figcaption>Volby &gt; Různé.</figcaption></figure>
 <p>Dokument s neuloženými změnami se nikdy nenačte znovu bez ptaní, protože by opětovné načtení vaše změny zahodilo.</p>
 
+<h2>Když ukládáte přes změněný soubor</h2>
+<p>Těsně předtím, než desktopová aplikace uloží, se na soubor ještě jednou podívá, i když je vypnuto rozpoznávání stavu souboru. Pokud soubor od otevření nebo posledního uložení změnil jiný program, nic se nezapíše, dokud nezvolíte:</p>
+<table>
+<thead><tr><th>Tlačítko</th><th>Co dělá</th></tr></thead>
+<tbody>
+<tr><td>Compare</td><td>Zatím neukládá a zobrazí váš text vedle souboru na disku</td></tr>
+<tr><td>Merge...</td><td>Otevře editor slučování s oběma sadami změn. Na vás zůstanou jen řádky, které jste změnili oba. <b>Complete Merge</b> uloží výsledek</td></tr>
+<tr><td>Overwrite</td><td>Uloží váš text. Změny druhého programu se ztratí</td></tr>
+<tr><td>Save As...</td><td>Uloží váš text do jiného souboru</td></tr>
+<tr><td>Cancel</td><td>Neukládá</td></tr>
+</tbody>
+</table>
+<p>Soubor, který byl jen „dotčen“ a má stejný text jako předtím, se uloží bez dotazu. Compare a Merge se nenabízejí u sešitů Excel, souborů chráněných heslem a souborů nad 16 MB.</p>
+
 <h2>Sledování logu</h2>
 <figure><img src="/docs-img/monitoring.webp" alt="Log v režimu monitorování, jeho karta s ikonou monitorování a nejnovější řádky dole"><figcaption>Log sledovaný pomocí Zobrazit &gt; Monitorování změn.</figcaption></figure>
 <ol class="steps" data-howto="Sledování logu v NotepadEX">
@@ -32,5 +46,6 @@ description: Jak NotepadEX zjistí soubory změněné jinými programy, načte j
 <li>Dokument se přepne do režimu jen pro čtení a sám se znovu načte, kdykoli soubor naroste, a zůstává na posledním řádku.</li>
 <li>Dalším zvolením příkazu sledování ukončíte.</li>
 </ol>
+<p>Chcete-li vidět úrovně barevně, filtrovat řádky nebo ho sloučit s jinými logy, použijte <a href="/docs/files/log-viewer/">prohlížeč logů</a>.</p>
 <p>Monitorování potřebuje dokument uložený v souboru. Chcete-li začít rovnou se sledovaným souborem, spusťte <code>notepadex -monitor app.log</code>.</p>
-<div class="callout"><p>Webová aplikace vidí jen kopii souboru, kterou jste otevřeli, ne soubor na disku, takže změny nezjišťuje ani soubory nemonitoruje.</p></div>
+<div class="callout"><p>V Chrome, Edge a dalších prohlížečích Chromium si webová aplikace do několika sekund všimne, když se otevřený soubor na disku změní. V jiných prohlížečích má jen kopii, kterou jste otevřeli.</p></div>

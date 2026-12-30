@@ -21,7 +21,7 @@ description: Zeichnen Sie Tastendrücke und Befehle als Makro auf, spielen Sie e
 <figure><img src="/docs-img/macro-run.webp" alt="Eine Obstliste, in der ein aufgezeichnetes Makro nach Ausführung bis zum Dateiende jeder Zeile einen Aufzählungspunkt hinzugefügt hat"><figcaption>Ein Makro, das einen Aufzählungspunkt hinzufügt, bis zum Dateiende ausgeführt.</figcaption></figure>
 
 <h2>Ein Makro speichern</h2>
-<p><b>Makros &gt; Save Current Recorded Macro</b> fragt nach einem Namen und, wenn Sie möchten, nach einem Tastenkürzel. Gespeicherte Makros stehen unten im Menü Makros und in der <a href="/docs/customize/title-bar-and-palette/">Befehlspalette</a>. Sie werden in <code>shortcuts.xml</code> im Einstellungsordner im selben Format wie bei Notepad++ gespeichert, sodass auch aus Notepad++ kopierte Makros funktionieren.</p>
+<p><b>Makros &gt; Save Current Recorded Macro</b> fragt nach einem Namen und, wenn Sie möchten, einem Kürzel. Gespeicherte Makros stehen unten im Menü Makro und in der <a href="/docs/customize/title-bar-and-palette/">Befehlspalette</a> und werden in <code>shortcuts.xml</code> im Einstellungsordner gespeichert, im selben Format wie bei Notepad++, sodass aus Notepad++ kopierte Makros auch funktionieren, samt ihren Suchen.</p>
 <p>Um ein Makro umzubenennen, sein Tastenkürzel zu ändern oder es zu löschen, öffnen Sie <b>Einstellungen &gt; Tastenkombinationen</b> und dort den Reiter <b>Makros</b>, oder wählen Sie <b>Verknüpfung ändern/Makro löschen</b> unten im Menü Makros.</p>
 
 <h2>Was ein Makro aufzeichnen kann</h2>
@@ -29,6 +29,8 @@ description: Zeichnen Sie Tastendrücke und Befehle als Makro auf, spielen Sie e
 <li>Tippen, Löschen, Bewegen des Cursors und Auswählen mit der Tastatur.</li>
 <li>Ausschneiden, Kopieren und Einfügen.</li>
 <li>Menübefehle, etwa eine Zeilenoperation oder eine Änderung der Schreibweise.</li>
-<li>Suchen und Ersetzen im Suchdialog, mit Text und Optionen.</li>
+<li>Suchen im Suchdialog: Weitersuchen, Zählen, Alle suchen, Ersetzen, Alle ersetzen, In Dateien suchen, Markieren und die anderen, jede mit Text und Optionen. <b>Suchen &gt; Weitersuchen</b> (<kbd>F3</kbd>) behält den gesuchten Text, außer nach <b>Auswahl oder Wort am Cursor suchen</b>, das jedes Mal das Wort am Cursor nimmt.</li>
 </ul>
-<p>Mausklicks in den Text und Optionen, die in anderen Dialogen eingegeben werden, werden nicht aufgezeichnet: Bewegen Sie sich während der Aufzeichnung mit der Tastatur.</p>
+<p>Das Abspielen eines Makros lässt unverändert, was Sie im Suchdialog haben. Ein Makro, das in Dateien, Projekten oder allen offenen Dokumenten ersetzt, fragt vorher einmal. Läuft es bis zum Dateiende, beginnt eine Suche nicht wieder von vorn, und das Makro endet, wenn eine Suche nichts mehr findet.</p>
+<p>Mausklicks in den Text und in andere Dialoge eingegebene Optionen werden nicht aufgezeichnet: Bewegen Sie sich beim Aufzeichnen mit der Tastatur.</p>
+<p><b>Makros &gt; Convert Macro to Script</b> (im Desktop-Programm) öffnet ein aufgezeichnetes oder gespeichertes Makro als <a href="/docs/extensions/lua-scripts/">Lua-Skript</a>. Ein Skript kann, was ein Makro nicht kann: entscheiden, zählen und Sie etwas fragen.</p>

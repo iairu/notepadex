@@ -1,0 +1,113 @@
+<!--
+title: 共同编辑
+seo: 实时共同编辑文档
+description: 从 NotepadEX 共享打开的文档，与他人同时编辑并通话，端到端加密，无需账号，中间也没有服务器。可通过局域网、VPN、互联网或你自己的中继连接。
+-->
+<p>多人可同时编辑相同文档并看到彼此的光标。一人共享，其他人直接连接到此人的 NotepadEX。无需账号。此功能在桌面版程序中，位于 <b>文件 &gt; Collaborate</b>。网页版可加入使用<a href="#who-can-connect">中继</a>的会话，并可自行<a href="#web">发起会话</a>。</p>
+<figure><img src="/docs-img/collab-share.webp" alt="共享文档后的协作窗口，带 Copy Invitation 按钮、会话中的人员和共享的文档"><figcaption>共享的文档。把邀请发给你想一起工作的人。</figcaption></figure>
+
+<h2>共享文档</h2>
+<ol class="steps">
+<li>打开文档并选择 <b>文件 &gt; Collaborate &gt; Share This Document…</b>。</li>
+<li>确认他人看到的名称、他们可以编辑还是只能观看、互联网上的人能否加入，以及邀请何时过期。按 <b>Share</b>。</li>
+<li>按 <b>Copy Invitation</b>，将以 <code>notepadex-share:</code> 开头的那一行发给其他人。</li>
+<li>有人凭它前来时，NotepadEX 会询问你。按 <b>Let In</b> 或 <b>Decline</b>。</li>
+</ol>
+<div class="callout"><p>问题中的名称是对方自己输入的。如果你不认识或没在等此人，请拒绝。</p></div>
+<p>对另一个文档执行同一命令即可将其加入会话。协作窗口列出人员和文档，可停止共享某个文档、移除某人和结束会话。受密码保护的文档、图片、PDF 文件和超过 32 MB 的文档无法共享。</p>
+<h3 id="secrets">共享文档中的密码和密钥</h3>
+<p>共享似乎含有密码或密钥的文档前，NotepadEX 会询问。如果你把密码或密钥粘贴进共享文档，你的更改会暂缓发送，直到你删掉它或按 <b>Send Anyway</b>。</p>
+
+<h2 id="let-in">决定谁能进入</h2>
+<p>在你放行之前，任何人都看不到会话中的任何内容。连接中断的人在三分钟内重连时无需再次询问。</p>
+<ul>
+<li>邀请在你最后一次复制后一小时过期。<b>Invitations expire after</b> 可改为 15 分钟、8 小时或 1 天。</li>
+<li>过期后，<b>Copy Invitation</b> 会生成新邀请。</li>
+<li><b>New Invitation</b> 立即生成一个新邀请，此前发出的邀请不再能让任何人进入。</li>
+</ul>
+<p>已在会话中的人保留。<a href="#channels">频道</a>对每个人只询问一次。</p>
+
+<h2 id="project-folder">共享项目文件夹</h2>
+<p><b>文件 &gt; Collaborate &gt; Share Project Folder…</b> 共享整个文件夹：“文件夹作为工作区”中打开的某个文件夹，或其他文件夹。其他人会看到 <b>Shared Project</b> 面板，可以：</p>
+<ul>
+<li>浏览文件、按名称过滤，并查看谁在哪个文件中，</li>
+<li>点击打开文件，并与所有打开它的人一起编辑，</li>
+<li>搜索所有文件的文本，包括未保存的更改，</li>
+<li>用 <kbd>Ctrl+S</kbd> 保存，写入你文件夹中的文件，</li>
+<li>用文件上方的按钮或右键新建、重命名和删除文件与文件夹。</li>
+</ul>
+<p>他们打开的文件出现在你标签页后面的标签页中，无人使用时再次关闭。他人删除的内容进入你电脑的回收站，并告知你谁改了什么。只能观看的人无法更改任何内容。</p>
+<p>隐藏文件、<code>.gitignore</code> 中列出的文件以及通常存放密钥的文件（如 <code>.env</code> 或 <code>id_rsa</code>）会略去：他人无法看到、打开或搜索它们。</p>
+<p>NotepadEX 发现含密码或密钥的文件，只有在你同意后才对他人开放，搜索中用 <code>*</code> 代替该内容。</p>
+<div class="callout"><p>并非文件中的每个密码都能识别，有编辑权限的人可以更改你以后会运行的文件。只与你信任的人共享文件夹，或让他们只能观看。</p></div>
+<p>双方都需要带此功能的 NotepadEX 版本。</p>
+
+<h2 id="terminal">共享终端</h2>
+<p>你可以向他人展示终端并让他们输入。默认关闭，每个会话都需重新开启。</p>
+<ol class="steps">
+<li>选择 <b>文件 &gt; Collaborate &gt; Share Terminal…</b>。</li>
+<li>如果不只让他人观看，请勾选 <b>The others can type in it</b>。</li>
+<li>按 <b>Share Terminal</b>。终端面板中启动一个新 shell，他人在 <b>Shared Terminal</b> 面板中看到它。你的其他终端保持私密。</li>
+</ol>
+<div class="callout"><p>能输入的人可以以你的身份在你电脑上运行任何命令，并访问你的所有文件，而不只是共享文件夹。只允许你愿意让其坐到你键盘前的人。</p></div>
+<p>终端上方的 <b>Stop Sharing</b> 立即收回。shell 对你保持打开，其中启动的程序继续运行直到你结束它们。</p>
+
+<h2 id="web">从网页版共享</h2>
+<p>在网页版中，<b>文件 &gt; Collaborate &gt; Share This Document…</b> 通过你自己的<a href="#who-can-connect">中继</a>发起会话。请保持页面打开：关闭或重新加载时会话结束。会话中也可通话和<a href="#screen">展示屏幕</a>。</p>
+<p>可以打开文件夹的浏览器能共享项目文件夹。Chrome 和 Edge 还能在其中保存。请记住：</p>
+<ul>
+<li>让页面保持可见，例如放在单独的窗口中。浏览器会暂停隐藏的页面，只有页面重新可见时文件才能为他人打开。</li>
+<li>有人删除文件前会先询问你，因为浏览器没有回收站。</li>
+</ul>
+<p>终端和频道需要桌面版程序。</p>
+
+<h2 id="screen">展示屏幕</h2>
+<p>会话或频道中的每个人都能展示屏幕，其他人自行决定是否观看。最多四人可同时展示。</p>
+<ol class="steps">
+<li>在协作或频道窗口中按 <b>Share Screen…</b>，或选择 <b>文件 &gt; Collaborate &gt; Share Screen…</b>。</li>
+<li>选择屏幕并按 <b>Share Screen</b>。在网页版中由浏览器询问，并可选择单个窗口和标签页。</li>
+<li>其他人按你名字下方的 <b>Watch</b>。会打开一个显示你屏幕的窗口，可选 <b>Fit to Window</b> 或 <b>Actual Size</b>。</li>
+</ol>
+<div class="callout"><p>观看者能看到该屏幕上的一切：弹出的消息和其他窗口。期间 NotepadEX 会在自己的窗口中<a href="/docs/files/password-protected-files/#hide">隐藏它发现的密码和密钥</a>，但可能有遗漏。请先关闭不想让他们看到的内容。</p></div>
+<p><b>Stop Sharing Screen</b> 结束展示。展示屏幕时状态栏会提示。无人观看时不发送任何内容。文字保持清晰，但视频播放不流畅，且不发送声音。</p>
+<p>macOS 会询问一次 NotepadEX 能否录制屏幕。在使用 Wayland 的 Linux 上，桌面会询问展示哪个屏幕，NotepadEX 需要带 PipeWire 插件的 GStreamer。</p>
+
+<h2>加入会话</h2>
+<p>选择 <b>文件 &gt; Collaborate &gt; Join Session…</b>，粘贴邀请并按 <b>Join</b>。共享者会被询问是否放行。随后共享文档在标签页中打开。它们不对应你电脑上的任何文件，因此如需保留副本请保存。</p>
+
+<h2>协作期间</h2>
+<ul>
+<li>每个人有一种颜色，光标移动后旁边显示名称。</li>
+<li><b>Go To</b> 显示某人所在位置，<b>Follow</b> 持续跟随，直到你移动自己的光标。</li>
+<li>撤消和重做只撤回你自己的更改。</li>
+<li>连接中断时，双方都可继续编辑。NotepadEX 在约三分钟内尝试重连，之后双方都能收到错过的内容。</li>
+</ul>
+
+<h2 id="calls">相互交谈</h2>
+<p>在协作窗口中按 <b>Start Call</b>，边工作边通话。其他人看到通话正在进行并按 <b>Join Call</b>。<a href="/docs/sync/voice-calls/">语音通话</a>说明如何静音、选择麦克风和解决问题。</p>
+
+<h2 id="channels">在频道中再次相聚</h2>
+<p>共享者停止后会话结束。频道则会保留，适合经常合作的人。它无需服务器：谁先来谁打开它，直到最后一人离开才关闭。</p>
+<ol class="steps">
+<li>选择 <b>文件 &gt; Collaborate &gt; Channels…</b>，输入名称并按 <b>Create Channel</b>。如果成员不在同一网络或 VPN 中，请输入<a href="#who-can-connect">中继</a>。</li>
+<li>按 <b>Copy Invitation</b>，将以 <code>notepadex-channel:</code> 开头的那一行发给其他人。</li>
+<li>他们将其粘贴到 <b>Add a channel you were invited to</b> 下。频道中的每个人都会被询问：按 <b>Let In</b> 或 <b>Decline</b>。</li>
+<li>之后他们即为成员，按 <b>Enter</b> 即可。</li>
+</ol>
+<ul>
+<li><b>Start Call</b> 与在场的人开始<a href="/docs/sync/voice-calls/">语音通话</a>。</li>
+<li><b>Open Notes</b> 打开一个频道中人人可写的文档。每个成员保留副本，分开时写的内容在相聚时合并。</li>
+<li><b>Share "…" Here</b> 共享当前文档并向频道展示。</li>
+<li><b>More &gt; Enter When NotepadEX Starts</b> 使其自动进入。</li>
+<li>频道创建者可以 <b>移除</b> 某个成员，即使其不在线。其他人仍是成员。</li>
+</ul>
+<p>邀请像会话邀请一样会过期，且只允许对方提出请求。问题中名称旁有一个对方也能看到的代码：向对方索取它以确认身份。</p>
+<div class="callout"><p>在较早版本创建的频道中，持有邀请的每个人无需询问即可进入。如果频道是你创建的，请按 <b>Ask Before Anybody Joins…</b> 并向其他人发送新邀请。</p></div>
+
+<h2>谁能连接</h2>
+<ul>
+<li><b>在同一网络或 VPN 中</b>可直接使用。系统可能询问一次 NotepadEX 能否接受连接。</li>
+<li><b>通过互联网</b>时，勾选 <b>Let people on the internet join</b>。NotepadEX 请求你的路由器打开一个端口，结束时关闭。窗口会说明是否成功。</li>
+<li>无法直接连接时<b>通过中继</b>：双方都连接的一台小型服务器，它无法读取所转发的内容。目前没有公共中继；<a href="{{repo}}/blob/main/docs/COLLABORATION.md">说明</a>介绍如何运行你自己的。</li>
+</ul>
+<p>各参与者之间的连接用只存在于邀请中的密钥加密。</p>

@@ -61,6 +61,7 @@
 //! - `no_memory` types and saves until the memory runs out, and looks for
 //!   damaged and lost text.
 //! - `note_links` renames notes, and their links follow.
+//! - `panel_keys` goes round the panels and moves them with the keyboard.
 //! - `offline` looks that no built-in AI model is downloaded unasked, and
 //!   completes and searches with the real ones.
 //! - `panes` scrolls two views together, and to a line and the caret at once.
@@ -145,6 +146,8 @@ mod conceal;
 mod connections;
 mod context_menu;
 mod copilot;
+mod crash_count;
+mod cropping;
 mod csv_table;
 mod database;
 #[cfg(all(target_os = "linux", target_env = "gnu"))]
@@ -185,6 +188,7 @@ mod kanban;
 mod large;
 #[cfg(all(target_os = "linux", target_env = "gnu"))]
 mod leaks;
+mod line_notes;
 mod live_markdown;
 mod live_page;
 mod long_lines;
@@ -194,6 +198,7 @@ mod mac_keys;
 mod macros;
 mod many;
 mod master_password;
+mod mcp;
 mod menu_bar;
 mod menus;
 mod motion;
@@ -203,6 +208,7 @@ mod no_memory;
 mod note_links;
 mod notes_media;
 mod offline;
+mod panel_keys;
 mod panes;
 mod pdf;
 mod phone;

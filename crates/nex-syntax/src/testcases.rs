@@ -8,7 +8,8 @@
 //! [`crate::runnables`] finds what has a ▶ in the margin; this also knows
 //! what each test is inside of, which is what the tools name tests by.
 
-use tree_sitter::{Node, Parser};
+use crate::Parser;
+use tree_sitter::Node;
 
 mod languages;
 

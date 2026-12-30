@@ -1,0 +1,37 @@
+<!--
+title: Synchronisierte Ordner
+seo: Ganze Ordner zwischen Computern synchronisieren
+description: Ganze Ordner über Dropbox, Google Drive oder OneDrive auf jedem Computer gleich halten, mit Zusammenführen der Änderungen und älteren Versionen.
+-->
+<p>Cloud Sync hält die Dokumente, die Sie <i>offen</i> haben, auf jedem Gerät, und das Schließen eines Dokuments entfernt es aus der Cloud. <b>Synchronisierte Ordner</b> sind für Dateien, die Sie immer überall haben wollen: ein Notizenordner, eine Reihe von Skripten. Sie werden synchronisiert, ob offen oder nicht. Das funktioniert im Desktop-Programm, nicht in der Web-App.</p>
+<figure><img src="/docs-img/synced-folders.webp" alt="Das Fenster Cloud Sync mit zwei synchronisierten Ordnern: Notes, auf diesem Gerät aktuell, und Shapes, den ein anderer Computer teilt und dieser mit Sync Here holen kann"><figcaption>Zwei synchronisierte Ordner im Fenster Cloud Sync.</figcaption></figure>
+
+<h2 id="add">Einen Ordner synchronisieren</h2>
+<ol class="steps" data-howto="Mit NotepadEX einen Ordner zwischen Computern synchronisieren">
+<li>Verknüpfen Sie einen Dienst in <b>Einstellungen &gt; Cloud Sync...</b>, wie in <a href="/docs/sync/dropbox-sync/">Dropbox-Synchronisation</a> oder <a href="/docs/sync/google-drive-onedrive/">Google Drive und OneDrive</a> beschrieben.</li>
+<li>Klicken Sie unter <b>Synced Folders</b> auf <b>Projektordner hinzufügen...</b> und wählen Sie den Ordner.</li>
+<li>Auf Ihren anderen, mit demselben Konto verknüpften Computern steht der Ordner im selben Fenster. Klicken Sie auf <b>Sync Here...</b> und wählen Sie, wohin er soll. Liegen dort andere Dateien, erhält der Ordner dort einen eigenen neuen Ordner.</li>
+</ol>
+<p>Dateien werden synchronisiert, solange NotepadEX läuft. Ein großer Ordner dauert beim ersten Mal eine Weile; das Fenster sagt, wie viele Dateien übrig sind.</p>
+
+<h2 id="both">Änderungen auf zwei Computern</h2>
+<p>Änderungen in verschiedenen Zeilen eines Textes werden zusammengeführt. Haben beide Computer dieselben Zeilen geändert, geht nichts verloren: Eine Version behält den Namen, die andere liegt daneben als <code>name (conflicted copy, computer)</code>. Eine auf einem Computer geänderte und auf einem anderen gelöschte Datei bleibt.</p>
+<p>Ist die Datei offen, übernimmt ihr Tab ohne Rückfrage den neuen Text und führt ihn mit dem noch nicht Gespeicherten zusammen.</p>
+
+<h2 id="versions">Ältere Versionen</h2>
+<p><b>Older Versions...</b> listet die Dateien des Ordners auf, auch gelöschte. Wählen Sie eine, um eine ältere Version zu öffnen, mit der Datei zu vergleichen oder wiederherzustellen. Versionen werden auf jedem Computer 30 Tage behalten, bis zu 50 je Datei. Dateien über 4 MB und Nicht-Textdateien werden nur vor dem Ersetzen oder Löschen behalten.</p>
+
+<h2 id="left-out">Was außen vor bleibt</h2>
+<ul>
+<li>Die Ordner <code>.git</code>, <code>.hg</code>, <code>.svn</code>, <code>.jj</code> und <code>node_modules</code> sowie alles, was die <code>.gitignore</code> des Ordners nennt.</li>
+<li>Dateien über der im Fenster eingestellten Größengrenze und Namen, die nicht jedes System erlaubt, wie <code>a:b.txt</code>. Das Fenster listet sie unter <b>Not synced</b> auf.</li>
+<li>Leere Ordner und Verknüpfungen.</li>
+</ul>
+
+<h2 id="stop">Synchronisation beenden</h2>
+<ul>
+<li><b>Stop Syncing</b> beendet sie auf diesem Computer. Die Dateien bleiben hier und in der Cloud.</li>
+<li><b>Entfernen...</b> nimmt den Ordner aus der Cloud. Jeder Computer behält seine Dateien und synchronisiert sie nicht mehr.</li>
+<li><b>Unlink</b> beendet alle synchronisierten Ordner dieses Computers.</li>
+</ul>
+<p>Ist ein Laufwerk nicht verbunden, wird nichts gelöscht. Sind plötzlich alle Dateien eines Ordners weg, fragt NotepadEX, ob es sie zurückholen oder überall löschen soll.</p>

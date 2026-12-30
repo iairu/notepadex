@@ -12,7 +12,18 @@ description: Sfoglia e installa le estensioni in NotepadEX con lo Zed Extensions
 <li>Apri la scheda <b>Browse</b>, scrivi un nome in <b>Search Zed extensions</b> e premi <kbd>Enter</kbd>. Il menu a discesa accanto (<b>Everything</b>) restringe l'elenco in base a ciò che un'estensione fornisce, come temi o language server.</li>
 <li>Fai clic su <b>Install</b>. La riga di stato indica quando è installata.</li>
 </ol>
-<p>La scheda <b>Installed</b> elenca le tue estensioni, con ciò che ognuna porta. <b>Update</b> compare quando esce una versione più recente, e <b>Disable</b>, <b>Enable</b> e <b>Uninstall</b> fanno ciò che dicono. Gestione plugin del menu Plugin gestisce le stesse estensioni nella finestra di Notepad++.</p>
+<p>La scheda <b>Installed</b> elenca le tue estensioni, con ciò che porta ciascuna. <b>Aggiorna</b> compare sotto Browse quando esce una versione più recente, e <b>Disattiva</b>, <b>Abilita</b> e <b>Uninstall</b> fanno ciò che dicono. Il Plugins Admin del menu Plugins gestisce le stesse estensioni nella finestra di Notepad++, contrassegnate come <b>Zed Extension</b> nella colonna <b>Tipo</b>.</p>
+
+<h2 id="updates">Guardare un aggiornamento e tornare indietro</h2>
+<p><b>Aggiorna</b> scarica la nuova versione e mostra prima cosa cambia. Nulla viene sostituito finché non fai di nuovo clic su <b>Aggiorna</b> in quella finestra. Elenca:</p>
+<ul>
+<li>ciò che merita un secondo sguardo: un altro autore o repository, codice di programma dove non ce n'era, più programmi che dichiara di eseguire e file installati nel frattempo modificati;</li>
+<li>language server, comandi, linguaggi e temi che arrivano o spariscono;</li>
+<li>ogni file che cambia. Fai clic su un file di testo per vederne le righe.</li>
+</ul>
+<p>La versione che avevi viene conservata. <b>Go Back...</b> nella scheda <b>Installed</b> vi torna, dopo aver mostrato cosa cambia, e quella più recente viene allora conservata al suo posto. Per ogni estensione viene conservata una versione precedente, finché non la disinstalli.</p>
+<p><b>Details</b> dice quando e da dove è stata installata un'estensione, fornisce il checksum SHA-256 del download e controlla se i suoi file sono ancora quelli installati.</p>
+<p>Il registro di Zed non pubblica checksum, quindi una versione nuova per il tuo computer non può essere confrontata con uno. NotepadEX ricorda il checksum di ogni versione che installa. Se in seguito il registro invia un file diverso con lo stesso numero di versione, ti avvisa prima di installarlo.</p>
 
 <h2 id="provides">Cosa può portare un'estensione</h2>
 <table>
@@ -26,7 +37,7 @@ description: Sfoglia e installa le estensioni in NotepadEX con lo Zed Extensions
 <tr><td>Slash command</td><td>Si eseguono dalla palette dei comandi; vedi <a href="/docs/extensions/slash-commands/">Slash command</a></td></tr>
 <tr><td>Context server</td><td>Server MCP avviati da <a href="/docs/integrations/context-servers/">Zed Extensions &gt; Context Servers</a></td></tr>
 <tr><td>Debug adapter</td><td>Usati dal <a href="/docs/code/debugger/">debugger</a></td></tr>
-<tr><td>Snippet</td><td>Letti ed elencati nello Zed Extensions Manager, non ancora usati</td></tr>
+<tr><td>Snippet</td><td>Inseriti con una parola breve e <kbd>Tab</kbd>; vedi <a href="/docs/editing/snippets/">Snippet</a></td></tr>
 </tbody>
 </table>
 
@@ -36,12 +47,26 @@ description: Sfoglia e installa le estensioni in NotepadEX con lo Zed Extensions
 <li><b>Install Dev Extension...</b>: installa un'estensione da una cartella con un <code>extension.toml</code>, per provarne una che stai scrivendo.</li>
 <li><b>Open Extensions Folder</b> e <b>Reload Extensions</b>.</li>
 <li><b>Extension Settings</b>: apre <code>extension-settings.json</code>, dove language server e context server delle estensioni ricevono le loro impostazioni, nel formato di Zed.</li>
+<li><b>Extension Permissions...</b>: ciò che le estensioni <a href="#permissions">possono scaricare, inviare ed eseguire</a>.</li>
 <li><b>Slash Commands...</b>, <b>Context Servers...</b>, <b>Theme</b>, <b>Icon Theme</b> e il sottomenu <b>Debug</b>.</li>
 </ul>
 <div class="os">
 <div data-os="windows" data-label="Windows"><p>Le estensioni vengono installate in <code>%APPDATA%\NotepadEX\extensions</code>.</p></div><!-- /panel -->
 <div data-os="mac" data-label="macOS"><p>Le estensioni vengono installate in <code>~/Library/Application Support/NotepadEX/extensions</code>.</p></div><!-- /panel -->
 <div data-os="linux" data-label="Linux"><p>Le estensioni vengono installate in <code>~/.config/notepadex/extensions</code>.</p></div><!-- /panel -->
-<div data-os="web" data-label="App web"><p>Temi, temi di icone e linguaggi delle estensioni funzionano nel browser, che li conserva per la prossima visita. Funzionano anche i comandi slash, e così i language server e i context server che richiedono solo Node.js, che non occorre installare: vengono eseguiti nel browser. Gli altri server e i debugger richiedono il programma desktop.</p></div><!-- /panel -->
+<div data-os="web" data-label="App web"><p>Temi, temi di icone e linguaggi delle estensioni funzionano nel browser, che li conserva per la visita successiva. Funzionano anche i comandi slash, e i language server e i context server che richiedono solo Node.js, che non devi installare: girano dentro il browser. Gli altri server, i debugger e le grammatiche che colorano i linguaggi di un'estensione richiedono il programma desktop.</p></div><!-- /panel -->
 </div><!-- /os -->
+
+<h2 id="permissions">Cosa può fare un'estensione</h2>
+<p>NotepadEX, app web compresa, chiede <b>Allow this Zed extension?</b> nell'angolo della finestra prima che un'estensione:</p>
+<ul>
+<li><b>scarichi</b> qualcosa. La domanda indica il sito, il repository su GitHub, GitLab o Codeberg, o il pacchetto npm;</li>
+<li><b>invii dati</b> a un sito;</li>
+<li><b>esegua un programma</b>, language server, context server e debugger compresi. La domanda mostra l'intera riga di comando.</li>
+</ul>
+<p><b>Allow</b> e <b>Don't Allow</b> vengono ricordati per ciò che la domanda nomina: quel sito, pacchetto o programma. Per una shell, la risposta vale solo per quel comando. <b>Allow Everything</b> mette fine alle domande per quell'estensione. Se chiudi la domanda, la risposta è no fino al riavvio di NotepadEX.</p>
+<p><b>Zed Extensions &gt; Extension Permissions...</b> elenca le tue risposte e le modifica. Restano su questo computer, nell'app web in questo browser, non vengono sincronizzate e scompaiono quando disinstalli l'estensione.</p>
+<p>NotepadEX cerca i numeri di release e versione su GitHub e npm per un'estensione senza chiedere. I context server che aggiungi tu a <code>extension-settings.json</code> si avviano senza domande.</p>
+<p>Un'estensione che calcola per più di 10 secondi di seguito, o richiede più di 512 MB di memoria, viene arrestata. Dopo tre volte resta disattivata finché non scegli <b>Zed Extensions &gt; Reload Extensions</b>. I programmi che avvia non hanno questi limiti. Nell'app web, un'estensione che non risponde per 30 secondi viene arrestata e si riavvia quando serve di nuovo.</p>
 <div class="callout warn"><p>Il codice di un'estensione gira in una sandbox WebAssembly, ma i language server, i context server e i debugger che avvia sono normali programmi sul tuo computer. Installa estensioni di autori di cui ti fidi, come faresti in Zed.</p></div>
+<p>Nell'app web, entrambi girano in una sandbox del browser. Non hanno accesso al resto dell'app, a ciò che il browser conserva o alla rete, se non tramite queste domande. Possono leggere i file di testo della cartella che hai aperto e non possono modificarli.</p>

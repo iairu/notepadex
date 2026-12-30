@@ -1,0 +1,41 @@
+<!--
+title: Prevod Markdownu do a z Wordu, EPUB a HTML
+nav: Word, EPUB a HTML
+seo: Prevod Markdownu z a do Wordu a EPUB
+description: Exportujte Markdown z NotepadEX do Wordu, EPUB či webovej stránky aj s obrázkami, tabuľkami a vzorcami a importujte ich ako Markdown bez Pandoc.
+-->
+<p>NotepadEX exportuje dokument Markdown ako dokument Word, knihu EPUB či webovú stránku a mení dokumenty Word, knihy EPUB a webové stránky na Markdown. Konvertor je súčasťou programu: netreba nič inštalovať a funguje offline na desktope aj vo webovej aplikácii.</p>
+
+<h2>Export Markdownu</h2>
+<p>S dokumentom Markdown vpredu zvoľte <b>Súbor &gt; Export Markdown</b> a jednu z možností:</p>
+<ul>
+<li><b>Word Document (.docx)</b>: s vlastnými nadpismi, zoznamami, tabuľkami, poznámkami pod čiarou a zaškrtávacími políčkami Wordu. Zo vzorcov sa stanú rovnice, ktoré vo Worde upravíte.</li>
+<li><b>EPUB Book (.epub)</b>: kniha EPUB 3 s kapitolami a obsahom pre čítačky e-kníh.</li>
+<li><b>Web Page (.html)</b>: jeden súbor s obrázkami vnútri. Otvorí sa v každom prehliadači bez pripojenia, v svetlých či tmavých farbách.</li>
+</ul>
+<figure><img src="/docs-img/export-markdown.webp" alt="Ponuka Export Markdown v NotepadEX otvorená nad dokumentom Markdown s Word Document, EPUB Book a Web Page"><figcaption>Súbor &gt; Export Markdown.</figcaption></figure>
+<p>Na PDF použite <a href="/docs/files/printing/#pdf-file">Tlač do súboru (PDF)</a>.</p>
+<h3>Čo sa exportuje</h3>
+<p>Nadpisy, zoznamy a zoznamy úloh, tabuľky, citácie a upozornenia, kód, odkazy, poznámky pod čiarou, zoznamy definícií, <code>$math$</code>, diagramy Mermaid a obrázky zo súborov, webových adries a adries <code>data:</code>. Ak sa obrázok nenájde alebo diagram nedá nakresliť, súbor sa aj tak zapíše a správa vypíše, čo chýba.</p>
+<p>Názov, autori, dátum a jazyk pochádzajú z YAML na začiatku dokumentu. Odtiaľ si kniha EPUB berie aj obálku:</p>
+<pre><code>---
+title: Field report
+author: [Ada Lovelace, Grace Hopper]
+date: 2026-12-22
+lang: en
+cover: cover.jpg
+---</code></pre>
+
+<h2>Import ako Markdown</h2>
+<p>Zvoľte <b>Súbor &gt; Import as Markdown...</b> a vyberte dokument Word (<code>.docx</code>), knihu EPUB alebo webovú stránku. NotepadEX sa opýta, kam Markdown uložiť, obrázky dá do priečinka vedľa neho (<code>report-media</code> pre <code>report.md</code>) a otvorí ho. Vo webovej aplikácii sa Markdown otvorí v novej karte s obrázkami vnútri.</p>
+<ul>
+<li>Rovnice Wordu a MathML sa zmenia na <code>$math$</code>.</li>
+<li>Poznámky pod čiarou, tabuľky, vnorené zoznamy a zaškrtávacie políčka ostanú tým, čím sú.</li>
+<li>Sledované zmeny sa čítajú ako prijaté. Komentáre, hlavičky, päty a obsah sa vynechávajú.</li>
+</ul>
+
+<p>Desktopová aplikácia číta tieto súbory v <a href="/docs/files/image-and-pdf-viewers/#protection">uzamknutom procese</a>, takže škodlivý sa k vašim ostatným súborom nedostane.</p>
+
+<h2>Čo sa neprenesie</h2>
+<p>Markdown nemá písma, farby, rozloženie strany ani zlúčené bunky, preto sa pri importe stratia. Staré súbory <code>.doc</code> treba najprv uložiť ako <code>.docx</code> a e-knihy s ochranou proti kopírovaniu sa nedajú prečítať.</p>
+<p>Ak chcete z celého priečinka poznámok urobiť web, pozrite <a href="/docs/notes/publish-as-website/">Zverejnenie poznámok ako webu</a>.</p>

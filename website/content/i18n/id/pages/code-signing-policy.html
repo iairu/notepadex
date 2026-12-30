@@ -1,0 +1,53 @@
+title: Kebijakan penandatanganan kode
+summary: Bagaimana rilis NotepadEX dibangun, disetujui, dan ditandatangani, siapa yang boleh, dan cara memeriksa bahwa unduhan asli.
+seotitle: Kebijakan penandatanganan kode NotepadEX
+updated: 2026-12-25
+---
+<h1 class="title">Kebijakan penandatanganan kode</h1>
+<p>Halaman ini menyebutkan siapa yang dapat merilis NotepadEX, bagaimana paket dibangun dan ditandatangani, dan bagaimana Anda dapat memeriksa unduhan.</p>
+
+<div class="notice">
+  <p class="label">Status: sedang mengajukan</p>
+  <p>NotepadEX sedang mengajukan ke SignPath Foundation untuk tanda tangan pada paket Windows-nya. Sampai diterima, paket tersebut tidak memiliki tanda tangan Windows, dan Windows memperingatkan tentang penerbit tidak dikenal. Tanda tangan untuk pembaruan, yang dijelaskan di bawah, tidak bergantung padanya.</p>
+</div>
+
+<h2 class="heading" id="windows">Tanda tangan pada paket Windows</h2>
+<p>Untuk paket yang ditandatangani: penandatanganan kode gratis disediakan oleh <a href="https://signpath.io/">SignPath.io</a>, sertifikat oleh <a href="https://signpath.org/">SignPath Foundation</a>. Windows kemudian menampilkan SignPath Foundation sebagai penerbit.</p>
+<ul>
+  <li>Yang ditandatangani adalah penginstal (<code>.msi</code>), <code>notepadex.exe</code> di dalam penginstal dan di dalam <code>.zip</code> portabel, serta <code>notepadex_shell.dll</code>, entri di menu Explorer.</li>
+  <li>Hanya berkas yang dibangun GitHub Actions dari kode sumber di <a href="{{repo}}">repositori publik</a> yang ditandatangani. <a href="{{repo}}/blob/develop/.github/workflows/release.yml">Alur kerja rilis</a> adalah bagian dari repositori itu.</li>
+  <li>Setiap rilis disetujui secara manual sebelum ditandatangani.</li>
+  <li>NotepadEX hanya menandatangani program miliknya sendiri, bukan program proyek lain.</li>
+</ul>
+
+<h2 class="heading" id="roles">Peran tim</h2>
+<ul>
+  <li>Committer dan peninjau: <a href="https://github.com/iairu">iairu</a>. Perubahan yang diusulkan orang lain ditinjau sebelum digabungkan.</li>
+  <li>Pemberi persetujuan: <a href="https://github.com/iairu">iairu</a></li>
+</ul>
+<p>Setiap orang yang memegang salah satu peran ini wajib memakai autentikasi multifaktor untuk GitHub dan SignPath.</p>
+
+<h2 class="heading" id="source">Bagaimana kode sumber diawasi</h2>
+<p>Rilis dibangun dari repositori publik, sehingga masalah seharusnya ditemukan di sana lebih dulu. Hal berikut aktif:</p>
+<ul>
+  <li><b>Pemindaian kode.</b> CodeQL mencari kesalahan keamanan dalam kode program, aplikasi web, situs web ini, dan alur kerja rilis, pada setiap push ke <code>main</code>.</li>
+  <li><b>Peringatan dependensi.</b> Dependabot melaporkan kerentanan yang diketahui pada paket yang dipakai NotepadEX. Setiap rilis juga diperiksa terhadap daftar kerentanan yang diketahui, dan tidak diterbitkan bila pemeriksaan gagal.</li>
+  <li><b>Pemindaian rahasia.</b> GitHub mencari kata sandi dan key di repositori, dan menghentikan push yang berisi yang dikenalinya.</li>
+  <li><b>Laporan pribadi.</b> Siapa pun dapat <a href="{{repo}}/security/advisories/new">melaporkan kerentanan secara pribadi</a>. <a href="{{repo}}/security/policy">Kebijakan keamanan</a> menjelaskan apa yang terjadi setelahnya, dan masalah yang diperbaiki diterbitkan sebagai <a href="{{repo}}/security/advisories">peringatan keamanan</a>.</li>
+</ul>
+
+<h2 class="heading" id="updates">Tanda tangan pada pembaruan</h2>
+<p>Checksum tiap paket juga ditandatangani dengan kunci terpisah, untuk Windows, macOS, dan Linux. Kunci itu berada di komputer pemelihara sendiri dan tidak di GitHub, sehingga orang yang mengambil alih akun GitHub tidak bisa menandatangani dengannya. Versi setelah 0.6.8 memeriksa tanda tangan ini sebelum memasang pembaruan.</p>
+
+<h2 class="heading" id="check">Memeriksa unduhan</h2>
+<p>Tiap paket disertai berkas <code>.sha256</code> di sampingnya, dan berkas itu memiliki tanda tangan yang berakhiran <code>.minisig</code>. Dengan <a href="https://jedisct1.github.io/minisign/">minisign</a>, periksa dulu tanda tangannya:</p>
+<pre><code>minisign -Vm NotepadEX-&lt;version&gt;-windows-x64.msi.sha256 -P RWSJJGLBWtgQ3107W/uXwVUZ1sirJ/nlj/pmID5oI1Xfp+JXYRWLt/iJ</code></pre>
+<p>Lalu bandingkan checksum paket dengan yang ada di berkas. Di PowerShell:</p>
+<pre><code>Get-FileHash .\NotepadEX-&lt;version&gt;-windows-x64.msi -Algorithm SHA256</code></pre>
+<p>Tanda tangan ini dimulai pada versi 0.6.8.</p>
+
+<h2 class="heading" id="privacy">Privasi</h2>
+<p>NotepadEX tidak memiliki akun, iklan, atau telemetri. <a href="/privacy/">Kebijakan privasi</a> mendaftar apa yang dikirimnya, dan kapan.</p>
+
+<h2 class="heading" id="report">Melaporkan masalah</h2>
+<p>Bila sebuah berkas mengaku sebagai NotepadEX dan tanda tangannya tidak cocok, jangan jalankan, dan <a href="{{repo}}/issues/new/choose">buka issue</a>. Untuk melaporkan penyalahgunaan sertifikat SignPath Foundation, tulis kepada SignPath di <a href="mailto:support@signpath.io">support@signpath.io</a>.</p>

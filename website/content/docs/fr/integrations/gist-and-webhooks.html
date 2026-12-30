@@ -5,6 +5,7 @@ seo: Partager du code en GitHub Gist ou sur Slack
 description: Partagez la sélection ou le document en gist GitHub, ou publiez-le sur Slack, Discord, Mattermost, Google Chat ou tout webhook JSON, depuis NotepadEX.
 -->
 <p>Deux intégrations envoient du texte hors de NotepadEX en une étape : <b>Share as GitHub Gist</b> et <b>Send to Chat Webhook</b>, toutes deux dans <b>Outils &gt; Integrations</b> et dans la palette de commandes. Chacune envoie la sélection, ou tout le document quand rien n’est sélectionné.</p>
+<p>Si le texte semble contenir un mot de passe ou une clé, NotepadEX demande d’abord : <b>Hide and Share</b> met <code>********</code> à sa place, <b>Share Anyway</b> envoie le texte tel quel.</p>
 <figure><img src="/docs-img/prefs-integrations.webp" alt="La page Integrations des Préférences avec un jeton GitHub saisi et une URL de webhook Slack"><figcaption>Les sections GitHub Gist et Chat Webhook de Préférences &gt; Integrations.</figcaption></figure>
 
 <h2 id="gist">Partager en GitHub Gist</h2>
@@ -24,5 +25,5 @@ description: Partagez la sélection ou le document en gist GitHub, ou publiez-le
 <li>Sélectionnez du texte, ou rien pour tout le document, et choisissez <b>Outils &gt; Integrations &gt; Send to Chat Webhook</b>.</li>
 </ol>
 <p>Slack, Discord, Mattermost et Google Chat reçoivent le texte sous forme de bloc de code sous le nom du document, coupé à ce que peut contenir un message. <b>Other (JSON)</b> publie <code>{"source": "NotepadEX", "name": ..., "text": ...}</code> vers n’importe quelle URL, pour vos propres automatisations.</p>
-<div class="callout warn"><p>Le jeton et l’URL du webhook sont conservés dans votre dossier de paramètres. Quiconque les possède peut créer des gists en votre nom ou publier dans votre canal : traitez-les comme des mots de passe.</p></div>
+<div class="callout warn"><p>Les jetons et l’URL du webhook sont stockés chiffrés sur cet ordinateur, avec une clé dans le magasin d’identifiants du système, et Settings Sync ne les envoie pas à vos autres appareils. Sur un système sans magasin d’identifiants, ils sont dans un fichier que vous seul pouvez lire. Quiconque les a peut créer des gists à votre nom ou publier dans votre canal : traitez-les donc comme des mots de passe.</p></div>
 <div class="callout"><p>Les deux ne sont disponibles que dans le programme de bureau : les navigateurs ne laissent pas une page web publier vers des webhooks, ni conserver un jeton GitHub pour l’API.</p></div>

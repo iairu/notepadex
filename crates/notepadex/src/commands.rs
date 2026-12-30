@@ -548,6 +548,10 @@ impl App {
             self.breadcrumbs.show = !self.breadcrumbs.show;
             return;
         }
+        if crate::panel_keys::handles(id) {
+            crate::panel_keys::run(self, ctx, id);
+            return;
+        }
         if crate::zen::handles(id) {
             crate::zen::run(self, ctx, id);
             return;
@@ -612,7 +616,8 @@ impl App {
             (tab.view.read_only && id != IDM_FILE_RELOAD)
                 .then(|| (tab.id, tab.doc.revision(), tab.doc.clone()))
         };
-        // the text behind the pages of a PDF is not to be edited unseen
+        // the text behind the pages of a PDF, or a picture, is not to be
+        // edited unseen
         let pdf = crate::pdf_view::guard(self, id);
         self.run_command_inner(ctx, id);
         if let Some(before) = pdf {

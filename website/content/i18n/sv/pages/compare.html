@@ -1,7 +1,7 @@
 title: Funktionsjämförelse
 summary: NotepadEX jämfört funktion för funktion med Notepad++, VS Code, Zed, Sublime Text, Windows Notepad, Obsidian, OneNote, Typora och Logseq.
 seotitle: NotepadEX jämfört med VS Code, Zed, Obsidian och OneNote
-updated: 2026-12-23
+updated: 2026-12-30
 wide: yes
 ---
 <style>
@@ -112,57 +112,90 @@ wide: yes
 </style>
 <div class="cmp">
 <div class="band top"><div class="wrap">
-<h1 id="top-title">NotepadEX är först med 98 %, före VS Code och Zed</h1>
-<p class="lede">NotepadEX har 70 av de 72 jämförda funktionerna inbyggda. Nytt är mappar över SSH och i utvecklingscontainrar, samarbete i realtid, en komplett felsökare, grafvy, taggar och frågor för anteckningar, arbetsytor och ett webbklipp. Det ligger fortfarande efter här: ingen egen app för telefonen, bara öppna dokument synkroniseras, och en skärmläsare får bara raderna på skärmen.</p>
+<h1 id="top-title">NotepadEX täcker 90 % av listan, mer än någon annan produkt här, men inte alltid lika bra som den bästa</h1>
+<p class="lede">Det är den enda här som vill vara både kodredigerare och anteckningsapp, så det får poäng på områden där de andra inte försöker. Område för område är det ofta inte först: Zed och VS Code ligger före i kodverktyg och AI, Obsidian i anteckningar, OneNote i filer och synkronisering och Notepad++ i anpassning. Dess agent kan inte köra kommandon som Zeds kan, få insticksprogram är gjorda för det, hela mappar synkroniseras inte till webben eller en telefon, och det finns ingen egen app för telefon eller surfplatta.</p>
+<p class="lede">Procentsatsen räknar funktioner. Den säger inte hur mogna de är: det mesta i NotepadEX är mycket yngre än samma funktion i VS Code eller Notepad++.</p>
 <div class="figs" id="figs"></div>
 <div class="scroll"><table class="heat" id="heat" aria-label="Andel inbyggt per område, per produkt"></table></div>
-<div class="key"><span>Varje cell: andelen av områdets funktioner som är inbyggda (delvis räknas som hälften; insticksprogram räknas inte). Klicka på ett område för att gå dit.</span></div>
+<div class="key"><span>Varje cell: andel av områdets funktioner som är inbyggda (delvis, dvs. klart efter den bästa i raden, räknas som hälften; insticksprogram räknas inte). Klicka på ett område för att hoppa dit.</span></div>
 </div></div>
 
 <div class="band" style="padding-top:0"><div class="wrap">
 <section class="sec" id="typing">
 <h2>Skrivhastighet</h2>
-<p>Tiden från tangenttryckning till ändrad pixel på skärmen; lägre är bättre. NotepadEX är snabbare än Zed i alla tester på båda datorerna. VS Code mättes bara på den första och är snabbast där.</p>
+<p>Tiden från ett tangenttryck till den ändrade pixeln på skärmen; lägre är bättre. NotepadEX är snabbast på båda datorerna i alla test där en annan redigerare mättes. VS Code mättes bara på den första; i 50 MB-filen är det mindre än 1 ms efter. Den nyaste versionen som jämförts med andra redigerare är v0.6.11; v0.6.19 har inte mätts mot dem.</p>
 <h3>Linuxdator utan grafikkort</h3>
+<p><b>Siffrorna är aktuella för v0.6.8+.</b> Tidigare versioner har inte den snabbare ritningen.</p>
 <div class="scroll"><table class="spd">
-<thead><tr><th scope="col">Fil</th><th scope="col" class="ex">NotepadEX</th><th scope="col">VS Code</th><th scope="col">Zed</th><th scope="col">Zed − NotepadEX</th></tr></thead>
+<thead><tr><th scope="col">Fil</th><th scope="col" class="ex">NotepadEX</th><th scope="col">VS Code</th><th scope="col">Zed</th></tr></thead>
 <tbody>
-<tr><th scope="row">Rust, 227 KB<small>Automatisk komplettering på</small></th><td class="ex">11,3 ms</td><td class="w">7,5 ms</td><td>14,4 ms</td><td>+3,1 ms</td></tr>
-<tr><th scope="row">Rust, 227 KB<small>Automatisk komplettering av</small></th><td class="ex">11,6 ms</td><td class="w">8,3 ms</td><td>14,8 ms</td><td>+3,2 ms</td></tr>
-<tr><th scope="row">JSON, 50 MB<small>Automatisk komplettering på</small></th><td class="ex">13,5 ms</td><td class="w">7,3 ms</td><td>31,1 ms</td><td>+17,6 ms</td></tr>
-<tr><th scope="row">JSON, 50 MB<small>Automatisk komplettering av</small></th><td class="ex">13,4 ms</td><td class="w">7,4 ms</td><td>34,0 ms</td><td>+20,6 ms</td></tr>
+<tr><th scope="row">Rust, 227 KB<small>Automatisk komplettering på</small></th><td class="ex w">4,4 ms</td><td>7,7 ms</td><td>18,6 ms</td></tr>
+<tr><th scope="row">Rust, 227 KB<small>Automatisk komplettering av</small></th><td class="ex w">4,5 ms</td><td>8,1 ms</td><td>19,4 ms</td></tr>
+<tr><th scope="row">JSON, 50 MB<small>Automatisk komplettering på</small></th><td class="ex w">6,5 ms</td><td>7,0 ms</td><td>ojämnt</td></tr>
+<tr><th scope="row">JSON, 50 MB<small>Automatisk komplettering av</small></th><td class="ex w">6,3 ms</td><td>6,6 ms</td><td>ojämnt</td></tr>
 </tbody></table></div>
 <ul>
-<li>Medianer av 50 tangenter, en körning per värde, uppmätta den 23 december 2026. Den snabbaste på varje rad är i fetstil.</li>
+<li>Varje siffra är mittvärdet av tre körningar med 50 tangenttryck, uppmätt 24 december 2026. Den snabbaste i varje rad är fetstilt.</li>
 <li>Datorn hade 4 kärnor och inget grafikkort.</li>
 <li>VS Code visade filen på 50 MB utan syntaxfärger.</li>
-<li>NotepadEX <code>55d4bbf</code>, VS Code 1.151.1, Zed 1.33.0; Ubuntu 24.04, Intel Xeon.</li>
+<li>Zed gav ingen stabil siffra i 50 MB-filen: körningarna som blev klara hade medianer från 293 till 473 ms, några med tangenttryck som tog mer än 3 sekunder, och andra blev inte klara. Dagen innan gav enstaka körningar 31 och 34 ms.</li>
+<li>NotepadEX <code>21d09a4</code>, VS Code 1.151.1, Zed 1.33.0; Ubuntu 24.04, Intel Xeon.</li>
 </ul>
 <h3>Bärbar Windows-dator</h3>
+<p>NotepadEX v0.6.11 på båda grafikkorten i samma bärbara dator, med animationer avstängda. Zed-siffrorna är från 23 december, uppmätta på samma sätt.</p>
 <div class="scroll"><table class="spd">
 <thead><tr><th scope="col">Fil</th><th scope="col" class="ex">NotepadEX</th><th scope="col">Zed</th><th scope="col">Zed − NotepadEX</th></tr></thead>
 <tbody>
-<tr><th scope="row">Rust, 227 KB<small>Automatisk komplettering på · Intel UHD</small></th><td class="ex w">21,7 ms</td><td>31,0 ms</td><td>+9,3 ms</td></tr>
-<tr><th scope="row">Rust, 227 KB<small>Automatisk komplettering av · Intel UHD</small></th><td class="ex w">21,8 ms</td><td>31,5 ms</td><td>+9,7 ms</td></tr>
-<tr><th scope="row">JSON, 50 MB<small>Automatisk komplettering på · Intel UHD</small></th><td class="ex w">73,2 ms</td><td>409,8 ms</td><td>+336,6 ms</td></tr>
-<tr><th scope="row">JSON, 50 MB<small>Automatisk komplettering av · Intel UHD</small></th><td class="ex w">24,6 ms</td><td>549,3 ms</td><td>+524,7 ms</td></tr>
-<tr><th scope="row">Rust, 227 KB<small>Automatisk komplettering på · NVIDIA T1200</small></th><td class="ex w">25,3 ms</td><td>30,2 ms</td><td>+4,9 ms</td></tr>
-<tr><th scope="row">Rust, 227 KB<small>Automatisk komplettering av · NVIDIA T1200</small></th><td class="ex w">24,9 ms</td><td>31,5 ms</td><td>+6,6 ms</td></tr>
-<tr><th scope="row">JSON, 50 MB<small>Automatisk komplettering på · NVIDIA T1200</small></th><td class="ex w">76,7 ms</td><td>400,9 ms</td><td>+324,2 ms</td></tr>
-<tr><th scope="row">JSON, 50 MB<small>Automatisk komplettering av · NVIDIA T1200</small></th><td class="ex w">25,4 ms</td><td>536,8 ms</td><td>+511,4 ms</td></tr>
+<tr><th scope="row">Rust, 8 KB<small>Automatisk komplettering på · Intel UHD</small></th><td class="ex">22,0 ms</td><td>ej uppmätt</td><td>–</td></tr>
+<tr><th scope="row">Rust, 227 KB<small>Automatisk komplettering på · Intel UHD</small></th><td class="ex w">20,6 ms</td><td>31,0 ms</td><td>+10,4 ms</td></tr>
+<tr><th scope="row">Rust, 227 KB<small>Automatisk komplettering av · Intel UHD</small></th><td class="ex w">20,2 ms</td><td>31,5 ms</td><td>+11,3 ms</td></tr>
+<tr><th scope="row">JSON, 5 MB<small>Automatisk komplettering på · Intel UHD</small></th><td class="ex">27,9 ms</td><td>ej uppmätt</td><td>–</td></tr>
+<tr><th scope="row">JSON, 50 MB<small>Automatisk komplettering på · Intel UHD</small></th><td class="ex w">24,2 ms</td><td>409,8 ms</td><td>+385,6 ms</td></tr>
+<tr><th scope="row">JSON, 50 MB<small>Automatisk komplettering av · Intel UHD</small></th><td class="ex w">22,8 ms</td><td>549,3 ms</td><td>+526,5 ms</td></tr>
+<tr><th scope="row">Rust, 8 KB<small>Automatisk komplettering på · NVIDIA T1200</small></th><td class="ex">27,1 ms</td><td>ej uppmätt</td><td>–</td></tr>
+<tr><th scope="row">Rust, 227 KB<small>Automatisk komplettering på · NVIDIA T1200</small></th><td class="ex w">25,0 ms</td><td>30,2 ms</td><td>+5,2 ms</td></tr>
+<tr><th scope="row">Rust, 227 KB<small>Automatisk komplettering av · NVIDIA T1200</small></th><td class="ex w">25,0 ms</td><td>31,5 ms</td><td>+6,5 ms</td></tr>
+<tr><th scope="row">JSON, 5 MB<small>Automatisk komplettering på · NVIDIA T1200</small></th><td class="ex">27,6 ms</td><td>ej uppmätt</td><td>–</td></tr>
+<tr><th scope="row">JSON, 50 MB<small>Automatisk komplettering på · NVIDIA T1200</small></th><td class="ex w">26,2 ms</td><td>400,9 ms</td><td>+374,7 ms</td></tr>
+<tr><th scope="row">JSON, 50 MB<small>Automatisk komplettering av · NVIDIA T1200</small></th><td class="ex w">27,1 ms</td><td>536,8 ms</td><td>+509,7 ms</td></tr>
 </tbody></table></div>
 <ul>
-<li>Varje tal är det mittersta av tre körningar med 50 tangenter, uppmätta den 23 december 2026.</li>
-<li>Skärmen på 60 Hz ändras bara var 16,7 ms, så skillnaden i Rust-filen är svår att märka.</li>
+<li>Varje siffra är mittvärdet av tre körningar med 50 tangenttryck. NotepadEX mättes 26 december 2026, Zed 23 december 2026.</li>
+<li>En 60 Hz-skärm ändras bara var 16,7:e ms, så skillnader på några ms är svåra att märka.</li>
 <li>I filen på 50 MB varierade Zeds körningar mycket: från 265 till 593 ms.</li>
-<li>Denna NotepadEX hade ännu inte den snabbare automatiska kompletteringen för stora filer; den som mättes på Linux hade det.</li>
-<li>NotepadEX <code>2045c49</code>, Zed 1.33.0; Windows 11, Intel Core i7-12800H.</li>
+<li>Animationer är på som standard i v0.6.11. Med dem på låg medianerna för skrivning inom 1,5 ms från dessa.</li>
+<li>NotepadEX v0.6.11, Zed 1.33.0; Windows 11, Intel Core i7-12800H.</li>
+</ul>
+<h3>Start, markör och stängning på den bärbara datorn</h3>
+<p>Bara NotepadEX v0.6.11; ingen annan redigerare mättes här. Start är tiden tills fönstret visas, och sedan tills bilden slutar ändras.</p>
+<div class="scroll"><table class="spd">
+<thead><tr><th scope="col">Start med</th><th scope="col">Intel UHD</th><th scope="col">NVIDIA T1200</th></tr></thead>
+<tbody>
+<tr><th scope="row">Ingen fil</th><td>0,20 s; 0,33 s</td><td>1,24 s; 1,66 s</td></tr>
+<tr><th scope="row">Rust, 8 KB</th><td>0,17 s; 0,34 s</td><td>0,87 s; 1,26 s</td></tr>
+<tr><th scope="row">Rust, 227 KB</th><td>0,18 s; 0,34 s</td><td>0,86 s; 1,26 s</td></tr>
+<tr><th scope="row">JSON, 5 MB</th><td>0,18 s; 0,85 s</td><td>0,80 s; 1,66 s</td></tr>
+<tr><th scope="row">JSON, 50 MB</th><td>0,18 s; 0,89 s</td><td>0,84 s; 1,73 s</td></tr>
+</tbody></table></div>
+<div class="scroll"><table class="spd">
+<thead><tr><th scope="col">Åtgärd</th><th scope="col">Intel UHD</th><th scope="col">NVIDIA T1200</th></tr></thead>
+<tbody>
+<tr><th scope="row">Flytta markören<small>Vänster och nedåt, alla filer</small></th><td>17 till 21 ms</td><td>22 till 29 ms</td></tr>
+<tr><th scope="row">Page Down, tills sidan står still<small>Animationer avstängda</small></th><td>cirka 50 ms</td><td>cirka 65 ms</td></tr>
+<tr><th scope="row">Page Down, tills sidan står still<small>Animationer på</small></th><td>cirka 350 ms</td><td>cirka 415 ms</td></tr>
+<tr><th scope="row">Stäng, tills fönstret är borta<small>Alla filer</small></th><td>under 25 ms</td><td>under 25 ms</td></tr>
+</tbody></table></div>
+<ul>
+<li>Start: mittvärdet av fem starter, med nya inställningar och inga insticksprogram. NotepadEX hade startats kort före, så första starten efter att datorn slagits på kan vara långsammare.</li>
+<li>Utan fil varierade starterna på T1200 från 0,8 till 1,8 sekunder.</li>
+<li>Markör: medianer av 30 tryck, tre körningar för varje fil. Page Down: 40 tryck för varje siffra, i filen på 227 KB.</li>
+<li>NotepadEX använder Intel-grafiken här om inget annat anges, och datorns skärm är kopplad till den.</li>
 </ul>
 </section>
 
 <section class="sec" id="matrix">
 <h2>Hela matrisen</h2>
-<div class="key"><span><i class="g y"></i>Inbyggt</span><span><i class="g p"></i>Delvis</span><span><i class="g x"></i>Via insticksprogram eller tillägg</span><span><i class="g n"></i>Finns inte</span></div>
+<div class="key"><span><i class="g y"></i>Inbyggd</span><span><i class="g p"></i>Delvis: finns, men klart efter den bästa i raden</span><span><i class="g x"></i>Via insticksprogram eller tillägg</span><span><i class="g n"></i>Finns inte</span></div>
 <div class="ctl" role="group" aria-label="Filter">
 <button data-k="grp" data-v="" aria-pressed="true">Alla produkter</button>
 <button data-k="grp" data-v="code" aria-pressed="false">Kodredigerare</button>
@@ -176,33 +209,29 @@ wide: yes
 
 <section class="sec" id="register">
 <h2>NotepadEX:s öppna luckor</h2>
-<p>Varje funktion som NotepadEX fortfarande saknar eller bara delvis har byggt, jämfört med Notepad++ och med Zed, med status och en grov uppskattning av arbetet: S upp till en dag, M några dagar, L en till tre veckor, XL en månad eller mer.</p>
-<div class="cols">
-<div><div class="ctl" role="group" aria-label="Filter för listan">
-<button data-r="" aria-pressed="true">Båda</button><button data-r="np" aria-pressed="false">Notepad++</button><button data-r="zed" aria-pressed="false">Zed</button></div>
-<div class="cnt" id="rcnt"></div></div>
-</div>
+<p>Vad NotepadEX fortfarande saknar eller bara delvis har byggt, jämfört med Zed, med status och grov arbetsinsats: S upp till en dag, M några dagar, L en till tre veckor, XL en månad eller mer. Per v0.6.19; inget återstår på listan jämfört med Notepad++.</p>
+<div class="cnt" id="rcnt"></div>
 <div id="reg"></div>
 </section>
 </div></div>
 
 <div class="band foot"><div class="wrap">
-<h2>Varför de här produkterna, och hur det kontrollerades</h2>
+<h2>Varför dessa produkter och hur detta kontrollerades</h2>
 <ul>
-<li><b>Notepad++ och Zed</b> är de två produkter som NotepadEX porterar från; deras kolumner och listan med öppna luckor kommer från deras källkod och NotepadEX:s.</li>
-<li><b>VS Code</b> är den redigerare som de flesta skulle väga NotepadEX mot; <b>Sublime Text</b> ligger närmast i andan: inbyggd, snabb och betald. <b>Windows Notepad</b> (Anteckningar) har nu flikar, Markdown-formatering, tabeller och AI-verktyg för text.</li>
-<li><b>Obsidian</b> och <b>OneNote</b> är de mest kända anteckningsapparna. <b>Typora</b> är referensen för att skriva Markdown visuellt, och <b>Logseq</b> är dispositionsverktyget med öppen källkod, länkar och en graf.</li>
-<li>Utelämnade: Notion (en webbdatabas, inte en filredigerare), Joplin (nära Obsidian här), Cursor och andra förgreningar av VS Code, JetBrains IDE:er, Vim, Helix och Kate.</li>
-<li>NotepadEX kolumn är läst ur källkoden den 23 december 2026, på <code>develop</code> efter PR 380; det allra senaste finns kanske inte i en utgåva än. Övriga kolumner kommer från tillverkarnas versionsanteckningar och dokumentation i december 2026; markeringarna för skärmläsare och några funktioner som bara finns via insticksprogram är en bedömning, inte ett test.</li>
-<li>Versioner: VS Code 1.150, Sublime Text build 4213, Zed 1.x, Notepad för Windows 11, Obsidian 1.14, OneNote för Microsoft 365, Typora 1.14, Logseq 0.10 och databasbetan 2.0 där det anges.</li>
-<li>Källor: <a href="https://zed.dev/blog/zed-1-0">Zed är 1.0</a>, <a href="https://zed.dev/docs/feedback-and-support">Feedback och support för Zed</a>, <a href="https://code.visualstudio.com/docs/agent-customization/model-providers">Modellleverantörer och lokala modeller i VS Code</a>, <a href="https://obsidian.md/help/translations">Översättningar av Obsidians hjälp</a>, <a href="https://code.visualstudio.com/updates/archive">Versionsanteckningar för VS Code</a>, <a href="https://alternativeto.net/news/2026/9/sublime-text-build-4213-brings-python-3-14-support-and-syntax-highlighting-improvements/">Sublime Text build 4213</a>, <a href="https://blogs.windows.com/windows-insider/2026/01/21/notepad-and-paint-updates-begin-rolling-out-to-windows-insiders/">Notepad, januari 2026</a>, <a href="https://www.windowslatest.com/2026/01/16/windows-11s-notepad-create-a-table-feature-is-now-available-along-with-ai-streaming-results">Tabeller i Notepad</a>, <a href="https://obsidian.md/changelog/2026-02-10-desktop-v1.12.0/">Obsidian 1.12</a>, <a href="https://obsidian.md/changelog/2026-09-29-desktop-v1.14.3/">Obsidian 1.14.3</a>, <a href="https://www.hubsite365.com/en-ww/crm-pages/7-new-features-in-microsoft-onenote-for-2026.htm">OneNote 2026</a>, <a href="https://support.typora.io/What's-New-1.14/">Typora 1.14</a>, <a href="https://discuss.logseq.com/t/logseq-db-changelog/30013?page=2">Ändringslogg för Logseq DB</a>.</li>
+<li><b>Notepad++ och Zed</b> är de två produkter NotepadEX portar från; deras kolumner och listan över öppna luckor kommer från deras källkod och NotepadEX:s.</li>
+<li><b>VS Code</b> är den redigerare de flesta skulle väga NotepadEX mot; <b>Sublime Text</b> ligger närmast i anda: inbyggd, snabb och betald. <b>Windows Anteckningar</b> har nu flikar, Markdown-formatering, tabeller och AI-textverktyg.</li>
+<li><b>Obsidian</b> och <b>OneNote</b> är de mest kända anteckningsapparna. <b>Typora</b> är referensen för att skriva Markdown visuellt, och <b>Logseq</b> är dispositionsverktyget med öppen källkod med länkar och graf.</li>
+<li>Utelämnade: Notion (en webbdatabas, inte en filredigerare), Joplin (nära Obsidian här), Cursor och andra VS Code-förgreningar, JetBrains IDE:er, Vim, Helix och Kate.</li>
+<li>NotepadEX:s kolumn är avläst ur källkoden och dokumentationen 30 december 2026, för v0.6.19. Den har 65 av 72 poäng; VS Code har 49,5 och Zed 47,5. En tidigare räkning gav 71. Den 29 december poängsattes rutnätet strängare: en funktion som finns men är klart efter den bästa produkten i sin rad är nu delvis, vilket ändrade 13 rader för NotepadEX och fyra markeringar för andra produkter. Listan gynnar också NotepadEX: den började med det Notepad++ har och växte med det NotepadEX lade till, så alla redigeringsrader är saker det har. Övriga kolumner kommer från leverantörernas versionsinformation och dokumentation per december 2026; markeringarna för skärmläsare och några funktioner som bara finns som insticksprogram är en bedömning, inte ett test.</li>
+<li>Versioner: VS Code 1.150, Sublime Text build 4213, Zed 1.x, Anteckningar för Windows 11, Obsidian 1.14, OneNote för Microsoft 365, Typora 1.14, Logseq 0.10 och databasbetan 2.0 där det anges.</li>
+<li>Källor: <a href="https://zed.dev/blog/zed-1-0">Zed är 1.0</a>, <a href="https://zed.dev/docs/feedback-and-support">Zeds återkoppling och support</a>, <a href="https://zed.dev/docs/ai/tools.html">Zeds agentverktyg</a>, <a href="https://zed.dev/docs/remote-development">Zeds fjärrutveckling</a>, <a href="https://zed.dev/docs/debugger">Zeds felsökare</a>, <a href="https://code.visualstudio.com/docs/agent-customization/model-providers">VS Codes modelleverantörer och lokala modeller</a>, <a href="https://obsidian.md/help/translations">översättningar av Obsidian Help</a>, <a href="https://code.visualstudio.com/updates/archive">VS Codes versionsinformation</a>, <a href="https://alternativeto.net/news/2026/9/sublime-text-build-4213-brings-python-3-14-support-and-syntax-highlighting-improvements/">Sublime Text build 4213</a>, <a href="https://blogs.windows.com/windows-insider/2026/01/21/notepad-and-paint-updates-begin-rolling-out-to-windows-insiders/">Anteckningar, januari 2026</a>, <a href="https://www.windowslatest.com/2026/01/16/windows-11s-notepad-create-a-table-feature-is-now-available-along-with-ai-streaming-results">tabeller i Anteckningar</a>, <a href="https://obsidian.md/changelog/2026-02-10-desktop-v1.12.0/">Obsidian 1.12</a>, <a href="https://obsidian.md/changelog/2026-09-29-desktop-v1.14.3/">Obsidian 1.14.3</a>, <a href="https://www.hubsite365.com/en-ww/crm-pages/7-new-features-in-microsoft-onenote-for-2026.htm">OneNote 2026</a>, <a href="https://support.typora.io/What's-New-1.14/">Typora 1.14</a>, <a href="https://discuss.logseq.com/t/logseq-db-changelog/30013?page=2">ändringslogg för Logseq DB</a>.</li>
 </ul>
 </div></div>
 <noscript><p class="band">Jämförelsetabellerna kräver JavaScript.</p></noscript>
 </div>
 <script>
 {
-const P=[["ex","NotepadEX","23 dec 2026","code"],["np","Notepad++","8.9.9","code"],["zd","Zed","1.x","code"],["vs","VS Code","1.150","code"],["st","Sublime Text","build 4213","code"],["nt","Notepad","Windows 11","note"],["ob","Obsidian","1.14","note"],["on","OneNote","Microsoft 365","note"],["ty","Typora","1.14","note"],["lq","Logseq","0.10 / 2.0 beta","note"]];
+const P=[["ex","NotepadEX","0.6.19","code"],["np","Notepad++","8.9.9","code"],["zd","Zed","1.x","code"],["vs","VS Code","1.150","code"],["st","Sublime Text","build 4213","code"],["nt","Notepad","Windows 11","note"],["ob","Obsidian","1.14","note"],["on","OneNote","Microsoft 365","note"],["ty","Typora","1.14","note"],["lq","Logseq","0.10 / 2.0 beta","note"]];
 const K=P.map(p=>p[0]);
 // codes in product order: ex np zd vs st nt ob on ty lq ; y built in, p partial, x plugin, n none
 const M=[
@@ -223,68 +252,68 @@ const M=[
 ["Redigering","Kolumnmarkering (rektangel)","yyyyynnnnn",{}],
 ["Redigering","Sök och ersätt med reguljära uttryck","yyyyynpnyn",{ex:"Boosts ersättningsformat: ändring av skiftläge med \\U \\L \\E och villkor med (?1yes:no)",nt:"Enkel sök och ersätt",ob:"Reguljära uttryck i sökning, inte i ersättning"}],
 ["Redigering","Sök i filer eller i alla anteckningar","yyyyynyyyy",{}],
-["Redigering","Kodgruppering","yyyyynypny",{ob:"Rubriker och listor",on:"Fäll ihop dispositionsnivåer",lq:"Fäll ihop block"}],
+["Redigering","Kodgruppering","yyyyynypny",{ex:"Efter varje språks egna block, kommentarer, #region och indrag",ob:"Rubriker och listor",on:"Fäll ihop dispositionsnivåer",lq:"Fäll ihop block"}],
 ["Redigering","Inspelning av makron","yynxynnnnn",{st:"Spela in och spara makron"}],
-["Redigering","Vim-tangentbindningar","ynyxynynnn",{st:"Vintage-läge, inbyggt",ob:"Vim-läge i inställningarna"}],
-["Redigering","Stavningskontroll","yxxxyyyyyy",{np:"Insticksprogrammet DSpellCheck, erbjuds av installationsprogrammet",zd:"Tillägg med språkservrar för stavningskontroll"}],
-["Redigering","Teckenkodning och radslut","yypyypnnpn",{nt:"ANSI, UTF-8 och UTF-16",ob:"Bara UTF-8 Markdown"}],
-["Redigering","Jämför två filer","yxyypnnnnn",{np:"Insticksprogrammet ComparePlus",zd:"Diffvy",st:"Git-diffar i marginalen; fullständig diff i Sublime Merge"}],
+["Redigering","Vim-tangentbindningar","ynyxynynnn",{ex:"Vim-läge med operatorer, textobjekt, register, makron och kommandoraden med :; även Helix-läge",st:"Vintage-läge, inbyggt",ob:"Vim-läge i inställningarna"}],
+["Redigering","Stavningskontroll","yxxxyyyyyy",{ex:"Inbyggt som Plugins > DSpellCheck, med Hunspell-ordlistor på 70 språk; grammatik och stil i engelska kontrolleras offline",np:"Insticksprogrammet DSpellCheck, erbjuds av installationsprogrammet",zd:"Tillägg med språkservrar för stavningskontroll"}],
+["Redigering","Teckenkodning och radslut","yypyypnnpn",{ex:"Hela menyn Kodning, med identifiering av äldre teckentabeller",nt:"ANSI, UTF-8 och UTF-16",ob:"Bara UTF-8 Markdown"}],
+["Redigering","Jämför två filer","yxyypnnnnn",{ex:"View > Compare: skriv på båda sidor, ändringar på ordnivå och flyttade block, mot ett annat dokument, den sparade filen, urklipp eller senaste committen; även mappar och trevägssammanslagning",np:"Insticksprogrammet ComparePlus",zd:"Diffvy",st:"Git-diffar i marginalen; fullständig diff i Sublime Merge"}],
 ["Redigering","Minikarta eller dokumentkarta","yyyyynnnnn",{}],
 ["Redigering","Kommandopalett","ynyyynynny",{ex:"Hittar också varje kontroll i Inställningar"}],
 ["Redigering","Följ en fil medan den växer (tail -f)","yynnnnnnnn",{}],
 
 ["Kodverktyg","Ord- och funktionskomplettering","yyyyynnnnn",{}],
-["Kodverktyg","Språkservrar: definition, referenser, namnbyte, hovring","yxyyxnnnnn",{np:"LSP-insticksprogram från gemenskapen",st:"LSP-paket"}],
-["Kodverktyg","Diagnostik och snabbkorrigeringar","yxyyxnnnnn",{ex:"Via språkservrar"}],
-["Kodverktyg","Disposition eller funktionslista","yyyyynynyp",{ob:"Disposition av rubriker",ty:"Dispositionspanel",lq:"Sidan är i sig en disposition"}],
-["Kodverktyg","Sökvägsrad (breadcrumbs)","ynyynnnnnn",{ex:"Sökväg och dispositionsobjekten runt markören, ovanför varje vy"}],
+["Kodverktyg","Språkservrar: definition, referenser, namnbyte, hovring","yxyyxnnnnn",{ex:"70 kända servrar, installerade som i Zed, och en inbyggd motor för 38 språk som saknar server; i webbappen 18 servrar och en som läser övriga språk efter namn",np:"LSP-insticksprogram från gemenskapen",st:"LSP-paket"}],
+["Kodverktyg","Diagnostik och snabbkorrigeringar","yxyyxnnnnn",{ex:"Via språkservrar och den inbyggda motorn"}],
+["Kodverktyg","Disposition eller funktionslista","yyyyynynyp",{ex:"Notepad++:s tolkar för funktionslistan, sökvägsrad och palettens @, från syntaxträdet eller språkservrar",ob:"Disposition av rubriker",ty:"Dispositionspanel",lq:"Sidan är i sig en disposition"}],
+["Kodverktyg","Sökvägsrad","ynyynnnnnn",{ex:"Sökväg och dispositionsobjekten runt markören, ovanför varje vy"}],
 ["Kodverktyg","Formatering","yxyyxnnnnn",{ex:"Prettier, formateringskommandon från settings.json, språkservrar, formatering vid sparning"}],
 ["Kodverktyg","Kör kommandon och bygguppgifter","ypyyynnnnn",{ex:"tasks.json, ▶ bredvid tester och main, menyn Kör",np:"Menyn Kör",st:"Byggsystem"}],
-["Kodverktyg","Felsökare","ynyynnnnnn",{}],
-["Kodverktyg","Inbyggd terminal","yxyyxnnnnn",{np:"NppExec-konsolen",st:"Terminus-paketet"}],
-["Kodverktyg","Git","ynyypnxnnp",{st:"Diffar och status i marginalen; Sublime Merge för resten",ob:"Insticksprogrammet Obsidian Git",lq:"Valfri automatisk commit"}],
-["Kodverktyg","Fjärrutveckling (SSH, containrar)","ynyynnnnnn",{}],
+["Kodverktyg","Felsökare","pnyynnnnnn",{ex:"Villkorliga brytpunkter, loggpunkter, undantag, bevakade uttryck, minne och paus när ett värde ändras. Men varje språk behöver först sin felsökningsadapter installerad som Zed-tillägg, att starta innebär ofta att redigera JSON, och det finns ingen felsökare för Java"}],
+["Kodverktyg","Inbyggd terminal","yxyyxnnnnn",{ex:"View > Terminal: ditt skal med flikar, delade rutor, sökning, klickbara sökvägar och bilder; bara skrivbordet",np:"NppExec-konsolen",st:"Terminus-paketet"}],
+["Kodverktyg","Git","ynyypnxnnp",{ex:"Ändrade rader i marginalen, inline-blame, en Git-panel för att staga filer eller enskilda hunkar, commitgraf, stashar, interaktiv rebase, worktrees, en lösare för sammanslagningskonflikter och pull requests och ärenden för GitHub och GitLab",st:"Diffar och status i marginalen; Sublime Merge för resten",ob:"Insticksprogrammet Obsidian Git",lq:"Valfri automatisk commit"}],
+["Kodverktyg","Fjärrutveckling (SSH, containrar)","pnyynnnnnn",{ex:"Mappar över SSH, i WSL och i utvecklingscontainrar, med terminal, uppgifter, git, språkservrar och felsökare som körs där. Servrar med Windows stöds inte, och profileraren fungerar inte där"}],
 
-["AI","Kompletteringar medan du skriver","ynyynnxnnn",{zd:"Redigeringsförslag",vs:"GitHub Copilot",ob:"Insticksprogram från gemenskapen"}],
-["AI","Chatt och agenter","ynyynnxynx",{zd:"Agentpanel och externa agenter",vs:"Copilots agentläge",on:"Copilot i OneNote"}],
-["AI","Skriv om och sammanfatta text","ynyynyxynx",{ex:"Edit > Inline Assist (Ctrl+Skift+I) skriver om markeringen och visar ändringen som en diff",nt:"Write, Rewrite och Summarize",on:"Copilot"}],
-["AI","Lokala modeller (Ollama)","yxyyxpxnnx",{ex:"Agentpanelen och Inline Assist körs på lokala Ollama-modeller",np:"AI-insticksprogram från tredje part",zd:"Ollama och LM Studio som modellleverantörer",vs:"Ollama via Manage Models",st:"Paket från tredje part",nt:"Modeller på enheten på Copilot+-datorer; inget val av modell",ob:"Insticksprogram från gemenskapen",lq:"Insticksprogram"}],
+["AI","Kompletteringar medan du skriver","ynyynnxnnn",{ex:"AI-komplettering med GitHub Copilot, Zeds öppna Zeta 2.1 eller en annan lokal Ollama-modell, eller en molnbaserad Claude-, OpenAI-, Gemini- eller OpenRouter-modell med din egen nyckel",zd:"Redigeringsförslag",vs:"GitHub Copilot",ob:"Insticksprogram från gemenskapen"}],
+["AI","Chatt och agenter","pnyynnxpnx",{ex:"View > Agent Panel, med modeller från Ollama, Claude, OpenAI, Gemini eller OpenRouter: läser och redigerar filer, med kontrollpunkter, flera jobb samtidigt och MCP-verktyg. Efter Zeds: den egna agenten kan inte köra kommandon, se språkservrarnas fel, öppna webbsidor eller lämna arbete till andra agenter. Externa agenter som Claude Code kan det, i skrivbordsprogrammet",zd:"Agentpanel och externa agenter",vs:"Copilots agentläge",on:"Copilot i OneNote: en chatt, inte en agent"}],
+["AI","Skriv om och sammanfatta text","ynyynyxynx",{ex:"Edit > Inline Assist (Ctrl+Shift+I) skriver om markeringen eller skriver vid markören, visat i dokumentet som en ändring att godkänna eller avvisa",nt:"Write, Rewrite och Summarize",on:"Copilot"}],
+["AI","Lokala modeller (Ollama)","yxyyxpxnnx",{ex:"Agentpanelen och inline-hjälpen körs på Ollama och listar alla lokala modeller med storlek, kontextfönster och verktygsstöd; kompletteringar kan även använda en liten modell inuti NotepadEX, en valfri nedladdning",np:"AI-insticksprogram från tredje part",zd:"Ollama och LM Studio som modellleverantörer",vs:"Ollama via Manage Models",st:"Paket från tredje part",nt:"Modeller på enheten på Copilot+-datorer; inget val av modell",ob:"Insticksprogram från gemenskapen",lq:"Insticksprogram"}],
 ["AI","AI skapar nya filer","ynyynnxnnn",{ex:"Agentpanelen skapar och redigerar filer när du tillåter det; MCP-agenter har verktyget create_file",zd:"Agenten skapar och redigerar filer",vs:"Agentläget skapar och redigerar filer",ob:"Insticksprogram från gemenskapen"}],
 
-["Anteckningar och dokument","Formaterad text eller live-Markdown","ynnnnpyyyy",{nt:"Markdown-formatering med ett verktygsfält",ob:"Live Preview",ty:"Sömlös WYSIWYG-Markdown"}],
-["Anteckningar och dokument","Markdown-förhandsvisning","yxyyxyynyy",{np:"Insticksprogrammet MarkdownViewer++",zd:"Förhandsvisningsflik",vs:"Förhandsvisningsflik"}],
-["Anteckningar och dokument","Tabeller","ynnnnyyyyy",{nt:"Infoga tabell, sedan januari 2026",ob:"Tabellredigering i Live Preview",lq:"Tabellvyer av taggade block i 2.0"}],
-["Anteckningar och dokument","Bilder i dokumentet","ynpppnyyyy",{zd:"Bildvisarflik",vs:"Bildvisarflik",st:"Bildvisarflik"}],
-["Anteckningar och dokument","Matematik och diagram","ynppnnypyp",{zd:"Mermaid i Markdown-förhandsvisningen",vs:"Matematik i förhandsvisningen; Mermaid via tillägg",ob:"LaTeX och Mermaid",on:"Ekvationsredigerare och handskriven matematik",ty:"MathJax 4 och Mermaid 11",lq:"LaTeX; diagram via insticksprogram"}],
-["Anteckningar och dokument","Länkar mellan anteckningar och bakåtlänkar","ynnnnnypny",{on:"[[Sida]]-länkar, inga bakåtlänkar"}],
-["Anteckningar och dokument","Grafvy","ynnnnnynny",{}],
-["Anteckningar och dokument","Taggar, egenskaper och frågor","ynnnnnypny",{ob:"Properties och Bases (databasvyer)",on:"Anteckningstaggar och taggsammanfattning",lq:"Taggar, egenskaper och frågor"}],
-["Anteckningar och dokument","Dagliga anteckningar och mallar","ynnnnnyyny",{on:"Sidmallar",lq:"Journaler"}],
-["Anteckningar och dokument","Canvas eller fri sida","ynnnnnyynp",{ob:"Canvas",on:"Varje sida är fri",lq:"Whiteboards i den filbaserade versionen"}],
-["Anteckningar och dokument","Pennanteckningar, ljudinspelning och OCR","pnnnnnxynn",{on:"Penna och uppspelning av pennanteckningar, ljud, text från bilder"}],
-["Anteckningar och dokument","Webbklippare","ynnnnnyynn",{}],
-["Anteckningar och dokument","Skriv ut eller exportera till PDF","yynxxyyyyy",{np:"Inbyggd utskrift och NppExport",ty:"PDF, HTML, Word med mera"}],
+["Anteckningar och dokument","Formaterad text eller live-Markdown","ynnnnpyyyy",{ex:"View > Live Markdown Editing återger alla rader utom den som redigeras, inklusive bilder",nt:"Markdown-formatering med ett verktygsfält",ob:"Live Preview",ty:"Sömlös WYSIWYG-Markdown"}],
+["Anteckningar och dokument","Markdown-förhandsvisning","yxyyxyynyy",{ex:"Panel för liveförhandsvisning, i skrivbordsprogrammet och webbappen, med bilder, matematik och Mermaid; uppgiftsrutor kan bockas av",np:"Insticksprogrammet MarkdownViewer++",zd:"Förhandsvisningsflik",vs:"Förhandsvisningsflik"}],
+["Anteckningar och dokument","Tabeller","ynnnnpyyyy",{ex:"CSV- och Excel-filer som kalkylblad med formler, ett filter per kolumn, pivottabeller och diagram; verktyg för Markdown-tabeller med Tab mellan celler",nt:"Infogar enkla tabeller, sedan januari 2026",ob:"Tabellredigering i Live Preview",lq:"Tabellvyer av taggade block i 2.0"}],
+["Anteckningar och dokument","Bilder i dokumentet","ynpppnyyyy",{ex:"Bilder visas i anteckningen med Markdown-redigering i realtid; inklistrade och släppta sparas bredvid. Även en flik med bildvisare",zd:"Bildvisarflik",vs:"Bildvisarflik",st:"Bildvisarflik"}],
+["Anteckningar och dokument","Matematik och diagram","ynppnnypyp",{ex:"LaTeX-matematik och Mermaid i Markdown-förhandsvisningen",zd:"Mermaid i Markdown-förhandsvisningen",vs:"Matematik i förhandsvisningen; Mermaid via tillägg",ob:"LaTeX och Mermaid",on:"Ekvationsredigerare och handskriven matematik",ty:"MathJax 4 och Mermaid 11",lq:"LaTeX; diagram via insticksprogram"}],
+["Anteckningar och dokument","Länkar mellan anteckningar och bakåtlänkar","ynnnnnypny",{ex:"[[wikilänkar]] och en panel för bakåtlänkar",on:"[[Sida]]-länkar, inga bakåtlänkar"}],
+["Anteckningar och dokument","Grafvy","ynnnnnynny",{ex:"View > Graph View över [[wikilänkarna]], hela eller kring en anteckning"}],
+["Anteckningar och dokument","Taggar, egenskaper och frågor","pnnnnnypny",{ex:"Panelen Tags, egenskaper redigerade som fält, Dataview-frågor och Obsidian Bases. Uppgifts- och kalenderfrågor, inline-fält, JavaScript-frågor och sammanfattningarna i Bases saknas",ob:"Properties och Bases (databasvyer)",on:"Anteckningstaggar och taggsammanfattning",lq:"Taggar, egenskaper och frågor"}],
+["Anteckningar och dokument","Dagliga anteckningar och mallar","ynnnnnyyny",{ex:"Dagliga anteckningar, ett kladdblock och New from Template",on:"Sidmallar",lq:"Journaler"}],
+["Anteckningar och dokument","Canvas eller fri sida","ynnnnnyynp",{ex:"Tavlor i Obsidians .canvas-format, med kort, anteckningar, länkar, grupper och pilar",ob:"Canvas",on:"Varje sida är fri",lq:"Whiteboards i den filbaserade versionen"}],
+["Anteckningar och dokument","Pennanteckningar, ljudinspelning och OCR","pnnnnnxynn",{ex:"Handskrift med pennans tryck i Markdown-anteckningar, inspelningar med en utskrift att klicka i, text ur bilder. Ingen uppspelning av bläcket, och inspelning, uppspelning och text ur bilder kräver skrivbordsprogrammet",on:"Penna och uppspelning av pennanteckningar, ljud, text från bilder"}],
+["Anteckningar och dokument","Webbklippare","pnnnnnyynn",{ex:"Tillägg för Chrome, Edge och Firefox som sparar sidor som Markdown; det måste installeras för hand eftersom det inte finns i webbläsarnas butiker"}],
+["Anteckningar och dokument","Skriv ut eller exportera till PDF","yynxxyyyyy",{ex:"Utskriftsfönster med förhandsvisning, Print Now och export till PDF",np:"Inbyggd utskrift och NppExport",ty:"PDF, HTML, Word med mera"}],
 
 ["Filer, synk och historik","Mapp- eller projektträd","yyyyynyyyp",{ex:"Mapp som arbetsyta och projektpaneler",on:"Anteckningsböcker och avsnitt",lq:"Lista över alla sidor"}],
-["Filer, synk och historik","Skapa, byt namn och ta bort i trädet","ynyyynyyyy",{np:"Mapp som arbetsyta kan bara bläddra"}],
+["Filer, synk och historik","Skapa, byt namn och ta bort i trädet","ynyyynyyyy",{ex:"Mapp som arbetsyta: ny fil eller mapp, byt namn, ta bort till papperskorgen, git-färger; även på SSH-servrar",np:"Mapp som arbetsyta kan bara bläddra"}],
 ["Filer, synk och historik","Behåller osparat arbete mellan starter","yyyyyyyypy",{ty:"Automatisk sparning är en inställning"}],
-["Filer, synk och historik","Synka dokument mellan enheter","pnnnnnyynp",{vs:"Bara Settings Sync",ob:"Obsidian Sync (kostar) eller valfri mappsynk",on:"OneDrive",lq:"Synk i betaversionen av 2.0"}],
-["Filer, synk och historik","Samarbete i realtid","ynyxnnnynp",{zd:"Delade projekt och kanaler",vs:"Tillägget Live Share",on:"Delade anteckningsböcker",lq:"I betaversionen av 2.0"}],
-["Filer, synk och historik","Versionshistorik","ynpynnyypp",{ex:"Lokal historik för varje sparning (jämför, återställ), plus git: ändringar sedan senaste commit, en fils historik och blame",zd:"Via git",vs:"Lokal historik i Timeline",ob:"Filåterställning; Sync sparar versioner",on:"Sidversioner",ty:"Från operativsystemet",lq:"Via git eller synk"}],
-["Filer, synk och historik","Krypterade anteckningar","yxnnnnpynp",{np:"Insticksprogrammet NppCrypt",ob:"Sync är krypterad från ände till ände",on:"Lösenordsskyddade avsnitt",lq:"Krypterad synk i 2.0"}],
+["Filer, synk och historik","Synka dokument mellan enheter","pnnnnnyynp",{ex:"Dropbox, Google Drive eller OneDrive: öppna dokument i skrivbordsprogrammet och webben, med ändringar på olika rader ihopslagna. Hela mappar synkroniseras bara mellan datorer, inte till webbappen eller en telefon",vs:"Bara Settings Sync",ob:"Obsidian Sync (kostar) eller valfri mappsynk",on:"OneDrive",lq:"Synk i betaversionen av 2.0"}],
+["Filer, synk och historik","Samarbete i realtid","pnyxnnnynp",{ex:"File > Collaborate: krypterat, med allas markörer, röstsamtal och skärmdelning. När ingen direkt anslutning är möjlig måste du köra ett eget relä, och webbappen har ingen delad terminal eller kanaler",zd:"Delade projekt och kanaler",vs:"Tillägget Live Share",on:"Delade anteckningsböcker",lq:"I betaversionen av 2.0"}],
+["Filer, synk och historik","Versionshistorik","pnpynnyypp",{ex:"Via git, och i synkroniserade mappar i 30 dagar: ett kommando gör en mapp till ett repo; ändringar sedan senaste committen, en fils historik och blame",zd:"Via git",vs:"Lokal historik i Timeline",ob:"Filåterställning; Sync sparar versioner",on:"Sidversioner",ty:"Från operativsystemet",lq:"Via git eller synk"}],
+["Filer, synk och historik","Krypterade anteckningar","yxnnnnpynp",{ex:"Lösenordsskyddade filer i age-formatet",np:"Insticksprogrammet NppCrypt",ob:"Sync är krypterad från ände till ände",on:"Lösenordsskyddade avsnitt",lq:"Krypterad synk i 2.0"}],
 
 ["Anpassning och tillgänglighet","Teman","yyyyypypyy",{nt:"Ljust och mörkt",on:"Ljust och mörkt"}],
-["Anpassning och tillgänglighet","Insticksprogram eller tillägg","yyyyynyppy",{on:"COM-tillägg, bara Windows-skrivbordet",ty:"Bara teman och CSS"}],
-["Anpassning och tillgänglighet","Ändra kortkommandon","yyyyynynpy",{ty:"Via konfigurationsfilen"}],
-["Anpassning och tillgänglighet","Översatt gränssnitt","yynynyyyyy",{ex:"Omkring 90 språk, Notepad++:s översättningar",zd:"Bara engelska",st:"Bara engelska"}],
-["Anpassning och tillgänglighet","Skärmläsare","pypynypypp",{}],
+["Anpassning och tillgänglighet","Insticksprogram eller tillägg","pypyynyppy",{ex:"Notepad++-insticksprogram i Windows, de flesta av Zeds tillägg, WebAssembly-insticksprogram och Lua-skript. Men det lever på andra redigerares kataloger: få insticksprogram är gjorda för NotepadEX självt, och VS Codes körs inte",on:"COM-tillägg, bara Windows-skrivbordet",ty:"Bara teman och CSS",zd:"Språk, teman, servrar och felsökare; tillägg kan inte lägga till paneler"}],
+["Anpassning och tillgänglighet","Ändra kortkommandon","yyyyynynpy",{ex:"Fönstret Kortkommandon, och tangentuppsättningar för VS Code, Sublime Text, JetBrains och Emacs",ty:"Via konfigurationsfilen"}],
+["Anpassning och tillgänglighet","Översatt gränssnitt","pynynyyyyy",{ex:"Notepad++:s menyer och dialogrutor på omkring 90 språk; mycket av det NotepadEX lägger till dem är på engelska",zd:"Bara engelska",st:"Bara engelska"}],
+["Anpassning och tillgänglighet","Skärmläsare","pypynypypp",{ex:"Byggt för hela dokumentet, dialogrutor, menyer och terminalen, och webbappen, men ingen som använder skärmläsare har bekräftat än hur bra det fungerar"}],
 ["Anpassning och tillgänglighet","Ikon i meddelandefältet","yynnnnnnnn",{}],
 ["Anpassning och tillgänglighet","Kommandoradsalternativ","yyyyynynpn",{ex:"Alla Notepad++:s växlar, plus --diff",ob:"CLI sedan 1.12"}],
 
-["Hjälp och integrationer","Onlinedokumentation med sökning","yyyyppyyyy",{ex:"notepadex.com/docs: 70 sidor med sökning, val av plattform och skärmbilder; engelska först, översättningar följer",np:"npp-user-manual.org",st:"Referenssidor utan sökruta",nt:"Artiklar på Microsoft Support"}],
-["Hjälp och integrationer","Dokumentation på många språk","ynnnnyyypn",{ex:"Engelska och 22 översättningar",np:"Bara engelska",zd:"Bara engelska",vs:"Bara engelska; gränssnittet är översatt",nt:"Microsoft Support på många språk",ob:"Hjälpen översatt av gemenskapen",on:"Microsoft Support på många språk",ty:"Engelska och kinesiska"}],
+["Hjälp och integrationer","Onlinedokumentation med sökning","yyyyppyyyy",{ex:"notepadex.com/docs: alla funktioner, med sökfält, innehållsförteckning på varje sida och plattformsväljare där Windows, macOS, Linux och webbappen skiljer sig",np:"npp-user-manual.org",st:"Referenssidor utan sökruta",nt:"Artiklar på Microsoft Support"}],
+["Hjälp och integrationer","Dokumentation på många språk","ynnnnyyypn",{ex:"Engelska och 22 översättningar; bara referenslistorna över kommandon, kortkommandon och inställningar finns enbart på engelska",np:"Bara engelska",zd:"Bara engelska",vs:"Bara engelska; gränssnittet är översatt",nt:"Microsoft Support på många språk",ob:"Hjälpen översatt av gemenskapen",on:"Microsoft Support på många språk",ty:"Engelska och kinesiska"}],
 ["Hjälp och integrationer","Rapportera ett problem från appen","ynyynynynn",{ex:"? > Submit Feedback... öppnar ett nytt GitHub-ärende med versionen ifylld; GitHub-ärenden är supporten",np:"Felsökningsinformation att klistra in i en rapport",zd:"Help > File Bug Report",vs:"Help > Report Issue",nt:"Skicka feedback, via Feedbackhubben",on:"Help > Feedback"}],
-["Hjälp och integrationer","Kopplingar till andra appar och tjänster","ynyynnxynx",{ex:"Inställningar > Integrations: Claude och sju andra MCP-klienter, GitHub Gist, webhooks för Slack, Discord, Mattermost och Google Chat, Dropbox; tilläggens kontextservrar",zd:"MCP-kontextservrar, AI-leverantörer och git-värdar",vs:"MCP-servrar och tillägg",ob:"Insticksprogram från gemenskapen",on:"Outlook, Teams och Power Automate",lq:"Insticksprogram"}],
+["Hjälp och integrationer","Kopplingar till andra appar och tjänster","pnpynnxynx",{ex:"MCP-klienter som Claude och Cursor, GitHub Gist, webhooks för Slack, Discord, Mattermost och Google Chat, och Dropbox, Google Drive och OneDrive; långt färre än VS Codes tillägg når",zd:"MCP-kontextservrar, AI-leverantörer och git-värdar",vs:"MCP-servrar och tillägg",ob:"Insticksprogram från gemenskapen",on:"Outlook, Teams och Power Automate",lq:"Insticksprogram"}],
 ];
 const R=M.map(([a,f,c,n],i)=>({i,a,f,c:[...c],n}));
 const cats=[...new Set(R.map(r=>r.a))];
@@ -298,10 +327,10 @@ const rank=[...tot].sort((a,b)=>b-a).indexOf(tot[0])+1;
 const lacks=R.filter(r=>r.c[0]!=="y"&&r.c.some((v,j)=>j&&v==="y")).length;
 const nr=R.filter(r=>r.a==="Anteckningar och dokument"),notesOnly=nr.filter(r=>r.c[0]==="n").length;
 document.getElementById("figs").innerHTML=[
- ["hi",`${Math.round(tot[0]*100)}%`,"av alla funktioner har NotepadEX inbyggt"],
+["hi",`${Math.round(tot[0]*100)}%`,"NotepadEX:s andel av listan, med delvisa funktioner som hälften"],
  ["",`${rank} av 10`,"dess placering enligt det måttet"],
  ["",R.length,"funktioner jämförda, i "+cats.length+" områden"],
- ["",lacks,"där en annan produkt har den och NotepadEX inte"],
+["",lacks,"där en annan produkt gör det bättre än NotepadEX"],
  ["",`${notesOnly} av ${nr.length}`,"funktioner för anteckningar och dokument som NotepadEX inte har"]
 ].map(([c,b,s])=>`<div class="fg ${c}"><b>${b}</b><span>${s}</span></div>`).join("");
 // heat grid
@@ -333,8 +362,8 @@ document.querySelectorAll("#heat button").forEach(b=>b.addEventListener("click",
  if(t)w.scrollTop=t.offsetTop-40}));
 sync();render();
 
-// gap register, updated on 23 December 2026 on develop after PR 380
-const D=[["np", "Visa och paneler", "Dockningshanterare", "p", "S", "Paneler från Notepad++-insticksprogram har egna dockor och kan inte dela docka med NotepadEX paneler.", ""], ["np", "Insticksprogram", "Notepad++:s API för insticksprogram", "p", "M", "De flesta insticksprogram fungerar, men de som ritar i Notepad++ egna fönster gör det kanske inte.", ""], ["zed", "Språkservrar", "Språkservrar i webbappen", "p", "L", "Även Python, skalskript, Vue, Svelte, Astro, Markdown, XML, GraphQL, Dockerfile, Prisma och Elm har servrar. C, C++, C#, Java, Go, Rust och ungefär 50 andra språk läses efter namn, utan typer: deras egna servrar kräver skrivbordsprogrammet, eftersom en webbläsare inte kan starta program.", ""], ["zed", "Tillägg", "Tilläggsdetaljer utöver de nio sorterna", "p", "M", "Kodavsnitt från tillägg visas än så länge bara i listan, och webbappen har inga tillägg.", ""], ["zed", "Redigering", "Grundläggande tangentmappningar och redigerare för dem", "p", "M", "Det finns tangentscheman från VS Code, Sublime Text, JetBrains och Emacs, men ett kortkommando kan inte begränsas till ett sammanhang.", ""], ["zed", "Redigering", "Redigeringsförslag och Copilot", "p", "L", "Kompletteringar från GitHub Copilot eller från Ollama-, Claude-, OpenAI- eller OpenRouter-modeller. Inga av Zeds egna förutsägelser.", ""], ["zed", "AI och samarbete", "Samarbete i realtid", "p", "XL", "Öppna dokument delas. Inga delade projekt, kanaler eller samtal, och ännu inget offentligt relä.", ""], ["zed", "Arbetsyta och gränssnitt", "Inställningsfiler och inställningsgränssnitt", "p", "M", "settings.json täcker redigeringsinställningarna; resten finns bara i Inställningar.", ""], ["zed", "Arbetsyta och gränssnitt", "Fjärrutveckling", "p", "M", "Felsökaren körs inte på servern eller i containern.", ""]];
+// gap register, updated on 30 December 2026 for v0.6.19
+const D=[["zed", "AI och samarbete", "Verktyg för den inbyggda agenten", "p", "L", "Den läser, söker i och redigerar filer. Den kan inte köra kommandon i en terminal, läsa språkservrarnas fel, öppna webbsidor eller starta andra agenter för en del av arbetet, och det finns ingen vy som följer den genom filerna. Externa agenter som Claude Code har egna verktyg, i skrivbordsprogrammet.", ""], ["zed", "Fjärrutveckling", "Servrar som kör Windows", "m", "L", "Fjärrmappar och utvecklingscontainrar kräver en server med Linux eller macOS.", ""], ["zed", "Felsökare", "Felsökningsadaptrar som följer med programmet", "p", "M", "Zed felsöker C, C++, Go, JavaScript, PHP, Python och Rust utan tillägg. I NotepadEX installeras först varje språks adapter som ett tillägg, och det finns ingen för Java.", ""], ["zed", "Språkservrar", "Språkservrar i webbappen", "p", "L", "Riktiga språkservrar för JavaScript och TypeScript, Python, skal, Vue, Svelte, Astro, JSON, CSS, HTML, XML, Markdown, YAML, TOML, GraphQL, Dockerfile, Prisma och Elm, över den öppnade mappen. C, C++, C#, Java, Go, Rust och omkring 50 andra språk läses efter namn, utan typer: deras egna servrar är program som ingen webbläsare kan starta.", ""], ["zed", "Tillägg", "Detaljer om tillägg", "p", "M", "Allt fungerar i skrivbordsprogrammet. I webbappen körs tilläggens språkservrar och kontextservrar när de bara behöver Node.js. De som är program för ett visst system, till exempel de skrivna i Rust eller Go, felsökningsadaptrar och grammatiker, som färglägger ett tilläggs språk, kräver skrivbordsprogrammet.", ""], ["zed", "AI och samarbete", "Samarbete i realtid", "p", "S", "Öppna dokument, projektmappar, en terminal och en skärm delas, med markörer och möjlighet att följa. Röstsamtal och kanaler med delade anteckningar. Webbappen gör detta via ditt eget relä, utom delning av terminal och kanaler. Ett offentligt relä är inte planerat.", ""]];
 const SL={m:"Saknas",p:"Delvis",s:"Stomme"};
 const rg=D.map(r=>({s:r[0],a:r[1],f:r[2],st:r[3],e:r[4],n:r[5],ev:r[6]}));
 let RF="";

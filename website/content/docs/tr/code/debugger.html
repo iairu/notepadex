@@ -19,20 +19,54 @@ description: Zed eklentilerinin hata ayıklama bağdaştırıcılarıyla Notepad
 
 <h2>Panel neleri gösterir</h2>
 <ul>
+<li><b>Threads</b>: programın her iş parçacığı ve duraklatılmış olup olmadığı. Çağrı yığınını ve değişkenlerini görmek için birine tıklayın; adım düğmeleri artık o iş parçacığını ilerletir.</li>
 <li><b>Call Stack</b>: bu satıra götüren fonksiyonlar; oraya gitmek için birine tıklayın.</li>
 <li><b>Variables</b>: yerel değişkenler ve değerleri; alanlara ve öğelere açılır.</li>
-<li><b>Breakpoints</b>: tüm kesme noktaları; gitmek ya da kaldırmak için.</li>
+<li><b>Breakpoints</b>: her kesme noktası; ona gidin, kapatın, düzenleyin ya da kaldırın.</li>
+<li><b>Stop on Exceptions</b>: programı duraklatan istisna türleri.</li>
 <li><b>Output</b>: programın ve bağdaştırıcının yazdıkları; duraklatılmış programda bir ifadeyi değerlendirmek için bir alanla birlikte.</li>
 </ul>
 
 <h2>İstisnalarda durma</h2>
-<p><b>Stop on Exceptions</b> altında, programın hangi tür istisnalarda duracağını işaretleyin; her bağdaştırıcı kendi türlerini sunar. Liste, bağdaştırıcı ilk kez başlatıldıktan sonra görünür ve seçiminiz sonraki oturumlar için saklanır.</p>
+<p><b>Stop on Exceptions</b> altında duraklanacak istisna türlerini işaretleyin. Her hata ayıklama bağdaştırıcısının kendi türleri vardır: debugpy fırlatılan, yakalanmayan ve kullanıcı kodunda yakalanmayan istisnaları sunar; gdb ise C++ istisnalarını fırlatıldığında, yeniden fırlatıldığında ya da yakalandığında. Bazıları bir koşul alır. Liste, bağdaştırıcı ilk kez başladığında görünür ve seçiminiz sonraki oturumlar için saklanır.</p>
+<p>Program durduğunda panel, bağdaştırıcı veriyorsa istisnanın türünü ve iletisini iş parçacıklarının üstünde gösterir.</p>
 
 <h2>Bir değeri değiştirme</h2>
-<p>Program duraklatılmışken <b>Variables</b> bölümünde veya Watch panelinde bir değere çift tıklayın, yenisini yazıp <kbd>Enter</kbd> tuşuna basın; <kbd>Esc</kbd> vazgeçer.</p>
+<p>Program duraklatılmışken <b>Variables</b> ya da <b>Watch</b> panelindeki bir değere çift tıklayın ya da kalem simgesine tıklayın. Yeni değeri programın dilinde yazacağınız gibi yazıp <kbd>Enter</kbd> tuşuna, vazgeçmek için <kbd>Esc</kbd> tuşuna basın. Program yeni değerle devam eder. Bağdaştırıcı değeri reddederse panel nedenini söyler.</p>
 
 <h2>Koşullar, günlük noktaları ve izlenen ifadeler</h2>
 <p><b>Edit Breakpoint</b>, bir kesme noktasına koşul, isabet sayısı veya durmak yerine yazılacak bir ileti verir. <b>Zed Extensions &gt; Debug &gt; Watch</b>, her duruşta değerlendirilen ifadelerin panelini açar.</p>
+
+<h2 id="value-changes">Bir değer değiştiğinde durma</h2>
+<p>Bir değeri neyin değiştirdiğini bulmak için programın size söylemesini sağlayın. Program duraklatılmışken <b>Watch</b> panelindeki bir değişkenin ya da ifadenin <b>…</b> menüsünü açıp <b>Pause When It Changes</b> seçin. <b>Continue</b> düğmesine basın; program değişiklik anında durur ve eski ile yeni değer çağrı yığınının üstünde görünür. Menüden değer okunduğunda durmasını da isteyebilirsiniz.</p>
+<p>Düzenleyicide bir ifade seçip <b>Zed Extensions &gt; Debug &gt; Pause When Selection Changes</b> komutunu kullanın. Bu kesme noktaları <b>Breakpoints</b> listesindedir, oradan kaldırılır ve oturumla birlikte sona erer.</p>
+<p>Hata ayıklama bağdaştırıcısının bunu desteklemesi gerekir: CodeLLDB ve GDB destekler, debugpy desteklemez. İşlemciler aynı anda yalnızca birkaç yeri, çoğu zaman dört yeri izler. Bir yerel değişkenin fonksiyonu döndüğünde kesme noktasını kaldırın, çünkü bellekte onun yerini başka değerler alır.</p>
+
+<h2 id="memory">Belleği görüntüleme</h2>
+<p><b>Zed Extensions &gt; Debug &gt; Memory</b> duraklatılmış programın baytlarını gösterir. <code>0x7ffe10</code>, <code>&amp;count</code> ya da <code>$sp</code> gibi bir adres veya ifade yazın ya da bir değişkenin <b>…</b> menüsünden <b>View Memory</b> seçin. İşaretçi, işaret ettiği yeri gösterir.</p>
+<ul>
+<li>Fare tekerleği, ok düğmeleri ya da klavye ile gezinin.</li>
+<li>Bir baytı tam sayı ve kayan noktalı sayı olarak okumak için tıklayın. Bağdaştırıcı belleğe yazabiliyorsa değiştirmek için iki onaltılık rakam yazın.</li>
+<li>Bir adımdan sonra değişen baytlar kırmızı olur. İfade her duruşta yeniden hesaplanır.</li>
+<li><code>??</code> okunamayan bellektir.</li>
+</ul>
+
+<h2 id="disassembly">Makine kodunu görüntüleme</h2>
+<p><b>Zed Extensions &gt; Debug &gt; Disassembly</b> programın duraklatıldığı yerin çevresindeki makine komutlarını, geldikleri kaynak satırlarıyla birlikte gösterir. Programı ve çağrı yığınında seçtiğiniz çerçeveyi izler. Başka bir yere bakmak için bir adres ya da fonksiyon adı yazın.</p>
+<ul>
+<li>Bir komutta kesme noktası koymak ya da kaldırmak için üzerine tıklayın.</li>
+<li><b>Step Over Instruction</b> ve <b>Step Into Instruction</b> bir satır yerine bir komut ilerler.</li>
+<li>Yazmaçlar <b>Variables</b> altındadır.</li>
+</ul>
+<p>Bellek ve makine kodu için CodeLLDB ya da GDB gibi yerel programlara yönelik bir bağdaştırıcı gerekir.</p>
+
+<h2 id="elsewhere">Sunucuda, kapsayıcıda ya da WSL'de hata ayıklama</h2>
+<p>Proje SSH üzerinden, bir <a href="/docs/code/dev-containers/">geliştirme kapsayıcısında</a> ya da <a href="/docs/code/wsl/">WSL</a> içinde açılmış bir klasörse hata ayıklayıcı aynı şekilde çalışır; bağdaştırıcı ve programınız orada çalışır. Kesme noktaları, çağrı yığını ve çıktı düzenleyicide gördüğünüz dosyalara aittir.</p>
+<ul>
+<li>Senaryolar oradaki klasörün <code>.zed/debug.json</code> ve <code>.vscode/launch.json</code> dosyalarından okunur ve derleme görevleri orada çalışır.</li>
+<li>NotepadEX'in indirdiği bağdaştırıcı ilk seferde sunucudaki <code>~/.cache/notepadex</code> klasörüne kopyalanır. Bağdaştırıcının ihtiyaç duyduğu Python ya da Node.js gibi şeyler orada yüklü olmalıdır.</li>
+<li>Güvenlik duvarında hiçbir şey açmanız gerekmez: her şey SSH bağlantısından geçer.</li>
+</ul>
 
 <p>Komutlar palette <b>Debug: …</b> olarak da bulunur ve Kısayol Eşleyici'de tuş atanabilir; örneğin kesme noktaları için <kbd>F9</kbd>, adım adım ilerlemek için <kbd>F10</kbd> ve <kbd>F11</kbd>.</p>
 <div class="callout"><p>Hata ayıklayıcı masaüstü programını gerektirir. Bir bağdaştırıcının yapamadığı şeyler, örneğin değer değiştirme, sunulmaz.</p></div>

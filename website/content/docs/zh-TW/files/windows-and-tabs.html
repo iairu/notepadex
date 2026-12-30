@@ -11,8 +11,11 @@ description: 把頁籤拖出 NotepadEX 即可在新視窗中開啟或移到另�
 <div class="os">
 <div data-os="windows,mac,linux" data-label="桌面版">
 <ul>
-<li>把頁籤從頁籤列拖出來，放到任何 NotepadEX 視窗以外的地方：它會在你放下的位置以新視窗開啟。</li>
-<li>如果改放到另一個 NotepadEX 視窗上，它就會移到那個視窗中。</li>
+<li>不按任何按鍵用滑鼠左鍵拖曳頁籤，放到 NotepadEX 視窗之外：它會在放下的位置開啟新視窗。</li>
+<li>放到編輯器中央也會開新視窗，視窗最大化時同樣可用。放開前會出現標示 <b>New window</b> 的外框。靠近編輯器邊緣則改以<a href="/docs/editing/tabs-and-views/">分割檢視</a>開啟。</li>
+<li>放到另一個 NotepadEX 視窗上，它會移入該視窗：放在其頁籤列兩個頁籤之間、某個檢視中，或邊緣的新檢視。該視窗會亮起頁籤的落點。</li>
+<li>若要合併兩個視窗，把其中一個的頁籤拖到另一個。最後一個頁籤離開時視窗關閉。</li>
+<li>拖曳中按 <kbd>Esc</kbd> 讓頁籤留在原處。</li>
 <li>無論哪一種方式，文件都會保留未儲存的變更：過程中不會儲存，也不會遺失任何內容。</li>
 <li>也可以和 Notepad++ 一樣，在頁籤上按右鍵，選擇 <b>文件移至 &gt; 移到新執行個體</b> 或 <b>在新執行個體開啟</b>。</li>
 <li>執行 <code>notepadex --new-window</code>（或 <code>-multiInst</code>），即可從終端機開啟新視窗。</li>
@@ -20,10 +23,16 @@ description: 把頁籤拖出 NotepadEX 即可在新視窗中開啟或移到另�
 <p>每個視窗都有自己的頁籤和自己的工作階段，而且視窗可以<a href="/docs/sync/synced-sessions/">在你的各台裝置之間同步</a>。</p>
 </div><!-- /panel -->
 <div data-os="web" data-label="網頁版">
-<p>網頁版只有一個視窗，所以拖曳頁籤只會把它移到頁籤列中的其他位置。如果需要第二個視窗，請在另一個瀏覽器頁籤中開啟網頁版。</p>
+<p>網頁版只有一個視窗，因此拖曳頁籤是移到頁籤列的其他位置或分割檢視。要第二個視窗，請在另一個瀏覽器頁籤開啟網頁版。</p>
 </div><!-- /panel -->
 </div><!-- /os -->
 <p>如果要在同一個視窗中顯示兩份文件，請改用第二個檢視：在頁籤上按右鍵，選擇 <b>文件移至 &gt; 移動至另一檢視</b> 或 <b>同步顯示於另一檢視</b>。請參閱<a href="/docs/editing/tabs-and-views/">頁籤與檢視</a>。</p>
+
+<h2 id="sleeping-tabs">休眠頁籤</h2>
+<p>在桌面版應用程式中，10 分鐘未顯示的頁籤會進入休眠：文字在記憶體中壓縮，讓大量大型檔案佔用更少。按一下頁籤即恢復，游標、書籤、摺疊和復原步驟都在。不會為此重新讀取檔案。</p>
+<p>當所有頁籤合計超過約 256 MB 時，頁籤會提早休眠：最久沒看的最先。圖片、PDF、繪圖和記錄也會釋放記憶體，再開啟時回到原位置。</p>
+<p>當電腦本身記憶體不足時，頁籤一分鐘後休眠，內建 AI、聽寫和文字辨識的模型會卸載，直到你再次使用。記憶體幾乎用盡時，所有看不到的頁籤立即休眠。</p>
+<p>有未儲存變更的頁籤保持文字載入，除非文字很長且電腦記憶體幾乎用盡。此時也會壓縮，且不會遺失任何內容。要變更時間或上限，或關閉它們，請在 <a href="/docs/customize/settings-json/">settings.json</a> 中設定 <code>sleep_tabs_after</code> 和 <code>tabs_memory_limit</code>。</p>
 
 <h2 id="panels">面板</h2>
 <p>檢視選單中的面板（資料夾工作區、文件清單、文件導覽、函式清單、專案面板、剪貼簿紀錄、字元面板），以及 NotepadEX 新增的面板（Git、Markdown Preview、終端機、搜尋結果），停駐方式全都相同。</p>
@@ -42,3 +51,17 @@ description: 把頁籤拖出 NotepadEX 即可在新視窗中開啟或移到另�
 <p>取消固定的面板會以獨立視窗浮動在編輯器上方，你可以移動它並調整大小。從它的 ▾ 選單，或把它拖曳到邊緣，就能再次停駐。</p>
 <figure><img src="/docs-img/panels-floating.webp" alt="浮動在編輯器上方的 Git 面板和終端機"><figcaption>浮動面板。</figcaption></figure>
 <p>停駐在同一側的面板會共用該側，並在底部為每個面板顯示一個頁籤。每個面板的位置都會被記住，下次啟動時沿用。</p>
+<h3 id="panels-by-keyboard">用鍵盤操作面板</h3>
+<p>擁有鍵盤焦點的面板標題上方有橘色線，如同作用中的頁籤。此時頁籤的線呈淡色。</p>
+<table>
+<thead><tr><th>按鍵</th><th>作用</th></tr></thead>
+<tbody>
+<tr><td><kbd>F6</kbd>, <kbd>Shift+F6</kbd></td><td>前往下一個或上一個面板，以及回到文字</td></tr>
+<tr><td><kbd>Ctrl+Shift+F6</kbd></td><td>前往同一側共用位置的下一個面板頁籤</td></tr>
+<tr><td><kbd>Tab</kbd>、方向鍵</td><td>在面板的按鈕、欄位和列之間移動</td></tr>
+<tr><td><kbd>Esc</kbd></td><td>回到文字</td></tr>
+<tr><td><kbd>Ctrl+F6</kbd></td><td>移動面板或調整大小</td></tr>
+</tbody>
+</table>
+<p>按 <kbd>Ctrl+F6</kbd> 後，方向鍵將面板停駐在該側，<kbd>Shift</kbd> 加方向鍵調整大小，<kbd data-fixed="">Space</kbd> 使其浮動，<kbd>Ctrl</kbd> 加方向鍵移動浮動面板，<kbd>Tab</kbd> 將它與該側其他面板並列。<kbd>Enter</kbd> 保留新位置，<kbd>Esc</kbd> 全部還原。操作時畫面上會顯示這些按鍵。</p>
+<p>相同步驟也在 <b>檢視 &gt; Panels</b> 和命令選擇區中，每個都可在<a href="/docs/customize/keyboard-shortcuts/">快速鍵對映表</a>中指定按鍵。</p>

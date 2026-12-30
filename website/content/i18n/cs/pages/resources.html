@@ -1,15 +1,15 @@
 title: Zdroje
-summary: Zdroje k NotepadEX: licence GPL-3.0, zdrojový kód, ověření vydání, manuál značky a stav pluginů, překladů a souborů UDL.
+summary: Zdroje k NotepadEX: licence GPL-3.0, zdrojový kód, ověření vydání, brand book a kde najít pluginy, překlady a soubory UDL.
 seotitle: Zdroje NotepadEX: licence, zdrojový kód, pluginy
-updated: 2026-12-08
+updated: 2026-12-30
 ---
 <h1 class="title">Zdroje</h1>
 
 <h2 class="heading sub">Oprávnění k používání NotepadEX</h2>
-<p>K používání NotepadEX nepotřebujete žádné svolení. Nainstalujte ho na tolik počítačů, kolik chcete, doma i v práci, včetně komerčního použití. NotepadEX je svobodný software pod licencí <a href="{{repo}}/blob/main/LICENSE">GNU General Public License, verze 3</a>, stejnou licencí jako Notepad++, ze kterého vychází.</p>
+<p>K používání NotepadEX nepotřebujete žádné povolení. Nainstalujte ho na kolik počítačů chcete, doma nebo v práci, i ke komerčnímu použití. NotepadEX je svobodný software pod <a href="{{repo}}/blob/main/LICENSE">GNU General Public License, verze 3 nebo novější</a>. Vychází z Notepad++ (GPL verze 3) a ze Zed prostřednictvím forku zedex (GPL verze 3 nebo novější, s několika knihovními crates pod Apache License 2.0, které jsou s GPL kompatibilní) a používá z nich kód. Soubor s licencí obsahuje podmínky obou projektů. <a href="/terms/">Podmínky služby</a> vysvětlují srozumitelně, co to znamená pro vás a pro to, čím přispějete.</p>
 
 <h2 class="heading sub">Přístup k repozitáři se zdrojovým kódem</h2>
-<p>Zdrojový kód je na GitHubu: <a href="{{repo}}">iairu/notepadex</a>. Pull requesty se kontrolují automaticky: formátování, Clippy s varováními jako chybami, testy a sestavení vydání pro Windows. <a href="{{repo}}#contributing">README</a> popisuje, jak spustit stejné kontroly, než změnu pošlete.</p>
+<p>Zdrojový kód je na GitHubu: <a href="{{repo}}">iairu/notepadex</a>. Změnu může poslat každý: <a href="{{repo}}/blob/develop/CONTRIBUTING.md">CONTRIBUTING.md</a> říká jak a které kontroly nejdřív spustit.</p>
 
 <h2 class="heading sub">Starší vydání</h2>
 <p>Aktuální verze je <a href="{{latest}}">{{version}}</a>. Každé vydání zůstává dostupné na <a href="{{repo}}/releases">stránce vydání na GitHubu</a> a v <a href="/downloads/">seznamu ke stažení</a>.</p>
@@ -17,19 +17,19 @@ updated: 2026-12-08
 <h2 class="heading sub">Ověření vydání</h2>
 <p>Každý soubor vydání, instalátor i zip, má vedle sebe soubor <code>.sha256</code>. Po stažení obou porovnejte otisk v PowerShellu:</p>
 <pre><code>Get-FileHash .\NotepadEX-&lt;version&gt;-windows-x64.zip -Algorithm SHA256</code></pre>
-<p>Výstup musí odpovídat obsahu souboru <code>.sha256</code>. Vydání zatím nejsou digitálně podepsaná a zatím neexistuje ani klíč GPG pro vydání.</p>
+<p>Výstup se musí shodovat s obsahem souboru <code>.sha256</code>. I ten je podepsaný: <a href="/code-signing-policy/#check">zásady podepisování kódu</a> říkají, jak ho zkontrolovat. Samotné balíčky zatím podepsané nejsou.</p>
 
 <h2 class="heading sub">Binární překlady</h2>
-<p>Zatím nepřevedeno. NotepadEX bude číst klasický formát lokalizačních souborů, takže existující překlad bude fungovat dál.</p>
+<p>Menu, dialogy a zprávy jsou k dispozici asi v 90 jazycích díky překladům z Notepad++. <a href="/docs/customize/interface-language/">Jazyk rozhraní</a> říká, jak ho změnit.</p>
 
 <h2 class="heading sub">Pluginy</h2>
-<p>Pluginy zatím nejsou převedené. Podpora pluginů je součástí portu. Nezávisle na tom instaluje menu Zed Extensions rozšíření z registru rozšíření Zed: motivy, jazyky a úryvky.</p>
+<p>NotepadEX spouští <a href="/docs/extensions/notepad-plus-plus-plugins/">pluginy Notepad++</a> ve Windows, <a href="/docs/extensions/zed-extensions/">rozšíření Zed</a> na každém systému a <a href="/docs/extensions/notepadex-plugins/">vlastní pluginy</a>, které jsou drženy stranou od vašich souborů. Drobné úkoly mohou být <a href="/docs/extensions/lua-scripts/">skripty Lua</a>.</p>
 
 <h2 class="heading sub">Soubory uživatelem definovaných syntaxí</h2>
-<p>Zatím nepřevedeno. NotepadEX bude číst existující soubory uživatelem definovaných syntaxí tak, jak jsou. Dokumentaci najdete v <a href="/online-help/">Nápovědě online</a>.</p>
+<p>NotepadEX čte existující <a href="/docs/code/user-defined-languages/">soubory uživatelem definovaných syntaxí</a> tak, jak jsou, a vlastní ukládá ve stejném formátu.</p>
 
 <h2 class="heading sub">Náhrada Poznámkového bloku</h2>
-<p>Zatím není k dispozici. Instalátor umí nastavit NotepadEX pro otevírání souborů .md a .txt. Nahrazení samotného Poznámkového bloku Windows bude popsáno s prvním vydáním.</p>
+<p>Instalátor může nastavit, aby NotepadEX otevíral soubory .md a .txt, a <strong>Volby &gt; Asociovat se soubory</strong> přidá další typy. Samotný Poznámkový blok Windows nenahrazuje.</p>
 
 <h2 class="heading sub">Manuál značky a logo</h2>
 <p>Logo, paleta NotepadEX a pravidla jejich použití jsou v <a href="/brand/">manuálu značky</a>. Logo ve formátech SVG, PNG a ICO si stáhněte ze stránky <a href="/brand/downloads/">souborů loga</a>. Kombinaci loga a názvu používejte všude, kde se projekt objevuje jménem.</p>

@@ -29,7 +29,7 @@ const QUICK: usize = 150;
 const HANGS: Duration = Duration::from_secs(if cfg!(debug_assertions) { 60 } else { 15 });
 /// The stack of the threads that open files is 2 MB. Unoptimized code needs
 /// several times more for the same work.
-const STACK: usize = if cfg!(debug_assertions) {
+pub(crate) const STACK: usize = if cfg!(debug_assertions) {
     16 << 20
 } else {
     2 << 20
@@ -41,10 +41,13 @@ type Make = Box<dyn Fn(&mut Rng) -> Vec<u8> + Sync>;
 
 /// One reader of files.
 pub struct Reader {
-    name: &'static str,
-    samples: Vec<Vec<u8>>,
+    pub(crate) name: &'static str,
+    pub(crate) samples: Vec<Vec<u8>>,
     make: Option<Make>,
-    read: fn(&[u8]) -> bool,
+    /// How to take a .zip apart and put it together, for fuzz.rs.
+    #[cfg(nex_fuzz)]
+    pub(crate) zip: Option<(fn(&[u8]) -> Parts, fn(&Parts) -> Vec<u8>)>,
+    pub(crate) read: fn(&[u8]) -> bool,
 }
 
 impl Reader {
@@ -55,6 +58,8 @@ impl Reader {
             name,
             samples,
             make: None,
+            #[cfg(nex_fuzz)]
+            zip: None,
             read,
         }
     }
@@ -70,6 +75,8 @@ impl Reader {
         let from = sample.clone();
         Reader {
             make: Some(Box::new(move |rng| zip_parts(&from, unpack, pack, rng))),
+            #[cfg(nex_fuzz)]
+            zip: Some((unpack, pack)),
             ..Reader::new(name, vec![sample], read)
         }
     }
@@ -93,7 +100,7 @@ impl Reader {
     }
 }
 
-fn number(name: &str) -> Option<u64> {
+pub(crate) fn number(name: &str) -> Option<u64> {
     std::env::var(name).ok()?.trim().parse().ok()
 }
 
@@ -101,7 +108,7 @@ fn wanted(reader: &Reader) -> bool {
     std::env::var("NEX_DAMAGED_ONLY").map_or(true, |only| reader.name.contains(only.trim()))
 }
 
-fn folder() -> PathBuf {
+pub(crate) fn folder() -> PathBuf {
     std::env::var_os("NEX_DAMAGED_DIR").map_or_else(
         || std::env::temp_dir().join("notepadex-damaged"),
         PathBuf::from,
@@ -137,8 +144,14 @@ pub fn run(readers: &[Reader], args: &[&str]) -> Result<(), String> {
         return Err("no reader has this name".into());
     }
     if let Some(file) = std::env::var_os("NEX_DAMAGED_FILE") {
-        let [reader] = wanted[..] else {
-            return Err("NEX_DAMAGED_ONLY has to name one reader".into());
+        // (json is also in the name of session-json)
+        let only = std::env::var("NEX_DAMAGED_ONLY").unwrap_or_default();
+        let reader = match wanted[..] {
+            [reader] => reader,
+            _ => *wanted
+                .iter()
+                .find(|r| r.name == only.trim())
+                .ok_or("NEX_DAMAGED_ONLY has to name one reader")?,
         };
         let bytes = std::fs::read(&file).map_err(|e| e.to_string())?;
         let read = || println!("understood: {}", (reader.read)(&bytes));
@@ -158,6 +171,9 @@ pub fn run(readers: &[Reader], args: &[&str]) -> Result<(), String> {
         for _ in 0..workers.min(wanted.len()) {
             scope.spawn(|| {
                 while let Some(reader) = wanted.get(next.fetch_add(1, Ordering::Relaxed)) {
+                    #[cfg(nex_fuzz)]
+                    let (line, mut found) = crate::fuzz::watch(reader, args, &folder);
+                    #[cfg(not(nex_fuzz))]
                     let (line, mut found) = watch(reader, args, &folder);
                     println!("{line}");
                     failures.lock().unwrap().append(&mut found);
@@ -179,6 +195,7 @@ pub fn run(readers: &[Reader], args: &[&str]) -> Result<(), String> {
 }
 
 /// Runs the processes of one reader. A line about it, and its failures.
+#[cfg_attr(nex_fuzz, allow(dead_code))]
 fn watch(reader: &Reader, args: &[&str], folder: &Path) -> (String, Vec<String>) {
     let start = Instant::now();
     let seconds = number("NEX_DAMAGED_SECONDS");
@@ -235,6 +252,8 @@ fn watch(reader: &Reader, args: &[&str], folder: &Path) -> (String, Vec<String>)
         let why = said
             .lines()
             .find(|l| l.contains("overflow") || l.contains("allocation") || l.contains("hangs"))
+            // (a panic during a panic, for example)
+            .or_else(|| said.lines().rfind(|l| !l.trim().is_empty()))
             .unwrap_or("");
         failures.insert(format!(
             "{}: the process ended ({}) {why} [{file}]",
@@ -255,22 +274,14 @@ fn watch(reader: &Reader, args: &[&str], folder: &Path) -> (String, Vec<String>)
     (line, failures.into_iter().collect())
 }
 
-fn current(name: &str) -> String {
+pub(crate) fn current(name: &str) -> String {
     format!("{name}-current")
 }
 
-/// Does the work of a process that [`run`] started; false in another one.
-pub fn child(readers: &[Reader]) -> bool {
-    let Ok(name) = std::env::var("NEX_DAMAGED_CHILD") else {
-        return false;
-    };
-    let reader = readers.iter().find(|r| r.name == name).expect("a reader");
-    let from = number("NEX_DAMAGED_FROM").unwrap_or(0) as usize;
-    let seed = number("NEX_DAMAGED_SEED").unwrap_or(0);
-    let time = number("NEX_DAMAGED_SECONDS").map(Duration::from_secs);
-    let folder = folder();
+static PANIC: Mutex<String> = Mutex::new(String::new());
 
-    static PANIC: Mutex<String> = Mutex::new(String::new());
+/// Remembers where a panic was and what it said, instead of printing it.
+pub(crate) fn note_panics() {
     std::panic::set_hook(Box::new(|info| {
         let place = info.location().map_or(String::new(), |l| l.to_string());
         let message = info
@@ -281,7 +292,36 @@ pub fn child(readers: &[Reader]) -> bool {
         let text = format!("{}: {message}", short(&place));
         *PANIC.lock().unwrap_or_else(|e| e.into_inner()) = text;
     }));
+}
 
+/// The last panic: its place, `: ` and its message.
+pub(crate) fn panic_noted() -> String {
+    PANIC.lock().unwrap_or_else(|e| e.into_inner()).clone()
+}
+
+/// Does the work of a process that [`run`] started; false in another one.
+pub fn child(readers: &[Reader]) -> bool {
+    let Ok(name) = std::env::var("NEX_DAMAGED_CHILD") else {
+        return false;
+    };
+    let reader = readers.iter().find(|r| r.name == name).expect("a reader");
+    #[cfg(nex_fuzz)]
+    crate::fuzz::child(reader);
+    #[cfg(not(nex_fuzz))]
+    damaged(reader);
+    #[cfg(not(nex_fuzz))]
+    true
+}
+
+/// Gives `reader` damaged files, in the process that [`watch`] started.
+#[cfg_attr(nex_fuzz, allow(dead_code))]
+fn damaged(reader: &Reader) {
+    let from = number("NEX_DAMAGED_FROM").unwrap_or(0) as usize;
+    let seed = number("NEX_DAMAGED_SEED").unwrap_or(0);
+    let time = number("NEX_DAMAGED_SECONDS").map(Duration::from_secs);
+    let folder = folder();
+
+    note_panics();
     let (send, results) = channel::<()>();
     let (work, files) = channel::<Vec<u8>>();
     std::thread::scope(|scope| {
@@ -308,7 +348,7 @@ pub fn child(readers: &[Reader]) -> bool {
                     }
                     Ok(false) => {}
                     Err(_) => {
-                        let what = PANIC.lock().unwrap_or_else(|e| e.into_inner()).clone();
+                        let what = panic_noted();
                         let place = what.split(": ").next().unwrap_or("").to_string();
                         if seen.insert(place) {
                             let file = format!("{}-{i}", reader.name);
@@ -357,7 +397,6 @@ pub fn child(readers: &[Reader]) -> bool {
         drop(work);
     });
     println!("@done 1");
-    true
 }
 
 /// `path` without the folders before the crate.

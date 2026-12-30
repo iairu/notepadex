@@ -347,21 +347,41 @@ pub fn read(wasm: &[u8]) -> Result<Manifest, String> {
     Manifest::parse(toml)
 }
 
-/// The custom section `name` of a core WebAssembly module.
-fn section<'a>(wasm: &'a [u8], name: &str) -> Result<Option<&'a [u8]>, String> {
-    /// An unsigned LEB128 number of 32 bits.
-    fn number(b: &mut &[u8]) -> Option<usize> {
-        let mut out = 0u64;
-        for shift in (0..35).step_by(7) {
-            let (&first, rest) = b.split_first()?;
-            *b = rest;
-            out |= u64::from(first & 0x7F) << shift;
-            if first & 0x80 == 0 {
-                return u32::try_from(out).ok().map(|n| n as usize);
-            }
+const DAMAGED: &str = "The WebAssembly file is damaged.";
+
+/// An unsigned LEB128 number of up to 64 bits.
+fn number(b: &mut &[u8]) -> Result<u64, String> {
+    let mut out = 0;
+    for shift in (0..70).step_by(7) {
+        let (&first, rest) = b.split_first().ok_or(DAMAGED)?;
+        *b = rest;
+        out |= u64::from(first & 0x7F).checked_shl(shift).unwrap_or(0);
+        if first & 0x80 == 0 {
+            return Ok(out);
         }
-        None
     }
+    Err(DAMAGED.into())
+}
+
+/// Cuts as many bytes off `b` as the number before them says.
+fn sized<'a>(b: &mut &'a [u8]) -> Result<&'a [u8], String> {
+    let len = usize::try_from(number(b)?).map_err(|_| DAMAGED)?;
+    let (here, rest) = b.split_at_checked(len).ok_or(DAMAGED)?;
+    *b = rest;
+    Ok(here)
+}
+
+/// The next section of what is left of a module: its number and content.
+fn next_section<'a>(rest: &mut &'a [u8]) -> Result<Option<(u8, &'a [u8])>, String> {
+    let Some((&id, b)) = rest.split_first() else {
+        return Ok(None);
+    };
+    *rest = b;
+    Ok(Some((id, sized(rest)?)))
+}
+
+/// The sections of a core WebAssembly module.
+fn sections(wasm: &[u8]) -> Result<&[u8], String> {
     if wasm.starts_with(b"\0asm\x0D\0\x01\0") {
         return Err(
             "This is a WebAssembly component. NotepadEX plugins are core modules: \
@@ -369,23 +389,67 @@ fn section<'a>(wasm: &'a [u8], name: &str) -> Result<Option<&'a [u8]>, String> {
                 .into(),
         );
     }
-    let mut rest = wasm
-        .strip_prefix(b"\0asm\x01\0\0\0")
-        .ok_or("This is not a WebAssembly file.")?;
-    let broken = "The WebAssembly file is damaged.";
-    while let Some((&id, mut b)) = rest.split_first() {
-        let len = number(&mut b).ok_or(broken)?;
-        let mut body = b.get(..len).ok_or(broken)?;
-        rest = &b[len..];
-        if id == 0 {
-            let n = number(&mut body).ok_or(broken)?;
-            let here = body.get(..n).ok_or(broken)?;
-            if here == name.as_bytes() {
-                return Ok(Some(&body[n..]));
-            }
+    wasm.strip_prefix(b"\0asm\x01\0\0\0")
+        .ok_or_else(|| "This is not a WebAssembly file.".into())
+}
+
+/// The custom section `name` of a core WebAssembly module.
+fn section<'a>(wasm: &'a [u8], name: &str) -> Result<Option<&'a [u8]>, String> {
+    let mut rest = sections(wasm)?;
+    while let Some((id, mut body)) = next_section(&mut rest)? {
+        if id == 0 && sized(&mut body)? == name.as_bytes() {
+            return Ok(Some(body));
         }
     }
     Ok(None)
+}
+
+/// The module with a memory that grows to `bytes` at most, for a browser,
+/// which has no other way to limit it.
+pub fn limit_memory(wasm: &[u8], bytes: u64) -> Result<Vec<u8>, String> {
+    fn write(mut n: u64, out: &mut Vec<u8>) {
+        while n > 0x7F {
+            out.push(n as u8 | 0x80);
+            n >>= 7;
+        }
+        out.push(n as u8);
+    }
+    const MEMORY: u8 = 5;
+    const HAS_MAX: u64 = 1;
+    let pages = bytes / 65536;
+    let mut out = wasm[..wasm.len() - sections(wasm)?.len()].to_vec();
+    let mut rest = sections(wasm)?;
+    while let Some((id, mut body)) = next_section(&mut rest)? {
+        let mut limited = Vec::new();
+        if id == MEMORY && number(&mut body)? == 1 {
+            let flags = number(&mut body)?;
+            // shared, 64 bits wide or with pages of another size
+            if flags > HAS_MAX {
+                return Err("It has a kind of memory that plugins cannot have.".into());
+            }
+            let min = number(&mut body)?;
+            let max = match flags {
+                HAS_MAX => number(&mut body)?.min(pages),
+                _ => pages,
+            };
+            if min > max {
+                return Err(format!(
+                    "It asks for more than {} MB of memory.",
+                    bytes >> 20
+                ));
+            }
+            limited.extend([1, HAS_MAX as u8]);
+            write(min, &mut limited);
+            write(max, &mut limited);
+            body = &limited;
+        } else if id == MEMORY {
+            return Err("A plugin has one memory.".into());
+        }
+        out.push(id);
+        write(body.len() as u64, &mut out);
+        out.extend(body);
+    }
+    Ok(out)
 }
 
 #[cfg(test)]
@@ -494,5 +558,27 @@ max = 9
         assert!(read(b"\0asm\x01\0\0\0")
             .unwrap_err()
             .contains("no manifest"));
+    }
+    #[test]
+    fn a_memory_is_limited() {
+        let module = |memory: &[u8]| {
+            let mut wasm = b"\0asm\x01\0\0\0\0\x03\x01x\x07\x05".to_vec();
+            wasm.push(memory.len() as u8);
+            wasm.extend(memory);
+            // another section after it
+            wasm.extend([7, 1, 0]);
+            wasm
+        };
+        let limit = |memory: &[u8]| limit_memory(&module(memory), 256 << 20);
+        // 17 pages: no maximum, a larger one (65536), a smaller one
+        let limited = module(&[1, 1, 17, 0x80, 0x20]);
+        assert_eq!(limit(&[1, 0, 17]).unwrap(), limited);
+        assert_eq!(limit(&[1, 1, 17, 0x80, 0x80, 4]).unwrap(), limited);
+        assert_eq!(limit(&[1, 1, 17, 20]).unwrap(), module(&[1, 1, 17, 20]));
+        // 4097 pages from the start
+        assert!(limit(&[1, 0, 0x81, 0x20]).unwrap_err().contains("256 MB"));
+        assert!(limit(&[1, 3, 1, 2]).is_err());
+        assert!(limit(&[2, 0, 1, 0, 1]).is_err());
+        assert!(limit(&[1, 0]).unwrap_err().contains("damaged"));
     }
 }

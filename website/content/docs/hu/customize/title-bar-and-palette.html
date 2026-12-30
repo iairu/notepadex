@@ -7,7 +7,7 @@ description: A parancspalettával (Ctrl+Shift+P) bármely parancsot futtathat, b
 <figure><img src="/docs-img/title-bar.webp" alt="A NotepadEX címsora bal oldalon a logóval, középen a fájlnevet mutató keresőmezővel, jobb oldalon az ablakgombokkal"><figcaption>A NotepadEX címsora.</figcaption></figure>
 
 <h2 id="palette">A parancspaletta</h2>
-<p>Nyomja meg a <kbd>Ctrl+Shift+P</kbd> billentyűket (Macen <kbd>Cmd+Shift+P</kbd>), vagy kattintson a címsor keresőmezőjébe. Az első begépelt karakter választja ki, mit csinál a paletta:</p>
+<p>Nyomja meg a(z) <kbd data-fixed="">Ctrl+Shift+P</kbd> billentyűket (Macen <kbd>Cmd+Shift+P</kbd>), vagy kattintson a címsorban lévő keresőmezőbe. Az első beírt karakter dönti el, mit csinál a paletta:</p>
 <table>
 <thead><tr><th>Begépelve</th><th>Mire való</th></tr></thead>
 <tbody>
@@ -22,6 +22,7 @@ description: A parancspalettával (Ctrl+Shift+P) bármely parancsot futtathat, b
 </tbody>
 </table>
 <p>A <kbd>Ctrl+Shift+P</kbd> már begépelt <code>&gt;</code> jellel nyitja meg. A parancsok a menüútvonalukkal együtt jelennek meg, így a <code>&gt;view wrap</code> megtalálja a <b>View: Word wrap</b> parancsot.</p>
+<p>A paletta minden listája ugyanúgy van rendezve: a legtöbbet az számít, mennyire egyezik a találat a beírttal, aztán hogy korábban mit használt (a legutóbbi és leggyakoribb elöl), végül a fontosság. A gyakori parancsok, például a(z) <b>File: Save</b>, a ritkák előtt jönnek, a beállítások és a helyi menü elemei utoljára. Gépelés előtt a(z) <code>&gt;</code> a nemrég használt, majd a gyakori parancsokat sorolja fel. A NotepadEX megjegyzi őket indítások között, a webalkalmazásban viszont csak az oldal bezárásáig.</p>
 <figure><img src="/docs-img/system-title-bar.webp" alt="A parancspaletta begépelt syn szöveggel, a Syntax Highlighting: Toggle, a View: Synchronize Vertical Scrolling és más egyező parancsok listájával"><figcaption>A <code>syn</code> szövegnek megfelelő parancsok.</figcaption></figure>
 <figure><img src="/docs-img/help-about-palette.webp" alt="A parancspaletta begépelt help: about szöveggel, az About NotepadEX, About Notepad++ és About Zed elemekkel"><figcaption>Minden menüelem ott van, egészen a Névjegy ablakokig.</figcaption></figure>
 <p>A beállítások <b>Preferences: Page: setting</b> formában jelennek meg; ha kiválaszt egyet, a Gépház annál a vezérlőnél nyílik meg. Lásd: <a href="/docs/customize/preferences/#find">Beállítás megkeresése</a>.</p>
@@ -31,5 +32,6 @@ description: A parancspalettával (Ctrl+Shift+P) bármely parancsot futtathat, b
 <ul>
 <li><b>Use the system's title bar</b>: a címet, a keretet és a gombokat a Windows, a macOS vagy a linuxos asztali környezete rajzolja a NotepadEX helyett. A paletta ekkor is elérhető a <kbd>Ctrl+Shift+P</kbd> billentyűkkel.</li>
 <li><b>Command Palette: Disable</b>: a <kbd>Ctrl+Shift+P</kbd> és a címsor keresőmezője többé nem nyitja meg a palettát, a <kbd>Ctrl+Shift+P</kbd> pedig visszakerül a Notepad++ <b>Makró &gt; Lejátszás</b> parancsához. A Go to Symbol és a Slash Commands megtartja a listáját, és minden parancs a menükben marad.</li>
+<li><b>Command Palette: Move to an icon in the title bar</b>: a keresőmező helyett az ablakgomboktól balra lévő nagyító nyitja meg a palettát, a címsor közepe pedig csak a címet mutatja.</li>
 </ul>
-<p>A NotepadEX címsorát húzva mozgathatja az ablakot, dupla kattintással pedig teljes méretűre nagyíthatja; az ablak szélei és sarkai átméretezik. A webalkalmazásban a böngésző füle és címsora veszi át a címsor helyét, a paletta pedig ugyanúgy működik.</p>
+<p>A NotepadEX címsorát húzva mozgathatja az ablakot, duplán kattintva teljes méretűre nagyíthatja; az ablak szélei és sarkai átméretezik. Macen a címsorban bal oldalon a rendszer saját ablakgombjai, a keresőmező mellett a logó látható, a dupla kattintás pedig azt teszi, amit a Rendszerbeállítások mond. A webalkalmazásban a böngésző lapja és címsora veszi át a címsor helyét, és a paletta ugyanúgy működik.</p>

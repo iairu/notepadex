@@ -1,0 +1,73 @@
+<!--
+title: settings.json
+seo: settings.json と言語ごとの設定
+description: Zed と同じ形式の settings.json ファイルで、NotepadEX のすべてをテキストで設定できます。言語やプロジェクトごとのタブ幅、折り返し、整形も指定できます。
+-->
+<p><b>設定 &gt; 環境設定</b> には Notepad++ の設定があります。それに加えて、NotepadEX は Zed 形式の <code>settings.json</code> を読み込みます。環境設定と表示メニューでできることのすべて、そこに置き場のない設定、1 つの言語だけの設定を指定できます。</p>
+<figure><img src="/docs-img/settings-json.webp" alt="新しい settings.json: ファイルの用途を説明するコメントと、すべてのファイルや個別の言語向けに有効にする設定"><figcaption>NotepadEX が作成する settings.json には、有効にできる設定が列挙されています。</figcaption></figure>
+<p>環境設定ウィンドウ下部の <b>Edit settings.json...</b> で開きます。初回はコメント付きのテンプレートから作成されます。プロジェクトは、ルートフォルダーに独自の <code>.zed/settings.json</code> を持てます。</p>
+<pre><code>{
+  "tab_size": 4,
+  "show_whitespaces": "none",
+  "languages": {
+    "Python": { "tab_size": 4, "hard_tabs": false, "format_on_save": "on" },
+    "Makefile": { "hard_tabs": true },
+    "Markdown": { "soft_wrap": "preferred_line_length", "preferred_line_length": 80 }
+  }
+}</code></pre>
+<p>変更はファイルを保存するとすぐに反映されます。誤りがある場合はステータスバーに場所が表示され、誤りのない状態で保存するまで、以前の内容が有効です。コメントと末尾のコンマは使えます。</p>
+
+<h2>キー</h2>
+<table>
+<thead><tr><th>キー</th><th>動作</th></tr></thead>
+<tbody>
+<tr><td><code>tab_size</code></td><td>タブ幅とインデントサイズ（1～64）</td></tr>
+<tr><td><code>hard_tabs</code></td><td><code>true</code> はタブ、<code>false</code> はスペースでインデントします</td></tr>
+<tr><td><code>backspace_unindents</code></td><td><code>true</code> にすると、インデント内の <kbd>Backspace</kbd> で 1 段階分をまとめて削除します</td></tr>
+<tr><td><code>auto_indent</code></td><td>自動インデントのオン・オフ</td></tr>
+<tr><td><code>soft_wrap</code></td><td><code>"none"</code>、<code>"editor_width"</code>、<code>"preferred_line_length"</code>、または <code>"bounded"</code></td></tr>
+<tr><td><code>preferred_line_length</code></td><td>行を折り返す列（指定がなければ 80）</td></tr>
+<tr><td><code>show_whitespaces</code></td><td><code>"all"</code> はスペースとタブを表示し、<code>"none"</code> は隠します</td></tr>
+<tr><td><code>remove_trailing_whitespace_on_save</code></td><td>保存時に行末を削除します</td></tr>
+<tr><td><code>ensure_final_newline_on_save</code></td><td>保存時にファイルの末尾に改行を付けます</td></tr>
+<tr><td><code>use_autoclose</code></td><td><code>false</code> は閉じ括弧と引用符の自動挿入をやめます</td></tr>
+<tr><td><code>syntax_errors</code></td><td><code>false</code> は誤った構文の下線をやめます</td></tr>
+<tr><td><code>deceptive_characters</code></td><td><code>false</code> は不可視、順序反転、似た文字の目印をやめます</td></tr>
+<tr><td><code>gutter.line_numbers</code></td><td><code>false</code> は行番号を隠します</td></tr>
+<tr><td><code>formatter</code>, <code>format_on_save</code>, <code>prettier</code></td><td><a href="/docs/code/formatting/">整形</a>を参照</td></tr>
+<tr><td><code>buffer_font_features</code>, <code>buffer_font_fallbacks</code></td><td><a href="/docs/customize/fonts/">フォント</a>を参照</td></tr>
+<tr><td><code>sleep_tabs_after</code></td><td>使っていないタブが<a href="/docs/files/windows-and-tabs/#sleeping-tabs">スリープする</a>までの分数（10。<code>0</code> でなし）</td></tr>
+<tr><td><code>tabs_memory_limit</code></td><td>開いている全タブが使えるおおよその MB 数。超えると画面外のタブが早めに<a href="/docs/files/windows-and-tabs/#sleeping-tabs">スリープします</a>（256。<code>0</code> で無制限）</td></tr>
+<tr><td><code>terminal.shell_integration</code>, <code>terminal.restore</code></td><td><code>false</code> は、コマンドの目印、または前回のセッションのターミナルの復元をオフにします</td></tr>
+<tr><td><code>terminal.keep_running</code></td><td><code>false</code> は、更新や再起動の間も<a href="/docs/code/terminal/#programs-that-keep-running">シェルを動かし続ける</a>代わりに、NotepadEX とともに終了します</td></tr>
+<tr><td><code>terminal.warn_before_paste</code></td><td><code>false</code> は、<a href="/docs/code/terminal/#paste">確認</a>せずにターミナルに貼り付けます</td></tr>
+</tbody>
+</table>
+
+<h2 id="all">すべての設定</h2>
+<p>自分の <code>settings.json</code> には、環境設定の各ページ、表示メニュー、スペルチェック、エージェントパネル、HEX-Editor などのウィンドウごとのセクションがあります。</p>
+<pre><code>{
+  "tab_bar": { "vertical": true },
+  "dark_mode": { "mode": "system", "tone": "blue" },
+  "view": { "minimap": true, "zoom": 2 }
+}</code></pre>
+<p>環境設定ウィンドウ下部の <b>All settings</b> をクリックすると、各設定の働き、指定できる値、現在の値とともに、すべてを新しいタブに一覧表示します。必要なものを <code>settings.json</code> にコピーしてください。</p>
+<ul>
+<li>ファイル内の指定は環境設定より優先されます。こうした設定を環境設定やメニューで変更すると、NotepadEX は新しい値をファイルに書き込み、コメントはそのまま残します。</li>
+<li>設定をファイルから削除すると、以前の値が再び適用されます。</li>
+<li>プロジェクトの <code>.zed/settings.json</code> ではこれらを設定できないため、開いたフォルダーがプログラムを変えることはできません。</li>
+<li>パスワード、トークン、API キーがファイルに入ることはありません。</li>
+<li>Web アプリは <code>settings.json</code> を読み込みません。</li>
+</ul>
+
+<h2>どの設定が優先されるか</h2>
+<p>弱いものから強いものの順:</p>
+<ol>
+<li>環境設定</li>
+<li>自分の <code>settings.json</code></li>
+<li>プロジェクトの <code>.zed/settings.json</code></li>
+<li>自分のファイル内の、文書の言語のブロック</li>
+<li>プロジェクトのファイル内の、言語のブロック</li>
+<li>ファイルの <code>.editorconfig</code></li>
+</ol>
+<p>言語ブロックは、言語メニューか Zed での言語名（<code>"C++"</code> や <code>"Shell Script"</code> など）で照合されます。</p>

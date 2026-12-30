@@ -373,6 +373,11 @@ so a report has no text of your documents. The last 20 are kept, and the last 10
 
 **? > Crash Reports...** lists them. **Report on GitHub...** opens a new issue in the browser with
 the version and system filled in, and the folder with the report, which you can attach.
+**Count This Crash** tells the developer that it happened, without an account or a text to write. One
+press sends the version, the system and the failing function (or its place in the source) to
+notepadex.com, and nothing else. The window shows that line before you press. Each report is counted
+once.
+
 NotepadEX never sends a report itself.
 
 ## When memory runs out

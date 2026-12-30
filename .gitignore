@@ -7,6 +7,7 @@ __pycache__/
 
 # Release packaging output
 /dist/
+/build-info/
 
 # Editor and OS files
 .DS_Store

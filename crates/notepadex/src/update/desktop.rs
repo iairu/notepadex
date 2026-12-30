@@ -12,6 +12,9 @@
 //!   package.
 //! - Once NotepadEX has a key ([`signature`]), a release is only offered
 //!   when it is signed with it.
+//! - On its own it takes a release when it is the turn of this computer
+//!   ([`stages`]): a few computers are first, and all have it after two days.
+//! - A release that was withdrawn is never installed ([`trust`]).
 //!
 //! Preferences > MISC. > Auto-updater: "Enable on NotepadEX startup" does
 //! this while NotepadEX runs; with "Enable on NotepadEX exit" the helper
@@ -22,6 +25,8 @@
 use super::install::{self, Kind, WINGET, WINGET_COMMAND};
 use super::signature;
 use super::small::{self, Small};
+use super::stages;
+use super::trust::{self, Keys, Trust};
 use crate::app::App;
 use crate::status_popup;
 use egui::RichText;
@@ -35,6 +40,8 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 const LATEST: &str = "https://api.github.com/repos/iairu/notepadex/releases/latest";
+/// The newest releases, for a computer whose turn for the last has not come.
+const NEWEST: &str = "https://api.github.com/repos/iairu/notepadex/releases?per_page=10";
 /// A release by its tag, which follows.
 const BY_TAG: &str = "https://api.github.com/repos/iairu/notepadex/releases/tags/";
 /// Where the packages of a release are. Nothing else is installed.
@@ -96,6 +103,9 @@ pub struct Release {
     /// Its page.
     pub page: String,
     pub packages: Vec<Package>,
+    /// It is not known whether it was withdrawn: the list is over.
+    #[serde(default)]
+    pub unsure: bool,
 }
 
 impl Release {
@@ -130,6 +140,7 @@ impl Release {
                     })
                 })
                 .collect(),
+            unsure: false,
         })
     }
 
@@ -224,6 +235,13 @@ pub struct Stored {
     /// The version whose installation was cut off once. It is tried once
     /// more with the same file.
     pub interrupted: Option<String>,
+    /// The random number that decides when it is the turn of this computer
+    /// ([`stages`]). It is never sent.
+    pub seed: Option<String>,
+    /// The newest chain of keys and the newest list of withdrawn versions, as
+    /// they were signed ([`trust`]).
+    pub chain: Option<String>,
+    pub withdrawn: Option<String>,
 }
 
 /// A download to go on with at the next start.
@@ -292,6 +310,12 @@ impl Stored {
             let mut sums = std::iter::once(&p.sha256).chain(small);
             sums.any(|sha256| part_name(&p.name, sha256) == name)
         })
+    }
+
+    /// The version whose download the user started and that has not ended.
+    fn asked(&self) -> Option<&str> {
+        let unfinished = self.unfinished.as_ref().filter(|u| !u.automatic);
+        unfinished.map(|u| u.version.as_str())
     }
 
     /// Takes note that the installation of `version` ended without a word:
@@ -404,12 +428,13 @@ pub struct Update {
 }
 
 /// The release, or why the check failed.
-type Answer = Arc<Mutex<Option<Result<Release, String>>>>;
+type Answer<T = Release> = Arc<Mutex<Option<Result<T, String>>>>;
 
 #[derive(Default)]
 pub struct State {
-    /// A check that is going on, and whether nobody asked for it.
-    pending: Option<(Answer, bool)>,
+    /// A check that is going on, and whether nobody asked for it. It can end
+    /// without a release then: the turn of this computer has not come.
+    pending: Option<(Answer<Option<Release>>, bool)>,
     pub update: Option<Update>,
     /// The window of ? > Update NotepadEX is open. While it is not, the
     /// status bar shows the update.
@@ -429,6 +454,8 @@ pub struct State {
     returning: Option<(Previous, Answer)>,
     /// The version whose download was cancelled in this run.
     dismissed: Option<String>,
+    /// It was said that this version was withdrawn.
+    told_withdrawn: bool,
     /// What the last run did not finish to download.
     unfinished: Option<Unfinished>,
     /// "Restart Now": NotepadEX quits to be updated and starts again. True
@@ -442,7 +469,7 @@ impl State {
     }
 }
 
-fn agent(proxy: &str) -> Result<ureq::Agent, String> {
+pub fn agent(proxy: &str) -> Result<ureq::Agent, String> {
     let mut builder = ureq::AgentBuilder::new()
         .timeout_connect(Duration::from_secs(20))
         // of one read: a download may take as long as it needs
@@ -459,26 +486,140 @@ fn agent(proxy: &str) -> Result<ureq::Agent, String> {
     Ok(builder.build())
 }
 
-/// The newest release. When updates have to be signed, one that is newer
-/// than this version comes with its checked package for the program at
-/// `exe`; without a good signature it is an error.
+/// The newest release that was not withdrawn. When updates have to be signed,
+/// one that is newer than this version comes with its checked package for the
+/// program at `exe`; without a good signature it is an error.
 fn fetch_latest(proxy: &str, exe: &Path) -> Result<Release, String> {
-    let release = fetch_release(proxy, LATEST)?;
+    let (latest, now) = fetch_json(proxy, LATEST)?;
+    let mut release = Release::parse(&latest)?;
+    let trust = ask_trust(proxy, ASK);
+    if trust.withdrawn(&release.version).is_some() {
+        let (list, _) = fetch_json(proxy, NEWEST)?;
+        let good = |r: &serde_json::Value| trust.withdrawn(stages::version(r)).is_none();
+        release = match stages::newest(&list, CURRENT, good) {
+            Some(other) => Release::parse(other)?,
+            // there is nothing to update to
+            None => Release {
+                version: CURRENT.into(),
+                packages: Vec::new(),
+                ..release
+            },
+        };
+    }
     if newer(&release.version, CURRENT) {
-        trusted(release, proxy, exe)
+        release.unsure = trust.is_over(now);
+        trusted(release, proxy, exe, &trust)
     } else {
         Ok(release)
     }
 }
 
+/// How long GitHub has for the answer about keys and withdrawn versions, and
+/// how long after NotepadEX was quit.
+const ASK: Duration = Duration::from_secs(20);
+const ASK_AT_THE_END: Duration = Duration::from_secs(5);
+
+/// The keys and the withdrawn versions that this computer knows of.
+fn known_trust() -> Trust {
+    trust_with(&Stored::read(), (None, None))
+}
+
+fn trust_with(stored: &Stored, found: (Option<&str>, Option<&str>)) -> Trust {
+    let remembered = (stored.chain.as_deref(), stored.withdrawn.as_deref());
+    Trust::new(&Keys::first_ones(), &Keys::built_in(), remembered, found)
+}
+
+/// The same, after a look at GitHub. When that does not answer, what is known
+/// counts, until the list is over.
+fn ask_trust(proxy: &str, timeout: Duration) -> Trust {
+    if !signature::required() {
+        return known_trust();
+    }
+    let get = |name: &str| {
+        let url = format!("{}{name}", trust::BESIDE);
+        text_within(proxy, &url, trust::LONGEST, timeout).ok()
+    };
+    let (chain, list) = (get(trust::CHAIN), get(trust::LIST));
+    let mut trust = None;
+    Stored::edit(|s| {
+        let before = trust_with(s, (None, None));
+        let now = trust_with(s, (chain.as_deref(), list.as_deref()));
+        // what the lost key signed is not trusted any more
+        if now.keys.recovered_since(&before.keys) {
+            s.ready = None;
+            s.latest = None;
+            s.unfinished = None;
+        }
+        s.chain = Some(now.keys.chain.clone()).filter(|c| !c.is_empty());
+        // one that is no longer good stays: there was a list
+        if let Some(l) = &now.list {
+            s.withdrawn = Some(l.text.clone());
+        }
+        trust = Some(now);
+    });
+    trust.unwrap_or_else(known_trust)
+}
+
+/// The newest release that this computer gets without being asked for it, as
+/// [`fetch_latest`] has it. None when there is nothing new, or its turn has
+/// not come.
+fn fetch_automatic(proxy: &str, exe: &Path) -> Result<Option<Release>, String> {
+    let (latest, now) = fetch_json(proxy, LATEST)?;
+    if !newer(&Release::parse(&latest)?.version, CURRENT) {
+        return Ok(None);
+    }
+    Stored::edit(|s| s.seed = s.seed.take().or_else(stages::new_seed));
+    let stored = Stored::read();
+    // it could not be stored: another number each time would mean that its
+    // turn comes too early
+    let Some(seed) = &stored.seed else {
+        return Err("the updater's folder cannot be written to".into());
+    };
+    let trust = ask_trust(proxy, ASK);
+    if trust.is_over(now) {
+        return Err("the list of withdrawn versions is out of date".into());
+    }
+    let withdrawn = |version: &str| trust.withdrawn(version).is_some();
+    let turn = stages::Turn {
+        seed,
+        now,
+        signed: signature::required(),
+        asked: stored.asked(),
+        hurry: withdrawn(CURRENT),
+        withdrawn: &withdrawn,
+    };
+    let kind = Kind::of(exe).ok();
+    let package = |version: &str| kind.map(|k| k.file_name(version));
+    let version = Release::parse(&latest)?.version;
+    if turn.has_come(&latest, package(&version).as_deref()) {
+        return trusted(Release::parse(&latest)?, proxy, exe, &trust).map(Some);
+    }
+    let (list, _) = fetch_json(proxy, NEWEST)?;
+    match turn.newest(&list, CURRENT, package) {
+        Some(release) => trusted(Release::parse(release)?, proxy, exe, &trust).map(Some),
+        None => Ok(None),
+    }
+}
+
 /// `release` with its checked package for the program at `exe`, or why it
 /// is not to be trusted. As it is while updates need no signature.
-fn trusted(mut release: Release, proxy: &str, exe: &Path) -> Result<Release, String> {
+fn trusted(
+    mut release: Release,
+    proxy: &str,
+    exe: &Path,
+    trust: &Trust,
+) -> Result<Release, String> {
+    if let Some(why) = trust.withdrawn(&release.version) {
+        return Err(why);
+    }
+    let checked = |name: &str, sums: &str, signature: &str| {
+        signature::checked(&trust.keys.keys, name, sums, signature)
+    };
     if signature::required() {
         let get = |url: &str| text_of(proxy, url, 4096);
         let all = release.clone();
         release
-            .check_signature(Kind::of(exe).ok(), get, signature::checked)
+            .check_signature(Kind::of(exe).ok(), get, checked)
             .map_err(|e| {
                 format!(
                     "v{} was found, but it cannot be trusted: {e}. It was not downloaded. Try again later.",
@@ -489,7 +630,7 @@ fn trusted(mut release: Release, proxy: &str, exe: &Path) -> Result<Release, Str
             let name = kind.file_name(&release.version);
             if let Some(p) = release.packages.iter_mut().find(|p| p.name == name) {
                 let get = |url: &str| text_of(proxy, url, small::LONGEST_LIST);
-                p.small = small::find(&all, kind, exe, get, signature::checked);
+                p.small = small::find(&all, kind, exe, get, checked);
             }
         }
     }
@@ -499,27 +640,40 @@ fn trusted(mut release: Release, proxy: &str, exe: &Path) -> Result<Release, Str
 /// The release that GitHub describes at `url`. Its signature is not checked
 /// yet ([`trusted`]).
 fn fetch_release(proxy: &str, url: &str) -> Result<Release, String> {
+    Release::parse(&fetch_json(proxy, url)?.0)
+}
+
+/// GitHub's answer, and the time there in seconds since 1970.
+fn fetch_json(proxy: &str, url: &str) -> Result<(serde_json::Value, i64), String> {
     if crate::outside::kept_in("look up a version", "") {
         return Err("not in a test".into());
     }
-    let text = agent(proxy)?
+    let answer = agent(proxy)?
         .get(url)
         .set("Accept", "application/vnd.github+json")
         .timeout(Duration::from_secs(20))
         .call()
-        .map_err(|e| e.to_string())?
-        .into_string()
         .map_err(|e| e.to_string())?;
+    let now = answer.header("Date").and_then(stages::header_seconds);
+    let now = now.unwrap_or_else(|| {
+        let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH);
+        now.map_or(0, |d| d.as_secs() as i64)
+    });
+    let text = answer.into_string().map_err(|e| e.to_string())?;
     let body = serde_json::from_str(&text).map_err(|e| e.to_string())?;
-    Release::parse(&body)
+    Ok((body, now))
 }
 
 /// Downloads a checksum, a signature or a list, up to `most` bytes of it.
 pub fn text_of(proxy: &str, url: &str, most: u64) -> Result<String, String> {
+    text_within(proxy, url, most, Duration::from_secs(20))
+}
+
+fn text_within(proxy: &str, url: &str, most: u64, timeout: Duration) -> Result<String, String> {
     let mut text = String::new();
     agent(proxy)?
         .get(url)
-        .timeout(Duration::from_secs(20))
+        .timeout(timeout)
         .call()
         .map_err(|e| e.to_string())?
         .into_reader()
@@ -831,12 +985,16 @@ fn mode(app: &App) -> usize {
 }
 
 fn look(app: &mut App, ctx: &egui::Context, quiet: bool) {
-    let slot: Answer = Arc::default();
+    let slot: Answer<Option<Release>> = Arc::default();
     app.updater.desktop.pending = Some((slot.clone(), quiet));
     let proxy = super::proxy();
     let ctx = ctx.clone();
     std::thread::spawn(move || {
-        let r = fetch_latest(&proxy, &exe());
+        let r = if quiet {
+            fetch_automatic(&proxy, &exe())
+        } else {
+            fetch_latest(&proxy, &exe()).map(Some)
+        };
         *slot.lock().unwrap() = Some(r);
         ctx.request_repaint();
     });
@@ -852,9 +1010,9 @@ pub fn check(app: &mut App, ctx: &egui::Context) {
         ctx.send_viewport_cmd_to(id, egui::ViewportCommand::Focus);
         return;
     }
-    match &mut s.pending {
-        Some((_, quiet)) => *quiet = false,
-        None => look(app, ctx, false),
+    // the answer of a check that nobody asked for can be an older release
+    if s.pending.as_ref().is_none_or(|(_, quiet)| *quiet) {
+        look(app, ctx, false);
     }
     app.notify(ctx, "Looking for a newer version of NotepadEX...");
 }
@@ -1030,9 +1188,34 @@ fn start(app: &mut App, ctx: &egui::Context) {
 
 /// The answer of a check. `quiet`: nobody asked for it, so a newer version
 /// is downloaded without a word.
-fn found(app: &mut App, ctx: &egui::Context, result: Result<Release, String>, quiet: bool) {
+fn found(app: &mut App, ctx: &egui::Context, result: Result<Option<Release>, String>, quiet: bool) {
+    let trust = known_trust();
+    let s = &mut app.updater.desktop;
+    let gone = s
+        .update
+        .as_ref()
+        .and_then(|u| trust.withdrawn(&u.release.version));
+    if let Some(why) = gone {
+        // it was downloaded, and withdrawn since
+        if let Some(Stage::Downloading(_, d)) = s.update.take().map(|u| u.stage) {
+            d.cancel.store(true, Relaxed);
+        }
+        s.open = false;
+        s.unfinished = None;
+        Stored::edit(|s| {
+            s.ready = None;
+            s.unfinished = None;
+        });
+        app.notify(ctx, format!("The update to {why}"));
+    } else if quiet && !s.told_withdrawn {
+        if let Some(why) = trust.withdrawn(CURRENT) {
+            s.told_withdrawn = true;
+            app.notify(ctx, format!("This version of NotepadEX, {why}"));
+        }
+    }
     let release = match result {
-        Ok(r) => r,
+        Ok(Some(r)) => r,
+        Ok(None) => return,
         Err(_) if quiet => {
             let s = &mut app.updater.desktop;
             if s.unfinished.is_some() {
@@ -1048,10 +1231,11 @@ fn found(app: &mut App, ctx: &egui::Context, result: Result<Release, String>, qu
     };
     if !newer(&release.version, CURRENT) {
         if !quiet {
-            app.dialogs.message(
-                TITLE,
-                format!("No update is available: v{CURRENT} is the latest version."),
-            );
+            let text = match trust.withdrawn(CURRENT) {
+                Some(why) => format!("{why}\n\nThere is no newer version yet."),
+                None => format!("No update is available: v{CURRENT} is the latest version."),
+            };
+            app.dialogs.message(TITLE, text);
         }
         return;
     }
@@ -1294,6 +1478,11 @@ fn contents(
                     ));
                     buttons.push(("Open Download Page", Do::Page, true));
                 }
+            }
+            if u.release.unsure {
+                ui.label(dim(
+                    "The list of withdrawn versions is out of date, so NotepadEX cannot tell whether this version was withdrawn.",
+                ));
             }
             buttons.push(("Not Now", Do::Cancel, true));
         }
@@ -1556,6 +1745,12 @@ fn finish(exe: &Path, look: bool) -> Result<(), String> {
         })
     });
     let _lock = tries.ok_or("NotepadEX is in use")?;
+    let waits = |s: &Stored| s.ready.as_ref().is_some_and(|r| r.exe == exe);
+    if !waits(&Stored::read()) {
+        return Ok(());
+    }
+    // it can have been withdrawn since it was downloaded
+    let trust = ask_trust(&super::proxy(), ASK_AT_THE_END);
     let stored = Stored::read();
     let Some(ready) = stored.ready.filter(|r| r.exe == exe) else {
         return Ok(());
@@ -1579,6 +1774,9 @@ fn finish(exe: &Path, look: bool) -> Result<(), String> {
         });
     });
     let r = match sha256_of(&ready.file) {
+        _ if trust.withdrawn(&ready.version).is_some() => {
+            Err(trust.withdrawn(&ready.version).unwrap_or_default())
+        }
         // downloaded by a version that did not check signatures
         Ok(_) if signature::required() && !ready.signed => {
             Err("the downloaded file is not signed".into())
@@ -1604,7 +1802,9 @@ fn finish(exe: &Path, look: bool) -> Result<(), String> {
 /// was quit.
 fn look_now(exe: &Path) -> Result<(), String> {
     let proxy = super::proxy();
-    let release = fetch_latest(&proxy, exe)?;
+    let Some(release) = fetch_automatic(&proxy, exe)? else {
+        return Ok(());
+    };
     let stored = Stored::read();
     let version = Some(release.version.clone());
     if !newer(&release.version, CURRENT) || [&stored.skipped, &stored.failed].contains(&&version) {
@@ -1680,7 +1880,7 @@ pub fn download_previous(app: &mut App, ctx: &egui::Context) {
             if r.version != version {
                 return Err("its release was not found".into());
             }
-            trusted(r, &proxy, &exe())
+            trusted(r, &proxy, &exe(), &ask_trust(&proxy, ASK))
         });
         *slot.lock().unwrap() = Some(r);
         ctx.request_repaint();
@@ -1726,6 +1926,7 @@ fn return_failed(app: &mut App, version: String, e: String) {
             version,
             page: crate::view_ops::RELEASES.to_string(),
             packages: Vec::new(),
+            unsure: false,
         },
         stage: Stage::Failed(e),
         automatic: false,

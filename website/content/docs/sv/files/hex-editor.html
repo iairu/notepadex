@@ -1,0 +1,30 @@
+<!--
+title: Hexredigerare
+seo: Redigera filer som hexbytes
+description: Visa och ändra en fils bytes i hex eller binärt i NotepadEX, sök bytes, jämför två filer byte för byte och fyll i mönster.
+-->
+<p>NotepadEX har Notepad++:s HEX-Editor-insticksprogram inbyggt. <b>Insticksprogram &gt; HEX-Editor &gt; View in HEX</b> (<kbd>Ctrl+Alt+Shift+H</kbd>) visar ett dokuments bytes i stället för texten, och samma kommando går tillbaka.</p>
+<figure><img src="/docs-img/hex-editor.webp" alt="En PNG-fil i hexredigeraren: adresser till vänster, bytes i mitten och tecken till höger"><figcaption>Bytes i en PNG-fil.</figcaption></figure>
+<p>Varje rad har sin adress, bytes i hex och bytes som tecken.</p>
+
+<h2>Redigera bytes</h2>
+<ul>
+<li>Skriv hexsiffror i hexrutan eller tecken i textrutan. <kbd>Tab</kbd> växlar mellan de två.</li>
+<li>Det du skriver skriver över. <kbd>Insert</kbd> växlar till att infoga.</li>
+<li>Klipp ut, kopiera, klistra in, ta bort, markera allt, ångra och gör om fungerar som i redigeraren, och varje ändring är en ändring av dokumentet.</li>
+</ul>
+<p>Bytes är de som dokumentet sparas som, i dess kodning. Om en ändring lämnar bytes som kodningen inte rymmer blir dokumentet ANSI, som rymmer alla bytes.</p>
+
+<h2>Sök och gå till</h2>
+<p><kbd>Ctrl+F</kbd> söker bytes, till exempel <code>4D 5A</code>, eller text. <kbd>F3</kbd> och <kbd>Shift+F3</kbd> fortsätter. <b>Go to Offset...</b> tar ett tal som <code>26</code>, <code>0x1A</code> eller <code>1Ah</code>.</p>
+
+<h2>Fler kommandon</h2>
+<table>
+<thead><tr><th>Kommando</th><th>Vad det gör</th></tr></thead>
+<tbody>
+<tr><td><b>Compare HEX</b></td><td>Markerar de bytes som skiljer sig från filen i den andra vyn</td></tr>
+<tr><td><b>Insert Columns...</b></td><td>Infogar ett mönster av bytes vid markören, upprepat</td></tr>
+<tr><td><b>Pattern Replace</b></td><td>Fyller de markerade bytes med ett upprepande mönster</td></tr>
+<tr><td><b>Options</b></td><td>Kolumnerna, grupper om 8 till 64 bitar, binärt, little eller big endian, versaler och filtyperna som öppnas i hex</td></tr>
+</tbody>
+</table>

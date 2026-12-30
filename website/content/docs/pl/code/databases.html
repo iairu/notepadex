@@ -1,0 +1,106 @@
+<!--
+title: Bazy danych
+nav: Bazy danych
+seo: Przeglądanie i zapytania SQL w NotepadEX
+description: Przeglądaj i projektuj bazy SQLite, PostgreSQL, MySQL i SQL Server w NotepadEX: zmieniaj wiersze i tabele, oglądaj diagram, uruchamiaj SQL i plany.
+-->
+<p><b>Widok &gt; Database</b> otwiera panel dla plików SQLite oraz dla PostgreSQL, MySQL, MariaDB i Microsoft SQL Server. Wyświetla ich tabele, pokazuje wiersze i uruchamia SQL, który piszesz w dokumencie. Możesz też <a href="#design">tworzyć i zmieniać tabele bez SQL</a> oraz zobaczyć, <a href="#diagram">jak są ze sobą powiązane</a>. Funkcja jest w programie na komputer; przeglądarka nie może łączyć się z bazami danych.</p>
+<figure><img src="/docs-img/database-grid.webp" alt="Panel Database z tabelami pliku SQLite po lewej i wierszami tabeli customers w siatce po prawej, z jedną zmienioną komórką i jednym wierszem oznaczonym do usunięcia"><figcaption>Tabela pliku SQLite z dwiema zmianami, które nie zostały jeszcze zatwierdzone.</figcaption></figure>
+
+<h2>Otwieranie bazy danych</h2>
+<ul>
+<li><b>Plik SQLite:</b> otwórz go jak każdy inny plik albo wybierz w panelu <b>Nowy &gt; Open SQLite File</b>. <b>New SQLite File</b> tworzy pusty plik.</li>
+<li><b>Serwer:</b> wybierz <b>Nowy &gt; New Connection</b>, wskaż PostgreSQL, MySQL lub SQL Server i podaj host, użytkownika, hasło i nazwę bazy danych.</li>
+</ul>
+<p><b>Encryption</b> jest automatyczne: połączenia z innym komputerem są szyfrowane i sprawdzany jest certyfikat serwera, a połączenia z tym komputerem nie są szyfrowane. Dla serwera z certyfikatem od prywatnego urzędu wskaż plik PEM urzędu w polu <b>CA certificate</b>. Gdy <b>Read-only</b> jest włączone, instrukcje, które coś zmieniają, kończą się błędem.</p>
+
+<h2 id="sql-server">Łączenie z SQL Server</h2>
+<ul>
+<li>Wpisz nazwę serwera w polu <b>Host</b>. Dla nazwanej instancji wpisz <code>server\instance</code>; NotepadEX zapyta o jej port usługę SQL Server Browser na serwerze.</li>
+<li>Wpisz użytkownika i hasło loginu SQL Server. W Windows pozostaw pole <b>User</b> puste, aby zalogować się kontem Windows.</li>
+<li>W dokumencie <code>GO</code> w osobnej linii kończy partię, tak jak w narzędziach Microsoftu.</li>
+</ul>
+
+<h2 id="ssh">Łączenie przez SSH</h2>
+<p>Dla bazy, do której dostęp ma tylko inny serwer, wpisz ten serwer w polu <b>Through SSH</b> w oknie połączenia: <code>user@server</code>, <code>user@server:port</code> lub nazwę z pliku <code>~/.ssh/config</code>. <b>Host</b> to wtedy adres bazy widziany przez serwer SSH; pozostaw to pole puste, gdy baza działa na tym serwerze.</p>
+<ul>
+<li>NotepadEX używa programu <code>ssh</code> z twojego systemu, więc klucze, agent SSH i znane hosty działają jak w terminalu.</li>
+<li>Jeśli serwer odrzuci logowanie, NotepadEX zapyta o hasło lub hasło do klucza. Jest przechowywane w pamięci do zamknięcia NotepadEX.</li>
+<li>Certyfikatu serwera MySQL na innym hoście nie można sprawdzić przez SSH. Ustaw <b>Encryption</b> na <b>On, accept any certificate</b> lub <b>Off</b>; droga do serwera SSH jest szyfrowana w obu przypadkach.</li>
+</ul>
+
+<h2>Hasła</h2>
+<p>O hasło program pyta raz na każde uruchomienie i przechowuje je w pamięci. Zaznacz <b>Save it in the system's credential store</b>, aby zachować je w Menedżerze poświadczeń Windows, pęku kluczy macOS lub pęku kluczy Linuksa. NotepadEX nigdy nie zapisuje go do pliku, a tam, gdzie nie ma magazynu poświadczeń, nie można go zapisać.</p>
+
+<h2>Przeglądanie tabel</h2>
+<ul>
+<li>Kliknij strzałkę przy tabeli, aby zobaczyć jej kolumny, indeksy i klucze obce.</li>
+<li>Kliknij dwukrotnie tabelę, aby zobaczyć jej wiersze, po 200 naraz. Kliknij nazwę kolumny, aby sortować, i wpisz warunek po <b>WHERE</b>, aby filtrować.</li>
+<li>Kliknij wartość prawym przyciskiem, aby skopiować ją lub jej wiersz albo zobaczyć ją w całości przez <b>Show Value</b>.</li>
+<li>Kliknij tabelę prawym przyciskiem i wybierz <b>Show Definition</b>, co otworzy jej instrukcję <code>CREATE</code> jako dokument.</li>
+</ul>
+
+<h2>Zmiana wierszy</h2>
+<ol>
+<li>Kliknij dwukrotnie komórkę tabeli i pisz. <kbd>Enter</kbd> przyjmuje nową wartość, <kbd>Tab</kbd> przechodzi do następnej komórki, a <kbd>Esc</kbd> pozostawia komórkę bez zmian. Długa wartość lub wartość z kilkoma liniami otwiera się w oknie.</li>
+<li>Kliknij komórkę prawym przyciskiem, aby wybrać <b>Set to NULL</b>, <b>Set to Empty Text</b>, <b>Undo Change</b> lub <b>Delete Row</b>. <b>Add Row</b> tworzy nowy wiersz; komórki, których nie wypełnisz, dostają domyślną wartość kolumny.</li>
+<li>Wybierz <b>Commit Changes</b>, aby zobaczyć SQL, a następnie <b>Commit</b>, aby go uruchomić.</li>
+</ol>
+<figure><img src="/docs-img/database-review.webp" alt="Okno zatwierdzania zmian z instrukcjami DELETE i UPDATE oraz przyciskami Commit, Copy, Open as Document i Cancel"><figcaption>SQL widzisz przed uruchomieniem.</figcaption></figure>
+<p>Nic nie jest zapisywane przed zatwierdzeniem. Wykonywane są wszystkie zmiany albo żadna: jeśli instrukcja się nie powiedzie albo jej wiersz już nie istnieje, pozostałe są cofane, a twoje zmiany zostają w siatce. Gdy transakcja jest otwarta, zmiany stają się jej częścią. Niezatwierdzone zmiany przepadają po zamknięciu NotepadEX.</p>
+<p>Wiersze są znajdowane po kluczu głównym, więc w tabeli bez niego możesz tylko dodawać wiersze. Widoków, kolumn generowanych i połączeń tylko do odczytu nie można zmieniać.</p>
+
+<h2 id="design">Tworzenie i zmiana tabel bez SQL</h2>
+<ol>
+<li>Wybierz w panelu <b>Design &gt; New Table</b> albo kliknij tabelę prawym przyciskiem i wybierz <b>Design Table</b>.</li>
+<li>Wypełnij kolumny: nazwę, typ, czy należy do klucza głównego, czy jest wymagana, czy sama się numeruje i jej wartość domyślną. Pod nimi dodaj klucze obce i indeksy.</li>
+<li>Wybierz <b>Review SQL</b>, aby zobaczyć instrukcje, a następnie je uruchom.</li>
+</ol>
+<figure><img src="/docs-img/database-design.webp" alt="Okno projektowania tabeli orders z jej kolumnami, kluczem obcym do customers i przyciskami dodawania kolumn, kluczy obcych i indeksów"><figcaption>Kolumny, klucze obce i indeksy tabeli.</figcaption></figure>
+<p>Nic się nie zmienia, zanim nie uruchomisz instrukcji. Jeśli któraś się nie powiedzie, wszystkie są cofane, a okno z błędem pozostaje otwarte. MySQL nie potrafi cofnąć takich zmian: komunikat podaje wtedy, ile instrukcji zostało już wykonanych.</p>
+<p>SQLite potrafi zmienić w miejscu tylko niewiele rzeczy. Dla pozostałych NotepadEX tworzy tabelę na nowo i kopiuje jej wiersze. Odmawia, gdy tabela ma coś, czego okno nie pokazuje i co zostałoby utracone, na przykład regułę <code>CHECK</code>.</p>
+<p><b>Drop Table</b> w menu kontekstowym usuwa tabelę wraz z wierszami, po wcześniejszym pokazaniu SQL. Na połączeniach tylko do odczytu tabel nie można zmieniać.</p>
+
+<h2 id="diagram">Powiązania między tabelami</h2>
+<p><b>Design &gt; Show Diagram</b> rysuje tabele z kolumnami i linię dla każdego klucza obcego. Wypełniona kropka oznacza klucz główny. Koniec linii z trzema palcami to strona, która może mieć wiele wierszy, a kreska to strona z jednym.</p>
+<figure><img src="/docs-img/database-diagram.webp" alt="Diagram siedmiu tabel sklepu z liniami od customers do orders i addresses, od orders do order items oraz od suppliers do products"><figcaption>Tabele sklepu.</figcaption></figure>
+<ul>
+<li>Przeciągnij tabelę, aby ją przesunąć. Jej położenie jest zapamiętywane; <b>Arrange</b> układa wszystkie od nowa.</li>
+<li>Przeciągaj tło lub przewijaj, aby się przemieszczać, a przewijanie z wciśniętym <kbd>Ctrl</kbd> powiększa widok. <b>Show All</b> mieści wszystko w oknie.</li>
+<li>Wskaż tabelę, aby wyróżnić jej powiązania, lub linię, aby zobaczyć jej kolumny i to, co dzieje się przy usuwaniu.</li>
+<li>Przeciągnij od kropki kolumny do kolumny innej tabeli, aby je powiązać. Otworzy się okno tabeli z nowym kluczem obcym.</li>
+<li>Kliknij dwukrotnie tabelę, aby ją zmienić, albo kliknij ją prawym przyciskiem, aby zobaczyć wiersze lub ją usunąć.</li>
+<li><b>Export SVG</b> zapisuje diagram jako obraz do dokumentów i stron internetowych.</li>
+</ul>
+
+<h2>Uruchamianie SQL z dokumentu</h2>
+<p>Wybierz połączenie u góry panelu. W dokumencie SQL <kbd>Ctrl+Shift+Enter</kbd> uruchamia zaznaczenie lub instrukcję przy kursorze. <b>Uruchom &gt; SQL &gt; Run All Statements</b> uruchamia cały dokument i zatrzymuje się na pierwszym błędzie.</p>
+<p>Każda instrukcja zwracająca wiersze ma własną kartę. <b>Messages</b> wymienia każdą instrukcję z czasem i liczbą zmienionych wierszy; kliknij błąd, aby przejść do miejsca, którego dotyczy. <b>Stop</b> przerywa instrukcję, która trwa zbyt długo. Gdy transakcja jest otwarta, panel pokazuje <b>Commit</b> i <b>Rollback</b>.</p>
+
+<h2 id="dangerous">NotepadEX pyta przed SQL, który może wiele usunąć</h2>
+<p>Przed uruchomieniem SQL z dokumentu NotepadEX pokazuje instrukcje, których łatwo pożałować, i czeka na naciśnięcie <b>Uruchom</b>:</p>
+<ul>
+<li><code>DROP</code> oraz <code>ALTER TABLE</code>, które usuwa kolumnę lub partycję.</li>
+<li><code>TRUNCATE</code>.</li>
+<li><code>DELETE</code> i <code>UPDATE</code> bez <code>WHERE</code>.</li>
+</ul>
+<p>O skrypt program pyta raz, zanim uruchomi się pierwsza instrukcja. Jeśli wybierzesz <b>Anuluj</b>, nic z niego się nie wykona.</p>
+<p>Zaznacz <b>Production</b> w oknie połączenia, gdy błędy tam są kosztowne. NotepadEX oznacza wtedy połączenie w panelu i pyta przed każdą instrukcją, która coś zmienia, taką jak <code>INSERT</code> czy <code>CREATE</code>.</p>
+<p>NotepadEX kieruje się słowami instrukcji. Nie widzi, co robi procedura składowana lub funkcja po jej wywołaniu, ani SQL, który skrypt składa w trakcie działania. Aby wykluczyć zmiany, zaznacz zamiast tego <b>Read-only</b>.</p>
+
+<h2 id="names">Nazwy tabel i kolumn podczas pisania</h2>
+<p>W dokumencie SQL lista autouzupełniania proponuje nazwy z bazy, z którą jesteś połączony, nad słowami kluczowymi:</p>
+<ul>
+<li>Po <code>FROM</code>, <code>JOIN</code>, <code>UPDATE</code> lub <code>INTO</code>: jej tabele i widoki.</li>
+<li>W pozostałych częściach instrukcji: kolumny tabel, których ona używa. Kolumna występująca w dwóch tabelach jest zapisywana z nazwą tabeli.</li>
+<li>Po <code>o.</code>: kolumny tabeli, która w instrukcji nazywa się <code>o</code>. Działają też podzapytania i zapytania <code>WITH</code>.</li>
+</ul>
+<p>Nazwy wymagające cudzysłowów dostają je. Lista otwiera się podczas pisania lub po <kbd>Ctrl+Space</kbd>. Odpowiada połączeniu wybranemu u góry panelu i tylko wtedy, gdy jest ono aktywne. Gdy ktoś inny zmienił tabele, użyj <b>Refresh</b> w menu kontekstowym połączenia.</p>
+
+<h2 id="plans">Dlaczego zapytanie jest wolne</h2>
+<p><b>Explain &gt; Show Plan</b> w panelu lub <b>Uruchom &gt; SQL &gt; Explain Statement</b> pokazuje kroki, które baza wykonuje dla instrukcji przy kursorze, bez jej uruchamiania. Kroki odczytujące całą tabelę są oznaczone: indeks może tam pomóc.</p>
+<p><b>Explain &gt; Run and Measure</b> uruchamia zapytanie i pokazuje czas oraz liczbę wierszy każdego kroku. Wyróżnione są wiersze, w których baza spodziewała się zupełnie innej liczby. Instrukcja, która coś zmienia, zostaje odrzucona, a SQLite nie potrafi mierzyć swoich kroków. MySQL potrafi od wersji 8.0.18.</p>
+<p>Każdy plan zostaje w osobnej karcie, więc możesz porównać go z następnym. <b>Open as Document</b> pokazuje plan tak, jak zapisała go baza.</p>
+
+<h2>Eksport wyników</h2>
+<p><b>Eksportuj</b> zapisuje wiersze jako CSV, TSV, JSON, tabelę Markdown lub instrukcje SQL <code>INSERT</code> do pliku, schowka lub nowego dokumentu. Dla tabeli <b>All Rows to File</b> eksportuje wszystkie wiersze pasujące do filtra, a nie tylko pokazaną stronę.</p>

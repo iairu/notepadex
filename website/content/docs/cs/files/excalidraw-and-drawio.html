@@ -1,0 +1,85 @@
+<!--
+title: Excalidraw a draw.io
+seo: Úpravy souborů Excalidraw a draw.io v NotepadEX
+description: Vytvářejte a upravujte v kartě NotepadEX kresby .excalidraw a diagramy .drawio s knihovnami tvarů, spojnicemi a exportem do SVG, PNG i PDF.
+-->
+<p>NotepadEX otevírá soubory <a href="https://excalidraw.com">Excalidraw</a> a <a href="https://www.drawio.com">draw.io</a> jako kresby v kartě a ukládá je tak, že je tyto programy znovu otevřou. Editory jsou součástí NotepadEX: není potřeba prohlížeč ani účet a fungují offline.</p>
+<p><b>New Excalidraw Drawing</b> a <b>New draw.io Diagram</b> v menu <b>Soubor</b> takovou kresbu založí. Oba formáty mají oddělené editory, které pracují se stejnými nástroji a klávesami.</p>
+<figure><img src="/docs-img/excalidraw-drawing.webp" alt="Ručně kreslený diagram v editoru Excalidraw v NotepadEX s vlastnostmi vybraného tvaru vpravo" width="1400" height="860" loading="lazy"><figcaption>Kresba Excalidraw s vybraným tvarem.</figcaption></figure>
+
+<h2>Soubory</h2>
+<table>
+<thead><tr><th>Formát</th><th>Soubory</th></tr></thead>
+<tbody>
+<tr><td>Excalidraw</td><td><code>.excalidraw</code>, <code>.excalidraw.json</code></td></tr>
+<tr><td>draw.io</td><td><code>.drawio</code>, <code>.dio</code>, <code>.drawio.xml</code>, i se zkomprimovanými stránkami</td></tr>
+</tbody>
+</table>
+<p>Změna zapíše jen tu část souboru, které se týká, takže diagram v Gitu ukazuje malé rozdíly. <b>Open as Text</b> nad diagramem ukáže JSON nebo XML a vracení i ukládání fungují jako u každého jiného souboru.</p>
+
+<h2>Kreslení</h2>
+<table>
+<thead><tr><th>Klávesa</th><th>Nástroj</th></tr></thead>
+<tbody>
+<tr><td><kbd>V</kbd> nebo <kbd>1</kbd></td><td>Výběr a přesun</td></tr>
+<tr><td><kbd>R</kbd>, <kbd>D</kbd>, <kbd>O</kbd> nebo <kbd>2</kbd>, <kbd>3</kbd>, <kbd>4</kbd></td><td>Obdélník, kosočtverec, elipsa</td></tr>
+<tr><td><kbd>A</kbd>, <kbd>L</kbd> nebo <kbd>5</kbd>, <kbd>6</kbd></td><td>Šipka a čára: tažením, nebo klikáním bod po bodu a ukončením klávesou <kbd>Escape</kbd></td></tr>
+<tr><td><kbd>P</kbd> nebo <kbd>7</kbd></td><td>Kreslení perem</td></tr>
+<tr><td><kbd>T</kbd> nebo <kbd>8</kbd></td><td>Text</td></tr>
+<tr><td><kbd>E</kbd> nebo <kbd>0</kbd></td><td>Guma</td></tr>
+<tr><td><kbd>F</kbd></td><td>Rámec, v draw.io kontejner</td></tr>
+<tr><td><kbd>H</kbd>, nebo podržený <kbd>Space</kbd></td><td>Posun po ploše</td></tr>
+<tr><td><kbd>Q</kbd></td><td>Ponechat nástroj po nakreslení</td></tr>
+</tbody>
+</table>
+<table>
+<thead><tr><th>Udělejte toto</th><th>Chcete-li</th></tr></thead>
+<tbody>
+<tr><td>Dvojklik na tvar nebo čáru, nebo vyberte a stiskněte <kbd>Enter</kbd></td><td>Napište jejich text; <kbd>Escape</kbd> ho ukončí</td></tr>
+<tr><td>Přetáhněte konec šipky na tvar</td><td>Připojí ji: šipka následuje tvar, když se přesune</td></tr>
+<tr><td>Táhněte za střed části lomené šipky</td><td>Přesune tuto část, která tam při přesunu tvarů zůstane; dvojklik na ni v souborech Excalidraw vrátí šipce vlastní trasu</td></tr>
+<tr><td>Klikněte na šipku vedle vybraného tvaru, nebo ji přetáhněte na jiný tvar</td><td>Přidá připojenou kopii, nebo oba propojí</td></tr>
+<tr><td><kbd>Ctrl+G</kbd>, <kbd>Ctrl+Shift+G</kbd></td><td>Seskupit a zrušit seskupení</td></tr>
+<tr><td><kbd>Ctrl+D</kbd></td><td>Duplikovat</td></tr>
+<tr><td><kbd>Ctrl+]</kbd>, <kbd>Ctrl+[</kbd></td><td>Posunout dopředu, dozadu; se <kbd>Shift</kbd> úplně dopředu nebo dozadu</td></tr>
+<tr><td>Klávesy se šipkami</td><td>Jemný posun výběru</td></tr>
+<tr><td><kbd>Ctrl</kbd> a kolečko, <kbd>Ctrl+0</kbd>, <kbd>Ctrl+1</kbd></td><td>Přiblížení, přizpůsobení diagramu, skutečná velikost</td></tr>
+<tr><td><kbd>Ctrl+F</kbd></td><td>Hledání textu v diagramu</td></tr>
+</tbody>
+</table>
+<p>Panel vpravo obsahuje barvy, čáry, výplně, písma, velikost a odkazy vybraného a tlačítka pro pořadí a zarovnání. Pravé kliknutí nabízí víc, například zamknutí. Obrázek přidáte vložením, nebo volbou <b>Vložení &gt; Picture</b>.</p>
+
+<h2>Knihovny tvarů</h2>
+<p>Panel vlevo obsahuje tvary, na které kliknete nebo je přetáhnete do diagramu, s polem pro jejich hledání. Pro draw.io má obecné tvary, vývojové diagramy, UML, BPMN, šipky a spojnice. Pro Excalidraw se zobrazí, jakmile otevřete knihovnu nebo si uchováte vlastní výběr.</p>
+<p><b>Vložení &gt; Shape Library</b> otevírá soubory <code>.excalidrawlib</code> z <a href="https://libraries.excalidraw.com">knihoven Excalidraw</a> a soubory knihoven draw.io. Zůstávají v panelu; webová aplikace je uchovává v prohlížeči. <b>Add to My Library</b> v nabídce po kliknutí pravým tlačítkem uchová výběr pro jiné diagramy stejného formátu.</p>
+
+<h2>Stránky souborů draw.io</h2>
+<p>Karty pod diagramem draw.io jsou jeho stránky. <b>+</b> přidá novou a pravé kliknutí na něj zkopíruje zobrazenou stránku. Pravým kliknutím na stránku ji přejmenujete, přesunete nebo smažete.</p>
+<h2 id="layers">Vrstvy souborů draw.io</h2>
+<p><b>Layers</b> dole v panelu vpravo vypisuje vrstvy stránky, nejvyšší nahoře. Nové tvary jdou do vrstvy, na kterou kliknete. Oko vrstvu skryje a zámek ji zamkne; <b>+</b> přidá novou a dvojklik ji přejmenuje. Pravým kliknutím ji posunete nahoru nebo dolů, přesunete do ní výběr nebo ji smažete i s tvary. <b>Move to Layer</b> v nabídce po kliknutí pravým tlačítkem na tvar udělá totéž z diagramu.</p>
+
+<h2 id="line-jumps">Přeskoky čar v souborech draw.io</h2>
+<p>Spojnice draw.io může přeskakovat spojnice, které kříží. Vyberte ji a vpravo pod <b>Line jumps</b> zvolte <b>Arc</b>, <b>Gap</b>, <b>Sharp</b> nebo <b>Řádek</b>; <b>Jump size</b> nastavuje šířku přeskoku. Ze dvou křížících se skáče ta, která je vpředu.</p>
+<figure><img src="/docs-img/drawio-diagram.webp" alt="Vývojový diagram v editoru draw.io v NotepadEX s tvary vlevo, vlastnostmi vpravo a stránkami dole" width="1400" height="860" loading="lazy"><figcaption>Diagram draw.io v tmavém motivu.</figcaption></figure>
+
+<h2>Export a tisk</h2>
+<p><b>Export</b> nad diagramem ho uloží jako SVG, PNG nebo PDF a zkopíruje ho jako obrázek nebo jako SVG. <b>Soubor &gt; Tisk</b> ho vytiskne.</p>
+
+<h2 id="convert">Převod do jiného formátu</h2>
+<p><b>Convert</b> nad diagramem z něj udělá kresbu Excalidraw, diagram draw.io, <a href="/docs/files/umlet-diagrams/">diagram UMLet</a> nebo <a href="/docs/notes/canvas/">plátno</a> a funguje z každého ze čtyř do každého jiného. Výsledek se otevře v nové, dosud neuložené kartě a výchozí soubor zůstane, jak je.</p>
+<p>Tvary, text, barvy, skupiny a šipky s popisky se přenesou a šipky zůstanou připojené. Formáty neobsahují totéž, takže se něco změní:</p>
+<ul>
+<li>Tvar, který druhý formát nemá, se změní na blízký, nebo na čáry, které vypadají jako on.</li>
+<li>Plátno má jen karty, skupiny a šipky mezi nimi. Každý tvar s textem se stane kartou a čáry, které nespojují dva tvary, se vynechají.</li>
+<li>UMLet má pro čáry a text prvku jednu barvu, žádné obrázky ani odkazy a vyplňuje jen obdélníky, elipsy a své vlastní tvary.</li>
+<li>Ze souboru draw.io se převede zobrazená stránka.</li>
+</ul>
+<p>Stavový řádek jmenuje, co se vynechalo.</p>
+
+<h2>Dobré vědět</h2>
+<ul>
+<li>Diagram se zobrazuje v barvách vašeho motivu na pozadí jako u ostatních souborů a mění se s ním. Soubor si ponechá své barvy: v jiných programech, při exportu i tisku vypadá jako vždy. <b>Original</b> nad diagramem je ukáže.</li>
+<li>Knihovny ikon draw.io, například od poskytovatelů cloudu a sítí, nejsou zahrnuty. Jejich ikony se zobrazí jako rámeček s názvem ikony a v souboru zůstanou beze změny.</li>
+<li>Obrázky, na které soubor draw.io odkazuje z webu, se při zobrazení diagramu stáhnou a jsou součástí exportu. Soubor si ponechá odkaz. Zástupný obrázek se ukáže, když není připojení nebo když web nedovolí webové aplikaci své obrázky číst.</li>
+</ul>
+<p>NotepadEX není nijak spojen s Excalidraw ani draw.io. Uvedení autorů najdete v <b>? &gt; About Excalidraw and draw.io</b>.</p>

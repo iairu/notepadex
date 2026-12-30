@@ -5,6 +5,7 @@ seo: Kodu GitHub Gist ya da Slack ile paylaşın
 description: Seçimi ya da belgeyi GitHub gist'i olarak paylaşın ya da Slack, Discord, Mattermost, Google Chat veya bir JSON webhook'una gönderin.
 -->
 <p>İki tümleştirme, metni tek adımda NotepadEX'in dışına gönderir: <b>Share as GitHub Gist</b> ve <b>Send to Chat Webhook</b>; ikisi de <b>Araçlar &gt; Integrations</b> içinde ve komut paletindedir. Her biri seçimi, hiçbir şey seçili değilse belgenin tamamını gönderir.</p>
+<p>Metin parola ya da anahtar içeriyor görünüyorsa NotepadEX önce sorar: <b>Hide and Share</b> yerine <code>********</code> koyar, <b>Share Anyway</b> metni olduğu gibi gönderir.</p>
 <figure><img src="/docs-img/prefs-integrations.webp" alt="Bir GitHub belirteci ve bir Slack webhook URL'si girilmiş Tercihler'in Integrations sayfası"><figcaption>Tercihler &gt; Integrations içindeki GitHub Gist ve Chat Webhook bölümleri.</figcaption></figure>
 
 <h2 id="gist">GitHub Gist olarak paylaşın</h2>
@@ -24,5 +25,5 @@ description: Seçimi ya da belgeyi GitHub gist'i olarak paylaşın ya da Slack, 
 <li>Bir metin seçin ya da belgenin tamamı için hiçbir şey seçmeyin ve <b>Araçlar &gt; Integrations &gt; Send to Chat Webhook</b> seçeneğini seçin.</li>
 </ol>
 <p>Slack, Discord, Mattermost ve Google Chat metni, belgenin adı altında bir kod bloğu olarak alır; metin tek bir iletinin alabileceği uzunlukta kesilir. <b>Other (JSON)</b>, kendi otomasyonunuz için herhangi bir URL'ye <code>{"source": "NotepadEX", "name": ..., "text": ...}</code> gönderir.</p>
-<div class="callout warn"><p>Belirteç ve webhook URL'si ayar klasörünüzde tutulur. Bunlara sahip olan herkes sizin adınıza gist oluşturabilir ya da kanalınıza ileti gönderebilir; bu yüzden onlara parola gibi davranın.</p></div>
+<div class="callout warn"><p>Belirteçler ve webhook URL'si bu bilgisayarda, sistemin kimlik bilgisi deposundaki bir anahtarla şifrelenmiş saklanır ve Ayar Eşitleme onları diğer cihazlarınıza göndermez. Kimlik bilgisi deposu olmayan sistemde yalnızca sizin okuyabileceğiniz bir dosyadadır. Onlara sahip olan herkes adınıza gist oluşturabilir ya da kanalınıza yazabilir; parola gibi davranın.</p></div>
 <div class="callout"><p>İkisi de yalnızca masaüstü programında bulunur: tarayıcılar bir web sayfasının webhook'lara gönderi yapmasına ya da API için bir GitHub belirteci saklamasına izin vermez.</p></div>

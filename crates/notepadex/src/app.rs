@@ -306,6 +306,8 @@ pub struct App {
     pub interface_zoom: i32,
     /// The zoom this frame is drawn with, 1.0 for 100%.
     pub interface_scale: f32,
+    /// How much larger the system wants text (crate::system_prefs).
+    pub system_text: f32,
     /// The Style Configurator's font (Default Style), once loaded.
     pub editor_font: crate::editor_font::EditorFont,
     /// The theme's font size in pixels, if it gives one.
@@ -398,6 +400,8 @@ pub struct App {
     /// View > Compare: the comparisons shown in place of tabs' editors,
     /// by tab id (crate::compare).
     pub compares: std::collections::HashMap<u64, crate::compare::Compare>,
+    /// Classic or modern, one column or two (crate::compare).
+    pub compare_look: crate::compare::Look,
     /// Folders compared in tabs (crate::folder_compare).
     pub folder_compare: crate::folder_compare::State,
     /// The three-way merge editor (crate::merge).
@@ -518,6 +522,8 @@ pub struct App {
     pub collab: crate::collab::Collab,
     /// View > Breadcrumbs (crate::breadcrumbs).
     pub breadcrumbs: crate::breadcrumbs::Breadcrumbs,
+    /// What was said of the line the caret is on (crate::line_notes).
+    pub line_said: crate::line_notes::Said,
     /// Go Back / Go Forward and Add Cursor Above / Below
     /// (crate::navigation).
     pub nav: crate::navigation::History,
@@ -1303,6 +1309,12 @@ pub fn palette_extras() -> Vec<crate::palette::Entry> {
             action: Action::Command(id),
         });
     }
+    for (label, id) in crate::panel_keys::palette_entries() {
+        out.push(Entry {
+            label,
+            action: Action::Command(id),
+        });
+    }
     #[cfg(not(target_arch = "wasm32"))]
     for (label, id) in crate::dictation::palette_entries() {
         out.push(Entry {
@@ -1414,6 +1426,7 @@ impl App {
         crate::drives::start(ctx);
         ctx.add_plugin(crate::a11y::Outputs::default());
         crate::shortcuts::mac::start(ctx);
+        ctx.add_plugin(crate::shortcuts::mac::Characters::default());
         #[cfg(target_arch = "wasm32")]
         crate::a11y_web::start(ctx);
         ctx.add_plugin(crate::conceal::Conceal);
@@ -1483,7 +1496,8 @@ impl App {
                 text.push('+');
             }
             if *alt {
-                text.push_str("Alt+");
+                let control = crate::shortcuts::mac::on_control(modifiers, vk_name_to_key(vk));
+                text.push_str(if control { "Control+" } else { "Alt+" });
             }
             if *shift {
                 text.push_str("Shift+");
@@ -1630,6 +1644,7 @@ impl App {
             palette,
             collab: Default::default(),
             breadcrumbs: Default::default(),
+            line_said: Default::default(),
             nav: Default::default(),
             vim: crate::vim::Vim::new(),
             vim_tab: None,
@@ -1639,6 +1654,7 @@ impl App {
             prefs_style: Default::default(),
             setup: Default::default(),
             compares: Default::default(),
+            compare_look: Default::default(),
             folder_compare: Default::default(),
             merge: Default::default(),
             images: Default::default(),
@@ -1807,6 +1823,7 @@ impl App {
             terminal_zoom: 0,
             interface_zoom: crate::interface_zoom::DEFAULT,
             interface_scale: 1.0,
+            system_text: 1.0,
             editor_font: Default::default(),
             editor_font_base: None,
             backdrops: Default::default(),
@@ -1824,6 +1841,7 @@ impl App {
             nexplugins: Default::default(),
         };
         crate::config::Config::finish(&mut app, &stored, dialog_defaults);
+        crate::system_prefs::attach(ctx);
         crate::interface_zoom::apply(&app, ctx);
         crate::native_lang::startup(&app.localization, launch.localization.as_deref());
         crate::startup::mark("App struct");
@@ -1847,7 +1865,10 @@ impl App {
         let workspace = false;
         // a folder in a new window leaves the folders of the others alone
         #[cfg(not(target_arch = "wasm32"))]
-        if launch.new_window && launch.files.iter().any(|f| nex_core::fs::is_dir(f)) {
+        // (also one whose drive does not say what it is)
+        if launch.new_window
+            && (launch.files.iter()).any(|f| crate::drives::is_dir(f) != Some(false))
+        {
             crate::session::keep_own_folders(&mut app);
         }
         crate::cmdline::startup(&mut app, ctx, &launch.cmdline, &launch.files, workspace);
@@ -2532,33 +2553,18 @@ impl App {
                 None => {
                     let name = self.tabs[i].full_name();
                     let mut answer = None;
-                    egui::Modal::new(egui::Id::unique("save_or_not")).show(ctx, |ui| {
+                    let modal = crate::a11y::modal(ctx, egui::Id::unique("save_or_not"), |ui| {
                         ui.set_min_width(crate::narrow::width(ui.ctx(), 300.0));
                         ui.heading("Save");
                         ui.add_space(8.0);
                         ui.label(format!("Save file \"{name}\" ?"));
                         ui.add_space(12.0);
-                        ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                            if ui
-                                .add_sized([75.0, 22.0], egui::Button::new("Cancel"))
-                                .clicked()
-                            {
-                                answer = Some(SaveOrNot::Cancel);
-                            }
-                            if ui
-                                .add_sized([75.0, 22.0], egui::Button::new("No"))
-                                .clicked()
-                            {
-                                answer = Some(SaveOrNot::No);
-                            }
-                            if ui
-                                .add_sized([75.0, 22.0], egui::Button::new("Yes"))
-                                .clicked()
-                            {
-                                answer = Some(SaveOrNot::Yes);
-                            }
-                        });
+                        answer = crate::a11y::answers(ui, &["Yes", "No", "Cancel"])
+                            .map(|i| [SaveOrNot::Yes, SaveOrNot::No, SaveOrNot::Cancel][i]);
                     });
+                    if modal.should_close() {
+                        answer = answer.or(Some(SaveOrNot::Cancel));
+                    }
                     answer
                 }
             };
@@ -2773,6 +2779,7 @@ impl App {
                     }
                     let grayed = flags.iter().any(|f| f == "GRAYED");
                     let text = crate::native_lang::command(*id, text);
+                    crate::menu_bar::entry(&text);
                     let mut button = if self.command_checked(*id) {
                         egui::Button::new(format!("✔ {}", strip_mnemonic(&text)))
                     } else {
@@ -2977,6 +2984,7 @@ impl App {
                     let search_menu = text == "&Search";
                     let label = crate::native_lang::popup(text);
                     crate::menu_bar::name_next(&label);
+                    crate::menu_bar::entry(&label);
                     ui.scroll_menu_button(strip_mnemonic(&label), |ui| {
                         if plugins_menu {
                             // the plugins first, then Plugins Admin and the
@@ -3549,6 +3557,24 @@ impl App {
                 t.to_string()
             }
         };
+        // the panels by keyboard
+        ui.scroll_menu_button(crate::native_lang::ui(crate::panel_keys::TITLE), |ui| {
+            for (id, title) in crate::panel_keys::MENU {
+                if id == 0 {
+                    ui.separator();
+                    continue;
+                }
+                let title = crate::native_lang::ui(title);
+                let mut button = egui::Button::new(check(self.command_checked(id), &title));
+                if let Some(s) = self.shortcut_text(id) {
+                    button = button.shortcut_text(s);
+                }
+                let enabled = crate::panel_keys::enabled(self, id);
+                if ui.add_enabled(enabled, button).clicked() {
+                    *clicked = Some(id);
+                }
+            }
+        });
         let md = crate::markdown::CMD_MARKDOWN_PREVIEW;
         if ui
             .button(check(self.command_checked(md), crate::markdown::TITLE))
@@ -3858,6 +3884,7 @@ impl App {
             id if crate::ink::handles(id) => self.ink.sheet.is_some(),
             #[cfg(not(target_arch = "wasm32"))]
             id if crate::note_audio::handles(id) => crate::note_audio::checked(self, id),
+            id if crate::panel_keys::handles(id) => crate::panel_keys::checked(self, id),
             id if crate::zen::handles(id) => crate::zen::checked(self, id),
             id if crate::minimap::handles(id) => crate::minimap::checked(self, id),
             id if crate::conceal::handles(id) => crate::conceal::checked(self, id),
@@ -4041,6 +4068,12 @@ impl App {
         let peek = crate::switcher::options(self);
         let mut peeked = None;
         let dark = t.is_dark();
+        // whether the keyboard is in this view, and not in a panel
+        let has_keys = !self.panels.dock.focus.any()
+            && self
+                .tabs
+                .get(self.active)
+                .is_none_or(|t| t.split.view == view);
         // tabs beyond the window are not drawn: of a thousand open files a
         // few have their tab on screen (a screen reader reads them all)
         let all = crate::a11y::enabled(ui.ctx());
@@ -4209,7 +4242,15 @@ impl App {
                     } else {
                         Rect::from_min_size(rect.min, vec2(rect.width(), 3.0))
                     };
-                    p.rect_filled(bar_rect, 0.0, Color32::from_rgb(0xFA, 0xAA, 0x3C));
+                    // pale, as Notepad++'s of the other view, while a panel
+                    // or the other view has the keyboard
+                    let orange = crate::panel_keys::ORANGE;
+                    let line = if has_keys {
+                        orange
+                    } else {
+                        fill.lerp_to_gamma(orange, 0.4)
+                    };
+                    p.rect_filled(bar_rect, 0.0, line);
                 }
                 // document state icon (saved, unsaved, read-only, monitored)
                 let icon = crate::window_prefs::tab_icon(
@@ -4945,6 +4986,7 @@ impl App {
         crate::pace::frame(self, &ctx);
         crate::frame_rate::frame(self, &ctx);
         self.interface_scale = ctx.zoom_factor();
+        self.system_text = crate::interface_zoom::text_scale(self);
         self.syntax.receive();
         // Preferences > MISC. > Disable all animations, Disable
         // smooth-scrolling, Middle-click scrolling
@@ -4953,6 +4995,7 @@ impl App {
         crate::conceal::frame(self);
         // screen readers: the window's name and what the status bar says
         crate::a11y::window(&ctx, &self.title, false, false);
+        crate::line_notes::speak(self, &ctx);
         crate::a11y::live_region(&ctx);
         // dialogs in windows of their own: a modal one keeps the keys
         crate::os_window::begin_frame(&ctx, frame);
@@ -5040,6 +5083,8 @@ impl App {
         // the Shortcut Mapper, Macro > Playback as in Notepad++).
         crate::menu_bar::take_keys(self, &ctx);
         let menu_keys = crate::menu_bar::has_keys(self);
+        let free = !modal_open && !self.palette.open && !menu_keys;
+        crate::panel_keys::take_keys(self, &ctx, free, &mut commands);
         if !modal_open && !self.palette.open && !menu_keys {
             // the keys given to a command in one place, such as the terminal
             commands.extend(crate::shortcuts::places::frame(self, &ctx));
@@ -5254,6 +5299,7 @@ impl App {
         // where it is dropped
         let theme = self.theme;
         self.panels.dock.frame_end(&ctx, &theme);
+        crate::panel_keys::frame(self, &ctx);
         self.after_frame(&ctx, commands, bar);
         part("plugin panels", || crate::npp::frame_end(self, &ctx));
         // config.xml: Preferences and View toggles that changed
@@ -5407,10 +5453,11 @@ impl App {
         (self.editor_font_base.unwrap_or(DEFAULT_FONT_SIZE) + self.zoom).clamp(5.0, 60.0)
     }
 
-    /// The font size that gives the text this size on the screen, whatever
-    /// the interface around it is zoomed to (crate::interface_zoom).
+    /// The font size that gives the text this size on the screen, or as much
+    /// larger as the system wants text, whatever the interface around it is
+    /// zoomed to (crate::interface_zoom).
     pub fn editor_font_size(&self) -> f32 {
-        self.editor_text_size() / self.interface_scale
+        self.editor_text_size() * self.system_text / self.interface_scale
     }
 
     /// View > Zoom by `steps` (0: restore).
@@ -6296,7 +6343,7 @@ pub fn consume_shortcut(i: &mut egui::InputState, s: &KeyboardShortcut) -> bool 
 
 /// The same, only with just the shortcut's modifiers: Ctrl+Shift+T is the
 /// shell's when Ctrl+T is the shortcut. What it would type goes too.
-fn consume_exactly(i: &mut egui::InputState, s: &KeyboardShortcut) -> bool {
+pub fn consume_exactly(i: &mut egui::InputState, s: &KeyboardShortcut) -> bool {
     let (m, want) = (i.modifiers, s.modifiers);
     // (on a Mac Control is the shell's)
     let ctrl = crate::shortcuts::mac::held(m, s, true);

@@ -3,7 +3,9 @@
 //! both are there again at the next start.
 
 use super::driver::Ui;
-use crate::interface_zoom::{CMD_IN, CMD_OUT, CMD_RESTORE, LEAST, MOST};
+use crate::interface_zoom::{
+    stored_follow, CMD_IN, CMD_OUT, CMD_RESTORE, FOLLOW, KNOWS, LEAST, MOST,
+};
 use crate::resources::cmd::IDM_SETTING_PREFERENCE;
 use egui::{vec2, Key, Modifiers, Vec2};
 
@@ -141,5 +143,79 @@ fn both_are_remembered() {
         assert_eq!(ui.h.ctx.zoom_factor(), 1.3);
         assert_eq!(sizes(&mut ui), before);
         ui.shot("interface-zoom-remembered");
+    });
+}
+
+/// The size of text that is set in the system makes the interface and the
+/// text larger while NotepadEX runs, each with its own zoom on top, unless
+/// Preferences say otherwise.
+#[test]
+fn the_text_size_of_the_system() {
+    super::isolated("interface_zoom::the_text_size_of_the_system", || {
+        let mut problems = super::Problems::default();
+        let mut ui = open();
+        let (text, menu) = sizes(&mut ui);
+        let mut is = |ui: &mut Ui, what: &str, texts: f32, menus: f32| {
+            fill(ui);
+            let (t, m) = sizes(ui);
+            let near = |a: f32, b: f32| (a - b).abs() < 0.12 * b;
+            problems.check(near(t / text, texts) && near(m / menu, menus), || {
+                format!("{what}: {} and {}", t / text, m / menu)
+            });
+        };
+        crate::system_prefs::pretend(false, 1.5);
+        is(&mut ui, "150%", 1.5, 1.5);
+        ui.shot("system-text-150");
+        ui.app().interface_zoom = 120;
+        is(&mut ui, "and a zoom", 1.5, 1.8);
+        ui.app().interface_zoom = MOST;
+        is(&mut ui, "no larger than this", 1.5, 3.0);
+        ui.app().interface_zoom = 100;
+        let page = ui.app().dialogs.preference_page_mut("MISC.");
+        page.set_checked(FOLLOW, false);
+        is(&mut ui, "not followed", 1.0, 1.0);
+        let page = ui.app().dialogs.preference_page_mut("MISC.");
+        page.set_checked(FOLLOW, true);
+        is(&mut ui, "followed again", 1.5, 1.5);
+        crate::system_prefs::pretend(false, 1.0);
+        is(&mut ui, "as usual", 1.0, 1.0);
+        problems.finish();
+    });
+}
+
+/// Who made things larger before the system was followed does not get them
+/// larger twice; a zoom from after that stays with it.
+#[test]
+fn not_larger_twice() {
+    super::isolated("interface_zoom::not_larger_twice", || {
+        let zoom = "GUIConfig/NotepadEXView/interfaceZoom".to_string();
+        let text = "GUIConfig/ScintillaPrimaryView/zoom".to_string();
+        let knows = format!("GUIConfig/NotepadEXView/{KNOWS}");
+        let check = format!("Preferences/MISC./Check/{FOLLOW}");
+        for (stored, follows) in [
+            (vec![], true),
+            (vec![(&zoom, "150")], false),
+            (vec![(&text, "4")], false),
+            (vec![(&zoom, "80"), (&text, "-2")], true),
+            (vec![(&zoom, "150"), (&knows, "yes")], true),
+            (vec![(&check, "no")], false),
+            (vec![(&zoom, "150"), (&check, "yes")], true),
+        ] {
+            let values = stored.iter().map(|(k, v)| (k.to_string(), v.to_string()));
+            assert_eq!(stored_follow(&values.collect()), follows, "{stored:?}");
+        }
+
+        // as it is written and read again
+        crate::system_prefs::pretend(false, 1.5);
+        let mut ui = open();
+        ui.app().interface_zoom = 120;
+        fill(&mut ui);
+        let ctx = ui.h.ctx.clone();
+        crate::config::Config::autosave(ui.app(), &ctx, true);
+        drop(ui);
+        let mut ui = open();
+        assert!(ui.app().dialogs.preference_page("MISC.").checked(FOLLOW));
+        let factor = ui.h.ctx.zoom_factor();
+        assert!((factor - 1.8).abs() < 0.001, "{factor}");
     });
 }

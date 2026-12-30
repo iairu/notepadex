@@ -13,7 +13,7 @@ description: Öffnen Sie einen Ordner als Arbeitsbereich, um Dateien anzulegen, 
 <ol class="steps" data-howto="Einen Ordner in NotepadEX als Arbeitsbereich öffnen">
 <li>Wählen Sie <b>Datei &gt; Verzeichnis als Arbeitsbereich öffnen …</b> oder ziehen Sie einen Ordner auf das Fenster.</li>
 <li>Wählen Sie den Ordner. Das Fenster <b>Ordner als Arbeitsbereich</b> öffnet sich mit seinem Baum.</li>
-<li>Doppelklicken Sie auf eine Datei, um sie zu öffnen. Öffnen Sie weitere Ordner auf dieselbe Weise: Jeder wird zu einer weiteren Wurzel des Baums.</li>
+<li>Doppelklicken Sie auf eine Datei, um sie zu öffnen, oder ziehen Sie sie in den Editor. Ein dorthin gezogener Ordner öffnet jede Datei darin und in den Unterordnern; sind es mehr als 200, sagt NotepadEX die Anzahl und fragt zuerst. Weitere Ordner öffnen Sie ebenso: Jeder wird zu einer weiteren Wurzel des Baums.</li>
 </ol>
 <p>Im Terminal tut <code>notepadex -openFoldersAsWorkspace ~/src/app</code> dasselbe. Klicken Sie mit der rechten Maustaste auf einen Tab und wählen Sie <b>Open into &gt; Aktuellen Ordner als Arbeitsbereich öffnen</b>, um den Ordner dieser Datei hinzuzufügen.</p>
 </div><!-- /panel -->
@@ -21,18 +21,97 @@ description: Öffnen Sie einen Ordner als Arbeitsbereich, um Dateien anzulegen, 
 <p>In Chrome, Edge und anderen Chromium-Browsern auf dem Computer öffnet <b>Datei &gt; Verzeichnis als Arbeitsbereich öffnen …</b> einen Ordner, und <b>Datei &gt; Speichern</b> schreibt direkt in die Dateien. Klicken Sie beim nächsten Besuch im Explorer auf <b>Allow Access</b>, um weiterzuarbeiten. Andere Browser öffnen eine schreibgeschützte Kopie des Ordners, und beim Speichern wird die Datei heruntergeladen.</p>
 </div><!-- /panel -->
 </div><!-- /os -->
-<p>Ob ein auf das Fenster gezogener Ordner als Arbeitsbereich geöffnet wird oder alle seine Dateien geöffnet werden, legen Sie unter <b>Einstellungen &gt; Optionen &gt; Standardverzeichnis</b> fest.</p>
+<p>Ob ein auf das Fenster gezogener Ordner als Arbeitsbereich öffnet oder alle seine Dateien, legen Sie unter <b>Einstellungen &gt; Optionen &gt; Standardverzeichnis</b> fest. Auch dort wird bei mehr als 200 Dateien nachgefragt.</p>
 
 <h2>Dateien anlegen, umbenennen und löschen</h2>
 <p>Das Fenster von Notepad++ dient nur zum Durchsuchen. In NotepadEX klicken Sie mit der rechten Maustaste auf einen Ordner oder eine Datei im Baum für:</p>
 <ul>
 <li><b>New File...</b> und <b>New Folder...</b>, angelegt im angeklickten Ordner;</li>
-<li><b>Rename...</b> und <b>Delete</b> (eine in einem Tab geöffnete Datei wird mit umbenannt);</li>
+<li><b>Umbenennen...</b> und <b>Löschen</b> (eine in einem Tab offene Datei wird mit umbenannt, und <a href="/docs/notes/linked-notes-and-graph/#rename">Links in Notizen</a> können folgen);</li>
 <li><b>Pfad kopieren</b> und <b>Dateinamen kopieren</b>;</li>
 <li><b>Open Terminal Here</b>, das das <a href="/docs/code/terminal/">Terminal</a> in diesem Ordner öffnet;</li>
 <li><b>Reveal in File Manager</b>, das ihn im Explorer, im Finder oder in Ihrem Dateimanager zeigt.</li>
 </ul>
 <p>In einem Git-Repository sind die Namen nach ihrem <a href="/docs/code/git/">Git-Status</a> eingefärbt, wie in Zed und VS Code. Symbolischen Links wird nur gefolgt, wenn <b>Optionen &gt; Diverses</b> es erlaubt.</p>
+
+<h2 id="trust">Einem Ordner vertrauen</h2>
+<p>Die eigenen Dateien eines Projekts können Programme starten: Seine Einstellungen nennen einen Formatierer, seine Build-Dateien laufen, wenn ein Language Server sie lädt, und seine Git-Einstellungen können Befehle enthalten. NotepadEX fragt deshalb <b>Do you trust this folder?</b>, wenn eines davon erstmals starten würde. Lesen, suchen und bearbeiten können Sie alles, bevor Sie antworten.</p>
+<p>Bis Sie dem Ordner vertrauen:</p>
+<ul>
+<li><a href="/docs/code/formatting/">Prettier und andere Formatierprogramme</a> laufen nicht, und Speichern speichert die Datei unverändert.</li>
+<li><a href="/docs/code/language-servers/">Language Server</a> werden dafür weder gestartet noch heruntergeladen. Die eigene Vervollständigung und Prüfungen von NotepadEX funktionieren weiter.</li>
+<li><a href="/docs/code/git/">Git</a> zeigt Branch und Änderungen, führt aber keine Hooks aus und fragt vor Stage, Commit, Pull oder Push. Können die Repository-Einstellungen ein Programm starten, wartet Git ganz.</li>
+<li>Tests laufen nicht bei jedem Speichern, die Python-Umgebung des Projekts wird in neuen Terminals und Notebooks nicht verwendet, Dev-Container starten nicht, und der Agent macht keine Kopien des Projekts.</li>
+</ul>
+<p>Von Ihnen selbst gestartete Tasks, Tests, Debugging, Notebook-Zellen und Terminals laufen im <a href="#restricted-mode">eingeschränkten Modus</a>, ohne Ihre anderen Dateien und ohne Internet.</p>
+<p><b>Trust Folder</b> gilt auch für alle Ordner darin, und <b>Trust Everything in</b> für den Ordner darüber ist für den Ort gedacht, an dem Sie Ihre eigenen Projekte haben. <b>Don't Trust</b> wird ebenfalls gemerkt: Die Statusleiste sagt dann <b>Not trusted</b>, und ein Klick darauf fragt erneut. Schließen Sie die Frage, fragt NotepadEX beim nächsten Start wieder. <b>Datei &gt; Trusted Folders...</b> listet Ihre Antworten auf und ändert sie. Sie bleiben auf diesem Computer und werden nicht synchronisiert.</p>
+<p>Eine einzeln, außerhalb eines Ordners geöffnete Datei bekommt die meisten Language Server ohne Frage, da sie das Projekt darum nicht sehen.</p>
+
+<h2 id="program-access">Was Programme öffnen dürfen</h2>
+<p>KI-Agenten wie Claude Code, MCP-Server und Language Server sind eigene Programme. Unter Linux und macOS beschränkt NotepadEX sie auf das Projekt, ihre eigenen Dateien und die auf Ihrem Computer installierten Werkzeuge. Ihre Dokumente, andere Projekte, SSH-Schlüssel, gespeicherten Passwörter und Browser bleiben ihnen und jedem Programm, das sie starten, verschlossen.</p>
+<p><b>Datei &gt; Program Access...</b> ändert das:</p>
+<ul>
+<li>Entfernen Sie oben einen Haken, um Agenten, MCP-Server oder Language Server nicht mehr zu beschränken.</li>
+<li>Entfernen Sie unter <b>Programs</b> den Haken eines Programms, wenn es alle Ihre Dateien braucht. Programme werden aufgelistet, sobald sie gelaufen sind.</li>
+<li><b>Allow a Folder...</b> öffnet ihnen allen einen weiteren Ordner, etwa eine Bibliothek neben Ihrem Projekt. Haken Sie <b>May change it</b> an, wenn sie dort auch schreiben dürfen.</li>
+</ul>
+<p>Die Programme starten mit der neuen Wahl neu. Sie bleibt auf diesem Computer und wird nicht synchronisiert.</p>
+<p>Ein Agent kann Ihre SSH-Schlüssel nicht verwenden, pushen Sie über SSH also aus NotepadEX oder einem Terminal heraus. Schlagen Befehle fehl, die Codex ausführt, lassen Sie Codex heraus: Es hat eine eigene Beschränkung. Tasks, Tests, Terminals und Notebooks haben <a href="#restricted-mode">eigene Beschränkungen</a>. Unter Linux ist dafür Version 5.13 oder neuer nötig. Agenten und Language Server, die auf einem SSH-Server, in WSL oder in einem Dev-Container laufen, sind auch dort beschränkt, wenn darauf Linux 5.13 oder neuer auf einem x64- oder ARM64-Prozessor läuft.</p>
+<p>Unter Windows gelten diese Beschränkungen für die Language Server, die damit bekanntermaßen funktionieren, von Anfang an. Sie können bei einem anderen Programm das Häkchen setzen, um es auszuprobieren, aber KI-Agenten, die auf Node.js laufen, können dann keine Befehle starten. Um alle Programme zu beschränken, klicken Sie in diesem Fenster auf <b>Set Up...</b>. NotepadEX legt dann einen Windows-Benutzer an, unter dem sie laufen, und Windows fragt einmal nach einem Administrator. Bis dahin kann ein Programm ohne Häkchen alle Ihre Dateien öffnen. Danach können Programme Ordner außerhalb Ihres Benutzerordners, die jeder Benutzer des Computers lesen darf, weiterhin lesen, aber nicht ändern. Der erste Start in einem großen Projekt dauert länger. Programme aus dem Microsoft Store laufen nicht auf diese Weise. <b>Entfernen...</b> löscht den Benutzer wieder.</p>
+
+<h2 id="program-sites">Wohin Programme sich verbinden dürfen</h2>
+<p>Wählen Sie unter <b>Datei &gt; Program Access...</b> neben einem Programm <b>Only these sites</b> und schreiben Sie eine Website pro Zeile: <code>api.example.com</code>, <code>*.example.com</code> für alle Subdomains oder <code>localhost:3000</code> für etwas auf Ihrem Computer. Die Liste beginnt mit den bisher vom Programm verwendeten Websites. Verlangt es eine andere, blockiert NotepadEX sie und bietet an, sie zu erlauben.</p>
+<p><b>Datei &gt; Program Connections...</b> zeigt, welches Programm sich wann mit welcher Website verbunden hat, wie viel es gesendet hat und was blockiert wurde. Nur die Namen der Websites werden auf diesem Computer behalten. Ein Programm, das sich mit jeder Website verbinden darf, kann sich auch auf nicht aufgelisteten Wegen verbinden.</p>
+<p>Ein beschränktes Programm, das keinen Proxy nutzen kann, etwa ein in Java geschriebenes, kann sich gar nicht verbinden. Unter Windows muss die Windows-Firewall aktiv sein, und haben Sie Program Access mit einer früheren Version eingerichtet, klicken Sie einmal auf <b>Set Up Sites...</b>.</p>
+<p>Unter Windows enthält die Liste auch Ihre Notepad++-Plugins. Siehe <a href="/docs/extensions/notepad-plus-plus-plugins/#limits">was ein beschränktes Plugin öffnen kann</a>.</p>
+
+<h2 id="restricted-mode">Eingeschränkter Modus: Projektcode ohne Ihre anderen Dateien ausführen</h2>
+<p>In einem Ordner, dem Sie nicht <a href="#trust">vertrauen</a> oder zu dem Sie noch nicht geantwortet haben, laufen die Tasks des Projekts, seine Tests, die debuggten Programme, Terminals und Notebooks im eingeschränkten Modus. Sie öffnen das Projekt, das System und die auf Ihrem Computer installierten Werkzeuge. Ihre Dokumente, andere Projekte, SSH-Schlüssel, gespeicherten Passwörter und Browser bleiben ihnen verschlossen, und sie bekommen die Schlüssel und Passwörter in Ihren Umgebungsvariablen wie <code>GITHUB_TOKEN</code> nicht. Das Terminal zeigt <b>(restricted)</b> neben dem Namen des Tasks und <b>Restricted</b> über einem Terminal.</p>
+<p>Der Code verbindet sich mit keiner Website, bis Sie es erlauben. Versucht er es, nennt NotepadEX die Website und bietet an, sie zu erlauben. Was auf Ihrem eigenen Computer läuft, etwa ein Entwicklungsserver oder eine Datenbank, bleibt erreichbar.</p>
+<p><b>Ausführen &gt; Restricted Mode...</b> ändert das:</p>
+<ul>
+<li>Unter <b>Use Restricted Mode</b> wählen Sie Ordner, denen Sie nicht vertrauen, jeden Ordner oder nur die ausgewählten. In einem vertrauten Ordner gilt es auch für Formatierer.</li>
+<li>Entfernen Sie den Haken bei <b>For terminals and notebooks too</b>, um diese ohne Beschränkung auszuführen.</li>
+<li><b>Run this project's code in Restricted Mode</b> schaltet es für das Projekt der geöffneten Datei ein oder aus.</li>
+<li><b>Allow a Folder...</b> öffnet dem Code dieses Projekts einen weiteren Ordner, etwa eine Bibliothek daneben. Haken Sie <b>May change it</b> an, wenn er dort auch schreiben darf.</li>
+<li><b>It may connect to</b> enthält die Websites, die der Code dieses Projekts nutzen darf, eine pro Zeile, wie bei <a href="#program-sites">anderen Programmen</a>. <b>Any site</b> hebt die Beschränkung auf.</li>
+</ul>
+<p>Was er nicht tut:</p>
+<ul>
+<li>Der Code kann das Projekt selbst und die Download-Caches von Werkzeugen wie cargo und npm ändern. Was er dort hinterlässt, kann später ohne Beschränkung laufen.</li>
+<li>Auch auf SSH-Servern, in WSL und in Dev-Containern gilt sie, wenn darauf Linux 5.13 oder neuer auf einem x64- oder ARM64-Prozessor läuft. Auf einem anderen Server, etwa einem Mac, läuft Code aus Ordnern, denen Sie nicht vertrauen, ohne Beschränkungen. In einem Dev-Container kann Code mit böser Absicht die Beschränkung für Websites umgehen. Language Server und Agenten, die dort laufen, haben <a href="#program-access">eigene Beschränkungen</a>.</li>
+<li>Ein eingeschränktes Terminal verwendet weder Ihre eigenen Startdateien noch Ihren Verlauf, und <code>sudo</code> sowie SSH-Schlüssel funktionieren darin nicht. Ein bereits offenes Terminal behält seine Beschränkungen: Öffnen Sie nach dem Vertrauen des Ordners ein neues.</li>
+<li>Ein Programm, das keinen Proxy nutzen kann, etwa ein in Java geschriebenes, erreicht keine Website, nicht einmal eine erlaubte.</li>
+<li>Unter Windows lässt sich ein eingeschränktes Notebook neu starten, aber nicht unterbrechen.</li>
+<li>Unter Linux brauchen Programme mit Fenstern Wayland, und Docker ist gesperrt. Manche Systeme, etwa neuere Ubuntu-Versionen, lassen NotepadEX die Dienste des Desktops, die Programme ohne Beschränkung starten können, nicht sperren. Das Fenster sagt es dann.</li>
+<li>Der Debugger kann sich nicht an ein Programm anhängen, das außerhalb davon läuft.</li>
+</ul>
+<p>Er braucht dasselbe wie <a href="#program-access">Program Access</a>: Linux 5.13 oder neuer, macOS oder unter Windows den Benutzer, den <b>Datei &gt; Program Access...</b> einrichtet. Ohne das läuft Code aus nicht vertrauten Ordnern ohne Beschränkung, und Code von Projekten, für die Sie den eingeschränkten Modus gewählt haben, läuft nicht.</p>
+
+<h2 id="new-window">Einen Unterordner in einem neuen Fenster öffnen</h2>
+<p>Klicken Sie mit rechts auf einen Ordner im Baum und wählen Sie <b>Open in New Window</b>. Ein zweites NotepadEX-Fenster öffnet sich mit diesem Ordner als Arbeitsbereich, das erste bleibt, wie es ist. Jedes Fenster merkt sich seine eigenen Ordner. Dafür braucht es die Desktop-App.</p>
+
+<h2 id="parent-folder">Den Arbeitsbereich auf einen übergeordneten Ordner erweitern</h2>
+<p>Haben Sie einen zu tief liegenden Ordner geöffnet, klicken Sie mit rechts auf seinen Namen oben im Baum oder auf den leeren Raum darunter und wählen Sie <b>Expand Workspace to Parent Folder</b>. Wählen Sie einen der Ordner darüber: Er ersetzt den Ordner im selben Fenster, und der Baum bleibt dort offen, wo Sie waren. Das Menü <b>&#8943;</b> des Fensters hat denselben Eintrag.</p>
+<p><b>Undo Expand Workspace</b> in denselben Menüs geht schrittweise zurück, bis Sie NotepadEX beenden oder die Ordner auf andere Weise ändern.</p>
+
+<h2 id="narrow">Den Arbeitsbereich auf einen Ordner einschränken</h2>
+<p>Klicken Sie mit rechts auf einen Ordner im Baum und wählen Sie <b>Narrow Workspace to This Folder</b>. Er wird zum einzigen Ordner des Arbeitsbereichs im selben Fenster, und Ihre offenen Dateien bleiben offen. <b>Undo Narrow Workspace</b> im Menü des Ordnernamens oben im Baum holt die früheren Ordner zurück.</p>
+
+<h2 id="close">Den Arbeitsbereich schließen</h2>
+<p>Klicken Sie mit rechts auf den Ordnernamen oben im Baum oder auf den leeren Raum darunter und wählen Sie <b>Close This Workspace</b>, neben <b>Expand Workspace to Parent Folder</b>. Alle Ordner verlassen das Fenster, und Ihre offenen Dateien bleiben offen, mit ihren ungespeicherten Änderungen. Das Menü <b>&#8943;</b> des Fensters hat denselben Eintrag. Um nur einen von mehreren Ordnern zu entfernen, klicken Sie mit rechts darauf und wählen <b>Remove Folder from Workspace</b>.</p>
+
+<h2 id="saved-workspaces">Einen Arbeitsbereich speichern und wieder öffnen</h2>
+<p><b>Datei &gt; Workspaces &gt; Save Workspace...</b> gibt dem Geöffneten einen Namen. Sie brauchen dafür keinen Ordner: Ein paar Dateien in einer Anordnung, die Ihnen gefällt, genügen. Ein gespeicherter Arbeitsbereich enthält:</p>
+<ul>
+<li>die offenen Dateien mit ihren Tabs, Cursorn und Lesezeichen;</li>
+<li>die geteilten Ansichten und ihre Größen;</li>
+<li>die Fenster, einschließlich Terminal und Agenten-Fenster, mit Platz und Größe;</li>
+<li>die Ordner des Explorers, falls vorhanden.</li>
+</ul>
+<p>Zum Öffnen wählen Sie seinen Namen unter <b>Datei &gt; Workspaces</b> oder tippen ihn in die Befehlspalette. Er ersetzt das Geöffnete. Dokumente mit ungespeicherten Änderungen und Dokumente ohne Datei bleiben offen, es geht also nichts verloren, sie gehören aber erst zu einem Arbeitsbereich, wenn Sie sie in eine Datei speichern.</p>
+<p>Während ein Arbeitsbereich geöffnet ist, hält NotepadEX ihn aktuell: Verschieben Sie ein Fenster oder öffnen eine Datei, ist es beim nächsten Mal so. Er kommt auch beim Start von NotepadEX wieder. <b>Close This Workspace</b> lässt ihn, wie er ist, ebenso das Öffnen eines kürzlich verwendeten Ordners. Eine fehlende Datei, etwa auf einem nicht angeschlossenen Laufwerk, bleibt im Arbeitsbereich und öffnet sich, wenn sie wieder da ist. Um fehlende Dateien zu entfernen, speichern Sie den Arbeitsbereich erneut unter demselben Namen.</p>
+<p><b>Rename Workspace...</b> und <b>Delete Workspace</b> stehen im selben Menü. Das Löschen eines Arbeitsbereichs löscht seine Dateien nicht. Arbeitsbereiche werden auf Ihrem Computer gespeichert und nicht synchronisiert; <a href="/docs/files/sessions-and-backup/#move">Sicherungen</a> enthalten sie.</p>
 
 <h2>Projektfenster</h2>
 <p><b>Ansicht &gt; Projektverwaltung &gt; Projektfenster 1</b> (2 und 3 funktionieren genauso) öffnet ein Fenster mit einer Arbeitsbereichsdatei im Format von Notepad++, sodass in Notepad++ erstellte Arbeitsbereiche unverändert geöffnet werden.</p>

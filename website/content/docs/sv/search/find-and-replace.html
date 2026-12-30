@@ -9,7 +9,7 @@ description: Sök och ersätt i NotepadEX: sökdialogen och dess alternativ, lä
 <ol class="steps" data-howto="Sök efter text i NotepadEX">
 <li>Tryck på <kbd>Ctrl+F</kbd>.</li>
 <li>Skriv det du vill hitta i <b>Sök efter</b>. Tidigare sökningar finns i dess lista.</li>
-<li>Klicka på <b>Sök nästa</b> eller tryck på <kbd>Enter</kbd>. Varje tryckning går till nästa träff.</li>
+<li>Klicka på <b>Sök nästa</b> eller tryck på <kbd>Enter</kbd>. Varje tryck går till nästa träff, och <kbd>Ctrl+Enter</kbd> går till föregående.</li>
 <li>Stäng dialogrutan med <kbd>Esc</kbd> och fortsätt sedan med <kbd>F3</kbd> (nästa) och <kbd>Shift+F3</kbd> (föregående).</li>
 </ol>
 <p>Andra knappar på fliken Sök:</p>
@@ -27,6 +27,7 @@ description: Sök och ersätt i NotepadEX: sökdialogen och dess alternativ, lä
 <tr><td>Matcha skiftläge</td><td>Skiljer på versaler och gemener</td></tr>
 <tr><td>Loopa</td><td>Fortsätter från dokumentets andra ände</td></tr>
 <tr><td>I markering</td><td>Söker och ersätter bara inuti markeringen</td></tr>
+<tr><td>Highlight all matches</td><td>Markerar alla träffar i texten, medan du skriver, när fliken Sök eller Ersätt är öppen. På som standard</td></tr>
 <tr><td>Genomskinlighet</td><td>Gör dialogrutan genomskinlig, alltid eller när den tappar fokus</td></tr>
 </tbody>
 </table>
@@ -47,6 +48,21 @@ description: Sök och ersätt i NotepadEX: sökdialogen och dess alternativ, lä
 <p><b>Ersätt alla i alla öppna dokument</b> gör samma sak i varje flik. Varje Ersätt alla är ett enda ångrasteg: <kbd>Ctrl+Z</kbd> tar tillbaka allt.</p>
 <figure><img src="/docs-img/replace-dialog.webp" alt="Dialogrutan Ersätt som söker efter Hello och ersätter det, med knapparna Ersätt, Ersätt alla och Ersätt alla i alla öppna dokument" loading="lazy"><figcaption>Ersätt, med alternativen och söklägena längst ner.</figcaption></figure>
 
+<h2 id="inline">Sök och ersätt i texten</h2>
+<p>Bocka för <b>Inställningar &gt; Sökning &gt; Find and Replace inline</b> för att få ett litet fält över textens övre högra hörn i stället för dialogrutan, som i VS Code. <kbd>Ctrl+F</kbd> öppnar det för att söka, <kbd>Ctrl+H</kbd> för att ersätta, och pilen till vänster visar eller döljer ersättningsfältet. Det går till första träffen medan du skriver och talar om vilken träff du är på, till exempel <b>2 of 17</b>. Texten rullar undan under fältet när en träff skulle hamna bakom det.</p>
+<table>
+<thead><tr><th>Tangenter i fältet</th><th>Vad de gör</th></tr></thead>
+<tbody>
+<tr><td><kbd>Enter</kbd> / <kbd>Ctrl+Enter</kbd> eller <kbd>Shift+Enter</kbd></td><td>Nästa / föregående träff. I ersättningsfältet ersätter <kbd>Enter</kbd> träffen och går till nästa</td></tr>
+<tr><td><kbd>Ctrl+Alt+Enter</kbd></td><td>Ersätt alla</td></tr>
+<tr><td><kbd>Alt+Enter</kbd></td><td>Markerar alla träffar, för att redigera dem tillsammans</td></tr>
+<tr><td><kbd>Alt+C</kbd>, <kbd>Alt+W</kbd>, <kbd>Alt+R</kbd>, <kbd>Alt+X</kbd></td><td>Matcha skiftläge, hela ord, reguljärt uttryck, utökat läge</td></tr>
+<tr><td><kbd>Alt+L</kbd></td><td>Söker och ersätter bara i texten som är markerad nu, tills du trycker igen</td></tr>
+<tr><td><kbd>Esc</kbd></td><td>Stänger fältet</td></tr>
+</tbody>
+</table>
+<p>Knappen <b>…</b> öppnar sökdialogen, för Räkna, Sök alla och de andra knapparna. Sök i filer och Markera använder alltid dialogen.</p>
+
 <h2>Snabbsökningar utan dialogrutan</h2>
 <table>
 <thead><tr><th>Kommando (menyn Sök)</th><th>Tangenter</th><th>Vad det gör</th></tr></thead>
@@ -62,4 +78,4 @@ description: Sök och ersätt i NotepadEX: sökdialogen och dess alternativ, lä
 <p>I <a href="/docs/customize/title-bar-and-palette/">kommandopaletten</a> går <code>:</code> följt av ett nummer också till den raden.</p>
 
 <h2>Sökinställningar</h2>
-<p><b>Inställningar &gt; Sökning</b> bestämmer hur dialogrutan beter sig: om den fyller i <b>Sök efter</b> från markeringen och med upp till hur många tecken, om en stor markering kryssar i <b>I markering</b> av sig själv, om den förblir öppen efter Sök nästa, om Ersätt stannar efter sista träffen, och hur fönstret Sökresultat listar träffar.</p>
+<p><b>Inställningar &gt; Sökning</b> anger hur dialogen beter sig: om den fyller <b>Sök efter:</b> från markeringen och upp till hur många tecken, om en stor markering själv bockar för <b>I markering</b>, om alla träffar markeras, om Sök och ersätt öppnas <a href="#inline">i texten</a>, om den förblir öppen efter Sök nästa, om Ersätt stannar efter sista träffen och hur fönstret Sökresultat listar träffar.</p>

@@ -4,14 +4,15 @@ nav: Automatické dokončovanie
 seo: Dokončovanie a pomôcky k parametrom
 description: Zapnite v NotepadEX dokončovanie slov a funkcií, pomôcky k parametrom a dopĺňanie ciest, automaticky uzatvárajte zátvorky a využite jazykové servery.
 -->
-<p>NotepadEX ponúka dva druhy dokončovania. Klasické dopĺňa slová z dokumentu a funkcie zo súboru API daného jazyka, ako v Notepad++. Keď pre súbor beží <a href="/docs/code/language-servers/">jazykový server</a>, do zoznamu pribudnú jeho návrhy aj s typmi a dokumentáciou.</p>
+<p>NotepadEX ponúka dva druhy dokončovania. Klasické dokončuje slová dokumentu a funkcie zo súboru API daného jazyka, ako v Notepad++. Keď pre súbor beží <a href="/docs/code/language-servers/">jazykový server</a>, do zoznamu pribudnú jeho dokončenia s typmi a dokumentáciou. Jazyky bez servera, napríklad Batch a AutoIt, ich získavajú z enginu vstavaného v NotepadEX.</p>
 <figure><img src="/docs-img/lsp-completion.webp" alt="Súbor v jazyku Go s otvoreným zoznamom dokončovania po fmt.Pr, v ktorom sú Print, Printf, Println a ďalšie so svojimi signatúrami, a nad ním podčiarknutie diagnostiky"><figcaption>Dokončovanie z jazykového servera pre Go so signatúrou každej funkcie.</figcaption></figure>
 
 <figure><img src="/docs-img/prefs-auto-completion.webp" alt="Stránka Automatické dokončovanie v Predvoľbách s dokončovaním pri každom vstupe, dokončovaním funkcií a slov, znakom, od ktorého sa začína, klávesmi na vloženie výberu a dvojicami Automatického vkladania"><figcaption>Predvoľby &gt; Automatické dokončovanie.</figcaption></figure>
 
 <h2>Dokončovanie počas písania</h2>
 <p>V <b>Predvoľby &gt; Automatické dokončovanie</b> zaškrtnite <b>Povoliť automatické dokončovanie</b> a zvoľte <b>Dokončovanie funkcií</b>, <b>Dokončovanie slov</b> alebo <b>Dokončovanie funkcií a slov</b> a tiež od ktorého znaku sa zoznam zobrazí. <b>Ignorovať čísla</b> vynechá čísla zo zoznamu slov.</p>
-<p>V zozname vloží vybranú položku <kbd>Enter</kbd> alebo <kbd>Tab</kbd> (ktoré klávesy to robia, určuje táto stránka) a <kbd>Esc</kbd> ho zatvorí.</p>
+<p><b>Dokončovanie funkcií</b> ponúka funkcie a kľúčové slová jazyka zo zoznamov, ktoré Notepad++ dodáva pre 34 jazykov, medzi nimi C, C++, C#, Java, PHP, Python, Lua, Perl, SQL a PowerShell. Pre vlastný jazyk dajte zoznam vo formáte Notepad++ do priečinka <code>autoCompletion</code> v priečinku nastavení pod názvom jazyka (<code>My language.xml</code>); súbor s rovnakým názvom ako dodaný (<code>python.xml</code>) ho nahradí. NotepadEX ich číta raz, preto ho po zmene reštartujte.</p>
+<p>V zozname <kbd>Enter</kbd> alebo <kbd>Tab</kbd> vloží vybranú položku (ktoré klávesy, určuje stránka) a <kbd>Esc</kbd> ho zatvorí. <a href="/docs/editing/snippets/">Snippety</a> sú v zozname tiež.</p>
 
 <h2>Dokončovanie na požiadanie</h2>
 <table>
@@ -24,6 +25,7 @@ description: Zapnite v NotepadEX dokončovanie slov a funkcií, pomôcky k param
 <tr><td>Dokončovanie cesty</td><td><kbd>Ctrl+Alt+Space</kbd></td></tr>
 </tbody>
 </table>
+<p>Pomôcka k parametrom ukazuje, ako sa funkcia volá, pre funkcie zo zoznamu jazyka, ktoré tam majú parametre, a pre funkcie definované v dokumente. Označuje parameter, v ktorom je kurzor, posúva sa po napísaní <code>,</code> a po opustení vnoreného volania ukáže funkciu okolo neho.</p>
 <p>S jazykovým serverom zobrazí <kbd>Ctrl+Space</kbd> návrhy servera a pomôcka k parametrom sa otvorí sama, keď napíšete <code>(</code> alebo <code>,</code>, pričom aktuálny parameter je tučným písmom.</p>
 
 <h2>Dvojice a značky</h2>

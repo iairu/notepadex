@@ -1,0 +1,50 @@
+<!--
+title: Fișiere pe un server (SFTP/SSH)
+nav: SFTP / SSH
+seo: Editează fișiere de server prin SFTP și SSH
+description: Răsfoiește un server prin SSH, deschide-i fișierele și salvează-le la loc, cu cheile SSH, agentul și ~/.ssh/config.
+-->
+<p>NotepadEX deschide și salvează fișiere de pe orice server accesibil prin SSH, cum face NppFTP pentru Notepad++. Funcționează pe Windows, macOS și Linux.</p>
+<figure><img src="/docs-img/sftp-open.webp" alt="Dialogul Open from Server (SFTP) cu câmpuri pentru server și parolă"><figcaption>Open from Server (SFTP).</figcaption></figure>
+
+<h2>Deschide un fișier</h2>
+<ol>
+<li>Alege <b>Fișier &gt; Open from Server (SFTP)...</b> (sau <b>File: Open from Server</b> în paleta de comenzi).</li>
+<li>Scrie serverul: <code>user@host</code>, <code>user@host:port</code> sau numele unui <code>Host</code> din <code>~/.ssh/config</code>. Clic pe <b>Connect</b>.</li>
+<li>Răsfoiește folderele (dublu clic ca să intri, ⬆ ca să urci sau scrie o cale) și dă dublu clic pe un fișier ca să îl deschizi.</li>
+</ol>
+<p>Linia de comandă primește și URL-uri: <code>notepadex sftp://me@example.com/etc/nginx/nginx.conf</code>. <code>sftp://host/~/notes.txt</code> este un fișier din folderul tău personal.</p>
+<p>Bara de titlu a filei arată adresa <code>sftp://</code> a fișierului. Serverele folosite și ultimul folder al fiecăruia sunt listate la <b>Recent</b>.</p>
+
+<h2>Salvează</h2>
+<ul>
+<li><b>Salvare</b> (Ctrl+S) scrie fișierul înapoi pe server. Fișierul își păstrează proprietarul și permisiunile.</li>
+<li>Când cineva a modificat fișierul pe server de când l-ai deschis, NotepadEX întreabă înainte să îi suprascrie versiunea.</li>
+<li>Când serverul nu poate fi contactat, primești un mesaj, iar documentul rămâne modificat: salvează din nou ca să reîncerci.</li>
+<li><b>Fișier &gt; Save to Server (SFTP)...</b> salvează documentul curent (și unul nou) într-un folder al unui server.</li>
+</ul>
+
+<h2>Autentificare</h2>
+<p>NotepadEX folosește programul <code>ssh</code> al sistemului (OpenSSH, care vine cu Windows 10 și versiunile ulterioare, macOS și Linux), deci cheile, agentul SSH, <code>~/.ssh/config</code> (aliasuri de gazde, utilizatori, porturi, gazde intermediare) și <code>known_hosts</code> funcționează ca în terminal.</p>
+<ul>
+<li><b>Cheile și agentul</b> sunt încercate mai întâi. Dacă ai nevoie de o parolă sau de fraza secretă a unei chei care nu e în agent, scrie-o în caseta <b>Password</b> și conectează-te din nou. E păstrată în memorie până se închide NotepadEX, niciodată pe disc. Parolele cer OpenSSH 8.4 sau mai nou (Windows 11, macOS și Linux actuale); cu unul mai vechi, folosește o cheie.</li>
+<li id="host-key"><b>NotepadEX întreabă înainte să aibă încredere într-un server nou.</b> La prima conexiune arată amprenta cheii de gazdă a serverului. Compar-o cu cea de la furnizor sau administrator, apoi dă clic pe <b>Trust and Connect</b>, care adaugă cheia în <code>known_hosts</code>, sau pe <b>Don't Connect</b>. Parola nu este trimisă înainte să răspunzi. Folderele la distanță, git, containerele de dezvoltare și bazele de date accesate prin SSH întreabă la fel, iar un terminal întreabă în terminal.</li>
+<li>Dacă cheia unui server se schimbă mai târziu, NotepadEX refuză conectarea, ca <code>ssh</code>.</li>
+<li>Întrebarea cere OpenSSH 8.4 sau mai nou. Cu unul mai vechi, conectează-te o dată cu <code>ssh</code> într-un terminal ca să accepți cheia.</li>
+<li>Pe Windows, dacă nu se găsește <code>ssh</code>, instalează-l din Settings &gt; System &gt; Optional features &gt; OpenSSH Client.</li>
+</ul>
+
+<h2>Cum funcționează</h2>
+<p>Un fișier deschis este o copie pe calculatorul tău, în folderul de cache al NotepadEX (<code>%LOCALAPPDATA%\NotepadEX\sftp</code> pe Windows, <code>~/Library/Caches/NotepadEX/sftp</code> pe macOS, <code>~/.cache/notepadex/sftp</code> pe Linux). Tot ce merge cu fișiere merge cu el: sesiuni, fișiere recente, evidențierea sintaxei. Salvarea scrie copia, apoi o trimite la server. Dacă cache-ul a fost golit, un fișier din ultima sesiune este luat din nou de pe server. Se pot deschide fișiere de orice dimensiune: cât vine unul mare, progresul apare cu un buton Cancel și nu e luat din nou până nu se schimbă pe server.</p>
+
+<h2 id="shared-connection">Lucrul într-un folder pe un server</h2>
+<p>Git și comenzile de fișiere ale unui folder deschis cu <b>Fișier &gt; Open Remote Folder (SSH)</b> împart o conexiune, deci nu se autentifică la server de fiecare dată. Cu cât serverul e mai departe, cu atât se câștigă mai mult timp.</p>
+<ul>
+<li><b>Modificările de pe server apar singure.</b> Când alt program creează, modifică sau șterge fișiere acolo, Explorer și panoul Git urmează după câteva secunde. În foldere foarte mari durează mai mult. Modificările din <code>node_modules</code>, de pe alte discuri montate în folder și din containerele de dezvoltare apar mai lent.</li>
+<li><b>O conexiune pierdută se reface</b>, de exemplu după ce laptopul a dormit. Dacă s-a întrerupt cât se schimba ceva pe server, cum ar fi un commit, NotepadEX te anunță și nu repetă: verifică dacă s-a făcut.</li>
+<li><b>Nu se instalează nimic pe server.</b> NotepadEX trimite un mic script shell prin conexiune. Scriptul își ține fișierele într-un folder propriu din <code>/tmp</code>, pe care îl șterge la încheierea conexiunii. Pe un server unde scriptul nu poate rula, fiecare comandă se autentifică singură.</li>
+</ul>
+<p>Terminalele, serverele de limbaj și transferul de fișiere au conexiuni proprii.</p>
+
+<h2>În aplicația web</h2>
+<p>Un browser nu poate deschide conexiuni SSH, deci aplicația web arată aceste comenzi, dar nu poate ajunge la servere: folosește aplicația de desktop pentru fișiere de pe un server.</p>

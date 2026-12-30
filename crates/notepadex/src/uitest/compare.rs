@@ -253,3 +253,185 @@ fn long_texts_are_compared_in_the_background() {
         assert_eq!(of(ui.app(), 0).unwrap().other, old);
     });
 }
+
+const OLD: &str = "use std::fs;\n\nfn main() {\n    let name = \"old\";\n    let count = 3;\n    println!(\"{name}\");\n}\n";
+const NEW: &str = "use std::fs;\n\nfn main() {\n    // how many\n    let name = \"new\";\n    let count = 30;\n    println!(\"{name}\");\n}\n";
+
+/// Every look, light and dark, of the same comparison.
+#[test]
+fn pictures_of_the_looks() {
+    isolated("compare::pictures_of_the_looks", || {
+        let more: String = (0..40).map(|i| format!("// line {i}\n")).collect();
+        let end = "fn end() {}\n";
+        let old = format!("{OLD}{more}{end}");
+        let new = format!("{NEW}{more}fn the_end(x: u8) {{}}\n");
+        for dark in [false, true] {
+            let name = if dark { "dark" } else { "light" };
+            let paths = files(&old, &new);
+            let mut ui = Ui::sized(dark, &paths, egui::vec2(1100.0, 520.0));
+            let ctx = ui.h.ctx.clone();
+            ui.app().activate(1);
+            // (the last window's look is remembered)
+            ui.app().compare_look = Look::default();
+            ui.app().run_command(&ctx, CMD_COMPARE_DOC);
+            for (what, ids) in [
+                ("modern", &[][..]),
+                ("hidden", &[CMD_COMPARE_HIDE_SAME]),
+                ("unified", &[CMD_COMPARE_UNIFIED]),
+                ("classic", &[CMD_COMPARE_CLASSIC]),
+            ] {
+                for id in ids {
+                    ui.app().run_command(&ctx, *id);
+                }
+                ui.settle();
+                ui.shot(&format!("compare-{name}-{what}"));
+            }
+        }
+    });
+}
+
+/// One column: typing goes to the document, a change is taken back by its
+/// button, and unchanged lines come back by a click or with the caret.
+#[test]
+fn one_column_and_hidden_lines() {
+    isolated("compare::one_column_and_hidden_lines", || {
+        let line = |i: usize| format!("line {i}\n");
+        let old: String = (0..60).map(line).collect();
+        let new = old.replace("line 30\n", "line thirty\n");
+        let (mut ui, _) = compared(&old, &new, true);
+        let ctx = ui.h.ctx.clone();
+        // from the other side, which is not there in one column
+        let p = point(&mut ui, true, 1);
+        ui.click_at(p);
+        for id in [CMD_COMPARE_UNIFIED, CMD_COMPARE_HIDE_SAME] {
+            ui.app().run_command(&ctx, id);
+            ui.settle();
+            assert!(checked(ui.app(), id));
+        }
+        assert!(says(&ui, "Show 27 unchanged lines"));
+        let place = |ui: &Ui, label: &str| {
+            let found = ui.seen().into_iter().find(|s| s.label == label);
+            found.unwrap_or_else(|| panic!("no {label}")).rect.center()
+        };
+        // the caret goes to the change, and typing to the document
+        ui.app().run_command(&ctx, CMD_COMPARE_NEXT);
+        ui.settle();
+        ui.type_text("X");
+        assert!(ui.text().contains("\nXline thirty\n"));
+        assert_eq!(text_of(&mut ui, "old.rs").unwrap(), old);
+        let at = place(&ui, "Copy this change to the document");
+        ui.click_at(at);
+        assert_eq!(ui.text(), old);
+        ui.key(CTRL, Key::Z);
+        // (the keyboard is still the editor's)
+        ui.key(CTRL, Key::Z);
+        // (X may go with it, typed just before)
+        assert!(ui.text().contains("line thirty\n"));
+        // a click on the strip shows its lines
+        let at = place(&ui, "Show 27 unchanged lines");
+        ui.click_at(at);
+        assert!(!says(&ui, "Show 27 unchanged lines"));
+        // the caret goes to a line that is left out: they are shown
+        assert!(says(&ui, "Show 26 unchanged lines"));
+        ui.key(CTRL, Key::End);
+        // (Up passes them, as folded lines)
+        ui.key(Modifiers::NONE, Key::ArrowUp);
+        assert!(says(&ui, "Show 26 unchanged lines"));
+        ui.key(CTRL, Key::End);
+        ui.key(Modifiers::NONE, Key::ArrowLeft);
+        assert!(!says(&ui, "unchanged lines"));
+        // the Classic Look is two columns with every line
+        ui.app().run_command(&ctx, CMD_COMPARE_CLASSIC);
+        ui.settle();
+        let app = ui.app();
+        assert!(!enabled(app, CMD_COMPARE_UNIFIED));
+        for side in [Side::Other, Side::Document] {
+            let decor = &side_of(app, 1, side)
+                .unwrap()
+                .1
+                .compare
+                .as_ref()
+                .unwrap()
+                .decor;
+            assert!(!decor.unified && !decor.modern && decor.hidden.is_empty());
+        }
+    });
+}
+
+/// ComparePlus marks lines of a note: Live Markdown Editing shows the colour
+/// on every line it renders, along all rows of a wrapped one, and so does the
+/// line of the caret.
+#[test]
+fn a_plugins_colours_in_live_markdown() {
+    isolated("compare::a_plugins_colours_in_live_markdown", || {
+        use crate::npp::{msgs::*, sci};
+        let long = "words that go on and on ".repeat(12);
+        let text =
+            format!("{long}\nplain **bold** text\n# heading\n\n{long}\n- item\nnot marked\n");
+        let f = work_dir().join("note.md");
+        std::fs::write(&f, text).unwrap();
+        let mut wrong = super::Problems::default();
+        for (live, modern) in [(true, false), (true, true), (false, false), (false, true)] {
+            let mut ui = Ui::sized(true, std::slice::from_ref(&f), egui::vec2(700.0, 500.0));
+            let app = ui.app();
+            app.live_markdown.set_all(live);
+            app.settings.word_wrap = true;
+            app.settings.minimap = false;
+            app.compare_look.modern = modern;
+            // as the plugin does it: a colour and a red minus
+            let extra = &mut app.npp.views[0];
+            let red = sci::Marker {
+                symbol: SC_MARK_BACKGROUND,
+                back: 0x16164F,
+                ..Default::default()
+            };
+            let mut px = vec![0; 14 * 14 * 4];
+            for p in px[14 * 4 * 5..14 * 4 * 9].chunks_mut(4) {
+                p.copy_from_slice(&[0xE0, 0x20, 0x20, 0xFF]);
+            }
+            let minus = sci::Marker {
+                symbol: SC_MARK_RGBAIMAGE,
+                image: Some(std::sync::Arc::new(sci::MarkerImage {
+                    width: 14,
+                    height: 14,
+                    rgba: px,
+                    scale: 100,
+                })),
+                ..Default::default()
+            };
+            extra.markers.insert(2, red);
+            extra.markers.insert(7, minus);
+            let id = app.tab().id;
+            let data = app.npp.docs.entry(id).or_default();
+            data.markers = (0..6).map(|l| (l, 1 << 2 | 1 << 7)).collect();
+            ui.settle();
+            ui.shot(&format!("plugin-live-{live}-modern-{modern}"));
+            let picture = ui.picture();
+            let app = ui.app();
+            let doc = app.tab().doc.clone();
+            let view = &mut app.tab().view;
+            let lay = view.layout(&doc, 4);
+            let area = view.text_area.clone().unwrap();
+            let screen = view.screen_rect.unwrap();
+            let rows = |l: usize| lay.row_of_line(l)..lay.row_of_line(l) + lay.row_count(l);
+            wrong.check(rows(0).len() > 1, || "line 1 does not wrap".into());
+            // near the right edge, where no text is
+            let x = screen.right() - 24.0;
+            for l in 0..7 {
+                for r in rows(l) {
+                    let y = screen.top() + area.origin.y + (r as f32 + 0.5) * area.cell.y;
+                    let [w, _] = picture.size;
+                    let [r8, g, b, _] = picture.px[y as usize * w + x as usize];
+                    let is_red = r8 > g && r8 > b;
+                    wrong.check(is_red == (l < 6), || {
+                        format!(
+                            "live {live}, modern {modern}, line {}, row {r}: {r8} {g} {b}",
+                            l + 1
+                        )
+                    });
+                }
+            }
+        }
+        wrong.finish();
+    });
+}

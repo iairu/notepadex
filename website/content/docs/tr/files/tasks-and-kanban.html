@@ -1,0 +1,55 @@
+<!--
+title: Görevler ve Kanban panoları
+seo: Markdown'da yapılacaklar ve Kanban panoları
+description: NotepadEX'te görevleri düz Markdown tutun: kart sürüklenen Kanban panoları ve bitiş tarihi, hatırlatıcı, öncelik, yineleme, takvimli To-Do paneli.
+-->
+<p>NotepadEX'te görevler düz Markdown satırlarıdır. <b>Kanban panosu</b> bir Markdown dosyasını kart sütunları olarak gösterir; <b>To-Do</b> paneli ise tüm notlarınızın görevlerini ve projenizin <code>TODO</code> yorumlarını tek listede ya da takvimde toplar. Dosyalar başka her düzenleyicide okunur kalır ve Obsidian'ın Kanban ve Tasks eklentileriyle aynı işaretleri kullanır.</p>
+<figure><img src="/docs-img/kanban-board.webp" alt="Backlog, In progress, Review ve Done sütunlarıyla NotepadEX'te bir Kanban panosu"><figcaption>Kanban panosu olarak gösterilen Markdown dosyası.</figcaption></figure>
+
+<h2 id="kanban">Kanban panosu oluşturma</h2>
+<ol class="steps" data-howto="NotepadEX'te bir Kanban panosu oluşturun">
+<li><b>Dosya &gt; New Kanban Board</b> seçin.</li>
+<li>Bir sütunun altındaki <b>Add a card</b> yazısına tıklayıp yazın. <kbd>Enter</kbd> kartı ekler ve sonrakine başlar.</li>
+<li>Kartları sütunlar arasında sürükleyin, bir sütunu taşımak için başlığından sürükleyin.</li>
+<li>Panoyu <code>.md</code> dosyası olarak kaydedin. Bundan sonra pano olarak açılır.</li>
+</ol>
+<p>Sütunun <b>⋮</b> menüsü onu yeniden adlandırır, kart sınırı koyar, kartlarını sıralar ve sütunu bitmiş olarak işaretler; böylece oraya bırakılan kart işaretlenir. Önceliğini, bitiş tarihini ya da durumunu değiştirmek veya arşivlemek için bir karta sağ tıklayın. <b>Archive Done</b> tüm bitmiş kartları dosyanın sonundaki arşive taşır.</p>
+<p>Her değişiklik belgenin bir düzenlemesidir; geri alabilirsiniz. <b>Open as Text</b> panonun arkasındaki Markdown'ı gösterir: her sütun bir <code>##</code> başlığı, her kart bir <code>- [ ]</code> satırıdır.</p>
+
+<h2 id="to-do">Tüm görevlerinizi görme</h2>
+<p><b>Görünüm &gt; To-Do</b> notlar klasörünüzün, açık çalışma alanının ve açık dosyaların görevleriyle bir panel açar. Kaynak kodda <code>TODO</code> ve <code>FIXME</code> gibi yorumları da bulur. Panelde bir görevi işaretleyin, dosyası açık olsun olmasın değişir. Satırına gitmek için göreve tıklayın.</p>
+<figure><img src="/docs-img/todo-calendar.webp" alt="Görevleri aylık takvimde gösteren NotepadEX To-Do paneli"><figcaption>To-Do panelinin takvimi.</figcaption></figure>
+<p><b>Calendar</b> görevleri bitiş tarihine göre gösterir. Taşımak için bir görevi bir güne sürükleyin. İçi boş daireler yinelenen görevlerin gelecek tarihleridir.</p>
+<p>Görev eklemek için üstteki kutuya yazın. NotepadEX sözcüklerden tarihi, önceliği ve yinelemeyi okur: <code>Send invoices friday !high every month #money</code> ya da <code>Call Mia tomorrow 15:00</code>. Panel ayarlarında (<b>☰</b> menüsü) başka bir dosya seçmedikçe yeni görevler <code>Documents/NotepadEX/Tasks.md</code> dosyasına gider.</p>
+
+<h2 id="reminders">Hatırlatılma</h2>
+<p>Tarihiyle birlikte saati de olan görev, süresi geldiğinde sisteminizden bildirim alır. Bildirimdeki <b>Done</b> görevi işaretler, <b>Snooze</b> onu 10 dakika sonra geri getirir, bildirime tıklamak göreve gider. Bildirimi kaçırırsanız ya da sisteminiz göstermiyorsa hatırlatıcı NotepadEX içinde küçük bir pencerede bekler.</p>
+<p>NotepadEX başladığında ve yeni bir gün geldiğinde bugün süresi dolanları ve katlanmış olarak gecikenleri listeler. Bir görevi orada işaretleyin, gitmek için tıklayın ya da sonraya erteleyin. <b>Hide Until Tomorrow</b> listeyi günün kalanında gizler. <a href="/docs/customize/title-bar-and-palette/">Komut paletindeki</a> <b>Due Today</b> onu istediğiniz zaman gösterir.</p>
+<p>Hatırlatması için NotepadEX'in çalışması gerekir. Penceresini kapattığınızda çalışmaya devam etmesi için <b>Ayarlar &gt; Tercihler &gt; Çeşitli &gt; Görev Çubuğu</b> seçin. NotepadEX kapalıyken süresi dolan hatırlatıcı sonraki açılışta gelir. To-Do panelinin <b>☰</b> menüsü, <b>Ayarlar</b> altında listeyi ve bildirimleri kapatır, Snooze süresini değiştirir.</p>
+
+<h2 id="marks">Tarihler, öncelikler ve yinelemeler</h2>
+<p>Bunları bir pencerede ayarlamak için göreve sağ tıklayın ya da imleci üzerine koyup <a href="/docs/customize/title-bar-and-palette/">komut paletinden</a> <b>Edit Task at Caret</b> çalıştırın. <kbd>Ctrl+Alt+X</kbd> imleçteki görevi işaretler ya da satırı göreve çevirir.</p>
+<table>
+<thead><tr><th>İşaret</th><th>Anlamı</th></tr></thead>
+<tbody>
+<tr><td><code>📅 2026-12-24</code></td><td>Bitiş tarihi. <code>due:2026-12-24</code>, <code>[due:: 2026-12-24]</code> ve <code>@{2026-12-24}</code> de okunur.</td></tr>
+<tr><td><code>⏰ 15:00</code></td><td>Bitiş tarihindeki saat; hatırlatma o zaman yapılır. <code>time:15:00</code>, <code>[time:: 15:00]</code>, <code>@@{15:00}</code> ve bitiş tarihinden hemen sonra yazılan saat de okunur. <code>⏰ 2026-12-23 15:00</code> bitiş tarihinden farklı bir günde hatırlatır.</td></tr>
+<tr><td><code>⏳ 2026-12-24</code>, <code>🛫 2026-12-24</code></td><td>Planlanan tarih ve başlangıç tarihi.</td></tr>
+<tr><td><code>🔺 ⏫ 🔼 🔽 ⏬</code></td><td>Öncelik, en yüksekten en düşüğe.</td></tr>
+<tr><td><code>🔁 every week on Friday</code></td><td>Yineleme. Görevi işaretlemek yeni tarihiyle sonrakini ekler.</td></tr>
+<tr><td><code>✅ 2026-12-24</code></td><td>Yapıldığı gün; işaretlediğinizde eklenir.</td></tr>
+</tbody>
+</table>
+
+<h2 id="filter">Listeyi süzme</h2>
+<p>Süzgeç sözcükleri ve şu terimleri alır. Bulduğunu dışarıda bırakmak için terimin önüne <code>-</code>, ikisinden birini bulmak için terimlerin arasına <code>OR</code> koyun.</p>
+<table>
+<thead><tr><th>Terim</th><th>Bulduğu</th></tr></thead>
+<tbody>
+<tr><td><code>#home</code></td><td>Etikete ya da onun içine yuvalanmış birine sahip görevler.</td></tr>
+<tr><td><code>due:today</code>, <code>due:week</code>, <code>due:month</code>, <code>due:overdue</code>, <code>due:none</code></td><td>Bitiş tarihine göre görevler.</td></tr>
+<tr><td><code>p:high</code></td><td>Belli bir öncelikteki görevler.</td></tr>
+<tr><td><code>is:task</code>, <code>is:repeating</code>, <code>is:todo</code>, <code>is:fixme</code></td><td>Belli bir türdeki görevler ya da yorumlar.</td></tr>
+<tr><td><code>path:src</code>, <code>in:heading</code></td><td>Bir dosyadaki ya da bir başlık altındaki görevler.</td></tr>
+</tbody>
+</table>

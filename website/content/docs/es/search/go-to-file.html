@@ -1,0 +1,30 @@
+<!--
+title: Go to File
+seo: Go to File y carpetas recientes con Ctrl+P
+description: Abre cualquier archivo del espacio de trabajo escribiendo parte del nombre, cambia de documento, salta a una línea y reabre carpetas recientes.
+-->
+<p>Pulsa <kbd>Ctrl+P</kbd>, o elige <b>Archivo &gt; Go to File...</b>, y escribe parte del nombre de un archivo. La paleta de comandos lista los documentos abiertos y los archivos de las carpetas del <a href="/docs/files/workspace-and-projects/">Explorer</a>, la mejor coincidencia primero; entre coincidencias iguales, van antes los usados más recientemente. Antes de escribir, arriba está el documento en el que estabas antes, así que <kbd>Ctrl+P</kbd> <kbd>Enter</kbd> vuelve a él. <kbd>Enter</kbd> abre el seleccionado.</p>
+<figure><img src="/docs-img/go-to-file.webp" alt="La paleta de comandos con las letras geo escritas y el archivo geometry.rs encontrado"><figcaption>Go to File encuentra un archivo por parte de su nombre.</figcaption></figure>
+<ul>
+<li>Escribe letras de cualquier parte del nombre, o parte de la ruta, como <code>src/main</code>.</li>
+<li>Se omiten las carpetas <code>.git</code>, <code>node_modules</code> y <code>target</code>, y las ocultas.</li>
+<li>Se listan hasta 500 000 archivos, y hasta 50 000 en la aplicación web.</li>
+</ul>
+
+<h2>Qué hace el primer carácter</h2>
+<table>
+<thead><tr><th>Escribe</th><th>Para</th></tr></thead>
+<tbody>
+<tr><td>un nombre</td><td>abrir un archivo o cambiar a un documento abierto</td></tr>
+<tr><td><code>&gt;</code></td><td>ejecutar un comando o encontrar un ajuste, igual que <kbd>Ctrl+Shift+P</kbd></td></tr>
+<tr><td><code>:</code></td><td>ir a una línea</td></tr>
+<tr><td><code>~</code></td><td>abrir una carpeta reciente</td></tr>
+<tr><td><code>?</code></td><td>verlas todas</td></tr>
+</tbody>
+</table>
+
+<h2>Carpetas recientes</h2>
+<p>NotepadEX recuerda las últimas 15 carpetas que abriste como espacio de trabajo. <b>Archivo &gt; Recent Folders</b> vuelve a abrir una en lugar de las actuales.</p>
+
+<h2>Imprimir con Ctrl+P</h2>
+<p>En Notepad++, <kbd>Ctrl+P</kbd> imprime. Aquí también lo hace cuando la paleta está desactivada, en <b>Preferencias &gt; Title Bar &gt; Command Palette &gt; Deshabilitar</b>. También puedes dar otra tecla a Imprimir en el <a href="/docs/customize/keyboard-shortcuts/">configurador de accesos directos</a>.</p>

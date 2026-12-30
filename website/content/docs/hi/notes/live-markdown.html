@@ -1,0 +1,50 @@
+<!--
+title: लाइव Markdown संपादन
+seo: NotepadEX में विज़ुअल Markdown संपादन
+description: NotepadEX में वहीं render हुआ Markdown संपादित करें। फ़ॉर्मैटिंग पट्टी, शॉर्टकट, टेबल, सूत्र, Mermaid डायग्राम, callout, और खुद आगे बढ़ती सूचियाँ।
+-->
+<p><b>व्यू &gt; Live Markdown Editing</b> (<kbd>Ctrl+Shift+M</kbd>) Markdown दस्तावेज़ को एडिटर में ही render करके दिखाता है, Obsidian और Typora की तरह। कर्सर वाली पंक्ति अपना Markdown दिखाती है, बाकी हर पंक्ति अपना अर्थ। फ़ाइल सादा Markdown रहती है।</p>
+<figure><img src="/docs-img/live-markdown.webp" alt="NotepadEX में एडिटर में render हुए शीर्षक, टास्क सूची, callout, टेबल और सूत्र वाला नोट, और उसके ऊपर फ़ॉर्मैटिंग पट्टी"><figcaption>नोट, जैसा दिखता है वैसा ही संपादित।</figcaption></figure>
+<p>यह फिर भी एडिटर है: हर पंक्ति का नंबर रहता है, और खोज, कई कर्सर व बाकी सब कमांड आम दिनों की तरह काम करते हैं। सादा source देखने के लिए कमांड फिर चुनें। हर दस्तावेज़ याद रखता है कि यह चालू है या नहीं, restart के बाद भी, और आगे खोला दस्तावेज़ आपके आखिरी चुनाव से शुरू होता है।</p>
+
+<h2>क्या दिखता है</h2>
+<ul>
+<li>शीर्षक अपने आकार में, संपादन करते समय भी, और bold, italic, कटा, <code>==highlighted==</code>, कोड, लिंक, <code>[[note links]]</code> और <code>#tags</code>।</li>
+<li>सीधे कॉलम वाली टेबल। कॉलम से लंबा टेक्स्ट अपने cell में अगली पंक्ति पर जाता है।</li>
+<li><code>$</code> या <code>$$</code> के बीच के सूत्र, <code>mermaid</code> डायग्राम और तस्वीरें। <a href="/docs/notes/handwriting-and-recordings/">हाथ से बनी</a> ड्रॉइंग और रिकॉर्डिंग भी। सूत्र या डायग्राम में कर्सर हो तो उसका source ड्रॉइंग के ऊपर दिखता है, जो टाइप करते-करते बदलती है। 20 सेकंड से ज़्यादा लेने वाला डायग्राम रोक दिया जाता है; वेब ऐप 100 तीर तक के डायग्राम बनाता है (sequence डायग्राम किसी भी आकार के)।</li>
+<li><code>&gt; [!tip]</code>, <code>&gt; [!warning]</code> और <code>&gt; [!question]</code> जैसे callout अपने रंग में।</li>
+<li>अपने रंगों वाले कोड block, और पॉइंटर के नीचे <b>कॉपी (Copy)</b> बटन।</li>
+</ul>
+<p>टास्क पर टिक करने के लिए उसके बॉक्स पर क्लिक करें। <kbd>Ctrl</kbd>+क्लिक लिंक या नोट खोलता है।</p>
+<p>दिखते टेक्स्ट के हिसाब से पंक्तियाँ विंडो के किनारे पर मुड़ती हैं। <b>व्यू &gt; Wrap Lines in Live Markdown</b> इसे बंद करता है।</p>
+
+<h2>टेक्स्ट फ़ॉर्मैट करें</h2>
+<p>दस्तावेज़ के ऊपर की पट्टी में शीर्षक का स्तर, bold, italic, सूचियाँ, लिंक, टेबल और block हैं। कर्सर किसी बटन की बनाई चीज़ में हो तो वह बटन रोशन होता है, और फिर दबाने पर फ़ॉर्मैटिंग हटाता है। <b>व्यू &gt; Markdown Formatting Bar</b> इसे छिपाता है।</p>
+
+<h2 id="font">दस्तावेज़ का font</h2>
+<p>फ़ॉर्मैटिंग पट्टी में शीर्षक स्तर के पास की font सूची पूरे दस्तावेज़ को अपना font देती है, जैसे लंबे टेक्स्ट के लिए serif font। यह <a href="/docs/customize/fonts/">Preferences &gt; Fonts</a> वाली ही सूची है, खोज, फ़िल्टर और preview के साथ, और हाल में चुने font सबसे ऊपर होते हैं। कोड monospaced font में रहता है: एडिटर का, जब वह वैसा हो।</p>
+<p>NotepadEX हर फ़ाइल का font याद रखता है। फ़ाइल खुद नहीं बदलती, और दूसरे दस्तावेज़ अपना font रखते हैं। वापस जाने के लिए <b>(editor font)</b> चुनें। वेब ऐप में सूची नहीं, क्योंकि ब्राउज़र उसे आपके font नहीं पढ़ने देते।</p>
+
+<p>हर कमांड <b>एडिट &gt; Markdown</b> में, context menu में और <a href="/docs/customize/title-bar-and-palette/">कमांड पैलेट</a> में भी है: <code>Markdown:</code> टाइप करें। वहाँ आप footnote, callout या विषय-सूची भी बना सकते हैं, और सूची पर फिर नंबर डाल सकते हैं।</p>
+<p>लाइव Markdown संपादन चालू रहते ये की Markdown दस्तावेज़ में काम करती हैं। दूसरे दस्तावेज़ों में ये वही करती हैं जो Notepad++ में, और Shortcut Mapper में आपने जो की किसी और कमांड को दी है वह उसी की रहती है।</p>
+<table>
+<thead><tr><th>की</th><th>यह क्या करता है</th></tr></thead>
+<tbody>
+<tr><td><kbd>Ctrl+B</kbd></td><td>Bold</td></tr>
+<tr><td><kbd>Ctrl+I</kbd></td><td>Italic</td></tr>
+<tr><td><kbd>Ctrl+E</kbd></td><td>Inline कोड</td></tr>
+<tr><td><kbd>Ctrl+K</kbd></td><td>लिंक</td></tr>
+<tr><td><kbd>Ctrl+1</kbd> से <kbd>Ctrl+6</kbd></td><td>शीर्षक 1 से 6</td></tr>
+</tbody>
+</table>
+
+<h2>सूचियाँ, उद्धरण और टेबल</h2>
+<ul>
+<li><kbd>Enter</kbd> सूची, टास्क सूची या उद्धरण को आगे बढ़ाता है। खाली item पर वह सूची खत्म करता है। <kbd>Shift+Enter</kbd> उसी item में नई पंक्ति शुरू करता है।</li>
+<li><kbd>Tab</kbd> और <kbd>Shift+Tab</kbd> किसी item को, उसके नीचे वालों के साथ, अंदर-बाहर करते हैं। क्रमांकित सूचियाँ खुद फिर गिनती हैं।</li>
+<li>टेबल में <kbd>Tab</kbd> अगले cell पर जाता है, और <kbd>Enter</kbd> नीचे वाले पर। आखिरी row के बाद वह एक जोड़ता है।</li>
+<li>चुने टेक्स्ट पर पता पेस्ट करें और वह उसका लिंक बन जाता है।</li>
+<li>टेक्स्ट चुनकर <code>*</code>, <code>_</code>, <code>~</code>, <code>=</code>, <code>$</code> या <code>`</code> टाइप करें और वह टेक्स्ट के दोनों ओर लग जाता है।</li>
+</ul>
+<p>आखिरी वाले को और टेबल के <kbd>Enter</kbd> को छोड़कर, ये सब लाइव Markdown संपादन बंद होने पर भी काम करते हैं।</p>
+<p>render हुए दस्तावेज़ को उसके टेक्स्ट के पास देखने के लिए <a href="/docs/files/markdown-preview/">Markdown preview</a> इस्तेमाल करें। टेबल कमांड के लिए <a href="/docs/files/csv-tables/#markdown-tables">Markdown टेबल</a> देखें।</p>

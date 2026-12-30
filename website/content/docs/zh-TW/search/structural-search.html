@@ -1,0 +1,51 @@
+<!--
+title: 結構化搜尋與取代
+seo: 程式碼的結構化搜尋與取代
+description: 在 NotepadEX 中依語法而非單純的文字來尋找並取代程式碼：使用含中繼變數的模式比對結構、每一處變更在套用之前都能先預覽，搜尋範圍可以是單一文件或整個資料夾。
+-->
+<p>結構化搜尋依語法而非文字尋找程式碼。寫一段程式碼，在任意內容處放 <code>$NAME</code>，NotepadEX 即找出每個相同結構之處，無論空格或換行方式，且絕不在註解或字串中。選 <b>搜尋 &gt; Structural Search and Replace</b>。<a href="/docs/search/find-and-replace/">尋找對話方塊</a>維持原樣。</p>
+<figure><img src="/docs-img/structural-search.webp" alt="結構化搜尋與取代視窗：模式為 console.log 加三個點的引數、一個取代內容，以及三個檔案中的變更清單，舊行紅色、新行綠色，各有核取方塊"><figcaption>每項變更在套用前都會顯示。</figcaption></figure>
+
+<h2>尋找程式碼</h2>
+<ol class="steps" data-howto="在 NotepadEX 中依語法尋找程式碼">
+<li>選擇 <b>搜尋 &gt; Structural Search and Replace</b>。選取的程式碼成為模式。</li>
+<li>在 <b>Find code like</b> 中寫要尋找的程式碼，變動部分用中繼變數：<code>console.log($$$ARGS)</code>。</li>
+<li>在 <b>Search in</b> 中選目前文件、選取範圍、所有開啟中文件或資料夾。</li>
+<li>相符項目隨輸入列出。資料夾請按 <b>全部尋找</b> 或 <kbd>Ctrl+Enter</kbd>。</li>
+<li>按一下相符項目前往，或按 <b>Show in Search Results</b> 以 <kbd>F4</kbd> 在<a href="/docs/search/search-results/">搜尋結果</a>面板中逐一查看。</li>
+</ol>
+
+<h2>模式</h2>
+<p>模式是以文件語言寫的程式碼，如同 <a href="https://ast-grep.github.io/">ast-grep</a>。中繼變數名稱用大寫。</p>
+<table>
+<thead><tr><th>Write</th><th>代表</th></tr></thead>
+<tbody>
+<tr><td><code>$NAME</code></td><td>任一運算式、名稱或陳述式</td></tr>
+<tr><td><code>$$$NAME</code></td><td>任意數量或沒有：呼叫的引數、區塊的陳述式</td></tr>
+<tr><td><code>$$NAME</code></td><td>任一個，運算子亦可：<code>$A $$OP $B</code></td></tr>
+<tr><td><code>$_</code></td><td>任一個，每次可不同</td></tr>
+<tr><td><code>\$NAME</code></td><td>文字 <code>$NAME</code> 本身</td></tr>
+</tbody>
+</table>
+<p>同一名稱用兩次時兩處須為相同程式碼：<code>$A == $A</code> 找出與自身比較的式子。連續多個陳述式也可以。</p>
+
+<h2>取代程式碼</h2>
+<ol class="steps" data-howto="在 NotepadEX 中依語法取代程式碼">
+<li>勾選 <b>取代為：</b>，用相同的中繼變數寫新程式碼：<code>log.debug($$$ARGS)</code>。留空即移除該程式碼。</li>
+<li>檢查變更。舊行紅色、新行綠色。取消勾選某變更或整個檔案即略過。</li>
+<li>按一下 <b>取代</b>。</li>
+<li>要撤回，按一下 <b>還原</b>，或之後選 <b>搜尋 &gt; Undo Structural Replace</b>。它一次還原所有檔案。</li>
+</ol>
+<p>開啟中的文件在編輯器中變更且尚未儲存；<kbd>Ctrl+Z</kbd> 可在其中一份撤回。未開啟的檔案立即儲存。復原在 30 天內有效，<a href="/docs/search/find-in-files/#undo">重新啟動後亦然</a>。若檔案在搜尋後變更、受寫入保護或其編碼無法容納新文字會略過；復原也略過取代後你變更過的檔案。</p>
+
+<h2>縮小相符範圍</h2>
+<p>開啟 <b>Only where</b>，每行寫一個條件：</p>
+<ul>
+<li><code>$A ~ ^get</code>：程式碼符合<a href="/docs/search/regular-expressions/">規則運算式</a>。</li>
+<li><code>$A !~ ^get</code>：不符合。</li>
+<li><code>$A is identifier</code>：它是該語言文法中的此類節點。</li>
+</ul>
+
+<h2>語言與資料夾</h2>
+<p>適用於每種有 <a href="/docs/code/syntax-highlighting/">tree-sitter 文法</a>的語言。除非另選，模式以目前文件的語言解讀。在資料夾中只搜尋該語言的檔案；JavaScript 模式也查 TypeScript 和 TSX 檔案，C 模式查 C++。<b>Files</b> 採用<a href="/docs/search/find-in-files/">在檔案中尋找</a>的篩選。隱藏資料夾以及 <code>node_modules</code> 和 <code>target</code> 之類的資料夾略去。不搜尋伺服器上的資料夾，只搜尋從中開啟的文件。網頁版可搜尋開啟中的文件。</p>
+<p>文法不視為程式碼的部分找不到：Rust 巨集（如 <code>assert!</code>）引數內的呼叫，對它只是一串語彙基元。</p>

@@ -9,7 +9,7 @@ description: NotepadEX'te satırlara yer imi koyun, bir aramanın tüm eşleşme
 <h2>Yer imleri</h2>
 <p>Yer imi, kenar boşluğunda atlayabileceğiniz mavi bir işarettir.</p>
 <table>
-<thead><tr><th>Yapmak istediğiniz</th><th>Kullanın</th></tr></thead>
+<thead><tr><th>Amaç</th><th>Kullanın</th></tr></thead>
 <tbody>
 <tr><td>Yer imi koymak ya da kaldırmak</td><td><kbd>Ctrl+F2</kbd> ya da yer imi kenar boşluğuna tıklama</td></tr>
 <tr><td>Sonraki / önceki yer imi</td><td><kbd>F2</kbd> / <kbd>Shift+F2</kbd></td></tr>
@@ -39,6 +39,16 @@ description: NotepadEX'te satırlara yer imi koyun, bir aramanın tüm eşleşme
 
 <h2>Değişim geçmişi</h2>
 <p>Kenar boşluğu, dosya açıldığından beri hangi satırları değiştirdiğinizi gösterir: henüz kaydedilmemiş değişiklikler için turuncu, kaydedilmiş değişiklikler için yeşil. <b>Ara &gt; Değişim Geçmişi</b>, sonraki ya da önceki değişikliğe atlar veya geçmişi temizler. İşaretin türü <b>Tercihler &gt; Boşluk/Sınır/Köşe &gt; Değişim Geçmişi</b> içinde ayarlanır. git'e göre değişiklikler için bkz. <a href="/docs/code/git/">Git</a>.</p>
+
+<h2 id="partial-opacity">Commit edilen ya da kaydedilen metni soluklaştırma</h2>
+<p><b>Tercihler &gt; Düzenleme 1 &gt; Show saved or committed text in partial opacity</b>, eski metni soluklaştırır; böylece sonradan yazdığınız öne çıkar:</p>
+<ul>
+<li><b>No (default)</b>: tüm metin aynı görünür.</li>
+<li><b>Committed</b>: son Git commit'indeki gibi olan metin soluktur. Sonradan eklediğiniz, kaydedilmiş olsun olmasın, soluk değildir.</li>
+<li><b>Saved</b>: kaydedilmiş metin soluktur. Son kayıttan sonra yazdığınız değildir.</li>
+<li><b>Committed (Markdown only)</b> ve <b>Saved (Markdown only)</b>: aynısı, ama yalnızca Markdown belgelerinde.</li>
+</ul>
+<p>Satır içinde de çalışır: eski bir cümleye bir sözcük ekleyin, yalnızca o sözcük öne çıkar. NotepadEX'in karar veremediği yerlerde metin olağan kalır: Git deposunun dışında, henüz dosyası olmayan bir belgede ve <b>Saved</b> seçiliyken son oturumdan kaydedilmemiş değişikliklerle geri gelen bir belgede, siz kaydedene kadar. <code>settings.json</code> içinde <code>editing</code> altında <code>partial_opacity_text</code> olarak geçer: <code>no</code>, <code>committed</code>, <code>saved</code>, <code>committed_markdown</code> ya da <code>saved_markdown</code>.</p>
 
 <h2>Satır gizleme</h2>
 <p><b>Görünüm &gt; Satırları Gizle</b> (<kbd>Alt+H</kbd>) seçili satırları gizler. Kenar boşluğundaki iki ok yeri işaretler; satırları yeniden göstermek için oklara tıklayın.</p>

@@ -1,0 +1,49 @@
+<!--
+title: Chiamate vocali
+seo: Chiamate vocali mentre modificate insieme
+description: Parla con chi modifica con te in NotepadEX: come avviare, raggiungere e lasciare una chiamata, silenziarla e scegliere microfono e altoparlanti.
+-->
+<p>Puoi parlare con le persone con cui <a href="/docs/sync/collaboration/">modifichi insieme</a>, senza un altro programma né un account. Una chiamata appartiene a una sessione o a un <a href="/docs/sync/collaboration/#channels">canale</a>, e tutti al suo interno possono partecipare. Le chiamate hanno solo l'audio, niente video. Accanto a una chiamata puoi <a href="/docs/sync/collaboration/#screen">mostrare il tuo schermo</a>. Anche l'app web ha le chiamate: il browser chiede se può usare il microfono.</p>
+<figure><img src="/docs-img/voice-call.webp" alt="La finestra Channels con Bob nella chiamata, e i pulsanti Mute, Sound Off e Leave Call accanto a Voice call"><figcaption>Una chiamata in un canale. Il punto verde è pieno mentre qualcuno parla.</figcaption></figure>
+
+<h2 id="start">Avviare una chiamata</h2>
+<ol class="steps" data-howto="Avviare una chiamata vocale in NotepadEX">
+<li><a href="/docs/sync/collaboration/">Condividi un documento o partecipa a una sessione</a> sotto <b>File &gt; Collaborate</b>, oppure entra in un <a href="/docs/sync/collaboration/#channels">canale</a>.</li>
+<li>Premi <b>Start Call</b> nella finestra Collaborate o nella finestra Channels, o scegli <b>File &gt; Collaborate &gt; Join or Leave Voice Call</b>.</li>
+</ol>
+<p>Gli altri ricevono un avviso che hai avviato una chiamata. Nessuno vi viene inserito: partecipano quando vogliono.</p>
+<p>Se la voce di menu è grigia, non sei ancora in nessuna sessione né canale.</p>
+
+<h2 id="join">Partecipare e uscire</h2>
+<p>Quando è in corso una chiamata, il pulsante si chiama <b>Join Call</b>, e accanto è indicato quante persone vi sono. <b>Leave Call</b> ti fa uscire, e resti nella sessione o nel canale. Lasciandoli termina anche la tua chiamata.</p>
+<p>Un suono ti avvisa quando qualcuno arriva o se ne va. Mentre sei in una chiamata, la barra di stato mostra <b>☎</b>; fai clic lì per aprire la finestra con i pulsanti. Puoi essere in una sola chiamata alla volta.</p>
+
+<h2 id="mute">Silenziare te stesso o gli altri</h2>
+<table>
+<thead><tr><th>Pulsante</th><th>Cosa fa</th></tr></thead>
+<tbody>
+<tr><td><b>Mute</b></td><td>Spegne il tuo microfono. Continui a sentire gli altri. Fa lo stesso <b>File &gt; Collaborate &gt; Mute or Unmute Microphone</b>.</td></tr>
+<tr><td><b>Sound Off</b></td><td>Non senti nessuno, e anche il tuo microfono è spento.</td></tr>
+<tr><td><b>Silence</b></td><td>Non senti questa persona, ma gli altri sì. Si trova accanto a ogni persona nella chiamata, solo nella finestra Channels.</td></tr>
+</tbody>
+</table>
+<p>Gli altri vedono accanto al tuo nome quando sei silenziato o hai l'audio disattivato.</p>
+
+<h2 id="devices">Scegliere microfono e altoparlanti</h2>
+<p>Durante una chiamata, apri <b>Microphone and loudspeakers</b> sotto i pulsanti. NotepadEX usa i dispositivi scelti dal sistema finché non ne scegli altri, e ricorda la tua scelta.</p>
+<p>La tua eco e i rumori costanti attorno vengono rimossi prima dell'invio, e le voci basse vengono amplificate.</p>
+
+<h2 id="privacy">Chi può sentire una chiamata</h2>
+<ul>
+<li>Le voci sono cifrate e seguono lo stesso percorso delle modifiche. Un <a href="/docs/sync/collaboration/#who-can-connect">relay</a> le inoltra, ma non può ascoltarle.</li>
+<li>Il computer di chi condivide, o di chi ha aperto il canale, inoltra le voci agli altri.</li>
+<li>NotepadEX non registra le chiamate.</li>
+</ul>
+
+<h2 id="problems">Quando qualcosa non funziona</h2>
+<ul>
+<li><b>Qualcuno non riesce a partecipare:</b> serve la versione 0.6.8 o successiva del programma desktop, o l'app web più recente.</li>
+<li><b>Una riga rossa sul microfono o sugli altoparlanti:</b> il dispositivo è stato scollegato o non si può usare. NotepadEX riprova ogni pochi secondi. Nell'app web, premi <b>Mute</b> due volte per riprovare. Scegline un altro sotto <b>Microphone and loudspeakers</b> e controlla che il sistema permetta a NotepadEX di usare il microfono.</li>
+<li><b>Nessun suono su Linux:</b> le chiamate richiedono gli strumenti del sistema audio. Installa il pacchetto <code>pulseaudio-utils</code>, <code>pipewire-bin</code> o <code>alsa-utils</code>.</li>
+<li><b>Una connessione lenta:</b> ogni persona che parla occupa circa 5 KB al secondo, e il silenzio quasi nulla.</li>
+</ul>

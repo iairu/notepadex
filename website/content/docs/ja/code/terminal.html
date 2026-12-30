@@ -1,7 +1,7 @@
 <!--
 title: ターミナル
 seo: NotepadEX の組み込みターミナル
-description: NotepadEX のエディターの下でシェルを開けます。PowerShell、bash、zsh、WSL ディストリビューションが本物のターミナルで動き、色、全画面プログラム、タブにも対応します。
+description: NotepadEX のエディター下の本物のターミナル: PowerShell、bash、zsh、WSL に対応し、分割ペイン、検索、クリックできるパス、各コマンドの結果の目印があります。
 -->
 <p><b>表示 &gt; Terminal &gt; Show Terminal</b> で、Zed や VS Code と同じようにエディターの下のパネルでシェルが開きます。本物のターミナル（Windows では ConPTY、macOS と Linux では疑似端末）なので、色、プロンプト、<code>vim</code>、<code>htop</code> などの全画面プログラムが動作し、スクロールバックも使えます。</p>
 <figure><img src="/docs-img/terminal.webp" alt="エディターの下のターミナルパネルで、プロジェクトフォルダー内で ls を実行して色付きの出力が表示されている。エディターの横には Git パネルと Markdown プレビューがある"><figcaption>下部にドッキングされたターミナルパネル。</figcaption></figure>
@@ -10,10 +10,17 @@ description: NotepadEX のエディターの下でシェルを開けます。Pow
 <table>
 <thead><tr><th>コマンド（表示 &gt; Terminal）</th><th>開くもの</th></tr></thead>
 <tbody>
-<tr><td>Show Terminal</td><td>パネルの表示・非表示を切り替えます。シェルはワークスペースのフォルダーで開きます</td></tr>
+<tr><td>Show Terminal</td><td>パネルを表示し、ワークスペースのフォルダーでシェルを開きます。表示中なら隠し、シェルは動き続けます</td></tr>
 <tr><td>New Terminal</td><td>別のシェルをパネルのタブで開きます</td></tr>
+<tr><td>New Terminal、Choose Shell...</td><td>一覧から選んだシェルで別のターミナルを開きます</td></tr>
+<tr><td>Choose Default Shell...</td><td>新しいターミナルのシェルを設定します</td></tr>
 <tr><td>Terminal in Document's Folder</td><td>現在のファイルのフォルダーでシェルを開きます</td></tr>
 <tr><td>New WSL Terminal</td><td>既定の WSL ディストリビューションのシェル（Windows）。パレットにはインストール済みのディストリビューションごとに項目があります</td></tr>
+<tr><td>Split Terminal Right、Split Terminal Down</td><td>同じシェルを同じフォルダーで、横または下にもう 1 つ開きます</td></tr>
+<tr><td>Close Terminal</td><td>入力中のターミナルとそのシェルを閉じます</td></tr>
+<tr><td>Find in Terminal</td><td>画面上のテキストと、その上の直近 5,000 行を検索します</td></tr>
+<tr><td>Previous Command、Next Command</td><td>コマンドからコマンドへスクロールします</td></tr>
+<tr><td>Copy Last Command Output</td><td>直近のコマンドの出力をコピーします</td></tr>
 <tr><td>Run Selection in Terminal</td><td>選択したテキスト、または現在の行をシェルに送ります</td></tr>
 </tbody>
 </table>
@@ -32,25 +39,65 @@ description: NotepadEX のエディターの下でシェルを開けます。Pow
 </div><!-- /panel -->
 </div><!-- /os -->
 
+<h2>既定のシェル</h2>
+<p>最初のターミナルを開いたときに複数のシェルがある場合、NotepadEX は新しいターミナルでどれを起動するかを尋ねます。1 つ選ぶか、毎回選ぶ <b>Always ask me</b> を選びます。</p>
+<p>後で変更するには、<b>表示 &gt; Terminal &gt; Choose Default Shell...</b> または <b>設定 &gt; 環境設定 &gt; その他 &gt; Terminal</b> を使います。別のシェルのターミナルを 1 つ開くには、<b>新規作成</b> の横の ▾ をクリックします。WSL やサーバーのフォルダーでは、そこのシェルが開きます。</p>
+
+<h2>シェルが終了するとき</h2>
+<p><code>exit</code> と入力すると、ターミナルはシェルとともに閉じます。最後のターミナルを閉じるとパネルも閉じます。起動に失敗したシェルは理由を読めるように開いたままになり、終了した<a href="/docs/code/tasks/">タスク</a>も同様です。</p>
+
 <h2>使い方</h2>
 <ul>
-<li>パネルのヘッダーには <b>Copy</b> と <b>New</b> があります。マウスでテキストを選択するとコピーできます。</li>
-<li>ターミナルにフォーカスがある間はキー入力がシェルに送られるので、<kbd>Ctrl+C</kbd> でそこで動いているプログラムを止められます。文書に再び入力するには、エディターをクリックします。</li>
+<li>パネルの見出しには <b>新規作成</b>、<b>Split</b>、<b>検索</b>、<b>コピー</b> があり、ターミナルが複数になるとタブごとのボタンが付きます。その他の操作はターミナルを右クリックします。</li>
+<li>マウスでテキストを選択し（ダブルクリックで単語やパス、トリプルクリックで行）、<kbd>Ctrl+C</kbd> または <kbd>Ctrl+Shift+C</kbd> でコピーします。</li>
+<li>ターミナルにフォーカスがある間、キーはシェルに送られます。そのため、テキストを選択していなければ <kbd data-fixed="">Ctrl+C</kbd> はプログラムを停止します（Mac では選択の有無に関係なく停止し、<kbd>Cmd+C</kbd> でコピーします）。文書に再び入力するには、エディターをクリックします。</li>
 <li>他のパネルと同様に、どの辺にもドッキングでき、フロートさせることもできます。見出し部分をドラッグするか、▾ メニューを使ってください。</li>
 <li><a href="/docs/code/tasks/">タスク</a>は、シェルの隣の専用のターミナルで実行されます。</li>
+<li>ターミナル上部の <b>Restricted</b> は、フォルダーを信頼していないか、制限モードをオンにしたため、<a href="/docs/files/workspace-and-projects/#restricted-mode">制限モード</a>で実行されていることを示します。プロジェクトは開けますが、ほかのファイルは開けず、許可するまでどのサイトにも接続しません。クリックして変更します。</li>
 </ul>
 
 <h2>ターミナルのキー</h2>
-<p><kbd>Ctrl+Shift+D</kbd> は右に、<kbd>Ctrl+Shift+E</kbd> は下に分割します。<kbd>Alt+Arrow</kbd> で隣のターミナルに移り、<kbd>Ctrl+Shift+W</kbd> で閉じます。<kbd>Ctrl+Shift+F</kbd> は検索、<kbd>Ctrl+Shift+Up</kbd> と <kbd>Ctrl+Shift+Down</kbd> は前後のコマンドへの移動、<kbd>Shift+Page Up</kbd> と <kbd>Shift+Page Down</kbd> はスクロールです。</p>
+<table>
+<thead><tr><th>キー</th><th>動作</th></tr></thead>
+<tbody>
+<tr><td><kbd>Ctrl+Shift+D</kbd>, <kbd>Ctrl+Shift+E</kbd></td><td>右に分割、下に分割</td></tr>
+<tr><td><kbd>Alt+Arrow</kbd></td><td>分割ペインがある場合、隣のターミナルに入力先を移します</td></tr>
+<tr><td><kbd>Ctrl+Shift+W</kbd></td><td>ターミナルを閉じます</td></tr>
+<tr><td><kbd>Ctrl+Shift+F</kbd></td><td>検索。<kbd>Enter</kbd> は前の一致、<kbd>Shift+Enter</kbd> は次の一致に移動します</td></tr>
+<tr><td><kbd>Ctrl+Shift+Up</kbd>、<kbd>Ctrl+Shift+Down</kbd></td><td>前のコマンド、次のコマンド</td></tr>
+<tr><td><kbd>Shift+Page Up</kbd>, <kbd>Shift+Page Down</kbd></td><td>スクロール</td></tr>
+<tr><td><kbd>Ctrl+=</kbd>、<kbd>Ctrl+-</kbd>、または <kbd>Ctrl</kbd> を押しながらマウスホイール</td><td>ターミナルの文字を大きく・小さくします。<kbd>Ctrl+0</kbd> または <kbd>Ctrl+/</kbd> で元の大きさに戻ります。エディターの文字サイズは変わりません</td></tr>
+</tbody>
+</table>
 
-<h2>コマンドとその結果</h2>
-<p>各コマンドのプロンプトの横に印が付きます。成功は緑の点、失敗は赤の×です。印にポインターを合わせると終了コード、所要時間、フォルダーが表示され、クリックするとコマンドや出力をコピーできます。bash、zsh、fish、PowerShell で使えます。コマンド プロンプトでは印が灰色になります。オフにするには <code>settings.json</code> に <code>"terminal": { "shell_integration": false }</code> と書きます。</p>
+<h2 id="paste">安全に貼り付ける</h2>
+<p>NotepadEX は次の 2 つの場合に、貼り付ける前にテキストを表示して確認します。</p>
+<ul>
+<li><b>コマンドがすぐに実行される場合。</b>PowerShell やコマンドプロンプトなど一部のプログラムは、貼り付けと入力を区別しないため、改行が <kbd>Enter</kbd> として扱われます。末尾にだけ改行がある場合は、<b>Paste Without Running</b> を使うと、確認できるようにコマンドをプロンプトに残します。</li>
+<li><b>テキストに隠し文字がある場合。</b>Web ページがコマンドを偽装するのに使うことがあります。隠し文字はテキスト内で印が付けられ、貼り付ける際に除かれます。</li>
+</ul>
+<p>bash、zsh、fish は通常、貼り付けの後に <kbd>Enter</kbd> を待つため、複数行でも確認なしで貼り付けます。確認をまったくしないようにするには、<code>settings.json</code> に <code>"terminal": { "warn_before_paste": false }</code> を設定します。</p>
 
-<h2>ファイルとリンクを開く</h2>
-<p><kbd>Ctrl</kbd>（macOS では <kbd>Cmd</kbd>）を押しながら、出力にある Web アドレスやファイル名をクリックします。<code>src/main.rs:10:5</code> のような場所は、その行と列で開きます。</p>
+<h2>コマンドと結果</h2>
+<p>各コマンドのプロンプトの横に目印が付きます。成功は緑の点、失敗は赤い×です。目印にポインターを合わせると、終了コード、所要時間、フォルダーが表示されます。クリックすると、コマンドや出力をコピーしたり、コマンドを再入力したりできます。</p>
+<p>これは bash、zsh、fish、PowerShell、コマンドプロンプトで使えます。コマンドプロンプトは失敗を報告しないため、目印は灰色です。NotepadEX はこれらのシェルを小さなスクリプトで起動し、自分の起動ファイルは通常どおり読み込まれます。WSL やサーバーのシェルでは、fish 4 のようにシェル自体が目印を送る場合にだけ表示されます。スクリプトをオフにするには、<code>settings.json</code> に <code>"terminal": { "shell_integration": false }</code> を設定します。</p>
+
+<h2>ファイルやリンクを開く</h2>
+<p><kbd data-fixed="">Ctrl</kbd>（macOS では <kbd>Cmd</kbd>）を押しながら、出力内の Web アドレスやファイル名をクリックします。<code>src/main.rs:10:5</code> や <code>app.ts(12,7)</code> のような位置は、その行と列で開きます。ファイルは、シェルのフォルダー、次にワークスペースのフォルダーで探します。</p>
 
 <h2>画像</h2>
-<p>プログラムは iTerm2 や kitty のプロトコル、または Sixel で画像を表示できます。例: <code>chafa picture.png</code>。Windows では、ConPTY のバージョンによって画像が表示されないことがあります。</p>
+<p>プログラムは、iTerm2 のインライン画像、kitty のグラフィックスプロトコル、Sixel で画像を表示できます（例: <code>chafa picture.png</code>）。Windows では ConPTY がプログラムとターミナルの間に入るため、一部のバージョンでは画像が落ちたり、その上にテキストが重なったりします。</p>
 
-<h2>再起動したあと</h2>
-<p>ターミナルはセッションとともに戻ります。タブと分割が、それぞれのシェル、フォルダー、最後の 500 行とともに復元されます。実行中だったプログラムは再開されません。テキストはこのコンピューターだけに保存されます。オフにするには <code>"terminal": { "restore": false }</code> と書きます。</p>
+<h2>コマンドとその結果</h2>
+<p>ターミナルはセッションとともに復元されます。タブと分割ペインは、それぞれのシェル、フォルダー、直近 500 行とともに戻ります。コンピューターの再起動などで終了したプログラムは、再起動されません。テキストは、このコンピューターの設定フォルダー内の <code>terminal/sessions</code> フォルダーにだけ保存されます。オフにするには <code>"terminal": { "restore": false }</code> を設定します。</p>
+
+<h2>動き続けるプログラム</h2>
+<p>NotepadEX の更新、再起動、クラッシュの間も、シェルとその中のプログラムは動き続けます。NotepadEX が戻ると、その間の出力がターミナルに表示され、入力を続けられます。</p>
+<ul>
+<li>クラッシュの後と、更新のインストール中は、最大 24 時間待機します。</li>
+<li>NotepadEX を終了した後、再び開かなければ 1 分で終了します。</li>
+<li>ターミナルを閉じると、そのプログラムはすぐに終了します。</li>
+<li>タスクと Dev Container のシェルは NotepadEX とともに終了し、コンピューターを再起動すると何も残りません。</li>
+<li>制限モードのターミナルは、引き続き同じ制限を受けます。</li>
+</ul>
+<p>各シェルには、このための小さなプロセスがあり、プロセス一覧に <code>notepadex --terminal-host</code>（Windows では <code>notepadex-terminal</code>）と表示されます。シェルを NotepadEX とともに終了させるには、<code>"terminal": { "keep_running": false }</code> を設定します。</p>

@@ -13,55 +13,58 @@ description: Cursor、Copilot 付きの VS Code、Windsurf、Zed、OpenAI Codex 
 <li><b>環境設定 &gt; Integrations</b> の <b>Connect</b> で、使うアシスタントを選びます。</li>
 <li><b>Copy Setup</b> をクリックし、その下の行に書かれている場所（下の表を参照）に貼り付けます。</li>
 </ol>
-<p>ポートを変更していなければ、アドレスは <code>http://127.0.0.1:39217/mcp</code> です。</p>
+<p>ポートを変えていなければ、アドレスは <code>http://127.0.0.1:39217/mcp</code> です。コピーした設定にはサーバーの<a href="/docs/integrations/claude-mcp/#key">キー</a>も含まれ、下では <code>&lt;key&gt;</code> と示します。バージョン 0.6.7 以前からコピーした設定にはキーがないため拒否されます。もう一度コピーしてください。</p>
 
 <h2 id="clients">各クライアントの設定の場所</h2>
 <table>
 <thead><tr><th>クライアント</th><th>設定を置く場所</th></tr></thead>
 <tbody>
 <tr><td>Claude Code</td><td>コピーした <code>claude mcp add</code> コマンドをターミナルで実行</td></tr>
-<tr><td>Claude Desktop</td><td><b>Settings &gt; Developer &gt; Edit Config</b> から <code>claude_desktop_config.json</code> に</td></tr>
-<tr><td>Cursor</td><td><code>~/.cursor/mcp.json</code>、またはプロジェクト内の <code>.cursor/mcp.json</code></td></tr>
-<tr><td>VS Code (GitHub Copilot)</td><td><code>.vscode/mcp.json</code>、またはコマンド <b>MCP: Open User Configuration</b></td></tr>
+<tr><td>Claude Desktop</td><td><b>設定 &gt; Developer &gt; Edit Config</b> から <code>claude_desktop_config.json</code> に</td></tr>
+<tr><td>Cursor</td><td><code>~/.cursor/mcp.json</code></td></tr>
+<tr><td>VS Code (GitHub Copilot)</td><td>コマンド <b>MCP: Open User Configuration</b> で開くファイル</td></tr>
 <tr><td>Windsurf</td><td><code>~/.codeium/windsurf/mcp_config.json</code></td></tr>
 <tr><td>Zed</td><td>Zed の <code>settings.json</code>（<b>zed: open settings</b>）</td></tr>
-<tr><td>OpenAI Codex CLI</td><td>コピーした <code>codex mcp add</code> コマンドをターミナルで実行</td></tr>
+<tr><td>OpenAI Codex CLI</td><td><code>~/.codex/config.toml</code></td></tr>
 <tr><td>Gemini CLI</td><td><code>~/.gemini/settings.json</code></td></tr>
 </tbody>
 </table>
+<p>設定を <code>.vscode/mcp.json</code> などプロジェクトのファイルに入れないでください。キーがリポジトリに入ります。</p>
 
 <h3>コピーされる内容</h3>
 <h4>Cursor</h4>
 <pre><code>{
   "mcpServers": {
-    "notepadex": { "url": "http://127.0.0.1:39217/mcp" }
+    "notepadex": { "url": "http://127.0.0.1:39217/mcp", "headers": { "Authorization": "Bearer &lt;key&gt;" } }
   }
 }</code></pre>
 <h4>VS Code</h4>
 <pre><code>{
   "servers": {
-    "notepadex": { "type": "http", "url": "http://127.0.0.1:39217/mcp" }
+    "notepadex": { "type": "http", "url": "http://127.0.0.1:39217/mcp", "headers": { "Authorization": "Bearer &lt;key&gt;" } }
   }
 }</code></pre>
 <h4>Windsurf</h4>
 <pre><code>{
   "mcpServers": {
-    "notepadex": { "serverUrl": "http://127.0.0.1:39217/mcp" }
+    "notepadex": { "serverUrl": "http://127.0.0.1:39217/mcp", "headers": { "Authorization": "Bearer &lt;key&gt;" } }
   }
 }</code></pre>
 <h4>Zed</h4>
 <pre><code>{
   "context_servers": {
-    "notepadex": { "url": "http://127.0.0.1:39217/mcp" }
+    "notepadex": { "url": "http://127.0.0.1:39217/mcp", "headers": { "Authorization": "Bearer &lt;key&gt;" } }
   }
 }</code></pre>
 <h4>Codex CLI</h4>
-<pre><code>codex mcp add notepadex --url http://127.0.0.1:39217/mcp</code></pre>
+<pre><code>[mcp_servers.notepadex]
+url = "http://127.0.0.1:39217/mcp"
+http_headers = { "Authorization" = "Bearer &lt;key&gt;" }</code></pre>
 <h4>Gemini CLI</h4>
 <pre><code>{
   "mcpServers": {
-    "notepadex": { "httpUrl": "http://127.0.0.1:39217/mcp" }
+    "notepadex": { "httpUrl": "http://127.0.0.1:39217/mcp", "headers": { "Authorization": "Bearer &lt;key&gt;" } }
   }
 }</code></pre>
-<p>サーバーをプログラムとして起動することしかできないクライアントでは、Claude Desktop と同じように、代わりに <code>notepadex --mcp-stdio</code> を実行できます。</p>
+<p>サーバーをプログラムとしてしか起動できないクライアントは、Claude Desktop と同じく、キーを環境変数 <code>NOTEPADEX_MCP_KEY</code> に入れて <code>notepadex --mcp-stdio</code> を実行できます。</p>
 <div class="callout"><p>アシスタントは Claude と同じツールを使えます。ツールの一覧は <a href="/docs/integrations/claude-mcp/#tools">Claude を接続する</a>にあります。読み取りだけを許可するには、MCP Server ページで <b>Allow changes to documents</b> のチェックを外してください。</p></div>

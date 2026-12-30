@@ -19,20 +19,54 @@ description: Déboguez vos programmes dans NotepadEX avec les adaptateurs de dé
 
 <h2>Ce que montre le panneau</h2>
 <ul>
+<li><b>Threads</b> : chaque fil d’exécution du programme, et s’il est en pause. Cliquez sur l’un d’eux pour voir sa pile d’appels et ses variables ; les boutons de pas déplacent alors ce fil.</li>
 <li><b>Call Stack</b> : les fonctions qui ont mené à cette ligne ; cliquez sur l’une d’elles pour vous y rendre.</li>
 <li><b>Variables</b> : les variables locales et leurs valeurs, dépliables en champs et en éléments.</li>
-<li><b>Breakpoints</b> : tous les points d’arrêt, pour s’y rendre ou les supprimer.</li>
+<li><b>Breakpoints</b> : chaque point d’arrêt, pour y aller, le désactiver, le modifier ou le retirer.</li>
+<li><b>Stop on Exceptions</b> : les types d’exceptions qui mettent le programme en pause.</li>
 <li><b>Output</b> : ce qu’affichent le programme et l’adaptateur, avec un champ pour évaluer une expression dans le programme en pause.</li>
 </ul>
 
 <h2>S’arrêter sur les exceptions</h2>
-<p>Sous <b>Stop on Exceptions</b>, cochez les types d’exceptions sur lesquels le programme doit s’arrêter ; chaque adaptateur propose les siens. La liste apparaît après le premier démarrage de l’adaptateur, et votre choix est conservé pour les sessions suivantes.</p>
+<p>Sous <b>Stop on Exceptions</b>, cochez les types d’exceptions sur lesquels s’arrêter. Chaque adaptateur de débogage a les siens : debugpy propose les exceptions levées, non interceptées et non interceptées par le code utilisateur, gdb propose les exceptions C++ lorsqu’elles sont lancées, relancées ou interceptées. Certaines acceptent une condition. La liste apparaît une fois que l’adaptateur a démarré pour la première fois, et votre choix est conservé pour les sessions suivantes.</p>
+<p>Quand le programme s’arrête, le panneau affiche le type et le message de l’exception au-dessus des fils, si l’adaptateur les fournit.</p>
 
-<h2>Changer une valeur</h2>
-<p>Quand le programme est en pause, double-cliquez sur une valeur dans <b>Variables</b> ou dans le panneau Watch, saisissez la nouvelle et appuyez sur <kbd>Enter</kbd> ; <kbd>Esc</kbd> annule.</p>
+<h2>Modifier une valeur</h2>
+<p>Pendant que le programme est en pause, double-cliquez sur une valeur dans <b>Variables</b> ou dans le panneau <b>Watch</b>, ou cliquez sur son crayon. Tapez la nouvelle valeur comme vous l’écririez dans le langage du programme, puis appuyez sur <kbd>Enter</kbd>, ou sur <kbd>Esc</kbd> pour la laisser. Le programme continue avec la nouvelle valeur. Si l’adaptateur la refuse, le panneau dit pourquoi.</p>
 
 <h2>Conditions, logpoints et expressions surveillées</h2>
 <p><b>Edit Breakpoint</b> donne à un point d’arrêt une condition, un nombre de passages ou un message à écrire au lieu de s’arrêter. <b>Zed Extensions &gt; Debug &gt; Watch</b> ouvre un panneau d’expressions évaluées à chaque arrêt.</p>
+
+<h2 id="value-changes">S’arrêter quand une valeur change</h2>
+<p>Pour découvrir ce qui modifie une valeur, laissez le programme vous le dire. Pendant qu’il est en pause, ouvrez le menu <b>…</b> d’une variable ou d’une expression du panneau <b>Watch</b> et choisissez <b>Pause When It Changes</b>. <b>Continue</b>, et le programme s’arrête au changement, avec l’ancienne et la nouvelle valeur au-dessus de la pile d’appels. Le menu peut aussi le mettre en pause quand la valeur est lue.</p>
+<p>Dans l’éditeur, sélectionnez une expression et utilisez <b>Zed Extensions &gt; Debug &gt; Pause When Selection Changes</b>. Ces points d’arrêt sont dans la liste <b>Breakpoints</b>, où vous les retirez, et disparaissent avec la session.</p>
+<p>L’adaptateur de débogage doit le prendre en charge : CodeLLDB et GDB le font, pas debugpy. Les processeurs ne surveillent que quelques emplacements à la fois, souvent quatre. Retirez le point d’arrêt d’une variable locale une fois sa fonction terminée, car d’autres valeurs prennent sa place en mémoire.</p>
+
+<h2 id="memory">Afficher la mémoire</h2>
+<p><b>Zed Extensions &gt; Debug &gt; Memory</b> montre les octets du programme en pause. Tapez une adresse ou une expression, comme <code>0x7ffe10</code>, <code>&amp;count</code> ou <code>$sp</code>, ou choisissez <b>View Memory</b> dans le menu <b>…</b> d’une variable. Un pointeur montre ce qu’il désigne.</p>
+<ul>
+<li>Déplacez-vous avec la molette de la souris, les boutons fléchés ou le clavier.</li>
+<li>Cliquez sur un octet pour le lire comme nombre entier et à virgule flottante. Tapez deux chiffres hexadécimaux pour le modifier, si l’adaptateur peut écrire en mémoire.</li>
+<li>Après un pas, les octets modifiés sont en rouge. Une expression est recalculée à chaque arrêt.</li>
+<li><code>??</code> désigne une mémoire illisible.</li>
+</ul>
+
+<h2 id="disassembly">Afficher le code machine</h2>
+<p><b>Zed Extensions &gt; Debug &gt; Disassembly</b> montre les instructions machine autour de l’endroit où le programme est en pause, avec les lignes source dont elles proviennent. Il suit le programme et la trame sélectionnée dans la pile d’appels. Tapez une adresse ou un nom de fonction pour regarder ailleurs.</p>
+<ul>
+<li>Cliquez sur une instruction pour y poser ou retirer un point d’arrêt.</li>
+<li><b>Step Over Instruction</b> et <b>Step Into Instruction</b> avancent d’une instruction au lieu d’une ligne.</li>
+<li>Les registres sont sous <b>Variables</b>.</li>
+</ul>
+<p>La mémoire et le code machine nécessitent un adaptateur pour les programmes natifs, comme CodeLLDB ou GDB.</p>
+
+<h2 id="elsewhere">Déboguer sur un serveur, dans un conteneur ou dans WSL</h2>
+<p>Quand le projet est un dossier ouvert par SSH, dans un <a href="/docs/code/dev-containers/">conteneur de développement</a> ou dans <a href="/docs/code/wsl/">WSL</a>, le débogueur fonctionne de la même façon, et l’adaptateur de débogage et votre programme s’y exécutent. Les points d’arrêt, la pile d’appels et la sortie sont ceux des fichiers que vous voyez dans l’éditeur.</p>
+<ul>
+<li>Les scénarios sont lus dans le <code>.zed/debug.json</code> et le <code>.vscode/launch.json</code> du dossier à cet endroit, et leurs tâches de compilation s’y exécutent.</li>
+<li>Un adaptateur que NotepadEX télécharge est copié dans <code>~/.cache/notepadex</code> sur le serveur la première fois. Ce dont l’adaptateur a besoin, comme Python ou Node.js, doit y être installé.</li>
+<li>Rien n’est à ouvrir dans un pare-feu : tout passe par la connexion SSH.</li>
+</ul>
 
 <p>Les commandes figurent aussi dans la palette sous la forme <b>Debug: …</b> et peuvent recevoir des raccourcis dans le Gestionnaire de raccourcis clavier, comme <kbd>F9</kbd> pour les points d’arrêt et <kbd>F10</kbd> et <kbd>F11</kbd> pour le pas à pas.</p>
 <div class="callout"><p>Le débogueur nécessite le programme de bureau. Ce qu’un adaptateur ne sait pas faire, comme changer une valeur, n’est pas proposé.</p></div>

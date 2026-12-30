@@ -2,10 +2,254 @@
 title: Что нового в NotepadEX
 nav: Что нового
 seo: Что нового в NotepadEX
-description: Последние изменения в NotepadEX: v0.2.9 — эта документация, Integrations и Submit Feedback; v0.2.8 — задачи, форматтеры, локальная история и PDF.
+description: Изменения NotepadEX по версиям: именованные рабочие области, правка PDF, чёткий текст, резервные копии, отмена после перезапуска и многое другое.
 -->
 <p>NotepadEX развивается быстро: новая версия выходит почти каждый день. Полные заметки к каждой версии есть на <a href="{{repo}}/releases">странице Releases</a> на GitHub, а крупные шаги — на <a href="/news/">странице новостей</a>.</p>
 <p>NotepadEX сообщает в строке состояния, когда выходит новая версия; см. <a href="/docs/getting-started/updating/">Обновление</a>.</p>
+
+<h2 id="v0-6-19">Версия 0.6.19</h2>
+<ul>
+<li><a href="/docs/files/workspace-and-projects/#saved-workspaces">Рабочие области с именем</a>: <b>Файл &gt; Workspaces</b> сохраняет открытые файлы, представления, панели и папки и возвращает их. Папка не нужна.</li>
+<li><a href="/docs/editing/bookmarks-and-highlighting/#partial-opacity">Приглушение закоммиченного или сохранённого текста</a>, чтобы изменённое выделялось.</li>
+<li><a href="/docs/customize/toolbar-and-tab-bar/#menu-status">Маленькое облако в строке состояния</a> показывает, как идёт облачная синхронизация.</li>
+<li><a href="/docs/files/markdown-preview/">Предпросмотр Markdown</a> и печать показывают выноски, выделения, теги и ссылки на заметки, как живое редактирование Markdown, а у таблиц есть линии.</li>
+<li><a href="/docs/code/git/">Панель Git</a> показывает репозиторий открытой папки, даже когда активный файл не входит ни в какой, и предлагает создать его.</li>
+<li><kbd>Ctrl+C</kbd> в <a href="/docs/files/image-and-pdf-viewers/#images">просмотрщике изображений</a> копирует картинку.</li>
+<li>macOS: в заголовке системные кнопки окна. Linux: <b>Настройки &gt; Разное</b> устанавливает команды <code>notepadex</code> и <code>nex</code>.</li>
+</ul>
+
+<h2 id="v0-6-18">Версия 0.6.18</h2>
+<ul>
+<li>Windows: текст и значки чёткие при любом масштабе, а <a href="/docs/customize/fonts/">гладкий шрифт</a> задаёт способ сглаживания букв.</li>
+<li>Панель вкладок: стрелка перечисляет все вкладки, когда они не помещаются в одну строку.</li>
+<li>Терминал: <kbd>Ctrl</kbd> и колёсико меняют размер его текста.</li>
+<li>Linux: <a href="/docs/getting-started/install/">Settings &gt; Add to Applications Menu</a> добавляет AppImage или распакованную программу.</li>
+<li>Cloud Sync показывает индикатор при входе и больше не останавливается перед первой синхронизацией.</li>
+<li>Обновление, прерванное при загрузке, продолжается при следующем запуске.</li>
+</ul>
+
+<h2 id="v0-6-17">Версия 0.6.17</h2>
+<ul>
+<li><a href="/docs/files/image-and-pdf-viewers/#pdf-edit">Редактирование PDF</a>: изменяйте текст, картинки и страницы и рисуйте.</li>
+<li>Поиск и замена подсвечивают все совпадения при вводе и могут быть <a href="/docs/search/find-and-replace/#inline">маленькой полоской над текстом</a>.</li>
+<li><a href="/docs/ai/inline-assist-and-completions/">Inline Assist</a> показывает изменение в документе до того, как вы его примете, и может использовать внешнего агента.</li>
+<li><a href="/docs/editing/wrap-folding-and-symbols/">Центрирование переносимого текста</a> ставит документ с переносом строк в середину окна.</li>
+<li><a href="/docs/notes/live-markdown/#font">Свой шрифт для каждого документа Markdown</a> и <a href="/docs/customize/preferences/#frame-rate">выбор частоты кадров</a>.</li>
+</ul>
+
+<h2 id="v0-6-16">Версия 0.6.16</h2>
+<ul>
+<li>Картинки, рукописный ввод, записи и другие файлы в заметке <a href="/docs/sync/dropbox-sync/">синхронизируются вместе с ней</a>, до 50 МБ каждый.</li>
+<li>macOS: сочетания клавиш <a href="/docs/customize/keyboard-shortcuts/#mac">используют Cmd</a>.</li>
+<li>Строка меню может скрываться сама, а <a href="/docs/customize/preferences/#menu-bar">Alt переводит на неё клавиатуру</a>.</li>
+<li>Окно открывается там же и того же размера.</li>
+</ul>
+
+<h2 id="v0-6-15">Версии 0.6.14 и 0.6.15</h2>
+<ul>
+<li><a href="/docs/customize/accessibility/#seeing">Масштаб интерфейса</a> увеличивает или уменьшает меню, вкладки, панели и диалоги, от 50% до 300%.</li>
+<li>Видео в Markdown воспроизводятся, MP4 и WebM.</li>
+<li>Power Mode Effects: искры, фейерверки и не только при наборе, по умолчанию выключены.</li>
+<li>Перенос строк, облачная синхронизация, медленные диски и плагины Notepad++ больше не подвешивают окно, а большие файлы JSON, HTML, PHP и XML занимают намного меньше памяти.</li>
+</ul>
+
+<h2 id="v0-6-13">Версия 0.6.13</h2>
+<ul>
+<li><a href="/docs/files/printing/">Окно печати с предпросмотром</a>, которое также сохраняет любой файл в PDF.</li>
+<li><a href="/docs/files/sessions-and-backup/#automatic-backups">Автоматические зашифрованные резервные копии</a> каждый день или неделю.</li>
+<li><a href="/docs/files/password-protected-files/#hide">Скрытие паролей и ключей</a> на экране и пометки невидимых, меняющих направление и похожих символов в коде.</li>
+<li><a href="/docs/sync/collaboration/#screen">Демонстрация экрана</a>, а в веб-приложении — голосовые звонки и общие папки проекта.</li>
+<li><a href="/docs/customize/preferences/#graphics">Выбор видеокарты</a> и способа отрисовки окна.</li>
+<li><a href="/docs/customize/keyboard-shortcuts/#condition">Сочетания клавиш при условии</a>, например только в одном языке.</li>
+<li><a href="/docs/code/notebooks-and-repl/#packages">Недостающие пакеты Python</a> устанавливаются одним щелчком.</li>
+<li>Анимация и плавная прокрутка по умолчанию выключены.</li>
+</ul>
+
+<h2 id="v0-6-12">Версия 0.6.12</h2>
+<ul>
+<li><a href="/docs/files/sessions-and-backup/#undo-after-restart">Отмена работает после перезапуска</a>. Шаги хранятся зашифрованными.</li>
+<li><a href="/docs/customize/preferences/#styles">Настройка при первом запуске</a>: клавиши и настройки знакомого вам редактора.</li>
+<li><a href="/docs/customize/preferences/#background-image">Изображение за текстом</a> редактора.</li>
+<li>После серьёзного сбоя NotepadEX сам запускается снова с вашими файлами, а несохранённые изменения защищённых паролем файлов сохраняются.</li>
+<li>Обновления скачивают только изменённое: около 19 МБ вместо 82 МБ для установщика Windows.</li>
+</ul>
+
+<h2 id="v0-6-11">Версия 0.6.11</h2>
+<ul>
+<li><a href="/docs/code/terminal/#programs-that-keep-running">Программы в терминале продолжают работать</a>, пока NotepadEX обновляется, перезапускается или после сбоя.</li>
+<li><a href="/docs/files/sessions-and-backup/#lock">Блокировка NotepadEX</a> клавишами <kbd>Ctrl+Shift+F12</kbd> или сама, когда вы отошли.</li>
+<li>Material Icon Theme встроен.</li>
+<li>Набор в файлах с очень длинными строками примерно в три раза быстрее, а веб-приложение запускается после 5 МБ вместо 24 МБ.</li>
+</ul>
+
+<h2 id="v0-6-10">Версия 0.6.10</h2>
+<ul>
+<li><a href="/docs/editing/snippets/">Свои сниппеты</a>: наберите короткое слово и нажмите <kbd>Tab</kbd>, чтобы вставить блок текста с местами для заполнения. Сниппеты VS Code и Zed можно импортировать, а из расширений Zed тоже работают.</li>
+<li><a href="/docs/files/sessions-and-backup/#automatic-saving">Автосохранение</a>: файлы сохраняются сами после паузы и при переключении, во всех папках или только в выбранных. Выключено, пока вы не включите, и спрашивает перед перезаписью изменений другой программы.</li>
+<li><a href="/docs/files/live-preview/">Живой предпросмотр веб-страниц</a>: HTML-страница в браузере обновляется по мере ввода вместе с CSS и JavaScript и открывается на телефоне, если разрешить.</li>
+<li><a href="/docs/files/tasks-and-kanban/#reminders">Напоминания о задачах</a>: задайте задаче время и получите уведомление с <b>Done</b> и <b>Snooze</b>. Дела на сегодня перечисляются при запуске NotepadEX.</li>
+<li><a href="/docs/notes/daily-notes-and-templates/#quick-note">Быстрая заметка</a>: <kbd data-fixed="">Ctrl+Alt+Shift+M</kbd> в любой программе открывает маленькое окно, и набранное попадает в сегодняшнюю ежедневную заметку, в Scratchpad или в задачи.</li>
+<li><a href="/docs/editing/wrap-folding-and-symbols/#window-modes">Режим Zen и режим пишущей машинки</a>: экран занят только текстом, а набираемая строка остаётся в середине окна.</li>
+<li><a href="/docs/customize/fonts/">Выбор шрифтов по внешнему виду</a>: каждый шрифт показан своими буквами, есть поиск, фильтры и предпросмотр. Шрифт редактора теперь в <b>Настройки &gt; Fonts</b>.</li>
+<li><a href="/docs/files/excalidraw-and-drawio/">Диаграммы в цветах вашей темы</a> в файлах draw.io, Excalidraw и <a href="/docs/files/umlet-diagrams/">UMLet</a>. Файлы сохраняют свои цвета.</li>
+<li><a href="/docs/extensions/themes-and-icon-themes/">Наборы значков Zed</a> раскрашивают все значки: панель инструментов, вкладки, проводник и список функций. Темы, показывавшие пустые листы для многих типов файлов, теперь показывают значки.</li>
+<li><a href="/docs/files/csv-tables/">CSV Table View открывается во вкладке самого файла</a> вместо текста, с полосами прокрутки, всегда видимыми. Так же открываются книги Excel.</li>
+<li><a href="/docs/files/image-and-pdf-viewers/#pdf-review">Миниатюры страниц в просмотрщике PDF</a>: маленькие картинки страниц на панели слева рядом с оглавлением и комментариями.</li>
+<li><a href="/docs/files/workspace-and-projects/#restricted-mode">Ограниченный режим</a> распространяется и на терминалы и блокноты, а код проекта не подключается ни к одному сайту, пока вы не разрешите.</li>
+<li><a href="/docs/extensions/notepad-plus-plus-plugins/#limits">Ограничение того, что может открывать плагин Notepad++</a> и к каким сайтам он подключается.</li>
+<li><a href="/docs/extensions/zed-extensions/#updates">Видно, что изменит обновление расширения Zed</a>, до установки, и можно вернуться к прежней версии.</li>
+<li><a href="/docs/files/image-and-pdf-viewers/#protection">Файлы Word, EPUB, HTML и Excel</a> читаются в изолированном процессе, который уже читает картинки и PDF.</li>
+<li><a href="/docs/search/find-in-files/#big-projects">Найти в файлах</a> примерно в пять раз быстрее для слов, встречающихся в большинстве файлов, а списки из миллионов совпадений прокручиваются плавно.</li>
+<li><a href="/docs/files/windows-and-tabs/#sleeping-tabs">Много открытых вкладок занимают меньше памяти</a>: у всех вкладок общий лимит, и место первыми освобождают те, на которые вы смотрели давнее всего.</li>
+<li>Сохранение, сравнение и отмена в больших документах и переключение вкладок больше не подвешивают окно на мгновение.</li>
+<li><a href="/docs/code/language-servers/">Языковые серверы и Prettier</a> предлагаются в строке состояния, а не окном поверх документа.</li>
+<li>Окно открывается сразу, даже если длинный документ ещё читается, и сразу исчезает при закрытии. Оставшееся, например последняя облачная синхронизация, продолжается в фоне, а вы тем временем можете снова открыть NotepadEX.</li>
+<li><a href="/docs/help/troubleshooting/#freeze">Отчёты о зависаниях</a> говорят, где завис NotepadEX. Они остаются на вашем компьютере.</li>
+<li>Отключение питания сразу после сохранения или во время «Заменить в файлах» больше не стоит вам текста.</li>
+<li>Исправлено: изменения темы Zed в конфигураторе стилей сохраняются, подменю больше не накрывают меню, к которому относятся, а в живом редактировании Markdown строка остаётся на месте, когда на неё приходит курсор.</li>
+</ul>
+
+<h2 id="v0-6-9">Версия 0.6.9</h2>
+<ul>
+<li><a href="/docs/ai/inline-assist-and-completions/#built-in">ИИ-дополнение</a> и <a href="/docs/search/search-by-meaning/">поиск по смыслу</a> без Ollama: небольшая модель работает внутри NotepadEX и без интернета. Скачивается только по вашему запросу.</li>
+<li><a href="/docs/search/find-in-files/#big-projects">Более быстрый поиск в больших проектах</a>: «Найти в файлах» открывает только те файлы, где может быть совпадение, а «Перейти к файлу» перечисляет до 500 000 файлов.</li>
+<li><a href="/docs/files/workspace-and-projects/#restricted-mode">Ограниченный режим</a>: задачи, тесты и отладка в папке, которой вы не доверяете, работают без доступа к остальным файлам. <b>Запуск &gt; Restricted Mode</b> включает его для любого проекта.</li>
+<li><a href="/docs/files/workspace-and-projects/#program-access">Программы ограничены проектом</a>: агенты ИИ, серверы MCP и языковые серверы больше не открывают остальные ваши файлы. File &gt; Program Access разрешает больше. В Windows сначала настройте его там.</li>
+<li><a href="/docs/files/image-and-pdf-viewers/#protection">Вредоносные картинки и PDF заперты</a>: настольная версия читает их в отдельном процессе, который не может открывать ваши файлы и пользоваться интернетом.</li>
+<li><a href="/docs/files/workspace-and-projects/#program-sites">Выбор, куда подключаются агенты ИИ</a>: ограничьте агента, сервер MCP или языковой сервер перечисленными сайтами и смотрите соединения в <b>Файл &gt; Program Connections</b>.</li>
+<li><a href="/docs/code/language-servers/#memory">Языковой сервер больше не может занять всю память</a>: вышедший за пределы останавливается, а <b>Файл &gt; Helper Programs</b> показывает, сколько использует каждый.</li>
+<li>Пароли и ключи в обычных файлах остаются у вас: модели ИИ <a href="/docs/ai/agent-panel/#hidden-secrets">получают заполнители</a>, а NotepadEX спрашивает, прежде чем пароль или ключ попадёт в <a href="/docs/integrations/gist-and-webhooks/">gist, чат</a> или <a href="/docs/sync/collaboration/#secrets">общий сеанс</a>.</li>
+<li><a href="/docs/editing/encodings-and-line-endings/#lost-characters">NotepadEX спрашивает, прежде чем сохранение потеряет символы</a>: текст, не помещающийся в старую кодировку вроде ANSI, больше не сохраняется молча как <code>?</code>, а один щелчок сохраняет файл в UTF-8.</li>
+<li><a href="/docs/code/terminal/#paste">Безопасная вставка в терминал</a>: NotepadEX показывает текст и спрашивает, если он выполнился бы сразу или содержит скрытые символы.</li>
+<li><a href="/docs/code/databases/#dangerous">NotepadEX спрашивает перед опасным SQL</a>: <code>DROP</code>, <code>TRUNCATE</code>, а также <code>DELETE</code> или <code>UPDATE</code> без <code>WHERE</code>. На подключении, отмеченном как рабочее, спрашивает перед каждым изменением.</li>
+<li><a href="/docs/files/workspace-and-projects/#trust">NotepadEX спрашивает, прежде чем доверять папке</a>: пока вы не согласитесь, скачанный проект не может запускать форматировщики, языковые серверы и программы из настроек git.</li>
+<li><a href="/docs/help/troubleshooting/#window">Работает без хорошей графики</a>: на удалённых рабочих столах Windows, в виртуальных машинах и со старыми драйверами без OpenGL NotepadEX рисует через DirectX, а не закрывается молча.</li>
+<li><a href="/docs/extensions/zed-extensions/#permissions">Расширения Zed сначала спрашивают</a>: прежде чем что-то скачать, отправить данные или запустить программу, NotepadEX показывает, что это, и ждёт ответа.</li>
+<li><a href="/docs/code/profiler/">Профилировщик</a>: запустите программу или тест и увидите медленные строки в редакторе и flame graph, показывающий, куда уходит время.</li>
+<li>Более безопасное веб-приложение: ключи ИИ и вход Cloud Sync <a href="/docs/ai/">зашифрованы в браузере</a>, повреждённые настройки восстанавливаются из копии, а страница выполняет только свои скрипты.</li>
+<li>Более безопасные заметки: картинки <a href="/docs/files/markdown-preview/#web-pictures">из интернета и с сетевых серверов</a> загружаются только с вашего разрешения. Раньше картинка в документе могла сообщить сайту, что вы его открыли, или заставить Windows отправить серверу ваши учётные данные.</li>
+<li><a href="/docs/notes/publish-as-website/">Публикация заметок как сайта</a>: папка заметок становится сайтом с рабочими ссылками, поиском, графом и диаграммами в виде обычных файлов для любого хостинга.</li>
+<li><a href="/docs/sync/collaboration/#let-in">Вас спрашивают, прежде чем кто-то присоединится к сеансу</a> или <a href="/docs/sync/collaboration/#channels">каналу</a>, а приглашения истекают.</li>
+<li><a href="/docs/sync/encryption/">Сквозное шифрование</a> всего, что хранит Cloud Sync, паролем, который знаете только вы. Выключено, пока вы не включите. NotepadEX <a href="/docs/sync/encryption/#old-files">предупреждает, когда облако возвращает старые файлы</a> или пропускает некоторые.</li>
+<li>ИИ-ассистентам нужен <a href="/docs/integrations/claude-mcp/#key">ключ</a> для подключения к серверу MCP NotepadEX, поэтому другие программы не могут читать через него ваши документы. Если ассистент уже подключён, скопируйте его настройку снова.</li>
+<li><a href="/docs/files/sftp/#shared-connection">Более быстрая работа на серверах</a>: git и файловые команды в удалённой папке используют одно соединение, которое восстанавливается само, а изменения файлов другими программами появляются сами.</li>
+<li><a href="/docs/files/sessions-and-backup/#closed-without-saving">Документы, закрытые без сохранения</a>, можно вернуть 7 дней: <kbd>Ctrl+Shift+T</kbd> или из меню «Файл».</li>
+<li><a href="/docs/files/sessions-and-backup/#undo-after-restart">Отмена работает после перезапуска</a> или сбоя, в несохранённых документах и сохранённых файлах.</li>
+<li><a href="/docs/files/sessions-and-backup/#encryption">Несохранённый текст зашифрован</a> на диске, как и ключи ваших <a href="/docs/sync/collaboration/#channels">каналов</a>.</li>
+<li><a href="/docs/files/sessions-and-backup/#master-password">Мастер-пароль</a>: шифрует несохранённый текст и пароли и на компьютерах без связки ключей, и в переносных папках настроек.</li>
+<li><a href="/docs/search/structural-search/">Структурную замену</a> можно отменить, сразу во всех её файлах, в том числе не открытых.</li>
+<li><a href="/docs/search/find-in-files/#undo">«Заменить в файлах» можно отменить после перезапуска</a> или сбоя, в течение 30 дней.</li>
+<li><a href="/docs/files/sessions-and-backup/#move">Резервная копия всего</a> одним файлом с паролем и восстановление на другом компьютере: настройки, сеансы, несохранённый текст, плагины, расширения и пароли.</li>
+<li><a href="/docs/help/troubleshooting/#safe-start">Безопасный запуск после неудачного</a> или возврат к предыдущей версии.</li>
+</ul>
+
+<h2 id="v0-6-8">Версия 0.6.8</h2>
+<ul>
+<li>Local History больше нет: прежние версии файлов — дело git. <a href="/docs/files/local-history/">Initialize Git Repository</a> в меню «Файл» настраивает папку и объясняет зачем.</li>
+<li><a href="/docs/code/github/">Объединяйте, закрывайте pull request и ставьте метки</a>, не выходя из редактора, и работайте с merge request и issue GitLab на той же панели.</li>
+<li><a href="/docs/code/language-servers/#toolchains">Выбирайте версию Node.js, Rust, Go или Java</a> для каждого проекта в строке состояния.</li>
+<li><a href="/docs/code/notebooks-and-repl/">Блокноты</a> показывают таблицы, запускают <a href="/docs/code/notebooks-and-repl/#widgets">интерактивные виджеты</a>, позволяют коду <a href="/docs/code/notebooks-and-repl/#input">запрашивать ввод</a> и работают <a href="/docs/code/notebooks-and-repl/#servers">на серверах, в контейнерах и на сервере Jupyter</a>.</li>
+<li><a href="/docs/code/debugger/#elsewhere">Отладка на серверах, в контейнерах разработки и WSL</a>, в том числе отдельных тестов. <a href="/docs/code/test-explorer/">Обозреватель тестов</a> работает и в WSL.</li>
+<li>Низкоуровневая отладка: <a href="/docs/code/debugger/#value-changes">пауза при изменении значения</a>, просмотр и изменение <a href="/docs/code/debugger/#memory">памяти</a> и <a href="/docs/code/debugger/#disassembly">машинного кода</a>.</li>
+<li><a href="/docs/code/dev-containers/#ssh">Контейнеры разработки на SSH-серверах</a>: откройте папку сервера в её контейнере, который собирается и работает там.</li>
+<li><a href="/docs/notes/handwriting-and-recordings/">Рукописный ввод и записи в заметках</a>: пишите пером внутри заметки Markdown, записывайте во время набора и щёлкайте расшифровку, чтобы снова услышать нужное место.</li>
+<li><a href="/docs/code/http-client/">HTTP-клиент</a> поддерживает <a href="/docs/code/http-client/#http2">HTTP/2</a>, <a href="/docs/code/http-client/#websocket">WebSocket</a> и <a href="/docs/code/http-client/#grpc">gRPC</a>, а <a href="/docs/code/http-client/#scripts">скрипты проверяют ответы</a>.</li>
+<li><a href="/docs/code/databases/">Панель базы данных</a> дополняет <a href="/docs/code/databases/#names">имена таблиц и столбцов</a> в документах SQL, показывает <a href="/docs/code/databases/#plans">планы запросов</a> и подключается <a href="/docs/code/databases/#ssh">через SSH</a>.</li>
+<li><a href="/docs/code/databases/#design">Проектирование баз</a> без SQL: создавайте и меняйте таблицы в окне, смотрите <a href="/docs/code/databases/#diagram">диаграмму связей</a> и подключайтесь к <a href="/docs/code/databases/#sql-server">SQL Server</a>.</li>
+<li><a href="/docs/sync/collaboration/#project-folder">Общая папка проекта</a>: те, с кем вы работаете, просматривают, открывают, ищут и сохраняют её файлы, а также создают, переименовывают и удаляют их.</li>
+<li><a href="/docs/sync/collaboration/#terminal">Общий терминал</a>: другие смотрят его или печатают в нём, пока вы позволяете.</li>
+<li><a href="/docs/sync/collaboration/#web">Общий доступ к документам из веб-приложения</a> через ваш собственный ретранслятор.</li>
+<li><a href="/docs/sync/voice-calls/">Голосовые звонки</a> с теми, с кем вы делитесь, и <a href="/docs/sync/collaboration/#channels">каналы</a>: места, где те же люди снова встречаются, чтобы разговаривать и писать заметки, без сервера.</li>
+<li><a href="/docs/ai/inline-assist-and-completions/#next-edit">Предсказание следующей правки</a>: после изменения модель предлагает, что ещё нужно изменить в файле, а <kbd>Tab</kbd> переходит туда и вносит это. Дополнение читает и связанные части других файлов.</li>
+<li><a href="/docs/sync/synced-folders/">Синхронизируемые папки</a>: держите целые папки одинаковыми на всех компьютерах, открытыми или нет, со слиянием и старыми версиями.</li>
+<li><a href="/docs/files/csv-tables/">CSV Table View</a> — это электронная таблица: выделяйте и вставляйте блоки ячеек, добавляйте и удаляйте строки и столбцы, перемещайтесь клавиатурой и используйте суммы и формулы. Есть <a href="/docs/files/csv-tables/#filters">фильтры для каждого столбца</a>, <a href="/docs/files/csv-tables/#charts">диаграммы</a> и <a href="/docs/files/csv-tables/#pivot-tables">сводные таблицы</a>.</li>
+<li><a href="/docs/files/csv-tables/#excel">Файлы Excel открываются таблицей</a>: изменяйте ячейки любого листа и сохраняйте, а книга сохраняет форматирование, диаграммы и макросы.</li>
+<li><a href="/docs/notes/linked-notes-and-graph/#rename">Ссылки следуют за переименованной или перемещённой заметкой</a>: смотрите, какие ссылки изменятся во всех заметках, и отменяйте их вместе с переименованием.</li>
+<li><a href="/docs/customize/accessibility/#reading">Экранные дикторы получают весь документ</a>, в веб-приложении тоже, а <kbd>Alt+Page Down</kbd> и <kbd>Alt+Page Up</kbd> переходят от заголовка к заголовку и от функции к функции.</li>
+<li><a href="/docs/customize/preferences/#scrolling">Прокрутка средней кнопкой</a>, как в браузерах, с настройкой для отключения.</li>
+<li><a href="/docs/editing/spell-check/#grammar">Проверка грамматики и стиля</a> английских текстов рядом с проверкой орфографии. Работает без интернета, и написанное никуда не отправляется.</li>
+<li><a href="/docs/customize/settings-json/#all">Все настройки в <code>settings.json</code></a>: окно настроек, меню «Вид» и окна вроде проверки орфографии, со списком всех.</li>
+<li><a href="/docs/customize/keyboard-shortcuts/#place">Сочетания для одного места</a>, например клавиша, работающая только в терминале.</li>
+<li><a href="/docs/customize/preferences/#scrolling">Отключение плавной прокрутки</a> в настройках, отдельно от <b>Disable all animations</b>.</li>
+<li>Команды <code>notepadex</code> и <code>nex</code> <a href="/docs/getting-started/command-line/">необязательны</a>: флажок в установщике Windows или настройка в окне настроек. Если они у вас есть, обновления их сохраняют.</li>
+<li>Просмотрщик PDF <a href="/docs/files/image-and-pdf-viewers/#pdf-review">удобен для рецензирования</a>: оглавление, ссылки, выделения, комментарии и формы, сохраняемые в самом PDF.</li>
+<li>Набор отображается быстрее: NotepadEX перерисовывает только изменившуюся часть окна. На компьютере без видеокарты буква появляется более чем в два раза быстрее.</li>
+<li>Plugins Admin помечает <a href="/docs/extensions/notepad-plus-plus-plugins/#built-into-notepadex">плагины Notepad++, которые заменяет NotepadEX</a>, как <b>Built In</b> и открывает функцию вместо установки.</li>
+<li><a href="/docs/code/test-explorer/">Обозреватель тестов</a> запускает и тесты Java, C#, C++, PHP и Ruby и может <a href="/docs/code/test-explorer/#on-save">запускать затронутые тесты при каждом сохранении</a>.</li>
+<li>Блокноты и ячейки <code># %%</code> запускаются в <a href="/docs/code/notebooks-and-repl/#python-environment">окружении Python проекта</a>: по умолчанию в его папке <code>venv</code> или в любом связанном вами окружении или интерпретаторе.</li>
+<li>Ядра Jupyter завершаются вместе с NotepadEX, <strong>Interrupt Kernel</strong> работает в Windows, а ячейка, печатающая бесконечно, больше не заполняет память.</li>
+<li>Автозавершение больше не замолкает после просмотра его страницы в <a href="/docs/customize/preferences/">настройках</a>. Закрытые документы отдают всю свою память.</li>
+</ul>
+
+<h2 id="v0-6-7">Версия 0.6.7</h2>
+<ul>
+<li><a href="/docs/files/excalidraw-and-drawio/">Рисунки Excalidraw и диаграммы draw.io</a>: создавайте, открывайте и правьте файлы <code>.excalidraw</code> и <code>.drawio</code> во вкладке и экспортируйте в SVG, PNG и PDF. У диаграмм draw.io есть страницы, <a href="/docs/files/excalidraw-and-drawio/#layers">слои</a> и <a href="/docs/files/excalidraw-and-drawio/#line-jumps">перескоки линий</a>.</li>
+<li><a href="/docs/files/umlet-diagrams/">Диаграммы UMLet</a>: рисуйте UML из палитр и обычным текстом, открывайте и сохраняйте файлы <code>.uxf</code> и экспортируйте в SVG, PDF и PNG.</li>
+<li><a href="/docs/files/excalidraw-and-drawio/#convert">Конвертация</a> между рисунками Excalidraw, диаграммами draw.io, диаграммами UMLet и canvas кнопкой над каждым.</li>
+<li><a href="/docs/help/help-book/">Help Book</a>: эта документация внутри NotepadEX (<kbd>Shift+F1</kbd>), в окне, на панели или во вкладке.</li>
+<li><a href="/docs/notes/live-markdown/">Живое редактирование Markdown</a> показывает таблицы, формулы и диаграммы на месте и имеет панель форматирования.</li>
+<li><a href="/docs/notes/linked-notes-and-graph/">Граф связанных заметок</a> получил группы, теги, стрелки, таймлапс и экспорт в SVG.</li>
+<li><a href="/docs/sync/collaboration/">Совместная работа откуда угодно</a> через зашифрованный ретранслятор и присоединение из веб-приложения.</li>
+<li>Файлы с <a href="/docs/code/syntax-highlighting/">неверным синтаксисом</a> подчёркиваются при вводе.</li>
+<li><a href="/docs/search/find-in-files/">Найти в файлах</a> ищет на всех ядрах процессора, показывает результаты по мере поступления и может быть остановлено. У «Заменить в файлах» есть предпросмотр и отмена, и это работает в удалённых папках.</li>
+<li><a href="/docs/code/debugger/">Отладчик</a> останавливается на исключениях, меняет значения и перечисляет потоки.</li>
+<li><a href="/docs/code/databases/">Панель базы данных</a> изменяет строки в сетке и показывает SQL перед фиксацией.</li>
+<li><a href="/docs/code/notebooks-and-repl/">Блокноты</a> показывают графики под ячейками.</li>
+<li><a href="/docs/code/compare/">Сравнение</a>: печатайте в обеих сторонах, а перемещённые блоки показываются как перемещённые.</li>
+<li><a href="/docs/editing/auto-completion/">Завершение функций</a> с подсказками параметров из списков Notepad++ для 34 языков.</li>
+<li><a href="/docs/editing/macros/">Макросы</a> записывают поиск и замену.</li>
+<li><a href="/docs/sync/dropbox-sync/">Облачная синхронизация</a> объединяет правки двух устройств и сразу замечает изменения.</li>
+<li><code>nex</code> и <code>notepadex</code> <a href="/docs/getting-started/command-line/">открывают папку как проект</a> из командной строки.</li>
+<li>Режим «Папка как Проект» открывает любую <a href="/docs/files/workspace-and-projects/#new-window">подпапку в новом окне</a>, <a href="/docs/files/workspace-and-projects/#parent-folder">расширяет область до родительской папки</a> и <a href="/docs/files/workspace-and-projects/#narrow">сужает до одной папки</a>, с отменой в обоих случаях. <a href="/docs/files/workspace-and-projects/#close">Close This Workspace</a> убирает все папки и оставляет открытые файлы.</li>
+<li>Большие файлы по-прежнему быстро редактируются и сохраняют функции для кода.</li>
+<li><a href="/docs/files/windows-and-tabs/#sleeping-tabs">Неиспользуемые вкладки засыпают</a> и освобождают большую часть памяти.</li>
+<li>Файлы на медленных или сетевых дисках больше не подвешивают окно: они открываются, сохраняются и сравниваются в фоне.</li>
+<li>«Заменить все» и поиск быстрее в больших файлах.</li>
+<li>Windows: плагины Notepad++ <a href="/docs/extensions/notepad-plus-plus-plugins/#separate">работают в собственных процессах</a>, так что сбой одного не закрывает NotepadEX. Те немногие, что должны работать внутри, не загружаются при следующем запуске после сбоя.</li>
+<li>Отмена больше не занимает всё больше памяти, а её лимит задаётся <a href="/docs/customize/preferences/">в настройках</a>.</li>
+<li><a href="/docs/customize/toolbar-and-tab-bar/#customize-toolbar">Customize Toolbar</a>: добавляйте на панель любую команду меню, убирайте любую кнопку, показывайте и скрывайте кнопки каждого плагина.</li>
+<li><a href="/docs/customize/preferences/#animations">Отключение всей анимации</a> в настройках.</li>
+</ul>
+
+<h2 id="v0-6-6">Версия 0.6.6</h2>
+<ul>
+<li><a href="/docs/sync/collaboration/">Совместная работа</a>: делитесь документами и редактируйте их вместе.</li>
+<li>Новые панели: <a href="/docs/code/test-explorer/">обозреватель тестов</a>, <a href="/docs/code/github/">GitHub</a>, <a href="/docs/code/databases/">базы данных</a>, <a href="/docs/files/data-tree/">Data Tree</a> для JSON, YAML, TOML и XML и <a href="/docs/files/tasks-and-kanban/">списки дел и канбан-доски</a>.</li>
+<li><a href="/docs/search/structural-search/">Структурный поиск</a> находит код по синтаксису, а <a href="/docs/search/search-by-meaning/">поиск по смыслу</a> — по вопросу.</li>
+<li><a href="/docs/code/http-client/">HTTP-клиент</a> отправляет запросы из файлов <code>.http</code>.</li>
+<li><a href="/docs/files/huge-files/">Огромные файлы</a> в гигабайты открываются сразу, а <a href="/docs/files/log-viewer/">просмотрщик логов</a> раскрашивает, фильтрует и объединяет журналы.</li>
+<li><a href="/docs/code/git/">Git</a>: интерактивный rebase, reset, теги, worktree и отмена последнего действия.</li>
+<li><a href="/docs/code/compare/">Сравнение папок</a> и слияние трёх версий файла.</li>
+<li><a href="/docs/code/terminal/">Терминал</a> получил разделённые панели, поиск и кликабельные пути.</li>
+<li><a href="/docs/code/dev-containers/">Контейнеры разработки</a> Docker и Podman.</li>
+<li><a href="/docs/editing/dictation/">Диктовка</a> без интернета и текст из аудиофайлов.</li>
+<li><a href="/docs/files/word-epub-and-html/">Word, EPUB и HTML</a>: экспорт Markdown в них и импорт из них.</li>
+<li><a href="/docs/files/note-properties-and-queries/">Свойства заметок</a> в виде полей и живые таблицы заметок.</li>
+<li><a href="/docs/extensions/notepadex-plugins/">Плагины NotepadEX</a> в песочнице на всех платформах и <a href="/docs/extensions/lua-scripts/">скрипты Lua</a>, работающие с редактором.</li>
+<li><a href="/docs/customize/settings-profiles/">Профили настроек</a> с импортом из VS Code и Notepad++ и <a href="/docs/customize/fonts/">шрифты</a> с лигатурами и резервными шрифтами.</li>
+<li><a href="/docs/code/outline-and-breadcrumbs/">Закрепление строк и миникарта</a>.</li>
+<li><a href="/docs/getting-started/web-app/">Веб-приложение</a> открывает папки, сохраняет файлы на место и запускает языковые серверы.</li>
+<li>Файлы и несохранённый текст остаются целыми после сбоя, отключения питания или переполнения диска.</li>
+<li>Обновления скачиваются в фоне и устанавливаются после выхода, а для Linux есть AppImage.</li>
+</ul>
+
+<h2 id="v0-6-1">Версии с 0.6.1 по 0.6.5</h2>
+<ul>
+<li><a href="/docs/files/sftp/">Удалённые папки</a> по SSH с терминалом, git и языковыми серверами на сервере.</li>
+<li><a href="/docs/code/notebooks-and-repl/">Блокноты и REPL</a> в ядрах Jupyter и выбор <a href="/docs/code/language-servers/#python">окружения Python</a>.</li>
+<li><a href="/docs/ai/agent-panel/">Agent Panel</a> работает с моделями Claude, OpenAI и OpenRouter и с агентами, такими как Claude Code, Gemini CLI и Codex.</li>
+<li>Доски <a href="/docs/notes/canvas/">Canvas</a>, граф заметок и панель тегов.</li>
+<li><a href="/docs/integrations/web-clipper/">Web Clipper</a> для Chrome и Firefox.</li>
+<li><a href="/docs/editing/vim-and-helix/">Режим Helix</a> и сочетания JetBrains IDE и Emacs.</li>
+<li><a href="/docs/files/hex-editor/">Hex-редактор</a> для любого документа.</li>
+<li>Синхронизация с <a href="/docs/sync/google-drive-onedrive/">Google Drive и OneDrive</a> и <a href="/docs/sync/settings-sync/">Settings Sync</a>.</li>
+<li><a href="/docs/search/search-results/">Результаты поиска</a> можно редактировать на месте.</li>
+<li><a href="/docs/files/image-and-pdf-viewers/">Текст с картинок</a>, в том числе из вставленных снимков экрана.</li>
+<li>У <a href="/docs/code/debugger/">отладчика</a> есть условия, точки журнала, список Watch и несколько сеансов.</li>
+<li>В <a href="/docs/customize/preferences/">настройках</a> есть поиск, а <a href="/docs/customize/settings-json/">settings.json</a> задаёт любую настройку для каждого языка.</li>
+<li>Catppuccin — <a href="/docs/customize/dark-mode-and-styles/">тема</a> по умолчанию, тёмная и светлая.</li>
+<li><a href="/docs/customize/accessibility/">Экранные дикторы</a>: NVDA, Narrator и VoiceOver.</li>
+</ul>
 
 <h2 id="v0-6-0">Версия 0.6.0</h2>
 <ul>
@@ -19,12 +263,12 @@ description: Последние изменения в NotepadEX: v0.2.9 — эт
 <li><a href="/docs/files/sftp/">Открытие и сохранение файлов на сервере</a> по SFTP/SSH.</li>
 <li>Встроенная проверка орфографии в <b>Плагины &gt; DSpellCheck</b>, как в Notepad++.</li>
 <li>Режим Vim и раскладки клавиш VS Code и Sublime Text в <a href="/docs/customize/keyboard-shortcuts/">Shortcut Mapper</a>.</li>
-<li>Заметки: <code>[[wiki links]]</code> между файлами и панель Backlinks, ежедневные заметки, черновик и <b>File &gt; New from Template</b>.</li>
-<li><b>View &gt; Live Markdown Editing</b> отображает Markdown прямо при наборе, а <a href="/docs/files/markdown-preview/">предпросмотр Markdown</a> показывает картинки, формулы и диаграммы Mermaid.</li>
-<li><b>View &gt; CSV Table View</b> и инструменты для таблиц Markdown в меню Edit.</li>
+<li>Заметки: <code>[[wiki links]]</code> между файлами и панель Backlinks, ежедневные заметки, черновик и <b>Файл &gt; New from Template</b>.</li>
+<li><b>Вид &gt; Live Markdown Editing</b> <a href="/docs/notes/live-markdown/">отображает Markdown на месте</a> при наборе, есть панель форматирования, а <a href="/docs/files/markdown-preview/">предпросмотр Markdown</a> показывает картинки, формулы и диаграммы Mermaid.</li>
+<li><b>Вид &gt; CSV Table View</b> и инструменты для таблиц Markdown в меню Edit.</li>
 <li><a href="/docs/files/printing/">Печать</a> через системный диалог печати, Print Now и Export to PDF.</li>
 <li>Файлы, защищённые паролем, шифруются с помощью <code>age</code>.</li>
-<li><b>View &gt; Word Wrap Column</b> переносит строки на столбце 72, 80, 100, 120 или любом другом, с линейкой, и учитывает <code>max_line_length</code> из <code>.editorconfig</code>.</li>
+<li><b>Вид &gt; Word Wrap Column</b> переносит строки на столбце 72, 80, 100, 120 или любом другом, с линейкой, и учитывает <code>max_line_length</code> из <code>.editorconfig</code>.</li>
 <li>Радужные скобки и собственные автопары каждого языка.</li>
 <li>Арабский, иврит и индийские письменности отображаются с правильным начертанием и в порядке чтения.</li>
 <li>Старые кодировки распознаются при открытии файла, а управляющие символы занимают свою ширину.</li>
@@ -35,7 +279,7 @@ description: Последние изменения в NotepadEX: v0.2.9 — эт
 <li><a href="/docs/editing/tabs-and-views/">Разделённые области</a> любой формы: перетащите вкладку к краю любой области, чтобы разделить её там, рядом или друг над другом.</li>
 <li>Каждый диалог открывается в отдельном окне, модальном или немодальном, как в Notepad++.</li>
 <li>Сеансы сохраняют закладки, свёртки, язык, выделения, прокрутку, области и клоны, а Load Session / Save Session читают и записывают <code>session.xml</code> Notepad++.</li>
-<li>Go to File (<b>Ctrl+P</b>) по файлам рабочей папки и недавние папки.</li>
+<li>«Перейти к файлу» (<b>Ctrl+P</b>) по файлам рабочей области и <b>Файл &gt; Recent Folders</b>.</li>
 <li><a href="/docs/code/git/">Git</a>: построчный blame, выбор ветки, индексирование отдельных фрагментов и разрешение конфликтов слияния.</li>
 <li>Рабочая папка следит за изменениями других программ, а файлы перемещаются или копируются перетаскиванием.</li>
 <li>Файлы <code>.editorconfig</code> применяются к файлам, которые они охватывают.</li>
@@ -60,7 +304,6 @@ description: Последние изменения в NotepadEX: v0.2.9 — эт
 <li><a href="/docs/sync/synced-sessions/">Synced Sessions</a>: менеджер сессий, в том числе в виде закрепляемой панели, и ограничение размера для каждого синхронизируемого файла.</li>
 <li><a href="/docs/code/formatting/">Форматтеры</a>: Prettier, ваши собственные команды форматирования и форматирование при сохранении.</li>
 <li>Все <a href="/docs/getting-started/command-line/">параметры командной строки</a> Notepad++ и форматы замены Boost.</li>
-<li><a href="/docs/files/local-history/">Локальная история</a> каждого сохранения.</li>
 <li><a href="/docs/sync/own-dropbox-app/">Собственное приложение Dropbox</a> для синхронизации.</li>
 <li><a href="/docs/files/image-and-pdf-viewers/#pdf">Просмотрщик PDF</a>.</li>
 </ul>

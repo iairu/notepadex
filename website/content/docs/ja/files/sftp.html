@@ -1,0 +1,50 @@
+<!--
+title: サーバー上のファイル（SFTP/SSH）
+nav: SFTP / SSH
+seo: SFTP と SSH でサーバーのファイルを編集
+description: SSH でサーバー内のフォルダーを閲覧し、ssh の鍵、エージェント、~/.ssh/config の設定をそのまま使って、ファイルを開き、元の場所に保存し直せます。
+-->
+<p>NotepadEX は、Notepad++ の NppFTP のように、SSH で到達できる任意のサーバーのファイルを開いて保存します。Windows、macOS、Linux で動作します。</p>
+<figure><img src="/docs-img/sftp-open.webp" alt="サーバーとパスワードの欄がある Open from Server (SFTP) ダイアログ"><figcaption>Open from Server (SFTP)。</figcaption></figure>
+
+<h2>ファイルを開く</h2>
+<ol>
+<li><b>ファイル &gt; Open from Server (SFTP)...</b>（またはコマンドパレットの <b>File: Open from Server</b>）を選びます。</li>
+<li>サーバーを入力します: <code>user@host</code>、<code>user@host:port</code>、または <code>~/.ssh/config</code> の <code>Host</code> 名。<b>Connect</b> をクリックします。</li>
+<li>フォルダーを閲覧し（ダブルクリックで入る、⬆ で上へ、パス入力も可）、ファイルをダブルクリックして開きます。</li>
+</ol>
+<p>コマンドラインは URL も受け付けます: <code>notepadex sftp://me@example.com/etc/nginx/nginx.conf</code>。<code>sftp://host/~/notes.txt</code> はホームフォルダーのファイルです。</p>
+<p>タブのタイトルバーには、ファイルの <code>sftp://</code> アドレスが表示されます。使ったサーバーと、それぞれの最後のフォルダーは <b>Recent</b> に一覧表示されます。</p>
+
+<h2>保存する</h2>
+<ul>
+<li><b>保存</b>（Ctrl+S）はファイルをサーバーに書き戻します。所有者と権限は保たれます。</li>
+<li>開いた後に誰かがサーバー上のファイルを変更した場合、NotepadEX は上書きする前に確認します。</li>
+<li>サーバーに到達できない場合はメッセージが表示され、文書は変更ありのままです。保存し直すと再試行します。</li>
+<li><b>ファイル &gt; Save to Server (SFTP)...</b> は、現在の文書（新規も含む）をサーバーのフォルダーに保存します。</li>
+</ul>
+
+<h2>サインイン</h2>
+<p>NotepadEX はシステムの <code>ssh</code> プログラム（OpenSSH。Windows 10 以降、macOS、Linux に付属）を使うため、鍵、SSH エージェント、<code>~/.ssh/config</code>（ホストの別名、ユーザー、ポート、踏み台）、<code>known_hosts</code> はすべてターミナルと同じように機能します。</p>
+<ul>
+<li>まず<b>鍵とエージェント</b>を試します。パスワードや、エージェントにない鍵のパスフレーズが必要な場合は、<b>Password</b> 欄に入力して接続し直します。NotepadEX を終了するまでメモリに保持し、ディスクには書きません。パスワードには OpenSSH 8.4 以降が必要です（Windows 11、最新の macOS と Linux）。古い版では鍵を使ってください。</li>
+<li id="host-key"><b>NotepadEX は新しいサーバーを信頼する前に確認します。</b>初回接続時に、サーバーのホスト鍵のフィンガープリントを表示します。プロバイダーや管理者のものと照合し、<b>Trust and Connect</b> をクリックすると鍵を <code>known_hosts</code> に追加します。または <b>Don't Connect</b> をクリックします。回答するまでパスワードは送信されません。SSH 経由のリモートフォルダー、git、Dev Container、データベースも同じように確認し、ターミナルはターミナル内で確認します。</li>
+<li>後でサーバーの鍵が変わった場合、NotepadEX は <code>ssh</code> と同じく接続を拒否します。</li>
+<li>この確認には OpenSSH 8.4 以降が必要です。古い版では、一度ターミナルで <code>ssh</code> を使って接続し、鍵を受け入れてください。</li>
+<li>Windows で <code>ssh</code> が見つからない場合は、設定 &gt; システム &gt; オプション機能 &gt; OpenSSH クライアントでインストールしてください。</li>
+</ul>
+
+<h2>仕組み</h2>
+<p>開いたファイルは、NotepadEX のキャッシュフォルダー（Windows では <code>%LOCALAPPDATA%\NotepadEX\sftp</code>、macOS では <code>~/Library/Caches/NotepadEX/sftp</code>、Linux では <code>~/.cache/notepadex/sftp</code>）にあるコンピューター上のコピーです。セッション、最近使ったファイル、構文の強調表示など、ファイル向けの機能はすべて使えます。保存では、コピーに書き込んでからサーバーに送ります。キャッシュが消去された場合、前回のセッションのファイルはサーバーから再取得します。どのサイズのファイルも開けます。大きなファイルは取得中に進み具合と Cancel ボタンを表示し、サーバー上で変わるまで再取得しません。</p>
+
+<h2 id="shared-connection">サーバー上のフォルダーで作業する</h2>
+<p><b>ファイル &gt; Open Remote Folder (SSH)</b> で開いたフォルダーの git とファイルコマンドは 1 つの接続を共有するため、毎回サーバーにサインインしません。サーバーが遠いほど時間を節約できます。</p>
+<ul>
+<li><b>サーバー上の変更は自動で反映されます。</b>別のプログラムがそこでファイルを作成、変更、削除すると、数秒後にエクスプローラーと Git パネルに反映されます。非常に大きなフォルダーではもっと時間がかかります。<code>node_modules</code> 内、フォルダー内にマウントされた別ディスク、Dev Container 内の変更は遅く反映されます。</li>
+<li><b>切れた接続は張り直します</b>（ノート PC のスリープ後など）。コミットなど、サーバー上で何かを変更中に切れた場合は、NotepadEX が知らせ、再実行はしません。完了したかを確認してください。</li>
+<li><b>サーバーには何もインストールされません。</b>NotepadEX は、接続を通して小さなシェルスクリプトを送ります。スクリプトは <code>/tmp</code> 内の専用フォルダーにファイルを置き、接続終了時に削除します。スクリプトを実行できないサーバーでは、各コマンドがそれぞれサインインします。</li>
+</ul>
+<p>ターミナル、言語サーバー、ファイル転送は、それぞれ独自の接続を持ちます。</p>
+
+<h2>Web アプリの場合</h2>
+<p>ブラウザーは SSH 接続を開けないため、Web アプリはこれらのコマンドを表示しますが、サーバーに到達できません。サーバーのファイルにはデスクトップ版を使ってください。</p>

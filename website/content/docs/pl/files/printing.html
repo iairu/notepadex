@@ -2,12 +2,54 @@
 title: Drukowanie i zapis do PDF
 nav: Drukowanie
 seo: Drukowanie dokumentu lub zapis do PDF
-description: Drukuj z NotepadEX z kolorami składni, numerami linii, marginesami, nagłówkiem i stopką lub zapisuj jako PDF, w Windows, macOS, Linuksie i przeglądarce.
+description: Drukuj kod, podgląd Markdown, tabele, obrazy i PDF z podglądem lub zapisz plik jako PDF, w Windows, macOS, Linux i w przeglądarce.
 -->
-<p><b>Plik &gt; Drukuj...</b> (<kbd>Ctrl+P</kbd>) drukuje aktywny dokument z kolorami składni, w układzie określonym ustawieniami na stronie <b>Ustawienia &gt; Ustawienia &gt; Drukowanie</b>.</p>
+<p><b>Plik &gt; Drukuj...</b> (<kbd>Ctrl+P</kbd>) otwiera okno drukowania z podglądem stron obok wszystkich opcji. <b>Plik &gt; Print to File (PDF)...</b> zapisuje te same strony jako PDF.</p>
+
+<h2 id="print">Drukowanie</h2>
+<figure><img src="/docs-img/print-window.webp" alt="Okno drukowania z zaznaczonym polem podglądu Markdown, wyborem stron, papieru i kolorów oraz podglądem drukowanej strony"><figcaption>Okno drukowania z dokumentem Markdown.</figcaption></figure>
+<ul>
+<li><b>Pages</b>: wszystkie, zaznaczenie lub strony takie jak <code>1-3, 5</code>; tylko nieparzyste lub parzyste; od ostatniej.</li>
+<li><b>Paper</b>: rozmiar lub własny, pionowo lub poziomo, do 16 stron na arkuszu albo <b>Booklet</b> do złożenia.</li>
+<li><b>Look</b>: kolory, numery linii, odcienie szarości, nagłówek i stopka, numery stron, skala, marginesy i znak wodny, taki jak „Draft”.</li>
+</ul>
+<p>Podgląd nadąża za wyborem, a opcje są zapamiętywane na następny raz. <b>Plik &gt; Drukuj teraz</b> drukuje na domyślnej drukarce z tymi samymi opcjami, bez pytania.</p>
+<div class="os">
+<div data-os="windows" data-label="Windows"><p>Po <b>Drukuj...</b> w oknie drukowania okno drukowania Windows pyta o drukarkę, jej właściwości i liczbę kopii.</p></div><!-- /panel -->
+<div data-os="mac,linux" data-label="macOS i Linux"><p>Okno drukowania wyświetla drukarki systemu, liczbę kopii i druk dwustronny.</p></div><!-- /panel -->
+<div data-os="web" data-label="Aplikacja webowa"><p>Strony otwierają się w oknie drukowania przeglądarki, które wyświetla drukarki urządzenia. Jeśli nic się nie otwiera, zezwól witrynie na wyskakujące okna i drukuj ponownie.</p></div><!-- /panel -->
+</div><!-- /os -->
+
+<h2 id="paper-colours">Kolory na papierze</h2>
+<p>Przy ciemnym motywie tekst jest drukowany w kolorach motywu jasnego, a kolory nadal zbyt blade na biały papier są przyciemniane, więc wszystko da się przeczytać. Wybierz <b>As on the screen</b> lub <b>Inverted</b> w polu <b>Colours</b>, aby użyć kolorów swojego motywu.</p>
+
+<h2 id="kinds">Podgląd Markdown, tabele i inne pliki</h2>
+<p>Dla Markdown <b>Print the Markdown preview</b> drukuje nagłówki, listy, tabele, obrazy, objaśnienia w ich kolorze, tekst <code>==highlighted==</code>, matematykę i diagramy Mermaid tak, jak pokazuje je podgląd. Odznacz, aby drukować źródło. Może zaczynać od spisu treści, zaczynać stronę przy każdym głównym nagłówku i pokazywać adresy odnośników.</p>
+<table>
+<thead><tr><th>Plik</th><th>Co jest drukowane</th></tr></thead>
+<tbody>
+<tr><td>CSV i Excel</td><td>Tabela lub tekst pliku</td></tr>
+<tr><td>Notatniki</td><td>Tekst, kod i wyniki albo sam kod</td></tr>
+<tr><td>Strony internetowe</td><td>Źródło albo strona jako sformatowany tekst</td></tr>
+<tr><td>Word i EPUB</td><td>Dokument jako sformatowany tekst</td></tr>
+<tr><td>Obrazy, pliki draw.io, Excalidraw, UMLet i canvas</td><td>Obraz lub rysunek</td></tr>
+<tr><td>PDF</td><td>Jego strony: pomniejszone, wypełniające papier lub w rzeczywistym rozmiarze, z komentarzami i polami formularzy lub bez</td></tr>
+<tr><td>Pliki niebędące tekstem</td><td>Ich bajty, jak w widoku hex</td></tr>
+</tbody>
+</table>
+<p>Plików zbyt dużych dla zwykłego edytora nie można drukować.</p>
+
+<h2 id="pdf-file">Drukowanie do pliku PDF</h2>
+<p><b>Plik &gt; Print to File (PDF)...</b> działa dla każdego pliku z tabeli powyżej. Poza opcjami papieru ma:</p>
+<ul>
+<li>Zakładki z nagłówków i klikalne odnośniki, dla sformatowanego tekstu.</li>
+<li>Wersję: PDF 1.4, 1.7 lub 2.0 albo PDF/A-2b i PDF/A-3b dla archiwów.</li>
+<li>Autora, kompresję i otwarcie PDF po zapisaniu.</li>
+</ul>
+<p>Obrazy, rysunki i PDF zachowują rozmiar własnych stron, chyba że wybierzesz papier.</p>
 
 <h2>Ustawienia drukowania</h2>
-<p><b>Ustawienia &gt; Ustawienia &gt; Drukowanie</b> ma te same opcje co w Notepad++:</p>
+<p><b>Ustawienia &gt; Ustawienia &gt; Drukuj</b> ma te same opcje co w Notepad++. Numery linii, kolory i marginesy można też zmienić w oknie drukowania:</p>
 <figure><img src="/docs-img/prefs-print.webp" alt="Strona Drukowanie w ustawieniach z numerami linii, opcjami kolorów, marginesami oraz sekcjami nagłówka i stopki"><figcaption>Ustawienia &gt; Drukowanie.</figcaption></figure>
 <ul>
 <li><b>Drukuj numery linii</b>: numery linii po lewej stronie każdej linii.</li>

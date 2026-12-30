@@ -1,0 +1,113 @@
+<!--
+title: Wspólna edycja
+seo: Edycja dokumentu razem w czasie rzeczywistym
+description: Udostępniaj otwarte dokumenty z NotepadEX, edytuj je z innymi jednocześnie i rozmawiaj, z szyfrowaniem end-to-end, bez konta i serwera.
+-->
+<p>Kilka osób może jednocześnie edytować te same dokumenty i widzieć swoje kursory. Jedna udostępnia, a pozostali łączą się bezpośrednio z jej NotepadEX. Nie ma konta. Funkcja jest w programie na komputer, w <b>Plik &gt; Collaborate</b>. Aplikacja webowa może dołączyć do sesji korzystającej z <a href="#who-can-connect">przekaźnika</a> i <a href="#web">sama ją rozpocząć</a>.</p>
+<figure><img src="/docs-img/collab-share.webp" alt="Okno współpracy po udostępnieniu dokumentu, z przyciskiem Copy Invitation, osobami w sesji i udostępnionymi dokumentami"><figcaption>Udostępniony dokument. Wyślij zaproszenie osobom, z którymi chcesz pracować.</figcaption></figure>
+
+<h2>Udostępnianie dokumentu</h2>
+<ol class="steps">
+<li>Otwórz dokument i wybierz <b>Plik &gt; Collaborate &gt; Share This Document…</b>.</li>
+<li>Sprawdź nazwę widoczną dla innych, czy mogą edytować czy tylko patrzeć, czy mogą dołączać osoby z internetu i kiedy wygasają zaproszenia. Naciśnij <b>Share</b>.</li>
+<li>Naciśnij <b>Copy Invitation</b> i wyślij innym linię zaczynającą się od <code>notepadex-share:</code>.</li>
+<li>Gdy ktoś z nią przyjdzie, NotepadEX pyta ciebie. Naciśnij <b>Let In</b> lub <b>Decline</b>.</li>
+</ol>
+<div class="callout"><p>Nazwa w pytaniu to to, co wpisała druga osoba. Jeśli jej nie oczekujesz, odmów.</p></div>
+<p>To samo polecenie na innym dokumencie dodaje go do sesji. Okno współpracy wyświetla osoby i dokumenty, przestaje udostępniać jeden, usuwa kogoś i kończy sesję. Dokumentów chronionych hasłem, obrazów, plików PDF i dokumentów powyżej 32 MB nie można udostępniać.</p>
+<h3 id="secrets">Hasła i klucze w udostępnionych dokumentach</h3>
+<p>NotepadEX pyta, zanim udostępni dokument wyglądający na zawierający hasło lub klucz. Jeśli wkleisz coś takiego do udostępnionego dokumentu, twoje zmiany czekają, aż to usuniesz lub naciśniesz <b>Send Anyway</b>.</p>
+
+<h2 id="let-in">Kto wchodzi</h2>
+<p>Nikt nie widzi niczego z sesji, zanim go nie wpuścisz. Ktoś, komu zerwało połączenie, wraca bez pytania w ciągu trzech minut.</p>
+<ul>
+<li>Zaproszenie wygasa godzinę po ostatnim skopiowaniu. <b>Invitations expire after</b> zmienia to na 15 minut, 8 godzin lub 1 dzień.</li>
+<li>Potem <b>Copy Invitation</b> tworzy nowe.</li>
+<li><b>New Invitation</b> tworzy je od razu, a wysłane wcześniej nikogo już nie wpuszczają.</li>
+</ul>
+<p>Ci, którzy już są w sesji, zostają. <a href="#channels">Kanał</a> pyta o każdą osobę tylko raz.</p>
+
+<h2 id="project-folder">Udostępnianie folderu projektu</h2>
+<p><b>Plik &gt; Collaborate &gt; Share Project Folder…</b> udostępnia cały folder: otwarty jako obszar roboczy lub inny. Pozostali dostają panel <b>Shared Project</b>, w którym mogą:</p>
+<ul>
+<li>przeglądać pliki, filtrować je po nazwie i widzieć, kto jest w którym pliku,</li>
+<li>otworzyć plik kliknięciem i edytować go ze wszystkimi, którzy mają go otwartego,</li>
+<li>przeszukiwać tekst wszystkich plików, razem z niezapisanymi zmianami,</li>
+<li>zapisywać przez <kbd>Ctrl+S</kbd>, co zapisuje plik w twoim folderze,</li>
+<li>tworzyć, zmieniać nazwy i usuwać pliki i foldery, przyciskami nad plikami lub prawym przyciskiem.</li>
+</ul>
+<p>Otwierane przez nich pliki pojawiają się w kartach za twoimi i zamykają, gdy nikt ich nie używa. To, co usuną, trafia do kosza twojego komputera, a ty dowiadujesz się, kto co zmienił. Ci, którzy tylko patrzą, nie mogą nic zmieniać.</p>
+<p>Pliki ukryte, wymienione w <code>.gitignore</code> i zwykle zawierające klucze, takie jak <code>.env</code> czy <code>id_rsa</code>, są pomijane: inni ich nie widzą, nie otwierają ani nie przeszukują.</p>
+<p>Plik, w którym NotepadEX znajdzie hasło lub klucz, otwiera się dla innych tylko po twojej zgodzie, a wyszukiwania pokazują <code>*</code> w jego miejsce.</p>
+<div class="callout"><p>Nie każde hasło w pliku da się rozpoznać, a kto może edytować, może zmienić pliki, które później uruchomisz. Udostępniaj folder tylko osobom, którym ufasz, lub pozwól im tylko patrzeć.</p></div>
+<p>Obie strony potrzebują wersji NotepadEX z tą funkcją.</p>
+
+<h2 id="terminal">Udostępnianie terminala</h2>
+<p>Możesz pokazać innym terminal i pozwolić im w nim pisać. Jest wyłączone, dopóki go nie włączysz, w każdej sesji od nowa.</p>
+<ol class="steps">
+<li>Wybierz <b>Plik &gt; Collaborate &gt; Share Terminal…</b>.</li>
+<li>Zaznacz <b>The others can type in it</b>, jeśli mają robić więcej niż patrzeć.</li>
+<li>Naciśnij <b>Share Terminal</b>. W panelu terminala startuje nowa powłoka, a inni widzą ją w panelu <b>Shared Terminal</b>. Twoje pozostałe terminale pozostają prywatne.</li>
+</ol>
+<div class="callout"><p>Kto może pisać, może uruchomić dowolne polecenie na twoim komputerze jako ty i dosięgnąć wszystkich plików, nie tylko udostępnionego folderu. Pozwól na to tylko osobom, którym dałbyś usiąść przy swojej klawiaturze.</p></div>
+<p><b>Stop Sharing</b> nad terminalem od razu to cofa. Powłoka pozostaje otwarta dla ciebie, a uruchomione w niej programy działają, dopóki ich nie zakończysz.</p>
+
+<h2 id="web">Udostępnianie z aplikacji webowej</h2>
+<p>W aplikacji webowej <b>Plik &gt; Collaborate &gt; Share This Document…</b> rozpoczyna sesję przez własny <a href="#who-can-connect">przekaźnik</a>. Trzymaj stronę otwartą: sesja kończy się po jej zamknięciu lub przeładowaniu. Możesz w niej też rozmawiać i <a href="#screen">pokazywać ekran</a>.</p>
+<p>Foldery projektów można udostępniać z przeglądarek, które otwierają foldery. Chrome i Edge potrafią też w nich zapisywać. Pamiętaj o tym:</p>
+<ul>
+<li>Zostaw stronę widoczną, na przykład w osobnym oknie. Przeglądarki zatrzymują ukrytą stronę, a pliki otwierają się innym dopiero, gdy wróci.</li>
+<li>Przed usunięciem pliku przez kogoś program cię pyta, bo przeglądarki nie mają kosza.</li>
+</ul>
+<p>Terminale i kanały wymagają programu na komputer.</p>
+
+<h2 id="screen">Pokazywanie ekranu</h2>
+<p>Każdy w sesji lub kanale może pokazać ekran, a inni wybierają, czy patrzeć. Do czterech osób może to robić naraz.</p>
+<ol class="steps">
+<li>Naciśnij <b>Share Screen…</b> w oknie współpracy lub kanałów albo wybierz <b>Plik &gt; Collaborate &gt; Share Screen…</b>.</li>
+<li>Wybierz ekran i naciśnij <b>Share Screen</b>. W aplikacji webowej pyta przeglądarka i proponuje też pojedyncze okna i karty.</li>
+<li>Pozostali naciskają <b>Watch</b> pod twoją nazwą. Otwiera się okno z twoim ekranem, w trybie <b>Fit to Window</b> lub <b>Actual Size</b>.</li>
+</ol>
+<div class="callout"><p>Oglądający widzą wszystko na tym ekranie: wyskakujące komunikaty i inne okna. NotepadEX w tym czasie <a href="/docs/files/password-protected-files/#hide">ukrywa hasła i klucze</a> znalezione we własnych oknach, ale może któryś przeoczyć. Najpierw zamknij to, co nie dla nich.</p></div>
+<p><b>Stop Sharing Screen</b> kończy to. Podczas pokazywania ekranu pasek stanu o tym informuje. Nic nie jest wysyłane, gdy nikt nie patrzy. Tekst pozostaje ostry, ale filmy nie odtwarzają się płynnie, a dźwięk nie jest przesyłany.</p>
+<p>macOS pyta raz, czy NotepadEX może nagrywać ekran. W Linuksie z Wayland pulpit pyta, który ekran pokazać, a NotepadEX potrzebuje GStreamer z wtyczką PipeWire.</p>
+
+<h2>Dołączanie do sesji</h2>
+<p>Wybierz <b>Plik &gt; Collaborate &gt; Join Session…</b>, wklej zaproszenie i naciśnij <b>Join</b>. Udostępniający dostaje pytanie, czy cię wpuścić. Potem udostępnione dokumenty otwierają się w kartach. Nie są w żadnym pliku na twoim komputerze, więc zapisz któryś, aby mieć kopię.</p>
+
+<h2>Podczas wspólnej pracy</h2>
+<ul>
+<li>Każdy ma kolor, a nazwa pojawia się przy kursorze po jego ruchu.</li>
+<li><b>Go To</b> pokazuje, gdzie ktoś jest, a <b>Follow</b> pokazuje to dalej, dopóki nie przesuniesz własnego kursora.</li>
+<li>Cofnij i Ponów cofają tylko twoje zmiany.</li>
+<li>Gdy połączenie się zerwie, obie strony mogą dalej edytować. NotepadEX próbuje połączyć się ponownie przez około trzy minuty, a potem obie dostają to, co je ominęło.</li>
+</ul>
+
+<h2 id="calls">Rozmowy</h2>
+<p>Naciśnij <b>Start Call</b> w oknie współpracy, aby rozmawiać podczas pracy. Inni widzą trwającą rozmowę i naciskają <b>Join Call</b>. <a href="/docs/sync/voice-calls/">Rozmowy głosowe</a> wyjaśniają, jak wyciszyć, wybrać mikrofon i rozwiązać problemy.</p>
+
+<h2 id="channels">Ponowne spotkania w kanale</h2>
+<p>Sesja kończy się, gdy udostępniający przestaje. Kanał zostaje, dla osób, z którymi często pracujesz. Nie potrzebuje serwera: kto przyjdzie pierwszy, otwiera go, a trwa do wyjścia ostatniego.</p>
+<ol class="steps">
+<li>Wybierz <b>Plik &gt; Collaborate &gt; Channels…</b>, wpisz nazwę i naciśnij <b>Create Channel</b>. Wpisz <a href="#who-can-connect">przekaźnik</a>, jeśli członkowie nie są w jednej sieci lub VPN.</li>
+<li>Naciśnij <b>Copy Invitation</b> i wyślij innym linię zaczynającą się od <code>notepadex-channel:</code>.</li>
+<li>Wklejają ją pod <b>Add a channel you were invited to</b>. Pytani są wszyscy w kanale: naciśnij <b>Let In</b> lub <b>Decline</b>.</li>
+<li>Potem są członkami i wystarczy <b>Enter</b>.</li>
+</ol>
+<ul>
+<li><b>Start Call</b> rozpoczyna <a href="/docs/sync/voice-calls/">rozmowę głosową</a> z obecnymi.</li>
+<li><b>Open Notes</b> otwiera dokument, w którym mogą pisać wszyscy w kanale. Każdy członek trzyma kopię, a to, co napisano osobno, scala się przy spotkaniu.</li>
+<li><b>Share "…" Here</b> udostępnia bieżący dokument i pokazuje go kanałowi.</li>
+<li><b>More &gt; Enter When NotepadEX Starts</b> dołącza samoczynnie.</li>
+<li>Twórca kanału może użyć <b>Usuń</b> wobec członka, także nieobecnego. Pozostali zostają członkami.</li>
+</ul>
+<p>Zaproszenie wygasa jak w sesji i pozwala tylko zapytać. Obok nazwy w pytaniu jest kod, który widzi też druga osoba: poproś ją o niego, aby mieć pewność, kto to.</p>
+<div class="callout"><p>W kanale utworzonym we wcześniejszej wersji każdy z zaproszeniem może wejść bez pytania. Jeśli go utworzyłeś, naciśnij <b>Ask Before Anybody Joins…</b> i wyślij pozostałym nowe zaproszenie.</p></div>
+
+<h2>Kto może się połączyć</h2>
+<ul>
+<li><b>W tej samej sieci lub VPN</b> działa od razu. System może raz zapytać, czy NotepadEX może przyjmować połączenia.</li>
+<li><b>Przez internet</b>: zaznacz <b>Let people on the internet join</b>. NotepadEX prosi router o otwarcie portu i zamyka go na końcu. Okno mówi, czy się udało.</li>
+<li><b>Przez przekaźnik</b>, gdy bezpośrednie połączenie jest niemożliwe: mały serwer, z którym łączą się obie strony i który nie może czytać tego, co przekazuje. Publicznego jeszcze nie ma; <a href="{{repo}}/blob/main/docs/COLLABORATION.md">instrukcja</a> mówi, jak uruchomić własny.</li>
+</ul>
+<p>Połączenia są szyfrowane od jednego uczestnika do drugiego sekretem, który jest tylko w zaproszeniu.</p>

@@ -1,0 +1,44 @@
+<!--
+title: Szinkronizálás Google Drive-val vagy OneDrive-val
+nav: Google Drive és OneDrive
+seo: Szinkronizálás Google Drive vagy OneDrive útján
+description: Tartsa a NotepadEX-ben nyitott dokumentumokat Dropbox helyett Google Drive-ban vagy OneDrive-ban, saját alkalmazással, ha a buildben nincs ilyen.
+-->
+<p>A szinkronizálás három szolgáltatással működik: Dropbox, Google Drive és OneDrive. Bármelyiket választja, ugyanúgy viselkedik: a nyitott dokumentumok a fiókja egy kizárólag a NotepadEX-hez tartozó mappájában vannak, megnyílnak minden, ugyanahhoz a fiókhoz kapcsolt eszközön, és ha bezár egyet, az eltűnik a felhőből és a többi eszközről. A <a href="/docs/sync/synced-sessions/">szinkronizált munkamenetek</a> mindhárommal működnek.</p>
+<figure><img src="/docs-img/cloud-services.webp" alt="A Cloud Sync ablak a szolgáltatások nyitott listájával: Dropbox, Google Drive és OneDrive"><figcaption>Válassza ki a szolgáltatást a Cloud Sync ablakban.</figcaption></figure>
+
+<h2 id="turn-on">Google Drive vagy OneDrive összekapcsolása</h2>
+<ol class="steps" data-howto="A NotepadEX szinkronizálása Google Drive-val vagy OneDrive-val">
+<li>Válassza a(z) <b>Beállítások &gt; Cloud Sync...</b> parancsot. Ha egy szolgáltatás össze van kapcsolva, előbb kattintson a(z) <b>Unlink</b> gombra: a szolgáltatás csak akkor cserélhető, ha semmi sincs összekapcsolva.</li>
+<li>Válassza a <b>Google Drive</b> vagy a <b>OneDrive</b> elemet a(z) <b>Service</b> alatt.</li>
+<li>Ha az ablak azt írja, hogy ebben a buildben nincs alkalmazás a szolgáltatáshoz, regisztráljon sajátot az alábbiak szerint.</li>
+<li>Kattintson a <b>Link Google Drive...</b> vagy a <b>Link OneDrive...</b> gombra, és engedélyezze a NotepadEX-et a böngészőben megnyíló oldalon.</li>
+<li>Végezze el ugyanezt a többi eszközén is, ugyanazzal a fiókkal és ugyanazzal az alkalmazással.</li>
+</ol>
+
+<h2>Hová kerülnek a dokumentumok</h2>
+<ul>
+<li><b>Google Drive</b>: a Drive rejtett alkalmazásadat-mappája. A Drive-ban nem látja, és más alkalmazás nem tudja olvasni. A NotepadEX csak ehhez a mappához kér hozzáférést, a Drive többi részéhez nem.</li>
+<li><b>OneDrive</b>: <code>Apps/NotepadEX</code> (vagy <code>Apps/&lt;your app's name&gt;</code>), nyitott dokumentumonként egy mappa, mint a Dropboxban. A NotepadEX csak ehhez a mappához kér hozzáférést.</li>
+</ul>
+<p>Az egyik szolgáltatásról a másikra váltás nem helyezi át a dokumentumokat: kapcsolja össze az új szolgáltatást, és a nyitott dokumentumok odaküldődnek.</p>
+
+<h2 id="google">Saját Google-alkalmazás</h2>
+<ol class="steps" data-howto="Google-alkalmazás regisztrálása a NotepadEX-szinkronizáláshoz">
+<li>A <a href="https://console.cloud.google.com/apis/library/drive.googleapis.com" rel="noopener">Google Cloud konzolban</a> hozzon létre projektet, és engedélyezze a <b>Google Drive API</b>-t.</li>
+<li>A <a href="https://console.cloud.google.com/auth/overview" rel="noopener">Google Auth Platformon</a> állítsa be <b>External</b> felhasználókra, adja hozzá a(z) <code>.../auth/drive.appdata</code> hatókört a <b>Data Access</b> alatt, és adja hozzá a Google-fiókját a(z) <b>Audience &gt; Test users</b> alatt.</li>
+<li>A <b>Clients</b> alatt hozzon létre ügyfelet. Az asztali programhoz válassza ezt: <b>Desktop app</b>: a Google ekkor beállítás nélkül ide küldi vissza a böngészőt: <code>http://127.0.0.1:48735/</code>. A webalkalmazáshoz válassza ezt: <b>Web application</b>, a(z) <code>https://www.notepadex.com</code> legyen engedélyezett JavaScript-eredet, a(z) <code>https://www.notepadex.com/app/</code> pedig engedélyezett átirányítási URI.</li>
+<li>Illessze be a <b>client ID</b> és a <b>client secret</b> értékét ide: <b>Your own Google app</b>, majd kattintson a(z) <b>Use this app</b> gombra. (A Google az asztali ügyfeleknek ad egy „titkot”, amelyet nem kezel titokként; a NotepadEX csak a Google-nak küldi el.)</li>
+</ol>
+
+<h2 id="onedrive">Saját Microsoft-alkalmazás</h2>
+<ol class="steps" data-howto="Microsoft-alkalmazás regisztrálása a NotepadEX-szinkronizáláshoz">
+<li>Nyissa meg az <a href="https://entra.microsoft.com/#view/Microsoft_AAD_RegisteredApps/ApplicationsListBlade" rel="noopener">App registrations</a> oldalt a Microsoft Entrában, és kattintson a <b>New registration</b> gombra. A támogatott fióktípusoknál válassza ezt: <b>Accounts in any organizational directory and personal Microsoft accounts</b>.</li>
+<li>Az <b>Authentication</b> alatt adjon hozzá platformot: az asztali programhoz <b>Mobile and desktop applications</b> a(z) <code>http://127.0.0.1:48735/</code> átirányítási URI-val, a webalkalmazáshoz <b>Single-page application</b> a(z) <code>https://www.notepadex.com/app/</code> címmel.</li>
+<li>Az <b>API permissions</b> alatt adja hozzá a Microsoft Graph delegált engedélyeit: <code>Files.ReadWrite.AppFolder</code> és <code>offline_access</code>. Client secret nem szükséges.</li>
+<li>Illessze be a(z) <b>Application (client) ID</b> értékét ide: <b>Your own Microsoft app</b>, majd kattintson a(z) <b>Use this app</b> gombra.</li>
+</ol>
+<p>A Microsoft a böngészőben létrehozott összekapcsolást egy nap használaton kívüliségre korlátozza: ha a webalkalmazást ennél tovább nem nyitotta meg, kapcsolja össze újra a OneDrive-ot. Az asztali program összekapcsolva marad.</p>
+
+<h2>Minden eszközön ugyanaz az alkalmazás kell</h2>
+<p>Minden alkalmazásnak saját mappája van, ezért minden eszközön, amelynek dokumentumokat kell megosztania, ugyanaz a client ID kell. Asztali gépen a(z) <code>NOTEPADEX_GOOGLE_CLIENT_ID</code>, <code>NOTEPADEX_GOOGLE_CLIENT_SECRET</code> és <code>NOTEPADEX_ONEDRIVE_CLIENT_ID</code> változó is beállítja az alkalmazást, és felülírja az ablakot.</p>

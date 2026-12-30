@@ -2,10 +2,254 @@
 title: Ce este nou în NotepadEX
 nav: Noutăți
 seo: Ce este nou în NotepadEX
-description: Cele mai noi schimbări din NotepadEX: v0.2.9 aduce această documentație, Integrations și Submit Feedback; v0.2.8 sarcini, formatoare, istoric local și PDF.
+description: Ultimele modificări ale NotepadEX pe versiuni: spații de lucru cu nume, editare PDF, text mai clar, backup automat, anulare după repornire.
 -->
 <p>NotepadEX avansează repede: o versiune nouă apare aproape zilnic. Notele complete ale fiecărei versiuni se află pe <a href="{{repo}}/releases">pagina de versiuni</a> de pe GitHub, iar pașii mai mari sunt pe <a href="/news/">pagina de noutăți</a>.</p>
 <p>NotepadEX îți spune în bara de stare când a apărut o versiune nouă; vezi <a href="/docs/getting-started/updating/">Actualizare</a>.</p>
+
+<h2 id="v0-6-19">Versiunea 0.6.19</h2>
+<ul>
+<li><a href="/docs/files/workspace-and-projects/#saved-workspaces">Spații de lucru cu nume</a>: <b>Fișier &gt; Workspaces</b> salvează fișierele deschise, vederile, panourile și folderele și le readuce. Nu e nevoie de un folder.</li>
+<li><a href="/docs/editing/bookmarks-and-highlighting/#partial-opacity">Afișează textul din commit sau salvat cu opacitate parțială</a>, ca să iasă în evidență ce ai modificat.</li>
+<li><a href="/docs/customize/toolbar-and-tab-bar/#menu-status">Un norișor în bara de stare</a> spune cum merge sincronizarea în cloud.</li>
+<li><a href="/docs/files/markdown-preview/">Previzualizarea Markdown</a> și tipărirea arată casetele, evidențierile, etichetele și linkurile de notițe ca editarea Markdown live, iar tabelele au linii.</li>
+<li><a href="/docs/code/git/">Panoul Git</a> arată depozitul folderului deschis chiar când fișierul din față nu e în niciunul și oferă să creeze unul.</li>
+<li><kbd>Ctrl+C</kbd> în <a href="/docs/files/image-and-pdf-viewers/#images">vizualizatorul de imagini</a> copiază imaginea.</li>
+<li>macOS: bara de titlu are butoanele de fereastră ale sistemului. Linux: <b>Preferințe &gt; MISC.</b> instalează comenzile <code>notepadex</code> și <code>nex</code>.</li>
+</ul>
+
+<h2 id="v0-6-18">Versiunea 0.6.18</h2>
+<ul>
+<li>Windows: textul și pictogramele sunt clare la orice scară, iar <a href="/docs/customize/fonts/">Smooth font</a> alege cum se netezesc literele.</li>
+<li>Bara de file: o săgeată listează toate filele când nu încap pe o linie.</li>
+<li>Terminal: <kbd>Ctrl</kbd> și rotița schimbă mărimea textului.</li>
+<li>Linux: <a href="/docs/getting-started/install/">Settings &gt; Add to Applications Menu</a> adaugă AppImage-ul sau programul dezarhivat.</li>
+<li>Cloud Sync arată o bară de progres la autentificare și nu se mai oprește înainte de prima sincronizare.</li>
+<li>O actualizare întreruptă în timpul descărcării continuă la următoarea pornire.</li>
+</ul>
+
+<h2 id="v0-6-17">Versiunea 0.6.17</h2>
+<ul>
+<li><a href="/docs/files/image-and-pdf-viewers/#pdf-edit">Editează PDF-uri</a>: modifică text, imagini și pagini și desenează.</li>
+<li>Căutarea și înlocuirea evidențiază toate potrivirile în timp ce scrii și pot fi <a href="/docs/search/find-and-replace/#inline">o mică bară peste text</a>.</li>
+<li><a href="/docs/ai/inline-assist-and-completions/">Asistentul în linie</a> arată modificarea în document înainte să o accepți și poate folosi un agent extern.</li>
+<li><a href="/docs/editing/wrap-folding-and-symbols/">Center Wrapped Text</a> pune un document încadrat în mijlocul ferestrei.</li>
+<li><a href="/docs/notes/live-markdown/#font">Un font pentru fiecare document Markdown</a> și <a href="/docs/customize/preferences/#frame-rate">o alegere a ratei de cadre</a>.</li>
+</ul>
+
+<h2 id="v0-6-16">Versiunea 0.6.16</h2>
+<ul>
+<li>Imaginile, scrisul de mână, înregistrările și alte fișiere dintr-o notiță <a href="/docs/sync/dropbox-sync/">sunt sincronizate cu ea</a>, până la 50 MB fiecare.</li>
+<li>macOS: scurtăturile <a href="/docs/customize/keyboard-shortcuts/#mac">folosesc Cmd</a>.</li>
+<li>Bara de meniu se poate ascunde singură, iar <a href="/docs/customize/preferences/#menu-bar">Alt poate muta tastatura la ea</a>.</li>
+<li>Fereastra se deschide unde era și la mărimea la care era.</li>
+</ul>
+
+<h2 id="v0-6-15">Versiunile 0.6.14 și 0.6.15</h2>
+<ul>
+<li><a href="/docs/customize/accessibility/#seeing">Interface Zoom</a> mărește sau micșorează meniurile, filele, panourile și dialogurile, de la 50% la 300%.</li>
+<li>Videoclipurile din Markdown rulează, în MP4 și WebM.</li>
+<li>Power Mode Effects: scântei, artificii și altele cât tastezi, dezactivate implicit.</li>
+<li>Încadrarea textului, sincronizarea în cloud, discurile lente și pluginurile Notepad++ nu mai opresc fereastra, iar fișierele mari JSON, HTML, PHP și XML ocupă mult mai puțină memorie.</li>
+</ul>
+
+<h2 id="v0-6-13">Versiunea 0.6.13</h2>
+<ul>
+<li><a href="/docs/files/printing/">O fereastră Print cu previzualizare</a>, care salvează și orice fel de fișier ca PDF.</li>
+<li><a href="/docs/files/sessions-and-backup/#automatic-backups">Backupuri automate criptate</a> în fiecare zi sau săptămână.</li>
+<li><a href="/docs/files/password-protected-files/#hide">Ascunde parolele și cheile</a> pe ecran și marchează caracterele invizibile, inversate și asemănătoare din cod.</li>
+<li><a href="/docs/sync/collaboration/#screen">Partajarea ecranului</a> și apeluri vocale și foldere de proiect partajate în aplicația web.</li>
+<li><a href="/docs/customize/preferences/#graphics">Alege placa grafică</a> și cum se desenează fereastra.</li>
+<li><a href="/docs/customize/keyboard-shortcuts/#condition">Scurtături care funcționează cu o condiție</a>, de exemplu doar într-un limbaj.</li>
+<li><a href="/docs/code/notebooks-and-repl/#packages">Pachetele Python lipsă</a> se instalează cu un clic.</li>
+<li>Animațiile și derularea lină sunt dezactivate implicit.</li>
+</ul>
+
+<h2 id="v0-6-12">Versiunea 0.6.12</h2>
+<ul>
+<li><a href="/docs/files/sessions-and-backup/#undo-after-restart">Anularea continuă după o repornire</a>. Pașii sunt stocați criptat.</li>
+<li><a href="/docs/customize/preferences/#styles">O configurare la prima pornire</a>: tastele și Preferințele editorului pe care îl știi.</li>
+<li><a href="/docs/customize/preferences/#background-image">O imagine în spatele textului</a> editorului.</li>
+<li>După o eroare gravă, NotepadEX repornește singur cu fișierele tale, iar modificările nesalvate ale fișierelor protejate cu parolă sunt păstrate.</li>
+<li>Actualizările descarcă doar ce s-a schimbat, circa 19 MB în loc de 82 MB pentru programul de instalare Windows.</li>
+</ul>
+
+<h2 id="v0-6-11">Versiunea 0.6.11</h2>
+<ul>
+<li><a href="/docs/code/terminal/#programs-that-keep-running">Programele din terminal continuă să ruleze</a> cât NotepadEX e actualizat, repornit sau a avut o eroare.</li>
+<li><a href="/docs/files/sessions-and-backup/#lock">Blochează NotepadEX</a> cu <kbd>Ctrl+Shift+F12</kbd> sau singur când ești plecat.</li>
+<li>Material Icon Theme este integrată.</li>
+<li>Tastarea în fișiere cu linii foarte lungi e cam de trei ori mai rapidă, iar aplicația web pornește după 5 MB în loc de 24 MB.</li>
+</ul>
+
+<h2 id="v0-6-10">Versiunea 0.6.10</h2>
+<ul>
+<li><a href="/docs/editing/snippets/">Fragmente proprii</a>: scrie un cuvânt scurt și apasă <kbd>Tab</kbd> ca să inserezi un bloc de text cu locuri de completat. Fragmentele din VS Code și Zed pot fi importate, iar cele ale extensiilor Zed merg și ele.</li>
+<li><a href="/docs/files/sessions-and-backup/#automatic-saving">Salvare automată</a>: fișierele se salvează singure după o pauză și când treci în altă parte, în toate folderele sau doar în cele alese. E dezactivată până o activezi și întreabă înainte să suprascrie modificarea altui program.</li>
+<li><a href="/docs/files/live-preview/">Previzualizare live pentru pagini web</a>: o pagină HTML din browser se actualizează în timp ce scrii, cu CSS și JavaScript, și se deschide pe telefon dacă permiți.</li>
+<li><a href="/docs/files/tasks-and-kanban/#reminders">Mementouri pentru sarcini</a>: dă unei sarcini o oră și primești o notificare cu <b>Done</b> și <b>Snooze</b>. Ce e scadent azi e listat când pornește NotepadEX.</li>
+<li><a href="/docs/notes/daily-notes-and-templates/#quick-note">Quick Note</a>: <kbd data-fixed="">Ctrl+Alt+Shift+M</kbd> în orice program deschide o fereastră mică, iar ce scrii ajunge în nota zilnică de azi, în Scratchpad sau în sarcini.</li>
+<li><a href="/docs/editing/wrap-folding-and-symbols/#window-modes">Zen Mode și Typewriter Mode</a>: umple ecranul doar cu textul și ține linia în care scrii în mijlocul ferestrei.</li>
+<li><a href="/docs/customize/fonts/">Alege fonturile după cum arată</a>: fiecare font e listat în propriile litere, cu căutare, filtre și previzualizare. Fontul editorului e acum în <b>Preferințe &gt; Fonts</b>.</li>
+<li><a href="/docs/files/excalidraw-and-drawio/">Diagramele au culorile temei tale</a>, în fișierele draw.io, Excalidraw și <a href="/docs/files/umlet-diagrams/">UMLet</a>. Fișierele își păstrează culorile.</li>
+<li><a href="/docs/extensions/themes-and-icon-themes/">Temele de pictograme Zed</a> colorează fiecare pictogramă: bara de unelte, filele, Explorer și Lista funcțiilor. Temele care arătau pagini goale pentru multe tipuri de fișiere își arată acum pictogramele.</li>
+<li><a href="/docs/files/csv-tables/">CSV Table View se deschide în fila fișierului</a>, în locul textului, cu bare de derulare mereu vizibile. Registrele Excel se deschid la fel.</li>
+<li><a href="/docs/files/image-and-pdf-viewers/#pdf-review">Miniaturi de pagini în vizualizatorul PDF</a>: mici imagini ale paginilor în panoul din stânga, lângă Contents și Comments.</li>
+<li><a href="/docs/files/workspace-and-projects/#restricted-mode">Modul restricționat</a> acoperă și terminalele și notebookurile, iar codul proiectului nu se conectează la niciun site până nu permiți.</li>
+<li><a href="/docs/extensions/notepad-plus-plus-plugins/#limits">Limitează ce poate deschide un plugin Notepad++</a> și la ce site-uri se conectează.</li>
+<li><a href="/docs/extensions/zed-extensions/#updates">Vezi ce schimbă o actualizare a unei extensii Zed</a> înainte să fie instalată și revino la versiunea anterioară.</li>
+<li><a href="/docs/files/image-and-pdf-viewers/#protection">Fișierele Word, EPUB, HTML și Excel</a> sunt citite în procesul izolat care citește deja imaginile și PDF-urile.</li>
+<li><a href="/docs/search/find-in-files/#big-projects">Find in Files</a> e cam de cinci ori mai rapid pentru cuvintele aflate în majoritatea fișierelor, iar listele de milioane de potriviri se derulează lin.</li>
+<li><a href="/docs/files/windows-and-tabs/#sleeping-tabs">Multe file deschise ocupă mai puțină memorie</a>: toate filele au o limită comună, iar cele privite cel mai demult fac loc primele.</li>
+<li>Salvarea, compararea și anularea în documente mari și comutarea filelor nu mai fac fereastra să se oprească o clipă.</li>
+<li><a href="/docs/code/language-servers/">Serverele de limbaj și Prettier</a> sunt oferite în bara de stare, nu într-o fereastră peste document.</li>
+<li>Fereastra se deschide imediat, chiar când un document lung încă se citește, și dispare imediat când o închizi. Ce rămâne de făcut, cum ar fi o ultimă sincronizare în cloud, continuă în fundal, iar între timp poți deschide NotepadEX din nou.</li>
+<li><a href="/docs/help/troubleshooting/#freeze">Rapoartele de îngheț</a> spun unde a înghețat NotepadEX. Rămân pe calculatorul tău.</li>
+<li>O pană de curent imediat după salvare sau în timpul Replace in Files nu mai costă text.</li>
+<li>Reparat: modificările unei teme Zed din Configuratorul de stiluri sunt salvate, submeniurile nu mai acoperă meniul din care fac parte, iar în editarea Markdown live o linie rămâne pe loc când cursorul ajunge la ea.</li>
+</ul>
+
+<h2 id="v0-6-9">Versiunea 0.6.9</h2>
+<ul>
+<li><a href="/docs/ai/inline-assist-and-completions/#built-in">Completări AI</a> și <a href="/docs/search/search-by-meaning/">Search by Meaning</a> fără Ollama: un model mic rulează în NotepadEX și funcționează offline. Se descarcă doar dacă îl ceri.</li>
+<li><a href="/docs/search/find-in-files/#big-projects">Căutare mai rapidă în proiecte mari</a>: Find in Files deschide doar fișierele care pot conține o potrivire, iar Go to File listează până la 500.000 de fișiere.</li>
+<li><a href="/docs/files/workspace-and-projects/#restricted-mode">Modul restricționat</a>: sarcinile, testele și depanarea într-un folder fără încredere rulează fără acces la celelalte fișiere. <b>Executare &gt; Restricted Mode</b> îl activează pentru orice proiect.</li>
+<li><a href="/docs/files/workspace-and-projects/#program-access">Programele sunt limitate la proiect</a>: agenții AI, serverele MCP și serverele de limbaj nu mai deschid restul fișierelor. File &gt; Program Access permite mai mult. Pe Windows, configurează-l mai întâi acolo.</li>
+<li><a href="/docs/files/image-and-pdf-viewers/#protection">Imaginile și PDF-urile dăunătoare sunt închise în cușcă</a>: aplicația de desktop le citește într-un proces separat care nu poate deschide fișierele tale sau folosi internetul.</li>
+<li><a href="/docs/files/workspace-and-projects/#program-sites">Alege unde se conectează agenții AI</a>: limitează un agent, un server MCP sau de limbaj la site-urile listate de tine și vezi conexiunile în <b>Fișier &gt; Program Connections</b>.</li>
+<li><a href="/docs/code/language-servers/#memory">Un server de limbaj nu îți mai poate epuiza memoria</a>: unul care exagerează este oprit, iar <b>Fișier &gt; Helper Programs</b> arată ce folosește fiecare.</li>
+<li>Parolele și cheile din fișiere obișnuite rămân la tine: modelele AI <a href="/docs/ai/agent-panel/#hidden-secrets">primesc substituenți</a>, iar NotepadEX întreabă înainte ca una să ajungă într-un <a href="/docs/integrations/gist-and-webhooks/">gist, o conversație</a> sau <a href="/docs/sync/collaboration/#secrets">o sesiune partajată</a>.</li>
+<li><a href="/docs/editing/encodings-and-line-endings/#lost-characters">NotepadEX întreabă înainte ca o salvare să piardă caractere</a>: textul pe care o codificare veche precum ANSI nu îl poate păstra nu mai e salvat ca <code>?</code> fără un cuvânt, iar un clic salvează fișierul ca UTF-8.</li>
+<li><a href="/docs/code/terminal/#paste">Lipire mai sigură în terminal</a>: NotepadEX arată textul și întreabă mai întâi când ar rula imediat sau are caractere ascunse.</li>
+<li><a href="/docs/code/databases/#dangerous">NotepadEX întreabă înaintea SQL-ului periculos</a>: <code>DROP</code>, <code>TRUNCATE</code> și <code>DELETE</code> sau <code>UPDATE</code> fără <code>WHERE</code>. Pe o conexiune marcată ca producție, întreabă înaintea oricărei modificări.</li>
+<li><a href="/docs/files/workspace-and-projects/#trust">NotepadEX întreabă înainte să aibă încredere într-un folder</a>: până spui da, un proiect descărcat nu poate porni formatoare, servere de limbaj sau programe din setările git.</li>
+<li><a href="/docs/help/troubleshooting/#window">Funcționează și fără grafică bună</a>: pe desktopuri Windows la distanță, mașini virtuale și drivere vechi fără OpenGL, NotepadEX desenează cu DirectX în loc să se închidă fără mesaj.</li>
+<li><a href="/docs/extensions/zed-extensions/#permissions">Extensiile Zed întreabă mai întâi</a>: înainte ca una să descarce ceva, să trimită date sau să pornească un program, NotepadEX arată ce e și așteaptă răspunsul.</li>
+<li><a href="/docs/code/profiler/">Un profiler</a>: rulează un program sau un test și vezi liniile lente în editor, cu un flame graph despre unde se duce timpul.</li>
+<li>O aplicație web mai sigură: cheile AI și autentificarea Cloud Sync sunt <a href="/docs/ai/">criptate în browser</a>, setările deteriorate revin dintr-o copie, iar pagina nu rulează alte scripturi decât ale ei.</li>
+<li>Notițe mai sigure: imaginile <a href="/docs/files/markdown-preview/#web-pictures">de pe web și de pe servere de rețea</a> se încarcă doar când spui. Înainte, o imagine dintr-un document putea spune unui site că l-ai deschis sau face Windows să trimită unui server datele de autentificare.</li>
+<li><a href="/docs/notes/publish-as-website/">Publică notițe ca site</a>: un folder de notițe devine un site cu linkuri funcționale, căutare, un graf și diagrame, ca fișiere simple pentru orice găzduire.</li>
+<li><a href="/docs/sync/collaboration/#let-in">Ești întrebat înainte ca cineva să intre în sesiunea ta</a> sau <a href="/docs/sync/collaboration/#channels">canal</a>, iar invitațiile expiră.</li>
+<li><a href="/docs/sync/encryption/">Criptare de la un capăt la altul</a> a tot ce stochează Cloud Sync, cu o parolă pe care doar tu o știi. Este dezactivată până o activezi. NotepadEX <a href="/docs/sync/encryption/#old-files">te avertizează când cloudul returnează fișiere vechi</a> sau omite unele.</li>
+<li>Asistenții AI au nevoie de <a href="/docs/integrations/claude-mcp/#key">o cheie</a> ca să se conecteze la serverul MCP al NotepadEX, deci alte programe nu îți pot citi documentele prin el. Dacă un asistent e deja conectat, copiază din nou configurarea lui.</li>
+<li><a href="/docs/files/sftp/#shared-connection">Lucru mai rapid pe servere</a>: comenzile git și de fișiere dintr-un folder la distanță împart o conexiune care revine singură, iar fișierele modificate acolo de alte programe apar singure.</li>
+<li><a href="/docs/files/sessions-and-backup/#closed-without-saving">Documentele închise fără salvare</a> pot reveni 7 zile, cu <kbd>Ctrl+Shift+T</kbd> sau din meniul Fișier.</li>
+<li><a href="/docs/files/sessions-and-backup/#undo-after-restart">Anularea continuă după o repornire</a> sau o eroare, în documente nesalvate și în fișiere salvate.</li>
+<li><a href="/docs/files/sessions-and-backup/#encryption">Textul nesalvat este criptat</a> pe disc, la fel și cheile <a href="/docs/sync/collaboration/#channels">canalelor</a> tale.</li>
+<li><a href="/docs/files/sessions-and-backup/#master-password">Parolă principală</a>: criptează textul nesalvat și parolele salvate și pe calculatoare fără inel de chei și în foldere de setări portabile.</li>
+<li><a href="/docs/search/structural-search/">Structural Replace</a> poate fi anulat, în toate fișierele deodată, și în cele care nu sunt deschise.</li>
+<li><a href="/docs/search/find-in-files/#undo">Replace in Files poate fi anulat după o repornire</a> sau o eroare, timp de 30 de zile.</li>
+<li><a href="/docs/files/sessions-and-backup/#move">Fă backup la tot</a> într-un singur fișier cu parolă și restaurează-l pe alt calculator: setări, sesiuni, text nesalvat, pluginuri, extensii și parole.</li>
+<li><a href="/docs/help/troubleshooting/#safe-start">Pornește în siguranță după o pornire eșuată</a> sau revino la versiunea anterioară.</li>
+</ul>
+
+<h2 id="v0-6-8">Versiunea 0.6.8</h2>
+<ul>
+<li>Local History a dispărut: versiunile anterioare ale fișierelor sunt treaba git. <a href="/docs/files/local-history/">Initialize Git Repository</a> din meniul Fișier pregătește un folder și spune de ce.</li>
+<li><a href="/docs/code/github/">Îmbină, închide și etichetează pull request-uri</a> fără să părăsești editorul și lucrează cu merge request-urile și issues GitLab în același panou.</li>
+<li><a href="/docs/code/language-servers/#toolchains">Alege versiunea de Node.js, Rust, Go sau Java</a> a fiecărui proiect din bara de stare.</li>
+<li><a href="/docs/code/notebooks-and-repl/">Notebookurile</a> arată tabele, rulează <a href="/docs/code/notebooks-and-repl/#widgets">widgeturi interactive</a>, lasă codul <a href="/docs/code/notebooks-and-repl/#input">să ceară date</a> și rulează <a href="/docs/code/notebooks-and-repl/#servers">pe servere, în containere și pe un server Jupyter</a>.</li>
+<li><a href="/docs/code/debugger/#elsewhere">Depanează pe servere, în containere de dezvoltare și în WSL</a>, inclusiv teste individuale. <a href="/docs/code/test-explorer/">Test Explorer</a> funcționează și în WSL.</li>
+<li>Depanare de nivel jos: <a href="/docs/code/debugger/#value-changes">pauză când o valoare se schimbă</a> și vizualizarea și modificarea <a href="/docs/code/debugger/#memory">memoriei</a> și a <a href="/docs/code/debugger/#disassembly">codului mașină</a>.</li>
+<li><a href="/docs/code/dev-containers/#ssh">Containere de dezvoltare pe servere SSH</a>: deschide un folder de pe un server în containerul lui, care se construiește și rulează acolo.</li>
+<li><a href="/docs/notes/handwriting-and-recordings/">Scris de mână și înregistrări în notițe</a>: scrie cu un stilou într-o notiță Markdown, înregistrează în timp ce tastezi și dă clic pe transcriere ca să reasculți un loc.</li>
+<li><a href="/docs/code/http-client/">Clientul HTTP</a> vorbește <a href="/docs/code/http-client/#http2">HTTP/2</a>, <a href="/docs/code/http-client/#websocket">WebSocket</a> și <a href="/docs/code/http-client/#grpc">gRPC</a>, iar <a href="/docs/code/http-client/#scripts">scripturile verifică răspunsurile</a>.</li>
+<li><a href="/docs/code/databases/">Panoul bazei de date</a> completează <a href="/docs/code/databases/#names">numele de tabele și coloane</a> în documente SQL, arată <a href="/docs/code/databases/#plans">planurile de interogare</a> și se conectează <a href="/docs/code/databases/#ssh">prin SSH</a>.</li>
+<li><a href="/docs/code/databases/#design">Proiectează baze de date</a> fără SQL: creează și modifică tabele într-o fereastră, vezi <a href="/docs/code/databases/#diagram">o diagramă a legăturilor</a> și conectează-te la <a href="/docs/code/databases/#sql-server">SQL Server</a>.</li>
+<li><a href="/docs/sync/collaboration/#project-folder">Partajează un folder de proiect</a>: cei cu care lucrezi îi răsfoiesc, deschid, caută și salvează fișierele și creează, redenumesc și șterg.</li>
+<li><a href="/docs/sync/collaboration/#terminal">Partajează un terminal</a>: alții îl urmăresc sau tastează în el cât îi lași.</li>
+<li><a href="/docs/sync/collaboration/#web">Partajează documente din aplicația web</a> prin releul tău.</li>
+<li><a href="/docs/sync/voice-calls/">Apeluri vocale</a> cu cei cu care partajezi și <a href="/docs/sync/collaboration/#channels">canale</a>: locuri unde aceleași persoane se întâlnesc din nou ca să vorbească și să scrie notițe, fără server.</li>
+<li><a href="/docs/ai/inline-assist-and-completions/#next-edit">Următoarea editare este prezisă</a>: după o modificare, modelul oferă ce mai trebuie în altă parte din fișier, iar <kbd>Tab</kbd> merge acolo și o face. Completările citesc și părți înrudite din alte fișiere.</li>
+<li><a href="/docs/sync/synced-folders/">Foldere sincronizate</a>: păstrează foldere întregi identice pe fiecare calculator, deschise sau nu, cu îmbinare și versiuni mai vechi.</li>
+<li><a href="/docs/files/csv-tables/">CSV Table View</a> este o foaie de calcul: selectează și lipește blocuri de celule, adaugă și șterge rânduri și coloane, deplasează-te cu tastatura și folosește sume și formule. Are <a href="/docs/files/csv-tables/#filters">filtre pentru fiecare coloană</a>, <a href="/docs/files/csv-tables/#charts">grafice</a> și <a href="/docs/files/csv-tables/#pivot-tables">tabele pivot</a>.</li>
+<li><a href="/docs/files/csv-tables/#excel">Fișierele Excel se deschid ca tabel</a>: modifică celulele fiecărei foi și salvează, iar registrul își păstrează formatarea, graficele și macrourile.</li>
+<li><a href="/docs/notes/linked-notes-and-graph/#rename">Linkurile urmează o notiță redenumită sau mutată</a>: vezi ce linkuri se schimbă în toate notițele și anulează-le odată cu redenumirea.</li>
+<li><a href="/docs/customize/accessibility/#reading">Cititoarele de ecran primesc tot documentul</a>, și în aplicația web, iar <kbd>Alt+Page Down</kbd> și <kbd>Alt+Page Up</kbd> trec din titlu în titlu și din funcție în funcție.</li>
+<li><a href="/docs/customize/preferences/#scrolling">Derulare cu clic din mijloc</a>, ca în browsere, cu o setare de dezactivare.</li>
+<li><a href="/docs/editing/spell-check/#grammar">Verificarea gramaticii și stilului</a> pentru texte în engleză, pe lângă corectorul ortografic. Funcționează offline și nimic din ce scrii nu se trimite nicăieri.</li>
+<li><a href="/docs/customize/settings-json/#all">Fiecare setare în <code>settings.json</code></a>: Preferințele, meniul Afișare și ferestre precum Spell Check, cu o listă a tuturor.</li>
+<li><a href="/docs/customize/keyboard-shortcuts/#place">Scurtături pentru un singur loc</a>, cum ar fi o tastă care merge doar în terminal.</li>
+<li><a href="/docs/customize/preferences/#scrolling">Disable smooth-scrolling</a> în Preferințe, separat de <b>Disable all animations</b>.</li>
+<li>Comenzile <code>notepadex</code> și <code>nex</code> sunt <a href="/docs/getting-started/command-line/">opționale</a>: o bifă în programul de instalare Windows sau o setare în Preferințe. Dacă le ai, actualizările le păstrează.</li>
+<li>Vizualizatorul PDF e <a href="/docs/files/image-and-pdf-viewers/#pdf-review">bun pentru revizuire</a>: cuprins, linkuri, evidențieri, comentarii și formulare, salvate chiar în PDF.</li>
+<li>Tastarea apare mai repede: NotepadEX desenează doar partea ferestrei care s-a schimbat. Pe un calculator fără placă grafică, o literă apare în mai puțin de jumătate din timp.</li>
+<li>Plugins Admin marchează <a href="/docs/extensions/notepad-plus-plus-plugins/#built-into-notepadex">pluginurile Notepad++ pe care NotepadEX le înlocuiește</a> ca <b>Built In</b> și deschide funcția în loc să le instaleze.</li>
+<li><a href="/docs/code/test-explorer/">Test Explorer</a> rulează și testele Java, C#, C++, PHP și Ruby și poate <a href="/docs/code/test-explorer/#on-save">rula testele afectate la fiecare salvare</a>.</li>
+<li>Notebookurile și celulele <code># %%</code> rulează în <a href="/docs/code/notebooks-and-repl/#python-environment">mediul Python al proiectului</a>: folderul lui <code>venv</code> implicit sau orice mediu ori interpretor legat de tine.</li>
+<li>Kernelurile Jupyter se termină odată cu NotepadEX, <strong>Interrupt Kernel</strong> funcționează pe Windows, iar o celulă care tipărește la nesfârșit nu mai umple memoria.</li>
+<li>Completarea automată nu mai amuțește după ce îi vizitezi pagina în <a href="/docs/customize/preferences/">Preferințe</a>. Documentele închise eliberează toată memoria.</li>
+</ul>
+
+<h2 id="v0-6-7">Versiunea 0.6.7</h2>
+<ul>
+<li><a href="/docs/files/excalidraw-and-drawio/">Desene Excalidraw și diagrame draw.io</a>: creează, deschide și editează fișiere <code>.excalidraw</code> și <code>.drawio</code> într-o filă și exportă în SVG, PNG sau PDF. Diagramele draw.io au pagini, <a href="/docs/files/excalidraw-and-drawio/#layers">straturi</a> și <a href="/docs/files/excalidraw-and-drawio/#line-jumps">salturi de linie</a>.</li>
+<li><a href="/docs/files/umlet-diagrams/">Diagrame UMLet</a>: desenează UML din palete și text simplu, deschide și salvează fișiere <code>.uxf</code> și exportă în SVG, PDF sau PNG.</li>
+<li><a href="/docs/files/excalidraw-and-drawio/#convert">Convertește</a> între desene Excalidraw, diagrame draw.io, diagrame UMLet și canvasuri, cu un buton deasupra fiecăreia.</li>
+<li><a href="/docs/help/help-book/">Cartea de ajutor</a>: această documentație în NotepadEX (<kbd>Shift+F1</kbd>), într-o fereastră, un panou sau o filă.</li>
+<li><a href="/docs/notes/live-markdown/">Editarea Markdown live</a> arată tabele, formule și diagrame pe loc și are o bară de formatare.</li>
+<li><a href="/docs/notes/linked-notes-and-graph/">Graful notițelor legate</a> are grupuri, etichete, săgeți, o cronologie animată și export în SVG.</li>
+<li><a href="/docs/sync/collaboration/">Colaborează de oriunde</a> printr-un releu criptat și alătură-te din aplicația web.</li>
+<li>Fișierele cu <a href="/docs/code/syntax-highlighting/">sintaxă incorectă</a> sunt subliniate în timp ce scrii.</li>
+<li><a href="/docs/search/find-in-files/">Find in Files</a> caută pe fiecare nucleu al procesorului, arată rezultatele pe măsură ce vin și poate fi oprit. Replace in Files are previzualizare și anulare și funcționează în foldere la distanță.</li>
+<li><a href="/docs/code/debugger/">Depanatorul</a> se oprește la excepții, modifică valori și listează fire de execuție.</li>
+<li><a href="/docs/code/databases/">Panoul bazei de date</a> modifică rânduri în grilă și arată SQL-ul înainte de commit.</li>
+<li><a href="/docs/code/notebooks-and-repl/">Notebookurile</a> arată grafice sub celule.</li>
+<li><a href="/docs/code/compare/">Compare</a>: scrie în ambele părți, iar blocurile mutate apar ca mutate.</li>
+<li><a href="/docs/editing/auto-completion/">Completarea funcțiilor</a> cu sugestii de parametri din listele Notepad++, pentru 34 de limbaje.</li>
+<li><a href="/docs/editing/macros/">Macrourile</a> înregistrează Căutare și Înlocuire.</li>
+<li><a href="/docs/sync/dropbox-sync/">Sincronizarea în cloud</a> îmbină editările a două dispozitive și observă imediat modificările.</li>
+<li><code>nex</code> și <code>notepadex</code> <a href="/docs/getting-started/command-line/">deschid un folder ca proiect</a> din linia de comandă.</li>
+<li>Folder as Workspace deschide orice <a href="/docs/files/workspace-and-projects/#new-window">subfolder într-o fereastră nouă</a> și <a href="/docs/files/workspace-and-projects/#parent-folder">se extinde la un folder părinte</a> sau <a href="/docs/files/workspace-and-projects/#narrow">se restrânge la un folder</a>, ambele cu anulare. <a href="/docs/files/workspace-and-projects/#close">Close This Workspace</a> scoate toate folderele și lasă fișierele deschise.</li>
+<li>Fișierele mari rămân rapide la editare și își păstrează funcțiile de cod.</li>
+<li><a href="/docs/files/windows-and-tabs/#sleeping-tabs">Filele nefolosite adorm</a> și eliberează cea mai mare parte a memoriei.</li>
+<li>Fișierele de pe discuri lente sau de rețea nu mai îngheață fereastra: sunt deschise, salvate și comparate în fundal.</li>
+<li>Replace All și Find sunt mai rapide în fișiere mari.</li>
+<li>Windows: pluginurile Notepad++ <a href="/docs/extensions/notepad-plus-plus-plugins/#separate">rulează în procese proprii</a>, deci o eroare a unuia nu închide NotepadEX. Cele câteva care trebuie să ruleze în interior sunt omise la următoarea pornire după o eroare.</li>
+<li>Anularea nu mai ocupă tot mai multă memorie, iar limita ei este <a href="/docs/customize/preferences/">în Preferințe</a>.</li>
+<li><a href="/docs/customize/toolbar-and-tab-bar/#customize-toolbar">Customize Toolbar</a>: pune orice comandă de meniu pe bara de unelte, scoate orice buton și afișează sau ascunde butoanele fiecărui plugin.</li>
+<li><a href="/docs/customize/preferences/#animations">Disable all animations</a> în Preferințe.</li>
+</ul>
+
+<h2 id="v0-6-6">Versiunea 0.6.6</h2>
+<ul>
+<li><a href="/docs/sync/collaboration/">Colaborare</a>: partajează documente și editați-le împreună.</li>
+<li>Panouri noi: <a href="/docs/code/test-explorer/">Test Explorer</a>, <a href="/docs/code/github/">GitHub</a>, <a href="/docs/code/databases/">baze de date</a>, <a href="/docs/files/data-tree/">Data Tree</a> pentru JSON, YAML, TOML și XML și <a href="/docs/files/tasks-and-kanban/">liste de sarcini și table Kanban</a>.</li>
+<li><a href="/docs/search/structural-search/">Căutarea structurală</a> găsește cod după sintaxă, iar <a href="/docs/search/search-by-meaning/">Search by Meaning</a> dintr-o întrebare.</li>
+<li><a href="/docs/code/http-client/">Clientul HTTP</a> trimite cererile din fișiere <code>.http</code>.</li>
+<li><a href="/docs/files/huge-files/">Fișiere uriașe</a> de mulți gigaocteți se deschid imediat, iar <a href="/docs/files/log-viewer/">vizualizatorul de jurnale</a> colorează, filtrează și îmbină jurnale.</li>
+<li><a href="/docs/code/git/">Git</a>: rebase interactiv, reset, etichete, worktree-uri și anularea ultimei acțiuni.</li>
+<li><a href="/docs/code/compare/">Compară foldere</a> și îmbină trei versiuni ale unui fișier.</li>
+<li><a href="/docs/code/terminal/">Terminalul</a> are panouri divizate, căutare și căi pe care se poate da clic.</li>
+<li><a href="/docs/code/dev-containers/">Containere de dezvoltare</a> Docker și Podman.</li>
+<li><a href="/docs/editing/dictation/">Dictare</a> fără conexiune la internet și text din fișiere audio.</li>
+<li><a href="/docs/files/word-epub-and-html/">Word, EPUB și HTML</a>: exportă Markdown în ele și importă-le.</li>
+<li><a href="/docs/files/note-properties-and-queries/">Proprietăți de notițe</a> ca câmpuri și tabele live de notițe.</li>
+<li><a href="/docs/extensions/notepadex-plugins/">Pluginuri NotepadEX</a> într-un sandbox pe orice platformă și <a href="/docs/extensions/lua-scripts/">scripturi Lua</a> care lucrează cu editorul.</li>
+<li><a href="/docs/customize/settings-profiles/">Profiluri de setări</a>, cu import din VS Code și Notepad++, și <a href="/docs/customize/fonts/">fonturi</a> cu ligaturi și rezerve.</li>
+<li><a href="/docs/code/outline-and-breadcrumbs/">Antet fix la derulare și o minihartă</a>.</li>
+<li><a href="/docs/getting-started/web-app/">Aplicația web</a> deschide foldere, salvează fișiere pe loc și rulează servere de limbaj.</li>
+<li>Fișierele și textul nesalvat rămân în siguranță după o eroare, o pană de curent sau un disc plin.</li>
+<li>Actualizările se descarcă în fundal și se instalează după închidere, iar Linux are un AppImage.</li>
+</ul>
+
+<h2 id="v0-6-1">Versiunile 0.6.1 până la 0.6.5</h2>
+<ul>
+<li><a href="/docs/files/sftp/">Foldere la distanță</a> prin SSH, cu terminalul, git și serverele de limbaj pe server.</li>
+<li><a href="/docs/code/notebooks-and-repl/">Notebookuri și un REPL</a> care rulează în kerneluri Jupyter și alegerea <a href="/docs/code/language-servers/#python">mediului Python</a>.</li>
+<li><a href="/docs/ai/agent-panel/">Panoul agentului</a> funcționează cu modele Claude, OpenAI și OpenRouter și cu agenți precum Claude Code, Gemini CLI și Codex.</li>
+<li>Table <a href="/docs/notes/canvas/">Canvas</a>, un graf al notițelor și un panou Tags.</li>
+<li><a href="/docs/integrations/web-clipper/">Web Clipper</a> pentru Chrome și Firefox.</li>
+<li><a href="/docs/editing/vim-and-helix/">Modul Helix</a> și scurtăturile IDE-urilor JetBrains și Emacs.</li>
+<li>Un <a href="/docs/files/hex-editor/">editor hex</a> pentru orice document.</li>
+<li>Sincronizare cu <a href="/docs/sync/google-drive-onedrive/">Google Drive și OneDrive</a> și <a href="/docs/sync/settings-sync/">Settings Sync</a>.</li>
+<li><a href="/docs/search/search-results/">Rezultatele căutării</a> pot fi editate pe loc.</li>
+<li><a href="/docs/files/image-and-pdf-viewers/">Text din imagini</a>, și din capturi de ecran lipite.</li>
+<li><a href="/docs/code/debugger/">Depanatorul</a> are condiții, logpoints, o listă Watch și mai multe sesiuni.</li>
+<li><a href="/docs/customize/preferences/">Preferințele</a> au căutare, iar <a href="/docs/customize/settings-json/">settings.json</a> setează orice setare pe limbaj.</li>
+<li>Catppuccin este <a href="/docs/customize/dark-mode-and-styles/">tema</a> implicită, întunecată și luminoasă.</li>
+<li><a href="/docs/customize/accessibility/">Cititoare de ecran</a>: NVDA, Narrator și VoiceOver.</li>
+</ul>
 
 <h2 id="v0-6-0">Versiunea 0.6.0</h2>
 <ul>
@@ -19,12 +263,12 @@ description: Cele mai noi schimbări din NotepadEX: v0.2.9 aduce această docume
 <li><a href="/docs/files/sftp/">Deschiderea și salvarea fișierelor pe un server</a> prin SFTP/SSH.</li>
 <li>Verificare ortografică inclusă în <b>Module (Plugin-uri) &gt; DSpellCheck</b>, ca în Notepad++.</li>
 <li>Mod Vim și scurtături VS Code și Sublime Text în <a href="/docs/customize/keyboard-shortcuts/">Shortcut Mapper</a>.</li>
-<li>Note: <code>[[wiki links]]</code> între fișiere și un panou Backlinks, note zilnice, o ciornă și <b>File &gt; New from Template</b>.</li>
-<li><b>View &gt; Live Markdown Editing</b> afișează Markdown randat în timp ce scrieți, iar <a href="/docs/files/markdown-preview/">previzualizarea Markdown</a> arată imagini, formule și diagrame Mermaid.</li>
-<li><b>View &gt; CSV Table View</b> și instrumente pentru tabele Markdown în meniul Edit.</li>
+<li>Note: <code>[[wiki links]]</code> între fișiere și un panou Backlinks, note zilnice, o ciornă și <b>Fișier &gt; New from Template</b>.</li>
+<li><b>Afișare &gt; Live Markdown Editing</b> <a href="/docs/notes/live-markdown/">redă Markdown pe loc</a> în timp ce scrii, cu o bară de formatare, iar <a href="/docs/files/markdown-preview/">previzualizarea Markdown</a> arată imagini, formule și diagrame Mermaid.</li>
+<li><b>Afișare &gt; CSV Table View</b> și instrumente pentru tabele Markdown în meniul Edit.</li>
 <li><a href="/docs/files/printing/">Imprimare</a> prin dialogul de imprimare al sistemului, Print Now și Export to PDF.</li>
 <li>Fișiere protejate cu parolă, criptate cu <code>age</code>.</li>
-<li><b>View &gt; Word Wrap Column</b> încadrează la coloana 72, 80, 100, 120 sau oricare alta, cu o riglă, și urmează <code>max_line_length</code> din <code>.editorconfig</code>.</li>
+<li><b>Afișare &gt; Word Wrap Column</b> încadrează la coloana 72, 80, 100, 120 sau oricare alta, cu o riglă, și urmează <code>max_line_length</code> din <code>.editorconfig</code>.</li>
 <li>Paranteze curcubeu și perechile automate proprii fiecărui limbaj.</li>
 <li>Textul arab, ebraic și indian este format și afișat în ordinea de citire.</li>
 <li>Seturile de caractere vechi sunt detectate la deschidere, iar caracterele de control au propria lățime.</li>
@@ -35,7 +279,7 @@ description: Cele mai noi schimbări din NotepadEX: v0.2.9 aduce această docume
 <li><a href="/docs/editing/tabs-and-views/">Vizualizări împărțite</a> în orice formă: trageți o filă la marginea oricărei vizualizări pentru a o împărți acolo, alăturat sau suprapus.</li>
 <li>Fiecare dialog se deschide în propria fereastră, modal sau nemodal ca în Notepad++.</li>
 <li>Sesiunile păstrează semnele de carte, pliurile, limbajul, selecțiile, derularea, vizualizările și clonele, iar Load Session / Save Session citesc și scriu <code>session.xml</code> din Notepad++.</li>
-<li>Go to File (<b>Ctrl+P</b>) peste fișierele spațiului de lucru, și dosare recente.</li>
+<li>Go to File (<b>Ctrl+P</b>) peste fișierele spațiului de lucru și <b>Fișier &gt; Recent Folders</b>.</li>
 <li><a href="/docs/code/git/">Git</a>: blame în linie, selector de ramuri, stage pentru hunk-uri individuale și rezolvarea conflictelor de îmbinare.</li>
 <li>Dosarul ca spațiu de lucru urmărește modificările altor programe, iar fișierele se mută sau se copiază prin tragere.</li>
 <li>Fișierele <code>.editorconfig</code> se aplică fișierelor pe care le acoperă.</li>
@@ -60,7 +304,6 @@ description: Cele mai noi schimbări din NotepadEX: v0.2.9 aduce această docume
 <li><a href="/docs/sync/synced-sessions/">Synced Sessions</a>: un manager de sesiuni, disponibil și ca panou andocabil, și o limită de mărime pentru fiecare fișier sincronizat.</li>
 <li><a href="/docs/code/formatting/">Formatoare</a>: Prettier, propriile comenzi de formatare și formatare la salvare.</li>
 <li>Toate <a href="/docs/getting-started/command-line/">opțiunile din linia de comandă</a> ale Notepad++ și formatele de înlocuire Boost.</li>
-<li><a href="/docs/files/local-history/">Istoricul local</a> al fiecărei salvări.</li>
 <li><a href="/docs/sync/own-dropbox-app/">Propria aplicație Dropbox</a> pentru sincronizare.</li>
 <li><a href="/docs/files/image-and-pdf-viewers/#pdf">Vizualizatorul PDF</a>.</li>
 </ul>

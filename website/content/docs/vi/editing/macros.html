@@ -21,7 +21,7 @@ description: Ghi lại phím bấm và lệnh thành vĩ lệnh trong NotepadEX,
 <figure><img src="/docs-img/macro-run.webp" alt="Một danh sách trái cây trong đó vĩ lệnh đã ghi thêm dấu đầu dòng vào mọi dòng sau khi chạy đến cuối tệp"><figcaption>Một vĩ lệnh thêm dấu đầu dòng, chạy đến cuối tệp.</figcaption></figure>
 
 <h2>Lưu vĩ lệnh</h2>
-<p><b>Vĩ lệnh &gt; Lưu vĩ lệnh hiện tại</b> hỏi tên và, nếu bạn muốn, một phím tắt. Các vĩ lệnh đã lưu được liệt kê ở cuối menu Vĩ lệnh và trong <a href="/docs/customize/title-bar-and-palette/">bảng lệnh</a>, và chúng được lưu trong <code>shortcuts.xml</code> trong thư mục thiết đặt, theo cùng định dạng với Notepad++, nên vĩ lệnh chép từ Notepad++ sang cũng hoạt động.</p>
+<p><b>Vĩ lệnh &gt; Save Current Recorded Macro</b> hỏi tên và, nếu bạn muốn, phím tắt. Macro đã lưu được liệt kê ở cuối menu Macro và trong <a href="/docs/customize/title-bar-and-palette/">bảng lệnh</a>, và được giữ trong <code>shortcuts.xml</code> ở thư mục thiết đặt, cùng định dạng với Notepad++, nên macro chép từ Notepad++ cũng dùng được, kể cả các tìm kiếm trong đó.</p>
 <p>Để đổi tên, đổi phím tắt hoặc xóa một vĩ lệnh, hãy mở <b>Thiết đặt &gt; Ánh xạ phím tắt</b> và thẻ <b>Vĩ lệnh</b> của nó, hoặc chọn <b>Sửa phím tắt / xoá vĩ lệnh</b> ở cuối menu Vĩ lệnh.</p>
 
 <h2>Vĩ lệnh có thể ghi lại những gì</h2>
@@ -29,6 +29,8 @@ description: Ghi lại phím bấm và lệnh thành vĩ lệnh trong NotepadEX,
 <li>Gõ, xóa, di chuyển con trỏ và chọn văn bản bằng bàn phím.</li>
 <li>Cắt, sao chép và dán.</li>
 <li>Lệnh menu, chẳng hạn một thao tác dòng hoặc chuyển đổi hoa thường.</li>
-<li>Tìm và thay thế trong hộp thoại Tìm, kèm văn bản và các tùy chọn.</li>
+<li>Các tìm kiếm trong hộp thoại Tìm: Find Next, Count, Find All, Replace, Replace All, Find in Files, Mark và những cái khác, mỗi cái cùng văn bản và tùy chọn. <b>Tìm &gt; Tìm tiếp</b> (<kbd>F3</kbd>) giữ văn bản đã tìm, trừ sau <b>Chọn và tìm tiếp theo</b>, vốn lấy từ tại con trỏ mỗi lần.</li>
 </ul>
-<p>Các cú nhấp chuột trong văn bản và tùy chọn gõ vào các hộp thoại khác không được ghi lại: hãy di chuyển bằng bàn phím khi ghi.</p>
+<p>Phát macro không đụng đến những gì bạn đang có trong hộp thoại Tìm. Macro thay thế trong tệp, trong dự án hoặc mọi tài liệu đang mở hỏi một lần trước khi chạy. Khi chạy đến cuối tệp, tìm kiếm không quay vòng, và macro kết thúc khi tìm kiếm không còn thấy gì.</p>
+<p>Cú nhấp chuột trong văn bản và các tùy chọn gõ vào hộp thoại khác không được ghi: hãy di chuyển bằng bàn phím khi ghi.</p>
+<p><b>Vĩ lệnh &gt; Convert Macro to Script</b> (trong chương trình máy tính) mở macro đã ghi hoặc đã lưu thành một <a href="/docs/extensions/lua-scripts/">script Lua</a>. Script làm được điều macro không thể: quyết định, đếm và hỏi bạn.</p>

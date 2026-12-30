@@ -1,0 +1,49 @@
+<!--
+title: Spraakgesprekken
+seo: Spraakgesprekken terwijl je samen bewerkt
+description: Praat met de mensen met wie je in NotepadEX bewerkt: een gesprek starten, deelnemen, verlaten, dempen en de microfoon en luidsprekers kiezen.
+-->
+<p>Je kunt praten met de mensen met wie je <a href="/docs/sync/collaboration/">samen bewerkt</a>, zonder ander programma of account. Een gesprek hoort bij een sessie of bij een <a href="/docs/sync/collaboration/#channels">kanaal</a>, en iedereen daarin kan deelnemen. Gesprekken hebben alleen geluid, geen video. Je kunt naast een gesprek <a href="/docs/sync/collaboration/#screen">je scherm tonen</a>. De web-app heeft ook gesprekken: je browser vraagt of ze de microfoon mag gebruiken.</p>
+<figure><img src="/docs-img/voice-call.webp" alt="Het venster Channels met Bob in het gesprek, en de knoppen Mute, Sound Off en Leave Call naast Voice call"><figcaption>Een gesprek in een kanaal. De groene stip is gevuld terwijl iemand spreekt.</figcaption></figure>
+
+<h2 id="start">Een gesprek starten</h2>
+<ol class="steps" data-howto="Een spraakgesprek starten in NotepadEX">
+<li><a href="/docs/sync/collaboration/">Deel een document of neem deel aan een sessie</a> onder <b>Bestand &gt; Collaborate</b>, of ga een <a href="/docs/sync/collaboration/#channels">kanaal</a> binnen.</li>
+<li>Druk op <b>Start Call</b> in het venster Collaborate of Channels, of kies <b>Bestand &gt; Collaborate &gt; Join or Leave Voice Call</b>.</li>
+</ol>
+<p>De anderen krijgen een melding dat je een gesprek bent begonnen. Niemand wordt erin gezet: ze nemen deel wanneer ze willen.</p>
+<p>Is het menu-item grijs, dan zit je nog in geen sessie en geen kanaal.</p>
+
+<h2 id="join">Deelnemen en verlaten</h2>
+<p>Loopt er een gesprek, dan heet de knop <b>Join Call</b> en staat ernaast hoeveel mensen erin zitten. <b>Leave Call</b> haalt je eruit, en je blijft in de sessie of het kanaal. Verlaat je die, dan eindigt het gesprek ook voor jou.</p>
+<p>Een geluid meldt wanneer iemand komt of gaat. Zolang je in een gesprek bent, toont de statusbalk <b>☎</b>; klik daar om het venster met de knoppen te openen. Je kunt in één gesprek tegelijk zijn.</p>
+
+<h2 id="mute">Jezelf of anderen dempen</h2>
+<table>
+<thead><tr><th>Knop</th><th>Wat het doet</th></tr></thead>
+<tbody>
+<tr><td><b>Mute</b></td><td>Zet je microfoon uit. Je hoort de anderen nog. <b>Bestand &gt; Collaborate &gt; Mute or Unmute Microphone</b> doet hetzelfde.</td></tr>
+<tr><td><b>Sound Off</b></td><td>Je hoort niemand, en je microfoon is ook uit.</td></tr>
+<tr><td><b>Silence</b></td><td>Je hoort deze ene persoon niet, maar de anderen wel. Het staat naast elke persoon in het gesprek, alleen in het venster Channels.</td></tr>
+</tbody>
+</table>
+<p>De anderen zien naast je naam wanneer je gedempt bent of je geluid uit staat.</p>
+
+<h2 id="devices">De microfoon en luidsprekers kiezen</h2>
+<p>Open tijdens een gesprek <b>Microphone and loudspeakers</b> onder de knoppen. NotepadEX gebruikt de apparaten die je systeem heeft gekozen totdat je andere kiest, en onthoudt je keuze.</p>
+<p>Je echo en constante ruis om je heen worden weggehaald voordat iets wordt verzonden, en zachte stemmen worden versterkt.</p>
+
+<h2 id="privacy">Wie een gesprek kan horen</h2>
+<ul>
+<li>Stemmen zijn versleuteld en nemen dezelfde weg als de bewerkingen. Een <a href="/docs/sync/collaboration/#who-can-connect">relay</a> geeft ze door, maar kan niet meeluisteren.</li>
+<li>De computer van degene die deelt, of die het kanaal open heeft, geeft de stemmen door aan de anderen.</li>
+<li>NotepadEX neemt gesprekken niet op.</li>
+</ul>
+
+<h2 id="problems">Als iets niet werkt</h2>
+<ul>
+<li><b>Iemand kan niet deelnemen:</b> die heeft versie 0.6.8 of later van het desktopprogramma nodig, of de nieuwste web-app.</li>
+<li><b>Een rode regel over de microfoon of de luidsprekers:</b> het apparaat is losgekoppeld of kan niet worden gebruikt. NotepadEX probeert het elke paar seconden opnieuw. In de web-app druk je twee keer op <b>Mute</b> om het opnieuw te proberen. Kies een ander onder <b>Microphone and loudspeakers</b> en controleer of je systeem NotepadEX de microfoon laat gebruiken.</li>
+<li><b>Geen geluid op Linux:</b> gesprekken hebben de hulpprogramma's van je geluidssysteem nodig. Installeer het pakket <code>pulseaudio-utils</code>, <code>pipewire-bin</code> of <code>alsa-utils</code>.</li>
+<li><b>Een trage verbinding:</b> elke persoon die spreekt, kost ongeveer 5 KB per seconde, en stilte bijna niets.</li>
+</ul>

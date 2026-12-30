@@ -19,14 +19,21 @@ description: NotepadEX works with screen readers (Narrator, NVDA, JAWS, VoiceOve
 <p>A screen reader gets the whole document, not only what is on the screen: it reads on through the file, and by character, word, line or paragraph with its own keys.</p>
 <ul>
 <li><kbd>Alt+Page Down</kbd> goes to the next heading or function and <kbd>Alt+Page Up</kbd> to the previous one, and its name and line are said. They work in every document that has an <a href="/docs/code/outline-and-breadcrumbs/">outline</a>, with or without a screen reader.</li>
+<li>When the caret rests on a line, its errors, spelling mistakes, breakpoint and bookmark are said, and that it was changed. See <a href="#line">Errors and changes</a>.</li>
 <li>In the web app, headings and functions are headings of the page too, for the screen reader's own heading keys. Activating a line puts the caret there.</li>
 <li>Of a very long document (200,000 lines; 50,000 in the web app) the screen reader gets the part around the caret, which moves along with it.</li>
 </ul>
 
+<h2 id="line">Errors and changes on a line</h2>
+<p>Some things are only drawn on a line: the red line under an error or a misspelt word, and the marks in the margin. Your screen reader says them a moment after the caret comes to the line. A change over several lines is said once, where you enter it. If an error appears on the line you are typing, it is said when you pause.</p>
+<p>Under <b>Preferences &gt; MISC. &gt; Line Under the Caret</b> you choose what is said: <b>Errors and warnings</b>, <b>Spelling and grammar</b>, <b>Changed lines</b>, <b>Breakpoints and bookmarks</b>.</p>
+<p><b>Play a sound for them</b> adds a short sound for each kind, and works without a screen reader too: an error falls, a breakpoint rises, a spelling mistake is two quick ticks and a change is one. It is off until you turn it on, and silent while <b>Mute all sounds</b> is checked.</p>
+
 <h2 id="keyboard">Keyboard</h2>
 <ul>
 <li>Every menu command, every setting of Preferences and every open document can be reached from the <a href="/docs/customize/title-bar-and-palette/">command palette</a> (<kbd>Ctrl+Shift+P</kbd>).</li>
-<li><kbd>Alt</kbd> or <kbd>F10</kbd> opens the menu bar, and the underlined letters work as in Notepad++.</li>
+<li><kbd>F10</kbd>, or <kbd>Alt</kbd> with the letter of a menu, moves the keyboard to the menu bar. Every menu works with the arrow keys and the underlined letters; see <a href="/docs/customize/preferences/#menu-bar">The menu bar and the keyboard</a>.</li>
+<li><kbd>F6</kbd> goes from the text to the panels one after the other, and an orange line shows which one has the keyboard. Panels can be docked, resized and closed without the mouse; see <a href="/docs/files/windows-and-tabs/#panels-by-keyboard">Panels by keyboard</a>.</li>
 <li>Any shortcut can be changed in the <a href="/docs/customize/keyboard-shortcuts/">Shortcut Mapper</a>.</li>
 </ul>
 
@@ -34,8 +41,22 @@ description: NotepadEX works with screen readers (Narrator, NVDA, JAWS, VoiceOve
 <ul>
 <li>Zoom the text with <kbd>Ctrl</kbd> and the mouse wheel, or <b>View &gt; Zoom</b>; <b>Restore Default Zoom</b> goes back.</li>
 <li>Make the menus, tabs, panels and dialogs larger with <b>View &gt; Interface Zoom</b> (<kbd>Ctrl+Alt+PageUp</kbd>), up to 300%.</li>
+<li>NotepadEX follows the text size and the reduced motion setting of your system, see <a href="#system">below</a>.</li>
 <li>Set a larger font in <b>Settings &gt; Style Configurator</b> (Global Styles, Global override), and a larger dialog font on the <b>General</b> page of Preferences.</li>
 <li>Make the caret wider and change its blink rate in <b>Preferences &gt; Editing 1</b>, and highlight the current line with a background or a frame.</li>
 <li>Choose light or dark mode, or your own high-contrast colours, in <a href="/docs/customize/dark-mode-and-styles/">Dark Mode</a>.</li>
 </ul>
+
+<h2 id="system">What your system is set to</h2>
+<p>NotepadEX takes over two settings of your system, also when you change them while it runs. To set them for NotepadEX alone, uncheck them on the <b>MISC.</b> page of Preferences.</p>
+<ul>
+<li><b>Follow the system's text size</b>: menus, panels, dialogs and the text of your documents are as much larger as the system says. <b>View &gt; Zoom</b> and <b>View &gt; Interface Zoom</b> count on top of it. If you had zoomed in before NotepadEX followed the system, this is unchecked, so that nothing becomes larger twice.</li>
+<li><b>Follow the system's reduced motion setting</b>: when the system asks for less motion, nothing in NotepadEX moves on its own, even with <a href="/docs/customize/preferences/#animations">Disable all animations</a> unchecked. Power Mode Effects and Pixel Cats still move if you turn them on.</li>
+</ul>
+<div class="os">
+<div data-os="windows" data-label="Windows"><p>Text size is under <b>Settings &gt; Accessibility &gt; Text size</b>, and motion is <b>Animation effects</b> under <b>Accessibility &gt; Visual effects</b>.</p></div><!-- /panel -->
+<div data-os="mac" data-label="macOS"><p>Motion is <b>Reduce motion</b> in the Accessibility settings. macOS does not tell other programs its text size, so use <b>View &gt; Interface Zoom</b> and <b>View &gt; Zoom</b> instead.</p></div><!-- /panel -->
+<div data-os="linux" data-label="Linux"><p>Motion is followed on GNOME, on KDE Plasma and on other desktops whose settings portal has it. Text size is GNOME's text scaling (<b>Large Text</b>).</p></div><!-- /panel -->
+<div data-os="web" data-label="Web app"><p>Motion is what your browser passes on from the system. Text size is the font size in the browser's settings, and on iPhone and iPad the text size of the system.</p></div><!-- /panel -->
+</div><!-- /os -->
 <p>Something you cannot reach or hear? <a href="{{newissue}}">Open an issue</a>: accessibility problems are bugs.</p>

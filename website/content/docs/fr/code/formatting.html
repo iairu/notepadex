@@ -10,7 +10,7 @@ description: Mettez en forme avec Prettier, le serveur de langage ou rustfmt, go
 <h2>Quel outil est utilisé</h2>
 <p>Par défaut (<code>"formatter": "auto"</code>), NotepadEX essaie dans l’ordre :</p>
 <ol>
-<li><b>Prettier</b> pour les langages qu’il prend en charge : JavaScript, TypeScript, JSON, CSS, SCSS, HTML, Markdown, YAML, GraphQL et d’autres. Il utilise le Prettier du projet (<code>node_modules/.bin/prettier</code>), celui de votre <code>PATH</code>, ou l’installe avec npm la première fois. Un fichier de configuration Prettier présent dans le projet est respecté.</li>
+<li><b>Prettier</b> pour les langages qu’il met en forme : JavaScript, TypeScript, JSON, CSS, SCSS, HTML, Markdown, YAML, GraphQL et d’autres. Il utilise le Prettier du projet (<code>node_modules/.bin/prettier</code>), celui de votre <code>PATH</code>, ou propose de l’installer avec npm : cliquez sur <b>Install Prettier?</b> dans la barre d’état. La question s’ouvre d’elle-même quand vous mettez en forme un document à la main. Un fichier de configuration Prettier du projet est respecté.</li>
 <li>Le <b>serveur de langage</b> du fichier, s’il sait mettre en forme.</li>
 <li>Un <b>programme de mise en forme</b> trouvé sur votre ordinateur, comme rustfmt, gofmt, ruff ou black, clang-format, shfmt, stylua ou taplo.</li>
 </ol>
@@ -27,5 +27,6 @@ description: Mettez en forme avec Prettier, le serveur de langage ou rustfmt, go
   }
 }</code></pre>
 <p><code>"formatter"</code> vaut <code>"auto"</code>, <code>"language_server"</code>, <code>"prettier"</code>, une commande externe (elle reçoit le texte sur son entrée standard, et <code>{buffer_path}</code> dans ses arguments est le chemin du fichier), ou une liste de ces valeurs, exécutées l’une après l’autre.</p>
+<p>Dans un dossier auquel vous n’avez pas <a href="/docs/files/workspace-and-projects/#trust">fait confiance</a>, aucun programme de mise en forme ne s’exécute, quoi que disent les paramètres du projet.</p>
 <p>Une mise en forme correspond à une seule étape d’annulation : <kbd>Ctrl+Z</kbd> la défait.</p>
-<div class="callout"><p>L’application web met en forme avec ses <a href="/docs/code/language-servers/">serveurs de langage</a> intégrés : JSON, CSS, HTML, JavaScript, TypeScript et YAML. Prettier et les autres outils de mise en forme nécessitent le programme de bureau.</p></div>
+<div class="callout"><p>L’application web met en forme avec ses <a href="/docs/code/language-servers/">serveurs de langage</a> intégrés : JSON, CSS, HTML, JavaScript, TypeScript, YAML, Python, Go et Dockerfile. Prettier et les autres programmes de mise en forme nécessitent le programme de bureau.</p></div>

@@ -40,6 +40,16 @@ description: Segnalibri sulle righe, evidenziazione dei risultati, cinque stili 
 <h2>Cronologia delle modifiche</h2>
 <p>Il margine mostra quali righe hai modificato da quando il file è stato aperto: arancione per le modifiche non ancora salvate, verde per quelle salvate. <b>Ricerca &gt; Cronologia delle modifiche</b> salta alla modifica successiva o precedente, oppure cancella la cronologia. Il tipo di indicatore si imposta in <b>Preferenze &gt; Margini e Bordi &gt; Cronologia delle modifiche</b>. Per le modifiche rispetto a git, vedi <a href="/docs/code/git/">Git</a>.</p>
 
+<h2 id="partial-opacity">Attenuare ciò che è salvato o confermato</h2>
+<p><b>Preferenze &gt; Modifica 1 &gt; Show saved or committed text in partial opacity</b> rende più tenue il vecchio testo, così risalta ciò che hai scritto da allora:</p>
+<ul>
+<li><b>No (default)</b>: tutto il testo ha lo stesso aspetto.</li>
+<li><b>Committed</b>: il testo uguale all'ultimo commit Git è tenue. Ciò che hai aggiunto da allora no, salvato o no.</li>
+<li><b>Saved</b>: il testo salvato è tenue. Ciò che hai digitato dall'ultimo salvataggio no.</li>
+<li><b>Committed (Markdown only)</b> e <b>Saved (Markdown only)</b>: lo stesso, ma solo nei documenti Markdown.</li>
+</ul>
+<p>Funziona anche all'interno di una riga: inserisci una parola in una vecchia frase e risalta solo quella parola. Il testo resta normale dove NotepadEX non può stabilirlo: fuori da un repository Git, in un documento che non ha ancora un file e, con <b>Saved</b>, in un documento tornato dall'ultima sessione con modifiche non salvate, finché non lo salvi. In <code>settings.json</code> è <code>partial_opacity_text</code> in <code>editing</code>: <code>no</code>, <code>committed</code>, <code>saved</code>, <code>committed_markdown</code> o <code>saved_markdown</code>.</p>
+
 <h2>Nascondere righe</h2>
 <p><b>Visualizza &gt; Nascondi righe</b> (<kbd>Alt+H</kbd>) nasconde le righe selezionate. Due frecce nel margine segnano il punto; fai clic su di esse per mostrare di nuovo le righe.</p>
 

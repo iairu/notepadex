@@ -8,27 +8,167 @@ use nex_core::wsl::{self, Distro};
 use serde_json::Value;
 use std::path::{Path, PathBuf};
 
-/// The distro a command line of `wsl` names; `Some(None)` is the default
-/// one, `None` a program of Windows.
-fn named(command: &str, args: &[String]) -> Option<Option<String>> {
+/// A command line of `wsl`, taken apart.
+#[derive(Debug, PartialEq)]
+struct Line<'a> {
+    /// `None` is the default one.
+    distro: Option<String>,
+    /// Everything before its own command: which distro, user and folder.
+    options: &'a [String],
+    /// The command runs without the user's shell (`-e`).
+    exec: bool,
+    /// The shell is a login shell (`--shell-type login`).
+    login: bool,
+    /// The program that runs there, and its arguments.
+    words: &'a [String],
+}
+
+/// `None` for a program of Windows.
+fn parse<'a>(command: &str, args: &'a [String]) -> Option<Line<'a>> {
     let file = command.rsplit(['/', '\\']).next().unwrap_or_default();
     let file = file.to_ascii_lowercase();
     if file.strip_suffix(".exe").unwrap_or(&file) != "wsl" {
         return None;
     }
-    let mut args = args.iter();
-    while let Some(a) = args.next() {
+    let (mut distro, mut exec, mut login) = (None, false, false);
+    let mut i = 0;
+    let mut end = None;
+    while let Some(a) = args.get(i) {
         match a.as_str() {
-            "-d" | "--distribution" => return Some(args.next().cloned()),
-            "-u" | "--user" | "--cd" | "--shell-type" | "--distribution-id" => {
-                args.next();
+            "-d" | "--distribution" => {
+                distro = args.get(i + 1).cloned();
+                i += 1;
             }
+            "--shell-type" => {
+                let kind = args.get(i + 1).map(String::as_str);
+                (exec, login) = (kind == Some("none"), kind == Some("login"));
+                i += 1;
+            }
+            "-u" | "--user" | "--cd" | "--distribution-id" => i += 1,
             "--system" | "~" => {}
+            "--" => {
+                end = Some(i);
+                i += 1;
+                break;
+            }
+            "-e" | "--exec" => {
+                exec = true;
+                end = Some(i);
+                i += 1;
+                break;
+            }
             // (its own command begins)
             _ => break,
         }
+        i += 1;
     }
-    Some(None)
+    let i = i.min(args.len());
+    Some(Line {
+        distro,
+        options: &args[..end.unwrap_or(i)],
+        exec,
+        login,
+        words: &args[i..],
+    })
+}
+
+/// The distro a command line of `wsl` names; `Some(None)` is the default
+/// one, `None` a program of Windows.
+fn named(command: &str, args: &[String]) -> Option<Option<String>> {
+    parse(command, args).map(|l| l.distro)
+}
+
+impl Line<'_> {
+    /// The script that starts the command as `wsl` would.
+    fn script(&self) -> String {
+        use nex_core::ssh::quote;
+        if self.exec {
+            let words: Vec<String> = self.words.iter().map(|w| quote(w)).collect();
+            return format!("exec {}", words.join(" "));
+        }
+        // the shell there reads the line as it is
+        let words: Vec<String> = (self.words.iter())
+            .map(|w| {
+                if w.is_empty() || w.contains([' ', '\t', '"']) {
+                    format!("\"{}\"", w.replace('"', "\\\""))
+                } else {
+                    w.clone()
+                }
+            })
+            .collect();
+        let option = if self.login { "-lc" } else { "-c" };
+        format!(
+            "exec \"${{SHELL:-/bin/sh}}\" {option} {}",
+            quote(&words.join(" "))
+        )
+    }
+
+    /// What the program is: `npx -y claude-agent-acp` is Claude's.
+    fn program(&self) -> &str {
+        let agent = |w: &&String| {
+            let w = w.to_lowercase();
+            !w.starts_with('-')
+                && ["claude", "gemini", "codex", "opencode"]
+                    .iter()
+                    .any(|a| w.contains(a))
+        };
+        let first = self.words.iter().find(agent).or(self.words.first());
+        first.map_or("", String::as_str)
+    }
+}
+
+/// How an agent or MCP server whose command line is one of `wsl` starts: by
+/// the same `wsl`, and in the distro within the limits of File > Program
+/// Access. `None` for a program of Windows.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn limited(
+    who: &super::rpc::Who,
+    command: &str,
+    args: &[String],
+) -> Result<Option<Vec<String>>, String> {
+    if !cfg!(windows) {
+        return Ok(None);
+    }
+    let Some(line) = parse(command, args) else {
+        return Ok(None);
+    };
+    let as_it_is = Ok(Some(args.to_vec()));
+    let Some(distro) = line.distro.clone().or_else(default_distro) else {
+        return as_it_is;
+    };
+    if line.words.is_empty() {
+        return as_it_is;
+    }
+    let distro = Distro::new(&distro);
+    let there = |p: &PathBuf| wsl::linux_path(&distro, p).map(PathBuf::from);
+    let needs = nex_fence::Needs {
+        write: who.needs.write.iter().filter_map(there).collect(),
+        read: who.needs.read.iter().filter_map(there).collect(),
+        // (its own command line has the paths of the distro)
+        named: who.needs.named.clone(),
+        tools: Vec::new(),
+    };
+    let server = nex_core::ssh::Server::wsl(&distro);
+    let script = crate::restricted::there::helper(
+        &server,
+        who.kind,
+        who.id,
+        who.name,
+        line.program(),
+        needs,
+        &line.script(),
+    )?;
+    let Some(script) = script else {
+        return as_it_is;
+    };
+    let mut args = line.options.to_vec();
+    // (`-e` is a kind of shell too)
+    if let Some(i) = args.iter().position(|a| a == "--shell-type") {
+        args.drain(i..args.len().min(i + 2));
+    }
+    args.extend(["-e", "/bin/sh", "-c"].map(String::from));
+    args.push(script);
+    Ok(Some(args))
 }
 
 /// The default distro. (`wsl.exe` is asked once)
@@ -132,6 +272,42 @@ mod tests {
         );
         assert_eq!(of("wsl --cd /src gemini -d x"), Some(None));
         assert_eq!(of("npx -y wsl"), None);
+    }
+
+    #[test]
+    fn a_command_in_wsl_is_taken_apart() {
+        let script = |line: &str| {
+            let v = super::super::rpc::split_command(line);
+            let l = parse(&v[0], &v[1..]).unwrap();
+            (l.options.join(" "), l.program().to_string(), l.script())
+        };
+        let shell = "exec \"${SHELL:-/bin/sh}\"";
+        assert_eq!(
+            script("wsl -d Ubuntu -- npx -y @x/claude-agent-acp 'a b'"),
+            (
+                "-d Ubuntu".into(),
+                "@x/claude-agent-acp".into(),
+                format!("{shell} -c 'npx -y @x/claude-agent-acp \"a b\"'")
+            )
+        );
+        assert_eq!(
+            script("wsl --cd /src --shell-type login goose acp"),
+            (
+                "--cd /src --shell-type login".into(),
+                "goose".into(),
+                format!("{shell} -lc 'goose acp'")
+            )
+        );
+        assert_eq!(
+            script("wsl -u me -e /opt/x 'a b'"),
+            (
+                "-u me".into(),
+                "/opt/x".into(),
+                "exec /opt/x 'a b'".to_string()
+            )
+        );
+        let nothing = ["-d".to_string()];
+        assert!(parse("wsl", &nothing).unwrap().words.is_empty());
     }
 
     #[test]
