@@ -466,5 +466,15 @@ fn pausing_and_resuming() {
         wait(&mut ui, "synced", |ui| {
             shows(ui, "Cloud Sync, Dropbox: Everything is up to date.")
         });
+
+        // The menu of the field in the status bar.
+        let field = "Cloud Sync, Dropbox: Everything";
+        let mut all = ui.seen().into_iter();
+        let field = all.find(|s| s.label.starts_with(field)).unwrap();
+        ui.press_at(field.rect.center(), egui::PointerButton::Secondary);
+        ui.settle();
+        press(&mut ui, "Pause Cloud Sync");
+        assert!(shows(&ui, PAUSED));
+        assert!(!ui.app().cloud.window_open);
     });
 }
