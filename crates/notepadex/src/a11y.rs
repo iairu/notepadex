@@ -20,6 +20,7 @@ pub fn enabled(ctx: &Context) -> bool {
 /// A region only the mouse uses (a window edge to resize, the title bar to
 /// drag): kept out of what a screen reader reads.
 pub fn hidden(resp: &Response) {
+    crate::tab_order::skip(resp);
     resp.ctx
         .accesskit_node_builder(resp.id, |node| node.set_hidden());
 }
@@ -75,6 +76,7 @@ pub fn tab(resp: &Response, label: &str, selected: bool) {
 
 /// A row of a painted list (the panels, the completion list).
 pub fn item(resp: &Response, label: &str, selected: bool) {
+    crate::tab_order::item(resp, selected);
     selectable(resp, Role::ListItem, label, selected);
 }
 

@@ -753,7 +753,7 @@ impl App {
                 let resp = ui.interact(
                     bar.expand(2.0),
                     ui.scope_id().with(("dock_split", side.name())),
-                    Sense::drag(),
+                    Sense::DRAG,
                 );
                 let t = self.theme;
                 let line = if resp.hovered() || resp.dragged() {

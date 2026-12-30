@@ -1853,6 +1853,7 @@ pub fn show(app: &mut App, ui: &mut Ui, index: usize) {
     let resp = ui.interact(text, focus_id, Sense::click_and_drag());
     crate::a11y::rename(&resp, "Text of a huge file");
     if focused {
+        crate::tab_order::keeps(ui.ctx(), focus_id);
         ui.memory_mut(|m| {
             m.set_focus_lock_filter(
                 focus_id,

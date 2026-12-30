@@ -11,7 +11,7 @@ use egui::accesskit::Role;
 use egui::{Key, Modifiers, Rect};
 use std::collections::BTreeSet;
 
-fn control(role: Role) -> bool {
+pub fn control(role: Role) -> bool {
     matches!(
         role,
         Role::Button

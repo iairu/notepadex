@@ -256,6 +256,7 @@ mod styles;
 mod submenus;
 mod synced_media;
 mod syntax_errors;
+mod tab_order;
 mod tabs;
 #[cfg(unix)]
 mod terminals;

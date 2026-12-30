@@ -128,7 +128,7 @@ pub struct State {
 }
 
 /// Whether control `id` is in the `Ui` `root`.
-fn is_in(widgets: &egui::WidgetRects, id: Id, root: Id) -> bool {
+pub fn is_in(widgets: &egui::WidgetRects, id: Id, root: Id) -> bool {
     let mut at = id;
     // (nothing is nested as deep)
     for _ in 0..200 {
@@ -251,6 +251,35 @@ fn noted_id() -> Id {
     Id::unique("panel_keys_focused")
 }
 
+fn roots_id() -> Id {
+    Id::unique("panel_keys_roots")
+}
+
+/// The panels that were drawn: their layers and their `Ui`s.
+type Roots = Vec<(LayerId, Id)>;
+
+/// The layers of the panels.
+pub fn layers(ctx: &Context) -> Vec<LayerId> {
+    let roots: Option<std::sync::Arc<Roots>> = ctx.data(|d| d.get_temp(roots_id()));
+    let all = roots.iter().flat_map(|r| r.iter());
+    all.map(|(l, _)| *l).collect()
+}
+
+/// The `Ui` of the panel that control `id` is in.
+pub fn panel_of(ctx: &Context, id: Id) -> Option<Id> {
+    if ctx.viewport_id() != egui::ViewportId::ROOT {
+        return None;
+    }
+    let roots: std::sync::Arc<Roots> = ctx.data(|d| d.get_temp(roots_id()))?;
+    ctx.viewport(|v| {
+        let mut all = roots.iter().map(|(_, r)| *r);
+        all.find(|r| {
+            let has = |w: &egui::WidgetRects| w.contains(id) && is_in(w, id, *r);
+            has(&v.this_pass.widgets) || has(&v.prev_pass.widgets)
+        })
+    })
+}
+
 /// The control of a panel that has the keyboard.
 pub fn in_panel(ctx: &Context) -> Option<Id> {
     let noted: Option<Id> = ctx.data(|d| d.get_temp(noted_id()))?;
@@ -340,6 +369,8 @@ pub fn frame(app: &mut App, ctx: &Context) {
         p.rect = floats(app, p).unwrap_or(p.rect);
     }
     app.panels.dock.focus.close = None;
+    let roots: Roots = panes.iter().map(|p| (p.layer, p.root)).collect();
+    ctx.data_mut(|d| d.insert_temp(roots_id(), std::sync::Arc::new(roots)));
     let away = app.palette.open || crate::menu_bar::has_keys(app) || Popup::is_any_open(ctx);
     let had = app.panels.dock.focus.focused.clone();
     let id = ctx.memory(|m| m.focused());

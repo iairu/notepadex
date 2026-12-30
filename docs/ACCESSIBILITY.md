@@ -42,6 +42,11 @@ reader asks for it, so it costs nothing otherwise.
   **breadcrumbs**, the panels (Document List, Function List, Explorer,
   Outline, Timeline, the dock buttons) and the **title bar's** buttons are
   named controls.
+- **Tab** and Shift+Tab stop only at controls that can be seen and used, in the
+  order in which they are read, and stay in the dialog. A list is one stop: the
+  arrow keys go through its rows. What has the keyboard has a line around it,
+  and is scrolled to. (`tab_order.rs`; `uitest/tab_order.rs` walks every
+  dialog.)
 - **The panels by keyboard**: F6 goes from the text to each panel and back,
   Ctrl+F6 moves and resizes the one that has the keyboard, and its name is
   announced. An orange line over its caption shows it. (`panel_keys.rs`)

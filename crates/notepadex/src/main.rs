@@ -333,6 +333,7 @@ mod syntax_errors;
 mod syntax_sections;
 mod syntax_window;
 mod system_prefs;
+mod tab_order;
 mod tab_overflow;
 mod tables;
 mod tasks;

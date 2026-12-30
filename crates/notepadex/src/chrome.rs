@@ -266,7 +266,7 @@ impl App {
                 pos2(bar.right() - BUTTON_W * (3 - i) as f32, bar.top()),
                 vec2(BUTTON_W, bar.height()),
             );
-            let resp = ui.interact(r, Id::unique(("window-button", i)), Sense::click());
+            let resp = ui.interact(r, Id::unique(("window-button", i)), Sense::CLICK);
             crate::a11y::button(&resp, label);
             let hot = resp.hovered();
             if hot {
@@ -384,6 +384,9 @@ impl App {
         // Shift+Delete forgets a recent task. (Before plain Enter: that
         // matches Alt+Enter too.)
         let tasks_mode = self.palette.mode() == crate::palette::Mode::Tasks;
+        if tasks_mode {
+            crate::tab_order::leave(ctx);
+        }
         let task_keys = if tasks_mode {
             ctx.input_mut(|i| {
                 let ctrl_alt = i.consume_key(Modifiers::COMMAND | Modifiers::ALT, Key::Enter);

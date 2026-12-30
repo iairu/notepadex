@@ -145,7 +145,7 @@ pub fn panel_ui(app: &mut App, ui: &mut Ui) {
             let lower = Rect::from_min_max(pos2(body.left(), cut + 3.0), body.max);
             let bar =
                 Rect::from_min_max(pos2(body.left(), cut - 3.0), pos2(body.right(), cut + 3.0));
-            let drag = ui.interact(bar, ui.scope_id().with("tests_split"), Sense::drag());
+            let drag = ui.interact(bar, ui.scope_id().with("tests_split"), Sense::DRAG);
             if drag.hovered() || drag.dragged() {
                 ui.ctx().set_cursor_icon(egui::CursorIcon::ResizeVertical);
             }

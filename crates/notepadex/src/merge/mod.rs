@@ -731,7 +731,7 @@ pub fn show(app: &mut App, ui: &mut Ui, index: usize) -> Ui {
     let resp = ui.interact(
         split,
         ui.scope_id().with(("merge_split", tab_id)),
-        Sense::drag(),
+        Sense::DRAG,
     );
     if resp.hovered() || resp.dragged() {
         ui.ctx().set_cursor_icon(egui::CursorIcon::ResizeVertical);

@@ -1421,6 +1421,15 @@ fn collect_titles(items: &[MenuItem], out: &mut HashMap<i32, String>) {
     }
 }
 
+/// A button that is painted only at times: the pointer finds it always, Tab
+/// only while it can be seen.
+fn shown_sense(shown: bool) -> Sense {
+    match shown {
+        true => Sense::click(),
+        false => Sense::CLICK,
+    }
+}
+
 impl App {
     pub fn new(ctx: &egui::Context, launch: crate::platform::Launch) -> Self {
         #[cfg(not(target_arch = "wasm32"))]
@@ -1430,6 +1439,7 @@ impl App {
         ctx.add_plugin(crate::shortcuts::mac::Characters::default());
         #[cfg(target_arch = "wasm32")]
         crate::a11y_web::start(ctx);
+        ctx.add_plugin(crate::tab_order::TabOrder::default());
         ctx.add_plugin(crate::conceal::Conceal);
         // (in this order: each hands the wheel on to the next)
         ctx.add_plugin(crate::scrolling::Faster);
@@ -4293,7 +4303,7 @@ impl App {
                     let x_resp = ui.interact(
                         x_rect,
                         ui.scope_id().with(("tab_close", tab.id)),
-                        Sense::click(),
+                        shown_sense(buttons_shown),
                     );
                     crate::a11y::button(&x_resp, &format!("Close {}", tab.name()));
                     if buttons_shown || x_resp.hovered() {
@@ -4317,7 +4327,7 @@ impl App {
                     let pin_resp = ui.interact(
                         pin_rect,
                         ui.scope_id().with(("tab_pin", tab.id)),
-                        Sense::click(),
+                        shown_sense(tab.pinned || !tb.only_pinned_button && buttons_shown),
                     );
                     crate::a11y::button(
                         &pin_resp,
@@ -5301,7 +5311,7 @@ impl App {
         // on a phone
         crate::narrow::fit(&ctx);
         // a modal dialog's window covers the main window
-        if crate::os_window::end_frame(&ctx) {
+        if crate::os_window::end_frame(&ctx) | crate::tab_order::closed(&ctx) {
             // a dialog in the main window closed: back to the editor
             self.tab().view.focus = true;
         }
@@ -5568,7 +5578,7 @@ impl App {
                     let resp = ui.interact(
                         s.rect,
                         ui.scope_id().with(("views_splitter", &s.path)),
-                        Sense::drag(),
+                        Sense::DRAG,
                     );
                     if resp.hovered() || resp.dragged() {
                         ui.ctx().set_cursor_icon(if s.stacked {

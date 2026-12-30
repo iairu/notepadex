@@ -828,6 +828,7 @@ pub fn show_controls(
                             ui.with_layout(Layout::top_down_justified(Align::Min), |ui| {
                                 for (i, item) in items.iter().enumerate() {
                                     let resp = ui.selectable_label(i == sel, item);
+                                    crate::tab_order::item(&resp, i == sel);
                                     if resp.clicked() {
                                         sel = i;
                                         events.changed = Some(k.clone());
