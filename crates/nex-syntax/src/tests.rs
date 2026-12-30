@@ -922,7 +922,7 @@ fn modern_languages_are_highlighted() {
                 bad.push(format!("{}: {part} is no {capture}: {spans:?}", g.name));
             }
         }
-        let mut parser = tree_sitter::Parser::new();
+        let mut parser = crate::Parser::new();
         parser.set_language(&(g.language)()).unwrap();
         let tree = parser.parse(text, None).unwrap();
         for e in errors::check(g.name, &tree, text) {

@@ -19,11 +19,23 @@ The program is written to `target/release/`. On Windows the NotepadEX icon is bu
 NOTEPADEX_FENCE="$PWD/target/fence" cargo build --release
 ```
 
-## The tables of the languages
+## The grammars
 
-Each tree-sitter grammar has tables of up to 13 MB, 96 MB for all of them. They are not in the program as they are: the build script of `crates/nex-syntax` takes them out of the C code of the grammars' crates and packs them to 7 MB, and the program unpacks those of a language when it first needs it. To add a grammar, name it in [`grammars.rs`](../crates/nex-syntax/src/grammars.rs) and in [`tests/packed.rs`](../crates/nex-syntax/tests/packed.rs), which compares the packed tables with the crate's own. If the grammar is not in the `src` folder of its crate, name its folder in [`build.rs`](../crates/nex-syntax/build.rs).
+The code of the tree-sitter grammars is generated C, and it reads every file you open. So that a file made to take over such code gets nowhere, the desktop program runs it as WebAssembly, in a memory of its own, as it does with the grammars of extensions. To compile it you need clang 17 or later with the target `wasm32`. The linker comes with Rust.
 
-The web app has the grammars unpacked, because it is compressed as a whole when it is downloaded.
+- **Windows:** install [LLVM](https://github.com/llvm/llvm-project/releases), for example with `winget install LLVM.LLVM`.
+- **macOS:** `brew install llvm`. Apple's own clang does not know `wasm32`.
+- **Linux:** the package `clang` of your distribution. `.github/scripts/grammar-tools.sh` gets a newer one on Ubuntu and Debian.
+
+Without it the build says so in a warning, and the grammars run in the program's own memory. Everything works then, but without this protection. `NOTEPADEX_GRAMMARS=wasm` makes that an error, as for the releases, and `NOTEPADEX_GRAMMARS=native` builds the grammars into the program on purpose, for example to compare the two.
+
+All grammars together take 109 MB. They are packed to 9 MB, and the program unpacks and compiles one when it first needs it, in the background: 20 to 200 ms for most, a second for Fortran. Built into the program, only their tables are packed: the build script of `crates/nex-syntax` takes them out of the C code.
+
+To add a grammar, name it in [`grammars.rs`](../crates/nex-syntax/src/grammars.rs) and in [`tests/packed.rs`](../crates/nex-syntax/tests/packed.rs), which compares its tables with those of its crate. If the grammar is not in the `src` folder of its crate, name its folder in [`build.rs`](../crates/nex-syntax/build.rs).
+
+What it costs, measured with files of 31 and 500 KB on Linux: a key takes 0 to 0.4 ms longer to parse, and a whole file 1.4 to 1.9 times as long (500 KB of Rust 106 ms instead of 74 ms). A process of its own (`nex-cell`) was the other way. There the tree would be in that process too, and folding, the outline, structural search and the colours all walk through it many times for each frame.
+
+The web app has the grammars unpacked, because it is compressed as a whole when it is downloaded. The browser shuts it in.
 
 ## Checks
 
