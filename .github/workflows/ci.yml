@@ -246,6 +246,10 @@ jobs:
         if: ${{ !cancelled() }}
         working-directory: crates/nex-ext-host/web
         run: npm ci --ignore-scripts --no-audit --no-fund && npm test
+      - name: Test the website's crash counter
+        if: ${{ !cancelled() }}
+        working-directory: website
+        run: npm ci --ignore-scripts --no-audit --no-fund && node --test test/crash.test.mjs
       # As for the Windows build below.
       - name: Give the build the version of the next release
         id: version

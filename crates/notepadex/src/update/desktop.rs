@@ -457,7 +457,7 @@ impl State {
     }
 }
 
-fn agent(proxy: &str) -> Result<ureq::Agent, String> {
+pub fn agent(proxy: &str) -> Result<ureq::Agent, String> {
     let mut builder = ureq::AgentBuilder::new()
         .timeout_connect(Duration::from_secs(20))
         // of one read: a download may take as long as it needs
