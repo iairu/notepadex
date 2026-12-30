@@ -180,6 +180,10 @@ fn chosen_in_the_preferences() {
             .dialogs
             .set_preferences("open=MISC.;search=also without a screen reader");
         ui.settle();
+        // (it is further down on the page)
+        ui.hover(egui::pos2(600.0, 400.0));
+        ui.wheel(-250.0);
+        ui.settle();
         ui.shot("line-under-the-caret");
         let name = "Play a sound for them, also without a screen reader";
         let all = ui.seen();
