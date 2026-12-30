@@ -18,10 +18,10 @@ description: NotepadEX draait language servers voor aanvullen, hover, definities
 <li>De andere plekken waar het symbool onder de cursor voorkomt, worden gemarkeerd.</li>
 <li>De <a href="/docs/code/outline-and-breadcrumbs/">Functielijst, breadcrumbs</a> en het samenvouwen gebruiken hoe de server het bestand ziet.</li>
 </ul>
-<p>38 talen hebben geen server die kan worden geïnstalleerd, onder andere Batch, AutoIt, Visual Basic, Tcl, NSIS, Inno Setup, SAS, PostScript, INI- en registerbestanden. Daarvoor heeft NotepadEX een eigen engine, op de statusbalk aangeduid als <b>built-in</b>. Die vult de namen van de taal aan en legt ze uit, vindt definities en gebruik, hernoemt, en markeert blokken zonder einde, open strings en sprongen naar labels die niet bestaan. Ze controleert ook de controlesommen van HEX-bestanden, de regelaantallen van patches en de tijden van crontabellen. Typen kent ze niet. Uitzetten doe je met <code>"built-in": { "enabled": false }</code> onder <code>servers</code> in <code>lsp.json</code>.</p>
+<p>38 talen hebben geen server die kan worden geïnstalleerd, onder andere Batch, AutoIt, Visual Basic, Tcl, NSIS, Inno Setup, SAS, PostScript, INI- en registerbestanden. Daarvoor heeft NotepadEX een eigen engine, op de statusbalk aangeduid als <b>ingebouwd</b>. Die vult de namen van de taal aan en legt ze uit, vindt definities en gebruik, hernoemt, en markeert blokken zonder einde, open strings en sprongen naar labels die niet bestaan. Ze controleert ook de controlesommen van HEX-bestanden, de regelaantallen van patches en de tijden van crontabellen. Typen kent ze niet. Uitzetten doe je met <code>"built-in": { "enabled": false }</code> onder <code>servers</code> in <code>lsp.json</code>.</p>
 
 <h2>Opdrachten</h2>
-<p>De rest staat in <b>Plugins &gt; Language Server</b>, waar Notepad++ bewaart wat plug-ins toevoegen, en in het opdrachtenpalet als <b>Language Server: …</b>.</p>
+<p>De rest staat in <b>Plugins &gt; Taalserver</b>, waar Notepad++ bewaart wat plug-ins toevoegen, en in het opdrachtenpalet als <b>Language Server: …</b>.</p>
 <table>
 <thead><tr><th>Opdracht</th><th>Wat het doet</th></tr></thead>
 <tbody>
@@ -47,8 +47,8 @@ description: NotepadEX draait language servers voor aanvullen, hover, definities
 <p>Als je een bestand opent waarvan de server niet op je computer staat, vraagt NotepadEX toestemming voordat het die installeert. De statusbalk toont bijvoorbeeld <b>Install taplo?</b> Klik erop om de server, de versie en de herkomst te zien, en kies:</p>
 <ul>
 <li><b>Installeren</b> installeert hem op de achtergrond en start hem als hij klaar is. De statusbalk toont de voortgang.</li>
-<li><b>Not Now</b> vraagt opnieuw nadat je NotepadEX opnieuw hebt gestart.</li>
-<li><b>Don't Ask Again</b> laat deze server weg, totdat je <b>Language Server: Install for This Language</b> in het palet kiest.</li>
+<li><b>Niet nu</b> vraagt opnieuw nadat je NotepadEX opnieuw hebt gestart.</li>
+<li><b>Niet meer vragen</b> laat deze server weg, totdat je <b>Taalserver: Installeren voor deze syntaxis</b> in het palet kiest.</li>
 </ul>
 <table>
 <thead><tr><th>Soort</th><th>Hoe</th><th>Voorbeelden</th></tr></thead>
@@ -60,12 +60,12 @@ description: NotepadEX draait language servers voor aanvullen, hover, definities
 </tbody>
 </table>
 <p>In een projectmap vraagt NotepadEX eerst of je <a href="/docs/files/workspace-and-projects/#trust">de map vertrouwt</a>, omdat een server uitvoert wat de bestanden van het project hem opdragen. Op Linux en macOS opent een server <a href="/docs/files/workspace-and-projects/#program-access">het project en zijn eigen bestanden</a>, niet de rest van je thuismap.</p>
-<p>Servers staan in <code>lsp-servers</code> in de instellingenmap. Een server die al op je <code>PATH</code> staat, gaat altijd voor op een gedownloade, dus een versie die je zelf hebt geïnstalleerd, wordt gebruikt. Wil je servers zonder vragen installeren, stel dan <code>"auto_install": true</code> in <code>lsp.json</code> in (hieronder). Met <code>false</code> wordt er nooit gevraagd, en installeert <b>Language Server: Install for This Language</b> in het palet er een.</p>
+<p>Servers staan in <code>lsp-servers</code> in de instellingenmap. Een server die al op je <code>PATH</code> staat, gaat altijd voor op een gedownloade, dus een versie die je zelf hebt geïnstalleerd, wordt gebruikt. Wil je servers zonder vragen installeren, stel dan <code>"auto_install": true</code> in <code>lsp.json</code> in (hieronder). Met <code>false</code> wordt er nooit gevraagd, en installeert <b>Taalserver: Installeren voor deze syntaxis</b> in het palet er een.</p>
 <p>Elke NotepadEX installeert vaste versies van de servers, niet wat op die dag het nieuwst is. Voor downloads, npm- en Python-pakketten, Node.js en Java controleert het ook of de bestanden precies de verwachte zijn, en het voert geen gewijzigd bestand uit. Nieuwere versies van de servers komen met nieuwere versies van NotepadEX. Twee hulpmiddelen staan niet vast: de taalserver van GitHub Copilot, die volgens GitHub recent moet zijn, en wat Zed-extensies downloaden.</p>
 <p>Sommige servers draaien naast de hoofdserver: ESLint, Tailwind CSS en Biome naast de TypeScript-server, Ruff naast Pyright. ESLint, Tailwind CSS en Biome starten alleen in projecten die hun configuratiebestand hebben.</p>
 
 <h2>Instellingen: lsp.json</h2>
-<p><b>Plugins &gt; Language Server &gt; Settings (lsp.json)</b>, of <b>Language Server: Settings</b> in het palet, opent <code>lsp.json</code> in de instellingenmap. Daarmee zet je servers uit, wijzig je hun opdrachtregel, geef je instellingen door en voeg je servers voor andere talen toe:</p>
+<p><b>Plugins &gt; Taalserver &gt; Instellingen (lsp.json)</b>, of <b>Taalserver: Instellingen</b> in het palet, opent <code>lsp.json</code> in de instellingenmap. Daarmee zet je servers uit, wijzig je hun opdrachtregel, geef je instellingen door en voeg je servers voor andere talen toe:</p>
 <pre><code>{
   "format_on_save": true,
   "inlay_hints": true,
@@ -91,9 +91,9 @@ description: NotepadEX draait language servers voor aanvullen, hover, definities
 <p>Zed-extensies kunnen ook language servers meebrengen; zie <a href="/docs/extensions/zed-extensions/">Zed-extensies</a>.</p>
 
 <h2 id="python">De Python-omgeving kiezen</h2>
-<p>Bij een Python-bestand toont de statusbalk de omgeving die het project gebruikt, bijvoorbeeld <b>Python 3.12 (.venv)</b>. Klik erop om een andere te kiezen. De lijst bevat de virtuele omgevingen van venv, uv en Poetry en de conda-omgevingen die voor het project zijn gevonden, en <b>System Python (PATH)</b>. De keuze wordt per project bewaard.</p>
-<p>Totdat je er een kiest, is het <b>Automatic</b>: een virtuele omgeving in het project komt eerst, met <code>.venv</code> en <code>venv</code> vóór andere. Ze wordt gezocht in de map van het bestand of een map erboven, tot de geopende map of de repository (of tot drie mappen boven een bestand dat in geen van beide zit), ook als je ze aanmaakt terwijl het project open is.</p>
-<p>Voor een omgeving op een andere plek kies je <b>Link Environment Folder...</b>, of <b>Link Interpreter...</b> voor een Python-programma. Ze staat dan in de lijst van elk project, tot je op <b>Unlink</b> drukt. <b>New Environment or Packages...</b> maakt er een <a href="/docs/code/notebooks-and-repl/#packages">vanuit een sjabloon</a>.</p>
+<p>Bij een Python-bestand toont de statusbalk de omgeving die het project gebruikt, bijvoorbeeld <b>Python 3.12 (.venv)</b>. Klik erop om een andere te kiezen. De lijst bevat de virtuele omgevingen van venv, uv en Poetry en de conda-omgevingen die voor het project zijn gevonden, en <b>Python van systeem (PATH)</b>. De keuze wordt per project bewaard.</p>
+<p>Totdat je er een kiest, is het <b>Automatisch</b>: een virtuele omgeving in het project komt eerst, met <code>.venv</code> en <code>venv</code> vóór andere. Ze wordt gezocht in de map van het bestand of een map erboven, tot de geopende map of de repository (of tot drie mappen boven een bestand dat in geen van beide zit), ook als je ze aanmaakt terwijl het project open is.</p>
+<p>Voor een omgeving op een andere plek kies je <b>Omgevingsmap koppelen...</b>, of <b>Interpreter koppelen...</b> voor een Python-programma. Ze staat dan in de lijst van elk project, tot je op <b>Ontkoppelen</b> drukt. <b>Nieuwe omgeving of pakketten...</b> maakt er een <a href="/docs/code/notebooks-and-repl/#packages">vanuit een sjabloon</a>.</p>
 <p>Taalservers, taken, tests, de debugger, nieuwe terminals en <a href="/docs/code/notebooks-and-repl/#python-environment">notebooks</a> gebruiken de omgeving.</p>
 <p>Pyright, basedpyright, pylsp en Ruff starten met die omgeving, en <a href="/docs/code/tasks/">taken</a> en nieuwe <a href="/docs/code/terminal/">terminals</a> draaien met die omgeving geactiveerd. Dit is alleen in de desktop-app.</p>
 
@@ -108,7 +108,7 @@ description: NotepadEX draait language servers voor aanvullen, hover, definities
 <tr><td>Java</td><td>JDK's van SDKMAN!, IntelliJ IDEA, Gradle, asdf, mise, Homebrew, de mappen van het systeem en <code>JAVA_HOME</code></td><td><code>.java-version</code>, <code>.sdkmanrc</code></td></tr>
 </tbody>
 </table>
-<p>Met <b>Automatic</b> krijgt een project de versie waar zo'n bestand om vraagt, ook uit <code>.tool-versions</code> of <code>mise.toml</code>, en anders die van het systeem. Is die versie niet geïnstalleerd, dan zegt de lijst dat; NotepadEX installeert er geen. Nadat je een versie hebt geïnstalleerd of zo'n bestand hebt gewijzigd, kies je <b>Refresh Versions</b> in de lijst.</p>
+<p>Met <b>Automatisch</b> krijgt een project de versie waar zo'n bestand om vraagt, ook uit <code>.tool-versions</code> of <code>mise.toml</code>, en anders die van het systeem. Is die versie niet geïnstalleerd, dan zegt de lijst dat; NotepadEX installeert er geen. Nadat je een versie hebt geïnstalleerd of zo'n bestand hebt gewijzigd, kies je <b>Versies vernieuwen</b> in de lijst.</p>
 <p><a href="/docs/code/tasks/">Taken</a>, <a href="/docs/code/test-explorer/">tests</a>, de <a href="/docs/code/debugger/">debugger</a>, formatters en nieuwe <a href="/docs/code/terminal/">terminals</a> van het project gebruiken de versie. rust-analyzer en gopls ook, en Eclipse JDT LS controleert je code tegen die JDK. De JavaScript- en TypeScript-servers blijven op een eigen Node.js draaien. Een al geopende terminal houdt zijn versie, en de opstartbestanden van je shell kunnen die nog wijzigen.</p>
 <p>Dit geldt voor bestanden op deze computer, in de desktop-app. In WSL, via SSH en in devcontainers wordt de daar geïnstalleerde versie gebruikt.</p>
 
@@ -117,8 +117,8 @@ description: NotepadEX draait language servers voor aanvullen, hover, definities
 <p>Hij start vanzelf weer als je terugkeert naar een van zijn bestanden, en leest je project opnieuw in, net als bij de eerste keer. Wil je de tijd wijzigen, stel dan <code>"rest_after"</code> in <code>lsp.json</code> in op een ander aantal minuten, of op <code>0</code> om servers te laten draaien.</p>
 
 <h2 id="memory">Als een server te veel geheugen gebruikt</h2>
-<p>NotepadEX stopt een server die meer dan de helft van het geheugen van je computer gebruikt, voordat die al het andere vertraagt, en meldt dat. De server start één keer vanzelf opnieuw. Gebeurt hetzelfde binnen een uur, dan blijft hij gestopt totdat je <b>Language Server: Restart</b> kiest.</p>
-<p><b>Bestand &gt; Helper Programs</b> toont hoeveel geheugen en processortijd elke taalserver, agent en MCP-server gebruikt. Je kunt ze daar stoppen of herstarten, en een andere limiet of geen limiet kiezen. Agents mogen meer dan de limiet gebruiken vanwege de builds die ze uitvoeren, maar als de computer bijna geen geheugen meer heeft en <a href="/docs/files/windows-and-tabs/#sleeping-tabs">wat NotepadEX zelf vrijmaakt</a> niet genoeg is, wordt het grootste programma gestopt, ook agents. Servers op een andere computer, in een container of in WSL worden niet gemeten.</p>
+<p>NotepadEX stopt een server die meer dan de helft van het geheugen van je computer gebruikt, voordat die al het andere vertraagt, en meldt dat. De server start één keer vanzelf opnieuw. Gebeurt hetzelfde binnen een uur, dan blijft hij gestopt totdat je <b>Taalserver: Opnieuw starten</b> kiest.</p>
+<p><b>Bestand &gt; Hulpprocessen</b> toont hoeveel geheugen en processortijd elke taalserver, agent en MCP-server gebruikt. Je kunt ze daar stoppen of herstarten, en een andere limiet of geen limiet kiezen. Agents mogen meer dan de limiet gebruiken vanwege de builds die ze uitvoeren, maar als de computer bijna geen geheugen meer heeft en <a href="/docs/files/windows-and-tabs/#sleeping-tabs">wat NotepadEX zelf vrijmaakt</a> niet genoeg is, wordt het grootste programma gestopt, ook agents. Servers op een andere computer, in een container of in WSL worden niet gemeten.</p>
 
 <h2>Opmerkingen per platform</h2>
 <div class="os">
@@ -137,7 +137,7 @@ description: NotepadEX draait language servers voor aanvullen, hover, definities
 
 <h2>Als iets niet werkt</h2>
 <ul>
-<li>De statusbalk toont de naam en de toestand van de server. Staat er dat een server niet is geïnstalleerd, volg dan de aanwijzing, of voer <b>Language Server: Install for This Language</b> uit.</li>
+<li>De statusbalk toont de naam en de toestand van de server. Staat er dat een server niet is geïnstalleerd, volg dan de aanwijzing, of voer <b>Taalserver: Installeren voor deze syntaxis</b> uit.</li>
 <li>Veel servers hebben de hoofdmap van het project nodig om goed te werken: open de projectmap met <b>Bestand &gt; Map als werkruimte openen</b>, of houd het bestand binnen de git-repository.</li>
-<li><b>Language Server: Restart</b> in het palet start de servers van het bestand opnieuw.</li>
+<li><b>Taalserver: Opnieuw starten</b> in het palet start de servers van het bestand opnieuw.</li>
 </ul>

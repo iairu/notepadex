@@ -17,7 +17,7 @@ Content-Type: application/json
 ### The items, with the token of the response above
 GET {{host}}/items?page={{page}}
 Authorization: Bearer {{login.response.body.$.token}}</code></pre>
-<p>点击边栏中的 ▶，或将光标置于请求中按 <kbd>Ctrl+Shift+Enter</kbd>。其余功能在 <b>运行 &gt; HTTP Client</b> 中。<b>New HTTP Request</b> 打开一个示例作为起点。</p>
+<p>点击边栏中的 ▶，或将光标置于请求中按 <kbd>Ctrl+Shift+Enter</kbd>。其余功能在 <b>运行 &gt; HTTP 客户端</b> 中。<b>新建 HTTP 请求</b> 打开一个示例作为起点。</p>
 
 <h2>请求</h2>
 <ul>
@@ -51,7 +51,7 @@ WEBSOCKET ws://localhost:3000/chat
 {"join": "room"}
 === wait-for-server
 {"say": "Hello"}</code></pre>
-<p>单独一行的 <code>===</code> 分隔消息，<code>=== wait-for-server</code> 在发送下一条前等待回复。面板实时显示双方的消息。连接保持打开：在下方输入框中输入更多消息，按 <kbd>Ctrl+Enter</kbd> 发送，完成后按 <b>Disconnect</b>。<b>Send All Requests in File</b> 在最后一条消息后关闭连接。</p>
+<p>单独一行的 <code>===</code> 分隔消息，<code>=== wait-for-server</code> 在发送下一条前等待回复。面板实时显示双方的消息。连接保持打开：在下方输入框中输入更多消息，按 <kbd>Ctrl+Enter</kbd> 发送，完成后按 <b>断开连接</b>。<b>发送文件中的所有请求</b> 在最后一条消息后关闭连接。</p>
 
 <h2 id="grpc">gRPC</h2>
 <pre><code>### One item
@@ -74,13 +74,13 @@ Content-Type: application/json
   });
   client.global.set("token", response.body.token);
 %}</code></pre>
-<p>面板的 <b>Tests</b> 页显示哪些测试通过、脚本记录了什么以及设置的变量。通过数量也显示在请求那一行之后。</p>
+<p>面板的 <b>测试</b> 页显示哪些测试通过、脚本记录了什么以及设置的变量。通过数量也显示在请求那一行之后。</p>
 <table>
 <thead><tr><th>脚本中</th><th>作用</th></tr></thead>
 <tbody>
 <tr><td><code>client.test(name, function)</code></td><td>一个测试，当函数抛出异常时失败</td></tr>
 <tr><td><code>client.assert(condition, message)</code></td><td>条件为假时抛出异常</td></tr>
-<tr><td><code>client.log(...)</code></td><td>写入 <b>Tests</b> 页</td></tr>
+<tr><td><code>client.log(...)</code></td><td>写入 <b>测试</b> 页</td></tr>
 <tr><td><code>client.global.set(name, value)</code></td><td>为之后的所有请求设置变量，直到 NotepadEX 关闭</td></tr>
 <tr><td><code>request.variables.set(name, value)</code></td><td>仅为本次请求设置变量</td></tr>
 <tr><td><code>response.status</code>, <code>response.body</code></td><td>响应；当响应体为 JSON 时是一个对象</td></tr>
@@ -116,13 +116,13 @@ Content-Type: application/json
 <div class="callout"><p>机密信息放入格式相同的 <code>http-client.private.env.json</code>。其中的值优先于其他值。请勿将该文件提交到 git。</p></div>
 
 <h2>响应</h2>
-<p>面板显示状态、耗时和大小，以及带语法着色的响应体或图片。JSON 和 XML 会缩进排版；<b>Raw</b> 按原样显示。<b>Headers</b> 页还包含重定向，<b>Request</b> 显示发送的内容，<b>保存…</b> 将响应体写入文件。</p>
-<p><b>History</b> 保存最近 200 个请求。跨运行只保留时间、地址、文件和结果，绝不保存请求头、请求体或机密信息。</p>
+<p>面板显示状态、耗时和大小，以及带语法着色的响应体或图片。JSON 和 XML 会缩进排版；<b>原始</b> 按原样显示。<b>标头</b> 页还包含重定向，<b>请求</b> 显示发送的内容，<b>保存…</b> 将响应体写入文件。</p>
+<p><b>历史记录</b> 保存最近 200 个请求。跨运行只保留时间、地址、文件和结果，绝不保存请求头、请求体或机密信息。</p>
 
 <h2>cURL</h2>
 <ul>
-<li><b>Copy Request as cURL</b> 将光标处的请求复制为 shell 命令，包含变量的值（含机密信息）。</li>
-<li><b>Paste cURL as HTTP Request</b> 将剪贴板中的命令（例如浏览器的 <b>Copy as cURL</b> 给出的命令）转换为请求。</li>
+<li><b>将请求复制为 cURL</b> 将光标处的请求复制为 shell 命令，包含变量的值（含机密信息）。</li>
+<li><b>将 cURL 粘贴为 HTTP 请求</b> 将剪贴板中的命令（例如浏览器的 <b>Copy as cURL</b> 给出的命令）转换为请求。</li>
 </ul>
 
 <h2>限制</h2>

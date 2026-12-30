@@ -3,7 +3,7 @@ title: Bestandsgeschiedenis met git
 seo: Bestandsgeschiedenis met git
 description: NotepadEX laat de geschiedenis van je bestanden aan git over. Maak van een map met één opdracht een git-repository en ga terug naar eerdere versies.
 -->
-<p>NotepadEX bewaart zelf geen kopieën van je opslagen: <a href="/docs/code/git/">git</a> doet dat beter. <b>Initialize Git Repository</b> richt er een map voor in.</p>
+<p>NotepadEX bewaart zelf geen kopieën van je opslagen: <a href="/docs/code/git/">git</a> doet dat beter. <b>Git-repository initialiseren</b> richt er een map voor in.</p>
 
 <h2>Waarom git</h2>
 <ul>
@@ -17,14 +17,14 @@ description: NotepadEX laat de geschiedenis van je bestanden aan git over. Maak 
 <ol class="steps">
 <li>Installeer <a href="https://git-scm.com/downloads">git</a> als je het niet hebt.</li>
 <li>Open een bestand van de map, of de map zelf met <b>Bestand &gt; Map als werkruimte openen</b>.</li>
-<li>Kies <b>Bestand &gt; Initialize Git Repository...</b>. De knop staat ook in het Git-paneel en onder <b>Timeline</b> in de Verkenner.</li>
-<li>Controleer de map in het venster en klik op <b>Initialize</b>. Dit voegt een verborgen map <code>.git</code> toe en wijzigt geen van je bestanden.</li>
-<li>Typ in het Git-paneel een bericht en klik op <b>Commit All</b>. Dat is je eerste versie.</li>
+<li>Kies <b>Bestand &gt; Git-repository initialiseren...</b>. De knop staat ook in het Git-paneel en onder <b>Tijdlijn</b> in de Verkenner.</li>
+<li>Controleer de map in het venster en klik op <b>Initialiseren</b>. Dit voegt een verborgen map <code>.git</code> toe en wijzigt geen van je bestanden.</li>
+<li>Typ in het Git-paneel een bericht en klik op <b>Alles committen</b>. Dat is je eerste versie.</li>
 </ol>
 <p>Er wordt niets bewaard totdat je commit, dus commit wanneer je later terug wilt kunnen.</p>
 
 <h2>Eerdere versies bekijken</h2>
-<p><b>Beeld &gt; Git &gt; History of Current File</b> toont de commits die een bestand hebben gewijzigd, en <b>Diff of Current File</b> toont wat je sinds de laatste hebt gewijzigd. <a href="/docs/code/git/">Git</a> beschrijft de rest.</p>
+<p><b>Beeld &gt; Git &gt; Geschiedenis van huidig bestand</b> toont de commits die een bestand hebben gewijzigd, en <b>Diff van huidig bestand</b> toont wat je sinds de laatste hebt gewijzigd. <a href="/docs/code/git/">Git</a> beschrijft de rest.</p>
 
 <h2>Versies die oudere NotepadEX heeft bewaard</h2>
 <p>Tot en met 0.6.7 bewaarde NotepadEX een kopie van elke opslag, Local History genaamd. Die kopieën worden niet verwijderd: het zijn gewone bestanden in de map <code>history</code> van de instellingenmap. In elke map daarin noemt <code>entries.json</code> het bestand waarvan de kopieën zijn. Verwijder <code>history</code> als je ze niet nodig hebt.</p>

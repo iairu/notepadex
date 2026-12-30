@@ -3,16 +3,16 @@ title: Cari dan ganti struktural
 seo: Cari dan ganti struktural untuk kode
 description: Temukan dan ganti kode menurut sintaks di NotepadEX: pola dengan metavariabel, pratinjau tiap perubahan, serta cari di dokumen atau folder.
 -->
-<p>Pencarian struktural menemukan kode menurut sintaksnya, bukan teksnya. Tulis sepotong kode, taruh <code>$NAME</code> di tempat yang boleh apa saja, dan NotepadEX menemukan setiap tempat yang dibangun serupa, apa pun spasinya atau pembagian barisnya, dan tidak pernah di komentar atau string. Pilih <b>Cari &gt; Structural Search and Replace</b>. <a href="/docs/search/find-and-replace/">Dialog Temukan</a> tetap seperti semula.</p>
+<p>Pencarian struktural menemukan kode menurut sintaksnya, bukan teksnya. Tulis sepotong kode, taruh <code>$NAME</code> di tempat yang boleh apa saja, dan NotepadEX menemukan setiap tempat yang dibangun serupa, apa pun spasinya atau pembagian barisnya, dan tidak pernah di komentar atau string. Pilih <b>Cari &gt; Cari dan Ganti Struktural</b>. <a href="/docs/search/find-and-replace/">Dialog Temukan</a> tetap seperti semula.</p>
 <figure><img src="/docs-img/structural-search.webp" alt="Jendela Structural Search and Replace dengan pola console.log dan tiga titik argumen, sebuah pengganti, dan daftar perubahan di tiga berkas, baris lama merah dan baru hijau, masing-masing dengan kotak centang"><figcaption>Setiap perubahan ditampilkan sebelum dilakukan.</figcaption></figure>
 
 <h2>Menemukan kode</h2>
 <ol class="steps" data-howto="Menemukan kode menurut sintaksnya di NotepadEX">
-<li>Pilih <b>Cari &gt; Structural Search and Replace</b>. Kode yang dipilih menjadi pola.</li>
-<li>Di <b>Find code like</b>, tulis kode yang dicari, dengan metavariabel untuk bagian yang bervariasi: <code>console.log($$$ARGS)</code>.</li>
-<li>Di <b>Search in</b>, pilih dokumen saat ini, pilihan, semua dokumen terbuka, atau folder.</li>
+<li>Pilih <b>Cari &gt; Cari dan Ganti Struktural</b>. Kode yang dipilih menjadi pola.</li>
+<li>Di <b>Temukan kode seperti</b>, tulis kode yang dicari, dengan metavariabel untuk bagian yang bervariasi: <code>console.log($$$ARGS)</code>.</li>
+<li>Di <b>Cari di</b>, pilih dokumen saat ini, pilihan, semua dokumen terbuka, atau folder.</li>
 <li>Temuan didaftar saat Anda mengetik. Untuk folder, klik <b>Temukan Semua</b> atau tekan <kbd>Ctrl+Enter</kbd>.</li>
-<li>Klik temuan untuk menuju ke sana, atau klik <b>Show in Search Results</b> untuk menelusurinya dengan <kbd>F4</kbd> di panel <a href="/docs/search/search-results/">Hasil pencarian</a>.</li>
+<li>Klik temuan untuk menuju ke sana, atau klik <b>Tampilkan di Hasil Pencarian</b> untuk menelusurinya dengan <kbd>F4</kbd> di panel <a href="/docs/search/search-results/">Hasil pencarian</a>.</li>
 </ol>
 
 <h2>Pola</h2>
@@ -34,12 +34,12 @@ description: Temukan dan ganti kode menurut sintaks di NotepadEX: pola dengan me
 <li>Centang <b>Ganti dengan</b> dan tulis kode baru dengan metavariabel yang sama: <code>log.debug($$$ARGS)</code>. Biarkan kosong untuk menghapus kodenya.</li>
 <li>Periksa perubahannya. Baris lama merah dan baru hijau. Hapus centang sebuah perubahan, atau seluruh berkas, untuk tidak menyertakannya.</li>
 <li>Klik <b>Ganti</b>.</li>
-<li>Untuk membatalkannya, klik <b>Urungkan</b>, atau pilih <b>Cari &gt; Undo Structural Replace</b> nanti. Ia memulihkan semua berkas sekaligus.</li>
+<li>Untuk membatalkannya, klik <b>Urungkan</b>, atau pilih <b>Cari &gt; Urungkan Ganti Struktural</b> nanti. Ia memulihkan semua berkas sekaligus.</li>
 </ol>
 <p>Dokumen terbuka diubah di editor dan belum disimpan; <kbd>Ctrl+Z</kbd> membatalkannya di salah satunya. Berkas yang tidak terbuka langsung disimpan. Urungkan berlaku 30 hari, <a href="/docs/search/find-in-files/#undo">juga setelah mulai ulang</a>. Berkas dilewati bila berubah sejak pencarian, dilindungi dari penulisan, atau tidak bisa menampung teks baru dalam pengodeannya, dan urungkan melewati berkas yang Anda ubah setelah penggantian.</p>
 
 <h2>Mempersempit temuan</h2>
-<p>Buka <b>Only where</b> dan tulis satu kondisi per baris:</p>
+<p>Buka <b>Hanya bila</b> dan tulis satu kondisi per baris:</p>
 <ul>
 <li><code>$A ~ ^get</code>: kodenya cocok dengan <a href="/docs/search/regular-expressions/">ekspresi reguler</a>.</li>
 <li><code>$A !~ ^get</code>: kodenya tidak cocok.</li>
@@ -47,5 +47,5 @@ description: Temukan dan ganti kode menurut sintaks di NotepadEX: pola dengan me
 </ul>
 
 <h2>Bahasa dan folder</h2>
-<p>Ini berfungsi di setiap bahasa yang punya <a href="/docs/code/syntax-highlighting/">grammar tree-sitter</a>. Pola dibaca dalam bahasa dokumen saat ini kecuali Anda memilih lain. Di folder, hanya berkas bahasa itu yang dicari, dan pola JavaScript juga mencari di berkas TypeScript dan TSX, pola C di C++. <b>Files</b> menerima saringan milik <a href="/docs/search/find-in-files/">Find in Files</a>. Folder tersembunyi serta folder seperti <code>node_modules</code> dan <code>target</code> dikecualikan. Folder di server tidak dicari, hanya dokumen yang dibuka darinya. Di aplikasi web, Anda bisa mencari di dokumen terbuka.</p>
+<p>Ini berfungsi di setiap bahasa yang punya <a href="/docs/code/syntax-highlighting/">grammar tree-sitter</a>. Pola dibaca dalam bahasa dokumen saat ini kecuali Anda memilih lain. Di folder, hanya berkas bahasa itu yang dicari, dan pola JavaScript juga mencari di berkas TypeScript dan TSX, pola C di C++. <b>Berkas</b> menerima saringan milik <a href="/docs/search/find-in-files/">Find in Files</a>. Folder tersembunyi serta folder seperti <code>node_modules</code> dan <code>target</code> dikecualikan. Folder di server tidak dicari, hanya dokumen yang dibuka darinya. Di aplikasi web, Anda bisa mencari di dokumen terbuka.</p>
 <p>Yang tidak dibaca grammar sebagai kode tidak ditemukan: panggilan di dalam argumen makro Rust seperti <code>assert!</code> hanyalah deretan token baginya.</p>

@@ -7,7 +7,7 @@ description: Edite o front matter de notas Markdown como campos no NotepadEX e m
 <figure><img src="/docs-img/note-queries.webp" alt="Uma nota de lista de leitura no editor, e a prévia dela com uma tabela de livros agrupados por status"><figcaption>Uma consulta em uma nota e a tabela que ela mostra na prévia de Markdown.</figcaption></figure>
 
 <h2 id="properties">Editar propriedades como campos</h2>
-<p>Escolha <b>Visualizar &gt; Properties</b>. O painel mostra o front matter da nota atual, o bloco entre duas linhas <code>---</code> no topo:</p>
+<p>Escolha <b>Visualizar &gt; Propriedades</b>. O painel mostra o front matter da nota atual, o bloco entre duas linhas <code>---</code> no topo:</p>
 <pre><code>---
 status: reading
 due: 2026-12-28
@@ -15,14 +15,14 @@ tags: [book, classic]
 author: "[[Jane Austen]]"
 ---</code></pre>
 <ul>
-<li>Digite um nome em <b>Add property</b>, ou escolha um que outras notas usam. Uma nota sem front matter ganha um.</li>
+<li>Digite um nome em <b>Adicionar propriedade</b>, ou escolha um que outras notas usam. Uma nota sem front matter ganha um.</li>
 <li>O botão antes de uma propriedade muda o tipo dela (texto, lista, número, caixa de seleção, data, data e hora), move-a ou a remove.</li>
 <li>A seta ao lado de um campo oferece os valores que outras notas têm, ou um calendário para uma data.</li>
 <li>Cada mudança é um passo que você pode desfazer, e só as linhas daquela propriedade mudam. YAML aninhado é mostrado, mas editado só no texto.</li>
 </ul>
 
 <h2 id="queries">Mostrar notas com uma consulta</h2>
-<p>Coloque um bloco <code>dataview</code> em uma nota Markdown, ou execute <b>Notes: Insert Query</b> pela <a href="/docs/customize/title-bar-and-palette/">paleta de comandos</a>, e abra <b>Visualizar &gt; Markdown Preview</b>:</p>
+<p>Coloque um bloco <code>dataview</code> em uma nota Markdown, ou execute <b>Notas: Inserir consulta</b> pela <a href="/docs/customize/title-bar-and-palette/">paleta de comandos</a>, e abra <b>Visualizar &gt; Pré-visualização de Markdown</b>:</p>
 <pre><code>```dataview
 TABLE author, pages, due AS "Due"
 FROM #book AND "Books"

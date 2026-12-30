@@ -5,54 +5,54 @@ nav: Pull requestek
 description: Listázzon, ellenőrizzen, hozzon létre, egyesítsen, zárjon le és címkézzen GitHub pull requesteket és GitLab merge requesteket, kezeljen issue-kat.
 -->
 <p>A Pull Requests panel a kód mellett mutatja a tárolója pull requestjeit és issue-jait. A böngésző megnyitása nélkül elolvashat egy pull requestet, megjegyzést fűzhet a soraihoz, reviewt küldhet, checkoutolhatja, egyesítheti, és újat nyithat. GitLaben ezek helyett a merge requestek láthatók.</p>
-<p>Nyissa meg a(z) <b>Nézet &gt; Git &gt; Pull Requests and Issues</b> paranccsal. Az asztali alkalmazásban működik, olyan tárolóknál, amelyeknek távoli tárolója a github.com vagy gitlab.com oldalon van, vagy olyan saját szerveren, amelynek a címében „github” vagy „gitlab” szerepel.</p>
+<p>Nyissa meg a(z) <b>Nézet &gt; Git &gt; Pull requestek és issue-k</b> paranccsal. Az asztali alkalmazásban működik, olyan tárolóknál, amelyeknek távoli tárolója a github.com vagy gitlab.com oldalon van, vagy olyan saját szerveren, amelynek a címében „github” vagy „gitlab” szerepel.</p>
 <figure><img src="/docs-img/github-panel.webp" alt="A jobb oldali GitHub panel egy pull request Files lapjával: a fájl módosított sorai zölden, egy reviewer megjegyzése egy sor alatt, és egy éppen írt új megjegyzés"><figcaption>Megjegyzés egy pull request egyik sorához.</figcaption></figure>
 
 <h2 id="sign-in">Bejelentkezés</h2>
-<p>Nyilvános tárolók fiók nélkül is olvashatók, a webhely kéréskorlátjáig. A GitLab a megjegyzéseket és címkéket csak bejelentkezve mutatja. Megjegyzéshez, reviewhoz, létrehozáshoz, egyesítéshez vagy magántárolók megtekintéséhez kattintson a <b>Sign In…</b> gombra, és válasszon:</p>
+<p>Nyilvános tárolók fiók nélkül is olvashatók, a webhely kéréskorlátjáig. A GitLab a megjegyzéseket és címkéket csak bejelentkezve mutatja. Megjegyzéshez, reviewhoz, létrehozáshoz, egyesítéshez vagy magántárolók megtekintéséhez kattintson a <b>Bejelentkezés…</b> gombra, és válasszon:</p>
 <ul>
 <li><b>Use the GitHub CLI's Sign-In</b> (vagy a GitLab CLI-é), ha a(z) <code>gh</code> vagy a(z) <code>glab</code> telepítve van és be van jelentkezve. A NotepadEX minden alkalommal tőle kéri a tokent, és nem másolja le.</li>
-<li><b>Személyes hozzáférési token.</b> A <b>Create Token…</b> a megfelelő oldalt nyitja meg. GitHubon a klasszikus tokennek <code>repo</code> hatókör kell, a finoman szabályozottnak Pull requests, Issues és Contents (olvasás és írás), valamint Checks és Commit statuses (olvasás) jog. A Contents maradhat olvasási szinten, ha nem egyesít a NotepadEX-ből. GitLaben a tokennek <code>api</code> hatókör kell.</li>
+<li><b>Személyes hozzáférési token.</b> A <b>Token létrehozása…</b> a megfelelő oldalt nyitja meg. GitHubon a klasszikus tokennek <code>repo</code> hatókör kell, a finoman szabályozottnak Pull requests, Issues és Contents (olvasás és írás), valamint Checks és Commit statuses (olvasás) jog. A Contents maradhat olvasási szinten, ha nem egyesít a NotepadEX-ből. GitLaben a tokennek <code>api</code> hatókör kell.</li>
 </ul>
 <p>A token a Windows Hitelesítőadat-kezelőben, a macOS Kulcskarikában vagy Linuxon a Secret Service szolgáltatásban marad. Ha a Linux-rendszeren nincs ilyen, egy csak Ön által olvasható fájlban tárolódik a beállítások mappájában. Csak annak a szervernek küldi el, amelyre bejelentkezett. A kijelentkezéshez kattintson a nevére a panel tetején.</p>
 
 <h2>Pull request vagy issue keresése</h2>
 <ul>
-<li>Válthat a(z) <b>Pull Requests</b> és a(z) <b>Issues</b> között, a nyitott, lezárt, egyesített és összes között, valamint a mindenkié, a sajátja, az Önhöz rendelt és a reviewjára várók között.</li>
+<li>Válthat a(z) <b>Pull requestek</b> és a(z) <b>Issue-k</b> között, a nyitott, lezárt, egyesített és összes között, valamint a mindenkié, a sajátja, az Önhöz rendelt és a reviewjára várók között.</li>
 <li>Írjon a keresőmezőbe, és nyomja meg az Enter billentyűt. A GitHub saját kifejezései is működnek, például <code>label:bug</code> vagy <code>author:ada</code>. GitLaben a(z) <code>label:</code>, <code>author:</code>, <code>assignee:</code>, <code>reviewer:</code> és <code>milestone:</code> működik.</li>
 <li>Több távoli tárolónál vagy forkban a tetején válassza ki a tárolót. A(z) <code>upstream</code> nevű az első.</li>
-<li>A(z) <b>Nézet &gt; Git &gt; Pull Request of This Branch</b> a checkoutolt ág pull requestjéhez visz.</li>
+<li>A(z) <b>Nézet &gt; Git &gt; Ennek az ágnak a pull requestje</b> a checkoutolt ág pull requestjéhez visz.</li>
 </ul>
 
 <h2>Elolvasás és checkout</h2>
 <ul>
-<li>A(z) <b>Conversation</b> lapon a leírás, a megjegyzések és a reviewk vannak, valamint egy mező új megjegyzéshez.</li>
-<li>A(z) <b>Files</b> lapon minden fájl módosításai vannak. Jelölje be egy fájl négyzetét, ha átnézte. A Shift és az egérgörgő a hosszú sorokat oldalra görgeti. Kattintson duplán egy sorra, hogy a szerkesztőben nyíljon meg; a(z) <b>Open Diff in a Tab</b> mindent egyetlen dokumentumként mutat.</li>
-<li>A(z) <b>Checks</b> lapon minden ellenőrzés állapota látható, a sikertelenek elöl, és követi a még futókat. Kattintson egyre, hogy a böngészőben nyíljon meg.</li>
-<li>A(z) <b>Check Out</b> lekéri a módosításokat, és átvált rájuk. A tároló saját ága a nevén kerül checkoutra, így pusholhat bele. Egy forkból érkező pull request a(z) <code>pr/123</code> ággá válik (GitLaben <code>mr/123</code>), amelyet a Git panel <b>Pull</b> parancsa naprakészen tart. Ha vannak módosításai, amelyek felülíródnának, a git megtagadja, és a panel megmutatja, miért.</li>
+<li>A(z) <b>Beszélgetés</b> lapon a leírás, a megjegyzések és a reviewk vannak, valamint egy mező új megjegyzéshez.</li>
+<li>A(z) <b>Fájlok</b> lapon minden fájl módosításai vannak. Jelölje be egy fájl négyzetét, ha átnézte. A Shift és az egérgörgő a hosszú sorokat oldalra görgeti. Kattintson duplán egy sorra, hogy a szerkesztőben nyíljon meg; a(z) <b>Diff megnyitása fülön</b> mindent egyetlen dokumentumként mutat.</li>
+<li>A(z) <b>Ellenőrzések</b> lapon minden ellenőrzés állapota látható, a sikertelenek elöl, és követi a még futókat. Kattintson egyre, hogy a böngészőben nyíljon meg.</li>
+<li>A(z) <b>Kicsekkolás</b> lekéri a módosításokat, és átvált rájuk. A tároló saját ága a nevén kerül checkoutra, így pusholhat bele. Egy forkból érkező pull request a(z) <code>pr/123</code> ággá válik (GitLaben <code>mr/123</code>), amelyet a Git panel <b>Pull</b> parancsa naprakészen tart. Ha vannak módosításai, amelyek felülíródnának, a git megtagadja, és a panel megmutatja, miért.</li>
 </ul>
 
 <h2>Review</h2>
 <ol>
-<li>A(z) <b>Files</b> lapon kattintson a sor előtti <b>+</b> jelre. Egy másik sor <b>+</b> jelére Shift+kattintva a köztes összes sorra fűzhet megjegyzést.</li>
-<li>Írja meg a megjegyzést, és kattintson a(z) <b>Add to Review</b> gombra. Még senki sem látja. A(z) <b>Comment Now</b> azonnal, önmagában küldi el.</li>
-<li>Nyissa meg fent a(z) <b>Review</b> részt, írja le a véleményét az egészről, és kattintson a(z) <b>Megjegyzésblokkok</b>, <b>Approve</b> vagy <b>Request Changes</b> gombra.</li>
+<li>A(z) <b>Fájlok</b> lapon kattintson a sor előtti <b>+</b> jelre. Egy másik sor <b>+</b> jelére Shift+kattintva a köztes összes sorra fűzhet megjegyzést.</li>
+<li>Írja meg a megjegyzést, és kattintson a(z) <b>Hozzáadás a felülvizsgálathoz</b> gombra. Még senki sem látja. A(z) <b>Megjegyzés most</b> azonnal, önmagában küldi el.</li>
+<li>Nyissa meg fent a(z) <b>Felülvizsgálat</b> részt, írja le a véleményét az egészről, és kattintson a(z) <b>Megjegyzésblokkok</b>, <b>Jóváhagyás</b> vagy <b>Módosítások kérése</b> gombra.</li>
 </ol>
 <p>Az el nem küldött review megmarad, ha bezárja a NotepadEX-et. Ha a pull request valamelyik megjegyzése alatt megváltozik, a panel küldés előtt jelzi. A GitHub nem engedi, hogy a saját pull requestjét jóváhagyja.</p>
 <p>A 19.7-es verzió előtti GitLaben a review elküldése a GitLab weboldalán ugyanarra a merge requestre függőben hagyott megjegyzéseit is közzéteszi. Ha a GitLab nem rögzíti, hogy módosítást kért, a panel jelzi.</p>
-<p>Mások megjegyzései a soraik alatt jelennek meg, <b>Reply</b> gombbal. Az azóta megváltozott sorokéi a fájl végén vannak.</p>
+<p>Mások megjegyzései a soraik alatt jelennek meg, <b>Válasz</b> gombbal. Az azóta megváltozott sorokéi a fájl végén vannak.</p>
 
 <h2>Létrehozás</h2>
-<p>A(z) <b>New Pull Request</b> (a(z) <b>Nézet &gt; Git</b> menüben is) az ág commitjaiból vagy a tároló pull request-sablonjából tölti ki a címet és a szöveget. Válassza ki a célágat, jelölje be a(z) <b>Draft</b> lehetőséget, ha még nincs kész, és kattintson a <b>Push and Create Pull Request</b> gombra: az ágat előbb pusholja, ha még nincs a szerveren, soha nem erőltetve. A(z) <b>New Issue</b> az issue-lista mellett van.</p>
+<p>A(z) <b>Új pull request</b> (a(z) <b>Nézet &gt; Git</b> menüben is) az ág commitjaiból vagy a tároló pull request-sablonjából tölti ki a címet és a szöveget. Válassza ki a célágat, jelölje be a(z) <b>Piszkozat</b> lehetőséget, ha még nincs kész, és kattintson a <b>Push and Create Pull Request</b> gombra: az ágat előbb pusholja, ha még nincs a szerveren, soha nem erőltetve. A(z) <b>Új issue</b> az issue-lista mellett van.</p>
 
 <h2>Egyesítés, lezárás és címkézés</h2>
 <p>Bejelentkezve nyisson meg egy pull requestet vagy issue-t. A cím alatti gombok azok, amelyeket a fiókja használhat.</p>
 <ul>
-<li>A <b>Merge…</b> előbb megkérdezi a módot: <b>Merge</b>, <b>Squash and Merge</b> vagy <b>Rebase and Merge</b>, amennyire a tároló engedi. Írjon commitüzenetet, vagy hagyja üresen a szokásoshoz. GitHubon az első sora a commit címe. Jelölje be a <b>Delete branch</b> lehetőséget az ág utána való törléséhez. Semmi nem egyesül, amíg az alapágat megnevező gombra nem kattint.</li>
+<li>A <b>Egyesítés…</b> előbb megkérdezi a módot: <b>Egyesítés</b>, <b>Összevonás és egyesítés</b> vagy <b>Rebase és egyesítés</b>, amennyire a tároló engedi. Írjon commitüzenetet, vagy hagyja üresen a szokásoshoz. GitHubon az első sora a commit címe. Jelölje be a <b>Delete branch</b> lehetőséget az ág utána való törléséhez. Semmi nem egyesül, amíg az alapágat megnevező gombra nem kattint.</li>
 <li>Csak a látott commitok egyesülnek. Ha valaki azóta újakat pusholt, az egyesítés megáll, és előbb megnézheti őket.</li>
 <li>A cím alatti sor megmondja, mi áll útban, például ütközés, hiányzó jóváhagyás vagy sikertelen ellenőrzés. Ütközésnél checkoutolja a pull requestet, és oldja fel a <a href="/docs/code/git/">Git panelen</a>.</li>
-<li>A(z) <b>Ready for Review</b> a vázlathoz való, amely előtte nem egyesíthető.</li>
-<li>A <b>Close Pull Request</b> és a <b>Close Issue</b> lezárja, a <b>Reopen</b> visszavonja. GitHubon a(z) <b>Close as Not Planned</b> a meg nem valósuló issue-t zárja le.</li>
-<li>A <b>Labels…</b> a tároló címkéit sorolja fel. Jelölje be, amelyek legyenek rajta, és kattintson a(z) <b>Save Labels</b> gombra.</li>
+<li>A(z) <b>Kész a felülvizsgálatra</b> a vázlathoz való, amely előtte nem egyesíthető.</li>
+<li>A <b>Close Pull Request</b> és a <b>Close Issue</b> lezárja, a <b>Reopen</b> visszavonja. GitHubon a(z) <b>Lezárás: nem tervezett</b> a meg nem valósuló issue-t zárja le.</li>
+<li>A <b>Címkék…</b> a tároló címkéit sorolja fel. Jelölje be, amelyek legyenek rajta, és kattintson a(z) <b>Címkék mentése</b> gombra.</li>
 </ul>
-<p>GitLaben a projekt beállításai döntik el, hogy a(z) <b>Merge</b> egyesítő commitot ad-e hozzá. A szálak lezárása, a személyek hozzárendelése és a reviewerek kiválasztása a weboldalon történik: az <b>Open on GitHub</b> vagy <b>Open on GitLab</b> odavisz.</p>
+<p>GitLaben a projekt beállításai döntik el, hogy a(z) <b>Egyesítés</b> egyesítő commitot ad-e hozzá. A szálak lezárása, a személyek hozzárendelése és a reviewerek kiválasztása a weboldalon történik: az <b>Open on GitHub</b> vagy <b>Open on GitLab</b> odavisz.</p>

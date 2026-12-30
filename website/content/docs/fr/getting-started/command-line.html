@@ -9,11 +9,11 @@ description: Lancez NotepadEX depuis un terminal : ouvrir à une ligne, comparer
 <h2>La commande notepadex</h2>
 <div class="os">
 <div data-os="windows">
-<p>Les commandes <code>notepadex</code> et <code>nex</code> sont facultatives : cochez <b>Install the notepadex and nex commands</b> à la dernière page de l’installateur, ou activez-les ou désactivez-les plus tard dans les Préférences à la page <b>Divers</b>. Cela ajoute <code>C:\Program Files\NotepadEX\bin</code> à votre <code>PATH</code>, pour que <code>notepadex</code>, et <code>nex</code> en abrégé, fonctionnent dans l’Invite de commandes, PowerShell et Windows Terminal (ouvrez un nouveau terminal après l’installation). Elles fonctionnent aussi dans les shells WSL, où les chemins Linux sont convertis en chemins Windows ; voir <a href="/docs/code/wsl/">WSL</a>.</p>
+<p>Les commandes <code>notepadex</code> et <code>nex</code> sont facultatives : cochez <b>Installer les commandes notepadex et nex</b> à la dernière page de l’installateur, ou activez-les ou désactivez-les plus tard dans les Préférences à la page <b>Divers</b>. Cela ajoute <code>C:\Program Files\NotepadEX\bin</code> à votre <code>PATH</code>, pour que <code>notepadex</code>, et <code>nex</code> en abrégé, fonctionnent dans l’Invite de commandes, PowerShell et Windows Terminal (ouvrez un nouveau terminal après l’installation). Elles fonctionnent aussi dans les shells WSL, où les chemins Linux sont convertis en chemins Windows ; voir <a href="/docs/code/wsl/">WSL</a>.</p>
 <p>Avec le .zip portable, activez les commandes dans les Préférences à la page <b>Divers</b>, ou lancez <code>notepadex.exe</code> avec son chemin complet.</p>
 </div><!-- /panel -->
 <div data-os="mac">
-<p>Déplacez NotepadEX dans le dossier Applications, puis activez <b>Install the notepadex and nex commands</b> dans les Préférences à la page <b>Divers</b>. Cela place <code>notepadex</code>, et <code>nex</code> en abrégé, dans <code>/usr/local/bin</code>, où Terminal les trouve ; macOS peut demander un mot de passe d’administrateur. Le même réglage les retire.</p>
+<p>Déplacez NotepadEX dans le dossier Applications, puis activez <b>Installer les commandes notepadex et nex</b> dans les Préférences à la page <b>Divers</b>. Cela place <code>notepadex</code>, et <code>nex</code> en abrégé, dans <code>/usr/local/bin</code>, où Terminal les trouve ; macOS peut demander un mot de passe d’administrateur. Le même réglage les retire.</p>
 <p>Dans la version 0.6.14 et les précédentes, le réglage est grisé sur Mac. Ajoutez alors un nom court à votre profil de shell :</p>
 <pre><code>alias notepadex='/Applications/NotepadEX.app/Contents/MacOS/notepadex'
 alias nex=notepadex</code></pre>
@@ -21,7 +21,7 @@ alias nex=notepadex</code></pre>
 </div><!-- /panel -->
 <div data-os="linux">
 <p>Le .deb installe <code>/usr/bin/notepadex</code>, et <code>nex</code> en abrégé sauf si un autre programme (nvi en a un) utilise ce nom.</p>
-<p>Avec l’AppImage ou le .tar.gz, activez <b>Install the notepadex and nex commands</b> dans les Préférences à la page <b>Divers</b>. Cela place les deux commandes dans <code>~/.local/bin</code> si votre <code>PATH</code> contient ce dossier, sinon dans <code>/usr/local/bin</code>, ce qui demande un mot de passe d’administrateur. Le même réglage les retire. Après avoir déplacé ou renommé le fichier, réactivez le réglage.</p>
+<p>Avec l’AppImage ou le .tar.gz, activez <b>Installer les commandes notepadex et nex</b> dans les Préférences à la page <b>Divers</b>. Cela place les deux commandes dans <code>~/.local/bin</code> si votre <code>PATH</code> contient ce dossier, sinon dans <code>/usr/local/bin</code>, ce qui demande un mot de passe d’administrateur. Le même réglage les retire. Après avoir déplacé ou renommé le fichier, réactivez le réglage.</p>
 <p>Dans les versions où le réglage est grisé, liez plutôt le fichier dans un dossier de votre <code>PATH</code>, par exemple <code>ln -s "$PWD/notepadex" ~/.local/bin/notepadex</code>.</p>
 <p><kbd data-fixed="">Ctrl+C</kbd> dans le terminal ferme un NotepadEX qui y a été lancé. Vous pouvez réutiliser le terminal aussitôt : NotepadEX stocke sa session en arrière-plan, et sa fenêtre demande pour les documents non enregistrés s’ils ne sont pas gardés dans la session. Il se ferme de même quand vous fermez le terminal.</p>
 </div><!-- /panel -->

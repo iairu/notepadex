@@ -19,14 +19,28 @@ description: NotepadEX współpracuje z czytnikami ekranu (Narrator, NVDA, JAWS,
 <p>Czytnik ekranu dostaje cały dokument, a nie tylko to, co na ekranie: czyta dalej przez cały plik oraz po znakach, słowach, liniach lub akapitach własnymi klawiszami.</p>
 <ul>
 <li><kbd>Alt+Page Down</kbd> przechodzi do następnego nagłówka lub funkcji, a <kbd>Alt+Page Up</kbd> do poprzedniego, i odczytywane są ich nazwa i linia. Działa to w każdym dokumencie z <a href="/docs/code/outline-and-breadcrumbs/">konspektem</a>, z czytnikiem ekranu lub bez.</li>
+<li>Gdy kursor zatrzyma się na linii, odczytywane są jej błędy, literówki, punkt przerwania i zakładka oraz to, że została zmieniona. Zobacz <a href="#line">Błędy i zmiany</a>.</li>
 <li>W aplikacji webowej nagłówki i funkcje są też nagłówkami strony, dla własnych klawiszy nagłówków czytnika ekranu. Aktywowanie linii ustawia tam kursor.</li>
 <li>Z bardzo długiego dokumentu (200 000 linii; 50 000 w aplikacji webowej) czytnik ekranu dostaje fragment wokół kursora, który przesuwa się razem z nim.</li>
 </ul>
+
+<h2 id="tables-pdfs-boards">Tabele, pliki PDF i tablice</h2>
+<ul>
+<li><a href="/docs/files/csv-tables/">Tabela</a> jest siatką. Komórka, do której przechodzisz, jest odczytywana z nagłówkiem kolumny i swoim miejscem: „12.50, Price, B3”.</li>
+<li><a href="/docs/files/image-and-pdf-viewers/#pdf">PDF</a> to jeden tekst do czytania, strona po stronie i kolumna po kolumnie, z nagłówkiem dla każdej strony. <kbd>Ctrl+F7</kbd> włącza i wyłącza kursor tekstowy: strzałki przechodzą wtedy przez tekst stron, a z klawiszem <kbd>Shift</kbd> go zaznaczają. Strona, która jest tylko obrazem, informuje, że nie ma tekstu.</li>
+<li><a href="/docs/notes/canvas/">Tablica</a>, a także diagram UMLet, draw.io lub Excalidraw, to lista kształtów, każdy z tym, dokąd prowadzi i skąd coś do niego prowadzi, a potem lista połączeń. <kbd>Alt+Page Down</kbd> i <kbd>Alt+Page Up</kbd> zaznaczają następny i poprzedni element i pokazują go na ekranie, z czytnikiem ekranu lub bez niego.</li>
+</ul>
+
+<h2 id="line">Błędy i zmiany w linii</h2>
+<p>Niektóre rzeczy są w linii tylko narysowane: czerwona kreska pod błędem lub literówką i znaczniki na marginesie. Czytnik ekranu odczytuje je chwilę po tym, jak kursor znajdzie się w linii. Zmiana obejmująca kilka linii jest odczytywana raz, w miejscu, w którym do niej wchodzisz. Jeśli błąd pojawi się w linii, którą właśnie piszesz, zostanie odczytany, gdy zrobisz przerwę.</p>
+<p>W <b>Ustawienia &gt; Inne &gt; Linia pod kursorem</b> wybierasz, co jest odczytywane: <b>Błędy i ostrzeżenia</b>, <b>Pisownia i gramatyka</b>, <b>Zmienione linie</b>, <b>Punkty przerwania i zakładki</b>.</p>
+<p><b>Play a sound for them</b> dodaje krótki dźwięk dla każdego rodzaju i działa też bez czytnika ekranu: błąd opada, punkt przerwania się wznosi, literówka to dwa szybkie stuknięcia, a zmiana jedno. Jest wyłączone, dopóki tego nie włączysz, i milczy, gdy zaznaczono <b>Wycisz wszystkie dźwięki</b>.</p>
 
 <h2 id="keyboard">Klawiatura</h2>
 <ul>
 <li>Każde polecenie menu, każde ustawienie i każdy otwarty dokument są dostępne z <a href="/docs/customize/title-bar-and-palette/">palety poleceń</a> (<kbd>Ctrl+Shift+P</kbd>).</li>
 <li><kbd>F10</kbd> lub <kbd>Alt</kbd> z literą menu przenosi klawiaturę na pasek menu. Każde menu działa ze strzałkami i podkreślonymi literami; zobacz <a href="/docs/customize/preferences/#menu-bar">Pasek menu i klawiatura</a>.</li>
+<li><kbd>Tab</kbd> i <kbd>Shift</kbd>+<kbd>Tab</kbd> przechodzą przez elementy okna dialogowego w kolejności czytania, a linia pokazuje, który z nich ma klawiaturę. Lista to jeden przystanek: przez jej wiersze przechodzą strzałki.</li>
 <li><kbd>F6</kbd> przechodzi od tekstu kolejno do paneli, a pomarańczowa linia pokazuje, który z nich ma klawiaturę. Panele można dokować, zmieniać ich rozmiar i zamykać bez myszy; zobacz <a href="/docs/files/windows-and-tabs/#panels-by-keyboard">Panele z klawiatury</a>.</li>
 <li>Każdy skrót można zmienić w oknie <a href="/docs/customize/keyboard-shortcuts/">Skróty klawiszowe</a>.</li>
 </ul>
@@ -34,23 +48,24 @@ description: NotepadEX współpracuje z czytnikami ekranu (Narrator, NVDA, JAWS,
 <h2 id="seeing">Lepsza widoczność tekstu</h2>
 <ul>
 <li>Powiększaj tekst klawiszem <kbd>Ctrl</kbd> z kółkiem myszy lub przez <b>Widok &gt; Powiększenie</b>; <b>Przywróć domyślne</b> przywraca rozmiar.</li>
-<li>Powiększysz menu, karty, panele i okna dialogowe przez <b>Widok &gt; Interface Zoom</b> (<kbd>Ctrl+Alt+PageUp</kbd>), do 300%.</li>
-<li>NotepadEX przestrzega rozmiaru tekstu i ustawienia ograniczenia ruchu w systemie, zobacz <a href="#system">poniżej</a>.</li>
+<li>Powiększysz menu, karty, panele i okna dialogowe przez <b>Widok &gt; Powiększenie interfejsu</b> (<kbd>Ctrl+Alt+PageUp</kbd>), do 300%.</li>
+<li>NotepadEX przestrzega wysokiego kontrastu, rozmiaru tekstu i ustawienia ograniczenia ruchu w systemie, zobacz <a href="#system">poniżej</a>.</li>
 <li>Ustaw większą czcionkę w <b>Ustawienia &gt; Konfigurator stylów</b> (Global Styles, Global override) i większą czcionkę okien dialogowych na stronie <b>Ogólne</b> w ustawieniach.</li>
 <li>Poszerz kursor i zmień częstotliwość jego mrugania w <b>Ustawienia &gt; Edycja 1</b> oraz wyróżnij bieżącą linię tłem lub ramką.</li>
-<li>Wybierz tryb jasny lub ciemny albo własne kolory o wysokim kontraście na stronie <a href="/docs/customize/dark-mode-and-styles/">Tryb ciemny</a>.</li>
+<li>Wybierz tryb jasny lub ciemny albo własne kolory na stronie <a href="/docs/customize/dark-mode-and-styles/">Tryb ciemny</a>, a także <a href="/docs/customize/dark-mode-and-styles/#high-contrast">Wysoki kontrast</a> na tej samej stronie.</li>
 </ul>
 
 <h2 id="system">Co jest ustawione w Twoim systemie</h2>
-<p>NotepadEX przejmuje dwa ustawienia systemu, także gdy zmieniasz je podczas jego działania. Aby ustawić je tylko dla NotepadEX, odznacz je na stronie <b>Inne</b> w Ustawieniach.</p>
+<p>NotepadEX przejmuje trzy ustawienia systemu, także gdy zmieniasz je podczas jego działania. Aby ustawić je tylko dla NotepadEX, włącz lub wyłącz <b>Wysoki kontrast</b> na stronie <b>Tryb ciemny</b> w Ustawieniach i odznacz dwa pozostałe na stronie <b>Inne</b>.</p>
 <ul>
-<li><b>Follow the system's text size</b>: menu, panele, okna dialogowe i tekst dokumentów są o tyle większe, ile wskazuje system. <b>Widok &gt; Powiększenie</b> i <b>Widok &gt; Interface Zoom</b> liczą się dodatkowo. Jeśli widok był powiększony, zanim NotepadEX zaczął przestrzegać ustawień systemu, ta opcja jest odznaczona, aby nic nie powiększyło się dwa razy.</li>
-<li><b>Follow the system's reduced motion setting</b>: gdy system prosi o mniej ruchu, nic w NotepadEX nie porusza się samo, nawet jeśli <a href="/docs/customize/preferences/#animations">Disable all animations</a> jest odznaczone. Power Mode Effects i Pixel Cats nadal się poruszają, jeśli je włączysz.</li>
+<li><b>Wysoki kontrast</b>: gdy system prosi o większy kontrast, całe okno i kod przyjmują <a href="/docs/customize/dark-mode-and-styles/#high-contrast">kolory o wysokim kontraście</a>.</li>
+<li><b>Uwzględniaj systemowy rozmiar tekstu</b>: menu, panele, okna dialogowe i tekst dokumentów są o tyle większe, ile wskazuje system. <b>Widok &gt; Powiększenie</b> i <b>Widok &gt; Powiększenie interfejsu</b> liczą się dodatkowo. Jeśli widok był powiększony, zanim NotepadEX zaczął przestrzegać ustawień systemu, ta opcja jest odznaczona, aby nic nie powiększyło się dwa razy.</li>
+<li><b>Uwzględniaj systemowe ustawienie ograniczenia ruchu</b>: gdy system prosi o mniej ruchu, nic w NotepadEX nie porusza się samo, nawet jeśli <a href="/docs/customize/preferences/#animations">Disable all animations</a> jest odznaczone. Power Mode Effects i Pixel Cats nadal się poruszają, jeśli je włączysz.</li>
 </ul>
 <div class="os">
-<div data-os="windows" data-label="Windows"><p>Rozmiar tekstu znajdziesz w <b>Ustawienia &gt; Accessibility &gt; Text size</b>, a ruch to <b>Animation effects</b> w <b>Accessibility &gt; Visual effects</b>.</p></div><!-- /panel -->
-<div data-os="mac" data-label="macOS"><p>Ruch to <b>Reduce motion</b> w ustawieniach Dostępności. macOS nie podaje innym programom rozmiaru tekstu, więc użyj zamiast tego <b>Widok &gt; Interface Zoom</b> i <b>Widok &gt; Powiększenie</b>.</p></div><!-- /panel -->
-<div data-os="linux" data-label="Linux"><p>Ustawienie ruchu jest przestrzegane w GNOME, w KDE Plasma i na innych pulpitach, których portal ustawień je udostępnia. Rozmiar tekstu to skalowanie tekstu w GNOME (<b>Large Text</b>).</p></div><!-- /panel -->
-<div data-os="web" data-label="Aplikacja webowa"><p>Ruch to to, co przeglądarka przekazuje z systemu. Rozmiar tekstu to rozmiar czcionki w ustawieniach przeglądarki, a na iPhonie i iPadzie rozmiar tekstu systemu.</p></div><!-- /panel -->
+<div data-os="windows" data-label="Windows"><p>Kontrast znajdziesz w <b>Ustawienia &gt; Accessibility &gt; Contrast themes</b>, rozmiar tekstu w <b>Ustawienia &gt; Accessibility &gt; Rozmiar tekstu</b>, a ruch to <b>Animation effects</b> w <b>Accessibility &gt; Visual effects</b>.</p></div><!-- /panel -->
+<div data-os="mac" data-label="macOS"><p>Kontrast to <b>Increase contrast</b>, a ruch <b>Reduce motion</b> w ustawieniach Dostępności. macOS nie podaje innym programom rozmiaru tekstu, więc użyj zamiast tego <b>Widok &gt; Powiększenie interfejsu</b> i <b>Widok &gt; Powiększenie</b>.</p></div><!-- /panel -->
+<div data-os="linux" data-label="Linux"><p>Kontrast to <b>Wysoki kontrast</b> w GNOME lub na innym pulpicie, którego portal ustawień go udostępnia. Ustawienie ruchu jest przestrzegane w GNOME, w KDE Plasma i na innych pulpitach, których portal ustawień je udostępnia. Rozmiar tekstu to skalowanie tekstu w GNOME (<b>Large Text</b>).</p></div><!-- /panel -->
+<div data-os="web" data-label="Aplikacja webowa"><p>Kontrast i ruch to to, co przeglądarka przekazuje z systemu. Rozmiar tekstu to rozmiar czcionki w ustawieniach przeglądarki, a na iPhonie i iPadzie rozmiar tekstu systemu.</p></div><!-- /panel -->
 </div><!-- /os -->
 <p>Czegoś nie da się osiągnąć lub usłyszeć? <a href="{{newissue}}">Utwórz zgłoszenie</a>: problemy z dostępnością to błędy.</p>

@@ -18,10 +18,10 @@ description: NotepadEX kör språkservrar för komplettering, hovring, definitio
 <li>Övriga förekomster av symbolen vid markören markeras.</li>
 <li><a href="/docs/code/outline-and-breadcrumbs/">Funktionslistan, sökvägsraden (breadcrumbs)</a> och kodgrupperingen använder serverns bild av filen.</li>
 </ul>
-<p>38 språk har ingen server som går att installera, däribland Batch, AutoIt, Visual Basic, Tcl, NSIS, Inno Setup, SAS, PostScript, INI- och registerfiler. För dem har NotepadEX en egen motor, som visas som <b>built-in</b> i statusfältet. Den kompletterar och förklarar språkets namn, hittar definitioner och användningar, byter namn och markerar block utan slut, öppna strängar och hopp till etiketter som inte finns. Den kontrollerar också kontrollsummor i HEX-filer, radantal i patchar och tider i cron-tabeller. Den känner inte till typer. Stäng av den genom att ange <code>"built-in": { "enabled": false }</code> under <code>servers</code> i <code>lsp.json</code>.</p>
+<p>38 språk har ingen server som går att installera, däribland Batch, AutoIt, Visual Basic, Tcl, NSIS, Inno Setup, SAS, PostScript, INI- och registerfiler. För dem har NotepadEX en egen motor, som visas som <b>inbyggd</b> i statusfältet. Den kompletterar och förklarar språkets namn, hittar definitioner och användningar, byter namn och markerar block utan slut, öppna strängar och hopp till etiketter som inte finns. Den kontrollerar också kontrollsummor i HEX-filer, radantal i patchar och tider i cron-tabeller. Den känner inte till typer. Stäng av den genom att ange <code>"built-in": { "enabled": false }</code> under <code>servers</code> i <code>lsp.json</code>.</p>
 
 <h2>Kommandon</h2>
-<p>Resten finns i <b>Insticksprogram &gt; Language Server</b>, där Notepad++ har det som insticksprogram lägger till, och i kommandopaletten som <b>Language Server: …</b>.</p>
+<p>Resten finns i <b>Insticksprogram &gt; Språkserver</b>, där Notepad++ har det som insticksprogram lägger till, och i kommandopaletten som <b>Language Server: …</b>.</p>
 <table>
 <thead><tr><th>Kommando</th><th>Vad det gör</th></tr></thead>
 <tbody>
@@ -47,8 +47,8 @@ description: NotepadEX kör språkservrar för komplettering, hovring, definitio
 <p>När du öppnar en fil vars server inte finns på din dator frågar NotepadEX innan det installerar den. Statusfältet visar till exempel <b>Install taplo?</b> Klicka på det för att se servern, dess version och var den kommer ifrån, och välj:</p>
 <ul>
 <li><b>Installera</b> installerar den i bakgrunden och startar den när den är klar. Statusfältet visar förloppet.</li>
-<li><b>Not Now</b> frågar igen när du har startat om NotepadEX.</li>
-<li><b>Don't Ask Again</b> utelämnar servern, tills du väljer <b>Language Server: Install for This Language</b> i paletten.</li>
+<li><b>Inte nu</b> frågar igen när du har startat om NotepadEX.</li>
+<li><b>Fråga inte igen</b> utelämnar servern, tills du väljer <b>Språkserver: Installera för det här språket</b> i paletten.</li>
 </ul>
 <table>
 <thead><tr><th>Typ</th><th>Hur</th><th>Exempel</th></tr></thead>
@@ -60,12 +60,12 @@ description: NotepadEX kör språkservrar för komplettering, hovring, definitio
 </tbody>
 </table>
 <p>I en projektmapp frågar NotepadEX först om du <a href="/docs/files/workspace-and-projects/#trust">litar på mappen</a>, eftersom en server kör det som projektets filer säger åt den. I Linux och macOS öppnar en server <a href="/docs/files/workspace-and-projects/#program-access">projektet och sina egna filer</a>, inte resten av din hemmapp.</p>
-<p>Servrarna sparas i <code>lsp-servers</code> i inställningsmappen. En server som redan finns i din <code>PATH</code> går alltid före en nedladdad, så en version som du själv har installerat används. För att installera servrar utan att bli tillfrågad anger du <code>"auto_install": true</code> i <code>lsp.json</code> (nedan). Med <code>false</code> blir du aldrig tillfrågad, och <b>Language Server: Install for This Language</b> i paletten installerar en.</p>
+<p>Servrarna sparas i <code>lsp-servers</code> i inställningsmappen. En server som redan finns i din <code>PATH</code> går alltid före en nedladdad, så en version som du själv har installerat används. För att installera servrar utan att bli tillfrågad anger du <code>"auto_install": true</code> i <code>lsp.json</code> (nedan). Med <code>false</code> blir du aldrig tillfrågad, och <b>Språkserver: Installera för det här språket</b> i paletten installerar en.</p>
 <p>Varje NotepadEX-version installerar fasta versioner av servrarna, inte det som råkar vara nyast den dagen. För nedladdningar, npm- och Python-paket, Node.js och Java kontrollerar det också att filerna är exakt de förväntade och kör inte en fil som har ändrats. Nyare serverversioner kommer med nyare versioner av NotepadEX. Två verktyg är inte fasta: GitHub Copilots språkserver, som GitHub kräver ska vara ny, och det som Zed-tillägg laddar ner.</p>
 <p>Vissa servrar körs bredvid huvudservern: ESLint, Tailwind CSS och Biome bredvid TypeScript-servern, Ruff bredvid Pyright. ESLint, Tailwind CSS och Biome startar bara i projekt som har deras konfigurationsfil.</p>
 
 <h2>Inställningar: lsp.json</h2>
-<p><b>Insticksprogram &gt; Language Server &gt; Settings (lsp.json)</b>, eller <b>Language Server: Settings</b> i paletten, öppnar <code>lsp.json</code> i inställningsmappen. Där stänger du av servrar, ändrar deras kommandorad, skickar inställningar och lägger till servrar för andra språk:</p>
+<p><b>Insticksprogram &gt; Språkserver &gt; Inställningar (lsp.json)</b>, eller <b>Språkserver: Inställningar</b> i paletten, öppnar <code>lsp.json</code> i inställningsmappen. Där stänger du av servrar, ändrar deras kommandorad, skickar inställningar och lägger till servrar för andra språk:</p>
 <pre><code>{
   "format_on_save": true,
   "inlay_hints": true,
@@ -91,9 +91,9 @@ description: NotepadEX kör språkservrar för komplettering, hovring, definitio
 <p>Zed-tillägg kan också föra med sig språkservrar; se <a href="/docs/extensions/zed-extensions/">Zed-tillägg</a>.</p>
 
 <h2 id="python">Välj Python-miljö</h2>
-<p>För en Python-fil visar statusfältet miljön som projektet använder, till exempel <b>Python 3.12 (.venv)</b>. Klicka på det för att välja en annan. Listan har de virtuella miljöerna från venv, uv och Poetry och conda-miljöerna som hittats för projektet, och <b>System Python (PATH)</b>. Valet sparas för varje projekt.</p>
-<p>Tills du väljer en är det <b>Automatic</b>: en virtuell miljö i projektet går först, <code>.venv</code> och <code>venv</code> före andra. Den hittas i filens mapp eller en mapp ovanför, upp till den öppnade mappen eller repot (eller upp till tre mappar ovanför en fil som inte ligger i någondera), även om du skapar den medan projektet är öppet.</p>
-<p>För en miljö någon annanstans väljer du <b>Link Environment Folder...</b>, eller <b>Link Interpreter...</b> för ett Python-program. Den finns sedan i listan för alla projekt, tills du trycker på <b>Unlink</b>. <b>New Environment or Packages...</b> skapar en <a href="/docs/code/notebooks-and-repl/#packages">från en mall</a>.</p>
+<p>För en Python-fil visar statusfältet miljön som projektet använder, till exempel <b>Python 3.12 (.venv)</b>. Klicka på det för att välja en annan. Listan har de virtuella miljöerna från venv, uv och Poetry och conda-miljöerna som hittats för projektet, och <b>Systemets Python (PATH)</b>. Valet sparas för varje projekt.</p>
+<p>Tills du väljer en är det <b>Automatiskt</b>: en virtuell miljö i projektet går först, <code>.venv</code> och <code>venv</code> före andra. Den hittas i filens mapp eller en mapp ovanför, upp till den öppnade mappen eller repot (eller upp till tre mappar ovanför en fil som inte ligger i någondera), även om du skapar den medan projektet är öppet.</p>
+<p>För en miljö någon annanstans väljer du <b>Länka miljömapp...</b>, eller <b>Länka tolk...</b> för ett Python-program. Den finns sedan i listan för alla projekt, tills du trycker på <b>Ta bort länk</b>. <b>Ny miljö eller paket...</b> skapar en <a href="/docs/code/notebooks-and-repl/#packages">från en mall</a>.</p>
 <p>Språkservrar, uppgifter, tester, felsökaren, nya terminaler och <a href="/docs/code/notebooks-and-repl/#python-environment">anteckningsböcker</a> använder miljön.</p>
 <p>Pyright, basedpyright, pylsp och Ruff startar med den miljön, och <a href="/docs/code/tasks/">uppgifter</a> och nya <a href="/docs/code/terminal/">terminaler</a> körs med den aktiverad. Detta finns bara i skrivbordsprogrammet.</p>
 
@@ -108,7 +108,7 @@ description: NotepadEX kör språkservrar för komplettering, hovring, definitio
 <tr><td>Java</td><td>JDK:er från SDKMAN!, IntelliJ IDEA, Gradle, asdf, mise, Homebrew, systemets mappar och <code>JAVA_HOME</code></td><td><code>.java-version</code>, <code>.sdkmanrc</code></td></tr>
 </tbody>
 </table>
-<p>Med <b>Automatic</b> får ett projekt den version som en sådan fil begär, även från <code>.tool-versions</code> eller <code>mise.toml</code>, och annars systemets. När versionen inte är installerad säger listan det; NotepadEX installerar ingen. När du har installerat en version eller ändrat en sådan fil väljer du <b>Refresh Versions</b> i listan.</p>
+<p>Med <b>Automatiskt</b> får ett projekt den version som en sådan fil begär, även från <code>.tool-versions</code> eller <code>mise.toml</code>, och annars systemets. När versionen inte är installerad säger listan det; NotepadEX installerar ingen. När du har installerat en version eller ändrat en sådan fil väljer du <b>Uppdatera versioner</b> i listan.</p>
 <p>Projektets <a href="/docs/code/tasks/">uppgifter</a>, <a href="/docs/code/test-explorer/">tester</a>, <a href="/docs/code/debugger/">felsökare</a>, formaterare och nya <a href="/docs/code/terminal/">terminaler</a> använder versionen. Det gör även rust-analyzer och gopls, och Eclipse JDT LS kontrollerar din kod mot den JDK:n. Servrarna för JavaScript och TypeScript fortsätter att köras på en egen Node.js. En terminal som redan är öppen behåller sin version, och skalets startfiler kan fortfarande ändra den.</p>
 <p>Detta gäller filer på den här datorn, i skrivbordsprogrammet. I WSL, över SSH och i utvecklingscontainrar används versionen som är installerad där.</p>
 
@@ -117,8 +117,8 @@ description: NotepadEX kör språkservrar för komplettering, hovring, definitio
 <p>Den startar igen av sig själv när du återvänder till en av dess filer och läser projektet på nytt, som när du först öppnade filen. Ändra tiden genom att ange <code>"rest_after"</code> i <code>lsp.json</code> till ett annat antal minuter, eller till <code>0</code> för att låta servrarna fortsätta köra.</p>
 
 <h2 id="memory">När en server använder för mycket minne</h2>
-<p>NotepadEX stoppar en server som använder mer än halva datorns minne, innan den gör allt annat långsamt, och talar om det för dig. Servern startar en gång av sig själv. Händer samma sak inom en timme förblir den stoppad tills du väljer <b>Language Server: Restart</b>.</p>
-<p><b>Arkiv &gt; Helper Programs</b> visar hur mycket minne och processortid varje språkserver, agent och MCP-server använder. Du kan stoppa eller starta om dem där och välja en annan gräns eller ingen. Agenter får använda mer än gränsen på grund av byggena de kör, men när datorn nästan är slut på minne och <a href="/docs/files/windows-and-tabs/#sleeping-tabs">det NotepadEX själv frigör</a> inte räcker stoppas det största programmet, även agenter. Servrar på en annan dator, i en container eller i WSL mäts inte.</p>
+<p>NotepadEX stoppar en server som använder mer än halva datorns minne, innan den gör allt annat långsamt, och talar om det för dig. Servern startar en gång av sig själv. Händer samma sak inom en timme förblir den stoppad tills du väljer <b>Språkserver: Starta om</b>.</p>
+<p><b>Arkiv &gt; Hjälpprogram</b> visar hur mycket minne och processortid varje språkserver, agent och MCP-server använder. Du kan stoppa eller starta om dem där och välja en annan gräns eller ingen. Agenter får använda mer än gränsen på grund av byggena de kör, men när datorn nästan är slut på minne och <a href="/docs/files/windows-and-tabs/#sleeping-tabs">det NotepadEX själv frigör</a> inte räcker stoppas det största programmet, även agenter. Servrar på en annan dator, i en container eller i WSL mäts inte.</p>
 
 <h2>Plattformsanteckningar</h2>
 <div class="os">
@@ -137,7 +137,7 @@ description: NotepadEX kör språkservrar för komplettering, hovring, definitio
 
 <h2>När något inte fungerar</h2>
 <ul>
-<li>Statusfältet visar serverns namn och tillstånd. Står det att en server inte är installerad följer du tipset, eller kör <b>Language Server: Install for This Language</b>.</li>
+<li>Statusfältet visar serverns namn och tillstånd. Står det att en server inte är installerad följer du tipset, eller kör <b>Språkserver: Installera för det här språket</b>.</li>
 <li>Många servrar behöver projektets rot för att fungera bra: öppna projektmappen med <b>Arkiv &gt; Öppna mapp som arbetsyta</b>, eller låt filen ligga kvar i sitt git-repo.</li>
-<li><b>Language Server: Restart</b> i paletten startar om filens servrar.</li>
+<li><b>Språkserver: Starta om</b> i paletten startar om filens servrar.</li>
 </ul>

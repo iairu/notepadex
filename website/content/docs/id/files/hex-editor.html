@@ -3,7 +3,7 @@ title: Editor heksa
 seo: Sunting berkas sebagai byte heksa
 description: Lihat dan ubah byte berkas dalam heksa atau biner di NotepadEX, cari byte, bandingkan dua berkas byte demi byte, dan isikan pola.
 -->
-<p>NotepadEX memiliki plugin HEX-Editor milik Notepad++ secara bawaan. <b>Plugin &gt; HEX-Editor &gt; View in HEX</b> (<kbd>Ctrl+Alt+Shift+H</kbd>) menampilkan byte dokumen sebagai ganti teksnya, dan perintah yang sama mengembalikannya.</p>
+<p>NotepadEX memiliki plugin HEX-Editor milik Notepad++ secara bawaan. <b>Plugin &gt; HEX-Editor &gt; Lihat dalam HEKS</b> (<kbd>Ctrl+Alt+Shift+H</kbd>) menampilkan byte dokumen sebagai ganti teksnya, dan perintah yang sama mengembalikannya.</p>
 <figure><img src="/docs-img/hex-editor.webp" alt="Berkas PNG di editor heksa: offset di kiri, byte di tengah, dan karakter di kanan"><figcaption>Byte dari sebuah berkas PNG.</figcaption></figure>
 <p>Setiap baris punya alamat, byte dalam heksa, dan byte sebagai karakter.</p>
 
@@ -16,15 +16,15 @@ description: Lihat dan ubah byte berkas dalam heksa atau biner di NotepadEX, car
 <p>Byte yang tampil adalah byte yang disimpan untuk dokumen, dalam pengodeannya. Bila sebuah perubahan menghasilkan byte yang tidak bisa ditampung pengodean itu, dokumen menjadi ANSI, yang menampung semua byte.</p>
 
 <h2>Mencari dan menuju</h2>
-<p><kbd>Ctrl+F</kbd> mencari byte, seperti <code>4D 5A</code>, atau teks. <kbd>F3</kbd> dan <kbd>Shift+F3</kbd> melanjutkan. <b>Go to Offset...</b> menerima angka seperti <code>26</code>, <code>0x1A</code>, atau <code>1Ah</code>.</p>
+<p><kbd>Ctrl+F</kbd> mencari byte, seperti <code>4D 5A</code>, atau teks. <kbd>F3</kbd> dan <kbd>Shift+F3</kbd> melanjutkan. <b>Pergi ke Ofset...</b> menerima angka seperti <code>26</code>, <code>0x1A</code>, atau <code>1Ah</code>.</p>
 
 <h2>Perintah lain</h2>
 <table>
 <thead><tr><th>Perintah</th><th>Fungsinya</th></tr></thead>
 <tbody>
-<tr><td><b>Compare HEX</b></td><td>Menandai byte yang berbeda dari berkas di tampilan lain</td></tr>
-<tr><td><b>Insert Columns...</b></td><td>Menyisipkan pola byte di karet, berulang</td></tr>
-<tr><td><b>Pattern Replace</b></td><td>Mengisi byte terpilih dengan pola berulang</td></tr>
-<tr><td><b>Options</b></td><td>Kolom, kelompok 8 sampai 64 bit, biner, little atau big endian, huruf kapital, dan jenis berkas yang dibuka dalam heksa</td></tr>
+<tr><td><b>Bandingkan HEKS</b></td><td>Menandai byte yang berbeda dari berkas di tampilan lain</td></tr>
+<tr><td><b>Sisipkan Kolom...</b></td><td>Menyisipkan pola byte di karet, berulang</td></tr>
+<tr><td><b>Ganti dengan Pola</b></td><td>Mengisi byte terpilih dengan pola berulang</td></tr>
+<tr><td><b>Opsi</b></td><td>Kolom, kelompok 8 sampai 64 bit, biner, little atau big endian, huruf kapital, dan jenis berkas yang dibuka dalam heksa</td></tr>
 </tbody>
 </table>

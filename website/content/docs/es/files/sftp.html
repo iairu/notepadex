@@ -9,26 +9,26 @@ description: Explora un servidor por SSH, abre sus archivos y guárdalos en su s
 
 <h2>Abrir un archivo</h2>
 <ol>
-<li>Elige <b>Archivo &gt; Open from Server (SFTP)...</b> (o <b>File: Open from Server</b> en la paleta de comandos).</li>
-<li>Escribe el servidor: <code>user@host</code>, <code>user@host:port</code> o el nombre de un <code>Host</code> de tu <code>~/.ssh/config</code>. Haz clic en <b>Connect</b>.</li>
+<li>Elige <b>Archivo &gt; Abrir desde servidor (SFTP)...</b> (o <b>File: Open from Server</b> en la paleta de comandos).</li>
+<li>Escribe el servidor: <code>user@host</code>, <code>user@host:port</code> o el nombre de un <code>Host</code> de tu <code>~/.ssh/config</code>. Haz clic en <b>Conectar</b>.</li>
 <li>Recorre las carpetas (doble clic para entrar en una, ⬆ para subir, o escribe una ruta) y haz doble clic en un archivo para abrirlo.</li>
 </ol>
 <p>La línea de comandos también admite URL: <code>notepadex sftp://me@example.com/etc/nginx/nginx.conf</code>. <code>sftp://host/~/notes.txt</code> es un archivo de tu carpeta personal.</p>
-<p>La barra de título de la pestaña muestra la dirección <code>sftp://</code> del archivo. Los servidores que has usado, y la última carpeta de cada uno, aparecen en <b>Recent</b>.</p>
+<p>La barra de título de la pestaña muestra la dirección <code>sftp://</code> del archivo. Los servidores que has usado, y la última carpeta de cada uno, aparecen en <b>Recientes</b>.</p>
 
 <h2>Guardar</h2>
 <ul>
 <li><b>Guardar</b> (Ctrl+S) escribe el archivo de vuelta en el servidor. El archivo conserva su propietario y sus permisos.</li>
 <li>Cuando alguien ha cambiado el archivo en el servidor desde que lo abriste, NotepadEX pregunta antes de sobrescribir su versión.</li>
 <li>Cuando no se puede llegar al servidor, recibes un mensaje y el documento sigue modificado: guarda otra vez para reintentar.</li>
-<li><b>Archivo &gt; Save to Server (SFTP)...</b> guarda el documento actual (también uno nuevo) en una carpeta de un servidor.</li>
+<li><b>Archivo &gt; Guardar en servidor (SFTP)...</b> guarda el documento actual (también uno nuevo) en una carpeta de un servidor.</li>
 </ul>
 
 <h2>Iniciar sesión</h2>
 <p>NotepadEX usa el programa <code>ssh</code> de tu sistema (OpenSSH, que viene con Windows 10 y posteriores, macOS y Linux), así que tus claves, el agente SSH, <code>~/.ssh/config</code> (alias de host, usuarios, puertos, hosts de salto) y <code>known_hosts</code> funcionan como en un terminal.</p>
 <ul>
-<li><b>Las claves y el agente</b> se prueban primero. Si necesitas una contraseña, o la frase de paso de una clave que no está en el agente, escríbela en el cuadro <b>Password</b> y vuelve a conectar. Se conserva en memoria hasta que salgas de NotepadEX, nunca en disco. Las contraseñas requieren OpenSSH 8.4 o posterior (Windows 11, macOS y Linux actuales); con uno más antiguo, usa una clave.</li>
-<li id="host-key"><b>NotepadEX pregunta antes de confiar en un servidor nuevo.</b> En la primera conexión muestra la huella de la clave de host del servidor. Compárala con la de tu proveedor o administrador y haz clic en <b>Trust and Connect</b>, que añade la clave a <code>known_hosts</code>, o en <b>Don't Connect</b>. Tu contraseña no se envía antes de que respondas. Las carpetas remotas, git, los dev containers y las bases de datos a las que se llega por SSH preguntan igual, y un terminal pregunta en el terminal.</li>
+<li><b>Las claves y el agente</b> se prueban primero. Si necesitas una contraseña, o la frase de paso de una clave que no está en el agente, escríbela en el cuadro <b>Contraseña</b> y vuelve a conectar. Se conserva en memoria hasta que salgas de NotepadEX, nunca en disco. Las contraseñas requieren OpenSSH 8.4 o posterior (Windows 11, macOS y Linux actuales); con uno más antiguo, usa una clave.</li>
+<li id="host-key"><b>NotepadEX pregunta antes de confiar en un servidor nuevo.</b> En la primera conexión muestra la huella de la clave de host del servidor. Compárala con la de tu proveedor o administrador y haz clic en <b>Confiar y conectar</b>, que añade la clave a <code>known_hosts</code>, o en <b>No conectar</b>. Tu contraseña no se envía antes de que respondas. Las carpetas remotas, git, los dev containers y las bases de datos a las que se llega por SSH preguntan igual, y un terminal pregunta en el terminal.</li>
 <li>Si más tarde cambia la clave de un servidor, NotepadEX se niega a conectar, como hace <code>ssh</code>.</li>
 <li>La pregunta requiere OpenSSH 8.4 o posterior. Con uno más antiguo, conecta una vez con <code>ssh</code> en un terminal para aceptar la clave.</li>
 <li>En Windows, si no se encuentra <code>ssh</code>, instálalo en Configuración &gt; Sistema &gt; Características opcionales &gt; Cliente OpenSSH.</li>
@@ -38,7 +38,7 @@ description: Explora un servidor por SSH, abre sus archivos y guárdalos en su s
 <p>Un archivo abierto es una copia en tu equipo, en la carpeta de caché de NotepadEX (<code>%LOCALAPPDATA%\NotepadEX\sftp</code> en Windows, <code>~/Library/Caches/NotepadEX/sftp</code> en macOS, <code>~/.cache/notepadex/sftp</code> en Linux). Todo lo que funciona con archivos funciona con ella: sesiones, archivos recientes, resaltado de sintaxis. Al guardar se escribe la copia y luego se envía al servidor. Si se ha vaciado la caché, un archivo de tu última sesión se vuelve a traer del servidor. Se pueden abrir archivos de cualquier tamaño: mientras llega uno grande se muestra su progreso con un botón Cancel, y no se vuelve a traer hasta que cambie en el servidor.</p>
 
 <h2 id="shared-connection">Trabajar en una carpeta de un servidor</h2>
-<p>Git y los comandos de archivos de una carpeta abierta con <b>Archivo &gt; Open Remote Folder (SSH)</b> comparten una conexión, así que no inician sesión en el servidor cada vez. Cuanto más lejos está el servidor, más tiempo se ahorra.</p>
+<p>Git y los comandos de archivos de una carpeta abierta con <b>Archivo &gt; Abrir carpeta remota (SSH)</b> comparten una conexión, así que no inician sesión en el servidor cada vez. Cuanto más lejos está el servidor, más tiempo se ahorra.</p>
 <ul>
 <li><b>Los cambios del servidor aparecen solos.</b> Cuando otro programa crea, cambia o borra archivos allí, el Explorer y el panel Git se actualizan tras unos segundos. En carpetas muy grandes tarda más. Los cambios dentro de <code>node_modules</code>, en otros discos montados en la carpeta y en dev containers tardan más en mostrarse.</li>
 <li><b>Una conexión perdida se restablece</b>, por ejemplo después de que tu portátil haya estado en suspensión. Si se cortó mientras se cambiaba algo en el servidor, como un commit, NotepadEX te avisa y no lo repite: comprueba si se hizo.</li>

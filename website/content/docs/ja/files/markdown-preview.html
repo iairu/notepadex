@@ -3,13 +3,13 @@ title: Markdown プレビュー
 seo: NotepadEX の Markdown ライブプレビュー
 description: NotepadEX で 表示 > Markdown Preview をオンにすると、入力に合わせて Markdown がエディターの横に描画されます。表、コード、チェックできるタスクリストにも対応しています。
 -->
-<p><b>表示 &gt; Markdown Preview</b> は、編集中の Markdown 文書を描画した結果を横のパネルに表示し、入力に合わせて更新します。Zed や VS Code と同じ使い方です。</p>
+<p><b>表示 &gt; Markdownプレビュー</b> は、編集中の Markdown 文書を描画した結果を横のパネルに表示し、入力に合わせて更新します。Zed や VS Code と同じ使い方です。</p>
 <figure><img src="/docs-img/markdown-preview.webp" alt="エディターにタスクリストと表を含む Markdown 文書があり、右側のパネルにその描画プレビューが表示されている"><figcaption>Markdown 文書とそのライブプレビュー。</figcaption></figure>
 
 <h2>プレビューを表示する</h2>
 <ol class="steps" data-howto="NotepadEX で Markdown 文書をプレビューする">
 <li>Markdown ファイル（<code>.md</code>）を開きます。</li>
-<li><b>表示 &gt; Markdown Preview</b> を選ぶか、<a href="/docs/customize/title-bar-and-palette/">コマンドパレット</a>（<kbd>Ctrl+Shift+P</kbd>）から <b>View: Markdown Preview</b> を実行します。</li>
+<li><b>表示 &gt; Markdownプレビュー</b> を選ぶか、<a href="/docs/customize/title-bar-and-palette/">コマンドパレット</a>（<kbd>Ctrl+Shift+P</kbd>）から <b>表示: Markdownプレビュー</b> を実行します。</li>
 <li>プレビューは、アクティブな Markdown 文書に追従します。もう一度同じコマンドを選ぶと閉じます。</li>
 </ol>
 <p>プレビューは、見出し、一覧、表、タスクリスト、コードブロック、引用、リンクを表示します。<a href="/docs/notes/live-markdown/">Markdown ライブ編集</a>と同じものも表示します。色付きの <code>&gt; [!warning] Title</code> などのコールアウト、<code>==highlighted==</code> のテキスト、<code>&lt;u&gt;</code>、<code>&lt;sup&gt;</code>、<code>&lt;sub&gt;</code>、<code>&lt;kbd&gt;</code>、<code>#tags</code>、クリックするとノートが開く <code>[[note links]]</code> です。拡張子か、言語を Markdown にした場合に Markdown ファイルとみなします。</p>
@@ -17,10 +17,10 @@ description: NotepadEX で 表示 > Markdown Preview をオンにすると、入
 <h2 id="web-pictures">Web やネットワークサーバーの画像</h2>
 <p>Web 上の画像は、文書を開いたことをそのサイトに伝えます。ネットワークサーバー（<code>\\server\share</code>）上の画像は、Windows にログイン情報を送らせる可能性があります。そのためどちらも自動では読み込みません。代わりに、ウィンドウ下部のバーにサイトとサーバーの名前を表示します。</p>
 <ul>
-<li><b>Show</b> は、NotepadEX を閉じるまで、これらのサイトの Web 画像を読み込みます。</li>
-<li><b>Always Show</b> は、以後すべての Web 画像を読み込みます。元に戻すには、<b>環境設定 &gt; クラウド、ハイパーリンク</b> の <b>Show web pictures without asking</b> をオフにします。</li>
-<li>ネットワークサーバーの <b>Show...</b> は、まず<a href="/docs/files/sessions-and-backup/#network-paths">ネットワークパスの警告</a>を表示します。</li>
-<li><b>Not Now</b> は、NotepadEX を閉じるまで、これらのサイトやサーバーのバーを隠します。</li>
+<li><b>表示</b> は、NotepadEX を閉じるまで、これらのサイトの Web 画像を読み込みます。</li>
+<li><b>常に表示</b> は、以後すべての Web 画像を読み込みます。元に戻すには、<b>環境設定 &gt; クラウド、ハイパーリンク</b> の <b>Web上の画像を確認なしで表示する</b> をオフにします。</li>
+<li>ネットワークサーバーの <b>表示...</b> は、まず<a href="/docs/files/sessions-and-backup/#network-paths">ネットワークパスの警告</a>を表示します。</li>
+<li><b>後で</b> は、NotepadEX を閉じるまで、これらのサイトやサーバーのバーを隠します。</li>
 </ul>
 <p>コンピューター上のファイル内の画像と、文書を開いたサーバー上の画像は、これまでどおり表示されます。<a href="/docs/notes/live-markdown/">Markdown ライブ編集</a>、ノート内の録音、キャンバス、図、プルリクエストとイシュー、AI の回答も同様です。書き出しでは、許可していないものは除かれ、一覧表示されます。</p>
 

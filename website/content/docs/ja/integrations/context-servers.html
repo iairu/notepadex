@@ -9,15 +9,15 @@ description: Zed 拡張機能の MCP サーバーや独自のサーバーを Zed
 
 <h2 id="use">コンテキストサーバーを使う</h2>
 <ol class="steps" data-howto="NotepadEX で MCP コンテキストサーバーのツールを呼び出す">
-<li><b>Zed Extensions &gt; Context Servers...</b> を選びます。有効な拡張機能と自分の設定にあるサーバーが一覧表示されます。</li>
-<li>サーバーの横の <b>Start</b> をクリックします。起動すると、その <b>Tools</b>、<b>Prompts</b>、<b>Resources</b> がそれぞれの数とともに表示されます。</li>
-<li>ツールを選び、<b>Arguments (JSON):</b> を入力して <b>Call Tool</b> をクリックします。プロンプトの場合は引数を入力して <b>Get Prompt</b> を、リソースの場合は <b>Read Resource</b> をクリックします。</li>
-<li>結果の扱いとして <b>Insert at Caret</b> または <b>Open in New Tab</b> を選びます。</li>
+<li><b>Zed 拡張機能 &gt; コンテキストサーバー...</b> を選びます。有効な拡張機能と自分の設定にあるサーバーが一覧表示されます。</li>
+<li>サーバーの横の <b>始点</b> をクリックします。起動すると、その <b>Tools</b>、<b>Prompts</b>、<b>Resources</b> がそれぞれの数とともに表示されます。</li>
+<li>ツールを選び、<b>Arguments (JSON):</b> を入力して <b>ツールを呼び出す</b> をクリックします。プロンプトの場合は引数を入力して <b>プロンプトを取得</b> を、リソースの場合は <b>リソースを読み取る</b> をクリックします。</li>
+<li>結果の扱いとして <b>カーソル位置に挿入</b> または <b>新しいタブで開く</b> を選びます。</li>
 </ol>
-<p><b>Stop</b> でサーバーを終了します。API キーなどの設定が必要なサーバーの場合、ウィンドウの <b>Setting it up</b> にその内容が表示されます。</p>
+<p><b>停止</b> でサーバーを終了します。API キーなどの設定が必要なサーバーの場合、ウィンドウの <b>設定方法</b> にその内容が表示されます。</p>
 
 <h2 id="settings">設定と独自のサーバー</h2>
-<p><b>Zed Extensions &gt; Extension Settings</b> で、Zed の設定と同じ形式の <code>extension-settings.json</code> が開きます。その <code>context_servers</code> セクションには拡張機能のサーバーの設定を書きます。また、独自のサーバーを追加することもできます。プログラムとして実行できる MCP サーバーならどれでもかまいません。</p>
+<p><b>Zed 拡張機能 &gt; 拡張機能の設定</b> で、Zed の設定と同じ形式の <code>extension-settings.json</code> が開きます。その <code>context_servers</code> セクションには拡張機能のサーバーの設定を書きます。また、独自のサーバーを追加することもできます。プログラムとして実行できる MCP サーバーならどれでもかまいません。</p>
 <pre><code>{
   "context_servers": {
     // settings for an extension's server

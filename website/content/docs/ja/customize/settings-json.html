@@ -5,7 +5,7 @@ description: Zed と同じ形式の settings.json ファイルで、NotepadEX �
 -->
 <p><b>設定 &gt; 環境設定</b> には Notepad++ の設定があります。それに加えて、NotepadEX は Zed 形式の <code>settings.json</code> を読み込みます。環境設定と表示メニューでできることのすべて、そこに置き場のない設定、1 つの言語だけの設定を指定できます。</p>
 <figure><img src="/docs-img/settings-json.webp" alt="新しい settings.json: ファイルの用途を説明するコメントと、すべてのファイルや個別の言語向けに有効にする設定"><figcaption>NotepadEX が作成する settings.json には、有効にできる設定が列挙されています。</figcaption></figure>
-<p>環境設定ウィンドウ下部の <b>Edit settings.json...</b> で開きます。初回はコメント付きのテンプレートから作成されます。プロジェクトは、ルートフォルダーに独自の <code>.zed/settings.json</code> を持てます。</p>
+<p>環境設定ウィンドウ下部の <b>settings.json を編集...</b> で開きます。初回はコメント付きのテンプレートから作成されます。プロジェクトは、ルートフォルダーに独自の <code>.zed/settings.json</code> を持てます。</p>
 <pre><code>{
   "tab_size": 4,
   "show_whitespaces": "none",
@@ -51,7 +51,7 @@ description: Zed と同じ形式の settings.json ファイルで、NotepadEX �
   "dark_mode": { "mode": "system", "tone": "blue" },
   "view": { "minimap": true, "zoom": 2 }
 }</code></pre>
-<p>環境設定ウィンドウ下部の <b>All settings</b> をクリックすると、各設定の働き、指定できる値、現在の値とともに、すべてを新しいタブに一覧表示します。必要なものを <code>settings.json</code> にコピーしてください。</p>
+<p>環境設定ウィンドウ下部の <b>すべての設定</b> をクリックすると、各設定の働き、指定できる値、現在の値とともに、すべてを新しいタブに一覧表示します。必要なものを <code>settings.json</code> にコピーしてください。</p>
 <ul>
 <li>ファイル内の指定は環境設定より優先されます。こうした設定を環境設定やメニューで変更すると、NotepadEX は新しい値をファイルに書き込み、コメントはそのまま残します。</li>
 <li>設定をファイルから削除すると、以前の値が再び適用されます。</li>

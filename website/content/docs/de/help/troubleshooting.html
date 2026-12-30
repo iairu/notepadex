@@ -15,34 +15,34 @@ description: Lösungen für häufige Probleme: erster Start, Fenster öffnet sic
 
 <h2 id="window">Das Fenster erscheint nicht oder sieht falsch aus</h2>
 <ul>
-<li id="graphics">NotepadEX zeichnet mit OpenGL. Unter Windows ohne funktionierenden OpenGL-Treiber, etwa auf einem Remotedesktop, in einer virtuellen Maschine oder mit altem Treiber, nimmt es stattdessen DirectX 12, notfalls ohne Grafikkarte. <b>? &gt; Debug-Info</b> zeigt hinter <b>Graphics</b>, was es verwendet.</li>
+<li id="graphics">NotepadEX zeichnet mit OpenGL. Unter Windows ohne funktionierenden OpenGL-Treiber, etwa auf einem Remotedesktop, in einer virtuellen Maschine oder mit altem Treiber, nimmt es stattdessen DirectX 12, notfalls ohne Grafikkarte. <b>? &gt; Debug-Info</b> zeigt hinter <b>Grafik</b>, was es verwendet.</li>
 <li>Öffnet sich das Fenster unter Windows, sieht aber falsch aus, schließen Sie NotepadEX und starten es mit <code>notepadex -graphics=directx</code> oder mit <code>notepadex -graphics=software</code>, um ohne Grafikkarte zu zeichnen, was langsamer ist. Um immer mit einer anderen Methode oder Grafikkarte zu zeichnen, auch unter Linux, wählen Sie sie unter <a href="/docs/customize/preferences/#graphics">Optionen &gt; Graphics</a>. Funktioniert NotepadEX mit Ihrer Wahl nicht, kehrt es von selbst zurück.</li>
 <li id="rendering-mode">Sehen die Buchstaben unter Windows falsch oder zu dünn aus, probieren Sie unter <b>Optionen &gt; Diverses</b> einen anderen <b>Rendering-Modus</b>: GDI, DirectWrite oder DirectWrite in einen GDI-DC, das für den Kontrast den ClearType-Einstellungen von Windows folgt. Er wechselt sofort. Die Modi zeichnen die Buchstaben unterschiedlich; Spalten und Ligaturen bleiben gleich.</li>
 <li>Sagt eine Meldung, dass das Fenster nicht gezeichnet werden kann, aktualisieren Sie den Treiber der Grafikkarte oder der virtuellen Maschine. Die Meldung listet auf, was versucht wurde.</li>
 <li>Schließt ein Grafiktreiber NotepadEX beim Start, <a href="#safe-start">starten Sie es sicher</a>: Unter Windows zeichnet ein sicherer Start mit DirectX statt OpenGL.</li>
 <li>Öffnet sich NotepadEX nach einem Monitorwechsel außerhalb des Bildschirms, starten Sie es mit <code>notepadex -x0 -y0</code>, um es oben links zu platzieren.</li>
-<li>Passt die Titelleiste nicht zu Ihrem Desktop, setzen Sie ein Häkchen bei <b>Use the system's title bar</b> unter <a href="/docs/customize/title-bar-and-palette/">Optionen &gt; Title Bar</a>.</li>
+<li>Passt die Titelleiste nicht zu Ihrem Desktop, setzen Sie ein Häkchen bei <b>Titelleiste des Systems verwenden</b> unter <a href="/docs/customize/title-bar-and-palette/">Optionen &gt; Title Bar</a>.</li>
 </ul>
 
 <h2 id="safe-start">NotepadEX schließt sich oder hängt direkt nach dem Start</h2>
 <p>Öffnen Sie es erneut. Ist NotepadEX innerhalb der ersten 20 Sekunden abgestürzt oder hing es, bis Sie es beendet haben, fragt es, wie es diesmal starten soll:</p>
 <ul>
-<li><b>Start Safely</b> lässt Plugins, Startskripte, Zed-Extensions und die letzte Sitzung weg. Nichts wird gelöscht: Die Sitzung und ihr ungespeicherter Text öffnen sich beim nächsten normalen Start. Ein sicherer Start hat keine eigene Sitzung, speichern Sie also, was Sie dort schreiben. <b>Restart Normally</b> im Fenster <b>Safe Start</b> beendet ihn.</li>
+<li><b>Sicher starten</b> lässt Plugins, Startskripte, Zed-Extensions und die letzte Sitzung weg. Nichts wird gelöscht: Die Sitzung und ihr ungespeicherter Text öffnen sich beim nächsten normalen Start. Ein sicherer Start hat keine eigene Sitzung, speichern Sie also, was Sie dort schreiben. <b>Normal neu starten</b> im Fenster <b>Sicherer Start</b> beendet ihn.</li>
 <li><b>Return to</b> zur vorherigen Version erscheint, wenn NotepadEX aktualisiert wurde und die neue Version noch nicht gut gestartet ist. Siehe <a href="/docs/getting-started/updating/#return">Aktualisieren</a>.</li>
-<li><b>Start Normally</b> versucht es noch einmal mit allem.</li>
+<li><b>Normal starten</b> versucht es noch einmal mit allem.</li>
 </ul>
 <p>Unter Windows heißen die Schaltflächen <b>Ja</b>, <b>Nein</b>, <b>Ausführen</b> und <b>Abbrechen</b>, und der Text sagt, was jede tut. Um jederzeit sicher zu starten, führen Sie <code>notepadex -safeStart</code> aus.</p>
 
 <h2 id="slow-start">NotepadEX startet langsam</h2>
-<p><b>? &gt; Debug-Info</b> zeigt hinter <b>Start</b>, wie lange dieser Start gedauert hat und seine drei längsten Schritte. Die letzten 20 Starts stehen in <code>starts.log</code> im Einstellungsordner dieses Computers, damit Sie einen langsamen später nachsehen können. Die Datei enthält Schritte und Zeiten, keine Namen Ihrer Dateien. Unter Windows ist ihre erste Zeile die Zeit, bevor der eigene Code von NotepadEX begann; sie geht an Windows und Virenscanner.</p>
+<p><b>? &gt; Debug-Info</b> zeigt hinter <b>Anfang</b>, wie lange dieser Start gedauert hat und seine drei längsten Schritte. Die letzten 20 Starts stehen in <code>starts.log</code> im Einstellungsordner dieses Computers, damit Sie einen langsamen später nachsehen können. Die Datei enthält Schritte und Zeiten, keine Namen Ihrer Dateien. Unter Windows ist ihre erste Zeile die Zeit, bevor der eigene Code von NotepadEX begann; sie geht an Windows und Virenscanner.</p>
 <p>Wenn Sie <a href="{{newissue}}">einen langsamen Start melden</a>, hängen Sie diese Datei an.</p>
 
 <h2 id="freeze">NotepadEX hängt oder ein Teil davon versagt</h2>
-<p>Versagt ein Teil von NotepadEX oder antwortet das Fenster länger als eine Sekunde nicht, schreibt NotepadEX einen Bericht auf Ihrem Computer. <b>? &gt; Crash Reports...</b> listet sie auf:</p>
+<p>Versagt ein Teil von NotepadEX oder antwortet das Fenster länger als eine Sekunde nicht, schreibt NotepadEX einen Bericht auf Ihrem Computer. <b>? &gt; Absturzberichte...</b> listet sie auf:</p>
 <ul>
-<li><b>Show Report</b> öffnet einen. Ein Einfrierbericht sagt, wo im Programm NotepadEX hing, was lief und wie lange. Er enthält keine Namen oder Texte Ihrer Dokumente.</li>
-<li><b>Report on GitHub...</b> öffnet ein neues Issue in Ihrem Browser und den Ordner mit dem Bericht zum Anhängen. NotepadEX sendet selbst nie einen Bericht.</li>
-<li><b>Count This Crash</b> teilt dem Entwickler mit, dass er passiert ist. Ein Klick sendet die Version, das System und die fehlgeschlagene Funktion an notepadex.com und sonst nichts; das Fenster zeigt diese Zeile vorher an.</li>
+<li><b>Bericht anzeigen</b> öffnet einen. Ein Einfrierbericht sagt, wo im Programm NotepadEX hing, was lief und wie lange. Er enthält keine Namen oder Texte Ihrer Dokumente.</li>
+<li><b>Auf GitHub melden...</b> öffnet ein neues Issue in Ihrem Browser und den Ordner mit dem Bericht zum Anhängen. NotepadEX sendet selbst nie einen Bericht.</li>
+<li><b>Diesen Absturz zählen</b> teilt dem Entwickler mit, dass er passiert ist. Ein Klick sendet die Version, das System und die fehlgeschlagene Funktion an notepadex.com und sonst nichts; das Fenster zeigt diese Zeile vorher an.</li>
 </ul>
 <p>Mussten Sie NotepadEX beenden, während es hing, zeigt der nächste Start den Bericht, und Ihre <a href="/docs/files/sessions-and-backup/#snapshot">ungespeicherten Dokumente</a> kommen zurück. Die Web-App schreibt keine Berichte.</p>
 
@@ -55,11 +55,11 @@ description: Lösungen für häufige Probleme: erster Start, Fenster öffnet sic
 <ul>
 <li>Starten Sie mit <code>notepadex -noPlugin</code>, um ohne Notepad++-Plugins zu starten.</li>
 <li>Fehlt einem Notepad++-Plugin etwas, lassen Sie es <a href="/docs/extensions/notepad-plus-plus-plugins/#separate">innerhalb von NotepadEX laufen</a>.</li>
-<li>Deaktivieren Sie Extensions einzeln unter <b>Zed Extensions &gt; Zed Extensions Manager</b>.</li>
+<li>Deaktivieren Sie Extensions einzeln unter <b>Zed-Erweiterungen &gt; Verwaltung der Zed-Erweiterungen</b>.</li>
 </ul>
 
 <h2 id="lsp">Vervollständigung oder Fehler werden nicht angezeigt</h2>
-<p>Für die Sprache muss ein <a href="/docs/code/language-servers/">Language Server</a> installiert sein. Die Statusleiste meldet, wenn einer fehlt: Wählen Sie <b>Plugins &gt; Language Server &gt; Install for This Language</b> (auch in der Befehlspalette), oder installieren Sie ihn selbst und tragen Sie seinen Pfad in <code>lsp.json</code> ein (<b>Plugins &gt; Language Server &gt; Settings (lsp.json)</b>).</p>
+<p>Für die Sprache muss ein <a href="/docs/code/language-servers/">Language Server</a> installiert sein. Die Statusleiste meldet, wenn einer fehlt: Wählen Sie <b>Plugins &gt; Language Server &gt; Für diese Sprache installieren</b> (auch in der Befehlspalette), oder installieren Sie ihn selbst und tragen Sie seinen Pfad in <code>lsp.json</code> ein (<b>Plugins &gt; Language Server &gt; Einstellungen (lsp.json)</b>).</p>
 
 <h2 id="unsaved">Ich habe NotepadEX geschlossen, und mein Text ist weg</h2>
 <ul>
@@ -73,7 +73,7 @@ description: Lösungen für häufige Probleme: erster Start, Fenster öffnet sic
 
 <h2 id="sync">Dropbox Sync hört auf</h2>
 <ul>
-<li>Öffnen Sie <b>Einstellungen &gt; Cloud Sync...</b>: Dort steht jeder Fehler. <b>Sync now</b> versucht es sofort erneut.</li>
+<li>Öffnen Sie <b>Einstellungen &gt; Cloud-Synchronisierung...</b>: Dort steht jeder Fehler. <b>Jetzt synchronisieren</b> versucht es sofort erneut.</li>
 <li>Lässt Dropbox Sie nicht verknüpfen, <a href="/docs/sync/own-dropbox-app/">verwenden Sie eine eigene Dropbox-App</a>.</li>
 <li>Ein Tab namens <b>(conflicted copy)</b> bedeutet, dass ein Dokument auf zwei Geräten gleichzeitig bearbeitet wurde; siehe <a href="/docs/sync/dropbox-sync/#conflicts">Bearbeitungen auf zwei Geräten</a>.</li>
 </ul>

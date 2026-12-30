@@ -7,7 +7,7 @@ description: 在 NotepadEX 中以字段方式编辑 Markdown 笔记的 front mat
 <figure><img src="/docs-img/note-queries.webp" alt="编辑器中的阅读清单笔记，及其带按状态分组的书籍表格的预览"><figcaption>笔记中的一个查询，以及它在 Markdown 预览中显示的表格。</figcaption></figure>
 
 <h2 id="properties">以字段方式编辑属性</h2>
-<p>选择 <b>视图 &gt; Properties</b>。面板显示当前笔记的 front matter，即其顶部两行 <code>---</code> 之间的区块：</p>
+<p>选择 <b>视图 &gt; 属性</b>。面板显示当前笔记的 front matter，即其顶部两行 <code>---</code> 之间的区块：</p>
 <pre><code>---
 status: reading
 due: 2026-12-28
@@ -15,14 +15,14 @@ tags: [book, classic]
 author: "[[Jane Austen]]"
 ---</code></pre>
 <ul>
-<li>在 <b>Add property</b> 下输入名称，或选用其他笔记用过的名称。没有 front matter 的笔记会获得一个。</li>
+<li>在 <b>添加属性</b> 下输入名称，或选用其他笔记用过的名称。没有 front matter 的笔记会获得一个。</li>
 <li>属性前的按钮可更改其类型（文本、列表、数字、复选框、日期、日期和时间）、移动或删除它。</li>
 <li>字段旁的箭头提供其他笔记已有的值，日期字段提供日历。</li>
 <li>每次更改是一个可撤消的步骤，只改动该属性的行。嵌套的 YAML 会显示，但只能在文本中编辑。</li>
 </ul>
 
 <h2 id="queries">用查询显示笔记</h2>
-<p>在 Markdown 笔记中放入一个 <code>dataview</code> 代码块，或从<a href="/docs/customize/title-bar-and-palette/">命令面板</a>运行 <b>Notes: Insert Query</b>，然后打开 <b>视图 &gt; Markdown Preview</b>：</p>
+<p>在 Markdown 笔记中放入一个 <code>dataview</code> 代码块，或从<a href="/docs/customize/title-bar-and-palette/">命令面板</a>运行 <b>笔记：插入查询</b>，然后打开 <b>视图 &gt; Markdown 预览</b>：</p>
 <pre><code>```dataview
 TABLE author, pages, due AS "Due"
 FROM #book AND "Books"

@@ -3,24 +3,24 @@ title: Inställningssynkronisering
 seo: Synkronisera inställningar och kortkommandon
 description: Håll Inställningar, kortkommandon, makron, teman och egna språk lika på alla enheter, via Dropbox, Google Drive eller OneDrive.
 -->
-<p>Cloud Sync håller dokumenten du har öppna på alla enheter. <b>Settings Sync</b> gör detsamma för hur NotepadEX är inställt: dina Inställningar, kortkommandon, teman och användardefinierade språk går genom samma Dropbox-, Google Drive- eller OneDrive-konto, och en ändring på en enhet når de andra inom några sekunder, utan omstart.</p>
+<p>Cloud Sync håller dokumenten du har öppna på alla enheter. <b>Inställningssynkronisering</b> gör detsamma för hur NotepadEX är inställt: dina Inställningar, kortkommandon, teman och användardefinierade språk går genom samma Dropbox-, Google Drive- eller OneDrive-konto, och en ändring på en enhet når de andra inom några sekunder, utan omstart.</p>
 <figure><img src="/docs-img/settings-sync.webp" alt="Cloud Sync-fönstret på en länkad enhet, med kryssrutor under Settings Sync för vad som går till de andra enheterna"><figcaption>Settings Sync, längst ner i fönstret Cloud Sync.</figcaption></figure>
 
 <h2 id="turn-on">Slå på inställningssynkronisering</h2>
 <ol class="steps" data-howto="Synkronisera NotepadEX-inställningar mellan enheter">
-<li>Länka en tjänst i <b>Inställningar &gt; Cloud Sync...</b>, enligt <a href="/docs/sync/dropbox-sync/">Dropbox-synkronisering</a> eller <a href="/docs/sync/google-drive-onedrive/">Google Drive och OneDrive</a>.</li>
-<li>Under <b>Settings Sync</b> i samma fönster bockar du för vad som ska hållas lika på alla enheter.</li>
+<li>Länka en tjänst i <b>Inställningar &gt; Molnsynkronisering...</b>, enligt <a href="/docs/sync/dropbox-sync/">Dropbox-synkronisering</a> eller <a href="/docs/sync/google-drive-onedrive/">Google Drive och OneDrive</a>.</li>
+<li>Under <b>Inställningssynkronisering</b> i samma fönster bockar du för vad som ska hållas lika på alla enheter.</li>
 <li>Gör likadant på dina andra enheter, länkade till samma konto.</li>
 </ol>
 <p>Första gången något slås på ersätter kopian som redan finns i molnet den på den här enheten. Slå därför först på det på enheten vars inställningar du vill behålla: den laddar upp dem, och varje enhet som slår på det därefter tar dem. Därefter vinner den senaste ändringen.</p>
 
 <h2 id="what">Vad som kan synkroniseras</h2>
 <ul>
-<li><b>Preferences and View settings</b>: <code>config.xml</code>, allt som dialogrutan Inställningar och menyn Visa kommer ihåg. Inställningsmappen vald i <b>Inställningar &gt; Moln och länkar</b> hör till varje enhet och ingår inte.</li>
-<li><b>Keyboard shortcuts, macros, Run commands and snippets</b>: <code>shortcuts.xml</code>, som fönstret Kortkommandon skriver den, och <code>snippets.json</code>.</li>
-<li><b>Themes and Style Configurator changes</b>: <code>stylers.xml</code> och filerna i mappen <code>themes</code>.</li>
-<li><b>User-defined languages</b>: <code>userDefineLang.xml</code> och mappen <code>userDefineLangs</code>.</li>
-<li><b>Profiles</b>: inställningsprofilerna du har skapat i <b>Inställningar &gt; Profiles</b>, var och en med egna inställningar. Rutorna ovan gäller profilen Default. Vilken profil en enhet använder, och mapparna knutna till en, stannar på enheten.</li>
-<li><b>Open documents and sessions</b>: på som standard, som Cloud Sync alltid har gjort. Avmarkera det för att bara synkronisera inställningarna på den här enheten: dess dokument stannar för sig själv, och de andra enheternas dokument öppnas inte här.</li>
+<li><b>Inställningar och visningsinställningar</b>: <code>config.xml</code>, allt som dialogrutan Inställningar och menyn Visa kommer ihåg. Inställningsmappen vald i <b>Inställningar &gt; Moln och länkar</b> hör till varje enhet och ingår inte.</li>
+<li><b>Kortkommandon, makron, Kör-kommandon och kodavsnitt</b>: <code>shortcuts.xml</code>, som fönstret Kortkommandon skriver den, och <code>snippets.json</code>.</li>
+<li><b>Teman och ändringar i Stilkonfigurering</b>: <code>stylers.xml</code> och filerna i mappen <code>themes</code>.</li>
+<li><b>Användardefinierade språk</b>: <code>userDefineLang.xml</code> och mappen <code>userDefineLangs</code>.</li>
+<li><b>Profilerare</b>: inställningsprofilerna du har skapat i <b>Inställningar &gt; Profilerare</b>, var och en med egna inställningar. Rutorna ovan gäller profilen Default. Vilken profil en enhet använder, och mapparna knutna till en, stannar på enheten.</li>
+<li><b>Öppna dokument och sessioner</b>: på som standard, som Cloud Sync alltid har gjort. Avmarkera det för att bara synkronisera inställningarna på den här enheten: dess dokument stannar för sig själv, och de andra enheternas dokument öppnas inte här.</li>
 </ul>
 <p>Inställningarna finns i en mapp <code>settings</code> bredvid dokumenten, i mappen som tillhör NotepadEX i ditt konto. Stänger du av något slutar den här enheten att skicka och ta emot det; kopian i molnet finns kvar för de andra enheterna. På samma sätt stannar ett tema eller språk som tagits bort på en enhet kvar på de andra, och kommer tillbaka till den första bara om en annan enhet ändrar det.</p>

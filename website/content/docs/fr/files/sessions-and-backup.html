@@ -32,12 +32,12 @@ description: Comment NotepadEX rouvre vos fichiers et garde les modifications no
 <p>Désactivez l’instantané et NotepadEX se comporte à nouveau comme un éditeur classique : il pose la question pour chaque document non enregistré à la fermeture.</p>
 
 <h2 id="automatic-saving">Enregistrement automatique</h2>
-<p>L’instantané conserve vos changements, mais vos fichiers restent tels quels tant que vous ne les enregistrez pas. Pour que NotepadEX enregistre aussi les fichiers, ouvrez <b>Fichier &gt; Automatic Saving...</b> sur ordinateur. C’est désactivé jusqu’à ce que vous l’activiez là.</p>
+<p>L’instantané conserve vos changements, mais vos fichiers restent tels quels tant que vous ne les enregistrez pas. Pour que NotepadEX enregistre aussi les fichiers, ouvrez <b>Fichier &gt; Enregistrement automatique...</b> sur ordinateur. C’est désactivé jusqu’à ce que vous l’activiez là.</p>
 <ul>
-<li><b>Save files automatically in all folders</b> l’active pour tous les fichiers, sauf dans les dossiers qui ont leur propre choix.</li>
-<li><b>After a pause of</b> enregistre quand vous n’avez pas tapé depuis ce délai (1 seconde par défaut).</li>
-<li><b>When I switch to another tab or program</b> enregistre le document que vous quittez, ou tous quand vous passez à un autre programme. Avec l’un ou l’autre choix, fermer un onglet l’enregistre sans demander.</li>
-<li>Les <b>Folders</b> peuvent avoir leur propre choix : <b>Saves itself</b> ou <b>Saved by hand</b>. Il vaut pour tout le contenu du dossier, et le dossier le plus proche l’emporte.</li>
+<li><b>Enregistrer automatiquement les fichiers dans tous les dossiers</b> l’active pour tous les fichiers, sauf dans les dossiers qui ont leur propre choix.</li>
+<li><b>Après une pause de</b> enregistre quand vous n’avez pas tapé depuis ce délai (1 seconde par défaut).</li>
+<li><b>Quand je passe à un autre onglet ou programme</b> enregistre le document que vous quittez, ou tous quand vous passez à un autre programme. Avec l’un ou l’autre choix, fermer un onglet l’enregistre sans demander.</li>
+<li>Les <b>Dossiers</b> peuvent avoir leur propre choix : <b>S’enregistre tout seul</b> ou <b>Enregistré manuellement</b>. Il vaut pour tout le contenu du dossier, et le dossier le plus proche l’emporte.</li>
 </ul>
 <p>Ce qu’il faut savoir :</p>
 <ul>
@@ -58,16 +58,16 @@ description: Comment NotepadEX rouvre vos fichiers et garde les modifications no
 <li>Les documents que d’autres ont modifiés avec vous commencent sans étapes d’annulation.</li>
 <li>Fermer un onglet oublie ses étapes d’annulation.</li>
 </ul>
-<p>Pour désactiver cela, décochez <b>Préférences &gt; Sauvegarde &gt; Keep the undo history of open documents after a restart, encrypted</b>. Ce qui était conservé est supprimé.</p>
+<p>Pour désactiver cela, décochez <b>Préférences &gt; Sauvegarde &gt; Conserver, chiffré, l’historique d’annulation des documents ouverts après un redémarrage</b>. Ce qui était conservé est supprimé.</p>
 
 <h2 id="closed-without-saving">Documents fermés sans enregistrement</h2>
 <p>Si vous fermez un document et répondez <b>Non</b> quand NotepadEX demande s’il faut l’enregistrer, vous pouvez encore récupérer le texte pendant 7 jours :</p>
 <ul>
 <li><b>Fichier &gt; Ouvrir le dernier fichier fermé</b> (<kbd>Ctrl+Shift+T</kbd>) ramène ce que vous avez fermé en dernier, avec les changements non enregistrés.</li>
-<li><b>Fichier &gt; Closed Without Saving</b> liste tous ces documents avec l’heure de leur fermeture. <b>Delete All</b> à la fin les supprime définitivement.</li>
+<li><b>Fichier &gt; Fermés sans être enregistrés</b> liste tous ces documents avec l’heure de leur fermeture. <b>Tout supprimer</b> à la fin les supprime définitivement.</li>
 </ul>
 <p>Le texte et les noms sont conservés chiffrés sur cet ordinateur. Là où NotepadEX ne peut pas les chiffrer, par exemple sans trousseau sous Linux et sans <a href="#master-password">mot de passe principal</a>, rien n’est écrit sur le disque et les documents ne peuvent revenir que jusqu’à la fermeture de la fenêtre. Dans l’application web, ils peuvent revenir jusqu’à ce que vous quittiez la page. Les <a href="/docs/files/password-protected-files/">documents protégés par mot de passe</a> et les fichiers trop gros pour être chargés ne sont pas conservés.</p>
-<p>Pour désactiver cela, décochez <b>Préférences &gt; Sauvegarde &gt; Keep documents closed without saving for 7 days, encrypted</b>. Les documents conservés auparavant restent jusqu’à la fin de leur délai ou jusqu’à ce que vous les supprimiez.</p>
+<p>Pour désactiver cela, décochez <b>Préférences &gt; Sauvegarde &gt; Conserver 7 jours, chiffrés, les documents fermés sans être enregistrés</b>. Les documents conservés auparavant restent jusqu’à la fin de leur délai ou jusqu’à ce que vous les supprimiez.</p>
 
 <h2 id="encryption">Le texte non enregistré est chiffré</h2>
 <p>Sur ordinateur, le texte de l’instantané est chiffré. La clé est dans le Gestionnaire d’identification de Windows, le Trousseau de macOS ou le trousseau Linux. Les autres utilisateurs de l’ordinateur, les sauvegardes et les programmes qui parcourent vos fichiers ne voient rien de lisible. Un programme tournant sous votre propre compte peut encore demander la clé, comme le fait NotepadEX.</p>
@@ -81,14 +81,14 @@ description: Comment NotepadEX rouvre vos fichiers et garde les modifications no
 <p>Le texte chiffré ne s’ouvre que sur l’ordinateur qui l’a stocké. Pour le porter sur un nouvel ordinateur, ou le garder en réinstallant le système, <a href="#move">faites une sauvegarde</a>.</p>
 
 <h2 id="move">Passer à un nouvel ordinateur</h2>
-<p><b>Paramètres &gt; Back Up NotepadEX...</b> écrit tout ce que NotepadEX garde pour vous dans un seul fichier, chiffré avec un mot de passe que vous choisissez. Vous choisissez ce qui y va :</p>
+<p><b>Paramètres &gt; Sauvegarder NotepadEX...</b> écrit tout ce que NotepadEX garde pour vous dans un seul fichier, chiffré avec un mot de passe que vous choisissez. Vous choisissez ce qui y va :</p>
 <ul>
 <li><b>Paramètres:</b> préférences, raccourcis, macros, thèmes, langages, profils, scripts, discussions avec l’agent et canaux.</li>
 <li><b>Sessions, texte non enregistré et notes:</b> vos fenêtres et onglets, le texte jamais enregistré et les notes du dossier des paramètres.</li>
-<li><b>Plugins and extensions</b>, avec leurs réglages.</li>
-<li><b>Passwords and API keys</b> des modèles d’IA, bases de données, GitHub, GitLab, Jupyter et serveurs MCP.</li>
+<li><b>Modules d’extension et extensions</b>, avec leurs réglages.</li>
+<li><b>Mots de passe et clés API</b> des modèles d’IA, bases de données, GitHub, GitLab, Jupyter et serveurs MCP.</li>
 </ul>
-<p>Sur le nouvel ordinateur, installez NotepadEX, choisissez <b>Paramètres &gt; Restore a Backup...</b> et redémarrez. Les sessions s’ajoutent à celles déjà là. Les réglages sont remplacés, et les anciens sont conservés dans <code>before-restore</code> du dossier des paramètres.</p>
+<p>Sur le nouvel ordinateur, installez NotepadEX, choisissez <b>Paramètres &gt; Restaurer une sauvegarde...</b> et redémarrez. Les sessions s’ajoutent à celles déjà là. Les réglages sont remplacés, et les anciens sont conservés dans <code>before-restore</code> du dossier des paramètres.</p>
 <ul>
 <li>Vos propres fichiers ne sont pas dans la sauvegarde, seulement la liste de ceux qui sont ouverts. Copiez-les vous-même, au même emplacement de votre dossier personnel, avant de redémarrer.</li>
 <li>Sans le mot de passe, personne ne peut ouvrir la sauvegarde.</li>
@@ -98,9 +98,9 @@ description: Comment NotepadEX rouvre vos fichiers et garde les modifications no
 <p>L’application web n’a pas de sauvegarde.</p>
 
 <h2 id="automatic-backups">Sauvegarder automatiquement</h2>
-<p><b>Paramètres &gt; Automatic Backups...</b> fait une telle sauvegarde chaque jour ou chaque semaine, en arrière-plan :</p>
+<p><b>Paramètres &gt; Sauvegardes automatiques...</b> fait une telle sauvegarde chaque jour ou chaque semaine, en arrière-plan :</p>
 <ol>
-<li>Choisissez <b>Every day</b> ou <b>Every week</b>, et un dossier. Le mieux est un dossier sur un autre disque, ou synchronisé avec le cloud.</li>
+<li>Choisissez <b>Tous les jours</b> ou <b>Toutes les semaines</b>, et un dossier. Le mieux est un dossier sur un autre disque, ou synchronisé avec le cloud.</li>
 <li>Choisissez combien de sauvegardes garder. Les plus anciennes sont supprimées, mais seulement celles faites de cette façon.</li>
 <li>Tapez un mot de passe deux fois et appuyez sur <b>Enregistrer</b>. La première sauvegarde est faite aussitôt.</li>
 </ol>
@@ -109,16 +109,16 @@ description: Comment NotepadEX rouvre vos fichiers et garde les modifications no
 <h2 id="master-password">Mot de passe principal</h2>
 <p>Avec un mot de passe principal, NotepadEX chiffre ce qu’il garde pour vous sur tout ordinateur, même sous Linux sans trousseau et dans un dossier de paramètres portable (<code>-settingsDir</code>) sur une clé USB. Cela couvre le texte non enregistré, les documents fermés sans enregistrement, les clés API et les autres mots de passe des paramètres.</p>
 <ol>
-<li>Ouvrez <b>Préférences &gt; Sauvegarde</b> et appuyez sur <b>Master Password...</b></li>
-<li>Tapez un mot de passe deux fois et appuyez sur <b>Set Password</b>. Ce qui était stocké en clair est alors chiffré.</li>
+<li>Ouvrez <b>Préférences &gt; Sauvegarde</b> et appuyez sur <b>Mot de passe principal...</b></li>
+<li>Tapez un mot de passe deux fois et appuyez sur <b>Définir un mot de passe</b>. Ce qui était stocké en clair est alors chiffré.</li>
 </ol>
-<p>Ensuite, NotepadEX demande le mot de passe au démarrage. <b>Continue Without It</b> ouvre NotepadEX sans votre dernière session, et le texte non enregistré n’est pas stocké tant que vous ne saisissez pas le mot de passe à un démarrage ultérieur. Le même bouton dans les Préférences change ou supprime le mot de passe.</p>
+<p>Ensuite, NotepadEX demande le mot de passe au démarrage. <b>Continuer sans lui</b> ouvre NotepadEX sans votre dernière session, et le texte non enregistré n’est pas stocké tant que vous ne saisissez pas le mot de passe à un démarrage ultérieur. Le même bouton dans les Préférences change ou supprime le mot de passe.</p>
 <p><b>Personne ne peut récupérer un mot de passe oublié.</b> <b>Forgot the password?</b> permet de repartir de zéro : vos fichiers ne sont pas touchés, mais le texte non enregistré et les mots de passe chiffrés avec lui ne peuvent plus être ouverts.</p>
 <p>L’application web n’a pas de mot de passe principal.</p>
 
 <h2 id="lock">Verrouiller NotepadEX en votre absence</h2>
-<p>Avec un mot de passe principal, NotepadEX se verrouille après 10 minutes sans touche ni souris, ou aussitôt avec <b>Fichier &gt; Lock NotepadEX</b> (<kbd>Ctrl+Shift+F12</kbd>). Il masque vos fichiers, leurs noms et toutes ses fenêtres jusqu’à la saisie du mot de passe. Toutes les fenêtres NotepadEX se verrouillent et se déverrouillent ensemble.</p>
-<p>Pour changer le délai ou le désactiver, ouvrez <b>Préférences &gt; Sauvegarde &gt; Master Password...</b>. Si vous n’avez pas encore de mot de passe principal, <b>Lock NotepadEX</b> vous demande d’en définir un.</p>
+<p>Avec un mot de passe principal, NotepadEX se verrouille après 10 minutes sans touche ni souris, ou aussitôt avec <b>Fichier &gt; Verrouiller NotepadEX</b> (<kbd>Ctrl+Shift+F12</kbd>). Il masque vos fichiers, leurs noms et toutes ses fenêtres jusqu’à la saisie du mot de passe. Toutes les fenêtres NotepadEX se verrouillent et se déverrouillent ensemble.</p>
+<p>Pour changer le délai ou le désactiver, ouvrez <b>Préférences &gt; Sauvegarde &gt; Mot de passe principal...</b>. Si vous n’avez pas encore de mot de passe principal, <b>Verrouiller NotepadEX</b> vous demande d’en définir un.</p>
 <p>Rien de ce que vous avez tapé n’est perdu, et le travail continue derrière le verrou : agents IA, tâches, synchronisation et documents partagés. Tant qu’il est verrouillé :</p>
 <ul>
 <li><a href="/docs/notes/daily-notes-and-templates/#quick-note">Quick Note</a> ne s’ouvre pas. Ce que vous y avez tapé est là après le déverrouillage.</li>

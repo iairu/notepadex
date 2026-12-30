@@ -13,10 +13,10 @@ description: Öppna en mapp i den Docker- eller Podman-container som dess devcon
 
 <h2>Öppna en mapp i dess container</h2>
 <ol>
-<li>Välj <b>Arkiv &gt; Dev Containers &gt; Open Folder in Dev Container</b>. Mappen för din arbetsyta är ifylld; <b>Browse</b> väljer en annan.</li>
+<li>Välj <b>Arkiv &gt; Dev Containers &gt; Öppna mapp i Dev Container</b>. Mappen för din arbetsyta är ifylld; <b>Bläddra</b> väljer en annan.</li>
 <li>Fönstret visar konfigurationen det hittade: <code>.devcontainer/devcontainer.json</code>, <code>.devcontainer.json</code> eller <code>.devcontainer/&lt;name&gt;/devcontainer.json</code>. Finns det flera väljer du en. En mapp som inte har någon kan få en från en lista med färdiga avbildningar för Python, Node.js, Rust, Go med flera.</li>
 <li>Läs vad den ber om: kommandon som körs på din egen dator, mappar den monterar och särskilda rättigheter listas. Öppna bara projekt du litar på.</li>
-<li>Klicka på <b>Open in Container</b>. Första gången laddas avbildningen ner eller byggs, vilket kan ta flera minuter; loggen visar hur långt det har kommit. Därefter behöver containern bara startas.</li>
+<li>Klicka på <b>Öppna i container</b>. Första gången laddas avbildningen ner eller byggs, vilket kan ta flera minuter; loggen visar hur långt det har kommit. Därefter behöver containern bara startas.</li>
 </ol>
 <p>Mappen i utforskaren heter då <b>[Dev Container: name]</b>, och de öppna filerna från mappen följer med. En container som VS Code eller kommandot <code>devcontainer</code> har skapat för mappen används som den är.</p>
 
@@ -24,10 +24,10 @@ description: Öppna en mapp i den Docker- eller Podman-container som dess devcon
 <ul>
 <li><b>Filer:</b> utforskaren, Gå till fil och Sök i filer visar mappen så som containern har den. När ett kommando i containern ändrar en öppen fil i projektet märker NotepadEX det, precis som för filer på din dator.</li>
 <li><b>Terminal:</b> en ny terminal är containerns skal, i projektets mapp.</li>
-<li><b>Tasks</b> i <code>.zed/tasks.json</code> och <code>.vscode/tasks.json</code> körs i containern.</li>
+<li><b>Uppgifter</b> i <code>.zed/tasks.json</code> och <code>.vscode/tasks.json</code> körs i containern.</li>
 <li><b>Git</b> är containerns <code>git</code>. När avbildningen saknar det förblir ändringsmarkeringarna och Git-panelen tomma.</li>
 <li><b>Språkservrar</b> är de som är installerade i containern. När en saknas talar statusfältet om vilken; lägg till den i <code>postCreateCommand</code> eller bland funktionerna, så att den finns även efter en ombyggnad.</li>
-<li><b>Portar</b> i <code>forwardPorts</code> kan nås på <code>localhost</code> på din dator. <b>Show Log and Ports</b> listar dem som länkar. Om ett nummer är upptaget här används nästa lediga.</li>
+<li><b>Portar</b> i <code>forwardPorts</code> kan nås på <code>localhost</code> på din dator. <b>Visa logg och portar</b> listar dem som länkar. Om ett nummer är upptaget här används nästa lediga.</li>
 </ul>
 
 <h2>Felsök och testa i den</h2>
@@ -36,25 +36,25 @@ description: Öppna en mapp i den Docker- eller Podman-container som dess devcon
 <h2 id="ssh">Öppna en mapp på en server i dess container</h2>
 <p>När projektet ligger på en SSH-server kan containern köras där också. Servern behöver Docker eller Podman som din användare där får använda; din egen dator behöver ingetdera.</p>
 <ol>
-<li>Öppna mappen med <b>Arkiv &gt; Open Remote Folder (SSH)</b>. När den har en utvecklingscontainer talar statusfältet om det.</li>
-<li>Välj <b>Arkiv &gt; Dev Containers &gt; Open Folder in Dev Container</b>. Mappen är ifylld som <code>sftp://user@server/folder</code>; du kan också skriva en sådan adress själv och trycka på <kbd>Enter</kbd>.</li>
-<li>Klicka på <b>Open in Container</b>. Avbildningen byggs och containern körs på servern.</li>
+<li>Öppna mappen med <b>Arkiv &gt; Öppna fjärrmapp (SSH)</b>. När den har en utvecklingscontainer talar statusfältet om det.</li>
+<li>Välj <b>Arkiv &gt; Dev Containers &gt; Öppna mapp i Dev Container</b>. Mappen är ifylld som <code>sftp://user@server/folder</code>; du kan också skriva en sådan adress själv och trycka på <kbd>Enter</kbd>.</li>
+<li>Klicka på <b>Öppna i container</b>. Avbildningen byggs och containern körs på servern.</li>
 </ol>
 <p>Utforskaren visar då <b>[Dev Container: name on user@server]</b>, och allt på den här sidan fungerar på samma sätt, med servern i din dators ställe:</p>
 <ul>
 <li><code>initializeCommand</code>, <code>mounts</code>, <code>${localWorkspaceFolder}</code> och <code>${localEnv:NAME}</code> avser servern.</li>
 <li>Portar i <code>forwardPorts</code> nås fortfarande på <code>localhost</code> på din dator. De i <code>appPort</code> öppnas på servern.</li>
-<li><b>Reopen Folder Locally</b> öppnar mappen på servern igen, utanför containern.</li>
-<li>Varje kommando ansluter till servern på nytt, så använd en nyckel eller SSH-agenten. Ett lösenord fungerar när du har skrivit in det i <b>Open Remote Folder (SSH)</b>, tills NotepadEX stängs.</li>
+<li><b>Öppna mappen lokalt igen</b> öppnar mappen på servern igen, utanför containern.</li>
+<li>Varje kommando ansluter till servern på nytt, så använd en nyckel eller SSH-agenten. Ett lösenord fungerar när du har skrivit in det i <b>Öppna fjärrmapp (SSH)</b>, tills NotepadEX stängs.</li>
 <li>När ett kommando i containern ändrar en fil du har öppen stänger du filen och öppnar den igen för att se ändringen.</li>
 </ul>
 <p>Servern måste köra Linux eller macOS; en som kör Windows fungerar inte.</p>
 
 <h2>Stoppa, starta och bygg om</h2>
 <ul>
-<li><b>Reopen Folder Locally</b> öppnar mappen på din dator igen och stoppar containern.</li>
-<li><b>Rebuild Dev Container</b> skapar containern på nytt. Gör det efter att ha ändrat <code>devcontainer.json</code>; NotepadEX talar om när den inte längre stämmer. Det som installerats för hand i den gamla containern går förlorat, och projektets mapp rörs inte.</li>
-<li><b>Stop</b> och <b>Start Dev Container</b> gör just det.</li>
+<li><b>Öppna mappen lokalt igen</b> öppnar mappen på din dator igen och stoppar containern.</li>
+<li><b>Bygg om Dev Container</b> skapar containern på nytt. Gör det efter att ha ändrat <code>devcontainer.json</code>; NotepadEX talar om när den inte längre stämmer. Det som installerats för hand i den gamla containern går förlorat, och projektets mapp rörs inte.</li>
+<li><b>Stoppa</b> och <b>Starta Dev Container</b> gör just det.</li>
 <li>Containrar som NotepadEX har startat stoppas när programmet avslutas, om inte <code>"shutdownAction": "none"</code> är angivet. Nästa start startar containern för en mapp som fortfarande är öppen.</li>
 </ul>
 

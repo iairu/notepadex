@@ -8,8 +8,8 @@ description: Dyktuj tekst przy kursorze i zamieniaj nagrania w dokumenty lub nap
 
 <h2 id="set-up">Konfiguracja dyktowania</h2>
 <ol class="steps" data-howto="Konfiguracja dyktowania w NotepadEX">
-<li>Wybierz <b>Edycja &gt; Dictation &gt; Dictation Settings</b>.</li>
-<li>Kliknij <b>Download</b> obok modelu mowy. <b>Base</b> to dobry początek.</li>
+<li>Wybierz <b>Edycja &gt; Dyktowanie &gt; Ustawienia dyktowania</b>.</li>
+<li>Kliknij <b>Pobierz</b> obok modelu mowy. <b>Base</b> to dobry początek.</li>
 <li>Wybierz <b>Składnia</b>, którym mówisz. NotepadEX potrafi go sam rozpoznać, ale wybranie go jest szybsze i dokładniejsze.</li>
 </ol>
 <figure><img src="/docs-img/dictation-settings.webp" alt="Okno ustawień dyktowania NotepadEX z czterema modelami mowy"><figcaption>Nic nie jest pobierane, dopóki nie klikniesz Download.</figcaption></figure>
@@ -25,7 +25,7 @@ description: Dyktuj tekst przy kursorze i zamieniaj nagrania w dokumenty lub nap
 <p>Modele znają około 100 języków. Dla mniejszych języków, takich jak słowacki czy czeski, użyj Small lub Large v3 Turbo.</p>
 
 <h2 id="dictate">Dyktowanie</h2>
-<p>Ustaw kursor tam, gdzie ma trafić tekst, i naciśnij <kbd>Ctrl+F9</kbd> lub wybierz <b>Edycja &gt; Dictation &gt; Dictate at the Caret</b>. Mów i rób krótkie pauzy: tekst jest zapisywany po każdej pauzie. Naciśnij <kbd>Ctrl+F9</kbd> ponownie, aby zakończyć. Dyktowanie kończy się też samo po minucie ciszy, co można zmienić w ustawieniach.</p>
+<p>Ustaw kursor tam, gdzie ma trafić tekst, i naciśnij <kbd>Ctrl+F9</kbd> lub wybierz <b>Edycja &gt; Dyktowanie &gt; Dyktuj w miejscu kursora</b>. Mów i rób krótkie pauzy: tekst jest zapisywany po każdej pauzie. Naciśnij <kbd>Ctrl+F9</kbd> ponownie, aby zakończyć. Dyktowanie kończy się też samo po minucie ciszy, co można zmienić w ustawieniach.</p>
 <p>Model sam wstawia znaki interpunkcyjne. Możesz je też wypowiadać, w 19 językach:</p>
 <table>
 <thead><tr><th>Powiedz</th><th>Aby uzyskać</th></tr></thead>
@@ -38,18 +38,18 @@ description: Dyktuj tekst przy kursorze i zamieniaj nagrania w dokumenty lub nap
 <tr><td>stop dictation</td><td>Kończy dyktowanie</td></tr>
 </tbody>
 </table>
-<p>Mów <b>undo that</b> i <b>stop dictation</b> osobno, z pauzą przed i po. <b>What you can say</b> w ustawieniach wyświetla słowa w twoim języku. W sekcji <b>Punctuation</b> możesz wybrać, czy chcesz tylko znaki, które wypowiadasz, czy tylko te wstawiane przez model.</p>
-<p>Dodaj nazwiska i rzadkie słowa do <b>Names and words</b>, aby model pisał je poprawnie.</p>
+<p>Mów <b>undo that</b> i <b>stop dictation</b> osobno, z pauzą przed i po. <b>What you can say</b> w ustawieniach wyświetla słowa w twoim języku. W sekcji <b>Interpunkcja</b> możesz wybrać, czy chcesz tylko znaki, które wypowiadasz, czy tylko te wstawiane przez model.</p>
+<p>Dodaj nazwiska i rzadkie słowa do <b>Nazwy i słowa</b>, aby model pisał je poprawnie.</p>
 
 <h2 id="audio-files">Zamiana pliku audio w tekst</h2>
 <ol class="steps" data-howto="Transkrypcja pliku audio w NotepadEX">
-<li>Wybierz <b>Edycja &gt; Dictation &gt; Transcribe Audio File</b> i wskaż nagranie lub film.</li>
+<li>Wybierz <b>Edycja &gt; Dyktowanie &gt; Transkrypcja pliku audio</b> i wskaż nagranie lub film.</li>
 <li>Wybierz język i to, co ma być zapisane: tekst, tekst ze znacznikami czasu lub napisy (SRT albo WebVTT).</li>
-<li>Kliknij <b>Transcribe</b>. Tekst pojawia się w nowym dokumencie w miarę zapisywania.</li>
+<li>Kliknij <b>Transkrybuj</b>. Tekst pojawia się w nowym dokumencie w miarę zapisywania.</li>
 </ol>
-<p>NotepadEX czyta pliki MP3, M4A, WAV, FLAC, Ogg, Opus, AIFF i CAF oraz dźwięk z filmów MP4, MOV, MKV i WebM. <b>Translate into English</b> pisze po angielsku, niezależnie od języka mowy, z każdym modelem oprócz Large v3 Turbo.</p>
+<p>NotepadEX czyta pliki MP3, M4A, WAV, FLAC, Ogg, Opus, AIFF i CAF oraz dźwięk z filmów MP4, MOV, MKV i WebM. <b>Tłumacz na angielski</b> pisze po angielsku, niezależnie od języka mowy, z każdym modelem oprócz Large v3 Turbo.</p>
 
 <p>Aby zachować nagranie w notatce, z transkrypcją, w którą można kliknąć, by znów usłyszeć dane miejsce, zobacz <a href="/docs/notes/handwriting-and-recordings/">Pismo odręczne i nagrania</a>.</p>
 
 <h2 id="problems">Jeśli cię nie słyszy</h2>
-<p>W Windows zezwól aplikacjom klasycznym na korzystanie z mikrofonu w <b>Ustawienia &gt; Privacy &amp; security &gt; Microphone</b>. W macOS zezwól NotepadEX w <b>System Settings &gt; Privacy &amp; Security &gt; Microphone</b>. W Linuksie NotepadEX nagrywa przez <code>parec</code>, <code>pw-record</code> lub <code>arecord</code> i jeden z nich musi być zainstalowany. Jeśli masz więcej niż jeden mikrofon, wybierz właściwy w ustawieniach dyktowania.</p>
+<p>W Windows zezwól aplikacjom klasycznym na korzystanie z mikrofonu w <b>Ustawienia &gt; Privacy &amp; security &gt; Mikrofon</b>. W macOS zezwól NotepadEX w <b>System Settings &gt; Privacy &amp; Security &gt; Mikrofon</b>. W Linuksie NotepadEX nagrywa przez <code>parec</code>, <code>pw-record</code> lub <code>arecord</code> i jeden z nich musi być zainstalowany. Jeśli masz więcej niż jeden mikrofon, wybierz właściwy w ustawieniach dyktowania.</p>

@@ -10,22 +10,22 @@ description: Sledujte v NotepadEX logy: řádky barvené podle úrovně, filtry,
 <h2>Otevření logu</h2>
 <ol class="steps" data-howto="Otevření logu v prohlížeči logů NotepadEX">
 <li>Otevřete log.</li>
-<li>Zvolte <b>Zobrazit &gt; Log Viewer</b>.</li>
+<li>Zvolte <b>Zobrazit &gt; Prohlížeč logů</b>.</li>
 <li>Nové řádky se objevují, jak se zapisují. Posuňte se nahoru a zobrazení zůstane na místě; <kbd>Ctrl</kbd>+<kbd>End</kbd> se vrátí na konec.</li>
-<li>Volbou <b>Open as Text</b> se vrátíte do editoru na řádek, který jste vybrali.</li>
+<li>Volbou <b>Otevřít jako text</b> se vrátíte do editoru na řádek, který jste vybrali.</li>
 </ol>
-<p>Prohlížeč používá <a href="/docs/files/monitoring/">sledování (tail -f)</a>: políčko <b>Follow</b> ho vypíná a zapíná. Chcete-li takto otevírat každý soubor <code>.log</code>, zaškrtněte <b>Open .log files in the log viewer</b> v <b>Highlight...</b>.</p>
+<p>Prohlížeč používá <a href="/docs/files/monitoring/">sledování (tail -f)</a>: políčko <b>Sledovat</b> ho vypíná a zapíná. Chcete-li takto otevírat každý soubor <code>.log</code>, zaškrtněte <b>Otevírat soubory .log v prohlížeči logů</b> v <b>Zvýraznění...</b>.</p>
 
 <h2>Zobrazení jen toho podstatného</h2>
 <ul>
 <li><b>Úrovně.</b> Tlačítka nahoře počítají záznamy fatal, error, warning, info, debug a trace. Kliknutím úroveň skryjete, <kbd>Ctrl</kbd>+kliknutím ji zobrazíte samotnou.</li>
-<li><b>Text.</b> Pište do <b>Filter lines</b> a uvidíte jen odpovídající řádky, jako text nebo regulární výraz. <b>Keep</b> přidá filtr do řádku pod ním a <b>Skrýt</b> vynechá odpovídající řádky. S několika ponechanými filtry se řádek zobrazí, když odpovídá kterémukoli z nich.</li>
-<li><b>Čas.</b> Tažením po časové ose zobrazíte jen tu část, nebo klikněte pravým tlačítkem na řádek a zvolte <b>Hide Lines Before This Time</b> nebo <b>Hide Lines After This Time</b>.</li>
+<li><b>Text.</b> Pište do <b>Filtrovat řádky</b> a uvidíte jen odpovídající řádky, jako text nebo regulární výraz. <b>Ponechat</b> přidá filtr do řádku pod ním a <b>Skrýt</b> vynechá odpovídající řádky. S několika ponechanými filtry se řádek zobrazí, když odpovídá kterémukoli z nich.</li>
+<li><b>Čas.</b> Tažením po časové ose zobrazíte jen tu část, nebo klikněte pravým tlačítkem na řádek a zvolte <b>Skrýt řádky před tímto časem</b> nebo <b>Skrýt řádky po tomto čase</b>.</li>
 </ul>
-<p>Výpis zásobníku patří k záznamu nad ním: má stejnou barvu a filtry je zobrazují nebo skrývají společně. Pravým kliknutím na slovo podle něj filtrujete, zvýrazníte ho nebo vyhledáte. <b>Show This Line without Filters</b> ukáže, co se dělo okolo řádku.</p>
+<p>Výpis zásobníku patří k záznamu nad ním: má stejnou barvu a filtry je zobrazují nebo skrývají společně. Pravým kliknutím na slovo podle něj filtrujete, zvýrazníte ho nebo vyhledáte. <b>Zobrazit tento řádek bez filtrů</b> ukáže, co se dělo okolo řádku.</p>
 
 <h2>Pravidla zvýraznění</h2>
-<p><b>Highlight...</b> otevře pravidla, která barví text nebo celé řádky ve všech lozích. Každé má vlastní barvu a může být regulárním výrazem. Když dvě pravidla odpovídají témuž textu, vyhrává první.</p>
+<p><b>Zvýraznění...</b> otevře pravidla, která barví text nebo celé řádky ve všech lozích. Každé má vlastní barvu a může být regulárním výrazem. Když dvě pravidla odpovídají témuž textu, vyhrává první.</p>
 
 <h2>Přechod na čas</h2>
 <p>Stiskněte <kbd>Ctrl</kbd>+<kbd>G</kbd> a napište:</p>
@@ -41,7 +41,7 @@ description: Sledujte v NotepadEX logy: řádky barvené podle úrovně, filtry,
 <p>Kliknutím na časovou osu přejdete na daný okamžik. Tlačítka <b>Chyba</b> přecházejí od jedné chyby k další.</p>
 
 <h2>Několik logů společně</h2>
-<p><b>Add Log</b> přidá soubory nebo otevřené dokumenty. Jejich řádky se sloučí podle časových razítek, každý s názvem svého logu na okraji. Kliknutím na název logu ho skryjete, odeberete nebo posunete jeho časy, když má špatně hodiny.</p>
+<p><b>Přidat log</b> přidá soubory nebo otevřené dokumenty. Jejich řádky se sloučí podle časových razítek, každý s názvem svého logu na okraji. Kliknutím na název logu ho skryjete, odeberete nebo posunete jeho časy, když má špatně hodiny.</p>
 <p>Rozpoznávají se běžné tvary časových razítek, mimo jiné ISO 8601, syslog, Apache, nginx, JSON lines a unixový čas. Razítko bez časového pásma se bere jako místní čas.</p>
 
 <h2>Rotované logy</h2>

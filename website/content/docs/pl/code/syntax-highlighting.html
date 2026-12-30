@@ -20,12 +20,12 @@ description: Jak NotepadEX podświetla kod za pomocą tree-sitter dla każdego j
 <p>Kolory podświetlania pochodzą z jednego z dwóch miejsc:</p>
 <ul>
 <li>Z <a href="/docs/customize/dark-mode-and-styles/">Konfiguratora stylów</a> (<b>Ustawienia &gt; Konfigurator stylów</b>) z motywami Notepad++, takimi jak Default, Obsidian, Monokai, Zenburn i Solarized. Style każdego języka, takie jak słowa kluczowe, komentarze i ciągi znaków, można zmieniać pojedynczo.</li>
-<li>Z motywu z <a href="/docs/extensions/themes-and-icon-themes/">rozszerzenia Zed</a>, takiego jak Catppuccin, Dracula lub One Dark, wybranego w <b>Zed Extensions &gt; Theme</b>. Takie motywy kolorują kod według nazw z parsera, tak jak Zed.</li>
+<li>Z motywu z <a href="/docs/extensions/themes-and-icon-themes/">rozszerzenia Zed</a>, takiego jak Catppuccin, Dracula lub One Dark, wybranego w <b>Rozszerzenia Zed &gt; Motyw</b>. Takie motywy kolorują kod według nazw z parsera, tak jak Zed.</li>
 </ul>
 <figure><img src="/docs-img/highlight-rust.webp" alt="Kod Rust w trybie ciemnym z makrami, atrybutami, czasami życia, typami i ciągami znaków w różnych kolorach"><figcaption>Rust w trybie ciemnym.</figcaption></figure>
 
 <h2>Więcej języków z rozszerzeń</h2>
-<p>Oprócz języków Notepad++ NotepadEX ma wbudowane Markdown, Kotlin, Zig, Elixir, Dart, Scala, Svelte, Vue, Astro, SCSS, Terraform, Dockerfile, GraphQL i inne. Dla kolejnego zainstaluj rozszerzenie Zed, które go dostarcza, na przykład Roc lub Racket, z <b>Zed Extensions &gt; Zed Extensions Manager</b>. Jego gramatyka jest kompilowana przy pierwszym otwarciu pliku w tym języku, a język pojawia się w menu Składnia.</p>
+<p>Oprócz języków Notepad++ NotepadEX ma wbudowane Markdown, Kotlin, Zig, Elixir, Dart, Scala, Svelte, Vue, Astro, SCSS, Terraform, Dockerfile, GraphQL i inne. Dla kolejnego zainstaluj rozszerzenie Zed, które go dostarcza, na przykład Roc lub Racket, z <b>Rozszerzenia Zed &gt; Menedżer rozszerzeń Zed</b>. Jego gramatyka jest kompilowana przy pierwszym otwarciu pliku w tym języku, a język pojawia się w menu Składnia.</p>
 <figure><img src="/docs-img/highlight-kotlin-extension.webp" alt="Plik Kotlin podświetlony gramatyką rozszerzenia zedex kotlin"><figcaption>Kotlin podświetlony gramatyką z rozszerzenia.</figcaption></figure>
 
 <h2>Własny język</h2>
@@ -33,7 +33,7 @@ description: Jak NotepadEX podświetla kod za pomocą tree-sitter dla każdego j
 
 <h2>Niepoprawna składnia</h2>
 <p>NotepadEX podczas pisania podkreśla czerwoną falą niepoprawną składnię, na przykład nigdy niezamknięty nawias, i zaznacza ją na czerwono na pasku przewijania. Zatrzymaj na niej mysz, aby zobaczyć, co jest nie tak. Działa to bez serwera języka w większości języków, między innymi JavaScript, TypeScript, Python, Java, C#, PHP, Go, Rust, Ruby, HTML, CSS, JSON, XML i YAML. W C, C++, SQL, Pascalu, PowerShellu i językach z rozszerzeń zaznaczane są tylko nawiasy i cudzysłowy bez pary, a w C i C++ także niektóre brakujące średniki.</p>
-<p>Aby to wyłączyć, odznacz <b>Ustawienia &gt; Podświetlanie &gt; Underline incorrect syntax while typing</b> albo ustaw <code>"syntax_errors": false</code> dla jednego języka w <a href="/docs/customize/settings-json/">settings.json</a>. Pliki powyżej 16 MB nie są sprawdzane.</p>
+<p>Aby to wyłączyć, odznacz <b>Ustawienia &gt; Podświetlanie &gt; Podkreślaj błędną składnię podczas pisania</b> albo ustaw <code>"syntax_errors": false</code> dla jednego języka w <a href="/docs/customize/settings-json/">settings.json</a>. Pliki powyżej 16 MB nie są sprawdzane.</p>
 
 <h2>Zwodnicze znaki</h2>
 <p>Niektóre znaki sprawiają, że kod wygląda na coś innego, niż jest. NotepadEX oznacza je w każdym dokumencie, a pasek u dołu okna podaje, ile ich jest:</p>
@@ -42,8 +42,8 @@ description: Jak NotepadEX podświetla kod za pomocą tree-sitter dla każdego j
 <li><b>Niewidoczne znaki</b> też dostają czerwoną kreskę. Gdy ukrywają tekst, pokazuje go dymek.</li>
 <li><b>Litery tylko podobne do łacińskich</b>, takie jak cyrylickie „а” w nazwie, dostają ramkę.</li>
 </ul>
-<p>Zatrzymaj mysz na oznaczeniu, aby zobaczyć, co tam jest, lub kliknij je prawym przyciskiem, aby usunąć znak albo zastąpić go literą łacińską. Na pasku <b>Show Next</b> przechodzi od jednego do następnego, <b>Fix All</b> poprawia wszystkie w jednym kroku, który <b>Cofnij</b> cofa, a <b>Not Now</b> zamyka pasek. Zwykły tekst w innych językach i emoji nie są oznaczane.</p>
-<p>Aby to wyłączyć, odznacz <b>Ustawienia &gt; Podświetlanie &gt; Mark hidden and look-alike characters</b> albo ustaw <code>"deceptive_characters": false</code> dla jednego języka w <a href="/docs/customize/settings-json/">settings.json</a>. Pliki większe niż rozmiar ustawiony w <b>Ustawienia &gt; Wydajność</b> (200 MB) nie są sprawdzane, podobnie jak pliki większe niż 4 MB w aplikacji webowej.</p>
+<p>Zatrzymaj mysz na oznaczeniu, aby zobaczyć, co tam jest, lub kliknij je prawym przyciskiem, aby usunąć znak albo zastąpić go literą łacińską. Na pasku <b>Pokaż następny</b> przechodzi od jednego do następnego, <b>Napraw wszystko</b> poprawia wszystkie w jednym kroku, który <b>Cofnij</b> cofa, a <b>Nie teraz</b> zamyka pasek. Zwykły tekst w innych językach i emoji nie są oznaczane.</p>
+<p>Aby to wyłączyć, odznacz <b>Ustawienia &gt; Podświetlanie &gt; Oznaczaj znaki ukryte i podobne do innych</b> albo ustaw <code>"deceptive_characters": false</code> dla jednego języka w <a href="/docs/customize/settings-json/">settings.json</a>. Pliki większe niż rozmiar ustawiony w <b>Ustawienia &gt; Wydajność</b> (200 MB) nie są sprawdzane, podobnie jak pliki większe niż 4 MB w aplikacji webowej.</p>
 
 <h2>Wyłączanie</h2>
-<p><b>Widok &gt; Syntax Highlighting</b> wyłącza i włącza podświetlanie dla wszystkich dokumentów. Duże pliki też są podświetlane: powyżej 16 MB czytany jest tylko fragment wokół widocznych wierszy, aby działały szybko.</p>
+<p><b>Widok &gt; Podświetlanie składni</b> wyłącza i włącza podświetlanie dla wszystkich dokumentów. Duże pliki też są podświetlane: powyżej 16 MB czytany jest tylko fragment wokół widocznych wierszy, aby działały szybko.</p>

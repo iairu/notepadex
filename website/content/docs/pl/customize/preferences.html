@@ -6,11 +6,11 @@ description: Okno ustawień NotepadEX: wszystkie strony Notepad++ oraz Title Bar
 <p><b>Ustawienia &gt; Ustawienia...</b> zawiera te same strony i opcje co w Notepad++, w tej samej kolejności, oraz strony dla tego, co dodaje NotepadEX. Pole wyszukiwania znajduje ustawienie po nazwie, a paleta poleceń może od razu do niego przejść.</p>
 <figure><img src="/docs-img/prefs-general.webp" alt="Okno ustawień: pole Search settings i lista stron po lewej, strona Ogólne z językiem interfejsu, paskiem stanu, menu i czcionką okien dialogowych po prawej"><figcaption>Okno ustawień.</figcaption></figure>
 
-<p>Ustawienia mogą występować w zestawach. Profil w <b>Ustawienia &gt; Profiles</b> ma własne ustawienia, skróty, motyw, rozszerzenia i układ paneli albo współdzieli dowolne z nich z profilem Default. Przełączaj z menu, paska stanu lub palety poleceń, przypisz profil do folderu, wyeksportuj go jako jeden plik albo utwórz z ustawień VS Code lub zainstalowanego Notepad++ przez <b>Importuj</b>.</p>
+<p>Ustawienia mogą występować w zestawach. Profil w <b>Ustawienia &gt; Profil</b> ma własne ustawienia, skróty, motyw, rozszerzenia i układ paneli albo współdzieli dowolne z nich z profilem Default. Przełączaj z menu, paska stanu lub palety poleceń, przypisz profil do folderu, wyeksportuj go jako jeden plik albo utwórz z ustawień VS Code lub zainstalowanego Notepad++ przez <b>Importuj</b>.</p>
 
 <h2 id="find">Znajdowanie ustawienia</h2>
 <ul>
-<li>Pisz w polu <b>Search settings</b> (<kbd>Ctrl+F</kbd>) w lewym górnym rogu. Na liście zostają tylko strony z ustawieniem, którego etykieta zawiera wpisany tekst.</li>
+<li>Pisz w polu <b>Szukaj w ustawieniach</b> (<kbd>Ctrl+F</kbd>) w lewym górnym rogu. Na liście zostają tylko strony z ustawieniem, którego etykieta zawiera wpisany tekst.</li>
 <li>Albo naciśnij <kbd>Ctrl+Shift+P</kbd> i wpisz <code>&gt;pref</code> oraz słowo, na przykład <code>&gt;pref blink</code>. Każda opcja każdej strony jest dostępna w palecie poleceń jako <b>Preferences: Page: setting</b>.</li>
 </ul>
 <figure><img src="/docs-img/palette-settings.webp" alt="Paleta poleceń z listą ustawień pasujących do pref blink, takich jak Preferences: Editing 1: Caret Settings: Blink rate"><figcaption>Ustawienia w palecie poleceń.</figcaption></figure>
@@ -18,9 +18,9 @@ description: Okno ustawień NotepadEX: wszystkie strony Notepad++ oraz Title Bar
 <figure><img src="/docs-img/palette-setting-jump.webp" alt="Strona Edycja 1 w ustawieniach z suwakiem częstotliwości mrugania obramowanym na czerwono"><figcaption>Wybrane ustawienie, obramowane.</figcaption></figure>
 
 <h2 id="styles">Skróty i ustawienia jak w innym edytorze</h2>
-<p>Przy pierwszym uruchomieniu NotepadEX pyta, skróty którego edytora chcesz, jak ustawienia którego edytora ma wyglądać okno ustawień, <a href="#graphics">czym NotepadEX ma rysować</a> i <a href="#frame-rate">jak często</a>. Dopóki nie wybierzesz innego, wybrany jest Notepad++. To samo okno otworzysz później przez <b>Ustawienia &gt; Setup...</b>.</p>
+<p>Przy pierwszym uruchomieniu NotepadEX pyta, skróty którego edytora chcesz, jak ustawienia którego edytora ma wyglądać okno ustawień, <a href="#graphics">czym NotepadEX ma rysować</a> i <a href="#frame-rate">jak często</a>. Dopóki nie wybierzesz innego, wybrany jest Notepad++. To samo okno otworzysz później przez <b>Ustawienia &gt; Konfiguracja...</b>.</p>
 <ul>
-<li><b>Hotkeys</b>: Notepad++, Zed, VS Code, Sublime Text, JetBrains, Emacs lub Vim. Nowy wybór zastępuje klawisze, które samodzielnie przypisano poleceniom.</li>
+<li><b>Skróty klawiszowe</b>: Notepad++, Zed, VS Code, Sublime Text, JetBrains, Emacs lub Vim. Nowy wybór zastępuje klawisze, które samodzielnie przypisano poleceniom.</li>
 <li><b>Vim</b> włącza <a href="/docs/editing/vim-and-helix/">tryb Vim</a> w edytorze, a menu mają klawisze Notepad++. Inny wybór znów go wyłącza.</li>
 <li><b>Ustawienia jak w Zed</b>: strony i sekcje po lewej, każde ustawienie z opisem i kontrolką po prawej. Strzałka obok zmienionego ustawienia przywraca wartość domyślną.</li>
 <li><b>Ustawienia jak w VS Code</b>: jedna lista wszystkich ustawień, posortowana według ID. Zmienione ustawienia mają niebieski pasek, <code>@modified</code> w wyszukiwaniu je wyświetla, a koło zębate obok ustawienia resetuje je lub kopiuje jako JSON.</li>
@@ -36,7 +36,7 @@ description: Okno ustawień NotepadEX: wszystkie strony Notepad++ oraz Title Bar
 <tr><td>Pasek kart</td><td>Karty pionowe lub wielowierszowe, przyciski zamykania i przypinania, zachowanie</td></tr>
 <tr><td>Title Bar</td><td>Własny pasek tytułu NotepadEX lub systemowy oraz paletę poleceń (NotepadEX)</td></tr>
 <tr><td>Edycja 1, Edycja 2</td><td>Bieżącą linię, kursor, zawijanie wierszy, multi edycję, przewijanie, znaki niedrukowane</td></tr>
-<tr><td>Tryb ciemny</td><td>Tryb jasny, ciemny lub zgodny z systemem oraz odcienie</td></tr>
+<tr><td>Tryb ciemny</td><td>Jasny, ciemny lub zgodnie z systemem, odcienie i wysoki kontrast</td></tr>
 <tr><td>Marginesy i krawędzie</td><td>Numery linii, zakładki, styl zwijania, pionową krawędź, odstęp wewnętrzny</td></tr>
 <tr><td>Nowy dokument</td><td>Znaki końca linii, kodowanie i język nowych dokumentów</td></tr>
 <tr><td>Domyślna ścieżka</td><td>Gdzie zaczynają Otwórz i Zapisz oraz co robi upuszczony folder</td></tr>
@@ -65,17 +65,17 @@ description: Okno ustawień NotepadEX: wszystkie strony Notepad++ oraz Title Bar
 <figure><img src="/docs-img/prefs-editing-1.webp" alt="Strona Edycja 1 w ustawieniach ze wskaźnikiem bieżącej linii, ustawieniami kursora, zawijaniem tekstu i opcjami edytora"><figcaption>Ustawienia &gt; Edycja 1.</figcaption></figure>
 
 <h2 id="background-image">Obraz za tekstem</h2>
-<p><b>Ustawienia &gt; Background Image</b> pokazuje obraz za tekstem edytora, na przykład PNG z przezroczystym tłem w prawym dolnym rogu. <b>Browse...</b> go wybiera, a <b>Wyczyść</b> usuwa.</p>
+<p><b>Ustawienia &gt; Obraz tła</b> pokazuje obraz za tekstem edytora, na przykład PNG z przezroczystym tłem w prawym dolnym rogu. <b>Przeglądaj...</b> go wybiera, a <b>Wyczyść</b> usuwa.</p>
 <ul>
-<li><b>Opacity</b> określa, ile obrazu widać: na początku 15%.</li>
-<li><b>Position</b> to jeden z czterech rogów lub środek obszaru tekstu. Obraz pozostaje tam podczas przewijania.</li>
+<li><b>Krycie</b> określa, ile obrazu widać: na początku 15%.</li>
+<li><b>Pozycja</b> to jeden z czterech rogów lub środek obszaru tekstu. Obraz pozostaje tam podczas przewijania.</li>
 <li><b>Rozmiar</b> to procent własnego rozmiaru obrazu. Nigdy nie jest rysowany większy niż obszar tekstu.</li>
 </ul>
-<p><b>Behind the Text of the Terminal</b> to drugi obraz z tymi samymi ustawieniami, dla panelu terminala. Tekst na kolorowym tle go zasłania.</p>
+<p><b>Za tekstem terminala</b> to drugi obraz z tymi samymi ustawieniami, dla panelu terminala. Tekst na kolorowym tle go zasłania.</p>
 <p>Działają pliki PNG, SVG, WebP, JPEG, GIF (pierwsza klatka), BMP i ICO. Wybór obrazu zostaje na tym komputerze: Settings Sync go nie wysyła.</p>
 
 <h2 id="graphics">Wybór karty graficznej i renderowania</h2>
-<p><b>Ustawienia &gt; Graphics</b> wyświetla sposoby, na jakie NotepadEX może rysować okno na twoim komputerze. Konfiguracja przy pierwszym uruchomieniu ma tę samą listę. <b>Automatic</b> jest właściwe dla większości komputerów.</p>
+<p><b>Ustawienia &gt; Grafika</b> wyświetla sposoby, na jakie NotepadEX może rysować okno na twoim komputerze. Konfiguracja przy pierwszym uruchomieniu ma tę samą listę. <b>Automatycznie</b> jest właściwe dla większości komputerów.</p>
 <ul>
 <li><b>Windows:</b> OpenGL, DirectX 12 z każdą z twoich kart graficznych i DirectX 12 bez karty graficznej. Przy OpenGL kartę wybiera Windows. To, co rysuje litery, GDI czy DirectWrite, wybiera się pod listą.</li>
 <li><b>Linux:</b> OpenGL z każdą z twoich kart graficznych lub bez niej.</li>
@@ -85,29 +85,29 @@ description: Okno ustawień NotepadEX: wszystkie strony Notepad++ oraz Title Bar
 <p>Nie można wybrać takiego, który nie działa:</p>
 <ul>
 <li>Każdy jest najpierw testowany w tle: NotepadEX rysuje nim obraz, którego nikt nie widzi, i porównuje go z poprawnym. Ten, który ulega awarii, zawiesza się, rysuje błędnie lub korzysta z innej karty, jest wyszarzony. Wskaż go, aby przeczytać dlaczego.</li>
-<li><b>Restart and Try It</b> uruchamia NotepadEX ponownie i pyta, czy zachować wybór. Jeśli nikt nie odpowie w ciągu 15 sekund, NotepadEX wraca do Automatic.</li>
+<li><b>Uruchom ponownie i wypróbuj</b> uruchamia NotepadEX ponownie i pyta, czy zachować wybór. Jeśli nikt nie odpowie w ciągu 15 sekund, NotepadEX wraca do Automatic.</li>
 <li>Jeśli NotepadEX ulegnie z nim awarii lub się zawiesi, następne uruchomienie będzie znów Automatic, a ten pozostanie wyszarzony do aktualizacji sterownika lub NotepadEX. Ten, który wcześniej zachowano, musi tylko ponownie przejść test.</li>
 <li>Po aktualizacji sterownika graficznego twój wybór jest testowany ponownie przed otwarciem okna.</li>
 </ul>
 <p>Wybór zostaje na tym komputerze. Nie ma go w <code>settings.json</code>, a Settings Sync go nie wysyła.</p>
 
 <h2 id="frame-rate">Ustawianie liczby klatek</h2>
-<p><b>Ustawienia &gt; Graphics &gt; Frame Rate</b> określa, jak często okno jest rysowane, gdy NotepadEX jest na pierwszym planie:</p>
+<p><b>Ustawienia &gt; Grafika &gt; Liczba klatek na sekundę</b> określa, jak często okno jest rysowane, gdy NotepadEX jest na pierwszym planie:</p>
 <ul>
-<li><b>Always variable (Power Saving)</b>, ustawienie domyślne, rysuje tylko, gdy coś się zmienia, co zużywa najmniej energii.</li>
-<li><b>Automatic</b> też rysuje, gdy coś się zmienia. Jednak gdy włączone są <b>Power Mode Effects</b> lub <b>Pixel Cats</b>, rysuje 60 razy na sekundę, aby poruszały się równomiernie. Po pięciu minutach bez klawiatury i myszy wraca do rysowania tylko zmian.</li>
-<li><b>Always constant 60 (Performance)</b> rysuje 60 razy na sekundę.</li>
-<li><b>Always constant Unlimited (Power Drain)</b> rysuje tak często, jak komputer potrafi.</li>
-<li><b>Always constant (Customizable)</b> rysuje tak często, jak wskazuje suwak <b>Customizable rate</b>, od 5 do 300 razy na sekundę lub bez limitu.</li>
+<li><b>Zawsze zmienna (oszczędzanie energii)</b>, ustawienie domyślne, rysuje tylko, gdy coś się zmienia, co zużywa najmniej energii.</li>
+<li><b>Automatycznie</b> też rysuje, gdy coś się zmienia. Jednak gdy włączone są <b>Efekty Power Mode</b> lub <b>Pikselowe koty</b>, rysuje 60 razy na sekundę, aby poruszały się równomiernie. Po pięciu minutach bez klawiatury i myszy wraca do rysowania tylko zmian.</li>
+<li><b>Zawsze stała 60 (wydajność)</b> rysuje 60 razy na sekundę.</li>
+<li><b>Zawsze stała bez ograniczeń (duże zużycie energii)</b> rysuje tak często, jak komputer potrafi.</li>
+<li><b>Zawsze stała (niestandardowa)</b> rysuje tak często, jak wskazuje suwak <b>Własna częstotliwość</b>, od 5 do 300 razy na sekundę lub bez limitu.</li>
 </ul>
 <p>Konfiguracja przy pierwszym uruchomieniu oferuje tryb zmienny, stałe 60 i konfigurowalny, z tymi samymi dwoma suwakami.</p>
 <p>To, co piszesz, nie czeka na następną z tych klatek: każdy klawisz pojawia się od razu. Przy pierwszym włączeniu Power Mode Effects lub Pixel Cats NotepadEX informuje, że mogą zużywać więcej energii.</p>
-<p><b>In the background</b> to maksimum, ile NotepadEX rysuje, gdy na pierwszym planie jest inny program, na przykład gdy terminal w nim dużo wypisuje. <b>Show FPS counter on editor</b> pokazuje w prawym górnym rogu tekstu, ile klatek było w ostatniej sekundzie.</p>
+<p><b>W tle</b> to maksimum, ile NotepadEX rysuje, gdy na pierwszym planie jest inny program, na przykład gdy terminal w nim dużo wypisuje. <b>Pokazuj licznik FPS w edytorze</b> pokazuje w prawym górnym rogu tekstu, ile klatek było w ostatniej sekundzie.</p>
 
 <h2 id="animations">Wyłączanie animacji</h2>
-<p><b>Disable all animations</b> na stronie <b>Inne</b> jest domyślnie zaznaczone. Wtedy nic w NotepadEX nie porusza się samo: kółko przewija od razu, menu i okna dialogowe pojawiają się i znikają bez przenikania, kursor nie miga (niezależnie od <b>Miganie</b>), a oczekiwanie pokazuje trzy nieruchome kropki zamiast obracającego się pierścienia.</p>
+<p><b>Wyłącz wszystkie animacje</b> na stronie <b>Inne</b> jest domyślnie zaznaczone. Wtedy nic w NotepadEX nie porusza się samo: kółko przewija od razu, menu i okna dialogowe pojawiają się i znikają bez przenikania, kursor nie miga (niezależnie od <b>Miganie</b>), a oczekiwanie pokazuje trzy nieruchome kropki zamiast obracającego się pierścienia.</p>
 <p>W systemie Windows wyłącza to także efekty systemowe przy otwieraniu, zamykaniu, minimalizowaniu i maksymalizowaniu okien NotepadEX oraz okien otwierania i zapisywania plików. W systemach macOS i Linux zależą one od ustawień systemu.</p>
-<p>Nawet gdy jest odznaczone, NotepadEX pozostaje nieruchomy, gdy system prosi o mniej ruchu. Odznacz poniżej <b>Follow the system's reduced motion setting</b>, aby mimo to mieć animacje. Zobacz <a href="/docs/customize/accessibility/#system">co NotepadEX przejmuje z systemu</a>, gdzie opisano też rozmiar tekstu.</p>
+<p>Nawet gdy jest odznaczone, NotepadEX pozostaje nieruchomy, gdy system prosi o mniej ruchu. Odznacz poniżej <b>Uwzględniaj systemowe ustawienie ograniczenia ruchu</b>, aby mimo to mieć animacje. Zobacz <a href="/docs/customize/accessibility/#system">co NotepadEX przejmuje z systemu</a>, gdzie opisano też rozmiar tekstu.</p>
 
 <h2 id="menu-bar">Pasek menu i klawiatura</h2>
 <p>Te opcje są na stronie <b>Ogólne</b>:</p>
@@ -115,7 +115,7 @@ description: Okno ustawień NotepadEX: wszystkie strony Notepad++ oraz Title Bar
 <li><b>Auto-hide</b>: pasek menu pojawia się, gdy wskaźnik myszy spoczywa na pasku tytułu NotepadEX albo przy górnej krawędzi okna, gdy pasek tytułu rysuje system, i znika, gdy wskaźnik go opuści. Leży nad paskiem narzędzi, więc tekst się nie przesuwa. <kbd>Alt</kbd> lub <kbd>F10</kbd> też go pokazuje.</li>
 <li><b>Ukryj</b> pasek menu pojawia się tylko po <kbd>Alt</kbd> lub <kbd>F10</kbd>.</li>
 <li><b>Focus on Alt press</b>: naciśnij i puść <kbd>Alt</kbd>, aby przenieść klawiaturę na pasek menu. <kbd>←</kbd> i <kbd>→</kbd> przechodzą od menu do menu, <kbd>↓</kbd>, <kbd>Enter</kbd> lub podkreślona litera otwiera któreś z nich, a <kbd>Esc</kbd> lub <kbd>Alt</kbd> wraca tam, gdzie byłeś.</li>
-<li><b>Return to the editor when nothing is focused</b>, domyślnie zaznaczone: po kliknięciu na pasku stanu lub przycisku to, co piszesz, nadal trafia do dokumentu.</li>
+<li><b>Wracaj do edytora, gdy nic nie ma fokusu</b>, domyślnie zaznaczone: po kliknięciu na pasku stanu lub przycisku to, co piszesz, nadal trafia do dokumentu.</li>
 </ul>
 <h3 id="menu-keys">Menu z klawiatury</h3>
 <p>To działa niezależnie od tego, co zaznaczono powyżej:</p>
@@ -128,14 +128,14 @@ description: Okno ustawień NotepadEX: wszystkie strony Notepad++ oraz Title Bar
 </ul>
 
 <h2 id="scrolling">Przewijanie</h2>
-<p>Kliknięcie środkowym przyciskiem w tekście, na liście lub w panelu stawia tam znacznik: odsuń od niego mysz, a widok przewija się w tę stronę, tym szybciej, im dalej. Aby zatrzymać, kliknij ponownie, obróć kółko lub naciśnij <kbd>Esc</kbd>. Możesz też przytrzymać przycisk i puścić go, aby zatrzymać. Kliknięcie karty środkowym przyciskiem nadal ją zamyka. Aby to wyłączyć, odznacz <b>Middle-click scrolling</b> na stronie <b>Inne</b>.</p>
-<p>Edytor zawsze przewija całymi wierszami, więc żaden wiersz u góry nie jest ucięty. Jak daleko sięga jeden ząbek kółka myszy, zależy od ciebie: wpisz <b>Rows per wheel notch</b> i <b>Columns per notch sideways</b> (z <kbd>Shift</kbd> lub przechylanym kółkiem) w sekcji <b>Scrolling</b> na stronie <b>Inne</b>. Przy <b>0</b> NotepadEX bierze to, co ustawiono w Windows, a w innych systemach 3. Większa liczba przyspiesza też przewijanie touchpadem.</p>
+<p>Kliknięcie środkowym przyciskiem w tekście, na liście lub w panelu stawia tam znacznik: odsuń od niego mysz, a widok przewija się w tę stronę, tym szybciej, im dalej. Aby zatrzymać, kliknij ponownie, obróć kółko lub naciśnij <kbd>Esc</kbd>. Możesz też przytrzymać przycisk i puścić go, aby zatrzymać. Kliknięcie karty środkowym przyciskiem nadal ją zamyka. Aby to wyłączyć, odznacz <b>Przewijanie środkowym przyciskiem</b> na stronie <b>Inne</b>.</p>
+<p>Edytor zawsze przewija całymi wierszami, więc żaden wiersz u góry nie jest ucięty. Jak daleko sięga jeden ząbek kółka myszy, zależy od ciebie: wpisz <b>Wiersze na skok kółka</b> i <b>Kolumny na skok w bok</b> (z <kbd>Shift</kbd> lub przechylanym kółkiem) w sekcji <b>Przewijanie</b> na stronie <b>Inne</b>. Przy <b>0</b> NotepadEX bierze to, co ustawiono w Windows, a w innych systemach 3. Większa liczba przyspiesza też przewijanie touchpadem.</p>
 <p>Aby przewijać pięć razy dalej, przytrzymaj klawisz Windows (<kbd>Super</kbd> w Linuksie) lub <kbd>Control</kbd> w macOS i kręć kółkiem. Z <kbd>Shift</kbd> dodatkowo przewija na boki. Działa to w tekście oraz na listach i panelach. Niektóre środowiska Linux zachowują <kbd>Super</kbd> z kółkiem dla siebie: GNOME przełącza nim przestrzenie robocze. <kbd>Ctrl</kbd> z kółkiem lub <kbd>Cmd</kbd> z kółkiem w macOS zmienia rozmiar tekstu.</p>
-<p><b>Disable smooth-scrolling</b> na tej samej stronie jest domyślnie zaznaczone, podobnie jak <b>Disable all animations</b>. Sprawia, że kółko przewija od razu zamiast płynnie, także gdy inne animacje są włączone. Odznacz oba, aby przewijać płynnie.</p>
+<p><b>Wyłącz płynne przewijanie</b> na tej samej stronie jest domyślnie zaznaczone, podobnie jak <b>Wyłącz wszystkie animacje</b>. Sprawia, że kółko przewija od razu zamiast płynnie, także gdy inne animacje są włączone. Odznacz oba, aby przewijać płynnie.</p>
 <p>Z każdą z nich <kbd>Page Up</kbd>, <kbd>Page Down</kbd> i inne klawisze przenoszące daleko przeskakują tam od razu. Robią to także wtedy, gdy system prosi o mniej ruchu.</p>
 
 <h2 id="foreign-code">Kod innych programów</h2>
-<p>W Windows niektóre programy wczytują własną bibliotekę do każdego otwieranego okna. NotepadEX je odrzuca. Jeśli program działający wewnątrz innych okien, taki jak menedżer okien, rejestrator makr lub słownik, nic nie robi w NotepadEX, odznacz <b>Block code of other programs</b> na stronie <b>Inne</b> i uruchom NotepadEX ponownie. <b>? &gt; Dane debugowania</b> pokazuje stan po <b>Foreign Code</b>.</p>
+<p>W Windows niektóre programy wczytują własną bibliotekę do każdego otwieranego okna. NotepadEX je odrzuca. Jeśli program działający wewnątrz innych okien, taki jak menedżer okien, rejestrator makr lub słownik, nic nie robi w NotepadEX, odznacz <b>Blokuj kod innych programów</b> na stronie <b>Inne</b> i uruchom NotepadEX ponownie. <b>? &gt; Dane debugowania</b> pokazuje stan po <b>Foreign Code</b>.</p>
 <ul>
 <li>Są wpuszczane automatycznie, gdy działa czytnik ekranu lub gdy jedna z twoich klawiatur to metoda wprowadzania starego typu, bo mogą tego wymagać.</li>
 <li>Niezależnie od wyboru NotepadEX nie bierze bibliotek z własnego folderu, folderu dokumentu ani <code>PATH</code> w miejsce bibliotek Windows.</li>

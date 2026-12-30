@@ -11,14 +11,14 @@ description: NotepadEX nasıl indirilip kurulur: Windows yükleyicisi ya da taş
 <div data-os="windows">
 <p>x64 üzerinde Windows 10 ve Windows 11 desteklenir. İki derleme vardır:</p>
 <ul>
-<li><a href="/downloads/latest/windows-msi/"><b>Yükleyici (.msi)</b></a>: <code>C:\Program Files\NotepadEX</code> klasörüne kurar, Başlat menüsüne girdi ve Explorer sağ tık menüsüne <b>Edit with NotepadEX</b> ekler.</li>
+<li><a href="/downloads/latest/windows-msi/"><b>Yükleyici (.msi)</b></a>: <code>C:\Program Files\NotepadEX</code> klasörüne kurar, Başlat menüsüne girdi ve Explorer sağ tık menüsüne <b>NotepadEX ile düzenle</b> ekler.</li>
 <li><a href="/downloads/latest/windows-zip/"><b>Taşınabilir (.zip)</b></a>: herhangi bir yere, örneğin bir USB belleğe açın ve <code>notepadex.exe</code> dosyasını çalıştırın. Kayıt defterine hiçbir şey yazılmaz.</li>
 </ul>
 <ol class="steps" data-howto="NotepadEX'i Windows'a kurun">
 <li>İndirme sayfasından <b>NotepadEX-windows-x64.msi</b> dosyasını indirin.</li>
 <li>Çalıştırın. Kurulum programı henüz kod imzalı olmadığından Microsoft Defender SmartScreen ilk seferde uyarı verebilir: <b>Ek bilgi</b>'yi, ardından <b>Yine de çalıştır</b>'ı seçin.</li>
 <li>Sihirbazı izleyin: karşılama, lisans, kurulum klasörü, kuruluma hazır.</li>
-<li>Son sayfada istediklerinizi işaretleyin: <b>Launch NotepadEX</b>, <a href="/docs/getting-started/updating/"><b>Update NotepadEX automatically</b></a>, <b>.md</b> dosyalarını NotepadEX ile aç ve <b>.txt</b> dosyalarını NotepadEX ile aç. <b>Finish</b> düğmesine tıklayın. <code>notepadex</code> ve <code>nex</code> komutları isteğe bağlıdır: yükleyicinin son sayfasında <b>Install the notepadex and nex commands</b> kutusunu işaretleyin ya da sonradan <b>Çeşitli</b> sayfasındaki Tercihler'den açıp kapatın.</li>
+<li>Son sayfada istediklerinizi işaretleyin: <b>Launch NotepadEX</b>, <a href="/docs/getting-started/updating/"><b>Update NotepadEX automatically</b></a>, <b>.md</b> dosyalarını NotepadEX ile aç ve <b>.txt</b> dosyalarını NotepadEX ile aç. <b>Bitir</b> düğmesine tıklayın. <code>notepadex</code> ve <code>nex</code> komutları isteğe bağlıdır: yükleyicinin son sayfasında <b>notepadex ve nex komutlarını yükle</b> kutusunu işaretleyin ya da sonradan <b>Çeşitli</b> sayfasındaki Tercihler'den açıp kapatın.</li>
 </ol>
 <figure><img src="/docs-img/installer-wizard.webp" alt="NotepadEX Windows yükleyicisinin altı sayfası: karşılama, lisans, hedef klasör, kurmaya hazır, yükseltme bildirimi ve onay kutulu bitiş sayfası"><figcaption>Kurulum programının sayfaları. Var olan bir sürüm aynı adımda değiştirilir ve ayarlarınız korunur.</figcaption></figure>
 <p>Windows, daha önce seçtiğiniz varsayılan uygulamayı korur. .txt ya da .md dosyaları zaten başka bir programla açılıyorsa, kurulum programı <b>Ayarlar &gt; Varsayılan uygulamalar</b> sayfasını NotepadEX bölümünde açar; orada tek tıkla değişikliği onaylarsınız.</p>
@@ -46,7 +46,7 @@ description: NotepadEX nasıl indirilip kurulur: Windows yükleyicisi ya da taş
 <li>.deb için, indirdiğiniz klasörde <code>sudo apt install ./notepadex_*_amd64.deb</code> komutunu çalıştırın.</li>
 <li>.tar.gz için onu açıp <code>./notepadex</code> çalıştırın.</li>
 <li>AppImage için <code>chmod +x NotepadEX-*.AppImage</code> çalıştırın (ya da dosya özelliklerinden çalışmasına izin verin), sonra açın. FUSE eksik diyorsa dağıtımınızın <code>fuse3</code> paketini yükleyin ya da <code>--appimage-extract-and-run</code> ile başlatın.</li>
-<li>AppImage'ı ya da açılmış programı simgesiyle uygulama menüsüne koymak için dosyayı kalacağı yere taşıyın, başlatın ve <b>Ayarlar &gt; Add to Applications Menu...</b> seçin. <b>For all users</b> <code>/usr/share/applications/notepadex.desktop</code> dosyasını yazar ve yönetici parolası ister; <b>Only for me</b> <code>~/.local/share/applications</code> içine yazar ve hiçbir şey istemez. Aynı pencere girdiyi yeniden kaldırır.</li>
+<li>AppImage'ı ya da açılmış programı simgesiyle uygulama menüsüne koymak için dosyayı kalacağı yere taşıyın, başlatın ve <b>Ayarlar &gt; Uygulamalar Menüsüne Ekle...</b> seçin. <b>Tüm kullanıcılar için</b> <code>/usr/share/applications/notepadex.desktop</code> dosyasını yazar ve yönetici parolası ister; <b>Yalnızca benim için</b> <code>~/.local/share/applications</code> içine yazar ve hiçbir şey istemez. Aynı pencere girdiyi yeniden kaldırır.</li>
 </ol>
 <p>Ayarlarınız <code>~/.config/notepadex</code> (ya da <code>$XDG_CONFIG_HOME/notepadex</code>) içinde tutulur.</p>
 </div><!-- /panel -->

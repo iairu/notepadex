@@ -7,13 +7,13 @@ description: Jupyter-Notebooks in NotepadEX öffnen und Code Zelle für Zelle in
 <figure><img src="/docs-img/notebook.webp" alt="Ein Notebook mit einer Textzelle und drei Codezellen, unter einer das ausgegebene Ergebnis und unter einer anderen ein Balkendiagramm"><figcaption>Ein Jupyter-Notebook mit der Ausgabe unter jeder Zelle.</figcaption></figure>
 
 <h2>Code ausführen</h2>
-<p><b>Ausführen &gt; Run Cell or Selection</b> (<kbd>Ctrl+Shift+Enter</kbd>) führt aus:</p>
+<p><b>Ausführen &gt; Zelle oder Auswahl ausführen</b> (<kbd>Ctrl+Shift+Enter</kbd>) führt aus:</p>
 <ul>
 <li>die Auswahl, falls es eine gibt,</li>
 <li>sonst die Zelle an der Cursorposition, wenn das Skript durch Zeilen, die mit <code># %%</code> beginnen, in Zellen geteilt ist,</li>
 <li>sonst die Cursorzeile.</li>
 </ul>
-<p>Der Cursor springt dann zur nächsten Zelle oder Zeile, sodass Sie die Taste erneut drücken können, um weiterzumachen. <b>Run All Cells</b> führt das ganze Dokument aus.</p>
+<p>Der Cursor springt dann zur nächsten Zelle oder Zeile, sodass Sie die Taste erneut drücken können, um weiterzumachen. <b>Alle Zellen ausführen</b> führt das ganze Dokument aus.</p>
 <pre><code># %% Load
 import math
 values = [math.sin(x / 10) for x in range(100)]
@@ -32,14 +32,14 @@ max(values)</code></pre>
 <p>Eine Unterstreichung unter Code in einem Notebook bedeutet ein echtes Problem, etwa einen Namen, den es nicht gibt, oder ein <a href="#packages">nicht installiertes Paket</a>. Was in einer Zelle normal ist, hat keine: Befehle wie <code>%matplotlib inline</code> und <code>!pip install</code>, der Wert in der letzten Zeile und die Reihenfolge der Importe. Rechtschreibung wird in Textzellen und Kommentaren geprüft.</p>
 
 <h2>Kernels</h2>
-<p>NotepadEX verwendet einen Jupyter-Kernel für die Sprache des Dokuments, wenn einer installiert ist: ipykernel, IJulia, IRkernel, evcxr und andere. Ohne Jupyter funktionieren Python und Node.js trotzdem mit einer eingebauten REPL. <b>Ausführen &gt; Select Kernel…</b> wählt einen anderen, und jedes Dokument hat einen eigenen Kernel.</p>
+<p>NotepadEX verwendet einen Jupyter-Kernel für die Sprache des Dokuments, wenn einer installiert ist: ipykernel, IJulia, IRkernel, evcxr und andere. Ohne Jupyter funktionieren Python und Node.js trotzdem mit einer eingebauten REPL. <b>Ausführen &gt; Kernel auswählen…</b> wählt einen anderen, und jedes Dokument hat einen eigenen Kernel.</p>
 <p>Der Kernel einer Datei auf einem SSH-Server, in einem Dev-Container oder in WSL läuft dort; siehe <a href="#servers">Server und Container</a>.</p>
-<p><b>Interrupt Kernel</b> stoppt Code, der zu lange läuft, <b>Restart Kernel</b> beginnt mit leeren Variablen, und <b>Shut Down Kernel</b> beendet den Kernel.</p>
+<p><b>Kernel unterbrechen</b> stoppt Code, der zu lange läuft, <b>Kernel neu starten</b> beginnt mit leeren Variablen, und <b>Kernel herunterfahren</b> beendet den Kernel.</p>
 <p>In einem Ordner, dem Sie nicht vertraut haben, läuft der Kernel im <a href="/docs/files/workspace-and-projects/#restricted-mode">eingeschränkten Modus</a>: ohne Ihre anderen Dateien und ohne Internet, bis Sie eine Website erlauben.</p>
 
 <h2 id="python-environment">Die Python-Umgebung des Projekts</h2>
 <p>Notebooks und Python-Zellen laufen in der Umgebung, die die Statusleiste zeigt: im Ordner <code>.venv</code> oder <code>venv</code> des Projekts, falls vorhanden, oder in <a href="/docs/code/language-servers/#python">einer anderen, die Sie wählen oder verknüpfen</a>. Ist darin ipykernel installiert, ist das ein Jupyter-Kernel. Ohne ipykernel ist es die eingebaute REPL mit den Paketen der Umgebung, die auch Diagramme und Tabellen zeigt. Für Widgets und für Magics wie <code>%timeit</code> installieren Sie ipykernel mit <a href="#packages">Run &gt; Python Packages…</a> und starten den Kernel neu.</p>
-<p>Wählen Sie eine andere Umgebung, stoppt der Kernel, und die nächste ausgeführte Zelle startet einen in der neuen Umgebung. Ein Notebook, das einen eigenen Kernel außer <code>python3</code> nennt, bekommt diesen, wenn er installiert ist. <b>Ausführen &gt; Select Kernel…</b> listet alle auf.</p>
+<p>Wählen Sie eine andere Umgebung, stoppt der Kernel, und die nächste ausgeführte Zelle startet einen in der neuen Umgebung. Ein Notebook, das einen eigenen Kernel außer <code>python3</code> nennt, bekommt diesen, wenn er installiert ist. <b>Ausführen &gt; Kernel auswählen…</b> listet alle auf.</p>
 
 <h2 id="packages">Die Pakete installieren, die ein Notebook braucht</h2>
 <p>Ein Import, dessen Paket nicht installiert ist, wird in Notebooks und Python-Dateien unterstrichen, auch ohne Language Server. Klicken Sie darauf, um das Paket zu installieren:</p>
@@ -48,21 +48,21 @@ max(values)</code></pre>
 <li><b>Install All</b> installiert auch die anderen fehlenden Pakete der Datei, die NotepadEX kennt.</li>
 <li>Ohne Umgebung legt <b>Install to a New Environment</b> zuerst einen Ordner <code>.venv</code> im Projekt an, mit uv, wenn Sie es haben, sonst mit dem venv von Python.</li>
 <li>Sie können auch in eine andere Umgebung installieren, die das Projekt dann verwendet.</li>
-<li><b>Never Underline This</b> ist für Module, die von einer Stelle kommen, an der NotepadEX nicht sucht.</li>
+<li><b>Dies nie unterstreichen</b> ist für Module, die von einer Stelle kommen, an der NotepadEX nicht sucht.</li>
 </ul>
 <p>Ein Paket kann anders heißen als sein Modul: <code>cv2</code> stammt aus <code>opencv-python</code>. NotepadEX kennt die Namen mehrerer hundert beliebter Pakete. Bei allen anderen sagt es, dass der Name eine Vermutung ist; öffnen Sie zur Prüfung die Seite auf PyPI, denn jeder kann ein Paket unter einem freien Namen veröffentlichen.</p>
 <h3>Mit einer Vorlage beginnen</h3>
-<p><b>Ausführen &gt; Python Packages…</b> legt eine Umgebung mit den Paketen für eine Art von Arbeit an: Notebooks, Datenanalyse, Diagramme, Statistik und Wissenschaft, maschinelles Lernen, Deep Learning oder Daten aus dem Web. Es kann auch nehmen, was die geöffnete Datei importiert, oder die <code>requirements.txt</code> des Projekts. Ändern Sie die Paketliste nach Belieben und klicken Sie auf <b>Create</b>. Um Pakete zu einer vorhandenen Umgebung hinzuzufügen, wählen Sie sie unter <b>Install to</b>.</p>
+<p><b>Ausführen &gt; Python-Pakete…</b> legt eine Umgebung mit den Paketen für eine Art von Arbeit an: Notebooks, Datenanalyse, Diagramme, Statistik und Wissenschaft, maschinelles Lernen, Deep Learning oder Daten aus dem Web. Es kann auch nehmen, was die geöffnete Datei importiert, oder die <code>requirements.txt</code> des Projekts. Ändern Sie die Paketliste nach Belieben und klicken Sie auf <b>Erstellen</b>. Um Pakete zu einer vorhandenen Umgebung hinzuzufügen, wählen Sie sie unter <b>Installieren in</b>.</p>
 <p>In einem Ordner, dem Sie nicht <a href="/docs/files/workspace-and-projects/#trust">vertraut</a> haben, oder in das Python des Systems wird nichts installiert. Das funktioniert für Dateien auf diesem Computer, nicht auf Servern, in Containern oder in WSL.</p>
 
 <h2>Ausgabe</h2>
 <ul>
-<li>Diagramme von <a href="https://matplotlib.org/">Matplotlib</a>, seaborn und pandas sowie andere Bilder erscheinen unter der Zelle, mit oder ohne <code>plt.show()</code>. Nur die Bibliothek muss <a href="#packages">installiert</a> sein. <b>Ausführen &gt; Open Pictures of Cell</b> öffnet sie im Bildbetrachter.</li>
-<li>Tabellen, etwa ein pandas-DataFrame, erscheinen als Tabellen. Klicken Sie auf den Namen einer Spalte, um danach zu sortieren, und auf <b>Open as CSV</b>, um die Tabelle in einem eigenen Tab zu bearbeiten.</li>
+<li>Diagramme von <a href="https://matplotlib.org/">Matplotlib</a>, seaborn und pandas sowie andere Bilder erscheinen unter der Zelle, mit oder ohne <code>plt.show()</code>. Nur die Bibliothek muss <a href="#packages">installiert</a> sein. <b>Ausführen &gt; Bilder der Zelle öffnen</b> öffnet sie im Bildbetrachter.</li>
+<li>Tabellen, etwa ein pandas-DataFrame, erscheinen als Tabellen. Klicken Sie auf den Namen einer Spalte, um danach zu sortieren, und auf <b>Als CSV öffnen</b>, um die Tabelle in einem eigenen Tab zu bearbeiten.</li>
 <li>Markdown, HTML-Text und LaTeX-Formeln erscheinen formatiert.</li>
 <li>Interaktive Webseiten, etwa Plotly- und Bokeh-Diagramme, haben eine Schaltfläche, die sie in Ihrem Browser öffnet. Dabei laufen ihre Skripte, nutzen Sie das also nur bei Notebooks, denen Sie vertrauen.</li>
 <li>Eine lange Ausgabe zeigt ihre ersten Zeilen. Klicken Sie auf die Zeile, die angibt, wie viele es noch sind, um alles zu sehen. Von einer Zelle, die endlos ausgibt, werden die ersten 20 MB behalten.</li>
-<li><b>Clear Outputs</b> entfernt die Ausgaben.</li>
+<li><b>Ausgaben löschen</b> entfernt die Ausgaben.</li>
 </ul>
 
 <h2 id="input">Code, der eine Eingabe verlangt</h2>
@@ -79,8 +79,8 @@ interact(lambda x: x * x, x=(0, 20))</code></pre>
 <p>Öffnen Sie eine Datei oder einen Ordner auf einem <a href="/docs/files/sftp/">SSH-Server</a>, in einem <a href="/docs/code/dev-containers/">Dev-Container</a> oder in <a href="/docs/code/wsl/">WSL</a>, und der Code läuft dort, im Ordner der Datei. Eine virtuelle Umgebung des Projekts hat Vorrang, dann die Kernels, die Jupyter dort hat. Der Server braucht Python 3.</p>
 <p>So verwenden Sie einen bereits laufenden Jupyter-Server (JupyterLab, Notebook oder JupyterHub):</p>
 <ol>
-<li>Wählen Sie <b>Ausführen &gt; Select Kernel…</b>.</li>
-<li>Fügen Sie unter <b>Use a running Jupyter server</b> die Adresse ein, die Jupyter ausgegeben hat, samt Token, und klicken Sie auf <b>Connect</b>.</li>
+<li>Wählen Sie <b>Ausführen &gt; Kernel auswählen…</b>.</li>
+<li>Fügen Sie unter <b>Einen laufenden Jupyter-Server verwenden</b> die Adresse ein, die Jupyter ausgegeben hat, samt Token, und klicken Sie auf <b>Verbinden</b>.</li>
 <li>Wählen Sie einen seiner Kernels.</li>
 </ol>
 <p>Der Code läuft dann auf diesem Server, in dessen Ordner und nicht in dem des Dokuments. NotepadEX merkt sich die Adresse und bewahrt das Token im Anmeldeinformationsspeicher des Systems auf. Server, die ein Passwort verlangen und kein Token haben, werden nicht unterstützt.</p>

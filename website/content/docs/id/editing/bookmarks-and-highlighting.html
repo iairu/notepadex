@@ -31,24 +31,24 @@ description: Markahi baris di NotepadEX, tandai setiap temuan, warnai kata denga
 <li><b>Cari &gt; Salin Teks Bergaya</b> menyalin teks dari satu gaya atau semuanya.</li>
 <li><b>Cari &gt; Hapus Gaya</b> menghapus satu gaya atau semuanya.</li>
 </ul>
-<p>Menu klik kanan editor punya perintah yang sama. Warnanya ada di <b>Pengaturan &gt; Konfigurator Gaya &gt; Global Styles</b>.</p>
+<p>Menu klik kanan editor punya perintah yang sama. Warnanya ada di <b>Pengaturan &gt; Konfigurator Gaya &gt; Gaya Global</b>.</p>
 
 <h2>Penyorotan cerdas</h2>
 <p>Saat Anda memilih sebuah kata, atau mengklik ganda kata itu, setiap kemunculan lainnya di layar disorot hijau. <b>Preferensi &gt; Penyorotan</b> mengatur apakah fitur ini aktif, apakah mencocokkan huruf besar/kecil dan hanya seluruh kata, atau mengikuti opsi dialog Temukan, dan apakah juga menyorot di tampilan lain. Saat server bahasa berjalan, kemunculan simbol di bawah kursor disorot dengan cara yang sama.</p>
 <p>Halaman yang sama juga mengaktifkan sorotan untuk tag HTML atau XML pasangannya beserta atributnya.</p>
 
 <h2>Riwayat perubahan</h2>
-<p>Margin menunjukkan baris mana yang Anda ubah sejak berkas dibuka: oranye untuk perubahan yang belum disimpan, hijau untuk perubahan yang sudah disimpan. <b>Cari &gt; Change History</b> melompat ke perubahan berikutnya atau sebelumnya, atau menghapus riwayatnya. Jenis penandanya diatur di <b>Preferensi &gt; Margin/Bingkai/Tepi &gt; Change History</b>. Untuk perubahan terhadap git, lihat <a href="/docs/code/git/">Git</a>.</p>
+<p>Margin menunjukkan baris mana yang Anda ubah sejak berkas dibuka: oranye untuk perubahan yang belum disimpan, hijau untuk perubahan yang sudah disimpan. <b>Cari &gt; Riwayat Perubahan</b> melompat ke perubahan berikutnya atau sebelumnya, atau menghapus riwayatnya. Jenis penandanya diatur di <b>Preferensi &gt; Margin/Bingkai/Tepi &gt; Riwayat Perubahan</b>. Untuk perubahan terhadap git, lihat <a href="/docs/code/git/">Git</a>.</p>
 
 <h2 id="partial-opacity">Memudarkan yang sudah di-commit atau disimpan</h2>
-<p><b>Preferensi &gt; Pengeditan &gt; Show saved or committed text in partial opacity</b> membuat teks lama lebih pudar, sehingga yang Anda tulis sejak itu menonjol:</p>
+<p><b>Preferensi &gt; Pengeditan &gt; Tampilkan teks yang sudah disimpan atau di-commit agak transparan</b> membuat teks lama lebih pudar, sehingga yang Anda tulis sejak itu menonjol:</p>
 <ul>
-<li><b>No (default)</b>: semua teks terlihat sama.</li>
-<li><b>Committed</b>: teks yang sama seperti di commit Git terakhir tampak pudar. Yang Anda tambahkan sejak itu tidak, baik sudah disimpan maupun belum.</li>
-<li><b>Saved</b>: teks yang sudah disimpan tampak pudar. Yang Anda ketik sejak simpan terakhir tidak.</li>
-<li><b>Committed (Markdown only)</b> dan <b>Saved (Markdown only)</b>: sama, tetapi hanya di dokumen Markdown.</li>
+<li><b>Tidak (baku)</b>: semua teks terlihat sama.</li>
+<li><b>Di-commit</b>: teks yang sama seperti di commit Git terakhir tampak pudar. Yang Anda tambahkan sejak itu tidak, baik sudah disimpan maupun belum.</li>
+<li><b>Tersimpan</b>: teks yang sudah disimpan tampak pudar. Yang Anda ketik sejak simpan terakhir tidak.</li>
+<li><b>Di-commit (hanya Markdown)</b> dan <b>Tersimpan (hanya Markdown)</b>: sama, tetapi hanya di dokumen Markdown.</li>
 </ul>
-<p>Ini juga berlaku di dalam satu baris: sisipkan sebuah kata ke kalimat lama, dan hanya kata itu yang menonjol. Teks tetap seperti biasa bila NotepadEX tidak bisa memastikan: di luar repositori Git, di dokumen yang belum punya berkas, dan dengan <b>Saved</b> di dokumen yang kembali dengan perubahan belum disimpan dari sesi terakhir, sampai Anda menyimpannya. Di <code>settings.json</code> namanya <code>partial_opacity_text</code> dalam <code>editing</code>: <code>no</code>, <code>committed</code>, <code>saved</code>, <code>committed_markdown</code>, atau <code>saved_markdown</code>.</p>
+<p>Ini juga berlaku di dalam satu baris: sisipkan sebuah kata ke kalimat lama, dan hanya kata itu yang menonjol. Teks tetap seperti biasa bila NotepadEX tidak bisa memastikan: di luar repositori Git, di dokumen yang belum punya berkas, dan dengan <b>Tersimpan</b> di dokumen yang kembali dengan perubahan belum disimpan dari sesi terakhir, sampai Anda menyimpannya. Di <code>settings.json</code> namanya <code>partial_opacity_text</code> dalam <code>editing</code>: <code>no</code>, <code>committed</code>, <code>saved</code>, <code>committed_markdown</code>, atau <code>saved_markdown</code>.</p>
 
 <h2>Menyembunyikan baris</h2>
 <p><b>Tampilan &gt; Sembunyikan Baris</b> (<kbd>Alt+H</kbd>) menyembunyikan baris yang dipilih. Dua panah di margin menandai tempatnya; klik untuk menampilkan baris itu lagi.</p>

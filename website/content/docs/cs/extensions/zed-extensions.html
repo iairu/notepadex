@@ -8,11 +8,11 @@ description: Procházejte a instalujte rozšíření Zed v Zed Extensions Manage
 
 <h2 id="install">Instalace rozšíření</h2>
 <ol class="steps" data-howto="Instalace rozšíření Zed v NotepadEX">
-<li>Zvolte <b>Zed Extensions &gt; Zed Extensions Manager...</b>.</li>
-<li>Otevřete kartu <b>Browse</b>, napište název do pole <b>Search Zed extensions</b> a stiskněte <kbd>Enter</kbd>. Rozbalovací seznam vedle něj (<b>Everything</b>) zúží výpis podle toho, co rozšíření poskytuje, například motivy nebo jazykové servery.</li>
+<li>Zvolte <b>Rozšíření Zed &gt; Správce rozšíření Zed...</b>.</li>
+<li>Otevřete kartu <b>Procházet</b>, napište název do pole <b>Hledat rozšíření Zed</b> a stiskněte <kbd>Enter</kbd>. Rozbalovací seznam vedle něj (<b>Vše</b>) zúží výpis podle toho, co rozšíření poskytuje, například motivy nebo jazykové servery.</li>
 <li>Klikněte na <b>Install</b>. Stavový řádek oznámí, až bude nainstalováno.</li>
 </ol>
-<p>Karta <b>Installed</b> vypisuje vaše rozšíření s tím, co každé přináší. <b>Aktualizovat</b> se objeví v Browse, když vyjde novější verze, a <b>Zakázáno</b>, <b>Povolit</b> a <b>Uninstall</b> dělají, co říkají. Plugins Admin v menu Pluginy spravuje tatáž rozšíření v dialogu Notepad++, s označením <b>Zed Extension</b> ve sloupci <b>Typ</b>.</p>
+<p>Karta <b>Nainstalované</b> vypisuje vaše rozšíření s tím, co každé přináší. <b>Aktualizovat</b> se objeví v Browse, když vyjde novější verze, a <b>Zakázáno</b>, <b>Povolit</b> a <b>Odinstalovat</b> dělají, co říkají. Plugins Admin v menu Pluginy spravuje tatáž rozšíření v dialogu Notepad++, s označením <b>Rozšíření Zed</b> ve sloupci <b>Typ</b>.</p>
 
 <h2 id="updates">Prohlédnutí aktualizace a návrat</h2>
 <p><b>Aktualizovat</b> stáhne novou verzi a nejdřív ukáže, co mění. Nic se nenahradí, dokud v tomto okně znovu nekliknete na <b>Aktualizovat</b>. Vypíše:</p>
@@ -21,8 +21,8 @@ description: Procházejte a instalujte rozšíření Zed v Zed Extensions Manage
 <li>jazykové servery, příkazy, jazyky a motivy, které přibývají nebo ubývají;</li>
 <li>všechny soubory, které se mění. Kliknutím na textový soubor uvidíte jeho řádky.</li>
 </ul>
-<p>Verze, kterou jste měli, se uchová. <b>Go Back...</b> na kartě <b>Installed</b> se k ní vrátí, poté co ukáže, co se tím změní, a novější se pak uchová místo ní. Pro každé rozšíření se uchovává jedna dřívější verze, dokud ho neodinstalujete.</p>
-<p><b>Details</b> říká, kdy a odkud bylo rozšíření nainstalováno, uvádí kontrolní součet SHA-256 staženého souboru a kontroluje, zda jsou jeho soubory stále ty nainstalované.</p>
+<p>Verze, kterou jste měli, se uchová. <b>Vrátit...</b> na kartě <b>Nainstalované</b> se k ní vrátí, poté co ukáže, co se tím změní, a novější se pak uchová místo ní. Pro každé rozšíření se uchovává jedna dřívější verze, dokud ho neodinstalujete.</p>
+<p><b>Podrobnosti</b> říká, kdy a odkud bylo rozšíření nainstalováno, uvádí kontrolní součet SHA-256 staženého souboru a kontroluje, zda jsou jeho soubory stále ty nainstalované.</p>
 <p>Registr Zed kontrolní součty nezveřejňuje, takže verzi, která je na vašem počítači nová, nelze proti žádnému ověřit. NotepadEX si pamatuje kontrolní součet každé nainstalované verze. Když registr později pošle pod stejným číslem verze jiný soubor, před instalací vás upozorní.</p>
 
 <h2 id="provides">Co může rozšíření přinést</h2>
@@ -43,12 +43,12 @@ description: Procházejte a instalujte rozšíření Zed v Zed Extensions Manage
 
 <h2 id="menu">Menu Zed Extensions</h2>
 <ul>
-<li><b>Zed Extensions Manager...</b>: procházení, instalace a správa rozšíření.</li>
-<li><b>Install Dev Extension...</b>: nainstaluje rozšíření ze složky s <code>extension.toml</code>, abyste mohli vyzkoušet to, které píšete.</li>
-<li><b>Open Extensions Folder</b> a <b>Reload Extensions</b>.</li>
-<li><b>Extension Settings</b>: otevře <code>extension-settings.json</code>, kde jazykové servery a kontextové servery rozšíření dostávají svá nastavení, ve formě jako v Zed.</li>
-<li><b>Extension Permissions...</b>: co smějí rozšíření <a href="#permissions">stahovat, posílat a spouštět</a>.</li>
-<li><b>Slash Commands...</b>, <b>Context Servers...</b>, <b>Theme</b>, <b>Icon Theme</b> a podmenu <b>Debug</b>.</li>
+<li><b>Správce rozšíření Zed...</b>: procházení, instalace a správa rozšíření.</li>
+<li><b>Nainstalovat vývojářské rozšíření...</b>: nainstaluje rozšíření ze složky s <code>extension.toml</code>, abyste mohli vyzkoušet to, které píšete.</li>
+<li><b>Otevřít složku rozšíření</b> a <b>Znovu načíst rozšíření</b>.</li>
+<li><b>Nastavení rozšíření</b>: otevře <code>extension-settings.json</code>, kde jazykové servery a kontextové servery rozšíření dostávají svá nastavení, ve formě jako v Zed.</li>
+<li><b>Oprávnění rozšíření...</b>: co smějí rozšíření <a href="#permissions">stahovat, posílat a spouštět</a>.</li>
+<li><b>Příkazy s lomítkem...</b>, <b>Kontextové servery...</b>, <b>Motiv</b>, <b>Motiv ikon</b> a podmenu <b>Ladění</b>.</li>
 </ul>
 <div class="os">
 <div data-os="windows" data-label="Windows"><p>Rozšíření se instalují do <code>%APPDATA%\NotepadEX\extensions</code>.</p></div><!-- /panel -->
@@ -58,15 +58,15 @@ description: Procházejte a instalujte rozšíření Zed v Zed Extensions Manage
 </div><!-- /os -->
 
 <h2 id="permissions">Co smí rozšíření dělat</h2>
-<p>NotepadEX, včetně webové aplikace, se v rohu okna zeptá <b>Allow this Zed extension?</b>, než rozšíření:</p>
+<p>NotepadEX, včetně webové aplikace, se v rohu okna zeptá <b>Povolit toto rozšíření Zed?</b>, než rozšíření:</p>
 <ul>
 <li><b>něco stáhne</b>. Otázka jmenuje web, repozitář na GitHub, GitLab nebo Codeberg, nebo balíček npm;</li>
 <li><b>pošle data</b> na web;</li>
 <li><b>spustí program</b>, včetně jazykových serverů, kontextových serverů a debuggerů. Otázka ukazuje celý příkazový řádek.</li>
 </ul>
-<p><b>Allow</b> a <b>Don't Allow</b> se pamatují pro to, co otázka jmenuje: daný web, balíček nebo program. U shellu platí odpověď jen pro daný příkaz. <b>Allow Everything</b> otázky pro toto rozšíření ukončí. Když otázku zavřete, odpověď je ne, dokud se NotepadEX nespustí znovu.</p>
-<p><b>Zed Extensions &gt; Extension Permissions...</b> vypisuje vaše odpovědi a umožňuje je měnit. Zůstávají na tomto počítači, ve webové aplikaci v tomto prohlížeči, nesynchronizují se a zmizí po odinstalaci rozšíření.</p>
+<p><b>Povolit</b> a <b>Nepovolit</b> se pamatují pro to, co otázka jmenuje: daný web, balíček nebo program. U shellu platí odpověď jen pro daný příkaz. <b>Povolit vše</b> otázky pro toto rozšíření ukončí. Když otázku zavřete, odpověď je ne, dokud se NotepadEX nespustí znovu.</p>
+<p><b>Rozšíření Zed &gt; Oprávnění rozšíření...</b> vypisuje vaše odpovědi a umožňuje je měnit. Zůstávají na tomto počítači, ve webové aplikaci v tomto prohlížeči, nesynchronizují se a zmizí po odinstalaci rozšíření.</p>
 <p>NotepadEX bez dotazu vyhledává pro rozšíření čísla vydání a verzí na GitHub a npm. Kontextové servery, které sami přidáte do <code>extension-settings.json</code>, se spouští bez dotazu.</p>
-<p>Rozšíření, které počítá najednou více než 10 sekund nebo potřebuje více než 512 MB paměti, se zastaví. Po třetím zastavení zůstane vypnuté, dokud nezvolíte <b>Zed Extensions &gt; Reload Extensions</b>. Programy, které spouští, takové limity nemají. Ve webové aplikaci se rozšíření, které 30 sekund neodpovídá, zastaví a znovu se spustí, až bude zase potřeba.</p>
+<p>Rozšíření, které počítá najednou více než 10 sekund nebo potřebuje více než 512 MB paměti, se zastaví. Po třetím zastavení zůstane vypnuté, dokud nezvolíte <b>Rozšíření Zed &gt; Znovu načíst rozšíření</b>. Programy, které spouští, takové limity nemají. Ve webové aplikaci se rozšíření, které 30 sekund neodpovídá, zastaví a znovu se spustí, až bude zase potřeba.</p>
 <div class="callout warn"><p>Kód rozšíření běží v izolovaném prostředí WebAssembly, ale jazykové servery, kontextové servery a debuggery, které spouští, jsou běžné programy ve vašem počítači. Instalujte rozšíření od autorů, kterým důvěřujete, stejně jako v Zed.</p></div>
 <p>Ve webové aplikaci běží obojí v sandboxu prohlížeče. Nemají přístup ke zbytku aplikace, k tomu, co uchovává prohlížeč, ani k síti jinak než přes tyto otázky. Mohou číst textové soubory otevřené složky a nemohou je měnit.</p>

@@ -9,21 +9,21 @@ description: Zrób stronę z notatek Markdown w NotepadEX, z odnośnikami, wyszu
 
 <h2>Tworzenie strony</h2>
 <ol>
-<li>Wybierz <b>Plik &gt; Publish Notes as Website...</b></li>
+<li>Wybierz <b>Plik &gt; Publikuj notatki jako witrynę...</b></li>
 <li>Sprawdź folder notatek i folder strony. Bez zmian strona z <code>Field notes</code> trafia do <code>Field notes website</code> obok niego.</li>
-<li>Kliknij <b>Publish</b>, a potem <b>Open Website</b>, aby ją obejrzeć.</li>
+<li>Kliknij <b>Publikuj</b>, a potem <b>Otwórz witrynę</b>, aby ją obejrzeć.</li>
 </ol>
 <figure><img src="/docs-img/publish-notes.webp" alt="Okno Publish Notes as Website z folderem notatek, folderem strony, tytułem, stroną startową i przyciskiem Publish"><figcaption>Plik &gt; Publish Notes as Website.</figcaption></figure>
 <p>Nic nie jest nigdzie wysyłane. Aby umieścić stronę w sieci, prześlij folder na hosting, na przykład GitHub Pages, Netlify lub własny serwer.</p>
 <p>Po zmianie notatek opublikuj ponownie do tego samego folderu. NotepadEX aktualizuje strony i usuwa te, których notatek już nie ma. Nigdy nie zmienia ani nie usuwa plików, których nie utworzył.</p>
-<p>W aplikacji webowej <b>Download</b> zapisuje stronę jako archiwum zip.</p>
+<p>W aplikacji webowej <b>Pobierz</b> zapisuje stronę jako archiwum zip.</p>
 
 <h2 id="choose">Wybór tego, co jest publikowane</h2>
 <p>Publikowane są wszystkie notatki folderu, oprócz tych z tą <a href="/docs/files/note-properties-and-queries/">właściwością</a>:</p>
 <pre><code>---
 publish: false
 ---</code></pre>
-<p>Aby opublikować tylko niektóre notatki, włącz <b>Only notes with the property publish: true</b> i dodaj im tę właściwość.</p>
+<p>Aby opublikować tylko niektóre notatki, włącz <b>Tylko notatki z właściwością publish: true</b> i dodaj im tę właściwość.</p>
 <p>Te zostają u ciebie:</p>
 <ul>
 <li>obrazy i inne pliki, chyba że opublikowana notatka do nich odsyła</li>
@@ -37,10 +37,10 @@ publish: false
 <ul>
 <li><b>Odnośniki</b>: działają <code>[[wiki links]]</code>, odnośniki do nagłówków i osadzone notatki, a każda strona wymienia notatki, które do niej odsyłają.</li>
 <li><b>Szukaj</b> w tekście wszystkich notatek, w trakcie pisania.</li>
-<li><b>Graph</b>: wszystkie notatki i ich odnośniki. Kliknij notatkę, aby ją otworzyć.</li>
-<li><b>Tags</b> i lista wszystkich notatek.</li>
+<li><b>Graf</b>: wszystkie notatki i ich odnośniki. Kliknij notatkę, aby ją otworzyć.</li>
+<li><b>Tagi</b> i lista wszystkich notatek.</li>
 <li><b>Diagramy</b>: Mermaid w notatkach oraz pliki <a href="/docs/files/excalidraw-and-drawio/">Excalidraw, draw.io</a> i <a href="/docs/files/umlet-diagrams/">UMLet</a>. <a href="/docs/notes/canvas/">Tablice canvas</a> stają się stronami z działającymi odnośnikami.</li>
 </ul>
 <figure><img src="/docs-img/published-graph.webp" alt="Strona Graph witryny: kolorowe kropki notatek połączone liniami odnośników"><figcaption>Graf witryny.</figcaption></figure>
 <p>Strony są jasne lub ciemne, zgodnie z systemem czytelnika, i pasują do telefonów. Witryna niczego nie wczytuje z zewnątrz, poza obrazami z internetu pokazywanymi przez same notatki.</p>
-<p>Stroną startową jest notatka wybrana pod <b>Front page</b>. <b>Automatic</b> bierze notatkę o nazwie <code>index</code>, <code>Home</code> lub <code>README</code>, a w przeciwnym razie pokazuje listę wszystkich notatek.</p>
+<p>Stroną startową jest notatka wybrana pod <b>Strona główna</b>. <b>Automatycznie</b> bierze notatkę o nazwie <code>index</code>, <code>Home</code> lub <code>README</code>, a w przeciwnym razie pokazuje listę wszystkich notatek.</p>

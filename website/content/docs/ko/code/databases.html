@@ -4,47 +4,47 @@ nav: 데이터베이스
 seo: NotepadEX에서 SQL 데이터베이스 탐색과 쿼리
 description: NotepadEX에서 SQLite, PostgreSQL, MySQL, SQL Server 데이터베이스를 탐색·설계하고, 행과 테이블을 바꾸며, 다이어그램, SQL 실행, 실행 계획을 확인하세요.
 -->
-<p><b>보기 &gt; Database</b> 메뉴는 SQLite 파일과 PostgreSQL, MySQL, MariaDB, Microsoft SQL Server용 패널을 엽니다. 테이블 목록과 행을 보여 주고, 문서에 작성한 SQL을 실행합니다. <a href="#design">SQL 없이 테이블을 만들고 바꾸거나</a> <a href="#diagram">테이블 간의 연결</a>을 볼 수도 있습니다. 데스크톱 프로그램에서만 되며, 브라우저는 데이터베이스에 연결할 수 없습니다.</p>
+<p><b>보기 &gt; 데이터베이스</b> 메뉴는 SQLite 파일과 PostgreSQL, MySQL, MariaDB, Microsoft SQL Server용 패널을 엽니다. 테이블 목록과 행을 보여 주고, 문서에 작성한 SQL을 실행합니다. <a href="#design">SQL 없이 테이블을 만들고 바꾸거나</a> <a href="#diagram">테이블 간의 연결</a>을 볼 수도 있습니다. 데스크톱 프로그램에서만 되며, 브라우저는 데이터베이스에 연결할 수 없습니다.</p>
 <figure><img src="/docs-img/database-grid.webp" alt="왼쪽에 SQLite 파일의 테이블, 표에 customers 테이블의 행이 있는 Database 패널. 셀 하나가 변경되고 행 하나가 삭제 표시되어 있습니다"><figcaption>아직 커밋하지 않은 변경 두 개가 있는 SQLite 파일의 테이블.</figcaption></figure>
 
 <h2>데이터베이스 열기</h2>
 <ul>
-<li><b>SQLite 파일:</b> 다른 파일처럼 열거나 패널에서 <b>새 파일 &gt; Open SQLite File</b> 항목을 선택합니다. <b>New SQLite File</b> 버튼은 빈 파일을 만듭니다.</li>
-<li><b>서버:</b> <b>새 파일 &gt; New Connection</b> 메뉴를 선택하고 PostgreSQL, MySQL, SQL Server 중 하나를 고른 뒤 호스트, 사용자, 비밀번호, 데이터베이스 이름을 입력합니다.</li>
+<li><b>SQLite 파일:</b> 다른 파일처럼 열거나 패널에서 <b>새 파일 &gt; SQLite 파일 열기</b> 항목을 선택합니다. <b>새 SQLite 파일</b> 버튼은 빈 파일을 만듭니다.</li>
+<li><b>서버:</b> <b>새 파일 &gt; 새 연결</b> 메뉴를 선택하고 PostgreSQL, MySQL, SQL Server 중 하나를 고른 뒤 호스트, 사용자, 비밀번호, 데이터베이스 이름을 입력합니다.</li>
 </ul>
-<p><b>Encryption</b> 설정은 자동입니다. 다른 컴퓨터로의 연결은 암호화하고 서버 인증서를 확인하며, 이 컴퓨터로의 연결은 암호화하지 않습니다. 사설 인증 기관의 인증서를 쓰는 서버라면 <b>CA certificate</b> 항목에서 해당 기관의 PEM 파일을 선택합니다. <b>Read-only</b> 옵션을 켜면 무언가를 변경하는 구문은 실패합니다.</p>
+<p><b>암호화</b> 설정은 자동입니다. 다른 컴퓨터로의 연결은 암호화하고 서버 인증서를 확인하며, 이 컴퓨터로의 연결은 암호화하지 않습니다. 사설 인증 기관의 인증서를 쓰는 서버라면 <b>CA 인증서</b> 항목에서 해당 기관의 PEM 파일을 선택합니다. <b>읽기 전용</b> 옵션을 켜면 무언가를 변경하는 구문은 실패합니다.</p>
 
 <h2 id="sql-server">SQL Server에 연결하기</h2>
 <ul>
-<li><b>Host</b> 항목에 서버 이름을 입력합니다. 명명된 인스턴스는 <code>server\instance</code> 형식으로 입력하면 NotepadEX가 서버의 SQL Server Browser에 포트를 물어봅니다.</li>
-<li>SQL Server 로그인의 사용자와 비밀번호를 입력합니다. Windows에서는 <b>User</b> 칸을 비워 두면 Windows 계정으로 로그인합니다.</li>
+<li><b>호스트</b> 항목에 서버 이름을 입력합니다. 명명된 인스턴스는 <code>server\instance</code> 형식으로 입력하면 NotepadEX가 서버의 SQL Server Browser에 포트를 물어봅니다.</li>
+<li>SQL Server 로그인의 사용자와 비밀번호를 입력합니다. Windows에서는 <b>사용자</b> 칸을 비워 두면 Windows 계정으로 로그인합니다.</li>
 <li>문서에서 한 줄에 <code>GO</code> 키워드만 적으면 Microsoft 도구처럼 일괄 처리가 끝납니다.</li>
 </ul>
 
 <h2 id="ssh">SSH를 통해 연결하기</h2>
-<p>다른 서버에서만 접근할 수 있는 데이터베이스는 연결 창의 <b>Through SSH</b> 항목에 그 서버를 적습니다. 형식은 <code>user@server</code>, <code>user@server:port</code> 또는 <code>~/.ssh/config</code> 파일의 이름입니다. 그러면 <b>Host</b> 항목은 SSH 서버 기준의 데이터베이스 주소이며, 데이터베이스가 그 서버에서 실행 중이면 비워 둡니다.</p>
+<p>다른 서버에서만 접근할 수 있는 데이터베이스는 연결 창의 <b>SSH 경유</b> 항목에 그 서버를 적습니다. 형식은 <code>user@server</code>, <code>user@server:port</code> 또는 <code>~/.ssh/config</code> 파일의 이름입니다. 그러면 <b>호스트</b> 항목은 SSH 서버 기준의 데이터베이스 주소이며, 데이터베이스가 그 서버에서 실행 중이면 비워 둡니다.</p>
 <ul>
 <li>NotepadEX는 시스템의 <code>ssh</code> 프로그램을 사용하므로, 키, SSH 에이전트, known hosts가 터미널에서처럼 동작합니다.</li>
 <li>서버가 로그인을 거부하면 NotepadEX가 비밀번호나 키 암호를 묻습니다. 입력한 값은 NotepadEX를 닫을 때까지 메모리에 보관됩니다.</li>
-<li>다른 호스트의 MySQL 서버 인증서는 SSH를 통해서는 확인할 수 없습니다. <b>Encryption</b> 항목을 <b>On, accept any certificate</b> 또는 <b>Off</b> 값으로 설정하세요. 어느 쪽이든 SSH 서버까지의 구간은 암호화됩니다.</li>
+<li>다른 호스트의 MySQL 서버 인증서는 SSH를 통해서는 확인할 수 없습니다. <b>암호화</b> 항목을 <b>켜짐, 모든 인증서 허용</b> 또는 <b>꺼짐</b> 값으로 설정하세요. 어느 쪽이든 SSH 서버까지의 구간은 암호화됩니다.</li>
 </ul>
 
 <h2>비밀번호</h2>
-<p>비밀번호는 실행할 때마다 한 번 묻고 메모리에 보관합니다. <b>Save it in the system's credential store</b> 확인란을 선택하면 Windows 자격 증명 관리자, macOS 키체인, Linux 키링에 저장합니다. NotepadEX는 비밀번호를 파일에 쓰지 않으며, 자격 증명 저장소가 없으면 저장할 수 없습니다.</p>
+<p>비밀번호는 실행할 때마다 한 번 묻고 메모리에 보관합니다. <b>시스템의 자격 증명 저장소에 저장</b> 확인란을 선택하면 Windows 자격 증명 관리자, macOS 키체인, Linux 키링에 저장합니다. NotepadEX는 비밀번호를 파일에 쓰지 않으며, 자격 증명 저장소가 없으면 저장할 수 없습니다.</p>
 
 <h2>테이블 탐색</h2>
 <ul>
 <li>테이블의 화살표를 클릭하면 열, 인덱스, 외래 키가 보입니다.</li>
 <li>테이블을 두 번 클릭하면 행이 200개씩 표시됩니다. 열 이름을 클릭해 정렬하고, <b>WHERE</b> 뒤에 조건을 입력해 필터링합니다.</li>
-<li>값을 마우스 오른쪽 버튼으로 클릭하면 값이나 행을 복사하거나, <b>Show Value</b> 항목으로 전체 내용을 볼 수 있습니다.</li>
-<li>테이블을 마우스 오른쪽 버튼으로 클릭해 <b>Show Definition</b> 항목을 선택하면 <code>CREATE</code> 구문이 문서로 열립니다.</li>
+<li>값을 마우스 오른쪽 버튼으로 클릭하면 값이나 행을 복사하거나, <b>값 표시</b> 항목으로 전체 내용을 볼 수 있습니다.</li>
+<li>테이블을 마우스 오른쪽 버튼으로 클릭해 <b>정의 표시</b> 항목을 선택하면 <code>CREATE</code> 구문이 문서로 열립니다.</li>
 </ul>
 
 <h2>행 변경</h2>
 <ol>
 <li>테이블의 셀을 두 번 클릭하고 입력합니다. <kbd>Enter</kbd> 키는 새 값을 확정하고, <kbd>Tab</kbd> 키는 다음 셀로 이동하며, <kbd>Esc</kbd> 키는 셀을 원래대로 둡니다. 긴 값이나 여러 줄로 된 값은 창에서 열립니다.</li>
-<li>셀을 마우스 오른쪽 버튼으로 클릭하면 <b>Set to NULL</b>, <b>Set to Empty Text</b>, <b>Undo Change</b>, <b>Delete Row</b> 항목이 있습니다. <b>Add Row</b> 버튼은 새 행을 만들며, 건드리지 않은 셀에는 열의 기본값이 들어갑니다.</li>
-<li><b>Commit Changes</b> 버튼을 눌러 SQL을 확인한 뒤 <b>Commit</b> 버튼으로 실행합니다.</li>
+<li>셀을 마우스 오른쪽 버튼으로 클릭하면 <b>NULL로 설정</b>, <b>빈 텍스트로 설정</b>, <b>변경 취소</b>, <b>행 삭제</b> 항목이 있습니다. <b>행 추가</b> 버튼은 새 행을 만들며, 건드리지 않은 셀에는 열의 기본값이 들어갑니다.</li>
+<li><b>변경 내용 커밋</b> 버튼을 눌러 SQL을 확인한 뒤 <b>커밋</b> 버튼으로 실행합니다.</li>
 </ol>
 <figure><img src="/docs-img/database-review.webp" alt="DELETE와 UPDATE 구문, Commit, Copy, Open as Document, Cancel 버튼이 있는 Commit Changes 창"><figcaption>실행 전에 SQL을 확인할 수 있습니다.</figcaption></figure>
 <p>커밋하기 전에는 아무것도 기록되지 않습니다. 모든 변경이 적용되거나 하나도 적용되지 않습니다. 구문이 실패하거나 해당 행이 없어졌으면 나머지도 취소되고, 변경 내용은 표에 남습니다. 트랜잭션이 열려 있는 동안의 변경은 그 트랜잭션에 포함됩니다. 커밋하지 않은 변경은 NotepadEX를 닫으면 사라집니다.</p>
@@ -52,30 +52,30 @@ description: NotepadEX에서 SQLite, PostgreSQL, MySQL, SQL Server 데이터베�
 
 <h2 id="design">SQL 없이 테이블 만들고 바꾸기</h2>
 <ol>
-<li>패널에서 <b>Design &gt; New Table</b> 메뉴를 선택하거나, 테이블을 마우스 오른쪽 버튼으로 클릭해 <b>Design Table</b> 항목을 선택합니다.</li>
+<li>패널에서 <b>Design &gt; 새 테이블</b> 메뉴를 선택하거나, 테이블을 마우스 오른쪽 버튼으로 클릭해 <b>테이블 디자인</b> 항목을 선택합니다.</li>
 <li>열의 이름, 형식, 기본 키 포함 여부, 필수 여부, 자동 증가 여부, 기본값을 입력합니다. 그 아래에서 외래 키와 인덱스를 추가합니다.</li>
-<li><b>Review SQL</b> 버튼을 눌러 구문을 확인한 뒤 실행합니다.</li>
+<li><b>SQL 검토</b> 버튼을 눌러 구문을 확인한 뒤 실행합니다.</li>
 </ol>
 <figure><img src="/docs-img/database-design.webp" alt="orders 테이블의 Design Table 창. 열, customers를 가리키는 외래 키, 열·외래 키·인덱스 추가 버튼이 있습니다"><figcaption>테이블의 열, 외래 키, 인덱스.</figcaption></figure>
 <p>구문을 실행하기 전에는 아무것도 바뀌지 않습니다. 하나라도 실패하면 모두 취소되고, 창은 오류를 표시한 채 열려 있습니다. MySQL은 이런 변경을 되돌릴 수 없으므로, 이때는 몇 개의 구문이 이미 실행되었는지 메시지로 알려 줍니다.</p>
 <p>SQLite는 제자리에서 바꿀 수 있는 것이 몇 가지뿐입니다. 그 밖의 변경은 NotepadEX가 테이블을 다시 만들고 행을 복사합니다. <code>CHECK</code> 규칙처럼 창에 표시되지 않아 사라질 수 있는 것이 테이블에 있으면 작업을 거부합니다.</p>
-<p>마우스 오른쪽 버튼 메뉴의 <b>Drop Table</b> 항목은 SQL을 보여 준 뒤 테이블을 행과 함께 삭제합니다. 읽기 전용 연결에서는 테이블을 바꿀 수 없습니다.</p>
+<p>마우스 오른쪽 버튼 메뉴의 <b>테이블 삭제</b> 항목은 SQL을 보여 준 뒤 테이블을 행과 함께 삭제합니다. 읽기 전용 연결에서는 테이블을 바꿀 수 없습니다.</p>
 
 <h2 id="diagram">테이블 간의 연결 보기</h2>
-<p><b>Design &gt; Show Diagram</b> 메뉴는 테이블과 열, 그리고 외래 키마다 선을 그립니다. 채워진 점은 기본 키를 뜻합니다. 선 끝이 세 갈래인 쪽은 여러 행이 있을 수 있는 쪽이고, 막대인 쪽은 행이 하나인 쪽입니다.</p>
+<p><b>Design &gt; 다이어그램 표시</b> 메뉴는 테이블과 열, 그리고 외래 키마다 선을 그립니다. 채워진 점은 기본 키를 뜻합니다. 선 끝이 세 갈래인 쪽은 여러 행이 있을 수 있는 쪽이고, 막대인 쪽은 행이 하나인 쪽입니다.</p>
 <figure><img src="/docs-img/database-diagram.webp" alt="상점의 테이블 일곱 개로 된 다이어그램. customers에서 orders와 addresses로, orders에서 order items로, suppliers에서 products로 선이 이어집니다"><figcaption>상점의 테이블.</figcaption></figure>
 <ul>
-<li>테이블을 끌어 옮깁니다. 위치는 기억되며, <b>Arrange</b> 버튼은 전부 새로 배치합니다.</li>
-<li>배경을 끌거나 스크롤해 이동하고, <kbd>Ctrl</kbd> 키를 누른 채 스크롤해 확대·축소합니다. <b>Show All</b> 버튼은 모든 것을 창에 맞춥니다.</li>
+<li>테이블을 끌어 옮깁니다. 위치는 기억되며, <b>정렬</b> 버튼은 전부 새로 배치합니다.</li>
+<li>배경을 끌거나 스크롤해 이동하고, <kbd>Ctrl</kbd> 키를 누른 채 스크롤해 확대·축소합니다. <b>모두 표시</b> 버튼은 모든 것을 창에 맞춥니다.</li>
 <li>테이블에 마우스를 올리면 연결이 강조되고, 선에 올리면 해당 열과 삭제 시 동작이 표시됩니다.</li>
 <li>열의 점에서 다른 테이블의 열로 끌면 두 열이 연결됩니다. 테이블 창이 새 외래 키가 들어간 채 열립니다.</li>
 <li>테이블을 두 번 클릭하면 변경할 수 있고, 마우스 오른쪽 버튼으로 클릭하면 행을 보거나 삭제할 수 있습니다.</li>
-<li><b>Export SVG</b> 버튼은 다이어그램을 문서와 웹 사이트에 쓸 그림으로 저장합니다.</li>
+<li><b>SVG 내보내기</b> 버튼은 다이어그램을 문서와 웹 사이트에 쓸 그림으로 저장합니다.</li>
 </ul>
 
 <h2>문서에서 SQL 실행하기</h2>
-<p>패널 위쪽에서 연결을 고릅니다. SQL 문서에서 <kbd>Ctrl+Shift+Enter</kbd> 키를 누르면 선택 영역이나 캐럿 위치의 구문을 실행합니다. <b>실행 &gt; SQL &gt; Run All Statements</b> 메뉴는 문서 전체를 실행하고 첫 오류에서 멈춥니다.</p>
-<p>행을 반환하는 구문마다 탭이 따로 생깁니다. <b>Messages</b> 탭에는 모든 구문과 실행 시간, 변경된 행 수가 나열되며, 오류를 클릭하면 해당 위치로 이동합니다. <b>Stop</b> 버튼은 오래 걸리는 구문을 중지합니다. 트랜잭션이 열려 있는 동안 패널에는 <b>Commit</b> 및 <b>Rollback</b> 버튼이 표시됩니다.</p>
+<p>패널 위쪽에서 연결을 고릅니다. SQL 문서에서 <kbd>Ctrl+Shift+Enter</kbd> 키를 누르면 선택 영역이나 캐럿 위치의 구문을 실행합니다. <b>실행 &gt; SQL &gt; 모든 문 실행</b> 메뉴는 문서 전체를 실행하고 첫 오류에서 멈춥니다.</p>
+<p>행을 반환하는 구문마다 탭이 따로 생깁니다. <b>메시지</b> 탭에는 모든 구문과 실행 시간, 변경된 행 수가 나열되며, 오류를 클릭하면 해당 위치로 이동합니다. <b>중지</b> 버튼은 오래 걸리는 구문을 중지합니다. 트랜잭션이 열려 있는 동안 패널에는 <b>커밋</b> 및 <b>롤백</b> 버튼이 표시됩니다.</p>
 
 <h2 id="dangerous">많은 것을 지울 수 있는 SQL은 먼저 묻습니다</h2>
 <p>NotepadEX는 문서의 SQL을 실행하기 전에 후회하기 쉬운 구문을 보여 주고 <b>실행</b> 버튼을 누를 때까지 기다립니다.</p>
@@ -85,8 +85,8 @@ description: NotepadEX에서 SQLite, PostgreSQL, MySQL, SQL Server 데이터베�
 <li><code>WHERE</code> 절이 없는 <code>DELETE</code> 및 <code>UPDATE</code> 구문.</li>
 </ul>
 <p>스크립트는 첫 구문을 실행하기 전에 한 번만 묻습니다. <b>취소</b> 버튼을 누르면 아무것도 실행되지 않습니다.</p>
-<p>실수하면 대가가 큰 곳은 연결 창의 <b>Production</b> 확인란을 선택하세요. NotepadEX는 패널에서 그 연결을 표시하고, <code>INSERT</code>, <code>CREATE</code> 처럼 무언가를 바꾸는 모든 구문 전에 묻습니다.</p>
-<p>NotepadEX는 구문의 단어를 보고 판단합니다. 저장 프로시저나 함수를 호출할 때 안에서 하는 일이나, 스크립트가 실행 중에 조립하는 SQL은 알 수 없습니다. 변경을 확실히 막으려면 <b>Read-only</b> 옵션을 선택하세요.</p>
+<p>실수하면 대가가 큰 곳은 연결 창의 <b>프로덕션</b> 확인란을 선택하세요. NotepadEX는 패널에서 그 연결을 표시하고, <code>INSERT</code>, <code>CREATE</code> 처럼 무언가를 바꾸는 모든 구문 전에 묻습니다.</p>
+<p>NotepadEX는 구문의 단어를 보고 판단합니다. 저장 프로시저나 함수를 호출할 때 안에서 하는 일이나, 스크립트가 실행 중에 조립하는 SQL은 알 수 없습니다. 변경을 확실히 막으려면 <b>읽기 전용</b> 옵션을 선택하세요.</p>
 
 <h2 id="names">입력 중 테이블과 열 이름</h2>
 <p>SQL 문서에서 자동 완성 목록은 연결된 데이터베이스의 이름을 키워드보다 위에 제안합니다.</p>
@@ -95,12 +95,17 @@ description: NotepadEX에서 SQLite, PostgreSQL, MySQL, SQL Server 데이터베�
 <li>구문의 다른 부분: 구문이 사용하는 테이블의 열. 두 테이블에 있는 열은 테이블 이름과 함께 씁니다.</li>
 <li><code>o.</code> 뒤: 구문에서 <code>o</code> 별칭인 테이블의 열. 하위 쿼리와 <code>WITH</code> 쿼리도 동작합니다.</li>
 </ul>
-<p>따옴표가 필요한 이름에는 따옴표가 붙습니다. 목록은 입력하는 동안 열리거나 <kbd>Ctrl+Space</kbd> 키로 엽니다. 패널 위쪽에서 고른 연결을 따르며, 연결되어 있을 때만 동작합니다. 다른 사람이 테이블을 바꿨다면 연결의 마우스 오른쪽 버튼 메뉴에서 <b>Refresh</b> 항목을 사용하세요.</p>
+<p>따옴표가 필요한 이름에는 따옴표가 붙습니다. 목록은 입력하는 동안 열리거나 <kbd>Ctrl+Space</kbd> 키로 엽니다. 패널 위쪽에서 고른 연결을 따르며, 연결되어 있을 때만 동작합니다. 다른 사람이 테이블을 바꿨다면 연결의 마우스 오른쪽 버튼 메뉴에서 <b>새로 고침</b> 항목을 사용하세요.</p>
 
 <h2 id="plans">쿼리가 느린 이유 알아보기</h2>
-<p>패널의 <b>Explain &gt; Show Plan</b> 메뉴 또는 <b>실행 &gt; SQL &gt; Explain Statement</b> 메뉴는 캐럿 위치의 구문을 실행하지 않고, 데이터베이스가 거치는 단계를 보여 줍니다. 테이블 전체를 읽는 단계는 표시되며, 거기에는 인덱스가 도움이 될 수 있습니다.</p>
-<p><b>Explain &gt; Run and Measure</b> 메뉴는 쿼리를 실행하고 단계별 시간과 행 수를 보여 줍니다. 데이터베이스의 예상과 행 수가 크게 다른 곳은 강조됩니다. 무언가를 바꾸는 구문은 거부되며, SQLite는 단계를 측정할 수 없습니다. MySQL은 8.0.18 버전부터 가능합니다.</p>
-<p>각 실행 계획은 별도 탭에 남으므로 다음 계획과 비교할 수 있습니다. <b>Open as Document</b> 버튼은 데이터베이스가 작성한 그대로의 계획을 엽니다.</p>
+<p>패널의 <b>Explain &gt; 계획 표시</b> 메뉴 또는 <b>실행 &gt; SQL &gt; 문의 실행 계획 보기</b> 메뉴는 캐럿 위치의 구문을 실행하지 않고, 데이터베이스가 거치는 단계를 보여 줍니다. 테이블 전체를 읽는 단계는 표시되며, 거기에는 인덱스가 도움이 될 수 있습니다.</p>
+<p><b>Explain &gt; 실행 및 측정</b> 메뉴는 쿼리를 실행하고 단계별 시간과 행 수를 보여 줍니다. 데이터베이스의 예상과 행 수가 크게 다른 곳은 강조됩니다. 무언가를 바꾸는 구문은 거부되며, SQLite는 단계를 측정할 수 없습니다. MySQL은 8.0.18 버전부터 가능합니다.</p>
+<p>각 실행 계획은 별도 탭에 남으므로 다음 계획과 비교할 수 있습니다. <b>문서로 열기</b> 버튼은 데이터베이스가 작성한 그대로의 계획을 엽니다.</p>
 
 <h2>결과 내보내기</h2>
-<p><b>내보내기</b> 버튼은 행을 CSV, TSV, JSON, Markdown 표, SQL <code>INSERT</code> 구문 형식으로 파일, 클립보드, 새 문서에 씁니다. 테이블의 경우 <b>All Rows to File</b> 항목은 표시된 페이지만이 아니라 필터에 맞는 모든 행을 내보냅니다.</p>
+<p><b>내보내기</b> 버튼은 행을 CSV, TSV, JSON, Markdown 표, SQL <code>INSERT</code> 구문 형식으로 파일, 클립보드, 새 문서에 씁니다. 테이블의 경우 <b>모든 행을 파일로</b> 항목은 표시된 페이지만이 아니라 필터에 맞는 모든 행을 내보냅니다.</p>
+
+<h2 id="protection">해로운 데이터베이스 파일로부터 보호</h2>
+<p>모르는 사람이 보낸 데이터베이스 파일은 그것을 여는 프로그램을 공격하도록 만들어졌을 수 있습니다. 그래서 데스크톱 앱은 <a href="/docs/files/image-and-pdf-viewers/#protection">이미지와 PDF</a>처럼 SQLite 파일도 격리된 별도 프로세스에서 읽습니다. 이 프로세스는 연 데이터베이스의 파일만 가지며, 인터넷이나 다른 프로그램에 접근할 수 없습니다. 해로운 파일 때문에 이 프로세스가 충돌해도 NotepadEX와 문서는 계속 작동합니다.</p>
+<p>SQL에서 사용하는 다른 데이터베이스는 <code>ATTACH 'other.db' AS other</code>처럼 문에서 파일 이름을 지정하면 열립니다. 여러 조각을 이어 만든 이름은 거부됩니다.</p>
+<p>시스템이 NotepadEX의 격리 프로세스 시작을 허용하지 않으면 패널이 이를 알리고 <b>보호 없이 열기</b> 단추를 보여 줍니다. 그러면 NotepadEX를 닫을 때까지 이 프로세스 없이 데이터베이스 파일을 읽습니다. 신뢰하는 파일에만 사용하세요.</p>

@@ -3,28 +3,28 @@ title: 任务和 Kanban 看板
 seo: Markdown 中的待办清单和 Kanban 看板
 description: 在 NotepadEX 中以纯 Markdown 保存任务：可拖动卡片的 Kanban 看板，以及带截止日期、提醒、优先级、重复和日历的待办面板，文件仍可用任何编辑器阅读，并与 Obsidian 插件使用相同的标记方式。
 -->
-<p>NotepadEX 中的任务是纯 Markdown 的行。<b>Kanban 看板</b>把 Markdown 文件显示为一列列卡片，<b>To-Do</b> 面板则把所有笔记中的任务和项目中的 <code>TODO</code> 注释汇总到一个列表或日历中。这些文件在任何其他编辑器中都可读，并使用与 Obsidian 的 Kanban 和 Tasks 插件相同的标记。</p>
+<p>NotepadEX 中的任务是纯 Markdown 的行。<b>Kanban 看板</b>把 Markdown 文件显示为一列列卡片，<b>待办事项</b> 面板则把所有笔记中的任务和项目中的 <code>TODO</code> 注释汇总到一个列表或日历中。这些文件在任何其他编辑器中都可读，并使用与 Obsidian 的 Kanban 和 Tasks 插件相同的标记。</p>
 <figure><img src="/docs-img/kanban-board.webp" alt="NotepadEX 中的 Kanban 看板，包含 Backlog、In progress、Review 和 Done 列"><figcaption>显示为 Kanban 看板的 Markdown 文件。</figcaption></figure>
 
 <h2 id="kanban">创建 Kanban 看板</h2>
 <ol class="steps" data-howto="在 NotepadEX 中创建 Kanban 看板">
-<li>选择 <b>文件 &gt; New Kanban Board</b>。</li>
+<li>选择 <b>文件 &gt; 新建看板</b>。</li>
 <li>点击某列下的 <b>Add a card</b> 并输入。<kbd>Enter</kbd> 添加卡片并开始下一张。</li>
 <li>在列之间拖动卡片，拖动列标题可移动整列。</li>
 <li>将看板保存为 <code>.md</code> 文件。此后它会以看板形式打开。</li>
 </ol>
-<p>列的 <b>⋮</b> 菜单可重命名该列、设置卡片上限、对卡片排序，以及将该列标记为完成列，使放到其中的卡片自动勾选。右键点击卡片可更改其优先级、截止日期或状态，或将其归档。<b>Archive Done</b> 将所有已完成的卡片移到文件末尾的归档中。</p>
-<p>每次更改都是对文档的编辑，因此可以撤消。<b>Open as Text</b> 显示看板背后的 Markdown：每列是一个 <code>##</code> 标题，每张卡片是一个 <code>- [ ]</code> 行。</p>
+<p>列的 <b>⋮</b> 菜单可重命名该列、设置卡片上限、对卡片排序，以及将该列标记为完成列，使放到其中的卡片自动勾选。右键点击卡片可更改其优先级、截止日期或状态，或将其归档。<b>归档已完成</b> 将所有已完成的卡片移到文件末尾的归档中。</p>
+<p>每次更改都是对文档的编辑，因此可以撤消。<b>以文本方式打开</b> 显示看板背后的 Markdown：每列是一个 <code>##</code> 标题，每张卡片是一个 <code>- [ ]</code> 行。</p>
 
 <h2 id="to-do">查看所有任务</h2>
-<p><b>视图 &gt; To-Do</b> 打开一个面板，列出笔记文件夹、打开的工作区和打开的文件中的任务。它还会找出源代码中的 <code>TODO</code> 和 <code>FIXME</code> 等注释。在面板中勾选任务，对应文件即被修改，无论它是否打开。点击任务可跳到其所在行。</p>
+<p><b>视图 &gt; 待办事项</b> 打开一个面板，列出笔记文件夹、打开的工作区和打开的文件中的任务。它还会找出源代码中的 <code>TODO</code> 和 <code>FIXME</code> 等注释。在面板中勾选任务，对应文件即被修改，无论它是否打开。点击任务可跳到其所在行。</p>
 <figure><img src="/docs-img/todo-calendar.webp" alt="NotepadEX 的待办面板在月历上显示任务"><figcaption>待办面板的日历。</figcaption></figure>
-<p><b>Calendar</b> 按截止日期显示任务。把任务拖到某一天即可将其移过去。空心圆表示重复任务将来的日期。</p>
+<p><b>日历</b> 按截止日期显示任务。把任务拖到某一天即可将其移过去。空心圆表示重复任务将来的日期。</p>
 <p>在顶部的框中输入以添加任务。NotepadEX 从文字中识别日期、优先级和重复规则：<code>Send invoices friday !high every month #money</code>，或 <code>Call Mia tomorrow 15:00</code>。新任务写入 <code>Documents/NotepadEX/Tasks.md</code>，除非你在面板设置（<b>☰</b> 菜单）中选择其他文件。</p>
 
 <h2 id="reminders">接收提醒</h2>
-<p>既有日期又有时间的任务到期时会收到系统通知。通知上的 <b>Done</b> 勾选任务，<b>Snooze</b> 让它 10 分钟后再次提醒，点击通知则跳到该任务。如果你错过了通知，或系统不显示通知，提醒会留在 NotepadEX 内的一个小窗口中。</p>
-<p>NotepadEX 启动时以及新的一天开始时，它会列出今天到期的任务，并以折叠方式列出逾期任务。可在其中勾选任务、点击跳转或推迟提醒。<b>Hide Until Tomorrow</b> 让列表当天不再出现。<a href="/docs/customize/title-bar-and-palette/">命令面板</a>中的 <b>Due Today</b> 可随时显示它。</p>
+<p>既有日期又有时间的任务到期时会收到系统通知。通知上的 <b>完成</b> 勾选任务，<b>稍后提醒</b> 让它 10 分钟后再次提醒，点击通知则跳到该任务。如果你错过了通知，或系统不显示通知，提醒会留在 NotepadEX 内的一个小窗口中。</p>
+<p>NotepadEX 启动时以及新的一天开始时，它会列出今天到期的任务，并以折叠方式列出逾期任务。可在其中勾选任务、点击跳转或推迟提醒。<b>隐藏到明天</b> 让列表当天不再出现。<a href="/docs/customize/title-bar-and-palette/">命令面板</a>中的 <b>今天到期</b> 可随时显示它。</p>
 <p>NotepadEX 必须在运行才能提醒你。要在关闭窗口后让它继续运行，请选择 <b>设置 &gt; 首选项 &gt; 其他 &gt; 系统托盘</b>。在 NotepadEX 关闭期间到期的提醒会在下次启动时出现。在待办面板 <b>☰</b> 菜单的 <b>设置</b> 下，可关闭该列表和通知，并更改推迟的时长。</p>
 
 <h2 id="marks">日期、优先级和重复</h2>

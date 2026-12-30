@@ -3,16 +3,16 @@ title: Agent Panel
 seo: Agent Panel: MI-ügynök a projektjéhez
 description: MI-ügynök, amely olvassa, írja és keresi a projekt fájljait a NotepadEX-ben. Hagyjon jóvá, vonjon vissza, vagy használjon Claude Code-ot, Codexet.
 -->
-<p>A(z) <b>Nézet &gt; Agent Panel</b> egy csevegést nyit meg egy ügynökkel, amely olvasni és módosítani tudja a projekt fájljait: az Explorer mappáit, vagy ha nincsenek, a megnyitott fájlok mappáit. A megnyitott dokumentumokon is dolgozik, a mentetleneken is. Előbb állítson be egy modellt, lásd: <a href="/docs/ai/">MI</a>.</p>
+<p>A(z) <b>Nézet &gt; Ügynökpanel</b> egy csevegést nyit meg egy ügynökkel, amely olvasni és módosítani tudja a projekt fájljait: az Explorer mappáit, vagy ha nincsenek, a megnyitott fájlok mappáit. A megnyitott dokumentumokon is dolgozik, a mentetleneken is. Előbb állítson be egy modellt, lásd: <a href="/docs/ai/">MI</a>.</p>
 <div class="callout"><p>A panel a <a href="/docs/getting-started/web-app/">webalkalmazásban</a> is működik, Ollama, Claude, OpenAI, OpenRouter és Gemini modellekkel. A külső ügynökökhöz, az MCP-szerverekhez és a projekt másolataihoz az asztali program kell.</p></div>
 <figure><img src="/docs-img/agent-panel.webp" alt="Egy szál az Agent Panelben: a kör hozzáadására vonatkozó kérés, az ügynök által beolvasott fájl, a válasza és egy szerkesztés, amely az Allow vagy Deny gombra vár"><figcaption>Az ügynök beolvasott egy fájlt, és a válaszára vár, mielőtt szerkesztené.</figcaption></figure>
 
 <h2>Módosítások jóváhagyása</h2>
 <p>Ha egy eszköz módosítana valamit, egy kártyán várakozik, amely diffként mutatja a módosítást:</p>
 <ul>
-<li>A(z) <b>Allow</b> egyszer futtatja.</li>
+<li>A(z) <b>Engedélyezés</b> egyszer futtatja.</li>
 <li>A(z) <b>Always Allow</b> ettől kezdve kérdés nélkül futtatja az eszközt, kivéve a projekten kívül és a <a href="#what-it-reads">titkokat tartalmazó fájloknál</a>. A beállítások felsorolják ezeket az eszközöket, és visszavonhatja az engedélyüket.</li>
-<li>A(z) <b>Deny</b> közli a modellel, hogy elutasították.</li>
+<li>A(z) <b>Megtagadás</b> közli a modellel, hogy elutasították.</li>
 </ul>
 <p>A modell melletti profil határozza meg, mit használhat egyáltalán az ügynök:</p>
 <table>
@@ -23,7 +23,7 @@ description: MI-ügynök, amely olvassa, írja és keresi a projekt fájljait a 
 <tr><td>Minimal</td><td>Egyik sem: sima csevegés</td></tr>
 </tbody>
 </table>
-<p>Az eszközöket használni nem tudó modell is válaszol, és minden kódblokkon ott a(z) <b>New File</b>, a(z) <b>Dátum beillesztése</b> és a(z) <b>Másolás</b> gomb.</p>
+<p>Az eszközöket használni nem tudó modell is válaszol, és minden kódblokkon ott a(z) <b>Új fájl</b>, a(z) <b>Dátum beillesztése</b> és a(z) <b>Másolás</b> gomb.</p>
 <p>Üres üzenetmezőben a(z) <kbd>↑</kbd> és a(z) <kbd>↓</kbd> billentyűvel lépkedhet a korábban küldött üzenetek között. Az Inline Assist mezője ugyanígy működik.</p>
 
 <h2 id="what-it-reads">Mit olvashat</h2>
@@ -32,9 +32,9 @@ description: MI-ügynök, amely olvassa, írja és keresi a projekt fájljait a 
 <li><b>a projekten kívüli fájlt vagy mappát</b>, akkor is, ha a projektben lévő hivatkozás vezet oda;</li>
 <li><b>jelszavakat vagy kulcsokat esetleg tartalmazó fájlt</b> a projektben vagy egy megnyitott lapon: <code>.env</code>, <code>*.pem</code>, <code>id_rsa</code>, <code>credentials.json</code>, a(z) <code>.ssh</code> mappa teljes tartalma és hasonlók. A keresések kihagyják ezeket a fájlokat.</li>
 </ul>
-<p>A kártya megmutatja, hol van valójában a fájl. A(z) <b>Allow</b> egyetlen alkalomra szól, a(z) <b>Allow in This Thread</b> ugyanabban a szálban a későbbiekre is. A(z) <b>Always Allow</b> nem vonatkozik ezekre a fájlokra, így a módosításuk is rákérdezéssel jár. Ha azt szeretné, hogy az ügynök szabadon használjon egy másik mappát, vegye fel a munkaterületre.</p>
+<p>A kártya megmutatja, hol van valójában a fájl. A(z) <b>Engedélyezés</b> egyetlen alkalomra szól, a(z) <b>Engedélyezés ebben a beszélgetésben</b> ugyanabban a szálban a későbbiekre is. A(z) <b>Always Allow</b> nem vonatkozik ezekre a fájlokra, így a módosításuk is rákérdezéssel jár. Ha azt szeretné, hogy az ügynök szabadon használjon egy másik mappát, vegye fel a munkaterületre.</p>
 <h3 id="hidden-secrets">Elrejtett jelszavak és kulcsok</h3>
-<p><b>A közönséges fájlokban lévő jelszavak és kulcsok rejtve maradnak.</b> A modell helyettük egy ilyen helyőrzőt kap: <code>&lt;HIDDEN_SECRET_1a2b3c4d&gt;</code>, az ügynökben, az Inline Assistban és a kiegészítésben is. Amikor az ügynök szerkeszti a fájlt, a titok visszakerül. A panel beállításaiban a(z) <b>Hide passwords and keys in the text that models get</b> beállítással ez kikapcsolható.</p>
+<p><b>A közönséges fájlokban lévő jelszavak és kulcsok rejtve maradnak.</b> A modell helyettük egy ilyen helyőrzőt kap: <code>&lt;HIDDEN_SECRET_1a2b3c4d&gt;</code>, az ügynökben, az Inline Assistban és a kiegészítésben is. Amikor az ügynök szerkeszti a fájlt, a titok visszakerül. A panel beállításaiban a(z) <b>Jelszavak és kulcsok elrejtése a modelleknek átadott szövegben</b> beállítással ez kikapcsolható.</p>
 <div class="callout"><p>Nem minden titok ismerhető fel, ezért ahol lehet, ne tárolja őket forrásfájlokban. A külső ügynökök és az MCP-szerverek nem kérdeznek olvasás előtt. Linuxon és macOS-en csak <a href="/docs/files/workspace-and-projects/#program-access">a projektet és a saját fájljaikat</a> nyitják meg. A külső ügynökök elől semmi nincs elrejtve.</p></div>
 <p>Munkaterület nélkül a saját mappájában vagy egy meghajtó gyökerében közvetlenül megnyitott fájl nem teszi projektté az egész mappát. Az ügynök ilyenkor csak a megnyitott fájllal dolgozik.</p>
 
@@ -43,47 +43,47 @@ description: MI-ügynök, amely olvassa, írja és keresi a projekt fájljait a 
 <p>A(z) <code>/</code> jellel parancsok érhetők el: a(z) <code>/compact</code> tömöríti a beszélgetést, a(z) <code>/clear</code> új szálat indít, a(z) <code>/rules</code> a használt szabályokat, a(z) <code>/skills</code> a készségeket mutatja. A készség egy olyan mappa, amelyben <code>SKILL.md</code> fájl van; a projekt <code>skills</code> mappájában vagy a NotepadEX beállításai melletti <code>skills</code> mappában található.</p>
 
 <h2>Amit tett, annak visszavonása</h2>
-<p>Miután az ügynök módosított egy dokumentumot, a fölötte lévő sáv mutatja, hány sor új és hány tűnt el. A(z) <b>Accept</b> megtartja a módosítást, a(z) <b>Reject</b> visszaveszi. A sáv eltűnik, amint Ön szerkeszti a dokumentumot.</p>
-<p>Minden olyan üzenete alatt, amely módosításhoz vezetett, a(z) <b>Restore Checkpoint</b> minden fájlt és dokumentumot visszaállít az üzenet előtti állapotba. A NotepadEX indítása óta küldött üzeneteknél érhető el.</p>
+<p>Miután az ügynök módosított egy dokumentumot, a fölötte lévő sáv mutatja, hány sor új és hány tűnt el. A(z) <b>Accept</b> megtartja a módosítást, a(z) <b>Elutasítás</b> visszaveszi. A sáv eltűnik, amint Ön szerkeszti a dokumentumot.</p>
+<p>Minden olyan üzenete alatt, amely módosításhoz vezetett, a(z) <b>Ellenőrzőpont visszaállítása</b> minden fájlt és dokumentumot visszaállít az üzenet előtti állapotba. A NotepadEX indítása óta küldött üzeneteknél érhető el.</p>
 
 <h2>Hosszú feladatok</h2>
 <ul>
-<li>200 eszközkör után, vagy ha ismétli magát, az ügynök megáll, amíg meg nem nyomja a(z) <b>Continue</b> gombot. A szám a beállításokban módosítható.</li>
-<li>Amikor a beszélgetés szinte kitölti, amit a modell el tud olvasni, a régebbi része összefoglalásra kerül. A(z) <b>Condense</b> ezt azonnal elvégzi.</li>
-<li>A(z) <b>New Thread</b> új szálat indít, a(z) <b>History</b> pedig a legutóbbi 100 szálhoz vezet vissza. Ezeket csak ezen a gépen tárolja, és ez a beállításokban kikapcsolható.</li>
+<li>200 eszközkör után, vagy ha ismétli magát, az ügynök megáll, amíg meg nem nyomja a(z) <b>Folytatás</b> gombot. A szám a beállításokban módosítható.</li>
+<li>Amikor a beszélgetés szinte kitölti, amit a modell el tud olvasni, a régebbi része összefoglalásra kerül. A(z) <b>Tömörítés</b> ezt azonnal elvégzi.</li>
+<li>A(z) <b>Új beszélgetés</b> új szálat indít, a(z) <b>Előzmények</b> pedig a legutóbbi 100 szálhoz vezet vissza. Ezeket csak ezen a gépen tárolja, és ez a beállításokban kikapcsolható.</li>
 </ul>
 
 <h2 id="several-jobs">Több feladat egyszerre</h2>
 <p>Egy szál tovább dolgozik, ha Ön elindít vagy megnyit egy másikat. A panel tetején lévő lista mutatja, melyik szál dolgozik, melyik vár a válaszára, és melyikben van átnézendő módosítás.</p>
-<p>Ha egy másik szál működése közben indít újat, az saját másolatot kap a projektről, egy git worktree-t. Az üzenetmező alatti választás, a(z) <b>In the project</b> vagy a(z) <b>In its own copy</b>, minden új szálra eldönti ezt. A saját másolatában az ügynök kérdés nélkül szerkeszt, a végén pedig Ön mindent átnéz:</p>
+<p>Ha egy másik szál működése közben indít újat, az saját másolatot kap a projektről, egy git worktree-t. Az üzenetmező alatti választás, a(z) <b>A projektben</b> vagy a(z) <b>Saját másolatban</b>, minden új szálra eldönti ezt. A saját másolatában az ügynök kérdés nélkül szerkeszt, a végén pedig Ön mindent átnéz:</p>
 <ul>
-<li>A(z) <b>Apply to Project</b> egyesíti a bejelölt fájlokat az Ön közben végzett módosításaival. Ha ugyanazokat a sorokat mindketten módosították, a szerkesztőben választhat.</li>
-<li>A(z) <b>Discard</b> elveti a módosításokat.</li>
+<li>A(z) <b>Alkalmazás a projektre</b> egyesíti a bejelölt fájlokat az Ön közben végzett módosításaival. Ha ugyanazokat a sorokat mindketten módosították, a szerkesztőben választhat.</li>
+<li>A(z) <b>Elvetés</b> elveti a módosításokat.</li>
 <li>A(z) <b>Visszavonás</b> bármelyiket visszavonja.</li>
 </ul>
 <p>A projektnek ezen a gépen lévő git-tárolóban kell lennie. A git által figyelmen kívül hagyott fájlok nincsenek benne a másolatban.</p>
 
 <h2>Beállítások</h2>
-<p>A(z) <b>Beállítások &gt; Gépház &gt; AI Agent</b> tartalmazza a szolgáltatót, annak kulcsát és a modellt, valamint a panel megjelenését: a(z) <b>Group with panels</b> beállítással a panel egy fül lesz a többi panel között. A(z) <b>OpenAI-compatible</b> szolgáltató saját szerverhez való, például LM Studióhoz.</p>
+<p>A(z) <b>Beállítások &gt; Gépház &gt; MI-ügynök</b> tartalmazza a szolgáltatót, annak kulcsát és a modellt, valamint a panel megjelenését: a(z) <b>Group with panels</b> beállítással a panel egy fül lesz a többi panel között. A(z) <b>OpenAI-compatible</b> szolgáltató saját szerverhez való, például LM Studióhoz.</p>
 
 <h2 id="unsafe-options">Nem biztonságos lehetőségek</h2>
-<p>Ugyanezen az oldalon a(z) <b>Unsafe Options...</b> pont négy, alapból kikapcsolt lehetőséget tartalmaz. Mindegyik leírja, mi romolhat el, és csak a hozzá tartozó mondat kézi begépelésével kapcsolható be:</p>
+<p>Ugyanezen az oldalon a(z) <b>Nem biztonságos beállítások...</b> pont négy, alapból kikapcsolt lehetőséget tartalmaz. Mindegyik leírja, mi romolhat el, és csak a hozzá tartozó mondat kézi begépelésével kapcsolható be:</p>
 <ul>
-<li><b>Allow every request of external agents</b>: a külső ügynökök kérdés nélkül futtatnak parancsokat és módosítanak fájlokat.</li>
-<li><b>Keep API keys as plain text</b>: a kulcsok a beállítások mappájában lévő <code>apiKeys.json</code> fájlba kerülnek a rendszer hitelesítőadat-tára helyett.</li>
-<li><b>Let agents overwrite my edits</b>: az ügynök által módosított fájl felülírja a megnyitott dokumentumot a mentetlen szerkesztésekkel együtt, a(z) <b>Reject</b> pedig azt is visszaveszi, amit az ügynök után gépelt be.</li>
-<li><b>Let @ attach files with passwords</b>: a fájlok változatlanul eljutnak a modellekhez, a projekten kívüli fájlok is.</li>
+<li><b>Külső ügynökök minden kérésének engedélyezése</b>: a külső ügynökök kérdés nélkül futtatnak parancsokat és módosítanak fájlokat.</li>
+<li><b>API-kulcsok tárolása egyszerű szövegként</b>: a kulcsok a beállítások mappájában lévő <code>apiKeys.json</code> fájlba kerülnek a rendszer hitelesítőadat-tára helyett.</li>
+<li><b>Az ügynökök felülírhatják a szerkesztéseimet</b>: az ügynök által módosított fájl felülírja a megnyitott dokumentumot a mentetlen szerkesztésekkel együtt, a(z) <b>Elutasítás</b> pedig azt is visszaveszi, amit az ügynök után gépelt be.</li>
+<li><b>A @ jelszavas fájlokat is csatolhat</b>: a fájlok változatlanul eljutnak a modellekhez, a projekten kívüli fájlok is.</li>
 </ul>
-<p>A panel mutatja, hány van bekapcsolva. Csak erre a gépre érvényesek, az API-kulcsok helyén tárolódnak, nem a(z) <code>settings.json</code> vagy a(z) <code>agent.json</code> fájlban, és a(z) <b>Turn Off</b> nem kér gépelést.</p>
+<p>A panel mutatja, hány van bekapcsolva. Csak erre a gépre érvényesek, az API-kulcsok helyén tárolódnak, nem a(z) <code>settings.json</code> vagy a(z) <code>agent.json</code> fájlban, és a(z) <b>Kikapcsolás</b> nem kér gépelést.</p>
 
 <h2>Szabályok</h2>
-<p>Az ügynök a projektmappa gyökerében talált első szabályfájlt követi, például: <code>.rules</code>, <code>.cursorrules</code>, <code>AGENTS.md</code> vagy <code>CLAUDE.md</code>. A(z) <b>Beállítások &gt; Rules &gt; Edit My Rules</b> pontban a minden projektre érvényes saját szabályai vannak.</p>
+<p>Az ügynök a projektmappa gyökerében talált első szabályfájlt követi, például: <code>.rules</code>, <code>.cursorrules</code>, <code>AGENTS.md</code> vagy <code>CLAUDE.md</code>. A(z) <b>Beállítások &gt; Szabályok &gt; Saját szabályok szerkesztése</b> pontban a minden projektre érvényes saját szabályai vannak.</p>
 
 <h2>Amikor egy modell nem használható</h2>
-<p>Amikor modellt vagy külső ügynököt választ, a panel ellenőrzi, hogy működik-e. Ha nem, a szál megmondja az okot: a szerver nem érhető el, a modell nincs telepítve, az API-kulcsot elutasították, vagy hiányzik az ügynök programja. Javítsa ki, és nyomja meg a(z) <b>Check Again</b> gombot, vagy válasszon másikat. Az ilyennek küldött üzenetre is az ok a válasz.</p>
+<p>Amikor modellt vagy külső ügynököt választ, a panel ellenőrzi, hogy működik-e. Ha nem, a szál megmondja az okot: a szerver nem érhető el, a modell nincs telepítve, az API-kulcsot elutasították, vagy hiányzik az ügynök programja. Javítsa ki, és nyomja meg a(z) <b>Ellenőrzés újra</b> gombot, vagy válasszon másikat. Az ilyennek küldött üzenetre is az ok a válasz.</p>
 
 <h2>Külső ügynökök</h2>
-<p>A modellista tetején vannak a(z) <b>External Agents</b>. Saját modellekkel, bejelentkezéssel és számlázással futnak, a tervüket, a válaszaikat és minden eszközhívás kártyáját itt mutatják.</p>
+<p>A modellista tetején vannak a(z) <b>Külső ügynökök</b>. Saját modellekkel, bejelentkezéssel és számlázással futnak, a tervüket, a válaszaikat és minden eszközhívás kártyáját itt mutatják.</p>
 <table>
 <thead><tr><th>Ügynök</th><th>Szükséges</th></tr></thead>
 <tbody>
@@ -94,8 +94,8 @@ description: MI-ügynök, amely olvassa, írja és keresi a projekt fájljait a 
 <tr><td>Antigravity</td><td>A(z) <code>agy</code> program</td></tr>
 </tbody>
 </table>
-<p>A(z) <b>Beállítások &gt; External agents</b> pontban bármely más, az <a href="https://agentclientprotocol.com">Agent Client Protocol</a> protokollt beszélő ügynököt hozzáadhat a parancssora megadásával.</p>
+<p>A(z) <b>Beállítások &gt; Külső ügynökök</b> pontban bármely más, az <a href="https://agentclientprotocol.com">Agent Client Protocol</a> protokollt beszélő ügynököt hozzáadhat a parancssora megadásával.</p>
 <p>Az ügynök melletti listában <b>az ügynök saját modelljei</b> vannak. A választás a következő üzenettől és az új szálakban érvényes.</p>
 
 <h2>További eszközök MCP-szerverekből</h2>
-<p>A(z) <b>Beállítások &gt; MCP servers</b> pontban Model Context Protocol szervereket adhat hozzá névvel és parancssorral. Eszközeik az ügynök saját eszközeihez csatlakoznak. A csak olvasók azonnal futnak, az összes többi előbb kérdez. Lásd még: <a href="/docs/integrations/context-servers/">kontextusszerverek</a>.</p>
+<p>A(z) <b>Beállítások &gt; MCP-kiszolgálók</b> pontban Model Context Protocol szervereket adhat hozzá névvel és parancssorral. Eszközeik az ügynök saját eszközeihez csatlakoznak. A csak olvasók azonnal futnak, az összes többi előbb kérdez. Lásd még: <a href="/docs/integrations/context-servers/">kontextusszerverek</a>.</p>

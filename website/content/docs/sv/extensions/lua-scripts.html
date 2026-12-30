@@ -9,21 +9,21 @@ description: Skriv Lua-skript som redigerar dokument, kör menykommandon och rea
 
 <h2>Skriv och kör ett skript</h2>
 <ol class="steps" data-howto="Skriv ett Lua-skript i NotepadEX">
-<li>Välj <b>Insticksprogram &gt; Lua Scripts &gt; New Script...</b> och ge det ett namn. Det öppnas med ett litet skript som gör den markerade texten versal.</li>
-<li>Ändra det och välj <b>Run Current Document as Script</b> i samma meny för att prova det. Alla öppna dokument kan köras så, sparade eller inte.</li>
-<li>Spara det. Nu finns det i <b>Insticksprogram &gt; Lua Scripts</b> och i <a href="/docs/customize/title-bar-and-palette/">kommandopaletten</a> (<kbd>Ctrl+Shift+P</kbd>).</li>
+<li>Välj <b>Insticksprogram &gt; Lua-skript &gt; Nytt skript...</b> och ge det ett namn. Det öppnas med ett litet skript som gör den markerade texten versal.</li>
+<li>Ändra det och välj <b>Kör aktuellt dokument som skript</b> i samma meny för att prova det. Alla öppna dokument kan köras så, sparade eller inte.</li>
+<li>Spara det. Nu finns det i <b>Insticksprogram &gt; Lua-skript</b> och i <a href="/docs/customize/title-bar-and-palette/">kommandopaletten</a> (<kbd>Ctrl+Shift+P</kbd>).</li>
 </ol>
-<p>Allt ett skript ändrar i ett dokument är ett steg: <kbd>Ctrl+Z</kbd> tar tillbaka alltihop. <b>Add Example Scripts</b> lägger några skript att lära av i menyn.</p>
-<p>Skript är <code>.lua</code>-filer i mappen <code>scripts</code> i inställningsmappen; <b>Open Scripts Folder</b> öppnar den. En mapp i den blir en undermeny. Filer i <code>scripts/lib</code> listas inte: de är moduler som skript läser in med <code>require</code>.</p>
+<p>Allt ett skript ändrar i ett dokument är ett steg: <kbd>Ctrl+Z</kbd> tar tillbaka alltihop. <b>Lägg till exempelskript</b> lägger några skript att lära av i menyn.</p>
+<p>Skript är <code>.lua</code>-filer i mappen <code>scripts</code> i inställningsmappen; <b>Öppna skriptmappen</b> öppnar den. En mapp i den blir en undermeny. Filer i <code>scripts/lib</code> listas inte: de är moduler som skript läser in med <code>require</code>.</p>
 
 <h2>Ge ett skript ett kortkommando</h2>
-<p>Välj <b>Insticksprogram &gt; Lua Scripts &gt; Modify Shortcut...</b>, eller fliken <b>Kommandon från insticksprogram</b> under <b>Inställningar &gt; Kortkommandon</b>, och dubbelklicka på skriptet. Läs mer i <a href="/docs/customize/keyboard-shortcuts/">Kortkommandon</a>.</p>
+<p>Välj <b>Insticksprogram &gt; Lua-skript &gt; Ändra kortkommando...</b>, eller fliken <b>Kommandon från insticksprogram</b> under <b>Inställningar &gt; Kortkommandon</b>, och dubbelklicka på skriptet. Läs mer i <a href="/docs/customize/keyboard-shortcuts/">Kortkommandon</a>.</p>
 
 <h2>Skriptkonsolen</h2>
-<p><b>Insticksprogram &gt; Lua Scripts &gt; Show Script Console</b> visar det som skript <code>print</code> och deras fel: klicka på ett fel för att gå till dess rad. Skriv Lua på raden längst ner och tryck på <kbd>Enter</kbd> för att köra den; värdet av ett uttryck skrivs ut, och <kbd>Up</kbd> hämtar tillbaka rader du skrivit tidigare. <b>Stop</b> stoppar ett skript som tar för lång tid.</p>
+<p><b>Insticksprogram &gt; Lua-skript &gt; Visa skriptkonsol</b> visar det som skript <code>print</code> och deras fel: klicka på ett fel för att gå till dess rad. Skriv Lua på raden längst ner och tryck på <kbd>Enter</kbd> för att köra den; värdet av ett uttryck skrivs ut, och <kbd>Up</kbd> hämtar tillbaka rader du skrivit tidigare. <b>Stoppa</b> stoppar ett skript som tar för lång tid.</p>
 
 <h2>Gör om ett makro till ett skript</h2>
-<p><b>Makro &gt; Convert Macro to Script</b> listar det inspelade makrot och de sparade, och öppnar det du väljer som skript. Stegen blir rader som dessa, att ändra som du vill:</p>
+<p><b>Makro &gt; Konvertera makro till skript</b> listar det inspelade makrot och de sparade, och öppnar det du väljer som skript. Stegen blir rader som dessa, att ändra som du vill:</p>
 <pre><code>local function macro()
   editor:type("- ")
   editor:key("Down")
@@ -33,13 +33,13 @@ end
 npp.until_end(macro)</code></pre>
 
 <h2>Reagera på händelser</h2>
-<p>Skriptet <code>startup.lua</code> körs när NotepadEX startar: välj <b>Edit Startup Script</b> för att skapa det. Det är platsen för funktioner som körs när något händer. Det här tar bort blanktecken i radsluten varje gång en Python-fil sparas:</p>
+<p>Skriptet <code>startup.lua</code> körs när NotepadEX startar: välj <b>Redigera startskript</b> för att skapa det. Det är platsen för funktioner som körs när något händer. Det här tar bort blanktecken i radsluten varje gång en Python-fil sparas:</p>
 <pre><code>npp.on("beforesave", function(doc)
   if doc:name():match("%.py$") then
     doc:replace("[ \\t]+$", "", { regex = true })
   end
 end)</code></pre>
-<p>Funktionerna förblir registrerade när skriptet är slut. Körs skriptet igen ersätts de, <b>Remove Event Handlers and Timers</b> tar bort alla, och en som misslyckas tas bort och dess fel visas i konsolen. Startar du NotepadEX med <code>-noPlugin</code> hoppas <code>startup.lua</code> över.</p>
+<p>Funktionerna förblir registrerade när skriptet är slut. Körs skriptet igen ersätts de, <b>Ta bort händelsehanterare och timers</b> tar bort alla, och en som misslyckas tas bort och dess fel visas i konsolen. Startar du NotepadEX med <code>-noPlugin</code> hoppas <code>startup.lua</code> över.</p>
 <table>
 <thead><tr><th>Händelse</th><th>När</th><th>Funktionen får</th></tr></thead>
 <tbody>

@@ -12,16 +12,16 @@ description: NotepadEX'in UTF-8, BOM'lu UTF-8, UTF-16 ve eski kod sayfalarını 
 <li><b>ANSI, UTF-8, UTF-8-BOM, UTF-16 BE BOM, UTF-16 LE BOM</b> ve <b>Karakter Setleri</b> alt menüsü dosyayı o kodlamayla <i>yeniden okur</i>. Bir dosya yanlış karakterlerle açıldığında kullanın; örneğin <code>é</code> yerine <code>Ã©</code> görünüyorsa.</li>
 <li><b>ANSI Biçimine Dönüştür, UTF-8 Biçimine Dönüştür</b> ve diğer <b>Dönüştür</b> girdileri <i>metni korur</i> ve kaydedileceği kodlamayı değiştirir. Bir dosyayı UTF-8'e çevirmek için bunları kullanın.</li>
 </ul>
-<p><b>Character sets</b> alt menüsü eski kod sayfalarını bölgeye göre listeler: Orta Avrupa için Windows-1250, Kiril için Windows-1251, Japonca için Shift-JIS, Çince için GB2312 ve Big5 ile DOS'un OEM kod sayfaları gibi. Bayt sırası işareti olan bir dosya (UTF-8-BOM ya da UTF-16) hangi kodlamada olduğunu kendisi bildirir, bu nedenle karakter kümesinin onun üzerinde etkisi yoktur.</p>
+<p><b>Karakter kümeleri</b> alt menüsü eski kod sayfalarını bölgeye göre listeler: Orta Avrupa için Windows-1250, Kiril için Windows-1251, Japonca için Shift-JIS, Çince için GB2312 ve Big5 ile DOS'un OEM kod sayfaları gibi. Bayt sırası işareti olan bir dosya (UTF-8-BOM ya da UTF-16) hangi kodlamada olduğunu kendisi bildirir, bu nedenle karakter kümesinin onun üzerinde etkisi yoktur.</p>
 <p>Yeni belgeler, <b>Tercihler &gt; Yeni Belge</b> içinde ayarlanan kodlamayı kullanır; varsayılan UTF-8'dir. Aynı sayfada <b>Açılmış ANSI dosyalarına uygula</b>, özel karakter içermeyen dosyaları UTF-8 olarak ele alır.</p>
 <div class="callout"><p>NotepadEX; UTF-8, UTF-16 ve bayt sırası işareti (BOM) olan dosyaları güvenilir şekilde tanır. Eski bir dosyanın hangi eski kod sayfasını kullandığını tahmin etmek daha zordur; karakterler yanlış görünüyorsa doğru olanı <b>Kodlama &gt; Karakter Setleri</b> içinden seçin.</p></div>
 
 <h2 id="lost-characters">Bir kodlamanın tutamayacağı karakterler</h2>
 <p>ANSI ve karakter kümeleri yalnızca bazı karakterleri tutar: Windows-1252'de <code>ł</code>, <code>→</code> ya da <code>日</code> yoktur. Belgede kodlamasının tutamayacağı karakterler varsa NotepadEX kaydetmeden önce sorar:</p>
 <ul>
-<li><b>Save as UTF-8</b> belgeyi her karakteri koruyan UTF-8'e çevirir.</li>
-<li><b>Save Anyway</b> kodlamayı korur ve bu karakterlerin her biri dosyada <code>?</code> olur. Belge açıkken NotepadEX aynı karakterleri yeniden sormaz.</li>
-<li><b>Show First</b> kaydetmez ve bu karakterlerin ilkini seçer.</li>
+<li><b>UTF-8 Olarak Kaydet</b> belgeyi her karakteri koruyan UTF-8'e çevirir.</li>
+<li><b>Yine de Kaydet</b> kodlamayı korur ve bu karakterlerin her biri dosyada <code>?</code> olur. Belge açıkken NotepadEX aynı karakterleri yeniden sormaz.</li>
+<li><b>İlkini Göster</b> kaydetmez ve bu karakterlerin ilkini seçer.</li>
 </ul>
 
 <h2>Satır sonları</h2>
@@ -48,5 +48,5 @@ description: NotepadEX'in UTF-8, BOM'lu UTF-8, UTF-16 ve eski kod sayfalarını 
 <li><b>Düzenleme ve kaydetme:</b> her zamanki gibi yazın, yapıştırın, geri alın ve yineleyin. Bellekte yalnızca değişiklikleriniz tutulur. Kaydet, eskisinin yanına yeni bir dosya yazar ve sonra onun yerini alır; bu yüzden diskte ikisi için de yer gerekir.</li>
 <li><b>İzleme:</b> <b>Görünüm &gt; Monitörleme (tail -f)</b> yalnızca dosyaya eklenenleri okur.</li>
 </ul>
-<p>Dosyanın dili vurgulanır, satır numarasının yanındaki işarete tıklayınca bir blok katlanır (16 MB'a kadar) ve makrolar kaydedilip oynatılabilir. Tümünü Katla, satır sıralama, birden çok imleç ve karşılaştırma gibi tüm metni gerektiren özellikler bu görünümde kapalıdır. <b>Open in Editor</b> en fazla 2 GB'lık bir dosyayı tüm özelliklerle bütünüyle yükler. Daha küçük bir dosyayı gerektikçe açmak için komut paletinde <b>Huge File: Open on Demand / in Editor</b> seçin.</p>
+<p>Dosyanın dili vurgulanır, satır numarasının yanındaki işarete tıklayınca bir blok katlanır (16 MB'a kadar) ve makrolar kaydedilip oynatılabilir. Tümünü Katla, satır sıralama, birden çok imleç ve karşılaştırma gibi tüm metni gerektiren özellikler bu görünümde kapalıdır. <b>Düzenleyicide Aç</b> en fazla 2 GB'lık bir dosyayı tüm özelliklerle bütünüyle yükler. Daha küçük bir dosyayı gerektikçe açmak için komut paletinde <b>Çok Büyük Dosya: Gerektikçe / Düzenleyicide Aç</b> seçin.</p>
 <div class="callout"><p>Web uygulaması her dosyayı bütünüyle yükler.</p></div>

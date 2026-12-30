@@ -3,7 +3,7 @@ title: UMLet の図
 seo: UMLet の図: UML の作成と .uxf ファイル
 description: NotepadEX でクラス図、シーケンス図、状態図などを描き、要素をプレーンテキストで記述し、UMLet の .uxf ファイルを開いて保存し、SVG、PDF、PNG に書き出せます。
 -->
-<p>NotepadEX は、<a href="https://www.umlet.com">UMLet</a> の <code>.uxf</code> ファイルを図として開き、UMLet で再び開ける形式で保存します。<b>ファイル &gt; New UMLet Diagram</b> で作成します。Java は不要です。</p>
+<p>NotepadEX は、<a href="https://www.umlet.com">UMLet</a> の <code>.uxf</code> ファイルを図として開き、UMLet で再び開ける形式で保存します。<b>ファイル &gt; 新しいUMLet図</b> で作成します。Java は不要です。</p>
 <p>UMLet の手早さもそのままです。パレットから要素を取り、ダイアログを使わずにプレーンテキストで記述します。</p>
 <figure><img src="/docs-img/umlet-diagram.webp" alt="要素のパレットと、選択したクラスのテキストが横にある、NotepadEX のクラス図" width="1400" height="860" loading="lazy"><figcaption>図、要素のパレット、選択したクラスのテキスト。</figcaption></figure>
 
@@ -43,25 +43,25 @@ description: NotepadEX でクラス図、シーケンス図、状態図などを
 <tr><td><code>layer=2</code></td><td>上のレイヤーの要素が手前になる</td></tr>
 </tbody>
 </table>
-<p><b>+ Property</b> は、選択した要素で使えるすべてを一覧表示し、<kbd>Ctrl+Space</kbd> は入力中のものを補完します。何も選択していない場合、欄には図のメモが入り、そこでの <code>fontsize=</code> は図全体のテキストを変えます。</p>
+<p><b>+ プロパティ</b> は、選択した要素で使えるすべてを一覧表示し、<kbd>Ctrl+Space</kbd> は入力中のものを補完します。何も選択していない場合、欄には図のメモが入り、そこでの <code>fontsize=</code> は図全体のテキストを変えます。</p>
 
 <h2>パレット</h2>
-<p>パレット上の一覧には、クラス、ユースケース、アクティビティ、シーケンス、状態、パッケージ、配置、フローチャート、プロットなど 18 種類があります。図の要素を選択し、右クリックメニューの <b>Add to My Palette</b> で、他の図用に保存します。デスクトップ版では、NotepadEX の設定フォルダー内の <code>umlet-palettes</code> フォルダーの <code>.uxf</code> ファイルもパレットとして表示されます。</p>
+<p>パレット上の一覧には、クラス、ユースケース、アクティビティ、シーケンス、状態、パッケージ、配置、フローチャート、プロットなど 18 種類があります。図の要素を選択し、右クリックメニューの <b>マイパレットに追加</b> で、他の図用に保存します。デスクトップ版では、NotepadEX の設定フォルダー内の <code>umlet-palettes</code> フォルダーの <code>.uxf</code> ファイルもパレットとして表示されます。</p>
 
 <h2>書き出しと印刷</h2>
-<p>図の上の <b>エクスポート</b> で、SVG、PDF、PNG、JPEG、GIF、BMP、EPS として保存し、<b>Copy as Picture</b> でクリップボードにコピーします。<b>ファイル &gt; 印刷</b> はページに合わせて図を印刷します。Windows では印刷用の PDF として開きます。</p>
+<p>図の上の <b>エクスポート</b> で、SVG、PDF、PNG、JPEG、GIF、BMP、EPS として保存し、<b>画像としてコピー</b> でクリップボードにコピーします。<b>ファイル &gt; 印刷</b> はページに合わせて図を印刷します。Windows では印刷用の PDF として開きます。</p>
 <p>コマンドラインは、UMLet と同じスイッチで、ウィンドウを開かずにファイルを変換します。</p>
 <pre><code>notepadex -action=convert -format=pdf -filename="*.uxf"
 notepadex -action=convertoverwrite -format=svg -filename=shop.uxf -output=docs/shop.svg</code></pre>
 
 <h2 id="convert">別の形式に変換する</h2>
-<p>図の上の <b>Convert</b> は、Excalidraw の図、draw.io の図、キャンバスを新しいタブに作ります。それらの同じボタンで UMLet の図を作れます。<a href="/docs/files/excalidraw-and-drawio/#convert">引き継がれる内容</a>を参照してください。</p>
+<p>図の上の <b>変換</b> は、Excalidraw の図、draw.io の図、キャンバスを新しいタブに作ります。それらの同じボタンで UMLet の図を作れます。<a href="/docs/files/excalidraw-and-drawio/#convert">引き継がれる内容</a>を参照してください。</p>
 
 <h2>知っておくと便利なこと</h2>
 <ul>
-<li>図は、<code>bg=yellow</code> のように要素に色がある場合も含め、テーマの色で表示されます。ファイル自体の色は保たれます。図の上の <b>White</b> は、書き出し時と同じく白背景で表示します。</li>
-<li><b>Open as Text</b> はファイルの XML を表示します。元に戻すと保存は他のファイルと同じです。</li>
+<li>図は、<code>bg=yellow</code> のように要素に色がある場合も含め、テーマの色で表示されます。ファイル自体の色は保たれます。図の上の <b>白</b> は、書き出し時と同じく白背景で表示します。</li>
+<li><b>テキストとして開く</b> はファイルの XML を表示します。元に戻すと保存は他のファイルと同じです。</li>
 <li>UMLet は別のフォントで測定するため、テキストの幅が少し異なることがあります。</li>
 <li>独自の Java コードを持つ要素は、そのコードが UMLet の描画コマンドに限られる場合に描画されます。</li>
 </ul>
-<p>このエディターは UMLet に着想を得ています。コードは NotepadEX 独自のものです。クレジットは <b>? &gt; About UMLet</b> にあります。</p>
+<p>このエディターは UMLet に着想を得ています。コードは NotepadEX 独自のものです。クレジットは <b>? &gt; UMLetについて</b> にあります。</p>

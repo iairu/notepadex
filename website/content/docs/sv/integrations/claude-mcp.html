@@ -9,9 +9,9 @@ description: Slå på NotepadEX:s inbyggda MCP-server så att Claude Code och Cl
 
 <h2 id="turn-on">Slå på servern</h2>
 <ol class="steps" data-howto="Slå på MCP-servern i NotepadEX">
-<li>Välj <b>Inställningar &gt; Inställningar &gt; MCP Server</b>.</li>
-<li>Kryssa i <b>Enable the MCP server for Claude and other AI assistants</b>. Sidan visar adressen som servern lyssnar på, som standard <code>http://127.0.0.1:39217/mcp</code>.</li>
-<li>Avmarkera <b>Allow changes to documents (edit, save, run commands)</b> om assistenten bara ska läsa, söka i och öppna dokument.</li>
+<li>Välj <b>Inställningar &gt; Inställningar &gt; MCP-server</b>.</li>
+<li>Kryssa i <b>Aktivera MCP-servern för Claude och andra AI-assistenter</b>. Sidan visar adressen som servern lyssnar på, som standard <code>http://127.0.0.1:39217/mcp</code>.</li>
+<li>Avmarkera <b>Tillåt ändringar i dokument (redigera, spara, köra kommandon)</b> om assistenten bara ska läsa, söka i och öppna dokument.</li>
 </ol>
 <p>Servern är avstängd som standard, och ingenting lyssnar förrän du slår på den. Den lyssnar bara på din egen dator (127.0.0.1) och nekar anrop som inte kommer därifrån, så andra datorer och webbsidor når den inte. Andra program på din dator behöver serverns <a href="#key">nyckel</a>. Ändra <b>Port</b> om 39217 är upptagen. Med flera NotepadEX-fönster öppna svarar det första.</p>
 
@@ -20,17 +20,17 @@ description: Slå på NotepadEX:s inbyggda MCP-server så att Claude Code och Cl
 <h2 id="key">Nyckeln</h2>
 <p>Bara ett program som skickar serverns nyckel släpps in. NotepadEX skapar nyckeln själv, och konfigurationerna du kopierar från Inställningar har den i sig, så det finns inget att skriva in. NotepadEX förvarar den i Autentiseringshanteraren i Windows, Nyckelringen i macOS eller nyckelringen i Linux; utan nyckelring i en fil som bara du kan läsa.</p>
 <p>Om du anslöt en assistent med version 0.6.7 eller tidigare kopierar du dess konfiguration igen och ersätter den gamla: NotepadEX nekar den tills den har nyckeln.</p>
-<p>Assistenten sparar nyckeln i sin egen inställningsfil, så dela inte den filen och lägg den inte i ett projekts repo. <b>New Key</b> på sidan MCP Server skapar en ny nyckel och stänger ute allt som har den gamla. Kopiera därefter konfigurationen till dina assistenter igen.</p>
+<p>Assistenten sparar nyckeln i sin egen inställningsfil, så dela inte den filen och lägg den inte i ett projekts repo. <b>Ny nyckel</b> på sidan MCP Server skapar en ny nyckel och stänger ute allt som har den gamla. Kopiera därefter konfigurationen till dina assistenter igen.</p>
 
 <h2 id="claude-code">Claude Code</h2>
-<p>Klicka på <b>Copy Claude Code Command</b> och kör det i en terminal. Det ser ut så här, med din nyckel i stället för <code>&lt;key&gt;</code>:</p>
+<p>Klicka på <b>Kopiera kommando för Claude Code</b> och kör det i en terminal. Det ser ut så här, med din nyckel i stället för <code>&lt;key&gt;</code>:</p>
 <pre><code>claude mcp add --transport http notepadex http://127.0.0.1:39217/mcp --header "Authorization: Bearer &lt;key&gt;"</code></pre>
 <p>Om NotepadEX redan är konfigurerat där kör du först <code>claude mcp remove notepadex</code>. Lägg till <code>--scope user</code> för att ha NotepadEX i alla projekt. I Claude Code visar <code>/mcp</code> om det är anslutet.</p>
 
 <h2 id="claude-desktop">Claude Desktop</h2>
 <p>Claude Desktop startar sina lokala servrar som program, och <code>notepadex --mcp-stdio</code> är det programmet: det skickar Claudes meddelanden vidare till det NotepadEX som körs, och startar NotepadEX om det inte körs.</p>
 <ol class="steps" data-howto="Anslut Claude Desktop till NotepadEX">
-<li>Klicka på <b>Copy Claude Desktop Config</b>. Det kopierar posten nedan med sökvägen till ditt NotepadEX och nyckeln.</li>
+<li>Klicka på <b>Kopiera konfiguration för Claude Desktop</b>. Det kopierar posten nedan med sökvägen till ditt NotepadEX och nyckeln.</li>
 <li>I Claude Desktop väljer du <b>Inställningar &gt; Developer &gt; Edit Config</b> för att öppna <code>claude_desktop_config.json</code>.</li>
 <li>Lägg till posten under <code>mcpServers</code>, spara och starta om Claude Desktop.</li>
 </ol>

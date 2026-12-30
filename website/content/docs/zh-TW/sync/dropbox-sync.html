@@ -9,13 +9,13 @@ description: 將 NotepadEX 連結到你的 Dropbox，讓開啟中的文件出現
 
 <h2 id="turn-on">開啟 Dropbox 同步</h2>
 <ol class="steps" data-howto="在 NotepadEX 中開啟 Dropbox 同步">
-<li>選 <b>設定 &gt; Cloud Sync...</b>（或在<a href="/docs/customize/title-bar-and-palette/">命令選擇區</a>輸入 <code>Cloud</code>）。</li>
-<li>將 <b>Service</b> 保持為 <b>Dropbox</b>（Google Drive 或 OneDrive 參見<a href="/docs/sync/google-drive-onedrive/">Google Drive 與 OneDrive</a>），按一下 <b>Link Dropbox...</b>。Dropbox 在瀏覽器中開啟並要求你允許 NotepadEX。</li>
+<li>選 <b>設定 &gt; 雲端同步...</b>（或在<a href="/docs/customize/title-bar-and-palette/">命令選擇區</a>輸入 <code>Cloud</code>）。</li>
+<li>將 <b>服務</b> 保持為 <b>Dropbox</b>（Google Drive 或 OneDrive 參見<a href="/docs/sync/google-drive-onedrive/">Google Drive 與 OneDrive</a>），按一下 <b>Link Dropbox...</b>。Dropbox 在瀏覽器中開啟並要求你允許 NotepadEX。</li>
 <li>允許它。接著視窗會顯示有多少份開啟中的文件已同步。</li>
 <li>在你的其他裝置上，以同一個 Dropbox 帳號進行相同的操作。</li>
 </ol>
 <div class="os">
-<div data-os="windows,mac,linux" data-label="桌面版"><p>Dropbox 頁面在預設瀏覽器中開啟，你允許後 NotepadEX 自行繼續。若未開啟任何頁面，按 <b>Copy address</b> 並貼到瀏覽器；若 Dropbox 顯示代碼，貼回 NotepadEX 並按一下 <b>Finish</b>。連結保存在系統認證存放區：Windows 認證管理員、macOS 鑰匙圈或 Linux Secret Service。沒有此功能的 Linux 系統保存在設定資料夾的 <code>sync.json</code>，只有你能讀取。</p></div><!-- /panel -->
+<div data-os="windows,mac,linux" data-label="桌面版"><p>Dropbox 頁面在預設瀏覽器中開啟，你允許後 NotepadEX 自行繼續。若未開啟任何頁面，按 <b>複製網址</b> 並貼到瀏覽器；若 Dropbox 顯示代碼，貼回 NotepadEX 並按一下 <b>完成</b>。連結保存在系統認證存放區：Windows 認證管理員、macOS 鑰匙圈或 Linux Secret Service。沒有此功能的 Linux 系統保存在設定資料夾的 <code>sync.json</code>，只有你能讀取。</p></div><!-- /panel -->
 <div data-os="web" data-label="網頁版"><p>網頁版前往 Dropbox 頁面，你允許後回到 <code>notepadex.com/app/</code>。連結加密保存在瀏覽器中。</p></div><!-- /panel -->
 </div><!-- /os -->
 
@@ -25,8 +25,8 @@ description: 將 NotepadEX 連結到你的 Dropbox，讓開啟中的文件出現
 <li><b>關閉文件會將它從 Dropbox 中刪除</b>，並在其他裝置上關閉它。</li>
 <li>結束 NotepadEX、關閉瀏覽器或重新載入頁面不算關閉文件：文件留在 Dropbox，下次在此或他處仍開啟。結束時視窗立即關閉，NotepadEX 在背景傳送最後變更。</li>
 <li>只有開啟中的文件會上傳。NotepadEX 只能看到它自己的資料夾 <code>Dropbox/Apps/NotepadEX</code>，看不到你帳號中的其他任何內容。</li>
-<li>從未動過的空白 <b>new 1</b> 不會同步。大於 <b>Largest file to sync</b>（在同一個視窗中，單位為 MB）的文件只會留在擁有它的裝置上。</li>
-<li>其他裝置的變更每隔幾秒就會擷取一次。<b>Sync now</b> 會立即擷取。</li>
+<li>從未動過的空白 <b>new 1</b> 不會同步。大於 <b>可同步的最大檔案：</b>（在同一個視窗中，單位為 MB）的文件只會留在擁有它的裝置上。</li>
+<li>其他裝置的變更每隔幾秒就會擷取一次。<b>立即同步</b> 會立即擷取。</li>
 </ul>
 
 <h2 id="conflicts">在兩台裝置上編輯</h2>
@@ -44,8 +44,11 @@ description: 將 NotepadEX 連結到你的 Dropbox，讓開啟中的文件出現
 </table>
 <div class="callout"><p>NotepadEX 逐行合併。兩部裝置變更同一行或在同一處新增行時，會產生衝突副本。用<a href="/docs/code/compare/">檢視 &gt; Compare &gt; Compare with Document</a> 比較兩者。</p></div>
 
+<h2 id="pause">暫停同步</h2>
+<p>要暫時停止同步但保持連結，請選擇 <b>設定 &gt; 雲端同步...</b> 並按一下 <b>暫停</b>，或在狀態列的雲朵上按右鍵並選擇 <b>暫停雲端同步</b>。在你按一下 <b>繼續</b> 之前，此裝置不會傳送或取得任何內容，重新啟動後也是如此。你的其他裝置會繼續同步。恢復時，兩邊的變更會合併在一起，就像你之前處於離線狀態一樣。Google Drive 和 OneDrive 的用法相同。</p>
+
 <h2 id="unlink">取消連結 Dropbox</h2>
-<p>選 <b>設定 &gt; Cloud Sync...</b> 並按一下 <b>Unlink</b>。文件在此裝置保持開啟並留在 Dropbox 中；只是停止同步。要完全撤銷 NotepadEX 的存取權，請在 Dropbox 帳戶設定的 <b>Connected apps</b> 中移除。</p>
+<p>選 <b>設定 &gt; 雲端同步...</b> 並按一下 <b>取消連結</b>。文件在此裝置保持開啟並留在 Dropbox 中；只是停止同步。要完全撤銷 NotepadEX 的存取權，請在 Dropbox 帳戶設定的 <b>Connected apps</b> 中移除。</p>
 
 <h2 id="sessions">視窗與工作階段</h2>
 <p>開啟同步後，每個 NotepadEX 視窗都是 Dropbox 中的一個工作階段，所以其他裝置可以開啟同一組頁籤。請參閱<a href="/docs/sync/synced-sessions/">同步工作階段</a>。如果內建的 Dropbox 應用程式無法再連結更多帳號，請<a href="/docs/sync/own-dropbox-app/">使用你自己的 Dropbox 應用程式</a>。</p>

@@ -15,34 +15,34 @@ description: NotepadEX のよくある問題の解決方法: 初回起動、ウ�
 
 <h2 id="window">ウィンドウが表示されない、または表示がおかしい</h2>
 <ul>
-<li id="graphics">NotepadEX は OpenGL で描画します。リモートデスクトップ、仮想マシン、古いドライバーなど、Windows で OpenGL ドライバーが動作しない場合は、代わりに DirectX 12 を使い、必要ならグラフィックスカードなしで描画します。<b>? &gt; デバッグ情報</b> の <b>Graphics</b> の後に、使用中の方式が表示されます。</li>
+<li id="graphics">NotepadEX は OpenGL で描画します。リモートデスクトップ、仮想マシン、古いドライバーなど、Windows で OpenGL ドライバーが動作しない場合は、代わりに DirectX 12 を使い、必要ならグラフィックスカードなしで描画します。<b>? &gt; デバッグ情報</b> の <b>グラフィックス</b> の後に、使用中の方式が表示されます。</li>
 <li>Windows でウィンドウは開くが表示がおかしい場合は、NotepadEX を閉じて <code>notepadex -graphics=directx</code> で起動するか、<code>notepadex -graphics=software</code> でグラフィックスカードを使わずに描画します（低速です）。別の方式やグラフィックスカードで常に描画するには（Linux も）、<a href="/docs/customize/preferences/#graphics">環境設定 &gt; Graphics</a> で選びます。選んだ方式で NotepadEX が動作しない場合は、自動的に元に戻ります。</li>
 <li id="rendering-mode">Windows で文字がおかしい、または細すぎる場合は、<b>環境設定 &gt; その他</b> で別の<b>レンダリングモード</b>を試してください。GDI、DirectWrite、または Windows の ClearType のコントラスト設定に従う GDI DC への DirectWrite 描画があります。すぐに反映されます。モードで文字の描かれ方は変わりますが、列と合字は同じです。</li>
 <li>ウィンドウを描画できないというメッセージが出たら、グラフィックスカードか仮想マシンのドライバーを更新してください。メッセージには試した内容が一覧されます。</li>
 <li>グラフィックスドライバーが原因で起動中に NotepadEX が閉じる場合は、<a href="#safe-start">セーフモードで起動</a>してください。Windows のセーフモードは、OpenGL の代わりに DirectX で描画します。</li>
 <li>モニターを変更した後に NotepadEX が画面外に開く場合は、<code>notepadex -x0 -y0</code> で起動すると左上に表示されます。</li>
-<li>タイトルバーがデスクトップに合わない場合は、<a href="/docs/customize/title-bar-and-palette/">環境設定 &gt; Title Bar</a> で <b>Use the system's title bar</b> にチェックを入れてください。</li>
+<li>タイトルバーがデスクトップに合わない場合は、<a href="/docs/customize/title-bar-and-palette/">環境設定 &gt; Title Bar</a> で <b>システムのタイトルバーを使う</b> にチェックを入れてください。</li>
 </ul>
 
 <h2 id="safe-start">NotepadEX が起動直後に閉じる・固まる</h2>
 <p>もう一度開いてください。最初の 20 秒以内にクラッシュしたか、固まって終了した場合は、今回の起動方法を尋ねます。</p>
 <ul>
-<li><b>Start Safely</b> は、プラグイン、スタートアップスクリプト、Zed 拡張機能、前回のセッションを読み込みません。何も削除されず、セッションと未保存テキストは次の通常起動で開きます。セーフモードは独自のセッションを持たないので、そこで書いたものは保存してください。<b>Safe Start</b> ウィンドウの <b>Restart Normally</b> で終了します。</li>
+<li><b>セーフモードで起動</b> は、プラグイン、スタートアップスクリプト、Zed 拡張機能、前回のセッションを読み込みません。何も削除されず、セッションと未保存テキストは次の通常起動で開きます。セーフモードは独自のセッションを持たないので、そこで書いたものは保存してください。<b>セーフモード起動</b> ウィンドウの <b>通常どおり再起動</b> で終了します。</li>
 <li>NotepadEX を更新して新しいバージョンがまだ正常に起動していない場合は、以前のバージョンに<b>戻る</b>ボタンが表示されます。<a href="/docs/getting-started/updating/#return">更新</a>を参照してください。</li>
-<li><b>Start Normally</b> は、すべてを読み込んでもう一度試します。</li>
+<li><b>通常どおり起動</b> は、すべてを読み込んでもう一度試します。</li>
 </ul>
 <p>Windows ではボタンは <b>はい</b>、<b>いいえ</b>、<b>OK</b>、<b>キャンセル</b> で、各ボタンの働きはテキストに書かれています。いつでもセーフモードで起動するには <code>notepadex -safeStart</code> を実行します。</p>
 
 <h2 id="slow-start">NotepadEX の起動が遅い</h2>
-<p><b>? &gt; デバッグ情報</b> の <b>Start</b> の後に、今回の起動にかかった時間と、時間のかかった 3 つの手順が表示されます。直近 20 回の起動はこのコンピューターの設定フォルダーの <code>starts.log</code> にあり、後で遅い起動を調べられます。このファイルには手順と時間が記録され、ファイル名は含まれません。Windows の 1 行目は、NotepadEX 自身のコードが始まる前の時間で、Windows とウイルス対策ソフトの分です。</p>
+<p><b>? &gt; デバッグ情報</b> の <b>始点</b> の後に、今回の起動にかかった時間と、時間のかかった 3 つの手順が表示されます。直近 20 回の起動はこのコンピューターの設定フォルダーの <code>starts.log</code> にあり、後で遅い起動を調べられます。このファイルには手順と時間が記録され、ファイル名は含まれません。Windows の 1 行目は、NotepadEX 自身のコードが始まる前の時間で、Windows とウイルス対策ソフトの分です。</p>
 <p><a href="{{newissue}}">起動の遅さを報告</a>する場合は、このファイルを添付してください。</p>
 
 <h2 id="freeze">NotepadEX が固まる、または一部が失敗する</h2>
-<p>NotepadEX の一部が失敗するか、ウィンドウが 1 秒以上応答しないと、NotepadEX はコンピューターにレポートを書きます。<b>? &gt; Crash Reports...</b> で一覧表示します。</p>
+<p>NotepadEX の一部が失敗するか、ウィンドウが 1 秒以上応答しないと、NotepadEX はコンピューターにレポートを書きます。<b>? &gt; クラッシュレポート...</b> で一覧表示します。</p>
 <ul>
-<li><b>Show Report</b> で開きます。フリーズのレポートには、プログラムのどこで固まったか、何がどのくらい実行されていたかが記録されます。文書の名前やテキストは含まれません。</li>
-<li><b>Report on GitHub...</b> は、ブラウザーで新しい Issue を開き、添付するレポートのフォルダーを開きます。NotepadEX が自分でレポートを送ることはありません。</li>
-<li><b>Count This Crash</b> は、問題が起きたことを開発者に知らせます。1 回押すと、バージョン、システム、失敗した関数が notepadex.com に送られ、それ以外は送られません。ウィンドウはその行を事前に表示します。</li>
+<li><b>レポートを表示</b> で開きます。フリーズのレポートには、プログラムのどこで固まったか、何がどのくらい実行されていたかが記録されます。文書の名前やテキストは含まれません。</li>
+<li><b>GitHubで報告...</b> は、ブラウザーで新しい Issue を開き、添付するレポートのフォルダーを開きます。NotepadEX が自分でレポートを送ることはありません。</li>
+<li><b>このクラッシュを集計に加える</b> は、問題が起きたことを開発者に知らせます。1 回押すと、バージョン、システム、失敗した関数が notepadex.com に送られ、それ以外は送られません。ウィンドウはその行を事前に表示します。</li>
 </ul>
 <p>固まった NotepadEX を終了した場合は、次の起動でレポートが表示され、<a href="/docs/files/sessions-and-backup/#snapshot">未保存の文書</a>は復元されます。Web アプリはレポートを書きません。</p>
 
@@ -55,11 +55,11 @@ description: NotepadEX のよくある問題の解決方法: 初回起動、ウ�
 <ul>
 <li><code>notepadex -noPlugin</code> で起動すると、Notepad++ プラグインなしで起動します。</li>
 <li>Notepad++ プラグインで機能が足りない場合は、<a href="/docs/extensions/notepad-plus-plus-plugins/#separate">NotepadEX 内で実行</a>してください。</li>
-<li><b>Zed Extensions &gt; Zed Extensions Manager</b> で拡張機能を 1 つずつ無効にしてみてください。</li>
+<li><b>Zed 拡張機能 &gt; Zed拡張機能マネージャー</b> で拡張機能を 1 つずつ無効にしてみてください。</li>
 </ul>
 
 <h2 id="lsp">補完やエラーが表示されない</h2>
-<p>その言語の<a href="/docs/code/language-servers/">言語サーバー</a>がインストールされている必要があります。見つからない場合はステータスバーに表示されます。<b>プラグイン &gt; Language Server &gt; Install for This Language</b>（コマンドパレットにもあります）を選ぶか、自分でインストールして、そのパスを <code>lsp.json</code>（<b>プラグイン &gt; Language Server &gt; Settings (lsp.json)</b>）に指定してください。</p>
+<p>その言語の<a href="/docs/code/language-servers/">言語サーバー</a>がインストールされている必要があります。見つからない場合はステータスバーに表示されます。<b>プラグイン &gt; 言語サーバー &gt; この言語用にインストール</b>（コマンドパレットにもあります）を選ぶか、自分でインストールして、そのパスを <code>lsp.json</code>（<b>プラグイン &gt; 言語サーバー &gt; 設定(lsp.json)</b>）に指定してください。</p>
 
 <h2 id="unsaved">NotepadEX を閉じたらテキストが消えた</h2>
 <ul>
@@ -73,7 +73,7 @@ description: NotepadEX のよくある問題の解決方法: 初回起動、ウ�
 
 <h2 id="sync">Dropbox 同期が止まる</h2>
 <ul>
-<li><b>設定 &gt; Cloud Sync...</b> を開くとエラーが表示されます。<b>Sync now</b> はすぐに再試行します。</li>
+<li><b>設定 &gt; クラウド同期...</b> を開くとエラーが表示されます。<b>今すぐ同期</b> はすぐに再試行します。</li>
 <li>Dropbox と連携できない場合は、<a href="/docs/sync/own-dropbox-app/">独自の Dropbox アプリを使ってください</a>。</li>
 <li><b>(conflicted copy)</b> という名前のタブは、文書が 2 つのデバイスで同時に編集されたことを示します。<a href="/docs/sync/dropbox-sync/#conflicts">2 つのデバイスでの編集</a>を参照してください。</li>
 </ul>

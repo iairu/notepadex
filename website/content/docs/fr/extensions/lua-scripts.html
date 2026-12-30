@@ -9,21 +9,21 @@ description: Écrivez des scripts Lua qui modifient des documents, exécutent de
 
 <h2>Écrire et exécuter un script</h2>
 <ol class="steps" data-howto="Écrire un script Lua dans NotepadEX">
-<li>Choisissez <b>Modules d’extension &gt; Lua Scripts &gt; New Script...</b> et donnez-lui un nom. Il s’ouvre avec un petit script qui met le texte sélectionné en majuscules.</li>
-<li>Modifiez-le, et choisissez <b>Run Current Document as Script</b> dans le même menu pour l’essayer. Tout document ouvert peut s’exécuter ainsi, enregistré ou non.</li>
-<li>Enregistrez-le. Il figure alors dans <b>Modules d’extension &gt; Lua Scripts</b> et dans la <a href="/docs/customize/title-bar-and-palette/">palette de commandes</a> (<kbd>Ctrl+Shift+P</kbd>).</li>
+<li>Choisissez <b>Modules d’extension &gt; Scripts Lua &gt; Nouveau script...</b> et donnez-lui un nom. Il s’ouvre avec un petit script qui met le texte sélectionné en majuscules.</li>
+<li>Modifiez-le, et choisissez <b>Exécuter le document actuel comme script</b> dans le même menu pour l’essayer. Tout document ouvert peut s’exécuter ainsi, enregistré ou non.</li>
+<li>Enregistrez-le. Il figure alors dans <b>Modules d’extension &gt; Scripts Lua</b> et dans la <a href="/docs/customize/title-bar-and-palette/">palette de commandes</a> (<kbd>Ctrl+Shift+P</kbd>).</li>
 </ol>
-<p>Tout ce qu’un script change dans un document forme une seule étape : <kbd>Ctrl+Z</kbd> annule le tout. <b>Add Example Scripts</b> place dans le menu quelques scripts pour apprendre.</p>
-<p>Les scripts sont des fichiers <code>.lua</code> dans le dossier <code>scripts</code> du dossier des paramètres ; <b>Open Scripts Folder</b> l’ouvre. Un dossier à l’intérieur devient un sous-menu. Les fichiers de <code>scripts/lib</code> ne sont pas listés : ce sont des modules que les scripts chargent avec <code>require</code>.</p>
+<p>Tout ce qu’un script change dans un document forme une seule étape : <kbd>Ctrl+Z</kbd> annule le tout. <b>Ajouter des exemples de scripts</b> place dans le menu quelques scripts pour apprendre.</p>
+<p>Les scripts sont des fichiers <code>.lua</code> dans le dossier <code>scripts</code> du dossier des paramètres ; <b>Ouvrir le dossier des scripts</b> l’ouvre. Un dossier à l’intérieur devient un sous-menu. Les fichiers de <code>scripts/lib</code> ne sont pas listés : ce sont des modules que les scripts chargent avec <code>require</code>.</p>
 
 <h2>Mettre un script sur un raccourci</h2>
-<p>Choisissez <b>Modules d’extension &gt; Lua Scripts &gt; Modify Shortcut...</b>, ou l’onglet <b>Modules d’extension</b> de <b>Paramètres &gt; Raccourcis clavier</b>, et double-cliquez sur le script. Voir <a href="/docs/customize/keyboard-shortcuts/">Raccourcis clavier</a>.</p>
+<p>Choisissez <b>Modules d’extension &gt; Scripts Lua &gt; Modifier le raccourci...</b>, ou l’onglet <b>Modules d’extension</b> de <b>Paramètres &gt; Raccourcis clavier</b>, et double-cliquez sur le script. Voir <a href="/docs/customize/keyboard-shortcuts/">Raccourcis clavier</a>.</p>
 
 <h2>La console de script</h2>
-<p><b>Modules d’extension &gt; Lua Scripts &gt; Show Script Console</b> montre ce que les scripts affichent avec <code>print</code>, et leurs erreurs : cliquez sur une erreur pour aller à sa ligne. Tapez du Lua dans la ligne du bas et appuyez sur <kbd>Enter</kbd> pour l’exécuter ; la valeur d’une expression est affichée, et <kbd>Up</kbd> rappelle les lignes tapées auparavant. <b>Stop</b> arrête un script trop long.</p>
+<p><b>Modules d’extension &gt; Scripts Lua &gt; Afficher la console de scripts</b> montre ce que les scripts affichent avec <code>print</code>, et leurs erreurs : cliquez sur une erreur pour aller à sa ligne. Tapez du Lua dans la ligne du bas et appuyez sur <kbd>Enter</kbd> pour l’exécuter ; la valeur d’une expression est affichée, et <kbd>Up</kbd> rappelle les lignes tapées auparavant. <b>Arrêter</b> arrête un script trop long.</p>
 
 <h2>Transformer une macro en script</h2>
-<p><b>Macro &gt; Convert Macro to Script</b> liste la macro enregistrée et les macros sauvegardées, et ouvre sous forme de script celle que vous choisissez. Ses étapes deviennent des lignes comme celles-ci, à modifier à votre guise :</p>
+<p><b>Macro &gt; Convertir la macro en script</b> liste la macro enregistrée et les macros sauvegardées, et ouvre sous forme de script celle que vous choisissez. Ses étapes deviennent des lignes comme celles-ci, à modifier à votre guise :</p>
 <pre><code>local function macro()
   editor:type("- ")
   editor:key("Down")
@@ -33,13 +33,13 @@ end
 npp.until_end(macro)</code></pre>
 
 <h2>Réagir aux événements</h2>
-<p>Le script <code>startup.lua</code> s’exécute au démarrage de NotepadEX : choisissez <b>Edit Startup Script</b> pour le créer. C’est la place des fonctions qui s’exécutent quand quelque chose se produit. Celle-ci retire les espaces en fin de ligne à chaque enregistrement d’un fichier Python :</p>
+<p>Le script <code>startup.lua</code> s’exécute au démarrage de NotepadEX : choisissez <b>Modifier le script de démarrage</b> pour le créer. C’est la place des fonctions qui s’exécutent quand quelque chose se produit. Celle-ci retire les espaces en fin de ligne à chaque enregistrement d’un fichier Python :</p>
 <pre><code>npp.on("beforesave", function(doc)
   if doc:name():match("%.py$") then
     doc:replace("[ \\t]+$", "", { regex = true })
   end
 end)</code></pre>
-<p>Les fonctions restent enregistrées après la fin du script. Réexécuter le script les remplace, <b>Remove Event Handlers and Timers</b> les retire toutes, et celle qui échoue est retirée et son erreur affichée dans la console. Démarrer NotepadEX avec <code>-noPlugin</code> saute <code>startup.lua</code>.</p>
+<p>Les fonctions restent enregistrées après la fin du script. Réexécuter le script les remplace, <b>Retirer les gestionnaires d’événements et minuteurs</b> les retire toutes, et celle qui échoue est retirée et son erreur affichée dans la console. Démarrer NotepadEX avec <code>-noPlugin</code> saute <code>startup.lua</code>.</p>
 <table>
 <thead><tr><th>Événement</th><th>Quand</th><th>La fonction reçoit</th></tr></thead>
 <tbody>

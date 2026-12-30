@@ -3,7 +3,7 @@ title: Testutforskaren
 seo: Kör, felsök och mät tester
 description: Lista, kör och felsök ett projekts tester i NotepadEX i Rust, Python, JavaScript, Go, Java, C#, C++, PHP eller Ruby, även vid varje sparning.
 -->
-<p><b>Kör &gt; Tests &gt; Test Explorer</b> listar testerna i det öppna projektet och kör dem med projektets eget verktyg. Ingenting behöver ställas in.</p>
+<p><b>Kör &gt; Tester &gt; Testutforskare</b> listar testerna i det öppna projektet och kör dem med projektets eget verktyg. Ingenting behöver ställas in.</p>
 <figure><img src="/docs-img/test-explorer.webp" alt="Testutforskaren till vänster med tre tester i ett Rust-projekt, alla godkända, och gröna bockar bredvid testerna i koden"><figcaption>Testutforskaren och resultaten bredvid koden.</figcaption></figure>
 <table>
 <thead><tr><th>Verktyg</th><th>Hittas av</th><th>Täckning kräver</th><th>Felsökning kräver</th></tr></thead>
@@ -22,11 +22,11 @@ description: Lista, kör och felsök ett projekts tester i NotepadEX i Rust, Pyt
 </tbody>
 </table>
 <p>När något saknas säger panelen det och har en knapp som kör kommandot i terminalen. För Python används projektets <code>.venv</code> när den finns.</p>
-<p>Java, C# och C++ kompileras först; fliken <b>Log</b> visar vad kompilatorn säger. Ett C++-projekt byggs i mappen för det senaste bygget, eller i <code>build</code>, och för täckning i <code>notepadex-coverage</code> inuti den. När det bygget saknar felsökningsinformation skapar felsökningen ett i <code>notepadex-debug</code>. Tester som bara CTest känner till listas under CTest efter första körningen.</p>
+<p>Java, C# och C++ kompileras först; fliken <b>Logg</b> visar vad kompilatorn säger. Ett C++-projekt byggs i mappen för det senaste bygget, eller i <code>build</code>, och för täckning i <code>notepadex-coverage</code> inuti den. När det bygget saknar felsökningsinformation skapar felsökningen ett i <code>notepadex-debug</code>. Tester som bara CTest känner till listas under CTest efter första körningen.</p>
 
 <h2>Kör tester</h2>
 <ul>
-<li><b>Run All</b> kör allt, <b>Failed</b> bara de tester som misslyckades, och ▶ ett test, en grupp eller en fil.</li>
+<li><b>Kör alla</b> kör allt, <b>Misslyckades</b> bara de tester som misslyckades, och ▶ ett test, en grupp eller en fil.</li>
 <li>▶ bredvid ett test i redigeraren gör detsamma och blir till resultatet: ✓, ✖ eller – för överhoppat.</li>
 <li>Välj ett test för att se meddelandet, utdata och en länk till raden som misslyckades. Den raden visar meddelandet även i redigeraren.</li>
 <li>Tester som skapas under körningen, till exempel parameteruppsättningar, <code>test.each</code>, datamängder och Go-deltester, visas under sitt test efter första körningen.</li>
@@ -34,17 +34,17 @@ description: Lista, kör och felsök ett projekts tester i NotepadEX i Rust, Pyt
 <p>I en mapp som du inte har litat på körs tester i <a href="/docs/files/workspace-and-projects/#restricted-mode">begränsat läge</a>. Ett test som behöver en fil någon annanstans eller en webbplats misslyckas där tills du tillåter det.</p>
 
 <h2 id="on-save">Tester vid varje sparning</h2>
-<p>Slå på <b>Kör &gt; Tests &gt; Run Affected Tests on Save</b>, eller knappen <b>On Save</b> i testutforskaren. Varje gång du sparar en fil körs testerna i den, liksom testerna i filer som använder den, direkt eller via andra filer. Resultaten visas i marginalen och i panelen. Ett meddelande visas bara när tester börjar misslyckas eller går igenom igen.</p>
-<p>Vad som använder en fil utläses ur koden: importer i Rust, Python, Go, JavaScript och TypeScript, <code>#include</code> i C++ och klassnamn i Java, C#, PHP och Ruby. Ett test som når en fil på något annat sätt, till exempel genom att läsa den eller via dess namn i en sträng, hittas inte: använd <b>Run All</b> för dem. Sparar du igen medan testerna körs startas de om med den nya koden. Tester du har startat själv körs klart först.</p>
+<p>Slå på <b>Kör &gt; Tester &gt; Kör berörda tester när du sparar</b>, eller knappen <b>När du sparar</b> i testutforskaren. Varje gång du sparar en fil körs testerna i den, liksom testerna i filer som använder den, direkt eller via andra filer. Resultaten visas i marginalen och i panelen. Ett meddelande visas bara när tester börjar misslyckas eller går igenom igen.</p>
+<p>Vad som använder en fil utläses ur koden: importer i Rust, Python, Go, JavaScript och TypeScript, <code>#include</code> i C++ och klassnamn i Java, C#, PHP och Ruby. Ett test som når en fil på något annat sätt, till exempel genom att läsa den eller via dess namn i en sträng, hittas inte: använd <b>Kör alla</b> för dem. Sparar du igen medan testerna körs startas de om med den nya koden. Tester du har startat själv körs klart först.</p>
 
 <h2>Felsök ett test</h2>
-<p>Buggknappen, eller <b>Debug Test</b> i högerklicksmenyn, startar testet i <a href="/docs/code/debugger/">felsökaren</a> med dina brytpunkter. Java har ingen felsökare i NotepadEX än. CodeLLDB kraschar på vissa GoogleTest-klasser; när LLVM:s <code>lldb-dap</code> finns i <code>PATH</code> används den i stället.</p>
+<p>Buggknappen, eller <b>Felsök test</b> i högerklicksmenyn, startar testet i <a href="/docs/code/debugger/">felsökaren</a> med dina brytpunkter. Java har ingen felsökare i NotepadEX än. CodeLLDB kraschar på vissa GoogleTest-klasser; när LLVM:s <code>lldb-dap</code> finns i <code>PATH</code> används den i stället.</p>
 
 <h2>Täckning</h2>
-<p>Knappen <b>Coverage</b> kör testerna och ritar en remsa i redigerarens marginal: gröna rader kördes, röda inte och gula utelämnade en gren. Fliken <b>Coverage</b> listar filerna. <b>Kör &gt; Tests &gt; Show Coverage in Margin</b> döljer remsan.</p>
+<p>Knappen <b>Täckning</b> kör testerna och ritar en remsa i redigerarens marginal: gröna rader kördes, röda inte och gula utelämnade en gren. Fliken <b>Täckning</b> listar filerna. <b>Kör &gt; Tester &gt; Visa täckning i marginalen</b> döljer remsan.</p>
 
 <h2 id="profile">Ta reda på varför ett test är långsamt</h2>
-<p><b>Profile Test</b> i högerklicksmenyn, eller <b>Kör &gt; Tests &gt; Profile Test at Caret</b>, registrerar var testet tillbringar tiden och visar de långsamma raderna i redigeraren. Se <a href="/docs/code/profiler/">Profilerare</a>.</p>
+<p><b>Profile Test</b> i högerklicksmenyn, eller <b>Kör &gt; Tester &gt; Profilera testet vid markören</b>, registrerar var testet tillbringar tiden och visar de långsamma raderna i redigeraren. Se <a href="/docs/code/profiler/">Profilerare</a>.</p>
 
 <h2>Fjärrmappar, containrar och WSL</h2>
 <p>I en mapp öppnad över SSH, i en <a href="/docs/code/dev-containers/">utvecklingscontainer</a> och i en mapp i <a href="/docs/code/wsl/">WSL</a> körs testerna där, med verktygen som är installerade där, och kan även <a href="/docs/code/debugger/#elsewhere">felsökas där</a>. CodeLLDB, js-debug, netcoredbg och adaptern för PHP kopieras till servern vid första användningen; debugpy, Delve, Xdebug och Rubys debug-gem måste vara installerade på den.</p>

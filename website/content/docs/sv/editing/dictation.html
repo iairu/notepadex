@@ -8,8 +8,8 @@ description: Diktera text vid markören och gör inspelningar till dokument elle
 
 <h2 id="set-up">Ställ in diktering</h2>
 <ol class="steps" data-howto="Ställ in diktering i NotepadEX">
-<li>Välj <b>Redigera &gt; Dictation &gt; Dictation Settings</b>.</li>
-<li>Klicka på <b>Download</b> bredvid en talmodell. <b>Base</b> är ett bra ställe att börja.</li>
+<li>Välj <b>Redigera &gt; Diktering &gt; Dikteringsinställningar</b>.</li>
+<li>Klicka på <b>Ladda ned</b> bredvid en talmodell. <b>Base</b> är ett bra ställe att börja.</li>
 <li>Välj <b>Språk</b> som du talar. NotepadEX kan ta reda på det själv, men det går snabbare och blir mer exakt om du väljer det.</li>
 </ol>
 <figure><img src="/docs-img/dictation-settings.webp" alt="NotepadEX:s fönster Dictation Settings med fyra talmodeller"><figcaption>Ingenting laddas ner förrän du klickar på Download.</figcaption></figure>
@@ -25,7 +25,7 @@ description: Diktera text vid markören och gör inspelningar till dokument elle
 <p>Modellerna kan omkring 100 språk. För mindre språk, till exempel slovakiska eller tjeckiska, använder du Small eller Large v3 Turbo.</p>
 
 <h2 id="dictate">Diktera</h2>
-<p>Sätt markören där texten ska in och tryck på <kbd>Ctrl+F9</kbd>, eller välj <b>Redigera &gt; Dictation &gt; Dictate at the Caret</b>. Tala och gör en kort paus: texten skrivs efter varje paus. Tryck på <kbd>Ctrl+F9</kbd> igen för att sluta. Dikteringen slutar också av sig själv efter en minuts tystnad, vilket du kan ändra i inställningarna.</p>
+<p>Sätt markören där texten ska in och tryck på <kbd>Ctrl+F9</kbd>, eller välj <b>Redigera &gt; Diktering &gt; Diktera vid markören</b>. Tala och gör en kort paus: texten skrivs efter varje paus. Tryck på <kbd>Ctrl+F9</kbd> igen för att sluta. Dikteringen slutar också av sig själv efter en minuts tystnad, vilket du kan ändra i inställningarna.</p>
 <p>Modellen sätter ut skiljetecken själv. Du kan också säga dem, på 19 språk:</p>
 <table>
 <thead><tr><th>Säg</th><th>Du får</th></tr></thead>
@@ -38,18 +38,18 @@ description: Diktera text vid markören och gör inspelningar till dokument elle
 <tr><td>stop dictation</td><td>Avslutar dikteringen</td></tr>
 </tbody>
 </table>
-<p>Säg <b>undo that</b> och <b>stop dictation</b> för sig, med en paus före och efter. <b>What you can say</b> i inställningarna listar orden för ditt språk. Under <b>Punctuation</b> kan du välja att bara få tecknen du säger, eller bara dem modellen sätter ut.</p>
-<p>Lägg till namn och ovanliga ord i <b>Names and words</b> så att modellen stavar dem rätt.</p>
+<p>Säg <b>undo that</b> och <b>stop dictation</b> för sig, med en paus före och efter. <b>What you can say</b> i inställningarna listar orden för ditt språk. Under <b>Skiljetecken</b> kan du välja att bara få tecknen du säger, eller bara dem modellen sätter ut.</p>
+<p>Lägg till namn och ovanliga ord i <b>Namn och ord</b> så att modellen stavar dem rätt.</p>
 
 <h2 id="audio-files">Gör en ljudfil till text</h2>
 <ol class="steps" data-howto="Transkribera en ljudfil i NotepadEX">
-<li>Välj <b>Redigera &gt; Dictation &gt; Transcribe Audio File</b> och välj en inspelning eller en video.</li>
+<li>Välj <b>Redigera &gt; Diktering &gt; Transkribera ljudfil</b> och välj en inspelning eller en video.</li>
 <li>Välj språk och vad som ska skrivas: text, text med tider eller undertexter (SRT eller WebVTT).</li>
-<li>Klicka på <b>Transcribe</b>. Texten visas i ett nytt dokument allteftersom den skrivs.</li>
+<li>Klicka på <b>Transkribera</b>. Texten visas i ett nytt dokument allteftersom den skrivs.</li>
 </ol>
-<p>NotepadEX läser MP3-, M4A-, WAV-, FLAC-, Ogg-, Opus-, AIFF- och CAF-filer och ljudet i MP4-, MOV-, MKV- och WebM-videor. <b>Translate into English</b> skriver engelska vad som än talas, med alla modeller utom Large v3 Turbo.</p>
+<p>NotepadEX läser MP3-, M4A-, WAV-, FLAC-, Ogg-, Opus-, AIFF- och CAF-filer och ljudet i MP4-, MOV-, MKV- och WebM-videor. <b>Översätt till engelska</b> skriver engelska vad som än talas, med alla modeller utom Large v3 Turbo.</p>
 
 <p>Vill du ha en inspelning i en anteckning, med en utskrift du kan klicka i för att höra ett ställe igen, se <a href="/docs/notes/handwriting-and-recordings/">Handskrift och inspelningar</a>.</p>
 
 <h2 id="problems">Om det inte hör dig</h2>
-<p>I Windows tillåter du skrivbordsappar att använda mikrofonen under <b>Inställningar &gt; Privacy &amp; security &gt; Microphone</b>. I macOS tillåter du NotepadEX under <b>System Settings &gt; Privacy &amp; Security &gt; Microphone</b>. I Linux spelar NotepadEX in med <code>parec</code>, <code>pw-record</code> eller <code>arecord</code>, och ett av dem måste vara installerat. Om du har mer än en mikrofon väljer du rätt i dikteringsinställningarna.</p>
+<p>I Windows tillåter du skrivbordsappar att använda mikrofonen under <b>Inställningar &gt; Privacy &amp; security &gt; Mikrofon</b>. I macOS tillåter du NotepadEX under <b>System Settings &gt; Privacy &amp; Security &gt; Mikrofon</b>. I Linux spelar NotepadEX in med <code>parec</code>, <code>pw-record</code> eller <code>arecord</code>, och ett av dem måste vara installerat. Om du har mer än en mikrofon väljer du rätt i dikteringsinställningarna.</p>

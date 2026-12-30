@@ -9,11 +9,11 @@ description: ターミナルから NotepadEX を起動する: 指定した行で
 <h2>notepadex コマンド</h2>
 <div class="os">
 <div data-os="windows">
-<p><code>notepadex</code> と <code>nex</code> のコマンドは任意です。インストーラーの最後のページで <b>Install the notepadex and nex commands</b> をチェックするか、後で環境設定の <b>その他</b> ページで切り替えます。これで <code>C:\Program Files\NotepadEX\bin</code> が <code>PATH</code> に追加され、<code>notepadex</code>（短縮形は <code>nex</code>）がコマンドプロンプト、PowerShell、Windows Terminal で使えます（インストール後に新しいターミナルを開いてください）。WSL のシェル内でも使え、Linux のパスは Windows のパスに変換されます。<a href="/docs/code/wsl/">WSL</a> を参照してください。</p>
+<p><code>notepadex</code> と <code>nex</code> のコマンドは任意です。インストーラーの最後のページで <b>notepadex と nex コマンドをインストール</b> をチェックするか、後で環境設定の <b>その他</b> ページで切り替えます。これで <code>C:\Program Files\NotepadEX\bin</code> が <code>PATH</code> に追加され、<code>notepadex</code>（短縮形は <code>nex</code>）がコマンドプロンプト、PowerShell、Windows Terminal で使えます（インストール後に新しいターミナルを開いてください）。WSL のシェル内でも使え、Linux のパスは Windows のパスに変換されます。<a href="/docs/code/wsl/">WSL</a> を参照してください。</p>
 <p>ポータブル版の .zip では、環境設定の <b>その他</b> ページでコマンドをオンにするか、<code>notepadex.exe</code> をフルパスで実行します。</p>
 </div><!-- /panel -->
 <div data-os="mac">
-<p>NotepadEX をアプリケーションフォルダーに移動してから、環境設定の <b>その他</b> ページで <b>Install the notepadex and nex commands</b> をオンにします。<code>notepadex</code>（短縮形は <code>nex</code>）が、ターミナルが見つける <code>/usr/local/bin</code> に置かれます。macOS が管理者パスワードを求めることがあります。同じ設定で削除できます。</p>
+<p>NotepadEX をアプリケーションフォルダーに移動してから、環境設定の <b>その他</b> ページで <b>notepadex と nex コマンドをインストール</b> をオンにします。<code>notepadex</code>（短縮形は <code>nex</code>）が、ターミナルが見つける <code>/usr/local/bin</code> に置かれます。macOS が管理者パスワードを求めることがあります。同じ設定で削除できます。</p>
 <p>0.6.14 以前では、Mac でこの設定はグレーです。代わりにシェルのプロファイルに短い名前を追加してください。</p>
 <pre><code>alias notepadex='/Applications/NotepadEX.app/Contents/MacOS/notepadex'
 alias nex=notepadex</code></pre>
@@ -21,7 +21,7 @@ alias nex=notepadex</code></pre>
 </div><!-- /panel -->
 <div data-os="linux">
 <p>.deb は <code>/usr/bin/notepadex</code> と、別のプログラム（nvi にあります）がその名前を使っていなければ、短縮形の <code>nex</code> をインストールします。</p>
-<p>AppImage や .tar.gz では、環境設定の <b>その他</b> ページで <b>Install the notepadex and nex commands</b> をオンにします。<code>PATH</code> にそのフォルダーがあれば <code>~/.local/bin</code> に、なければ管理者パスワードを求める <code>/usr/local/bin</code> に両コマンドが置かれます。同じ設定で削除できます。ファイルを移動や名前変更した後は、設定をもう一度オンにしてください。</p>
+<p>AppImage や .tar.gz では、環境設定の <b>その他</b> ページで <b>notepadex と nex コマンドをインストール</b> をオンにします。<code>PATH</code> にそのフォルダーがあれば <code>~/.local/bin</code> に、なければ管理者パスワードを求める <code>/usr/local/bin</code> に両コマンドが置かれます。同じ設定で削除できます。ファイルを移動や名前変更した後は、設定をもう一度オンにしてください。</p>
 <p>設定がグレーのバージョンでは、代わりに <code>PATH</code> 上のフォルダーにファイルをリンクします（例: <code>ln -s "$PWD/notepadex" ~/.local/bin/notepadex</code>）。</p>
 <p>ターミナルの <kbd data-fixed="">Ctrl+C</kbd> は、そこから起動した NotepadEX を閉じます。ターミナルはすぐに再び使えます。NotepadEX はバックグラウンドでセッションを保存し、セッションに保持されない未保存文書はウィンドウで確認します。ターミナルを閉じても同じように閉じます。</p>
 </div><!-- /panel -->

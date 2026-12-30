@@ -3,24 +3,24 @@ title: 設定の同期
 seo: 設定とショートカットを端末間で同期
 description: 環境設定、キーボードショートカット、マクロ、テーマ、ユーザー定義言語を、Dropbox、Google Drive、OneDrive を通して、すべての端末で同じに保てます。
 -->
-<p>クラウド同期は、開いている文書をすべての端末に保持します。<b>Settings Sync</b> は、NotepadEX の設定内容も同様に扱います。環境設定、キーボードショートカット、テーマ、ユーザー定義言語が、同じ Dropbox、Google Drive、OneDrive アカウントを通して運ばれ、ある端末の変更は数秒で他に届きます。再起動は不要です。</p>
+<p>クラウド同期は、開いている文書をすべての端末に保持します。<b>設定の同期</b> は、NotepadEX の設定内容も同様に扱います。環境設定、キーボードショートカット、テーマ、ユーザー定義言語が、同じ Dropbox、Google Drive、OneDrive アカウントを通して運ばれ、ある端末の変更は数秒で他に届きます。再起動は不要です。</p>
 <figure><img src="/docs-img/settings-sync.webp" alt="リンク済み端末のクラウド同期ウィンドウ。Settings Sync の下に、他の端末に送るもののチェックボックスがあります"><figcaption>クラウド同期ウィンドウ下部の Settings Sync。</figcaption></figure>
 
 <h2 id="turn-on">設定の同期をオンにする</h2>
 <ol class="steps" data-howto="NotepadEX の設定を端末間で同期する">
-<li><a href="/docs/sync/dropbox-sync/">Dropbox 同期</a>や <a href="/docs/sync/google-drive-onedrive/">Google Drive と OneDrive</a> の説明のとおり、<b>設定 &gt; Cloud Sync...</b> でサービスをリンクします。</li>
-<li>同じウィンドウの <b>Settings Sync</b> で、全端末で同じに保つものをチェックします。</li>
+<li><a href="/docs/sync/dropbox-sync/">Dropbox 同期</a>や <a href="/docs/sync/google-drive-onedrive/">Google Drive と OneDrive</a> の説明のとおり、<b>設定 &gt; クラウド同期...</b> でサービスをリンクします。</li>
+<li>同じウィンドウの <b>設定の同期</b> で、全端末で同じに保つものをチェックします。</li>
 <li>同じアカウントにリンクした他の端末でも、同じようにします。</li>
 </ol>
 <p>何かを初めてオンにすると、すでにクラウドにあるコピーがこの端末のものを置き換えます。そのため、残したい設定の端末で先にオンにしてください。設定がアップロードされ、後でオンにする端末はそれを受け取ります。以後は、最新の変更が優先されます。</p>
 
 <h2 id="what">同期できるもの</h2>
 <ul>
-<li><b>Preferences and View settings</b>: <code>config.xml</code>（環境設定ダイアログと表示メニューが記憶するすべて）。<b>環境設定 &gt; クラウド、ハイパーリンク</b> で選ぶ設定フォルダーは端末ごとのもので、含まれません。</li>
-<li><b>Keyboard shortcuts, macros, Run commands and snippets</b>: ショートカット管理が書き出す <code>shortcuts.xml</code> と <code>snippets.json</code>。</li>
-<li><b>Themes and Style Configurator changes</b>: <code>stylers.xml</code> と <code>themes</code> フォルダーのファイル。</li>
-<li><b>User-defined languages</b>: <code>userDefineLang.xml</code> と <code>userDefineLangs</code> フォルダー。</li>
-<li><b>Profiles</b>: <b>設定 &gt; Profiles</b> で作った、それぞれ独自の設定を持つ設定プロファイル。上のチェックボックスは Default プロファイル用です。端末がどのプロファイルを使うかと、紐づけたフォルダーは端末に残ります。</li>
-<li><b>Open documents and sessions</b>: クラウド同期の従来どおり、既定でオンです。チェックを外すと、この端末では設定だけを同期します。この端末の文書はこの端末にとどまり、他の端末の文書はここで開きません。</li>
+<li><b>環境設定と表示の設定</b>: <code>config.xml</code>（環境設定ダイアログと表示メニューが記憶するすべて）。<b>環境設定 &gt; クラウド、ハイパーリンク</b> で選ぶ設定フォルダーは端末ごとのもので、含まれません。</li>
+<li><b>キーボードショートカット、マクロ、実行コマンド、スニペット</b>: ショートカット管理が書き出す <code>shortcuts.xml</code> と <code>snippets.json</code>。</li>
+<li><b>テーマとスタイル設定の変更</b>: <code>stylers.xml</code> と <code>themes</code> フォルダーのファイル。</li>
+<li><b>ユーザー定義言語</b>: <code>userDefineLang.xml</code> と <code>userDefineLangs</code> フォルダー。</li>
+<li><b>プロファイル</b>: <b>設定 &gt; プロファイル</b> で作った、それぞれ独自の設定を持つ設定プロファイル。上のチェックボックスは Default プロファイル用です。端末がどのプロファイルを使うかと、紐づけたフォルダーは端末に残ります。</li>
+<li><b>開いている文書とセッション</b>: クラウド同期の従来どおり、既定でオンです。チェックを外すと、この端末では設定だけを同期します。この端末の文書はこの端末にとどまり、他の端末の文書はここで開きません。</li>
 </ul>
 <p>設定は、アカウント内の NotepadEX 専用フォルダーの、文書の横の <code>settings</code> フォルダーにあります。何かをオフにすると、この端末はそれを送受信しなくなります。クラウドのコピーは他の端末のために残ります。同様に、ある端末で削除したテーマや言語は他の端末に残り、別の端末が変更した場合にだけ最初の端末に戻ります。</p>

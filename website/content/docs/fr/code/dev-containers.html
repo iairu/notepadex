@@ -13,10 +13,10 @@ description: Ouvrez un dossier dans le conteneur Docker ou Podman décrit par so
 
 <h2>Ouvrir un dossier dans son conteneur</h2>
 <ol>
-<li>Choisissez <b>Fichier &gt; Dev Containers &gt; Open Folder in Dev Container</b>. Le dossier de votre espace de travail est prérempli ; <b>Browse</b> permet d’en choisir un autre.</li>
+<li>Choisissez <b>Fichier &gt; Conteneurs de développement &gt; Ouvrir le dossier dans un conteneur de développement</b>. Le dossier de votre espace de travail est prérempli ; <b>Parcourir</b> permet d’en choisir un autre.</li>
 <li>La fenêtre montre la configuration trouvée : <code>.devcontainer/devcontainer.json</code>, <code>.devcontainer.json</code> ou <code>.devcontainer/&lt;name&gt;/devcontainer.json</code>. S’il y en a plusieurs, choisissez-en une. Un dossier qui n’en a pas peut en obtenir une à partir d’une liste d’images prêtes à l’emploi, pour Python, Node.js, Rust, Go et d’autres.</li>
 <li>Lisez ce qu’elle demande : les commandes exécutées sur votre propre ordinateur, les dossiers montés et les droits spéciaux sont listés. N’ouvrez que des projets de confiance.</li>
-<li>Cliquez sur <b>Open in Container</b>. La première fois, l’image est téléchargée ou construite, ce qui peut prendre des minutes ; le journal montre l’avancement. Ensuite, le conteneur n’a plus qu’à démarrer.</li>
+<li>Cliquez sur <b>Ouvrir dans un conteneur</b>. La première fois, l’image est téléchargée ou construite, ce qui peut prendre des minutes ; le journal montre l’avancement. Ensuite, le conteneur n’a plus qu’à démarrer.</li>
 </ol>
 <p>Le dossier dans l’Explorer affiche alors <b>[Dev Container: name]</b>, et les fichiers ouverts du dossier suivent. Un conteneur que VS Code ou la commande <code>devcontainer</code> a créé pour le dossier est utilisé tel quel.</p>
 
@@ -24,10 +24,10 @@ description: Ouvrez un dossier dans le conteneur Docker ou Podman décrit par so
 <ul>
 <li><b>Fichiers:</b> l’Explorer, Go to File et Find in Files montrent le dossier tel qu’il est dans le conteneur. Quand une commande du conteneur modifie un fichier ouvert du projet, NotepadEX le remarque, comme pour les fichiers de votre ordinateur.</li>
 <li><b>Terminal:</b> un nouveau terminal est le shell du conteneur, dans le dossier du projet.</li>
-<li><b>Tasks</b> de <code>.zed/tasks.json</code> et <code>.vscode/tasks.json</code> s’exécutent dans le conteneur.</li>
+<li><b>Tâches</b> de <code>.zed/tasks.json</code> et <code>.vscode/tasks.json</code> s’exécutent dans le conteneur.</li>
 <li><b>Git</b> est le <code>git</code> du conteneur. Quand l’image n’en a pas, les repères de modification et le panneau Git restent vides.</li>
 <li>Les <b>serveurs de langage</b> sont ceux installés dans le conteneur. Quand il en manque un, la barre d’état dit lequel ; ajoutez-le à <code>postCreateCommand</code> ou aux features, pour qu’il soit là aussi après une reconstruction.</li>
-<li>Les <b>ports</b> de <code>forwardPorts</code> sont accessibles à <code>localhost</code> sur votre ordinateur. <b>Show Log and Ports</b> les liste, sous forme de liens. Si un numéro est déjà pris ici, le libre suivant est utilisé.</li>
+<li>Les <b>ports</b> de <code>forwardPorts</code> sont accessibles à <code>localhost</code> sur votre ordinateur. <b>Afficher le journal et les ports</b> les liste, sous forme de liens. Si un numéro est déjà pris ici, le libre suivant est utilisé.</li>
 </ul>
 
 <h2>Y déboguer et tester</h2>
@@ -36,25 +36,25 @@ description: Ouvrez un dossier dans le conteneur Docker ou Podman décrit par so
 <h2 id="ssh">Ouvrir un dossier d’un serveur dans son conteneur</h2>
 <p>Quand le projet est sur un serveur SSH, son conteneur peut aussi y tourner. Le serveur a besoin de Docker ou Podman, que votre utilisateur peut y utiliser ; votre ordinateur n’a besoin d’aucun des deux.</p>
 <ol>
-<li>Ouvrez le dossier avec <b>Fichier &gt; Open Remote Folder (SSH)</b>. Quand il a un conteneur de développement, la barre d’état le signale.</li>
-<li>Choisissez <b>Fichier &gt; Dev Containers &gt; Open Folder in Dev Container</b>. Le dossier est prérempli sous la forme <code>sftp://user@server/folder</code> ; vous pouvez aussi taper vous-même une telle adresse et appuyer sur <kbd>Enter</kbd>.</li>
-<li>Cliquez sur <b>Open in Container</b>. L’image est construite et le conteneur s’exécute sur le serveur.</li>
+<li>Ouvrez le dossier avec <b>Fichier &gt; Ouvrir un dossier distant (SSH)</b>. Quand il a un conteneur de développement, la barre d’état le signale.</li>
+<li>Choisissez <b>Fichier &gt; Conteneurs de développement &gt; Ouvrir le dossier dans un conteneur de développement</b>. Le dossier est prérempli sous la forme <code>sftp://user@server/folder</code> ; vous pouvez aussi taper vous-même une telle adresse et appuyer sur <kbd>Enter</kbd>.</li>
+<li>Cliquez sur <b>Ouvrir dans un conteneur</b>. L’image est construite et le conteneur s’exécute sur le serveur.</li>
 </ol>
 <p>L’Explorer affiche alors <b>[Dev Container: name on user@server]</b>, et tout ce que décrit cette page fonctionne de la même façon, le serveur prenant la place de votre ordinateur :</p>
 <ul>
 <li><code>initializeCommand</code>, <code>mounts</code>, <code>${localWorkspaceFolder}</code> et <code>${localEnv:NAME}</code> concernent le serveur.</li>
 <li>Les ports de <code>forwardPorts</code> restent accessibles à <code>localhost</code> sur votre ordinateur. Ceux de <code>appPort</code> s’ouvrent sur le serveur.</li>
-<li><b>Reopen Folder Locally</b> rouvre le dossier sur le serveur, hors du conteneur.</li>
-<li>Chaque commande se connecte de nouveau au serveur : utilisez donc une clé ou l’agent SSH. Un mot de passe fonctionne une fois saisi dans <b>Open Remote Folder (SSH)</b>, jusqu’à la fermeture de NotepadEX.</li>
+<li><b>Rouvrir le dossier localement</b> rouvre le dossier sur le serveur, hors du conteneur.</li>
+<li>Chaque commande se connecte de nouveau au serveur : utilisez donc une clé ou l’agent SSH. Un mot de passe fonctionne une fois saisi dans <b>Ouvrir un dossier distant (SSH)</b>, jusqu’à la fermeture de NotepadEX.</li>
 <li>Quand une commande du conteneur modifie un fichier que vous avez ouvert, fermez le fichier et rouvrez-le pour voir le changement.</li>
 </ul>
 <p>Le serveur doit tourner sous Linux ou macOS ; un serveur sous Windows ne fonctionne pas.</p>
 
 <h2>Arrêter, démarrer et reconstruire</h2>
 <ul>
-<li><b>Reopen Folder Locally</b> rouvre le dossier de votre ordinateur et arrête le conteneur.</li>
-<li><b>Rebuild Dev Container</b> recrée le conteneur. Faites-le après avoir modifié <code>devcontainer.json</code> ; NotepadEX vous prévient quand il ne correspond plus. Ce qui a été installé à la main dans l’ancien conteneur est perdu, et le dossier du projet n’est pas touché.</li>
-<li><b>Stop</b> et <b>Start Dev Container</b> font exactement cela.</li>
+<li><b>Rouvrir le dossier localement</b> rouvre le dossier de votre ordinateur et arrête le conteneur.</li>
+<li><b>Reconstruire le conteneur de développement</b> recrée le conteneur. Faites-le après avoir modifié <code>devcontainer.json</code> ; NotepadEX vous prévient quand il ne correspond plus. Ce qui a été installé à la main dans l’ancien conteneur est perdu, et le dossier du projet n’est pas touché.</li>
+<li><b>Arrêter</b> et <b>Démarrer le conteneur de développement</b> font exactement cela.</li>
 <li>Les conteneurs démarrés par NotepadEX sont arrêtés quand il se ferme, sauf si <code>"shutdownAction": "none"</code> est défini. Le lancement suivant démarre le conteneur d’un dossier encore ouvert.</li>
 </ul>
 

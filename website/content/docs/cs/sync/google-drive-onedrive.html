@@ -9,8 +9,8 @@ description: Uchovávejte otevřené dokumenty z NotepadEX v Google Drive či On
 
 <h2 id="turn-on">Propojení Google Drive nebo OneDrive</h2>
 <ol class="steps" data-howto="Synchronizace NotepadEX s Google Drive nebo OneDrive">
-<li>Zvolte <b>Nastavení &gt; Cloud Sync...</b>. Je-li nějaká služba propojená, nejdřív klikněte na <b>Unlink</b>: službu lze změnit, jen když nic propojeno není.</li>
-<li>V <b>Service</b> vyberte <b>Google Drive</b> nebo <b>OneDrive</b>.</li>
+<li>Zvolte <b>Nastavení &gt; Synchronizace s cloudem...</b>. Je-li nějaká služba propojená, nejdřív klikněte na <b>Zrušit propojení</b>: službu lze změnit, jen když nic propojeno není.</li>
+<li>V <b>Služba</b> vyberte <b>Google Drive</b> nebo <b>OneDrive</b>.</li>
 <li>Pokud okno říká, že toto sestavení aplikaci pro danou službu nemá, zaregistrujte si vlastní, jak je popsáno níže.</li>
 <li>Klikněte na <b>Link Google Drive...</b> nebo <b>Link OneDrive...</b> a povolte NotepadEX na stránce, která se otevře v prohlížeči.</li>
 <li>Totéž udělejte na ostatních zařízeních, se stejným účtem a stejnou aplikací.</li>
@@ -28,7 +28,7 @@ description: Uchovávejte otevřené dokumenty z NotepadEX v Google Drive či On
 <li>V <a href="https://console.cloud.google.com/apis/library/drive.googleapis.com" rel="noopener">konzoli Google Cloud</a> vytvořte projekt a povolte <b>Google Drive API</b>.</li>
 <li>V <a href="https://console.cloud.google.com/auth/overview" rel="noopener">Google Auth Platform</a> ji nastavte pro uživatele <b>External</b>, pod <b>Data Access</b> přidejte rozsah <code>.../auth/drive.appdata</code> a pod <b>Audience &gt; Test users</b> přidejte svůj účet Google.</li>
 <li>Pod <b>Clients</b> vytvořte klienta. Pro desktopový program zvolte <b>Desktop app</b>: Google pak prohlížeč pošle zpět na <code>http://127.0.0.1:48735/</code> bez jakéhokoli nastavení. Pro webovou aplikaci zvolte <b>Web application</b>, s <code>https://www.notepadex.com</code> jako autorizovaným zdrojem JavaScriptu a <code>https://www.notepadex.com/app/</code> jako autorizovaným URI přesměrování.</li>
-<li>Vložte <b>client ID</b> a <b>client secret</b> do <b>Your own Google app</b> a klikněte na <b>Use this app</b>. (Google dává desktopovým klientům „tajemství“, které za tajemství nepovažuje; NotepadEX ho posílá jen Google.)</li>
+<li>Vložte <b>client ID</b> a <b>client secret</b> do <b>Vaše vlastní aplikace Google</b> a klikněte na <b>Použít tuto aplikaci</b>. (Google dává desktopovým klientům „tajemství“, které za tajemství nepovažuje; NotepadEX ho posílá jen Google.)</li>
 </ol>
 
 <h2 id="onedrive">Vlastní aplikace Microsoft</h2>
@@ -36,7 +36,7 @@ description: Uchovávejte otevřené dokumenty z NotepadEX v Google Drive či On
 <li>V Microsoft Entra otevřete <a href="https://entra.microsoft.com/#view/Microsoft_AAD_RegisteredApps/ApplicationsListBlade" rel="noopener">App registrations</a> a klikněte na <b>New registration</b>. V podporovaných typech účtů zvolte <b>Accounts in any organizational directory and personal Microsoft accounts</b>.</li>
 <li>Pod <b>Authentication</b> přidejte platformu: <b>Mobile and desktop applications</b> s URI přesměrování <code>http://127.0.0.1:48735/</code> pro desktopový program a <b>Single-page application</b> s <code>https://www.notepadex.com/app/</code> pro webovou aplikaci.</li>
 <li>Pod <b>API permissions</b> přidejte delegovaná oprávnění Microsoft Graph <code>Files.ReadWrite.AppFolder</code> a <code>offline_access</code>. Tajemství klienta potřeba není.</li>
-<li>Vložte <b>Application (client) ID</b> do <b>Your own Microsoft app</b> a klikněte na <b>Use this app</b>.</li>
+<li>Vložte <b>ID aplikace (klienta)</b> do <b>Vaše vlastní aplikace Microsoft</b> a klikněte na <b>Použít tuto aplikaci</b>.</li>
 </ol>
 <p>Microsoft omezuje propojení vytvořené v prohlížeči na den bez použití: pokud webovou aplikaci déle neotevřete, propojte OneDrive znovu. Desktopový program zůstává propojený.</p>
 

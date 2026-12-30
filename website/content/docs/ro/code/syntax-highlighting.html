@@ -20,12 +20,12 @@ description: Cum evidențiază NotepadEX codul cu tree-sitter pentru toate limba
 <p>Culorile evidențierii provin din unul dintre aceste două locuri:</p>
 <ul>
 <li><a href="/docs/customize/dark-mode-and-styles/">Configuratorul de stiluri</a> (<b>Setări &gt; Configuratorul de stiluri</b>), cu temele Notepad++, cum ar fi Default, Obsidian, Monokai, Zenburn și Solarized. Stilurile fiecărui limbaj, cum ar fi cuvintele-cheie, comentariile și șirurile, pot fi schimbate unul câte unul.</li>
-<li>O temă dintr-o <a href="/docs/extensions/themes-and-icon-themes/">extensie Zed</a>, cum ar fi Catppuccin, Dracula sau One Dark, aleasă din <b>Zed Extensions &gt; Theme</b>. Acestea colorează codul după numele date de analizor, ca în Zed.</li>
+<li>O temă dintr-o <a href="/docs/extensions/themes-and-icon-themes/">extensie Zed</a>, cum ar fi Catppuccin, Dracula sau One Dark, aleasă din <b>Extensii Zed &gt; Temă</b>. Acestea colorează codul după numele date de analizor, ca în Zed.</li>
 </ul>
 <figure><img src="/docs-img/highlight-rust.webp" alt="Cod Rust în modul întunecat, cu macrocomenzi, atribute, durate de viață, tipuri și șiruri în culori distincte"><figcaption>Rust în modul întunecat.</figcaption></figure>
 
 <h2>Mai multe limbaje din extensii</h2>
-<p>Pe lângă limbajele din Notepad++, NotepadEX are integrate Markdown, Kotlin, Zig, Elixir, Dart, Scala, Svelte, Vue, Astro, SCSS, Terraform, Dockerfile, GraphQL și altele. Pentru altul, instalează o extensie Zed care îl aduce, cum ar fi Roc sau Racket, din <b>Zed Extensions &gt; Zed Extensions Manager</b>. Gramatica lui este compilată prima dată când se deschide un fișier în acel limbaj, iar limbajul apare în meniul Limbaj.</p>
+<p>Pe lângă limbajele din Notepad++, NotepadEX are integrate Markdown, Kotlin, Zig, Elixir, Dart, Scala, Svelte, Vue, Astro, SCSS, Terraform, Dockerfile, GraphQL și altele. Pentru altul, instalează o extensie Zed care îl aduce, cum ar fi Roc sau Racket, din <b>Extensii Zed &gt; Manager de extensii Zed</b>. Gramatica lui este compilată prima dată când se deschide un fișier în acel limbaj, iar limbajul apare în meniul Limbaj.</p>
 <figure><img src="/docs-img/highlight-kotlin-extension.webp" alt="Un fișier Kotlin evidențiat de gramatica extensiei zedex kotlin"><figcaption>Kotlin, evidențiat de gramatica unei extensii.</figcaption></figure>
 
 <h2>Propriul tău limbaj</h2>
@@ -33,7 +33,7 @@ description: Cum evidențiază NotepadEX codul cu tree-sitter pentru toate limba
 
 <h2>Sintaxă incorectă</h2>
 <p>NotepadEX subliniază cu o linie ondulată roșie sintaxa incorectă în timp ce scrieți, de exemplu o paranteză care nu se închide niciodată, și o marchează cu roșu pe bara de derulare. Țineți mouse-ul deasupra ca să vedeți ce este greșit. Funcționează fără server de limbaj în majoritatea limbajelor, printre care JavaScript, TypeScript, Python, Java, C#, PHP, Go, Rust, Ruby, HTML, CSS, JSON, XML și YAML. În C, C++, SQL, Pascal, PowerShell și în limbajele din extensii sunt marcate doar parantezele și ghilimelele fără pereche, iar în C și C++ și unele puncte și virgulă lipsă.</p>
-<p>Pentru a o dezactiva, debifați <b>Preferințe &gt; Highlighting &gt; Underline incorrect syntax while typing</b> sau setați <code>"syntax_errors": false</code> pentru un limbaj în <a href="/docs/customize/settings-json/">settings.json</a>. Fișierele de peste 16 MB nu sunt verificate.</p>
+<p>Pentru a o dezactiva, debifați <b>Preferințe &gt; Evidențiere &gt; Subliniază sintaxa incorectă în timpul tastării</b> sau setați <code>"syntax_errors": false</code> pentru un limbaj în <a href="/docs/customize/settings-json/">settings.json</a>. Fișierele de peste 16 MB nu sunt verificate.</p>
 
 <h2>Caractere înșelătoare</h2>
 <p>Unele caractere fac codul să pară altceva decât este. NotepadEX le marchează în orice document, iar o bară din partea de jos a ferestrei spune câte sunt:</p>
@@ -42,8 +42,8 @@ description: Cum evidențiază NotepadEX codul cu tree-sitter pentru toate limba
 <li><b>Caracterele invizibile</b> primesc și ele o bară roșie. Când ascund un text, indiciul îl arată.</li>
 <li><b>Literele care doar arată ca cele latine</b>, precum „а” chirilic într-un nume, primesc un chenar.</li>
 </ul>
-<p>Ține mouse-ul pe un marcaj ca să vezi ce e acolo sau dă clic dreapta pe el ca să ștergi caracterul ori să îl înlocuiești cu litera latină. În bară, <b>Show Next</b> merge de la unul la următorul, <b>Fix All</b> le repară pe toate într-un singur pas pe care <b>Anulare</b> îl anulează, iar <b>Not Now</b> închide bara. Textul obișnuit în alte limbi și emoji nu sunt marcate.</p>
-<p>Ca să dezactivezi, debifează <b>Preferințe &gt; Highlighting &gt; Mark hidden and look-alike characters</b> sau setează <code>"deceptive_characters": false</code> pentru un limbaj în <a href="/docs/customize/settings-json/">settings.json</a>. Fișierele peste dimensiunea din <b>Preferințe &gt; Performance</b> (200 MB) nu sunt verificate, nici cele peste 4 MB în aplicația web.</p>
+<p>Ține mouse-ul pe un marcaj ca să vezi ce e acolo sau dă clic dreapta pe el ca să ștergi caracterul ori să îl înlocuiești cu litera latină. În bară, <b>Afișează următorul</b> merge de la unul la următorul, <b>Corectează tot</b> le repară pe toate într-un singur pas pe care <b>Anulare</b> îl anulează, iar <b>Nu acum</b> închide bara. Textul obișnuit în alte limbi și emoji nu sunt marcate.</p>
+<p>Ca să dezactivezi, debifează <b>Preferințe &gt; Evidențiere &gt; Marchează caracterele ascunse și pe cele care seamănă cu altele</b> sau setează <code>"deceptive_characters": false</code> pentru un limbaj în <a href="/docs/customize/settings-json/">settings.json</a>. Fișierele peste dimensiunea din <b>Preferințe &gt; Performanță</b> (200 MB) nu sunt verificate, nici cele peste 4 MB în aplicația web.</p>
 
 <h2>Dezactivarea</h2>
-<p><b>Afișare &gt; Syntax Highlighting</b> dezactivează și reactivează evidențierea pentru toate documentele. Și fișierele mari sunt evidențiate: peste 16 MB se citește doar partea din jurul rândurilor afișate, ca să rămână rapide.</p>
+<p><b>Afișare &gt; Evidențierea sintaxei</b> dezactivează și reactivează evidențierea pentru toate documentele. Și fișierele mari sunt evidențiate: peste 16 MB se citește doar partea din jurul rândurilor afișate, ca să rămână rapide.</p>

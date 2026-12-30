@@ -17,7 +17,7 @@ Content-Type: application/json
 ### The items, with the token of the response above
 GET {{host}}/items?page={{page}}
 Authorization: Bearer {{login.response.body.$.token}}</code></pre>
-<p>Klik op ▶ in de marge, of druk op <kbd>Ctrl+Shift+Enter</kbd> met de cursor in een verzoek. <b>Uitvoeren &gt; HTTP Client</b> bevat de rest. <b>New HTTP Request</b> opent een voorbeeld om mee te beginnen.</p>
+<p>Klik op ▶ in de marge, of druk op <kbd>Ctrl+Shift+Enter</kbd> met de cursor in een verzoek. <b>Uitvoeren &gt; HTTP-client</b> bevat de rest. <b>Nieuw HTTP-verzoek</b> opent een voorbeeld om mee te beginnen.</p>
 
 <h2>Verzoeken</h2>
 <ul>
@@ -51,7 +51,7 @@ WEBSOCKET ws://localhost:3000/chat
 {"join": "room"}
 === wait-for-server
 {"say": "Hello"}</code></pre>
-<p><code>===</code> op een regel staat tussen berichten, en <code>=== wait-for-server</code> wacht op een antwoord voor het volgende. Het paneel toont de berichten van beide kanten zoals ze binnenkomen. De verbinding blijft open: typ meer berichten in het vak eronder, verstuur ze met <kbd>Ctrl+Enter</kbd> en druk op <b>Disconnect</b> als je klaar bent. <b>Send All Requests in File</b> sluit ze na het laatste bericht.</p>
+<p><code>===</code> op een regel staat tussen berichten, en <code>=== wait-for-server</code> wacht op een antwoord voor het volgende. Het paneel toont de berichten van beide kanten zoals ze binnenkomen. De verbinding blijft open: typ meer berichten in het vak eronder, verstuur ze met <kbd>Ctrl+Enter</kbd> en druk op <b>Verbinding verbreken</b> als je klaar bent. <b>Alle verzoeken in bestand verzenden</b> sluit ze na het laatste bericht.</p>
 
 <h2 id="grpc">gRPC</h2>
 <pre><code>### One item
@@ -116,13 +116,13 @@ Content-Type: application/json
 <div class="callout"><p>Geheimen komen in <code>http-client.private.env.json</code>, dat dezelfde vorm heeft. De waarden daarvan gaan voor op de andere. Houd dat bestand buiten git.</p></div>
 
 <h2>Het antwoord</h2>
-<p>Het paneel toont de status, de tijd en de grootte, en de body met kleuren, of de afbeelding. JSON en XML worden ingesprongen; <b>Raw</b> toont ze zoals ze binnenkwamen. <b>Headers</b> bevat ook de omleidingen, <b>Request</b> toont wat is verstuurd en <b>Opslaan…</b> schrijft de body naar een bestand.</p>
-<p><b>History</b> bevat de laatste 200 verzoeken. Tussen sessies worden alleen de tijd, het adres, het bestand en het verloop bewaard, nooit headers, bodies of geheimen.</p>
+<p>Het paneel toont de status, de tijd en de grootte, en de body met kleuren, of de afbeelding. JSON en XML worden ingesprongen; <b>Onbewerkt</b> toont ze zoals ze binnenkwamen. <b>Headers</b> bevat ook de omleidingen, <b>Verzoek</b> toont wat is verstuurd en <b>Opslaan…</b> schrijft de body naar een bestand.</p>
+<p><b>Geschiedenis</b> bevat de laatste 200 verzoeken. Tussen sessies worden alleen de tijd, het adres, het bestand en het verloop bewaard, nooit headers, bodies of geheimen.</p>
 
 <h2>cURL</h2>
 <ul>
-<li><b>Copy Request as cURL</b> kopieert het verzoek bij de cursor voor een shell, met de waarden van de variabelen, inclusief geheimen.</li>
-<li><b>Paste cURL as HTTP Request</b> maakt van een opdracht op het klembord, zoals die van <b>Copy as cURL</b> van een browser, een verzoek.</li>
+<li><b>Verzoek kopiëren als cURL</b> kopieert het verzoek bij de cursor voor een shell, met de waarden van de variabelen, inclusief geheimen.</li>
+<li><b>cURL plakken als HTTP-verzoek</b> maakt van een opdracht op het klembord, zoals die van <b>Copy as cURL</b> van een browser, een verzoek.</li>
 </ul>
 
 <h2>Beperkingen</h2>

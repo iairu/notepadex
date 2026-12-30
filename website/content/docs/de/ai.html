@@ -6,18 +6,18 @@ description: KI in NotepadEX mit Modellen auf Ihrem Computer oder eigenen API-Sc
 <p>NotepadEX hat keinen eigenen KI-Dienst und sendet nirgendwohin etwas, bis Sie einen einrichten. Sie wählen, wo die Modelle laufen: auf Ihrem Computer mit <a href="https://ollama.com">Ollama</a>, <a href="/docs/ai/inline-assist-and-completions/#built-in">in NotepadEX selbst</a> für Vervollständigungen und Suche, oder bei Anthropic, OpenAI oder OpenRouter mit Ihrem eigenen API-Schlüssel.</p>
 <figure><img src="/docs-img/agent-panel.webp" alt="Das Agenten-Fenster neben einer Rust-Datei: Der Agent hat die Datei gelesen und fragt, ob er sie bearbeiten darf, mit den Schaltflächen Allow, Always Allow und Deny"><figcaption>Das Agenten-Fenster fragt, bevor es eine Datei ändert.</figcaption></figure>
 <div class="cards">
-<a class="card" href="/docs/ai/agent-panel/"><b>Agent Panel</b><span>Stellen Sie Fragen zu Ihrem Projekt oder lassen Sie Dateien erstellen und bearbeiten, wobei Sie jede Änderung bestätigen.</span></a> <a class="card" href="/docs/ai/inline-assist-and-completions/"><b>Inline Assist und Vervollständigungen</b><span>Die Auswahl nach Ihrer Beschreibung umschreiben lassen und beim Tippen Vervollständigungen sehen.</span></a> <a class="card" href="/docs/search/search-by-meaning/"><b>Suche nach Bedeutung</b><span>Textstellen nach ihrem Inhalt finden.</span></a> <a class="card" href="/docs/integrations/claude-mcp/"><b>Connect Claude</b><span>Einen KI-Assistenten außerhalb von NotepadEX die geöffneten Dokumente lesen und bearbeiten lassen.</span></a> <a class="card" href="/docs/editing/dictation/"><b>Dictation</b><span>Sprechen statt tippen, mit einem Modell auf diesem Computer.</span></a>
+<a class="card" href="/docs/ai/agent-panel/"><b>Agentenpanel</b><span>Stellen Sie Fragen zu Ihrem Projekt oder lassen Sie Dateien erstellen und bearbeiten, wobei Sie jede Änderung bestätigen.</span></a> <a class="card" href="/docs/ai/inline-assist-and-completions/"><b>Inline Assist und Vervollständigungen</b><span>Die Auswahl nach Ihrer Beschreibung umschreiben lassen und beim Tippen Vervollständigungen sehen.</span></a> <a class="card" href="/docs/search/search-by-meaning/"><b>Suche nach Bedeutung</b><span>Textstellen nach ihrem Inhalt finden.</span></a> <a class="card" href="/docs/integrations/claude-mcp/"><b>Claude verbinden</b><span>Einen KI-Assistenten außerhalb von NotepadEX die geöffneten Dokumente lesen und bearbeiten lassen.</span></a> <a class="card" href="/docs/editing/dictation/"><b>Diktat</b><span>Sprechen statt tippen, mit einem Modell auf diesem Computer.</span></a>
 </div>
 
 <h2>Ollama einrichten</h2>
 <ol class="steps">
 <li>Installieren Sie Ollama von <a href="https://ollama.com/download">ollama.com/download</a> und starten Sie es.</li>
 <li>Holen Sie sich ein Modell. Im Agenten funktionieren Modelle, die Werkzeuge nutzen können, am besten, zum Beispiel <code>ollama pull qwen3</code>.</li>
-<li>Öffnen Sie <b>Ansicht &gt; Agent Panel</b>. Das Fenster findet Ollama auf diesem Computer und listet seine Modelle auf. Für ein Ollama auf einem anderen Computer stellen Sie in den Einstellungen des Fensters <b>API URL</b> ein.</li>
+<li>Öffnen Sie <b>Ansicht &gt; Agentenpanel</b>. Das Fenster findet Ollama auf diesem Computer und listet seine Modelle auf. Für ein Ollama auf einem anderen Computer stellen Sie in den Einstellungen des Fensters <b>API-URL</b> ein.</li>
 </ol>
 
 <h2>Einen API-Schlüssel verwenden</h2>
-<p>Öffnen Sie <b>⚙ Settings</b> im Agenten-Fenster, fügen Sie den Schlüssel unter <b>Hosted models</b> ein und klicken Sie auf <b>Speichern</b>. Die Modellauswahl zeigt dann die Modelle dieses Anbieters neben denen von Ollama. Der Anbieter stellt Ihnen in Rechnung, was Sie nutzen.</p>
+<p>Öffnen Sie <b>⚙ Settings</b> im Agenten-Fenster, fügen Sie den Schlüssel unter <b>Gehostete Modelle</b> ein und klicken Sie auf <b>Speichern</b>. Die Modellauswahl zeigt dann die Modelle dieses Anbieters neben denen von Ollama. Der Anbieter stellt Ihnen in Rechnung, was Sie nutzen.</p>
 <table>
 <thead><tr><th>Anbieter</th><th>Schlüssel holen</th><th>Oder die Variable setzen</th></tr></thead>
 <tbody>

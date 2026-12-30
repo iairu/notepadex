@@ -3,47 +3,47 @@ title: Débogueur
 seo: Déboguer des programmes avec des adaptateurs
 description: Déboguez vos programmes dans NotepadEX avec les adaptateurs de débogage des extensions Zed : points d’arrêt, pas à pas, pile d’appels et variables.
 -->
-<p>NotepadEX parle le Debug Adapter Protocol, le même que VS Code et Zed, et exécute les adaptateurs de débogage fournis par les extensions Zed, comme ceux pour Python (debugpy), Go (Delve), Rust et C (CodeLLDB) ou JavaScript. Installez d’abord l’extension de votre langage depuis <b>Zed Extensions &gt; Zed Extensions Manager</b>.</p>
+<p>NotepadEX parle le Debug Adapter Protocol, le même que VS Code et Zed, et exécute les adaptateurs de débogage fournis par les extensions Zed, comme ceux pour Python (debugpy), Go (Delve), Rust et C (CodeLLDB) ou JavaScript. Installez d’abord l’extension de votre langage depuis <b>Extensions Zed &gt; Gestionnaire d’extensions Zed</b>.</p>
 <figure><img src="/docs-img/debugger.webp" alt="Le panneau Debugger ancré en bas avec le choix de l’adaptateur de débogage, les boutons Continue, Pause, Step Over, Step Into, Step Out et Stop, la pile d’appels, les variables, les points d’arrêt et la sortie"><figcaption>Le panneau Debugger, ancré sous l’éditeur.</figcaption></figure>
 
 <h2>Déboguer un programme</h2>
 <ol class="steps" data-howto="Déboguer un programme dans NotepadEX">
 <li>Enregistrez le fichier : les points d’arrêt se placent dans des fichiers.</li>
-<li>Cliquez dans la marge à gauche d’un numéro de ligne, ou utilisez <b>Zed Extensions &gt; Debug &gt; Toggle Breakpoint</b>, pour placer un point d’arrêt (un point rouge).</li>
-<li>Ouvrez <b>Zed Extensions &gt; Debug &gt; Debugger</b>. Choisissez le <b>Debug adapter</b>.</li>
-<li>Vérifiez la <b>launch configuration</b>, les paramètres propres à l’adaptateur, en JSON. <b>Configuration for Current File</b> en remplit une qui exécute le fichier actuel.</li>
-<li>Cliquez sur <b>Start</b> (puis <b>Continue</b>). Le programme s’arrête au point d’arrêt et la ligne est mise en surbrillance.</li>
-<li>Avancez avec <b>Step Over</b>, <b>Step Into</b> et <b>Step Out</b> ; <b>Pause</b> et <b>Stop</b> s’arrêtent où vous le souhaitez.</li>
+<li>Cliquez dans la marge à gauche d’un numéro de ligne, ou utilisez <b>Extensions Zed &gt; Débogage &gt; Activer/désactiver le point d'arrêt</b>, pour placer un point d’arrêt (un point rouge).</li>
+<li>Ouvrez <b>Extensions Zed &gt; Débogage &gt; Débogueur</b>. Choisissez le <b>Adaptateur de débogage</b>.</li>
+<li>Vérifiez la <b>launch configuration</b>, les paramètres propres à l’adaptateur, en JSON. <b>Configuration pour le fichier actuel</b> en remplit une qui exécute le fichier actuel.</li>
+<li>Cliquez sur <b>Début</b> (puis <b>Continuer</b>). Le programme s’arrête au point d’arrêt et la ligne est mise en surbrillance.</li>
+<li>Avancez avec <b>Pas à pas principal</b>, <b>Pas à pas détaillé</b> et <b>Pas à pas sortant</b> ; <b>Pause</b> et <b>Arrêter</b> s’arrêtent où vous le souhaitez.</li>
 </ol>
 <figure><img src="/docs-img/debugger-extension.webp" alt="Un fichier Python en pause sur un point d’arrêt dans une fenêtre Debugger flottante qui affiche la pile d’appels, les variables locales, la liste des points d’arrêt et la sortie du programme"><figcaption>Un programme Python en pause sur un point d’arrêt.</figcaption></figure>
 
 <h2>Ce que montre le panneau</h2>
 <ul>
 <li><b>Threads</b> : chaque fil d’exécution du programme, et s’il est en pause. Cliquez sur l’un d’eux pour voir sa pile d’appels et ses variables ; les boutons de pas déplacent alors ce fil.</li>
-<li><b>Call Stack</b> : les fonctions qui ont mené à cette ligne ; cliquez sur l’une d’elles pour vous y rendre.</li>
+<li><b>Pile d’appels</b> : les fonctions qui ont mené à cette ligne ; cliquez sur l’une d’elles pour vous y rendre.</li>
 <li><b>Variables</b> : les variables locales et leurs valeurs, dépliables en champs et en éléments.</li>
-<li><b>Breakpoints</b> : chaque point d’arrêt, pour y aller, le désactiver, le modifier ou le retirer.</li>
-<li><b>Stop on Exceptions</b> : les types d’exceptions qui mettent le programme en pause.</li>
-<li><b>Output</b> : ce qu’affichent le programme et l’adaptateur, avec un champ pour évaluer une expression dans le programme en pause.</li>
+<li><b>Points d’arrêt</b> : chaque point d’arrêt, pour y aller, le désactiver, le modifier ou le retirer.</li>
+<li><b>S’arrêter sur les exceptions</b> : les types d’exceptions qui mettent le programme en pause.</li>
+<li><b>Sortie</b> : ce qu’affichent le programme et l’adaptateur, avec un champ pour évaluer une expression dans le programme en pause.</li>
 </ul>
 
 <h2>S’arrêter sur les exceptions</h2>
-<p>Sous <b>Stop on Exceptions</b>, cochez les types d’exceptions sur lesquels s’arrêter. Chaque adaptateur de débogage a les siens : debugpy propose les exceptions levées, non interceptées et non interceptées par le code utilisateur, gdb propose les exceptions C++ lorsqu’elles sont lancées, relancées ou interceptées. Certaines acceptent une condition. La liste apparaît une fois que l’adaptateur a démarré pour la première fois, et votre choix est conservé pour les sessions suivantes.</p>
+<p>Sous <b>S’arrêter sur les exceptions</b>, cochez les types d’exceptions sur lesquels s’arrêter. Chaque adaptateur de débogage a les siens : debugpy propose les exceptions levées, non interceptées et non interceptées par le code utilisateur, gdb propose les exceptions C++ lorsqu’elles sont lancées, relancées ou interceptées. Certaines acceptent une condition. La liste apparaît une fois que l’adaptateur a démarré pour la première fois, et votre choix est conservé pour les sessions suivantes.</p>
 <p>Quand le programme s’arrête, le panneau affiche le type et le message de l’exception au-dessus des fils, si l’adaptateur les fournit.</p>
 
 <h2>Modifier une valeur</h2>
-<p>Pendant que le programme est en pause, double-cliquez sur une valeur dans <b>Variables</b> ou dans le panneau <b>Watch</b>, ou cliquez sur son crayon. Tapez la nouvelle valeur comme vous l’écririez dans le langage du programme, puis appuyez sur <kbd>Enter</kbd>, ou sur <kbd>Esc</kbd> pour la laisser. Le programme continue avec la nouvelle valeur. Si l’adaptateur la refuse, le panneau dit pourquoi.</p>
+<p>Pendant que le programme est en pause, double-cliquez sur une valeur dans <b>Variables</b> ou dans le panneau <b>Regarder</b>, ou cliquez sur son crayon. Tapez la nouvelle valeur comme vous l’écririez dans le langage du programme, puis appuyez sur <kbd>Enter</kbd>, ou sur <kbd>Esc</kbd> pour la laisser. Le programme continue avec la nouvelle valeur. Si l’adaptateur la refuse, le panneau dit pourquoi.</p>
 
 <h2>Conditions, logpoints et expressions surveillées</h2>
-<p><b>Edit Breakpoint</b> donne à un point d’arrêt une condition, un nombre de passages ou un message à écrire au lieu de s’arrêter. <b>Zed Extensions &gt; Debug &gt; Watch</b> ouvre un panneau d’expressions évaluées à chaque arrêt.</p>
+<p><b>Modifier le point d’arrêt</b> donne à un point d’arrêt une condition, un nombre de passages ou un message à écrire au lieu de s’arrêter. <b>Extensions Zed &gt; Débogage &gt; Regarder</b> ouvre un panneau d’expressions évaluées à chaque arrêt.</p>
 
 <h2 id="value-changes">S’arrêter quand une valeur change</h2>
-<p>Pour découvrir ce qui modifie une valeur, laissez le programme vous le dire. Pendant qu’il est en pause, ouvrez le menu <b>…</b> d’une variable ou d’une expression du panneau <b>Watch</b> et choisissez <b>Pause When It Changes</b>. <b>Continue</b>, et le programme s’arrête au changement, avec l’ancienne et la nouvelle valeur au-dessus de la pile d’appels. Le menu peut aussi le mettre en pause quand la valeur est lue.</p>
-<p>Dans l’éditeur, sélectionnez une expression et utilisez <b>Zed Extensions &gt; Debug &gt; Pause When Selection Changes</b>. Ces points d’arrêt sont dans la liste <b>Breakpoints</b>, où vous les retirez, et disparaissent avec la session.</p>
+<p>Pour découvrir ce qui modifie une valeur, laissez le programme vous le dire. Pendant qu’il est en pause, ouvrez le menu <b>…</b> d’une variable ou d’une expression du panneau <b>Regarder</b> et choisissez <b>Suspendre quand elle change</b>. <b>Continuer</b>, et le programme s’arrête au changement, avec l’ancienne et la nouvelle valeur au-dessus de la pile d’appels. Le menu peut aussi le mettre en pause quand la valeur est lue.</p>
+<p>Dans l’éditeur, sélectionnez une expression et utilisez <b>Extensions Zed &gt; Débogage &gt; Suspendre quand la sélection change</b>. Ces points d’arrêt sont dans la liste <b>Points d’arrêt</b>, où vous les retirez, et disparaissent avec la session.</p>
 <p>L’adaptateur de débogage doit le prendre en charge : CodeLLDB et GDB le font, pas debugpy. Les processeurs ne surveillent que quelques emplacements à la fois, souvent quatre. Retirez le point d’arrêt d’une variable locale une fois sa fonction terminée, car d’autres valeurs prennent sa place en mémoire.</p>
 
 <h2 id="memory">Afficher la mémoire</h2>
-<p><b>Zed Extensions &gt; Debug &gt; Memory</b> montre les octets du programme en pause. Tapez une adresse ou une expression, comme <code>0x7ffe10</code>, <code>&amp;count</code> ou <code>$sp</code>, ou choisissez <b>View Memory</b> dans le menu <b>…</b> d’une variable. Un pointeur montre ce qu’il désigne.</p>
+<p><b>Extensions Zed &gt; Débogage &gt; Mémoire</b> montre les octets du programme en pause. Tapez une adresse ou une expression, comme <code>0x7ffe10</code>, <code>&amp;count</code> ou <code>$sp</code>, ou choisissez <b>Afficher la mémoire</b> dans le menu <b>…</b> d’une variable. Un pointeur montre ce qu’il désigne.</p>
 <ul>
 <li>Déplacez-vous avec la molette de la souris, les boutons fléchés ou le clavier.</li>
 <li>Cliquez sur un octet pour le lire comme nombre entier et à virgule flottante. Tapez deux chiffres hexadécimaux pour le modifier, si l’adaptateur peut écrire en mémoire.</li>
@@ -52,10 +52,10 @@ description: Déboguez vos programmes dans NotepadEX avec les adaptateurs de dé
 </ul>
 
 <h2 id="disassembly">Afficher le code machine</h2>
-<p><b>Zed Extensions &gt; Debug &gt; Disassembly</b> montre les instructions machine autour de l’endroit où le programme est en pause, avec les lignes source dont elles proviennent. Il suit le programme et la trame sélectionnée dans la pile d’appels. Tapez une adresse ou un nom de fonction pour regarder ailleurs.</p>
+<p><b>Extensions Zed &gt; Débogage &gt; Désassemblage</b> montre les instructions machine autour de l’endroit où le programme est en pause, avec les lignes source dont elles proviennent. Il suit le programme et la trame sélectionnée dans la pile d’appels. Tapez une adresse ou un nom de fonction pour regarder ailleurs.</p>
 <ul>
 <li>Cliquez sur une instruction pour y poser ou retirer un point d’arrêt.</li>
-<li><b>Step Over Instruction</b> et <b>Step Into Instruction</b> avancent d’une instruction au lieu d’une ligne.</li>
+<li><b>Pas à pas principal (instruction)</b> et <b>Pas à pas détaillé (instruction)</b> avancent d’une instruction au lieu d’une ligne.</li>
 <li>Les registres sont sous <b>Variables</b>.</li>
 </ul>
 <p>La mémoire et le code machine nécessitent un adaptateur pour les programmes natifs, comme CodeLLDB ou GDB.</p>

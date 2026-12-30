@@ -3,7 +3,7 @@ title: Terminal
 seo: NotepadEX'teki yerleşik terminal
 description: NotepadEX'te düzenleyicinin altında gerçek terminal: PowerShell, bash, zsh ya da WSL; bölünmüş paneller, arama, tıklanabilir yollar, komut sonucu işareti.
 -->
-<p><b>Görünüm &gt; Terminal &gt; Show Terminal</b>, Zed ve VS Code'daki gibi kabuğunuzu düzenleyicinin altındaki bir panelde açar. Gerçek bir terminaldir (Windows'ta ConPTY, macOS ve Linux'ta sözde terminal); bu yüzden renkler, istemler, <code>vim</code>, <code>htop</code> ve diğer tam ekran programlar geri kaydırma ile birlikte çalışır.</p>
+<p><b>Görünüm &gt; Terminal &gt; Terminali Göster</b>, Zed ve VS Code'daki gibi kabuğunuzu düzenleyicinin altındaki bir panelde açar. Gerçek bir terminaldir (Windows'ta ConPTY, macOS ve Linux'ta sözde terminal); bu yüzden renkler, istemler, <code>vim</code>, <code>htop</code> ve diğer tam ekran programlar geri kaydırma ile birlikte çalışır.</p>
 <figure><img src="/docs-img/terminal.webp" alt="Düzenleyicinin altında, bir proje klasöründe renkli çıktıyla ls çalıştıran terminal paneli; düzenleyicinin yanında Git paneli ve Markdown önizlemesi"><figcaption>Alta yerleştirilmiş terminal paneli.</figcaption></figure>
 
 <h2>Terminal açma</h2>
@@ -40,20 +40,20 @@ description: NotepadEX'te düzenleyicinin altında gerçek terminal: PowerShell,
 </div><!-- /os -->
 
 <h2>Varsayılan kabuğunuz</h2>
-<p>İlk terminalinizi açtığınızda birkaç kabuk varsa NotepadEX yeni terminallerin hangisini başlatacağını sorar. Birini seçin ya da her seferinde seçmek için <b>Always ask me</b>.</p>
-<p>Sonradan değiştirmek için <b>Görünüm &gt; Terminal &gt; Choose Default Shell...</b> ya da <b>Ayarlar &gt; Tercihler &gt; Çeşitli &gt; Terminal</b> kullanın. Başka kabukla tek bir terminal için <b>Yeni</b> yanındaki ▾ işaretine tıklayın. WSL'deki ve sunuculardaki klasörler oranın kabuğunu açar.</p>
+<p>İlk terminalinizi açtığınızda birkaç kabuk varsa NotepadEX yeni terminallerin hangisini başlatacağını sorar. Birini seçin ya da her seferinde seçmek için <b>Her zaman sor</b>.</p>
+<p>Sonradan değiştirmek için <b>Görünüm &gt; Terminal &gt; Varsayılan Kabuğu Seç...</b> ya da <b>Ayarlar &gt; Tercihler &gt; Çeşitli &gt; Terminal</b> kullanın. Başka kabukla tek bir terminal için <b>Yeni</b> yanındaki ▾ işaretine tıklayın. WSL'deki ve sunuculardaki klasörler oranın kabuğunu açar.</p>
 
 <h2>Kabuk sona erdiğinde</h2>
 <p><code>exit</code> yazın; terminal kabuğuyla birlikte kapanır. Panel içindeki son terminalle kapanır. Başlayamayan kabuk, nedenini okuyabilmeniz için açık kalır; bitmiş bir <a href="/docs/code/tasks/">görev</a> de öyle.</p>
 
 <h2>Kullanım</h2>
 <ul>
-<li>Panelin başlığında <b>Yeni</b>, <b>Split</b>, <b>Bul</b> ve <b>Kopyala</b>, birkaç sekme olduğunda da her sekme için bir düğme vardır. Gerisi için terminale sağ tıklayın.</li>
+<li>Panelin başlığında <b>Yeni</b>, <b>Böl</b>, <b>Bul</b> ve <b>Kopyala</b>, birkaç sekme olduğunda da her sekme için bir düğme vardır. Gerisi için terminale sağ tıklayın.</li>
 <li>Metni fareyle seçin (sözcük ya da yol için çift tıklayın, satır için üç kez tıklayın) ve <kbd>Ctrl+C</kbd> ya da <kbd>Ctrl+Shift+C</kbd> ile kopyalayın.</li>
 <li>Odak terminaldeyken tuşlar kabuğa gider; böylece metin seçili değilken <kbd data-fixed="">Ctrl+C</kbd> oradaki bir programı durdurur (Mac'te metin seçili olsun olmasın: kopyalamayı <kbd>Cmd+C</kbd> yapar). Yeniden belgeye yazmak için düzenleyiciye tıklayın.</li>
 <li>Panel, diğer paneller gibi herhangi bir kenara yerleştirilebilir ya da yüzdürülebilir: başlığını sürükleyin ya da ▾ menüsünü kullanın.</li>
 <li><a href="/docs/code/tasks/">Görevler</a>, kabuklarınızın yanında kendilerine ait terminallerde çalışır.</li>
-<li>Bir terminalin üstündeki <b>Restricted</b>, klasöre güvenmediğiniz ya da bunu açtığınız için <a href="/docs/files/workspace-and-projects/#restricted-mode">Kısıtlı Modda</a> çalıştığı anlamına gelir. Diğer dosyalarınızı değil projeyi açar ve siz izin verene kadar hiçbir siteye bağlanmaz. Değiştirmek için üzerine tıklayın.</li>
+<li>Bir terminalin üstündeki <b>Kısıtlı</b>, klasöre güvenmediğiniz ya da bunu açtığınız için <a href="/docs/files/workspace-and-projects/#restricted-mode">Kısıtlı Modda</a> çalıştığı anlamına gelir. Diğer dosyalarınızı değil projeyi açar ve siz izin verene kadar hiçbir siteye bağlanmaz. Değiştirmek için üzerine tıklayın.</li>
 </ul>
 
 <h2>Terminaldeki tuşlar</h2>
@@ -73,7 +73,7 @@ description: NotepadEX'te düzenleyicinin altında gerçek terminal: PowerShell,
 <h2 id="paste">Güvenle yapıştırma</h2>
 <p>NotepadEX iki durumda metni gösterir ve yapıştırmadan önce sorar:</p>
 <ul>
-<li><b>Komutlar hemen çalışacaktır.</b> PowerShell ve Komut İstemi gibi bazı programlar yapıştırılan metni yazılandan ayırmaz; bu yüzden her satır sonu <kbd>Enter</kbd> gibi davranır. Yalnızca sonda satır sonu varsa <b>Paste Without Running</b> komutu denetlemeniz için istemde bırakır.</li>
+<li><b>Komutlar hemen çalışacaktır.</b> PowerShell ve Komut İstemi gibi bazı programlar yapıştırılan metni yazılandan ayırmaz; bu yüzden her satır sonu <kbd>Enter</kbd> gibi davranır. Yalnızca sonda satır sonu varsa <b>Çalıştırmadan Yapıştır</b> komutu denetlemeniz için istemde bırakır.</li>
 <li><b>Metinde gizli karakterler vardır</b>; web sayfaları bunları bir komutu gizlemek için kullanabilir. Metinde işaretlenirler ve yapıştırırken dışarıda bırakılırlar.</li>
 </ul>
 <p>bash, zsh ve fish genellikle yapıştırmadan sonra <kbd>Enter</kbd> bekler; bu yüzden birkaç satır oraya sorulmadan yapıştırılır. Hiç sorulmaması için <code>settings.json</code> içinde <code>"terminal": { "warn_before_paste": false }</code> ayarlayın.</p>

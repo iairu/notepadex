@@ -6,11 +6,11 @@ description: Jendela Preferensi NotepadEX: setiap halaman Notepad++ ditambah Tit
 <p><b>Pengaturan &gt; Preferensi...</b> berisi halaman dan pengaturan yang sama seperti di Notepad++, dalam urutan yang sama, ditambah halaman untuk apa yang ditambahkan NotepadEX. Kolom pencarian menemukan pengaturan berdasarkan nama, dan palet perintah bisa langsung melompat ke salah satunya.</p>
 <figure><img src="/docs-img/prefs-general.webp" alt="Jendela Preferensi: kolom Search settings dan daftar halaman di kiri, halaman Umum dengan Pelokalan, Bilah Status, Menu, dan Fon Dialog di kanan"><figcaption>Jendela Preferensi.</figcaption></figure>
 
-<p>Pengaturan bisa dikelompokkan dalam set. Profil di <b>Pengaturan &gt; Profiles</b> punya preferensi, pintasan, tema, ekstensi, dan tata letak panel sendiri, atau berbagi salah satunya dengan Default. Beralihlah dari menu, bilah status, atau palet perintah, ikat profil ke sebuah folder, ekspor sebagai satu berkas, atau buat dari pengaturan VS Code atau Notepad++ yang terpasang dengan <b>Impor</b>.</p>
+<p>Pengaturan bisa dikelompokkan dalam set. Profil di <b>Pengaturan &gt; Profil</b> punya preferensi, pintasan, tema, ekstensi, dan tata letak panel sendiri, atau berbagi salah satunya dengan Default. Beralihlah dari menu, bilah status, atau palet perintah, ikat profil ke sebuah folder, ekspor sebagai satu berkas, atau buat dari pengaturan VS Code atau Notepad++ yang terpasang dengan <b>Impor</b>.</p>
 
 <h2 id="find">Menemukan pengaturan</h2>
 <ul>
-<li>Ketik di <b>Search settings</b> (<kbd>Ctrl+F</kbd>) di kiri atas. Daftarnya hanya menyisakan halaman yang punya pengaturan dengan label yang memuat teks Anda.</li>
+<li>Ketik di <b>Cari pengaturan</b> (<kbd>Ctrl+F</kbd>) di kiri atas. Daftarnya hanya menyisakan halaman yang punya pengaturan dengan label yang memuat teks Anda.</li>
 <li>Atau tekan <kbd>Ctrl+Shift+P</kbd> lalu ketik <code>&gt;pref</code> dan sebuah kata, misalnya <code>&gt;pref blink</code>. Setiap kontrol di setiap halaman ada di palet perintah sebagai <b>Preferences: Page: setting</b>.</li>
 </ul>
 <figure><img src="/docs-img/palette-settings.webp" alt="Palet perintah yang mencantumkan pengaturan yang cocok dengan pref blink, seperti Preferences: Editing 1: Caret Settings: Blink rate"><figcaption>Pengaturan di palet perintah.</figcaption></figure>
@@ -18,9 +18,9 @@ description: Jendela Preferensi NotepadEX: setiap halaman Notepad++ ditambah Tit
 <figure><img src="/docs-img/palette-setting-jump.webp" alt="Halaman Pengeditan di Preferensi dengan penggeser Blink rate yang diberi garis merah"><figcaption>Pengaturan yang Anda pilih, diberi garis tepi.</figcaption></figure>
 
 <h2 id="styles">Tombol pintas dan Preferensi seperti di editor lain</h2>
-<p>Saat pertama kali dijalankan, NotepadEX menanyakan tombol pintas editor mana yang Anda inginkan, tampilan Preferensi seperti editor mana, <a href="#graphics">apa yang dipakai NotepadEX untuk menggambar</a>, dan <a href="#frame-rate">seberapa sering</a>. Notepad++ dipilih sampai Anda memilih yang lain. Buka jendela yang sama nanti dengan <b>Pengaturan &gt; Setup...</b>.</p>
+<p>Saat pertama kali dijalankan, NotepadEX menanyakan tombol pintas editor mana yang Anda inginkan, tampilan Preferensi seperti editor mana, <a href="#graphics">apa yang dipakai NotepadEX untuk menggambar</a>, dan <a href="#frame-rate">seberapa sering</a>. Notepad++ dipilih sampai Anda memilih yang lain. Buka jendela yang sama nanti dengan <b>Pengaturan &gt; Penyiapan...</b>.</p>
 <ul>
-<li><b>Hotkeys</b>: Notepad++, Zed, VS Code, Sublime Text, JetBrains, Emacs, atau Vim. Pilihan baru menggantikan tombol yang Anda berikan sendiri ke perintah.</li>
+<li><b>Tombol Pintas</b>: Notepad++, Zed, VS Code, Sublime Text, JetBrains, Emacs, atau Vim. Pilihan baru menggantikan tombol yang Anda berikan sendiri ke perintah.</li>
 <li><b>Vim</b> menyalakan <a href="/docs/editing/vim-and-helix/">mode Vim</a> di editor, dan menu memakai tombol Notepad++. Pilihan lain mematikannya lagi.</li>
 <li><b>Preferensi seperti di Zed</b>: halaman dan bagian di kiri, setiap pengaturan dengan deskripsi dan kontrolnya di kanan. Panah di samping pengaturan yang diubah mengembalikan nilai bakunya.</li>
 <li><b>Preferensi seperti di VS Code</b>: satu daftar semua pengaturan, diurutkan menurut ID. Pengaturan yang diubah punya bilah biru, <code>@modified</code> di pencarian mendaftarnya, dan ikon roda gigi di samping pengaturan mengatur ulang atau menyalinnya sebagai JSON.</li>
@@ -36,7 +36,7 @@ description: Jendela Preferensi NotepadEX: setiap halaman Notepad++ ditambah Tit
 <tr><td>Tab Bar</td><td>Tab vertikal atau multibaris, tombol tutup dan sematkan, perilaku</td></tr>
 <tr><td>Title Bar</td><td>Bilah judul milik NotepadEX atau milik sistem, dan palet perintah (NotepadEX)</td></tr>
 <tr><td>Pengeditan, Editing 2</td><td>Baris saat ini, kursor, penggalan baris, multi-editing, pengguliran, karakter noncetak</td></tr>
-<tr><td>Mode Gelap</td><td>Terang, gelap, atau mengikuti sistem, serta nada warnanya</td></tr>
+<tr><td>Mode Gelap</td><td>Terang, gelap, atau mengikuti sistem, nada warna, dan kontras tinggi</td></tr>
 <tr><td>Margin/Bingkai/Tepi</td><td>Nomor baris, markah, gaya pelipatan, tepi vertikal, pengisi</td></tr>
 <tr><td>Dokumen Baru</td><td>Akhir baris, pengodean, dan bahasa dokumen baru</td></tr>
 <tr><td>Direktori Baku</td><td>Tempat Buka dan Simpan dimulai, dan apa yang terjadi pada folder yang dijatuhkan</td></tr>
@@ -65,17 +65,17 @@ description: Jendela Preferensi NotepadEX: setiap halaman Notepad++ ditambah Tit
 <figure><img src="/docs-img/prefs-editing-1.webp" alt="Halaman Pengeditan di Preferensi dengan Indikator Baris Saat Ini, Pengaturan Kursor, Penggal Baris, dan opsi Editor"><figcaption>Preferensi &gt; Pengeditan.</figcaption></figure>
 
 <h2 id="background-image">Gambar di belakang teks</h2>
-<p><b>Preferensi &gt; Background Image</b> menampilkan gambar di belakang teks editor, misalnya PNG berlatar transparan di sudut kanan bawah. <b>Browse...</b> memilihnya, dan <b>Bersihkan</b> menghilangkannya.</p>
+<p><b>Preferensi &gt; Gambar Latar Belakang</b> menampilkan gambar di belakang teks editor, misalnya PNG berlatar transparan di sudut kanan bawah. <b>Telusuri...</b> memilihnya, dan <b>Bersihkan</b> menghilangkannya.</p>
 <ul>
-<li><b>Opacity</b> adalah seberapa banyak gambar terlihat: awalnya 15%.</li>
-<li><b>Position</b> adalah salah satu dari empat sudut atau tengah area teks. Gambar tetap di sana saat Anda menggulir.</li>
+<li><b>Opasitas</b> adalah seberapa banyak gambar terlihat: awalnya 15%.</li>
+<li><b>Posisi</b> adalah salah satu dari empat sudut atau tengah area teks. Gambar tetap di sana saat Anda menggulir.</li>
 <li><b>Ukuran</b> adalah persentase dari ukuran gambar itu sendiri. Ia tidak pernah digambar lebih besar daripada area teks.</li>
 </ul>
-<p><b>Behind the Text of the Terminal</b> adalah gambar kedua dengan pengaturan yang sama, untuk panel terminal. Teks dengan latar berwarna menutupinya.</p>
+<p><b>Di Balik Teks Terminal</b> adalah gambar kedua dengan pengaturan yang sama, untuk panel terminal. Teks dengan latar berwarna menutupinya.</p>
 <p>Berkas PNG, SVG, WebP, JPEG, GIF (bingkai pertamanya), BMP, dan ICO berfungsi. Pilihan gambar tetap di komputer ini: Settings Sync tidak mengirimnya.</p>
 
 <h2 id="graphics">Memilih kartu grafis dan perenderan</h2>
-<p><b>Preferensi &gt; Graphics</b> mendaftar cara NotepadEX bisa menggambar jendelanya di komputer Anda. Penyiapan pada peluncuran pertama memiliki daftar yang sama. <b>Automatic</b> cocok untuk sebagian besar komputer.</p>
+<p><b>Preferensi &gt; Grafis</b> mendaftar cara NotepadEX bisa menggambar jendelanya di komputer Anda. Penyiapan pada peluncuran pertama memiliki daftar yang sama. <b>Otomatis</b> cocok untuk sebagian besar komputer.</p>
 <ul>
 <li><b>Windows:</b> OpenGL, DirectX 12 dengan tiap kartu grafis Anda, dan DirectX 12 tanpa kartu grafis. Dengan OpenGL, Windows yang memilih kartu. Yang menggambar huruf, GDI atau DirectWrite, dipilih di bawah daftar.</li>
 <li><b>Linux:</b> OpenGL dengan tiap kartu grafis Anda, atau tanpa kartu.</li>
@@ -85,37 +85,37 @@ description: Jendela Preferensi NotepadEX: setiap halaman Notepad++ ditambah Tit
 <p>Anda tidak bisa memilih yang tidak berfungsi:</p>
 <ul>
 <li>Masing-masing diuji dulu di latar belakang: NotepadEX menggambar dengannya sebuah gambar yang tidak dilihat siapa pun, lalu membandingkannya dengan yang benar. Yang crash, macet, menggambar salah, atau memakai kartu lain diberi warna abu-abu. Arahkan penunjuk untuk membaca sebabnya.</li>
-<li><b>Restart and Try It</b> menjalankan NotepadEX lagi dan menanyakan apakah akan mempertahankannya. Bila tidak ada yang menjawab dalam 15 detik, NotepadEX kembali ke Automatic.</li>
+<li><b>Mulai Ulang dan Coba</b> menjalankan NotepadEX lagi dan menanyakan apakah akan mempertahankannya. Bila tidak ada yang menjawab dalam 15 detik, NotepadEX kembali ke Automatic.</li>
 <li>Bila NotepadEX crash atau macet dengannya, peluncuran berikutnya kembali Automatic, dan pilihan itu tetap abu-abu sampai driver atau NotepadEX diperbarui. Yang sudah Anda pertahankan sebelumnya hanya harus lulus ujinya lagi.</li>
 <li>Setelah driver grafis diperbarui, pilihan Anda diuji lagi sebelum jendela terbuka.</li>
 </ul>
 <p>Pilihan tetap di komputer ini. Ia tidak ada di <code>settings.json</code>, dan Settings Sync tidak mengirimnya.</p>
 
 <h2 id="frame-rate">Mengatur frame rate</h2>
-<p><b>Preferensi &gt; Graphics &gt; Frame Rate</b> menentukan seberapa sering jendela digambar saat NotepadEX di depan:</p>
+<p><b>Preferensi &gt; Grafis &gt; Laju Bingkai</b> menentukan seberapa sering jendela digambar saat NotepadEX di depan:</p>
 <ul>
-<li><b>Always variable (Power Saving)</b>, bawaannya, hanya menggambar saat ada yang berubah, sehingga paling hemat daya.</li>
-<li><b>Automatic</b> juga menggambar saat ada yang berubah. Tetapi saat <b>Power Mode Effects</b> atau <b>Pixel Cats</b> aktif, ia menggambar 60 kali per detik, agar gerakannya rata. Setelah lima menit tanpa tombol atau tetikus, ia kembali hanya menggambar yang berubah.</li>
-<li><b>Always constant 60 (Performance)</b> menggambar 60 kali per detik.</li>
-<li><b>Always constant Unlimited (Power Drain)</b> menggambar sesering yang komputer mampu.</li>
-<li><b>Always constant (Customizable)</b> menggambar sesering yang ditentukan slider <b>Customizable rate</b>, dari 5 sampai 300 kali per detik atau tanpa batas.</li>
+<li><b>Selalu variabel (Hemat Daya)</b>, bawaannya, hanya menggambar saat ada yang berubah, sehingga paling hemat daya.</li>
+<li><b>Otomatis</b> juga menggambar saat ada yang berubah. Tetapi saat <b>Efek Mode Tenaga</b> atau <b>Kucing Piksel</b> aktif, ia menggambar 60 kali per detik, agar gerakannya rata. Setelah lima menit tanpa tombol atau tetikus, ia kembali hanya menggambar yang berubah.</li>
+<li><b>Selalu konstan 60 (Performa)</b> menggambar 60 kali per detik.</li>
+<li><b>Selalu konstan Tanpa Batas (Boros Daya)</b> menggambar sesering yang komputer mampu.</li>
+<li><b>Selalu konstan (Dapat Disesuaikan)</b> menggambar sesering yang ditentukan slider <b>Laju yang dapat disesuaikan</b>, dari 5 sampai 300 kali per detik atau tanpa batas.</li>
 </ul>
 <p>Penyiapan pada peluncuran pertama menawarkan laju variabel, konstan 60, dan yang bisa dikustomisasi, dengan dua slider yang sama.</p>
 <p>Yang Anda ketik tidak menunggu frame berikutnya: setiap tombol langsung tampil. Saat pertama kali Anda menyalakan Power Mode Effects atau Pixel Cats, NotepadEX memberi tahu bahwa fitur itu bisa memakai lebih banyak daya.</p>
-<p><b>In the background</b> adalah laju gambar tertinggi NotepadEX saat program lain ada di depan, misalnya saat terminal di dalamnya mencetak banyak. <b>Show FPS counter on editor</b> menampilkan di sudut kanan atas teks berapa frame dalam satu detik terakhir.</p>
+<p><b>Di latar belakang</b> adalah laju gambar tertinggi NotepadEX saat program lain ada di depan, misalnya saat terminal di dalamnya mencetak banyak. <b>Tampilkan penghitung FPS di editor</b> menampilkan di sudut kanan atas teks berapa frame dalam satu detik terakhir.</p>
 
 <h2 id="animations">Mematikan animasi</h2>
-<p><b>Disable all animations</b> di halaman <b>Lain-lain</b> dicentang secara bawaan. Selama dicentang, tidak ada yang bergerak sendiri di NotepadEX: roda langsung menggulir, menu dan dialog muncul dan hilang tanpa memudar, karet tidak berkedip (apa pun <b>Kecepatan Kedip</b>-nya), dan penungguan menampilkan tiga titik diam, bukan cincin berputar.</p>
+<p><b>Nonaktifkan semua animasi</b> di halaman <b>Lain-lain</b> dicentang secara bawaan. Selama dicentang, tidak ada yang bergerak sendiri di NotepadEX: roda langsung menggulir, menu dan dialog muncul dan hilang tanpa memudar, karet tidak berkedip (apa pun <b>Kecepatan Kedip</b>-nya), dan penungguan menampilkan tiga titik diam, bukan cincin berputar.</p>
 <p>Di Windows, pengaturan ini juga mematikan efek sistem saat jendela NotepadEX serta dialog buka dan simpan dibuka, ditutup, diminimalkan, dan dimaksimalkan. Di macOS dan Linux, efek itu diatur di pengaturan sistem.</p>
-<p>Meskipun tidak dicentang, NotepadEX tetap diam bila sistem Anda meminta gerak lebih sedikit. Hapus centang <b>Follow the system's reduced motion setting</b> di bawahnya agar animasi tetap ada. Lihat <a href="/docs/customize/accessibility/#system">apa yang diambil alih NotepadEX dari sistem Anda</a>, yang juga membahas ukuran teks.</p>
+<p>Meskipun tidak dicentang, NotepadEX tetap diam bila sistem Anda meminta gerak lebih sedikit. Hapus centang <b>Ikuti pengaturan pengurangan gerakan sistem</b> di bawahnya agar animasi tetap ada. Lihat <a href="/docs/customize/accessibility/#system">apa yang diambil alih NotepadEX dari sistem Anda</a>, yang juga membahas ukuran teks.</p>
 
 <h2 id="menu-bar">Bilah menu dan keyboard</h2>
 <p>Ini ada di halaman <b>Umum</b>:</p>
 <ul>
 <li><b>Auto-hide</b>: bilah menu tampil selama penunjuk tetikus berada di bilah judul NotepadEX, atau di tepi atas jendela bila sistem yang menggambar bilah judul, lalu tersembunyi lagi saat penunjuk pergi. Ia melayang di atas bilah alat, sehingga teks tidak bergeser. <kbd>Alt</kbd> atau <kbd>F10</kbd> juga menampilkannya.</li>
-<li><b>Hide</b>: bilah menu hanya tampil setelah <kbd>Alt</kbd> atau <kbd>F10</kbd>.</li>
+<li><b>Sembunyikan</b>: bilah menu hanya tampil setelah <kbd>Alt</kbd> atau <kbd>F10</kbd>.</li>
 <li><b>Focus on Alt press</b>: tekan dan lepas <kbd>Alt</kbd> untuk memindahkan keyboard ke bilah menu. <kbd>←</kbd> dan <kbd>→</kbd> berpindah dari menu ke menu, <kbd>↓</kbd>, <kbd>Enter</kbd>, atau huruf bergaris bawah membuka salah satunya, dan <kbd>Esc</kbd> atau <kbd>Alt</kbd> kembali ke tempat Anda sebelumnya.</li>
-<li><b>Return to the editor when nothing is focused</b>, dicentang secara bawaan: setelah mengklik bilah status atau tombol, yang Anda ketik tetap masuk ke dokumen.</li>
+<li><b>Kembali ke editor bila tidak ada yang difokuskan</b>, dicentang secara bawaan: setelah mengklik bilah status atau tombol, yang Anda ketik tetap masuk ke dokumen.</li>
 </ul>
 <h3 id="menu-keys">Menu dengan keyboard</h3>
 <p>Ini berfungsi apa pun yang dicentang di atas:</p>
@@ -128,14 +128,14 @@ description: Jendela Preferensi NotepadEX: setiap halaman Notepad++ ditambah Tit
 </ul>
 
 <h2 id="scrolling">Menggulir</h2>
-<p>Klik tengah di teks, daftar, atau panel menaruh tanda di sana: jauhkan tetikus darinya dan tampilan bergulir ke arah itu, makin jauh makin cepat. Untuk berhenti, klik lagi, putar roda, atau tekan <kbd>Esc</kbd>. Anda juga bisa menahan tombolnya dan melepasnya untuk berhenti. Klik tengah pada tab tetap menutupnya. Untuk mematikannya, hapus centang <b>Middle-click scrolling</b> di halaman <b>Lain-lain</b>.</p>
-<p>Editor selalu menggulir per baris utuh, sehingga tidak ada baris terpotong di atas. Seberapa jauh satu takik roda tetikus, terserah Anda: masukkan <b>Rows per wheel notch</b> dan <b>Columns per notch sideways</b> (dengan <kbd>Shift</kbd>, atau roda yang bisa dimiringkan) di bawah <b>Scrolling</b> pada halaman <b>Lain-lain</b>. Dengan <b>0</b>, NotepadEX memakai pengaturan Windows, dan 3 di sistem lain. Angka lebih besar membuat touchpad juga menggulir lebih cepat.</p>
+<p>Klik tengah di teks, daftar, atau panel menaruh tanda di sana: jauhkan tetikus darinya dan tampilan bergulir ke arah itu, makin jauh makin cepat. Untuk berhenti, klik lagi, putar roda, atau tekan <kbd>Esc</kbd>. Anda juga bisa menahan tombolnya dan melepasnya untuk berhenti. Klik tengah pada tab tetap menutupnya. Untuk mematikannya, hapus centang <b>Gulir dengan klik tengah</b> di halaman <b>Lain-lain</b>.</p>
+<p>Editor selalu menggulir per baris utuh, sehingga tidak ada baris terpotong di atas. Seberapa jauh satu takik roda tetikus, terserah Anda: masukkan <b>Baris per takik roda</b> dan <b>Kolom per takik ke samping</b> (dengan <kbd>Shift</kbd>, atau roda yang bisa dimiringkan) di bawah <b>Pengguliran</b> pada halaman <b>Lain-lain</b>. Dengan <b>0</b>, NotepadEX memakai pengaturan Windows, dan 3 di sistem lain. Angka lebih besar membuat touchpad juga menggulir lebih cepat.</p>
 <p>Untuk menggulir lima kali lebih jauh, tahan tombol Windows (<kbd>Super</kbd> di Linux), atau <kbd>Control</kbd> di macOS, lalu putar roda. Dengan <kbd>Shift</kbd> juga, gulirannya ke samping. Ini berfungsi di teks serta di daftar dan panel. Sebagian desktop Linux mengambil <kbd>Super</kbd> dan roda untuk dirinya: GNOME memakainya untuk berpindah ruang kerja. <kbd>Ctrl</kbd> dan roda, atau <kbd>Cmd</kbd> dan roda di macOS, mengubah ukuran teks.</p>
-<p><b>Disable smooth-scrolling</b> di halaman yang sama dicentang secara bawaan, seperti <b>Disable all animations</b>. Ia membuat roda langsung menggulir alih-alih meluncur, juga saat animasi lain menyala. Hapus centang keduanya untuk gulir halus.</p>
+<p><b>Nonaktifkan gulir halus</b> di halaman yang sama dicentang secara bawaan, seperti <b>Nonaktifkan semua animasi</b>. Ia membuat roda langsung menggulir alih-alih meluncur, juga saat animasi lain menyala. Hapus centang keduanya untuk gulir halus.</p>
 <p>Dengan salah satu dari keduanya, <kbd>Page Up</kbd>, <kbd>Page Down</kbd>, dan tombol lain yang berpindah jauh langsung melompat ke sana. Hal itu juga terjadi bila sistem Anda meminta gerak lebih sedikit.</p>
 
 <h2 id="foreign-code">Kode program lain</h2>
-<p>Di Windows, sebagian program memuat pustaka miliknya ke setiap jendela yang Anda buka. NotepadEX menolaknya. Bila program yang bekerja di dalam jendela lain, seperti window manager, perekam makro, atau kamus, tidak berfungsi di NotepadEX, hapus centang <b>Block code of other programs</b> di halaman <b>Lain-lain</b> lalu jalankan NotepadEX lagi. <b>? &gt; Info Awakutu</b> menampilkan statusnya setelah <b>Foreign Code</b>.</p>
+<p>Di Windows, sebagian program memuat pustaka miliknya ke setiap jendela yang Anda buka. NotepadEX menolaknya. Bila program yang bekerja di dalam jendela lain, seperti window manager, perekam makro, atau kamus, tidak berfungsi di NotepadEX, hapus centang <b>Blokir kode dari program lain</b> di halaman <b>Lain-lain</b> lalu jalankan NotepadEX lagi. <b>? &gt; Info Awakutu</b> menampilkan statusnya setelah <b>Foreign Code</b>.</p>
 <ul>
 <li>Program-program itu dibiarkan masuk dengan sendirinya saat pembaca layar berjalan, atau saat salah satu keyboard Anda adalah metode input jenis lama, karena mungkin memerlukannya.</li>
 <li>Apa pun pilihan Anda, NotepadEX tidak mengambil pustaka dari foldernya sendiri, folder dokumen Anda, atau <code>PATH</code> sebagai pengganti milik Windows.</li>

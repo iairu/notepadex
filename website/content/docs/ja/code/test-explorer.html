@@ -3,7 +3,7 @@ title: テストエクスプローラー
 seo: テストの実行、デバッグ、カバレッジ計測
 description: NotepadEX で、Rust、Python、JavaScript、Go、Java、C#、C++、PHP、Ruby のプロジェクトのテストを一覧表示し、実行・デバッグできます。保存のたびに実行することもできます。
 -->
-<p><b>実行 &gt; Tests &gt; Test Explorer</b> は、開いているプロジェクトのテストを一覧表示し、プロジェクト自身のツールで実行します。設定は不要です。</p>
+<p><b>実行 &gt; テスト &gt; テストエクスプローラー</b> は、開いているプロジェクトのテストを一覧表示し、プロジェクト自身のツールで実行します。設定は不要です。</p>
 <figure><img src="/docs-img/test-explorer.webp" alt="左側のテストエクスプローラーに Rust プロジェクトの 3 つのテストがすべて成功と表示され、コード内のテストの横に緑のチェックマークがあります"><figcaption>テストエクスプローラーと、コードの横の結果。</figcaption></figure>
 <table>
 <thead><tr><th>ツール</th><th>検出方法</th><th>カバレッジに必要なもの</th><th>デバッグに必要なもの</th></tr></thead>
@@ -22,11 +22,11 @@ description: NotepadEX で、Rust、Python、JavaScript、Go、Java、C#、C++�
 </tbody>
 </table>
 <p>何かが不足している場合は、パネルが知らせ、ターミナルでコマンドを実行するボタンを表示します。Python では、プロジェクトに <code>.venv</code> があればそれを使います。</p>
-<p>Java、C#、C++ は先にコンパイルされ、<b>Log</b> タブにコンパイラーの出力が表示されます。C++ プロジェクトは、直近にビルドしたフォルダーか <code>build</code> でビルドし、カバレッジはその中の <code>notepadex-coverage</code> でビルドします。そのビルドにデバッグ情報がない場合、デバッグ時に <code>notepadex-debug</code> に作成します。CTest だけが認識するテストは、初回実行後に CTest の下に一覧表示されます。</p>
+<p>Java、C#、C++ は先にコンパイルされ、<b>ログ</b> タブにコンパイラーの出力が表示されます。C++ プロジェクトは、直近にビルドしたフォルダーか <code>build</code> でビルドし、カバレッジはその中の <code>notepadex-coverage</code> でビルドします。そのビルドにデバッグ情報がない場合、デバッグ時に <code>notepadex-debug</code> に作成します。CTest だけが認識するテストは、初回実行後に CTest の下に一覧表示されます。</p>
 
 <h2>テストを実行する</h2>
 <ul>
-<li><b>Run All</b> はすべて、<b>Failed</b> は失敗したテストだけを実行し、▶ はテスト 1 件、グループ、ファイルを実行します。</li>
+<li><b>すべて実行</b> はすべて、<b>失敗</b> は失敗したテストだけを実行し、▶ はテスト 1 件、グループ、ファイルを実行します。</li>
 <li>エディター内のテストの横の ▶ も同じで、実行後は結果（✓、✖、スキップは –）に変わります。</li>
 <li>テストを選ぶと、メッセージ、出力、失敗した行へのリンクが表示されます。その行のエディター上にもメッセージが表示されます。</li>
 <li>パラメーターセット、<code>test.each</code>、データセット、Go のサブテストのように実行中に作られるテストは、初回実行後にそのテストの下に表示されます。</li>
@@ -34,17 +34,17 @@ description: NotepadEX で、Rust、Python、JavaScript、Go、Java、C#、C++�
 <p>信頼していないフォルダーでは、テストは<a href="/docs/files/workspace-and-projects/#restricted-mode">制限モード</a>で実行されます。別の場所のファイルや Web サイトが必要なテストは、許可するまで失敗します。</p>
 
 <h2 id="on-save">保存のたびにテストする</h2>
-<p><b>実行 &gt; Tests &gt; Run Affected Tests on Save</b>、またはテストエクスプローラーの <b>On Save</b> ボタンをオンにします。ファイルを保存するたびに、そのファイルのテストと、それを直接または他のファイルを通じて使うファイルのテストが実行されます。結果は余白部とパネルに表示されます。メッセージは、テストが失敗し始めたときか、再び成功したときにだけ表示されます。</p>
-<p>ファイルを使うものは、コードから読み取ります。Rust、Python、Go、JavaScript、TypeScript の import、C++ の <code>#include</code>、Java、C#、PHP、Ruby のクラス名です。ファイルを読み込んだり、文字列内の名前で指定したりするなど、別の方法でファイルを参照するテストは見つかりません。そのような場合は <b>Run All</b> を使ってください。テスト実行中に再び保存すると、新しいコードで実行し直します。自分で開始したテストは、先に完了させます。</p>
+<p><b>実行 &gt; テスト &gt; 保存時に影響を受けるテストを実行</b>、またはテストエクスプローラーの <b>保存時</b> ボタンをオンにします。ファイルを保存するたびに、そのファイルのテストと、それを直接または他のファイルを通じて使うファイルのテストが実行されます。結果は余白部とパネルに表示されます。メッセージは、テストが失敗し始めたときか、再び成功したときにだけ表示されます。</p>
+<p>ファイルを使うものは、コードから読み取ります。Rust、Python、Go、JavaScript、TypeScript の import、C++ の <code>#include</code>、Java、C#、PHP、Ruby のクラス名です。ファイルを読み込んだり、文字列内の名前で指定したりするなど、別の方法でファイルを参照するテストは見つかりません。そのような場合は <b>すべて実行</b> を使ってください。テスト実行中に再び保存すると、新しいコードで実行し直します。自分で開始したテストは、先に完了させます。</p>
 
 <h2>テストをデバッグする</h2>
-<p>虫のボタン、またはコンテキストメニューの <b>Debug Test</b> は、ブレークポイントを有効にして<a href="/docs/code/debugger/">デバッガー</a>でテストを開始します。Java には、NotepadEX にまだデバッガーがありません。CodeLLDB は GoogleTest の一部のクラスでクラッシュします。<code>PATH</code> に LLVM の <code>lldb-dap</code> があれば、代わりにそれを使います。</p>
+<p>虫のボタン、またはコンテキストメニューの <b>テストをデバッグ</b> は、ブレークポイントを有効にして<a href="/docs/code/debugger/">デバッガー</a>でテストを開始します。Java には、NotepadEX にまだデバッガーがありません。CodeLLDB は GoogleTest の一部のクラスでクラッシュします。<code>PATH</code> に LLVM の <code>lldb-dap</code> があれば、代わりにそれを使います。</p>
 
 <h2>カバレッジ</h2>
-<p><b>Coverage</b> ボタンはテストを実行し、エディターの余白に帯を描きます。緑の行は実行済み、赤は未実行、黄色は分岐の一部が未実行です。<b>Coverage</b> タブにはファイルが一覧表示されます。<b>実行 &gt; Tests &gt; Show Coverage in Margin</b> で帯を非表示にできます。</p>
+<p><b>カバレッジ</b> ボタンはテストを実行し、エディターの余白に帯を描きます。緑の行は実行済み、赤は未実行、黄色は分岐の一部が未実行です。<b>カバレッジ</b> タブにはファイルが一覧表示されます。<b>実行 &gt; テスト &gt; 余白にカバレッジを表示</b> で帯を非表示にできます。</p>
 
 <h2 id="profile">テストが遅い原因を調べる</h2>
-<p>コンテキストメニューの <b>Profile Test</b>、または <b>実行 &gt; Tests &gt; Profile Test at Caret</b> は、テストの時間の使われ方を記録し、遅い行をエディターに表示します。<a href="/docs/code/profiler/">プロファイラー</a>を参照してください。</p>
+<p>コンテキストメニューの <b>Profile Test</b>、または <b>実行 &gt; テスト &gt; カーソル位置のテストをプロファイル</b> は、テストの時間の使われ方を記録し、遅い行をエディターに表示します。<a href="/docs/code/profiler/">プロファイラー</a>を参照してください。</p>
 
 <h2>リモートフォルダー、コンテナー、WSL</h2>
 <p>SSH で開いたフォルダー、<a href="/docs/code/dev-containers/">Dev Container</a>、<a href="/docs/code/wsl/">WSL</a> のフォルダーでは、テストはそこで、そこにインストールされたツールで実行され、<a href="/docs/code/debugger/#elsewhere">そこでデバッグ</a>もできます。CodeLLDB、js-debug、netcoredbg、PHP のアダプターは初回使用時にサーバーにコピーされます。debugpy、Delve、Xdebug、Ruby の debug gem は、サーバーにインストールしておく必要があります。</p>

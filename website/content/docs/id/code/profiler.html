@@ -3,7 +3,7 @@ title: Profiler
 seo: Cari kode lambat dengan flame graph
 description: Rekam program atau tes di NotepadEX, lihat baris lambat di editor dan flame graph, untuk Python, JavaScript, Ruby, Java, Go, Rust, C, dan C++.
 -->
-<p><b>Jalankan &gt; Profiler &gt; Profile Program at Caret</b> menjalankan program di berkas aktif dan merekam ke mana waktunya habis. Saat berakhir, tiap baris lambat di editor menunjukkan berapa bagian waktu yang dipakainya, dan panel Profiler menampilkan flame graph. Tidak ada yang perlu diubah di kode.</p>
+<p><b>Jalankan &gt; Profiler &gt; Buat Profil Program di Posisi Kursor</b> menjalankan program di berkas aktif dan merekam ke mana waktunya habis. Saat berakhir, tiap baris lambat di editor menunjukkan berapa bagian waktu yang dipakainya, dan panel Profiler menampilkan flame graph. Tidak ada yang perlu diubah di kode.</p>
 <figure><img src="/docs-img/profiler.webp" alt="Program Python dengan baris lambat diberi warna oranye dan menampilkan bagian waktunya, dan di bawahnya panel Profiler dengan flame graph"><figcaption>Baris lambat di samping kode, dan flame graph.</figcaption></figure>
 <table>
 <thead><tr><th>Bahasa</th><th>Direkam oleh</th><th>Memerlukan</th></tr></thead>
@@ -20,19 +20,19 @@ description: Rekam program atau tes di NotepadEX, lihat baris lambat di editor d
 
 <h2>Apa yang direkam</h2>
 <ul>
-<li><b>Profile Program at Caret</b> menjalankan apa yang akan dijalankan ▶ di karet, atau berkasnya.</li>
-<li><b>Profile Task…</b> merekam tugas apa pun dari daftar, termasuk yang dari <a href="/docs/code/tasks/"><code>tasks.json</code></a>. Tugas yang menjadi ketergantungannya dijalankan dulu dan tidak direkam.</li>
-<li><b>Profile Last Program Again</b> untuk dipakai setelah ada perubahan. Sepuluh rekaman terakhir tetap di panel, untuk dibandingkan.</li>
-<li><b>Jalankan &gt; Tests &gt; Profile Test at Caret</b>, atau Profile Test di menu konteks <a href="/docs/code/test-explorer/">Test Explorer</a>, merekam tes.</li>
-<li><b>Open Profile…</b> membaca hasil tulisan alat lain: <code>.cpuprofile</code> dari Node.js atau Chrome, berkas <code>pprof</code>, teks dari <code>perf script</code>, atau folded stacks.</li>
+<li><b>Buat Profil Program di Posisi Kursor</b> menjalankan apa yang akan dijalankan ▶ di karet, atau berkasnya.</li>
+<li><b>Buat Profil Tugas…</b> merekam tugas apa pun dari daftar, termasuk yang dari <a href="/docs/code/tasks/"><code>tasks.json</code></a>. Tugas yang menjadi ketergantungannya dijalankan dulu dan tidak direkam.</li>
+<li><b>Buat Lagi Profil Program Terakhir</b> untuk dipakai setelah ada perubahan. Sepuluh rekaman terakhir tetap di panel, untuk dibandingkan.</li>
+<li><b>Jalankan &gt; Pengujian &gt; Buat Profil Pengujian di Posisi Kursor</b>, atau Profile Test di menu konteks <a href="/docs/code/test-explorer/">Test Explorer</a>, merekam tes.</li>
+<li><b>Buka Profil…</b> membaca hasil tulisan alat lain: <code>.cpuprofile</code> dari Node.js atau Chrome, berkas <code>pprof</code>, teks dari <code>perf script</code>, atau folded stacks.</li>
 </ul>
-<p><b>Stop</b> mengakhiri program yang terus berjalan, seperti server, sebagaimana Ctrl+C, dan menampilkan apa yang terekam sampai saat itu. Klik kedua mengakhirinya seketika; maka Python dan Ruby mungkin belum menulis apa pun.</p>
+<p><b>Hentikan</b> mengakhiri program yang terus berjalan, seperti server, sebagaimana Ctrl+C, dan menampilkan apa yang terekam sampai saat itu. Klik kedua mengakhirinya seketika; maka Python dan Ruby mungkin belum menulis apa pun.</p>
 
 <h2>Membaca hasil</h2>
 <ul>
-<li><b>Di editor:</b> <code>38% · 1.2 s</code> adalah bagian waktu yang dihabiskan pada baris itu, beserta pustaka yang dipanggilnya. <code>100% · 3.1 s in calls</code> adalah baris yang sebagian besar menunggu fungsi lain dalam proyek. Makin pekat warnanya, makin lambat baris itu sendiri. Tanda mengikuti suntingan Anda, baris yang Anda ubah kehilangan tandanya, dan <b>Show Slow Lines in Editor</b> menyembunyikannya.</li>
-<li><b>Grafik api:</b> tiap bilah adalah sebuah fungsi, di bawah fungsi yang memanggilnya, dan selebar waktunya. Bilah oranye adalah kode Anda, makin pekat makin banyak waktu di fungsi itu sendiri; yang abu-abu adalah pustaka. Klik bilah untuk memberinya seluruh ruang, klik ganda untuk menuju sumbernya, dan cari untuk membingkai yang cocok. <b>My code</b> menyembunyikan apa yang dilakukan runtime atau test runner sebelum kode Anda tercapai.</li>
-<li><b>Slow Lines</b> dan <b>Slow Functions</b> mendaftar waktu yang sama. Klik kepala kolom untuk mengurutkan, dan sebuah baris untuk menuju ke sana.</li>
+<li><b>Di editor:</b> <code>38% · 1.2 s</code> adalah bagian waktu yang dihabiskan pada baris itu, beserta pustaka yang dipanggilnya. <code>100% · 3.1 s in calls</code> adalah baris yang sebagian besar menunggu fungsi lain dalam proyek. Makin pekat warnanya, makin lambat baris itu sendiri. Tanda mengikuti suntingan Anda, baris yang Anda ubah kehilangan tandanya, dan <b>Tampilkan Baris Lambat di Editor</b> menyembunyikannya.</li>
+<li><b>Grafik api:</b> tiap bilah adalah sebuah fungsi, di bawah fungsi yang memanggilnya, dan selebar waktunya. Bilah oranye adalah kode Anda, makin pekat makin banyak waktu di fungsi itu sendiri; yang abu-abu adalah pustaka. Klik bilah untuk memberinya seluruh ruang, klik ganda untuk menuju sumbernya, dan cari untuk membingkai yang cocok. <b>Kode saya</b> menyembunyikan apa yang dilakukan runtime atau test runner sebelum kode Anda tercapai.</li>
+<li><b>Baris Lambat</b> dan <b>Fungsi Lambat</b> mendaftar waktu yang sama. Klik kepala kolom untuk mengurutkan, dan sebuah baris untuk menuju ke sana.</li>
 </ul>
 <p>Waktunya perkiraan dari banyak pengamatan terhadap program, jadi apa yang hanya berjalan beberapa milidetik mungkin tidak muncul. Untuk Python dan Ruby waktunya mencakup menunggu, misalnya disk, jaringan, atau <code>sleep</code>; untuk yang lain hanya komputasi yang dihitung. Panel menyebutkan yang mana.</p>
 <p>Rust, C, dan C++ jauh lebih lambat tanpa optimasi, dan baris yang lambat bisa jadi berbeda: rekam <code>cargo run --release</code> untuk apa yang didapat pengguna Anda. NotepadEX meminta Cargo menyimpan nomor baris di build release. Untuk build C dan C++ Anda sendiri, tambahkan <code>-g</code>.</p>
@@ -42,7 +42,7 @@ description: Rekam program atau tes di NotepadEX, lihat baris lambat di editor d
 <li>Program .NET dan PHP tidak bisa direkam.</li>
 <li>Program dan tes di server, di container, dan di WSL belum bisa direkam.</li>
 <li>Python hanya membiarkan profiler melihat di titik tertentu, jadi waktu sebuah perulangan bisa ditampilkan pada satu barisnya, bukan tiap baris. Waktu fungsi benar.</li>
-<li>Yang berjalan dalam <b>Restricted Mode</b>, seperti kode di folder yang belum Anda percayai, tidak bisa direkam. Bila Anda memercayai proyeknya, izinkan di <b>Jalankan &gt; Restricted Mode</b>.</li>
+<li>Yang berjalan dalam <b>Mode Terbatas</b>, seperti kode di folder yang belum Anda percayai, tidak bisa direkam. Bila Anda memercayai proyeknya, izinkan di <b>Jalankan &gt; Mode Terbatas</b>.</li>
 <li>Untuk JavaScript, sebuah baris hanya punya waktunya sendiri, karena V8 tidak memberi tahu di baris mana panggilan dilakukan.</li>
 <li>Gradle berjalan tanpa daemon-nya saat direkam, sehingga lebih lama dimulai.</li>
 <li>Aplikasi web tidak punya profiler, karena tidak bisa menjalankan program.</li>

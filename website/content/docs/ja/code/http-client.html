@@ -17,7 +17,7 @@ Content-Type: application/json
 ### The items, with the token of the response above
 GET {{host}}/items?page={{page}}
 Authorization: Bearer {{login.response.body.$.token}}</code></pre>
-<p>余白部の ▶ をクリックするか、リクエスト内にキャレットを置いて <kbd>Ctrl+Shift+Enter</kbd> を押します。ほかの操作は <b>実行 &gt; HTTP Client</b> にあります。<b>New HTTP Request</b> は、出発点となる例を開きます。</p>
+<p>余白部の ▶ をクリックするか、リクエスト内にキャレットを置いて <kbd>Ctrl+Shift+Enter</kbd> を押します。ほかの操作は <b>実行 &gt; HTTPクライアント</b> にあります。<b>新しいHTTPリクエスト</b> は、出発点となる例を開きます。</p>
 
 <h2>リクエスト</h2>
 <ul>
@@ -51,7 +51,7 @@ WEBSOCKET ws://localhost:3000/chat
 {"join": "room"}
 === wait-for-server
 {"say": "Hello"}</code></pre>
-<p><code>===</code> だけの行はメッセージの区切りで、<code>=== wait-for-server</code> は次を送る前に応答を待ちます。双方のメッセージは届き次第パネルに表示されます。接続は開いたままなので、下の欄にさらにメッセージを入力して <kbd>Ctrl+Enter</kbd> で送り、終わったら <b>Disconnect</b> を押します。<b>Send All Requests in File</b> は最後のメッセージの後に接続を閉じます。</p>
+<p><code>===</code> だけの行はメッセージの区切りで、<code>=== wait-for-server</code> は次を送る前に応答を待ちます。双方のメッセージは届き次第パネルに表示されます。接続は開いたままなので、下の欄にさらにメッセージを入力して <kbd>Ctrl+Enter</kbd> で送り、終わったら <b>切断</b> を押します。<b>ファイル内のすべてのリクエストを送信</b> は最後のメッセージの後に接続を閉じます。</p>
 
 <h2 id="grpc">gRPC</h2>
 <pre><code>### One item
@@ -74,13 +74,13 @@ Content-Type: application/json
   });
   client.global.set("token", response.body.token);
 %}</code></pre>
-<p>パネルの <b>Tests</b> ページには、合格したテスト、スクリプトのログ出力、設定した変数が表示されます。合格数はリクエストの行の後にも表示されます。</p>
+<p>パネルの <b>テスト</b> ページには、合格したテスト、スクリプトのログ出力、設定した変数が表示されます。合格数はリクエストの行の後にも表示されます。</p>
 <table>
 <thead><tr><th>スクリプト内</th><th>動作</th></tr></thead>
 <tbody>
 <tr><td><code>client.test(name, function)</code></td><td>テスト。関数が例外を投げると失敗する</td></tr>
 <tr><td><code>client.assert(condition, message)</code></td><td>条件が false の場合は例外を投げる</td></tr>
-<tr><td><code>client.log(...)</code></td><td><b>Tests</b> ページに書き出す</td></tr>
+<tr><td><code>client.log(...)</code></td><td><b>テスト</b> ページに書き出す</td></tr>
 <tr><td><code>client.global.set(name, value)</code></td><td>以後のすべてのリクエストで使う変数を、NotepadEX を閉じるまで設定する</td></tr>
 <tr><td><code>request.variables.set(name, value)</code></td><td>このリクエストだけの変数を設定する</td></tr>
 <tr><td><code>response.status</code>, <code>response.body</code></td><td>応答。本文が JSON の場合はオブジェクトになる</td></tr>
@@ -116,13 +116,13 @@ Content-Type: application/json
 <div class="callout"><p>秘密情報は、同じ形式の <code>http-client.private.env.json</code> に書きます。その値がほかより優先されます。このファイルは git に含めないでください。</p></div>
 
 <h2>レスポンス</h2>
-<p>パネルには、ステータス、時間、サイズと、色分けされた本文または画像が表示されます。JSON と XML はインデントされ、<b>Raw</b> は受信したまま表示します。<b>Headers</b> にはリダイレクトも含まれ、<b>Request</b> は送信内容を表示し、<b>保存…</b> は本文をファイルに書き出します。</p>
-<p><b>History</b> には直近 200 件のリクエストがあります。再起動をまたいで残るのは、時刻、アドレス、ファイル、結果だけで、ヘッダー、本文、秘密情報は保存されません。</p>
+<p>パネルには、ステータス、時間、サイズと、色分けされた本文または画像が表示されます。JSON と XML はインデントされ、<b>未加工</b> は受信したまま表示します。<b>ヘッダー</b> にはリダイレクトも含まれ、<b>リクエスト</b> は送信内容を表示し、<b>保存…</b> は本文をファイルに書き出します。</p>
+<p><b>履歴</b> には直近 200 件のリクエストがあります。再起動をまたいで残るのは、時刻、アドレス、ファイル、結果だけで、ヘッダー、本文、秘密情報は保存されません。</p>
 
 <h2>cURL</h2>
 <ul>
-<li><b>Copy Request as cURL</b> は、キャレット位置のリクエストを、変数の値（秘密情報を含む）を入れてシェル用にコピーします。</li>
-<li><b>Paste cURL as HTTP Request</b> は、ブラウザーの <b>Copy as cURL</b> などで取得した、クリップボード内のコマンドをリクエストに変換します。</li>
+<li><b>リクエストをcURLとしてコピー</b> は、キャレット位置のリクエストを、変数の値（秘密情報を含む）を入れてシェル用にコピーします。</li>
+<li><b>cURLをHTTPリクエストとして貼り付け</b> は、ブラウザーの <b>Copy as cURL</b> などで取得した、クリップボード内のコマンドをリクエストに変換します。</li>
 </ul>
 
 <h2>制限</h2>

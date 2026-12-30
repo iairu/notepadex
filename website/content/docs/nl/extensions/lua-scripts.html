@@ -9,21 +9,21 @@ description: Schrijf Lua-scripts die documenten bewerken, menuopdrachten uitvoer
 
 <h2>Een script schrijven en uitvoeren</h2>
 <ol class="steps" data-howto="Een Lua-script schrijven in NotepadEX">
-<li>Kies <b>Plugins &gt; Lua Scripts &gt; New Script...</b> en geef het een naam. Het opent met een klein script dat de geselecteerde tekst in hoofdletters zet.</li>
-<li>Wijzig het en kies <b>Run Current Document as Script</b> in hetzelfde menu om het te proberen. Elk geopend document kan zo worden uitgevoerd, opgeslagen of niet.</li>
-<li>Sla het op. Het staat nu in <b>Plugins &gt; Lua Scripts</b> en in het <a href="/docs/customize/title-bar-and-palette/">opdrachtenpalet</a> (<kbd>Ctrl+Shift+P</kbd>).</li>
+<li>Kies <b>Plugins &gt; Lua-scripts &gt; Nieuw script...</b> en geef het een naam. Het opent met een klein script dat de geselecteerde tekst in hoofdletters zet.</li>
+<li>Wijzig het en kies <b>Huidig document als script uitvoeren</b> in hetzelfde menu om het te proberen. Elk geopend document kan zo worden uitgevoerd, opgeslagen of niet.</li>
+<li>Sla het op. Het staat nu in <b>Plugins &gt; Lua-scripts</b> en in het <a href="/docs/customize/title-bar-and-palette/">opdrachtenpalet</a> (<kbd>Ctrl+Shift+P</kbd>).</li>
 </ol>
-<p>Alles wat een script in een document wijzigt, is één stap: <kbd>Ctrl+Z</kbd> neemt het allemaal terug. <b>Add Example Scripts</b> zet een paar leerzame scripts in het menu.</p>
-<p>Scripts zijn <code>.lua</code>-bestanden in de map <code>scripts</code> van de instellingenmap; <b>Open Scripts Folder</b> opent die. Een map erin wordt een submenu. Bestanden in <code>scripts/lib</code> worden niet getoond: dat zijn modules die scripts laden met <code>require</code>.</p>
+<p>Alles wat een script in een document wijzigt, is één stap: <kbd>Ctrl+Z</kbd> neemt het allemaal terug. <b>Voorbeeldscripts toevoegen</b> zet een paar leerzame scripts in het menu.</p>
+<p>Scripts zijn <code>.lua</code>-bestanden in de map <code>scripts</code> van de instellingenmap; <b>Map met scripts openen</b> opent die. Een map erin wordt een submenu. Bestanden in <code>scripts/lib</code> worden niet getoond: dat zijn modules die scripts laden met <code>require</code>.</p>
 
 <h2>Een script aan een sneltoets koppelen</h2>
-<p>Kies <b>Plugins &gt; Lua Scripts &gt; Modify Shortcut...</b>, of het tabblad <b>Plugin-opdrachten</b> van <b>Instellingen &gt; Sneltoetsen</b>, en dubbelklik op het script. Lees meer in <a href="/docs/customize/keyboard-shortcuts/">Sneltoetsen</a>.</p>
+<p>Kies <b>Plugins &gt; Lua-scripts &gt; Sneltoets wijzigen...</b>, of het tabblad <b>Plugin-opdrachten</b> van <b>Instellingen &gt; Sneltoetsen</b>, en dubbelklik op het script. Lees meer in <a href="/docs/customize/keyboard-shortcuts/">Sneltoetsen</a>.</p>
 
 <h2>De scriptconsole</h2>
-<p><b>Plugins &gt; Lua Scripts &gt; Show Script Console</b> toont wat scripts met <code>print</code> schrijven, en hun fouten: klik op een fout om naar de regel te gaan. Typ Lua in de regel onderaan en druk op <kbd>Enter</kbd> om het uit te voeren; de waarde van een expressie wordt afgedrukt, en <kbd>Up</kbd> haalt eerder getypte regels terug. <b>Stop</b> beëindigt een script dat te lang duurt.</p>
+<p><b>Plugins &gt; Lua-scripts &gt; Scriptconsole tonen</b> toont wat scripts met <code>print</code> schrijven, en hun fouten: klik op een fout om naar de regel te gaan. Typ Lua in de regel onderaan en druk op <kbd>Enter</kbd> om het uit te voeren; de waarde van een expressie wordt afgedrukt, en <kbd>Up</kbd> haalt eerder getypte regels terug. <b>Stoppen</b> beëindigt een script dat te lang duurt.</p>
 
 <h2>Een macro in een script veranderen</h2>
-<p><b>Macro &gt; Convert Macro to Script</b> toont de opgenomen macro en de opgeslagen macro's, en opent de gekozen als script. De stappen worden regels zoals deze, om naar wens te wijzigen:</p>
+<p><b>Macro &gt; Macro converteren naar script</b> toont de opgenomen macro en de opgeslagen macro's, en opent de gekozen als script. De stappen worden regels zoals deze, om naar wens te wijzigen:</p>
 <pre><code>local function macro()
   editor:type("- ")
   editor:key("Down")
@@ -33,13 +33,13 @@ end
 npp.until_end(macro)</code></pre>
 
 <h2>Op gebeurtenissen reageren</h2>
-<p>Het script <code>startup.lua</code> draait als NotepadEX start: kies <b>Edit Startup Script</b> om het te maken. Het is de plek voor functies die draaien als er iets gebeurt. Dit voorbeeld verwijdert de spaties aan het eind van regels elke keer dat een Python-bestand wordt opgeslagen:</p>
+<p>Het script <code>startup.lua</code> draait als NotepadEX start: kies <b>Opstartscript bewerken</b> om het te maken. Het is de plek voor functies die draaien als er iets gebeurt. Dit voorbeeld verwijdert de spaties aan het eind van regels elke keer dat een Python-bestand wordt opgeslagen:</p>
 <pre><code>npp.on("beforesave", function(doc)
   if doc:name():match("%.py$") then
     doc:replace("[ \\t]+$", "", { regex = true })
   end
 end)</code></pre>
-<p>Functies blijven geregistreerd nadat het script is beëindigd. Het script opnieuw uitvoeren vervangt ze, <b>Remove Event Handlers and Timers</b> verwijdert ze allemaal, en een functie die mislukt wordt verwijderd en haar fout verschijnt in de console. NotepadEX starten met <code>-noPlugin</code> slaat <code>startup.lua</code> over.</p>
+<p>Functies blijven geregistreerd nadat het script is beëindigd. Het script opnieuw uitvoeren vervangt ze, <b>Gebeurtenis-handlers en timers verwijderen</b> verwijdert ze allemaal, en een functie die mislukt wordt verwijderd en haar fout verschijnt in de console. NotepadEX starten met <code>-noPlugin</code> slaat <code>startup.lua</code> over.</p>
 <table>
 <thead><tr><th>Gebeurtenis</th><th>Wanneer</th><th>De functie krijgt</th></tr></thead>
 <tbody>

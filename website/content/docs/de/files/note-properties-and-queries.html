@@ -7,7 +7,7 @@ description: Front Matter von Markdown-Notizen in NotepadEX als Felder bearbeite
 <figure><img src="/docs-img/note-queries.webp" alt="Eine Leselisten-Notiz im Editor und ihre Vorschau mit einer nach Status gruppierten Büchertabelle"><figcaption>Eine Abfrage in einer Notiz und die Tabelle, die sie in der Markdown-Vorschau zeigt.</figcaption></figure>
 
 <h2 id="properties">Eigenschaften als Felder bearbeiten</h2>
-<p>Wählen Sie <b>Ansicht &gt; Properties</b>. Das Fenster zeigt das Front Matter der aktuellen Notiz, den Block zwischen zwei <code>---</code>-Zeilen am Anfang:</p>
+<p>Wählen Sie <b>Ansicht &gt; Eigenschaften</b>. Das Fenster zeigt das Front Matter der aktuellen Notiz, den Block zwischen zwei <code>---</code>-Zeilen am Anfang:</p>
 <pre><code>---
 status: reading
 due: 2026-12-28
@@ -15,14 +15,14 @@ tags: [book, classic]
 author: "[[Jane Austen]]"
 ---</code></pre>
 <ul>
-<li>Tippen Sie unter <b>Add property</b> einen Namen oder wählen Sie einen, den andere Notizen verwenden. Eine Notiz ohne Front Matter bekommt eines.</li>
+<li>Tippen Sie unter <b>Eigenschaft hinzufügen</b> einen Namen oder wählen Sie einen, den andere Notizen verwenden. Eine Notiz ohne Front Matter bekommt eines.</li>
 <li>Die Schaltfläche vor einer Eigenschaft ändert ihre Art (Text, Liste, Zahl, Kontrollkästchen, Datum, Datum und Uhrzeit), verschiebt oder entfernt sie.</li>
 <li>Der Pfeil neben einem Feld bietet die Werte anderer Notizen an oder einen Kalender für ein Datum.</li>
 <li>Jede Änderung ist ein Rückgängig-Schritt, und nur die Zeilen dieser Eigenschaft ändern sich. Verschachteltes YAML wird angezeigt, aber nur im Text bearbeitet.</li>
 </ul>
 
 <h2 id="queries">Notizen mit einer Abfrage zeigen</h2>
-<p>Setzen Sie einen <code>dataview</code>-Block in eine Markdown-Notiz, oder führen Sie <b>Notes: Insert Query</b> aus der <a href="/docs/customize/title-bar-and-palette/">Befehlspalette</a> aus, und öffnen Sie <b>Ansicht &gt; Markdown Preview</b>:</p>
+<p>Setzen Sie einen <code>dataview</code>-Block in eine Markdown-Notiz, oder führen Sie <b>Notizen: Abfrage einfügen</b> aus der <a href="/docs/customize/title-bar-and-palette/">Befehlspalette</a> aus, und öffnen Sie <b>Ansicht &gt; Markdown-Vorschau</b>:</p>
 <pre><code>```dataview
 TABLE author, pages, due AS "Due"
 FROM #book AND "Books"

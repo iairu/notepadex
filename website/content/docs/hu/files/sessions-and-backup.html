@@ -32,12 +32,12 @@ description: Hogyan nyitja meg újra a NotepadEX a fájljait, őrzi meg a mentet
 <p>Ha kikapcsolja a pillanatfelvételt, a NotepadEX ismét klasszikus szerkesztőként viselkedik: bezáráskor minden mentetlen dokumentumra rákérdez.</p>
 
 <h2 id="automatic-saving">Automatikus mentés</h2>
-<p>A pillanatkép megőrzi a módosításait, de a fájljai változatlanok maradnak, amíg nem menti őket. Ha azt szeretné, hogy a NotepadEX a fájlokat is mentse, asztali gépen nyissa meg a(z) <b>Fájl &gt; Automatic Saving...</b> pontot. Ki van kapcsolva, amíg ott be nem kapcsolja.</p>
+<p>A pillanatkép megőrzi a módosításait, de a fájljai változatlanok maradnak, amíg nem menti őket. Ha azt szeretné, hogy a NotepadEX a fájlokat is mentse, asztali gépen nyissa meg a(z) <b>Fájl &gt; Automatikus mentés...</b> pontot. Ki van kapcsolva, amíg ott be nem kapcsolja.</p>
 <ul>
-<li>A(z) <b>Save files automatically in all folders</b> minden fájlra bekapcsolja, kivéve a saját választással rendelkező mappákat.</li>
-<li>A(z) <b>After a pause of</b> akkor ment, ha ennyi ideig nem gépelt (alapból 1 másodperc).</li>
-<li>A(z) <b>When I switch to another tab or program</b> az elhagyott dokumentumot menti, vagy mindet, ha másik programra vált. Bármelyik választásnál a lap bezárása kérdés nélkül menti.</li>
-<li>A(z) <b>Folders</b> saját választással rendelkezhetnek: <b>Saves itself</b> vagy <b>Saved by hand</b>. A mappában mindenre érvényes, és a legközelebbi mappa nyer.</li>
+<li>A(z) <b>Fájlok automatikus mentése minden mappában</b> minden fájlra bekapcsolja, kivéve a saját választással rendelkező mappákat.</li>
+<li>A(z) <b>Ennyi szünet után</b> akkor ment, ha ennyi ideig nem gépelt (alapból 1 másodperc).</li>
+<li>A(z) <b>Amikor másik fülre vagy programra váltok</b> az elhagyott dokumentumot menti, vagy mindet, ha másik programra vált. Bármelyik választásnál a lap bezárása kérdés nélkül menti.</li>
+<li>A(z) <b>Mappák</b> saját választással rendelkezhetnek: <b>Magától mentődik</b> vagy <b>Kézzel mentve</b>. A mappában mindenre érvényes, és a legközelebbi mappa nyer.</li>
 </ul>
 <p>Amit érdemes tudni róla:</p>
 <ul>
@@ -58,16 +58,16 @@ description: Hogyan nyitja meg újra a NotepadEX a fájljait, őrzi meg a mentet
 <li>A másokkal közösen szerkesztett dokumentumok visszavonási lépések nélkül indulnak.</li>
 <li>A lap bezárása elfelejti a visszavonási lépéseit.</li>
 </ul>
-<p>Kikapcsolásához törölje a(z) <b>Gépház &gt; Biztonsági mentések &gt; Keep the undo history of open documents after a restart, encrypted</b> jelölését. A megtartottak törlődnek.</p>
+<p>Kikapcsolásához törölje a(z) <b>Gépház &gt; Biztonsági mentések &gt; A megnyitott dokumentumok visszavonási előzményeinek megőrzése újraindítás után, titkosítva</b> jelölését. A megtartottak törlődnek.</p>
 
 <h2 id="closed-without-saving">Mentés nélkül bezárt dokumentumok</h2>
 <p>Ha bezár egy dokumentumot, és a mentésre vonatkozó kérdésre a(z) <b>Nem</b> választ adja, 7 napig még visszakaphatja a szöveget:</p>
 <ul>
 <li>A(z) <b>Fájl &gt; A legutóbb bezárt fájl visszaállítása</b> (<kbd>Ctrl+Shift+T</kbd>) visszahozza az utoljára bezártat, a nem mentett módosításokkal.</li>
-<li>A(z) <b>Fájl &gt; Closed Without Saving</b> felsorolja ezeket a dokumentumokat a bezárás idejével. A végén lévő <b>Delete All</b> véglegesen törli őket.</li>
+<li>A(z) <b>Fájl &gt; Mentés nélkül bezárva</b> felsorolja ezeket a dokumentumokat a bezárás idejével. A végén lévő <b>Az összes törlése</b> véglegesen törli őket.</li>
 </ul>
 <p>A szöveg és a nevek titkosítva maradnak ezen a gépen. Ahol a NotepadEX nem tudja titkosítani őket, például kulcstartó és <a href="#master-password">mesterjelszó</a> nélküli Linuxon, semmi nem kerül lemezre, és a dokumentumok csak az ablak bezárásáig hozhatók vissza. A webalkalmazásban az oldal elhagyásáig. A <a href="/docs/files/password-protected-files/">jelszóval védett dokumentumok</a> és a betölthetetlenül nagy fájlok nem maradnak meg.</p>
-<p>Kikapcsolásához törölje a(z) <b>Gépház &gt; Biztonsági mentések &gt; Keep documents closed without saving for 7 days, encrypted</b> jelölését. A korábban megtartott dokumentumok az idejük lejártáig vagy a törlésükig maradnak.</p>
+<p>Kikapcsolásához törölje a(z) <b>Gépház &gt; Biztonsági mentések &gt; A mentés nélkül bezárt dokumentumok megőrzése 7 napig, titkosítva</b> jelölését. A korábban megtartott dokumentumok az idejük lejártáig vagy a törlésükig maradnak.</p>
 
 <h2 id="encryption">A mentetlen szöveg titkosított</h2>
 <p>Asztali gépen a pillanatkép szövege titkosított. A kulcs a Windows Hitelesítőadat-kezelőben, a macOS Kulcskarikában vagy a linuxos kulcstartóban van. A gép más felhasználói, a biztonsági mentések és a fájljait átnéző programok semmi olvashatót nem látnak. Az Ön fiókja alatt futó program továbbra is lekérheti a kulcsot, ahogy a NotepadEX is teszi.</p>
@@ -81,14 +81,14 @@ description: Hogyan nyitja meg újra a NotepadEX a fájljait, őrzi meg a mentet
 <p>A titkosított szöveg csak azon a gépen nyílik meg, amely tárolta. Ha új gépre viszi, vagy a rendszer újratelepítésekor meg szeretné tartani, <a href="#move">készítsen biztonsági mentést</a>.</p>
 
 <h2 id="move">Átköltözés új gépre</h2>
-<p>A(z) <b>Beállítások &gt; Back Up NotepadEX...</b> mindent, amit a NotepadEX Önnek megőriz, egy választott jelszóval titkosított fájlba ír. Ön dönti el, mi kerüljön bele:</p>
+<p>A(z) <b>Beállítások &gt; A NotepadEX biztonsági mentése...</b> mindent, amit a NotepadEX Önnek megőriz, egy választott jelszóval titkosított fájlba ír. Ön dönti el, mi kerüljön bele:</p>
 <ul>
 <li><b>Beállítások:</b> beállítások, billentyűparancsok, makrók, témák, nyelvek, profilok, szkriptek, ügynökcsevegések és csatornák.</li>
 <li><b>Munkamenetek, mentetlen szöveg és jegyzetek:</b> az ablakai és lapjai, a soha nem mentett szöveg és a beállítások mappájában lévő jegyzetek.</li>
-<li><b>Plugins and extensions</b>, a beállításaikkal.</li>
-<li><b>Passwords and API keys</b> MI-modellekhez, adatbázisokhoz, GitHubhoz, GitLabhez, Jupyterhez és MCP-szerverekhez.</li>
+<li><b>Bővítmények és kiterjesztések</b>, a beállításaikkal.</li>
+<li><b>Jelszavak és API-kulcsok</b> MI-modellekhez, adatbázisokhoz, GitHubhoz, GitLabhez, Jupyterhez és MCP-szerverekhez.</li>
 </ul>
-<p>Az új gépen telepítse a NotepadEX-et, válassza a(z) <b>Beállítások &gt; Restore a Backup...</b> parancsot, és indítsa újra. A munkamenetek a meglévőkhöz adódnak. A beállítások lecserélődnek, a régiek a beállítások mappájának <code>before-restore</code> mappájában maradnak.</p>
+<p>Az új gépen telepítse a NotepadEX-et, válassza a(z) <b>Beállítások &gt; Biztonsági mentés visszaállítása...</b> parancsot, és indítsa újra. A munkamenetek a meglévőkhöz adódnak. A beállítások lecserélődnek, a régiek a beállítások mappájának <code>before-restore</code> mappájában maradnak.</p>
 <ul>
 <li>A saját fájljai nincsenek a biztonsági mentésben, csak hogy melyek vannak nyitva. Az újraindítás előtt másolja át őket maga a saját mappája ugyanazon helyére.</li>
 <li>A jelszó nélkül senki nem tudja megnyitni a biztonsági mentést.</li>
@@ -98,9 +98,9 @@ description: Hogyan nyitja meg újra a NotepadEX a fájljait, őrzi meg a mentet
 <p>A webalkalmazásnak nincs biztonsági mentése.</p>
 
 <h2 id="automatic-backups">Automatikus biztonsági mentések</h2>
-<p>A(z) <b>Beállítások &gt; Automatic Backups...</b> naponta vagy hetente készít ilyen mentést a háttérben:</p>
+<p>A(z) <b>Beállítások &gt; Automatikus biztonsági mentések...</b> naponta vagy hetente készít ilyen mentést a háttérben:</p>
 <ol>
-<li>Válassza a(z) <b>Every day</b> vagy <b>Every week</b> lehetőséget és egy mappát. A legjobb egy másik meghajtón lévő vagy a felhővel szinkronizált.</li>
+<li>Válassza a(z) <b>Naponta</b> vagy <b>Hetente</b> lehetőséget és egy mappát. A legjobb egy másik meghajtón lévő vagy a felhővel szinkronizált.</li>
 <li>Adja meg, hány mentést tartson meg. A régebbiek törlődnek, de csak azok, amelyek így készültek.</li>
 <li>Írja be kétszer a jelszót, és nyomja meg a(z) <b>Mentés</b> gombot. Az első mentés azonnal elkészül.</li>
 </ol>
@@ -109,16 +109,16 @@ description: Hogyan nyitja meg újra a NotepadEX a fájljait, őrzi meg a mentet
 <h2 id="master-password">Mesterjelszó</h2>
 <p>Mesterjelszóval a NotepadEX bármely gépen titkosítja, amit megőriz Önnek, kulcstartó nélküli Linuxon és a pendrive-on hordozott hordozható beállításmappában (<code>-settingsDir</code>) is. Kiterjed a mentetlen szövegre, a mentés nélkül bezárt dokumentumokra, az API-kulcsokra és a beállításokban mentett többi jelszóra.</p>
 <ol>
-<li>Nyissa meg a(z) <b>Gépház &gt; Biztonsági mentések</b> pontot, és nyomja meg a(z) <b>Master Password...</b> gombot</li>
-<li>Írja be kétszer a jelszót, és nyomja meg a(z) <b>Set Password</b> gombot. A titkosítatlanul tárolt adatok most titkosítódnak.</li>
+<li>Nyissa meg a(z) <b>Gépház &gt; Biztonsági mentések</b> pontot, és nyomja meg a(z) <b>Mesterjelszó...</b> gombot</li>
+<li>Írja be kétszer a jelszót, és nyomja meg a(z) <b>Jelszó beállítása</b> gombot. A titkosítatlanul tárolt adatok most titkosítódnak.</li>
 </ol>
-<p>Ettől kezdve a NotepadEX induláskor kéri a jelszót. A(z) <b>Continue Without It</b> az előző munkamenet nélkül nyitja meg a NotepadEX-et, és a mentetlen szöveg nem tárolódik, amíg egy későbbi indításkor be nem írja a jelszót. A Gépházban ugyanez a gomb módosítja vagy eltávolítja a jelszót.</p>
+<p>Ettől kezdve a NotepadEX induláskor kéri a jelszót. A(z) <b>Folytatás nélküle</b> az előző munkamenet nélkül nyitja meg a NotepadEX-et, és a mentetlen szöveg nem tárolódik, amíg egy későbbi indításkor be nem írja a jelszót. A Gépházban ugyanez a gomb módosítja vagy eltávolítja a jelszót.</p>
 <p><b>Az elfelejtett jelszót senki nem tudja visszaszerezni.</b> A(z) <b>Forgot the password?</b> lehetővé teszi az újrakezdést: a fájljait nem érinti, de a jelszóval titkosított mentetlen szöveg és jelszavak többé nem nyithatók meg.</p>
 <p>A webalkalmazásnak nincs mesterjelszava.</p>
 
 <h2 id="lock">A NotepadEX zárolása, ha nincs ott</h2>
-<p>Mesterjelszóval a NotepadEX 10 perc billentyűzet- és egérhasználat nélkül zárol, vagy azonnal a(z) <b>Fájl &gt; Lock NotepadEX</b> (<kbd>Ctrl+Shift+F12</kbd>) paranccsal. A jelszó megadásáig elrejti a fájljait, azok nevét és minden ablakát. A NotepadEX összes ablaka együtt zárol és old fel.</p>
-<p>Az idő módosításához vagy a kikapcsoláshoz nyissa meg a(z) <b>Gépház &gt; Biztonsági mentések &gt; Master Password...</b> pontot. Ha még nincs mesterjelszava, a(z) <b>Lock NotepadEX</b> megkéri, hogy állítson be.</p>
+<p>Mesterjelszóval a NotepadEX 10 perc billentyűzet- és egérhasználat nélkül zárol, vagy azonnal a(z) <b>Fájl &gt; NotepadEX zárolása</b> (<kbd>Ctrl+Shift+F12</kbd>) paranccsal. A jelszó megadásáig elrejti a fájljait, azok nevét és minden ablakát. A NotepadEX összes ablaka együtt zárol és old fel.</p>
+<p>Az idő módosításához vagy a kikapcsoláshoz nyissa meg a(z) <b>Gépház &gt; Biztonsági mentések &gt; Mesterjelszó...</b> pontot. Ha még nincs mesterjelszava, a(z) <b>NotepadEX zárolása</b> megkéri, hogy állítson be.</p>
 <p>Amit begépelt, nem vész el, és a zár mögött tovább folyik a munka: MI-ügynökök, feladatok, szinkronizálás és megosztott dokumentumok. Zárolás közben:</p>
 <ul>
 <li>A <a href="/docs/notes/daily-notes-and-templates/#quick-note">Gyorsjegyzet</a> nem nyílik meg. Amit beleírt, feloldás után ott van.</li>

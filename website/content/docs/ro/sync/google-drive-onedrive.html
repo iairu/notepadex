@@ -9,8 +9,8 @@ description: Ține documentele deschise în NotepadEX în Google Drive sau OneDr
 
 <h2 id="turn-on">Leagă Google Drive sau OneDrive</h2>
 <ol class="steps" data-howto="Sincronizează NotepadEX cu Google Drive sau OneDrive">
-<li>Alege <b>Setări &gt; Cloud Sync...</b>. Dacă e legat un serviciu, dă întâi clic pe <b>Unlink</b>: serviciul poate fi schimbat doar când nimic nu e legat.</li>
-<li>Alege <b>Google Drive</b> sau <b>OneDrive</b> la <b>Service</b>.</li>
+<li>Alege <b>Setări &gt; Sincronizare în cloud...</b>. Dacă e legat un serviciu, dă întâi clic pe <b>Anulează asocierea</b>: serviciul poate fi schimbat doar când nimic nu e legat.</li>
+<li>Alege <b>Google Drive</b> sau <b>OneDrive</b> la <b>Serviciu</b>.</li>
 <li>Dacă fereastra spune că această versiune nu are o aplicație pentru serviciu, înregistrează una proprie cum e descris mai jos.</li>
 <li>Clic pe <b>Link Google Drive...</b> sau <b>Link OneDrive...</b> și permite NotepadEX pe pagina care se deschide în browser.</li>
 <li>Fă la fel pe celelalte dispozitive, cu același cont și aceeași aplicație.</li>
@@ -26,9 +26,9 @@ description: Ține documentele deschise în NotepadEX în Google Drive sau OneDr
 <h2 id="google">Propria aplicație Google</h2>
 <ol class="steps" data-howto="Înregistrează o aplicație Google pentru sincronizarea NotepadEX">
 <li>În <a href="https://console.cloud.google.com/apis/library/drive.googleapis.com" rel="noopener">Google Cloud console</a>, creează un proiect și activează <b>Google Drive API</b>.</li>
-<li>În <a href="https://console.cloud.google.com/auth/overview" rel="noopener">Google Auth Platform</a>, configureaz-o pentru utilizatori <b>External</b>, adaugă permisiunea <code>.../auth/drive.appdata</code> la <b>Data Access</b> și adaugă contul tău Google la <b>Audience &gt; Test users</b>.</li>
+<li>În <a href="https://console.cloud.google.com/auth/overview" rel="noopener">Google Auth Platform</a>, configureaz-o pentru utilizatori <b>Extern</b>, adaugă permisiunea <code>.../auth/drive.appdata</code> la <b>Data Access</b> și adaugă contul tău Google la <b>Audience &gt; Test users</b>.</li>
 <li>La <b>Clients</b>, creează un client. Pentru programul de desktop, alege <b>Desktop app</b>: Google trimite atunci browserul înapoi la <code>http://127.0.0.1:48735/</code> fără vreo setare. Pentru aplicația web, alege <b>Web application</b>, cu <code>https://www.notepadex.com</code> ca origine JavaScript autorizată și <code>https://www.notepadex.com/app/</code> ca URI de redirecționare autorizat.</li>
-<li>Lipește <b>client ID</b> și <b>client secret</b> în <b>Your own Google app</b> și dă clic pe <b>Use this app</b>. (Google le dă clienților de desktop un „secret” pe care nu îl tratează ca atare; NotepadEX îl trimite doar la Google.)</li>
+<li>Lipește <b>client ID</b> și <b>client secret</b> în <b>Propria aplicație Google</b> și dă clic pe <b>Folosește această aplicație</b>. (Google le dă clienților de desktop un „secret” pe care nu îl tratează ca atare; NotepadEX îl trimite doar la Google.)</li>
 </ol>
 
 <h2 id="onedrive">Propria aplicație Microsoft</h2>
@@ -36,7 +36,7 @@ description: Ține documentele deschise în NotepadEX în Google Drive sau OneDr
 <li>Deschide <a href="https://entra.microsoft.com/#view/Microsoft_AAD_RegisteredApps/ApplicationsListBlade" rel="noopener">App registrations</a> în Microsoft Entra și dă clic pe <b>New registration</b>. La tipurile de conturi acceptate, alege <b>Accounts in any organizational directory and personal Microsoft accounts</b>.</li>
 <li>La <b>Authentication</b>, adaugă o platformă: <b>Mobile and desktop applications</b> cu URI-ul de redirecționare <code>http://127.0.0.1:48735/</code> pentru programul de desktop și <b>Single-page application</b> cu <code>https://www.notepadex.com/app/</code> pentru aplicația web.</li>
 <li>La <b>API permissions</b>, adaugă permisiunile delegate Microsoft Graph <code>Files.ReadWrite.AppFolder</code> și <code>offline_access</code>. Nu e necesar un client secret.</li>
-<li>Lipește <b>Application (client) ID</b> în <b>Your own Microsoft app</b> și dă clic pe <b>Use this app</b>.</li>
+<li>Lipește <b>ID aplicație (client)</b> în <b>Propria aplicație Microsoft</b> și dă clic pe <b>Folosește această aplicație</b>.</li>
 </ol>
 <p>Microsoft limitează o legătură făcută în browser la o zi fără folosire: dacă aplicația web nu a fost deschisă mai mult, leagă din nou OneDrive. Programul de desktop rămâne legat.</p>
 

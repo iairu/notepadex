@@ -3,25 +3,25 @@ title: Písma
 seo: Písma, ligatúry a záložné písma
 description: Zvoľte písmo editora v NotepadEX, zapnite ligatúry a funkcie OpenType, nastavte záložné písma pre iné abecedy a zobrazujte emoji farebne.
 -->
-<p><b>Nastavenia &gt; Predvoľby &gt; Fonts</b> nastavuje písmo editora s náhľadom vo svetlom aj tmavom vedľa. Vo webovej aplikácii vyberá písma prehliadač.</p>
+<p><b>Nastavenia &gt; Predvoľby &gt; Písma</b> nastavuje písmo editora s náhľadom vo svetlom aj tmavom vedľa. Vo webovej aplikácii vyberá písma prehliadač.</p>
 <figure><img src="/docs-img/prefs-fonts.webp" alt="Stránka Fonts v Predvoľbách: písmo editora, ligatúry a funkcie OpenType, záložné písma a spôsob vykresľovania textu"><figcaption>Nastavenia &gt; Predvoľby &gt; Fonts.</figcaption></figure>
 
 <h2>Písmo editora</h2>
-<p>Motív má vlastné písmo nastavené v <b>Nastavenia &gt; Nastavenie štýlov</b> ako v Notepad++; pozrite <a href="/docs/customize/dark-mode-and-styles/">Tmavý režim a štýly</a>. Stránka zobrazuje toto písmo, kým tu nezmeníte písmo, veľkosť, tučné, kurzívu alebo podčiarknutie: tým sa zaškrtne <b>Use this font with every theme</b>. Zrušením zaškrtnutia sa vrátite k písmu motívu. Hrúbka, výška riadka a rozostup písmen platia vždy.</p>
+<p>Motív má vlastné písmo nastavené v <b>Nastavenia &gt; Nastavenie štýlov</b> ako v Notepad++; pozrite <a href="/docs/customize/dark-mode-and-styles/">Tmavý režim a štýly</a>. Stránka zobrazuje toto písmo, kým tu nezmeníte písmo, veľkosť, tučné, kurzívu alebo podčiarknutie: tým sa zaškrtne <b>Používať toto písmo s každým motívom</b>. Zrušením zaškrtnutia sa vrátite k písmu motívu. Hrúbka, výška riadka a rozostup písmen platia vždy.</p>
 
 <h2>Výber písma</h2>
-<p>Zoznam ukazuje každé nainštalované písmo jeho vlastnými znakmi. Píšte a hľadajte podľa názvu alebo kliknite na <b>Sans Serif</b>, <b>Serif</b>, <b>Monospace</b> či iný druh a uvidíte len tie. Písmo pod ukazovateľom alebo šípkami sa ukáže pod zoznamom v texte, ktorý môžete zmeniť; vyberie ho Enter alebo kliknutie. Písma nainštalované, kým je NotepadEX otvorený, tam budú pri ďalšom otvorení zoznamu. Ostatné zoznamy písem, napríklad <b>Všeobecné &gt; Dialog Font</b> a v Nastavení štýlov, fungujú rovnako.</p>
+<p>Zoznam ukazuje každé nainštalované písmo jeho vlastnými znakmi. Píšte a hľadajte podľa názvu alebo kliknite na <b>Bezpätkové</b>, <b>Pätkové</b>, <b>S pevnou šírkou</b> či iný druh a uvidíte len tie. Písmo pod ukazovateľom alebo šípkami sa ukáže pod zoznamom v texte, ktorý môžete zmeniť; vyberie ho Enter alebo kliknutie. Písma nainštalované, kým je NotepadEX otvorený, tam budú pri ďalšom otvorení zoznamu. Ostatné zoznamy písem, napríklad <b>Všeobecné &gt; Dialog Font</b> a v Nastavení štýlov, fungujú rovnako.</p>
 
 <h2>Ligatúry a funkcie OpenType</h2>
 <ul>
-<li><b>Draw ligatures</b> spája znaky ako <code>=&gt;</code> a <code>!=</code>, keď ich písmo má, napríklad Fira Code a Cascadia Code. <b>Show the single characters while the caret is on a ligature</b> ligatúru rozloží, kým ju upravujete.</li>
-<li><b>Features</b> prijíma názvy funkcií OpenType, napríklad <code>ss01</code>, <code>zero</code>, <code>cv05=2</code> alebo <code>-calt</code>. O tom, ktoré existujú, rozhoduje písmo.</li>
+<li><b>Draw ligatures</b> spája znaky ako <code>=&gt;</code> a <code>!=</code>, keď ich písmo má, napríklad Fira Code a Cascadia Code. <b>Zobraziť jednotlivé znaky, keď je kurzor na ligatúre</b> ligatúru rozloží, kým ju upravujete.</li>
+<li><b>Funkcie</b> prijíma názvy funkcií OpenType, napríklad <code>ss01</code>, <code>zero</code>, <code>cv05=2</code> alebo <code>-calt</code>. O tom, ktoré existujú, rozhoduje písmo.</li>
 </ul>
 
 <h2>Záložné písma</h2>
-<p>Znaky, ktoré písmu editora chýbajú, sa berú z prvého písma v tomto zozname, ktoré ich má. Názvy oddeľujte čiarkami, napríklad <code>Noto Sans JP, Noto Sans Arabic</code>. <b>Installed</b> vypisuje písma na tomto počítači.</p>
+<p>Znaky, ktoré písmu editora chýbajú, sa berú z prvého písma v tomto zozname, ktoré ich má. Názvy oddeľujte čiarkami, napríklad <code>Noto Sans JP, Noto Sans Arabic</code>. <b>Nainštalované</b> vypisuje písma na tomto počítači.</p>
 
 <h2>Vykresľovanie</h2>
 <p>Emoji možno zobrazovať farebne a text vykresľovať ostrejšie: jeho písmená a stĺpce potom ležia na celých pixeloch obrazovky.</p>
-<p><b>Predvoľby &gt; Úprava 1 &gt; Smooth font</b> určuje, ako sa kreslia okraje písmen editora. <b>Enabled</b> používa odtiene medzi textom a pozadím (vyhladzovanie). <b>Disabled</b> nepoužíva žiadne: každý pixel je zapnutý alebo vypnutý. <b>Default (System)</b> sa riadi nastavením Windowsu a na iných systémoch je to isté ako <b>Enabled</b>. V <code>settings.json</code> je to <code>smooth_font</code>: <code>system</code>, <code>disabled</code> alebo <code>enabled</code>.</p>
+<p><b>Predvoľby &gt; Úprava 1 &gt; Vyhladzovanie písma</b> určuje, ako sa kreslia okraje písmen editora. <b>Zapnuté</b> používa odtiene medzi textom a pozadím (vyhladzovanie). <b>Vypnuté</b> nepoužíva žiadne: každý pixel je zapnutý alebo vypnutý. <b>Predvolené (systém)</b> sa riadi nastavením Windowsu a na iných systémoch je to isté ako <b>Zapnuté</b>. V <code>settings.json</code> je to <code>smooth_font</code>: <code>system</code>, <code>disabled</code> alebo <code>enabled</code>.</p>
 <p>Rovnaké nastavenia sú <code>buffer_font_features</code> a <code>buffer_font_fallbacks</code> v <a href="/docs/customize/settings-json/">settings.json</a>.</p>

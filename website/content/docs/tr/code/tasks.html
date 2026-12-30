@@ -9,17 +9,17 @@ description: NotepadEX'te derleme komutlarını, testleri ve betikleri görev ol
 
 <h2>Bir görevi çalıştırma</h2>
 <ul>
-<li><b>Çalıştır &gt; Run Task</b> ya da komut paletinde <code>!</code>, görevleri en son çalıştırdığınız en başta olacak şekilde listeler. Birini seçip <kbd>Enter</kbd> tuşuna basın.</li>
-<li><b>Çalıştır &gt; Rerun Last Task</b>, sonuncuyu yeniden çalıştırır.</li>
-<li><b>Çalıştır &gt; Stop Task</b>, çalışanı durdurur.</li>
+<li><b>Çalıştır &gt; Görev Çalıştır</b> ya da komut paletinde <code>!</code>, görevleri en son çalıştırdığınız en başta olacak şekilde listeler. Birini seçip <kbd>Enter</kbd> tuşuna basın.</li>
+<li><b>Çalıştır &gt; Son Görevi Yeniden Çalıştır</b>, sonuncuyu yeniden çalıştırır.</li>
+<li><b>Çalıştır &gt; Görevi Durdur</b>, çalışanı durdurur.</li>
 </ul>
 <p>Görevin çıktısı <a href="/docs/code/terminal/">terminal</a> panelinde görünür; çalışırken ▶, başarılı olunca ✓, başarısız olunca ✗ ile işaretlenir. Adının yanındaki <b>(restricted)</b>, güvenmediğiniz bir klasörde olduğu gibi <a href="/docs/files/workspace-and-projects/#restricted-mode">Kısıtlı Modda</a> çalıştığı anlamına gelir.</p>
 
 <h2>Düzenleyicideki hatalar</h2>
-<p>Bir görev dosya ve satır içeren bir hata yazdığında NotepadEX bunun altını o dosyada çizer: hatalar kırmızı, uyarılar sarıdır. İletiyi görmek için işaretçiyi üzerinde bekletin. <b>Eklentiler &gt; Language Server &gt; Show Problems</b>, bunları dil sunucularının bildirdikleriyle birlikte tüm dosyalar için listeler; durum çubuğu da sayılarını gösterir.</p>
+<p>Bir görev dosya ve satır içeren bir hata yazdığında NotepadEX bunun altını o dosyada çizer: hatalar kırmızı, uyarılar sarıdır. İletiyi görmek için işaretçiyi üzerinde bekletin. <b>Eklentiler &gt; Dil Sunucusu &gt; Sorunları Göster</b>, bunları dil sunucularının bildirdikleriyle birlikte tüm dosyalar için listeler; durum çubuğu da sayılarını gösterir.</p>
 <ul>
 <li>Yaygın araçların biçimleri tanınır: cargo, rustc, gcc, clang, MSVC, MSBuild, CMake, make, tsc, ESLint, esbuild, Node, Python, pytest, Ruff, mypy, Go, javac, Maven, Kotlin, PHP ve diğerleri.</li>
-<li>Alt çizgi metinle birlikte kayar. İşaretlediği yeri düzenlediğinizde, görev yeniden çalıştığında ya da <b>Çalıştır &gt; Clear Build Errors</b> ile kaybolur.</li>
+<li>Alt çizgi metinle birlikte kayar. İşaretlediği yeri düzenlediğinizde, görev yeniden çalıştığında ya da <b>Çalıştır &gt; Derleme Hatalarını Temizle</b> ile kaybolur.</li>
 <li>Bir dil sunucusu aynı satırda aynı tür sorunu bildirirse sunucunun iletisi gösterilir.</li>
 </ul>
 
@@ -32,7 +32,7 @@ description: NotepadEX'te derleme komutlarını, testleri ve betikleri görev ol
 </ul>
 
 <h2>Çalıştırılabilirler: kenar boşluğundaki ▶</h2>
-<p>NotepadEX koddaki testleri, <code>main</code> fonksiyonlarını ve <code>package.json</code> betiklerini bulur ve yanlarına, kenar boşluğuna bir ▶ koyar. O tek testi ya da programı çalıştırmak için ona tıklayın ya da <b>Çalıştır &gt; Run Runnable at Caret</b> komutunu kullanın.</p>
+<p>NotepadEX koddaki testleri, <code>main</code> fonksiyonlarını ve <code>package.json</code> betiklerini bulur ve yanlarına, kenar boşluğuna bir ▶ koyar. O tek testi ya da programı çalıştırmak için ona tıklayın ya da <b>Çalıştır &gt; İmleç Konumundaki Çalıştırılabiliri Çalıştır</b> komutunu kullanın.</p>
 <figure><img src="/docs-img/tasks-runnable.webp" alt="main ve iki testin yanında kenar boşluğunda oynat işaretleri olan bir Rust dosyası ve altta tek bir test için cargo test çıktısını gösteren terminal"><figcaption>Bir Rust testini yanındaki ▶ ile çalıştırma.</figcaption></figure>
 
 <h2>Yerleşik görevler</h2>
@@ -78,7 +78,7 @@ description: NotepadEX'te derleme komutlarını, testleri ve betikleri görev ol
 <p>Dil ekleyen bir uzantı, o dil için görevleri Zed biçiminde <code>languages/&lt;name&gt;/tasks.json</code> içinde getirebilir. Uzantı etkin olduğu sürece bu görevler o dildeki belgeler için listelenir.</p>
 
 <h2>Web uygulamasında görevler</h2>
-<p>Web uygulaması JavaScript'i tarayıcıda, arka plandaki bir worker'da çalıştırır. Tek seferlik komut JavaScript olarak çalışır; açık bir belge üzerinde <code>node</code>, <code>deno</code> ya da <code>bun</code> çalıştıran görev o belgeyi çalıştırır. Çıktı kendi sekmesinde görünür ve <b>Çalıştır &gt; Stop Task</b> onu durdurur. Görevler <code>tasks.json</code> adlı açık belgelerden gelir; <b>Çalıştır &gt; Edit Project Tasks</b> bir tane oluşturur.</p>
+<p>Web uygulaması JavaScript'i tarayıcıda, arka plandaki bir worker'da çalıştırır. Tek seferlik komut JavaScript olarak çalışır; açık bir belge üzerinde <code>node</code>, <code>deno</code> ya da <code>bun</code> çalıştıran görev o belgeyi çalıştırır. Çıktı kendi sekmesinde görünür ve <b>Çalıştır &gt; Görevi Durdur</b> onu durdurur. Görevler <code>tasks.json</code> adlı açık belgelerden gelir; <b>Çalıştır &gt; Edit Project Tasks</b> bir tane oluşturur.</p>
 
 <h2>Klasik Çalıştır menüsü</h2>
 <p><b>Çalıştır &gt; Çalıştır</b> (<kbd>F5</kbd>) Notepad++'ınkidir: <code>$(FULL_CURRENT_PATH)</code> gibi değişkenler içeren bir komut yazıp çalıştırın ya da onu Çalıştır menüsünün altında bir ad ve kısayolla <b>Kaydet</b>in. Bu komutlar bir program başlatır ve çıktısını göstermez; görevler gösterir.</p>

@@ -12,16 +12,16 @@ description: Como o NotepadEX lê e grava UTF-8, UTF-8 com BOM, UTF-16 e página
 <li><b>ANSI, UTF-8, UTF-8-BOM, UTF-16 BE BOM, UTF-16 LE BOM</b> e o submenu <b>Conjunto de caracteres</b> <i>leem o arquivo de novo</i> naquela codificação. Use-os quando um arquivo abriu com os caracteres errados, como <code>Ã©</code> em vez de <code>é</code>.</li>
 <li><b>Converter para ANSI, Converter para UTF-8</b> e as outras entradas <b>Converter para</b> <i>mantêm o texto</i> e mudam a codificação em que ele é salvo. Use-as para transformar um arquivo em UTF-8.</li>
 </ul>
-<p>O submenu <b>Character sets</b> lista as páginas de código antigas por região, como Windows-1250 para a Europa Central, Windows-1251 para o cirílico, Shift-JIS para o japonês, GB2312 e Big5 para o chinês, e as páginas de código OEM do DOS. Um arquivo com marca de ordem de bytes (UTF-8-BOM ou UTF-16) já informa em qual codificação está, por isso um conjunto de caracteres não tem efeito sobre ele.</p>
+<p>O submenu <b>Conjuntos de caracteres</b> lista as páginas de código antigas por região, como Windows-1250 para a Europa Central, Windows-1251 para o cirílico, Shift-JIS para o japonês, GB2312 e Big5 para o chinês, e as páginas de código OEM do DOS. Um arquivo com marca de ordem de bytes (UTF-8-BOM ou UTF-16) já informa em qual codificação está, por isso um conjunto de caracteres não tem efeito sobre ele.</p>
 <p>Novos documentos usam a codificação definida em <b>Preferências &gt; Novo documento</b>, UTF-8 por padrão. Na mesma página, <b>Aplicar ao abrir arquivos ANSI</b> trata arquivos sem caracteres especiais como UTF-8.</p>
 <div class="callout"><p>O NotepadEX reconhece com segurança UTF-8, UTF-16 e arquivos com marca de ordem de bytes (BOM). Adivinhar qual página de código antiga um arquivo velho usa é mais difícil; se os caracteres parecerem errados, escolha a certa em <b>Codificação &gt; Conjunto de caracteres</b>.</p></div>
 
 <h2 id="lost-characters">Caracteres que uma codificação não comporta</h2>
 <p>ANSI e os conjuntos de caracteres comportam só alguns caracteres: o Windows-1252 não tem <code>ł</code>, <code>→</code> nem <code>日</code>. Se um documento tem caracteres que a codificação não comporta, o NotepadEX pergunta antes de salvar:</p>
 <ul>
-<li><b>Save as UTF-8</b> muda o documento para UTF-8, que mantém todos os caracteres.</li>
-<li><b>Save Anyway</b> mantém a codificação, e cada um desses caracteres vira <code>?</code> no arquivo. O NotepadEX não pergunta de novo sobre os mesmos caracteres enquanto o documento está aberto.</li>
-<li><b>Show First</b> não salva e seleciona o primeiro desses caracteres.</li>
+<li><b>Salvar como UTF-8</b> muda o documento para UTF-8, que mantém todos os caracteres.</li>
+<li><b>Salvar mesmo assim</b> mantém a codificação, e cada um desses caracteres vira <code>?</code> no arquivo. O NotepadEX não pergunta de novo sobre os mesmos caracteres enquanto o documento está aberto.</li>
+<li><b>Mostrar o primeiro</b> não salva e seleciona o primeiro desses caracteres.</li>
 </ul>
 
 <h2>Quebras de linha</h2>
@@ -48,5 +48,5 @@ description: Como o NotepadEX lê e grava UTF-8, UTF-8 com BOM, UTF-16 e página
 <li><b>Editar e salvar:</b> digite, cole, desfaça e refaça como de costume. Só as suas alterações ficam na memória. Salvar grava um arquivo novo ao lado do antigo e depois toma o lugar dele, então o disco precisa de espaço para os dois.</li>
 <li><b>Monitoramento:</b> <b>Visualizar &gt; Monitorando (tail -f)</b> lê apenas o que foi adicionado ao arquivo.</li>
 </ul>
-<p>A linguagem do arquivo é realçada, um bloco é recolhido com um clique na marca ao lado do número da linha (até 16 MB dele), e macros podem ser gravadas e executadas. Recursos que precisam do texto inteiro, como Fold All, ordenar linhas, vários cursores e comparar, ficam desativados nesta visão. <b>Open in Editor</b> carrega inteiro um arquivo de até 2 GB, com todos os recursos. Para abrir um arquivo menor sob demanda, escolha <b>Huge File: Open on Demand / in Editor</b> na paleta de comandos.</p>
+<p>A linguagem do arquivo é realçada, um bloco é recolhido com um clique na marca ao lado do número da linha (até 16 MB dele), e macros podem ser gravadas e executadas. Recursos que precisam do texto inteiro, como Fold All, ordenar linhas, vários cursores e comparar, ficam desativados nesta visão. <b>Abrir no editor</b> carrega inteiro um arquivo de até 2 GB, com todos os recursos. Para abrir um arquivo menor sob demanda, escolha <b>Arquivo enorme: Abrir sob demanda / no editor</b> na paleta de comandos.</p>
 <div class="callout"><p>O aplicativo web carrega todos os arquivos inteiros.</p></div>

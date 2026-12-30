@@ -32,12 +32,12 @@ description: NotepadEX'in dosyalarınızı nasıl yeniden açtığı ve kaydedil
 <p>Anlık görüntüyü kapatırsanız NotepadEX yeniden klasik bir düzenleyici gibi davranır: kapatırken kaydedilmemiş her belge için sorar.</p>
 
 <h2 id="automatic-saving">Otomatik kaydetme</h2>
-<p>Anlık görüntü değişikliklerinizi tutar ama dosyalarınız siz kaydedene kadar olduğu gibi kalır. NotepadEX'in dosyaları da kaydetmesini isterseniz masaüstünde <b>Dosya &gt; Automatic Saving...</b> açın. Orada açana kadar kapalıdır.</p>
+<p>Anlık görüntü değişikliklerinizi tutar ama dosyalarınız siz kaydedene kadar olduğu gibi kalır. NotepadEX'in dosyaları da kaydetmesini isterseniz masaüstünde <b>Dosya &gt; Otomatik Kaydetme...</b> açın. Orada açana kadar kapalıdır.</p>
 <ul>
-<li><b>Save files automatically in all folders</b>, kendi seçimi olan klasörler dışındaki her dosya için açar.</li>
-<li><b>After a pause of</b> siz o süre boyunca yazmayınca kaydeder (varsayılan 1 saniye).</li>
-<li><b>When I switch to another tab or program</b> ayrıldığınız belgeyi, başka programa geçerseniz hepsini kaydeder. İki seçimde de sekmeyi kapatmak sormadan kaydeder.</li>
-<li><b>Folders</b> kendi seçimine sahip olabilir: <b>Saves itself</b> ya da <b>Saved by hand</b>. Klasördeki her şey için geçerlidir ve en yakın klasör kazanır.</li>
+<li><b>Tüm klasörlerdeki dosyaları otomatik kaydet</b>, kendi seçimi olan klasörler dışındaki her dosya için açar.</li>
+<li><b>Şu kadar duraklamadan sonra</b> siz o süre boyunca yazmayınca kaydeder (varsayılan 1 saniye).</li>
+<li><b>Başka bir sekmeye veya programa geçtiğimde</b> ayrıldığınız belgeyi, başka programa geçerseniz hepsini kaydeder. İki seçimde de sekmeyi kapatmak sormadan kaydeder.</li>
+<li><b>Klasörler</b> kendi seçimine sahip olabilir: <b>Kendini kaydeder</b> ya da <b>Elle kaydedilir</b>. Klasördeki her şey için geçerlidir ve en yakın klasör kazanır.</li>
 </ul>
 <p>Bilmeniz gerekenler:</p>
 <ul>
@@ -58,16 +58,16 @@ description: NotepadEX'in dosyalarınızı nasıl yeniden açtığı ve kaydedil
 <li>Başkalarının sizinle düzenlediği belgeler geri alma adımları olmadan başlar.</li>
 <li>Bir sekmeyi kapatmak geri alma adımlarını unutur.</li>
 </ul>
-<p>Bunu kapatmak için <b>Tercihler &gt; Yedekleme &gt; Keep the undo history of open documents after a restart, encrypted</b> işaretini kaldırın. Tutulanlar silinir.</p>
+<p>Bunu kapatmak için <b>Tercihler &gt; Yedekleme &gt; Açık belgelerin geri alma geçmişini yeniden başlatmadan sonra şifreli olarak sakla</b> işaretini kaldırın. Tutulanlar silinir.</p>
 
 <h2 id="closed-without-saving">Kaydetmeden kapatılan belgeler</h2>
 <p>Bir belgeyi kapatır ve NotepadEX kaydedip kaydetmeyeceğinizi sorduğunda <b>Hayır</b> derseniz metni 7 gün boyunca geri alabilirsiniz:</p>
 <ul>
 <li><b>Dosya &gt; Son Kapatılan Dosyayı Geri Yükle</b> (<kbd>Ctrl+Shift+T</kbd>) en son kapattığınızı, kaydetmediğiniz değişikliklerle geri getirir.</li>
-<li><b>Dosya &gt; Closed Without Saving</b> bu belgelerin tümünü kapattığınız zamanla listeler. Sonundaki <b>Delete All</b> onları kalıcı olarak siler.</li>
+<li><b>Dosya &gt; Kaydedilmeden Kapatılanlar</b> bu belgelerin tümünü kapattığınız zamanla listeler. Sonundaki <b>Tümünü Sil</b> onları kalıcı olarak siler.</li>
 </ul>
 <p>Metin ve adlar bu bilgisayarda şifreli tutulur. NotepadEX'in şifreleyemediği yerde, örneğin Linux'ta anahtarlık ve <a href="#master-password">ana parola</a> yoksa, diske hiçbir şey yazılmaz ve belgeler yalnızca pencereyi kapatana kadar geri gelir. Web uygulamasında sayfadan ayrılana kadar geri gelir. <a href="/docs/files/password-protected-files/">Parola korumalı belgeler</a> ve yüklenemeyecek kadar büyük dosyalar tutulmaz.</p>
-<p>Bunu kapatmak için <b>Tercihler &gt; Yedekleme &gt; Keep documents closed without saving for 7 days, encrypted</b> işaretini kaldırın. Önceden tutulan belgeler süreleri dolana ya da siz silene kadar kalır.</p>
+<p>Bunu kapatmak için <b>Tercihler &gt; Yedekleme &gt; Kaydedilmeden kapatılan belgeleri 7 gün boyunca şifreli olarak sakla</b> işaretini kaldırın. Önceden tutulan belgeler süreleri dolana ya da siz silene kadar kalır.</p>
 
 <h2 id="encryption">Kaydedilmemiş metin şifrelidir</h2>
 <p>Masaüstünde anlık görüntüdeki metin şifrelidir. Anahtar Windows Kimlik Bilgisi Yöneticisi'nde, macOS Anahtar Zinciri'nde ya da Linux anahtarlığındadır. Bilgisayarın diğer kullanıcıları, yedekler ve dosyalarınıza bakan programlar okunabilir bir şey görmez. Sizin hesabınız altında çalışan bir program, NotepadEX gibi anahtarı yine isteyebilir.</p>
@@ -81,14 +81,14 @@ description: NotepadEX'in dosyalarınızı nasıl yeniden açtığı ve kaydedil
 <p>Şifreli metin yalnızca onu saklayan bilgisayarda açılır. Yeni bir bilgisayara götürmek ya da sistemi yeniden kurduğunuzda korumak için <a href="#move">yedek alın</a>.</p>
 
 <h2 id="move">Yeni bilgisayara taşınma</h2>
-<p><b>Ayarlar &gt; Back Up NotepadEX...</b>, NotepadEX'in sizin için tuttuğu her şeyi seçtiğiniz bir parolayla şifreli tek bir dosyaya yazar. İçine neyin gireceğini siz seçersiniz:</p>
+<p><b>Ayarlar &gt; NotepadEX'i Yedekle...</b>, NotepadEX'in sizin için tuttuğu her şeyi seçtiğiniz bir parolayla şifreli tek bir dosyaya yazar. İçine neyin gireceğini siz seçersiniz:</p>
 <ul>
 <li><b>Ayarlar:</b> tercihler, kısayollar, makrolar, temalar, diller, profiller, betikler, ajan sohbetleri ve kanalları.</li>
 <li><b>Oturumlar, kaydedilmemiş metin ve notlar:</b> pencereleriniz ve sekmeleriniz, hiç kaydetmediğiniz metin ve ayarlar klasöründeki notlar.</li>
-<li><b>Plugins and extensions</b>, ayarlarıyla birlikte.</li>
-<li>AI modellerinin, veritabanlarının, GitHub, GitLab, Jupyter ve MCP sunucularının <b>Passwords and API keys</b>.</li>
+<li><b>Eklentiler ve uzantılar</b>, ayarlarıyla birlikte.</li>
+<li>AI modellerinin, veritabanlarının, GitHub, GitLab, Jupyter ve MCP sunucularının <b>Parolalar ve API anahtarları</b>.</li>
 </ul>
-<p>Yeni bilgisayarda NotepadEX'i kurun, <b>Ayarlar &gt; Restore a Backup...</b> seçin ve yeniden başlatın. Oturumlar var olanlara eklenir. Ayarlar değiştirilir ve eskileri ayarlar klasörünün <code>before-restore</code> dizininde tutulur.</p>
+<p>Yeni bilgisayarda NotepadEX'i kurun, <b>Ayarlar &gt; Yedeği Geri Yükle...</b> seçin ve yeniden başlatın. Oturumlar var olanlara eklenir. Ayarlar değiştirilir ve eskileri ayarlar klasörünün <code>before-restore</code> dizininde tutulur.</p>
 <ul>
 <li>Kendi dosyalarınız yedekte yoktur, yalnızca hangilerinin açık olduğu vardır. Yeniden başlatmadan önce onları ana klasörünüzdeki aynı yere kendiniz kopyalayın.</li>
 <li>Parola olmadan kimse yedeği açamaz.</li>
@@ -98,9 +98,9 @@ description: NotepadEX'in dosyalarınızı nasıl yeniden açtığı ve kaydedil
 <p>Web uygulamasında yedek yoktur.</p>
 
 <h2 id="automatic-backups">Otomatik yedekleme</h2>
-<p><b>Ayarlar &gt; Automatic Backups...</b> böyle bir yedeği arka planda her gün ya da her hafta alır:</p>
+<p><b>Ayarlar &gt; Otomatik Yedekler...</b> böyle bir yedeği arka planda her gün ya da her hafta alır:</p>
 <ol>
-<li><b>Every day</b> ya da <b>Every week</b> ve bir klasör seçin. En iyisi başka bir sürücüdeki ya da buluta eşitlenen bir klasördür.</li>
+<li><b>Her gün</b> ya da <b>Her hafta</b> ve bir klasör seçin. En iyisi başka bir sürücüdeki ya da buluta eşitlenen bir klasördür.</li>
 <li>Kaç yedek tutulacağını seçin. Eskileri silinir; yalnızca bu yolla alınanlar.</li>
 <li>Parolayı iki kez yazıp <b>Kaydet</b> düğmesine basın. İlk yedek hemen alınır.</li>
 </ol>
@@ -109,16 +109,16 @@ description: NotepadEX'in dosyalarınızı nasıl yeniden açtığı ve kaydedil
 <h2 id="master-password">Ana parola</h2>
 <p>Ana parolayla NotepadEX sizin için tuttuklarını her bilgisayarda, anahtarlığı olmayan Linux'ta ve USB bellekte taşıdığınız taşınabilir ayar klasöründe (<code>-settingsDir</code>) de şifreler. Kaydedilmemiş metni, kaydetmeden kapatılan belgeleri, API anahtarlarını ve ayarlarda kayıtlı diğer parolaları kapsar.</p>
 <ol>
-<li><b>Tercihler &gt; Yedekleme</b> açıp <b>Master Password...</b> düğmesine basın</li>
-<li>Parolayı iki kez yazıp <b>Set Password</b> düğmesine basın. Şifresiz saklanmış olanlar artık şifrelenir.</li>
+<li><b>Tercihler &gt; Yedekleme</b> açıp <b>Ana Parola...</b> düğmesine basın</li>
+<li>Parolayı iki kez yazıp <b>Parola Belirle</b> düğmesine basın. Şifresiz saklanmış olanlar artık şifrelenir.</li>
 </ol>
-<p>Bundan sonra NotepadEX başlarken parolayı sorar. <b>Continue Without It</b> NotepadEX'i son oturumunuz olmadan açar ve sonraki bir açılışta parolayı girene kadar kaydedilmemiş metin saklanmaz. Tercihler'deki aynı düğme parolayı değiştirir ya da kaldırır.</p>
+<p>Bundan sonra NotepadEX başlarken parolayı sorar. <b>Onsuz Devam Et</b> NotepadEX'i son oturumunuz olmadan açar ve sonraki bir açılışta parolayı girene kadar kaydedilmemiş metin saklanmaz. Tercihler'deki aynı düğme parolayı değiştirir ya da kaldırır.</p>
 <p><b>Unutulan parolayı kimse kurtaramaz.</b> <b>Forgot the password?</b> baştan başlamanızı sağlar: dosyalarınız etkilenmez ama onunla şifrelenmiş kaydedilmemiş metin ve parolalar artık açılamaz.</p>
 <p>Web uygulamasında ana parola yoktur.</p>
 
 <h2 id="lock">Uzaktayken NotepadEX'i kilitleme</h2>
-<p>Ana parolayla NotepadEX, 10 dakika tuş ya da fare olmazsa ya da <b>Dosya &gt; Lock NotepadEX</b> (<kbd>Ctrl+Shift+F12</kbd>) ile hemen kilitlenir. Parolayı girene kadar dosyalarınızı, adlarını ve tüm pencerelerini gizler. Tüm NotepadEX pencereleri birlikte kilitlenir ve açılır.</p>
-<p>Süreyi değiştirmek ya da kapatmak için <b>Tercihler &gt; Yedekleme &gt; Master Password...</b> açın. Henüz ana parolanız yoksa <b>Lock NotepadEX</b> bir tane ayarlamanızı ister.</p>
+<p>Ana parolayla NotepadEX, 10 dakika tuş ya da fare olmazsa ya da <b>Dosya &gt; NotepadEX'i Kilitle</b> (<kbd>Ctrl+Shift+F12</kbd>) ile hemen kilitlenir. Parolayı girene kadar dosyalarınızı, adlarını ve tüm pencerelerini gizler. Tüm NotepadEX pencereleri birlikte kilitlenir ve açılır.</p>
+<p>Süreyi değiştirmek ya da kapatmak için <b>Tercihler &gt; Yedekleme &gt; Ana Parola...</b> açın. Henüz ana parolanız yoksa <b>NotepadEX'i Kilitle</b> bir tane ayarlamanızı ister.</p>
 <p>Yazdıklarınızın hiçbiri kaybolmaz ve kilidin ardında işler sürer: AI ajanları, görevler, eşitleme ve paylaşılan belgeler. Kilitliyken:</p>
 <ul>
 <li><a href="/docs/notes/daily-notes-and-templates/#quick-note">Quick Note</a> açılmaz. İçine yazdıklarınız kilidi açtığınızda oradadır.</li>

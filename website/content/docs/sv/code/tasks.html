@@ -9,17 +9,17 @@ description: Kör byggkommandon, tester och skript som uppgifter i NotepadEX, me
 
 <h2>Kör en uppgift</h2>
 <ul>
-<li><b>Kör &gt; Run Task</b>, eller <code>!</code> i kommandopaletten, listar uppgifterna, med den senast körda först. Välj en och tryck på <kbd>Enter</kbd>.</li>
-<li><b>Kör &gt; Rerun Last Task</b> kör den senaste igen.</li>
-<li><b>Kör &gt; Stop Task</b> stoppar den som körs.</li>
+<li><b>Kör &gt; Kör uppgift</b>, eller <code>!</code> i kommandopaletten, listar uppgifterna, med den senast körda först. Välj en och tryck på <kbd>Enter</kbd>.</li>
+<li><b>Kör &gt; Kör senaste uppgiften igen</b> kör den senaste igen.</li>
+<li><b>Kör &gt; Stoppa uppgift</b> stoppar den som körs.</li>
 </ul>
 <p>Uppgiftens utdata visas i panelen <a href="/docs/code/terminal/">Terminal</a>, markerad ▶ medan den körs, ✓ när den lyckades och ✗ när den misslyckades. <b>(restricted)</b> bredvid namnet betyder att den körs i <a href="/docs/files/workspace-and-projects/#restricted-mode">begränsat läge</a>, som den gör i en mapp som du inte har litat på.</p>
 
 <h2>Fel i redigeraren</h2>
-<p>När en uppgift skriver ett fel med en fil och en rad stryker NotepadEX under det i filen: rött för fel, gult för varningar. Håll pekaren över det för att se meddelandet. <b>Insticksprogram &gt; Language Server &gt; Show Problems</b> listar dem för alla filer tillsammans med det som språkservrarna rapporterar, och statusfältet räknar dem.</p>
+<p>När en uppgift skriver ett fel med en fil och en rad stryker NotepadEX under det i filen: rött för fel, gult för varningar. Håll pekaren över det för att se meddelandet. <b>Insticksprogram &gt; Språkserver &gt; Visa problem</b> listar dem för alla filer tillsammans med det som språkservrarna rapporterar, och statusfältet räknar dem.</p>
 <ul>
 <li>Formaten från vanliga verktyg är kända: cargo, rustc, gcc, clang, MSVC, MSBuild, CMake, make, tsc, ESLint, esbuild, Node, Python, pytest, Ruff, mypy, Go, javac, Maven, Kotlin, PHP med flera.</li>
-<li>En understrykning följer med texten. Den försvinner när du redigerar det den markerar, när uppgiften körs igen eller med <b>Kör &gt; Clear Build Errors</b>.</li>
+<li>En understrykning följer med texten. Den försvinner när du redigerar det den markerar, när uppgiften körs igen eller med <b>Kör &gt; Rensa byggfel</b>.</li>
 <li>Om en språkserver rapporterar samma sorts problem på en rad visas serverns meddelande.</li>
 </ul>
 
@@ -32,7 +32,7 @@ description: Kör byggkommandon, tester och skript som uppgifter i NotepadEX, me
 </ul>
 
 <h2>Körbara objekt: ▶ i marginalen</h2>
-<p>NotepadEX hittar tester, <code>main</code>-funktioner och <code>package.json</code>-skript i koden och sätter en ▶ i marginalen bredvid dem. Klicka på den, eller använd <b>Kör &gt; Run Runnable at Caret</b>, för att köra just det testet eller programmet.</p>
+<p>NotepadEX hittar tester, <code>main</code>-funktioner och <code>package.json</code>-skript i koden och sätter en ▶ i marginalen bredvid dem. Klicka på den, eller använd <b>Kör &gt; Kör det körbara vid markören</b>, för att köra just det testet eller programmet.</p>
 <figure><img src="/docs-img/tasks-runnable.webp" alt="En Rust-fil med spelmarkeringar i marginalen bredvid main och två tester, och terminalen nedanför som visar utdata från cargo test för ett test"><figcaption>Ett enskilt Rust-test körs från ▶ bredvid det.</figcaption></figure>
 
 <h2>Inbyggda uppgifter</h2>
@@ -78,7 +78,7 @@ description: Kör byggkommandon, tester och skript som uppgifter i NotepadEX, me
 <p>Ett tillägg som lägger till ett språk kan ta med uppgifter för det i <code>languages/&lt;name&gt;/tasks.json</code>, i Zeds format. De visas för dokument på det språket så länge tillägget är aktiverat.</p>
 
 <h2>Uppgifter i webbappen</h2>
-<p>Webbappen kör JavaScript i webbläsaren, i en bakgrundsarbetare. Ett engångskommando körs som JavaScript, och en uppgift som kör <code>node</code>, <code>deno</code> eller <code>bun</code> på ett öppet dokument kör det dokumentet. Utdata visas i en egen flik, och <b>Kör &gt; Stop Task</b> stoppar den. Uppgifter kommer från öppna dokument med namnet <code>tasks.json</code>; <b>Kör &gt; Edit Project Tasks</b> skapar ett.</p>
+<p>Webbappen kör JavaScript i webbläsaren, i en bakgrundsarbetare. Ett engångskommando körs som JavaScript, och en uppgift som kör <code>node</code>, <code>deno</code> eller <code>bun</code> på ett öppet dokument kör det dokumentet. Utdata visas i en egen flik, och <b>Kör &gt; Stoppa uppgift</b> stoppar den. Uppgifter kommer från öppna dokument med namnet <code>tasks.json</code>; <b>Kör &gt; Edit Project Tasks</b> skapar ett.</p>
 
 <h2>Den klassiska menyn Kör</h2>
 <p><b>Kör &gt; Kör</b> (<kbd>F5</kbd>) är Notepad++:s: skriv ett kommando med variabler som <code>$(FULL_CURRENT_PATH)</code> och kör det, eller <b>Spara</b> det med ett namn och ett kortkommando längst ner i menyn Kör. De här kommandona startar ett program och visar inte dess utdata; det gör uppgifter.</p>

@@ -19,14 +19,28 @@ description: NotepadEX hoạt động với trình đọc màn hình (Narrator, 
 <p>Trình đọc màn hình nhận cả tài liệu, không chỉ phần trên màn hình: nó đọc tiếp qua tệp, và theo ký tự, từ, dòng hay đoạn bằng phím riêng của nó.</p>
 <ul>
 <li><kbd>Alt+Page Down</kbd> đi đến tiêu đề hoặc hàm tiếp theo và <kbd>Alt+Page Up</kbd> đến cái trước, tên và dòng của nó được đọc lên. Chúng dùng được trong mọi tài liệu có <a href="/docs/code/outline-and-breadcrumbs/">dàn ý</a>, có hay không có trình đọc màn hình.</li>
+<li>Khi con trỏ dừng ở một dòng, lỗi, lỗi chính tả, điểm dừng và dấu trang của dòng được đọc lên, cùng với việc dòng đã thay đổi. Xem <a href="#line">Lỗi và thay đổi</a>.</li>
 <li>Trong ứng dụng web, tiêu đề và hàm cũng là tiêu đề của trang, cho các phím tiêu đề của trình đọc màn hình. Kích hoạt một dòng sẽ đặt con trỏ ở đó.</li>
 <li>Với tài liệu rất dài (200.000 dòng; 50.000 trong ứng dụng web), trình đọc màn hình nhận phần quanh con trỏ, phần này di chuyển theo con trỏ.</li>
 </ul>
+
+<h2 id="tables-pdfs-boards">Bảng, PDF và bảng canvas</h2>
+<ul>
+<li>Một <a href="/docs/files/csv-tables/">bảng</a> là một lưới. Ô bạn đi tới được đọc kèm tiêu đề cột và vị trí của nó: “12.50, Price, B3”.</li>
+<li>Một <a href="/docs/files/image-and-pdf-viewers/#pdf">PDF</a> là một văn bản liền để đọc, từng trang và từng cột, có đề mục cho mỗi trang. <kbd>Ctrl+F7</kbd> bật và tắt con trỏ văn bản: khi đó các phím mũi tên đi qua văn bản của các trang và chọn văn bản khi giữ <kbd>Shift</kbd>. Trang chỉ là hình ảnh sẽ báo rằng nó không có văn bản.</li>
+<li>Một <a href="/docs/notes/canvas/">bảng canvas</a>, cũng như sơ đồ UMLet, draw.io hay Excalidraw, là danh sách các hình của nó, mỗi hình kèm nơi nó dẫn tới và nơi dẫn đến nó, rồi đến danh sách các kết nối. <kbd>Alt+Page Down</kbd> và <kbd>Alt+Page Up</kbd> chọn mục kế tiếp và mục trước đó rồi đưa mục ấy vào tầm nhìn, dù có trình đọc màn hình hay không.</li>
+</ul>
+
+<h2 id="line">Lỗi và thay đổi trên một dòng</h2>
+<p>Có những thứ chỉ được vẽ trên dòng: đường đỏ dưới lỗi hoặc từ sai chính tả, và các dấu ở lề. Trình đọc màn hình đọc chúng một lát sau khi con trỏ đến dòng. Thay đổi trải trên nhiều dòng được đọc một lần, ở chỗ bạn đi vào. Nếu lỗi xuất hiện trên dòng bạn đang gõ, nó được đọc khi bạn tạm ngừng.</p>
+<p>Trong <b>Sở thích &gt; KHÁC &gt; Dòng tại con trỏ</b> bạn chọn những gì được đọc: <b>Lỗi và cảnh báo</b>, <b>Chính tả và ngữ pháp</b>, <b>Dòng đã thay đổi</b>, <b>Điểm dừng và dấu trang</b>.</p>
+<p><b>Play a sound for them</b> thêm một âm thanh ngắn cho mỗi loại và cũng hoạt động khi không có trình đọc màn hình: lỗi thì đi xuống, điểm dừng thì đi lên, lỗi chính tả là hai tiếng tích nhanh và thay đổi là một tiếng. Tính năng này tắt cho đến khi bạn bật, và im lặng khi <b>Tắt tất cả âm thanh</b> được chọn.</p>
 
 <h2 id="keyboard">Bàn phím</h2>
 <ul>
 <li>Mọi lệnh menu, mọi thiết đặt trong Sở thích và mọi tài liệu đang mở đều có thể truy cập từ <a href="/docs/customize/title-bar-and-palette/">bảng lệnh</a> (<kbd>Ctrl+Shift+P</kbd>).</li>
 <li><kbd>F10</kbd>, hoặc <kbd>Alt</kbd> cùng chữ cái của một menu, đưa bàn phím lên thanh menu. Mọi menu đều dùng được bằng các phím mũi tên và chữ cái gạch chân; xem <a href="/docs/customize/preferences/#menu-bar">Thanh menu và bàn phím</a>.</li>
+<li><kbd>Tab</kbd> và <kbd>Shift</kbd>+<kbd>Tab</kbd> đi qua các điều khiển của hộp thoại theo thứ tự đọc, và một đường kẻ cho biết điều khiển nào đang nhận bàn phím. Danh sách là một điểm dừng: các phím mũi tên đi qua các hàng của nó.</li>
 <li><kbd>F6</kbd> đi từ văn bản sang lần lượt từng bảng, và một vạch màu cam cho biết bảng nào đang nhận bàn phím. Có thể neo, đổi kích thước và đóng bảng mà không cần chuột; xem <a href="/docs/files/windows-and-tabs/#panels-by-keyboard">Điều khiển bảng bằng bàn phím</a>.</li>
 <li>Mọi phím tắt đều có thể thay đổi trong <a href="/docs/customize/keyboard-shortcuts/">Ánh xạ phím tắt</a>.</li>
 </ul>
@@ -34,23 +48,24 @@ description: NotepadEX hoạt động với trình đọc màn hình (Narrator, 
 <h2 id="seeing">Nhìn rõ văn bản</h2>
 <ul>
 <li>Phóng to văn bản bằng <kbd>Ctrl</kbd> và con lăn chuột, hoặc <b>Xem &gt; Thu phóng</b>; <b>Khôi phục mức thu phóng mặc định</b> để trở lại.</li>
-<li>Phóng to menu, thẻ, bảng và hộp thoại bằng <b>Xem &gt; Interface Zoom</b> (<kbd>Ctrl+Alt+PageUp</kbd>), tối đa 300%.</li>
-<li>NotepadEX tuân theo cỡ chữ và thiết đặt giảm chuyển động của hệ thống, xem <a href="#system">bên dưới</a>.</li>
+<li>Phóng to menu, thẻ, bảng và hộp thoại bằng <b>Xem &gt; Thu phóng giao diện</b> (<kbd>Ctrl+Alt+PageUp</kbd>), tối đa 300%.</li>
+<li>NotepadEX tuân theo độ tương phản cao, cỡ chữ và thiết đặt giảm chuyển động của hệ thống, xem <a href="#system">bên dưới</a>.</li>
 <li>Đặt phông chữ lớn hơn trong <b>Thiết đặt &gt; Cấu hình kiểu dáng</b> (Global Styles, Global override), và phông chữ hộp thoại lớn hơn ở trang <b>Tổng quát</b> của Sở thích.</li>
 <li>Làm con trỏ rộng hơn và đổi tốc độ nhấp nháy của nó trong <b>Sở thích &gt; Chỉnh sửa 1</b>, và tô sáng dòng hiện tại bằng màu nền hoặc khung viền.</li>
-<li>Chọn chế độ sáng hoặc tối, hoặc màu tương phản cao của riêng bạn, trong <a href="/docs/customize/dark-mode-and-styles/">Chế độ tối</a>.</li>
+<li>Chọn chế độ sáng hoặc tối, hoặc màu của riêng bạn, trong <a href="/docs/customize/dark-mode-and-styles/">Chế độ tối</a>, và <a href="/docs/customize/dark-mode-and-styles/#high-contrast">Độ tương phản cao</a> trên cùng trang.</li>
 </ul>
 
 <h2 id="system">Thiết đặt hiện tại của hệ thống</h2>
-<p>NotepadEX áp dụng hai thiết đặt của hệ thống, kể cả khi bạn thay đổi chúng trong lúc nó đang chạy. Để đặt riêng cho NotepadEX, hãy bỏ đánh dấu chúng ở trang <b>KHÁC</b> trong Sở thích.</p>
+<p>NotepadEX lấy theo ba thiết đặt của hệ thống, kể cả khi bạn thay đổi chúng lúc chương trình đang chạy. Để đặt riêng cho NotepadEX, hãy bật hoặc tắt <b>Tương phản cao</b> trên trang <b>Chế độ tối</b> của Tùy chọn và bỏ chọn hai mục còn lại trên trang <b>KHÁC</b>.</p>
 <ul>
-<li><b>Follow the system's text size</b>: menu, bảng, hộp thoại và văn bản trong tài liệu của bạn lớn hơn đúng bằng mức hệ thống đặt. <b>Xem &gt; Thu phóng</b> và <b>Xem &gt; Interface Zoom</b> được cộng thêm vào đó. Nếu bạn đã phóng to trước khi NotepadEX tuân theo hệ thống, mục này không được đánh dấu, để không có gì bị phóng to hai lần.</li>
-<li><b>Follow the system's reduced motion setting</b>: khi hệ thống yêu cầu ít chuyển động hơn, không có gì trong NotepadEX tự chuyển động, kể cả khi <a href="/docs/customize/preferences/#animations">Disable all animations</a> không được đánh dấu. Power Mode Effects và Pixel Cats vẫn chuyển động nếu bạn bật chúng.</li>
+<li><b>Tương phản cao</b>: khi hệ thống yêu cầu tương phản cao hơn, toàn bộ cửa sổ và mã dùng <a href="/docs/customize/dark-mode-and-styles/#high-contrast">các màu tương phản cao</a>.</li>
+<li><b>Theo cỡ chữ của hệ thống</b>: menu, bảng, hộp thoại và văn bản trong tài liệu của bạn lớn hơn đúng bằng mức hệ thống đặt. <b>Xem &gt; Thu phóng</b> và <b>Xem &gt; Thu phóng giao diện</b> được cộng thêm vào đó. Nếu bạn đã phóng to trước khi NotepadEX tuân theo hệ thống, mục này không được đánh dấu, để không có gì bị phóng to hai lần.</li>
+<li><b>Theo thiết đặt giảm chuyển động của hệ thống</b>: khi hệ thống yêu cầu ít chuyển động hơn, không có gì trong NotepadEX tự chuyển động, kể cả khi <a href="/docs/customize/preferences/#animations">Disable all animations</a> không được đánh dấu. Power Mode Effects và Pixel Cats vẫn chuyển động nếu bạn bật chúng.</li>
 </ul>
 <div class="os">
-<div data-os="windows" data-label="Windows"><p>Cỡ chữ nằm trong <b>Thiết đặt &gt; Accessibility &gt; Text size</b>, còn chuyển động là <b>Animation effects</b> trong <b>Accessibility &gt; Visual effects</b>.</p></div><!-- /panel -->
-<div data-os="mac" data-label="macOS"><p>Chuyển động là <b>Reduce motion</b> trong thiết đặt Trợ năng. macOS không cho chương trình khác biết cỡ chữ của nó, nên hãy dùng <b>Xem &gt; Interface Zoom</b> và <b>Xem &gt; Thu phóng</b> thay thế.</p></div><!-- /panel -->
-<div data-os="linux" data-label="Linux"><p>Thiết đặt chuyển động được tuân theo trên GNOME, KDE Plasma và các môi trường desktop khác có cổng thiết đặt cung cấp nó. Cỡ chữ là tính năng co giãn văn bản của GNOME (<b>Large Text</b>).</p></div><!-- /panel -->
-<div data-os="web" data-label="Ứng dụng web"><p>Chuyển động là những gì trình duyệt chuyển tiếp từ hệ thống. Cỡ chữ là cỡ phông trong thiết đặt của trình duyệt, còn trên iPhone và iPad là cỡ chữ của hệ thống.</p></div><!-- /panel -->
+<div data-os="windows" data-label="Windows"><p>Độ tương phản nằm trong <b>Thiết đặt &gt; Accessibility &gt; Contrast themes</b>, cỡ chữ trong <b>Thiết đặt &gt; Accessibility &gt; Cỡ chữ</b>, còn chuyển động là <b>Animation effects</b> trong <b>Accessibility &gt; Visual effects</b>.</p></div><!-- /panel -->
+<div data-os="mac" data-label="macOS"><p>Độ tương phản là <b>Increase contrast</b> và chuyển động là <b>Reduce motion</b> trong thiết đặt Trợ năng. macOS không cho chương trình khác biết cỡ chữ của nó, nên hãy dùng <b>Xem &gt; Thu phóng giao diện</b> và <b>Xem &gt; Thu phóng</b> thay thế.</p></div><!-- /panel -->
+<div data-os="linux" data-label="Linux"><p>Độ tương phản là <b>Tương phản cao</b> của GNOME, hoặc của môi trường desktop khác có cổng thiết đặt cung cấp nó. Thiết đặt chuyển động được tuân theo trên GNOME, KDE Plasma và các môi trường desktop khác có cổng thiết đặt cung cấp nó. Cỡ chữ là tính năng co giãn văn bản của GNOME (<b>Large Text</b>).</p></div><!-- /panel -->
+<div data-os="web" data-label="Ứng dụng web"><p>Độ tương phản và chuyển động là những gì trình duyệt chuyển tiếp từ hệ thống. Cỡ chữ là cỡ phông trong thiết đặt của trình duyệt, còn trên iPhone và iPad là cỡ chữ của hệ thống.</p></div><!-- /panel -->
 </div><!-- /os -->
 <p>Có điều gì bạn không thể truy cập hoặc không nghe được? <a href="{{newissue}}">Hãy mở một issue</a>: vấn đề về trợ năng là lỗi phần mềm.</p>

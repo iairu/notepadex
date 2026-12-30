@@ -49,11 +49,11 @@ description: NotepadEX har Notepad++:s kortkommandon. Ändra vilket som helst i 
 <p><kbd>Tab</kbd>, <kbd>Enter</kbd> och <kbd>Esc</kbd> ensamma styr fönstret. För att använda någon av dem som kortkommando, eller tangenter som systemet eller webbläsaren tar för sig själv, bockar du för rutorna och väljer tangenten i listan under fältet.</p>
 
 <h2 id="place">Ett kortkommando för en plats</h2>
-<p>En tangent kan göra en sak i terminalen och en annan överallt annars. I fönstret i steg 3 väljer du platsen under <b>Works in</b>: <b>Editor</b>, <b>Terminal</b>, <b>Utforskaren</b>, <b>Sökresultat</b> eller <b>Agent Panel</b>. Tangenten kör då kommandot bara medan tangentbordet är där, och går före det platsen gör med den. Ge till exempel <b>Arkiv &gt; Nytt</b> tangenten <kbd>Ctrl+T</kbd> i terminalen: skalet får den inte längre, och i redigeraren gör <kbd>Ctrl+T</kbd> det den gjorde förut.</p>
+<p>En tangent kan göra en sak i terminalen och en annan överallt annars. I fönstret i steg 3 väljer du platsen under <b>Fungerar i</b>: <b>Redigerare</b>, <b>Terminal</b>, <b>Utforskaren</b>, <b>Sökresultat</b> eller <b>Agentpanel</b>. Tangenten kör då kommandot bara medan tangentbordet är där, och går före det platsen gör med den. Ge till exempel <b>Arkiv &gt; Nytt</b> tangenten <kbd>Ctrl+T</kbd> i terminalen: skalet får den inte längre, och i redigeraren gör <kbd>Ctrl+T</kbd> det den gjorde förut.</p>
 <p>Ett kommando kan ha en tangent överallt och en annan på varje plats. Samma tangent på två platser är ingen konflikt.</p>
 
 <h2 id="condition">Ett kortkommando för ett språk</h2>
-<p>En tangent kan också fungera på ett villkor: i ett språk, medan text är markerad, i ett Vim-läge. I samma fönster väljer du <b>On a condition...</b> under <b>Works in</b> och skriver <b>Condition</b>, eller väljer vad det frågar om i <b>Lägg till</b>. Dokumentet längst fram står först i den listan.</p>
+<p>En tangent kan också fungera på ett villkor: i ett språk, medan text är markerad, i ett Vim-läge. I samma fönster väljer du <b>På ett villkor...</b> under <b>Fungerar i</b> och skriver <b>Villkor</b>, eller väljer vad det frågar om i <b>Lägg till</b>. Dokumentet längst fram står först i den listan.</p>
 <figure><img src="/docs-img/shortcut-condition.webp" alt="Fönstret Shortcut med Ctrl+Alt+U, Works in inställt på On a condition, och villkoret Editor and language is Python"><figcaption>Ett kortkommando för Python-filer.</figcaption></figure>
 <p>Villkor skrivs som i <code>context</code> i Zeds <code>keymap.json</code>:</p>
 <table>

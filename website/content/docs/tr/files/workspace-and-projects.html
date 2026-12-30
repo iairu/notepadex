@@ -15,7 +15,7 @@ description: Dosyalara göz atmak, oluşturmak, yeniden adlandırmak ve silmek i
 <li>Klasörü seçin. <b>Çalışma Alanı Olarak Klasör</b> paneli ağacıyla birlikte açılır.</li>
 <li>Açmak için bir dosyaya çift tıklayın ya da düzenleyiciye sürükleyin. Oraya sürüklenen klasör, içindeki ve alt klasörlerindeki her dosyayı açar; 200'den fazlaysa NotepadEX sayısını söyler ve önce sorar. Daha fazla klasörü de aynı şekilde açın: her biri ağacın başka bir kökü olur.</li>
 </ol>
-<p>Bir terminalden <code>notepadex -openFoldersAsWorkspace ~/src/app</code> aynı şeyi yapar. O dosyanın klasörünü eklemek için bir sekmeye sağ tıklayıp <b>Open into &gt; İçeren Klasörü Çalışma Alanı Olarak Aç</b> seçin.</p>
+<p>Bir terminalden <code>notepadex -openFoldersAsWorkspace ~/src/app</code> aynı şeyi yapar. O dosyanın klasörünü eklemek için bir sekmeye sağ tıklayıp <b>Şurada Aç &gt; İçeren Klasörü Çalışma Alanı Olarak Aç</b> seçin.</p>
 </div><!-- /panel -->
 <div data-os="web" data-label="Web uygulaması">
 <p>Bilgisayardaki Chrome, Edge ve diğer Chromium tarayıcılarında <b>Dosya &gt; Klasörü Çalışma Alanı Olarak Aç...</b> bir klasör açar, <b>Dosya &gt; Kaydet</b> ise doğrudan dosyalara yazar. Bir sonraki ziyaretinizde devam etmek için Gezgin'de <b>Allow Access</b> düğmesine tıklayın. Diğer tarayıcılar klasörün salt okunur bir kopyasını açar ve kaydetmek dosyayı indirir.</p>
@@ -26,16 +26,16 @@ description: Dosyalara göz atmak, oluşturmak, yeniden adlandırmak ve silmek i
 <h2>Dosya oluşturma, yeniden adlandırma ve silme</h2>
 <p>Notepad++'ın paneli yalnızca göz atar. NotepadEX'te ağaçtaki bir klasöre ya da dosyaya sağ tıklayınca şunlar gelir:</p>
 <ul>
-<li><b>New File...</b> ve <b>New Folder...</b>: tıkladığınız klasörün içinde oluşturulur;</li>
+<li><b>Yeni Dosya...</b> ve <b>Yeni Klasör...</b>: tıkladığınız klasörün içinde oluşturulur;</li>
 <li><b>Yeniden adlandır...</b> ve <b>Sil</b> (sekmede açık dosya onunla birlikte yeniden adlandırılır ve <a href="/docs/notes/linked-notes-and-graph/#rename">notlardaki bağlantılar</a> izleyebilir);</li>
 <li><b>Yolu kopyala</b> ve <b>Dosya Adını Kopyala</b>;</li>
 <li><b>Open Terminal Here</b>: <a href="/docs/code/terminal/">terminali</a> o klasörde açar;</li>
-<li><b>Reveal in File Manager</b>: onu Explorer'da, Finder'da ya da dosya yöneticinizde gösterir.</li>
+<li><b>Dosya Yöneticisinde Göster</b>: onu Explorer'da, Finder'da ya da dosya yöneticinizde gösterir.</li>
 </ul>
 <p>Bir git deposunda adlar, Zed ve VS Code'daki gibi <a href="/docs/code/git/">git durumlarına</a> göre renklendirilir. Sembolik bağlantılar yalnızca <b>Tercihler &gt; Çeşitli</b> izin verdiğinde izlenir.</p>
 
 <h2 id="trust">Klasöre güvenme</h2>
-<p>Projenin kendi dosyaları program başlatabilir: ayarları biçimlendirici adı verir, dil sunucusu yüklerken derleme dosyaları çalışır ve git ayarları komut tutabilir. Bu yüzden NotepadEX bunlardan biri ilk kez başlayacakken <b>Do you trust this folder?</b> diye sorar. Yanıtlamadan önce her şeyi okuyabilir, arayabilir ve düzenleyebilirsiniz.</p>
+<p>Projenin kendi dosyaları program başlatabilir: ayarları biçimlendirici adı verir, dil sunucusu yüklerken derleme dosyaları çalışır ve git ayarları komut tutabilir. Bu yüzden NotepadEX bunlardan biri ilk kez başlayacakken <b>Bu klasöre güveniyor musunuz?</b> diye sorar. Yanıtlamadan önce her şeyi okuyabilir, arayabilir ve düzenleyebilirsiniz.</p>
 <p>Klasöre güvenene kadar:</p>
 <ul>
 <li><a href="/docs/code/formatting/">Prettier ve diğer biçimlendirici programlar</a> çalışmaz; kaydetme dosyayı olduğu gibi kaydeder.</li>
@@ -44,37 +44,37 @@ description: Dosyalara göz atmak, oluşturmak, yeniden adlandırmak ve silmek i
 <li>Testler her kaydetmede çalışmaz, projenin Python ortamı yeni terminallerde ve not defterlerinde kullanılmaz, geliştirme kapsayıcıları başlamaz ve ajan proje kopyası oluşturmaz.</li>
 </ul>
 <p>Kendiniz başlattığınız görevler, testler, hata ayıklama, not defteri hücreleri ve terminaller diğer dosyalarınız ve internet olmadan <a href="#restricted-mode">Kısıtlı Modda</a> çalışır.</p>
-<p><b>Trust Folder</b> içindeki tüm klasörler için de geçerlidir; üstteki klasör için <b>Trust Everything in</b> ise kendi projelerinizi tuttuğunuz yer içindir. <b>Don't Trust</b> de hatırlanır: durum çubuğu o zaman <b>Not trusted</b> yazar ve üzerine tıklamak yeniden sorar. Soruyu kapatırsanız NotepadEX sonraki açılışta yeniden sorar. <b>Dosya &gt; Trusted Folders...</b> yanıtlarınızı listeler ve değiştirir. Bu bilgisayarda kalır, eşitlenmez.</p>
+<p><b>Klasöre Güven</b> içindeki tüm klasörler için de geçerlidir; üstteki klasör için <b>Trust Everything in</b> ise kendi projelerinizi tuttuğunuz yer içindir. <b>Güvenmiyorum</b> de hatırlanır: durum çubuğu o zaman <b>Güvenilmiyor</b> yazar ve üzerine tıklamak yeniden sorar. Soruyu kapatırsanız NotepadEX sonraki açılışta yeniden sorar. <b>Dosya &gt; Güvenilir Klasörler...</b> yanıtlarınızı listeler ve değiştirir. Bu bilgisayarda kalır, eşitlenmez.</p>
 <p>Klasör dışında tek başına açtığınız dosya, çevresindeki projeyi görmedikleri için çoğu dil sunucusunu sorulmadan alır.</p>
 
 <h2 id="program-access">Programlar neleri açabilir</h2>
 <p>Claude Code gibi AI ajanları, MCP sunucuları ve dil sunucuları kendi başına programlardır. Linux ve macOS'ta NotepadEX onları projeyle, kendi dosyalarıyla ve bilgisayarınızda yüklü araçlarla sınırlar. Belgeleriniz, diğer projeler, SSH anahtarlarınız, kayıtlı parolalar ve tarayıcılar onlara ve başlattıkları her programa kapalı kalır.</p>
-<p><b>Dosya &gt; Program Access...</b> bunu değiştirir:</p>
+<p><b>Dosya &gt; Program Erişimi...</b> bunu değiştirir:</p>
 <ul>
 <li>Ajanları, MCP sunucularını ya da dil sunucularını sınırlamayı bırakmak için üstteki bir kutunun işaretini kaldırın.</li>
-<li>Tüm dosyalarınıza ihtiyaç duyan bir programın kutusunu <b>Programs</b> altında temizleyin. Programlar bir kez çalıştıktan sonra listelenir.</li>
-<li><b>Allow a Folder...</b> hepsine başka bir klasör, örneğin projenizin yanındaki bir kitaplığı, açar. Orada yazabilmeleri gerekiyorsa <b>May change it</b> kutusunu işaretleyin.</li>
+<li>Tüm dosyalarınıza ihtiyaç duyan bir programın kutusunu <b>Programlar</b> altında temizleyin. Programlar bir kez çalıştıktan sonra listelenir.</li>
+<li><b>Bir Klasöre İzin Ver...</b> hepsine başka bir klasör, örneğin projenizin yanındaki bir kitaplığı, açar. Orada yazabilmeleri gerekiyorsa <b>Değiştirebilir</b> kutusunu işaretleyin.</li>
 </ul>
 <p>Programlar yeni seçimle yeniden başlar. Seçim bu bilgisayarda kalır, eşitlenmez.</p>
 <p>Ajan SSH anahtarlarınızı kullanamaz, bu yüzden SSH üzerinden göndermeyi (push) NotepadEX'ten ya da bir terminalden yapın. Codex'in çalıştırdığı komutlar başarısız olursa Codex'i sınırların dışına çıkarın: kendine ait bir sınırı vardır. Görevlerin, testlerin, terminallerin ve not defterlerinin <a href="#restricted-mode">kendi sınırları</a> vardır. Linux'ta bunun için 5.13 ya da daha yeni bir sürüm gerekir. Bir SSH sunucusunda, WSL'de ya da bir dev container içinde çalışan ajanlar ve dil sunucuları, x64 veya ARM64 işlemcide Linux 5.13 ya da daha yenisi çalışıyorsa, orada da sınırlandırılır.</p>
-<p>Windows'ta bu sınırlarla çalıştığı bilinen dil sunucuları baştan itibaren sınırlıdır. Başka bir programın kutusunu işaretleyip deneyebilirsiniz, ancak o zaman Node.js üzerinde çalışan yapay zekâ ajanları komut başlatamaz. Tüm programları sınırlamak için o pencerede <b>Set Up...</b> düğmesine basın. NotepadEX bunun üzerine programların adına çalıştığı bir Windows kullanıcısı ekler ve Windows bir kez yönetici onayı ister. O zamana kadar işaretsiz bir program tüm dosyalarınızı açabilir. Sonrasında programlar, kullanıcı klasörünüzün dışındaki ve bilgisayarın her kullanıcısının okuyabildiği klasörleri hâlâ okuyabilir ama değiştiremez. Büyük bir projede ilk başlatma daha uzun sürer. Microsoft Store programları bu şekilde çalışmaz. <b>Kaldır...</b> kullanıcıyı yeniden siler.</p>
+<p>Windows'ta bu sınırlarla çalıştığı bilinen dil sunucuları baştan itibaren sınırlıdır. Başka bir programın kutusunu işaretleyip deneyebilirsiniz, ancak o zaman Node.js üzerinde çalışan yapay zekâ ajanları komut başlatamaz. Tüm programları sınırlamak için o pencerede <b>Ayarla...</b> düğmesine basın. NotepadEX bunun üzerine programların adına çalıştığı bir Windows kullanıcısı ekler ve Windows bir kez yönetici onayı ister. O zamana kadar işaretsiz bir program tüm dosyalarınızı açabilir. Sonrasında programlar, kullanıcı klasörünüzün dışındaki ve bilgisayarın her kullanıcısının okuyabildiği klasörleri hâlâ okuyabilir ama değiştiremez. Büyük bir projede ilk başlatma daha uzun sürer. Microsoft Store programları bu şekilde çalışmaz. <b>Kaldır...</b> kullanıcıyı yeniden siler.</p>
 
 <h2 id="program-sites">Programlar nereye bağlanabilir</h2>
-<p><b>Dosya &gt; Program Access...</b> içinde bir programın yanında <b>Only these sites</b> seçip her satıra bir site yazın: <code>api.example.com</code>, tüm alt alan adları için <code>*.example.com</code> ya da bilgisayarınızdaki bir şey için <code>localhost:3000</code>. Liste programın o ana kadar kullandığı sitelerle başlar. Başka birini istediğinde NotepadEX engeller ve izin vermeyi önerir.</p>
-<p><b>Dosya &gt; Program Connections...</b> hangi programın hangi siteye ne zaman bağlandığını, ne kadar gönderdiğini ve neyin engellendiğini gösterir. Yalnızca site adları bu bilgisayarda tutulur. Her siteye bağlanabilen program, listelenmeyen yollarla da bağlanabilir.</p>
-<p>Java ile yazılmış bir program gibi proxy kullanamayan sınırlı program hiç bağlanamaz. Windows'ta Windows Güvenlik Duvarı açık olmalıdır; Program Erişimi'ni eski bir sürümle kurduysanız bir kez <b>Set Up Sites...</b> düğmesine basın.</p>
+<p><b>Dosya &gt; Program Erişimi...</b> içinde bir programın yanında <b>Yalnızca bu siteler</b> seçip her satıra bir site yazın: <code>api.example.com</code>, tüm alt alan adları için <code>*.example.com</code> ya da bilgisayarınızdaki bir şey için <code>localhost:3000</code>. Liste programın o ana kadar kullandığı sitelerle başlar. Başka birini istediğinde NotepadEX engeller ve izin vermeyi önerir.</p>
+<p><b>Dosya &gt; Program Bağlantıları...</b> hangi programın hangi siteye ne zaman bağlandığını, ne kadar gönderdiğini ve neyin engellendiğini gösterir. Yalnızca site adları bu bilgisayarda tutulur. Her siteye bağlanabilen program, listelenmeyen yollarla da bağlanabilir.</p>
+<p>Java ile yazılmış bir program gibi proxy kullanamayan sınırlı program hiç bağlanamaz. Windows'ta Windows Güvenlik Duvarı açık olmalıdır; Program Erişimi'ni eski bir sürümle kurduysanız bir kez <b>Siteleri Ayarla...</b> düğmesine basın.</p>
 <p>Windows'ta listede Notepad++ eklentileriniz de vardır. Bkz. <a href="/docs/extensions/notepad-plus-plus-plugins/#limits">sınırlı bir eklenti neleri açabilir</a>.</p>
 
 <h2 id="restricted-mode">Kısıtlı Mod: projenin kodunu diğer dosyalarınız olmadan çalıştırma</h2>
-<p><a href="#trust">Güvenmediğiniz</a> ya da henüz yanıtlamadığınız bir klasörde projenin görevleri, testleri, ayıkladığınız programlar, terminaller ve not defterleri Kısıtlı Modda çalışır. Projeyi, sistemi ve bilgisayarınızda yüklü araçları açarlar. Belgeleriniz, diğer projeler, SSH anahtarlarınız, kayıtlı parolalar ve tarayıcılar onlara kapalı kalır ve ortam değişkenlerinizdeki <code>GITHUB_TOKEN</code> gibi anahtar ve parolaları almazlar. Terminal görev adının yanında <b>(restricted)</b>, terminalin üstünde <b>Restricted</b> yazar.</p>
+<p><a href="#trust">Güvenmediğiniz</a> ya da henüz yanıtlamadığınız bir klasörde projenin görevleri, testleri, ayıkladığınız programlar, terminaller ve not defterleri Kısıtlı Modda çalışır. Projeyi, sistemi ve bilgisayarınızda yüklü araçları açarlar. Belgeleriniz, diğer projeler, SSH anahtarlarınız, kayıtlı parolalar ve tarayıcılar onlara kapalı kalır ve ortam değişkenlerinizdeki <code>GITHUB_TOKEN</code> gibi anahtar ve parolaları almazlar. Terminal görev adının yanında <b>(restricted)</b>, terminalin üstünde <b>Kısıtlı</b> yazar.</p>
 <p>Kod siz izin verene kadar hiçbir siteye bağlanmaz. Denediğinde NotepadEX siteyi adlandırır ve izin vermeyi önerir. Geliştirme sunucusu ya da veritabanı gibi kendi bilgisayarınızda çalışanlar erişilebilir kalır.</p>
-<p><b>Çalıştır &gt; Restricted Mode...</b> bunu değiştirir:</p>
+<p><b>Çalıştır &gt; Kısıtlı Mod...</b> bunu değiştirir:</p>
 <ul>
-<li><b>Use Restricted Mode</b> altında güvenmediğiniz klasörleri, her klasörü ya da yalnızca seçtiklerinizi seçin. Güvenilen bir klasörde biçimlendiricileri de kapsar.</li>
-<li>Onları sınırsız çalıştırmak için <b>For terminals and notebooks too</b> işaretini kaldırın.</li>
-<li><b>Run this project's code in Restricted Mode</b> açık dosyanın projesi için açıp kapatır.</li>
-<li><b>Allow a Folder...</b> bu projenin koduna başka bir klasör, örneğin yanındaki bir kitaplığı, açar. Orada yazabilmesi de gerekiyorsa <b>May change it</b> kutusunu işaretleyin.</li>
-<li><b>It may connect to</b> bu projenin kodunun kullanabileceği siteleri, <a href="#program-sites">diğer programlardaki</a> gibi her satıra bir tane olarak içerir. <b>Any site</b> sınırı kaldırır.</li>
+<li><b>Kısıtlı Mod'u kullan</b> altında güvenmediğiniz klasörleri, her klasörü ya da yalnızca seçtiklerinizi seçin. Güvenilen bir klasörde biçimlendiricileri de kapsar.</li>
+<li>Onları sınırsız çalıştırmak için <b>Terminaller ve not defterleri için de</b> işaretini kaldırın.</li>
+<li><b>Bu projenin kodunu Kısıtlı Mod'da çalıştır</b> açık dosyanın projesi için açıp kapatır.</li>
+<li><b>Bir Klasöre İzin Ver...</b> bu projenin koduna başka bir klasör, örneğin yanındaki bir kitaplığı, açar. Orada yazabilmesi de gerekiyorsa <b>Değiştirebilir</b> kutusunu işaretleyin.</li>
+<li><b>Bağlanabileceği yerler</b> bu projenin kodunun kullanabileceği siteleri, <a href="#program-sites">diğer programlardaki</a> gibi her satıra bir tane olarak içerir. <b>Herhangi bir site</b> sınırı kaldırır.</li>
 </ul>
 <p>Yapmadıkları:</p>
 <ul>
@@ -86,32 +86,32 @@ description: Dosyalara göz atmak, oluşturmak, yeniden adlandırmak ve silmek i
 <li>Linux'ta pencereli programlar Wayland gerektirir ve Docker kapalıdır. Ubuntu'nun yeni sürümleri gibi bazı sistemler NotepadEX'in, sınırsız program başlatabilen masaüstü hizmetlerini kapatmasına izin vermez. Pencere bunu belirtir.</li>
 <li>Hata ayıklayıcı, dışında çalışan bir programa bağlanamaz.</li>
 </ul>
-<p><a href="#program-access">Program Erişimi</a> ile aynı şeyleri gerektirir: Linux 5.13 ya da sonrası, macOS ya da Windows'ta <b>Dosya &gt; Program Access...</b> ile kurulan kullanıcı. Bunlar olmadan güvenmediğiniz klasörlerin kodu sınırsız çalışır ve Kısıtlı Mod seçtiğiniz projelerin kodu çalışmaz.</p>
+<p><a href="#program-access">Program Erişimi</a> ile aynı şeyleri gerektirir: Linux 5.13 ya da sonrası, macOS ya da Windows'ta <b>Dosya &gt; Program Erişimi...</b> ile kurulan kullanıcı. Bunlar olmadan güvenmediğiniz klasörlerin kodu sınırsız çalışır ve Kısıtlı Mod seçtiğiniz projelerin kodu çalışmaz.</p>
 
 <h2 id="new-window">Alt klasörü yeni pencerede açma</h2>
-<p>Ağaçtaki bir klasöre sağ tıklayıp <b>Open in New Window</b> seçin. O klasörü çalışma alanı olarak ikinci bir NotepadEX penceresi açılır, ilki olduğu gibi kalır. Her pencere kendi klasörlerini hatırlar. Bu masaüstü uygulaması gerektirir.</p>
+<p>Ağaçtaki bir klasöre sağ tıklayıp <b>Yeni Pencerede Aç</b> seçin. O klasörü çalışma alanı olarak ikinci bir NotepadEX penceresi açılır, ilki olduğu gibi kalır. Her pencere kendi klasörlerini hatırlar. Bu masaüstü uygulaması gerektirir.</p>
 
 <h2 id="parent-folder">Çalışma alanını üst klasöre genişletme</h2>
-<p>Çok derin bir klasör açtıysanız ağacın üstündeki adına ya da altındaki boş alana sağ tıklayıp <b>Expand Workspace to Parent Folder</b> seçin. Üstündeki klasörlerden birini seçin: aynı pencerede klasörün yerini alır ve ağaç kaldığınız yerde açık kalır. Panelin <b>&#8943;</b> menüsünde de aynı girdi vardır.</p>
-<p>Aynı menülerdeki <b>Undo Expand Workspace</b>, siz çıkana ya da klasörleri başka bir yolla değiştirene kadar adım adım geri döner.</p>
+<p>Çok derin bir klasör açtıysanız ağacın üstündeki adına ya da altındaki boş alana sağ tıklayıp <b>Çalışma Alanını Üst Klasöre Genişlet</b> seçin. Üstündeki klasörlerden birini seçin: aynı pencerede klasörün yerini alır ve ağaç kaldığınız yerde açık kalır. Panelin <b>&#8943;</b> menüsünde de aynı girdi vardır.</p>
+<p>Aynı menülerdeki <b>Çalışma Alanını Genişletmeyi Geri Al</b>, siz çıkana ya da klasörleri başka bir yolla değiştirene kadar adım adım geri döner.</p>
 
 <h2 id="narrow">Çalışma alanını tek klasöre daraltma</h2>
-<p>Ağaçtaki bir klasöre sağ tıklayıp <b>Narrow Workspace to This Folder</b> seçin. Aynı pencerede çalışma alanının tek klasörü olur ve açık dosyalarınız açık kalır. Ağacın üstündeki klasör adının menüsündeki <b>Undo Narrow Workspace</b> önceki klasörleri geri getirir.</p>
+<p>Ağaçtaki bir klasöre sağ tıklayıp <b>Çalışma Alanını Bu Klasöre Daralt</b> seçin. Aynı pencerede çalışma alanının tek klasörü olur ve açık dosyalarınız açık kalır. Ağacın üstündeki klasör adının menüsündeki <b>Çalışma Alanını Daraltmayı Geri Al</b> önceki klasörleri geri getirir.</p>
 
 <h2 id="close">Çalışma alanını kapatma</h2>
-<p>Ağacın üstündeki klasör adına ya da altındaki boş alana sağ tıklayıp <b>Expand Workspace to Parent Folder</b> yanındaki <b>Close This Workspace</b> seçin. Tüm klasörler panelden çıkar, açık dosyalarınız kaydedilmemiş değişiklikleriyle açık kalır. Panelin <b>&#8943;</b> menüsünde de aynı girdi vardır. Birkaç klasörden yalnızca birini çıkarmak için ona sağ tıklayıp <b>Remove Folder from Workspace</b> seçin.</p>
+<p>Ağacın üstündeki klasör adına ya da altındaki boş alana sağ tıklayıp <b>Çalışma Alanını Üst Klasöre Genişlet</b> yanındaki <b>Bu Çalışma Alanını Kapat</b> seçin. Tüm klasörler panelden çıkar, açık dosyalarınız kaydedilmemiş değişiklikleriyle açık kalır. Panelin <b>&#8943;</b> menüsünde de aynı girdi vardır. Birkaç klasörden yalnızca birini çıkarmak için ona sağ tıklayıp <b>Klasörü Çalışma Alanından Kaldır</b> seçin.</p>
 
 <h2 id="saved-workspaces">Çalışma alanını kaydedip ona dönme</h2>
-<p><b>Dosya &gt; Workspaces &gt; Save Workspace...</b> açık olanlara bir ad verir. Bunun için klasör gerekmez: beğendiğiniz düzende birkaç dosya yeter. Kayıtlı çalışma alanında şunlar bulunur:</p>
+<p><b>Dosya &gt; Çalışma Alanları &gt; Çalışma Alanını Kaydet...</b> açık olanlara bir ad verir. Bunun için klasör gerekmez: beğendiğiniz düzende birkaç dosya yeter. Kayıtlı çalışma alanında şunlar bulunur:</p>
 <ul>
 <li>sekmeleri, imleçleri ve yer imleriyle açık dosyalar;</li>
 <li>bölünmüş görünümler ve boyutları;</li>
 <li>yerleri ve boyutlarıyla terminal ve Agent Panel dahil paneller;</li>
 <li>varsa Explorer klasörleri.</li>
 </ul>
-<p>Birini açmak için <b>Dosya &gt; Workspaces</b> içinde adını seçin ya da komut paletine yazın. Açık olanların yerini alır. Kaydedilmemiş değişikliği olan ve dosyası olmayan belgeler açık kalır; hiçbir şey kaybolmaz ama dosyaya kaydedene kadar çalışma alanının parçası değildir.</p>
-<p>Bir çalışma alanı açıkken NotepadEX onu güncel tutar: bir paneli taşıyın ya da dosya açın, sonraki sefer oradadır. NotepadEX'i başlattığınızda da geri gelir. <b>Close This Workspace</b> onu olduğu gibi bırakır; son kullanılan bir klasörü açmak da öyle. Takılı olmayan bir sürücüdeki gibi eksik bir dosya çalışma alanında kalır ve geri gelince yeniden açılır. Eksik dosyaları çıkarmak için çalışma alanını aynı adla yeniden kaydedin.</p>
-<p><b>Rename Workspace...</b> ve <b>Delete Workspace</b> aynı menüdedir. Bir çalışma alanını silmek dosyalarını silmez. Çalışma alanları bilgisayarınızda tutulur ve eşitlenmez; <a href="/docs/files/sessions-and-backup/#move">yedeklere</a> dahildir.</p>
+<p>Birini açmak için <b>Dosya &gt; Çalışma Alanları</b> içinde adını seçin ya da komut paletine yazın. Açık olanların yerini alır. Kaydedilmemiş değişikliği olan ve dosyası olmayan belgeler açık kalır; hiçbir şey kaybolmaz ama dosyaya kaydedene kadar çalışma alanının parçası değildir.</p>
+<p>Bir çalışma alanı açıkken NotepadEX onu güncel tutar: bir paneli taşıyın ya da dosya açın, sonraki sefer oradadır. NotepadEX'i başlattığınızda da geri gelir. <b>Bu Çalışma Alanını Kapat</b> onu olduğu gibi bırakır; son kullanılan bir klasörü açmak da öyle. Takılı olmayan bir sürücüdeki gibi eksik bir dosya çalışma alanında kalır ve geri gelince yeniden açılır. Eksik dosyaları çıkarmak için çalışma alanını aynı adla yeniden kaydedin.</p>
+<p><b>Çalışma Alanını Yeniden Adlandır...</b> ve <b>Çalışma Alanını Sil</b> aynı menüdedir. Bir çalışma alanını silmek dosyalarını silmez. Çalışma alanları bilgisayarınızda tutulur ve eşitlenmez; <a href="/docs/files/sessions-and-backup/#move">yedeklere</a> dahildir.</p>
 
 <h2>Proje Panelleri</h2>
 <p><b>Görünüm &gt; Proje &gt; Proje Paneli 1</b> (2 ve 3 de aynı şekilde çalışır), Notepad++ biçiminde bir çalışma alanı dosyasını tutan bir panel açar; böylece Notepad++'ta oluşturduğunuz çalışma alanları olduğu gibi açılır.</p>

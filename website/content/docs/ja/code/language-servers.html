@@ -18,10 +18,10 @@ description: NotepadEX は言語サーバーを実行し、補完、ホバー、
 <li>キャレット位置のシンボルの他の出現箇所が強調表示されます。</li>
 <li><a href="/docs/code/outline-and-breadcrumbs/">関数リスト、パンくずリスト</a>、折り畳みには、サーバーから見たファイルの構造が使われます。</li>
 </ul>
-<p>38 の言語には、インストールできるサーバーがありません。Batch、AutoIt、Visual Basic、Tcl、NSIS、Inno Setup、SAS、PostScript、INI、レジストリファイルなどです。これらには NotepadEX 独自のエンジンがあり、ステータスバーに <b>built-in</b> と表示されます。言語の名前の補完と説明、定義と使用箇所の検索、名前変更、終わりのないブロック、閉じていない文字列、存在しないラベルへのジャンプの指摘を行います。HEX ファイルのチェックサム、パッチの行数、cron テーブルの時刻も検査します。型は理解しません。オフにするには、<code>lsp.json</code> の <code>servers</code> の下で <code>"built-in": { "enabled": false }</code> を設定します。</p>
+<p>38 の言語には、インストールできるサーバーがありません。Batch、AutoIt、Visual Basic、Tcl、NSIS、Inno Setup、SAS、PostScript、INI、レジストリファイルなどです。これらには NotepadEX 独自のエンジンがあり、ステータスバーに <b>内蔵</b> と表示されます。言語の名前の補完と説明、定義と使用箇所の検索、名前変更、終わりのないブロック、閉じていない文字列、存在しないラベルへのジャンプの指摘を行います。HEX ファイルのチェックサム、パッチの行数、cron テーブルの時刻も検査します。型は理解しません。オフにするには、<code>lsp.json</code> の <code>servers</code> の下で <code>"built-in": { "enabled": false }</code> を設定します。</p>
 
 <h2>コマンド</h2>
-<p>その他の機能は、Notepad++ がプラグインの追加項目を置く <b>プラグイン &gt; Language Server</b> と、コマンドパレットの <b>Language Server: …</b> にあります。</p>
+<p>その他の機能は、Notepad++ がプラグインの追加項目を置く <b>プラグイン &gt; 言語サーバー</b> と、コマンドパレットの <b>Language Server: …</b> にあります。</p>
 <table>
 <thead><tr><th>コマンド</th><th>動作</th></tr></thead>
 <tbody>
@@ -47,8 +47,8 @@ description: NotepadEX は言語サーバーを実行し、補完、ホバー、
 <p>サーバーがコンピューターにないファイルを開くと、インストール前に確認します。ステータスバーには <b>Install taplo?</b> のように表示されます。クリックするとサーバー、バージョン、入手元が表示され、次のいずれかを選びます。</p>
 <ul>
 <li><b>インストール</b> はバックグラウンドでインストールし、準備ができたら起動します。進み具合はステータスバーに表示されます。</li>
-<li><b>Not Now</b> は、NotepadEX の再起動後にもう一度尋ねます。</li>
-<li><b>Don't Ask Again</b> は、パレットで <b>Language Server: Install for This Language</b> を選ぶまで、このサーバーを除外します。</li>
+<li><b>後で</b> は、NotepadEX の再起動後にもう一度尋ねます。</li>
+<li><b>今後確認しない</b> は、パレットで <b>言語サーバー: この言語用にインストール</b> を選ぶまで、このサーバーを除外します。</li>
 </ul>
 <table>
 <thead><tr><th>種類</th><th>方法</th><th>例</th></tr></thead>
@@ -60,12 +60,12 @@ description: NotepadEX は言語サーバーを実行し、補完、ホバー、
 </tbody>
 </table>
 <p>プロジェクトフォルダーでは、サーバーはプロジェクトのファイルの指示に従って動作するため、NotepadEX はまず<a href="/docs/files/workspace-and-projects/#trust">フォルダーを信頼するか</a>を尋ねます。Linux と macOS では、サーバーは<a href="/docs/files/workspace-and-projects/#program-access">プロジェクトと自分自身のファイル</a>を開き、ホームフォルダーのほかの部分は開きません。</p>
-<p>サーバーは設定フォルダーの <code>lsp-servers</code> に保存されます。<code>PATH</code> にあるサーバーは常にダウンロードしたものより優先されるため、自分でインストールしたバージョンが使われます。確認なしでインストールするには、<code>lsp.json</code>（下記）で <code>"auto_install": true</code> を設定します。<code>false</code> にすると確認されなくなり、パレットの <b>Language Server: Install for This Language</b> でインストールします。</p>
+<p>サーバーは設定フォルダーの <code>lsp-servers</code> に保存されます。<code>PATH</code> にあるサーバーは常にダウンロードしたものより優先されるため、自分でインストールしたバージョンが使われます。確認なしでインストールするには、<code>lsp.json</code>（下記）で <code>"auto_install": true</code> を設定します。<code>false</code> にすると確認されなくなり、パレットの <b>言語サーバー: この言語用にインストール</b> でインストールします。</p>
 <p>各バージョンの NotepadEX は、その日の最新版ではなく、固定されたバージョンのサーバーをインストールします。ダウンロード、npm と Python のパッケージ、Node.js、Java については、ファイルが想定どおりのものかも検証し、変更されたファイルは実行しません。新しいサーバーは、新しい NotepadEX とともに提供されます。固定されないツールは 2 つあります。GitHub が最新版を要求する GitHub Copilot の言語サーバーと、Zed 拡張機能がダウンロードするものです。</p>
 <p>メインのサーバーと並んで動くサーバーもあります。TypeScript のサーバーと並んで ESLint、Tailwind CSS、Biome が、Pyright と並んで Ruff が動きます。ESLint、Tailwind CSS、Biome は、それぞれの設定ファイルがあるプロジェクトでだけ起動します。</p>
 
 <h2>設定: lsp.json</h2>
-<p><b>プラグイン &gt; Language Server &gt; Settings (lsp.json)</b>、またはパレットの <b>Language Server: Settings</b> で、設定フォルダーの <code>lsp.json</code> が開きます。ここでサーバーをオフにしたり、コマンドラインを変更したり、設定を渡したり、他の言語用のサーバーを追加したりできます。</p>
+<p><b>プラグイン &gt; 言語サーバー &gt; 設定(lsp.json)</b>、またはパレットの <b>言語サーバー: 設定</b> で、設定フォルダーの <code>lsp.json</code> が開きます。ここでサーバーをオフにしたり、コマンドラインを変更したり、設定を渡したり、他の言語用のサーバーを追加したりできます。</p>
 <pre><code>{
   "format_on_save": true,
   "inlay_hints": true,
@@ -91,9 +91,9 @@ description: NotepadEX は言語サーバーを実行し、補完、ホバー、
 <p>Zed 拡張機能も言語サーバーを提供できます。<a href="/docs/extensions/zed-extensions/">Zed 拡張機能</a>を参照してください。</p>
 
 <h2 id="python">Python の環境を選ぶ</h2>
-<p>Python ファイルでは、ステータスバーに、プロジェクトが使う環境が <b>Python 3.12 (.venv)</b> のように表示されます。クリックすると別の環境を選べます。一覧には、プロジェクトで見つかった venv、uv、Poetry の仮想環境と conda 環境、および <b>System Python (PATH)</b> があります。選択はプロジェクトごとに保持されます。</p>
-<p>選ぶまでは <b>Automatic</b> です。プロジェクト内の仮想環境が優先され、<code>.venv</code> と <code>venv</code> がほかより先です。ファイルのフォルダーまたはその上位を、開いたフォルダーかリポジトリまで（どちらにも属さないファイルは 3 階層上まで）探します。プロジェクトを開いた後に作成した環境も見つかります。</p>
-<p>別の場所にある環境は <b>Link Environment Folder...</b>、Python プログラムは <b>Link Interpreter...</b> で指定します。指定したものは、<b>Unlink</b> を押すまで、すべてのプロジェクトの一覧に表示されます。<b>New Environment or Packages...</b> は<a href="/docs/code/notebooks-and-repl/#packages">テンプレートから</a>作成します。</p>
+<p>Python ファイルでは、ステータスバーに、プロジェクトが使う環境が <b>Python 3.12 (.venv)</b> のように表示されます。クリックすると別の環境を選べます。一覧には、プロジェクトで見つかった venv、uv、Poetry の仮想環境と conda 環境、および <b>システムのPython(PATH)</b> があります。選択はプロジェクトごとに保持されます。</p>
+<p>選ぶまでは <b>自動</b> です。プロジェクト内の仮想環境が優先され、<code>.venv</code> と <code>venv</code> がほかより先です。ファイルのフォルダーまたはその上位を、開いたフォルダーかリポジトリまで（どちらにも属さないファイルは 3 階層上まで）探します。プロジェクトを開いた後に作成した環境も見つかります。</p>
+<p>別の場所にある環境は <b>環境フォルダーをリンク...</b>、Python プログラムは <b>インタープリターをリンク...</b> で指定します。指定したものは、<b>リンクを解除</b> を押すまで、すべてのプロジェクトの一覧に表示されます。<b>新しい環境またはパッケージ...</b> は<a href="/docs/code/notebooks-and-repl/#packages">テンプレートから</a>作成します。</p>
 <p>言語サーバー、タスク、テスト、デバッガー、新しいターミナル、<a href="/docs/code/notebooks-and-repl/#python-environment">ノートブック</a>は、この環境を使います。</p>
 <p>Pyright、basedpyright、pylsp、Ruff はこの環境で起動し、<a href="/docs/code/tasks/">タスク</a>と新しい<a href="/docs/code/terminal/">ターミナル</a>は環境を有効にして実行されます。デスクトップ版のみの機能です。</p>
 
@@ -108,7 +108,7 @@ description: NotepadEX は言語サーバーを実行し、補完、ホバー、
 <tr><td>Java</td><td>SDKMAN!、IntelliJ IDEA、Gradle、asdf、mise、Homebrew の JDK、システムのフォルダー、<code>JAVA_HOME</code></td><td><code>.java-version</code>, <code>.sdkmanrc</code></td></tr>
 </tbody>
 </table>
-<p><b>Automatic</b> では、プロジェクトは、こうしたファイル（<code>.tool-versions</code> や <code>mise.toml</code> も含む）が指定するバージョンを使い、指定がなければシステムのものを使います。指定のバージョンがインストールされていない場合は一覧に表示されます。NotepadEX はインストールしません。バージョンをインストールしたりファイルを変更したりした後は、一覧の <b>Refresh Versions</b> を選びます。</p>
+<p><b>自動</b> では、プロジェクトは、こうしたファイル（<code>.tool-versions</code> や <code>mise.toml</code> も含む）が指定するバージョンを使い、指定がなければシステムのものを使います。指定のバージョンがインストールされていない場合は一覧に表示されます。NotepadEX はインストールしません。バージョンをインストールしたりファイルを変更したりした後は、一覧の <b>バージョンを更新</b> を選びます。</p>
 <p>プロジェクトの<a href="/docs/code/tasks/">タスク</a>、<a href="/docs/code/test-explorer/">テスト</a>、<a href="/docs/code/debugger/">デバッガー</a>、整形ツール、新しい<a href="/docs/code/terminal/">ターミナル</a>は、このバージョンを使います。rust-analyzer と gopls も同様で、Eclipse JDT LS はその JDK でコードを検査します。JavaScript と TypeScript のサーバーは、独自の Node.js で動作し続けます。すでに開いているターミナルのバージョンは変わりません。シェルの起動ファイルが変更することもあります。</p>
 <p>これは、デスクトップ版で、このコンピューター上のファイルを対象とします。WSL、SSH 経由、Dev Container では、そこにインストールされたバージョンが使われます。</p>
 
@@ -117,8 +117,8 @@ description: NotepadEX は言語サーバーを実行し、補完、ホバー、
 <p>そのファイルに戻ると自動的に再起動し、最初にファイルを開いたときと同じようにプロジェクトを読み直します。時間を変えるには、<code>lsp.json</code> の <code>"rest_after"</code> を別の分数にするか、<code>0</code> にしてサーバーを常に動かします。</p>
 
 <h2 id="memory">サーバーがメモリを使いすぎる場合</h2>
-<p>NotepadEX は、コンピューターのメモリの半分を超えて使うサーバーを、ほかの動作が遅くなる前に停止して知らせます。サーバーは一度だけ自動的に再起動します。1 時間以内に同じことが起きた場合は、<b>Language Server: Restart</b> を選ぶまで停止したままになります。</p>
-<p><b>ファイル &gt; Helper Programs</b> には、各言語サーバー、エージェント、MCP サーバーのメモリとプロセッサ時間の使用量が表示されます。そこで停止や再起動ができ、上限の変更や解除もできます。エージェントはビルドを実行するため上限を超えてもかまいませんが、コンピューターのメモリがほぼなくなり、<a href="/docs/files/windows-and-tabs/#sleeping-tabs">NotepadEX 自身が解放する分</a>では足りない場合は、エージェントを含め、最も大きいプログラムが停止されます。別のコンピューター、コンテナー、WSL 上のサーバーは計測されません。</p>
+<p>NotepadEX は、コンピューターのメモリの半分を超えて使うサーバーを、ほかの動作が遅くなる前に停止して知らせます。サーバーは一度だけ自動的に再起動します。1 時間以内に同じことが起きた場合は、<b>言語サーバー: 再起動</b> を選ぶまで停止したままになります。</p>
+<p><b>ファイル &gt; 補助プログラム</b> には、各言語サーバー、エージェント、MCP サーバーのメモリとプロセッサ時間の使用量が表示されます。そこで停止や再起動ができ、上限の変更や解除もできます。エージェントはビルドを実行するため上限を超えてもかまいませんが、コンピューターのメモリがほぼなくなり、<a href="/docs/files/windows-and-tabs/#sleeping-tabs">NotepadEX 自身が解放する分</a>では足りない場合は、エージェントを含め、最も大きいプログラムが停止されます。別のコンピューター、コンテナー、WSL 上のサーバーは計測されません。</p>
 
 <h2>プラットフォームごとの注意</h2>
 <div class="os">
@@ -137,7 +137,7 @@ description: NotepadEX は言語サーバーを実行し、補完、ホバー、
 
 <h2>うまく動かないとき</h2>
 <ul>
-<li>ステータスバーにサーバーの名前と状態が表示されます。サーバーがインストールされていないと表示されたら、そのヒントに従うか、<b>Language Server: Install for This Language</b> を実行してください。</li>
+<li>ステータスバーにサーバーの名前と状態が表示されます。サーバーがインストールされていないと表示されたら、そのヒントに従うか、<b>言語サーバー: この言語用にインストール</b> を実行してください。</li>
 <li>多くのサーバーは、プロジェクトのルートがわかっていないとうまく動きません。<b>ファイル &gt; フォルダーをワークスペースとして開く</b> でプロジェクトのフォルダーを開くか、ファイルを git リポジトリ内に置いてください。</li>
-<li>パレットの <b>Language Server: Restart</b> で、そのファイルのサーバーを再起動します。</li>
+<li>パレットの <b>言語サーバー: 再起動</b> で、そのファイルのサーバーを再起動します。</li>
 </ul>

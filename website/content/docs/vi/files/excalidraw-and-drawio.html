@@ -4,7 +4,7 @@ seo: Sửa tệp Excalidraw, draw.io trong NotepadEX
 description: Tạo, mở, sửa bản vẽ .excalidraw và sơ đồ .drawio trong thẻ NotepadEX, có thư viện hình, đường nối, trang, xuất ra SVG, PNG hoặc PDF.
 -->
 <p>NotepadEX mở tệp của <a href="https://excalidraw.com">Excalidraw</a> và <a href="https://www.drawio.com">draw.io</a> thành bản vẽ trong một thẻ, và lưu sao cho các chương trình đó mở lại được. Các trình soạn thảo là một phần của NotepadEX: không cần trình duyệt hay tài khoản, và chạy ngoại tuyến.</p>
-<p><b>New Excalidraw Drawing</b> và <b>New draw.io Diagram</b> trong menu <b>Tệp</b> tạo một tệp mới. Hai định dạng có trình soạn thảo riêng, dùng cùng công cụ và phím.</p>
+<p><b>Bản vẽ Excalidraw mới</b> và <b>Sơ đồ draw.io mới</b> trong menu <b>Tệp</b> tạo một tệp mới. Hai định dạng có trình soạn thảo riêng, dùng cùng công cụ và phím.</p>
 <figure><img src="/docs-img/excalidraw-drawing.webp" alt="Một sơ đồ kiểu vẽ tay trong trình Excalidraw của NotepadEX, với thuộc tính của hình đang chọn ở bên phải" width="1400" height="860" loading="lazy"><figcaption>Một bản vẽ Excalidraw với một hình được chọn.</figcaption></figure>
 
 <h2>Tệp</h2>
@@ -15,7 +15,7 @@ description: Tạo, mở, sửa bản vẽ .excalidraw và sơ đồ .drawio tro
 <tr><td>draw.io</td><td><code>.drawio</code>, <code>.dio</code>, <code>.drawio.xml</code>, cả với trang nén</td></tr>
 </tbody>
 </table>
-<p>Một thay đổi chỉ ghi phần tệp liên quan, nên sơ đồ trong Git chỉ khác rất ít. <b>Open as Text</b> phía trên sơ đồ hiển thị JSON hoặc XML, còn hoàn tác và lưu hoạt động như với mọi tệp.</p>
+<p>Một thay đổi chỉ ghi phần tệp liên quan, nên sơ đồ trong Git chỉ khác rất ít. <b>Mở dưới dạng văn bản</b> phía trên sơ đồ hiển thị JSON hoặc XML, còn hoàn tác và lưu hoạt động như với mọi tệp.</p>
 
 <h2>Vẽ</h2>
 <table>
@@ -47,26 +47,26 @@ description: Tạo, mở, sửa bản vẽ .excalidraw và sơ đồ .drawio tro
 <tr><td><kbd>Ctrl+F</kbd></td><td>Tìm chữ trong sơ đồ</td></tr>
 </tbody>
 </table>
-<p>Bảng bên phải có màu, đường, tô, phông, cỡ và liên kết của thứ đang chọn, cùng nút sắp thứ tự và căn chỉnh. Nhấp chuột phải có thêm, như khóa. Dán một hình để thêm vào, hoặc chọn <b>Chèn &gt; Picture</b>.</p>
+<p>Bảng bên phải có màu, đường, tô, phông, cỡ và liên kết của thứ đang chọn, cùng nút sắp thứ tự và căn chỉnh. Nhấp chuột phải có thêm, như khóa. Dán một hình để thêm vào, hoặc chọn <b>Chèn &gt; Hình ảnh</b>.</p>
 
 <h2>Thư viện hình</h2>
 <p>Bảng bên trái chứa hình để nhấp hoặc kéo vào sơ đồ, có ô tìm kiếm. Với draw.io, nó có các hình chung, lưu đồ, UML, BPMN, mũi tên và đường nối. Với Excalidraw, nó hiện khi bạn mở một thư viện hoặc giữ một vùng chọn của riêng mình.</p>
-<p><b>Chèn &gt; Shape Library</b> mở tệp <code>.excalidrawlib</code> của <a href="https://libraries.excalidraw.com">thư viện Excalidraw</a> và tệp thư viện của draw.io. Chúng ở lại trong bảng; ứng dụng web giữ chúng trong trình duyệt. <b>Add to My Library</b> trong menu chuột phải giữ vùng chọn cho các sơ đồ khác cùng định dạng.</p>
+<p><b>Chèn &gt; Thư viện hình</b> mở tệp <code>.excalidrawlib</code> của <a href="https://libraries.excalidraw.com">thư viện Excalidraw</a> và tệp thư viện của draw.io. Chúng ở lại trong bảng; ứng dụng web giữ chúng trong trình duyệt. <b>Thêm vào thư viện của tôi</b> trong menu chuột phải giữ vùng chọn cho các sơ đồ khác cùng định dạng.</p>
 
 <h2>Trang của tệp draw.io</h2>
 <p>Các tab bên dưới sơ đồ draw.io là các trang của nó. <b>+</b> thêm trang, nhấp chuột phải vào đó sao chép trang đang hiện. Nhấp chuột phải vào một trang để đổi tên, di chuyển hoặc xóa.</p>
 <h2 id="layers">Lớp của tệp draw.io</h2>
-<p><b>Layers</b>, ở cuối bảng bên phải, liệt kê các lớp của trang, lớp trên cùng trước. Hình mới vào lớp bạn nhấp. Con mắt ẩn lớp và ổ khóa khóa nó; <b>+</b> thêm lớp, và nhấp đúp đổi tên. Nhấp chuột phải để chuyển lên xuống, đưa vùng chọn vào đó hoặc xóa cùng các hình. <b>Move to Layer</b> trong menu chuột phải của hình làm tương tự ngay trên sơ đồ.</p>
+<p><b>Lớp</b>, ở cuối bảng bên phải, liệt kê các lớp của trang, lớp trên cùng trước. Hình mới vào lớp bạn nhấp. Con mắt ẩn lớp và ổ khóa khóa nó; <b>+</b> thêm lớp, và nhấp đúp đổi tên. Nhấp chuột phải để chuyển lên xuống, đưa vùng chọn vào đó hoặc xóa cùng các hình. <b>Chuyển đến lớp</b> trong menu chuột phải của hình làm tương tự ngay trên sơ đồ.</p>
 
 <h2 id="line-jumps">Bước nhảy đường trong tệp draw.io</h2>
-<p>Đường nối draw.io có thể nhảy qua các đường nó cắt. Chọn nó rồi chọn <b>Arc</b>, <b>Gap</b>, <b>Sharp</b> hoặc <b>Dòng</b> dưới <b>Line jumps</b> ở bên phải; <b>Jump size</b> đặt độ rộng bước nhảy. Trong hai đường cắt nhau, đường ở phía trước nhảy.</p>
+<p>Đường nối draw.io có thể nhảy qua các đường nó cắt. Chọn nó rồi chọn <b>Cung</b>, <b>Khoảng hở</b>, <b>Nhọn</b> hoặc <b>Dòng</b> dưới <b>Chỗ đường giao nhau</b> ở bên phải; <b>Cỡ chỗ giao</b> đặt độ rộng bước nhảy. Trong hai đường cắt nhau, đường ở phía trước nhảy.</p>
 <figure><img src="/docs-img/drawio-diagram.webp" alt="Một lưu đồ trong trình draw.io của NotepadEX, với các hình bên trái, thuộc tính bên phải và các trang bên dưới" width="1400" height="860" loading="lazy"><figcaption>Một sơ đồ draw.io ở chủ đề tối.</figcaption></figure>
 
 <h2>Xuất và in</h2>
 <p><b>Xuất</b> phía trên sơ đồ lưu dạng SVG, PNG hoặc PDF, và sao chép dạng hình hoặc SVG. <b>Tệp &gt; In</b> in sơ đồ.</p>
 
 <h2 id="convert">Chuyển sang định dạng khác</h2>
-<p><b>Convert</b> phía trên sơ đồ tạo từ nó bản vẽ Excalidraw, sơ đồ draw.io, <a href="/docs/files/umlet-diagrams/">sơ đồ UMLet</a> hoặc <a href="/docs/notes/canvas/">canvas</a>, và chuyển được từ mỗi loại trong bốn loại sang mọi loại khác. Kết quả mở trong thẻ mới chưa lưu, tệp gốc giữ nguyên.</p>
+<p><b>Chuyển đổi</b> phía trên sơ đồ tạo từ nó bản vẽ Excalidraw, sơ đồ draw.io, <a href="/docs/files/umlet-diagrams/">sơ đồ UMLet</a> hoặc <a href="/docs/notes/canvas/">canvas</a>, và chuyển được từ mỗi loại trong bốn loại sang mọi loại khác. Kết quả mở trong thẻ mới chưa lưu, tệp gốc giữ nguyên.</p>
 <p>Hình, chữ, màu, nhóm và mũi tên cùng nhãn đi theo, mũi tên vẫn được gắn. Các định dạng không chứa cùng những thứ, nên có vài thay đổi:</p>
 <ul>
 <li>Hình mà định dạng kia không có trở thành hình gần giống, hoặc các đường trông giống nó.</li>
@@ -78,8 +78,8 @@ description: Tạo, mở, sửa bản vẽ .excalidraw và sơ đồ .drawio tro
 
 <h2>Điều nên biết</h2>
 <ul>
-<li>Sơ đồ hiển thị theo màu chủ đề của bạn, trên nền giống các tệp khác, và đổi theo chủ đề. Tệp giữ màu riêng: nó trông như cũ ở chương trình khác, khi xuất và in. <b>Original</b> phía trên sơ đồ hiện màu gốc.</li>
+<li>Sơ đồ hiển thị theo màu chủ đề của bạn, trên nền giống các tệp khác, và đổi theo chủ đề. Tệp giữ màu riêng: nó trông như cũ ở chương trình khác, khi xuất và in. <b>Gốc</b> phía trên sơ đồ hiện màu gốc.</li>
 <li>Thư viện biểu tượng của draw.io, như của nhà cung cấp đám mây và mạng, không được đi kèm. Biểu tượng của chúng hiện thành hộp có tên biểu tượng, và giữ nguyên trong tệp.</li>
 <li>Hình mà tệp draw.io liên kết từ web được tải về khi sơ đồ hiển thị, và là một phần của bản bạn xuất. Tệp vẫn giữ liên kết. Chỗ giữ chỗ hiện khi không có kết nối, hoặc khi trang web không cho ứng dụng web đọc hình của nó.</li>
 </ul>
-<p>NotepadEX không liên kết với Excalidraw hay draw.io. <b>? &gt; About Excalidraw and draw.io</b> có phần ghi công.</p>
+<p>NotepadEX không liên kết với Excalidraw hay draw.io. <b>? &gt; Về Excalidraw và draw.io</b> có phần ghi công.</p>

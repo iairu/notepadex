@@ -3,47 +3,47 @@ title: Debugger
 seo: Men-debug program dengan debug adapter
 description: Debug program di NotepadEX dengan debug adapter dari ekstensi Zed: pasang breakpoint, jalankan kode langkah demi langkah, dan periksa call stack serta variabel.
 -->
-<p>NotepadEX memahami Debug Adapter Protocol, protokol yang sama dengan yang dipakai VS Code dan Zed, dan menjalankan debug adapter yang dibawa ekstensi Zed, seperti untuk Python (debugpy), Go (Delve), Rust dan C (CodeLLDB), atau JavaScript. Pasang dulu ekstensi untuk bahasa Anda dari <b>Zed Extensions &gt; Zed Extensions Manager</b>.</p>
+<p>NotepadEX memahami Debug Adapter Protocol, protokol yang sama dengan yang dipakai VS Code dan Zed, dan menjalankan debug adapter yang dibawa ekstensi Zed, seperti untuk Python (debugpy), Go (Delve), Rust dan C (CodeLLDB), atau JavaScript. Pasang dulu ekstensi untuk bahasa Anda dari <b>Ekstensi Zed &gt; Pengelola Ekstensi Zed</b>.</p>
 <figure><img src="/docs-img/debugger.webp" alt="Panel Debugger yang ditambatkan di bawah dengan pemilih debug adapter, tombol Continue, Pause, Step Over, Step Into, Step Out, dan Stop, call stack, variabel dan breakpoint, serta keluaran"><figcaption>Panel Debugger, ditambatkan di bawah editor.</figcaption></figure>
 
 <h2>Men-debug program</h2>
 <ol class="steps" data-howto="Men-debug program di NotepadEX">
 <li>Simpan berkasnya: breakpoint dipasang pada berkas.</li>
-<li>Klik di margin sebelah kiri nomor baris, atau gunakan <b>Zed Extensions &gt; Debug &gt; Toggle Breakpoint</b>, untuk memasang breakpoint (titik merah).</li>
-<li>Buka <b>Zed Extensions &gt; Debug &gt; Debugger</b>. Pilih <b>Debug adapter</b>.</li>
-<li>Periksa <b>launch configuration</b>, yaitu pengaturan adapter itu sendiri dalam JSON. <b>Configuration for Current File</b> mengisikan konfigurasi yang menjalankan berkas saat ini.</li>
-<li>Klik <b>Start</b> (kemudian <b>Continue</b>). Program berhenti di breakpoint dan barisnya disorot.</li>
-<li>Melangkahlah dengan <b>Step Over</b>, <b>Step Into</b>, dan <b>Step Out</b>; <b>Pause</b> dan <b>Stop</b> berhenti di tempat yang Anda mau.</li>
+<li>Klik di margin sebelah kiri nomor baris, atau gunakan <b>Ekstensi Zed &gt; Debug &gt; Sakelar Breakpoint</b>, untuk memasang breakpoint (titik merah).</li>
+<li>Buka <b>Ekstensi Zed &gt; Debug &gt; Debugger</b>. Pilih <b>Adaptor debug</b>.</li>
+<li>Periksa <b>launch configuration</b>, yaitu pengaturan adapter itu sendiri dalam JSON. <b>Konfigurasi untuk Berkas Ini</b> mengisikan konfigurasi yang menjalankan berkas saat ini.</li>
+<li>Klik <b>Awal</b> (kemudian <b>Lanjutkan</b>). Program berhenti di breakpoint dan barisnya disorot.</li>
+<li>Melangkahlah dengan <b>Langkahi</b>, <b>Masuki</b>, dan <b>Keluar Fungsi</b>; <b>Jeda</b> dan <b>Hentikan</b> berhenti di tempat yang Anda mau.</li>
 </ol>
 <figure><img src="/docs-img/debugger-extension.webp" alt="Berkas Python yang terhenti di breakpoint dalam jendela Debugger mengambang yang menampilkan call stack, variabel lokal, daftar breakpoint, dan keluaran program"><figcaption>Program Python yang terhenti di breakpoint.</figcaption></figure>
 
 <h2>Apa yang ditampilkan panel</h2>
 <ul>
-<li><b>Threads</b>: semua utas program, dan apakah sedang terjeda. Klik salah satu untuk melihat tumpukan panggilan dan variabelnya; tombol langkah lalu menggerakkan utas itu.</li>
-<li><b>Call Stack</b>: fungsi-fungsi yang mengarah ke baris ini; klik salah satunya untuk menuju ke sana.</li>
-<li><b>Variables</b>: variabel lokal dan nilainya, yang bisa dibuka menjadi field dan butir.</li>
-<li><b>Breakpoints</b>: semua breakpoint, untuk dituju, dimatikan, disunting, atau dihapus.</li>
-<li><b>Stop on Exceptions</b>: jenis pengecualian yang menjeda program.</li>
-<li><b>Output</b>: apa yang dicetak program dan adapter, dengan kolom untuk mengevaluasi ekspresi di program yang terhenti.</li>
+<li><b>Thread</b>: semua utas program, dan apakah sedang terjeda. Klik salah satu untuk melihat tumpukan panggilan dan variabelnya; tombol langkah lalu menggerakkan utas itu.</li>
+<li><b>Tumpukan Panggilan</b>: fungsi-fungsi yang mengarah ke baris ini; klik salah satunya untuk menuju ke sana.</li>
+<li><b>Variabel</b>: variabel lokal dan nilainya, yang bisa dibuka menjadi field dan butir.</li>
+<li><b>Breakpoint</b>: semua breakpoint, untuk dituju, dimatikan, disunting, atau dihapus.</li>
+<li><b>Berhenti pada Exception</b>: jenis pengecualian yang menjeda program.</li>
+<li><b>Keluaran</b>: apa yang dicetak program dan adapter, dengan kolom untuk mengevaluasi ekspresi di program yang terhenti.</li>
 </ul>
 
 <h2>Berhenti pada pengecualian</h2>
-<p>Di bawah <b>Stop on Exceptions</b>, centang jenis pengecualian yang ingin menjeda program. Tiap debug adapter punya jenisnya sendiri: debugpy menawarkan raised, uncaught, dan user uncaught exceptions, gdb menawarkan pengecualian C++ saat dilempar, dilempar ulang, atau ditangkap. Beberapa menerima kondisi. Daftar muncul setelah adapter dijalankan pertama kali, dan pilihan Anda disimpan untuk sesi berikutnya.</p>
+<p>Di bawah <b>Berhenti pada Exception</b>, centang jenis pengecualian yang ingin menjeda program. Tiap debug adapter punya jenisnya sendiri: debugpy menawarkan raised, uncaught, dan user uncaught exceptions, gdb menawarkan pengecualian C++ saat dilempar, dilempar ulang, atau ditangkap. Beberapa menerima kondisi. Daftar muncul setelah adapter dijalankan pertama kali, dan pilihan Anda disimpan untuk sesi berikutnya.</p>
 <p>Saat program berhenti, panel menampilkan jenis dan pesan pengecualian di atas daftar utas, bila adapter memberikannya.</p>
 
 <h2>Mengubah nilai</h2>
-<p>Saat program terjeda, klik ganda sebuah nilai di <b>Variables</b> atau di panel <b>Watch</b>, atau klik ikon pensilnya. Ketik nilai baru seperti Anda menulisnya dalam bahasa program itu, lalu tekan <kbd>Enter</kbd>, atau <kbd>Esc</kbd> untuk membatalkan. Program berlanjut dengan nilai baru. Bila adapter menolaknya, panel menjelaskan sebabnya.</p>
+<p>Saat program terjeda, klik ganda sebuah nilai di <b>Variabel</b> atau di panel <b>Tonton</b>, atau klik ikon pensilnya. Ketik nilai baru seperti Anda menulisnya dalam bahasa program itu, lalu tekan <kbd>Enter</kbd>, atau <kbd>Esc</kbd> untuk membatalkan. Program berlanjut dengan nilai baru. Bila adapter menolaknya, panel menjelaskan sebabnya.</p>
 
 <h2>Kondisi, logpoint, dan ekspresi yang dipantau</h2>
-<p><b>Edit Breakpoint</b> memberi breakpoint sebuah kondisi, jumlah hit, atau pesan yang ditulis alih-alih berhenti. <b>Zed Extensions &gt; Debug &gt; Watch</b> membuka panel ekspresi yang dievaluasi pada setiap perhentian.</p>
+<p><b>Edit Breakpoint</b> memberi breakpoint sebuah kondisi, jumlah hit, atau pesan yang ditulis alih-alih berhenti. <b>Ekstensi Zed &gt; Debug &gt; Tonton</b> membuka panel ekspresi yang dievaluasi pada setiap perhentian.</p>
 
 <h2 id="value-changes">Jeda saat nilai berubah</h2>
-<p>Untuk mengetahui apa yang mengubah sebuah nilai, biarkan program memberi tahu Anda. Saat terjeda, buka menu <b>…</b> pada variabel atau ekspresi di panel <b>Watch</b> lalu pilih <b>Pause When It Changes</b>. <b>Continue</b>, dan program akan terjeda pada saat perubahan, dengan nilai lama dan baru di atas tumpukan panggilan. Menu itu juga bisa menjedanya saat nilai dibaca.</p>
-<p>Di editor, pilih sebuah ekspresi lalu pakai <b>Zed Extensions &gt; Debug &gt; Pause When Selection Changes</b>. Breakpoint ini ada di daftar <b>Breakpoints</b>, tempat Anda menghapusnya, dan berakhir bersama sesi.</p>
+<p>Untuk mengetahui apa yang mengubah sebuah nilai, biarkan program memberi tahu Anda. Saat terjeda, buka menu <b>…</b> pada variabel atau ekspresi di panel <b>Tonton</b> lalu pilih <b>Jeda Saat Berubah</b>. <b>Lanjutkan</b>, dan program akan terjeda pada saat perubahan, dengan nilai lama dan baru di atas tumpukan panggilan. Menu itu juga bisa menjedanya saat nilai dibaca.</p>
+<p>Di editor, pilih sebuah ekspresi lalu pakai <b>Ekstensi Zed &gt; Debug &gt; Jeda Saat Pilihan Berubah</b>. Breakpoint ini ada di daftar <b>Breakpoint</b>, tempat Anda menghapusnya, dan berakhir bersama sesi.</p>
 <p>Debug adapter harus mendukungnya: CodeLLDB dan GDB mendukung, debugpy tidak. Prosesor hanya mengawasi sedikit tempat sekaligus, sering kali empat. Hapus breakpoint pada variabel lokal setelah fungsinya selesai, karena nilai lain akan menempati tempatnya di memori.</p>
 
 <h2 id="memory">Melihat memori</h2>
-<p><b>Zed Extensions &gt; Debug &gt; Memory</b> menampilkan byte program yang terjeda. Ketik alamat atau ekspresi, misalnya <code>0x7ffe10</code>, <code>&amp;count</code>, atau <code>$sp</code>, atau pilih <b>View Memory</b> di menu <b>…</b> variabel. Pointer menampilkan apa yang ditunjuknya.</p>
+<p><b>Ekstensi Zed &gt; Debug &gt; Memori</b> menampilkan byte program yang terjeda. Ketik alamat atau ekspresi, misalnya <code>0x7ffe10</code>, <code>&amp;count</code>, atau <code>$sp</code>, atau pilih <b>Lihat Memori</b> di menu <b>…</b> variabel. Pointer menampilkan apa yang ditunjuknya.</p>
 <ul>
 <li>Bergeraklah dengan roda tetikus, tombol panah, atau keyboard.</li>
 <li>Klik sebuah byte untuk membacanya sebagai bilangan bulat dan titik mengambang. Ketik dua digit heksa untuk mengubahnya, bila adapter bisa menulis memori.</li>
@@ -52,11 +52,11 @@ description: Debug program di NotepadEX dengan debug adapter dari ekstensi Zed: 
 </ul>
 
 <h2 id="disassembly">Melihat kode mesin</h2>
-<p><b>Zed Extensions &gt; Debug &gt; Disassembly</b> menampilkan instruksi mesin di sekitar tempat program terjeda, beserta baris sumber asalnya. Tampilan mengikuti program dan frame yang Anda pilih di tumpukan panggilan. Ketik alamat atau nama fungsi untuk melihat tempat lain.</p>
+<p><b>Ekstensi Zed &gt; Debug &gt; Disassembly</b> menampilkan instruksi mesin di sekitar tempat program terjeda, beserta baris sumber asalnya. Tampilan mengikuti program dan frame yang Anda pilih di tumpukan panggilan. Ketik alamat atau nama fungsi untuk melihat tempat lain.</p>
 <ul>
 <li>Klik sebuah instruksi untuk memasang atau melepas breakpoint padanya.</li>
-<li><b>Step Over Instruction</b> dan <b>Step Into Instruction</b> bergerak satu instruksi, bukan satu baris.</li>
-<li>Register ada di bawah <b>Variables</b>.</li>
+<li><b>Langkahi Instruksi</b> dan <b>Masuki Instruksi</b> bergerak satu instruksi, bukan satu baris.</li>
+<li>Register ada di bawah <b>Variabel</b>.</li>
 </ul>
 <p>Memori dan kode mesin memerlukan adapter untuk program native, seperti CodeLLDB atau GDB.</p>
 

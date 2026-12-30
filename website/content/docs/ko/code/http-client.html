@@ -17,7 +17,7 @@ Content-Type: application/json
 ### The items, with the token of the response above
 GET {{host}}/items?page={{page}}
 Authorization: Bearer {{login.response.body.$.token}}</code></pre>
-<p>여백의 ▶ 버튼을 누르거나 캐럿을 요청에 놓고 <kbd>Ctrl+Shift+Enter</kbd> 키를 누릅니다. 나머지는 <b>실행 &gt; HTTP Client</b> 메뉴에 있습니다. <b>New HTTP Request</b> 항목은 시작용 예제를 엽니다.</p>
+<p>여백의 ▶ 버튼을 누르거나 캐럿을 요청에 놓고 <kbd>Ctrl+Shift+Enter</kbd> 키를 누릅니다. 나머지는 <b>실행 &gt; HTTP 클라이언트</b> 메뉴에 있습니다. <b>새 HTTP 요청</b> 항목은 시작용 예제를 엽니다.</p>
 
 <h2>요청</h2>
 <ul>
@@ -51,7 +51,7 @@ WEBSOCKET ws://localhost:3000/chat
 {"join": "room"}
 === wait-for-server
 {"say": "Hello"}</code></pre>
-<p>한 줄의 <code>===</code> 표시는 메시지를 구분하고, <code>=== wait-for-server</code> 표시는 다음 메시지 전에 응답을 기다립니다. 패널은 양쪽 메시지를 오는 대로 보여 줍니다. 연결은 계속 열려 있습니다. 아래 입력란에 메시지를 더 입력해 <kbd>Ctrl+Enter</kbd> 키로 보내고, 끝나면 <b>Disconnect</b> 버튼을 누릅니다. <b>Send All Requests in File</b> 항목은 마지막 메시지 후 연결을 닫습니다.</p>
+<p>한 줄의 <code>===</code> 표시는 메시지를 구분하고, <code>=== wait-for-server</code> 표시는 다음 메시지 전에 응답을 기다립니다. 패널은 양쪽 메시지를 오는 대로 보여 줍니다. 연결은 계속 열려 있습니다. 아래 입력란에 메시지를 더 입력해 <kbd>Ctrl+Enter</kbd> 키로 보내고, 끝나면 <b>연결 끊기</b> 버튼을 누릅니다. <b>파일의 모든 요청 보내기</b> 항목은 마지막 메시지 후 연결을 닫습니다.</p>
 
 <h2 id="grpc">gRPC</h2>
 <pre><code>### One item
@@ -74,13 +74,13 @@ Content-Type: application/json
   });
   client.global.set("token", response.body.token);
 %}</code></pre>
-<p>패널의 <b>Tests</b> 페이지에는 통과한 테스트, 스크립트의 로그, 설정한 변수가 표시됩니다. 통과한 개수는 요청 줄 뒤에도 표시됩니다.</p>
+<p>패널의 <b>테스트</b> 페이지에는 통과한 테스트, 스크립트의 로그, 설정한 변수가 표시됩니다. 통과한 개수는 요청 줄 뒤에도 표시됩니다.</p>
 <table>
 <thead><tr><th>스크립트에서</th><th>하는 일</th></tr></thead>
 <tbody>
 <tr><td><code>client.test(name, function)</code></td><td>테스트. 함수가 예외를 던지면 실패합니다</td></tr>
 <tr><td><code>client.assert(condition, message)</code></td><td>조건이 거짓이면 예외를 던집니다</td></tr>
-<tr><td><code>client.log(...)</code></td><td><b>Tests</b> 페이지에 기록합니다</td></tr>
+<tr><td><code>client.log(...)</code></td><td><b>테스트</b> 페이지에 기록합니다</td></tr>
 <tr><td><code>client.global.set(name, value)</code></td><td>NotepadEX를 닫을 때까지 이후 모든 요청에 쓸 변수를 설정합니다</td></tr>
 <tr><td><code>request.variables.set(name, value)</code></td><td>이 요청에만 쓸 변수를 설정합니다</td></tr>
 <tr><td><code>response.status</code>, <code>response.body</code></td><td>응답. 본문이 JSON이면 객체입니다</td></tr>
@@ -116,13 +116,13 @@ Content-Type: application/json
 <div class="callout"><p>비밀 값은 같은 형식의 <code>http-client.private.env.json</code> 파일에 둡니다. 이 값이 다른 값보다 우선합니다. 이 파일은 git에 넣지 마세요.</p></div>
 
 <h2>응답</h2>
-<p>패널에는 상태, 시간, 크기와 색이 입혀진 본문 또는 그림이 표시됩니다. JSON과 XML은 들여쓰며, <b>Raw</b> 항목은 받은 그대로 보여 줍니다. <b>Headers</b> 페이지에는 리디렉션도 있고, <b>Request</b> 페이지는 보낸 내용을 보여 주며, <b>저장…</b> 버튼은 본문을 파일에 저장합니다.</p>
-<p><b>History</b> 목록에는 최근 요청 200개가 있습니다. 실행 사이에는 시간, 주소, 파일, 결과만 보관하며 헤더, 본문, 비밀 값은 보관하지 않습니다.</p>
+<p>패널에는 상태, 시간, 크기와 색이 입혀진 본문 또는 그림이 표시됩니다. JSON과 XML은 들여쓰며, <b>원본</b> 항목은 받은 그대로 보여 줍니다. <b>헤더</b> 페이지에는 리디렉션도 있고, <b>요청</b> 페이지는 보낸 내용을 보여 주며, <b>저장…</b> 버튼은 본문을 파일에 저장합니다.</p>
+<p><b>기록</b> 목록에는 최근 요청 200개가 있습니다. 실행 사이에는 시간, 주소, 파일, 결과만 보관하며 헤더, 본문, 비밀 값은 보관하지 않습니다.</p>
 
 <h2>cURL</h2>
 <ul>
-<li><b>Copy Request as cURL</b> 항목은 캐럿 위치의 요청을 변수 값(비밀 값 포함)과 함께 셸용으로 복사합니다.</li>
-<li><b>Paste cURL as HTTP Request</b> 항목은 브라우저의 <b>Copy as cURL</b>처럼 클립보드에 있는 명령을 요청으로 바꿉니다.</li>
+<li><b>요청을 cURL로 복사</b> 항목은 캐럿 위치의 요청을 변수 값(비밀 값 포함)과 함께 셸용으로 복사합니다.</li>
+<li><b>cURL을 HTTP 요청으로 붙여넣기</b> 항목은 브라우저의 <b>Copy as cURL</b>처럼 클립보드에 있는 명령을 요청으로 바꿉니다.</li>
 </ul>
 
 <h2>제한 사항</h2>

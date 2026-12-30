@@ -12,16 +12,16 @@ description: Come NotepadEX legge e scrive UTF-8, UTF-8 con BOM, UTF-16 e vecchi
 <li><b>ANSI, UTF-8, UTF-8-BOM, UTF-16 BE BOM, UTF-16 LE BOM</b> e il sottomenu <b>Set caratteri</b> <i>rileggono il file</i> con quella codifica. Usali quando un file si è aperto con i caratteri sbagliati, come <code>Ã©</code> invece di <code>é</code>.</li>
 <li><b>Converti in ANSI, Converti in UTF-8</b> e le altre voci <b>Converti in</b> <i>mantengono il testo</i> e cambiano la codifica con cui viene salvato. Usale per trasformare un file in UTF-8.</li>
 </ul>
-<p>Il sottomenu <b>Character sets</b> elenca le vecchie code page per area geografica, come Windows-1250 per l'Europa centrale, Windows-1251 per il cirillico, Shift-JIS per il giapponese, GB2312 e Big5 per il cinese, e le code page OEM del DOS. Un file con byte order mark (UTF-8-BOM o UTF-16) dichiara da sé la propria codifica, quindi un set di caratteri non ha effetto su di esso.</p>
+<p>Il sottomenu <b>Set di caratteri</b> elenca le vecchie code page per area geografica, come Windows-1250 per l'Europa centrale, Windows-1251 per il cirillico, Shift-JIS per il giapponese, GB2312 e Big5 per il cinese, e le code page OEM del DOS. Un file con byte order mark (UTF-8-BOM o UTF-16) dichiara da sé la propria codifica, quindi un set di caratteri non ha effetto su di esso.</p>
 <p>I nuovi documenti usano la codifica impostata in <b>Preferenze &gt; Nuovo documento</b>, UTF-8 di default. Nella stessa pagina, <b>Applica all'apertura di file ANSI</b> tratta come UTF-8 i file senza caratteri speciali.</p>
 <div class="callout"><p>NotepadEX riconosce in modo affidabile UTF-8, UTF-16 e i file con byte order mark. Indovinare quale vecchia code page usa un file datato è più difficile; se i caratteri sembrano sbagliati, scegli quella giusta in <b>Formato &gt; Set caratteri</b>.</p></div>
 
 <h2 id="lost-characters">Caratteri che una codifica non può contenere</h2>
 <p>ANSI e i set di caratteri contengono solo alcuni caratteri: Windows-1252 non ha <code>ł</code>, <code>→</code> o <code>日</code>. Se un documento ha caratteri che la sua codifica non può contenere, NotepadEX chiede prima di salvare:</p>
 <ul>
-<li><b>Save as UTF-8</b> converte il documento in UTF-8, che conserva ogni carattere.</li>
-<li><b>Save Anyway</b> mantiene la codifica, e ciascuno di questi caratteri diventa <code>?</code> nel file. NotepadEX non chiede di nuovo per gli stessi caratteri mentre il documento è aperto.</li>
-<li><b>Show First</b> non salva e seleziona il primo di questi caratteri.</li>
+<li><b>Salva come UTF-8</b> converte il documento in UTF-8, che conserva ogni carattere.</li>
+<li><b>Salva comunque</b> mantiene la codifica, e ciascuno di questi caratteri diventa <code>?</code> nel file. NotepadEX non chiede di nuovo per gli stessi caratteri mentre il documento è aperto.</li>
+<li><b>Mostra il primo</b> non salva e seleziona il primo di questi caratteri.</li>
 </ul>
 
 <h2>Caratteri di fine riga</h2>
@@ -48,5 +48,5 @@ description: Come NotepadEX legge e scrive UTF-8, UTF-8 con BOM, UTF-16 e vecchi
 <li><b>Modificare e salvare:</b> digita, incolla, annulla e ripeti come al solito. In memoria vengono tenute solo le tue modifiche. Il salvataggio scrive un nuovo file accanto al vecchio e poi ne prende il posto, quindi sul disco serve spazio per entrambi.</li>
 <li><b>Monitoraggio:</b> <b>Visualizza &gt; Monitora (tail -f)</b> legge solo ciò che è stato aggiunto al file.</li>
 </ul>
-<p>Il linguaggio del file viene evidenziato, un blocco si raggruppa con un clic sul segno accanto al numero di riga (fino a 16 MB), e le macro si possono registrare ed eseguire. Le funzioni che richiedono l'intero testo, come Raggruppa tutto, l'ordinamento delle righe, i cursori multipli e il confronto, sono disattivate in questa vista. <b>Open in Editor</b> carica per intero un file fino a 2 GB, con tutte le funzioni. Per aprire su richiesta un file più piccolo, scegli <b>Huge File: Open on Demand / in Editor</b> nella palette dei comandi.</p>
+<p>Il linguaggio del file viene evidenziato, un blocco si raggruppa con un clic sul segno accanto al numero di riga (fino a 16 MB), e le macro si possono registrare ed eseguire. Le funzioni che richiedono l'intero testo, come Raggruppa tutto, l'ordinamento delle righe, i cursori multipli e il confronto, sono disattivate in questa vista. <b>Apri nell'editor</b> carica per intero un file fino a 2 GB, con tutte le funzioni. Per aprire su richiesta un file più piccolo, scegli <b>File enorme: Apri su richiesta / nell'editor</b> nella palette dei comandi.</p>
 <div class="callout"><p>L'app web carica ogni file per intero.</p></div>

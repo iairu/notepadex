@@ -19,14 +19,28 @@ description: NotepadEX は各システムのアクセシビリティ API を通�
 <p>スクリーンリーダーは、画面に表示されている部分だけでなく、文書全体を取得します。ファイルを読み進め、独自のキーで文字、単語、行、段落単位に読み上げます。</p>
 <ul>
 <li><kbd>Alt+Page Down</kbd> は次の見出しや関数に、<kbd>Alt+Page Up</kbd> は前に移動し、その名前と行が読み上げられます。スクリーンリーダーの有無にかかわらず、<a href="/docs/code/outline-and-breadcrumbs/">アウトライン</a>のあるすべての文書で使えます。</li>
+<li>キャレットが行に止まると、その行のエラー、スペルミス、ブレークポイント、ブックマークと、変更されていることが読み上げられます。<a href="#line">エラーと変更</a>をご覧ください。</li>
 <li>Web アプリでは、見出しと関数はページの見出しにもなるため、スクリーンリーダーの見出しキーで移動できます。行を実行すると、キャレットがそこに移動します。</li>
 <li>非常に長い文書（20 万行、Web アプリでは 5 万行）では、スクリーンリーダーはキャレット周辺の部分を取得し、その範囲はキャレットとともに移動します。</li>
 </ul>
+
+<h2 id="tables-pdfs-boards">表、PDF、ボード</h2>
+<ul>
+<li><a href="/docs/files/csv-tables/">表</a>はグリッドです。移動先のセルは、列の見出しと位置とともに「12.50, Price, B3」のように読み上げられます。</li>
+<li><a href="/docs/files/image-and-pdf-viewers/#pdf">PDF</a> は、ページごと、段ごとに読める 1 つのテキストで、各ページに見出しがあります。<kbd>Ctrl+F7</kbd> でテキストカーソルのオンとオフを切り替えます。オンのときは矢印キーでページのテキスト内を移動し、<kbd>Shift</kbd> を押しながらで選択します。画像だけのページは、テキストがないことを伝えます。</li>
+<li><a href="/docs/notes/canvas/">キャンバスボード</a>と、UMLet、draw.io、Excalidraw の図は、図形の一覧です。各図形には接続先と接続元が付き、そのあとに接続の一覧が続きます。<kbd>Alt+Page Down</kbd> と <kbd>Alt+Page Up</kbd> で次と前の項目を選択して表示します。スクリーンリーダーがなくても使えます。</li>
+</ul>
+
+<h2 id="line">行のエラーと変更</h2>
+<p>行の上に描かれるだけのものがあります。エラーやスペルミスの下の赤い線と、余白のマークです。スクリーンリーダーは、キャレットが行に来て少ししてからこれらを読み上げます。複数行にわたる変更は、そこに入ったときに一度だけ読み上げられます。入力中の行にエラーが出た場合は、入力の手を止めたときに読み上げられます。</p>
+<p><b>環境設定 &gt; その他 &gt; カーソルのある行</b> で、読み上げる内容を選びます: <b>エラーと警告</b>、<b>スペルと文法</b>、<b>変更された行</b>、<b>ブレークポイントとブックマーク</b>。</p>
+<p><b>Play a sound for them</b> は種類ごとに短い音を加えます。スクリーンリーダーがなくても使えます。エラーは下がる音、ブレークポイントは上がる音、スペルミスは速い 2 回の音、変更は 1 回の音です。オンにするまではオフで、<b>音を鳴らさないようにする</b> にチェックが入っている間は鳴りません。</p>
 
 <h2 id="keyboard">キーボード</h2>
 <ul>
 <li>すべてのメニューコマンド、環境設定のすべての設定、開いているすべての文書に、<a href="/docs/customize/title-bar-and-palette/">コマンドパレット</a>（<kbd>Ctrl+Shift+P</kbd>）からアクセスできます。</li>
 <li><kbd>F10</kbd>、または <kbd>Alt</kbd> とメニューの文字で、キーボードの操作がメニューバーに移ります。どのメニューも矢印キーと下線の付いた文字で操作できます。<a href="/docs/customize/preferences/#menu-bar">メニューバーとキーボード</a>をご覧ください。</li>
+<li><kbd>Tab</kbd> と <kbd>Shift</kbd>+<kbd>Tab</kbd> で、ダイアログのコントロールを読む順に移動します。どれにキーボードのフォーカスがあるかは線で示されます。リストは 1 つの停止位置で、その行は矢印キーで移動します。</li>
 <li><kbd>F6</kbd> はテキストから各パネルへ順に移り、オレンジ色の線でキーボードがどこにあるかを示します。パネルはマウスなしでドッキング、サイズ変更、閉じる操作ができます。<a href="/docs/files/windows-and-tabs/#panels-by-keyboard">キーボードでのパネル操作</a>をご覧ください。</li>
 <li>どのショートカットも<a href="/docs/customize/keyboard-shortcuts/">ショートカット管理</a>で変更できます。</li>
 </ul>
@@ -34,23 +48,24 @@ description: NotepadEX は各システムのアクセシビリティ API を通�
 <h2 id="seeing">テキストを見やすくする</h2>
 <ul>
 <li><kbd>Ctrl</kbd> とマウスホイール、または <b>表示 &gt; ズーム</b> でテキストを拡大・縮小できます。<b>標準倍率に戻す</b> で元に戻ります。</li>
-<li><b>表示 &gt; Interface Zoom</b>（<kbd>Ctrl+Alt+PageUp</kbd>）で、メニュー、タブ、パネル、ダイアログを最大 300% まで拡大できます。</li>
-<li>NotepadEX はシステムの文字サイズと視差効果を減らす設定に従います。<a href="#system">下記</a>をご覧ください。</li>
+<li><b>表示 &gt; インターフェイスの拡大率</b>（<kbd>Ctrl+Alt+PageUp</kbd>）で、メニュー、タブ、パネル、ダイアログを最大 300% まで拡大できます。</li>
+<li>NotepadEX はシステムのハイコントラスト、文字サイズ、視差効果を減らす設定に従います。<a href="#system">下記</a>をご覧ください。</li>
 <li><b>設定 &gt; スタイル設定</b>（Global Styles、Global override）で大きなフォントを、環境設定の <b>全般設定</b> ページで大きなダイアログフォントを設定できます。</li>
 <li><b>環境設定 &gt; 編集画面 1</b> で、キャレットを太くしたり点滅の速さを変えたり、現在の行を背景色や枠で強調したりできます。</li>
-<li><a href="/docs/customize/dark-mode-and-styles/">ダークモード</a>で、ライトモードかダークモード、または独自のハイコントラストの色を選べます。</li>
+<li><a href="/docs/customize/dark-mode-and-styles/">ダークモード</a>で、ライトモードかダークモード、または独自の色を選べます。同じページに<a href="/docs/customize/dark-mode-and-styles/#high-contrast">ハイコントラスト</a>もあります。</li>
 </ul>
 
 <h2 id="system">システムで設定されている内容</h2>
-<p>NotepadEX はシステムの 2 つの設定を引き継ぎます。実行中に変更した場合も同様です。NotepadEX だけに設定するには、環境設定の <b>その他</b> ページでチェックを外します。</p>
+<p>NotepadEX はシステムの 3 つの設定を引き継ぎます。実行中に変更した場合も同じです。NotepadEX だけに設定するには、環境設定の <b>ダークモード</b> ページで <b>ハイコントラスト</b> をオンまたはオフにし、残りの 2 つは <b>その他</b> ページでチェックを外します。</p>
 <ul>
-<li><b>Follow the system's text size</b>: メニュー、パネル、ダイアログ、文書の文字が、システムの指定する分だけ大きくなります。<b>表示 &gt; ズーム</b> と <b>表示 &gt; Interface Zoom</b> はその上にさらに加わります。NotepadEX がシステムに従うようになる前にズームで拡大していた場合は、二重に拡大されないよう、この項目はオフになっています。</li>
-<li><b>Follow the system's reduced motion setting</b>: システムが動きを減らすよう求めているときは、<a href="/docs/customize/preferences/#animations">Disable all animations</a> がオフでも、NotepadEX では何も自動的に動きません。Power Mode Effects と Pixel Cats は、オンにすれば動きます。</li>
+<li><b>ハイコントラスト</b>: システムがより高いコントラストを求めると、ウィンドウ全体とコードが<a href="/docs/customize/dark-mode-and-styles/#high-contrast">ハイコントラストの色</a>になります。</li>
+<li><b>システムのテキストサイズに従う</b>: メニュー、パネル、ダイアログ、文書の文字が、システムの指定する分だけ大きくなります。<b>表示 &gt; ズーム</b> と <b>表示 &gt; インターフェイスの拡大率</b> はその上にさらに加わります。NotepadEX がシステムに従うようになる前にズームで拡大していた場合は、二重に拡大されないよう、この項目はオフになっています。</li>
+<li><b>システムの「視差効果を減らす」設定に従う</b>: システムが動きを減らすよう求めているときは、<a href="/docs/customize/preferences/#animations">Disable all animations</a> がオフでも、NotepadEX では何も自動的に動きません。Power Mode Effects と Pixel Cats は、オンにすれば動きます。</li>
 </ul>
 <div class="os">
-<div data-os="windows" data-label="Windows"><p>文字サイズは <b>設定 &gt; Accessibility &gt; Text size</b> にあり、動きは <b>Accessibility &gt; Visual effects</b> の <b>Animation effects</b> です。</p></div><!-- /panel -->
-<div data-os="mac" data-label="macOS"><p>動きはアクセシビリティ設定の <b>Reduce motion</b> です。macOS は文字サイズをほかのプログラムに知らせないため、代わりに <b>表示 &gt; Interface Zoom</b> と <b>表示 &gt; ズーム</b> を使ってください。</p></div><!-- /panel -->
-<div data-os="linux" data-label="Linux"><p>動きの設定は、GNOME、KDE Plasma、および設定ポータルがこれを提供するその他のデスクトップで反映されます。文字サイズは GNOME のテキストの拡大縮小（<b>Large Text</b>）です。</p></div><!-- /panel -->
-<div data-os="web" data-label="Web アプリ"><p>動きはブラウザーがシステムから伝える設定です。文字サイズはブラウザーの設定のフォントサイズで、iPhone と iPad ではシステムの文字サイズです。</p></div><!-- /panel -->
+<div data-os="windows" data-label="Windows"><p>コントラストは <b>設定 &gt; Accessibility &gt; Contrast themes</b>、文字サイズは <b>設定 &gt; Accessibility &gt; 文字サイズ</b> にあり、動きは <b>Accessibility &gt; Visual effects</b> の <b>Animation effects</b> です。</p></div><!-- /panel -->
+<div data-os="mac" data-label="macOS"><p>アクセシビリティ設定で、コントラストは <b>Increase contrast</b>、動きは <b>Reduce motion</b> です。macOS は文字サイズをほかのプログラムに知らせないため、代わりに <b>表示 &gt; インターフェイスの拡大率</b> と <b>表示 &gt; ズーム</b> を使ってください。</p></div><!-- /panel -->
+<div data-os="linux" data-label="Linux"><p>コントラストは GNOME の <b>ハイコントラスト</b>、または設定ポータルがこれを提供するほかのデスクトップの設定です。動きの設定は、GNOME、KDE Plasma、および設定ポータルがこれを提供するその他のデスクトップで反映されます。文字サイズは GNOME のテキストの拡大縮小（<b>Large Text</b>）です。</p></div><!-- /panel -->
+<div data-os="web" data-label="Web アプリ"><p>コントラストと動きは、ブラウザーがシステムから伝える設定です。文字サイズはブラウザーの設定のフォントサイズで、iPhone と iPad ではシステムの文字サイズです。</p></div><!-- /panel -->
 </div><!-- /os -->
 <p>アクセスできない、または読み上げられないものがありますか？ <a href="{{newissue}}">Issue を作成してください</a>。アクセシビリティの問題はバグです。</p>

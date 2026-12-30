@@ -3,28 +3,28 @@ title: Taken en Kanban-borden
 seo: Takenlijst en Kanban-borden in Markdown
 description: Houd taken als gewone Markdown: Kanban-borden met sleepbare kaarten en een takenpaneel met einddatums, herinneringen, prioriteiten en kalender.
 -->
-<p>Taken in NotepadEX zijn regels gewone Markdown. Een <b>Kanban-bord</b> toont een Markdown-bestand als kolommen met kaarten, en het paneel <b>To-Do</b> verzamelt de taken van al je notities en de <code>TODO</code>-commentaren van je project in één lijst of kalender. De bestanden blijven leesbaar in elke andere editor en gebruiken dezelfde tekens als de plug-ins Kanban en Tasks van Obsidian.</p>
+<p>Taken in NotepadEX zijn regels gewone Markdown. Een <b>Kanban-bord</b> toont een Markdown-bestand als kolommen met kaarten, en het paneel <b>Taken</b> verzamelt de taken van al je notities en de <code>TODO</code>-commentaren van je project in één lijst of kalender. De bestanden blijven leesbaar in elke andere editor en gebruiken dezelfde tekens als de plug-ins Kanban en Tasks van Obsidian.</p>
 <figure><img src="/docs-img/kanban-board.webp" alt="Een Kanban-bord in NotepadEX met de kolommen Backlog, In progress, Review en Done"><figcaption>Een Markdown-bestand weergegeven als Kanban-bord.</figcaption></figure>
 
 <h2 id="kanban">Een Kanban-bord maken</h2>
 <ol class="steps" data-howto="Een Kanban-bord maken in NotepadEX">
-<li>Kies <b>Bestand &gt; New Kanban Board</b>.</li>
+<li>Kies <b>Bestand &gt; Nieuw Kanban-bord</b>.</li>
 <li>Klik op <b>Add a card</b> onder een kolom en typ. <kbd>Enter</kbd> voegt de kaart toe en begint de volgende.</li>
 <li>Sleep kaarten tussen kolommen, en sleep een kolom aan haar titel om haar te verplaatsen.</li>
 <li>Sla het bord op als een <code>.md</code>-bestand. Het opent voortaan als bord.</li>
 </ol>
-<p>Het menu <b>⋮</b> van een kolom hernoemt haar, stelt een kaartlimiet in, sorteert de kaarten en markeert de kolom als klaar, zodat een daar neergezette kaart wordt afgevinkt. Klik met rechts op een kaart om haar prioriteit, einddatum of status te wijzigen, of om haar te archiveren. <b>Archive Done</b> verplaatst alle voltooide kaarten naar het archief aan het eind van het bestand.</p>
-<p>Elke wijziging is een bewerking van het document, dus je kunt haar ongedaan maken. <b>Open as Text</b> toont de Markdown achter het bord: elke kolom is een <code>##</code>-kop en elke kaart een <code>- [ ]</code>-regel.</p>
+<p>Het menu <b>⋮</b> van een kolom hernoemt haar, stelt een kaartlimiet in, sorteert de kaarten en markeert de kolom als klaar, zodat een daar neergezette kaart wordt afgevinkt. Klik met rechts op een kaart om haar prioriteit, einddatum of status te wijzigen, of om haar te archiveren. <b>Voltooide archiveren</b> verplaatst alle voltooide kaarten naar het archief aan het eind van het bestand.</p>
+<p>Elke wijziging is een bewerking van het document, dus je kunt haar ongedaan maken. <b>Openen als tekst</b> toont de Markdown achter het bord: elke kolom is een <code>##</code>-kop en elke kaart een <code>- [ ]</code>-regel.</p>
 
 <h2 id="to-do">Al je taken zien</h2>
-<p><b>Beeld &gt; To-Do</b> opent een paneel met de taken van je notitiemap, van de geopende werkruimte en van de geopende bestanden. Het vindt ook commentaren zoals <code>TODO</code> en <code>FIXME</code> in broncode. Vink een taak in het paneel af en het bestand ervan wordt gewijzigd, open of niet. Klik op een taak om naar haar regel te gaan.</p>
+<p><b>Beeld &gt; Taken</b> opent een paneel met de taken van je notitiemap, van de geopende werkruimte en van de geopende bestanden. Het vindt ook commentaren zoals <code>TODO</code> en <code>FIXME</code> in broncode. Vink een taak in het paneel af en het bestand ervan wordt gewijzigd, open of niet. Klik op een taak om naar haar regel te gaan.</p>
 <figure><img src="/docs-img/todo-calendar.webp" alt="Het paneel To-Do van NotepadEX met taken op een maandkalender"><figcaption>De kalender van het paneel To-Do.</figcaption></figure>
-<p><b>Calendar</b> toont de taken op hun einddatum. Sleep een taak naar een dag om haar daarheen te verplaatsen. Open cirkels zijn de komende datums van herhalende taken.</p>
+<p><b>Kalender</b> toont de taken op hun einddatum. Sleep een taak naar een dag om haar daarheen te verplaatsen. Open cirkels zijn de komende datums van herhalende taken.</p>
 <p>Typ in het vak bovenaan om een taak toe te voegen. NotepadEX leest de datum, de prioriteit en de herhaling uit de woorden: <code>Send invoices friday !high every month #money</code>, of <code>Call Mia tomorrow 15:00</code>. Nieuwe taken gaan naar <code>Documents/NotepadEX/Tasks.md</code>, tenzij je in de instellingen van het paneel (menu <b>☰</b>) een ander bestand kiest.</p>
 
 <h2 id="reminders">Herinnerd worden</h2>
-<p>Een taak met een tijd én een datum krijgt een melding van je systeem als ze aan de beurt is. <b>Done</b> op de melding vinkt de taak af, <b>Snooze</b> brengt haar 10 minuten later terug, en een klik op de melding gaat naar de taak. Mis je de melding, of toont je systeem er geen, dan wacht de herinnering in een klein venster binnen NotepadEX.</p>
-<p>Als NotepadEX start, en als een nieuwe dag begint, toont het wat vandaag aan de beurt is en, ingeklapt, wat te laat is. Vink daar een taak af, klik erop om ernaartoe te gaan of stel haar uit. <b>Hide Until Tomorrow</b> houdt de lijst de rest van de dag weg. <b>Due Today</b> in het <a href="/docs/customize/title-bar-and-palette/">opdrachtenpalet</a> toont haar altijd.</p>
+<p>Een taak met een tijd én een datum krijgt een melding van je systeem als ze aan de beurt is. <b>Klaar</b> op de melding vinkt de taak af, <b>Uitstellen</b> brengt haar 10 minuten later terug, en een klik op de melding gaat naar de taak. Mis je de melding, of toont je systeem er geen, dan wacht de herinnering in een klein venster binnen NotepadEX.</p>
+<p>Als NotepadEX start, en als een nieuwe dag begint, toont het wat vandaag aan de beurt is en, ingeklapt, wat te laat is. Vink daar een taak af, klik erop om ernaartoe te gaan of stel haar uit. <b>Verbergen tot morgen</b> houdt de lijst de rest van de dag weg. <b>Vandaag te doen</b> in het <a href="/docs/customize/title-bar-and-palette/">opdrachtenpalet</a> toont haar altijd.</p>
 <p>NotepadEX moet draaien om je te herinneren. Wil je dat het blijft draaien als je het venster sluit, kies dan <b>Instellingen &gt; Voorkeuren &gt; Overig &gt; Naar systeemvak minimaliseren</b>. Een herinnering die aan de beurt was terwijl NotepadEX gesloten was, komt bij de volgende start. Het menu <b>☰</b> van het paneel To-Do, onder <b>Instellingen</b>, zet de lijst en de meldingen uit en wijzigt hoe lang Snooze wacht.</p>
 
 <h2 id="marks">Datums, prioriteiten en herhalingen</h2>

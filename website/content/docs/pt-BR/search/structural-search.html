@@ -3,16 +3,16 @@ title: Pesquisa e substituição estrutural
 seo: Pesquisa e substituição estrutural de código
 description: Localize e substitua código pela sintaxe no NotepadEX: padrões com metavariáveis, prévia de cada mudança e pesquisa em documentos ou pastas.
 -->
-<p>A pesquisa estrutural encontra código pela sintaxe, não pelo texto. Escreva um pedaço de código, coloque <code>$NAME</code> onde pode haver qualquer coisa, e o NotepadEX encontra todos os lugares construídos assim, qualquer que seja o espaçamento ou a quebra em linhas, e nunca em um comentário ou uma string. Escolha <b>Localizar &gt; Structural Search and Replace</b>. A <a href="/docs/search/find-and-replace/">caixa de diálogo Localizar</a> continua como está.</p>
+<p>A pesquisa estrutural encontra código pela sintaxe, não pelo texto. Escreva um pedaço de código, coloque <code>$NAME</code> onde pode haver qualquer coisa, e o NotepadEX encontra todos os lugares construídos assim, qualquer que seja o espaçamento ou a quebra em linhas, e nunca em um comentário ou uma string. Escolha <b>Localizar &gt; Pesquisa e substituição estrutural</b>. A <a href="/docs/search/find-and-replace/">caixa de diálogo Localizar</a> continua como está.</p>
 <figure><img src="/docs-img/structural-search.webp" alt="A janela Structural Search and Replace com o padrão console.log e três pontos de argumentos, uma substituição e uma lista de alterações em três arquivos, as linhas antigas em vermelho e as novas em verde, cada uma com uma caixa de seleção"><figcaption>Cada mudança é mostrada antes de ser feita.</figcaption></figure>
 
 <h2>Encontrar código</h2>
 <ol class="steps" data-howto="Encontrar código pela sintaxe no NotepadEX">
-<li>Escolha <b>Localizar &gt; Structural Search and Replace</b>. O código selecionado vira o padrão.</li>
-<li>Em <b>Find code like</b>, escreva o código a encontrar, com metavariáveis nas partes que variam: <code>console.log($$$ARGS)</code>.</li>
-<li>Em <b>Search in</b>, escolha o documento atual, a seleção, todos os documentos abertos ou uma pasta.</li>
+<li>Escolha <b>Localizar &gt; Pesquisa e substituição estrutural</b>. O código selecionado vira o padrão.</li>
+<li>Em <b>Localizar código como</b>, escreva o código a encontrar, com metavariáveis nas partes que variam: <code>console.log($$$ARGS)</code>.</li>
+<li>Em <b>Pesquisar em</b>, escolha o documento atual, a seleção, todos os documentos abertos ou uma pasta.</li>
 <li>As ocorrências são listadas enquanto você digita. Para uma pasta, clique em <b>Localizar todos</b> ou pressione <kbd>Ctrl+Enter</kbd>.</li>
-<li>Clique em uma ocorrência para ir até ela, ou clique em <b>Show in Search Results</b> para percorrê-las com <kbd>F4</kbd> no painel <a href="/docs/search/search-results/">Resultados da pesquisa</a>.</li>
+<li>Clique em uma ocorrência para ir até ela, ou clique em <b>Mostrar nos resultados da pesquisa</b> para percorrê-las com <kbd>F4</kbd> no painel <a href="/docs/search/search-results/">Resultados da pesquisa</a>.</li>
 </ol>
 
 <h2>Padrões</h2>
@@ -34,12 +34,12 @@ description: Localize e substitua código pela sintaxe no NotepadEX: padrões co
 <li>Marque <b>Substituir por</b> e escreva o código novo com as mesmas metavariáveis: <code>log.debug($$$ARGS)</code>. Deixe vazio para remover o código.</li>
 <li>Examine as mudanças. As linhas antigas são vermelhas e as novas verdes. Desmarque uma mudança, ou um arquivo inteiro, para deixar de fora.</li>
 <li>Clique em <b>Substituir</b>.</li>
-<li>Para desfazer, clique em <b>Desfazer</b> ou escolha <b>Localizar &gt; Undo Structural Replace</b> depois. Ele restaura todos os arquivos de uma vez.</li>
+<li>Para desfazer, clique em <b>Desfazer</b> ou escolha <b>Localizar &gt; Desfazer substituição estrutural</b> depois. Ele restaura todos os arquivos de uma vez.</li>
 </ol>
 <p>Documentos abertos são alterados no editor e ainda não são salvos; <kbd>Ctrl+Z</kbd> desfaz em um deles. Arquivos não abertos são salvos na hora. Desfazer funciona por 30 dias, <a href="/docs/search/find-in-files/#undo">também depois de reiniciar</a>. Um arquivo é deixado de fora quando mudou desde a pesquisa, é protegido contra gravação ou não comporta o texto novo na codificação dele, e desfazer deixa de fora um arquivo que você alterou depois da substituição.</p>
 
 <h2>Restringir as ocorrências</h2>
-<p>Abra <b>Only where</b> e escreva uma condição por linha:</p>
+<p>Abra <b>Somente onde</b> e escreva uma condição por linha:</p>
 <ul>
 <li><code>$A ~ ^get</code>: o código corresponde a uma <a href="/docs/search/regular-expressions/">expressão regular</a>.</li>
 <li><code>$A !~ ^get</code>: não corresponde.</li>
@@ -47,5 +47,5 @@ description: Localize e substitua código pela sintaxe no NotepadEX: padrões co
 </ul>
 
 <h2>Linguagens e pastas</h2>
-<p>Funciona em toda linguagem que tem uma <a href="/docs/code/syntax-highlighting/">gramática tree-sitter</a>. O padrão é lido na linguagem do documento atual, a menos que você escolha outra. Em uma pasta, só os arquivos dessa linguagem são pesquisados, e um padrão JavaScript também procura em arquivos TypeScript e TSX, um padrão C em C++. <b>Files</b> aceita os filtros de <a href="/docs/search/find-in-files/">Localizar em arquivos</a>. Pastas ocultas e pastas como <code>node_modules</code> e <code>target</code> ficam de fora. Pastas em um servidor não são pesquisadas, só os documentos abertos delas. No aplicativo web, você pode pesquisar os documentos abertos.</p>
+<p>Funciona em toda linguagem que tem uma <a href="/docs/code/syntax-highlighting/">gramática tree-sitter</a>. O padrão é lido na linguagem do documento atual, a menos que você escolha outra. Em uma pasta, só os arquivos dessa linguagem são pesquisados, e um padrão JavaScript também procura em arquivos TypeScript e TSX, um padrão C em C++. <b>Arquivos</b> aceita os filtros de <a href="/docs/search/find-in-files/">Localizar em arquivos</a>. Pastas ocultas e pastas como <code>node_modules</code> e <code>target</code> ficam de fora. Pastas em um servidor não são pesquisadas, só os documentos abertos delas. No aplicativo web, você pode pesquisar os documentos abertos.</p>
 <p>O que a gramática não lê como código não é encontrado: uma chamada dentro dos argumentos de uma macro Rust como <code>assert!</code> é apenas uma sequência de tokens para ela.</p>

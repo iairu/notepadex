@@ -7,7 +7,7 @@ description: Редагуйте front matter нотаток Markdown як пол
 <figure><img src="/docs-img/note-queries.webp" alt="Нотатка зі списком читання в редакторі та її перегляд з таблицею книг, згрупованих за станом"><figcaption>Запит у нотатці та таблиця, яку він показує в перегляді Markdown.</figcaption></figure>
 
 <h2 id="properties">Редагування властивостей як полів</h2>
-<p>Виберіть <b>Подання &gt; Properties</b>. Панель показує front matter поточної нотатки — блок між двома рядками <code>---</code> на її початку:</p>
+<p>Виберіть <b>Подання &gt; Властивості</b>. Панель показує front matter поточної нотатки — блок між двома рядками <code>---</code> на її початку:</p>
 <pre><code>---
 status: reading
 due: 2026-12-28
@@ -15,14 +15,14 @@ tags: [book, classic]
 author: "[[Jane Austen]]"
 ---</code></pre>
 <ul>
-<li>Введіть назву в полі <b>Add property</b> або виберіть ту, що використовують інші нотатки. Нотатка без front matter отримує його.</li>
+<li>Введіть назву в полі <b>Додати властивість</b> або виберіть ту, що використовують інші нотатки. Нотатка без front matter отримує його.</li>
 <li>Кнопка перед властивістю змінює її тип (текст, список, число, прапорець, дата, дата й час), переміщує чи видаляє її.</li>
 <li>Стрілка біля поля пропонує значення з інших нотаток або календар для дати.</li>
 <li>Кожна зміна — один крок, який можна скасувати, і змінюються лише рядки цієї властивості. Вкладений YAML показується, але редагується лише в тексті.</li>
 </ul>
 
 <h2 id="queries">Показ нотаток запитом</h2>
-<p>Вставте блок <code>dataview</code> у нотатку Markdown або виконайте <b>Notes: Insert Query</b> з <a href="/docs/customize/title-bar-and-palette/">палітри команд</a> та відкрийте <b>Подання &gt; Markdown Preview</b>:</p>
+<p>Вставте блок <code>dataview</code> у нотатку Markdown або виконайте <b>Нотатки: Вставити запит</b> з <a href="/docs/customize/title-bar-and-palette/">палітри команд</a> та відкрийте <b>Подання &gt; Перегляд Markdown</b>:</p>
 <pre><code>```dataview
 TABLE author, pages, due AS "Due"
 FROM #book AND "Books"

@@ -3,28 +3,28 @@ title: 작업과 Kanban 보드
 seo: Markdown 할 일 목록과 Kanban 보드
 description: NotepadEX에서 작업을 일반 Markdown으로 관리하세요. 카드를 끄는 Kanban 보드와 마감일, 알림, 우선순위, 반복, 달력이 있는 To-Do 패널이 있습니다.
 -->
-<p>NotepadEX의 작업은 일반 Markdown 줄입니다. <b>Kanban 보드</b>는 Markdown 파일을 카드 열로 보여 주고, <b>To-Do</b> 패널은 모든 노트의 작업과 프로젝트의 <code>TODO</code> 주석을 목록이나 달력 하나에 모읍니다. 파일은 다른 편집기에서도 읽을 수 있으며 Obsidian의 Kanban, Tasks 플러그인과 같은 표시를 씁니다.</p>
+<p>NotepadEX의 작업은 일반 Markdown 줄입니다. <b>Kanban 보드</b>는 Markdown 파일을 카드 열로 보여 주고, <b>할 일</b> 패널은 모든 노트의 작업과 프로젝트의 <code>TODO</code> 주석을 목록이나 달력 하나에 모읍니다. 파일은 다른 편집기에서도 읽을 수 있으며 Obsidian의 Kanban, Tasks 플러그인과 같은 표시를 씁니다.</p>
 <figure><img src="/docs-img/kanban-board.webp" alt="Backlog, In progress, Review, Done 열이 있는 NotepadEX의 Kanban 보드"><figcaption>Kanban 보드로 표시한 Markdown 파일.</figcaption></figure>
 
 <h2 id="kanban">Kanban 보드 만들기</h2>
 <ol class="steps" data-howto="NotepadEX에서 Kanban 보드 만들기">
-<li><b>파일 &gt; New Kanban Board</b> 메뉴를 선택합니다.</li>
+<li><b>파일 &gt; 새 칸반 보드</b> 메뉴를 선택합니다.</li>
 <li>열 아래의 <b>Add a card</b> 버튼을 클릭해 입력합니다. <kbd>Enter</kbd> 키는 카드를 추가하고 다음 카드를 시작합니다.</li>
 <li>카드를 열 사이로 끌고, 열 제목을 끌어 열을 옮깁니다.</li>
 <li>보드를 <code>.md</code> 파일로 저장합니다. 이후에는 보드로 열립니다.</li>
 </ol>
-<p>열의 <b>⋮</b> 메뉴는 이름 바꾸기, 카드 수 제한, 카드 정렬, 열을 완료로 표시(그 열에 놓은 카드는 체크됨)를 합니다. 카드를 마우스 오른쪽 버튼으로 클릭해 우선순위, 마감일, 상태를 바꾸거나 보관합니다. <b>Archive Done</b> 항목은 완료 카드를 파일 끝의 보관함으로 옮깁니다.</p>
-<p>모든 변경은 문서 편집이므로 실행 취소할 수 있습니다. <b>Open as Text</b> 버튼은 보드 뒤의 Markdown을 보여 줍니다. 열은 <code>##</code> 제목, 카드는 <code>- [ ]</code> 줄입니다.</p>
+<p>열의 <b>⋮</b> 메뉴는 이름 바꾸기, 카드 수 제한, 카드 정렬, 열을 완료로 표시(그 열에 놓은 카드는 체크됨)를 합니다. 카드를 마우스 오른쪽 버튼으로 클릭해 우선순위, 마감일, 상태를 바꾸거나 보관합니다. <b>완료된 카드 보관</b> 항목은 완료 카드를 파일 끝의 보관함으로 옮깁니다.</p>
+<p>모든 변경은 문서 편집이므로 실행 취소할 수 있습니다. <b>텍스트로 열기</b> 버튼은 보드 뒤의 Markdown을 보여 줍니다. 열은 <code>##</code> 제목, 카드는 <code>- [ ]</code> 줄입니다.</p>
 
 <h2 id="to-do">모든 작업 보기</h2>
-<p><b>보기 &gt; To-Do</b> 메뉴는 노트 폴더, 열린 작업 공간, 열린 파일의 작업을 모은 패널을 엽니다. 소스 코드의 <code>TODO</code>, <code>FIXME</code> 같은 주석도 찾습니다. 패널에서 작업을 체크하면 파일이 열려 있든 아니든 바뀝니다. 작업을 클릭해 해당 줄로 갑니다.</p>
+<p><b>보기 &gt; 할 일</b> 메뉴는 노트 폴더, 열린 작업 공간, 열린 파일의 작업을 모은 패널을 엽니다. 소스 코드의 <code>TODO</code>, <code>FIXME</code> 같은 주석도 찾습니다. 패널에서 작업을 체크하면 파일이 열려 있든 아니든 바뀝니다. 작업을 클릭해 해당 줄로 갑니다.</p>
 <figure><img src="/docs-img/todo-calendar.webp" alt="월 달력에 작업을 보여 주는 NotepadEX의 To-Do 패널"><figcaption>To-Do 패널의 달력.</figcaption></figure>
-<p><b>Calendar</b> 항목은 마감일별로 작업을 보여 줍니다. 작업을 날짜로 끌어 옮깁니다. 빈 원은 반복 작업의 앞으로의 날짜입니다.</p>
+<p><b>달력</b> 항목은 마감일별로 작업을 보여 줍니다. 작업을 날짜로 끌어 옮깁니다. 빈 원은 반복 작업의 앞으로의 날짜입니다.</p>
 <p>위쪽 상자에 입력해 작업을 추가합니다. NotepadEX는 단어에서 날짜, 우선순위, 반복을 읽습니다: <code>Send invoices friday !high every month #money</code>, 또는 <code>Call Mia tomorrow 15:00</code>. 패널 설정(<b>☰</b> 메뉴)에서 다른 파일을 고르지 않으면 새 작업은 <code>Documents/NotepadEX/Tasks.md</code>에 들어갑니다.</p>
 
 <h2 id="reminders">알림 받기</h2>
-<p>날짜와 시간이 있는 작업은 마감 때 시스템 알림이 옵니다. 알림의 <b>Done</b> 버튼은 작업을 체크하고, <b>Snooze</b> 버튼은 10분 뒤 다시 알리며, 알림을 클릭하면 작업으로 갑니다. 놓치거나 시스템이 알림을 보이지 않으면 NotepadEX 안의 작은 창에서 기다립니다.</p>
-<p>NotepadEX를 시작할 때와 새 날이 시작될 때 오늘 마감인 것과, 접힌 상태로 지난 것을 나열합니다. 거기서 작업을 체크하거나, 클릭해 가거나, 나중으로 미룹니다. <b>Hide Until Tomorrow</b> 버튼은 오늘 하루 목록을 숨깁니다. <a href="/docs/customize/title-bar-and-palette/">명령 팔레트</a>의 <b>Due Today</b> 항목은 언제든 보여 줍니다.</p>
+<p>날짜와 시간이 있는 작업은 마감 때 시스템 알림이 옵니다. 알림의 <b>완료</b> 버튼은 작업을 체크하고, <b>다시 알림</b> 버튼은 10분 뒤 다시 알리며, 알림을 클릭하면 작업으로 갑니다. 놓치거나 시스템이 알림을 보이지 않으면 NotepadEX 안의 작은 창에서 기다립니다.</p>
+<p>NotepadEX를 시작할 때와 새 날이 시작될 때 오늘 마감인 것과, 접힌 상태로 지난 것을 나열합니다. 거기서 작업을 체크하거나, 클릭해 가거나, 나중으로 미룹니다. <b>내일까지 숨기기</b> 버튼은 오늘 하루 목록을 숨깁니다. <a href="/docs/customize/title-bar-and-palette/">명령 팔레트</a>의 <b>오늘 기한</b> 항목은 언제든 보여 줍니다.</p>
 <p>알림을 받으려면 NotepadEX가 실행 중이어야 합니다. 창을 닫아도 계속 실행하려면 <b>설정 &gt; 환경설정 &gt; 기타 &gt; 시스템 트레이</b> 설정을 선택하세요. 닫혀 있는 동안 마감된 알림은 다음 시작에 옵니다. To-Do 패널의 <b>☰</b> 메뉴 <b>설정</b> 아래에서 목록과 알림을 끄고 Snooze 대기 시간을 바꿉니다.</p>
 
 <h2 id="marks">날짜, 우선순위, 반복</h2>

@@ -9,21 +9,21 @@ description: Viết script Lua sửa tài liệu, chạy lệnh menu và phản 
 
 <h2>Viết và chạy một script</h2>
 <ol class="steps" data-howto="Viết script Lua trong NotepadEX">
-<li>Chọn <b>Trình cắm &gt; Lua Scripts &gt; New Script...</b> rồi đặt tên. Nó mở ra với một script nhỏ chuyển văn bản đang chọn thành chữ hoa.</li>
-<li>Sửa nó, rồi chọn <b>Run Current Document as Script</b> trong cùng menu để thử. Tài liệu đang mở nào cũng chạy được theo cách này, dù đã lưu hay chưa.</li>
-<li>Lưu lại. Giờ nó được liệt kê trong <b>Trình cắm &gt; Lua Scripts</b> và trong <a href="/docs/customize/title-bar-and-palette/">bảng lệnh</a> (<kbd>Ctrl+Shift+P</kbd>).</li>
+<li>Chọn <b>Trình cắm &gt; Script Lua &gt; Script mới...</b> rồi đặt tên. Nó mở ra với một script nhỏ chuyển văn bản đang chọn thành chữ hoa.</li>
+<li>Sửa nó, rồi chọn <b>Chạy tài liệu hiện tại như script</b> trong cùng menu để thử. Tài liệu đang mở nào cũng chạy được theo cách này, dù đã lưu hay chưa.</li>
+<li>Lưu lại. Giờ nó được liệt kê trong <b>Trình cắm &gt; Script Lua</b> và trong <a href="/docs/customize/title-bar-and-palette/">bảng lệnh</a> (<kbd>Ctrl+Shift+P</kbd>).</li>
 </ol>
-<p>Mọi thứ script thay đổi trong một tài liệu là một bước: <kbd>Ctrl+Z</kbd> lấy lại tất cả. <b>Add Example Scripts</b> đưa vài script để học vào menu.</p>
-<p>Script là các tệp <code>.lua</code> trong thư mục <code>scripts</code> của thư mục thiết đặt; <b>Open Scripts Folder</b> mở thư mục đó. Thư mục con thành menu con. Tệp trong <code>scripts/lib</code> không được liệt kê: chúng là module mà script nạp bằng <code>require</code>.</p>
+<p>Mọi thứ script thay đổi trong một tài liệu là một bước: <kbd>Ctrl+Z</kbd> lấy lại tất cả. <b>Thêm các script ví dụ</b> đưa vài script để học vào menu.</p>
+<p>Script là các tệp <code>.lua</code> trong thư mục <code>scripts</code> của thư mục thiết đặt; <b>Mở thư mục script</b> mở thư mục đó. Thư mục con thành menu con. Tệp trong <code>scripts/lib</code> không được liệt kê: chúng là module mà script nạp bằng <code>require</code>.</p>
 
 <h2>Gán phím tắt cho script</h2>
-<p>Chọn <b>Trình cắm &gt; Lua Scripts &gt; Modify Shortcut...</b>, hoặc thẻ <b>Lệnh của trình cắm</b> của <b>Thiết đặt &gt; Ánh xạ phím tắt</b>, rồi nhấp đúp vào script. Đọc thêm ở <a href="/docs/customize/keyboard-shortcuts/">Phím tắt</a>.</p>
+<p>Chọn <b>Trình cắm &gt; Script Lua &gt; Sửa phím tắt...</b>, hoặc thẻ <b>Lệnh của trình cắm</b> của <b>Thiết đặt &gt; Ánh xạ phím tắt</b>, rồi nhấp đúp vào script. Đọc thêm ở <a href="/docs/customize/keyboard-shortcuts/">Phím tắt</a>.</p>
 
 <h2>Bảng điều khiển script</h2>
-<p><b>Trình cắm &gt; Lua Scripts &gt; Show Script Console</b> hiển thị những gì script <code>print</code>, và lỗi của chúng: nhấp một lỗi để đến dòng đó. Gõ Lua vào dòng ở cuối rồi nhấn <kbd>Enter</kbd> để chạy; giá trị của biểu thức được in ra, và <kbd>Up</kbd> gọi lại các dòng bạn đã gõ. <b>Stop</b> kết thúc script chạy quá lâu.</p>
+<p><b>Trình cắm &gt; Script Lua &gt; Hiện bảng điều khiển script</b> hiển thị những gì script <code>print</code>, và lỗi của chúng: nhấp một lỗi để đến dòng đó. Gõ Lua vào dòng ở cuối rồi nhấn <kbd>Enter</kbd> để chạy; giá trị của biểu thức được in ra, và <kbd>Up</kbd> gọi lại các dòng bạn đã gõ. <b>Dừng</b> kết thúc script chạy quá lâu.</p>
 
 <h2>Biến macro thành script</h2>
-<p><b>Vĩ lệnh &gt; Convert Macro to Script</b> liệt kê macro đã ghi và các macro đã lưu, rồi mở cái bạn chọn thành script. Các bước của nó thành những dòng như sau, để bạn sửa tùy ý:</p>
+<p><b>Vĩ lệnh &gt; Chuyển đổi vĩ lệnh thành script</b> liệt kê macro đã ghi và các macro đã lưu, rồi mở cái bạn chọn thành script. Các bước của nó thành những dòng như sau, để bạn sửa tùy ý:</p>
 <pre><code>local function macro()
   editor:type("- ")
   editor:key("Down")
@@ -33,13 +33,13 @@ end
 npp.until_end(macro)</code></pre>
 
 <h2>Phản ứng với sự kiện</h2>
-<p>Script <code>startup.lua</code> chạy khi NotepadEX khởi động: chọn <b>Edit Startup Script</b> để tạo. Đây là chỗ cho các hàm chạy khi có gì đó xảy ra. Hàm này xóa dấu cách cuối dòng mỗi khi một tệp Python được lưu:</p>
+<p>Script <code>startup.lua</code> chạy khi NotepadEX khởi động: chọn <b>Sửa script khởi động</b> để tạo. Đây là chỗ cho các hàm chạy khi có gì đó xảy ra. Hàm này xóa dấu cách cuối dòng mỗi khi một tệp Python được lưu:</p>
 <pre><code>npp.on("beforesave", function(doc)
   if doc:name():match("%.py$") then
     doc:replace("[ \\t]+$", "", { regex = true })
   end
 end)</code></pre>
-<p>Các hàm vẫn được đăng ký sau khi script kết thúc. Chạy lại script sẽ thay chúng, <b>Remove Event Handlers and Timers</b> gỡ tất cả, và hàm nào lỗi thì bị gỡ, lỗi hiện trong bảng điều khiển. Khởi động NotepadEX với <code>-noPlugin</code> sẽ bỏ qua <code>startup.lua</code>.</p>
+<p>Các hàm vẫn được đăng ký sau khi script kết thúc. Chạy lại script sẽ thay chúng, <b>Loại bỏ trình xử lý sự kiện và bộ định thời</b> gỡ tất cả, và hàm nào lỗi thì bị gỡ, lỗi hiện trong bảng điều khiển. Khởi động NotepadEX với <code>-noPlugin</code> sẽ bỏ qua <code>startup.lua</code>.</p>
 <table>
 <thead><tr><th>Sự kiện</th><th>Khi nào</th><th>Hàm nhận được</th></tr></thead>
 <tbody>

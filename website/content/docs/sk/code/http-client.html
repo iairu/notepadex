@@ -17,7 +17,7 @@ Content-Type: application/json
 ### The items, with the token of the response above
 GET {{host}}/items?page={{page}}
 Authorization: Bearer {{login.response.body.$.token}}</code></pre>
-<p>Kliknite na ▶ na okraji alebo stlačte <kbd>Ctrl+Shift+Enter</kbd> s kurzorom v požiadavke. Ostatné je v <b>Spustiť &gt; HTTP Client</b>. <b>New HTTP Request</b> otvorí príklad na začiatok.</p>
+<p>Kliknite na ▶ na okraji alebo stlačte <kbd>Ctrl+Shift+Enter</kbd> s kurzorom v požiadavke. Ostatné je v <b>Spustiť &gt; Klient HTTP</b>. <b>Nová požiadavka HTTP</b> otvorí príklad na začiatok.</p>
 
 <h2>Požiadavky</h2>
 <ul>
@@ -51,7 +51,7 @@ WEBSOCKET ws://localhost:3000/chat
 {"join": "room"}
 === wait-for-server
 {"say": "Hello"}</code></pre>
-<p><code>===</code> na riadku oddeľuje správy a <code>=== wait-for-server</code> čaká pred ďalšou na odpoveď. Panel zobrazuje správy oboch strán, ako prichádzajú. Spojenie ostáva otvorené: ďalšie správy píšte do poľa dole, posielajte ich klávesmi <kbd>Ctrl+Enter</kbd> a po skončení stlačte <b>Disconnect</b>. <b>Send All Requests in File</b> ho po poslednej správe zatvorí.</p>
+<p><code>===</code> na riadku oddeľuje správy a <code>=== wait-for-server</code> čaká pred ďalšou na odpoveď. Panel zobrazuje správy oboch strán, ako prichádzajú. Spojenie ostáva otvorené: ďalšie správy píšte do poľa dole, posielajte ich klávesmi <kbd>Ctrl+Enter</kbd> a po skončení stlačte <b>Odpojiť</b>. <b>Odoslať všetky požiadavky v súbore</b> ho po poslednej správe zatvorí.</p>
 
 <h2 id="grpc">gRPC</h2>
 <pre><code>### One item
@@ -74,13 +74,13 @@ Content-Type: application/json
   });
   client.global.set("token", response.body.token);
 %}</code></pre>
-<p>Stránka <b>Tests</b> panela ukazuje, ktoré testy prešli, čo skripty vypísali a aké premenné nastavili. Koľko ich prešlo, je aj za riadkom požiadavky.</p>
+<p>Stránka <b>Testy</b> panela ukazuje, ktoré testy prešli, čo skripty vypísali a aké premenné nastavili. Koľko ich prešlo, je aj za riadkom požiadavky.</p>
 <table>
 <thead><tr><th>V skripte</th><th>Čo robí</th></tr></thead>
 <tbody>
 <tr><td><code>client.test(name, function)</code></td><td>Test, ktorý zlyhá, keď funkcia vyhodí výnimku</td></tr>
 <tr><td><code>client.assert(condition, message)</code></td><td>Vyhodí výnimku, keď je podmienka nepravdivá</td></tr>
-<tr><td><code>client.log(...)</code></td><td>Zapíše na stránku <b>Tests</b></td></tr>
+<tr><td><code>client.log(...)</code></td><td>Zapíše na stránku <b>Testy</b></td></tr>
 <tr><td><code>client.global.set(name, value)</code></td><td>Nastaví premennú pre všetky ďalšie požiadavky do zatvorenia NotepadEX</td></tr>
 <tr><td><code>request.variables.set(name, value)</code></td><td>Nastaví premennú len pre túto požiadavku</td></tr>
 <tr><td><code>response.status</code>, <code>response.body</code></td><td>Odpoveď; keď je to JSON, telo je objekt</td></tr>
@@ -116,13 +116,13 @@ Content-Type: application/json
 <div class="callout"><p>Tajné údaje patria do <code>http-client.private.env.json</code>, ktorý má rovnaký tvar. Jeho hodnoty majú prednosť. Tento súbor nedávajte do gitu.</p></div>
 
 <h2>Odpoveď</h2>
-<p>Panel zobrazuje stav, čas a veľkosť a telo so zvýraznením farbami alebo obrázok. JSON a XML sú odsadené; <b>Raw</b> ich zobrazí tak, ako prišli. <b>Headers</b> obsahuje aj presmerovania, <b>Request</b> ukazuje, čo sa odoslalo, a <b>Uložiť…</b> zapíše telo do súboru.</p>
-<p><b>History</b> obsahuje posledných 200 požiadaviek. Medzi spusteniami sa uchováva iba čas, adresa, súbor a výsledok, nikdy hlavičky, telá ani tajné údaje.</p>
+<p>Panel zobrazuje stav, čas a veľkosť a telo so zvýraznením farbami alebo obrázok. JSON a XML sú odsadené; <b>Surové</b> ich zobrazí tak, ako prišli. <b>Hlavičky</b> obsahuje aj presmerovania, <b>Požiadavka</b> ukazuje, čo sa odoslalo, a <b>Uložiť…</b> zapíše telo do súboru.</p>
+<p><b>História</b> obsahuje posledných 200 požiadaviek. Medzi spusteniami sa uchováva iba čas, adresa, súbor a výsledok, nikdy hlavičky, telá ani tajné údaje.</p>
 
 <h2>cURL</h2>
 <ul>
-<li><b>Copy Request as cURL</b> skopíruje požiadavku pri kurzore pre shell s hodnotami premenných vrátane tajných údajov.</li>
-<li><b>Paste cURL as HTTP Request</b> zmení príkaz v schránke, aký dá napríklad <b>Copy as cURL</b> v prehliadači, na požiadavku.</li>
+<li><b>Kopírovať požiadavku ako cURL</b> skopíruje požiadavku pri kurzore pre shell s hodnotami premenných vrátane tajných údajov.</li>
+<li><b>Prilepiť cURL ako požiadavku HTTP</b> zmení príkaz v schránke, aký dá napríklad <b>Copy as cURL</b> v prehliadači, na požiadavku.</li>
 </ul>
 
 <h2>Obmedzenia</h2>

@@ -3,7 +3,7 @@ title: Terminal
 seo: El terminal integrado de NotepadEX
 description: Un terminal real en NotepadEX: PowerShell, bash, zsh o WSL, con paneles divididos, búsqueda, rutas clicables y una marca del resultado de cada comando.
 -->
-<p><b>Vista &gt; Terminal &gt; Show Terminal</b> abre tu shell en un panel bajo el editor, como en Zed y VS Code. Es un terminal de verdad (ConPTY en Windows, un pseudoterminal en macOS y Linux), así que los colores, los indicadores, <code>vim</code>, <code>htop</code> y otros programas a pantalla completa funcionan, con historial de desplazamiento.</p>
+<p><b>Vista &gt; Terminal &gt; Mostrar terminal</b> abre tu shell en un panel bajo el editor, como en Zed y VS Code. Es un terminal de verdad (ConPTY en Windows, un pseudoterminal en macOS y Linux), así que los colores, los indicadores, <code>vim</code>, <code>htop</code> y otros programas a pantalla completa funcionan, con historial de desplazamiento.</p>
 <figure><img src="/docs-img/terminal.webp" alt="El panel del terminal bajo el editor ejecutando ls con salida en color en una carpeta de proyecto, con el panel Git y la vista previa de Markdown junto al editor"><figcaption>El panel del terminal, acoplado abajo.</figcaption></figure>
 
 <h2>Abrir un terminal</h2>
@@ -40,20 +40,20 @@ description: Un terminal real en NotepadEX: PowerShell, bash, zsh o WSL, con pan
 </div><!-- /os -->
 
 <h2>Tu shell predeterminado</h2>
-<p>Cuando abres tu primer terminal y hay varios shells, NotepadEX pregunta cuál deben iniciar los terminales nuevos. Elige uno, o <b>Always ask me</b> para elegir cada vez.</p>
-<p>Para cambiarlo más tarde, usa <b>Vista &gt; Terminal &gt; Choose Default Shell...</b> o <b>Configuración &gt; Preferencias &gt; Varios &gt; Terminal</b>. Para un terminal con otro shell, haz clic en ▾ junto a <b>Nuevo</b>. Las carpetas de WSL y de servidores abren el shell de ese lugar.</p>
+<p>Cuando abres tu primer terminal y hay varios shells, NotepadEX pregunta cuál deben iniciar los terminales nuevos. Elige uno, o <b>Preguntarme siempre</b> para elegir cada vez.</p>
+<p>Para cambiarlo más tarde, usa <b>Vista &gt; Terminal &gt; Elegir shell predeterminado...</b> o <b>Configuración &gt; Preferencias &gt; Varios &gt; Terminal</b>. Para un terminal con otro shell, haz clic en ▾ junto a <b>Nuevo</b>. Las carpetas de WSL y de servidores abren el shell de ese lugar.</p>
 
 <h2>Cuando un shell termina</h2>
 <p>Escribe <code>exit</code> y el terminal se cierra con su shell. El panel se cierra con su último terminal. Un shell que no consigue iniciarse se queda abierto, para que puedas leer el motivo, igual que una <a href="/docs/code/tasks/">tarea</a> terminada.</p>
 
 <h2>Uso</h2>
 <ul>
-<li>La cabecera del panel tiene <b>Nuevo</b>, <b>Split</b>, <b>Buscar</b> y <b>Copiar</b>, y un botón por cada pestaña cuando hay varias. Haz clic derecho en el terminal para lo demás.</li>
+<li>La cabecera del panel tiene <b>Nuevo</b>, <b>Dividir</b>, <b>Buscar</b> y <b>Copiar</b>, y un botón por cada pestaña cuando hay varias. Haz clic derecho en el terminal para lo demás.</li>
 <li>Selecciona texto con el ratón (doble clic para una palabra o ruta, triple clic para una línea) y cópialo con <kbd>Ctrl+C</kbd> o <kbd>Ctrl+Shift+C</kbd>.</li>
 <li>Las teclas van al shell mientras el terminal tiene el foco, así que <kbd data-fixed="">Ctrl+C</kbd> detiene ahí un programa cuando no hay texto seleccionado (en un Mac, haya o no texto seleccionado: <kbd>Cmd+C</kbd> copia). Haz clic en el editor para volver a escribir en el documento.</li>
 <li>El panel se puede acoplar en cualquier lado o dejar flotando, como los demás paneles: arrastra su título o usa su menú ▾.</li>
 <li>Las <a href="/docs/code/tasks/">tareas</a> se ejecutan en sus propios terminales, junto a tus shells.</li>
-<li><b>Restricted</b> encima de un terminal significa que se ejecuta en <a href="/docs/files/workspace-and-projects/#restricted-mode">modo restringido</a>, porque no has confiado en la carpeta o has activado ese modo. Abre el proyecto, no tus otros archivos, y no se conecta a ningún sitio hasta que lo permitas. Haz clic en él para cambiarlo.</li>
+<li><b>Restringido</b> encima de un terminal significa que se ejecuta en <a href="/docs/files/workspace-and-projects/#restricted-mode">modo restringido</a>, porque no has confiado en la carpeta o has activado ese modo. Abre el proyecto, no tus otros archivos, y no se conecta a ningún sitio hasta que lo permitas. Haz clic en él para cambiarlo.</li>
 </ul>
 
 <h2>Teclas en el terminal</h2>
@@ -73,7 +73,7 @@ description: Un terminal real en NotepadEX: PowerShell, bash, zsh o WSL, con pan
 <h2 id="paste">Pegar con seguridad</h2>
 <p>NotepadEX muestra el texto y pregunta antes de pegarlo en dos casos:</p>
 <ul>
-<li><b>Los comandos se ejecutarían al momento.</b> Algunos programas, como PowerShell y el Símbolo del sistema, no distinguen el texto pegado del escrito, así que cada salto de línea actúa como <kbd>Enter</kbd>. Si solo hay un salto de línea al final, <b>Paste Without Running</b> deja el comando en el indicador para que lo revises.</li>
+<li><b>Los comandos se ejecutarían al momento.</b> Algunos programas, como PowerShell y el Símbolo del sistema, no distinguen el texto pegado del escrito, así que cada salto de línea actúa como <kbd>Enter</kbd>. Si solo hay un salto de línea al final, <b>Pegar sin ejecutar</b> deja el comando en el indicador para que lo revises.</li>
 <li><b>El texto tiene caracteres ocultos</b>, que las páginas web pueden usar para disfrazar un comando. Aparecen marcados en el texto y se omiten al pegar.</li>
 </ul>
 <p>bash, zsh y fish suelen esperar a <kbd>Enter</kbd> tras pegar, así que ahí se pegan varias líneas sin preguntar. Para que no se pregunte nunca, pon <code>"terminal": { "warn_before_paste": false }</code> en <code>settings.json</code>.</p>

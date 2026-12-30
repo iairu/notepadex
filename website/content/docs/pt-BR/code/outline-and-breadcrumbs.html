@@ -11,11 +11,11 @@ description: Navegue pelo código com o painel Lista de funções, os breadcrumb
 <figure><img src="/docs-img/function-list-lsp.webp" alt="O painel Lista de funções à direita de um arquivo Rust, listando a struct Point, seus campos e as funções add e main"><figcaption>A Lista de funções de um arquivo Rust.</figcaption></figure>
 
 <h2>Breadcrumbs</h2>
-<p>A barra acima de cada visualização mostra onde está o cursor: o caminho do arquivo, a partir da pasta do espaço de trabalho quando ele está em uma, seguido dos itens ao redor do cursor, como <code>impl Display for Point › fn fmt</code>. Clique em um item para ir até ele, ou clique no caminho para abrir a estrutura do arquivo na paleta de comandos. <b>Visualizar &gt; Breadcrumbs</b> mostra ou oculta a barra.</p>
+<p>A barra acima de cada visualização mostra onde está o cursor: o caminho do arquivo, a partir da pasta do espaço de trabalho quando ele está em uma, seguido dos itens ao redor do cursor, como <code>impl Display for Point › fn fmt</code>. Clique em um item para ir até ele, ou clique no caminho para abrir a estrutura do arquivo na paleta de comandos. <b>Visualizar &gt; Trilha de navegação</b> mostra ou oculta a barra.</p>
 <figure><img src="/docs-img/breadcrumbs.webp" alt="A barra de breadcrumbs acima de um arquivo Rust mostrando o caminho do arquivo, impl fmt::Display for Point e o método fmt, com uma dica sobre um item"><figcaption>Breadcrumbs acima do editor.</figcaption></figure>
 
 <h2>Sticky scroll</h2>
-<p>Ao rolar por uma função longa, as linhas que abrem os blocos em que você está, como o <code>impl</code>, a função e o laço, ficam fixadas no topo do editor, até cinco delas. Clique em uma linha fixada para ir até ela. Funciona em todas as linguagens com recolhimento de blocos. Começa desativado: <b>Visualizar &gt; Sticky Scroll</b> o liga ou desliga, e <b>Preferências &gt; Edição 1 &gt; Enable sticky scroll by default for each document</b> o ativa em toda aba nova.</p>
+<p>Ao rolar por uma função longa, as linhas que abrem os blocos em que você está, como o <code>impl</code>, a função e o laço, ficam fixadas no topo do editor, até cinco delas. Clique em uma linha fixada para ir até ela. Funciona em todas as linguagens com recolhimento de blocos. Começa desativado: <b>Visualizar &gt; Rolagem fixa</b> o liga ou desliga, e <b>Preferências &gt; Edição 1 &gt; Ativar por padrão a rolagem fixa em cada documento</b> o ativa em toda aba nova.</p>
 
 <h2>Minimapa e marcas na barra de rolagem</h2>
 <p>O minimapa à direita do editor mostra o documento em miniatura, nas cores do texto. Clique nele para ir até lá, ou arraste a parte sombreada para rolar. Ele se oculta em um editor estreito e enquanto o Mapa do documento está aberto.</p>
@@ -25,7 +25,7 @@ description: Navegue pelo código com o painel Lista de funções, os breadcrumb
 <li><b>Meio:</b> resultados de pesquisa: as ocorrências da caixa de diálogo Localizar enquanto ela está aberta ou enquanto uma delas está selecionada, os outros lugares da palavra selecionada e o texto marcado.</li>
 <li><b>Direita:</b> erros, avisos e notas do <a href="/docs/code/language-servers/">servidor de linguagem</a>.</li>
 </ul>
-<p><b>Visualizar &gt; Minimap</b> e <b>Visualizar &gt; Scroll Bar Marks</b> os ligam ou desligam, assim como um clique com o botão direito no minimapa.</p>
+<p><b>Visualizar &gt; Minimapa</b> e <b>Visualizar &gt; Marcas na barra de rolagem</b> os ligam ou desligam, assim como um clique com o botão direito no minimapa.</p>
 
 <h2>Estrutura na paleta</h2>
 <p>Pressione <kbd>Ctrl+Shift+P</kbd> e digite <code>@</code> para listar os símbolos do documento; continue digitando para filtrar e pressione <kbd>Enter</kbd> para ir até lá. Digite <code>#</code> para pesquisar os símbolos do projeto inteiro, o que exige um <a href="/docs/code/language-servers/">servidor de linguagem</a>.</p>

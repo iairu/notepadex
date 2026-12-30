@@ -8,16 +8,16 @@ description: Hogyan értesít a NotepadEX az új verzióról, és hogyan frissí
 
 <h2>A frissítések maguktól települnek</h2>
 <p>Indításkor a NotepadEX lekéri a GitHubról a legújabb kiadást. Ha újabb az Önénél, a háttérben letölti, amíg dolgozik. Az állapotsor mutatja, hol tart a letöltés; ott kattintva megszakíthatja, vagy elolvashatja az újdonságokat.</p>
-<p>Az új kiadás először tíz számítógép közül egyhez jut el, egy nappal később a felükhöz, két nap múlva mindegyikhez, hogy a hiba kiderüljön, mielőtt mindenki megkapja. A számítógépe maga sorsolja ki a helyét, minden kiadásnál újra, és sehová nem küldi el. Amíg sorra nem kerül, az előző kiadást kapja. Ha azonnal a legújabbat szeretné, válassza a <b>? &gt; Update NotepadEX</b> pontot.</p>
+<p>Az új kiadás először tíz számítógép közül egyhez jut el, egy nappal később a felükhöz, két nap múlva mindegyikhez, hogy a hiba kiderüljön, mielőtt mindenki megkapja. A számítógépe maga sorsolja ki a helyét, minden kiadásnál újra, és sehová nem küldi el. Amíg sorra nem kerül, az előző kiadást kapja. Ha azonnal a legújabbat szeretné, válassza a <b>? &gt; A NotepadEX frissítése</b> pontot.</p>
 <p>Ha a letöltés megszakad a kapcsolat hibája, a NotepadEX-ből való kilépés vagy a gép leállítása miatt, a következő indításkor onnan folytatja. A megszakadt telepítést még egyszer megpróbálja, a frissítés újbóli letöltése nélkül.</p>
-<p>A frissítés a NotepadEX-ből való kilépés után települ, bármilyen hosszú is az. Az AppImage a helyén cserélődik le, és megtartja a fájlnevét. Soha nem zárja be a NotepadEX-et, és megvárja az utolsó ablakot. Ha azonnal szeretné, kattintson az állapotsoron a(z) <b>Update ready</b> feliratra, és válassza a(z) <b>Restart Now</b> parancsot: a munkamenete visszatér. A windowsos telepítőnél és a .deb csomagnál a rendszer engedélyt kér, mielőtt bármit telepít. Ha elutasítja, az a verzió nem próbálkozik újra, amíg nem kéri.</p>
+<p>A frissítés a NotepadEX-ből való kilépés után települ, bármilyen hosszú is az. Az AppImage a helyén cserélődik le, és megtartja a fájlnevét. Soha nem zárja be a NotepadEX-et, és megvárja az utolsó ablakot. Ha azonnal szeretné, kattintson az állapotsoron a(z) <b>A frissítés készen áll</b> feliratra, és válassza a(z) <b>Újraindítás most</b> parancsot: a munkamenete visszatér. A windowsos telepítőnél és a .deb csomagnál a rendszer engedélyt kér, mielőtt bármit telepít. Ha elutasítja, az a verzió nem próbálkozik újra, amíg nem kéri.</p>
 <p>Minden frissítést a fejlesztő ír alá olyan kulccsal, amely nincs a GitHubon. A NotepadEX telepítés előtt ellenőrzi az aláírást, és az aláírás nélküli frissítést elutasítja. A frissen közzétett kiadás aláírása eltarthat egy ideig; a NotepadEX ezután kínálja fel.</p>
 <p>Egy kiadás macOS-csomagjai a többinél később is érkezhetnek. A <a href="/downloads/">letöltési oldal</a> és a webalkalmazás az előző verzión marad, amíg meg nem érkeznek.</p>
 <p>A(z) <b>Gépház &gt; Egyéb &gt; Automatikus frissítés</b> három lehetőséget kínál:</p>
 <ul>
-<li>A(z) <b>Enable on NotepadEX startup</b> a fent leírtak szerint működik.</li>
-<li>A(z) <b>Enable on NotepadEX exit</b> csak a kilépés után keresi, tölti le és telepíti a frissítést. A megszakadt letöltés a következő kilépéskor folytatódik.</li>
-<li>A(z) <b>Kikapcsolás</b> Önre bízza: a(z) <b>? &gt; Update NotepadEX</b> bármikor ellenőriz.</li>
+<li>A(z) <b>Engedélyezve NotepadEX-indításkor</b> a fent leírtak szerint működik.</li>
+<li>A(z) <b>Engedélyezve NotepadEX-bezáráskor</b> csak a kilépés után keresi, tölti le és telepíti a frissítést. A megszakadt letöltés a következő kilépéskor folytatódik.</li>
+<li>A(z) <b>Kikapcsolás</b> Önre bízza: a(z) <b>? &gt; A NotepadEX frissítése</b> bármikor ellenőriz.</li>
 </ul>
 <p>A windowsos telepítő is rákérdez az utolsó oldalán a <b>Update NotepadEX automatically</b> jelölőnégyzettel. A pipa a korábbi beállításának megfelelően indul, és a NotepadEX által telepített frissítés nem kérdez újra.</p>
 <p>Proxy mögött adja meg itt: <b>? &gt; A frissítés proxybeállításai</b>. A nem winget csomagkezelőtől származó vagy nem írható mappában lévő példány nem frissíti magát; az állapotsor ekkor csak az új verzióról szól.</p>

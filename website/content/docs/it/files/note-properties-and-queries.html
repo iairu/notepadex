@@ -7,7 +7,7 @@ description: Modifica il front matter delle note Markdown come campi in NotepadE
 <figure><img src="/docs-img/note-queries.webp" alt="Una nota con una lista di letture nell'editor, e la sua anteprima con una tabella di libri raggruppati per stato"><figcaption>Una query in una nota e la tabella che mostra nell'anteprima Markdown.</figcaption></figure>
 
 <h2 id="properties">Modificare le proprietà come campi</h2>
-<p>Scegli <b>Visualizza &gt; Properties</b>. Il pannello mostra il front matter della nota corrente, il blocco tra due righe <code>---</code> in cima:</p>
+<p>Scegli <b>Visualizza &gt; Proprietà</b>. Il pannello mostra il front matter della nota corrente, il blocco tra due righe <code>---</code> in cima:</p>
 <pre><code>---
 status: reading
 due: 2026-12-28
@@ -15,14 +15,14 @@ tags: [book, classic]
 author: "[[Jane Austen]]"
 ---</code></pre>
 <ul>
-<li>Digita un nome sotto <b>Add property</b>, o scegline uno usato da altre note. Una nota senza front matter ne riceve uno.</li>
+<li>Digita un nome sotto <b>Aggiungi proprietà</b>, o scegline uno usato da altre note. Una nota senza front matter ne riceve uno.</li>
 <li>Il pulsante davanti a una proprietà ne cambia il tipo (testo, elenco, numero, casella, data, data e ora), la sposta o la rimuove.</li>
 <li>La freccia accanto a un campo propone i valori presenti in altre note, o un calendario per una data.</li>
 <li>Ogni modifica è un passo annullabile, e cambiano solo le righe di quella proprietà. Lo YAML annidato è mostrato ma si modifica solo nel testo.</li>
 </ul>
 
 <h2 id="queries">Mostrare note con una query</h2>
-<p>Metti un blocco <code>dataview</code> in una nota Markdown, o esegui <b>Notes: Insert Query</b> dalla <a href="/docs/customize/title-bar-and-palette/">palette dei comandi</a>, e apri <b>Visualizza &gt; Markdown Preview</b>:</p>
+<p>Metti un blocco <code>dataview</code> in una nota Markdown, o esegui <b>Note: Inserisci query</b> dalla <a href="/docs/customize/title-bar-and-palette/">palette dei comandi</a>, e apri <b>Visualizza &gt; Anteprima Markdown</b>:</p>
 <pre><code>```dataview
 TABLE author, pages, due AS "Due"
 FROM #book AND "Books"

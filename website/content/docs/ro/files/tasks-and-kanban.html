@@ -3,29 +3,29 @@ title: Sarcini și table Kanban
 seo: Liste de sarcini și table Kanban în Markdown
 description: Ține sarcinile ca Markdown simplu în NotepadEX: table Kanban cu carduri de tras și un panou To-Do cu termene, mementouri, priorități și calendar.
 -->
-<p>Sarcinile din NotepadEX sunt linii de Markdown simplu. O <b>tablă Kanban</b> arată un fișier Markdown ca coloane de carduri, iar panoul <b>To-Do</b> adună sarcinile din toate notițele și comentariile <code>TODO</code> din proiect într-o listă sau un calendar. Fișierele rămân lizibile în orice alt editor și folosesc aceleași marcaje ca pluginurile Kanban și Tasks din Obsidian.</p>
+<p>Sarcinile din NotepadEX sunt linii de Markdown simplu. O <b>tablă Kanban</b> arată un fișier Markdown ca coloane de carduri, iar panoul <b>De făcut</b> adună sarcinile din toate notițele și comentariile <code>TODO</code> din proiect într-o listă sau un calendar. Fișierele rămân lizibile în orice alt editor și folosesc aceleași marcaje ca pluginurile Kanban și Tasks din Obsidian.</p>
 <figure><img src="/docs-img/kanban-board.webp" alt="O tablă Kanban în NotepadEX cu coloanele Backlog, In progress, Review și Done"><figcaption>Un fișier Markdown afișat ca tablă Kanban.</figcaption></figure>
 
 <h2 id="kanban">Creează o tablă Kanban</h2>
 <ol class="steps" data-howto="Creează o tablă Kanban în NotepadEX">
-<li>Alege <b>Fișier &gt; New Kanban Board</b>.</li>
+<li>Alege <b>Fișier &gt; Tablă Kanban nouă</b>.</li>
 <li>Clic pe <b>Add a card</b> sub o coloană și scrie. <kbd>Enter</kbd> adaugă cardul și îl începe pe următorul.</li>
 <li>Trage carduri între coloane și trage o coloană de titlu ca să o muți.</li>
 <li>Salvează tabla ca fișier <code>.md</code>. De atunci se deschide ca tablă.</li>
 </ol>
-<p>Meniul <b>⋮</b> al unei coloane o redenumește, pune o limită de carduri, îi sortează cardurile și marchează coloana ca terminată, ca un card pus acolo să fie bifat. Clic dreapta pe un card ca să îi schimbi prioritatea, termenul sau starea ori să îl arhivezi. <b>Archive Done</b> mută toate cardurile terminate în arhiva de la finalul fișierului.</p>
-<p>Fiecare modificare e o editare a documentului, deci o poți anula. <b>Open as Text</b> arată Markdown-ul din spatele tablei: fiecare coloană e un titlu <code>##</code>, iar fiecare card o linie <code>- [ ]</code>.</p>
+<p>Meniul <b>⋮</b> al unei coloane o redenumește, pune o limită de carduri, îi sortează cardurile și marchează coloana ca terminată, ca un card pus acolo să fie bifat. Clic dreapta pe un card ca să îi schimbi prioritatea, termenul sau starea ori să îl arhivezi. <b>Arhivează finalizate</b> mută toate cardurile terminate în arhiva de la finalul fișierului.</p>
+<p>Fiecare modificare e o editare a documentului, deci o poți anula. <b>Deschide ca text</b> arată Markdown-ul din spatele tablei: fiecare coloană e un titlu <code>##</code>, iar fiecare card o linie <code>- [ ]</code>.</p>
 
 <h2 id="to-do">Vezi toate sarcinile</h2>
-<p><b>Afișare &gt; To-Do</b> deschide un panou cu sarcinile din folderul de notițe, din spațiul de lucru deschis și din fișierele deschise. Găsește și comentarii precum <code>TODO</code> și <code>FIXME</code> în codul sursă. Bifează o sarcină în panou și fișierul ei se modifică, deschis sau nu. Clic pe o sarcină ca să mergi la linia ei.</p>
+<p><b>Afișare &gt; De făcut</b> deschide un panou cu sarcinile din folderul de notițe, din spațiul de lucru deschis și din fișierele deschise. Găsește și comentarii precum <code>TODO</code> și <code>FIXME</code> în codul sursă. Bifează o sarcină în panou și fișierul ei se modifică, deschis sau nu. Clic pe o sarcină ca să mergi la linia ei.</p>
 <figure><img src="/docs-img/todo-calendar.webp" alt="Panoul To-Do din NotepadEX arătând sarcini într-un calendar lunar"><figcaption>Calendarul panoului To-Do.</figcaption></figure>
 <p><b>Calendar</b> arată sarcinile după termen. Trage o sarcină pe o zi ca să o muți acolo. Cercurile goale sunt datele viitoare ale sarcinilor care se repetă.</p>
 <p>Scrie în caseta de sus ca să adaugi o sarcină. NotepadEX citește din cuvinte data, prioritatea și repetarea: <code>Send invoices friday !high every month #money</code> sau <code>Call Mia tomorrow 15:00</code>. Sarcinile noi ajung în <code>Documents/NotepadEX/Tasks.md</code>, dacă nu alegi alt fișier în setările panoului (meniul <b>☰</b>).</p>
 
 <h2 id="reminders">Primește mementouri</h2>
-<p>O sarcină cu oră și dată primește o notificare de la sistem când e scadentă. <b>Done</b> din notificare bifează sarcina, <b>Snooze</b> o readuce peste 10 minute, iar un clic pe notificare merge la sarcină. Dacă ratezi notificarea sau sistemul nu arată niciuna, mementoul așteaptă într-o fereastră mică din NotepadEX.</p>
-<p>Când pornește NotepadEX și când începe o zi nouă, listează ce e scadent azi și, pliat, ce e întârziat. Bifează acolo o sarcină, dă clic ca să mergi la ea sau amân-o. <b>Hide Until Tomorrow</b> ține lista departe pentru restul zilei. <b>Due Today</b> din <a href="/docs/customize/title-bar-and-palette/">paleta de comenzi</a> o arată oricând.</p>
-<p>NotepadEX trebuie să ruleze ca să îți amintească. Ca să rămână pornit când îi închizi fereastra, alege <b>Setări &gt; Preferințe &gt; MISC. &gt; system tray</b>. Un memento scadent cât NotepadEX era închis vine la următoarea pornire. Meniul <b>☰</b> al panoului To-Do, la <b>Setări</b>, dezactivează lista și notificările și schimbă cât așteaptă Snooze.</p>
+<p>O sarcină cu oră și dată primește o notificare de la sistem când e scadentă. <b>Gata</b> din notificare bifează sarcina, <b>Amână</b> o readuce peste 10 minute, iar un clic pe notificare merge la sarcină. Dacă ratezi notificarea sau sistemul nu arată niciuna, mementoul așteaptă într-o fereastră mică din NotepadEX.</p>
+<p>Când pornește NotepadEX și când începe o zi nouă, listează ce e scadent azi și, pliat, ce e întârziat. Bifează acolo o sarcină, dă clic ca să mergi la ea sau amân-o. <b>Ascunde până mâine</b> ține lista departe pentru restul zilei. <b>Scadente astăzi</b> din <a href="/docs/customize/title-bar-and-palette/">paleta de comenzi</a> o arată oricând.</p>
+<p>NotepadEX trebuie să ruleze ca să îți amintească. Ca să rămână pornit când îi închizi fereastra, alege <b>Setări &gt; Preferințe &gt; MISC. &gt; bara de sistem</b>. Un memento scadent cât NotepadEX era închis vine la următoarea pornire. Meniul <b>☰</b> al panoului To-Do, la <b>Setări</b>, dezactivează lista și notificările și schimbă cât așteaptă Snooze.</p>
 
 <h2 id="marks">Date, priorități și repetări</h2>
 <p>Clic dreapta pe o sarcină sau pune cursorul pe ea și rulează <b>Edit Task at Caret</b> din <a href="/docs/customize/title-bar-and-palette/">paleta de comenzi</a> ca să le setezi într-o fereastră. <kbd>Ctrl+Alt+X</kbd> bifează sarcina de la cursor sau face din linie o sarcină.</p>

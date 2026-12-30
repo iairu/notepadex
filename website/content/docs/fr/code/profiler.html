@@ -3,7 +3,7 @@ title: Profileur
 seo: Trouver le code lent avec un flame graph
 description: Enregistrez un programme ou un test et voyez ses lignes lentes et un flame graph, pour Python, JavaScript, Ruby, Java, Go, Rust, C et C++.
 -->
-<p><b>Exécuter &gt; Profiler &gt; Profile Program at Caret</b> exécute le programme du fichier actif et enregistre où passe son temps. À la fin, chaque ligne lente de l’éditeur montre la part du temps qu’elle a prise, et le panneau Profiler montre un flame graph. Rien n’est à changer dans le code.</p>
+<p><b>Exécuter &gt; Profileur &gt; Profiler le programme au curseur</b> exécute le programme du fichier actif et enregistre où passe son temps. À la fin, chaque ligne lente de l’éditeur montre la part du temps qu’elle a prise, et le panneau Profiler montre un flame graph. Rien n’est à changer dans le code.</p>
 <figure><img src="/docs-img/profiler.webp" alt="Un programme Python dont les lignes lentes sont teintées d’orange et affichent leur part du temps, et en dessous le panneau Profiler avec un flame graph"><figcaption>Les lignes lentes à côté du code, et le flame graph.</figcaption></figure>
 <table>
 <thead><tr><th>Langage</th><th>Enregistré par</th><th>Nécessite</th></tr></thead>
@@ -20,19 +20,19 @@ description: Enregistrez un programme ou un test et voyez ses lignes lentes et u
 
 <h2>Quoi enregistrer</h2>
 <ul>
-<li><b>Profile Program at Caret</b> exécute ce que le ▶ au curseur exécuterait, ou le fichier.</li>
-<li><b>Profile Task…</b> enregistre n’importe quelle tâche de la liste, y compris celles de <a href="/docs/code/tasks/"><code>tasks.json</code></a>. Les tâches dont elle dépend s’exécutent d’abord et ne sont pas enregistrées.</li>
-<li><b>Profile Last Program Again</b> sert après une modification. Les dix derniers enregistrements restent dans le panneau, pour comparaison.</li>
-<li><b>Exécuter &gt; Tests &gt; Profile Test at Caret</b>, ou Profile Test dans le menu contextuel du <a href="/docs/code/test-explorer/">Test Explorer</a>, enregistre des tests.</li>
-<li><b>Open Profile…</b> lit ce qu’un autre outil a écrit : un <code>.cpuprofile</code> de Node.js ou Chrome, un fichier <code>pprof</code>, le texte de <code>perf script</code> ou des piles repliées.</li>
+<li><b>Profiler le programme au curseur</b> exécute ce que le ▶ au curseur exécuterait, ou le fichier.</li>
+<li><b>Profiler une tâche…</b> enregistre n’importe quelle tâche de la liste, y compris celles de <a href="/docs/code/tasks/"><code>tasks.json</code></a>. Les tâches dont elle dépend s’exécutent d’abord et ne sont pas enregistrées.</li>
+<li><b>Profiler à nouveau le dernier programme</b> sert après une modification. Les dix derniers enregistrements restent dans le panneau, pour comparaison.</li>
+<li><b>Exécuter &gt; Tests &gt; Profiler le test au curseur</b>, ou Profile Test dans le menu contextuel du <a href="/docs/code/test-explorer/">Test Explorer</a>, enregistre des tests.</li>
+<li><b>Ouvrir un profil…</b> lit ce qu’un autre outil a écrit : un <code>.cpuprofile</code> de Node.js ou Chrome, un fichier <code>pprof</code>, le texte de <code>perf script</code> ou des piles repliées.</li>
 </ul>
-<p><b>Stop</b> termine un programme qui continue de tourner, comme un serveur, comme le fait Ctrl+C, et montre ce qui a été enregistré jusque-là. Un second clic l’arrête immédiatement ; Python et Ruby peuvent alors n’avoir rien écrit.</p>
+<p><b>Arrêter</b> termine un programme qui continue de tourner, comme un serveur, comme le fait Ctrl+C, et montre ce qui a été enregistré jusque-là. Un second clic l’arrête immédiatement ; Python et Ruby peuvent alors n’avoir rien écrit.</p>
 
 <h2>Lire le résultat</h2>
 <ul>
-<li><b>Dans l’éditeur :</b> <code>38% · 1.2 s</code> est la part du temps passée sur la ligne, avec les bibliothèques qu’elle a appelées. <code>100% · 3.1 s in calls</code> est une ligne qui a surtout attendu d’autres fonctions du projet. Plus la teinte est foncée, plus la ligne elle-même est lente. Les repères suivent vos modifications, une ligne que vous modifiez perd son repère, et <b>Show Slow Lines in Editor</b> les masque.</li>
-<li><b>Graphique en flammes:</b> chaque barre est une fonction, sous celle qui l’a appelée, et de la largeur de son temps. Les barres orange sont votre code, d’autant plus foncées que la fonction elle-même prend de temps ; les grises sont des bibliothèques. Cliquez sur une barre pour lui donner toute la place, double-cliquez pour aller à la source, et cherchez pour encadrer ce qui correspond. <b>My code</b> laisse de côté ce qu’un environnement d’exécution ou un lanceur de tests fait avant d’atteindre votre code.</li>
-<li><b>Slow Lines</b> et <b>Slow Functions</b> listent les mêmes durées. Cliquez sur l’en-tête d’une colonne pour trier, et sur une ligne pour y aller.</li>
+<li><b>Dans l’éditeur :</b> <code>38% · 1.2 s</code> est la part du temps passée sur la ligne, avec les bibliothèques qu’elle a appelées. <code>100% · 3.1 s in calls</code> est une ligne qui a surtout attendu d’autres fonctions du projet. Plus la teinte est foncée, plus la ligne elle-même est lente. Les repères suivent vos modifications, une ligne que vous modifiez perd son repère, et <b>Afficher les lignes lentes dans l’éditeur</b> les masque.</li>
+<li><b>Graphique en flammes:</b> chaque barre est une fonction, sous celle qui l’a appelée, et de la largeur de son temps. Les barres orange sont votre code, d’autant plus foncées que la fonction elle-même prend de temps ; les grises sont des bibliothèques. Cliquez sur une barre pour lui donner toute la place, double-cliquez pour aller à la source, et cherchez pour encadrer ce qui correspond. <b>Mon code</b> laisse de côté ce qu’un environnement d’exécution ou un lanceur de tests fait avant d’atteindre votre code.</li>
+<li><b>Lignes lentes</b> et <b>Fonctions lentes</b> listent les mêmes durées. Cliquez sur l’en-tête d’une colonne pour trier, et sur une ligne pour y aller.</li>
 </ul>
 <p>Les durées sont des estimations tirées de nombreux coups d’œil au programme : ce qui n’a duré que quelques millisecondes peut manquer. Pour Python et Ruby, elles incluent l’attente, d’un disque, d’un réseau ou d’un <code>sleep</code> ; pour tous les autres, seul le calcul compte. Le panneau indique lequel des deux cas s’applique.</p>
 <p>Rust, C et C++ sont bien plus lents sans optimisation, et d’autres lignes peuvent être les lentes : enregistrez <code>cargo run --release</code> pour ce que reçoivent vos utilisateurs. NotepadEX fait conserver à Cargo les numéros de ligne dans les compilations release. Pour vos propres compilations C et C++, ajoutez <code>-g</code>.</p>
@@ -42,7 +42,7 @@ description: Enregistrez un programme ou un test et voyez ses lignes lentes et u
 <li>Les programmes .NET et PHP ne peuvent pas être enregistrés.</li>
 <li>Les programmes et tests sur des serveurs, dans des conteneurs et dans WSL ne peuvent pas encore être enregistrés.</li>
 <li>Python ne laisse le profileur regarder qu’à certains points : le temps d’une boucle peut donc s’afficher sur une seule de ses lignes au lieu de chacune. Les durées des fonctions sont justes.</li>
-<li>Ce qui s’exécute en <b>Restricted Mode</b>, comme le code des dossiers non approuvés, ne peut pas être enregistré. Si vous faites confiance au projet, autorisez-le dans <b>Exécuter &gt; Restricted Mode</b>.</li>
+<li>Ce qui s’exécute en <b>Mode restreint</b>, comme le code des dossiers non approuvés, ne peut pas être enregistré. Si vous faites confiance au projet, autorisez-le dans <b>Exécuter &gt; Mode restreint</b>.</li>
 <li>Pour JavaScript, une ligne n’a que son propre temps, car V8 ne dit pas sur quelle ligne un appel a été fait.</li>
 <li>Gradle tourne sans son démon pendant l’enregistrement, ce qui le rend plus long à démarrer.</li>
 <li>L’application web n’a pas de profileur, car elle ne peut pas lancer de programmes.</li>

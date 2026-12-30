@@ -9,15 +9,15 @@ description: Uruchamiaj serwery MCP z rozszerzeń Zed lub własne z poziomu Zed 
 
 <h2 id="use">Korzystanie z serwera kontekstu</h2>
 <ol class="steps" data-howto="Wywoływanie narzędzia serwera kontekstu MCP w NotepadEX">
-<li>Wybierz <b>Zed Extensions &gt; Context Servers...</b>. Okno wyświetla serwery z włączonych rozszerzeń i z Twoich ustawień.</li>
-<li>Kliknij <b>Start</b> obok serwera. Gdy działa, jego <b>Tools</b>, <b>Prompts</b> i <b>Resources</b> są wyświetlane wraz z liczbą każdego z nich.</li>
-<li>Wybierz narzędzie, wypełnij jego <b>Arguments (JSON):</b> i kliknij <b>Call Tool</b>. W przypadku promptu wypełnij jego argumenty i kliknij <b>Get Prompt</b>; w przypadku zasobu kliknij <b>Read Resource</b>.</li>
-<li>Wybierz <b>Insert at Caret</b> lub <b>Open in New Tab</b> dla wyniku.</li>
+<li>Wybierz <b>Rozszerzenia Zed &gt; Serwery kontekstu...</b>. Okno wyświetla serwery z włączonych rozszerzeń i z Twoich ustawień.</li>
+<li>Kliknij <b>Początek</b> obok serwera. Gdy działa, jego <b>Tools</b>, <b>Prompts</b> i <b>Resources</b> są wyświetlane wraz z liczbą każdego z nich.</li>
+<li>Wybierz narzędzie, wypełnij jego <b>Arguments (JSON):</b> i kliknij <b>Wywołaj narzędzie</b>. W przypadku promptu wypełnij jego argumenty i kliknij <b>Pobierz prompt</b>; w przypadku zasobu kliknij <b>Odczytaj zasób</b>.</li>
+<li>Wybierz <b>Wstaw w miejscu kursora</b> lub <b>Otwórz w nowej karcie</b> dla wyniku.</li>
 </ol>
-<p><b>Stop</b> zatrzymuje serwer. Jeśli serwer wymaga ustawień, na przykład klucza API, okno pokazuje je w sekcji <b>Setting it up</b>.</p>
+<p><b>Zatrzymaj</b> zatrzymuje serwer. Jeśli serwer wymaga ustawień, na przykład klucza API, okno pokazuje je w sekcji <b>Konfigurowanie</b>.</p>
 
 <h2 id="settings">Ustawienia i własne serwery</h2>
-<p><b>Zed Extensions &gt; Extension Settings</b> otwiera plik <code>extension-settings.json</code> w formacie ustawień Zed. Jego sekcja <code>context_servers</code> zawiera ustawienia serwerów z rozszerzeń i może dodawać Twoje własne serwery: dowolny serwer MCP działający jako program.</p>
+<p><b>Rozszerzenia Zed &gt; Ustawienia rozszerzeń</b> otwiera plik <code>extension-settings.json</code> w formacie ustawień Zed. Jego sekcja <code>context_servers</code> zawiera ustawienia serwerów z rozszerzeń i może dodawać Twoje własne serwery: dowolny serwer MCP działający jako program.</p>
 <pre><code>{
   "context_servers": {
     // settings for an extension's server

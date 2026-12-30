@@ -49,11 +49,11 @@ description: NotepadEX hat die Tastenkürzel von Notepad++. Ändern Sie jedes un
 <p><kbd>Tab</kbd>, <kbd>Enter</kbd> und <kbd>Esc</kbd> allein bedienen das Fenster. Um eine davon als Kürzel zu verwenden, oder Tasten, die System oder Browser für sich beanspruchen, haken Sie die Kästchen an und wählen die Taste in der Liste unter dem Feld.</p>
 
 <h2 id="place">Ein Kürzel für eine Stelle</h2>
-<p>Eine Taste kann im Terminal etwas anderes tun als überall sonst. Wählen Sie im Fenster aus Schritt 3 unter <b>Works in</b> die Stelle: <b>Editor</b>, <b>Terminal</b>, <b>Explorer</b>, <b>Suchergebnisse</b> oder <b>Agent Panel</b>. Die Taste führt den Befehl dann nur aus, solange die Tastatur dort ist, und hat Vorrang vor dem, was die Stelle damit tut. Geben Sie zum Beispiel <b>Datei &gt; Neu</b> im Terminal die Taste <kbd>Ctrl+T</kbd>: Die Shell bekommt sie nicht mehr, und im Editor tut <kbd>Ctrl+T</kbd>, was es vorher tat.</p>
+<p>Eine Taste kann im Terminal etwas anderes tun als überall sonst. Wählen Sie im Fenster aus Schritt 3 unter <b>Funktioniert in</b> die Stelle: <b>Editor</b>, <b>Terminal</b>, <b>Explorer</b>, <b>Suchergebnisse</b> oder <b>Agentenpanel</b>. Die Taste führt den Befehl dann nur aus, solange die Tastatur dort ist, und hat Vorrang vor dem, was die Stelle damit tut. Geben Sie zum Beispiel <b>Datei &gt; Neu</b> im Terminal die Taste <kbd>Ctrl+T</kbd>: Die Shell bekommt sie nicht mehr, und im Editor tut <kbd>Ctrl+T</kbd>, was es vorher tat.</p>
 <p>Ein Befehl kann überall eine Taste haben und an jeder Stelle eine andere. Dieselbe Taste an zwei Stellen ist kein Konflikt.</p>
 
 <h2 id="condition">Ein Kürzel für eine Sprache</h2>
-<p>Eine Taste kann auch unter einer Bedingung gelten: in einer Sprache, bei markiertem Text, in einem Modus von Vim. Wählen Sie im selben Fenster <b>On a condition...</b> unter <b>Works in</b> und tippen Sie die <b>Condition</b> oder wählen Sie bei <b>Hinzufügen</b>, was sie abfragt. Das vorderste Dokument steht in dieser Liste an erster Stelle.</p>
+<p>Eine Taste kann auch unter einer Bedingung gelten: in einer Sprache, bei markiertem Text, in einem Modus von Vim. Wählen Sie im selben Fenster <b>Unter einer Bedingung...</b> unter <b>Funktioniert in</b> und tippen Sie die <b>Bedingung</b> oder wählen Sie bei <b>Hinzufügen</b>, was sie abfragt. Das vorderste Dokument steht in dieser Liste an erster Stelle.</p>
 <figure><img src="/docs-img/shortcut-condition.webp" alt="Das Fenster Shortcut mit Ctrl+Alt+U, Works in auf On a condition und der Bedingung Editor and language is Python"><figcaption>Ein Kürzel für Python-Dateien.</figcaption></figure>
 <p>Bedingungen werden wie im <code>context</code> der <code>keymap.json</code> von Zed geschrieben:</p>
 <table>

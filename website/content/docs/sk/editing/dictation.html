@@ -8,8 +8,8 @@ description: Diktujte text na miesto kurzora a meňte nahrávky na dokumenty či
 
 <h2 id="set-up">Nastavenie diktovania</h2>
 <ol class="steps" data-howto="Nastavte diktovanie v NotepadEX">
-<li>Zvoľte <b>Úpravy &gt; Dictation &gt; Dictation Settings</b>.</li>
-<li>Pri modeli reči kliknite na <b>Download</b>. <b>Base</b> je dobrý začiatok.</li>
+<li>Zvoľte <b>Úpravy &gt; Diktovanie &gt; Nastavenia diktovania</b>.</li>
+<li>Pri modeli reči kliknite na <b>Stiahnuť</b>. <b>Base</b> je dobrý začiatok.</li>
 <li>Vyberte <b>Jazyk</b>, ktorým hovoríte. NotepadEX ho dokáže zistiť sám, ale výber je rýchlejší a presnejší.</li>
 </ol>
 <figure><img src="/docs-img/dictation-settings.webp" alt="Okno Dictation Settings v NotepadEX so štyrmi modelmi reči"><figcaption>Kým nekliknete na Download, nič sa nesťahuje.</figcaption></figure>
@@ -25,7 +25,7 @@ description: Diktujte text na miesto kurzora a meňte nahrávky na dokumenty či
 <p>Modely poznajú asi 100 jazykov. Pre menšie jazyky, napríklad slovenčinu alebo češtinu, použite Small alebo Large v3 Turbo.</p>
 
 <h2 id="dictate">Diktovanie</h2>
-<p>Umiestnite kurzor tam, kam má text prísť, a stlačte <kbd>Ctrl+F9</kbd> alebo zvoľte <b>Úpravy &gt; Dictation &gt; Dictate at the Caret</b>. Hovorte a krátko sa odmlčte: text sa zapíše po každej pauze. Opätovným stlačením <kbd>Ctrl+F9</kbd> skončíte. Diktovanie sa po minúte ticha zastaví aj samo, čo môžete zmeniť v nastaveniach.</p>
+<p>Umiestnite kurzor tam, kam má text prísť, a stlačte <kbd>Ctrl+F9</kbd> alebo zvoľte <b>Úpravy &gt; Diktovanie &gt; Diktovať na miesto kurzora</b>. Hovorte a krátko sa odmlčte: text sa zapíše po každej pauze. Opätovným stlačením <kbd>Ctrl+F9</kbd> skončíte. Diktovanie sa po minúte ticha zastaví aj samo, čo môžete zmeniť v nastaveniach.</p>
 <p>Interpunkciu píše model sám. Môžete ju aj vysloviť, v 19 jazykoch:</p>
 <table>
 <thead><tr><th>Povedzte</th><th>Získate</th></tr></thead>
@@ -38,18 +38,18 @@ description: Diktujte text na miesto kurzora a meňte nahrávky na dokumenty či
 <tr><td>ukončiť diktovanie</td><td>Ukončí diktovanie</td></tr>
 </tbody>
 </table>
-<p><b>späť</b> a <b>ukončiť diktovanie</b> vyslovujte samostatne, s pauzou pred aj po. <b>What you can say</b> v nastaveniach vypisuje slová vášho jazyka. V časti <b>Punctuation</b> si môžete zvoliť, že sa zapíšu len znaky, ktoré vyslovíte, alebo len tie, ktoré píše model.</p>
-<p>Mená a zriedkavé slová pridajte do <b>Names and words</b>, aby ich model písal správne.</p>
+<p><b>späť</b> a <b>ukončiť diktovanie</b> vyslovujte samostatne, s pauzou pred aj po. <b>What you can say</b> v nastaveniach vypisuje slová vášho jazyka. V časti <b>Interpunkcia</b> si môžete zvoliť, že sa zapíšu len znaky, ktoré vyslovíte, alebo len tie, ktoré píše model.</p>
+<p>Mená a zriedkavé slová pridajte do <b>Mená a slová</b>, aby ich model písal správne.</p>
 
 <h2 id="audio-files">Prepis zvukového súboru na text</h2>
 <ol class="steps" data-howto="Prepíšte zvukový súbor v NotepadEX">
-<li>Zvoľte <b>Úpravy &gt; Dictation &gt; Transcribe Audio File</b> a vyberte nahrávku alebo video.</li>
+<li>Zvoľte <b>Úpravy &gt; Diktovanie &gt; Prepísať zvukový súbor</b> a vyberte nahrávku alebo video.</li>
 <li>Vyberte jazyk a čo zapísať: text, text s časmi alebo titulky (SRT alebo WebVTT).</li>
-<li>Kliknite na <b>Transcribe</b>. Text sa priebežne objavuje v novom dokumente.</li>
+<li>Kliknite na <b>Prepísať</b>. Text sa priebežne objavuje v novom dokumente.</li>
 </ol>
-<p>NotepadEX číta súbory MP3, M4A, WAV, FLAC, Ogg, Opus, AIFF a CAF a zvuk z videí MP4, MOV, MKV a WebM. <b>Translate into English</b> píše po anglicky, nech sa hovorí čokoľvek, so všetkými modelmi okrem Large v3 Turbo.</p>
+<p>NotepadEX číta súbory MP3, M4A, WAV, FLAC, Ogg, Opus, AIFF a CAF a zvuk z videí MP4, MOV, MKV a WebM. <b>Preložiť do angličtiny</b> píše po anglicky, nech sa hovorí čokoľvek, so všetkými modelmi okrem Large v3 Turbo.</p>
 
 <p>Ak chcete nahrávku uchovať v poznámke s prepisom, na ktorý kliknutím zopakujete dané miesto, pozrite <a href="/docs/notes/handwriting-and-recordings/">Rukopis a nahrávky</a>.</p>
 
 <h2 id="problems">Ak vás nepočuje</h2>
-<p>Na Windowse povoľte desktopovým aplikáciám používať mikrofón v <b>Nastavenia &gt; Privacy &amp; security &gt; Microphone</b>. Na macOS povoľte NotepadEX v <b>System Settings &gt; Privacy &amp; Security &gt; Microphone</b>. Na Linuxe NotepadEX nahráva cez <code>parec</code>, <code>pw-record</code> alebo <code>arecord</code> a jeden z nich musí byť nainštalovaný. Ak máte viac mikrofónov, vyberte správny v nastaveniach diktovania.</p>
+<p>Na Windowse povoľte desktopovým aplikáciám používať mikrofón v <b>Nastavenia &gt; Privacy &amp; security &gt; Mikrofón</b>. Na macOS povoľte NotepadEX v <b>System Settings &gt; Privacy &amp; Security &gt; Mikrofón</b>. Na Linuxe NotepadEX nahráva cez <code>parec</code>, <code>pw-record</code> alebo <code>arecord</code> a jeden z nich musí byť nainštalovaný. Ak máte viac mikrofónov, vyberte správny v nastaveniach diktovania.</p>

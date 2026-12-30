@@ -11,14 +11,14 @@ description: A NotepadEX letöltése és telepítése: windowsos telepítő vagy
 <div data-os="windows">
 <p>A Windows 10 és a Windows 11 támogatott, x64 rendszeren. Két változat létezik:</p>
 <ul>
-<li><a href="/downloads/latest/windows-msi/"><b>Telepítő (.msi)</b></a>: a(z) <code>C:\Program Files\NotepadEX</code> mappába telepít, Start menüs bejegyzést ad hozzá, és a(z) <b>Edit with NotepadEX</b> elemet az Intéző jobb gombos menüjéhez.</li>
+<li><a href="/downloads/latest/windows-msi/"><b>Telepítő (.msi)</b></a>: a(z) <code>C:\Program Files\NotepadEX</code> mappába telepít, Start menüs bejegyzést ad hozzá, és a(z) <b>Szerkesztés a NotepadEX-szel</b> elemet az Intéző jobb gombos menüjéhez.</li>
 <li><a href="/downloads/latest/windows-zip/"><b>Hordozható (.zip)</b></a>: csomagolja ki bárhová, például egy USB-meghajtóra, és futtassa a <code>notepadex.exe</code> fájlt. A beállításjegyzékbe semmi sem kerül.</li>
 </ul>
 <ol class="steps" data-howto="A NotepadEX telepítése Windowsra">
 <li>Töltse le a <b>NotepadEX-windows-x64.msi</b> fájlt a letöltési oldalról.</li>
 <li>Futtassa. A telepítő még nincs digitálisan aláírva, ezért a Microsoft Defender SmartScreen első alkalommal figyelmeztethet: válassza a <b>További információ</b>, majd a <b>Futtatás mindenképp</b> lehetőséget.</li>
 <li>Kövesse a varázslót: üdvözlés, licenc, telepítési mappa, telepítésre kész.</li>
-<li>Az utolsó oldalon jelölje be, amit szeretne: <b>Launch NotepadEX</b>, <a href="/docs/getting-started/updating/"><b>Update NotepadEX automatically</b></a>, a <b>.md</b> fájlok és a <b>.txt</b> fájlok megnyitása NotepadEX-szel. Kattintson a(z) <b>Finish</b> gombra. A(z) <code>notepadex</code> és <code>nex</code> parancs választható: jelölje be a(z) <b>Install the notepadex and nex commands</b> lehetőséget a telepítő utolsó oldalán, vagy később a Gépház <b>Egyéb</b> oldalán kapcsolja be vagy ki.</li>
+<li>Az utolsó oldalon jelölje be, amit szeretne: <b>Launch NotepadEX</b>, <a href="/docs/getting-started/updating/"><b>Update NotepadEX automatically</b></a>, a <b>.md</b> fájlok és a <b>.txt</b> fájlok megnyitása NotepadEX-szel. Kattintson a(z) <b>Befejezés</b> gombra. A(z) <code>notepadex</code> és <code>nex</code> parancs választható: jelölje be a(z) <b>A notepadex és a nex parancs telepítése</b> lehetőséget a telepítő utolsó oldalán, vagy később a Gépház <b>Egyéb</b> oldalán kapcsolja be vagy ki.</li>
 </ol>
 <figure><img src="/docs-img/installer-wizard.webp" alt="A NotepadEX windowsos telepítőjének hat oldala: üdvözlés, licenc, célmappa, telepítésre kész, frissítési értesítés és befejező oldal jelölőnégyzetekkel"><figcaption>A telepítő oldalai. Egy meglévő verziót ugyanebben a lépésben lecserél, a beállításai megmaradnak.</figcaption></figure>
 <p>A Windows védi a már kiválasztott alapértelmezett alkalmazásokat. Ha a .txt vagy .md fájlok már egy másik programban nyílnak meg, a telepítő megnyitja a <b>Gépház &gt; Alapértelmezett alkalmazások</b> oldalt a NotepadEX-nél, ahol egy kattintással megerősítheti a változtatást.</p>
@@ -46,7 +46,7 @@ description: A NotepadEX letöltése és telepítése: windowsos telepítő vagy
 <li>A .deb esetén futtassa a <code>sudo apt install ./notepadex_*_amd64.deb</code> parancsot abban a mappában, ahová letöltötte.</li>
 <li>A .tar.gz esetén csomagolja ki, és futtassa: <code>./notepadex</code>.</li>
 <li>AppImage esetén futtassa: <code>chmod +x NotepadEX-*.AppImage</code> (vagy engedélyezze a futtatást a fájl tulajdonságaiban), majd nyissa meg. Ha azt írja, hogy hiányzik a FUSE, telepítse a disztribúciója <code>fuse3</code> csomagját, vagy indítsa a(z) <code>--appimage-extract-and-run</code> kapcsolóval.</li>
-<li>Ha azt szeretné, hogy az AppImage vagy a kicsomagolt program ikonnal szerepeljen az alkalmazásmenüben, helyezze a fájlt a végleges helyére, indítsa el, és válassza a(z) <b>Beállítások &gt; Add to Applications Menu...</b> parancsot. A(z) <b>For all users</b> a(z) <code>/usr/share/applications/notepadex.desktop</code> fájlt írja, és rendszergazdai jelszót kér; a(z) <b>Only for me</b> a(z) <code>~/.local/share/applications</code> mappába ír, és semmit nem kér. Ugyanez az ablak el is távolítja a bejegyzést.</li>
+<li>Ha azt szeretné, hogy az AppImage vagy a kicsomagolt program ikonnal szerepeljen az alkalmazásmenüben, helyezze a fájlt a végleges helyére, indítsa el, és válassza a(z) <b>Beállítások &gt; Hozzáadás az alkalmazásmenühöz...</b> parancsot. A(z) <b>Minden felhasználónak</b> a(z) <code>/usr/share/applications/notepadex.desktop</code> fájlt írja, és rendszergazdai jelszót kér; a(z) <b>Csak nekem</b> a(z) <code>~/.local/share/applications</code> mappába ír, és semmit nem kér. Ugyanez az ablak el is távolítja a bejegyzést.</li>
 </ol>
 <p>A beállításai a <code>~/.config/notepadex</code> (vagy <code>$XDG_CONFIG_HOME/notepadex</code>) mappában vannak.</p>
 </div><!-- /panel -->

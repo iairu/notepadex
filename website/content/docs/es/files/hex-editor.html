@@ -3,7 +3,7 @@ title: Editor hexadecimal
 seo: Editar archivos como bytes hexadecimales
 description: Ve y cambia los bytes de un archivo en hexadecimal o binario en NotepadEX, busca bytes, compara dos archivos byte a byte y rellena con patrones.
 -->
-<p>NotepadEX incorpora el plugin HEX-Editor de Notepad++. <b>Complementos &gt; HEX-Editor &gt; View in HEX</b> (<kbd>Ctrl+Alt+Shift+H</kbd>) muestra los bytes de un documento en lugar de su texto, y el mismo comando vuelve atrás.</p>
+<p>NotepadEX incorpora el plugin HEX-Editor de Notepad++. <b>Complementos &gt; HEX-Editor &gt; Ver en HEX</b> (<kbd>Ctrl+Alt+Shift+H</kbd>) muestra los bytes de un documento en lugar de su texto, y el mismo comando vuelve atrás.</p>
 <figure><img src="/docs-img/hex-editor.webp" alt="Un archivo PNG en el editor hexadecimal: desplazamientos a la izquierda, bytes en el centro y caracteres a la derecha"><figcaption>Los bytes de un archivo PNG.</figcaption></figure>
 <p>Cada fila tiene su dirección, los bytes en hexadecimal y los bytes como caracteres.</p>
 
@@ -16,15 +16,15 @@ description: Ve y cambia los bytes de un archivo en hexadecimal o binario en Not
 <p>Los bytes son aquellos con los que se guarda el documento, en su codificación. Si un cambio deja bytes que esa codificación no admite, el documento pasa a ANSI, que admite cualquier byte.</p>
 
 <h2>Buscar e ir a</h2>
-<p><kbd>Ctrl+F</kbd> busca bytes, como <code>4D 5A</code>, o texto. <kbd>F3</kbd> y <kbd>Shift+F3</kbd> continúan. <b>Go to Offset...</b> admite un número como <code>26</code>, <code>0x1A</code> o <code>1Ah</code>.</p>
+<p><kbd>Ctrl+F</kbd> busca bytes, como <code>4D 5A</code>, o texto. <kbd>F3</kbd> y <kbd>Shift+F3</kbd> continúan. <b>Ir al desplazamiento...</b> admite un número como <code>26</code>, <code>0x1A</code> o <code>1Ah</code>.</p>
 
 <h2>Más comandos</h2>
 <table>
 <thead><tr><th>Comando</th><th>Qué hace</th></tr></thead>
 <tbody>
-<tr><td><b>Compare HEX</b></td><td>Marca los bytes que difieren del archivo de la otra vista</td></tr>
-<tr><td><b>Insert Columns...</b></td><td>Inserta en el cursor un patrón de bytes repetido</td></tr>
-<tr><td><b>Pattern Replace</b></td><td>Rellena los bytes seleccionados con un patrón repetido</td></tr>
-<tr><td><b>Options</b></td><td>Las columnas, grupos de 8 a 64 bits, binario, little o big endian, mayúsculas y los tipos de archivo que se abren en hexadecimal</td></tr>
+<tr><td><b>Comparar HEX</b></td><td>Marca los bytes que difieren del archivo de la otra vista</td></tr>
+<tr><td><b>Insertar columnas...</b></td><td>Inserta en el cursor un patrón de bytes repetido</td></tr>
+<tr><td><b>Sustituir por patrón</b></td><td>Rellena los bytes seleccionados con un patrón repetido</td></tr>
+<tr><td><b>Opciones</b></td><td>Las columnas, grupos de 8 a 64 bits, binario, little o big endian, mayúsculas y los tipos de archivo que se abren en hexadecimal</td></tr>
 </tbody>
 </table>

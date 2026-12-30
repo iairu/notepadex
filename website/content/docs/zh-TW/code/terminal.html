@@ -3,7 +3,7 @@ title: 終端機
 seo: NotepadEX 的內建終端機
 description: NotepadEX 編輯器下方的真正終端機：支援 PowerShell、bash、zsh 或 WSL，可分割窗格、搜尋、點按路徑，並標示每個命令的執行結果。
 -->
-<p><b>檢視 &gt; Terminal &gt; Show Terminal</b> 會在編輯器下方的面板中開啟你的殼層，就像 Zed 和 VS Code 一樣。它是真正的終端機（Windows 上使用 ConPTY，macOS 和 Linux 上使用虛擬終端機），所以色彩、提示字元、<code>vim</code>、<code>htop</code> 和其他全螢幕程式都能正常運作，也能往回捲動。</p>
+<p><b>檢視 &gt; 終端機 &gt; 顯示終端機</b> 會在編輯器下方的面板中開啟你的殼層，就像 Zed 和 VS Code 一樣。它是真正的終端機（Windows 上使用 ConPTY，macOS 和 Linux 上使用虛擬終端機），所以色彩、提示字元、<code>vim</code>、<code>htop</code> 和其他全螢幕程式都能正常運作，也能往回捲動。</p>
 <figure><img src="/docs-img/terminal.webp" alt="編輯器下方的終端機面板，在專案資料夾中執行 ls 並顯示彩色輸出，編輯器旁有 Git 面板和 Markdown 預覽"><figcaption>停駐在底部的終端機面板。</figcaption></figure>
 
 <h2>開啟終端機</h2>
@@ -40,20 +40,20 @@ description: NotepadEX 編輯器下方的真正終端機：支援 PowerShell、b
 </div><!-- /os -->
 
 <h2>你的預設殼層</h2>
-<p>當你開啟第一個終端機而有多個殼層時，NotepadEX 會詢問新終端機要啟動哪一個。挑一個，或選 <b>Always ask me</b> 每次都選擇。</p>
-<p>之後要變更，請用 <b>檢視 &gt; Terminal &gt; Choose Default Shell...</b> 或 <b>設定 &gt; 偏好設定 &gt; 其他 &gt; Terminal</b>。若只有某個終端機要用其他殼層，請按 <b>新增檔案</b> 旁的 ▾。WSL 和伺服器上的資料夾會開啟該處的殼層。</p>
+<p>當你開啟第一個終端機而有多個殼層時，NotepadEX 會詢問新終端機要啟動哪一個。挑一個，或選 <b>每次都詢問我</b> 每次都選擇。</p>
+<p>之後要變更，請用 <b>檢視 &gt; 終端機 &gt; 選擇預設殼層...</b> 或 <b>設定 &gt; 偏好設定 &gt; 其他 &gt; 終端機</b>。若只有某個終端機要用其他殼層，請按 <b>新增檔案</b> 旁的 ▾。WSL 和伺服器上的資料夾會開啟該處的殼層。</p>
 
 <h2>殼層結束時</h2>
 <p>輸入 <code>exit</code>，終端機會隨其殼層關閉。最後一個終端機關閉時面板也關閉。啟動失敗的殼層保持開啟，讓你看到原因，執行完的<a href="/docs/code/tasks/">工作</a>也一樣。</p>
 
 <h2>使用方式</h2>
 <ul>
-<li>面板標題列有 <b>新增檔案</b>、<b>Split</b>、<b>尋找</b> 和 <b>複製</b>，有多個時每個頁籤也有按鈕。其餘功能在終端機上按右鍵取得。</li>
+<li>面板標題列有 <b>新增檔案</b>、<b>分割</b>、<b>尋找</b> 和 <b>複製</b>，有多個時每個頁籤也有按鈕。其餘功能在終端機上按右鍵取得。</li>
 <li>用滑鼠選取文字（按兩下選字詞或路徑，按三下選整行），用 <kbd>Ctrl+C</kbd> 或 <kbd>Ctrl+Shift+C</kbd> 複製。</li>
 <li>終端機取得焦點時，按鍵會傳給殼層，因此沒有選取文字時 <kbd data-fixed="">Ctrl+C</kbd> 會在那裡停止程式（在 Mac 上無論是否選取文字都是如此：<kbd>Cmd+C</kbd> 用於複製）。按一下編輯器即可回到文件中輸入。</li>
 <li>和其他面板一樣，此面板可以停駐在任何一側或浮動顯示：拖曳它的標題，或使用它的 ▾ 選單。</li>
 <li><a href="/docs/code/tasks/">工作</a>會在各自的終端機中執行，與你的殼層並列。</li>
-<li>終端機上方的 <b>Restricted</b> 表示它以<a href="/docs/files/workspace-and-projects/#restricted-mode">受限模式</a>執行，因為你未信任該資料夾或開啟了該模式。它只能開啟專案，無法開啟你的其他檔案，且在你允許之前不連線任何網站。按一下可變更。</li>
+<li>終端機上方的 <b>受限</b> 表示它以<a href="/docs/files/workspace-and-projects/#restricted-mode">受限模式</a>執行，因為你未信任該資料夾或開啟了該模式。它只能開啟專案，無法開啟你的其他檔案，且在你允許之前不連線任何網站。按一下可變更。</li>
 </ul>
 
 <h2>終端機中的按鍵</h2>
@@ -73,7 +73,7 @@ description: NotepadEX 編輯器下方的真正終端機：支援 PowerShell、b
 <h2 id="paste">安全貼上</h2>
 <p>在以下兩種情況，NotepadEX 會顯示文字並詢問後才貼上：</p>
 <ul>
-<li><b>命令會立即執行。</b>某些程式（如 PowerShell 和命令提示字元）無法分辨貼上和輸入的文字，因此每個換行都相當於 <kbd>Enter</kbd>。若只有結尾有換行，<b>Paste Without Running</b> 會將命令留在提示字元處讓你檢查。</li>
+<li><b>命令會立即執行。</b>某些程式（如 PowerShell 和命令提示字元）無法分辨貼上和輸入的文字，因此每個換行都相當於 <kbd>Enter</kbd>。若只有結尾有換行，<b>貼上但不執行</b> 會將命令留在提示字元處讓你檢查。</li>
 <li><b>文字含有隱藏字元</b>，網頁可能用它偽裝命令。它們在文字中標示出來，貼上時會略去。</li>
 </ul>
 <p>bash、zsh 和 fish 通常在貼上後等待 <kbd>Enter</kbd>，因此在那裡貼上多行不會詢問。若想永不詢問，請在 <code>settings.json</code> 中設定 <code>"terminal": { "warn_before_paste": false }</code>。</p>

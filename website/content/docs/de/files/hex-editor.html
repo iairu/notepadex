@@ -3,7 +3,7 @@ title: Hex-Editor
 seo: Dateien als Hex-Bytes bearbeiten
 description: Die Bytes einer Datei in NotepadEX hex oder binär ansehen und ändern, Bytes finden, zwei Dateien byteweise vergleichen und Muster einfügen.
 -->
-<p>NotepadEX hat das HEX-Editor-Plugin von Notepad++ eingebaut. <b>Plugins &gt; HEX-Editor &gt; View in HEX</b> (<kbd>Ctrl+Alt+Shift+H</kbd>) zeigt statt des Textes die Bytes eines Dokuments, und derselbe Befehl führt zurück.</p>
+<p>NotepadEX hat das HEX-Editor-Plugin von Notepad++ eingebaut. <b>Plugins &gt; HEX-Editor &gt; In HEX anzeigen</b> (<kbd>Ctrl+Alt+Shift+H</kbd>) zeigt statt des Textes die Bytes eines Dokuments, und derselbe Befehl führt zurück.</p>
 <figure><img src="/docs-img/hex-editor.webp" alt="Eine PNG-Datei im Hex-Editor: links die Offsets, in der Mitte die Bytes und rechts die Zeichen"><figcaption>Die Bytes einer PNG-Datei.</figcaption></figure>
 <p>Jede Zeile hat ihre Adresse, die Bytes in Hex und die Bytes als Zeichen.</p>
 
@@ -16,15 +16,15 @@ description: Die Bytes einer Datei in NotepadEX hex oder binär ansehen und änd
 <p>Die Bytes sind die, als die das Dokument in seiner Codierung gespeichert wird. Hinterlässt eine Änderung Bytes, die diese Codierung nicht halten kann, wird das Dokument zu ANSI, das jedes Byte hält.</p>
 
 <h2>Suchen und Gehe zu</h2>
-<p><kbd>Ctrl+F</kbd> findet Bytes, etwa <code>4D 5A</code>, oder Text. <kbd>F3</kbd> und <kbd>Shift+F3</kbd> suchen weiter. <b>Go to Offset...</b> nimmt eine Zahl wie <code>26</code>, <code>0x1A</code> oder <code>1Ah</code>.</p>
+<p><kbd>Ctrl+F</kbd> findet Bytes, etwa <code>4D 5A</code>, oder Text. <kbd>F3</kbd> und <kbd>Shift+F3</kbd> suchen weiter. <b>Gehe zu Offset...</b> nimmt eine Zahl wie <code>26</code>, <code>0x1A</code> oder <code>1Ah</code>.</p>
 
 <h2>Weitere Befehle</h2>
 <table>
 <thead><tr><th>Befehl</th><th>Was er tut</th></tr></thead>
 <tbody>
-<tr><td><b>Compare HEX</b></td><td>Markiert die Bytes, die von der Datei in der anderen Ansicht abweichen</td></tr>
-<tr><td><b>Insert Columns...</b></td><td>Fügt am Cursor ein wiederholtes Byte-Muster ein</td></tr>
-<tr><td><b>Pattern Replace</b></td><td>Füllt die markierten Bytes mit einem sich wiederholenden Muster</td></tr>
-<tr><td><b>Options</b></td><td>Spalten, Gruppen von 8 bis 64 Bit, binär, Little oder Big Endian, Großbuchstaben und die Dateitypen, die in Hex öffnen</td></tr>
+<tr><td><b>HEX vergleichen</b></td><td>Markiert die Bytes, die von der Datei in der anderen Ansicht abweichen</td></tr>
+<tr><td><b>Spalten einfügen...</b></td><td>Fügt am Cursor ein wiederholtes Byte-Muster ein</td></tr>
+<tr><td><b>Muster ersetzen</b></td><td>Füllt die markierten Bytes mit einem sich wiederholenden Muster</td></tr>
+<tr><td><b>Optionen</b></td><td>Spalten, Gruppen von 8 bis 64 Bit, binär, Little oder Big Endian, Großbuchstaben und die Dateitypen, die in Hex öffnen</td></tr>
 </tbody>
 </table>

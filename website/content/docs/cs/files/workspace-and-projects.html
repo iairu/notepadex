@@ -26,16 +26,16 @@ description: Otevřete v NotepadEX složku jako pracovní plochu a procházejte,
 <h2>Vytváření, přejmenování a mazání souborů</h2>
 <p>Panel v Notepad++ umí soubory jen procházet. V NotepadEX klikněte pravým tlačítkem na složku nebo soubor ve stromu a získáte:</p>
 <ul>
-<li><b>New File...</b> a <b>New Folder...</b>, vytvořené uvnitř složky, na kterou jste klikli;</li>
+<li><b>Nový soubor...</b> a <b>Nová složka...</b>, vytvořené uvnitř složky, na kterou jste klikli;</li>
 <li><b>Přejmenovat...</b> a <b>Odstranit</b> (soubor otevřený v kartě se přejmenuje s ní a <a href="/docs/notes/linked-notes-and-graph/#rename">odkazy v poznámkách</a> se mohou přizpůsobit);</li>
-<li><b>Copy Path</b> a <b>Copy File Name</b>;</li>
+<li><b>Kopírovat cestu</b> a <b>Copy File Name</b>;</li>
 <li><b>Open Terminal Here</b>, který otevře <a href="/docs/code/terminal/">terminál</a> v dané složce;</li>
-<li><b>Reveal in File Manager</b>, který ji ukáže v Průzkumníkovi, Finderu nebo vašem správci souborů.</li>
+<li><b>Zobrazit ve správci souborů</b>, který ji ukáže v Průzkumníkovi, Finderu nebo vašem správci souborů.</li>
 </ul>
 <p>V repozitáři gitu jsou názvy obarvené podle jejich <a href="/docs/code/git/">stavu v gitu</a>, stejně jako v Zed a VS Code. Symbolické odkazy se sledují, jen pokud to povolí <b>Volby &gt; Různé</b>.</p>
 
 <h2 id="trust">Důvěřování složce</h2>
-<p>Vlastní soubory projektu mohou spouštět programy: jeho nastavení jmenuje formátovač, jeho soubory sestavení se spouští, když je načítá jazykový server, a jeho nastavení gitu mohou obsahovat příkazy. NotepadEX se proto zeptá <b>Do you trust this folder?</b>, když by se poprvé některý z nich spustil. Než odpovíte, můžete vše číst, prohledávat i upravovat.</p>
+<p>Vlastní soubory projektu mohou spouštět programy: jeho nastavení jmenuje formátovač, jeho soubory sestavení se spouští, když je načítá jazykový server, a jeho nastavení gitu mohou obsahovat příkazy. NotepadEX se proto zeptá <b>Důvěřujete této složce?</b>, když by se poprvé některý z nich spustil. Než odpovíte, můžete vše číst, prohledávat i upravovat.</p>
 <p>Dokud složce nedůvěřujete:</p>
 <ul>
 <li><a href="/docs/code/formatting/">Prettier a jiné formátovací programy</a> se nespouštějí a uložení uloží soubor, jak je.</li>
@@ -44,37 +44,37 @@ description: Otevřete v NotepadEX složku jako pracovní plochu a procházejte,
 <li>Testy se nespouštějí při každém uložení, prostředí Python projektu se nepoužívá v nových terminálech a notebocích, dev kontejnery se nespouštějí a agent nedělá kopie projektu.</li>
 </ul>
 <p>Úlohy, testy, ladění, buňky notebooků a terminály, které spustíte sami, běží v <a href="#restricted-mode">omezeném režimu</a>, bez vašich ostatních souborů a bez internetu.</p>
-<p><b>Trust Folder</b> platí i pro všechny složky uvnitř a <b>Trust Everything in</b> s nadřazenou složkou je pro místo, kde máte vlastní projekty. <b>Don't Trust</b> se také pamatuje: stavový řádek pak říká <b>Not trusted</b> a kliknutí na něj se zeptá znovu. Když otázku zavřete, NotepadEX se zeptá znovu při příštím spuštění. <b>Soubor &gt; Trusted Folders...</b> vypisuje vaše odpovědi a umožňuje je měnit. Zůstávají na tomto počítači a nesynchronizují se.</p>
+<p><b>Důvěřovat složce</b> platí i pro všechny složky uvnitř a <b>Trust Everything in</b> s nadřazenou složkou je pro místo, kde máte vlastní projekty. <b>Nedůvěřovat</b> se také pamatuje: stavový řádek pak říká <b>Nedůvěryhodná</b> a kliknutí na něj se zeptá znovu. Když otázku zavřete, NotepadEX se zeptá znovu při příštím spuštění. <b>Soubor &gt; Důvěryhodné složky...</b> vypisuje vaše odpovědi a umožňuje je měnit. Zůstávají na tomto počítači a nesynchronizují se.</p>
 <p>Soubor otevřený samostatně, mimo složku, dostane většinu jazykových serverů bez dotazu, protože ty nevidí projekt okolo.</p>
 
 <h2 id="program-access">Co smějí programy otevírat</h2>
 <p>Agenti AI jako Claude Code, servery MCP a jazykové servery jsou samostatné programy. V Linuxu a macOS je NotepadEX omezuje na projekt, jejich vlastní soubory a nástroje nainstalované na vašem počítači. Vaše dokumenty, jiné projekty, klíče SSH, uložená hesla a prohlížeče zůstávají zavřené jim i každému programu, který spustí.</p>
-<p><b>Soubor &gt; Program Access...</b> to mění:</p>
+<p><b>Soubor &gt; Přístup programů...</b> to mění:</p>
 <ul>
 <li>Zrušením zaškrtnutí políčka nahoře přestanete omezovat agenty, servery MCP nebo jazykové servery.</li>
-<li>Zrušte zaškrtnutí jednoho programu pod <b>Programs</b>, když potřebuje všechny vaše soubory. Programy se vypisují, jakmile jednou běžely.</li>
-<li><b>Allow a Folder...</b> zpřístupní všem další složku, například knihovnu vedle vašeho projektu. Zaškrtněte <b>May change it</b>, pokud v ní smějí i zapisovat.</li>
+<li>Zrušte zaškrtnutí jednoho programu pod <b>Programy</b>, když potřebuje všechny vaše soubory. Programy se vypisují, jakmile jednou běžely.</li>
+<li><b>Povolit složku...</b> zpřístupní všem další složku, například knihovnu vedle vašeho projektu. Zaškrtněte <b>Smí ji měnit</b>, pokud v ní smějí i zapisovat.</li>
 </ul>
 <p>Programy se s novou volbou spustí znovu. Volba zůstává na tomto počítači a nesynchronizuje se.</p>
 <p>Agent nemůže použít vaše klíče SSH, proto provádějte push přes SSH z NotepadEX nebo z terminálu. Pokud selhávají příkazy, které spouští Codex, vyjměte Codex z omezení: má vlastní omezení. Úlohy, testy, terminály a notebooky mají <a href="#restricted-mode">vlastní omezení</a>. V Linuxu je k tomu potřeba verze 5.13 nebo novější. I agenti a jazykové servery, které běží na serveru SSH, ve WSL nebo v dev kontejneru, jsou tam omezeni, pokud tam běží Linux 5.13 nebo novější na procesoru x64 či ARM64.</p>
-<p>Ve Windows mají jazykové servery, o nichž je známo, že s těmito omezeními fungují, omezení od začátku. Políčko jiného programu můžete zaškrtnout a zkusit to, ale agenti AI běžící na Node.js pak nemohou spouštět příkazy. Chcete-li omezit všechny programy, stiskněte v tom okně <b>Set Up...</b>. NotepadEX pak přidá uživatele Windows, pod kterým programy běží, a Windows si jednou vyžádá správce. Do té doby může program bez zaškrtnutí otevřít všechny vaše soubory. Poté mohou programy složky mimo vaši uživatelskou složku, které smí číst každý uživatel počítače, stále číst, ale ne měnit. První spuštění ve velkém projektu trvá déle. Programy z Microsoft Store takto neběží. <b>Odstranit...</b> uživatele zase odstraní.</p>
+<p>Ve Windows mají jazykové servery, o nichž je známo, že s těmito omezeními fungují, omezení od začátku. Políčko jiného programu můžete zaškrtnout a zkusit to, ale agenti AI běžící na Node.js pak nemohou spouštět příkazy. Chcete-li omezit všechny programy, stiskněte v tom okně <b>Nastavit...</b>. NotepadEX pak přidá uživatele Windows, pod kterým programy běží, a Windows si jednou vyžádá správce. Do té doby může program bez zaškrtnutí otevřít všechny vaše soubory. Poté mohou programy složky mimo vaši uživatelskou složku, které smí číst každý uživatel počítače, stále číst, ale ne měnit. První spuštění ve velkém projektu trvá déle. Programy z Microsoft Store takto neběží. <b>Odstranit...</b> uživatele zase odstraní.</p>
 
 <h2 id="program-sites">Kam se programy smějí připojovat</h2>
-<p>V <b>Soubor &gt; Program Access...</b> zvolte u programu <b>Only these sites</b> a napište na každý řádek jeden web: <code>api.example.com</code>, <code>*.example.com</code> pro všechny jeho subdomény, nebo <code>localhost:3000</code> pro něco na vašem počítači. Seznam začíná weby, které program dosud použil. Když požádá o jiný, NotepadEX ho zablokuje a nabídne povolení.</p>
-<p><b>Soubor &gt; Program Connections...</b> ukazuje, který program se kdy připojil ke kterému webu, kolik odeslal a co bylo zablokováno. Uchovávají se jen názvy webů, na tomto počítači. Program, který se smí připojit kamkoli, se může připojovat i způsoby, které se nevypisují.</p>
-<p>Omezený program, který neumí použít proxy, například napsaný v Javě, se nepřipojí vůbec. Ve Windows musí být zapnutý Windows Firewall, a pokud jste Program Access nastavili ve starší verzi, jednou stiskněte <b>Set Up Sites...</b>.</p>
+<p>V <b>Soubor &gt; Přístup programů...</b> zvolte u programu <b>Jen tyto weby</b> a napište na každý řádek jeden web: <code>api.example.com</code>, <code>*.example.com</code> pro všechny jeho subdomény, nebo <code>localhost:3000</code> pro něco na vašem počítači. Seznam začíná weby, které program dosud použil. Když požádá o jiný, NotepadEX ho zablokuje a nabídne povolení.</p>
+<p><b>Soubor &gt; Připojení programů...</b> ukazuje, který program se kdy připojil ke kterému webu, kolik odeslal a co bylo zablokováno. Uchovávají se jen názvy webů, na tomto počítači. Program, který se smí připojit kamkoli, se může připojovat i způsoby, které se nevypisují.</p>
+<p>Omezený program, který neumí použít proxy, například napsaný v Javě, se nepřipojí vůbec. Ve Windows musí být zapnutý Windows Firewall, a pokud jste Program Access nastavili ve starší verzi, jednou stiskněte <b>Nastavit weby...</b>.</p>
 <p>Ve Windows seznam obsahuje i vaše pluginy Notepad++. Viz <a href="/docs/extensions/notepad-plus-plus-plugins/#limits">co smí otevírat omezený plugin</a>.</p>
 
 <h2 id="restricted-mode">Omezený režim: spuštění kódu projektu bez vašich ostatních souborů</h2>
-<p>Ve složce, které <a href="#trust">nedůvěřujete</a> nebo o které jste ještě nerozhodli, běží úlohy projektu, jeho testy, programy, které ladíte, terminály a notebooky v omezeném režimu. Otevřou projekt, systém a nástroje nainstalované na vašem počítači. Vaše dokumenty, jiné projekty, klíče SSH, uložená hesla a prohlížeče jim zůstávají zavřené a nedostanou klíče a hesla z vašich proměnných prostředí, například <code>GITHUB_TOKEN</code>. Terminál říká <b>(restricted)</b> vedle názvu úlohy a <b>Restricted</b> nad terminálem.</p>
+<p>Ve složce, které <a href="#trust">nedůvěřujete</a> nebo o které jste ještě nerozhodli, běží úlohy projektu, jeho testy, programy, které ladíte, terminály a notebooky v omezeném režimu. Otevřou projekt, systém a nástroje nainstalované na vašem počítači. Vaše dokumenty, jiné projekty, klíče SSH, uložená hesla a prohlížeče jim zůstávají zavřené a nedostanou klíče a hesla z vašich proměnných prostředí, například <code>GITHUB_TOKEN</code>. Terminál říká <b>(restricted)</b> vedle názvu úlohy a <b>Omezeno</b> nad terminálem.</p>
 <p>Kód se nepřipojí k žádnému webu, dokud to nepovolíte. Když se o to pokusí, NotepadEX web pojmenuje a nabídne ho povolit. To, co běží na vašem vlastním počítači, například vývojový server nebo databáze, zůstává dostupné.</p>
-<p><b>Spustit &gt; Restricted Mode...</b> to mění:</p>
+<p><b>Spustit &gt; Omezený režim...</b> to mění:</p>
 <ul>
-<li>Pod <b>Use Restricted Mode</b> zvolte složky, kterým nedůvěřujete, všechny složky, nebo jen složky, které vyberete. V důvěryhodné složce se to týká i formátovačů.</li>
-<li>Zrušte zaškrtnutí <b>For terminals and notebooks too</b>, chcete-li je spouštět bez omezení.</li>
-<li><b>Run this project's code in Restricted Mode</b> to zapne nebo vypne pro projekt otevřeného souboru.</li>
-<li><b>Allow a Folder...</b> zpřístupní kódu tohoto projektu další složku, například knihovnu vedle něj. Zaškrtněte <b>May change it</b>, pokud do ní smí i zapisovat.</li>
-<li><b>It may connect to</b> obsahuje weby, které smí kód tohoto projektu používat, po jednom na řádek, stejně jako u <a href="#program-sites">ostatních programů</a>. <b>Any site</b> omezení zruší.</li>
+<li>Pod <b>Používat Omezený režim</b> zvolte složky, kterým nedůvěřujete, všechny složky, nebo jen složky, které vyberete. V důvěryhodné složce se to týká i formátovačů.</li>
+<li>Zrušte zaškrtnutí <b>I pro terminály a notebooky</b>, chcete-li je spouštět bez omezení.</li>
+<li><b>Spouštět kód tohoto projektu v Omezeném režimu</b> to zapne nebo vypne pro projekt otevřeného souboru.</li>
+<li><b>Povolit složku...</b> zpřístupní kódu tohoto projektu další složku, například knihovnu vedle něj. Zaškrtněte <b>Smí ji měnit</b>, pokud do ní smí i zapisovat.</li>
+<li><b>Smí se připojit k</b> obsahuje weby, které smí kód tohoto projektu používat, po jednom na řádek, stejně jako u <a href="#program-sites">ostatních programů</a>. <b>Jakýkoli web</b> omezení zruší.</li>
 </ul>
 <p>Co to nedělá:</p>
 <ul>
@@ -86,38 +86,38 @@ description: Otevřete v NotepadEX složku jako pracovní plochu a procházejte,
 <li>V Linuxu potřebují programy s okny Wayland a Docker je uzavřený. Některé systémy, například novější verze Ubuntu, nedovolí NotepadEX zavřít služby desktopu, které umí spouštět programy bez omezení. Okno to pak řekne.</li>
 <li>Debugger se nemůže připojit k programu, který běží mimo něj.</li>
 </ul>
-<p>Potřebuje totéž co <a href="#program-access">Program Access</a>: Linux 5.13 nebo novější, macOS, nebo ve Windows uživatele, kterého nastaví <b>Soubor &gt; Program Access...</b>. Bez toho běží kód ze složek, kterým nedůvěřujete, bez omezení a kód projektů, pro které jste zvolili omezený režim, neběží.</p>
+<p>Potřebuje totéž co <a href="#program-access">Program Access</a>: Linux 5.13 nebo novější, macOS, nebo ve Windows uživatele, kterého nastaví <b>Soubor &gt; Přístup programů...</b>. Bez toho běží kód ze složek, kterým nedůvěřujete, bez omezení a kód projektů, pro které jste zvolili omezený režim, neběží.</p>
 
 <h2 id="new-window">Otevření podsložky v novém okně</h2>
-<p>Klikněte pravým tlačítkem na složku ve stromu a zvolte <b>Open in New Window</b>. Otevře se druhé okno NotepadEX s touto složkou jako pracovním prostorem a první okno zůstane, jak je. Každé okno si pamatuje své složky. Vyžaduje to desktopovou aplikaci.</p>
+<p>Klikněte pravým tlačítkem na složku ve stromu a zvolte <b>Otevřít v novém okně</b>. Otevře se druhé okno NotepadEX s touto složkou jako pracovním prostorem a první okno zůstane, jak je. Každé okno si pamatuje své složky. Vyžaduje to desktopovou aplikaci.</p>
 
 <h2 id="parent-folder">Rozšíření pracovního prostoru na nadřazenou složku</h2>
-<p>Když jste otevřeli příliš hluboko zanořenou složku, klikněte pravým tlačítkem na její název nahoře ve stromu nebo na prázdné místo pod ním a zvolte <b>Expand Workspace to Parent Folder</b>. Vyberte libovolnou z nadřazených složek: zaujme místo složky v témže okně a strom zůstane otevřený tam, kde jste byli. Menu <b>&#8943;</b> panelu má stejnou položku.</p>
-<p><b>Undo Expand Workspace</b> v týchž nabídkách se vrací po krocích zpět, dokud program neukončíte nebo nezměníte složky jinak.</p>
+<p>Když jste otevřeli příliš hluboko zanořenou složku, klikněte pravým tlačítkem na její název nahoře ve stromu nebo na prázdné místo pod ním a zvolte <b>Rozšířit pracovní plochu na nadřazenou složku</b>. Vyberte libovolnou z nadřazených složek: zaujme místo složky v témže okně a strom zůstane otevřený tam, kde jste byli. Menu <b>&#8943;</b> panelu má stejnou položku.</p>
+<p><b>Vrátit rozšíření pracovní plochy</b> v týchž nabídkách se vrací po krocích zpět, dokud program neukončíte nebo nezměníte složky jinak.</p>
 
 <h2 id="narrow">Zúžení pracovního prostoru na jednu složku</h2>
-<p>Klikněte pravým tlačítkem na složku ve stromu a zvolte <b>Narrow Workspace to This Folder</b>. Stane se jedinou složkou pracovního prostoru v témže okně a otevřené soubory zůstanou otevřené. <b>Undo Narrow Workspace</b> v nabídce názvu složky nahoře ve stromu vrátí předchozí složky.</p>
+<p>Klikněte pravým tlačítkem na složku ve stromu a zvolte <b>Zúžit pracovní plochu na tuto složku</b>. Stane se jedinou složkou pracovního prostoru v témže okně a otevřené soubory zůstanou otevřené. <b>Vrátit zúžení pracovní plochy</b> v nabídce názvu složky nahoře ve stromu vrátí předchozí složky.</p>
 
 <h2 id="close">Zavření pracovního prostoru</h2>
-<p>Klikněte pravým tlačítkem na název složky nahoře ve stromu nebo na prázdné místo pod ním a zvolte <b>Close This Workspace</b> vedle <b>Expand Workspace to Parent Folder</b>. Všechny složky opustí panel a otevřené soubory zůstanou otevřené i s neuloženými změnami. Menu <b>&#8943;</b> panelu má stejnou položku. Chcete-li odebrat jen jednu z několika složek, klikněte na ni pravým tlačítkem a zvolte <b>Remove Folder from Workspace</b>.</p>
+<p>Klikněte pravým tlačítkem na název složky nahoře ve stromu nebo na prázdné místo pod ním a zvolte <b>Zavřít tuto pracovní plochu</b> vedle <b>Rozšířit pracovní plochu na nadřazenou složku</b>. Všechny složky opustí panel a otevřené soubory zůstanou otevřené i s neuloženými změnami. Menu <b>&#8943;</b> panelu má stejnou položku. Chcete-li odebrat jen jednu z několika složek, klikněte na ni pravým tlačítkem a zvolte <b>Odebrat složku z pracovní plochy</b>.</p>
 
 <h2 id="saved-workspaces">Uložení pracovního prostoru a návrat k němu</h2>
-<p><b>Soubor &gt; Workspaces &gt; Save Workspace...</b> dá tomu, co máte otevřené, název. Nepotřebujete k tomu složku: stačí pár souborů s rozložením, které se vám líbí. Uložený pracovní prostor obsahuje:</p>
+<p><b>Soubor &gt; Pracovní plochy &gt; Uložit pracovní plochu...</b> dá tomu, co máte otevřené, název. Nepotřebujete k tomu složku: stačí pár souborů s rozložením, které se vám líbí. Uložený pracovní prostor obsahuje:</p>
 <ul>
 <li>otevřené soubory s jejich kartami, kurzory a záložkami;</li>
 <li>rozdělená zobrazení a jejich velikosti;</li>
 <li>panely, včetně terminálu a Agent Panel, s jejich místy a velikostmi;</li>
 <li>složky Průzkumníka, pokud nějaké jsou.</li>
 </ul>
-<p>Chcete-li některý otevřít, vyberte jeho název v <b>Soubor &gt; Workspaces</b>, nebo ho napište do palety příkazů. Zaujme místo toho, co je otevřené. Dokumenty s neuloženými změnami a dokumenty bez souboru zůstanou otevřené, takže se nic neztratí, ale nejsou součástí pracovního prostoru, dokud je neuložíte do souboru.</p>
-<p>Dokud je pracovní prostor otevřený, NotepadEX ho udržuje aktuální: přesuňte panel nebo otevřete soubor a příště tam bude. Vrátí se i po spuštění NotepadEX. <b>Close This Workspace</b> ho ponechá, jak je, stejně jako otevření nedávné složky. Chybějící soubor, například na nepřipojeném disku, v pracovním prostoru zůstane a otevře se, až bude zpět. Chcete-li chybějící soubory vyřadit, uložte pracovní prostor znovu pod stejným názvem.</p>
-<p><b>Rename Workspace...</b> a <b>Delete Workspace</b> jsou v témže menu. Smazání pracovního prostoru jeho soubory nesmaže. Pracovní prostory se uchovávají na vašem počítači a nesynchronizují se; <a href="/docs/files/sessions-and-backup/#move">zálohy</a> je obsahují.</p>
+<p>Chcete-li některý otevřít, vyberte jeho název v <b>Soubor &gt; Pracovní plochy</b>, nebo ho napište do palety příkazů. Zaujme místo toho, co je otevřené. Dokumenty s neuloženými změnami a dokumenty bez souboru zůstanou otevřené, takže se nic neztratí, ale nejsou součástí pracovního prostoru, dokud je neuložíte do souboru.</p>
+<p>Dokud je pracovní prostor otevřený, NotepadEX ho udržuje aktuální: přesuňte panel nebo otevřete soubor a příště tam bude. Vrátí se i po spuštění NotepadEX. <b>Zavřít tuto pracovní plochu</b> ho ponechá, jak je, stejně jako otevření nedávné složky. Chybějící soubor, například na nepřipojeném disku, v pracovním prostoru zůstane a otevře se, až bude zpět. Chcete-li chybějící soubory vyřadit, uložte pracovní prostor znovu pod stejným názvem.</p>
+<p><b>Přejmenovat pracovní plochu...</b> a <b>Odstranit pracovní plochu</b> jsou v témže menu. Smazání pracovního prostoru jeho soubory nesmaže. Pracovní prostory se uchovávají na vašem počítači a nesynchronizují se; <a href="/docs/files/sessions-and-backup/#move">zálohy</a> je obsahují.</p>
 
 <h2>Panely projektu</h2>
 <p><b>Zobrazit &gt; Projekt &gt; Projektový panel 1</b> (2 a 3 fungují stejně) otevře panel, který obsahuje jeden soubor pracovní plochy ve formátu Notepad++, takže pracovní plochy vytvořené v Notepad++ se otevřou tak, jak jsou.</p>
 <ul>
 <li>Menu <b>Pracovní plocha</b> v panelu obsahuje <b>Nová pracovní plocha</b>, <b>Otevřít pracovní plochu...</b>, <b>Znovu načíst pracovní plochu</b>, <b>Uložit</b>, <b>Uložit jako...</b>, <b>Uložit kopii jako...</b> a <b>Přidat nový projekt</b>.</li>
-<li>Pravým kliknutím na projekt nebo složku v něm získáte <b>Přidat složku</b>, <b>Přidat soubory...</b>, <b>Přidat soubory ze složky...</b>, <b>Add Current Document</b>, <b>Přejmenovat</b>, <b>Posunout nahoru</b>, <b>Posunout dolů</b> a <b>Odstranit</b>.</li>
+<li>Pravým kliknutím na projekt nebo složku v něm získáte <b>Přidat složku</b>, <b>Přidat soubory...</b>, <b>Přidat soubory ze složky...</b>, <b>Přidat aktuální dokument</b>, <b>Přejmenovat</b>, <b>Posunout nahoru</b>, <b>Posunout dolů</b> a <b>Odstranit</b>.</li>
 <li>Složky v projektu jsou jen skupiny: nemusí odpovídat složkám na disku.</li>
 </ul>
 <div class="callout warn"><p>Ve Windows se NotepadEX zeptá, než otevře soubor pracovní plochy na síťové sdílené složce (<code>\\server\share</code>), protože jeho otevřením se k danému serveru přihlásíte. Viz <a href="/docs/files/sessions-and-backup/#network-paths">Síťové cesty</a>.</p></div>

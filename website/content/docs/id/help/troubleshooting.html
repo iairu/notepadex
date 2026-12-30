@@ -15,34 +15,34 @@ description: Solusi untuk masalah umum NotepadEX: saat pertama dijalankan, jende
 
 <h2 id="window">Jendela tidak muncul atau tampak salah</h2>
 <ul>
-<li id="graphics">NotepadEX menggambar dengan OpenGL. Di Windows tanpa driver OpenGL yang berfungsi, misalnya di remote desktop, di mesin virtual, atau dengan driver lama, ia memakai DirectX 12 sebagai gantinya, bila perlu tanpa kartu grafis. <b>? &gt; Info Awakutu</b> menunjukkan mana yang dipakai, setelah <b>Graphics</b>.</li>
+<li id="graphics">NotepadEX menggambar dengan OpenGL. Di Windows tanpa driver OpenGL yang berfungsi, misalnya di remote desktop, di mesin virtual, atau dengan driver lama, ia memakai DirectX 12 sebagai gantinya, bila perlu tanpa kartu grafis. <b>? &gt; Info Awakutu</b> menunjukkan mana yang dipakai, setelah <b>Grafis</b>.</li>
 <li>Bila jendela terbuka di Windows tetapi tampak salah, tutup NotepadEX dan jalankan dengan <code>notepadex -graphics=directx</code>, atau dengan <code>notepadex -graphics=software</code> untuk menggambar tanpa kartu grafis, yang lebih lambat. Untuk selalu menggambar dengan metode atau kartu grafis lain, juga di Linux, pilih di <a href="/docs/customize/preferences/#graphics">Preferensi &gt; Graphics</a>. Bila NotepadEX tidak berfungsi dengan pilihan Anda, ia kembali sendiri.</li>
 <li id="rendering-mode">Bila huruf tampak salah atau terlalu tipis di Windows, coba <b>mode perenderan</b> lain di <b>Preferensi &gt; Lain-lain</b>: GDI, DirectWrite, atau DirectWrite yang menggambar ke GDI DC, yang mengikuti pengaturan ClearType Windows untuk kontras. Berubah seketika. Tiap mode menggambar huruf berbeda; kolom dan ligatur tetap sama.</li>
 <li>Bila sebuah pesan menyebut jendela tidak bisa digambar, perbarui driver kartu grafis atau mesin virtualnya. Pesan itu mendaftar apa yang sudah dicoba.</li>
 <li>Bila driver grafis membuat NotepadEX tertutup saat dimulai, <a href="#safe-start">jalankan dengan aman</a>: di Windows, mulai aman menggambar dengan DirectX, bukan OpenGL.</li>
 <li>Jika NotepadEX terbuka di luar layar setelah Anda mengganti monitor, jalankan dengan <code>notepadex -x0 -y0</code> untuk menempatkannya di kiri atas.</li>
-<li>Jika bilah judul tidak cocok dengan desktop Anda, centang <b>Use the system's title bar</b> di <a href="/docs/customize/title-bar-and-palette/">Preferensi &gt; Title Bar</a>.</li>
+<li>Jika bilah judul tidak cocok dengan desktop Anda, centang <b>Gunakan bilah judul sistem</b> di <a href="/docs/customize/title-bar-and-palette/">Preferensi &gt; Title Bar</a>.</li>
 </ul>
 
 <h2 id="safe-start">NotepadEX tertutup atau macet tepat setelah dimulai</h2>
 <p>Buka lagi. Bila NotepadEX crash, atau macet sampai Anda mengakhirinya, dalam 20 detik pertama, ia menanyakan cara memulai kali ini:</p>
 <ul>
-<li><b>Start Safely</b> tidak menyertakan plugin, skrip startup, ekstensi Zed, dan sesi terakhir. Tidak ada yang dihapus: sesi dan teks belum disimpannya terbuka pada mulai normal berikutnya. Mulai aman tidak punya sesi sendiri, jadi simpan apa yang Anda tulis di sana. <b>Restart Normally</b> di jendela <b>Safe Start</b>-nya mengakhirinya.</li>
+<li><b>Mulai dengan Aman</b> tidak menyertakan plugin, skrip startup, ekstensi Zed, dan sesi terakhir. Tidak ada yang dihapus: sesi dan teks belum disimpannya terbuka pada mulai normal berikutnya. Mulai aman tidak punya sesi sendiri, jadi simpan apa yang Anda tulis di sana. <b>Mulai Ulang Secara Normal</b> di jendela <b>Mulai Aman</b>-nya mengakhirinya.</li>
 <li><b>Return to</b> versi sebelumnya muncul bila NotepadEX diperbarui dan versi baru belum pernah berjalan baik. Lihat <a href="/docs/getting-started/updating/#return">Memperbarui</a>.</li>
-<li><b>Start Normally</b> mencoba lagi dengan semuanya.</li>
+<li><b>Mulai Seperti Biasa</b> mencoba lagi dengan semuanya.</li>
 </ul>
 <p>Di Windows tombolnya bernama <b>Ya</b>, <b>Tidak</b>, <b>Oke</b>, dan <b>Batal</b>, dan teksnya menjelaskan fungsi masing-masing. Untuk memulai dengan aman kapan saja, jalankan <code>notepadex -safeStart</code>.</p>
 
 <h2 id="slow-start">NotepadEX lambat dimulai</h2>
-<p><b>? &gt; Info Awakutu</b> menunjukkan berapa lama peluncuran ini dan tiga langkah terlamanya, setelah <b>Start</b>. 20 peluncuran terakhir ada di <code>starts.log</code> dalam folder pengaturan komputer ini, sehingga Anda bisa memeriksa yang lambat nanti. Berkas itu berisi langkah dan waktu, tanpa nama berkas Anda. Di Windows baris pertamanya adalah waktu sebelum kode NotepadEX sendiri mulai, yang terpakai oleh Windows dan program antivirus.</p>
+<p><b>? &gt; Info Awakutu</b> menunjukkan berapa lama peluncuran ini dan tiga langkah terlamanya, setelah <b>Awal</b>. 20 peluncuran terakhir ada di <code>starts.log</code> dalam folder pengaturan komputer ini, sehingga Anda bisa memeriksa yang lambat nanti. Berkas itu berisi langkah dan waktu, tanpa nama berkas Anda. Di Windows baris pertamanya adalah waktu sebelum kode NotepadEX sendiri mulai, yang terpakai oleh Windows dan program antivirus.</p>
 <p>Bila Anda <a href="{{newissue}}">melaporkan peluncuran lambat</a>, lampirkan berkas itu.</p>
 
 <h2 id="freeze">NotepadEX macet atau sebagian gagal</h2>
-<p>Saat sebagian NotepadEX gagal, atau jendela tidak menjawab lebih dari satu detik, NotepadEX menulis laporan di komputer Anda. <b>? &gt; Crash Reports...</b> mendaftarnya:</p>
+<p>Saat sebagian NotepadEX gagal, atau jendela tidak menjawab lebih dari satu detik, NotepadEX menulis laporan di komputer Anda. <b>? &gt; Laporan Kerusakan...</b> mendaftarnya:</p>
 <ul>
-<li><b>Show Report</b> membuka satu. Laporan macet menyebutkan di bagian mana program NotepadEX menggantung, apa yang berjalan, dan berapa lama. Tidak ada nama atau teks dokumen Anda.</li>
-<li><b>Report on GitHub...</b> membuka issue baru di browser Anda, serta folder berisi laporan untuk Anda lampirkan. NotepadEX tidak pernah mengirim laporan sendiri.</li>
-<li><b>Count This Crash</b> memberi tahu pengembang bahwa hal itu terjadi. Satu kali tekan mengirim versi, sistem, dan fungsi yang gagal ke notepadex.com, dan tidak ada yang lain; jendela menampilkan baris itu sebelumnya.</li>
+<li><b>Tampilkan Laporan</b> membuka satu. Laporan macet menyebutkan di bagian mana program NotepadEX menggantung, apa yang berjalan, dan berapa lama. Tidak ada nama atau teks dokumen Anda.</li>
+<li><b>Laporkan di GitHub...</b> membuka issue baru di browser Anda, serta folder berisi laporan untuk Anda lampirkan. NotepadEX tidak pernah mengirim laporan sendiri.</li>
+<li><b>Hitung Kerusakan Ini</b> memberi tahu pengembang bahwa hal itu terjadi. Satu kali tekan mengirim versi, sistem, dan fungsi yang gagal ke notepadex.com, dan tidak ada yang lain; jendela menampilkan baris itu sebelumnya.</li>
 </ul>
 <p>Bila Anda terpaksa mengakhiri NotepadEX saat macet, peluncuran berikutnya menampilkan laporan, dan <a href="/docs/files/sessions-and-backup/#snapshot">dokumen belum disimpan</a> Anda kembali. Aplikasi web tidak menulis laporan.</p>
 
@@ -55,11 +55,11 @@ description: Solusi untuk masalah umum NotepadEX: saat pertama dijalankan, jende
 <ul>
 <li>Jalankan dengan <code>notepadex -noPlugin</code> untuk memulai tanpa plugin Notepad++.</li>
 <li>Bila plugin Notepad++ kehilangan sesuatu, biarkan ia <a href="/docs/extensions/notepad-plus-plus-plugins/#separate">berjalan di dalam NotepadEX</a>.</li>
-<li>Nonaktifkan ekstensi satu per satu di <b>Zed Extensions &gt; Zed Extensions Manager</b>.</li>
+<li>Nonaktifkan ekstensi satu per satu di <b>Ekstensi Zed &gt; Pengelola Ekstensi Zed</b>.</li>
 </ul>
 
 <h2 id="lsp">Pelengkapan atau kesalahan tidak muncul</h2>
-<p><a href="/docs/code/language-servers/">Server bahasa</a> untuk bahasa itu harus terpasang. Bilah status memberi tahu bila ada yang kurang: pilih <b>Plugin &gt; Language Server &gt; Install for This Language</b> (juga ada di palet perintah), atau pasang sendiri lalu berikan jalurnya di <code>lsp.json</code> (<b>Plugin &gt; Language Server &gt; Settings (lsp.json)</b>).</p>
+<p><a href="/docs/code/language-servers/">Server bahasa</a> untuk bahasa itu harus terpasang. Bilah status memberi tahu bila ada yang kurang: pilih <b>Plugin &gt; Server Bahasa &gt; Pasang untuk Bahasa Ini</b> (juga ada di palet perintah), atau pasang sendiri lalu berikan jalurnya di <code>lsp.json</code> (<b>Plugin &gt; Server Bahasa &gt; Pengaturan (lsp.json)</b>).</p>
 
 <h2 id="unsaved">Saya menutup NotepadEX dan teks saya hilang</h2>
 <ul>
@@ -73,7 +73,7 @@ description: Solusi untuk masalah umum NotepadEX: saat pertama dijalankan, jende
 
 <h2 id="sync">Sinkronisasi Dropbox berhenti</h2>
 <ul>
-<li>Buka <b>Pengaturan &gt; Cloud Sync...</b>: ia menampilkan kesalahan apa pun. <b>Sync now</b> mencoba lagi seketika.</li>
+<li>Buka <b>Pengaturan &gt; Sinkronisasi Awan...</b>: ia menampilkan kesalahan apa pun. <b>Sinkronkan sekarang</b> mencoba lagi seketika.</li>
 <li>Jika Dropbox tidak mengizinkan Anda menautkan, <a href="/docs/sync/own-dropbox-app/">pakai aplikasi Dropbox Anda sendiri</a>.</li>
 <li>Tab bernama <b>(conflicted copy)</b> berarti sebuah dokumen disunting di dua perangkat sekaligus; lihat <a href="/docs/sync/dropbox-sync/#conflicts">Suntingan di dua perangkat</a>.</li>
 </ul>

@@ -9,8 +9,8 @@ description: Simpan dokumen yang terbuka di NotepadEX di Google Drive atau OneDr
 
 <h2 id="turn-on">Menautkan Google Drive atau OneDrive</h2>
 <ol class="steps" data-howto="Sinkronkan NotepadEX dengan Google Drive atau OneDrive">
-<li>Pilih <b>Pengaturan &gt; Cloud Sync...</b>. Bila sebuah layanan tertaut, klik <b>Unlink</b> dulu: layanan hanya bisa diganti selagi tidak ada yang tertaut.</li>
-<li>Pilih <b>Google Drive</b> atau <b>OneDrive</b> di <b>Service</b>.</li>
+<li>Pilih <b>Pengaturan &gt; Sinkronisasi Awan...</b>. Bila sebuah layanan tertaut, klik <b>Putuskan Tautan</b> dulu: layanan hanya bisa diganti selagi tidak ada yang tertaut.</li>
+<li>Pilih <b>Google Drive</b> atau <b>OneDrive</b> di <b>Layanan</b>.</li>
 <li>Bila jendela menyebut build ini tidak punya aplikasi untuk layanan itu, daftarkan milik sendiri seperti dijelaskan di bawah.</li>
 <li>Klik <b>Link Google Drive...</b> atau <b>Link OneDrive...</b>, lalu izinkan NotepadEX di halaman yang terbuka di browser.</li>
 <li>Lakukan hal yang sama di perangkat lain, dengan akun dan aplikasi yang sama.</li>
@@ -28,7 +28,7 @@ description: Simpan dokumen yang terbuka di NotepadEX di Google Drive atau OneDr
 <li>Di <a href="https://console.cloud.google.com/apis/library/drive.googleapis.com" rel="noopener">konsol Google Cloud</a>, buat proyek lalu aktifkan <b>Google Drive API</b>.</li>
 <li>Di <a href="https://console.cloud.google.com/auth/overview" rel="noopener">Google Auth Platform</a>, siapkan untuk pengguna <b>External</b>, tambahkan scope <code>.../auth/drive.appdata</code> di bawah <b>Data Access</b>, dan tambahkan akun Google Anda di <b>Audience &gt; Test users</b>.</li>
 <li>Di bawah <b>Clients</b>, buat klien. Untuk program desktop, pilih <b>Desktop app</b>: Google lalu mengirim browser kembali ke <code>http://127.0.0.1:48735/</code> tanpa pengaturan apa pun. Untuk aplikasi web, pilih <b>Web application</b>, dengan <code>https://www.notepadex.com</code> sebagai authorized JavaScript origin dan <code>https://www.notepadex.com/app/</code> sebagai authorized redirect URI.</li>
-<li>Tempel <b>client ID</b> dan <b>client secret</b> ke <b>Your own Google app</b> lalu klik <b>Use this app</b>. (Google memberi klien desktop sebuah “secret” yang tidak dianggapnya rahasia; NotepadEX hanya mengirimnya ke Google.)</li>
+<li>Tempel <b>client ID</b> dan <b>client secret</b> ke <b>Aplikasi Google Anda sendiri</b> lalu klik <b>Gunakan aplikasi ini</b>. (Google memberi klien desktop sebuah “secret” yang tidak dianggapnya rahasia; NotepadEX hanya mengirimnya ke Google.)</li>
 </ol>
 
 <h2 id="onedrive">Aplikasi Microsoft milik sendiri</h2>
@@ -36,7 +36,7 @@ description: Simpan dokumen yang terbuka di NotepadEX di Google Drive atau OneDr
 <li>Buka <a href="https://entra.microsoft.com/#view/Microsoft_AAD_RegisteredApps/ApplicationsListBlade" rel="noopener">App registrations</a> di Microsoft Entra lalu klik <b>New registration</b>. Di bawah jenis akun yang didukung, pilih <b>Accounts in any organizational directory and personal Microsoft accounts</b>.</li>
 <li>Di bawah <b>Authentication</b>, tambahkan platform: <b>Mobile and desktop applications</b> dengan redirect URI <code>http://127.0.0.1:48735/</code> untuk program desktop, dan <b>Single-page application</b> dengan <code>https://www.notepadex.com/app/</code> untuk aplikasi web.</li>
 <li>Di bawah <b>API permissions</b>, tambahkan izin delegasi Microsoft Graph <code>Files.ReadWrite.AppFolder</code> dan <code>offline_access</code>. Client secret tidak diperlukan.</li>
-<li>Tempel <b>Application (client) ID</b> ke <b>Your own Microsoft app</b> lalu klik <b>Use this app</b>.</li>
+<li>Tempel <b>ID aplikasi (klien)</b> ke <b>Aplikasi Microsoft Anda sendiri</b> lalu klik <b>Gunakan aplikasi ini</b>.</li>
 </ol>
 <p>Microsoft membatasi tautan yang dibuat di browser pada satu hari tanpa pemakaian: bila aplikasi web tidak dibuka lebih lama, tautkan OneDrive lagi. Program desktop tetap tertaut.</p>
 

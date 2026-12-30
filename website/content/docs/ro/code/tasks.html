@@ -9,17 +9,17 @@ description: Rulează build-uri, teste și scripturi ca sarcini, cu fișiere tas
 
 <h2>Rulează o sarcină</h2>
 <ul>
-<li><b>Executare &gt; Run Task</b> sau <code>!</code> în paleta de comenzi listează sarcinile, cu ultima rulată la început. Alege una și apasă <kbd>Enter</kbd>.</li>
-<li><b>Executare &gt; Rerun Last Task</b> rulează din nou ultima sarcină.</li>
-<li><b>Executare &gt; Stop Task</b> oprește sarcina care rulează.</li>
+<li><b>Executare &gt; Execută o sarcină</b> sau <code>!</code> în paleta de comenzi listează sarcinile, cu ultima rulată la început. Alege una și apasă <kbd>Enter</kbd>.</li>
+<li><b>Executare &gt; Execută din nou ultima sarcină</b> rulează din nou ultima sarcină.</li>
+<li><b>Executare &gt; Oprește sarcina</b> oprește sarcina care rulează.</li>
 </ul>
 <p>Rezultatul sarcinii apare în panoul <a href="/docs/code/terminal/">terminalului</a>, marcat cu ▶ cât rulează, ✓ când a reușit și ✗ când a eșuat. <b>(restricted)</b> lângă nume înseamnă că rulează în <a href="/docs/files/workspace-and-projects/#restricted-mode">Modul restricționat</a>, ca într-un folder în care nu ai încredere.</p>
 
 <h2>Erori în editor</h2>
-<p>Când o sarcină scrie o eroare cu un fișier și o linie, NotepadEX o subliniază în acel fișier: erorile cu roșu, avertismentele cu galben. Țineți indicatorul pe ea pentru a vedea mesajul. <b>Module (Plugin-uri) &gt; Language Server &gt; Show Problems</b> le afișează pentru toate fișierele, împreună cu ce raportează serverele de limbaj, iar bara de stare le numără.</p>
+<p>Când o sarcină scrie o eroare cu un fișier și o linie, NotepadEX o subliniază în acel fișier: erorile cu roșu, avertismentele cu galben. Țineți indicatorul pe ea pentru a vedea mesajul. <b>Module (Plugin-uri) &gt; Server de limbaj &gt; Afișează problemele</b> le afișează pentru toate fișierele, împreună cu ce raportează serverele de limbaj, iar bara de stare le numără.</p>
 <ul>
 <li>Formatele instrumentelor obișnuite sunt cunoscute: cargo, rustc, gcc, clang, MSVC, MSBuild, CMake, make, tsc, ESLint, esbuild, Node, Python, pytest, Ruff, mypy, Go, javac, Maven, Kotlin, PHP și altele.</li>
-<li>Sublinierea se mută odată cu textul. Dispare când modificați ce marchează, când sarcina rulează din nou sau cu <b>Executare &gt; Clear Build Errors</b>.</li>
+<li>Sublinierea se mută odată cu textul. Dispare când modificați ce marchează, când sarcina rulează din nou sau cu <b>Executare &gt; Golește erorile de compilare</b>.</li>
 <li>Dacă un server de limbaj raportează același tip de problemă pe o linie, este afișat mesajul serverului.</li>
 </ul>
 
@@ -32,7 +32,7 @@ description: Rulează build-uri, teste și scripturi ca sarcini, cu fișiere tas
 </ul>
 
 <h2>Elemente rulabile: ▶ din margine</h2>
-<p>NotepadEX găsește în cod teste, funcții <code>main</code> și scripturi din <code>package.json</code> și pune lângă ele un ▶ în margine. Dă clic pe el sau folosește <b>Executare &gt; Run Runnable at Caret</b> ca să rulezi acel test sau program.</p>
+<p>NotepadEX găsește în cod teste, funcții <code>main</code> și scripturi din <code>package.json</code> și pune lângă ele un ▶ în margine. Dă clic pe el sau folosește <b>Executare &gt; Execută elementul executabil de la cursor</b> ca să rulezi acel test sau program.</p>
 <figure><img src="/docs-img/tasks-runnable.webp" alt="Un fișier Rust cu marcaje de rulare în margine lângă main și două teste, iar dedesubt terminalul cu ieșirea cargo test pentru un test"><figcaption>Rularea unui test Rust de la ▶-ul de lângă el.</figcaption></figure>
 
 <h2>Sarcini predefinite</h2>
@@ -78,7 +78,7 @@ description: Rulează build-uri, teste și scripturi ca sarcini, cu fișiere tas
 <p>O extensie care adaugă un limbaj poate aduce sarcini pentru el în <code>languages/&lt;name&gt;/tasks.json</code>, în formatul Zed. Ele sunt afișate pentru documentele în acel limbaj cât timp extensia este activată.</p>
 
 <h2>Sarcini în aplicația web</h2>
-<p>Aplicația web rulează JavaScript în browser, într-un worker de fundal. O comandă unică rulează ca JavaScript, iar o sarcină care rulează <code>node</code>, <code>deno</code> sau <code>bun</code> pe un document deschis rulează acel document. Rezultatul apare într-o filă proprie, iar <b>Executare &gt; Stop Task</b> o oprește. Sarcinile vin din documente deschise numite <code>tasks.json</code>; <b>Executare &gt; Edit Project Tasks</b> creează unul.</p>
+<p>Aplicația web rulează JavaScript în browser, într-un worker de fundal. O comandă unică rulează ca JavaScript, iar o sarcină care rulează <code>node</code>, <code>deno</code> sau <code>bun</code> pe un document deschis rulează acel document. Rezultatul apare într-o filă proprie, iar <b>Executare &gt; Oprește sarcina</b> o oprește. Sarcinile vin din documente deschise numite <code>tasks.json</code>; <b>Executare &gt; Edit Project Tasks</b> creează unul.</p>
 
 <h2>Meniul clasic Executare</h2>
 <p><b>Executare &gt; Executare</b> (<kbd>F5</kbd>) este cel din Notepad++: scrie o comandă cu variabile precum <code>$(FULL_CURRENT_PATH)</code> și rulează-o sau folosește <b>Salvare</b> ca s-o păstrezi cu un nume și o scurtătură în partea de jos a meniului Executare. Aceste comenzi pornesc un program și nu îi afișează ieșirea; sarcinile o afișează.</p>

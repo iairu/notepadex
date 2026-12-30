@@ -4,7 +4,7 @@ nav: Vergleichen
 seo: Dateien und Ordner vergleichen und mergen
 description: Dateien und ganze Ordner in NotepadEX nebeneinander vergleichen, Änderungen in beide Richtungen kopieren und drei Versionen mit Basis zusammenführen.
 -->
-<p><b>Ansicht &gt; Compare</b> zeigt ein Dokument neben einem anderen Text, mit ausgerichteten Zeilen und farbig markierten Unterschieden, so wie die Diff-Ansichten von Zed und VS Code. Ein Plugin ist dafür nicht nötig.</p>
+<p><b>Ansicht &gt; Vergleichen</b> zeigt ein Dokument neben einem anderen Text, mit ausgerichteten Zeilen und farbig markierten Unterschieden, so wie die Diff-Ansichten von Zed und VS Code. Ein Plugin ist dafür nicht nötig.</p>
 <figure><img src="/docs-img/compare.webp" alt="Zwei Rust-Dateien nebeneinander: entfernte Zeilen links in Rot, hinzugefügte Zeilen rechts in Grün, geänderte Wörter hervorgehoben und am rechten Rand ein Lineal mit den Änderungen"><figcaption>Ein Vergleich nebeneinander mit Änderungen auf Wortebene.</figcaption></figure>
 
 <h2>Womit Sie vergleichen können</h2>
@@ -23,24 +23,24 @@ description: Dateien und ganze Ordner in NotepadEX nebeneinander vergleichen, Ä
 
 <h2>Den Vergleich lesen und nutzen</h2>
 <ul>
-<li>Der andere Text steht links, Ihr Dokument rechts; <b>Swap Sides</b> tauscht die Seiten.</li>
+<li>Der andere Text steht links, Ihr Dokument rechts; <b>Seiten tauschen</b> tauscht die Seiten.</li>
 <li>Entfernte Zeilen sind rot, hinzugefügte grün, geänderte stehen auf beiden Seiten mit hervorgehobenen geänderten Wörtern, und wo eine Seite keine Zeile hat, bleibt eine Lücke.</li>
 <li>Ein Block, der nur verschoben wurde, ist auf beiden Seiten violett statt rot und grün, mit einer Beschriftung wie <b>Moved to line 27</b>. Ein Klick darauf führt zur anderen Stelle.</li>
-<li><b>Next Change</b> (<kbd>Alt+Down</kbd>) und <b>Previous Change</b> (<kbd>Alt+Up</kbd>) springen von Änderung zu Änderung; das Lineal rechts zeigt alle auf einen Blick.</li>
+<li><b>Nächste Änderung</b> (<kbd>Alt+Down</kbd>) und <b>Vorherige Änderung</b> (<kbd>Alt+Up</kbd>) springen von Änderung zu Änderung; das Lineal rechts zeigt alle auf einen Blick.</li>
 <li>Klicken Sie auf einen Pfeil zwischen den Spalten, um eine Änderung auf die Seite zu kopieren, auf die er zeigt. Ist die andere Seite eine Datei, öffnet sie sich mit der Änderung in einem Tab, zum Speichern oder Rückgängigmachen.</li>
-<li><b>Ignore Whitespace</b> und <b>Ignore Case</b> legen fest, was als Änderung zählt.</li>
-<li>Drücken Sie <kbd>Esc</kbd> oder wählen Sie <b>Close Compare</b>, um den Vergleich zu beenden.</li>
+<li><b>Leerraum ignorieren</b> und <b>Groß-/Kleinschreibung ignorieren</b> legen fest, was als Änderung zählt.</li>
+<li>Drücken Sie <kbd>Esc</kbd> oder wählen Sie <b>Vergleich schließen</b>, um den Vergleich zu beenden.</li>
 </ul>
 
 <h2>Klassisch oder modern</h2>
-<p>Am Ende von <b>Ansicht &gt; Compare</b> und mit den Schaltflächen oben rechts in einem Vergleich wählen Sie, wie er aussieht. NotepadEX merkt sich das.</p>
+<p>Am Ende von <b>Ansicht &gt; Vergleichen</b> und mit den Schaltflächen oben rechts in einem Vergleich wählen Sie, wie er aussieht. NotepadEX merkt sich das.</p>
 <ul>
-<li><b>Modern Look</b> hat sanftere Farben, einen Balken entlang der geänderten Zeilen und verbindet die Änderungen zwischen den Spalten. Geänderte Wörter werden nur dort hervorgehoben, wo der größte Teil der Zeile gleich geblieben ist.</li>
-<li><b>Classic Look</b> hat kräftigere Farben, schraffierte Lücken und hebt jedes geänderte Wort hervor.</li>
-<li><b>Unified View</b> (Modern Look) zeigt eine einzige Spalte: Die entfallenen Zeilen stehen über den neu hinzugekommenen, mit − und + am Rand. <b>Revert</b> macht eine Änderung rückgängig. Zum Bearbeiten oder Kopieren des anderen Textes wechseln Sie wieder zu zwei Spalten.</li>
-<li><b>Hide Unchanged Lines</b> (Modern Look) zeigt nur noch die Änderungen und je drei Zeilen darum herum. Klicken Sie auf einen Streifen wie <b>40 unchanged lines</b>, um sie anzuzeigen.</li>
+<li><b>Moderne Darstellung</b> hat sanftere Farben, einen Balken entlang der geänderten Zeilen und verbindet die Änderungen zwischen den Spalten. Geänderte Wörter werden nur dort hervorgehoben, wo der größte Teil der Zeile gleich geblieben ist.</li>
+<li><b>Klassische Darstellung</b> hat kräftigere Farben, schraffierte Lücken und hebt jedes geänderte Wort hervor.</li>
+<li><b>Vereinte Ansicht</b> (Modern Look) zeigt eine einzige Spalte: Die entfallenen Zeilen stehen über den neu hinzugekommenen, mit − und + am Rand. <b>Revert</b> macht eine Änderung rückgängig. Zum Bearbeiten oder Kopieren des anderen Textes wechseln Sie wieder zu zwei Spalten.</li>
+<li><b>Unveränderte Zeilen ausblenden</b> (Modern Look) zeigt nur noch die Änderungen und je drei Zeilen darum herum. Klicken Sie auf einen Streifen wie <b>40 unchanged lines</b>, um sie anzuzeigen.</li>
 </ul>
-<p>Wenn Sie das Plugin ComparePlus verwenden, gelten <b>Modern Look</b> und <b>Classic Look</b> auch für dessen Farben und Randsymbole.</p>
+<p>Wenn Sie das Plugin ComparePlus verwenden, gelten <b>Moderne Darstellung</b> und <b>Klassische Darstellung</b> auch für dessen Farben und Randsymbole.</p>
 
 <h2>Im Vergleich bearbeiten</h2>
 <p>Beide Seiten sind Editoren: Klicken Sie in eine und tippen Sie, und die Unterschiede folgen mit. Markieren, die Zwischenablage, Rückgängig und Wiederholen funktionieren wie außerhalb des Vergleichs, und mit den Befehlen des Menüs Bearbeiten sowie <b>Speichern</b> gelten sie für die Seite, auf der Sie sind. Ein Stern hinter einem Namen bedeutet, dass diese Seite ungespeicherte Änderungen hat.</p>
@@ -51,28 +51,28 @@ description: Dateien und ganze Ordner in NotepadEX nebeneinander vergleichen, Ä
 </ul>
 
 <h2>Ordner vergleichen</h2>
-<p><b>Ansicht &gt; Compare &gt; Compare Folders…</b> zeigt zwei Ordner als einen Baum, nebeneinander (Desktop). Klicken Sie im Explorer mit der rechten Maustaste auf einen Ordner oder eine Datei und wählen Sie <b>Select for Compare</b>, klicken Sie dann mit rechts auf einen anderen und wählen Sie <b>Compare with Selected</b>.</p>
+<p><b>Ansicht &gt; Vergleichen &gt; Ordner vergleichen…</b> zeigt zwei Ordner als einen Baum, nebeneinander (Desktop). Klicken Sie im Explorer mit der rechten Maustaste auf einen Ordner oder eine Datei und wählen Sie <b>Für Vergleich auswählen</b>, klicken Sie dann mit rechts auf einen anderen und wählen Sie <b>Mit Auswahl vergleichen</b>.</p>
 <ul>
 <li>Unterschiedliche Dateien sind blau, nur links vorhandene rot und nur rechts vorhandene grün. Die Schaltflächen oben blenden jede Art ein oder aus; identische Dateien sind zunächst ausgeblendet.</li>
 <li>Doppelklicken Sie auf eine Datei (oder drücken Sie <kbd>Enter</kbd>), um ihre beiden Versionen zu vergleichen, und kopieren Sie dort einzelne Änderungen in beide Richtungen.</li>
-<li><b>Copy to Left</b> (<kbd>Ctrl+Left</kbd>) und <b>Copy to Right</b> (<kbd>Ctrl+Right</kbd>) kopieren die markierten Dateien und Ordner. Sie werden vorher gefragt, und die ersetzten Dateien wandern in den Papierkorb. Dateien, die nur auf der anderen Seite liegen, bleiben.</li>
-<li>Per Rechtsklick erreichen Sie <b>Delete Left</b> und <b>Delete Right</b>, die Dateien in den Papierkorb verschieben.</li>
-<li><b>Leave out</b> nennt Dateien und Ordner, die übersprungen werden, mit <code>*</code> und <code>?</code>, getrennt durch <code>;</code>. <b>Ignore Line Endings</b> behandelt Texte als identisch, die sich nur in Windows- und Unix-Zeilenenden unterscheiden.</li>
+<li><b>Nach links kopieren</b> (<kbd>Ctrl+Left</kbd>) und <b>Nach rechts kopieren</b> (<kbd>Ctrl+Right</kbd>) kopieren die markierten Dateien und Ordner. Sie werden vorher gefragt, und die ersetzten Dateien wandern in den Papierkorb. Dateien, die nur auf der anderen Seite liegen, bleiben.</li>
+<li>Per Rechtsklick erreichen Sie <b>Links löschen</b> und <b>Rechts löschen</b>, die Dateien in den Papierkorb verschieben.</li>
+<li><b>Auslassen</b> nennt Dateien und Ordner, die übersprungen werden, mit <code>*</code> und <code>?</code>, getrennt durch <code>;</code>. <b>Zeilenenden ignorieren</b> behandelt Texte als identisch, die sich nur in Windows- und Unix-Zeilenenden unterscheiden.</li>
 </ul>
 
 <h2>In drei Richtungen mergen</h2>
-<p>Der Merge-Editor zeigt die aktuelle Version, die gemeinsame Basis und die eingehende Version nebeneinander und darunter das Ergebnis im normalen Editor. Öffnen Sie ihn mit <b>Ansicht &gt; Compare &gt; Three-Way Merge…</b> oder, bei einer Datei mit Git-Konflikten, mit <b>Merge</b> im <a href="/docs/code/git/">Git-Fenster</a>.</p>
+<p>Der Merge-Editor zeigt die aktuelle Version, die gemeinsame Basis und die eingehende Version nebeneinander und darunter das Ergebnis im normalen Editor. Öffnen Sie ihn mit <b>Ansicht &gt; Vergleichen &gt; Drei-Wege-Merge…</b> oder, bei einer Datei mit Git-Konflikten, mit <b>Zusammenführen</b> im <a href="/docs/code/git/">Git-Fenster</a>.</p>
 <ul>
 <li>Änderungen, die nur eine Seite vorgenommen hat, sind schon im Ergebnis; entfernen Sie den Haken, um eine wegzulassen.</li>
-<li>Bei einem Konflikt haken Sie <b>Current</b>, <b>Incoming</b> oder <b>Base</b> an. Beide Seiten anzuhaken behält beide, in der Reihenfolge des Anhakens. <b>Combine</b> erscheint, wenn die beiden Seiten verschiedene Wörter derselben Zeilen geändert haben.</li>
+<li>Bei einem Konflikt haken Sie <b>Aktuell</b>, <b>Eingehend</b> oder <b>Base</b> an. Beide Seiten anzuhaken behält beide, in der Reihenfolge des Anhakens. <b>Kombinieren</b> erscheint, wenn die beiden Seiten verschiedene Wörter derselben Zeilen geändert haben.</li>
 <li>Sie können auch im Ergebnis tippen, und Rückgängig funktioniert für alles.</li>
-<li><kbd>Alt+Down</kbd> und <kbd>Alt+Up</kbd> springen zum nächsten und vorherigen Konflikt. <b>More</b> übernimmt eine Seite für alle offenen Konflikte, blendet die Basis aus oder beginnt von vorn.</li>
-<li><b>Complete Merge</b> speichert das Ergebnis, sobald kein Konflikt mehr offen ist, und markiert eine Git-Datei als gelöst.</li>
+<li><kbd>Alt+Down</kbd> und <kbd>Alt+Up</kbd> springen zum nächsten und vorherigen Konflikt. <b>Mehr</b> übernimmt eine Seite für alle offenen Konflikte, blendet die Basis aus oder beginnt von vorn.</li>
+<li><b>Merge abschließen</b> speichert das Ergebnis, sobald kein Konflikt mehr offen ist, und markiert eine Git-Datei als gelöst.</li>
 </ul>
 <p>Aus einem Terminal: <code>notepadex --merge current.txt incoming.txt base.txt result.txt</code>. Basis und Ergebnis können weggelassen werden.</p>
 
 <h2>Aus Git heraus verwenden</h2>
-<p><b>Ansicht &gt; Git &gt; Use NotepadEX as Git's Merge Tool…</b> zeigt die Einstellungen, die es Ihrer globalen Git-Konfiguration hinzufügt, und setzt sie. Danach öffnet <code>git mergetool</code> jede Datei mit Konflikten im Merge-Editor, <code>git difftool</code> vergleicht Dateien und <code>git difftool --dir-diff</code> vergleicht Ordner. Jedes öffnet sich in einem eigenen Fenster; wird es geschlossen, ohne den Merge abzuschließen, erfährt Git, dass die Datei nicht gelöst ist.</p>
+<p><b>Ansicht &gt; Git &gt; NotepadEX als Merge-Tool von Git verwenden…</b> zeigt die Einstellungen, die es Ihrer globalen Git-Konfiguration hinzufügt, und setzt sie. Danach öffnet <code>git mergetool</code> jede Datei mit Konflikten im Merge-Editor, <code>git difftool</code> vergleicht Dateien und <code>git difftool --dir-diff</code> vergleicht Ordner. Jedes öffnet sich in einem eigenen Fenster; wird es geschlossen, ohne den Merge abzuschließen, erfährt Git, dass die Datei nicht gelöst ist.</p>
 
 <h2>Mit einer älteren Version vergleichen</h2>
 <p>Zum Vergleich mit früheren Versionen halten Sie Ihre Dateien <a href="/docs/files/local-history/">in Git</a>.</p>

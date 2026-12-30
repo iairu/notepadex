@@ -7,7 +7,7 @@ description: 在 NotepadEX 中以欄位編輯 Markdown 筆記的前置資料，�
 <figure><img src="/docs-img/note-queries.webp" alt="編輯器中的閱讀清單筆記，及其預覽中按狀態分組的書籍表格"><figcaption>筆記中的查詢，以及它在 Markdown 預覽中顯示的表格。</figcaption></figure>
 
 <h2 id="properties">以欄位編輯屬性</h2>
-<p>選擇 <b>檢視 &gt; Properties</b>。面板顯示目前筆記的前置資料，即筆記開頭兩行 <code>---</code> 之間的區塊：</p>
+<p>選擇 <b>檢視 &gt; 屬性</b>。面板顯示目前筆記的前置資料，即筆記開頭兩行 <code>---</code> 之間的區塊：</p>
 <pre><code>---
 status: reading
 due: 2026-12-28
@@ -15,14 +15,14 @@ tags: [book, classic]
 author: "[[Jane Austen]]"
 ---</code></pre>
 <ul>
-<li>在 <b>Add property</b> 底下輸入名稱，或選一個其他筆記使用的名稱。沒有前置資料的筆記會新增一段。</li>
+<li>在 <b>新增屬性</b> 底下輸入名稱，或選一個其他筆記使用的名稱。沒有前置資料的筆記會新增一段。</li>
 <li>屬性前方的按鈕可變更其類型（文字、清單、數字、核取方塊、日期、日期與時間）、移動或移除它。</li>
 <li>欄位旁的箭頭提供其他筆記已有的值，日期則提供月曆。</li>
 <li>每次變更都是一個可復原的步驟，只有該屬性的行會改變。巢狀 YAML 會顯示，但只能在文字中編輯。</li>
 </ul>
 
 <h2 id="queries">用查詢顯示筆記</h2>
-<p>在 Markdown 筆記中放入 <code>dataview</code> 區塊，或在<a href="/docs/customize/title-bar-and-palette/">命令選擇區</a>執行 <b>Notes: Insert Query</b>，然後開啟 <b>檢視 &gt; Markdown Preview</b>：</p>
+<p>在 Markdown 筆記中放入 <code>dataview</code> 區塊，或在<a href="/docs/customize/title-bar-and-palette/">命令選擇區</a>執行 <b>筆記：插入查詢</b>，然後開啟 <b>檢視 &gt; Markdown 預覽</b>：</p>
 <pre><code>```dataview
 TABLE author, pages, due AS "Due"
 FROM #book AND "Books"

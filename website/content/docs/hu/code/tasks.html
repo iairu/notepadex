@@ -9,17 +9,17 @@ description: Buildparancsok, tesztek és szkriptek futtatása feladatként, Zed 
 
 <h2>Feladat futtatása</h2>
 <ul>
-<li>A <b>Futtatás &gt; Run Task</b>, vagy a parancspalettán a <code>!</code> felsorolja a feladatokat, elöl a legutóbb futtatottal. Válasszon egyet, és nyomja meg az <kbd>Enter</kbd> billentyűt.</li>
-<li>A <b>Futtatás &gt; Rerun Last Task</b> újra lefuttatja a legutóbbit.</li>
-<li>A <b>Futtatás &gt; Stop Task</b> leállítja a futót.</li>
+<li>A <b>Futtatás &gt; Feladat futtatása</b>, vagy a parancspalettán a <code>!</code> felsorolja a feladatokat, elöl a legutóbb futtatottal. Válasszon egyet, és nyomja meg az <kbd>Enter</kbd> billentyűt.</li>
+<li>A <b>Futtatás &gt; Utolsó feladat újrafuttatása</b> újra lefuttatja a legutóbbit.</li>
+<li>A <b>Futtatás &gt; Feladat leállítása</b> leállítja a futót.</li>
 </ul>
 <p>A feladat kimenete a <a href="/docs/code/terminal/">terminál</a> paneljén jelenik meg, futás közben ▶, siker esetén ✓, hiba esetén ✗ jellel. A neve melletti <b>(restricted)</b> azt jelenti, hogy <a href="/docs/files/workspace-and-projects/#restricted-mode">korlátozott módban</a> fut, ahogy a nem megbízhatónak jelölt mappában is.</p>
 
 <h2>Hibák a szerkesztőben</h2>
-<p>Ha egy feladat fájllal és sorral együtt ír ki hibát, a NotepadEX aláhúzza abban a fájlban: a hibákat pirossal, a figyelmeztetéseket sárgával. Az üzenethez tartsa rajta a mutatót. Az összes fájl hibáit a nyelvi kiszolgálók jelzéseivel együtt itt találja: <b>Bővítmények &gt; Language Server &gt; Show Problems</b>. Az állapotsor meg is számolja őket.</p>
+<p>Ha egy feladat fájllal és sorral együtt ír ki hibát, a NotepadEX aláhúzza abban a fájlban: a hibákat pirossal, a figyelmeztetéseket sárgával. Az üzenethez tartsa rajta a mutatót. Az összes fájl hibáit a nyelvi kiszolgálók jelzéseivel együtt itt találja: <b>Bővítmények &gt; Nyelvi kiszolgáló &gt; Problémák megjelenítése</b>. Az állapotsor meg is számolja őket.</p>
 <ul>
 <li>A gyakori eszközök formátumait ismeri: cargo, rustc, gcc, clang, MSVC, MSBuild, CMake, make, tsc, ESLint, esbuild, Node, Python, pytest, Ruff, mypy, Go, javac, Maven, Kotlin, PHP és mások.</li>
-<li>Az aláhúzás a szöveggel együtt mozog. Eltűnik, ha szerkeszti a megjelölt részt, ha a feladat újra fut, vagy ezzel: <b>Futtatás &gt; Clear Build Errors</b>.</li>
+<li>Az aláhúzás a szöveggel együtt mozog. Eltűnik, ha szerkeszti a megjelölt részt, ha a feladat újra fut, vagy ezzel: <b>Futtatás &gt; Összeállítási hibák törlése</b>.</li>
 <li>Ha egy nyelvi kiszolgáló ugyanolyan problémát jelez egy sorban, a kiszolgáló üzenete látszik.</li>
 </ul>
 
@@ -32,7 +32,7 @@ description: Buildparancsok, tesztek és szkriptek futtatása feladatként, Zed 
 </ul>
 
 <h2>Futtatható elemek: a ▶ a margón</h2>
-<p>A NotepadEX megtalálja a kódban a teszteket, a <code>main</code> függvényeket és a <code>package.json</code> szkriptjeit, és ▶ jelet tesz melléjük a margóra. Kattintson rá, vagy használja a <b>Futtatás &gt; Run Runnable at Caret</b> parancsot, hogy azt az egy tesztet vagy programot futtassa.</p>
+<p>A NotepadEX megtalálja a kódban a teszteket, a <code>main</code> függvényeket és a <code>package.json</code> szkriptjeit, és ▶ jelet tesz melléjük a margóra. Kattintson rá, vagy használja a <b>Futtatás &gt; A kurzornál lévő elem futtatása</b> parancsot, hogy azt az egy tesztet vagy programot futtassa.</p>
 <figure><img src="/docs-img/tasks-runnable.webp" alt="Egy Rust-fájl lejátszásjelekkel a margón a main és két teszt mellett, alatta a terminál egy teszt cargo test kimenetével"><figcaption>Egy Rust-teszt futtatása a mellette lévő ▶ jellel.</figcaption></figure>
 
 <h2>Beépített feladatok</h2>
@@ -78,7 +78,7 @@ description: Buildparancsok, tesztek és szkriptek futtatása feladatként, Zed 
 <p>Egy nyelvet hozzáadó bővítmény feladatokat is hozhat hozzá a <code>languages/&lt;name&gt;/tasks.json</code> fájlban, a Zed formátumában. Ezek az adott nyelvű dokumentumoknál jelennek meg, amíg a bővítmény be van kapcsolva.</p>
 
 <h2>Feladatok a webalkalmazásban</h2>
-<p>A webalkalmazás a JavaScriptet a böngészőben, egy háttérszálon futtatja. Az egyszeri parancs JavaScriptként fut, a megnyitott dokumentumon <code>node</code>, <code>deno</code> vagy <code>bun</code> parancsot futtató feladat pedig azt a dokumentumot futtatja. A kimenet saját lapon jelenik meg, a(z) <b>Futtatás &gt; Stop Task</b> leállítja. A feladatok a(z) <code>tasks.json</code> nevű megnyitott dokumentumokból származnak; a(z) <b>Futtatás &gt; Edit Project Tasks</b> létrehoz egyet.</p>
+<p>A webalkalmazás a JavaScriptet a böngészőben, egy háttérszálon futtatja. Az egyszeri parancs JavaScriptként fut, a megnyitott dokumentumon <code>node</code>, <code>deno</code> vagy <code>bun</code> parancsot futtató feladat pedig azt a dokumentumot futtatja. A kimenet saját lapon jelenik meg, a(z) <b>Futtatás &gt; Feladat leállítása</b> leállítja. A feladatok a(z) <code>tasks.json</code> nevű megnyitott dokumentumokból származnak; a(z) <b>Futtatás &gt; Edit Project Tasks</b> létrehoz egyet.</p>
 
 <h2>A klasszikus Futtatás menü</h2>
 <p>A <b>Futtatás &gt; Futtatás</b> (<kbd>F5</kbd>) a Notepad++-é: írjon be egy parancsot változókkal, például <code>$(FULL_CURRENT_PATH)</code>, és futtassa, vagy a <b>Mentés</b> gombbal mentse el névvel és billentyűparanccsal a Futtatás menü aljára. Ezek a parancsok elindítanak egy programot, de nem mutatják a kimenetét; a feladatok igen.</p>

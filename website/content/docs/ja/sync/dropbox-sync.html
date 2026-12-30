@@ -9,13 +9,13 @@ description: NotepadEX を Dropbox と連携して、開いている文書をデ
 
 <h2 id="turn-on">Dropbox 同期をオンにする</h2>
 <ol class="steps" data-howto="NotepadEX で Dropbox 同期をオンにする">
-<li><b>設定 &gt; Cloud Sync...</b> を選びます（または<a href="/docs/customize/title-bar-and-palette/">コマンドパレット</a>に <code>Cloud</code> と入力します）。</li>
-<li><b>Service</b> は <b>Dropbox</b> のままにし（Google Drive や OneDrive は <a href="/docs/sync/google-drive-onedrive/">Google Drive と OneDrive</a> を参照）、<b>Link Dropbox...</b> をクリックします。ブラウザーに Dropbox が開き、NotepadEX の許可を求めます。</li>
+<li><b>設定 &gt; クラウド同期...</b> を選びます（または<a href="/docs/customize/title-bar-and-palette/">コマンドパレット</a>に <code>Cloud</code> と入力します）。</li>
+<li><b>サービス</b> は <b>Dropbox</b> のままにし（Google Drive や OneDrive は <a href="/docs/sync/google-drive-onedrive/">Google Drive と OneDrive</a> を参照）、<b>Link Dropbox...</b> をクリックします。ブラウザーに Dropbox が開き、NotepadEX の許可を求めます。</li>
 <li>許可します。ウィンドウに、同期されている開いた文書の数が表示されます。</li>
 <li>他のデバイスでも、同じ Dropbox アカウントで同じ操作をします。</li>
 </ol>
 <div class="os">
-<div data-os="windows,mac,linux" data-label="デスクトップ"><p>Dropbox のページが既定のブラウザーで開き、許可すると NotepadEX が自動で続行します。ページが開かない場合は、<b>Copy address</b> でアドレスをコピーしてブラウザーに貼り付けます。Dropbox がコードを表示したら、NotepadEX に貼り付けて <b>Finish</b> をクリックします。リンク情報は、システムの資格情報ストア（Windows 資格情報マネージャー、macOS のキーチェーン、Linux の Secret Service）に保持されます。ストアがない Linux では、設定フォルダーの <code>sync.json</code> に本人だけが読める形で保持します。</p></div><!-- /panel -->
+<div data-os="windows,mac,linux" data-label="デスクトップ"><p>Dropbox のページが既定のブラウザーで開き、許可すると NotepadEX が自動で続行します。ページが開かない場合は、<b>アドレスをコピー</b> でアドレスをコピーしてブラウザーに貼り付けます。Dropbox がコードを表示したら、NotepadEX に貼り付けて <b>完了</b> をクリックします。リンク情報は、システムの資格情報ストア（Windows 資格情報マネージャー、macOS のキーチェーン、Linux の Secret Service）に保持されます。ストアがない Linux では、設定フォルダーの <code>sync.json</code> に本人だけが読める形で保持します。</p></div><!-- /panel -->
 <div data-os="web" data-label="Web アプリ"><p>Web アプリは Dropbox のページに移動し、許可すると <code>notepadex.com/app/</code> に戻ります。リンク情報はブラウザーに暗号化して保持します。</p></div><!-- /panel -->
 </div><!-- /os -->
 
@@ -25,8 +25,8 @@ description: NotepadEX を Dropbox と連携して、開いている文書をデ
 <li><b>文書を閉じると Dropbox から削除され</b>、他のデバイスでも閉じられます。</li>
 <li>NotepadEX の終了、ブラウザーを閉じる、ページの再読み込みは、文書を閉じることにはなりません。文書は Dropbox に残り、次回もここや他の端末で開いています。終了するとウィンドウはすぐ閉じ、NotepadEX は最後の変更をバックグラウンドで送ります。</li>
 <li>アップロードされるのは開いている文書だけです。NotepadEX が見られるのは自分専用のフォルダー <code>Dropbox/Apps/NotepadEX</code> だけで、アカウント内のその他のものは見えません。</li>
-<li>何も入力していない空の <b>new 1</b> は同期されません。<b>Largest file to sync</b>（同じウィンドウで MB 単位で設定）を超える文書は、それを持っているデバイスにとどまります。</li>
-<li>他のデバイスの変更は数秒ごとに取得されます。<b>Sync now</b> ですぐに取得します。</li>
+<li>何も入力していない空の <b>new 1</b> は同期されません。<b>同期する最大ファイルサイズ</b>（同じウィンドウで MB 単位で設定）を超える文書は、それを持っているデバイスにとどまります。</li>
+<li>他のデバイスの変更は数秒ごとに取得されます。<b>今すぐ同期</b> ですぐに取得します。</li>
 </ul>
 
 <h2 id="conflicts">2 つのデバイスでの編集</h2>
@@ -44,8 +44,11 @@ description: NotepadEX を Dropbox と連携して、開いている文書をデ
 </table>
 <div class="callout"><p>NotepadEX は行単位でマージします。両方の端末が同じ行を変更するか、同じ位置に行を追加すると、競合コピーができます。<a href="/docs/code/compare/">表示 &gt; Compare &gt; Compare with Document</a> で 2 つを比較してください。</p></div>
 
+<h2 id="pause">同期の一時停止</h2>
+<p>リンクしたまま同期をしばらく止めるには、<b>設定 &gt; クラウド同期...</b> を選んで <b>一時停止</b> をクリックするか、ステータスバーの雲を右クリックして <b>クラウド同期を一時停止</b> を選びます。<b>再開</b> をクリックするまで、再起動後も、このデバイスでは何も送受信されません。ほかのデバイスは同期を続けます。再開すると、オフラインだったときと同じように両方の変更がまとめられます。Google Drive と OneDrive でも同じように使えます。</p>
+
 <h2 id="unlink">Dropbox との連携を解除する</h2>
-<p><b>設定 &gt; Cloud Sync...</b> を選び、<b>Unlink</b> をクリックします。文書はこの端末で開いたまま、Dropbox にも残り、同期だけが止まります。NotepadEX のアクセスを完全に取り消すには、Dropbox のアカウント設定の<b>接続済みアプリ</b>から削除してください。</p>
+<p><b>設定 &gt; クラウド同期...</b> を選び、<b>リンクを解除</b> をクリックします。文書はこの端末で開いたまま、Dropbox にも残り、同期だけが止まります。NotepadEX のアクセスを完全に取り消すには、Dropbox のアカウント設定の<b>接続済みアプリ</b>から削除してください。</p>
 
 <h2 id="sessions">ウィンドウとセッション</h2>
 <p>同期をオンにすると、NotepadEX の各ウィンドウが Dropbox 内のセッションになり、別のデバイスで同じタブのまとまりを開けます。<a href="/docs/sync/synced-sessions/">同期セッション</a>を参照してください。組み込みの Dropbox アプリでそれ以上アカウントを連携できなくなった場合は、<a href="/docs/sync/own-dropbox-app/">独自の Dropbox アプリを使ってください</a>。</p>

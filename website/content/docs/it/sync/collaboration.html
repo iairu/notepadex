@@ -3,32 +3,32 @@ title: Modificare insieme
 seo: Modifica un documento insieme in tempo reale
 description: Condividi documenti aperti da NotepadEX, modificali insieme ad altri e parla, con cifratura end-to-end, senza account né un server in mezzo.
 -->
-<p>Più persone possono modificare gli stessi documenti insieme e vedere i cursori degli altri. Una persona condivide, e le altre si collegano direttamente al suo NotepadEX. Non serve un account. È nel programma desktop, sotto <b>File &gt; Collaborate</b>. L'app web può partecipare a una sessione che usa un <a href="#who-can-connect">relay</a>, e <a href="#web">avviarne una</a> da sé.</p>
+<p>Più persone possono modificare gli stessi documenti insieme e vedere i cursori degli altri. Una persona condivide, e le altre si collegano direttamente al suo NotepadEX. Non serve un account. È nel programma desktop, sotto <b>File &gt; Collabora</b>. L'app web può partecipare a una sessione che usa un <a href="#who-can-connect">relay</a>, e <a href="#web">avviarne una</a> da sé.</p>
 <figure><img src="/docs-img/collab-share.webp" alt="La finestra Collaborate dopo la condivisione di un documento, con il pulsante Copy Invitation, le persone nella sessione e i documenti condivisi"><figcaption>Un documento condiviso. Invia l'invito alle persone con cui vuoi lavorare.</figcaption></figure>
 
 <h2>Condividere un documento</h2>
 <ol class="steps">
-<li>Apri il documento e scegli <b>File &gt; Collaborate &gt; Share This Document…</b>.</li>
-<li>Controlla il nome che vedranno gli altri, se possono modificare o solo guardare, se possono partecipare persone su internet e quando scadono gli inviti. Premi <b>Share</b>.</li>
-<li>Premi <b>Copy Invitation</b> e invia agli altri la riga che inizia con <code>notepadex-share:</code>.</li>
-<li>Quando qualcuno si presenta con esso, NotepadEX te lo chiede. Premi <b>Let In</b> o <b>Decline</b>.</li>
+<li>Apri il documento e scegli <b>File &gt; Collabora &gt; Condividi questo documento…</b>.</li>
+<li>Controlla il nome che vedranno gli altri, se possono modificare o solo guardare, se possono partecipare persone su internet e quando scadono gli inviti. Premi <b>Condividi</b>.</li>
+<li>Premi <b>Copia invito</b> e invia agli altri la riga che inizia con <code>notepadex-share:</code>.</li>
+<li>Quando qualcuno si presenta con esso, NotepadEX te lo chiede. Premi <b>Fai entrare</b> o <b>Rifiuta</b>.</li>
 </ol>
 <div class="callout"><p>Il nome nella domanda è quello digitato dall'altra persona. Se non la aspetti, rifiuta.</p></div>
 <p>Lo stesso comando su un altro documento lo aggiunge alla sessione. La finestra Collaborate elenca persone e documenti, smette di condividerne uno, rimuove qualcuno e termina la sessione. Documenti protetti da password, immagini, file PDF e documenti oltre 32 MB non si possono condividere.</p>
 <h3 id="secrets">Password e chiavi nei documenti condivisi</h3>
-<p>NotepadEX chiede prima di condividere un documento che sembra contenere una password o una chiave. Se ne incolli una in un documento condiviso, le tue modifiche aspettano finché non la togli o premi <b>Send Anyway</b>.</p>
+<p>NotepadEX chiede prima di condividere un documento che sembra contenere una password o una chiave. Se ne incolli una in un documento condiviso, le tue modifiche aspettano finché non la togli o premi <b>Invia comunque</b>.</p>
 
 <h2 id="let-in">Scegliere chi entra</h2>
 <p>Nessuno vede nulla di una sessione prima che tu lo faccia entrare. Chi perde la connessione torna senza domande entro tre minuti.</p>
 <ul>
-<li>Un invito scade un'ora dopo l'ultima volta che l'hai copiato. <b>Invitations expire after</b> lo cambia in 15 minuti, 8 ore o 1 giorno.</li>
-<li>Dopo, <b>Copy Invitation</b> ne crea uno nuovo.</li>
-<li><b>New Invitation</b> ne crea uno subito, e quelli inviati prima non fanno più entrare nessuno.</li>
+<li>Un invito scade un'ora dopo l'ultima volta che l'hai copiato. <b>Gli inviti scadono dopo</b> lo cambia in 15 minuti, 8 ore o 1 giorno.</li>
+<li>Dopo, <b>Copia invito</b> ne crea uno nuovo.</li>
+<li><b>Nuovo invito</b> ne crea uno subito, e quelli inviati prima non fanno più entrare nessuno.</li>
 </ul>
 <p>Chi è già nella sessione resta. Un <a href="#channels">canale</a> chiede una sola volta per ogni persona.</p>
 
 <h2 id="project-folder">Condividere una cartella di progetto</h2>
-<p><b>File &gt; Collaborate &gt; Share Project Folder…</b> condivide un'intera cartella: una aperta in Cartella come area di lavoro, o un'altra. Gli altri ottengono il pannello <b>Shared Project</b>, dove possono:</p>
+<p><b>File &gt; Collabora &gt; Condividi cartella del progetto…</b> condivide un'intera cartella: una aperta in Cartella come area di lavoro, o un'altra. Gli altri ottengono il pannello <b>Progetto condiviso</b>, dove possono:</p>
 <ul>
 <li>sfogliare i file, filtrarli per nome e vedere chi è in quale file,</li>
 <li>aprire un file con un clic e modificarlo con tutti quelli che lo hanno aperto,</li>
@@ -45,15 +45,15 @@ description: Condividi documenti aperti da NotepadEX, modificali insieme ad altr
 <h2 id="terminal">Condividere un terminale</h2>
 <p>Puoi mostrare agli altri un terminale e permettere loro di digitarvi. È disattivato finché non lo attivi, in ogni sessione di nuovo.</p>
 <ol class="steps">
-<li>Scegli <b>File &gt; Collaborate &gt; Share Terminal…</b>.</li>
-<li>Spunta <b>The others can type in it</b> se devono fare più che guardare.</li>
-<li>Premi <b>Share Terminal</b>. Si avvia una nuova shell nel tuo pannello Terminale, e gli altri la vedono nel pannello <b>Shared Terminal</b>. Gli altri tuoi terminali restano privati.</li>
+<li>Scegli <b>File &gt; Collabora &gt; Condividi terminale…</b>.</li>
+<li>Spunta <b>Gli altri possono scrivervi</b> se devono fare più che guardare.</li>
+<li>Premi <b>Condividi terminale</b>. Si avvia una nuova shell nel tuo pannello Terminale, e gli altri la vedono nel pannello <b>Terminale condiviso</b>. Gli altri tuoi terminali restano privati.</li>
 </ol>
 <div class="callout"><p>Chi può digitare può eseguire qualsiasi comando sul tuo computer, a tuo nome, e raggiungere tutti i tuoi file, non solo la cartella condivisa. Consentilo solo a persone che faresti sedere alla tua tastiera.</p></div>
-<p><b>Stop Sharing</b> sopra il terminale lo ritira subito. La shell resta aperta per te, e i programmi avviati al suo interno continuano finché non li termini.</p>
+<p><b>Interrompi condivisione</b> sopra il terminale lo ritira subito. La shell resta aperta per te, e i programmi avviati al suo interno continuano finché non li termini.</p>
 
 <h2 id="web">Condividere dall'app web</h2>
-<p>Nell'app web, <b>File &gt; Collaborate &gt; Share This Document…</b> avvia una sessione tramite il tuo <a href="#who-can-connect">relay</a>. Tieni la pagina aperta: la sessione termina quando la chiudi o la ricarichi. Puoi anche parlarci e <a href="#screen">mostrare il tuo schermo</a>.</p>
+<p>Nell'app web, <b>File &gt; Collabora &gt; Condividi questo documento…</b> avvia una sessione tramite il tuo <a href="#who-can-connect">relay</a>. Tieni la pagina aperta: la sessione termina quando la chiudi o la ricarichi. Puoi anche parlarci e <a href="#screen">mostrare il tuo schermo</a>.</p>
 <p>Le cartelle di progetto si possono condividere dai browser che aprono cartelle. Chrome ed Edge possono anche salvarvi. Tieni presente:</p>
 <ul>
 <li>Lascia la pagina visibile, per esempio in una finestra a sé. I browser fermano una pagina nascosta, e i file si aprono per gli altri solo quando torna visibile.</li>
@@ -64,45 +64,45 @@ description: Condividi documenti aperti da NotepadEX, modificali insieme ad altr
 <h2 id="screen">Mostrare lo schermo</h2>
 <p>Tutti in una sessione o in un canale possono mostrare uno schermo, e gli altri scelgono se guardarlo. Possono farlo fino a quattro persone insieme.</p>
 <ol class="steps">
-<li>Premi <b>Share Screen…</b> nella finestra Collaborate o Channels, o scegli <b>File &gt; Collaborate &gt; Share Screen…</b>.</li>
-<li>Scegli lo schermo e premi <b>Share Screen</b>. Nell'app web lo chiede il browser, che offre anche singole finestre e schede.</li>
-<li>Gli altri premono <b>Watch</b> sotto il tuo nome. Si apre una finestra con il tuo schermo, in <b>Fit to Window</b> o <b>Actual Size</b>.</li>
+<li>Premi <b>Condividi schermo…</b> nella finestra Collaborate o Channels, o scegli <b>File &gt; Collabora &gt; Condividi schermo…</b>.</li>
+<li>Scegli lo schermo e premi <b>Condividi schermo</b>. Nell'app web lo chiede il browser, che offre anche singole finestre e schede.</li>
+<li>Gli altri premono <b>Guarda</b> sotto il tuo nome. Si apre una finestra con il tuo schermo, in <b>Adatta alla finestra</b> o <b>Dimensione reale</b>.</li>
 </ol>
 <div class="callout"><p>Chi guarda vede tutto ciò che è su quello schermo: messaggi che compaiono e altre finestre. NotepadEX nel frattempo <a href="/docs/files/password-protected-files/#hide">nasconde le password e le chiavi</a> che trova nelle proprie finestre, ma può non accorgersene di qualcuna. Chiudi prima ciò che non è per loro.</p></div>
-<p><b>Stop Sharing Screen</b> la termina. Mentre lo schermo è mostrato, la barra di stato lo segnala. Non viene inviato nulla mentre nessuno guarda. Il testo resta nitido, ma i video non sono fluidi e l'audio non viene inviato.</p>
+<p><b>Interrompi condivisione schermo</b> la termina. Mentre lo schermo è mostrato, la barra di stato lo segnala. Non viene inviato nulla mentre nessuno guarda. Il testo resta nitido, ma i video non sono fluidi e l'audio non viene inviato.</p>
 <p>macOS chiede una volta se NotepadEX può registrare lo schermo. Su Linux con Wayland il desktop chiede quale schermo mostrare, e NotepadEX richiede GStreamer con il plugin PipeWire.</p>
 
 <h2>Partecipare a una sessione</h2>
-<p>Scegli <b>File &gt; Collaborate &gt; Join Session…</b>, incolla l'invito e premi <b>Join</b>. Chi condivide riceve la domanda se farti entrare. Poi i documenti condivisi si aprono in schede. Non sono in nessun file sul tuo computer, quindi salvane uno per tenerne una copia.</p>
+<p>Scegli <b>File &gt; Collabora &gt; Partecipa a una sessione…</b>, incolla l'invito e premi <b>Join</b>. Chi condivide riceve la domanda se farti entrare. Poi i documenti condivisi si aprono in schede. Non sono in nessun file sul tuo computer, quindi salvane uno per tenerne una copia.</p>
 
 <h2>Mentre lavorate insieme</h2>
 <ul>
 <li>Ognuno ha un colore, e il nome compare accanto a un cursore dopo che si è mosso.</li>
-<li><b>Go To</b> mostra dove si trova qualcuno, e <b>Follow</b> continua a mostrarlo finché non muovi il tuo cursore.</li>
+<li><b>Vai</b> mostra dove si trova qualcuno, e <b>Segui</b> continua a mostrarlo finché non muovi il tuo cursore.</li>
 <li>Annulla e Ripeti annullano solo le tue modifiche.</li>
 <li>Quando una connessione cade, entrambe le parti possono continuare a modificare. NotepadEX cerca di riconnettersi per circa tre minuti, e poi entrambi ricevono ciò che si erano persi.</li>
 </ul>
 
 <h2 id="calls">Parlarsi</h2>
-<p>Premi <b>Start Call</b> nella finestra Collaborate per parlare mentre lavorate. Gli altri vedono che è in corso una chiamata e premono <b>Join Call</b>. <a href="/docs/sync/voice-calls/">Chiamate vocali</a> spiega come disattivare il microfono, sceglierne uno e risolvere i problemi.</p>
+<p>Premi <b>Avvia chiamata</b> nella finestra Collaborate per parlare mentre lavorate. Gli altri vedono che è in corso una chiamata e premono <b>Entra nella chiamata</b>. <a href="/docs/sync/voice-calls/">Chiamate vocali</a> spiega come disattivare il microfono, sceglierne uno e risolvere i problemi.</p>
 
 <h2 id="channels">Ritrovarsi in un canale</h2>
 <p>Una sessione termina quando chi la condivide smette. Un canale resta, per le persone con cui lavori spesso. Non richiede un server: chi arriva per primo lo apre, e continua finché l'ultimo non se ne va.</p>
 <ol class="steps">
-<li>Scegli <b>File &gt; Collaborate &gt; Channels…</b>, inserisci un nome e premi <b>Create Channel</b>. Inserisci un <a href="#who-can-connect">relay</a> se i membri non sono tutti nella stessa rete o VPN.</li>
-<li>Premi <b>Copy Invitation</b> e invia agli altri la riga che inizia con <code>notepadex-channel:</code>.</li>
-<li>La incollano sotto <b>Add a channel you were invited to</b>. A tutti nel canale viene chiesto: premi <b>Let In</b> o <b>Decline</b>.</li>
+<li>Scegli <b>File &gt; Collabora &gt; Canali…</b>, inserisci un nome e premi <b>Crea canale</b>. Inserisci un <a href="#who-can-connect">relay</a> se i membri non sono tutti nella stessa rete o VPN.</li>
+<li>Premi <b>Copia invito</b> e invia agli altri la riga che inizia con <code>notepadex-channel:</code>.</li>
+<li>La incollano sotto <b>Aggiungi un canale a cui ti hanno invitato</b>. A tutti nel canale viene chiesto: premi <b>Fai entrare</b> o <b>Rifiuta</b>.</li>
 <li>Dopo di che sono membri, e basta <b>Enter</b>.</li>
 </ol>
 <ul>
-<li><b>Start Call</b> avvia una <a href="/docs/sync/voice-calls/">chiamata vocale</a> con chi è presente.</li>
-<li><b>Open Notes</b> apre un documento in cui tutti nel canale possono scrivere. Ogni membro ne conserva una copia, e ciò che è stato scritto separatamente viene unito quando vi ritrovate.</li>
+<li><b>Avvia chiamata</b> avvia una <a href="/docs/sync/voice-calls/">chiamata vocale</a> con chi è presente.</li>
+<li><b>Apri note</b> apre un documento in cui tutti nel canale possono scrivere. Ogni membro ne conserva una copia, e ciò che è stato scritto separatamente viene unito quando vi ritrovate.</li>
 <li><b>Share "…" Here</b> condivide il documento corrente e lo mostra al canale.</li>
-<li><b>More &gt; Enter When NotepadEX Starts</b> entra da sé.</li>
+<li><b>Altro &gt; Entra all'avvio di NotepadEX</b> entra da sé.</li>
 <li>Chi ha creato il canale può usare <b>Rimuovi</b> su un membro, anche assente. Gli altri restano membri.</li>
 </ul>
 <p>Un invito scade come quello di una sessione e permette solo di chiedere. Accanto al nome nella domanda c'è un codice che vede anche l'altra persona: chiediglielo per essere sicuro di chi sia.</p>
-<div class="callout"><p>In un canale creato con una versione precedente, chiunque abbia l'invito può entrare senza domande. Se l'hai creato tu, premi <b>Ask Before Anybody Joins…</b> e invia agli altri un nuovo invito.</p></div>
+<div class="callout"><p>In un canale creato con una versione precedente, chiunque abbia l'invito può entrare senza domande. Se l'hai creato tu, premi <b>Chiedi prima che qualcuno entri…</b> e invia agli altri un nuovo invito.</p></div>
 
 <h2>Chi può collegarsi</h2>
 <ul>

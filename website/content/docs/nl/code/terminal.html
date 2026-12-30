@@ -3,7 +3,7 @@ title: Terminal
 seo: De ingebouwde terminal van NotepadEX
 description: Een echte terminal onder de editor: PowerShell, bash, zsh of WSL, met splitsen, zoeken, klikbare paden en een markering per opdrachtresultaat.
 -->
-<p><b>Beeld &gt; Terminal &gt; Show Terminal</b> opent je shell in een paneel onder de editor, zoals in Zed en VS Code. Het is een echte terminal (ConPTY op Windows, een pseudoterminal op macOS en Linux), dus kleuren, prompts, <code>vim</code>, <code>htop</code> en andere schermvullende programma's werken, met terugscrollen.</p>
+<p><b>Beeld &gt; Terminal &gt; Terminal tonen</b> opent je shell in een paneel onder de editor, zoals in Zed en VS Code. Het is een echte terminal (ConPTY op Windows, een pseudoterminal op macOS en Linux), dus kleuren, prompts, <code>vim</code>, <code>htop</code> en andere schermvullende programma's werken, met terugscrollen.</p>
 <figure><img src="/docs-img/terminal.webp" alt="Het terminalpaneel onder de editor dat ls met gekleurde uitvoer in een projectmap uitvoert, met het Git-paneel en het Markdown-voorbeeld naast de editor"><figcaption>Het terminalpaneel, onderaan gekoppeld.</figcaption></figure>
 
 <h2>Een terminal openen</h2>
@@ -40,20 +40,20 @@ description: Een echte terminal onder de editor: PowerShell, bash, zsh of WSL, m
 </div><!-- /os -->
 
 <h2>Je standaardshell</h2>
-<p>Als je je eerste terminal opent en er zijn meerdere shells, vraagt NotepadEX welke nieuwe terminals moeten starten. Kies er een, of <b>Always ask me</b> om elke keer te kiezen.</p>
-<p>Later wijzig je dit met <b>Beeld &gt; Terminal &gt; Choose Default Shell...</b> of <b>Instellingen &gt; Voorkeuren &gt; Overig &gt; Terminal</b>. Voor één terminal met een andere shell klik je op ▾ naast <b>Nieuw</b>. Mappen in WSL en op servers openen de shell van die plek.</p>
+<p>Als je je eerste terminal opent en er zijn meerdere shells, vraagt NotepadEX welke nieuwe terminals moeten starten. Kies er een, of <b>Altijd vragen</b> om elke keer te kiezen.</p>
+<p>Later wijzig je dit met <b>Beeld &gt; Terminal &gt; Standaardshell kiezen...</b> of <b>Instellingen &gt; Voorkeuren &gt; Overig &gt; Terminal</b>. Voor één terminal met een andere shell klik je op ▾ naast <b>Nieuw</b>. Mappen in WSL en op servers openen de shell van die plek.</p>
 
 <h2>Als een shell eindigt</h2>
 <p>Typ <code>exit</code>, en de terminal sluit met zijn shell. Het paneel sluit met de laatste terminal erin. Een shell die niet start, blijft open zodat je kunt lezen waarom, net als een voltooide <a href="/docs/code/tasks/">taak</a>.</p>
 
 <h2>Gebruik</h2>
 <ul>
-<li>De kop van het paneel heeft <b>Nieuw</b>, <b>Split</b>, <b>Zoeken</b> en <b>Kopiëren</b>, en een knop voor elk tabblad zodra er meerdere zijn. Klik met rechts op de terminal voor de rest.</li>
+<li>De kop van het paneel heeft <b>Nieuw</b>, <b>Splitsen</b>, <b>Zoeken</b> en <b>Kopiëren</b>, en een knop voor elk tabblad zodra er meerdere zijn. Klik met rechts op de terminal voor de rest.</li>
 <li>Selecteer tekst met de muis (dubbelklik voor een woord of pad, driemaal klikken voor een regel) en kopieer die met <kbd>Ctrl+C</kbd> of <kbd>Ctrl+Shift+C</kbd>.</li>
 <li>Zolang de terminal de focus heeft, gaan de toetsen naar de shell, dus <kbd data-fixed="">Ctrl+C</kbd> stopt daar een programma als er geen tekst is geselecteerd (op een Mac ongeacht of er tekst is geselecteerd: <kbd>Cmd+C</kbd> kopieert). Klik op de editor om weer in het document te typen.</li>
 <li>Het paneel kan aan elke kant gekoppeld worden of zwevend zijn, zoals andere panelen: sleep de titel, of gebruik het ▾-menu.</li>
 <li><a href="/docs/code/tasks/">Taken</a> draaien in hun eigen terminals, naast je shells.</li>
-<li><b>Restricted</b> boven een terminal betekent dat hij in de <a href="/docs/files/workspace-and-projects/#restricted-mode">Beperkte modus</a> draait, omdat je de map niet hebt vertrouwd of dit hebt aangezet. Hij opent het project, niet je andere bestanden, en maakt met geen enkele site verbinding totdat je dat toestaat. Klik erop om dat te wijzigen.</li>
+<li><b>Beperkt</b> boven een terminal betekent dat hij in de <a href="/docs/files/workspace-and-projects/#restricted-mode">Beperkte modus</a> draait, omdat je de map niet hebt vertrouwd of dit hebt aangezet. Hij opent het project, niet je andere bestanden, en maakt met geen enkele site verbinding totdat je dat toestaat. Klik erop om dat te wijzigen.</li>
 </ul>
 
 <h2>Toetsen in de terminal</h2>
@@ -73,7 +73,7 @@ description: Een echte terminal onder de editor: PowerShell, bash, zsh of WSL, m
 <h2 id="paste">Veilig plakken</h2>
 <p>NotepadEX toont de tekst en vraagt bevestiging voordat het die plakt in twee gevallen:</p>
 <ul>
-<li><b>Opdrachten zouden meteen worden uitgevoerd.</b> Sommige programma's, zoals PowerShell en de Opdrachtprompt, onderscheiden geplakte tekst niet van getypte, dus elk regeleinde werkt als <kbd>Enter</kbd>. Heeft alleen het einde een regeleinde, dan laat <b>Paste Without Running</b> de opdracht bij de prompt staan zodat je die kunt controleren.</li>
+<li><b>Opdrachten zouden meteen worden uitgevoerd.</b> Sommige programma's, zoals PowerShell en de Opdrachtprompt, onderscheiden geplakte tekst niet van getypte, dus elk regeleinde werkt als <kbd>Enter</kbd>. Heeft alleen het einde een regeleinde, dan laat <b>Plakken zonder uitvoeren</b> de opdracht bij de prompt staan zodat je die kunt controleren.</li>
 <li><b>De tekst bevat verborgen tekens</b>, waarmee webpagina's een opdracht kunnen vermommen. Ze zijn in de tekst gemarkeerd en worden bij het plakken weggelaten.</li>
 </ul>
 <p>bash, zsh en fish wachten na plakken meestal op <kbd>Enter</kbd>, dus daar worden meerdere regels zonder vraag geplakt. Wil je nooit een vraag, stel dan <code>"terminal": { "warn_before_paste": false }</code> in <code>settings.json</code> in.</p>

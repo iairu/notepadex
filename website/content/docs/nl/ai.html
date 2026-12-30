@@ -6,18 +6,18 @@ description: Gebruik AI in NotepadEX met modellen op je eigen computer of eigen 
 <p>NotepadEX heeft geen eigen AI-dienst en verstuurt niets totdat je er een instelt. Jij kiest waar de modellen draaien: op je computer met <a href="https://ollama.com">Ollama</a>, <a href="/docs/ai/inline-assist-and-completions/#built-in">in NotepadEX zelf</a> voor aanvullingen en zoeken, of bij Anthropic, OpenAI of OpenRouter met je eigen API-sleutel.</p>
 <figure><img src="/docs-img/agent-panel.webp" alt="Het Agent Panel naast een Rust-bestand: de agent heeft het bestand gelezen en vraagt of hij het mag bewerken, met de knoppen Allow, Always Allow en Deny"><figcaption>Het Agent Panel vraagt toestemming voordat het een bestand wijzigt.</figcaption></figure>
 <div class="cards">
-<a class="card" href="/docs/ai/agent-panel/"><b>Agent Panel</b><span>Stel vragen over je project, of laat bestanden maken en bewerken, met jouw goedkeuring voor elke wijziging.</span></a> <a class="card" href="/docs/ai/inline-assist-and-completions/"><b>Inline Assist en aanvullingen</b><span>Laat de selectie herschrijven zoals jij het beschrijft, en zie aanvullingen terwijl je typt.</span></a> <a class="card" href="/docs/search/search-by-meaning/"><b>Zoeken op betekenis</b><span>Vind passages op wat ze zeggen.</span></a> <a class="card" href="/docs/integrations/claude-mcp/"><b>Connect Claude</b><span>Laat een AI-assistent buiten NotepadEX de geopende documenten lezen en bewerken.</span></a> <a class="card" href="/docs/editing/dictation/"><b>Dictation</b><span>Spreek in plaats van te typen, met een model op deze computer.</span></a>
+<a class="card" href="/docs/ai/agent-panel/"><b>Agentpaneel</b><span>Stel vragen over je project, of laat bestanden maken en bewerken, met jouw goedkeuring voor elke wijziging.</span></a> <a class="card" href="/docs/ai/inline-assist-and-completions/"><b>Inline Assist en aanvullingen</b><span>Laat de selectie herschrijven zoals jij het beschrijft, en zie aanvullingen terwijl je typt.</span></a> <a class="card" href="/docs/search/search-by-meaning/"><b>Zoeken op betekenis</b><span>Vind passages op wat ze zeggen.</span></a> <a class="card" href="/docs/integrations/claude-mcp/"><b>Claude verbinden</b><span>Laat een AI-assistent buiten NotepadEX de geopende documenten lezen en bewerken.</span></a> <a class="card" href="/docs/editing/dictation/"><b>Dicteren</b><span>Spreek in plaats van te typen, met een model op deze computer.</span></a>
 </div>
 
 <h2>Ollama instellen</h2>
 <ol class="steps">
 <li>Installeer Ollama van <a href="https://ollama.com/download">ollama.com/download</a> en start het.</li>
 <li>Haal een model op. In de agent werken modellen die tools kunnen gebruiken het best, bijvoorbeeld <code>ollama pull qwen3</code>.</li>
-<li>Open <b>Beeld &gt; Agent Panel</b>. Het vindt Ollama op deze computer en toont de modellen ervan. Staat Ollama op een andere computer, stel dan <b>API URL</b> in bij de instellingen van het paneel.</li>
+<li>Open <b>Beeld &gt; Agentpaneel</b>. Het vindt Ollama op deze computer en toont de modellen ervan. Staat Ollama op een andere computer, stel dan <b>API-URL</b> in bij de instellingen van het paneel.</li>
 </ol>
 
 <h2>Een API-sleutel gebruiken</h2>
-<p>Open <b>⚙ Settings</b> in het Agent Panel, plak de sleutel onder <b>Hosted models</b> en druk op <b>Opslaan</b>. In de modelkiezer staan de modellen van die aanbieder dan naast die van Ollama. De aanbieder brengt je kosten in rekening voor wat je gebruikt.</p>
+<p>Open <b>⚙ Settings</b> in het Agent Panel, plak de sleutel onder <b>Gehoste modellen</b> en druk op <b>Opslaan</b>. In de modelkiezer staan de modellen van die aanbieder dan naast die van Ollama. De aanbieder brengt je kosten in rekening voor wat je gebruikt.</p>
 <table>
 <thead><tr><th>Aanbieder</th><th>Een sleutel krijgen</th><th>Of stel de variabele in</th></tr></thead>
 <tbody>

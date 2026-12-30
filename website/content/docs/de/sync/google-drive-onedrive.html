@@ -9,8 +9,8 @@ description: Die in NotepadEX offenen Dokumente in Google Drive oder OneDrive st
 
 <h2 id="turn-on">Google Drive oder OneDrive verknüpfen</h2>
 <ol class="steps" data-howto="NotepadEX mit Google Drive oder OneDrive synchronisieren">
-<li>Wählen Sie <b>Einstellungen &gt; Cloud Sync...</b>. Ist ein Dienst verknüpft, klicken Sie zuerst auf <b>Unlink</b>: Der Dienst lässt sich nur ändern, solange nichts verknüpft ist.</li>
-<li>Wählen Sie unter <b>Service</b> <b>Google Drive</b> oder <b>OneDrive</b>.</li>
+<li>Wählen Sie <b>Einstellungen &gt; Cloud-Synchronisierung...</b>. Ist ein Dienst verknüpft, klicken Sie zuerst auf <b>Verknüpfung aufheben</b>: Der Dienst lässt sich nur ändern, solange nichts verknüpft ist.</li>
+<li>Wählen Sie unter <b>Dienst</b> <b>Google Drive</b> oder <b>OneDrive</b>.</li>
 <li>Sagt das Fenster, dass dieser Build keine App für den Dienst hat, registrieren Sie wie unten beschrieben eine eigene.</li>
 <li>Klicken Sie auf <b>Link Google Drive...</b> oder <b>Link OneDrive...</b> und lassen Sie NotepadEX auf der Seite zu, die sich im Browser öffnet.</li>
 <li>Tun Sie dasselbe auf Ihren anderen Geräten, mit demselben Konto und derselben App.</li>
@@ -28,7 +28,7 @@ description: Die in NotepadEX offenen Dokumente in Google Drive oder OneDrive st
 <li>Erstellen Sie in der <a href="https://console.cloud.google.com/apis/library/drive.googleapis.com" rel="noopener">Google Cloud console</a> ein Projekt und aktivieren Sie die <b>Google Drive API</b>.</li>
 <li>Richten Sie in der <a href="https://console.cloud.google.com/auth/overview" rel="noopener">Google Auth Platform</a> für <b>External</b>-Nutzer ein, fügen Sie unter <b>Data Access</b> den Bereich <code>.../auth/drive.appdata</code> hinzu und Ihr Google-Konto unter <b>Audience &gt; Test users</b>.</li>
 <li>Erstellen Sie unter <b>Clients</b> einen Client. Für das Desktop-Programm wählen Sie <b>Desktop app</b>: Google schickt den Browser dann ohne jede Einstellung zu <code>http://127.0.0.1:48735/</code> zurück. Für die Web-App wählen Sie <b>Web application</b>, mit <code>https://www.notepadex.com</code> als autorisiertem JavaScript-Ursprung und <code>https://www.notepadex.com/app/</code> als autorisiertem Weiterleitungs-URI.</li>
-<li>Fügen Sie die <b>client ID</b> und das <b>client secret</b> bei <b>Your own Google app</b> ein und klicken Sie auf <b>Use this app</b>. (Google gibt Desktop-Clients ein „secret“, das es nicht als solches behandelt; NotepadEX sendet es nur an Google.)</li>
+<li>Fügen Sie die <b>client ID</b> und das <b>client secret</b> bei <b>Ihre eigene Google-App</b> ein und klicken Sie auf <b>Diese App verwenden</b>. (Google gibt Desktop-Clients ein „secret“, das es nicht als solches behandelt; NotepadEX sendet es nur an Google.)</li>
 </ol>
 
 <h2 id="onedrive">Ihre eigene Microsoft-App</h2>
@@ -36,7 +36,7 @@ description: Die in NotepadEX offenen Dokumente in Google Drive oder OneDrive st
 <li>Öffnen Sie in Microsoft Entra <a href="https://entra.microsoft.com/#view/Microsoft_AAD_RegisteredApps/ApplicationsListBlade" rel="noopener">App registrations</a> und klicken Sie auf <b>New registration</b>. Wählen Sie bei den unterstützten Kontotypen <b>Accounts in any organizational directory and personal Microsoft accounts</b>.</li>
 <li>Fügen Sie unter <b>Authentication</b> eine Plattform hinzu: <b>Mobile and desktop applications</b> mit dem Weiterleitungs-URI <code>http://127.0.0.1:48735/</code> für das Desktop-Programm und <b>Single-page application</b> mit <code>https://www.notepadex.com/app/</code> für die Web-App.</li>
 <li>Fügen Sie unter <b>API permissions</b> die delegierten Microsoft-Graph-Berechtigungen <code>Files.ReadWrite.AppFolder</code> und <code>offline_access</code> hinzu. Ein client secret ist nicht nötig.</li>
-<li>Fügen Sie die <b>Application (client) ID</b> bei <b>Your own Microsoft app</b> ein und klicken Sie auf <b>Use this app</b>.</li>
+<li>Fügen Sie die <b>Anwendungs-ID (Client)</b> bei <b>Ihre eigene Microsoft-App</b> ein und klicken Sie auf <b>Diese App verwenden</b>.</li>
 </ol>
 <p>Microsoft begrenzt eine im Browser erstellte Verknüpfung auf einen Tag ohne Nutzung: Wurde die Web-App länger nicht geöffnet, verknüpfen Sie OneDrive erneut. Das Desktop-Programm bleibt verknüpft.</p>
 

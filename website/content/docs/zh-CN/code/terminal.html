@@ -3,7 +3,7 @@ title: 终端
 seo: NotepadEX 的内置终端
 description: 编辑器下方的真正终端：PowerShell、bash、zsh 或 WSL，支持拆分窗格、搜索、可点击路径，并为每条命令的结果打标记。可跨更新和崩溃继续运行程序。
 -->
-<p><b>视图 &gt; Terminal &gt; Show Terminal</b> 会像 Zed 和 VS Code 一样，在编辑器下方的面板中打开你的 shell。这是一个真正的终端（Windows 上使用 ConPTY，macOS 和 Linux 上使用伪终端），因此颜色、提示符、<code>vim</code>、<code>htop</code> 等全屏程序都能正常工作，还可以向上滚动查看历史输出。</p>
+<p><b>视图 &gt; 终端 &gt; 显示终端</b> 会像 Zed 和 VS Code 一样，在编辑器下方的面板中打开你的 shell。这是一个真正的终端（Windows 上使用 ConPTY，macOS 和 Linux 上使用伪终端），因此颜色、提示符、<code>vim</code>、<code>htop</code> 等全屏程序都能正常工作，还可以向上滚动查看历史输出。</p>
 <figure><img src="/docs-img/terminal.webp" alt="编辑器下方的终端面板在一个项目文件夹中运行 ls，输出带有颜色，编辑器旁边是 Git 面板和 Markdown 预览"><figcaption>停靠在底部的终端面板。</figcaption></figure>
 
 <h2>打开终端</h2>
@@ -40,20 +40,20 @@ description: 编辑器下方的真正终端：PowerShell、bash、zsh 或 WSL，
 </div><!-- /os -->
 
 <h2>你的默认 shell</h2>
-<p>当你打开第一个终端且有多个 shell 时，NotepadEX 会询问新终端应启动哪一个。选择一个，或选择 <b>Always ask me</b> 每次都自行选择。</p>
-<p>以后要更改，请使用 <b>视图 &gt; Terminal &gt; Choose Default Shell...</b> 或 <b>设置 &gt; 首选项 &gt; 其他 &gt; Terminal</b>。要让某个终端使用其他 shell，点击 <b>新建</b> 旁的 ▾。WSL 和服务器上的文件夹打开该处的 shell。</p>
+<p>当你打开第一个终端且有多个 shell 时，NotepadEX 会询问新终端应启动哪一个。选择一个，或选择 <b>始终询问我</b> 每次都自行选择。</p>
+<p>以后要更改，请使用 <b>视图 &gt; 终端 &gt; 选择默认 Shell...</b> 或 <b>设置 &gt; 首选项 &gt; 其他 &gt; 终端</b>。要让某个终端使用其他 shell，点击 <b>新建</b> 旁的 ▾。WSL 和服务器上的文件夹打开该处的 shell。</p>
 
 <h2>当 shell 结束时</h2>
 <p>输入 <code>exit</code>，终端随其 shell 关闭。面板在最后一个终端关闭时关闭。启动失败的 shell 会保持打开，让你能看到原因；已结束的<a href="/docs/code/tasks/">任务</a>也一样。</p>
 
 <h2>使用终端</h2>
 <ul>
-<li>面板标题栏有 <b>新建</b>、<b>Split</b>、<b>查找</b> 和 <b>复制</b>，有多个标签页时还有各自的按钮。右键点击终端可使用其余功能。</li>
+<li>面板标题栏有 <b>新建</b>、<b>拆分</b>、<b>查找</b> 和 <b>复制</b>，有多个标签页时还有各自的按钮。右键点击终端可使用其余功能。</li>
 <li>用鼠标选择文本（双击选中单词或路径，三击选中整行），用 <kbd>Ctrl+C</kbd> 或 <kbd>Ctrl+Shift+C</kbd> 复制。</li>
 <li>终端获得焦点时按键发送给 shell，因此没有选中文本时 <kbd data-fixed="">Ctrl+C</kbd> 会停止其中的程序（在 Mac 上无论是否选中文本都是如此：<kbd>Cmd+C</kbd> 用于复制）。点击编辑器可继续在文档中输入。</li>
 <li>和其他面板一样，终端面板可以停靠在任意一侧或浮动：拖动它的标题，或使用它的 ▾ 菜单。</li>
 <li><a href="/docs/code/tasks/">任务</a>在属于它们自己的终端中运行，与你的 shell 并列。</li>
-<li>终端上方的 <b>Restricted</b> 表示它在<a href="/docs/files/workspace-and-projects/#restricted-mode">受限模式</a>中运行，原因是你尚未信任该文件夹或已开启该模式。它只开放项目而不开放你的其他文件，在你允许之前不连接任何网站。点击它可更改。</li>
+<li>终端上方的 <b>受限</b> 表示它在<a href="/docs/files/workspace-and-projects/#restricted-mode">受限模式</a>中运行，原因是你尚未信任该文件夹或已开启该模式。它只开放项目而不开放你的其他文件，在你允许之前不连接任何网站。点击它可更改。</li>
 </ul>
 
 <h2>终端中的按键</h2>
@@ -73,7 +73,7 @@ description: 编辑器下方的真正终端：PowerShell、bash、zsh 或 WSL，
 <h2 id="paste">安全粘贴</h2>
 <p>以下两种情况下，NotepadEX 会显示文本并在粘贴前询问：</p>
 <ul>
-<li><b>命令会立即执行。</b>PowerShell 和命令提示符等程序无法区分粘贴的文本和键入的文本，因此每个换行都相当于 <kbd>Enter</kbd>。如果只有末尾有换行，<b>Paste Without Running</b> 会把命令留在提示符处供你检查。</li>
+<li><b>命令会立即执行。</b>PowerShell 和命令提示符等程序无法区分粘贴的文本和键入的文本，因此每个换行都相当于 <kbd>Enter</kbd>。如果只有末尾有换行，<b>粘贴但不运行</b> 会把命令留在提示符处供你检查。</li>
 <li><b>文本含有隐藏字符</b>，网页可能用它们伪装命令。它们在文本中会被标记，粘贴时会被去除。</li>
 </ul>
 <p>bash、zsh 和 fish 粘贴后通常会等待 <kbd>Enter</kbd>，因此在其中粘贴多行不会询问。要从不询问，请在 <code>settings.json</code> 中设置 <code>"terminal": { "warn_before_paste": false }</code>。</p>

@@ -17,7 +17,7 @@ Content-Type: application/json
 ### The items, with the token of the response above
 GET {{host}}/items?page={{page}}
 Authorization: Bearer {{login.response.body.$.token}}</code></pre>
-<p>Kenar boşluğundaki ▶ işaretine tıklayın ya da imleç bir isteğin içindeyken <kbd>Ctrl+Shift+Enter</kbd> tuşlarına basın. Gerisi <b>Çalıştır &gt; HTTP Client</b> menüsündedir. <b>New HTTP Request</b> başlangıç için bir örnek açar.</p>
+<p>Kenar boşluğundaki ▶ işaretine tıklayın ya da imleç bir isteğin içindeyken <kbd>Ctrl+Shift+Enter</kbd> tuşlarına basın. Gerisi <b>Çalıştır &gt; HTTP İstemcisi</b> menüsündedir. <b>Yeni HTTP İsteği</b> başlangıç için bir örnek açar.</p>
 
 <h2>İstekler</h2>
 <ul>
@@ -51,7 +51,7 @@ WEBSOCKET ws://localhost:3000/chat
 {"join": "room"}
 === wait-for-server
 {"say": "Hello"}</code></pre>
-<p>Bir satırdaki <code>===</code> iletileri ayırır; <code>=== wait-for-server</code> sonrakinden önce yanıt bekler. Panel iki tarafın iletilerini geldikçe gösterir. Bağlantı açık kalır: aşağıdaki kutuya başka iletiler yazın, <kbd>Ctrl+Enter</kbd> ile gönderin ve bitince <b>Disconnect</b> düğmesine basın. <b>Send All Requests in File</b> son iletiden sonra bağlantıyı kapatır.</p>
+<p>Bir satırdaki <code>===</code> iletileri ayırır; <code>=== wait-for-server</code> sonrakinden önce yanıt bekler. Panel iki tarafın iletilerini geldikçe gösterir. Bağlantı açık kalır: aşağıdaki kutuya başka iletiler yazın, <kbd>Ctrl+Enter</kbd> ile gönderin ve bitince <b>Bağlantıyı Kes</b> düğmesine basın. <b>Dosyadaki Tüm İstekleri Gönder</b> son iletiden sonra bağlantıyı kapatır.</p>
 
 <h2 id="grpc">gRPC</h2>
 <pre><code>### One item
@@ -74,13 +74,13 @@ Content-Type: application/json
   });
   client.global.set("token", response.body.token);
 %}</code></pre>
-<p>Panelin <b>Tests</b> sayfası hangi testlerin geçtiğini, betiklerin neleri günlüğe yazdığını ve ayarladıkları değişkenleri gösterir. Kaç testin geçtiği isteğin satırının ardında da yazar.</p>
+<p>Panelin <b>Testler</b> sayfası hangi testlerin geçtiğini, betiklerin neleri günlüğe yazdığını ve ayarladıkları değişkenleri gösterir. Kaç testin geçtiği isteğin satırının ardında da yazar.</p>
 <table>
 <thead><tr><th>Betikte</th><th>Ne yapar</th></tr></thead>
 <tbody>
 <tr><td><code>client.test(name, function)</code></td><td>Fonksiyon hata fırlatırsa başarısız olan bir test</td></tr>
 <tr><td><code>client.assert(condition, message)</code></td><td>Koşul yanlışsa hata fırlatır</td></tr>
-<tr><td><code>client.log(...)</code></td><td><b>Tests</b> sayfasına yazar</td></tr>
+<tr><td><code>client.log(...)</code></td><td><b>Testler</b> sayfasına yazar</td></tr>
 <tr><td><code>client.global.set(name, value)</code></td><td>NotepadEX kapatılana kadar sonraki tüm istekler için değişken ayarlar</td></tr>
 <tr><td><code>request.variables.set(name, value)</code></td><td>Yalnızca bu istek için değişken ayarlar</td></tr>
 <tr><td><code>response.status</code>, <code>response.body</code></td><td>Yanıt; gövde JSON ise bir nesnedir</td></tr>
@@ -116,13 +116,13 @@ Content-Type: application/json
 <div class="callout"><p>Gizli bilgiler aynı biçimdeki <code>http-client.private.env.json</code> dosyasına yazılır. Değerleri diğerlerinden önceliklidir. Bu dosyayı git'in dışında tutun.</p></div>
 
 <h2>Yanıt</h2>
-<p>Panel durumu, süreyi ve boyutu, gövdeyi renkleriyle ya da resmi gösterir. JSON ve XML girintilenir; <b>Raw</b> onları geldikleri gibi gösterir. <b>Headers</b> yönlendirmeleri de içerir, <b>Request</b> neyin gönderildiğini gösterir, <b>Kaydet…</b> gövdeyi bir dosyaya yazar.</p>
-<p><b>History</b> son 200 isteği tutar. Çalıştırmalar arasında yalnızca zaman, adres, dosya ve sonuç saklanır; başlıklar, gövdeler ve gizli bilgiler asla saklanmaz.</p>
+<p>Panel durumu, süreyi ve boyutu, gövdeyi renkleriyle ya da resmi gösterir. JSON ve XML girintilenir; <b>Ham</b> onları geldikleri gibi gösterir. <b>Üst Bilgiler</b> yönlendirmeleri de içerir, <b>İstek</b> neyin gönderildiğini gösterir, <b>Kaydet…</b> gövdeyi bir dosyaya yazar.</p>
+<p><b>Geçmiş</b> son 200 isteği tutar. Çalıştırmalar arasında yalnızca zaman, adres, dosya ve sonuç saklanır; başlıklar, gövdeler ve gizli bilgiler asla saklanmaz.</p>
 
 <h2>cURL</h2>
 <ul>
-<li><b>Copy Request as cURL</b> imlecin bulunduğu isteği, gizli bilgiler dahil değişken değerleriyle bir kabuk için kopyalar.</li>
-<li><b>Paste cURL as HTTP Request</b> panodaki bir komutu, örneğin tarayıcının <b>Copy as cURL</b> çıktısını, bir isteğe dönüştürür.</li>
+<li><b>İsteği cURL Olarak Kopyala</b> imlecin bulunduğu isteği, gizli bilgiler dahil değişken değerleriyle bir kabuk için kopyalar.</li>
+<li><b>cURL'yi HTTP İsteği Olarak Yapıştır</b> panodaki bir komutu, örneğin tarayıcının <b>Copy as cURL</b> çıktısını, bir isteğe dönüştürür.</li>
 </ul>
 
 <h2>Sınırlar</h2>

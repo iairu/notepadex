@@ -8,29 +8,29 @@ description: Rozprávajte sa s ľuďmi, s ktorými v NotepadEX upravujete. Ako z
 
 <h2 id="start">Začatie hovoru</h2>
 <ol class="steps" data-howto="Začatie hlasového hovoru v NotepadEX">
-<li>Pod <b>Súbor &gt; Collaborate</b> <a href="/docs/sync/collaboration/">zdieľajte dokument alebo sa pripojte k relácii</a>, alebo vstúpte do <a href="/docs/sync/collaboration/#channels">kanála</a>.</li>
-<li>Stlačte <b>Start Call</b> v okne Collaborate alebo Channels, alebo zvoľte <b>Súbor &gt; Collaborate &gt; Join or Leave Voice Call</b>.</li>
+<li>Pod <b>Súbor &gt; Spolupracovať</b> <a href="/docs/sync/collaboration/">zdieľajte dokument alebo sa pripojte k relácii</a>, alebo vstúpte do <a href="/docs/sync/collaboration/#channels">kanála</a>.</li>
+<li>Stlačte <b>Začať hovor</b> v okne Collaborate alebo Channels, alebo zvoľte <b>Súbor &gt; Spolupracovať &gt; Pripojiť sa k hovoru alebo ho opustiť</b>.</li>
 </ol>
 <p>Ostatní dostanú upozornenie, že ste začali hovor. Nikoho doň nič nezaradí: pripoja sa, keď chcú.</p>
 <p>Ak je položka ponuky sivá, ešte nie ste v žiadnej relácii ani kanáli.</p>
 
 <h2 id="join">Pripojenie a opustenie</h2>
-<p>Keď hovor prebieha, tlačidlo sa volá <b>Join Call</b> a vedľa stojí, koľko ľudí v ňom je. <b>Leave Call</b> vás z neho odpojí a v relácii či kanáli ostanete. Ich opustenie ukončí pre vás aj hovor.</p>
+<p>Keď hovor prebieha, tlačidlo sa volá <b>Pripojiť sa k hovoru</b> a vedľa stojí, koľko ľudí v ňom je. <b>Opustiť hovor</b> vás z neho odpojí a v relácii či kanáli ostanete. Ich opustenie ukončí pre vás aj hovor.</p>
 <p>Zvuk vám oznámi, keď niekto príde alebo odíde. Kým ste v hovore, stavový riadok ukazuje <b>☎</b>; kliknutím tam otvoríte okno s tlačidlami. Naraz môžete byť v jednom hovore.</p>
 
 <h2 id="mute">Stlmenie seba alebo iných</h2>
 <table>
 <thead><tr><th>Tlačidlo</th><th>Čo robí</th></tr></thead>
 <tbody>
-<tr><td><b>Mute</b></td><td>Vypne váš mikrofón. Ostatných stále počujete. <b>Súbor &gt; Collaborate &gt; Mute or Unmute Microphone</b> robí to isté.</td></tr>
-<tr><td><b>Sound Off</b></td><td>Nikoho nepočujete a váš mikrofón je tiež vypnutý.</td></tr>
-<tr><td><b>Silence</b></td><td>Tohto jedného človeka nepočujete, ale ostatní áno. Je pri každom človeku v hovore, len v okne Channels.</td></tr>
+<tr><td><b>Stlmiť</b></td><td>Vypne váš mikrofón. Ostatných stále počujete. <b>Súbor &gt; Spolupracovať &gt; Vypnúť alebo zapnúť mikrofón</b> robí to isté.</td></tr>
+<tr><td><b>Vypnúť zvuk</b></td><td>Nikoho nepočujete a váš mikrofón je tiež vypnutý.</td></tr>
+<tr><td><b>Stíšiť</b></td><td>Tohto jedného človeka nepočujete, ale ostatní áno. Je pri každom človeku v hovore, len v okne Channels.</td></tr>
 </tbody>
 </table>
 <p>Ostatní pri vašom mene vidia, keď ste stlmený alebo máte vypnutý zvuk.</p>
 
 <h2 id="devices">Výber mikrofónu a reproduktorov</h2>
-<p>Počas hovoru otvorte <b>Microphone and loudspeakers</b> pod tlačidlami. NotepadEX používa zariadenia zvolené systémom, kým nevyberiete iné, a váš výber si zapamätá.</p>
+<p>Počas hovoru otvorte <b>Mikrofón a reproduktory</b> pod tlačidlami. NotepadEX používa zariadenia zvolené systémom, kým nevyberiete iné, a váš výber si zapamätá.</p>
 <p>Ozvena a stály hluk okolo vás sa odstránia skôr, než sa niečo odošle, a tiché hlasy sa zosilnia.</p>
 
 <h2 id="privacy">Kto môže počuť hovor</h2>
@@ -43,7 +43,7 @@ description: Rozprávajte sa s ľuďmi, s ktorými v NotepadEX upravujete. Ako z
 <h2 id="problems">Keď niečo nefunguje</h2>
 <ul>
 <li><b>Niekto sa nemôže pripojiť:</b> potrebuje desktopový program verzie 0.6.8 alebo novšej, alebo najnovšiu webovú aplikáciu.</li>
-<li><b>Červený riadok o mikrofóne alebo reproduktoroch:</b> zariadenie bolo odpojené alebo sa nedá použiť. NotepadEX ho skúša znova každých pár sekúnd. Vo webovej aplikácii skúste znova dvojitým stlačením <b>Mute</b>. Pod <b>Microphone and loudspeakers</b> vyberte iné a skontrolujte, či váš systém NotepadEX dovoľuje používať mikrofón.</li>
+<li><b>Červený riadok o mikrofóne alebo reproduktoroch:</b> zariadenie bolo odpojené alebo sa nedá použiť. NotepadEX ho skúša znova každých pár sekúnd. Vo webovej aplikácii skúste znova dvojitým stlačením <b>Stlmiť</b>. Pod <b>Mikrofón a reproduktory</b> vyberte iné a skontrolujte, či váš systém NotepadEX dovoľuje používať mikrofón.</li>
 <li><b>Žiadny zvuk na Linuxe:</b> hovory potrebujú nástroje vášho zvukového systému. Nainštalujte balík <code>pulseaudio-utils</code>, <code>pipewire-bin</code> alebo <code>alsa-utils</code>.</li>
 <li><b>Pomalé pripojenie:</b> každý, kto hovorí, spotrebuje asi 5 KB za sekundu a ticho takmer nič.</li>
 </ul>
