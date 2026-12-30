@@ -32,12 +32,14 @@ mod draw;
 mod edit;
 mod embed;
 mod look;
+mod order;
 mod pages;
 mod paint;
 pub mod reader;
 mod retext;
 mod review;
 mod side;
+mod spoken;
 #[cfg(test)]
 pub mod tests;
 mod thumbs;
@@ -110,10 +112,17 @@ pub const CMD_PDF_PAPER_SEPIA: i32 = 933_130;
 pub const CMD_PDF_PAPER_DARK: i32 = 933_131;
 pub const CMD_PDF_CROP: i32 = 933_132;
 pub const CMD_PDF_UNCROP: i32 = 933_133;
+pub const CMD_PDF_CURSOR: i32 = 933_134;
 
 pub fn handles(id: i32) -> bool {
     (CMD_PDF_VIEWER..=CMD_PDF_SELECT_ALL).contains(&id)
-        || (CMD_PDF_CONTENTS..=CMD_PDF_UNCROP).contains(&id)
+        || (CMD_PDF_CONTENTS..=CMD_PDF_CURSOR).contains(&id)
+}
+
+/// Ctrl+F7: F7, the key of browsers for it, is Notepad++'s.
+pub fn default_key(id: i32) -> Option<egui::KeyboardShortcut> {
+    use egui::{Key, KeyboardShortcut, Modifiers};
+    (id == CMD_PDF_CURSOR).then(|| KeyboardShortcut::new(Modifiers::CTRL, Key::F7))
 }
 
 pub fn palette_entries() -> impl Iterator<Item = (String, i32)> {
@@ -156,6 +165,7 @@ pub fn palette_entries() -> impl Iterator<Item = (String, i32)> {
         ("PDF: Rotate Page Left", CMD_PDF_ROTATE_LEFT),
         ("PDF: Crop Pages", CMD_PDF_CROP),
         ("PDF: Remove Crop of All Pages", CMD_PDF_UNCROP),
+        ("PDF: Text Cursor", CMD_PDF_CURSOR),
         ("PDF: Delete Page", CMD_PDF_DELETE_PAGE),
         ("PDF: Duplicate Page", CMD_PDF_DUPLICATE_PAGE),
         ("PDF: Insert Blank Page", CMD_PDF_BLANK_PAGE),
@@ -510,6 +520,8 @@ struct View {
     exact: bool,
     /// The small pictures in the panel.
     thumbs: thumbs::Thumbs,
+    /// The text of all pages, for a screen reader and the cursor.
+    spoken: spoken::Spoken,
 }
 
 /// A file that is being opened, of a revision of the document.
@@ -538,6 +550,8 @@ pub struct Pdfs {
     side_width: f32,
     pub paper: Paper,
     pub spread: Spread,
+    /// The arrow keys move a cursor through the text of the pages.
+    pub cursor: bool,
     /// What is drawn on pages next.
     ink: edit::Ink,
     mail: edit::Mail,
@@ -560,6 +574,7 @@ impl Default for Pdfs {
             side_width: 280.0,
             paper: Paper::default(),
             spread: Spread::default(),
+            cursor: false,
             ink: Default::default(),
             mail: Default::default(),
             passwords: HashMap::new(),
@@ -713,6 +728,7 @@ fn ensure(app: &mut App, index: usize) {
             next_field: None,
             exact: false,
             thumbs: Default::default(),
+            spoken: Default::default(),
         },
     );
 }
@@ -824,6 +840,7 @@ impl View {
             self.closed = Some(self.page_count());
             self.doc = Err(String::new());
             self.text.fill_with(|| None);
+            self.spoken = Default::default();
         }
     }
 
@@ -1262,6 +1279,16 @@ pub fn run(app: &mut App, ctx: &egui::Context, id: i32) {
         CMD_PDF_PAPER_ORIGINAL => app.pdfs.paper = Paper::Original,
         CMD_PDF_PAPER_SEPIA => app.pdfs.paper = Paper::Sepia,
         CMD_PDF_PAPER_DARK => app.pdfs.paper = Paper::Dark,
+        CMD_PDF_CURSOR if !active(app) => {
+            app.notify(ctx, "The document is not a PDF file");
+            return;
+        }
+        CMD_PDF_CURSOR => {
+            app.pdfs.cursor = !app.pdfs.cursor;
+            let on = if app.pdfs.cursor { "on" } else { "off" };
+            app.notify(ctx, format!("Text cursor {on}"));
+            return;
+        }
         CMD_PDF_PICTURE => return edit::pick_picture(app, ctx, shown),
         CMD_PDF_CLEAN_COPY => return edit::save_as(app, ctx, shown, None),
         _ => {}
@@ -1620,6 +1647,7 @@ pub fn checked(app: &App, id: i32) -> bool {
         CMD_PDF_PAPER_ORIGINAL => app.pdfs.paper == Paper::Original,
         CMD_PDF_PAPER_SEPIA => app.pdfs.paper == Paper::Sepia,
         CMD_PDF_PAPER_DARK => app.pdfs.paper == Paper::Dark,
+        CMD_PDF_CURSOR => app.pdfs.cursor,
         CMD_PDF_AS_TEXT => app
             .tabs
             .get(app.active)
@@ -2348,6 +2376,7 @@ pub fn show(app: &mut App, ui: &mut Ui, index: usize) {
     let mut clicked_off = false;
     let mut word_at: Option<Spot> = None;
     let mut page_id = None;
+    let mut body = None;
     let mut crop_id = None;
     cut::check(v);
     let mut pages_at: HashMap<usize, Rect> = HashMap::new();
@@ -2559,6 +2588,7 @@ pub fn show(app: &mut App, ui: &mut Ui, index: usize) {
         };
         let pointer = resp.interact_pointer_pos();
         page_id = Some(resp.id);
+        body = Some(resp.clone());
         // the pages take the keyboard from the search field when clicked
         if resp.drag_started() || resp.clicked() {
             resp.request_focus();
@@ -2731,6 +2761,20 @@ pub fn show(app: &mut App, ui: &mut Ui, index: usize) {
         m.focused()
             .is_none_or(|f| Some(f) == page_id || Some(f) == crop_id)
     });
+    let cursor = app.pdfs.cursor;
+    if let Some(body) = &body {
+        let reads = keys_free && v.tool != Tool::Crop && !v.edit.on;
+        let shown = spoken::Shown {
+            path: app.tabs[index].kind_path(),
+            pages: &pages_at,
+            area,
+            scale: POINTS * zoom,
+            keys: focused && command.is_none() && reads,
+            cursor,
+            color: t.text,
+        };
+        spoken::show(ui, v, body, &shown);
+    }
     if focused && command.is_none() && !ctx.text_edit_focused() {
         use crate::resources::cmd::{IDM_EDIT_REDO, IDM_EDIT_UNDO};
         use egui::{Key, Modifiers};

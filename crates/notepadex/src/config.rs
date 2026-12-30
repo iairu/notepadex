@@ -445,6 +445,12 @@ pub const VIEW: &[Setting] = &[
         get: |a| crate::pdf_view::spread_setting(a).into(),
         set: |a, v| crate::pdf_view::set_spread(a, v),
     },
+    Setting {
+        gui_config: "NotepadEXView",
+        attribute: "pdfTextCursor",
+        get: |a| yes_no(a.pdfs.cursor).into(),
+        set: |a, v| a.pdfs.cursor = is_true(v),
+    },
     // View > Live Markdown Editing (crate::live_markdown)
     Setting {
         gui_config: "NotepadEXView",

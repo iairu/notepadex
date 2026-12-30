@@ -47,7 +47,7 @@ pub fn button(ui: &mut egui::Ui, from: Format) -> Option<i32> {
 }
 
 /// What tab `index` is, and which of its pages is shown.
-fn source(app: &App, index: usize) -> Option<(Format, usize)> {
+pub fn source(app: &App, index: usize) -> Option<(Format, usize)> {
     if crate::canvas::is_canvas(app, index) {
         Some((Format::Canvas, 0))
     } else if crate::umlet::is_diagram(app, index) {

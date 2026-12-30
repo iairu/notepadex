@@ -38,6 +38,24 @@ reader asks for it, so it costs nothing otherwise.
   stays in the editor ("pears, suggestion 1 of 3"). The rows of the **command
   palette** are read as the focused row. The document chosen in **Ctrl+Tab**'s
   list is announced.
+- **Tables** (CSV files and workbooks) are grids: rows with their numbers,
+  the header row, and cells. The cell that has the keyboard is read with its
+  text, the header of its column and its place ("12.50, Price, B3"), and with
+  what is selected or wrong in it. The cells around what is on the screen are
+  there too, up to about 1,500.
+- **PDFs** are one text to read: each page below a heading with its number,
+  in the order it is read (header, then column by column), also where the file
+  has another. <kbd>Ctrl+F7</kbd> turns the **text cursor** on and off: the arrow
+  keys, Home, End and Ctrl go through the text as in the editor, and select
+  with Shift. The command palette has it as **PDF: Text Cursor**. A page that
+  is only a picture says that it has no text.
+- **Boards and diagrams** (Canvas, UMLet, draw.io and Excalidraw) are a list:
+  the shapes from top to bottom and left to right, what is in a frame after
+  it, each with its kind, its frame and what it leads to, comes from or is
+  connected with; and then the connections ("Arrow from Plan to Build:
+  then"). <kbd>Alt+Page Down</kbd> and <kbd>Alt+Page Up</kbd> select the next
+  and the previous item and bring it into view. Up to 2,000 items are listed;
+  pen strokes are only counted.
 - **Menus, the toolbar, the tabs** (with their Close and Pin buttons), the
   **breadcrumbs**, the panels (Document List, Function List, Explorer,
   Outline, Timeline, the dock buttons) and the **title bar's** buttons are
@@ -75,7 +93,7 @@ key, **Turn on screen reader support**. The browser remembers it, and the same
 place has the button that turns it off.
 
 While it is on, the page has the same description as elements that are not
-seen: buttons, lists, fields and dialogs, and the document as lines of text.
+seen: buttons, lists, tables, fields and dialogs, and the document as lines of text.
 Headings and functions are headings there, so the screen reader's own keys for
 headings go through them too (H in NVDA and JAWS). A line on the screen with
 an error or a misspelt word has `aria-invalid` and says what it is. Activating a line puts the
@@ -85,6 +103,9 @@ the page has that much around the caret.
 
 The code is in `crates/notepadex/src/a11y_web.rs` and `platform/a11y.js`; the
 text itself, for both, in `a11y_text.rs`.
+
+Tables are in `csv_view/grid/spoken.rs`, PDFs in `pdf_view/spoken.rs` and
+`pdf_view/order.rs`, and boards and diagrams in `a11y_board.rs`.
 
 ## Dialogs in the main window
 
