@@ -506,13 +506,13 @@ fn letters_in_the_menus() {
         if let Some(sub) = menus.get(1) {
             println!("{sub:?}");
         }
-        wrong.check(place(&ui, "UPPERCASE").is_some(), || {
+        wrong.check(place(&ui, "iNVERT cASE").is_some(), || {
             "Convert Case to".into()
         });
         // Esc: only the sub-menu
         ui.key(Modifiers::NONE, Key::Escape);
         rest(&mut ui);
-        wrong.check(place(&ui, "UPPERCASE").is_none(), || "Esc".into());
+        wrong.check(place(&ui, "iNVERT cASE").is_none(), || "Esc".into());
         wrong.check(place(&ui, "Select All").is_some(), || {
             "Esc closed Edit".into()
         });
