@@ -72,14 +72,20 @@ pub fn check_boxes(ui: &mut Ui, what: &str, problems: &mut Problems) {
     let boxes: Vec<Seen> = controls(ui)
         .into_iter()
         .filter(|c| c.role == Role::CheckBox && c.enabled)
+        // (it shows what is installed, and a test installs nothing outside
+        // its folders: `installs_the_commands_for_the_terminal` tries it)
+        .filter(|c| c.label != "Install the notepadex and nex commands")
         .collect();
     let open = ui.dialogs().len();
-    for b in boxes {
-        let find = |ui: &Ui| {
-            controls(ui).into_iter().find(|c| {
-                c.role == Role::CheckBox && c.label == b.label && c.rect.min == b.rect.min
-            })
-        };
+    for (i, b) in boxes.iter().enumerate() {
+        // (some have the same name)
+        let same = |c: &Seen| c.role == Role::CheckBox && c.label == b.label;
+        let nth = boxes[..i].iter().filter(|c| same(c)).count();
+        let find = |ui: &Ui| controls(ui).into_iter().filter(same).nth(nth);
+        // a long page is scrolled to it
+        if let Some(c) = find(ui) {
+            ui.reveal(&c);
+        }
         // an earlier one may have greyed it out or put it away
         let Some(now) = find(ui).filter(|c| c.enabled) else {
             continue;
@@ -111,12 +117,14 @@ fn try_dialogs(title: &str) {
     let mut seen = BTreeSet::new();
     for e in entries_of(title) {
         let mut places = Vec::new();
-        for dark in [false, true] {
+        // dark first: the check boxes that are tried in light can leave
+        // something behind, as a folder in Restricted Mode
+        for dark in [true, false] {
             let Some(mut ui) = open_entry(&e, dark) else {
                 break;
             };
             let names = ui.dialogs();
-            if names.is_empty() || (!dark && !seen.insert(names.clone())) {
+            if names.is_empty() || (dark && !seen.insert(names.clone())) {
                 break;
             }
             let what = format!(
@@ -138,7 +146,9 @@ fn try_dialogs(title: &str) {
             ui.key(Modifiers::NONE, Key::Escape);
             let left = ui.dialogs();
             // a floating pane is no dialog: it stays, as in Notepad++
-            let pane = names == ["Debugger"] || names == ["Graph"];
+            let pane = ["Debugger", "Graph", "Synced_sessions"]
+                .iter()
+                .any(|p| names == [*p]);
             problems.check(pane || left.len() < names.len(), || {
                 format!("{what}: Escape does not close it")
             });
@@ -148,7 +158,7 @@ fn try_dialogs(title: &str) {
                 format!("{what}: {left:?} cannot be closed")
             });
         }
-        if let [light, dark] = &places[..] {
+        if let [dark, light] = &places[..] {
             let moved: Vec<_> = dark.iter().filter(|d| !light.contains(d)).collect();
             problems.check(moved.is_empty(), || {
                 format!(
@@ -322,5 +332,38 @@ fn auto_completion_starts_where_it_did() {
             assert_eq!(page.sliders.get(ID), Some(&1.0), "{kept:?}");
             assert_eq!(crate::lang_prefs::from_nth(page), 1);
         }
+    });
+}
+
+/// Escape is Cancel in these message boxes, and nothing is done.
+#[test]
+fn escape_is_cancel() {
+    isolated("dialogs::escape_is_cancel", || {
+        let file = super::work_dir().join("kept.txt");
+        std::fs::write(&file, "kept").unwrap();
+        let mut ui = Ui::sized(
+            false,
+            std::slice::from_ref(&file),
+            egui::vec2(1100.0, 800.0),
+        );
+        let ctx = ui.h.ctx.clone();
+        let mut problems = Problems::default();
+        for (what, id) in [
+            ("Delete file", crate::resources::cmd::IDM_FILE_DELETE),
+            (
+                "Proxy Settings",
+                crate::resources::cmd::IDM_CONFUPDATERPROXY,
+            ),
+        ] {
+            ui.app().run_command(&ctx, id);
+            ui.settle();
+            problems.check(ui.dialogs() == [what], || {
+                format!("{what}: {:?}", ui.dialogs())
+            });
+            ui.key(Modifiers::NONE, Key::Escape);
+            problems.check(ui.dialogs().is_empty(), || format!("{what}: stays"));
+        }
+        problems.check(file.exists() && ui.text() == "kept", || "deleted".into());
+        problems.finish();
     });
 }
