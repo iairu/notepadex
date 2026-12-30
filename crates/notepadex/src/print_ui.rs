@@ -1169,7 +1169,8 @@ impl System {
                         for (name, state) in &p.list {
                             let mut text = name.clone();
                             if p.default.as_deref() == Some(name) {
-                                text.push_str("  (default)");
+                                text.push_str("  ");
+                                text.push_str(&crate::native_lang::ui("(default)"));
                             }
                             if !state.is_empty() {
                                 text.push_str(&format!(" · {state}"));

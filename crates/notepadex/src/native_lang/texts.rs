@@ -80,6 +80,8 @@ struct Template {
     parts: Vec<String>,
     /// Which places have a word of the program, such as `{what}`.
     words: Vec<bool>,
+    /// The places that hold a number.
+    numbers: Vec<bool>,
     /// The translation: its texts, and the numbers of the places after each.
     out: Vec<(String, Option<usize>)>,
     /// Letters of the English.
@@ -179,6 +181,7 @@ impl Template {
                         || (!n.is_empty() && n.chars().all(|c| c.is_ascii_uppercase() || c == '_'))
                 })
                 .collect(),
+            numbers: names.iter().map(|n| n == "n").collect(),
             letters: letters(&own),
             sure: words(&own) >= 3 && letters(&own) >= 10,
             parts,
@@ -206,6 +209,12 @@ impl Template {
         }
         found.push(text);
         Some(found)
+    }
+
+    /// `{n}` is a number: "Normal text file" is not "{n} file{}".
+    fn counts(&self, found: &[&str]) -> bool {
+        let mut places = self.numbers.iter().zip(found);
+        places.all(|(number, f)| !number || f.contains(|c: char| c.is_ascii_digit()))
     }
 
     fn fill(&self, own: &Own, found: &[&str]) -> String {
@@ -315,6 +324,9 @@ impl Own {
                 continue;
             }
             if let Some(found) = t.read(text) {
+                if !t.counts(&found) {
+                    continue;
+                }
                 if t.sure || t.letters >= short || found.iter().all(|f| plain(f)) {
                     best = Some((t, found));
                 }

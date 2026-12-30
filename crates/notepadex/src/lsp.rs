@@ -289,7 +289,7 @@ pub fn status_text(app: &App) -> String {
     let built = crate::build_errors::any(app);
     #[cfg(target_arch = "wasm32")]
     let built = false;
-    let mut text = language.long_name.to_string();
+    let mut text = crate::native_lang::ui(language.long_name).into_owned();
     if let Some(s) = &server {
         text.push_str(&format!("    {s}"));
     }

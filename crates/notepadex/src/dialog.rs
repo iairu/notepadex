@@ -479,14 +479,24 @@ pub fn show_controls(
                     text_color
                 };
                 let spoken = strip_link_markup(&label);
-                let mut job = egui::text::LayoutJob::simple(
-                    label,
-                    font.clone(),
-                    text_color,
-                    r.width().max(1.0),
-                );
-                job.halign = align;
-                let galley = ui.painter().layout_job(job);
+                let layout = |ui: &Ui, scale: f32| {
+                    let font = FontId::new(font.size * scale, font.family.clone());
+                    let width = r.width().max(1.0);
+                    let mut job =
+                        egui::text::LayoutJob::simple(label.clone(), font, text_color, width);
+                    job.halign = align;
+                    ui.painter().layout_job(job)
+                };
+                let mut galley = layout(ui, 1.0);
+                // a word that is longer in another language ("Größe:") where
+                // there is room for one line
+                if galley.rows.len() > 1 && r.height() < 26.0 {
+                    galley = [0.92, 0.84, 0.76]
+                        .into_iter()
+                        .map(|scale| layout(ui, scale))
+                        .find(|g| g.rows.len() == 1)
+                        .unwrap_or(galley);
+                }
                 let x = match align {
                     Align::Min => r.left(),
                     Align::Center => r.center().x,

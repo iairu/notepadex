@@ -248,7 +248,8 @@ def rc_texts():
 EXTRA = """on|off|done|stopped|1 minute|1 hour|(built-in)|(default)|(none installed)|built-in|not available|this folder
 main worktree|Cross-hatch|Hand-drawn|Read-only|To-Do|Constant 60|having _|having numbers|shorter than|blank|, new row
 of {}|of {sheets}, {}|Wordiness|Wordy phrases ("in order to")|Redundant phrases ("free gift")
-Filler adverbs ("basically")|Passive voice ("was written by")|leads to|comes from|connected with|, selected|locked|folder gone|letters|, disabled"""
+Filler adverbs ("basically")|Passive voice ("was written by")|leads to|comes from|connected with|, selected|locked|folder gone|letters|, disabled
+Normal text file|User Defined language file|User Defined language file - {}|{} source file|Editing 2|Margins/Border/Edge"""
 
 
 def english() -> dict[str, list[str]]:

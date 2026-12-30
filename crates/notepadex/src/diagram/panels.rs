@@ -587,7 +587,7 @@ fn layers(
                         .text(
                             name.left_center(),
                             egui::Align2::LEFT_CENTER,
-                            &layer.name,
+                            crate::native_lang::name(&layer.name),
                             font,
                             ink,
                         );
