@@ -227,7 +227,7 @@ pub(crate) fn on_keydown(event: web_sys::KeyboardEvent, runner: &mut AppRunner) 
             modifiers,
         };
         let should_stop_propagation = (runner.web_options.should_stop_propagation)(&egui_event);
-        runner.input.raw.events.push(egui_event);
+        runner.input.push_key(event.code(), true, egui_event);
         runner.needs_repaint.repaint_asap();
 
         let prevent_default = should_prevent_default_for_key(runner, &modifiers, active_key);
@@ -320,7 +320,7 @@ pub(crate) fn on_keyup(event: web_sys::KeyboardEvent, runner: &mut AppRunner) {
             modifiers,
         };
         should_stop_propagation &= (runner.web_options.should_stop_propagation)(&egui_event);
-        runner.input.raw.events.push(egui_event);
+        runner.input.push_key(event.code(), false, egui_event);
     }
 
     if event.key() == "Meta" || event.key() == "Control" {

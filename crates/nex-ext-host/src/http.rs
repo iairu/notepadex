@@ -55,7 +55,11 @@ pub fn send(
 
 /// GET returning the body, failing on an error status.
 pub fn get(url: &str, headers: &[(String, String)]) -> Result<Vec<u8>> {
-    let r = send("GET", url, headers, None, 16)?;
+    body(url, send("GET", url, headers, None, 16)?)
+}
+
+/// The body of an answer, failing on an error status.
+pub fn body(url: &str, r: Response) -> Result<Vec<u8>> {
     anyhow::ensure!(r.status < 400, "{url}: status code {}", r.status);
     let mut out = Vec::new();
     r.body.take(1 << 30).read_to_end(&mut out)?;

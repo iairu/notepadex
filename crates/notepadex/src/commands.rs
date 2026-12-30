@@ -409,6 +409,10 @@ impl App {
             crate::sftp::run(self, ctx, id);
             return;
         }
+        if crate::saved_workspaces::handles(id) {
+            crate::saved_workspaces::run(self, ctx, id);
+            return;
+        }
         if crate::file_finder::handles(id) {
             crate::file_finder::run(self, ctx, id);
             return;
@@ -505,6 +509,11 @@ impl App {
         }
         if crate::image_view::handles(id) {
             crate::image_view::run(self, ctx, id);
+            return;
+        }
+        // Copy on a picture
+        if let Some(c) = crate::image_view::translate(self, id) {
+            crate::image_view::run(self, ctx, c);
             return;
         }
         if crate::ocr::handles(id) {

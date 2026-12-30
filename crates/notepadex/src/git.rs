@@ -560,6 +560,15 @@ pub struct Git {
 }
 
 impl Git {
+    /// The text of file `path` in the last commit, when it is in one and
+    /// was read.
+    pub fn committed(&self, path: &Path) -> Option<Arc<String>> {
+        match self.bases.get(path)? {
+            Base::Text(text) => Some(text.clone()),
+            _ => None,
+        }
+    }
+
     /// The repository `path` (a file) is in, once known.
     pub fn root_of(&self, path: &Path) -> Option<&Path> {
         self.roots.get(path.parent()?)?.as_deref()
@@ -594,6 +603,16 @@ impl Git {
     #[cfg(test)]
     pub fn asked_all(&self) -> Vec<f64> {
         self.polled.values().copied().collect()
+    }
+
+    /// View > Git > Inline Blame.
+    pub fn show_blame(&mut self, tabs: &mut [crate::app::Tab], on: bool) {
+        self.blame_off = !on;
+        if !on {
+            for t in tabs {
+                t.view.git_blame = None;
+            }
+        }
     }
 
     /// Asks for the status of all files again: Refresh.
@@ -2217,12 +2236,8 @@ pub fn run(app: &mut App, ctx: &egui::Context, id: i32) {
             }
         }
         CMD_GIT_INLINE_BLAME => {
-            app.git.blame_off = !app.git.blame_off;
-            if app.git.blame_off {
-                for t in &mut app.tabs {
-                    t.view.git_blame = None;
-                }
-            }
+            let on = app.git.blame_off;
+            app.git.show_blame(&mut app.tabs, on);
         }
         CMD_GIT_SWITCH_BRANCH => {
             if !app.panels.is_open(crate::panels::Panel::Git) {
@@ -2500,6 +2515,99 @@ pub fn init_button(ui: &mut egui::Ui) -> bool {
     ui.button("Initialize Git Repository...").clicked()
 }
 
+/// The last part of a path, or all of it for a drive.
+fn name_of(path: &Path) -> String {
+    path.file_name()
+        .map(|n| n.to_string_lossy().to_string())
+        .unwrap_or_else(|| path.display().to_string())
+}
+
+/// The Git Panel where neither the active document nor a folder of Folder
+/// as Workspace is in a repository: says so, and offers to make one of the
+/// folder, then of the document's own folder where that is another.
+#[cfg(not(target_arch = "wasm32"))]
+fn no_repository_ui(app: &mut App, ui: &mut egui::Ui) {
+    let file = app.tab().doc.path.clone();
+    let folders = &app.panels.folders;
+    ui.add_space(6.0);
+    let dir = file.as_deref().and_then(Path::parent);
+    if (folders.iter().map(PathBuf::as_path).chain(dir)).any(|d| !app.git.roots.contains_key(d)) {
+        // git has not answered yet
+        ui.busy();
+        return;
+    }
+    let is_in = |d: &Path| (file.as_deref()).is_some_and(|f| crate::autosave::is_in(f, d));
+    let folder = folders.iter().find(|d| is_in(d)).or(folders.first());
+    let text = |ui: &mut egui::Ui, text: String, path: &Path| {
+        ui.add(egui::Label::new(text).wrap())
+            .on_hover_text(path.display().to_string());
+        ui.add_space(4.0);
+    };
+    if let Some(d) = folder {
+        let more = match folders.len() - 1 {
+            0 => "is not in a git repository.".to_string(),
+            1 => "and the other folder in the Explorer are not in a git repository.".to_string(),
+            n => format!("and the {n} other folders in the Explorer are not in a git repository."),
+        };
+        text(ui, format!("The folder {} {more}", name_of(d)), d);
+    }
+    if let Some(f) = &file {
+        let either = if folder.is_some() { " either" } else { "" };
+        let said = format!(
+            "The file {} is not in a git repository{either}.",
+            name_of(f)
+        );
+        text(ui, said, f);
+    }
+    if folder.is_none() && file.is_none() {
+        ui.add(egui::Label::new("Open a folder, or a file from a git repository.").wrap());
+        return;
+    }
+    ui.add_space(2.0);
+    ui.add(egui::Label::new(dialogs::WHY_GIT).wrap());
+    ui.add_space(6.0);
+    let mut init = None;
+    let label = |d: &Path| format!("Initialize Git in {}...", name_of(d));
+    let first = folder.map(PathBuf::as_path).or(dir);
+    if let Some(d) = first {
+        let button = crate::dialog::primary_button(ui.visuals(), &label(d)).truncate();
+        if ui
+            .add(button)
+            .on_hover_text(d.display().to_string())
+            .clicked()
+        {
+            init = Some(d.to_path_buf());
+        }
+    }
+    // the document's folder is another one
+    if let (Some(d), Some(f), Some(dir)) = (folder.filter(|d| !is_in(d)), &file, dir) {
+        ui.add_space(8.0);
+        egui::Frame::group(ui.style())
+            .fill(egui::Color32::from_rgb(0xE0, 0x90, 0x10).gamma_multiply(0.15))
+            .show(ui, |ui| {
+                ui.set_width(ui.available_width());
+                let warning = format!(
+                    "{} is not in the folder that is open in the Explorer. A repository in {} will not keep this file, which needs one in its own folder.",
+                    name_of(f),
+                    name_of(d)
+                );
+                ui.add(egui::Label::new(warning).wrap())
+                    .on_hover_text(f.display().to_string());
+                ui.add_space(4.0);
+                if ui
+                    .add(egui::Button::new(label(dir)).truncate())
+                    .on_hover_text(dir.display().to_string())
+                    .clicked()
+                {
+                    init = Some(dir.to_path_buf());
+                }
+            });
+    }
+    if let Some(folder) = init {
+        dialogs::ask_init(app, folder);
+    }
+}
+
 /// View > Git Panel: the branch, the staged and unstaged files, a commit
 /// message and the commands for them.
 pub fn panel_ui(app: &mut App, ui: &mut egui::Ui) {
@@ -2508,22 +2616,23 @@ pub fn panel_ui(app: &mut App, ui: &mut egui::Ui) {
         return;
     }
     let Some(root) = current_root(app) else {
-        ui.add_space(6.0);
-        ui.label("The active document is not in a git repository.");
-        ui.add_space(4.0);
-        ui.label("Open a file from a repository, or add its folder in Folder as Workspace.");
-        ui.add_space(10.0);
-        if init_button(ui) {
-            run(app, &ui.ctx().clone(), CMD_GIT_INIT);
-        }
+        #[cfg(not(target_arch = "wasm32"))]
+        no_repository_ui(app, ui);
         return;
     };
     let ctx = ui.ctx().clone();
+    // the panel shows the folder's repository, not the document's
+    let tab = &app.tabs[app.active.min(app.tabs.len() - 1)];
+    let file =
+        (tab.doc.path.as_deref()).filter(|f| app.git.root_known(f) && app.git.root_of(f).is_none());
+    if let Some(file) = file {
+        ui.add_space(2.0);
+        let note = format!("{} is not in a git repository.", name_of(file));
+        ui.add(egui::Label::new(egui::RichText::new(note).small().weak()).wrap())
+            .on_hover_text(file.display().to_string());
+    }
     let status = app.git.repos.get(&root).cloned();
-    let name = root
-        .file_name()
-        .map(|n| n.to_string_lossy().to_string())
-        .unwrap_or_else(|| root.display().to_string());
+    let name = name_of(&root);
     let mut act = PanelActs::default();
     let mut picker_at = ui.min_rect().left_top() + egui::vec2(0.0, 24.0);
     let mut picker_toggled = false;

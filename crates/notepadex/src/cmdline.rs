@@ -331,6 +331,7 @@ pub fn saving_forbidden(app: &App) -> bool {
 /// them. (Notepad++ opens every file of a folder instead.)
 pub fn open_folders(app: &mut App, folders: Vec<PathBuf>, add: bool) {
     if !add && !folders.is_empty() {
+        crate::saved_workspaces::leave(app);
         app.panels.folders.clear();
     }
     for f in folders {

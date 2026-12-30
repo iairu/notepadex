@@ -608,6 +608,7 @@ impl Writer<'_> {
                         Style::Sub => l.vert = Some("subscript"),
                         Style::Mark => l.mark = true,
                         Style::Kbd => l.kbd = true,
+                        Style::Tag => {}
                     }
                     s.push_str(&self.inlines(v, l, at));
                 }

@@ -149,6 +149,7 @@ pub fn open_recent(app: &mut App, ctx: &egui::Context, dir: &Path) {
     if crate::platform::web_fs::locked(dir) {
         crate::platform::web_fs::unlock(dir);
     }
+    crate::saved_workspaces::leave(app);
     app.panels.folders.clear();
     add_folder(app, dir.to_path_buf());
     // Go to File in the new folder

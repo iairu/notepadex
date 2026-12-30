@@ -30,6 +30,7 @@ pub mod restore;
 mod window;
 
 pub use window::{handles, is_backup, menu, open, palette_entries, run, show, startup, State};
+pub use window::{CMD_AUTOMATIC, CMD_BACK_UP, CMD_RESTORE};
 
 use serde_json::{json, Value};
 use std::collections::BTreeSet;
@@ -202,7 +203,7 @@ const NOT_CARRIED: [&str; 34] = [
 ];
 
 /// What stays on the computer when the settings are in a folder of the cloud.
-const LOCAL: [(&str, Part); 16] = [
+const LOCAL: [(&str, Part); 17] = [
     ("sessions", Part::Documents),
     ("closed", Part::Documents),
     ("workbooks", Part::Documents),
@@ -218,6 +219,7 @@ const LOCAL: [(&str, Part); 16] = [
     ("restricted.json", Part::Settings),
     ("semantic.json", Part::Settings),
     ("stylerTheme.txt", Part::Settings),
+    ("workspaces.json", Part::Documents),
     ("extensions", Part::Plugins),
 ];
 

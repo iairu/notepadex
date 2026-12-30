@@ -1,9 +1,11 @@
 //! The window's own chrome: NotepadEX draws its title bar instead of the
 //! system's (as Dolisty does). The logo sits on the left, the command
 //! palette in the middle and the window buttons on the right; the window's
-//! edges and corners resize it.
+//! edges and corners resize it. On macOS the window buttons are the system's,
+//! on the left, and the logo is beside the command palette (mac_window.rs).
 
 use crate::app::{App, APP_NAME};
+use crate::mac_window;
 use crate::palette::{Action, Row};
 use crate::platform::IS_WEB;
 use egui::viewport::ResizeDirection;
@@ -14,8 +16,9 @@ use egui::{
 
 pub const TITLEBAR_H: f32 = 36.0;
 const BUTTON_W: f32 = 46.0;
-/// The room of the window's own buttons at the right.
-pub const BUTTONS_W: f32 = if IS_WEB { 0.0 } else { BUTTON_W * 3.0 };
+/// The room of the window's own buttons at the right (on macOS the palette
+/// keeps the same room on both sides, with the system's buttons in the left).
+const BUTTONS_W: f32 = if IS_WEB { 0.0 } else { BUTTON_W * 3.0 };
 const EDGE: f32 = 5.0;
 const ROW_H: f32 = 24.0;
 const MAX_ROWS: usize = 12;
@@ -97,6 +100,24 @@ fn magnifier(painter: &egui::Painter, c: egui::Pos2, colour: Color32) {
     painter.line_segment([c + vec2(2.0, 2.0), c + vec2(5.5, 5.5)], stroke);
 }
 
+/// The title bar without the window's buttons.
+pub fn without_buttons(bar: Rect, zoom: f32) -> Rect {
+    if mac_window::ON {
+        bar.with_min_x(bar.left() + mac_window::LIGHTS_W / zoom)
+    } else {
+        bar.with_max_x(bar.right() - BUTTONS_W)
+    }
+}
+
+/// The palette's icon: left of the window buttons, or at the end.
+fn palette_icon_rect(bar: Rect) -> Rect {
+    let buttons = if mac_window::ON { 0.0 } else { BUTTONS_W };
+    Rect::from_min_size(
+        pos2(bar.right() - buttons - BUTTON_W, bar.top()),
+        vec2(BUTTON_W, bar.height()),
+    )
+}
+
 /// The rectangle of the palette box in the title bar.
 fn palette_box(bar: Rect) -> Rect {
     // Room is kept for the window buttons, and the same on the left so the
@@ -120,8 +141,9 @@ impl App {
 
         // Drag the bar to move the window, double-click to maximise.
         let strip = Rect::from_min_max(bar.min, pos2(bar.right() - BUTTON_W * 3.0, bar.bottom()));
-        // (In the web app the browser owns the window: nothing to drag.)
-        if !IS_WEB {
+        // (In the web app the browser owns the window: nothing to drag. On
+        // macOS the system does it: mac_window.rs.)
+        if !IS_WEB && !mac_window::ON {
             let drag = ui.interact(strip, Id::unique("titlebar-drag"), Sense::click_and_drag());
             crate::a11y::hidden(&drag);
             if drag.double_clicked() {
@@ -131,24 +153,41 @@ impl App {
             }
         }
 
-        // Logo on the left.
-        let logo =
-            Rect::from_center_size(pos2(bar.left() + 20.0, bar.center().y), vec2(20.0, 20.0));
         let mark = if focused {
             t.logo()
         } else {
             t.logo().lerp_to_gamma(t.bg, 0.4)
         };
-        logo_mark(&painter, logo, mark, t.bg);
+        // The logo on the left; on macOS left of what is in the middle.
+        let logo = |middle: f32| {
+            let x = match mac_window::ON {
+                true => middle - 20.0,
+                false => bar.left() + 20.0,
+            };
+            let at = Rect::from_center_size(pos2(x, bar.center().y), vec2(20.0, 20.0));
+            // (not under the buttons of a small window)
+            if !mac_window::ON || without_buttons(bar, ctx.zoom_factor()).contains_rect(at) {
+                logo_mark(&painter, at, mark, t.bg);
+            }
+        };
 
         // Command palette box in the middle; it shows the window title.
         // With the palette disabled, the title alone.
         let field = palette_box(bar);
         let as_icon = self.palette_as_icon();
+        let title_only = as_icon || self.palette_disabled() || self.is_locked();
+        #[cfg(target_os = "macos")]
+        mac_window::title_bar(
+            bar,
+            match title_only {
+                true => as_icon.then(|| palette_icon_rect(bar)),
+                false => Some(field),
+            },
+        );
         if as_icon {
             self.palette_icon(ui, bar, focused);
         }
-        if as_icon || self.palette_disabled() || self.is_locked() {
+        if title_only {
             let colour = if focused { t.text } else { t.dim_text };
             let font = FontId::proportional(12.5);
             let mut title = self.window_title();
@@ -161,8 +200,13 @@ impl App {
                 title = format!("…{cut}");
                 galley = painter.layout_no_wrap(title.clone(), font.clone(), colour);
             }
-            painter.galley(field.center() - galley.size() / 2.0, galley, colour);
-        } else if !self.palette.open {
+            let at = field.center() - galley.size() / 2.0;
+            logo(at.x);
+            painter.galley(at, galley, colour);
+        } else if self.palette.open {
+            logo(field.left());
+        } else {
+            logo(field.left());
             let tip = crate::native_lang::ui("Search documents and commands (Ctrl+Shift+P)");
             let resp = ui
                 .interact(field, Id::unique("titlebar-palette"), Sense::click())
@@ -204,7 +248,7 @@ impl App {
         }
 
         // Window buttons on the right.
-        if IS_WEB {
+        if IS_WEB || mac_window::ON {
             return;
         }
         for (i, label) in [
@@ -264,10 +308,7 @@ impl App {
     /// The palette's icon, left of the window buttons.
     fn palette_icon(&mut self, ui: &Ui, bar: Rect, focused: bool) {
         let t = self.theme;
-        let r = Rect::from_min_size(
-            pos2(bar.right() - BUTTONS_W - BUTTON_W, bar.top()),
-            vec2(BUTTON_W, bar.height()),
-        );
+        let r = palette_icon_rect(bar);
         let resp = ui.interact(r, Id::unique("titlebar-palette"), Sense::click());
         crate::a11y::button(
             &resp,
@@ -796,7 +837,8 @@ impl App {
 
     /// The window's edges and corners resize it; a hairline marks its end.
     pub fn window_edges(&mut self, ctx: &egui::Context) {
-        if IS_WEB || ctx.input(|i| i.viewport().maximized.unwrap_or(false)) {
+        // (on macOS the system does it, and draws the edge)
+        if IS_WEB || mac_window::ON || ctx.input(|i| i.viewport().maximized.unwrap_or(false)) {
             return;
         }
         use ResizeDirection as D;
@@ -941,7 +983,10 @@ impl App {
         let native = self.native_titlebar() && !self.modes.bare();
         if self.decorations != Some(native) {
             self.decorations = Some(native);
-            ctx.send_viewport_cmd(ViewportCommand::Decorations(native));
+            // (mac_window.rs does it on macOS)
+            if !mac_window::ON {
+                ctx.send_viewport_cmd(ViewportCommand::Decorations(native));
+            }
         }
         native
     }

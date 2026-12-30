@@ -324,6 +324,8 @@ pub struct App {
     pub clipper: crate::clipper::Clipper,
     /// Git: the margin marks, the branch and the Git Panel (crate::git).
     pub git: crate::git::Git,
+    /// What of the documents on screen is not committed (crate::faded_text).
+    pub faded_text: crate::faded_text::Known,
     /// View > Terminal (crate::terminal).
     pub terminal: crate::terminal::Terminal,
     /// View > Agent Panel and Edit > Inline Assist (crate::agent).
@@ -627,6 +629,8 @@ pub struct App {
     pub zen: crate::zen::Zen,
     /// Which panels each workspace has open.
     pub workspace_panels: crate::workspace_panels::State,
+    /// File > Workspaces.
+    pub saved_workspaces: crate::saved_workspaces::State,
     #[cfg(not(target_arch = "wasm32"))]
     pub window_place: crate::window_place::State,
     pub updater: crate::update::Updater,
@@ -1226,6 +1230,12 @@ pub fn palette_extras() -> Vec<crate::palette::Entry> {
             action: Action::Command(id),
         });
     }
+    for (label, id) in crate::saved_workspaces::palette_entries() {
+        out.push(Entry {
+            label,
+            action: Action::Command(id),
+        });
+    }
     for (label, id) in crate::file_finder::palette_entries() {
         out.push(Entry {
             label,
@@ -1718,6 +1728,7 @@ impl App {
             integrations: Default::default(),
             clipper: Default::default(),
             git: Default::default(),
+            faded_text: Default::default(),
             terminal: Default::default(),
             agent: Default::default(),
             ai_complete: Default::default(),
@@ -1773,6 +1784,7 @@ impl App {
             modes: Default::default(),
             zen: Default::default(),
             workspace_panels: Default::default(),
+            saved_workspaces: Default::default(),
             #[cfg(not(target_arch = "wasm32"))]
             window_place: Default::default(),
             updater: Default::default(),
@@ -2152,6 +2164,7 @@ impl App {
     /// went to other windows.
     #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
     pub fn close_window_now(&mut self, ctx: &egui::Context) {
+        crate::saved_workspaces::before_exit(self);
         self.tabs.clear();
         self.new_document();
         self.close_queue.clear();
@@ -2889,6 +2902,7 @@ impl App {
                             *clicked = Some(crate::file_finder::CMD_GO_TO_FILE);
                         }
                         crate::file_finder::recent_menu(self, ui, clicked);
+                        crate::saved_workspaces::menu(self, ui, clicked);
                         // beyond Notepad++: files on a server, over SSH
                         if ui.button(crate::sftp::OPEN_FOLDER_TITLE).clicked() {
                             *clicked = Some(crate::sftp::CMD_OPEN_FOLDER);
@@ -3977,7 +3991,9 @@ impl App {
                     && !tab.view.read_only
             }
             cmd::IDM_EDIT_COPY => {
-                tab.doc.any_selected() || crate::editing_prefs::read(&self.dialogs).line_copy_cut
+                crate::image_view::active(self)
+                    || tab.doc.any_selected()
+                    || crate::editing_prefs::read(&self.dialogs).line_copy_cut
             }
             cmd::IDM_EDIT_MULTISELECTUNDO => tab.doc.has_multiple(),
             cmd::IDM_EDIT_MULTISELECTSSKIP => !tab.doc.sel.is_empty(),
@@ -4580,6 +4596,7 @@ impl App {
                                 Stroke::new(1.0, line),
                             );
                         }
+                        crate::cloud::status_field(self, ui);
                     });
                 });
             return;
@@ -4605,6 +4622,7 @@ impl App {
                         self.theme.text,
                     );
                 }
+                crate::cloud::status_field(self, ui);
                 // the settings profile, when there are several
                 if let Some(p) = crate::profiles::status_text(self) {
                     let galley = ui.painter().layout_no_wrap(
@@ -4792,6 +4810,8 @@ impl eframe::App for App {
     #[cfg(not(target_arch = "wasm32"))]
     fn raw_input_hook(&mut self, ctx: &egui::Context, raw_input: &mut egui::RawInput) {
         crate::bench::input(self, ctx, raw_input);
+        #[cfg(target_os = "macos")]
+        crate::mac_window::input(raw_input);
     }
 
     #[cfg(target_arch = "wasm32")]
@@ -4823,7 +4843,11 @@ impl eframe::App for App {
         #[cfg(not(target_arch = "wasm32"))]
         crate::crash::part("lock", || crate::away::poll(self, ctx));
         crate::interface_zoom::apply(self, ctx);
-        crate::crash::part("tray", || crate::tray::poll(self, ctx));
+        #[cfg(target_os = "macos")]
+        let minimized = crate::mac_window::minimized(frame);
+        #[cfg(not(target_os = "macos"))]
+        let minimized = ctx.input(|i| i.viewport().minimized.unwrap_or(false));
+        crate::crash::part("tray", || crate::tray::poll(self, ctx, minimized));
         #[cfg(unix)]
         crate::crash::part("interrupt", || crate::interrupt::poll(self, ctx));
         #[cfg(not(target_arch = "wasm32"))]
@@ -4844,6 +4868,11 @@ impl eframe::App for App {
         crate::freeze::frame(self, &ctx);
         let whole = crate::crash::part("window", || self.ui_frame(ui, frame)).is_some();
         crate::crash::after_frame(self, &ctx, whole, viewport);
+        #[cfg(target_os = "macos")]
+        {
+            let system = self.native_titlebar() && !self.modes.bare();
+            crate::mac_window::frame(&ctx, frame, system, None);
+        }
         crate::npp::ui_end();
         #[cfg(not(target_arch = "wasm32"))]
         crate::bench::frame(self, ui.ctx());
@@ -4866,6 +4895,7 @@ impl eframe::App for App {
         crate::huge_view::kept::on_exit(self);
         crate::scripts::shutdown(self);
         crate::collab::exit(self);
+        crate::saved_workspaces::on_exit(self);
         crate::workspace_panels::on_exit(self);
         crate::window_place::on_exit(self);
         // View > Terminal: the shells come back at the next launch
@@ -4963,6 +4993,7 @@ impl App {
                 #[cfg(not(target_arch = "wasm32"))]
                 self.away.stay();
             } else {
+                crate::saved_workspaces::before_exit(self);
                 self.exit_after_close = true;
                 let ids: Vec<u64> = self
                     .tabs
@@ -5851,6 +5882,9 @@ impl App {
         crate::inline_find::prepare(self, index, doc_index, &mut extra_marks);
         let marked_lines = self.tabs[index].view.visible_lines;
         self.headings(ui.ctx(), index, doc_index);
+        let faded = settings.prefs.faded_text;
+        let faded = crate::faded_text::rule(self, ui.ctx(), index, doc_index, faded);
+        self.tabs[index].view.faded = faded;
         // enabled state of the context menu's commands, taken
         // before the document is borrowed for editing
         let plugin_entries = crate::nexplugins::context_menu(self);
@@ -6081,6 +6115,9 @@ impl App {
         #[cfg(not(target_arch = "wasm32"))]
         part("autosave", || crate::autosave::frame(self, &ctx));
         part("snippets", || crate::snippets::frame(self, &ctx));
+        part("saved_workspaces", || {
+            crate::saved_workspaces::frame(self, &ctx)
+        });
         part("file_finder", || crate::file_finder::frame(self, &ctx));
         part("notes", || crate::notes::frame(self, &ctx));
         #[cfg(not(target_arch = "wasm32"))]

@@ -1,9 +1,10 @@
 //! The caret keeps its time with Plugins > Power Mode Effects and Pixel Cats
-//! switched on: the frame of a key shows it at its new place, it blinks as
+//! switched on, or saved text in partial opacity: the frame of a key shows it at its new place, it blinks as
 //! it does without them, and the frame does not take longer.
 
 use super::driver::Ui;
 use super::Problems;
+use crate::editing_prefs::EDITING1;
 use crate::motion::{PRETEND_SYSTEM_OFF, SETTING};
 use crate::pixel_cats::Look;
 use egui::{pos2, vec2, Event, Key, Modifiers, Pos2, Shape};
@@ -11,8 +12,11 @@ use std::sync::atomic::Ordering;
 use std::time::{Duration, Instant};
 
 const STEP: f32 = 1.0 / 60.0;
+/// The one of [`WITH`] where saved text is faded.
+const FADED: &str = "saved text in partial opacity";
 /// What is switched on: Power Mode, and the cats.
-const WITH: [(&str, bool, Look); 5] = [
+const WITH: [(&str, bool, Look); 6] = [
+    (FADED, false, Look::Off),
     ("Power Mode", true, Look::Off),
     ("the chasers", false, Look::Chasers),
     ("the blossom scene", false, Look::Blossom),
@@ -33,7 +37,11 @@ fn open(blinks: bool) -> Ui {
     ui
 }
 
-fn switch(ui: &mut Ui, power: bool, cats: Look) {
+fn switch(ui: &mut Ui, name: &str, power: bool, cats: Look) {
+    let page = ui.app().dialogs.preference_page_mut(EDITING1);
+    // (Saved)
+    let item = if name.starts_with(FADED) { 2 } else { 0 };
+    page.selected.insert(crate::faded_text::LIST.into(), item);
     let s = &mut ui.app().settings;
     s.power = Default::default();
     s.power.on = power;
@@ -137,7 +145,7 @@ fn as_without_them() {
     super::isolated("caret_timing::as_without_them", || {
         let mut wrong = Problems::default();
         let mut ui = open(true);
-        switch(&mut ui, false, Look::Off);
+        switch(&mut ui, "", false, Look::Off);
         let plain = play(&mut ui);
         // what the others are compared with: each key moves the caret in its
         // own frame, where it is on, and it blinks after the last one
@@ -157,7 +165,7 @@ fn as_without_them() {
                 let name = format!("{name}, Windows' animations off: {system_off}");
                 drop(ui);
                 ui = open(true);
-                switch(&mut ui, power, cats);
+                switch(&mut ui, &name, power, cats);
                 let with = play(&mut ui);
                 let mut different = Vec::new();
                 for (n, ((key, a), (_, b))) in plain.iter().zip(&with).enumerate() {
@@ -194,10 +202,10 @@ fn no_slower() {
         // by turns, so that a busy computer slows all of them
         for _ in 0..4 {
             for (n, took) in times.iter_mut().enumerate() {
-                let (_, power, cats) = *n
+                let (name, power, cats) = *n
                     .checked_sub(1)
                     .map_or(&("", false, Look::Off), |n| &WITH[n]);
-                switch(&mut ui, power, cats);
+                switch(&mut ui, name, power, cats);
                 ui.settle();
                 for (_, event) in keys() {
                     ui.h.event(event);

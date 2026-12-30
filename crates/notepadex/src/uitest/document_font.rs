@@ -67,6 +67,14 @@ fn ready(ui: &mut Ui, font: &str) {
     });
 }
 
+/// Gives the open document a font of its own. False: there is none to give.
+pub fn choose_any(ui: &mut Ui) -> bool {
+    let Some(font) = a_font(ui) else { return false };
+    crate::doc_font::choose(ui.app(), 0, &font);
+    ready(ui, &font);
+    true
+}
+
 #[test]
 fn chosen_in_the_bar() {
     super::isolated("document_font::chosen_in_the_bar", || {

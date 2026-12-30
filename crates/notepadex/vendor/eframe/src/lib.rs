@@ -170,6 +170,10 @@ mod embedded_view;
 
 pub use embedded_view::EmbeddedViews;
 
+mod held_keys;
+
+pub use held_keys::HeldKeys;
+
 pub(crate) mod stopwatch;
 
 // ----------------------------------------------------------------------------

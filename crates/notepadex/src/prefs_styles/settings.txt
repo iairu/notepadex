@@ -5,7 +5,8 @@
 # The order here is the order in Zed's style; VS Code's sorts each group by id.
 # "setting" is section.name as in settings.json, with ! when the switch is the
 # other way round there. json: is a top-level key of settings.json, *name is
-# held by items.rs, >Page opens that page of Preferences. A VS Code id with !
+# held by items.rs, >Page opens that page of Preferences, menu:name runs that
+# command of the Settings menu (COMMANDS in items.rs). A VS Code id with !
 # is the other way round from Zed's switch, and may have a text of its own.
 # =value is the default of what config.xml does not hold; :a,b,c what a text
 # can be.
@@ -16,6 +17,8 @@ instances.mode|General/General Settings|On New Window|Window/New Window|window.o
 misc.system_tray|General/General Settings|System Tray|Window|window.minimizeToTray|When the window hides in the system tray.
 misc.mute_sounds|General/General Settings|Mute Sounds|Features/Accessibility Signals|accessibility.signals.mute|Whether to turn all sounds off.
 *command_line_tools|General/General Settings|Install Command Line Tools|Application/Other|application.commandLineTools|Whether the notepadex and nex commands are installed for the terminal.
+menu:applications_menu|General/General Settings|Add To Applications Menu|Application/Other|application.applicationsMenu|Puts NotepadEX into the applications menu of Linux as a .desktop file with its icon, for all users or only for you, and takes it out again.
+menu:setup|General/General Settings|Setup|Application/Other|application.setup|The choices of the first start: the hotkeys, the look of this window, and what NotepadEX draws with and how often.
 backup.remember_session|General/Workspace Restoration|Restore On Startup|Window/New Window|window.restoreWindows|Whether to open the files of the last session again on startup.
 backup.snapshot|General/Workspace Restoration|Restore Unsaved Buffers|Text Editor/Files|files.hotExit|Whether unsaved text is kept in snapshots and comes back after a restart, without being asked to save.
 backup.snapshot_seconds|General/Workspace Restoration|Snapshot Interval (seconds)|Text Editor/Files|files.hotExitInterval|How many seconds pass between two snapshots of what is not saved.
@@ -33,6 +36,16 @@ instances.restore_function_list|General/Workspace Restoration|Restore Function L
 instances.restore_plugin_panels|General/Workspace Restoration|Restore Plugin Panels|Workbench/Appearance|workbench.panels.restorePluginPanels|Whether the panels of plugins open again on startup.
 misc.session_extension|General/Workspace Restoration|Session File Extension|Text Editor/Files|files.sessionExtension|The extension of session files, which open as a session.
 misc.workspace_extension|General/Workspace Restoration|Workspace File Extension|Text Editor/Files|files.workspaceExtension|The extension of workspace files, which open in a Project Panel.
+menu:manage_profiles|General/Profiles|Manage Profiles|Application/Profiles|profiles.manage|The profiles, each with settings of its own: to switch, rename, copy and delete them.
+menu:new_profile|General/Profiles|New Profile|Application/Profiles|profiles.new|Makes a profile with settings of its own.
+menu:tie_profile|General/Profiles|Profile Of The Open Folder|Application/Profiles|profiles.useForOpenFolder|Whether the profile in use now is switched to when the folder that is open is opened again. The button turns it on or off.
+menu:export_profile|General/Profiles|Export Profile|Application/Profiles|profiles.export|Writes the profile in use to a file, for another computer or another person.
+menu:import_profile|General/Profiles|Import Profile|Application/Profiles|profiles.import|Adds a profile from such a file.
+menu:import_vscode|General/Profiles|Import From VS Code|Application/Profiles|profiles.importFromVSCode|Makes a new profile from the settings of the VS Code on this computer.
+menu:import_npp|General/Profiles|Import From Notepad++|Application/Profiles|profiles.importFromNotepadPlusPlus|Makes a new profile from the settings of the Notepad++ on this computer.
+menu:back_up|General/Backup And Restore|Back Up NotepadEX|Application/Backup|application.backup.create|Writes everything NotepadEX keeps, such as settings and unsaved text, into one file with a password.
+menu:automatic_backups|General/Backup And Restore|Automatic Backups|Application/Backup|application.backup.automatic|Whether such a backup is made by itself, how often and where.
+menu:restore_backup|General/Backup And Restore|Restore A Backup|Application/Backup|application.backup.restore|Brings back what is in such a backup.
 lock.when_away|General/Security|Lock When Away|Security/Lock|security.lock.whenAway|Whether to lock NotepadEX when nobody uses it. Needs a master password.|=true
 lock.minutes|General/Security|Lock Delay (minutes)|Security/Lock|security.lock.minutes|After how many minutes without a key or the mouse NotepadEX is locked.|=10
 view.hide_passwords|General/Security|Hide Passwords|Security/Passwords|security.hidePasswords|Whether passwords and keys are hidden on the screen, in the text and in panels.
@@ -40,12 +53,17 @@ misc.copied_passwords_not_in_history|General/Security|Keep Copied Passwords Out 
 misc.block_foreign_code|General/Security|Block Foreign Code|Security/Lock|security.blockForeignCode|Whether code that other programs try to load into NotepadEX is kept out. Windows only.
 >Backup|General/Security|Master Password And Backup Folder|Security/Lock|security.masterPassword|The master password, and where the snapshots of unsaved text are kept.
 >Cloud & Link|General/Scoped Settings|Settings Folder|Application/Settings Sync|settingsSync.folder|The folder the settings are kept in, such as one your cloud service synchronizes.
+menu:cloud_sync|General/Scoped Settings|Cloud Sync|Application/Settings Sync|settingsSync.cloudSync|The account your open documents and settings are synchronized with, and what of them.
+menu:synced_sessions|General/Scoped Settings|Synced Sessions|Application/Settings Sync|settingsSync.sessions|What is open on your other devices, to go on with it here.
 misc.auto_update|General/Auto Update|Auto Update|Application/Update|update.mode|When to look for a new version.
 date_time.reverse_order|General/Date And Time|Reverse Date And Time|Text Editor|editor.insertDateTime.reverseOrder|Whether Insert Date Time writes the date before the time.
 date_time.custom_format|General/Date And Time|Custom Format|Text Editor|editor.insertDateTime.format|What the customized Date Time command inserts, such as yyyy-MM-dd HH:mm:ss.
 
 dark_mode.mode|Appearance/Theme|Theme Mode|Workbench/Appearance|workbench.colorTheme|Whether to use the light or the dark theme, or follow the system.
 dark_mode.tone|Appearance/Theme|Dark Tone|Workbench/Appearance|workbench.darkTone|The tone of the dark theme. The colors below are those of the custom one.
+menu:style_configurator|Appearance/Theme|Style Configurator|Workbench/Appearance|workbench.colorTheme.customize|The theme of the editor, and the color and font of each style in each language.
+menu:import_themes|Appearance/Theme|Import Style Themes|Workbench/Appearance|workbench.colorTheme.import|Adds themes for the editor from Notepad++ theme files.
+menu:import_extensions|Appearance/Theme|Import Zed Extensions|Workbench/Appearance|workbench.extensions.import|Adds a Zed extension, such as a theme or a language, from its folder.
 dark_mode.background|Appearance/Custom Dark Tone|Background|Workbench/Appearance|workbench.colorCustomizations.background|The background of the window with the custom dark tone.
 dark_mode.hot_background|Appearance/Custom Dark Tone|Hovered Background|Workbench/Appearance|workbench.colorCustomizations.hotBackground|The background of what the mouse is over with the custom dark tone.
 dark_mode.softer_background|Appearance/Custom Dark Tone|Control Background|Workbench/Appearance|workbench.colorCustomizations.softerBackground|The background of buttons and fields with the custom dark tone.
@@ -109,6 +127,7 @@ editing.caret_width|Appearance/Cursor|Cursor Shape|Text Editor/Cursor|editor.cur
 !misc.disable_animations|Appearance/Cursor|Animations|Workbench/Appearance|workbench.reduceMotion|Whether menus, panels and notifications are animated.
 editing.current_line|Appearance/Highlighting|Current Line Highlight|Text Editor|editor.renderLineHighlight|How the line with the cursor stands out.
 editing.current_line_frame_width|Appearance/Highlighting|Current Line Frame Width|Text Editor|editor.renderLineHighlightWidth|The width of the frame around the current line, in pixels.
+editing.partial_opacity_text|Appearance/Highlighting|Saved or Committed Text in Partial Opacity|Text Editor|editor.partialOpacityText|Whether text that is committed to Git, or saved, is shown in partial opacity, so that new text stands out.
 highlighting.smart_highlighting|Appearance/Highlighting|Selection Highlight|Text Editor|editor.occurrencesHighlight|Whether to highlight the other places the selected word is at.
 highlighting.smart_highlighting_match_case|Appearance/Highlighting|Selection Highlight Matches Case|Text Editor|editor.occurrencesHighlightMatchCase|Whether the selection highlight tells capitals from small letters.
 highlighting.smart_highlighting_whole_word|Appearance/Highlighting|Selection Highlight Whole Words|Text Editor|editor.occurrencesHighlightWholeWord|Whether the selection highlight marks only whole words.
@@ -225,6 +244,7 @@ auto_completion.insert_with_tab|Languages & Tools/Completions|Accept With Tab|Te
 auto_completion.insert_with_enter|Languages & Tools/Completions|Accept With Enter|Text Editor/Suggestions|editor.acceptSuggestionOnEnter|Whether Enter inserts the suggestion.
 auto_completion.ignore_numbers|Languages & Tools/Completions|Ignore Numbers|Text Editor/Suggestions|editor.suggest.ignoreNumbers|Whether nothing is suggested while a number is typed.
 auto_completion.parameter_hints|Languages & Tools/Completions|Auto Signature Help|Text Editor/Suggestions|editor.parameterHints.enabled|Whether to show the parameters of a function while its call is typed.
+menu:snippets|Languages & Tools/Completions|Snippets|Text Editor/Suggestions|editor.snippets|The pieces of text that a short word or a shortcut inserts, for all languages or for one.
 highlighting.syntax_errors|Languages & Tools/Diagnostics|Syntax Errors|Text Editor|editor.syntaxErrors|Whether to underline incorrect syntax while typing.
 highlighting.deceptive_characters|Languages & Tools/Diagnostics|Deceptive Characters|Text Editor|editor.unicodeHighlight.enabled|Whether to mark invisible characters, characters that reverse the text, and letters that only look like Latin ones.
 highlighting.rainbow_brackets|Languages & Tools/Miscellaneous|Colorize Brackets|Text Editor|editor.bracketPairColorization.enabled|Whether brackets that belong together have their own color.
@@ -290,6 +310,7 @@ new_document.language|Search & Files/Files|Default Language|Text Editor/Files|fi
 new_document.first_line_as_tab_name|Search & Files/Files|Name New Files After First Line|Workbench/Editor Management|workbench.editor.untitled.labelFormat|Whether the first line of a new document is the name of its tab.
 default_directory.open_save|Search & Files/Files|Open And Save Folder|Text Editor/Files|files.dialog.folder|Which folder the Open and Save dialogs start in.
 default_directory.path|Search & Files/Files|Custom Open And Save Folder|Text Editor/Files|files.dialog.defaultPath|The folder those dialogs always start in when that is chosen.
+>Default Directory|Search & Files/Files|Choose The Folder|Text Editor/Files|files.dialog.choosePath|The page with a button that looks for that folder.
 default_directory.folder_drop_opens_files|Search & Files/Files|Dropped Folder Opens Its Files|Text Editor/Files|files.dropFolderOpensFiles|Whether dropping a folder opens the files in it, not Folder as Workspace.
 misc.detect_file_changes|Search & Files/Files|Detect File Changes|Text Editor/Files|files.watch|Which files are watched for changes other programs make.
 misc.update_silently|Search & Files/Files|Reload Without Asking|Text Editor/Files|files.reloadSilently|Whether a file another program changed is loaded again without a question.
@@ -351,6 +372,7 @@ misc.document_switcher|Window & Layout/Tab Switcher|Tab Switcher|Workbench/Edito
 misc.switcher_most_recent_first|Window & Layout/Tab Switcher|Most Recent First|Workbench/Editor Management|workbench.editor.openInMRU|Whether Ctrl+Tab goes to the document used last, not to the next tab.
 misc.peek_on_tab|Window & Layout/Tab Switcher|Preview On Hover|Workbench/Editor Management|workbench.hover.previewTab|Whether resting on a tab shows a small picture of its document.
 misc.peek_on_document_map|Window & Layout/Tab Switcher|Preview On The Document Map|Workbench/Editor Management|workbench.hover.previewDocumentMap|Whether that picture shows on the Document Map.
+menu:context_menu|Window & Layout/Context Menu|Edit Context Menu|Workbench/Appearance|workbench.contextMenu|Opens contextMenu.xml, which says what is in the menu of the right mouse button in the editor. A change shows after a restart.
 margins.distraction_free|Window & Layout/Layout|Centered Layout Padding|Workbench/Zen Mode|zenMode.centerLayoutWidth|How narrow the text is in Distraction Free Mode, from 3 for the narrowest to 9.
 margins.border_width|Window & Layout/Pane Modifiers|Border Size|Workbench/Appearance|workbench.editor.borderWidth|The gap around the editor, in pixels.
 !margins.no_edge|Window & Layout/Pane Modifiers|Edge Around The Editor|Workbench/Appearance|workbench.editor.border|Whether there is a line around the editor.

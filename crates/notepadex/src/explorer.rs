@@ -378,7 +378,7 @@ impl Explorer {
 
     /// Every root folder left the workspace: the next one starts without
     /// the filter and the name being typed of this one.
-    fn forget_all(&mut self, roots: &[PathBuf]) {
+    pub fn forget_all(&mut self, roots: &[PathBuf]) {
         for root in roots {
             self.forget_root(root);
         }
@@ -1000,8 +1000,7 @@ fn apply(app: &mut App, ctx: &egui::Context, act: Act) {
             app.panels.explorer.forget_root(&root);
         }
         Act::CloseWorkspace => {
-            app.panels.folders.clear();
-            app.panels.explorer.forget_all(&roots);
+            crate::saved_workspaces::run(app, ctx, crate::saved_workspaces::CMD_CLOSE)
         }
         Act::NewWindow(dir) => crate::multiwindow::open_folder(app, ctx, &dir),
         Act::Widen(root, to) => {
@@ -1116,6 +1115,10 @@ pub fn caption_menu(app: &mut App, ui: &mut Ui, bar: Rect) {
                 acts.push(Act::Command(cmd::IDM_FILE_OPENFOLDERASWORKSPACE));
                 ui.close();
             }
+            save_entry(ui, &mut acts);
+            if app.panels.folders.is_empty() && crate::saved_workspaces::can_close(app) {
+                close_entry(ui, &mut acts);
+            }
             widen_menu(ui, &app.panels.explorer, &app.panels.folders, &mut acts);
             if ui.button("Refresh Explorer").clicked() {
                 acts.push(Act::Refresh);
@@ -1164,6 +1167,14 @@ fn widen_menu(ui: &mut Ui, ex: &Explorer, roots: &[PathBuf], acts: &mut Vec<Act>
         close_entry(ui, acts);
     }
     undo_entry(ui, ex, roots, acts);
+}
+
+/// Save Workspace...: a name for what is open, with or without folders.
+fn save_entry(ui: &mut Ui, acts: &mut Vec<Act>) {
+    if ui.button("Save Workspace...").clicked() {
+        acts.push(Act::Command(crate::saved_workspaces::CMD_SAVE));
+        ui.close();
+    }
 }
 
 /// Close This Workspace: its folders leave the Explorer, the open files
@@ -1316,6 +1327,9 @@ impl App {
         );
         let title = match s {
             Section::Folders => match self.panels.folders.as_slice() {
+                _ if self.saved_workspaces.name().is_some() => {
+                    self.saved_workspaces.name().unwrap_or_default().to_string()
+                }
                 [] => "No Folder Opened".to_string(),
                 [one] => root_name(one),
                 _ => "Workspace".to_string(),
@@ -1430,7 +1444,11 @@ impl App {
             *c = !*c;
         }
         resp.scroll_context_menu(|ui| {
-            if s == Section::Folders && !self.panels.folders.is_empty() {
+            if s == Section::Folders {
+                save_entry(ui, acts);
+                if self.panels.folders.is_empty() && crate::saved_workspaces::can_close(self) {
+                    close_entry(ui, acts);
+                }
                 widen_menu(ui, &self.panels.explorer, &self.panels.folders, acts);
                 ui.separator();
             }

@@ -236,6 +236,11 @@ const PREFS: &[(&str, &str, &[Row])] = &[
                 crate::editing_prefs::SMOOTH_FONT,
                 Choice(crate::editing_prefs::SMOOTH_FONT_NAMES),
             ),
+            (
+                "partial_opacity_text",
+                crate::faded_text::LIST,
+                Choice(crate::faded_text::NAMES),
+            ),
             ("virtual_space", "IDC_CHECK_VIRTUALSPACE", Bool),
             ("fold_commands_toggle", "IDC_CHECK_FOLDINGTOGGLE", Bool),
             (
@@ -1529,6 +1534,9 @@ const NOT_HERE: &[&str] = &[
     // secrets
     "IDC_INTEG_GIST_TOKEN_EDIT",
     "IDC_INTEG_HOOK_URL_EDIT",
+    "IDC_INTEG_API_TOKEN_EDIT",
+    // kept with them
+    "IDC_INTEG_CHROME_PATH_EDIT",
     // other forms of rows above
     "IDC_COMBO_LOCALIZATION",
     "IDC_COMBO_DIALOG_FONT_NAME",

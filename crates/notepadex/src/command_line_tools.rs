@@ -7,19 +7,20 @@
 //! again, so it needs no administrator. The installer asks for the same with
 //! `notepadex.exe --command-line-tools on|off` (installer/NotepadEX.wxs).
 //!
-//! On macOS the commands are two scripts that this module writes to
-//! `/usr/local/bin` ([`mac`]).
+//! On macOS and Linux the commands are two scripts that this module writes
+//! to a folder on the `PATH` ([`scripts`]): `/usr/local/bin`, or on Linux
+//! `~/.local/bin` where the `PATH` has it, which needs no administrator. A
+//! Linux package puts the program on the `PATH` itself.
 //!
 //! The registry or that folder is the setting: nothing is kept in the
-//! settings files. On Linux the packages put the program on the `PATH`
-//! themselves.
+//! settings files.
 
 use crate::app::App;
 use crate::dialog::{DialogEvents, DialogState};
 use std::ffi::OsString;
 
-#[cfg(any(target_os = "macos", all(test, unix)))]
-mod mac;
+#[cfg(unix)]
+mod scripts;
 
 pub const SETTING: &str = "IDC_CHECK_COMMANDLINETOOLS";
 pub const STATUS: &str = "IDC_COMMANDLINETOOLS_STATIC";
@@ -29,7 +30,7 @@ pub const STATUS: &str = "IDC_COMMANDLINETOOLS_STATIC";
 // each system has only some of them
 #[allow(dead_code)]
 enum State {
-    /// Neither on Windows nor on macOS.
+    /// In the web app.
     NotHere,
     /// There is no `bin` folder beside the program, or on macOS no
     /// NotepadEX.app around it (a development build).
@@ -37,25 +38,32 @@ enum State {
     Off,
     /// On this user's `PATH`.
     On,
-    /// On the system's `PATH`, by hand: not this program's to change.
+    /// On the `PATH` by hand or from a package: not this program's to change.
     System,
-    /// macOS asks for an administrator.
+    /// The system asks for an administrator.
     Asking,
 }
 
 impl State {
     fn status(self) -> &'static str {
         match self {
-            State::NotHere => "Only in NotepadEX for Windows and macOS.",
+            State::NotHere => "Only in NotepadEX for Windows, macOS and Linux.",
             State::NoScripts => "This copy of NotepadEX comes without the commands.",
             State::Off | State::On if cfg!(target_os = "macos") => {
                 "For the Terminal, in /usr/local/bin. macOS may ask for an administrator."
             }
+            State::Off | State::On if cfg!(unix) => {
+                "For the terminal, in ~/.local/bin, or in /usr/local/bin as an administrator."
+            }
             State::Off | State::On => {
                 "For Command Prompt, PowerShell and WSL. Open a new terminal after a change."
             }
+            State::System if cfg!(unix) => "This copy of NotepadEX is on the PATH already.",
             State::System => "On the system PATH, for every user of this computer.",
-            State::Asking => "Waiting for macOS to ask for an administrator...",
+            State::Asking if cfg!(target_os = "macos") => {
+                "Waiting for macOS to ask for an administrator..."
+            }
+            State::Asking => "Waiting for the password of an administrator...",
         }
     }
 }
@@ -94,13 +102,18 @@ pub fn page_events(app: &mut App, ctx: &egui::Context, events: &DialogEvents) {
         return;
     }
     let on = app.dialogs.preference_page("MISC.").checked(SETTING);
+    // what a test writes to its own home is seen there
+    #[cfg(unix)]
+    let at_home = scripts::Places::here().at_home();
+    #[cfg(windows)]
+    let at_home = false;
     #[cfg(not(target_arch = "wasm32"))]
-    if crate::outside::kept_in("command line tools", if on { "on" } else { "off" }) {
+    if !at_home && crate::outside::kept_in("command line tools", if on { "on" } else { "off" }) {
         return;
     }
-    #[cfg(target_os = "macos")]
+    #[cfg(unix)]
     system::set_soon(on, ctx.clone());
-    #[cfg(not(target_os = "macos"))]
+    #[cfg(not(unix))]
     {
         let _ = ctx;
         if let Err(e) = system::set(on) {
@@ -109,9 +122,14 @@ pub fn page_events(app: &mut App, ctx: &egui::Context, events: &DialogEvents) {
     }
 }
 
-/// Every frame: says when macOS could not change the commands.
-#[cfg(target_os = "macos")]
-pub fn frame(app: &mut App) {
+/// Every frame: once the commands were changed, Preferences shows it at once,
+/// and why, when they could not be.
+#[cfg(unix)]
+pub fn frame(app: &mut App, ctx: &egui::Context) {
+    if system::take_done() {
+        app.prefs_style.refresh();
+        ctx.request_repaint();
+    }
     if let Some(e) = system::take_error() {
         failed(app, &e);
     }
@@ -162,37 +180,45 @@ fn changed(path: &str, folder: &str, on: bool) -> String {
     }
 }
 
-#[cfg(target_os = "macos")]
+#[cfg(unix)]
 mod system {
-    use super::{mac, State};
-    use std::path::Path;
+    use super::{scripts, State};
     use std::sync::atomic::{AtomicBool, Ordering};
     use std::sync::Mutex;
 
     static ASKING: AtomicBool = AtomicBool::new(false);
+    static DONE: AtomicBool = AtomicBool::new(false);
     static ERROR: Mutex<Option<String>> = Mutex::new(None);
 
     pub fn state() -> State {
         if ASKING.load(Ordering::Acquire) {
             return State::Asking;
         }
-        match mac::program() {
-            None => State::NoScripts,
-            Some(exe) if mac::installed(Path::new(mac::FOLDER), &exe.to_string_lossy()) => {
-                State::On
-            }
-            Some(_) => State::Off,
+        let Some(exe) = scripts::program() else {
+            return State::NoScripts;
+        };
+        let places = scripts::Places::here();
+        if places.installed(&exe.to_string_lossy()) {
+            State::On
+        } else if places.on_path(&exe) {
+            State::System
+        } else {
+            State::Off
         }
     }
 
     pub fn set(on: bool) -> Result<(), String> {
-        let exe = mac::program().ok_or("it does not run from NotepadEX.app")?;
+        let exe = scripts::program().ok_or(if cfg!(target_os = "macos") {
+            "it does not run from NotepadEX.app"
+        } else {
+            "the program's folder is unknown"
+        })?;
         let exe = exe.to_str().ok_or("the program's folder has an odd name")?;
-        mac::set(Path::new(mac::FOLDER), exe, on)
+        scripts::Places::here().set(exe, on)
     }
 
     /// [`set`] on a thread of its own: the window goes on drawing while
-    /// macOS asks for the password.
+    /// the system asks for the password.
     pub fn set_soon(on: bool, ctx: egui::Context) {
         if ASKING.swap(true, Ordering::AcqRel) {
             return;
@@ -202,8 +228,14 @@ mod system {
                 *ERROR.lock().unwrap_or_else(|e| e.into_inner()) = Some(e);
             }
             ASKING.store(false, Ordering::Release);
+            DONE.store(true, Ordering::Release);
             ctx.request_repaint();
         });
+    }
+
+    /// Whether [`set_soon`] has ended since the last call.
+    pub fn take_done() -> bool {
+        DONE.swap(false, Ordering::AcqRel)
     }
 
     pub fn take_error() -> Option<String> {
@@ -211,7 +243,7 @@ mod system {
     }
 }
 
-#[cfg(not(any(windows, target_os = "macos")))]
+#[cfg(not(any(windows, unix)))]
 mod system {
     use super::State;
 
@@ -220,7 +252,7 @@ mod system {
     }
 
     pub fn set(_on: bool) -> Result<(), String> {
-        Err("only on Windows and macOS".into())
+        Err("not in the web app".into())
     }
 }
 
@@ -407,15 +439,14 @@ mod tests {
         assert!(!contains("", BIN));
     }
 
-    #[cfg(not(any(windows, target_os = "macos")))]
+    #[cfg(all(unix, not(target_os = "macos")))]
     #[test]
-    fn the_setting_is_grey_where_it_does_nothing() {
+    fn the_setting_can_be_changed_on_linux() {
         let mut d = DialogState::default();
-        d.set_checked(SETTING, true);
         sync_page(&mut d);
         assert!(!d.checked(SETTING));
-        assert!(d.checked(&format!("{SETTING}#disabled")));
-        assert_eq!(d.text(STATUS), "Only in NotepadEX for Windows and macOS.");
+        assert!(!d.checked(&format!("{SETTING}#disabled")));
+        assert!(d.text(STATUS).contains("/usr/local/bin"));
     }
 
     #[test]

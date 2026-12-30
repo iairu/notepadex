@@ -40,6 +40,16 @@ description: Bookmark lines in NotepadEX, mark every match of a search, colour w
 <h2>Change history</h2>
 <p>The margin shows which lines you changed since the file was opened: orange for changes not saved yet, green for changes saved. <b>Search &gt; Change History</b> jumps to the next or previous change, or clears the history. The kind of marker is set in <b>Preferences &gt; Margins/Border/Edge &gt; Change History</b>. For changes against git, see <a href="/docs/code/git/">Git</a>.</p>
 
+<h2 id="partial-opacity">Fade what is committed or saved</h2>
+<p><b>Preferences &gt; Editing 1 &gt; Show saved or committed text in partial opacity</b> makes old text fainter, so that what you wrote since stands out:</p>
+<ul>
+<li><b>No (default)</b>: all text looks the same.</li>
+<li><b>Committed</b>: text that is as in the last Git commit is faint. What you added since is not, saved or unsaved.</li>
+<li><b>Saved</b>: text that is saved is faint. What you typed since the last save is not.</li>
+<li><b>Committed (Markdown only)</b> and <b>Saved (Markdown only)</b>: the same, but only in Markdown documents.</li>
+</ul>
+<p>It works within a line too: put a word into an old sentence, and only that word stands out. Text stays as usual where NotepadEX cannot tell: outside a Git repository, in a document that has no file yet, and with <b>Saved</b> in a document that came back with unsaved changes from the last session, until you save it. In <code>settings.json</code> it is <code>partial_opacity_text</code> in <code>editing</code>: <code>no</code>, <code>committed</code>, <code>saved</code>, <code>committed_markdown</code> or <code>saved_markdown</code>.</p>
+
 <h2>Hide lines</h2>
 <p><b>View &gt; Hide Lines</b> (<kbd>Alt+H</kbd>) hides the selected lines. Two arrows in the margin mark the place; click them to show the lines again.</p>
 

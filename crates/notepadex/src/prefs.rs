@@ -181,6 +181,8 @@ pub const COMPUTED: &[&str] = &[
     "IDC_EDIT_VIEWPANEL",
     // kept as "terminal.shell" in settings.json
     "IDC_COMBO_TERMINALSHELL",
+    // kept as "view.inline_blame" in settings.json
+    crate::editing_prefs::INLINE_BLAME,
     // kept as the file of the language (config.rs)
     "IDC_COMBO_LOCALIZATION",
     crate::mcp::COMPUTED[0],
@@ -497,8 +499,8 @@ pub struct State {
 /// Every frame: settings that live outside the program's own state, and
 /// what a newly opened large file turns off.
 pub fn frame(app: &mut App, ctx: &egui::Context) {
-    #[cfg(target_os = "macos")]
-    crate::command_line_tools::frame(app);
+    #[cfg(unix)]
+    crate::command_line_tools::frame(app, ctx);
     let misc = app.dialogs.preference_page("MISC.");
     nex_core::set_detect_encoding(misc.checked("IDC_CHECK_DETECTENCODING"));
     let link = app.dialogs.preference_page("Cloud & Link");

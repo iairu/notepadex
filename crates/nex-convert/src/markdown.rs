@@ -7,6 +7,7 @@
 
 use crate::{Document, Meta};
 use pulldown_cmark::{Event, LinkType, Options, Parser, Tag, TagEnd};
+use std::ops::Range;
 
 /// Tags that hide the rest of a document until they are closed.
 const SWALLOW: &[&str] = &[
@@ -54,13 +55,24 @@ fn safe_html(html: &str) -> String {
 pub const WIKI: &str = "nex-wiki:";
 
 pub fn read(text: &str) -> Document {
-    read_with(text, false)
+    read_with(text, false, None)
+}
+
+/// What a program makes of the events of a document, with where in the text
+/// they are, before it is read.
+pub type Change<'a> =
+    &'a dyn for<'e> Fn(Vec<(Event<'e>, Range<usize>)>) -> Vec<(Event<'e>, Range<usize>)>;
+
+/// Like [`read`], with what `change` makes of its events. The title of a
+/// callout (`> [!tip] Title`) ends with its line.
+pub fn read_events(text: &str, change: Change) -> Document {
+    read_with(text, false, Some(change))
 }
 
 /// Like [`read`], for a program that knows the other notes: `[[links]]` and
 /// `![[pictures]]` stay, with addresses that start with [`WIKI`].
 pub fn read_notes(text: &str) -> Document {
-    read_with(text, true)
+    read_with(text, true, None)
 }
 
 fn wiki_url(name: &str) -> String {
@@ -77,7 +89,7 @@ fn wiki_url(name: &str) -> String {
     url
 }
 
-fn read_with(text: &str, notes: bool) -> Document {
+fn read_with(text: &str, notes: bool, change: Option<Change>) -> Document {
     let options = Options::ENABLE_TABLES
         | Options::ENABLE_TASKLISTS
         | Options::ENABLE_STRIKETHROUGH
@@ -98,8 +110,16 @@ fn read_with(text: &str, notes: bool) -> Document {
     let mut events = Vec::new();
     // the first line of a quote: `[!tip] Title` ends with its line
     let mut quote: Option<String> = None;
-    for e in Parser::new_ext(&text, options) {
-        if notes {
+    let parser = Parser::new_ext(&text, options);
+    let read: Vec<Event> = match change {
+        Some(change) => {
+            let read = change(parser.into_offset_iter().collect());
+            read.into_iter().map(|e| e.0).collect()
+        }
+        None => parser.collect(),
+    };
+    for e in read {
+        if notes || change.is_some() {
             match (&e, &mut quote) {
                 (Event::Start(Tag::BlockQuote(None)), _) => quote = Some(String::new()),
                 (Event::Start(Tag::Paragraph), Some(_)) => {}

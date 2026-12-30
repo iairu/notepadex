@@ -557,6 +557,17 @@ pub fn lay_out(app: &mut App, stored: Option<&Stored>) {
     app.views.plan = Some(Plan { layout, views });
 }
 
+/// One view, with all the tabs. There are no clones.
+pub fn join_all(app: &mut App) {
+    app.views.plan = None;
+    app.views.layout = Layout::View(MAIN);
+    app.views.shown.clear();
+    app.views.focused = MAIN;
+    for t in app.tabs.iter_mut() {
+        t.split.view = MAIN;
+    }
+}
+
 /// The layout for the session, with the number of each view in it. `late` are
 /// the views (by their numbers in the session that was opened) of documents
 /// that are not there yet: they keep their places. No layout when there is

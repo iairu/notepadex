@@ -105,6 +105,15 @@ const NOTEPADEX_IDS: &str = concat!(
     "#define IDC_INTEG_DROPBOX_STATUS 27220\n",
     "#define IDC_INTEG_DROPBOX_BUTTON 27221\n",
     "#define IDC_INTEG_STATUS 27222\n",
+    "#define IDC_INTEG_API_GB_STATIC 27223\n",
+    "#define IDC_INTEG_API_TOKEN_STATIC 27224\n",
+    "#define IDC_INTEG_API_TOKEN_EDIT 27225\n",
+    "#define IDC_INTEG_API_NEWTOKEN_BUTTON 27226\n",
+    "#define IDC_INTEG_API_HINT_STATIC 27227\n",
+    "#define IDC_INTEG_CHROME_GB_STATIC 27228\n",
+    "#define IDC_INTEG_CHROME_STATIC 27229\n",
+    "#define IDC_INTEG_CHROME_PATH_EDIT 27230\n",
+    "#define IDC_INTEG_CHROME_BROWSE_BUTTON 27231\n",
     // Preferences > AI Agent (see agent/prefs_page.rs)
     "#define IDD_PREFERENCE_SUB_AGENT 27400\n",
     "#define IDC_AGENT_PROVIDER_GB_STATIC 27401\n",
@@ -249,6 +258,9 @@ const NOTEPADEX_IDS: &str = concat!(
     // Preferences > Editing 1 (see editing_prefs.rs)
     "#define IDC_SMOOTHFONT_STATIC 28716\n",
     "#define IDC_COMBO_SMOOTHFONT 28717\n",
+    // (see faded_text.rs)
+    "#define IDC_FADEDTEXT_STATIC 28718\n",
+    "#define IDC_COMBO_FADEDTEXT 28719\n",
     // Preferences > MCP Server (see mcp/mod.rs)
     "#define IDD_PREFERENCE_SUB_MCP 27000\n",
     "#define IDC_MCP_GB_STATIC 27001\n",
@@ -324,6 +336,8 @@ const NOTEPADEX_IDS: &str = concat!(
     "#define IDC_MASTERPASSWORD_STATIC 27317\n",
     // Editing 1 > Enable sticky scroll by default (see sticky.rs)
     "#define IDC_CHECK_STICKYSCROLLBYDEFAULT 27318\n",
+    // Editing 1 > Show who last changed the current line (see git.rs)
+    "#define IDC_CHECK_INLINEBLAME 27333\n",
     // Highlighting > Incorrect Syntax (see syntax_errors.rs)
     "#define IDC_SYNTAXERRORS_GB_STATIC 27304\n",
     "#define IDC_CHECK_SYNTAXERRORS 27305\n",
@@ -408,7 +422,7 @@ BEGIN
     PUSHBUTTON      "Add",IDC_AGENT_CLI_ADD_BUTTON,327,186,40,14
 END
 
-IDD_PREFERENCE_SUB_INTEGRATIONS DIALOGEX 115, 10, 460, 205
+IDD_PREFERENCE_SUB_INTEGRATIONS DIALOGEX 115, 10, 460, 280
 STYLE DS_SETFONT | DS_FIXEDSYS | DS_CONTROL | WS_CHILD
 FONT 8, "MS Shell Dlg", 0, 0, 0x1
 BEGIN
@@ -437,7 +451,18 @@ BEGIN
     LTEXT           "",IDC_INTEG_DROPBOX_STATUS,90,166,190,8
     PUSHBUTTON      "Cloud Sync...",IDC_INTEG_DROPBOX_BUTTON,285,163,75,14
 
-    LTEXT           "",IDC_INTEG_STATUS,74,186,297,18
+    GROUPBOX        "Extension Downloads (GitHub)",IDC_INTEG_API_GB_STATIC,74,185,297,38,BS_CENTER
+    LTEXT           "Token:",IDC_INTEG_API_TOKEN_STATIC,90,197,40,8
+    EDITTEXT        IDC_INTEG_API_TOKEN_EDIT,135,195,145,12,ES_AUTOHSCROLL | ES_PASSWORD
+    PUSHBUTTON      "Create Token...",IDC_INTEG_API_NEWTOKEN_BUTTON,285,194,75,14
+    LTEXT           "Optional. Without one, GitHub answers 60 requests an hour.",IDC_INTEG_API_HINT_STATIC,90,211,270,8
+
+    GROUPBOX        "Google Chrome",IDC_INTEG_CHROME_GB_STATIC,74,226,297,29,BS_CENTER
+    LTEXT           "Program:",IDC_INTEG_CHROME_STATIC,90,239,40,8
+    EDITTEXT        IDC_INTEG_CHROME_PATH_EDIT,135,237,145,12,ES_AUTOHSCROLL
+    PUSHBUTTON      "Browse...",IDC_INTEG_CHROME_BROWSE_BUTTON,285,236,75,14
+
+    LTEXT           "",IDC_INTEG_STATUS,74,259,297,18
 END
 
 IDD_PREFERENCE_SUB_KEYMAP DIALOGEX 115, 10, 460, 205
@@ -609,6 +634,9 @@ BEGIN
     CONTROL         "Enable sticky scroll by default for each document",IDC_CHECK_STICKYSCROLLBYDEFAULT,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,173,161,270,10
     LTEXT           "Smooth font:",IDC_SMOOTHFONT_STATIC,173,175,60,8
     COMBOBOX        IDC_COMBO_SMOOTHFONT,235,173,110,80,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+    LTEXT           "Show saved or committed text in partial opacity:",IDC_FADEDTEXT_STATIC,173,191,160,8
+    COMBOBOX        IDC_COMBO_FADEDTEXT,337,189,106,80,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+    CONTROL         "Show who last changed the current line (Git blame)",IDC_CHECK_INLINEBLAME,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,20,189,150,10
 END
 
 IDD_PREFERENCE_SUB_HIGHLIGHTING DIALOGEX 115, 10, 460, 205

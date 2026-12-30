@@ -225,6 +225,8 @@ pub struct Session {
     /// How the views share the editor area. None: one view, or a session
     /// that does not tell.
     pub layout: Option<Layout>,
+    /// The id of the saved workspace the window has open (File > Workspaces).
+    pub workspace: Option<String>,
 }
 
 fn lines(v: &Value) -> Vec<usize> {
@@ -367,6 +369,9 @@ impl Session {
         if let Some(layout) = &self.layout {
             v["layout"] = layout.to_value();
         }
+        if let Some(workspace) = &self.workspace {
+            v["workspace"] = json!(workspace);
+        }
         v.to_string()
     }
 
@@ -392,6 +397,10 @@ impl Session {
                     .collect()
             }),
             layout: Layout::from_value(&root["layout"]),
+            workspace: root["workspace"]
+                .as_str()
+                .filter(|s| is_valid_id(s))
+                .map(str::to_owned),
         })
     }
 
@@ -522,6 +531,7 @@ mod tests {
             ],
             byte_offsets: false,
             folders: Some(vec!["/tmp/project".into()]),
+            workspace: Some("0123456789abcdef".into()),
             layout: Some(Layout::Split {
                 stacked: true,
                 ratio: 0.3,

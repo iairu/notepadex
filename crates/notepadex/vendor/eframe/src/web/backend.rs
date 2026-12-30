@@ -26,6 +26,9 @@ pub(crate) struct WebInput {
     /// emit [`egui::Event::ModifiersChanged`] when it changes (see [`Self::set_modifiers`]).
     pub modifiers: egui::Modifiers,
 
+    /// NotepadEX: the keys that are held, by their `code`.
+    pub held_keys: crate::HeldKeys<String>,
+
     /// The raw input to `egui`.
     pub raw: egui::RawInput,
 }
@@ -63,6 +66,15 @@ impl WebInput {
         self.raw.focused = focused;
         self.raw.events.push(egui::Event::WindowFocused(focused));
         self.primary_touch = None;
+        self.held_keys.clear();
+    }
+
+    /// NotepadEX: adds the event of a key, which goes up under the name it
+    /// went down with.
+    pub fn push_key(&mut self, code: String, pressed: bool, event: egui::Event) {
+        let mut events = vec![event];
+        self.held_keys.settle(code, pressed, &mut events);
+        self.raw.events.append(&mut events);
     }
 
     /// Update the modifier state, emitting [`egui::Event::ModifiersChanged`] if it changed.

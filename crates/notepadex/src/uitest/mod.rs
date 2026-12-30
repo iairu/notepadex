@@ -38,6 +38,8 @@
 //! - `graph` looks at linked notes in the Graph View.
 //! - `graphics` chooses what the window is drawn with, and cannot choose what
 //!   failed.
+//! - `git_panel` opens the Git Panel for folders and files with and without a
+//!   repository, and turns inline blame off in Preferences.
 //! - `help` reads the Help Book in its window, its panel and its tab.
 //! - `idle_disk` lets the window draw while nothing it does by itself may ask
 //!   a disk or work for long.
@@ -150,11 +152,13 @@ mod drag_open;
 mod driver;
 mod encryption;
 mod extensions;
+mod faded_text;
 mod fields;
 mod find_files;
 mod folders;
 mod fonts;
 mod frame_rate;
+mod git_panel;
 mod graph;
 mod graphics;
 mod help;
@@ -164,9 +168,11 @@ mod huge_edits;
 mod icon_themes;
 #[cfg(all(target_os = "linux", target_env = "gnu"))]
 mod idle_disk;
+mod image_copy;
 mod inline_assist;
 mod inline_find;
 mod install_offer;
+mod integrations;
 mod interface_zoom;
 mod kanban;
 mod large;
@@ -211,6 +217,7 @@ mod resting;
 #[cfg(unix)]
 mod restricted;
 mod robot;
+mod saved_workspaces;
 mod saving;
 mod screen_reader;
 mod scrolling;

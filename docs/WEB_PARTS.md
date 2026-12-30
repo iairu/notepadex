@@ -15,7 +15,7 @@ Nothing in the Rust code has to know about this. There is no list of tools to ke
 
 In step 2 the pages are also closed, because a page that is being closed can't load a part any more, and that is when unsaved text is stored.
 
-Without Chrome, as on Vercel's build machine, the app stays in one piece and works as before. Set `CHROME_PATH` when Chrome isn't found. The production website takes the web app of the release, which GitHub Actions builds with Chrome.
+Without Chrome, as on Vercel's build machine, the app stays in one piece and works as before. Chrome is looked for on the `PATH` and where it is usually installed. The production website takes the web app of the release, which GitHub Actions builds with Chrome.
 
 ## Why it is safe
 

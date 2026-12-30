@@ -108,7 +108,7 @@ impl Settings {
 }
 
 /// Whether `path` is somewhere in `folder`, by their names.
-fn is_in(path: &Path, folder: &Path) -> bool {
+pub fn is_in(path: &Path, folder: &Path) -> bool {
     if cfg!(any(windows, target_os = "macos")) {
         let lower = |p: &Path| PathBuf::from(p.to_string_lossy().to_lowercase());
         return lower(path).starts_with(lower(folder));

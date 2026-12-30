@@ -112,6 +112,37 @@ fn opened(path: &Path) -> Ui {
     Ui::sized(true, &[path], vec2(1100.0, 760.0))
 }
 
+/// What Live Markdown Editing shows beyond CommonMark is printed too.
+#[test]
+fn markdown_with_callouts_and_highlights() {
+    isolated("printing::markdown_with_callouts_and_highlights", || {
+        let path = file("rich.md", include_str!("markdown_rich.md"));
+        let mut ui = opened(&path);
+        let job = job(&mut ui);
+        let (_, doc) = made(&ui, &job, order(Setup::default()), "markdown-rich");
+        let text = words(&doc);
+        let mut wrong = Vec::new();
+        for want in [
+            "Releasenotes",
+            "highlightedtext,withboldinit",
+            "#tag/part",
+            "anothernote",
+            "Goodtoknow",
+            "Atipwithoutatitle.",
+            "Whatisthis?",
+            "Becareful",
+            "Itbroke",
+            "Aquoteinacallout.",
+        ] {
+            if !text.contains(want) {
+                wrong.push(want);
+            }
+        }
+        wrong.extend(["==", "[!", "[["].iter().filter(|s| text.contains(**s)));
+        assert!(wrong.is_empty(), "{wrong:?} in {text}");
+    });
+}
+
 #[test]
 fn markdown_as_its_preview_and_as_its_source() {
     isolated(

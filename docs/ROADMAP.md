@@ -67,7 +67,9 @@ Principles:
 
 ### Beyond Notepad++ (done)
 
-- Custom title bar: logo on the left, window buttons on the right, edges that resize.
+- Custom title bar: logo on the left, window buttons on the right, edges that resize. On macOS
+  the system's own buttons are on the left and the logo is beside the command palette
+  (`crates/notepadex/src/mac_window.rs`).
 - Preferences > General > Menu: Auto-hide shows the menu bar, over the toolbar, while the
   pointer is at the top of the window; Focus on Alt press moves the keyboard to it. Keyboard
   Focus > Return to the editor when nothing is focused is checked by default.
@@ -116,6 +118,8 @@ Principles:
   nex commands. Both change the user's `PATH`; an update keeps what is set.
   On macOS the same setting puts them into `/usr/local/bin`; macOS asks for an
   administrator when that folder needs one.
+  On Linux it is for the AppImage and the .tar.gz: the commands go into `~/.local/bin`
+  when the `PATH` has it, or else into `/usr/local/bin`, with an administrator's password.
 - Preferences > Highlighting > Underline incorrect syntax while typing: what the
   tree-sitter grammar cannot make sense of, in most highlighted languages and those of
   extensions, with the reason as a tooltip and a mark on the scroll bar. Typing never
@@ -186,6 +190,9 @@ Principles:
   lists none of the others, wrapped or not. It shows 2,048 characters of a line, as Notepad++.
 - Recent folders: every folder opened as workspace is remembered (15 at most). File >
   Recent Folders and the palette's `~` mode open one again in place of the workspace.
+- Saved workspaces (`crates/notepadex/src/saved_workspaces.rs`): File > Workspaces gives the
+  open files, split views, panels and folders a name and brings them back; no folder is needed.
+  The open one is kept up to date. In `workspaces.json` of this computer's settings folder.
 - Daily notes, as in Obsidian and Logseq: File > Daily Notes > Today's Daily Note
   (`Ctrl+Alt+D`) opens the note named after today's date (`yyyy-MM-dd.md` in
   `Documents/NotepadEX/Daily notes`), made from the daily note template the first time;

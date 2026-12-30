@@ -140,6 +140,12 @@ impl State {
         self.found.as_ref().map_or(&[], |(_, list)| list)
     }
 
+    /// Something changed that the pages show: looks again on the next frame.
+    #[cfg_attr(not(unix), allow(dead_code))]
+    pub fn refresh(&mut self) {
+        self.synced = None;
+    }
+
     fn searching(&self) -> bool {
         !self.search.trim().is_empty()
     }
@@ -199,7 +205,12 @@ fn finds(i: &Item, words: &str) -> bool {
         i.key,
         i.old_name(),
     );
-    crate::prefs_window::super_matches(&text, words)
+    let finds = |text: &str| crate::prefs_window::super_matches(text, words);
+    // a page is found by what is only on it, too
+    finds(&text)
+        || items::only_on_page(i)
+            .iter()
+            .any(|label| finds(&format!("{text} {label}")))
 }
 
 /// Settings > Preferences in the look that was chosen. False: Notepad++'s

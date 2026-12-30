@@ -7,8 +7,8 @@
 //! was made: a week back, so that a release that turns out to be stolen or
 //! broken is mostly gone before it is pinned. Without ids everything is
 //! looked up; `github` stands for all downloads from GitHub, `other` for
-//! the rest. It needs npm, uv and gem, and a GITHUB_TOKEN helps. Check the
-//! servers after it (`--example check`).
+//! the rest. It needs npm, uv and gem, and gh that is signed in helps, as
+//! GitHub then answers more requests an hour. Check the servers after it (`--example check`).
 
 use nex_lsp::install::{glob, NODE, NODE_FILES};
 use nex_lsp::servers::{Download, Install, DEBUGGERS, PRETTIER, SERVERS};
@@ -17,8 +17,20 @@ use sha2::{Digest, Sha256};
 use std::io::Read;
 use std::path::Path;
 use std::process::Command;
+use std::sync::LazyLock;
 
 type Result<T> = std::result::Result<T, String>;
+
+/// What the GitHub command line tool is signed in with, if it is there.
+fn token() -> Option<&'static str> {
+    static TOKEN: LazyLock<Option<String>> = LazyLock::new(|| {
+        let mut gh = Command::new("gh");
+        let out = gh.args(["auth", "token"]).output().ok()?;
+        let token = String::from_utf8(out.stdout).ok()?.trim().to_string();
+        (out.status.success() && !token.is_empty()).then_some(token)
+    });
+    TOKEN.as_deref()
+}
 
 fn get(url: &str) -> Result<Vec<u8>> {
     let mut request = ureq::AgentBuilder::new()
@@ -27,7 +39,7 @@ fn get(url: &str) -> Result<Vec<u8>> {
         .build()
         .get(url);
     if url.starts_with("https://api.github.com/") {
-        if let Ok(t) = std::env::var("GITHUB_TOKEN") {
+        if let Some(t) = token() {
             request = request.set("Authorization", &format!("Bearer {t}"));
         }
     }
