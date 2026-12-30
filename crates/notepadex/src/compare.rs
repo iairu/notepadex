@@ -3615,7 +3615,7 @@ mod tests {
         // a strip, 3 lines, the change (1 went, 2 came), 3 lines, a strip
         let plan = &made.plan;
         assert_eq!(plan.strips, [(0, 0..12), (10, 20..31)]);
-        assert_eq!(plan.hunks, [4..7]);
+        assert_eq!(plan.hunks, std::slice::from_ref(&(4..7)));
         assert_eq!((plan.old.clone(), plan.total), (vec![(4, 15)], 11));
         let right = &made.sides[1];
         // the first strip is above, the other one under the last line seen,
