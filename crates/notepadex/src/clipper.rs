@@ -501,7 +501,7 @@ mod server {
         };
         let secs = crate::platform::clock_secs();
         let clipped = crate::notes::format_date("yyyy-MM-dd HH:mm", secs);
-        let fallback = format!(
+        let fallback = crate::said!(
             "Clipping {}",
             crate::notes::format_date("yyyy-MM-dd HHmmss", secs)
         );
@@ -834,7 +834,7 @@ fn receive(app: &mut App, ctx: &egui::Context) {
         if s.open_after {
             app.open_path(&path);
         }
-        app.notify(ctx, format!("Clipped \"{name}\""));
+        app.notify(ctx, crate::said!("Clipped \"{name}\""));
     }
 }
 
@@ -1002,7 +1002,7 @@ fn window(app: &mut App, ctx: &egui::Context) {
                     let dir = s.dir();
                     match std::fs::create_dir_all(&dir) {
                         Ok(()) => app.panels.add_folder(dir),
-                        Err(e) => app.notify(ctx, format!("Can't make \"{}\": {e}", dir.display())),
+                        Err(e) => app.notify(ctx, crate::said!("Can't make \"{}\": {e}", dir.display())),
                     }
                 }
             });

@@ -198,6 +198,8 @@ zbus = { path = "crates/notepadex/vendor/zbus" }
 # 0.38.1, which makes the window's drawing again when the graphics driver is
 # reset (its NOTEPADEX.md)
 eframe = { path = "crates/notepadex/vendor/eframe" }
+# 0.38.1 whose texts can be shown in another language (its NOTEPADEX.md)
+egui = { path = "crates/notepadex/vendor/egui" }
 # 0.38.1 that lets GDI and DirectWrite draw the letters (its NOTEPADEX.md)
 epaint = { path = "crates/nex-letters/vendor/epaint" }
 # 0.27.0 that shows tasks without a bullet (its NOTEPADEX.md)

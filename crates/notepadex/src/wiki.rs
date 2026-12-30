@@ -1456,7 +1456,7 @@ fn create(app: &mut App, ctx: &egui::Context, name: &str, from: Option<&Path>) -
         let tab = app.tab();
         tab.doc.set_caret(tab.doc.len_chars(), false);
         tab.view.reveal_caret = true;
-        app.notify(ctx, format!("New note \"{file}\""));
+        app.notify(ctx, crate::said!("New note \"{file}\""));
         return None;
     }
     let Some(path) = place else {
@@ -1486,13 +1486,13 @@ fn create(app: &mut App, ctx: &egui::Context, name: &str, from: Option<&Path>) -
     match made {
         Ok(()) => {
             rescan_soon(app);
-            app.notify(ctx, format!("Created \"{}\"", path.display()));
+            app.notify(ctx, crate::said!("Created \"{}\"", path.display()));
             Some(path)
         }
         Err(e) => {
             app.dialogs.message(
                 "Create note failed",
-                format!("Cannot create \"{}\".\n{e}", path.display()),
+                crate::said!("Cannot create \"{}\".\n{e}", path.display()),
             );
             None
         }
@@ -1544,7 +1544,7 @@ pub fn panel_ui(app: &mut App, ui: &mut Ui) {
                     ui.spacing_mut().item_spacing = vec2(4.0, 2.0);
                     let has_path = app.tab().doc.path.is_some();
                     ui.label(
-                        egui::RichText::new(format!(
+                        egui::RichText::new(crate::said!(
                             "Linked mentions ({})",
                             shown.backlinks.iter().map(|b| b.refs.len()).sum::<usize>()
                         ))
@@ -1601,7 +1601,7 @@ pub fn panel_ui(app: &mut App, ui: &mut Ui) {
                     ui.add_space(8.0);
                     ui.separator();
                     ui.label(
-                        egui::RichText::new(format!("Outgoing links ({})", shown.outgoing.len()))
+                        egui::RichText::new(crate::said!("Outgoing links ({})", shown.outgoing.len()))
                             .strong(),
                     );
                     if shown.outgoing.is_empty() {

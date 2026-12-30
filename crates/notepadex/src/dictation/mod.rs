@@ -599,7 +599,7 @@ fn listen(app: &mut App, ctx: &egui::Context) {
             Heard::Failed(e) => {
                 // threads that wait for each other end with it
                 app.dictation.session = None;
-                app.notify(ctx, format!("Dictation: {e}"));
+                app.notify(ctx, crate::said!("Dictation: {e}"));
                 app.dictation.error = Some(e);
                 open_settings(app, ctx);
             }
@@ -695,7 +695,7 @@ fn file(app: &mut App, ctx: &egui::Context) {
                 append(doc, f.writer.end());
                 break match language.as_str() {
                     "" => format!("No speech was found in {}", f.name),
-                    code => format!("Transcribed {} ({})", f.name, languages::name(code)),
+                    code => crate::said!("Transcribed {} ({})", f.name, languages::name(code)),
                 };
             }
             Ok(Filed::Failed(e)) => break format!("{} could not be transcribed: {e}", f.name),
@@ -717,7 +717,9 @@ fn download(app: &mut App, ctx: &egui::Context) {
     let result = match d.result.try_recv() {
         Ok(r) => r,
         Err(TryRecvError::Empty) => return,
-        Err(TryRecvError::Disconnected) => Err("the download stopped".into()),
+        Err(TryRecvError::Disconnected) => {
+            Err(crate::native_lang::ui("the download stopped").into_owned())
+        }
     };
     app.dictation.download = None;
     match result {
@@ -732,7 +734,7 @@ fn download(app: &mut App, ctx: &egui::Context) {
             app.notify(ctx, text);
         }
         Err(e) => {
-            app.notify(ctx, format!("Dictation: {e}"));
+            app.notify(ctx, crate::said!("Dictation: {e}"));
             app.dictation.error = Some(e);
         }
     }

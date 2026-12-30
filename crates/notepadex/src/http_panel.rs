@@ -458,7 +458,7 @@ fn top(app: &mut App, ui: &mut Ui, todo: &mut Option<Do>) {
             {
                 *todo = Some(Do::Disconnect(id));
             }
-            let said = format!("Connected to {url} · {}", http_client::messages(messages));
+            let said = crate::said!("Connected to {url} · {}", http_client::messages(messages));
             ui.add(egui::Label::new(said).truncate());
         } else if app.http.pending.iter().any(|p| p.open().is_none()) {
             if ui.button("Cancel").clicked() {
@@ -471,7 +471,9 @@ fn top(app: &mut App, ui: &mut Ui, todo: &mut Option<Do>) {
                 .iter()
                 .find(|p| p.open().is_none())
                 .map(|p| p.label.clone());
-            ui.add(egui::Label::new(format!("Sending {}", what.unwrap_or_default())).truncate());
+            ui.add(
+                egui::Label::new(crate::said!("Sending {}", what.unwrap_or_default())).truncate(),
+            );
         } else if ui
             .button("▶ Send")
             .on_hover_text("Send the request at the caret (Run > Run Cell or Selection does too)")
@@ -894,7 +896,7 @@ fn save(app: &mut App, ctx: &egui::Context, x: &Exchange) {
             return;
         };
         match nex_core::safe_write::write(&path, &bytes) {
-            Ok(()) => app.notify(ctx, format!("Saved to {}", path.display())),
+            Ok(()) => app.notify(ctx, crate::said!("Saved to {}", path.display())),
             Err(e) => app
                 .dialogs
                 .message(http_client::TITLE, format!("{}: {e}", path.display())),
@@ -903,7 +905,7 @@ fn save(app: &mut App, ctx: &egui::Context, x: &Exchange) {
     #[cfg(target_arch = "wasm32")]
     {
         crate::platform::download(&name, &bytes);
-        app.notify(ctx, format!("Downloaded {name}"));
+        app.notify(ctx, crate::said!("Downloaded {name}"));
     }
 }
 

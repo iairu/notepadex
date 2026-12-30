@@ -175,7 +175,7 @@ fn draw(
         painter.text(
             area.center(),
             egui::Align2::CENTER_CENTER,
-            format!("This diagram could not be read: {e}\nUse Open as Text to fix its XML."),
+            crate::said!("This diagram could not be read: {e}\nUse Open as Text to fix its XML."),
             FontId::proportional(14.0),
             t.dim_text,
         );
@@ -340,7 +340,7 @@ fn draw(
             clip.text(
                 area.center(),
                 egui::Align2::CENTER_CENTER,
-                tip,
+                crate::native_lang::ui(tip),
                 FontId::proportional(14.0),
                 if side.white {
                     Color32::GRAY
@@ -780,7 +780,7 @@ fn find_field(ui: &mut Ui, view: &mut View, id: egui::Id, t: &crate::theme::Them
     }
     if !empty {
         let c = if found == 0 { t.error } else { t.dim_text };
-        ui.colored_label(c, format!("{found} found"));
+        ui.colored_label(c, crate::said!("{found} found"));
     }
     if ui
         .small_button("✕")

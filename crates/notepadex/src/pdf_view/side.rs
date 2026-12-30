@@ -99,8 +99,8 @@ pub fn show(
         ui.selectable_value(side, Side::Contents, "Contents");
         let more = if v.scanned < v.page_count() { "+" } else { "" };
         let label = match count {
-            0 => "Comments".to_string(),
-            n => format!("Comments ({n}{more})"),
+            0 => crate::native_lang::ui("Comments").into_owned(),
+            n => crate::said!("Comments ({n}{more})"),
         };
         ui.selectable_value(side, Side::Comments, label);
         ui.selectable_value(side, Side::Thumbnails, "Thumbnails");
@@ -258,7 +258,7 @@ fn comments(ui: &mut Ui, v: &mut View, t: &Theme, tab_id: u64) -> Option<Picked>
                 if page != Some(n.page) {
                     page = Some(n.page);
                     ui.add_space(4.0);
-                    ui.weak(format!("Page {}", n.page + 1));
+                    ui.weak(crate::said!("Page {}", n.page + 1));
                 }
                 let width = ui.available_width();
                 let words = match n.text.trim() {

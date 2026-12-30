@@ -53,7 +53,10 @@ pub fn toggle(app: &mut App) {
 fn owner(app: &App) -> String {
     let s = app.collab.session.as_ref();
     let host = s.and_then(|s| s.people.values().find(|p| p.info.host));
-    host.map_or_else(|| "The other".into(), |p| p.info.name.clone())
+    host.map_or_else(
+        || crate::native_lang::ui("The other").into_owned(),
+        |p| p.info.name.clone(),
+    )
 }
 
 /// A terminal is shared by somebody else, changed, or is taken back.
@@ -121,7 +124,7 @@ pub fn ui(app: &mut App, ui: &mut Ui) {
         let title = if types {
             format!("{TITLE} - what you type runs on the computer of {who}")
         } else {
-            format!("{TITLE} - {who}: {} (only watching)", pane.session.title())
+            crate::said!("{TITLE} - {who}: {} (only watching)", pane.session.title())
         };
         hide = dock.caption(ui, DOCK_KEY, &title, place, &t).close;
         if std::mem::take(&mut theirs.focus) {
@@ -635,7 +638,7 @@ mod native {
                 ctx.request_repaint_after(Duration::from_secs(1));
                 format!("Stop Sharing ({name} types)")
             }
-            None => "Stop Sharing".into(),
+            None => crate::native_lang::ui("Stop Sharing").into_owned(),
         };
         app.terminal.shared = Some((shared.pane, label));
         if grid || caught_up {

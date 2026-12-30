@@ -2468,7 +2468,7 @@ impl App {
         painter.text(
             window.center(),
             egui::Align2::CENTER_CENTER,
-            "New window",
+            crate::native_lang::ui("New window"),
             FontId::proportional(14.0),
             t.text,
         );
@@ -2593,7 +2593,7 @@ impl App {
                         ui.set_min_width(crate::narrow::width(ui.ctx(), 300.0));
                         ui.heading("Save");
                         ui.add_space(8.0);
-                        ui.label(format!("Save file \"{name}\" ?"));
+                        ui.label(crate::said!("Save file \"{name}\" ?"));
                         ui.add_space(12.0);
                         answer = crate::a11y::answers(ui, &["Yes", "No", "Cancel"])
                             .map(|i| [SaveOrNot::Yes, SaveOrNot::No, SaveOrNot::Cancel][i]);
@@ -4330,7 +4330,7 @@ impl App {
                         ui.scope_id().with(("tab_close", tab.id)),
                         shown_sense(buttons_shown),
                     );
-                    crate::a11y::button(&x_resp, &format!("Close {}", tab.name()));
+                    crate::a11y::button(&x_resp, &crate::said!("Close {}", tab.name()));
                     if buttons_shown || x_resp.hovered() {
                         let x_color = if x_resp.hovered() {
                             roles().bad
@@ -4548,7 +4548,7 @@ impl App {
         let line = doc.line_of(doc.sel.caret);
         let col =
             crate::long_line::char_col(doc, line, doc.sel.caret - doc.line_start(line), tab_width);
-        let mut position = format!(
+        let mut position = crate::said!(
             "Ln : {}    Col : {}    Pos : {}",
             line + 1,
             col + 1,
@@ -4564,19 +4564,19 @@ impl App {
                 let widest = widths.iter().copied().max().unwrap_or(0);
                 let same = widths.iter().all(|w| *w == widest);
                 let op = if same { "=" } else { "->" };
-                format!("Sel : {}x{} {op} {}", sels.len(), widest, chars)
+                crate::said!("Sel : {}x{} {op} {}", sels.len(), widest, chars)
             } else {
                 let lines: usize = sels
                     .iter()
                     .filter(|s| !s.is_empty())
                     .map(|s| doc.line_of(s.end()) - doc.line_of(s.start()) + 1)
                     .sum();
-                format!("Sel {} : {} | {}", sels.len(), chars, lines)
+                crate::said!("Sel {} : {} | {}", sels.len(), chars, lines)
             };
-            position = format!("Ln : {}    Col : {}    {sel}", line + 1, col + 1);
+            position = crate::said!("Ln : {}    Col : {}    {sel}", line + 1, col + 1);
         } else if !doc.sel.is_empty() {
             let sel_lines = doc.line_of(doc.sel.end()) - doc.line_of(doc.sel.start()) + 1;
-            position = format!(
+            position = crate::said!(
                 "Ln : {}    Col : {}    Sel : {} | {}",
                 line + 1,
                 col + 1,
@@ -4595,7 +4595,7 @@ impl App {
             (doc.eol.display_name().to_string(), 120.0),
             (position, 260.0),
             (
-                format!(
+                crate::said!(
                     "length : {}    lines : {}",
                     doc.len_bytes(),
                     doc.len_lines()
@@ -4624,9 +4624,9 @@ impl App {
         }
         // a field is one line high: a message of several lines (a language
         // server's error) would be centred as a block and cut off
-        let first = one_line(&message.unwrap_or(language));
+        let first = crate::native_lang::ui(&one_line(&message.unwrap_or(language))).into_owned();
         for (text, _) in &mut fields {
-            *text = one_line(text);
+            *text = crate::native_lang::ui(&one_line(text)).into_owned();
         }
         let narrow = crate::platform::IS_WEB && ui.available_width() < 900.0;
         let fields = if narrow {
@@ -4701,7 +4701,7 @@ impl App {
                     );
                     let width = galley.size().x + 24.0;
                     let (rect, resp) = ui.allocate_exact_size(vec2(width, 18.0), Sense::click());
-                    crate::a11y::button(&resp, &format!("Profile: {}", p.name));
+                    crate::a11y::button(&resp, &crate::said!("Profile: {}", p.name));
                     if resp.hovered() {
                         ui.painter().rect_filled(rect, 2.0, self.theme.hot_bg);
                     }
@@ -4763,7 +4763,7 @@ impl App {
                 // a folder whose files may not start programs: a click asks
                 if let Some(text) = crate::trust::status_text(self) {
                     let galley = ui.painter().layout_no_wrap(
-                        text.to_string(),
+                        crate::native_lang::ui(text).into_owned(),
                         FontId::proportional(12.0),
                         self.theme.text,
                     );
@@ -4796,10 +4796,10 @@ impl App {
                         let font = FontId::proportional(12.0);
                         ui.painter().layout_no_wrap(t, font, self.theme.text)
                     };
-                    let mut galley = layout(text.clone());
+                    let mut galley = layout(crate::native_lang::ui(&text).into_owned());
                     // a narrow window: how many there are, not who
                     if galley.size().x + 60.0 > ui.available_width() {
-                        galley = layout(short);
+                        galley = layout(crate::native_lang::ui(&short).into_owned());
                     }
                     let width = galley.size().x + 12.0;
                     let (rect, resp) = ui.allocate_exact_size(vec2(width, 18.0), Sense::click());

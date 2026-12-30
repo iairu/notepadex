@@ -83,7 +83,7 @@ fn words(n: &Notice) -> (String, String) {
     let name = &n.name;
     match &n.what {
         What::Ended(why) => {
-            let mut text = format!("{name} was {why}.");
+            let mut text = crate::said!("{name} was {why}.");
             if n.kind == Kind::LanguageServer
                 && matches!(why, Ending::TooMuch { .. } | Ending::Scarce { .. })
             {
@@ -91,7 +91,7 @@ fn words(n: &Notice) -> (String, String) {
                     " It starts again by itself the first time. If this happens again within an hour, it stays stopped until you choose Language Server: Restart.",
                 );
             }
-            (format!("{name} was stopped"), text)
+            (crate::said!("{name} was stopped"), text)
         }
         What::Busy => (
             format!("{name} is very busy"),
@@ -239,20 +239,20 @@ fn table(ui: &mut egui::Ui, list: &[Usage], processors: f32, stop: &mut Option<(
                     let memory = u.memory.map_or("...".into(), nex_helpers::size);
                     ui.label(memory).on_hover_text(match u.processes {
                         1 => "1 process".to_string(),
-                        n => format!("{n} processes"),
+                        n => crate::said!("{n} processes"),
                     });
                     ui.label(format!("{:.0} %", 100.0 * u.cores / processors));
                 }
                 ui.horizontal(|ui| {
                     let button = ui.button("Stop");
-                    crate::a11y::rename(&button, &format!("Stop {}", u.name));
+                    crate::a11y::rename(&button, &crate::said!("Stop {}", u.name));
                     if button.clicked() {
                         *stop = Some((u.id, false));
                     }
                     // the others start again when they are needed
                     if u.kind == Kind::LanguageServer && u.folder.is_some() {
                         let button = ui.button("Restart");
-                        crate::a11y::rename(&button, &format!("Restart {}", u.name));
+                        crate::a11y::rename(&button, &crate::said!("Restart {}", u.name));
                         if button.clicked() {
                             *stop = Some((u.id, true));
                         }
@@ -270,7 +270,7 @@ fn choose_limit(ui: &mut egui::Ui, limit: &mut Limit) -> egui::Response {
             format!("Half of the memory ({})", nex_helpers::size(bytes))
         }
         Limit::Bytes(b) => nex_helpers::size(b),
-        Limit::Off => "No limit".into(),
+        Limit::Off => crate::native_lang::ui("No limit").into_owned(),
     };
     crate::narrow::combo(ui.ctx(), egui::ComboBox::from_id_salt("helper-limit"))
         .width(crate::narrow::field(ui.ctx(), 220.0))

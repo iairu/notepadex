@@ -86,7 +86,7 @@ pub(crate) fn one_line(text: &str, most: usize) -> String {
 
 fn size(bytes: usize) -> String {
     match bytes {
-        0..1024 => format!("{bytes} bytes"),
+        0..1024 => crate::said!("{bytes} bytes"),
         1024..1_048_576 => format!("{:.1} KB", bytes as f64 / 1024.0),
         _ => format!("{:.1} MB", bytes as f64 / 1_048_576.0),
     }
@@ -96,10 +96,10 @@ fn size(bytes: usize) -> String {
 fn what_happens(f: &FileChange) -> String {
     let (a, b) = (size(f.sizes.0), size(f.sizes.1));
     match f.kind {
-        FileKind::Added => format!("new, {b}"),
-        FileKind::Removed => format!("removed, {a}"),
+        FileKind::Added => crate::said!("new, {b}"),
+        FileKind::Removed => crate::said!("removed, {a}"),
         FileKind::Changed if a == b => format!("changed, {b}"),
-        FileKind::Changed => format!("changed, {a} to {b}"),
+        FileKind::Changed => crate::said!("changed, {a} to {b}"),
     }
 }
 
@@ -127,9 +127,9 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
     let (from, to) = (&review.changes.from, one_line(&review.changes.to, 40));
     let from = from.as_ref().map(|v| one_line(v, 40));
     let (title, button) = match (&review.step, &from) {
-        (Step::GoBack, _) => (format!("Go back to {name} v{to}?"), "Go Back"),
-        (_, Some(_)) => (format!("Update {name} to v{to}?"), "Update"),
-        (_, None) => (format!("Install {name} v{to}?"), "Install Anyway"),
+        (Step::GoBack, _) => (crate::said!("Go back to {name} v{to}?"), "Go Back"),
+        (_, Some(_)) => (crate::said!("Update {name} to v{to}?"), "Update"),
+        (_, None) => (crate::said!("Install {name} v{to}?"), "Install Anyway"),
     };
     let mut open = true;
     let mut go = false;
@@ -237,12 +237,12 @@ fn answer(app: &mut App, ctx: &egui::Context, review: Review) {
             if review.changes.from.is_some() {
                 format!("Updated {name} to v{to}.")
             } else {
-                format!("Installed {name} v{to}.")
+                crate::said!("Installed {name} v{to}.")
             },
         ),
         Step::GoBack => (
             crate::extensions::go_back(store, &id),
-            format!("{name} is v{to} again."),
+            crate::said!("{name} is v{to} again."),
         ),
     };
     match done {
@@ -263,9 +263,12 @@ pub fn previous(ui: &mut Ui, ext: &nex_ext::Extension, store: &nex_ext::Store) -
     if let Some(p) = store.previous.get(ext.id()).filter(|_| !ext.builtin) {
         ui.horizontal(|ui| {
             let version = one_line(&p.version, 40);
-            ui.label(RichText::new(format!("Before: v{version}")).small());
+            ui.label(RichText::new(crate::said!("Before: v{version}")).small());
             let b = ui.small_button("Go Back...");
-            crate::a11y::rename(&b, &format!("Go back to {} v{version}", ext.manifest.name));
+            crate::a11y::rename(
+                &b,
+                &crate::said!("Go back to {} v{version}", ext.manifest.name),
+            );
             back = b.clicked();
         });
     }
@@ -287,7 +290,7 @@ pub fn details(store: &nex_ext::Store, id: &str) -> Vec<(String, bool)> {
     });
     if let Some(secs) = receipt.installed {
         let date = crate::edit_ops::format_date_time("yyyy-MM-dd HH:mm", secs as i64);
-        from += &format!(" on {date} (UTC)");
+        from += &crate::said!(" on {date} (UTC)");
     }
     out.push((from, false));
     if let Some(sha) = &receipt.archive {
@@ -298,7 +301,7 @@ pub fn details(store: &nex_ext::Store, id: &str) -> Vec<(String, bool)> {
             (format!("{} files, none changed since", c.files), false)
         }
         Some(Ok(c)) => (
-            format!("Changed since: {}", one_line(&c.changed.join(", "), 400)),
+            crate::said!("Changed since: {}", one_line(&c.changed.join(", "), 400)),
             true,
         ),
         Some(Err(e)) => (e, true),

@@ -963,7 +963,7 @@ fn find_again(view: &mut View, forward: bool) -> Option<String> {
             view.reveal = true;
             None
         }
-        None => Some("Find: not found".into()),
+        None => Some(crate::native_lang::ui("Find: not found").into_owned()),
     }
 }
 
@@ -1077,7 +1077,7 @@ pub fn show(app: &mut App, ui: &mut Ui, index: usize) {
         bar.left(ui, |ui| {
             let sel = view.selection();
             let at = view.caret;
-            let mut info = format!("Offset 0x{at:X} ({at})");
+            let mut info = crate::said!("Offset 0x{at:X} ({at})");
             if !sel.is_empty() {
                 info.push_str(&format!("  ·  {} selected", sel.len()));
             } else if !crate::conceal::in_bytes(&view.bytes, at..at + 1).is_empty() {
@@ -1108,9 +1108,9 @@ pub fn show(app: &mut App, ui: &mut Ui, index: usize) {
             }
             ui.separator();
             let shown = if opts.binary {
-                "Binary".to_string()
+                crate::native_lang::ui("Binary").into_owned()
             } else {
-                format!("{}-Bit", opts.group * 8)
+                crate::said!("{}-Bit", opts.group * 8)
             };
             egui::ComboBox::from_id_salt(("hex_bits", tab_id))
                 .selected_text(shown)

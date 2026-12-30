@@ -115,7 +115,7 @@ pub fn save(app: &mut App, ctx: &egui::Context, look: &Look) {
             return;
         };
         match nex_core::safe_write::write(&path, &bytes) {
-            Ok(()) => app.notify(ctx, format!("Saved to {}", path.display())),
+            Ok(()) => app.notify(ctx, crate::said!("Saved to {}", path.display())),
             Err(e) => app
                 .dialogs
                 .message(super::GRAPH_TITLE, format!("{}: {e}", path.display())),
@@ -124,6 +124,6 @@ pub fn save(app: &mut App, ctx: &egui::Context, look: &Look) {
     #[cfg(target_arch = "wasm32")]
     {
         crate::platform::download(name, &bytes);
-        app.notify(ctx, format!("Downloaded {name}"));
+        app.notify(ctx, crate::said!("Downloaded {name}"));
     }
 }

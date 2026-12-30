@@ -1243,7 +1243,9 @@ fn draw(
         painter.text(
             area.center(),
             egui::Align2::CENTER_CENTER,
-            format!("This diagram could not be read: {e}\nUse Open as Text to look at the file."),
+            crate::said!(
+                "This diagram could not be read: {e}\nUse Open as Text to look at the file."
+            ),
             egui::FontId::proportional(14.0),
             tint.color([0x80, 0x80, 0x80, 255]),
         );
@@ -1274,7 +1276,7 @@ fn draw(
         } else {
             "Excalidraw drawing"
         };
-        let mut label = format!("{what}, {n} shapes, {} selected", view.selected.len());
+        let mut label = crate::said!("{what}, {n} shapes, {} selected", view.selected.len());
         if !words.is_empty() {
             label += &format!(": {}", words.join(", "));
         }
@@ -1449,7 +1451,7 @@ fn draw(
         clip.text(
             area.center(),
             egui::Align2::CENTER_CENTER,
-            tip,
+            crate::native_lang::ui(tip),
             egui::FontId::proportional(14.0),
             tint.color([0x80, 0x80, 0x80, 255]),
         );
@@ -2226,7 +2228,7 @@ fn find_field(ui: &mut Ui, view: &mut View, id: egui::Id, t: &Theme) {
     }
     if !needle.is_empty() {
         let c = if found == 0 { t.error } else { t.dim_text };
-        ui.colored_label(c, format!("{found} found"));
+        ui.colored_label(c, crate::said!("{found} found"));
     }
     if ui
         .small_button("✕")

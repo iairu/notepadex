@@ -1323,11 +1323,11 @@ impl App {
                 _ if self.saved_workspaces.name().is_some() => {
                     self.saved_workspaces.name().unwrap_or_default().to_string()
                 }
-                [] => "No Folder Opened".to_string(),
+                [] => crate::native_lang::ui("No Folder Opened").into_owned(),
                 [one] => root_name(one),
-                _ => "Workspace".to_string(),
+                _ => crate::native_lang::ui("Workspace").into_owned(),
             },
-            _ => s.name().to_string(),
+            _ => crate::native_lang::ui(s.name()).into_owned(),
         };
         // a long name ("app [Dev Container: ...]") ends before the buttons
         let buttons = match s {
@@ -1353,7 +1353,7 @@ impl App {
         if s == Section::OpenEditors {
             let dirty = self.tabs.iter().filter(|t| t.doc.is_dirty()).count();
             if dirty > 0 {
-                let text = format!("{dirty} unsaved");
+                let text = crate::said!("{dirty} unsaved");
                 let g = ui.painter().layout_no_wrap(
                     text,
                     FontId::proportional(10.5),
@@ -1490,7 +1490,7 @@ impl App {
                     let x =
                         Rect::from_center_size(r.left_center() + vec2(12.0, 0.0), vec2(16.0, 16.0));
                     let xr = ui.interact(x, Id::unique(("explorer_close", tab.id)), Sense::click());
-                    crate::a11y::button(&xr, &format!("Close {}", tab.name()));
+                    crate::a11y::button(&xr, &crate::said!("Close {}", tab.name()));
                     if xr.hovered() {
                         ui.painter().rect_filled(x, 3.0, t.hot_bg);
                     }
@@ -1719,7 +1719,7 @@ impl App {
             if let Some(e) = w.error(root) {
                 Some((format!("{server}: {e}"), true))
             } else if w.loading(root) {
-                Some((format!("Connecting to {server}..."), false))
+                Some((crate::said!("Connecting to {server}..."), false))
             } else {
                 None
             }
@@ -1920,7 +1920,10 @@ impl App {
                         FontId::proportional(13.0),
                         t.text,
                     );
-                    if resp.on_hover_text(format!("Line {}", s.line + 1)).clicked() {
+                    if resp
+                        .on_hover_text(crate::said!("Line {}", s.line + 1))
+                        .clicked()
+                    {
                         acts.push(Act::Goto(index, s.line));
                     }
                 }

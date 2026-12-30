@@ -573,7 +573,7 @@ impl App {
                 .file_name()
                 .map(|f| f.to_string_lossy().to_string())
                 .unwrap_or_default(),
-            None => "Workspace".to_string(),
+            None => crate::native_lang::ui("Workspace").into_owned(),
         };
         let title = if p.dirty { format!("{title} *") } else { title };
         let font = FontId::proportional(12.0);
@@ -917,7 +917,7 @@ impl App {
                     ui.painter().text(
                         egui::pos2(x + 4.0, head.center().y),
                         Align2::LEFT_CENTER,
-                        *h,
+                        crate::native_lang::ui(h),
                         font.clone(),
                         t.dim_text,
                     );

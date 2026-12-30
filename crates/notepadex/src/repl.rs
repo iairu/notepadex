@@ -742,11 +742,14 @@ fn look_of(run: &Run, dark: bool) -> Look {
         })
         .unwrap_or_default();
     let header = match run.state {
-        RunState::Queued => run_of("\u{25CB} Queued".into(), c.weak),
-        RunState::Running => run_of(format!("\u{25CF} Running{count}\u{2026}"), c.weak),
+        RunState::Queued => run_of(
+            crate::native_lang::ui("\u{25CB} Queued").into_owned(),
+            c.weak,
+        ),
+        RunState::Running => run_of(crate::said!("\u{25CF} Running{count}\u{2026}"), c.weak),
         RunState::Ok => run_of(format!("\u{2714}{count}{secs}"), c.ok),
         RunState::Error => run_of(format!("\u{2716}{count}{secs}"), c.error),
-        RunState::Stored => run_of(format!("Out{count}"), c.weak),
+        RunState::Stored => run_of(crate::said!("Out{count}"), c.weak),
     };
     let mut rows = vec![vec![header]];
     let mut spots = Vec::new();
@@ -804,7 +807,10 @@ fn look_of(run: &Run, dark: bool) -> Look {
         )];
     } else if text_rows > MAX_ROWS {
         cut = Some(rows.len());
-        rows.push(vec![run_of("\u{25B2} Show less".into(), c.link)]);
+        rows.push(vec![run_of(
+            crate::native_lang::ui("\u{25B2} Show less").into_owned(),
+            c.link,
+        )]);
     }
     if run.ask.is_some() {
         spots.push((Spot::Ask, rows.len()));
@@ -1648,7 +1654,7 @@ mod desktop {
         };
         app.notify(
             ctx,
-            format!(
+            crate::said!(
                 "Starting kernel: {}{}",
                 kernel.spec.display_name,
                 if restricted(&within) {
@@ -1875,7 +1881,7 @@ mod desktop {
                             s.ready = true;
                             let name = s.kernel.spec.display_name.clone();
                             let info = if info.is_empty() { name } else { info };
-                            app.notify(ctx, format!("Kernel ready: {info}"));
+                            app.notify(ctx, crate::said!("Kernel ready: {info}"));
                         }
                     }
                     Event::Busy(_) => {}
@@ -1992,7 +1998,9 @@ mod desktop {
                             "REPL",
                             format!(
                                 "{}\n\n{message}{hint}",
-                                name.unwrap_or_else(|| "The kernel".into())
+                                name.unwrap_or_else(
+                                    || crate::native_lang::ui("The kernel").into_owned()
+                                )
                             ),
                         );
                         break;

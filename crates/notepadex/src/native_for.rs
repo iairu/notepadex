@@ -196,7 +196,7 @@ pub fn of(folder: &str) -> Option<Native> {
 pub fn open(app: &mut App, ctx: &egui::Context, native: Native) {
     match native.command {
         Some(id) if !is_on(app, id) => app.run_command(ctx, id),
-        _ => app.notify(ctx, format!("Built in: {}", native.place)),
+        _ => app.notify(ctx, crate::said!("Built in: {}", native.place)),
     }
 }
 

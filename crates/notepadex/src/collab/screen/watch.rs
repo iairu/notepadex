@@ -110,7 +110,7 @@ pub fn event(app: &mut App, ctx: &egui::Context, place: Place, who: PersonId, on
             return;
         }
         close(app);
-        let name = name.unwrap_or("The other".into());
+        let name = name.unwrap_or(crate::native_lang::ui("The other").into_owned());
         app.notify(ctx, format!("{name} no longer shows a screen"));
     } else if let (true, Some(name)) = (on, name) {
         let window = match place {
@@ -235,7 +235,8 @@ pub fn window(app: &mut App, ctx: &egui::Context) {
     let scale = (room.x / real.x).min(room.y / real.y).min(1.0);
     let least = crate::narrow::size(ctx, Vec2::new(360.0, 260.0));
     let size = (real * scale + Vec2::new(0.0, 34.0)).max(least);
-    let mut spec = crate::os_window::Spec::new("watch-screen", format!("Screen of {name}"), size);
+    let mut spec =
+        crate::os_window::Spec::new("watch-screen", crate::said!("Screen of {name}"), size);
     spec.resizable = true;
     let (_, shown) = crate::os_window::show(ctx, spec, &mut open, frame, |ui| {
         crate::narrow::row(ui, |ui| {

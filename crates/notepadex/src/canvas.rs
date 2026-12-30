@@ -1856,7 +1856,11 @@ fn draw(app: &mut App, ui: &mut Ui, index: usize, view: &mut View, after: &mut V
                 after.push(After::Command(CMD_CANVAS_ZOOM_OUT));
             }
             if let Ok(b) = &view.board {
-                ui.weak(format!("{} nodes · {} links", b.nodes.len(), b.edges.len()));
+                ui.weak(crate::said!(
+                    "{} nodes · {} links",
+                    b.nodes.len(),
+                    b.edges.len()
+                ));
             }
         });
         bar.done(ui);
@@ -1866,7 +1870,7 @@ fn draw(app: &mut App, ui: &mut Ui, index: usize, view: &mut View, after: &mut V
         painter.text(
             area.center(),
             egui::Align2::CENTER_CENTER,
-            format!("This canvas could not be read: {e}\nUse Open as Text to fix its JSON."),
+            crate::said!("This canvas could not be read: {e}\nUse Open as Text to fix its JSON."),
             FontId::proportional(14.0),
             t.dim_text,
         );
@@ -2449,7 +2453,7 @@ fn draw(app: &mut App, ui: &mut Ui, index: usize, view: &mut View, after: &mut V
         clip.text(
             area.center(),
             egui::Align2::CENTER_CENTER,
-            "Double-click to add a card, or use the buttons above",
+            crate::native_lang::ui("Double-click to add a card, or use the buttons above"),
             FontId::proportional(14.0),
             t.dim_text,
         );

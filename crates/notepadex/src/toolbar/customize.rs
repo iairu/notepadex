@@ -199,7 +199,7 @@ fn commands(app: &App, bar: &Bar, search: &mut String, ui: &mut Ui, todo: &mut V
         }
         list.show(ui, |ui| {
             for (menu, all) in menus {
-                egui::CollapsingHeader::new(menu)
+                egui::CollapsingHeader::new(crate::native_lang::ui(menu))
                     .id_salt(("toolbar_menu", menu))
                     .show(ui, |ui| {
                         for o in all {
@@ -233,6 +233,7 @@ fn commands(app: &App, bar: &Bar, search: &mut String, ui: &mut Ui, todo: &mut V
 }
 
 fn command(app: &App, bar: &Bar, ui: &mut Ui, o: &Offer, shown: &str, todo: &mut Vec<Do>) {
+    let shown = &*crate::native_lang::ui(shown);
     let mut on = bar.is_on(&o.key);
     ui.push_id(&o.key, |ui| {
         ui.horizontal(|ui| {
@@ -309,7 +310,7 @@ fn buttons(app: &App, bar: &Bar, ui: &mut Ui, todo: &mut Vec<Do>) {
             Some((_, p, text)) => {
                 let hint = match face(app, bar, p, true) {
                     Face::Initials(t) => t,
-                    _ => "None".to_string(),
+                    _ => crate::native_lang::ui("None").into_owned(),
                 };
                 (text.clone(), hint)
             }
@@ -342,7 +343,7 @@ fn place(
     let (rect, resp) = ui.allocate_exact_size(size, Sense::click_and_drag());
     let gone = p.id.is_none() && p.item != Item::Separator;
     let name = if p.item == Item::Separator {
-        "Separator".to_string()
+        crate::native_lang::ui("Separator").into_owned()
     } else if gone {
         format!("{} (not available)", p.name)
     } else if p.hidden {
@@ -455,8 +456,8 @@ fn plugins(bar: &Bar, ui: &mut Ui, todo: &mut Vec<Do>) {
                 for (name, count) in all {
                     let mut on = !bar.layout.plugins_off.contains(name);
                     let text = match count {
-                        0 => name.to_string(),
-                        n => format!("{name} ({n})"),
+                        0 => crate::native_lang::name(name).into_owned(),
+                        n => format!("{} ({n})", crate::native_lang::name(name)),
                     };
                     let resp = ui
                         .add_enabled(count > 0 || !on, egui::Checkbox::new(&mut on, text))

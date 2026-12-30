@@ -227,7 +227,7 @@ pub fn picture(
     let playing = audio.is_playing(path);
     let resp = ui.interact(rect, id.with("film"), Sense::click());
     let name = path.file_name().unwrap_or_default().to_string_lossy();
-    crate::a11y::button(&resp, &format!("Video {name}"));
+    crate::a11y::button(&resp, &crate::said!("Video {name}"));
     if resp.hovered() {
         ctx.set_cursor_icon(egui::CursorIcon::PointingHand);
     }
@@ -256,7 +256,7 @@ pub fn picture(
     let font = FontId::proportional(12.5);
     let mut open = false;
     if let Some(e) = &screen.error {
-        let text = format!("No picture: {e}");
+        let text = crate::said!("No picture: {e}");
         let g = p.layout(text, font, white, (rect.width() - 24.0).max(40.0));
         let r = Rect::from_center_size(rect.center(), g.size() + vec2(16.0, 12.0));
         p.rect_filled(r, 4.0, Color32::from_black_alpha(200));

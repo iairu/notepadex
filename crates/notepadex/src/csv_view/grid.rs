@@ -343,7 +343,7 @@ impl Rows for Data<'_> {
             ""
         };
         match name {
-            "" => format!("Column {}", column_name(c)),
+            "" => crate::said!("Column {}", column_name(c)),
             n => n.to_string(),
         }
     }
@@ -1972,11 +1972,11 @@ fn summary(tv: &TableView, ui: &mut Ui, workbook: bool) {
     let cache = tv.cache.as_ref().expect("parsed");
     let rows = cache.records() - usize::from(tv.header && cache.records() > 0);
     let shown = cache.order.len();
-    let mut s = format!("{rows} rows × {} columns", cache.parsed.cols);
+    let mut s = crate::said!("{rows} rows × {} columns", cache.parsed.cols);
     match cache.delim {
         _ if workbook => {}
         '\t' => s.push_str(", separated by tabs"),
-        d => s.push_str(&format!(", separated by \"{d}\"")),
+        d => s.push_str(&crate::said!(", separated by \"{d}\"")),
     }
     if shown != rows {
         s.push_str(&format!(" · {shown} shown"));
@@ -2008,7 +2008,7 @@ fn stats_line(tv: &mut TableView, ui: &mut Ui, rect: Rect, t: &Theme) {
         let show = |v| formula::show_number(v, cache.parsed.comma());
         let text = match (filled, n) {
             (0 | 1, _) => String::new(),
-            (_, 0) => format!("Count: {filled}"),
+            (_, 0) => crate::said!("Count: {filled}"),
             _ => format!(
                 "Sum: {}   Average: {}   Min: {}   Max: {}   Count: {filled}",
                 show(sum),
@@ -2589,9 +2589,9 @@ fn cells(
             t.dim_text,
         );
         let label = if new {
-            "New Column".to_string()
+            crate::native_lang::ui("New Column").into_owned()
         } else {
-            format!("Column {name}")
+            crate::said!("Column {name}")
         };
         crate::a11y::button(&resp, &label);
         if let Some(at) = resp.interact_pointer_pos() {
@@ -2655,7 +2655,7 @@ fn cells(
             let resp = ui
                 .interact(seen, tv.id(("csv_filter", c)), Sense::click())
                 .on_hover_text("Show only some rows by the values of this column");
-            crate::a11y::button(&resp, &format!("Filter column {name}"));
+            crate::a11y::button(&resp, &crate::said!("Filter column {name}"));
             if resp.hovered() || on {
                 p.rect_filled(button, 2.0, t.soft_bg);
             }

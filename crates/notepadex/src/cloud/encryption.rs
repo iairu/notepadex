@@ -109,7 +109,7 @@ pub(super) fn pause(state: Encryption) -> Option<f64> {
 pub(super) fn status_line(state: Encryption) -> Option<(Icon, String)> {
     let files = |n: usize| match n {
         1 => "1 file".to_owned(),
-        n => format!("{n} files"),
+        n => crate::said!("{n} files"),
     };
     Some(match state {
         Encryption::Off | Encryption::On => return None,
@@ -315,7 +315,7 @@ pub(super) fn ui(ui: &mut egui::Ui, cloud: &mut Cloud) {
         let warn = ui.visuals().warn_fg_color;
         let files = match unencrypted {
             1 => "1 file".to_owned(),
-            n => format!("{n} files"),
+            n => crate::said!("{n} files"),
         };
         icons::line(
             ui,
@@ -384,7 +384,7 @@ fn old_files_ui(ui: &mut egui::Ui, status: &Status, provider: Provider) -> Optio
     }
     let files = match held.len() {
         1 => "1 file".to_owned(),
-        n => format!("{n} files"),
+        n => crate::said!("{n} files"),
     };
     icons::line(
         ui,
@@ -405,7 +405,7 @@ fn old_files_ui(ui: &mut egui::Ui, status: &Status, provider: Provider) -> Optio
         ui.add(egui::Label::new(format!("    \u{2022} {}: {}", file.name, what(file))).truncate());
     }
     if held.len() > SHOWN {
-        ui.label(format!("    and {} more", held.len() - SHOWN));
+        ui.label(crate::said!("    and {} more", held.len() - SHOWN));
     }
     ui.label(format!(
         "None of your devices recorded such a change. You may have restored or deleted files on \

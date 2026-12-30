@@ -66,7 +66,7 @@ fn check_kind(kind: Kind, text: &str) -> Result<(), String> {
     }
     match kind {
         Kind::UserJson => Ok(()),
-        _ if text.trim().is_empty() => Err("it is empty".into()),
+        _ if text.trim().is_empty() => Err(crate::native_lang::ui("it is empty").into_owned()),
         Kind::Xml => {
             let doc = roxmltree::Document::parse(text).map_err(|e| e.to_string())?;
             if doc.root_element().has_tag_name("NotepadPlus") {
@@ -87,8 +87,9 @@ fn check_kind(kind: Kind, text: &str) -> Result<(), String> {
 /// Whether `text` can be read back as the settings file `name`.
 pub fn check(name: &str, text: &str) -> io::Result<()> {
     match kind_of(name) {
-        Some(kind) => check_kind(kind, text)
-            .map_err(|e| io::Error::new(io::ErrorKind::InvalidData, format!("not written: {e}"))),
+        Some(kind) => check_kind(kind, text).map_err(|e| {
+            io::Error::new(io::ErrorKind::InvalidData, crate::said!("not written: {e}"))
+        }),
         None => Ok(()),
     }
 }
@@ -380,7 +381,7 @@ mod imp {
                     Err(_) => break self.newest(name, kind),
                 }
             };
-            let mut said = format!("{name} was damaged ({why}).\n");
+            let mut said = crate::said!("{name} was damaged ({why}).\n");
             match &copy {
                 Some((day, text)) => {
                     nex_core::safe_write::write(&path, text)?;

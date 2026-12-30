@@ -545,7 +545,7 @@ fn question(app: &mut App, ctx: &egui::Context) {
                     ui.add(egui::Label::new(format!("•  {w}")).wrap());
                 }
                 if what.len() > 6 {
-                    ui.label(format!("•  and {} more", what.len() - 6));
+                    ui.label(crate::said!("•  and {} more", what.len() - 6));
                 }
             }
             ui.add_space(8.0);

@@ -114,8 +114,8 @@ pub fn ensure_registered() {
 /// The line of ? > Debug Info.
 pub fn debug_info() -> String {
     match (script(), read(STATUS)) {
-        (None, _) => "not installed (portable)".into(),
-        (_, None) => "not registered yet".into(),
+        (None, _) => crate::native_lang::ui("not installed (portable)").into_owned(),
+        (_, None) => crate::native_lang::ui("not registered yet").into_owned(),
         (_, Some(status)) => status.split_whitespace().collect::<Vec<_>>().join(" "),
     }
 }

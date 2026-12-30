@@ -57,7 +57,7 @@ pub fn show(
     ui.painter().text(
         user.center(),
         Align2::CENTER_CENTER,
-        "User",
+        crate::native_lang::ui("User"),
         font(1.0),
         ui.visuals().strong_text_color(),
     );
@@ -272,7 +272,7 @@ fn row(
             vec2(18.0, 18.0),
         );
         let resp = ui.interact(b, ui.scope_id().with(("reset", n)), Sense::click());
-        crate::a11y::button(&resp, &format!("Reset {}", i.zed_title));
+        crate::a11y::button(&resp, &crate::said!("Reset {}", i.zed_title));
         undo_icon(ui, b, &resp);
         let resp = resp.on_hover_text("Reset to Default");
         if resp.clicked() {

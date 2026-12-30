@@ -232,7 +232,7 @@ impl Blocks {
                 let s = if out.total == 1 { "" } else { "s" };
                 // a note may be in several groups
                 let count = if shown < out.total {
-                    format!("{shown} of {} {what}s", out.total)
+                    crate::said!("{shown} of {} {what}s", out.total)
                 } else {
                     format!("{} {what}{s}", out.total)
                 };
@@ -272,7 +272,7 @@ impl Blocks {
                 ui.horizontal(|ui| {
                     if key.is_empty() {
                         let name = out.group.as_deref().unwrap_or("");
-                        ui.label(RichText::new(format!("No {name}")).strong().italics());
+                        ui.label(RichText::new(crate::said!("No {name}")).strong().italics());
                     } else {
                         self.value(ui, key, true);
                     }
@@ -343,7 +343,7 @@ impl Blocks {
                                     .truncate(),
                             );
                         });
-                        crate::a11y::rename(&resp, &format!("Sort by {name}"));
+                        crate::a11y::rename(&resp, &crate::said!("Sort by {name}"));
                         // up, down, then as the query has it
                         if resp.on_hover_text("Click to sort").clicked() {
                             look.sort = match look.sort {
@@ -633,7 +633,9 @@ fn error(ui: &mut Ui, error: &str, src: &str) {
         .corner_radius(3.0)
         .show(ui, |ui| {
             ui.set_width(ui.available_width());
-            ui.label(RichText::new(format!("Query: {error}")).color(ui.visuals().error_fg_color));
+            ui.label(
+                RichText::new(crate::said!("Query: {error}")).color(ui.visuals().error_fg_color),
+            );
             ui.label(RichText::new(src.trim_end()).monospace());
         });
 }

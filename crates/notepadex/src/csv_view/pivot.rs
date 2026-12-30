@@ -364,8 +364,8 @@ impl Pivot {
         if sums {
             for v in &self.values {
                 out.header.push(match self.values.len() {
-                    1 => "Total".into(),
-                    _ => format!("Total · {}", value_name(v)),
+                    1 => crate::native_lang::ui("Total").into_owned(),
+                    _ => crate::said!("Total · {}", value_name(v)),
                 });
             }
             out.total_cols = self.values.len();
@@ -408,7 +408,7 @@ impl Pivot {
         }
         if self.totals && rows.len() > 1 {
             let mut line = vec![(String::new(), None); out.names];
-            line[0].0 = "Total".into();
+            line[0].0 = crate::native_lang::ui("Total").into_owned();
             for c in cols.values() {
                 line.extend(cells(Some(&of_cols[*c])));
             }
@@ -466,7 +466,7 @@ impl Pivot {
                                         }
                                     });
                             }
-                            if remove(ui, &format!("Remove {} from {what}", name(f.col))) {
+                            if remove(ui, &crate::said!("Remove {} from {what}", name(f.col))) {
                                 gone = Some(i);
                             }
                             ui.add_space(6.0);
@@ -474,7 +474,7 @@ impl Pivot {
                         if let Some(i) = gone {
                             list.remove(i);
                         }
-                        add_menu(ui, &format!("Add to {what}"), &names, |col| {
+                        add_menu(ui, &crate::said!("Add to {what}"), &names, |col| {
                             list.push(Field { col, by: By::Value });
                         });
                     });

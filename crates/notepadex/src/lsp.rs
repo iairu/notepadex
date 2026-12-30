@@ -289,7 +289,7 @@ pub fn status_text(app: &App) -> String {
     let built = crate::build_errors::any(app);
     #[cfg(target_arch = "wasm32")]
     let built = false;
-    let mut text = language.long_name.to_string();
+    let mut text = crate::native_lang::ui(language.long_name).into_owned();
     if let Some(s) = &server {
         text.push_str(&format!("    {s}"));
     }
@@ -444,7 +444,7 @@ fn describe(state: &ServerState, progress: &HashMap<String, String>) -> Option<S
             "{server} is not installed: Ctrl+Shift+P, \"Install for This Language\""
         )),
         ServerState::Missing { hint, .. } => format!("No language server: {hint}"),
-        ServerState::Failed { server, error } => format!(
+        ServerState::Failed { server, error } => crate::said!(
             "{server} failed: {error}{}",
             crate::fence::hint(nex_fence::Kind::Server, server)
         ),
@@ -598,7 +598,7 @@ fn read_config(path: Option<&PathBuf>) -> (Config, Option<String>) {
     let text = path.and_then(|p| crate::notes::read_text(p));
     match text.map(|t| Config::parse(&t)) {
         Some(Ok(c)) => (c, None),
-        Some(Err(e)) => (Config::default(), Some(format!("lsp.json: {e}"))),
+        Some(Err(e)) => (Config::default(), Some(crate::said!("lsp.json: {e}"))),
         None => (Config::default(), None),
     }
 }
@@ -607,7 +607,7 @@ fn read_config(path: Option<&PathBuf>) -> (Config, Option<String>) {
 fn read_config(path: Option<&PathBuf>) -> (Config, Option<String>) {
     let (mut config, error) = match path.map(|p| Config::load(p)) {
         Some(Ok(c)) => (c, None),
-        Some(Err(e)) => (Config::default(), Some(format!("lsp.json: {e}"))),
+        Some(Err(e)) => (Config::default(), Some(crate::said!("lsp.json: {e}"))),
         None => (Config::default(), None),
     };
     config.install_dir = config_dir().map(|d| d.join("lsp-servers"));
@@ -1120,7 +1120,7 @@ fn apply_event(app: &mut App, ctx: &egui::Context, e: Event) {
             Ok(()) => {
                 native(app, ctx).install_asked = false;
                 crate::lsp_features::drop_offer(app, ctx, &server);
-                app.notify(ctx, format!("{server} installed"));
+                app.notify(ctx, crate::said!("{server} installed"));
             }
             Err(e) if std::mem::take(&mut native(app, ctx).install_asked) => app.dialogs.message(
                 "Language server",

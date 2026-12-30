@@ -63,14 +63,14 @@ fn cell_id(tv: &TableView, r: usize, c: usize) -> NodeId {
 /// What the column is called, for its cells.
 fn header(tv: &TableView, cache: &Cache, c: usize) -> String {
     let name = if c >= cache.parsed.cols {
-        return "New Column".to_string();
+        return crate::native_lang::ui("New Column").into_owned();
     } else if tv.header && cache.records() > 0 {
         cache.shown(0, c).trim()
     } else {
         ""
     };
     match name {
-        "" => format!("Column {}", column_name(c)),
+        "" => crate::said!("Column {}", column_name(c)),
         n => n.chars().take(CHARS).collect(),
     }
 }
@@ -86,18 +86,18 @@ fn cell_node(tv: &TableView, cache: &Cache, r: usize, c: usize) -> Node {
         Role::GridCell
     });
     if text.trim().is_empty() {
-        node.set_label("blank");
+        node.set_label(crate::native_lang::ui("blank"));
     } else {
         node.set_label(text.chars().take(CHARS).collect::<String>());
     }
     let name = formula::cell_name(record, c);
     let mut about = if heads {
-        format!("header, {name}")
+        crate::said!("header, {name}")
     } else {
         format!("{}, {name}", header(tv, cache, c))
     };
     if r >= cache.rows() {
-        about.push_str(", new row");
+        about.push_str(&crate::native_lang::ui(", new row"));
     }
     if let Some(error) = cache.result(record, c).and_then(|s| s.error) {
         about.push_str(&format!(", {error}"));
@@ -105,7 +105,11 @@ fn cell_node(tv: &TableView, cache: &Cache, r: usize, c: usize) -> Node {
     if (r, c) == tv.sel.caret && tv.sel.anchor != tv.sel.caret {
         let (r0, c0, r1, c1) = tv.sel.bounds();
         let name = |r, c| formula::cell_name(cache.record(r), c);
-        about.push_str(&format!(", {} to {} selected", name(r0, c0), name(r1, c1)));
+        about.push_str(&crate::said!(
+            ", {} to {} selected",
+            name(r0, c0),
+            name(r1, c1)
+        ));
     }
     node.set_description(about);
     node.set_row_index(r);
@@ -145,9 +149,9 @@ pub(super) fn describe(
         row.set_row_index(r);
         let mut head = Node::new(Role::RowHeader);
         head.set_label(if r < cache.rows() {
-            format!("Row {}", cache.record(r) + 1)
+            crate::said!("Row {}", cache.record(r) + 1)
         } else {
-            "New Row".to_string()
+            crate::native_lang::ui("New Row").into_owned()
         });
         head.set_row_index(r);
         if let Some(seen) = number(r) {

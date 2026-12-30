@@ -596,7 +596,7 @@ pub fn run(app: &mut App, ctx: &egui::Context, id: i32) {
 /// Open Daily Notes / Templates Folder: the folder in Folder as Workspace.
 fn show_folder(app: &mut App, ctx: &egui::Context, dir: &Path) {
     if let Err(e) = std::fs::create_dir_all(dir) {
-        app.notify(ctx, format!("Can't make \"{}\": {e}", dir.display()));
+        app.notify(ctx, crate::said!("Can't make \"{}\": {e}", dir.display()));
         return;
     }
     app.panels.add_folder(dir.to_path_buf());
@@ -717,7 +717,7 @@ pub fn open_daily(app: &mut App, ctx: &egui::Context, days: i64) {
         }
     };
     if !open_note(app, &path, move |app| place_caret(app, cursor)) {
-        app.notify(ctx, format!("Can't open \"{}\"", path.display()));
+        app.notify(ctx, crate::said!("Can't open \"{}\"", path.display()));
     }
 }
 
@@ -741,7 +741,7 @@ pub fn new_from_template(app: &mut App, ctx: &egui::Context, template: &Path) {
     // (the examples may be on their way to the disk)
     crate::later::finish(crate::later::COMMAND);
     let Some(text) = store::read(template) else {
-        app.notify(ctx, format!("Can't read \"{}\"", template.display()));
+        app.notify(ctx, crate::said!("Can't read \"{}\"", template.display()));
         return;
     };
     app.new_document();

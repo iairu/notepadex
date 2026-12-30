@@ -407,7 +407,7 @@ fn poll(app: &mut App, ctx: &egui::Context) {
                 state.output_title = title;
                 state.output = match result {
                     Ok(t) => t,
-                    Err(e) => format!("Error: {e}"),
+                    Err(e) => crate::said!("Error: {e}"),
                 };
             }
         }
@@ -491,7 +491,7 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
                             ui.label("starting…");
                         }
                         Phase::Running(r) => {
-                            ui.label(RichText::new(format!("running {}", r.name)).small());
+                            ui.label(RichText::new(crate::said!("running {}", r.name)).small());
                             if ui.button("Stop").clicked() {
                                 stop_id = Some(s.id.clone());
                             }
@@ -557,17 +557,17 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
                 ui.selectable_value(
                     &mut state.kind,
                     Kind::Tools,
-                    format!("Tools ({})", tools.len()),
+                    crate::said!("Tools ({})", tools.len()),
                 );
                 ui.selectable_value(
                     &mut state.kind,
                     Kind::Prompts,
-                    format!("Prompts ({})", prompts.len()),
+                    crate::said!("Prompts ({})", prompts.len()),
                 );
                 ui.selectable_value(
                     &mut state.kind,
                     Kind::Resources,
-                    format!("Resources ({})", resources.len()),
+                    crate::said!("Resources ({})", resources.len()),
                 );
             });
             let list = match state.kind {

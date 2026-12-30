@@ -46,6 +46,7 @@
 //! - `idle_disk` lets the window draw while nothing it does by itself may ask
 //!   a disk or work for long.
 //! - `install_offer` answers whether to install a language server.
+//! - `languages` looks for English texts that have a translation.
 //! - `leaks` does things again and again, and looks at what is left behind.
 //! - `live_markdown` types, formats and clicks in a note shown rendered.
 //! - `long_lines` compares a very long line with a shorter one.
@@ -190,6 +191,7 @@ mod install_offer;
 mod integrations;
 mod interface_zoom;
 mod kanban;
+mod languages;
 mod large;
 #[cfg(all(target_os = "linux", target_env = "gnu"))]
 mod leaks;

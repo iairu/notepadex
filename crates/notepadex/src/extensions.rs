@@ -539,8 +539,10 @@ pub fn install_dev(app: &mut App, _ctx: &egui::Context) {
                 .store
                 .get(&id)
                 .map_or(id.clone(), |e| e.manifest.name.clone());
-            app.extensions
-                .set_message(format!("Installed {name} from {}", dir.display()), false);
+            app.extensions.set_message(
+                crate::said!("Installed {name} from {}", dir.display()),
+                false,
+            );
             app.extensions.window_open = true;
         }
         Err(e) => app.dialogs.message("Install Dev Extension", e),
@@ -585,7 +587,7 @@ pub fn install_dev(app: &mut App, ctx: &egui::Context) {
                 match done {
                     Ok(id) => {
                         let name = store.get(&id).map_or(id, |e| e.manifest.name.clone());
-                        let text = format!("Installed {name} from {}", root.display());
+                        let text = crate::said!("Installed {name} from {}", root.display());
                         app.extensions.set_message(text, false);
                         app.extensions.window_open = true;
                     }
@@ -642,16 +644,19 @@ fn start(
 fn search(ext: &mut Extensions, ctx: &egui::Context) {
     let filter = ext.search.clone();
     let provides = ext.filter;
-    start(ext, ctx, "Searching...".into(), move || {
-        Done::Search(nex_ext::registry::search(&filter, provides))
-    });
+    start(
+        ext,
+        ctx,
+        crate::native_lang::ui("Searching...").into_owned(),
+        move || Done::Search(nex_ext::registry::search(&filter, provides)),
+    );
 }
 
 #[cfg(all(not(target_arch = "wasm32"), feature = "registry"))]
 fn install(ext: &mut Extensions, ctx: &egui::Context, wanted: Vec<(String, String)>) {
     let root = ext.store.root.clone();
     let names: Vec<&str> = wanted.iter().map(|(_, name)| name.as_str()).collect();
-    let busy = format!("Downloading {}...", names.join(", "));
+    let busy = crate::said!("Downloading {}...", names.join(", "));
     start(ext, ctx, busy, move || {
         let mut store = Store::open(root);
         let mut arrived = Arrived::default();
@@ -696,7 +701,7 @@ fn get(url: &str, done: impl FnOnce(Result<Vec<u8>, String>) + 'static) {
         done(match status {
             200..=299 => Ok(body),
             0 => Err(reason),
-            code => Err(format!("it answered {code} {reason}")),
+            code => Err(crate::said!("it answered {code} {reason}")),
         })
     };
     crate::platform::http_send("GET", url, "[]", None, true, 120_000.0, answered);
@@ -722,7 +727,7 @@ fn search(ext: &mut Extensions, ctx: &egui::Context) {
         wake.request_repaint();
     });
     ext.job = Some(rx);
-    ext.busy = Some("Searching...".into());
+    ext.busy = Some(crate::native_lang::ui("Searching...").into_owned());
     ext.message = None;
 }
 
@@ -733,7 +738,7 @@ fn install(ext: &mut Extensions, ctx: &egui::Context, wanted: Vec<(String, Strin
     use std::cell::RefCell;
     use std::rc::Rc;
     let names: Vec<&str> = wanted.iter().map(|(_, n)| n.as_str()).collect();
-    ext.busy = Some(format!("Downloading {}...", names.join(", ")));
+    ext.busy = Some(crate::said!("Downloading {}...", names.join(", ")));
     let (tx, rx) = std::sync::mpsc::channel();
     let arrived = Rc::new(RefCell::new(Vec::new()));
     let count = wanted.len();
@@ -881,7 +886,7 @@ fn take_arrived(ext: &mut Extensions, arrived: Arrived) {
     ext.store.reload();
     let mut said = Vec::new();
     if !arrived.installed.is_empty() {
-        said.push(format!("Installed {}.", arrived.installed.join(", ")));
+        said.push(crate::said!("Installed {}.", arrived.installed.join(", ")));
     }
     if !arrived.reviews.is_empty() {
         said.push("Look at what changes before it is installed.".into());
@@ -901,10 +906,15 @@ fn chips(ui: &mut Ui, provides: &[Provides]) {
         ui.spacing_mut().item_spacing.x = 4.0;
         for p in provides {
             let (text, tip) = if p.is_supported() {
-                (RichText::new(p.to_string()).small(), "Used by NotepadEX")
+                (
+                    RichText::new(crate::native_lang::ui(&p.to_string())).small(),
+                    "Used by NotepadEX",
+                )
             } else {
                 (
-                    RichText::new(p.to_string()).small().weak(),
+                    RichText::new(crate::native_lang::ui(&p.to_string()))
+                        .small()
+                        .weak(),
                     "Read from the extension, not used by NotepadEX yet",
                 )
             };
@@ -1054,19 +1064,19 @@ fn installed_page(app: &mut App, ui: &mut Ui) {
                                 }
                             })
                             .collect();
-                        ui.label(RichText::new(format!("Languages: {}", names.join("; "))).small());
+                        ui.label(RichText::new(crate::said!("Languages: {}", names.join("; "))).small());
                     }
                     if !m.language_servers.is_empty() {
                         let names: Vec<&str> =
                             m.language_servers.keys().map(String::as_str).collect();
                         ui.label(
-                            RichText::new(format!("Language servers: {}", names.join(", ")))
+                            RichText::new(crate::said!("Language servers: {}", names.join(", ")))
                                 .small()
                                 .weak(),
                         );
                     }
                     if !e.snippets.is_empty() {
-                        ui.label(RichText::new(format!("{} snippet(s)", e.snippets.len())).small());
+                        ui.label(RichText::new(crate::said!("{} snippet(s)", e.snippets.len())).small());
                     }
                 }
                 match crate::ext_host::status_of(&m.id) {
@@ -1113,7 +1123,7 @@ fn installed_page(app: &mut App, ui: &mut Ui) {
             .get(&id)
             .map_or(id.clone(), |e| e.manifest.name.clone());
         match uninstall(&mut ext.store, &id) {
-            Ok(()) => ext.set_message(format!("Uninstalled {name}."), false),
+            Ok(()) => ext.set_message(crate::said!("Uninstalled {name}."), false),
             Err(e) => ext.set_message(e, true),
         }
     }
@@ -1150,7 +1160,7 @@ fn browse_page(app: &mut App, ui: &mut Ui, ctx: &egui::Context) {
                     ui.label(RichText::new(&r.name).strong());
                     ui.label(RichText::new(format!("v{}", r.version)).weak());
                     ui.label(
-                        RichText::new(format!("{} downloads", r.download_count))
+                        RichText::new(crate::said!("{} downloads", r.download_count))
                             .small()
                             .weak(),
                     );
@@ -1235,12 +1245,18 @@ fn manager(app: &mut App, ctx: &egui::Context) {
                     .width(130.0)
                     .selected_text(
                         ext.filter
-                            .map_or("Everything".to_string(), |p| p.to_string()),
+                            .map_or(crate::native_lang::ui("Everything").into_owned(), |p| {
+                                crate::native_lang::ui(&p.to_string()).into_owned()
+                            }),
                     )
                     .show_ui(ui, |ui| {
                         ui.selectable_value(&mut ext.filter, None, "Everything");
                         for p in Provides::ALL {
-                            ui.selectable_value(&mut ext.filter, Some(p), p.to_string());
+                            ui.selectable_value(
+                                &mut ext.filter,
+                                Some(p),
+                                crate::native_lang::ui(&p.to_string()),
+                            );
                         }
                     });
                 #[cfg(any(target_arch = "wasm32", feature = "registry"))]

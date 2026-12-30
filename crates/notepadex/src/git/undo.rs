@@ -287,7 +287,7 @@ mod run {
             let entry = pending.or_else(|| {
                 // a merge begun in a terminal starts where HEAD is
                 (under_way == Some("merge")).then(|| Entry {
-                    title: "Merge".into(),
+                    title: crate::native_lang::ui("Merge").into_owned(),
                     before,
                     after: Point::default(),
                     how: How::Keep,

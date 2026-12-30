@@ -155,7 +155,7 @@ impl Test {
                     "os" => &SYSTEMS,
                     _ => return None,
                 };
-                (!known(of, v)).then(|| format!("{n} is one of {}.", of.join(", ")))
+                (!known(of, v)).then(|| crate::said!("{n} is one of {}.", of.join(", ")))
             }
             Test::Not(t) => t.unknown(),
             Test::And(a, b) | Test::Or(a, b) => a.unknown().or_else(|| b.unknown()),

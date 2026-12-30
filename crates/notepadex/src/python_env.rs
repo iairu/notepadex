@@ -416,7 +416,7 @@ pub fn status_text(app: &mut App) -> Option<String> {
     let (_, env) = of_tab(app, index)?;
     Some(match env {
         Some(e) => e.short_label(),
-        None => "Python (system)".into(),
+        None => crate::native_lang::ui("Python (system)").into_owned(),
     })
 }
 
@@ -441,8 +441,8 @@ pub fn picker(app: &mut App, ui: &mut egui::Ui) {
     let mut pick: Option<Option<Option<PathBuf>>> = None;
     let mut unlink = None;
     let label = match &automatic {
-        Some(e) => format!("Automatic: {}", e.label()),
-        None => "Automatic: the system's".to_string(),
+        Some(e) => crate::said!("Automatic: {}", e.label()),
+        None => crate::native_lang::ui("Automatic: the system's").into_owned(),
     };
     if ui.selectable_label(picked.is_none(), label).clicked() {
         pick = Some(None);

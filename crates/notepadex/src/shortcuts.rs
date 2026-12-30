@@ -1094,7 +1094,7 @@ pub fn validate(xml: &str) -> Vec<String> {
                 | "ScintillaKeys"
                 | places::SECTION
         ) {
-            problems.push(format!("Unknown section <{sname}>."));
+            problems.push(crate::said!("Unknown section <{sname}>."));
             continue;
         }
         for node in section.children().filter(|n| n.is_element()) {
@@ -1103,9 +1103,11 @@ pub fn validate(xml: &str) -> Vec<String> {
                 ("InternalCommands", "Shortcut") => {
                     let id = node.attribute("id").and_then(|v| v.parse::<i32>().ok());
                     match id {
-                        Some(id) if known.contains(&id) => {
-                            check_key(node, format!("Line {line}: command {id}"), &mut problems)
-                        }
+                        Some(id) if known.contains(&id) => check_key(
+                            node,
+                            crate::said!("Line {line}: command {id}"),
+                            &mut problems,
+                        ),
                         Some(id) => {
                             problems.push(format!("Line {line}: {id} is not a menu command."))
                         }
@@ -1117,7 +1119,7 @@ pub fn validate(xml: &str) -> Vec<String> {
                     if name.is_empty() {
                         problems.push(format!("Line {line}: the name attribute is empty."));
                     }
-                    check_key(node, format!("Line {line}: \"{name}\""), &mut problems);
+                    check_key(node, crate::said!("Line {line}: \"{name}\""), &mut problems);
                     if sname == "UserDefinedCommands" && node.text().unwrap_or("").trim().is_empty()
                     {
                         problems.push(format!("Line {line}: \"{name}\" has no command."));
@@ -1125,7 +1127,7 @@ pub fn validate(xml: &str) -> Vec<String> {
                 }
                 ("PluginCommands", "PluginCommand") => {
                     if let Some(name) = node.attribute("script") {
-                        check_key(node, format!("Line {line}: \"{name}\""), &mut problems);
+                        check_key(node, crate::said!("Line {line}: \"{name}\""), &mut problems);
                     }
                 }
                 ("ScintillaKeys", "ScintKey") => {
@@ -1144,7 +1146,7 @@ pub fn validate(xml: &str) -> Vec<String> {
                             Err(e) => Some(e),
                         };
                         if let Some(e) = wrong {
-                            problems.push(format!("Line {line}: when=\"{w}\": {e}"));
+                            problems.push(crate::said!("Line {line}: when=\"{w}\": {e}"));
                         }
                     } else if node.attribute("place").and_then(Place::from_id).is_none() {
                         problems.push(format!(
@@ -1156,7 +1158,9 @@ pub fn validate(xml: &str) -> Vec<String> {
                         .iter()
                         .find_map(|a| node.attribute(*a));
                     match command {
-                        Some(c) => check_key(node, format!("Line {line}: \"{c}\""), &mut problems),
+                        Some(c) => {
+                            check_key(node, crate::said!("Line {line}: \"{c}\""), &mut problems)
+                        }
                         None => problems.push(format!("Line {line}: no command is named.")),
                     }
                 }
@@ -1601,6 +1605,12 @@ fn fill(app: &mut App) {
             && !r.name.to_lowercase().contains(&filter)
             && !r.keys.to_lowercase().contains(&filter)
             && !r.category.to_lowercase().contains(&filter)
+            && !crate::native_lang::name(&r.name)
+                .to_lowercase()
+                .contains(&filter)
+            && !crate::native_lang::name(&r.category)
+                .to_lowercase()
+                .contains(&filter)
         {
             continue;
         }
@@ -1630,8 +1640,14 @@ fn fill(app: &mut App) {
     let lines: Vec<String> = shown
         .iter()
         .map(|(_, r)| match tab {
-            0 | PLUGIN_TAB => format!("{}\t{}\t{}", r.name, r.keys, r.category),
-            _ => format!("{}\t{}", r.name, r.keys),
+            0 | PLUGIN_TAB => {
+                let (name, category) = (
+                    crate::native_lang::name(&r.name),
+                    crate::native_lang::name(&r.category),
+                );
+                format!("{name}\t{}\t{category}", r.keys)
+            }
+            _ => format!("{}\t{}", crate::native_lang::name(&r.name), r.keys),
         })
         .collect();
     s.items.insert(GRID.into(), lines);
@@ -1730,7 +1746,7 @@ fn open_editor(app: &mut App, e: Entry) {
         return;
     }
     s.set_text("#places", if has_places(e) { "1" } else { "" });
-    let mut titles = vec!["Everywhere".to_string()];
+    let mut titles = vec![crate::native_lang::ui("Everywhere").into_owned()];
     titles.extend(Place::ALL.map(|p| p.title().to_string()));
     let mut first = None;
     for (scope, k) in &keys {

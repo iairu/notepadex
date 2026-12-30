@@ -1844,8 +1844,8 @@ fn inline_blame(app: &mut App, ctx: &egui::Context, now: f64) {
         // a line changed since the last commit is the user's own
         Some((
             line,
-            "You, uncommitted changes".to_string(),
-            "Not committed yet".to_string(),
+            crate::native_lang::ui("You, uncommitted changes").into_owned(),
+            crate::native_lang::ui("Not committed yet").into_owned(),
         ))
     } else {
         blame
@@ -2015,7 +2015,7 @@ fn take_reply(app: &mut App, ctx: &egui::Context, reply: Reply) {
                     app.git.dialog = Some((root, d));
                     app.git.dialog_new = true;
                 }
-                Err(e) => app.notify(ctx, format!("Git: {}", e.trim())),
+                Err(e) => app.notify(ctx, crate::said!("Git: {}", e.trim())),
             }
         }
         Reply::Link(result, open) => {
@@ -2036,7 +2036,7 @@ fn take_reply(app: &mut App, ctx: &egui::Context, reply: Reply) {
                     }
                     app.notify(ctx, text);
                 }
-                Err(e) => app.notify(ctx, format!("Git: {e}")),
+                Err(e) => app.notify(ctx, crate::said!("Git: {e}")),
             }
         }
         Reply::Diff(root, path, staged, diff) => {
@@ -2069,7 +2069,7 @@ fn take_reply(app: &mut App, ctx: &egui::Context, reply: Reply) {
             }
             if let (true, Err(e)) = (title == dialogs::INIT, &result) {
                 // (no panel shows the output outside a repository)
-                app.notify(ctx, format!("{title} failed: {}", e.trim()));
+                app.notify(ctx, crate::said!("{title} failed: {}", e.trim()));
                 return;
             }
             if title == dialogs::INIT {
@@ -2094,11 +2094,12 @@ fn take_reply(app: &mut App, ctx: &egui::Context, reply: Reply) {
                 }
                 (Ok(out), Show::Notify) => {
                     let text = out.trim();
-                    let end = if stopped { "stopped" } else { "done" };
+                    let title = crate::native_lang::ui(&title);
+                    let end = crate::native_lang::ui(if stopped { "stopped" } else { "done" });
                     app.notify(ctx, format!("{title}: {end}"));
                     app.git.output = Some((
                         if text.is_empty() {
-                            format!("{title}: done")
+                            format!("{title}: {}", crate::native_lang::ui("done"))
                         } else {
                             text.to_string()
                         },
@@ -2111,7 +2112,7 @@ fn take_reply(app: &mut App, ctx: &egui::Context, reply: Reply) {
                         if stopped {
                             format!("{title} stopped: see the Git Panel")
                         } else {
-                            format!("{title} failed")
+                            crate::said!("{title} failed")
                         },
                     );
                     app.git.output = Some((e, true));
@@ -2556,14 +2557,13 @@ fn no_repository_ui(app: &mut App, ui: &mut egui::Ui) {
             1 => "and the other folder in the Explorer are not in a git repository.".to_string(),
             n => format!("and the {n} other folders in the Explorer are not in a git repository."),
         };
-        text(ui, format!("The folder {} {more}", name_of(d)), d);
+        text(ui, crate::said!("The folder {} {more}", name_of(d)), d);
     }
     if let Some(f) = &file {
-        let either = if folder.is_some() { " either" } else { "" };
-        let said = format!(
-            "The file {} is not in a git repository{either}.",
-            name_of(f)
-        );
+        let said = match folder {
+            Some(_) => crate::said!("The file {} is not in a git repository either.", name_of(f)),
+            None => crate::said!("The file {} is not in a git repository.", name_of(f)),
+        };
         text(ui, said, f);
     }
     if folder.is_none() && file.is_none() {
@@ -2699,22 +2699,28 @@ pub fn panel_ui(app: &mut App, ui: &mut egui::Ui) {
             (
                 PanelView::Changes,
                 if changes > 0 {
-                    format!("Changes ({changes})")
+                    crate::said!("Changes ({changes})")
                 } else {
-                    "Changes".to_string()
+                    crate::native_lang::ui("Changes").into_owned()
                 },
             ),
-            (PanelView::History, "History".to_string()),
+            (
+                PanelView::History,
+                crate::native_lang::ui("History").into_owned(),
+            ),
             (
                 PanelView::Stashes,
                 if stashes > 0 {
-                    format!("Stashes ({stashes})")
+                    crate::said!("Stashes ({stashes})")
                 } else {
-                    "Stashes".to_string()
+                    crate::native_lang::ui("Stashes").into_owned()
                 },
             ),
-            (PanelView::Tags, "Tags".to_string()),
-            (PanelView::Worktrees, "Worktrees".to_string()),
+            (PanelView::Tags, crate::native_lang::ui("Tags").into_owned()),
+            (
+                PanelView::Worktrees,
+                crate::native_lang::ui("Worktrees").into_owned(),
+            ),
         ] {
             if ui.selectable_label(app.git.view == view, label).clicked() {
                 app.git.view = view;
@@ -2823,7 +2829,7 @@ fn operation_ui(ui: &mut egui::Ui, status: Option<&Status>, act: &mut PanelActs)
                         .clicked()
                 {
                     act.dialog = Some(ops::Dialog::Confirm(ops::Confirm {
-                        title: "Skip Commit".into(),
+                        title: crate::native_lang::ui("Skip Commit").into_owned(),
                         text: format!("Leave this commit out of the {op} and go on with the next one?"),
                         warning: lost.clone(),
                         button: "Skip Commit",
@@ -2836,7 +2842,7 @@ fn operation_ui(ui: &mut egui::Ui, status: Option<&Status>, act: &mut PanelActs)
                     .clicked()
                 {
                     act.dialog = Some(ops::Dialog::Confirm(ops::Confirm {
-                        title: format!("Abort {what}"),
+                        title: crate::said!("Abort {what}"),
                         text: format!("Stop the {op} and go back to where it started?"),
                         warning: lost,
                         button: "Abort",
@@ -2910,7 +2916,7 @@ fn changes_ui(
         .auto_shrink([false, false])
         .show(ui, |ui| {
             if !conflicted.is_empty() {
-                ui.strong(format!("Merge Conflicts ({})", conflicted.len()));
+                ui.strong(crate::said!("Merge Conflicts ({})", conflicted.len()));
                 for f in &conflicted {
                     ui.horizontal(|ui| {
                         ui.label(
@@ -3047,7 +3053,7 @@ fn panel_acts(
                             });
                         Reply::Done {
                             root: root2,
-                            title: "Commit".into(),
+                            title: crate::native_lang::ui("Commit").into_owned(),
                             result,
                             show: Show::Notify,
                             note: Box::new(note),
@@ -3507,7 +3513,11 @@ fn file_section(
     act: &mut PanelActs,
 ) {
     ui.horizontal(|ui| {
-        ui.strong(format!("{title} ({})", list.len()));
+        ui.strong(format!(
+            "{} ({})",
+            crate::native_lang::ui(title),
+            list.len()
+        ));
         if !list.is_empty() {
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 let (label, tip) = if staged {
@@ -3655,7 +3665,7 @@ fn hunks_ui(
     for (i, h) in diff.hunks.iter().enumerate() {
         ui.horizontal(|ui| {
             ui.add_space(indent);
-            let head = format!(
+            let head = crate::said!(
                 "Lines {}–{}  +{} −{}",
                 h.new.0,
                 h.new.0 + h.new.1.saturating_sub(1),
@@ -3710,7 +3720,7 @@ fn hunks_ui(
                         }
                         if h.lines.len() > MAX {
                             ui.label(
-                                egui::RichText::new(format!(
+                                egui::RichText::new(crate::said!(
                                     "… {} more lines",
                                     h.lines.len() - MAX
                                 ))
@@ -3773,7 +3783,7 @@ fn branch_picker(
                     let create = ui
                         .add_enabled(
                             valid,
-                            egui::Button::new(format!("＋ Create branch \"{typed}\"")),
+                            egui::Button::new(crate::said!("＋ Create branch \"{typed}\"")),
                         )
                         .on_hover_text(
                             "Create the branch from the current commit and switch to it",

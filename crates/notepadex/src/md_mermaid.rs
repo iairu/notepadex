@@ -90,7 +90,7 @@ pub fn draw(source: &str, dark: bool, filled: bool) -> Result<String, String> {
     // four times that.
     const LONGEST: usize = 5000;
     if source.lines().any(|l| l.len() > LONGEST) {
-        return Err(format!(
+        return Err(crate::said!(
             "the diagram has a line of more than {LONGEST} characters"
         ));
     }
@@ -324,7 +324,7 @@ pub fn show(ui: &mut Ui, source: &str) {
         }
         Some(Err(error)) => {
             let colour = ui.visuals().error_fg_color;
-            as_text(ui, &format!("Mermaid: {error}"), colour, source);
+            as_text(ui, &crate::said!("Mermaid: {error}"), colour, source);
         }
         None => {
             let colour = ui.visuals().weak_text_color();

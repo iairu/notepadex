@@ -2,7 +2,7 @@
 
 [README](../README.md) · [Documentation](https://www.notepadex.com/docs/) · [Compare](https://www.notepadex.com/compare/) · [Roadmap](ROADMAP.md)
 
-NotepadEX covers nearly everything Notepad++ and Sublime Text do. This page lists what it adds, and how it compares with nine other editors. The interface is available in 96 languages, from Notepad++'s translations.
+NotepadEX covers nearly everything Notepad++ and Sublime Text do. This page lists what it adds, and how it compares with nine other editors. The interface is available in 96 languages, from Notepad++'s translations, and is translated completely in the 22 of the website.
 
 ## What NotepadEX adds
 

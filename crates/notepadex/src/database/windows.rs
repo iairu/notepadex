@@ -284,7 +284,7 @@ pub fn ask(ctx: &Context, a: &mut Ask) -> Option<bool> {
                 Some((server, _)) => {
                     format!("Password for {server}, or the passphrase of your key:")
                 }
-                None => format!("Password for {}:", a.title),
+                None => crate::said!("Password for {}:", a.title),
             });
             let r = ui
                 .add(
@@ -422,7 +422,7 @@ pub fn risk(ctx: &Context, r: &Risk, in_transaction: bool) -> Option<bool> {
                         ui.add_space(4.0);
                     }
                     if r.risky > r.found.len() {
-                        ui.weak(format!("… and {} more", r.risky - r.found.len()));
+                        ui.weak(crate::said!("… and {} more", r.risky - r.found.len()));
                     }
                 });
             ui.weak(if in_transaction && !r.commits {
@@ -433,7 +433,7 @@ pub fn risk(ctx: &Context, r: &Risk, in_transaction: bool) -> Option<bool> {
             ui.add_space(4.0);
             crate::narrow::row(ui, |ui| {
                 let label = match r.all {
-                    1 => "Run".to_string(),
+                    1 => crate::native_lang::ui("Run").into_owned(),
                     n => format!("Run All {n} Statements"),
                 };
                 if ui.button(label).clicked() {
@@ -459,7 +459,7 @@ pub fn value(ctx: &Context, name: &str, text: &str) -> bool {
     if crate::os_window::escaped(ctx, egui::Id::unique("db_value")) {
         open = false;
     }
-    egui::Window::new(format!("Value of {name}"))
+    egui::Window::new(crate::said!("Value of {name}"))
         .id(egui::Id::unique("db_value"))
         .pivot(egui::Align2::CENTER_CENTER)
         .default_pos(ctx.content_rect().center())
@@ -471,7 +471,7 @@ pub fn value(ctx: &Context, name: &str, text: &str) -> bool {
                 if ui.button("Copy").clicked() {
                     ui.ctx().copy_text(text.to_string());
                 }
-                ui.weak(format!("{} characters", text.chars().count()));
+                ui.weak(crate::said!("{} characters", text.chars().count()));
             });
             egui::ScrollArea::both()
                 .auto_shrink([false, false])
@@ -498,7 +498,7 @@ pub fn edit_value(ctx: &Context, name: &str, e: &mut Editing, note: Option<&str>
     if crate::os_window::escaped(ctx, egui::Id::unique("db_edit_value")) {
         open = false;
     }
-    egui::Window::new(format!("Edit {name}"))
+    egui::Window::new(crate::said!("Edit {name}"))
         .id(egui::Id::unique("db_edit_value"))
         .pivot(egui::Align2::CENTER_CENTER)
         .default_pos(ctx.content_rect().center())

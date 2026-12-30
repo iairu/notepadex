@@ -379,7 +379,7 @@ pub fn bar(app: &mut App, ui: &mut Ui, index: usize) {
         x += g.size().x;
         let line = app.tabs[doc_index].doc.line_of(e.name_start) + 1;
         if resp
-            .on_hover_text(format!("{}\nLine {line}", e.text))
+            .on_hover_text(crate::said!("{}\nLine {line}", e.text))
             .clicked()
         {
             click = Some(Click::Go(e.name_start, e.name_end));
@@ -450,7 +450,7 @@ pub fn frame(app: &mut App) {
             .iter()
             .map(|e| crate::palette::SymbolEntry {
                 label: format!("{}{}", "  ".repeat(e.depth), e.text),
-                detail: format!("line {}", doc.line_of(e.name_start) + 1),
+                detail: crate::said!("line {}", doc.line_of(e.name_start) + 1),
             })
             .collect(),
     );

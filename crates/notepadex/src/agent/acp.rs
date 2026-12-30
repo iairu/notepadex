@@ -943,7 +943,7 @@ pub fn cancel(app: &mut App) {
             answers.push(rid);
         }
         if matches!(c.state, CallState::Waiting | CallState::Running) {
-            c.state = CallState::Failed("Cancelled".into());
+            c.state = CallState::Failed(crate::native_lang::ui("Cancelled").into_owned());
         }
     }
     let unsent = a.thread.queued.take().is_some();
@@ -1310,7 +1310,7 @@ fn handle(app: &mut App, ctx: &egui::Context, id: &str, m: Incoming, dir: &Path)
                     match r {
                         Ok(v) => match v["stopReason"].as_str().unwrap_or("end_turn") {
                             "end_turn" => {}
-                            "cancelled" => t.entries.push(Entry::Note("Stopped.".into())),
+                            "cancelled" => t.entries.push(Entry::Note(crate::native_lang::ui("Stopped.").into_owned())),
                             "max_tokens" => t.entries.push(Entry::Note(format!("{name} reached its token limit."))),
                             "max_turn_requests" => t.entries.push(Entry::Note(format!("{name} reached its most requests for one turn. Send a message to go on."))),
                             "refusal" => t.entries.push(Entry::Note(format!("{name} declined to go on."))),
@@ -1448,7 +1448,7 @@ fn handle(app: &mut App, ctx: &egui::Context, id: &str, m: Incoming, dir: &Path)
         }
         Incoming::Closed(why) => {
             let why = if why.trim().is_empty() {
-                "the program ended".to_string()
+                crate::native_lang::ui("the program ended").into_owned()
             } else {
                 why
             };
@@ -1463,7 +1463,7 @@ fn handle(app: &mut App, ctx: &egui::Context, id: &str, m: Incoming, dir: &Path)
                 fail_threads(
                     &mut app.agent,
                     id,
-                    &format!("{} stopped: {}", spec.name, hint_short(&why)),
+                    &crate::said!("{} stopped: {}", spec.name, hint_short(&why)),
                 );
             }
             let _ = ctx;
@@ -1599,10 +1599,11 @@ fn write_file(app: &mut App, p: &Path, content: &str, own: bool) -> Result<(), S
         super::tools::locked_away(app, i)?;
     }
     if let Some(dir) = p.parent() {
-        std::fs::create_dir_all(dir).map_err(|e| format!("Cannot make {}: {e}", dir.display()))?;
+        std::fs::create_dir_all(dir)
+            .map_err(|e| crate::said!("Cannot make {}: {e}", dir.display()))?;
     }
     nex_core::safe_write::write(p, content)
-        .map_err(|e| format!("Cannot write {}: {e}", p.display()))?;
+        .map_err(|e| crate::said!("Cannot write {}: {e}", p.display()))?;
     match super::tools::tab_of(app, p) {
         _ if own => {}
         Some(i) => {
@@ -1666,7 +1667,7 @@ fn state_of(status: &str, output: &str) -> Option<CallState> {
         "pending" | "in_progress" => CallState::Running,
         "completed" => CallState::Done(output.to_string()),
         "failed" => CallState::Failed(if output.is_empty() {
-            "Failed".into()
+            crate::native_lang::ui("Failed").into_owned()
         } else {
             output.to_string()
         }),
@@ -1747,7 +1748,7 @@ fn tool_call(t: &mut Thread, tc: &Value, _cp: Option<&mut Checkpoint>) -> usize 
     }
     if c.title.is_empty() {
         c.title = if c.name.is_empty() {
-            "Tool call".into()
+            crate::native_lang::ui("Tool call").into_owned()
         } else {
             c.name.clone()
         };

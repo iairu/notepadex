@@ -245,7 +245,7 @@ pub fn download(app: &mut App, server: Server, remote: String, open: bool) {
     }
     app.sftp
         .ui
-        .set_status(format!("Opening {}...", server.url(&remote)), false);
+        .set_status(crate::said!("Opening {}...", server.url(&remote)), false);
     app.sftp.conns.send(
         &server,
         Job::Download {
@@ -295,7 +295,7 @@ pub fn upload(app: &mut App, server: Server, remote: String, local: PathBuf, for
     let expect = app.sftp.kept.stamp(&local);
     app.sftp.kept.begin(&local);
     if let Some(ctx) = app.sftp.conns.ctx.clone() {
-        app.notify(&ctx, format!("Saving to {}...", server.url(&remote)));
+        app.notify(&ctx, crate::said!("Saving to {}...", server.url(&remote)));
     }
     app.sftp.conns.send(
         &server,
@@ -401,7 +401,7 @@ pub fn poll(app: &mut App, ctx: &egui::Context) {
                         }
                     });
                     app.sftp.fresh.remove(&local);
-                    app.notify(ctx, format!("Opened {}", server.url(&remote)));
+                    app.notify(ctx, crate::said!("Opened {}", server.url(&remote)));
                 }
             }
             Done::Uploaded {
@@ -410,7 +410,7 @@ pub fn poll(app: &mut App, ctx: &egui::Context) {
                 stamp,
             } => {
                 app.sftp.kept.arrived(&local, stamp);
-                app.notify(ctx, format!("Saved to {}", server.url(&remote)));
+                app.notify(ctx, crate::said!("Saved to {}", server.url(&remote)));
             }
             Done::Made { remote } => download(app, server, remote, true),
             Done::NotMade { remote, text } => {
@@ -477,7 +477,7 @@ pub fn poll(app: &mut App, ctx: &egui::Context) {
                     app.sftp.ui.failed(&server, &text, auth);
                 } else {
                     app.dialogs
-                        .message("SFTP", format!("Cannot reach {server}.\n{text}{hint}"));
+                        .message("SFTP", crate::said!("Cannot reach {server}.\n{text}{hint}"));
                 }
             }
         }
@@ -787,7 +787,7 @@ fn do_job(
         } => {
             let attrs = c.stat(remote)?;
             if attrs.is_dir() {
-                return Err(std::io::Error::other(format!("{remote} is a folder")));
+                return Err(std::io::Error::other(crate::said!("{remote} is a folder")));
             }
             if !unchanged(local, &attrs) {
                 let listed = Listed::new(transfers, server, remote, false, attrs.size.unwrap_or(0));

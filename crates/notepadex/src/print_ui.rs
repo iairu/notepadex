@@ -441,7 +441,7 @@ fn go_on(app: &mut App, ctx: &egui::Context) {
                 let saved = nex_core::safe_write::write(&path, made.bytes);
                 let open = saved.is_ok() && app.print_ui.setup.open_after;
                 let note = saved
-                    .map(|_| Some(format!("Saved as {}", path.display())))
+                    .map(|_| Some(crate::said!("Saved as {}", path.display())))
                     .map_err(|e| format!("{}: {e}", path.display()));
                 report(app, ctx, note);
                 if open {
@@ -452,7 +452,7 @@ fn go_on(app: &mut App, ctx: &egui::Context) {
             Then::Download => {
                 let name = pdf_name(&title);
                 crate::platform::download(&name, &made.bytes);
-                report(app, ctx, Ok(Some(format!("{name} downloaded"))));
+                report(app, ctx, Ok(Some(crate::said!("{name} downloaded"))));
             }
             #[cfg(target_arch = "wasm32")]
             Then::Browser => {
@@ -789,14 +789,18 @@ fn preview(w: &mut Window, ui: &mut egui::Ui, size: egui::Vec2) {
                     w.page += 1;
                 }
             });
-            let many =
-                |n: usize, what: &str| format!("{n} {what}{}", if n == 1 { "" } else { "s" });
+            let many = |n: usize, what: &str| match (n, what) {
+                (1, "page") => crate::said!("{n} page"),
+                (_, "page") => crate::said!("{n} pages"),
+                (1, _) => crate::said!("{n} sheet"),
+                _ => crate::said!("{n} sheets"),
+            };
             let said = match (p.cut, p.pages == p.sheets) {
-                (true, _) => format!("The first {}", many(p.pages, "page")),
-                (false, true) => format!("of {}", many(p.pages, "page")),
+                (true, _) => crate::said!("The first {}", many(p.pages, "page")),
+                (false, true) => crate::said!("of {}", many(p.pages, "page")),
                 (false, false) => {
                     let sheets = many(p.sheets, "sheet");
-                    format!("of {sheets}, {}", many(p.pages, "page"))
+                    crate::said!("of {sheets}, {}", many(p.pages, "page"))
                 }
             };
             ui.add(egui::Label::new(said).truncate());
@@ -1087,12 +1091,12 @@ fn choices(app: &mut App, w: &mut Window, s: &mut Setup, ui: &mut egui::Ui) -> b
 fn paper(ui: &mut egui::Ui, s: &mut Setup, own: bool, region: Paper) {
     let automatic = match own {
         true => "The size of the pages".to_string(),
-        false => format!("Automatic ({})", region.name()),
+        false => crate::said!("Automatic ({})", region.name()),
     };
     let name = |p: &PaperChoice| match p {
         PaperChoice::Automatic => automatic.clone(),
         PaperChoice::Named(p) => p.name().to_string(),
-        PaperChoice::Custom(..) => "Custom".to_string(),
+        PaperChoice::Custom(..) => crate::native_lang::ui("Custom").into_owned(),
     };
     ui.horizontal_wrapped(|ui| {
         let label = ui.label("Size:");
@@ -1154,7 +1158,7 @@ impl System {
                 ui.weak("Looking for printers…");
             }
             Some(p) if p.list.is_empty() => {
-                let none = "No printers found".to_string();
+                let none = crate::native_lang::ui("No printers found").into_owned();
                 ui.weak(p.problem.clone().unwrap_or(none));
             }
             Some(p) => {
@@ -1165,7 +1169,8 @@ impl System {
                         for (name, state) in &p.list {
                             let mut text = name.clone();
                             if p.default.as_deref() == Some(name) {
-                                text.push_str("  (default)");
+                                text.push_str("  ");
+                                text.push_str(&crate::native_lang::ui("(default)"));
                             }
                             if !state.is_empty() {
                                 text.push_str(&format!(" · {state}"));
@@ -1321,8 +1326,11 @@ pub mod cups {
                 err
             });
         }
-        let to = printer.map_or("the default printer".to_string(), str::to_string);
-        Ok(format!("Sent \"{title}\" to {to}"))
+        let to = printer.map_or(
+            crate::native_lang::ui("the default printer").into_owned(),
+            str::to_string,
+        );
+        Ok(crate::said!("Sent \"{title}\" to {to}"))
     }
 
     #[cfg(test)]

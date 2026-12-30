@@ -372,7 +372,7 @@ pub(super) fn arrived(
         _ => crate::app::write_raw(name, &text),
     };
     if let Err(e) = written {
-        app.notify(ctx, format!("Settings Sync: {name}: {e}"));
+        app.notify(ctx, crate::said!("Settings Sync: {name}: {e}"));
         return;
     }
     match kind {

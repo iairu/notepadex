@@ -770,24 +770,29 @@ pub fn handle(app: &mut App, ctx: &egui::Context, s: &mut DialogState, ev: &Dial
                     .cloned()
                     .collect();
                 let root = crate::npp::user_plugin_dir();
-                npp_start(app, ctx, Some("Installing...".into()), move || {
-                    for e in &entries {
-                        crate::npp::list::install(e, &root)?;
-                    }
-                    let mut said = format!(
-                        "Installed {}. Restart NotepadEX to load {}.",
-                        entries
-                            .iter()
-                            .map(|e| e.name.as_str())
-                            .collect::<Vec<_>>()
-                            .join(", "),
-                        if entries.len() == 1 { "it" } else { "them" }
-                    );
-                    if !built_in.is_empty() {
-                        said = format!("{said}\r\n\r\n{}", left_out(&built_in));
-                    }
-                    Ok(Err(said))
-                });
+                npp_start(
+                    app,
+                    ctx,
+                    Some(crate::native_lang::ui("Installing...").into_owned()),
+                    move || {
+                        for e in &entries {
+                            crate::npp::list::install(e, &root)?;
+                        }
+                        let mut said = format!(
+                            "Installed {}. Restart NotepadEX to load {}.",
+                            entries
+                                .iter()
+                                .map(|e| e.name.as_str())
+                                .collect::<Vec<_>>()
+                                .join(", "),
+                            if entries.len() == 1 { "it" } else { "them" }
+                        );
+                        if !built_in.is_empty() {
+                            said = format!("{said}\r\n\r\n{}", left_out(&built_in));
+                        }
+                        Ok(Err(said))
+                    },
+                );
             }
             s.multi.insert(LIST.into(), Default::default());
             refill = true;
@@ -836,7 +841,8 @@ pub fn handle(app: &mut App, ctx: &egui::Context, s: &mut DialogState, ev: &Dial
                 let wanted = ids.iter().map(|id| (id.clone(), id.clone())).collect();
                 crate::extensions::install_all(app, ctx, wanted);
                 app.plugins_admin.installing = true;
-                app.plugins_admin.status = Some("Installing...".into());
+                app.plugins_admin.status =
+                    Some(crate::native_lang::ui("Installing...").into_owned());
             }
             s.multi.insert(LIST.into(), Default::default());
             refill = true;
@@ -920,7 +926,7 @@ pub fn import(app: &mut App, ctx: &egui::Context) {
                     .store
                     .get(&id)
                     .map_or(id.clone(), |e| e.manifest.name.clone());
-                app.notify(ctx, format!("Imported {name}"));
+                app.notify(ctx, crate::said!("Imported {name}"));
             }
             Err(e) => app.dialogs.message("Import Zed extension(s)", e),
         }

@@ -317,7 +317,7 @@ pub fn reload(app: &mut App, index: usize, go_to_end: bool) -> bool {
         outcome.set(Some(ok));
         if let (false, false, Some(ctx)) = (ok, still.get(), app.opening.wake()) {
             let shown = crate::remote::shown(&path);
-            app.notify(&ctx, format!("Cannot reload \"{shown}\""));
+            app.notify(&ctx, crate::said!("Cannot reload \"{shown}\""));
         }
     };
     // typed in since: that is not lost without a question
@@ -611,7 +611,7 @@ fn ask(app: &mut App, ctx: &egui::Context) {
             if !reload(app, index, go_to_end) {
                 app.notify(
                     ctx,
-                    format!("Cannot reload \"{}\"", crate::remote::shown(&path)),
+                    crate::said!("Cannot reload \"{}\"", crate::remote::shown(&path)),
                 );
             }
         }

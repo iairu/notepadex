@@ -165,9 +165,9 @@ pub fn parse_iso(s: &str) -> Option<Day> {
 /// "Fri 1 Jan 2027".
 pub fn label(day: Day, today: Day) -> String {
     match day - today {
-        0 => return "Today".into(),
-        1 => return "Tomorrow".into(),
-        -1 => return "Yesterday".into(),
+        0 => return crate::native_lang::ui("Today").into_owned(),
+        1 => return crate::native_lang::ui("Tomorrow").into_owned(),
+        -1 => return crate::native_lang::ui("Yesterday").into_owned(),
         _ => {}
     }
     let (y, m, d) = civil(day);

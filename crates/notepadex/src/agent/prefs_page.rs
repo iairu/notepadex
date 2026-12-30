@@ -349,7 +349,7 @@ pub fn page_events(app: &mut App, ctx: &egui::Context, events: &DialogEvents) {
                 let d = app.dialogs.preference_page_mut(PAGE);
                 d.set_text(CLI_NAME, "");
                 d.set_text(CLI_COMMAND, "");
-                app.notify(ctx, format!("{} was added", name.trim()));
+                app.notify(ctx, crate::said!("{} was added", name.trim()));
             } else {
                 app.notify(ctx, "Enter a command and a name that is not taken");
             }

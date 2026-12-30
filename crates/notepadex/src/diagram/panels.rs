@@ -335,7 +335,10 @@ pub fn shapes(
                 }
                 none = false;
                 let searching = !needle.is_empty();
-                let head = ui.add(egui::Button::new(format!("     {name}")).frame(false));
+                let head = ui.add(
+                    egui::Button::new(format!("     {}", crate::native_lang::ui(name)))
+                        .frame(false),
+                );
                 triangle(ui, head.rect, *open || searching);
                 if head.clicked() && !searching {
                     *open = !*open;
@@ -430,9 +433,9 @@ pub fn properties(
                 ui.spacing_mut().item_spacing.y = 6.0;
                 let n = view.selected.len();
                 ui.strong(match n {
-                    0 => "Next shape".to_string(),
-                    1 => "Selected shape".to_string(),
-                    n => format!("{n} shapes selected"),
+                    0 => crate::native_lang::ui("Next shape").into_owned(),
+                    1 => crate::native_lang::ui("Selected shape").into_owned(),
+                    n => crate::said!("{n} shapes selected"),
                 });
                 if n > 0 {
                     arrange(ui, n, after);
@@ -518,7 +521,7 @@ fn layers(
                         ui.allocate_exact_size(vec2(ui.available_width(), ROW), Sense::click());
                     resp.widget_info(|| {
                         let on = i == now;
-                        let what = format!("Layer {}", layer.name);
+                        let what = crate::said!("Layer {}", layer.name);
                         egui::WidgetInfo::selected(egui::Role::Button, true, on, what)
                     });
                     if i == now {
@@ -586,7 +589,7 @@ fn layers(
                         .text(
                             name.left_center(),
                             egui::Align2::LEFT_CENTER,
-                            &layer.name,
+                            crate::native_lang::name(&layer.name),
                             font,
                             ink,
                         );
