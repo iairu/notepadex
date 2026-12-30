@@ -79,6 +79,25 @@ fn python() {
     }
 }
 
+/// The user's own `sitecustomize` runs too, and programs can import it.
+#[test]
+fn python_with_a_sitecustomize_of_its_own() {
+    let text = "import sitecustomize\nassert sitecustomize.VALUE == 7\n";
+    let dir = Folder::new("b.py", text);
+    std::fs::write(dir.0.join("sitecustomize.py"), "VALUE = 7\n").unwrap();
+    let mut recording = Recording::new(false).unwrap();
+    let own = dir.0.display().to_string();
+    let mut env = vec![("PYTHONPATH".to_string(), own)];
+    recording.env(&mut env);
+    let program = if cfg!(windows) { "python" } else { "python3" };
+    let mut command = Command::new(program);
+    let ran = command.arg("b.py").envs(env).current_dir(&dir.0).status();
+    match ran {
+        Ok(status) => assert!(status.success()),
+        Err(_) => println!("left out: {program} is not installed"),
+    }
+}
+
 #[test]
 fn javascript() {
     let text = "function slow(n) {\n  let s = 0;\n  for (let i = 0; i < n; i++) {\n    s += Math.sqrt(i) * Math.sin(i);\n  }\n  return s;\n}\nfor (let i = 0; i < 10; i++) slow(2e6);\n";
