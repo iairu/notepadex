@@ -39,7 +39,7 @@ fn name_of(dir: &Path) -> String {
         .unwrap_or_else(|| dir.display().to_string())
 }
 
-fn small(text: impl Into<String>, t: &Theme) -> egui::Label {
+fn small(text: impl Into<String> + AsRef<str>, t: &Theme) -> egui::Label {
     egui::Label::new(RichText::new(text).size(11.5).color(t.dim_text)).wrap()
 }
 

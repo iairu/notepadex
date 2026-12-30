@@ -55,7 +55,7 @@ pub fn show(resp: &Response, contents: impl FnOnce(&mut Ui) -> bool) {
         });
 }
 
-pub fn heading(ui: &mut Ui, text: impl Into<String>) {
+pub fn heading(ui: &mut Ui, text: impl Into<String> + AsRef<str>) {
     ui.label(RichText::new(text).size(15.0).strong());
     ui.add_space(4.0);
 }

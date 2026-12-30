@@ -115,8 +115,11 @@ pub fn ctrl_name(m: Modifiers, key: Option<Key>) -> &'static str {
 }
 
 /// A text for the user with its shortcuts as they are on this computer:
-/// "Find (Ctrl+F)" is "Find (Cmd+F)" on a Mac.
+/// "Find (Ctrl+F)" is "Find (Cmd+F)" on a Mac, in the language of the
+/// interface.
 pub fn shown(text: &str) -> String {
+    let translated = crate::native_lang::texts::exact(text);
+    let text = translated.as_deref().unwrap_or(text);
     if on() {
         with_cmd(text)
     } else {

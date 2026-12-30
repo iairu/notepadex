@@ -356,7 +356,7 @@ fn rows(g: &mut Guest, project: &Arc<ProjectInfo>) -> Arc<Vec<Row>> {
     r.rows.clone()
 }
 
-fn small(text: impl Into<String>, t: &Theme) -> egui::Label {
+fn small(text: impl Into<String> + AsRef<str>, t: &Theme) -> egui::Label {
     egui::Label::new(RichText::new(text).size(11.5).color(t.dim_text)).wrap()
 }
 

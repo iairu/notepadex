@@ -81,7 +81,7 @@ pub fn path(ui: &mut egui::Ui, text: String) {
 
 /// A faint line of text in a grid, which would make it as wide as the text:
 /// on a phone it goes on in the next line.
-pub fn weak(ui: &mut egui::Ui, text: impl Into<String>) {
+pub fn weak(ui: &mut egui::Ui, text: impl Into<String> + AsRef<str>) {
     let text = egui::RichText::new(text).weak();
     if phone(ui.ctx()) {
         let room = field(ui.ctx(), f32::INFINITY);
