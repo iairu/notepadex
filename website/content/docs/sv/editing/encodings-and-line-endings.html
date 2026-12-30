@@ -12,7 +12,7 @@ description: Hur NotepadEX läser och skriver UTF-8, UTF-8 med BOM, UTF-16 och �
 <li><b>ANSI, UTF-8, UTF-8-BOM, UTF-16 BE BOM, UTF-16 LE BOM</b> och undermenyn <b>Teckenuppsättning</b> <i>läser in filen på nytt</i> med den kodningen. Använd dem när en fil öppnades med fel tecken, till exempel <code>Ã©</code> i stället för <code>é</code>.</li>
 <li><b>Konvertera till ANSI, Konvertera till UTF-8</b> och de andra <b>Konvertera till</b>-valen <i>behåller texten</i> och ändrar kodningen som den sparas i. Använd dem för att göra om en fil till UTF-8.</li>
 </ul>
-<p>Undermenyn <b>Teckenuppsättning</b> listar äldre teckentabeller per region, till exempel Windows-1250 för centraleuropeiska språk, Windows-1251 för kyrilliska, Shift-JIS för japanska, GB2312 och Big5 för kinesiska samt DOS OEM-teckentabeller.</p>
+<p>Undermenyn <b>Character sets</b> listar de äldre teckentabellerna efter region, till exempel Windows-1250 för centraleuropeiska, Windows-1251 för kyrilliska, Shift-JIS för japanska, GB2312 och Big5 för kinesiska samt OEM-teckentabellerna från DOS. En fil med byteordningsmärke (UTF-8-BOM eller UTF-16) anger själv vilken kodning den har, så en teckenuppsättning påverkar den inte.</p>
 <p>Nya dokument använder kodningen som är inställd i <b>Inställningar &gt; Nytt dokument</b>, som standard UTF-8. På samma sida gör <b>Tillämpa på öppnade ANSI-filer</b> att filer utan specialtecken behandlas som UTF-8.</p>
 <div class="callout"><p>NotepadEX känner pålitligt igen UTF-8, UTF-16 och filer med byte order mark. Att gissa vilken äldre teckentabell en gammal fil använder är svårare; om tecknen ser fel ut väljer du rätt tabell i <b>Kodning &gt; Teckenuppsättning</b>.</p></div>
 
@@ -43,7 +43,7 @@ description: Hur NotepadEX läser och skriver UTF-8, UTF-8 med BOM, UTF-16 och �
 <p><b>Inställningar &gt; Prestanda</b> anger en storlek över vilken en fil räknas som stor: NotepadEX stänger då av funktionerna som tar tid på stora filer, till exempel smart markering, parentesmatchning och radbrytning, så att en logg på hundratals megabyte fortfarande öppnas och rullar snabbt.</p>
 <p>En fil på 512 MB eller mer, även på många gigabyte, öppnas vid behov: NotepadEX läser den del du tittar på från disken i stället för att läsa in hela filen i minnet. En logg på 5 GB syns direkt, medan raderna räknas i bakgrunden. Ett fält ovanför texten visar filens storlek och antalet rader.</p>
 <ul>
-<li><b>Go to:</b> tryck på <kbd>Ctrl+G</kbd> och skriv en rad, <code>+100</code> eller <code>-100</code> för att flytta från den aktuella raden, eller en plats som <code>50%</code>.</li>
+<li><b>Gå till:</b> tryck på <kbd>Ctrl+G</kbd> och skriv en rad, <code>+100</code> eller <code>-100</code> för att flytta från den aktuella raden, eller en plats som <code>50%</code>.</li>
 <li><b>Sök och ersätt:</b> <kbd>Ctrl+F</kbd> och <kbd>Ctrl+H</kbd> öppnar ett sökfält som söker i hela filen, med matchning av gemener/versaler, hela ord och reguljära uttryck. En lång sökning visar förloppet och kan avbrytas. Ett reguljärt uttryck hittar träffar på upp till 64 KB.</li>
 <li><b>Redigera och spara:</b> skriv, klistra in, ångra och gör om som vanligt. Bara dina ändringar hålls i minnet. Spara skriver en ny fil bredvid den gamla och tar sedan dess plats, så disken måste rymma båda.</li>
 <li><b>Övervakning:</b> <b>Visa &gt; Övervakning (tail -f)</b> läser bara det som har lagts till i filen.</li>

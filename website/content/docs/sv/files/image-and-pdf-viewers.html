@@ -1,7 +1,7 @@
 <!--
 title: Bild- och PDF-visare
 seo: Visa bilder och PDF-filer i NotepadEX
-description: NotepadEX visar bilder och PDF:er i sin flik i stället för som bytes: zooma, anpassa, kopiera text ur bilder och PDF:er eller öppna dem som text.
+description: NotepadEX visar bilder och PDF:er i fliken i stället för som byte: zooma, beskär, kopiera text ur dem eller öppna dem som text, som i Notepad++.
 -->
 <p>Öppnar du en bild eller en PDF i Notepad++ får du en skärm full av binära tecken. NotepadEX visar den som den är tänkt att ses, som Zed gör, och låter dig ändå öppna bytes som text när det är det du vill.</p>
 
@@ -12,9 +12,20 @@ description: NotepadEX visar bilder och PDF:er i sin flik i stället för som by
 <li>Zooma med <kbd>Ctrl</kbd> och mushjulet, <kbd>Ctrl+Plus</kbd> och <kbd>Ctrl+Minus</kbd>, eller med knapparna. <b>Fit</b> anpassar bilden till fliken och <b>100%</b> visar den i verklig storlek.</li>
 <li>Dra i bilden för att flytta den när den är större än fliken.</li>
 <li><kbd>Ctrl+C</kbd> eller <b>Redigera &gt; Kopiera</b> kopierar hela bilden som bild, i dess egen storlek, för att klistra in i ett annat program.</li>
+<li><b>Crop</b> lägger en ram över bilden, se <a href="#crop-images">Beskär en bild</a>.</li>
 <li><b>Open as Text</b>, eller <b>Visa &gt; Show Image as Text</b>, visar filens bytes i redigeraren.</li>
 <li><b>Copy Text</b> läser texten i bilden och kopierar den till urklipp. Högerklicka på det för <b>Open Text from Picture in New Tab</b>.</li>
 </ul>
+<h3 id="crop-images">Beskär en bild</h3>
+<ol>
+<li>Tryck på <b>Crop</b> i sidhuvudet och dra över den del du vill behålla. Dra i ramen för att flytta den, eller i sidorna och hörnen för att ändra storlek. Piltangenterna flyttar den en pixel, med <kbd>Shift</kbd> tio.</li>
+<li><b>Shape</b> håller ramens proportioner, till exempel 1:1 eller 16:9. De två talen är dess bredd och höjd i pixlar: dra i dem eller klicka på ett för att skriva in det. <b>Fit to Content</b> utelämnar enfärgade kanter.</li>
+<li>Tryck på <kbd>Enter</kbd> eller <b>Apply Crop</b>. <kbd>Esc</kbd> lämnar bilden som den är.</li>
+</ol>
+<p><kbd>Ctrl+Z</kbd> ångrar det, och filen ändras först när du sparar den med <kbd>Ctrl+S</kbd>. Bilden behåller sitt format, sin färgprofil samt datum och plats i ett foto. Animerade GIF-bilder behåller alla bildrutor. Så länge ramen är öppen kopierar <kbd>Ctrl+C</kbd> bara det som ligger i den.</p>
+<p>JPEG-bilder komprimeras på nytt, med hög kvalitet. WebP-bilder sparas förlustfritt, så filen kan bli större. Animerade PNG- och WebP-bilder, TIFF-filer med flera sidor, markörer och ikoner med flera storlekar kan inte beskäras.</p>
+
+<h3 id="text-in-pictures">Text i bilder</h3>
 <p>Bilder av text blir text även i dokument. Klistra in en skärmbild med <kbd>Ctrl+V</kbd> i ett dokument så klistras dess text in vid markören, eller använd <b>Redigera &gt; Paste Text from Picture (OCR)</b>. Texten läses på din dator av en inbyggd OCR-motor som läser det latinska alfabetet. Dess modeller (12 MB) laddas ner första gången du använder den.</p>
 <div class="os">
 <div data-os="windows,mac,linux" data-label="Skrivbord"><p>Alla format ovan öppnas i visaren, och text i bilder kan kopieras.</p></div><!-- /panel -->
@@ -54,8 +65,13 @@ description: NotepadEX visar bilder och PDF:er i sin flik i stället för som by
 <li><b>Primär text</b>: klicka på en rad och skriv över den. <kbd>Enter</kbd> behåller ändringen och <kbd>Esc</kbd> kastar den. Dra en rad, eller tryck på piltangenterna, för att flytta den (med <kbd>Shift</kbd> i större steg). Fältet har storlek och färg, och <kbd>Del</kbd> tar bort den. Varje rad står för sig: raderna under flyttas inte.</li>
 <li><b>Pictures</b>: dra i en bild för att flytta den, eller i hörnen för att ändra storlek. <b>Picture&hellip;</b> lägger en egen på sidan.</li>
 <li><b>Textrutor och teckningar</b>: <b>Text Box</b>, <b>Pen</b>, linjer, pilar, rektanglar och ellipser, med färg, fyllning, linjebredd och opacitet. Håll ner <kbd>Shift</kbd> för en vågrät linje, en kvadrat eller en cirkel.</li>
-<li><b>Pages</b>: menyn <b>Page</b> roterar, duplicerar, tar bort och extraherar sidor och infogar tomma eller sidor från en annan PDF. Under <b>Thumbnails</b> markerar du flera sidor med <kbd>Ctrl</kbd> eller <kbd>Shift</kbd>, drar dem i ny ordning eller högerklickar på dem.</li>
+<li><b>Pages</b>: menyn <b>Page</b> roterar, beskär, duplicerar, tar bort och extraherar sidor och infogar tomma sidor eller sidor från en annan PDF. Under <b>Thumbnails</b> markerar du flera sidor med <kbd>Ctrl</kbd> eller <kbd>Shift</kbd>, drar dem till en ny ordning eller högerklickar på dem.</li>
 </ul>
+<h3 id="pdf-crop">Beskär sidor</h3>
+<p>Tryck på <b>Crop</b> i sidhuvudet och dra över den del av sidan som ska visas. <b>Fit to Content</b> utelämnar de tomma kanterna. Välj <b>This Page</b>, eller <b>All Pages</b> för att skära bort lika mycket av alla, och tryck på <kbd>Enter</kbd> eller <b>Apply Crop</b>. För att beskära några av sidorna markerar du dem under <b>Thumbnails</b>, högerklickar på dem och väljer <b>Crop Pages&hellip;</b></p>
+<p>Beskärning döljer det som ligger utanför ramen, den tar inte bort det: <b>Remove Crop</b> i menyn <b>Page</b> visar det igen, och det kan alla som har filen göra, även i en rensad kopia.</p>
+
+<h3 id="pdf-edits">Vad en redigering lämnar kvar i filen</h3>
 <p>En ändring läggs till i slutet av PDF:en, så att det går snabbt och andra program visar samma sidor. Filen innehåller därför fortfarande det du tagit bort. Vill du ge bort en PDF utan det väljer du <b>Page &gt; Save Clean Copy&hellip;</b>, som skriver en ny fil med bara det sidorna visar nu.</p>
 
 <h2 id="protection">Skydd mot skadliga filer</h2>

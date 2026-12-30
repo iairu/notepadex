@@ -1,19 +1,19 @@
 title: プライバシーポリシー
 summary: NotepadEX と notepadex.com が、インターネットで何を、いつ、誰に送るかを説明します。アカウント、テレメトリ、広告はありません。サービスを使う場合の送信先も記載しています。
 seotitle: NotepadEX プライバシーポリシー
-updated: 2026-12-25
+updated: 2026-12-30
 ---
 <h1 class="title">プライバシーポリシー</h1>
 <p>NotepadEX は、あなたに関するデータを収集しません。アカウント、テレメトリ、広告はなく、プロジェクトは文書を受け取るサーバーを運用していません。ファイル、設定、クラッシュレポートは、どこかに送る機能を使わない限り、コンピューターに残ります。</p>
 
 <h2 class="heading" id="by-itself">プログラムが自動で行うこと</h2>
-<p><b>更新を確認します。</b>デスクトップ版は、起動時と、開いている間は 6 時間ごとに、GitHub に最新リリースを問い合わせ、新しいものがあればダウンロードします（winget でインストールしたコピーは通知するだけです）。このリクエストは、NotepadEX の更新プログラムからのものであることを示します。接続するすべてのサーバーと同様に、GitHub にもあなたの IP アドレスが見えます。これをオフにするには、<b>環境設定 &gt; その他 &gt; 自動アップデート</b> を <b>無効</b> に設定します。</p>
+<p><b>更新を確認します。</b>デスクトップ版は、起動時と、開いている間は 6 時間ごとに、GitHub に最新リリースを問い合わせ、新しいものがあればダウンロードします（winget でインストールしたコピーは通知するだけです）。リクエストには、NotepadEX の更新機能からのものであることが示されます。新しいリリースが届く時期はコンピューターによって異なります。各コンピューターは、送信しないランダムな数値を使って自分で判断します。接続するすべてのサーバーと同様に、GitHub にもあなたの IP アドレスが見えます。これをオフにするには、<b>環境設定 &gt; その他 &gt; 自動アップデート</b> を <b>無効</b> に設定します。</p>
 
 <h2 class="heading" id="on-request">機能を使うときに送るもの</h2>
 <p>次の機能は、あなたが開始、設定、または許可したためにオンラインに接続します。接続先のサービスは機能に必要なものを受け取り、そのサービス自身のプライバシーポリシーが適用されます。</p>
 <ul>
   <li><b>AI。</b>エージェント、インライン編集、補完、意味で検索は、プロンプトと必要なテキスト（ファイルの一部が含まれることがあります）を、選んだモデルに送ります。自分のコンピューター上の Ollama の場合、テキストはそこに留まります。<a href="https://www.anthropic.com/legal/privacy">Anthropic</a>、<a href="https://openai.com/policies/privacy-policy/">OpenAI</a>、<a href="https://openrouter.ai/privacy">OpenRouter</a> などのホスト型モデルの場合は、その提供元に送られます。モデルを設定するまで何も送りません。</li>
-  <li><b>Cloud sync.</b> 同期を選んだものは、あなた自身の <a href="https://www.dropbox.com/privacy">Dropbox</a>、<a href="https://policies.google.com/privacy">Google Drive</a>、<a href="https://privacy.microsoft.com/privacystatement">OneDrive</a> に送られます。</li>
+  <li><b>クラウド同期。</b> 同期を選んだものは、あなた自身の <a href="https://www.dropbox.com/privacy">Dropbox</a>、<a href="https://policies.google.com/privacy">Google Drive</a>、<a href="https://privacy.microsoft.com/privacystatement">OneDrive</a> に送られます。</li>
   <li><b>共同作業。</b>共有する文書、音声、画面、ターミナルは、招待した人にエンドツーエンドで暗号化して送ります。リレーを使う場合、リレーはデータを中継するだけで、読むことはできません。</li>
   <li><b>インターネットで検索する</b> は、選択したテキストを、選んだ検索エンジンでブラウザーに開きます。</li>
   <li><b>Git、GitHub、GitLab、データベース、SSH、HTTP クライアント、Webhook</b> は、指定したサーバーに接続します。</li>
@@ -23,7 +23,8 @@ updated: 2026-12-25
 <p>言語サーバー、拡張機能、プラグイン、AI エージェントは他者のプログラムです。一度インストールすると、それ自体がオンラインに接続することがあります。たとえば JSON 言語サーバーは、一般的なファイル形式の説明を schemastore.org から取得します。それぞれのポリシーが適用されます。</p>
 
 <h2 class="heading" id="crashes">クラッシュレポート</h2>
-<p>NotepadEX の一部が失敗したりウィンドウが応答しなくなったりすると、コンピューターの設定フォルダーにレポートを書き出します。送信は一切しません。内容を確認し、自分で GitHub の Issue に添付できます。</p>
+<p>NotepadEX の一部が失敗したり、ウィンドウが応答しなくなったりすると、コンピューター上の設定フォルダーにレポートを書き出します。レポートが自動的に送信されることはありません。内容を確認し、自分で GitHub の issue に添付できます。</p>
+<p>Crash Reports ウィンドウには <b>Count This Crash</b> というボタンもあります。押すたびに、ウィンドウが事前に表示する 1 行が notepadex.com に送られます。内容は NotepadEX のバージョン、システム（「windows x86_64」など）、失敗した関数です。ウェブサイトはその行と受信時刻を <a href="https://vercel.com/legal/privacy-policy">Vercel</a> に保存しますが、IP アドレスやその他あなたに関する情報は保存しません。ボタンを押さない限り、何も送信されません。</p>
 
 <h2 class="heading" id="community">プロジェクトに参加するとき</h2>
 <p>NotepadEX は GitHub 上で公開で開発しています。プログラムの使用にアカウントは不要ですが、不具合の報告や変更の送付には GitHub のアカウントが必要です。<a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub のプライバシーステートメント</a>が適用されます。</p>

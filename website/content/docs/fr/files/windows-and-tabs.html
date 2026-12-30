@@ -51,3 +51,17 @@ description: Glissez un onglet hors de NotepadEX pour l’ouvrir dans une nouvel
 <p>Un panneau détaché flotte au-dessus de l’éditeur dans sa propre fenêtre, que vous pouvez déplacer et redimensionner. Ancrez-le à nouveau depuis son menu ▾ ou en le faisant glisser vers un bord.</p>
 <figure><img src="/docs-img/panels-floating.webp" alt="Le panneau Git et le terminal flottant au-dessus de l’éditeur"><figcaption>Des panneaux flottants.</figcaption></figure>
 <p>Les panneaux ancrés du même côté le partagent, avec un onglet pour chacun en bas. L’emplacement de chaque panneau est mémorisé pour le lancement suivant.</p>
+<h3 id="panels-by-keyboard">Les panneaux au clavier</h3>
+<p>Le panneau qui a le clavier a une ligne orange au-dessus de son titre, comme l’onglet actif. La ligne de l’onglet est alors pâle.</p>
+<table>
+<thead><tr><th>Touches</th><th>Ce qu’elles font</th></tr></thead>
+<tbody>
+<tr><td><kbd>F6</kbd>, <kbd>Shift+F6</kbd></td><td>Aller au panneau suivant ou précédent, et au texte</td></tr>
+<tr><td><kbd>Ctrl+Shift+F6</kbd></td><td>Aller à l’onglet suivant des panneaux qui partagent un côté</td></tr>
+<tr><td><kbd>Tab</kbd>, touches fléchées</td><td>Parcourir les boutons, les champs et les lignes du panneau</td></tr>
+<tr><td><kbd>Esc</kbd></td><td>Revenir au texte</td></tr>
+<tr><td><kbd>Ctrl+F6</kbd></td><td>Déplacer ou redimensionner le panneau</td></tr>
+</tbody>
+</table>
+<p>Après <kbd>Ctrl+F6</kbd>, les touches fléchées ancrent le panneau de ce côté, <kbd>Shift</kbd> avec une flèche le redimensionne, <kbd data-fixed="">Space</kbd> le rend flottant, <kbd>Ctrl</kbd> avec une flèche déplace un panneau flottant, et <kbd>Tab</kbd> le place à côté des autres sur son côté. <kbd>Enter</kbd> conserve le nouvel emplacement et <kbd>Esc</kbd> remet tout en place. Les touches s’affichent à l’écran pendant l’opération.</p>
+<p>Les mêmes étapes se trouvent dans <b>Affichage &gt; Panels</b> et dans la palette de commandes, et chacune peut recevoir une touche dans le <a href="/docs/customize/keyboard-shortcuts/">Gestionnaire de raccourcis</a>.</p>

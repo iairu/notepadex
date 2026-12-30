@@ -1,19 +1,19 @@
 title: Privacybeleid
 summary: Wat NotepadEX en notepadex.com over internet versturen, wanneer en naar wie. Geen account, geen telemetrie en geen reclame.
 seotitle: Privacybeleid van NotepadEX
-updated: 2026-12-25
+updated: 2026-12-30
 ---
 <h1 class="title">Privacybeleid</h1>
 <p>NotepadEX verzamelt geen gegevens over je. Het heeft geen account, geen telemetrie en geen reclame, en het project draait geen server die je documenten ontvangt. Je bestanden, instellingen en crashrapporten blijven op je computer, tenzij je een functie gebruikt die ze ergens naartoe stuurt.</p>
 
 <h2 class="heading" id="by-itself">Wat het programma uit zichzelf doet</h2>
-<p><b>Het zoekt naar updates.</b> Het desktopprogramma vraagt GitHub bij het starten en daarna elke zes uur zolang het open is naar de nieuwste release, en downloadt een nieuwere (een door winget geïnstalleerde kopie meldt het je alleen). Het verzoek zegt dat het van de updater van NotepadEX komt. Zoals elke server waarmee je verbindt, ziet GitHub ook je IP-adres. Om dit uit te zetten, zet je <b>Voorkeuren &gt; Overig &gt; Auto-updater</b> op <b>Uitschakelen</b>.</p>
+<p><b>Het controleert op updates.</b> Het desktopprogramma vraagt GitHub bij het starten en elke zes uur zolang het openstaat om de nieuwste versie, en downloadt een nieuwere (een kopie die door winget is geïnstalleerd, meldt het je alleen). Het verzoek zegt dat het van de updater van NotepadEX komt. Een nieuwe versie gaat naar sommige computers eerder dan naar andere; elke computer bepaalt dat zelf, met een willekeurig getal dat hij niet verstuurt. Zoals elke server waarmee je verbinding maakt, ziet ook GitHub je IP-adres. Wil je dit uitschakelen, zet dan <b>Voorkeuren &gt; Overig &gt; Auto-updater</b> op <b>Uitschakelen</b>.</p>
 
 <h2 class="heading" id="on-request">Wat het verstuurt als je een functie gebruikt</h2>
 <p>Deze functies gaan online omdat jij ze start, instelt of toestaat. De dienst waarmee je verbindt, ontvangt wat de functie nodig heeft, en het eigen privacybeleid van die dienst geldt.</p>
 <ul>
   <li><b>AI.</b> De agent, inline bewerkingen, aanvullingen en zoeken op betekenis sturen je prompts en de tekst die ze nodig hebben, die delen van je bestanden kan bevatten, naar het model dat je kiest. Met Ollama op je eigen computer blijft die tekst daar. Met een gehost model, zoals die van <a href="https://www.anthropic.com/legal/privacy">Anthropic</a>, <a href="https://openai.com/policies/privacy-policy/">OpenAI</a> of <a href="https://openrouter.ai/privacy">OpenRouter</a>, gaat ze naar die aanbieder. Niets wordt verstuurd voordat je een model instelt.</li>
-  <li><b>Cloud sync.</b> Wat je kiest te synchroniseren, gaat naar je eigen <a href="https://www.dropbox.com/privacy">Dropbox</a>, <a href="https://policies.google.com/privacy">Google Drive</a> of <a href="https://privacy.microsoft.com/privacystatement">OneDrive</a>.</li>
+  <li><b>Cloudsynchronisatie.</b> Wat je kiest te synchroniseren, gaat naar je eigen <a href="https://www.dropbox.com/privacy">Dropbox</a>, <a href="https://policies.google.com/privacy">Google Drive</a> of <a href="https://privacy.microsoft.com/privacystatement">OneDrive</a>.</li>
   <li><b>Samenwerking.</b> Documenten, stem, schermen en terminals die je deelt, gaan naar de mensen die je uitnodigt, end-to-end versleuteld. Gebruik je een relay, dan geeft die de gegevens door en kan ze niet lezen.</li>
   <li><b>Zoeken op internet</b> opent je browser met de geselecteerde tekst, bij de zoekmachine die je hebt gekozen.</li>
   <li><b>Git, GitHub, GitLab, databases, SSH, de HTTP-client en webhooks</b> verbinden met de servers die je noemt.</li>
@@ -23,7 +23,8 @@ updated: 2026-12-25
 <p>Taalservers, extensies, plug-ins en AI-agents zijn programma's van anderen. Zodra je er een installeert, kan het uit zichzelf online gaan. De taalserver voor JSON haalt bijvoorbeeld beschrijvingen van gangbare bestandsformaten op bij schemastore.org. Hun eigen beleid geldt.</p>
 
 <h2 class="heading" id="crashes">Crashrapporten</h2>
-<p>Als een onderdeel van NotepadEX mislukt of het venster vastloopt, schrijft het een rapport naar de instellingenmap op je computer. Het wordt nooit verstuurd. Je kunt het bekijken en zelf aan een issue op GitHub toevoegen.</p>
+<p>Als een onderdeel van NotepadEX mislukt of het venster vastloopt, schrijft het een rapport naar de instellingenmap op je computer. Het wordt nooit vanzelf verzonden. Je kunt het bekijken en zelf bij een GitHub-issue voegen.</p>
+<p>Het venster Crash Reports heeft ook een knop, <b>Count This Crash</b>. Elke druk stuurt één regel naar notepadex.com, die het venster je van tevoren toont: de versie van NotepadEX, het systeem (zoals „windows x86_64”) en de functie die mislukte. De website bewaart die regel en het tijdstip van ontvangst bij <a href="https://vercel.com/legal/privacy-policy">Vercel</a>, en niet je IP-adres of iets anders over jou. Zolang je er niet op drukt, wordt er niets verzonden.</p>
 
 <h2 class="heading" id="community">Als je aan het project meedoet</h2>
 <p>NotepadEX wordt in het openbaar op GitHub ontwikkeld. Je hebt geen account nodig om het programma te gebruiken, maar je hebt er daar een nodig om een bug te melden of een wijziging te sturen. Het <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">privacybeleid van GitHub</a> geldt.</p>

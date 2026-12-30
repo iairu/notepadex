@@ -12,7 +12,7 @@ description: Come NotepadEX legge e scrive UTF-8, UTF-8 con BOM, UTF-16 e vecchi
 <li><b>ANSI, UTF-8, UTF-8-BOM, UTF-16 BE BOM, UTF-16 LE BOM</b> e il sottomenu <b>Set caratteri</b> <i>rileggono il file</i> con quella codifica. Usali quando un file si è aperto con i caratteri sbagliati, come <code>Ã©</code> invece di <code>é</code>.</li>
 <li><b>Converti in ANSI, Converti in UTF-8</b> e le altre voci <b>Converti in</b> <i>mantengono il testo</i> e cambiano la codifica con cui viene salvato. Usale per trasformare un file in UTF-8.</li>
 </ul>
-<p>Il sottomenu <b>Set caratteri</b> elenca le vecchie code page per regione, come Windows-1250 per l'Europa centrale, Windows-1251 per il cirillico, Shift-JIS per il giapponese, GB2312 e Big5 per il cinese, e le code page OEM del DOS.</p>
+<p>Il sottomenu <b>Character sets</b> elenca le vecchie code page per area geografica, come Windows-1250 per l'Europa centrale, Windows-1251 per il cirillico, Shift-JIS per il giapponese, GB2312 e Big5 per il cinese, e le code page OEM del DOS. Un file con byte order mark (UTF-8-BOM o UTF-16) dichiara da sé la propria codifica, quindi un set di caratteri non ha effetto su di esso.</p>
 <p>I nuovi documenti usano la codifica impostata in <b>Preferenze &gt; Nuovo documento</b>, UTF-8 di default. Nella stessa pagina, <b>Applica all'apertura di file ANSI</b> tratta come UTF-8 i file senza caratteri speciali.</p>
 <div class="callout"><p>NotepadEX riconosce in modo affidabile UTF-8, UTF-16 e i file con byte order mark. Indovinare quale vecchia code page usa un file datato è più difficile; se i caratteri sembrano sbagliati, scegli quella giusta in <b>Formato &gt; Set caratteri</b>.</p></div>
 
@@ -43,7 +43,7 @@ description: Come NotepadEX legge e scrive UTF-8, UTF-8 con BOM, UTF-16 e vecchi
 <p><b>Preferenze &gt; Prestazioni</b> imposta una dimensione oltre la quale un file è di grandi dimensioni: NotepadEX disattiva allora le funzioni che sui file grandi costano tempo, come evidenziazione intelligente, corrispondenza delle parentesi e a capo automatico, così anche un log di centinaia di megabyte si apre e scorre rapidamente.</p>
 <p>Un file di 512 MB o più, anche di molti gigabyte, si apre su richiesta: NotepadEX legge dal disco la parte che guardi invece di caricare in memoria l'intero file. Un log di 5 GB è subito sullo schermo, mentre le righe vengono contate in background. Una barra sopra il testo mostra la dimensione del file e il numero di righe.</p>
 <ul>
-<li><b>Go to:</b> premi <kbd>Ctrl+G</kbd> e digita una riga, <code>+100</code> o <code>-100</code> per spostarti dalla riga corrente, oppure una posizione come <code>50%</code>.</li>
+<li><b>Vai a:</b> premi <kbd>Ctrl+G</kbd> e digita una riga, <code>+100</code> o <code>-100</code> per spostarti dalla riga corrente, oppure una posizione come <code>50%</code>.</li>
 <li><b>Trova e sostituisci:</b> <kbd>Ctrl+F</kbd> e <kbd>Ctrl+H</kbd> aprono una barra di ricerca che cerca nell'intero file, con maiuscole/minuscole, parole intere ed espressioni regolari. Una ricerca lunga mostra l'avanzamento e si può annullare. Un'espressione regolare trova corrispondenze fino a 64 KB.</li>
 <li><b>Modificare e salvare:</b> digita, incolla, annulla e ripeti come al solito. In memoria vengono tenute solo le tue modifiche. Il salvataggio scrive un nuovo file accanto al vecchio e poi ne prende il posto, quindi sul disco serve spazio per entrambi.</li>
 <li><b>Monitoraggio:</b> <b>Visualizza &gt; Monitora (tail -f)</b> legge solo ciò che è stato aggiunto al file.</li>

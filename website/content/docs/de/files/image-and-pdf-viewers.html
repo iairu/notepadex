@@ -1,7 +1,7 @@
 <!--
 title: Bild- und PDF-Betrachter
 seo: Bilder und PDF-Dateien in NotepadEX ansehen
-description: NotepadEX zeigt Bilder und PDFs im Tab statt als Bytes: zoomen, einpassen, Text aus Bildern und PDFs kopieren oder wie Notepad++ als Text öffnen.
+description: NotepadEX zeigt Bilder und PDFs im Tab statt als Bytes: zoomen, zuschneiden, Text aus Bildern und PDFs kopieren oder wie Notepad++ als Text öffnen.
 -->
 <p>Öffnen Sie ein Bild oder ein PDF in Notepad++, sehen Sie einen Bildschirm voller Binärzeichen. NotepadEX zeigt es so, wie es gedacht ist, wie Zed, und lässt Sie trotzdem die Bytes als Text öffnen, wenn Sie genau das möchten.</p>
 
@@ -12,9 +12,20 @@ description: NotepadEX zeigt Bilder und PDFs im Tab statt als Bytes: zoomen, ein
 <li>Zoomen Sie mit <kbd>Ctrl</kbd> und dem Mausrad, mit <kbd>Ctrl+Plus</kbd> und <kbd>Ctrl+Minus</kbd> oder über die Schaltflächen. <b>Fit</b> passt das Bild in den Tab ein, und <b>100%</b> zeigt es in Originalgröße.</li>
 <li>Ziehen Sie das Bild, um es zu verschieben, wenn es größer als der Tab ist.</li>
 <li><kbd>Ctrl+C</kbd> oder <b>Bearbeiten &gt; Kopieren</b> kopiert das ganze Bild in seiner eigenen Größe als Bild, zum Einfügen in ein anderes Programm.</li>
+<li><b>Crop</b> legt einen Rahmen über das Bild, siehe <a href="#crop-images">Ein Bild zuschneiden</a>.</li>
 <li><b>Open as Text</b> oder <b>Ansicht &gt; Show Image as Text</b> zeigt die Bytes der Datei im Editor.</li>
 <li><b>Copy Text</b> liest den Text im Bild und kopiert ihn in die Zwischenablage. Per Rechtsklick darauf gibt es <b>Open Text from Picture in New Tab</b>.</li>
 </ul>
+<h3 id="crop-images">Ein Bild zuschneiden</h3>
+<ol>
+<li>Klicken Sie in der Kopfleiste auf <b>Crop</b> und ziehen Sie über den Teil, der erhalten bleiben soll. Ziehen Sie den Rahmen, um ihn zu verschieben, oder seine Seiten und Ecken, um die Größe zu ändern. Die Pfeiltasten verschieben ihn um ein Pixel, mit <kbd>Shift</kbd> um zehn.</li>
+<li><b>Shape</b> hält die Proportionen des Rahmens fest, etwa 1:1 oder 16:9. Die beiden Zahlen sind seine Breite und Höhe in Pixeln: Ziehen Sie sie oder klicken Sie eine an, um sie einzutippen. <b>Fit to Content</b> lässt einfarbige Ränder weg.</li>
+<li>Drücken Sie <kbd>Enter</kbd> oder <b>Apply Crop</b>. <kbd>Esc</kbd> lässt das Bild, wie es ist.</li>
+</ol>
+<p><kbd>Ctrl+Z</kbd> macht es rückgängig, und die Datei ändert sich erst, wenn Sie sie mit <kbd>Ctrl+S</kbd> speichern. Das Bild behält sein Format, sein Farbprofil sowie Datum und Ort eines Fotos. Animierte GIFs behalten alle Einzelbilder. Solange der Rahmen offen ist, kopiert <kbd>Ctrl+C</kbd> nur, was darin liegt.</p>
+<p>JPEG-Bilder werden erneut komprimiert, in hoher Qualität. WebP-Bilder werden verlustfrei geschrieben, daher kann die Datei größer werden. Animierte PNG- und WebP-Bilder, TIFF-Dateien mit mehreren Seiten, Cursor und Symbole mit mehreren Größen lassen sich nicht zuschneiden.</p>
+
+<h3 id="text-in-pictures">Text in Bildern</h3>
 <p>Bilder von Text werden auch in Dokumenten zu Text. Fügen Sie mit <kbd>Ctrl+V</kbd> einen Screenshot in ein Dokument ein, wird sein Text am Cursor eingefügt, oder verwenden Sie <b>Bearbeiten &gt; Paste Text from Picture (OCR)</b>. Der Text wird auf Ihrem Computer von einer eingebauten OCR-Engine gelesen, die das lateinische Alphabet liest. Ihre Modelle (12 MB) werden beim ersten Gebrauch heruntergeladen.</p>
 <div class="os">
 <div data-os="windows,mac,linux" data-label="Desktop"><p>Alle oben genannten Formate öffnen sich in der Anzeige, und der Text von Bildern lässt sich kopieren.</p></div><!-- /panel -->
@@ -54,8 +65,13 @@ description: NotepadEX zeigt Bilder und PDFs im Tab statt als Bytes: zoomen, ein
 <li><b>Text</b>: Klicken Sie auf eine Zeile und überschreiben Sie sie. <kbd>Enter</kbd> behält die Änderung, <kbd>Esc</kbd> verwirft sie. Ziehen Sie eine Zeile oder drücken Sie die Pfeiltasten, um sie zu verschieben (mit <kbd>Shift</kbd> in größeren Schritten). Die Leiste enthält Größe und Farbe, <kbd>Del</kbd> löscht sie. Jede Zeile steht für sich: Die Zeilen darunter rücken nicht nach.</li>
 <li><b>Pictures</b>: Ziehen Sie ein Bild, um es zu verschieben, oder an den Ecken, um die Größe zu ändern. <b>Picture&hellip;</b> setzt ein eigenes auf die Seite.</li>
 <li><b>Textfelder und Zeichnungen</b>: <b>Text Box</b>, <b>Pen</b>, Linien, Pfeile, Rechtecke und Ellipsen, mit Farbe, Füllung, Linienbreite und Deckkraft. Halten Sie <kbd>Shift</kbd> für eine waagrechte Linie, ein Quadrat oder einen Kreis.</li>
-<li><b>Pages</b>: Das Menü <b>Page</b> dreht, dupliziert, löscht und extrahiert Seiten und fügt leere oder Seiten eines anderen PDF ein. Unter <b>Thumbnails</b> wählen Sie mit <kbd>Ctrl</kbd> oder <kbd>Shift</kbd> mehrere Seiten aus, ziehen sie in eine neue Reihenfolge oder klicken mit rechts darauf.</li>
+<li><b>Pages</b>: Das Menü <b>Page</b> dreht, beschneidet, dupliziert, löscht und extrahiert Seiten und fügt leere Seiten oder solche aus einem anderen PDF ein. Unter <b>Thumbnails</b> wählen Sie mit <kbd>Ctrl</kbd> oder <kbd>Shift</kbd> mehrere Seiten aus, ziehen sie in eine neue Reihenfolge oder klicken mit der rechten Maustaste darauf.</li>
 </ul>
+<h3 id="pdf-crop">Seiten zuschneiden</h3>
+<p>Klicken Sie in der Kopfleiste auf <b>Crop</b> und ziehen Sie über den Teil der Seite, der sichtbar sein soll. <b>Fit to Content</b> lässt die leeren Ränder weg. Wählen Sie <b>This Page</b> oder <b>All Pages</b>, um von jeder Seite gleich viel abzuschneiden, und drücken Sie <kbd>Enter</kbd> oder <b>Apply Crop</b>. Um nur einige Seiten zuzuschneiden, wählen Sie sie unter <b>Thumbnails</b> aus, klicken mit der rechten Maustaste darauf und wählen <b>Crop Pages&hellip;</b></p>
+<p>Zuschneiden blendet aus, was außerhalb des Rahmens liegt, es löscht nichts: <b>Remove Crop</b> im Menü <b>Page</b> zeigt es wieder an, und das kann auch jeder, der die Datei hat, selbst bei einer bereinigten Kopie.</p>
+
+<h3 id="pdf-edits">Was eine Bearbeitung in der Datei hinterlässt</h3>
 <p>Eine Bearbeitung wird ans Ende des PDF angehängt, sodass es schnell geht und andere Programme dieselben Seiten zeigen. Die Datei enthält daher weiterhin, was Sie gelöscht haben. Um ein PDF ohne das weiterzugeben, wählen Sie <b>Page &gt; Save Clean Copy&hellip;</b>; das schreibt eine neue Datei nur mit dem, was die Seiten jetzt zeigen.</p>
 
 <h2 id="protection">Schutz vor schädlichen Dateien</h2>

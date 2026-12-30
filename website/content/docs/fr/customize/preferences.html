@@ -107,14 +107,24 @@ description: La fenêtre Préférences : toutes les pages de Notepad++ plus Titl
 <h2 id="animations">Désactiver les animations</h2>
 <p><b>Disable all animations</b> de la page <b>Divers</b> est coché par défaut. Tant qu’il l’est, rien dans NotepadEX ne bouge de lui-même : la molette fait défiler aussitôt, les menus et boîtes de dialogue apparaissent et disparaissent sans fondu, le curseur ne clignote pas (quelle que soit sa <b>Clignotement</b>), et l’attente montre trois points immobiles au lieu d’un anneau qui tourne.</p>
 <p>Sous Windows, cela désactive aussi les effets du système à l'ouverture, à la fermeture, à la réduction et à l'agrandissement des fenêtres de NotepadEX et des boîtes de dialogue d'ouverture et d'enregistrement. Sous macOS et Linux, ils dépendent des réglages du système.</p>
+<p>Même décochée, NotepadEX reste immobile lorsque votre système demande moins de mouvement. Décochez <b>Follow the system's reduced motion setting</b> en dessous pour avoir tout de même des animations. Voir <a href="/docs/customize/accessibility/#system">ce que NotepadEX reprend de votre système</a>, où figure aussi la taille du texte.</p>
 
 <h2 id="menu-bar">La barre de menus et le clavier</h2>
 <p>Ceux-ci sont sur la page <b>Général</b> :</p>
 <ul>
 <li><b>Auto-hide</b> : la barre de menus apparaît quand le pointeur de la souris reste sur la barre de titre de NotepadEX, ou au bord supérieur de la fenêtre quand le système dessine la barre de titre, et se masque quand le pointeur la quitte. Elle se superpose à la barre d’outils, le texte ne bouge donc pas. <kbd>Alt</kbd> ou <kbd>F10</kbd> l’affiche aussi.</li>
 <li><b>Cacher</b> la barre de menus n’apparaît qu’après <kbd>Alt</kbd> ou <kbd>F10</kbd>.</li>
-<li><b>Focus on Alt press</b> : appuyez puis relâchez <kbd>Alt</kbd> pour placer le clavier sur la barre de menus. <kbd>←</kbd> et <kbd>→</kbd> passent d’un menu à l’autre, <kbd>↓</kbd>, <kbd>Enter</kbd> ou une lettre soulignée en ouvrent un, et <kbd>Esc</kbd> ou <kbd>Alt</kbd> revient au texte.</li>
+<li><b>Focus on Alt press</b> : appuyez sur <kbd>Alt</kbd> puis relâchez pour amener le clavier à la barre de menus. <kbd>←</kbd> et <kbd>→</kbd> passent d’un menu à l’autre, <kbd>↓</kbd>, <kbd>Enter</kbd> ou une lettre soulignée en ouvre un, et <kbd>Esc</kbd> ou <kbd>Alt</kbd> vous ramène là où vous étiez.</li>
 <li><b>Return to the editor when nothing is focused</b>, coché par défaut : après un clic sur la barre d’état ou un bouton, ce que vous tapez va toujours dans le document.</li>
+</ul>
+<h3 id="menu-keys">Les menus au clavier</h3>
+<p>Ceux-ci fonctionnent quoi qui soit coché ci-dessus :</p>
+<ul>
+<li><kbd>F10</kbd> amène le clavier à la barre de menus, et <kbd>Alt</kbd> avec la lettre d’un menu ouvre ce menu, comme <kbd data-fixed="">Alt+F</kbd> pour Fichier. Un raccourci avec les mêmes touches est prioritaire. Dans le terminal, les deux appartiennent au shell, et sous macOS, <kbd>Option</kbd> avec une lettre saisit un caractère.</li>
+<li>Dans un menu ouvert, la lettre soulignée choisit son entrée ou ouvre son sous-menu. Les entrées que NotepadEX ajoute, les fichiers récents et les plugins ont aussi des lettres, tant qu’il en reste. Lorsque deux entrées partagent une lettre, chaque frappe passe à la suivante, et <kbd>Enter</kbd> la choisit.</li>
+<li><kbd>Shift</kbd> avec une lettre passe à l’entrée suivante dont le nom commence par celle-ci.</li>
+<li><kbd>↑</kbd> et <kbd>↓</kbd> parcourent les entrées, <kbd>Home</kbd> et <kbd>End</kbd> vont à la première et à la dernière. <kbd>→</kbd> ouvre un sous-menu, et <kbd>←</kbd> ou <kbd>Esc</kbd> le quitte.</li>
+<li>Tout cela fonctionne aussi dans un menu ouvert à la souris.</li>
 </ul>
 
 <h2 id="scrolling">Défilement</h2>
@@ -122,7 +132,7 @@ description: La fenêtre Préférences : toutes les pages de Notepad++ plus Titl
 <p>L’éditeur défile toujours par lignes entières : aucune ligne n’est coupée en haut. C’est vous qui décidez de la distance d’un cran de molette : saisissez <b>Rows per wheel notch</b> et <b>Columns per notch sideways</b> (avec <kbd>Shift</kbd>, ou une molette inclinable) sous <b>Scrolling</b> à la page <b>Divers</b>. Avec <b>0</b>, NotepadEX prend ce qui est réglé dans Windows, et 3 sur les autres systèmes. Un nombre plus grand fait aussi défiler plus vite un pavé tactile.</p>
 <p>Pour défiler cinq fois plus loin, maintenez la touche Windows (<kbd>Super</kbd> sous Linux), ou <kbd>Control</kbd> sous macOS, et tournez la molette. Avec <kbd>Shift</kbd> en plus, le défilement est horizontal. Cela fonctionne dans le texte et dans les listes et panneaux. Certains bureaux Linux réservent <kbd>Super</kbd> et la molette : GNOME change d’espace de travail avec. <kbd>Ctrl</kbd> et la molette, ou <kbd>Cmd</kbd> et la molette sous macOS, changent la taille du texte.</p>
 <p><b>Disable smooth-scrolling</b> de la même page est coché par défaut, comme <b>Disable all animations</b>. La molette fait alors défiler aussitôt au lieu de glisser, même quand les autres animations sont activées. Décochez les deux pour un défilement fluide.</p>
-<p>Avec l’un ou l’autre, <kbd>Page Up</kbd>, <kbd>Page Down</kbd> et les autres touches qui vont loin y sautent aussitôt. C’est aussi le cas quand vous désactivez les <b>effets d’animation</b> dans les paramètres de Windows, sous <b>Accessibility &gt; Visual effects</b>.</p>
+<p>Avec l’une ou l’autre, <kbd>Page Up</kbd>, <kbd>Page Down</kbd> et les autres touches qui vont loin y sautent aussitôt. Elles le font aussi lorsque votre système demande moins de mouvement.</p>
 
 <h2 id="foreign-code">Code d’autres programmes</h2>
 <p>Sous Windows, certains programmes chargent leur propre bibliothèque dans chaque fenêtre que vous ouvrez. NotepadEX les refuse. Si un programme qui agit dans les autres fenêtres, comme un gestionnaire de fenêtres, un enregistreur de macros ou un dictionnaire, ne fait rien dans NotepadEX, décochez <b>Block code of other programs</b> à la page <b>Divers</b> et redémarrez NotepadEX. <b>? &gt; Informations de débogage</b> montre l’état après <b>Foreign Code</b>.</p>

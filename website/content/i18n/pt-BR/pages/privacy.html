@@ -1,19 +1,19 @@
 title: Política de privacidade
 summary: O que o NotepadEX e o notepadex.com enviam pela internet, quando e para quem. Não há conta, telemetria nem publicidade.
 seotitle: Política de privacidade do NotepadEX
-updated: 2026-12-25
+updated: 2026-12-30
 ---
 <h1 class="title">Política de privacidade</h1>
 <p>O NotepadEX não coleta dados sobre você. Não há conta, telemetria nem publicidade, e o projeto não mantém nenhum servidor que receba seus documentos. Seus arquivos, configurações e relatórios de falha ficam no seu computador, a menos que você use um recurso que os envie para algum lugar.</p>
 
 <h2 class="heading" id="by-itself">O que o programa faz sozinho</h2>
-<p><b>Ele procura atualizações.</b> O programa para desktop pergunta ao GitHub qual é a versão mais nova ao iniciar e a cada seis horas enquanto está aberto, e baixa uma mais nova (uma cópia instalada pelo winget apenas avisa sobre ela). A requisição informa que vem do atualizador do NotepadEX. Como todo servidor ao qual você se conecta, o GitHub também vê o seu endereço IP. Para desativar, defina <b>Preferências &gt; Diversos &gt; Auto-atualizar</b> como <b>Desabilitar</b>.</p>
+<p><b>Ele procura atualizações.</b> O programa de desktop pede ao GitHub a versão mais recente ao iniciar e a cada seis horas enquanto está aberto, e baixa uma mais nova (uma cópia instalada pelo winget apenas avisa você sobre ela). A requisição informa que vem do atualizador do NotepadEX. Uma nova versão chega a alguns computadores antes que a outros; cada computador decide isso por conta própria, por um número aleatório que ele não envia. Como todo servidor ao qual você se conecta, o GitHub também vê seu endereço IP. Para desativar isso, defina <b>Preferências &gt; Diversos &gt; Auto-atualizar</b> como <b>Desabilitar</b>.</p>
 
 <h2 class="heading" id="on-request">O que ele envia quando você usa um recurso</h2>
 <p>Estes recursos se conectam à internet porque você os inicia, configura ou permite. O serviço ao qual você se conecta recebe o que o recurso precisa, e a política de privacidade dele se aplica.</p>
 <ul>
   <li><b>IA.</b> O agente, as edições inline, as sugestões e a busca por significado enviam seus prompts e o texto de que precisam, que pode incluir partes dos seus arquivos, ao modelo que você escolher. Com o Ollama no seu próprio computador, esse texto fica nele. Com um modelo hospedado, como os da <a href="https://www.anthropic.com/legal/privacy">Anthropic</a>, <a href="https://openai.com/policies/privacy-policy/">OpenAI</a> ou <a href="https://openrouter.ai/privacy">OpenRouter</a>, ele vai para esse provedor. Nada é enviado antes de você configurar um modelo.</li>
-  <li><b>Cloud sync.</b> O que você escolher sincronizar vai para o seu próprio <a href="https://www.dropbox.com/privacy">Dropbox</a>, <a href="https://policies.google.com/privacy">Google Drive</a> ou <a href="https://privacy.microsoft.com/privacystatement">OneDrive</a>.</li>
+  <li><b>Sincronização na nuvem.</b> O que você escolher sincronizar vai para o seu próprio <a href="https://www.dropbox.com/privacy">Dropbox</a>, <a href="https://policies.google.com/privacy">Google Drive</a> ou <a href="https://privacy.microsoft.com/privacystatement">OneDrive</a>.</li>
   <li><b>Colaboração.</b> Documentos, voz, telas e terminais que você compartilha vão para as pessoas que você convida, criptografados de ponta a ponta. Se você usa um relay, ele repassa os dados e não consegue lê-los.</li>
   <li><b>Pesquisar na Internet</b> abre o navegador com o texto selecionado, no mecanismo de busca que você escolheu.</li>
   <li><b>Git, GitHub, GitLab, bancos de dados, SSH, o cliente HTTP e webhooks</b> se conectam aos servidores que você indicar.</li>
@@ -23,7 +23,8 @@ updated: 2026-12-25
 <p>Servidores de linguagem, extensões, plugins e agentes de IA são programas de outras pessoas. Depois de instalado, um deles pode se conectar à internet por conta própria. Por exemplo, o servidor de linguagem JSON busca descrições de formatos de arquivo comuns em schemastore.org. Valem as políticas deles.</p>
 
 <h2 class="heading" id="crashes">Relatórios de falha</h2>
-<p>Quando uma parte do NotepadEX falha ou a janela trava, ele grava um relatório na pasta de configurações do seu computador. O relatório nunca é enviado. Você pode vê-lo e anexá-lo por conta própria a uma issue no GitHub.</p>
+<p>Quando uma parte do NotepadEX falha ou sua janela trava, ele grava um relatório na pasta de configurações do seu computador. O relatório nunca é enviado sozinho. Você pode consultá-lo e anexá-lo você mesmo a uma issue do GitHub.</p>
+<p>A janela Crash Reports também tem um botão, <b>Count This Crash</b>. Cada clique envia a notepadex.com uma linha que a janela mostra antes a você: a versão do NotepadEX, o sistema (como “windows x86_64”) e a função que falhou. O site guarda essa linha e a hora em que chegou na <a href="https://vercel.com/legal/privacy-policy">Vercel</a>, e não seu endereço IP nem qualquer outra coisa sobre você. A menos que você clique, nada é enviado.</p>
 
 <h2 class="heading" id="community">Quando você participa do projeto</h2>
 <p>O NotepadEX é desenvolvido publicamente no GitHub. Você não precisa de conta para usar o programa, mas precisa de uma lá para relatar um bug ou enviar uma mudança. Aplica-se a <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">declaração de privacidade do GitHub</a>.</p>

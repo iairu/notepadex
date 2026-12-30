@@ -107,14 +107,24 @@ description: Jendela Preferensi NotepadEX: setiap halaman Notepad++ ditambah Tit
 <h2 id="animations">Mematikan animasi</h2>
 <p><b>Disable all animations</b> di halaman <b>Lain-lain</b> dicentang secara bawaan. Selama dicentang, tidak ada yang bergerak sendiri di NotepadEX: roda langsung menggulir, menu dan dialog muncul dan hilang tanpa memudar, karet tidak berkedip (apa pun <b>Kecepatan Kedip</b>-nya), dan penungguan menampilkan tiga titik diam, bukan cincin berputar.</p>
 <p>Di Windows, pengaturan ini juga mematikan efek sistem saat jendela NotepadEX serta dialog buka dan simpan dibuka, ditutup, diminimalkan, dan dimaksimalkan. Di macOS dan Linux, efek itu diatur di pengaturan sistem.</p>
+<p>Meskipun tidak dicentang, NotepadEX tetap diam bila sistem Anda meminta gerak lebih sedikit. Hapus centang <b>Follow the system's reduced motion setting</b> di bawahnya agar animasi tetap ada. Lihat <a href="/docs/customize/accessibility/#system">apa yang diambil alih NotepadEX dari sistem Anda</a>, yang juga membahas ukuran teks.</p>
 
 <h2 id="menu-bar">Bilah menu dan keyboard</h2>
 <p>Ini ada di halaman <b>Umum</b>:</p>
 <ul>
 <li><b>Auto-hide</b>: bilah menu tampil selama penunjuk tetikus berada di bilah judul NotepadEX, atau di tepi atas jendela bila sistem yang menggambar bilah judul, lalu tersembunyi lagi saat penunjuk pergi. Ia melayang di atas bilah alat, sehingga teks tidak bergeser. <kbd>Alt</kbd> atau <kbd>F10</kbd> juga menampilkannya.</li>
 <li><b>Hide</b>: bilah menu hanya tampil setelah <kbd>Alt</kbd> atau <kbd>F10</kbd>.</li>
-<li><b>Focus on Alt press</b>: tekan lalu lepaskan <kbd>Alt</kbd> untuk memindahkan keyboard ke bilah menu. <kbd>←</kbd> dan <kbd>→</kbd> berpindah dari menu ke menu, <kbd>↓</kbd>, <kbd>Enter</kbd>, atau huruf bergaris bawah membuka salah satunya, dan <kbd>Esc</kbd> atau <kbd>Alt</kbd> kembali ke teks.</li>
+<li><b>Focus on Alt press</b>: tekan dan lepas <kbd>Alt</kbd> untuk memindahkan keyboard ke bilah menu. <kbd>←</kbd> dan <kbd>→</kbd> berpindah dari menu ke menu, <kbd>↓</kbd>, <kbd>Enter</kbd>, atau huruf bergaris bawah membuka salah satunya, dan <kbd>Esc</kbd> atau <kbd>Alt</kbd> kembali ke tempat Anda sebelumnya.</li>
 <li><b>Return to the editor when nothing is focused</b>, dicentang secara bawaan: setelah mengklik bilah status atau tombol, yang Anda ketik tetap masuk ke dokumen.</li>
+</ul>
+<h3 id="menu-keys">Menu dengan keyboard</h3>
+<p>Ini berfungsi apa pun yang dicentang di atas:</p>
+<ul>
+<li><kbd>F10</kbd> memindahkan keyboard ke bilah menu, dan <kbd>Alt</kbd> dengan huruf sebuah menu membuka menu itu, misalnya <kbd data-fixed="">Alt+F</kbd> untuk File. Pintasan dengan tombol yang sama didahulukan. Di terminal keduanya milik shell, dan di macOS <kbd>Option</kbd> dengan sebuah huruf mengetikkan karakter.</li>
+<li>Di menu yang terbuka, huruf bergaris bawah memilih entrinya, atau membuka submenunya. Entri yang ditambahkan NotepadEX, berkas terbaru, dan plugin juga punya huruf, selama masih ada yang tersisa. Bila dua entri berbagi satu huruf, setiap penekanan pindah ke entri berikutnya, dan <kbd>Enter</kbd> memilihnya.</li>
+<li><kbd>Shift</kbd> dan sebuah huruf pindah ke entri berikutnya yang namanya diawali huruf itu.</li>
+<li><kbd>↑</kbd> dan <kbd>↓</kbd> menelusuri entri, <kbd>Home</kbd> dan <kbd>End</kbd> ke entri pertama dan terakhir. <kbd>→</kbd> membuka submenu, dan <kbd>←</kbd> atau <kbd>Esc</kbd> keluar darinya.</li>
+<li>Semua ini juga berfungsi di menu yang Anda buka dengan mouse.</li>
 </ul>
 
 <h2 id="scrolling">Menggulir</h2>
@@ -122,7 +132,7 @@ description: Jendela Preferensi NotepadEX: setiap halaman Notepad++ ditambah Tit
 <p>Editor selalu menggulir per baris utuh, sehingga tidak ada baris terpotong di atas. Seberapa jauh satu takik roda tetikus, terserah Anda: masukkan <b>Rows per wheel notch</b> dan <b>Columns per notch sideways</b> (dengan <kbd>Shift</kbd>, atau roda yang bisa dimiringkan) di bawah <b>Scrolling</b> pada halaman <b>Lain-lain</b>. Dengan <b>0</b>, NotepadEX memakai pengaturan Windows, dan 3 di sistem lain. Angka lebih besar membuat touchpad juga menggulir lebih cepat.</p>
 <p>Untuk menggulir lima kali lebih jauh, tahan tombol Windows (<kbd>Super</kbd> di Linux), atau <kbd>Control</kbd> di macOS, lalu putar roda. Dengan <kbd>Shift</kbd> juga, gulirannya ke samping. Ini berfungsi di teks serta di daftar dan panel. Sebagian desktop Linux mengambil <kbd>Super</kbd> dan roda untuk dirinya: GNOME memakainya untuk berpindah ruang kerja. <kbd>Ctrl</kbd> dan roda, atau <kbd>Cmd</kbd> dan roda di macOS, mengubah ukuran teks.</p>
 <p><b>Disable smooth-scrolling</b> di halaman yang sama dicentang secara bawaan, seperti <b>Disable all animations</b>. Ia membuat roda langsung menggulir alih-alih meluncur, juga saat animasi lain menyala. Hapus centang keduanya untuk gulir halus.</p>
-<p>Dengan salah satunya, <kbd>Page Up</kbd>, <kbd>Page Down</kbd>, dan tombol lain yang berpindah jauh langsung melompat ke sana. Begitu juga bila Anda mematikan <b>Animation effects</b> di pengaturan Windows, di bawah <b>Accessibility &gt; Visual effects</b>.</p>
+<p>Dengan salah satu dari keduanya, <kbd>Page Up</kbd>, <kbd>Page Down</kbd>, dan tombol lain yang berpindah jauh langsung melompat ke sana. Hal itu juga terjadi bila sistem Anda meminta gerak lebih sedikit.</p>
 
 <h2 id="foreign-code">Kode program lain</h2>
 <p>Di Windows, sebagian program memuat pustaka miliknya ke setiap jendela yang Anda buka. NotepadEX menolaknya. Bila program yang bekerja di dalam jendela lain, seperti window manager, perekam makro, atau kamus, tidak berfungsi di NotepadEX, hapus centang <b>Block code of other programs</b> di halaman <b>Lain-lain</b> lalu jalankan NotepadEX lagi. <b>? &gt; Info Awakutu</b> menampilkan statusnya setelah <b>Foreign Code</b>.</p>

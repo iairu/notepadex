@@ -16,6 +16,7 @@ description: Reescreva o texto selecionado descrevendo a mudança, receba sugest
 <h3 id="inline-agents">Escolher o modelo ou agente</h3>
 <p>A lista ao lado da instrução tem todos os modelos do Agent Panel e, no desktop, os <b>External Agents</b>, como Claude Code, Gemini CLI e Codex. Com um agente, uma segunda lista traz os modelos que ele oferece. O que você escolhe aqui também fica escolhido no Agent Panel.</p>
 <p>Um agente responde com um diff, como um modelo. Ele pode ler outros arquivos do seu projeto. O NotepadEX recusa tudo o que ele pedir permissão para fazer, como alterar um arquivo; passe trabalhos assim ao Agent Panel.</p>
+<p>O programa do agente continua em execução em segundo plano, para que o próximo Inline Assist não precise esperar até ele iniciar. Ele encerra quando nada o usa por 30 minutos, e cada Inline Assist reinicia essa contagem. <b>Preferências &gt; AI Agent &gt; Keep running for</b> define outro tempo; 0 o encerra de imediato.</p>
 
 <h2>Sugestões enquanto você digita</h2>
 <p><b>Editar &gt; AI Completion &gt; Completions as You Type</b> mostra em cinza no cursor o palpite do modelo para o que vem a seguir, pouco depois que você para de digitar.</p>

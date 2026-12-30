@@ -1,7 +1,7 @@
 <!--
 title: Visores de imágenes y PDF
 seo: Ver imágenes y archivos PDF en NotepadEX
-description: NotepadEX muestra imágenes y PDF en su pestaña y no como bytes: zoom, ajuste, copia del texto de imágenes y PDF, o ábrelos como texto, como Notepad++.
+description: NotepadEX muestra imágenes y PDF en su pestaña y no como bytes: amplía, recorta, copia su texto o ábrelos como texto, como hace Notepad++.
 -->
 <p>Abre una imagen o un PDF en Notepad++ y obtendrás una pantalla llena de caracteres binarios. NotepadEX lo muestra como debe verse, como hace Zed, y aun así te permite abrir los bytes como texto cuando eso es lo que quieres.</p>
 
@@ -12,9 +12,20 @@ description: NotepadEX muestra imágenes y PDF en su pestaña y no como bytes: z
 <li>Amplía o reduce con <kbd>Ctrl</kbd> y la rueda del ratón, <kbd>Ctrl+Plus</kbd> y <kbd>Ctrl+Minus</kbd>, o con los botones. <b>Fit</b> ajusta la imagen a la pestaña y <b>100%</b> la muestra a su tamaño real.</li>
 <li>Arrastra la imagen para moverla cuando sea más grande que la pestaña.</li>
 <li><kbd>Ctrl+C</kbd> o <b>Editar &gt; Copiar</b> copia la imagen entera como imagen, en su tamaño original, para pegarla en otro programa.</li>
+<li><b>Crop</b> pone un marco sobre la imagen, consulta <a href="#crop-images">Recortar una imagen</a>.</li>
 <li><b>Open as Text</b>, o <b>Vista &gt; Show Image as Text</b>, muestra los bytes del archivo en el editor.</li>
 <li><b>Copy Text</b> lee el texto de la imagen y lo copia al portapapeles. Haz clic derecho en él para <b>Open Text from Picture in New Tab</b>.</li>
 </ul>
+<h3 id="crop-images">Recortar una imagen</h3>
+<ol>
+<li>Pulsa <b>Crop</b> en la cabecera y arrastra sobre la parte que quieras conservar. Arrastra el marco para moverlo, o sus lados y esquinas para cambiar su tamaño. Las teclas de flecha lo mueven un píxel, con <kbd>Shift</kbd> diez.</li>
+<li><b>Shape</b> mantiene las proporciones del marco, como 1:1 o 16:9. Los dos números son su anchura y altura en píxeles: arrástralos, o haz clic en uno para escribirlo. <b>Fit to Content</b> deja fuera los bordes de un solo color.</li>
+<li>Pulsa <kbd>Enter</kbd> o <b>Apply Crop</b>. <kbd>Esc</kbd> deja la imagen como está.</li>
+</ol>
+<p><kbd>Ctrl+Z</kbd> lo deshace, y el archivo solo cambia cuando lo guardas con <kbd>Ctrl+S</kbd>. La imagen conserva su formato, su perfil de color y la fecha y el lugar de una foto. Los GIF animados conservan todos sus fotogramas. Mientras el marco está abierto, <kbd>Ctrl+C</kbd> copia solo lo que hay dentro.</p>
+<p>Las imágenes JPEG se vuelven a comprimir, con alta calidad. Las imágenes WebP se escriben sin pérdida, por lo que el archivo puede crecer. No se pueden recortar las imágenes PNG y WebP animadas, los archivos TIFF de varias páginas, los cursores ni los iconos de varios tamaños.</p>
+
+<h3 id="text-in-pictures">Texto en las imágenes</h3>
 <p>Las imágenes de texto también se convierten en texto en los documentos. Pega una captura de pantalla con <kbd>Ctrl+V</kbd> en un documento y su texto se pega en el cursor, o usa <b>Editar &gt; Paste Text from Picture (OCR)</b>. El texto lo lee en tu equipo un motor de OCR integrado que lee el alfabeto latino. Sus modelos (12 MB) se descargan la primera vez que lo usas.</p>
 <div class="os">
 <div data-os="windows,mac,linux" data-label="Escritorio"><p>Todos los formatos de arriba se abren en el visor, y el texto de las imágenes se puede copiar.</p></div><!-- /panel -->
@@ -54,8 +65,13 @@ description: NotepadEX muestra imágenes y PDF en su pestaña y no como bytes: z
 <li><b>Texto</b> haz clic en una línea y escribe encima. <kbd>Enter</kbd> conserva el cambio y <kbd>Esc</kbd> lo descarta. Arrastra una línea, o pulsa las teclas de flecha, para moverla (con <kbd>Shift</kbd>, en pasos mayores). La barra tiene su tamaño y su color, y <kbd>Del</kbd> la borra. Cada línea va por su cuenta: las de debajo no se mueven.</li>
 <li><b>Pictures</b> arrastra una imagen para moverla, o sus esquinas para cambiar su tamaño. <b>Picture&hellip;</b> pone una tuya en la página.</li>
 <li><b>Cuadros de texto y dibujos</b>: <b>Text Box</b>, <b>Pen</b>, líneas, flechas, rectángulos y elipses, con color, relleno, grosor de línea y opacidad. Mantén pulsado <kbd>Shift</kbd> para una línea horizontal, un cuadrado o un círculo.</li>
-<li><b>Pages</b> el menú <b>Page</b> gira, duplica, borra y extrae páginas, e inserta páginas en blanco o de otro PDF. En <b>Thumbnails</b>, selecciona varias páginas con <kbd>Ctrl</kbd> o <kbd>Shift</kbd>, arrástralas a un nuevo orden o haz clic derecho en ellas.</li>
+<li><b>Pages</b>: el menú <b>Page</b> gira, recorta, duplica, elimina y extrae páginas, e inserta páginas en blanco o las de otro PDF. En <b>Thumbnails</b>, selecciona varias páginas con <kbd>Ctrl</kbd> o <kbd>Shift</kbd>, arrástralas a un nuevo orden o haz clic derecho sobre ellas.</li>
 </ul>
+<h3 id="pdf-crop">Recortar páginas</h3>
+<p>Pulsa <b>Crop</b> en la cabecera y arrastra sobre la parte de la página que se deba ver. <b>Fit to Content</b> deja fuera los bordes vacíos. Elige <b>This Page</b>, o <b>All Pages</b> para quitar lo mismo de cada una, y pulsa <kbd>Enter</kbd> o <b>Apply Crop</b>. Para recortar algunas páginas, selecciónalas en <b>Thumbnails</b>, haz clic derecho sobre ellas y elige <b>Crop Pages&hellip;</b></p>
+<p>El recorte oculta lo que queda fuera del marco, no lo borra: <b>Remove Crop</b> en el menú <b>Page</b> lo vuelve a mostrar, y eso puede hacerlo cualquiera que tenga el archivo, también con una copia limpia.</p>
+
+<h3 id="pdf-edits">Qué deja una edición en el archivo</h3>
 <p>Una edición se añade al final del PDF, para que sea rápida y otros programas muestren las mismas páginas. Por eso el archivo aún contiene lo que borraste. Para entregar un PDF sin ello, elige <b>Page &gt; Save Clean Copy&hellip;</b>, que escribe un archivo nuevo solo con lo que las páginas muestran ahora.</p>
 
 <h2 id="protection">Protección contra archivos dañinos</h2>

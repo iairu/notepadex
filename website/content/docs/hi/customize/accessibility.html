@@ -26,7 +26,8 @@ description: NotepadEX हर सिस्टम के सुलभता API �
 <h2 id="keyboard">कीबोर्ड</h2>
 <ul>
 <li>हर मेनू कमांड, Preferences की हर सेटिंग और हर खुला दस्तावेज़ <a href="/docs/customize/title-bar-and-palette/">कमांड पैलेट</a> (<kbd>Ctrl+Shift+P</kbd>) से मिल जाता है।</li>
-<li><kbd>Alt</kbd> या <kbd>F10</kbd> मेनू बार खोलता है, और रेखांकित अक्षर Notepad++ की तरह काम करते हैं।</li>
+<li><kbd>F10</kbd>, या किसी मेनू के अक्षर के साथ <kbd>Alt</kbd>, कीबोर्ड को मेनू बार पर ले जाता है। हर मेनू तीर कीज़ और रेखांकित अक्षरों से चलता है; देखें <a href="/docs/customize/preferences/#menu-bar">मेनू बार और कीबोर्ड</a>।</li>
+<li><kbd>F6</kbd> टेक्स्ट से एक-एक करके पैनलों पर जाता है, और एक नारंगी रेखा दिखाती है कि कीबोर्ड किसके पास है। पैनल बिना माउस के डॉक किए, आकार बदले और बंद किए जा सकते हैं; देखें <a href="/docs/files/windows-and-tabs/#panels-by-keyboard">कीबोर्ड से पैनल</a>।</li>
 <li>कोई भी शॉर्टकट <a href="/docs/customize/keyboard-shortcuts/">शॉर्टकट मेपर</a> में बदला जा सकता है।</li>
 </ul>
 
@@ -34,8 +35,22 @@ description: NotepadEX हर सिस्टम के सुलभता API �
 <ul>
 <li><kbd>Ctrl</kbd> और माउस व्हील से, या <b>व्यू &gt; बड़ा करें</b> से टेक्स्ट ज़ूम करें; <b>डिफ़ॉल्ट जूम (zoom) पुनर्स्थापित करें</b> वापस ले आता है।</li>
 <li>मेनू, टैब, पैनल और डायलॉग को <b>व्यू &gt; Interface Zoom</b> (<kbd>Ctrl+Alt+PageUp</kbd>) से 300% तक बड़ा करें।</li>
+<li>NotepadEX आपके सिस्टम के टेक्स्ट आकार और कम मोशन की सेटिंग का पालन करता है, देखें <a href="#system">नीचे</a>।</li>
 <li><b>सेटिंग &gt; स्टाइल कॉन्फिगुरेटर</b> (Global Styles, Global override) में बड़ा फ़ॉन्ट सेट करें, और Preferences के <b>समान्य</b> पेज पर डायलॉग का बड़ा फ़ॉन्ट।</li>
 <li><b>पसंदगी (Preferences) &gt; एडिटिंग</b> में कैरेट चौड़ा करें और उसकी टिमटिमाने की गति बदलें, और मौजूदा पंक्ति को पृष्ठभूमि या फ़्रेम से हाइलाइट करें।</li>
 <li><a href="/docs/customize/dark-mode-and-styles/">Dark Mode</a> में हल्का या गहरा मोड, या अपने हाई-कंट्रास्ट रंग चुनें।</li>
 </ul>
+
+<h2 id="system">आपके सिस्टम में क्या सेट है</h2>
+<p>NotepadEX आपके सिस्टम की दो सेटिंग अपनाता है, तब भी जब आप इसके चलते हुए उन्हें बदलें। उन्हें सिर्फ़ NotepadEX के लिए सेट करने के लिए, Preferences के <b>विविध (MISC.)</b> पेज पर उनका चेक हटाएँ।</p>
+<ul>
+<li><b>Follow the system's text size</b>: मेनू, पैनल, डायलॉग और आपके दस्तावेज़ों का टेक्स्ट उतना ही बड़ा होता है जितना सिस्टम बताता है। <b>व्यू &gt; बड़ा करें</b> और <b>व्यू &gt; Interface Zoom</b> इसके ऊपर जुड़ते हैं। अगर NotepadEX के सिस्टम का पालन करने से पहले आपने ज़ूम बढ़ाया था, तो यह अनचेक रहता है, ताकि कुछ भी दो बार बड़ा न हो।</li>
+<li><b>Follow the system's reduced motion setting</b>: जब सिस्टम कम मोशन माँगता है, तो NotepadEX में कुछ भी अपने आप नहीं हिलता, भले ही <a href="/docs/customize/preferences/#animations">Disable all animations</a> अनचेक हो। Power Mode Effects और Pixel Cats चालू करने पर फिर भी चलते हैं।</li>
+</ul>
+<div class="os">
+<div data-os="windows" data-label="Windows"><p>टेक्स्ट का आकार <b>सेटिंग &gt; Accessibility &gt; Text size</b> में है, और मोशन <b>Accessibility &gt; Visual effects</b> के अंतर्गत <b>Animation effects</b> है।</p></div><!-- /panel -->
+<div data-os="mac" data-label="macOS"><p>मोशन, Accessibility सेटिंग में <b>Reduce motion</b> है। macOS दूसरे प्रोग्रामों को अपना टेक्स्ट आकार नहीं बताता, इसलिए इसके बजाय <b>व्यू &gt; Interface Zoom</b> और <b>व्यू &gt; बड़ा करें</b> इस्तेमाल करें।</p></div><!-- /panel -->
+<div data-os="linux" data-label="Linux"><p>मोशन सेटिंग का पालन GNOME, KDE Plasma और उन दूसरे डेस्कटॉप पर होता है जिनके सेटिंग पोर्टल में यह है। टेक्स्ट आकार GNOME की टेक्स्ट स्केलिंग (<b>Large Text</b>) है।</p></div><!-- /panel -->
+<div data-os="web" data-label="वेब ऐप"><p>मोशन वह है जो आपका ब्राउज़र सिस्टम से आगे भेजता है। टेक्स्ट आकार ब्राउज़र की सेटिंग का फ़ॉन्ट आकार है, और iPhone व iPad पर सिस्टम का टेक्स्ट आकार।</p></div><!-- /panel -->
+</div><!-- /os -->
 <p>कोई चीज़ जिस तक आप पहुँच नहीं पाते या जिसे सुन नहीं पाते? <a href="{{newissue}}">एक issue खोलें</a>: सुलभता की समस्याएँ बग हैं।</p>

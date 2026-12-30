@@ -12,7 +12,7 @@ description: Jak NotepadEX čte a zapisuje UTF-8, UTF-8 s BOM, UTF-16 a starší
 <li><b>ANSI, UTF-8, UTF-8-BOM, UTF-16 BE BOM, UTF-16 LE BOM</b> a podmenu <b>Výběr znakové sady</b> <i>znovu načtou soubor</i> v daném kódování. Použijte je, když se soubor otevřel se špatnými znaky, například <code>Ã©</code> místo <code>é</code>.</li>
 <li><b>Konvertovat do ANSI, Konvertovat do UTF-8</b> a další položky <b>Konvertovat do</b> <i>zachovají text</i> a změní kódování, ve kterém se uloží. Použijte je, když chcete soubor převést do UTF-8.</li>
 </ul>
-<p>Podmenu <b>Výběr znakové sady</b> obsahuje starší kódové stránky podle oblastí, například Windows-1250 pro střední Evropu, Windows-1251 pro azbuku, Shift-JIS pro japonštinu, GB2312 a Big5 pro čínštinu a kódové stránky OEM z DOSu.</p>
+<p>Podnabídka <b>Character sets</b> uvádí starší kódové stránky podle oblastí, například Windows-1250 pro středoevropské jazyky, Windows-1251 pro cyrilici, Shift-JIS pro japonštinu, GB2312 a Big5 pro čínštinu a kódové stránky OEM systému DOS. Soubor se značkou pořadí bajtů (UTF-8-BOM nebo UTF-16) sám říká, v jakém je kódování, takže znaková sada na něj nemá vliv.</p>
 <p>Nové dokumenty používají kódování nastavené ve <b>Volby &gt; Nový dokument</b>, výchozí je UTF-8. Volba <b>Aplikovat při otevř. ANSI-souboru</b> na téže stránce zachází se soubory bez speciálních znaků jako s UTF-8.</p>
 <div class="callout"><p>NotepadEX spolehlivě rozpozná UTF-8, UTF-16 a soubory se značkou pořadí bajtů (BOM). Uhodnout, jakou starší kódovou stránku používá starý soubor, je těžší; pokud znaky vypadají špatně, vyberte správnou v <b>Formát &gt; Výběr znakové sady</b>.</p></div>
 
@@ -43,7 +43,7 @@ description: Jak NotepadEX čte a zapisuje UTF-8, UTF-8 s BOM, UTF-16 a starší
 <p><b>Volby &gt; Výkon</b> nastavuje velikost, nad kterou je soubor velký: NotepadEX pak vypne funkce, které u velkých souborů stojí čas, jako chytré zvýrazňování, párování závorek a zalamování slov, takže se log o stovkách megabajtů stále rychle otevře a posouvá.</p>
 <p>Soubor od 512 MB, i o mnoha gigabajtech, se otevírá na vyžádání: NotepadEX čte z disku jen tu část, na kterou se díváte, místo aby celý soubor načetl do paměti. Log o 5 GB je na obrazovce hned, zatímco se jeho řádky počítají na pozadí. Lišta nad textem ukazuje velikost souboru a počet řádků.</p>
 <ul>
-<li><b>Go to:</b> stiskněte <kbd>Ctrl+G</kbd> a napište řádek, <code>+100</code> nebo <code>-100</code> pro posun od aktuálního řádku, nebo místo jako <code>50%</code>.</li>
+<li><b>Přejít na:</b> stiskněte <kbd>Ctrl+G</kbd> a napište řádek, <code>+100</code> nebo <code>-100</code> pro posun od aktuálního řádku, nebo místo jako <code>50%</code>.</li>
 <li><b>Find and Replace:</b> <kbd>Ctrl+F</kbd> a <kbd>Ctrl+H</kbd> otevřou lištu hledání, která prohledává celý soubor, s rozlišením velikosti písmen, celými slovy a regulárními výrazy. Dlouhé hledání ukazuje průběh a lze ho zrušit. Regulární výraz najde shody do 64 KB.</li>
 <li><b>Úpravy a uložení:</b> pište, vkládejte, vracejte a opakujte jako obvykle. V paměti se drží jen vaše změny. Uložení zapíše nový soubor vedle starého a pak ho nahradí, takže disk potřebuje místo pro oba.</li>
 <li><b>Sledování:</b> <b>Zobrazit &gt; Monitorování změn (tail -f)</b> čte jen to, co do souboru přibylo.</li>

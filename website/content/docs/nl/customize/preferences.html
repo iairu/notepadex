@@ -107,14 +107,24 @@ description: Het venster Voorkeuren van NotepadEX: elke Notepad++-pagina plus Ti
 <h2 id="animations">Animaties uitschakelen</h2>
 <p><b>Disable all animations</b> op de pagina <b>Overig</b> staat standaard aan. Zolang dat zo is, beweegt niets in NotepadEX vanzelf: het wiel scrolt meteen, menu's en dialoogvensters verschijnen en verdwijnen zonder vervagen, de cursor knippert niet (wat de <b>Knippersnelheid</b> ook is) en wachten toont drie stilstaande stippen in plaats van een draaiende ring.</p>
 <p>In Windows schakelt dit ook de effecten van het systeem uit bij het openen, sluiten, minimaliseren en maximaliseren van de vensters van NotepadEX en de dialoogvensters voor openen en opslaan. In macOS en Linux horen die bij de instellingen van het systeem.</p>
+<p>Ook als dit is uitgevinkt, staat NotepadEX stil wanneer je systeem om minder beweging vraagt. Vink <b>Follow the system's reduced motion setting</b> eronder uit om toch animaties te hebben. Zie <a href="/docs/customize/accessibility/#system">wat NotepadEX van je systeem overneemt</a>, waar ook de tekstgrootte staat.</p>
 
 <h2 id="menu-bar">De menubalk en het toetsenbord</h2>
 <p>Deze staan op de pagina <b>Algemeen</b>:</p>
 <ul>
 <li><b>Auto-hide</b>: de menubalk verschijnt zolang de muisaanwijzer op de titelbalk van NotepadEX staat, of aan de bovenrand van het venster als het systeem de titelbalk tekent, en verdwijnt weer als de aanwijzer weggaat. Ze ligt over de werkbalk, dus de tekst verschuift niet. <kbd>Alt</kbd> of <kbd>F10</kbd> toont haar ook.</li>
 <li><b>Verbergen</b>: de menubalk verschijnt alleen na <kbd>Alt</kbd> of <kbd>F10</kbd>.</li>
-<li><b>Focus on Alt press</b>: druk op <kbd>Alt</kbd> en laat los om het toetsenbord naar de menubalk te verplaatsen. <kbd>←</kbd> en <kbd>→</kbd> gaan van menu naar menu, <kbd>↓</kbd>, <kbd>Enter</kbd> of een onderstreepte letter opent er een, en <kbd>Esc</kbd> of <kbd>Alt</kbd> gaat terug naar de tekst.</li>
+<li><b>Focus on Alt press</b>: druk op <kbd>Alt</kbd> en laat los om het toetsenbord naar de menubalk te verplaatsen. <kbd>←</kbd> en <kbd>→</kbd> gaan van menu naar menu, <kbd>↓</kbd>, <kbd>Enter</kbd> of een onderstreepte letter opent er een, en met <kbd>Esc</kbd> of <kbd>Alt</kbd> keer je terug naar waar je was.</li>
 <li><b>Return to the editor when nothing is focused</b>, standaard aangevinkt: na een klik op de statusbalk of een knop gaat wat je typt nog steeds naar het document.</li>
+</ul>
+<h3 id="menu-keys">Menu’s met het toetsenbord</h3>
+<p>Deze werken, wat hierboven ook is aangevinkt:</p>
+<ul>
+<li><kbd>F10</kbd> verplaatst het toetsenbord naar de menubalk, en <kbd>Alt</kbd> met de letter van een menu opent dat menu, zoals <kbd data-fixed="">Alt+F</kbd> voor Bestand. Een sneltoets met dezelfde toetsen gaat voor. In de terminal zijn beide voor de shell, en op macOS typt <kbd>Option</kbd> met een letter een teken.</li>
+<li>In een geopend menu kiest de onderstreepte letter het bijbehorende item, of opent het submenu ervan. Ook items die NotepadEX toevoegt, recente bestanden en plug-ins hebben letters, zolang er nog vrije zijn. Delen twee items een letter, dan gaat elke druk naar het volgende, en met <kbd>Enter</kbd> kies je het.</li>
+<li><kbd>Shift</kbd> met een letter gaat naar het volgende item waarvan de naam daarmee begint.</li>
+<li><kbd>↑</kbd> en <kbd>↓</kbd> lopen door de items, <kbd>Home</kbd> en <kbd>End</kbd> gaan naar het eerste en het laatste. <kbd>→</kbd> opent een submenu, en <kbd>←</kbd> of <kbd>Esc</kbd> verlaat het.</li>
+<li>Dit alles werkt ook in een menu dat je met de muis hebt geopend.</li>
 </ul>
 
 <h2 id="scrolling">Scrollen</h2>
@@ -122,7 +132,7 @@ description: Het venster Voorkeuren van NotepadEX: elke Notepad++-pagina plus Ti
 <p>De editor scrolt altijd per hele rij, dus bovenaan wordt geen rij afgesneden. Hoe ver een klik van het muiswiel gaat, bepaal je zelf: vul de <b>Rows per wheel notch</b> en de <b>Columns per notch sideways</b> (met <kbd>Shift</kbd> of een kantelbaar wiel) in onder <b>Scrolling</b> op de pagina <b>Overig</b>. Bij <b>0</b> neemt NotepadEX wat in Windows is ingesteld, en 3 op andere systemen. Een hoger getal laat ook een touchpad sneller scrollen.</p>
 <p>Wil je vijf keer zo ver scrollen, houd dan de Windows-toets (<kbd>Super</kbd> op Linux) of <kbd>Control</kbd> op macOS ingedrukt en draai het wiel. Met <kbd>Shift</kbd> erbij gaat het zijwaarts. Dit werkt in de tekst en in lijsten en panelen. Sommige Linux-bureaubladen houden <kbd>Super</kbd> en het wiel voor zichzelf: GNOME wisselt ermee van werkblad. <kbd>Ctrl</kbd> en het wiel, of <kbd>Cmd</kbd> en het wiel op macOS, wijzigen de grootte van de tekst.</p>
 <p><b>Disable smooth-scrolling</b> op dezelfde pagina staat standaard aan, net als <b>Disable all animations</b>. Het laat het wiel meteen scrollen in plaats van glijden, ook als de andere animaties aanstaan. Vink beide uit voor vloeiend scrollen.</p>
-<p>Met een van beide springen <kbd>Page Up</kbd>, <kbd>Page Down</kbd> en andere toetsen die ver gaan er meteen naartoe. Dat doen ze ook als je in de Windows-instellingen <b>Animation effects</b> uitzet, onder <b>Accessibility &gt; Visual effects</b>.</p>
+<p>Met een van beide springen <kbd>Page Up</kbd>, <kbd>Page Down</kbd> en andere toetsen die ver verplaatsen er meteen heen. Dat doen ze ook als je systeem om minder beweging vraagt.</p>
 
 <h2 id="foreign-code">Code van andere programma's</h2>
 <p>Op Windows laden sommige programma's een eigen bibliotheek in elk venster dat je opent. NotepadEX weigert die. Doet een programma dat binnen andere vensters werkt, zoals een vensterbeheerder, een macrorecorder of een woordenboek, niets in NotepadEX, vink dan <b>Block code of other programs</b> op de pagina <b>Overig</b> uit en start NotepadEX opnieuw. <b>? &gt; Foutopsporingsinformatie</b> toont de status achter <b>Foreign Code</b>.</p>

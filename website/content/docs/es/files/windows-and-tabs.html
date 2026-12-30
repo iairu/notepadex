@@ -51,3 +51,17 @@ description: Arrastra una pestaña fuera de NotepadEX para abrirla en una ventan
 <p>Un panel desacoplado flota sobre el editor en su propia ventana, que puedes mover y cambiar de tamaño. Vuelve a acoplarlo desde su menú ▾ o arrastrándolo a un borde.</p>
 <figure><img src="/docs-img/panels-floating.webp" alt="El panel Git y el terminal flotando sobre el editor"><figcaption>Paneles flotantes.</figcaption></figure>
 <p>Los paneles acoplados en el mismo lado lo comparten, con una pestaña para cada uno en la parte inferior. La posición de cada panel se recuerda para el siguiente inicio.</p>
+<h3 id="panels-by-keyboard">Paneles con el teclado</h3>
+<p>El panel que tiene el teclado muestra una línea naranja sobre su título, como la pestaña activa. Mientras tanto, la línea de la pestaña se ve pálida.</p>
+<table>
+<thead><tr><th>Teclas</th><th>Qué hacen</th></tr></thead>
+<tbody>
+<tr><td><kbd>F6</kbd>, <kbd>Shift+F6</kbd></td><td>Ir al panel siguiente o al anterior, y al texto</td></tr>
+<tr><td><kbd>Ctrl+Shift+F6</kbd></td><td>Ir a la siguiente pestaña de los paneles que comparten un lado</td></tr>
+<tr><td><kbd>Tab</kbd>, teclas de flecha</td><td>Recorrer los botones, campos y filas del panel</td></tr>
+<tr><td><kbd>Esc</kbd></td><td>Volver al texto</td></tr>
+<tr><td><kbd>Ctrl+F6</kbd></td><td>Mover o redimensionar el panel</td></tr>
+</tbody>
+</table>
+<p>Después de <kbd>Ctrl+F6</kbd>, las teclas de flecha acoplan el panel en ese lado, <kbd>Shift</kbd> con una flecha cambia su tamaño, <kbd data-fixed="">Space</kbd> lo deja flotante, <kbd>Ctrl</kbd> con una flecha mueve un panel flotante, y <kbd>Tab</kbd> lo pone junto a los demás de su lado. <kbd>Enter</kbd> conserva el nuevo sitio y <kbd>Esc</kbd> lo devuelve todo a como estaba. Las teclas se muestran en pantalla mientras lo haces.</p>
+<p>Los mismos pasos están en <b>Vista &gt; Panels</b> y en la paleta de comandos, y a cada uno se le puede asignar una tecla en el <a href="/docs/customize/keyboard-shortcuts/">configurador de accesos directos</a>.</p>

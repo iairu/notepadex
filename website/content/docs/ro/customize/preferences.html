@@ -107,14 +107,24 @@ description: Fereastra Preferințe din NotepadEX: toate paginile din Notepad++ p
 <h2 id="animations">Dezactivarea animațiilor</h2>
 <p><b>Disable all animations</b> de pe pagina <b>MISC.</b> e bifat implicit. Cât e bifat, nimic din NotepadEX nu se mișcă singur: rotița derulează imediat, meniurile și dialogurile apar și dispar fără estompare, cursorul nu clipește (indiferent de <b>Blink rate</b>), iar așteptarea arată trei puncte nemișcate în locul unui inel rotativ.</p>
 <p>În Windows se dezactivează și efectele sistemului la deschiderea, închiderea, minimizarea și maximizarea ferestrelor NotepadEX și a dialogurilor de deschidere și salvare. În macOS și Linux, acestea țin de setările sistemului.</p>
+<p>Chiar debifată, NotepadEX stă nemișcat când sistemul tău cere mai puțină mișcare. Debifează <b>Follow the system's reduced motion setting</b> de mai jos ca să ai totuși animații. Vezi <a href="/docs/customize/accessibility/#system">ce preia NotepadEX din sistemul tău</a>, unde este și dimensiunea textului.</p>
 
 <h2 id="menu-bar">Bara de meniu și tastatura</h2>
 <p>Acestea sunt pe pagina <b>General</b>:</p>
 <ul>
 <li><b>Auto-hide</b>: bara de meniu apare cât indicatorul mouse-ului stă pe bara de titlu a NotepadEX sau la marginea de sus a ferestrei când sistemul desenează bara de titlu și se ascunde când indicatorul pleacă. Stă peste bara de unelte, deci textul nu se mișcă. O arată și <kbd>Alt</kbd> sau <kbd>F10</kbd>.</li>
 <li><b>Hide</b>: bara de meniu apare doar după <kbd>Alt</kbd> sau <kbd>F10</kbd>.</li>
-<li><b>Focus on Alt press</b>: apasă și eliberează <kbd>Alt</kbd> ca să muți tastatura pe bara de meniu. <kbd>←</kbd> și <kbd>→</kbd> trec de la un meniu la altul, <kbd>↓</kbd>, <kbd>Enter</kbd> sau o literă subliniată deschide unul, iar <kbd>Esc</kbd> sau <kbd>Alt</kbd> revine la text.</li>
+<li><b>Focus on Alt press</b>: apasă și eliberează <kbd>Alt</kbd> ca să muți tastatura pe bara de meniu. <kbd>←</kbd> și <kbd>→</kbd> trec de la un meniu la altul, <kbd>↓</kbd>, <kbd>Enter</kbd> sau o literă subliniată deschide unul, iar <kbd>Esc</kbd> sau <kbd>Alt</kbd> te duce înapoi unde erai.</li>
 <li><b>Return to the editor when nothing is focused</b>, bifată implicit: după un clic pe bara de stare sau pe un buton, ce tastezi ajunge tot în document.</li>
+</ul>
+<h3 id="menu-keys">Meniuri de la tastatură</h3>
+<p>Acestea funcționează indiferent ce este bifat mai sus:</p>
+<ul>
+<li><kbd>F10</kbd> mută tastatura pe bara de meniu, iar <kbd>Alt</kbd> cu litera unui meniu deschide acel meniu, de exemplu <kbd data-fixed="">Alt+F</kbd> pentru File. O scurtătură cu aceleași taste are prioritate. În terminal, ambele aparțin shell-ului, iar în macOS <kbd>Option</kbd> cu o literă scrie un caracter.</li>
+<li>Într-un meniu deschis, litera subliniată alege intrarea ei sau îi deschide submeniul. Au litere și intrările adăugate de NotepadEX, fișierele recente și pluginurile, cât timp mai sunt libere. Când două intrări au aceeași literă, fiecare apăsare trece la următoarea, iar <kbd>Enter</kbd> o alege.</li>
+<li><kbd>Shift</kbd> și o literă trec la următoarea intrare al cărei nume începe cu ea.</li>
+<li><kbd>↑</kbd> și <kbd>↓</kbd> parcurg intrările, <kbd>Home</kbd> și <kbd>End</kbd> merg la prima și la ultima. <kbd>→</kbd> deschide un submeniu, iar <kbd>←</kbd> sau <kbd>Esc</kbd> îl părăsește.</li>
+<li>Toate acestea funcționează și într-un meniu deschis cu mouse-ul.</li>
 </ul>
 
 <h2 id="scrolling">Derulare</h2>
@@ -122,7 +132,7 @@ description: Fereastra Preferințe din NotepadEX: toate paginile din Notepad++ p
 <p>Editorul derulează mereu cu rânduri întregi, deci niciun rând nu e tăiat sus. Cât merge o treaptă a rotiței depinde de tine: introdu <b>Rows per wheel notch</b> și <b>Columns per notch sideways</b> (cu <kbd>Shift</kbd> sau cu o rotiță care se înclină) sub <b>Scrolling</b> pe pagina <b>MISC.</b>. Cu <b>0</b>, NotepadEX ia ce e setat în Windows și 3 pe alte sisteme. Un număr mai mare face și touchpadul să deruleze mai repede.</p>
 <p>Ca să derulezi de cinci ori mai mult, ține apăsată tasta Windows (<kbd>Super</kbd> pe Linux) sau <kbd>Control</kbd> pe macOS și învârte rotița. Împreună cu <kbd>Shift</kbd>, merge lateral. Funcționează în text, în liste și panouri. Unele medii Linux păstrează <kbd>Super</kbd> și rotița pentru ele: GNOME schimbă spațiile de lucru cu ele. <kbd>Ctrl</kbd> cu rotița, sau <kbd>Cmd</kbd> cu rotița pe macOS, schimbă mărimea textului.</p>
 <p><b>Disable smooth-scrolling</b> de pe aceeași pagină e bifat implicit, ca <b>Disable all animations</b>. Face rotița să deruleze imediat în loc să alunece, chiar și când celelalte animații sunt activate. Debifează-le pe ambele pentru derulare lină.</p>
-<p>Cu oricare dintre ele, <kbd>Page Up</kbd>, <kbd>Page Down</kbd> și celelalte taste care sar departe ajung acolo imediat. Fac la fel când dezactivezi <b>Animation effects</b> în setările Windows, la <b>Accessibility &gt; Visual effects</b>.</p>
+<p>Cu oricare dintre ele, <kbd>Page Up</kbd>, <kbd>Page Down</kbd> și alte taste care sar departe ajung acolo imediat. Fac la fel și când sistemul tău cere mai puțină mișcare.</p>
 
 <h2 id="foreign-code">Codul altor programe</h2>
 <p>Pe Windows, unele programe încarcă o bibliotecă proprie în fiecare fereastră deschisă. NotepadEX le refuză. Dacă un program care lucrează în alte ferestre, cum ar fi un manager de ferestre, un înregistrator de macrouri sau un dicționar, nu face nimic în NotepadEX, debifează <b>Block code of other programs</b> pe pagina <b>MISC.</b> și repornește NotepadEX. <b>? &gt; Informații de depanare</b> arată starea după <b>Foreign Code</b>.</p>

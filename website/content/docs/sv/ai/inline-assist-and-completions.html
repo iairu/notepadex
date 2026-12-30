@@ -16,6 +16,7 @@ description: Skriv om markerad text genom att beskriva ändringen, få AI-försl
 <h3 id="inline-agents">Välj modell eller agent</h3>
 <p>Listan bredvid instruktionen har alla modeller i agentpanelen och, i skrivbordsprogrammet, <b>External Agents</b> som Claude Code, Gemini CLI och Codex. För en agent visar en andra lista modellerna som agenten erbjuder. Det du väljer här blir också valt i agentpanelen.</p>
 <p>En agent svarar med en diff precis som en modell. Den får läsa andra filer i projektet. NotepadEX nekar den allt den ber om lov för, till exempel att ändra en fil, så ge sådana jobb till agentpanelen.</p>
+<p>Agentens program fortsätter att köras i bakgrunden, så att nästa Inline Assist inte behöver vänta tills det har startat. Det avslutas när inget har använt det på 30 minuter, och varje Inline Assist startar om den tiden. <b>Inställningar &gt; AI Agent &gt; Keep running for</b> ställer in en annan tid; 0 avslutar det direkt.</p>
 
 <h2>Kompletteringar medan du skriver</h2>
 <p><b>Redigera &gt; AI Completion &gt; Completions as You Type</b> visar modellens gissning om vad som kommer härnäst i grått vid markören, en kort stund efter att du slutat skriva.</p>

@@ -107,14 +107,24 @@ description: La ventana Preferencias de NotepadEX: las páginas de Notepad++ má
 <h2 id="animations">Desactivar las animaciones</h2>
 <p><b>Disable all animations</b> en la página <b>Varios</b> está marcada de forma predeterminada. Mientras lo está, nada en NotepadEX se mueve por sí solo: la rueda desplaza al momento, los menús y cuadros de diálogo aparecen y desaparecen sin fundidos, el cursor no parpadea (sea cual sea su <b>Intermitencia</b>) y la espera se muestra con tres puntos quietos en lugar de un anillo que gira.</p>
 <p>En Windows también desactiva los efectos del sistema al abrir, cerrar, minimizar y maximizar las ventanas de NotepadEX y los diálogos de abrir y guardar. En macOS y Linux dependen de los ajustes del sistema.</p>
+<p>Aunque esté desmarcado, NotepadEX sigue quieto cuando tu sistema pide menos movimiento. Desmarca <b>Follow the system's reduced motion setting</b>, debajo, para tener animaciones de todos modos. Consulta <a href="/docs/customize/accessibility/#system">lo que NotepadEX adopta de tu sistema</a>, donde también está el tamaño del texto.</p>
 
 <h2 id="menu-bar">La barra de menús y el teclado</h2>
 <p>Están en la página <b>Generales</b>:</p>
 <ul>
 <li><b>Auto-hide</b>: la barra de menús se muestra mientras el puntero del ratón está sobre la barra de título de NotepadEX, o en el borde superior de la ventana cuando la barra de título la dibuja el sistema, y se oculta cuando el puntero la abandona. Se superpone a la barra de herramientas, así que el texto no se mueve. <kbd>Alt</kbd> o <kbd>F10</kbd> también la muestran.</li>
 <li><b>Ocultar</b>: la barra de menús solo se muestra tras <kbd>Alt</kbd> o <kbd>F10</kbd>.</li>
-<li><b>Focus on Alt press</b>: pulsa y suelta <kbd>Alt</kbd> para llevar el teclado a la barra de menús. <kbd>←</kbd> y <kbd>→</kbd> pasan de un menú a otro, <kbd>↓</kbd>, <kbd>Enter</kbd> o una letra subrayada abren uno, y <kbd>Esc</kbd> o <kbd>Alt</kbd> vuelven al texto.</li>
+<li><b>Focus on Alt press</b>: pulsa y suelta <kbd>Alt</kbd> para llevar el teclado a la barra de menús. <kbd>←</kbd> y <kbd>→</kbd> van de un menú a otro, <kbd>↓</kbd>, <kbd>Enter</kbd> o una letra subrayada abre uno, y <kbd>Esc</kbd> o <kbd>Alt</kbd> vuelve a donde estabas.</li>
 <li><b>Return to the editor when nothing is focused</b>, marcada de forma predeterminada: tras un clic en la barra de estado o en un botón, lo que escribes sigue yendo al documento.</li>
+</ul>
+<h3 id="menu-keys">Menús con el teclado</h3>
+<p>Estos funcionan sea cual sea lo marcado arriba:</p>
+<ul>
+<li><kbd>F10</kbd> lleva el teclado a la barra de menús, y <kbd>Alt</kbd> con la letra de un menú abre ese menú, como <kbd data-fixed="">Alt+F</kbd> para Archivo. Un atajo con las mismas teclas tiene prioridad. En el terminal ambos pertenecen al shell, y en macOS <kbd>Option</kbd> con una letra escribe un carácter.</li>
+<li>En un menú abierto, la letra subrayada elige su entrada o abre su submenú. Las entradas que añade NotepadEX, los archivos recientes y los plugins también tienen letras, mientras queden libres. Cuando dos entradas comparten una letra, cada pulsación pasa a la siguiente, y <kbd>Enter</kbd> la elige.</li>
+<li><kbd>Shift</kbd> y una letra van a la siguiente entrada cuyo nombre empiece por ella.</li>
+<li><kbd>↑</kbd> y <kbd>↓</kbd> recorren las entradas, <kbd>Home</kbd> y <kbd>End</kbd> van a la primera y a la última. <kbd>→</kbd> abre un submenú, y <kbd>←</kbd> o <kbd>Esc</kbd> sale de él.</li>
+<li>Todo esto funciona también en un menú que hayas abierto con el ratón.</li>
 </ul>
 
 <h2 id="scrolling">Desplazamiento</h2>
@@ -122,7 +132,7 @@ description: La ventana Preferencias de NotepadEX: las páginas de Notepad++ má
 <p>El editor siempre se desplaza por filas completas, así que ninguna fila queda cortada arriba. Cuánto avanza una muesca de la rueda del ratón lo decides tú: introduce <b>Rows per wheel notch</b> y <b>Columns per notch sideways</b> (con <kbd>Shift</kbd>, o con una rueda inclinable) en <b>Scrolling</b>, en la página <b>Varios</b>. Con <b>0</b>, NotepadEX toma lo que esté configurado en Windows, y 3 en otros sistemas. Un número mayor también hace que un panel táctil se desplace más rápido.</p>
 <p>Para desplazarte cinco veces más lejos, mantén pulsada la tecla Windows (<kbd>Super</kbd> en Linux), o <kbd>Control</kbd> en macOS, y gira la rueda. Con <kbd>Shift</kbd> además, va de lado. Esto funciona en el texto y en las listas y paneles. Algunos escritorios Linux se reservan <kbd>Super</kbd> y la rueda: GNOME cambia de espacio de trabajo con ellos. <kbd>Ctrl</kbd> y la rueda, o <kbd>Cmd</kbd> y la rueda en macOS, cambian el tamaño del texto.</p>
 <p><b>Disable smooth-scrolling</b> en la misma página está marcada de forma predeterminada, como <b>Disable all animations</b>. Hace que la rueda desplace al momento en lugar de deslizarse, también cuando las demás animaciones están activadas. Desmarca ambas para un desplazamiento suave.</p>
-<p>Con cualquiera de las dos, <kbd>Page Up</kbd>, <kbd>Page Down</kbd> y otras teclas que se desplazan lejos saltan allí al momento. También lo hacen cuando desactivas <b>Animation effects</b> en la configuración de Windows, en <b>Accessibility &gt; Visual effects</b>.</p>
+<p>Con cualquiera de las dos, <kbd>Page Up</kbd>, <kbd>Page Down</kbd> y otras teclas que se mueven lejos saltan allí de inmediato. También lo hacen cuando tu sistema pide menos movimiento.</p>
 
 <h2 id="foreign-code">Código de otros programas</h2>
 <p>En Windows, algunos programas cargan una biblioteca propia en cada ventana que abres. NotepadEX las rechaza. Si un programa que funciona dentro de otras ventanas, como un gestor de ventanas, un grabador de macros o un diccionario, no hace nada en NotepadEX, desmarca <b>Block code of other programs</b> en la página <b>Varios</b> y vuelve a iniciar NotepadEX. <b>? &gt; Información de depuración</b> muestra el estado tras <b>Foreign Code</b>.</p>

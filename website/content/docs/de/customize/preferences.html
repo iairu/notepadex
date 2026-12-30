@@ -107,14 +107,24 @@ description: Das Fenster Optionen: alle Seiten von Notepad++ plus Title Bar, MCP
 <h2 id="animations">Animationen ausschalten</h2>
 <p><b>Disable all animations</b> auf der Seite <b>Diverses</b> ist standardmäßig angehakt. Solange das so ist, bewegt sich in NotepadEX nichts von selbst: Das Rad scrollt sofort, Menüs und Dialoge erscheinen und verschwinden ohne Überblenden, der Cursor blinkt nicht (unabhängig von seiner <b>Blinkfrequenz</b>), und Warten zeigt drei ruhende Punkte statt eines drehenden Rings.</p>
 <p>Unter Windows schaltet das auch die Effekte des Systems beim Öffnen, Schließen, Minimieren und Maximieren der Fenster von NotepadEX und der Dialoge zum Öffnen und Speichern aus. Unter macOS und Linux gehören diese zu den Einstellungen des Systems.</p>
+<p>Auch ohne Häkchen steht NotepadEX still, wenn Ihr System weniger Bewegung verlangt. Entfernen Sie darunter das Häkchen bei <b>Follow the system's reduced motion setting</b>, um trotzdem Animationen zu haben. Siehe <a href="/docs/customize/accessibility/#system">was NotepadEX von Ihrem System übernimmt</a>, dort steht auch die Textgröße.</p>
 
 <h2 id="menu-bar">Menüleiste und Tastatur</h2>
 <p>Diese stehen auf der Seite <b>Allgemein</b>:</p>
 <ul>
 <li><b>Auto-hide</b>: Die Menüleiste erscheint, während der Mauszeiger auf der Titelleiste von NotepadEX ruht, oder am oberen Fensterrand, wenn das System die Titelleiste zeichnet, und verschwindet, wenn er sie verlässt. Sie liegt über der Symbolleiste, der Text verschiebt sich also nicht. <kbd>Alt</kbd> oder <kbd>F10</kbd> zeigt sie auch.</li>
 <li><b>Ausblenden</b>: Die Menüleiste erscheint erst nach <kbd>Alt</kbd> oder <kbd>F10</kbd>.</li>
-<li><b>Focus on Alt press</b>: Drücken und lösen Sie <kbd>Alt</kbd>, um die Tastatur auf die Menüleiste zu bewegen. <kbd>←</kbd> und <kbd>→</kbd> wechseln zwischen Menüs, <kbd>↓</kbd>, <kbd>Enter</kbd> oder ein unterstrichener Buchstabe öffnet eines, und <kbd>Esc</kbd> oder <kbd>Alt</kbd> führt zum Text zurück.</li>
+<li><b>Focus on Alt press</b>: Drücken Sie <kbd>Alt</kbd> und lassen Sie die Taste los, um die Tastatur in die Menüleiste zu setzen. <kbd>←</kbd> und <kbd>→</kbd> wechseln von Menü zu Menü, <kbd>↓</kbd>, <kbd>Enter</kbd> oder ein unterstrichener Buchstabe öffnet eines, und <kbd>Esc</kbd> oder <kbd>Alt</kbd> bringt Sie dorthin zurück, wo Sie waren.</li>
 <li><b>Return to the editor when nothing is focused</b>, standardmäßig angehakt: Nach einem Klick auf die Statusleiste oder eine Schaltfläche geht das Getippte weiter ins Dokument.</li>
+</ul>
+<h3 id="menu-keys">Menüs per Tastatur</h3>
+<p>Diese funktionieren unabhängig davon, was oben angehakt ist:</p>
+<ul>
+<li><kbd>F10</kbd> setzt die Tastatur in die Menüleiste, und <kbd>Alt</kbd> mit dem Buchstaben eines Menüs öffnet dieses Menü, etwa <kbd data-fixed="">Alt+F</kbd> für Datei. Ein Tastenkürzel mit denselben Tasten hat Vorrang. Im Terminal gehören beide der Shell, und unter macOS erzeugt <kbd>Option</kbd> mit einem Buchstaben ein Zeichen.</li>
+<li>In einem offenen Menü wählt der unterstrichene Buchstabe seinen Eintrag oder öffnet dessen Untermenü. Auch die Einträge, die NotepadEX hinzufügt, zuletzt verwendete Dateien und Plugins haben Buchstaben, solange noch welche frei sind. Teilen sich zwei Einträge einen Buchstaben, springt jeder Tastendruck zum nächsten, und <kbd>Enter</kbd> wählt ihn aus.</li>
+<li><kbd>Shift</kbd> mit einem Buchstaben springt zum nächsten Eintrag, dessen Name damit beginnt.</li>
+<li><kbd>↑</kbd> und <kbd>↓</kbd> gehen durch die Einträge, <kbd>Home</kbd> und <kbd>End</kbd> zum ersten und zum letzten. <kbd>→</kbd> öffnet ein Untermenü, und <kbd>←</kbd> oder <kbd>Esc</kbd> verlässt es.</li>
+<li>All das funktioniert auch in einem Menü, das Sie mit der Maus geöffnet haben.</li>
 </ul>
 
 <h2 id="scrolling">Scrollen</h2>
@@ -122,7 +132,7 @@ description: Das Fenster Optionen: alle Seiten von Notepad++ plus Title Bar, MCP
 <p>Der Editor scrollt immer zeilenweise, sodass oben keine Zeile abgeschnitten ist. Wie weit eine Raste des Mausrads geht, bestimmen Sie: Tragen Sie <b>Rows per wheel notch</b> und <b>Columns per notch sideways</b> (mit <kbd>Shift</kbd> oder einem kippbaren Rad) unter <b>Scrolling</b> auf der Seite <b>Diverses</b> ein. Mit <b>0</b> nimmt NotepadEX die Windows-Einstellung, auf anderen Systemen 3. Eine größere Zahl lässt auch ein Touchpad schneller scrollen.</p>
 <p>Um fünfmal so weit zu scrollen, halten Sie die Windows-Taste (<kbd>Super</kbd> unter Linux) oder <kbd>Control</kbd> unter macOS gedrückt und drehen das Rad. Zusätzlich mit <kbd>Shift</kbd> geht es seitwärts. Das funktioniert im Text sowie in Listen und Fenstern. Manche Linux-Desktops behalten <kbd>Super</kbd> und das Rad für sich: GNOME wechselt damit die Arbeitsflächen. <kbd>Ctrl</kbd> und Rad, unter macOS <kbd>Cmd</kbd> und Rad, ändern die Textgröße.</p>
 <p><b>Disable smooth-scrolling</b> auf derselben Seite ist wie <b>Disable all animations</b> standardmäßig angehakt. Damit scrollt das Rad sofort statt zu gleiten, auch wenn die anderen Animationen an sind. Entfernen Sie beide Haken für sanftes Scrollen.</p>
-<p>Mit einer der beiden Optionen springen <kbd>Page Up</kbd>, <kbd>Page Down</kbd> und andere weit bewegende Tasten sofort dorthin. Das tun sie auch, wenn Sie <b>Animation effects</b> in den Windows-Einstellungen unter <b>Accessibility &gt; Visual effects</b> ausschalten.</p>
+<p>Mit jeder der beiden springen <kbd>Page Up</kbd>, <kbd>Page Down</kbd> und andere Tasten, die weit springen, sofort ans Ziel. Das tun sie auch, wenn Ihr System weniger Bewegung verlangt.</p>
 
 <h2 id="foreign-code">Code anderer Programme</h2>
 <p>Unter Windows laden manche Programme eine eigene Bibliothek in jedes Fenster, das Sie öffnen. NotepadEX lehnt diese ab. Wenn ein Programm, das in anderen Fenstern arbeitet, etwa ein Fenstermanager, ein Makrorekorder oder ein Wörterbuch, in NotepadEX nichts tut, entfernen Sie den Haken bei <b>Block code of other programs</b> auf der Seite <b>Diverses</b> und starten NotepadEX neu. <b>? &gt; Debug-Info</b> zeigt den Stand hinter <b>Foreign Code</b>.</p>

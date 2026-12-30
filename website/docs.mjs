@@ -224,6 +224,12 @@ export async function buildDocs({ root, out, siteUrl, repo, latest, socialImage 
     // A page of the site in this language where it is translated (langs.mjs).
     const site = (u, name) => (L.code !== "en" && existsSync(path.join(root, "content", "i18n", L.code, "pages", `${name}.html`)) ? `${L.prefix}${u}` : u);
 
+    // The title of such a page in this language.
+    const legal = (name, english) => {
+      const file = path.join(root, "content", "i18n", L.code, "pages", `${name}.html`);
+      return (L.code !== "en" && existsSync(file) && readFileSync(file, "utf8").match(/^title: (.*)$/m)?.[1]) || english;
+    };
+
     const pages = STRUCT.map((e) => {
       const en = ENG.get(e.key);
       const file = path.join(DOCS, L.code, e.file);
@@ -442,8 +448,8 @@ ${ld.map(ldTag).join("\n")}
       <a href="${site("/news/", "news")}">${esc(T.news)}</a>
       <a href="${site("/compare/", "compare")}">${esc(T.compare)}</a>
       <a href="${repo}">GitHub</a>
-      <a href="/privacy/" hreflang="en">Privacy policy</a>
-      <a href="/terms/" hreflang="en">Terms of service</a>
+      <a href="${site("/privacy/", "privacy")}">${esc(legal("privacy", "Privacy policy"))}</a>
+      <a href="${site("/terms/", "terms")}">${esc(legal("terms", "Terms of service"))}</a>
     </nav>
     ${langMenu(page, "foot")}
   </div>

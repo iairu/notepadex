@@ -22,7 +22,7 @@ description: Otvorte priečinok v kontajneri Docker alebo Podman podľa devconta
 
 <h2>Práca v ňom</h2>
 <ul>
-<li><b>Files:</b> Explorer, Go to File a Find in Files zobrazujú priečinok tak, ako ho má kontajner. Keď príkaz v kontajneri zmení otvorený súbor projektu, NotepadEX si to všimne rovnako ako pri súboroch vášho počítača.</li>
+<li><b>Súbory:</b> Explorer, Go to File a Find in Files zobrazujú priečinok tak, ako ho má kontajner. Keď príkaz v kontajneri zmení otvorený súbor projektu, NotepadEX si to všimne rovnako ako pri súboroch vášho počítača.</li>
 <li><b>Terminal:</b> nový terminál je shell kontajnera v priečinku projektu.</li>
 <li><b>Tasks</b> zo súborov <code>.zed/tasks.json</code> a <code>.vscode/tasks.json</code> bežia v kontajneri.</li>
 <li><b>Git</b> je <code>git</code> kontajnera. Ak ho obraz neobsahuje, značky zmien a panel Git ostanú prázdne.</li>
@@ -61,9 +61,9 @@ description: Otvorte priečinok v kontajneri Docker alebo Podman podľa devconta
 <h2>Čo sa z devcontainer.json používa</h2>
 <ul>
 <li><b>Odkiaľ pochádza:</b> <code>image</code>, <code>build</code> (Dockerfile s argumentmi, cieľom a voľbami) a <code>dockerComposeFile</code> s <code>service</code> a <code>runServices</code>.</li>
-<li><b>Features:</b> z verejných registrov, napríklad <code>ghcr.io</code>, z webovej adresy alebo z priečinka projektu.</li>
-<li><b>Commands:</b> <code>initializeCommand</code> na vašom počítači; <code>onCreateCommand</code>, <code>updateContentCommand</code>, <code>postCreateCommand</code>, <code>postStartCommand</code> a <code>postAttachCommand</code> v kontajneri.</li>
-<li><b>Settings:</b> používatelia, premenné prostredia, <code>mounts</code>, <code>workspaceMount</code>, <code>runArgs</code>, <code>appPort</code>, <code>forwardPorts</code> a premenné, napríklad <code>${localWorkspaceFolder}</code>.</li>
+<li><b>Funkcie:</b> z verejných registrov, napríklad <code>ghcr.io</code>, z webovej adresy alebo z priečinka projektu.</li>
+<li><b>Príkazy:</b> <code>initializeCommand</code> na vašom počítači; <code>onCreateCommand</code>, <code>updateContentCommand</code>, <code>postCreateCommand</code>, <code>postStartCommand</code> a <code>postAttachCommand</code> v kontajneri.</li>
+<li><b>Nastavenia:</b> používatelia, premenné prostredia, <code>mounts</code>, <code>workspaceMount</code>, <code>runArgs</code>, <code>appPort</code>, <code>forwardPorts</code> a premenné, napríklad <code>${localWorkspaceFolder}</code>.</li>
 </ul>
 <p><code>customizations</code> iných editorov, napríklad rozšírenia VS Code, sa nechávajú tak.</p>
 

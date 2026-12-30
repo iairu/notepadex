@@ -22,7 +22,7 @@ description: Ouvrez un dossier dans le conteneur Docker ou Podman décrit par so
 
 <h2>Y travailler</h2>
 <ul>
-<li><b>Files:</b> l’Explorer, Go to File et Find in Files montrent le dossier tel qu’il est dans le conteneur. Quand une commande du conteneur modifie un fichier ouvert du projet, NotepadEX le remarque, comme pour les fichiers de votre ordinateur.</li>
+<li><b>Fichiers:</b> l’Explorer, Go to File et Find in Files montrent le dossier tel qu’il est dans le conteneur. Quand une commande du conteneur modifie un fichier ouvert du projet, NotepadEX le remarque, comme pour les fichiers de votre ordinateur.</li>
 <li><b>Terminal:</b> un nouveau terminal est le shell du conteneur, dans le dossier du projet.</li>
 <li><b>Tasks</b> de <code>.zed/tasks.json</code> et <code>.vscode/tasks.json</code> s’exécutent dans le conteneur.</li>
 <li><b>Git</b> est le <code>git</code> du conteneur. Quand l’image n’en a pas, les repères de modification et le panneau Git restent vides.</li>
@@ -61,9 +61,9 @@ description: Ouvrez un dossier dans le conteneur Docker ou Podman décrit par so
 <h2>Ce qui est utilisé de devcontainer.json</h2>
 <ul>
 <li><b>Sa provenance :</b> <code>image</code>, <code>build</code> (un Dockerfile, avec ses arguments, sa cible et ses options) et <code>dockerComposeFile</code> avec <code>service</code> et <code>runServices</code>.</li>
-<li><b>Features:</b> issues de registres publics comme <code>ghcr.io</code>, d’une adresse web ou d’un dossier du projet.</li>
-<li><b>Commands:</b> <code>initializeCommand</code> sur votre ordinateur ; <code>onCreateCommand</code>, <code>updateContentCommand</code>, <code>postCreateCommand</code>, <code>postStartCommand</code> et <code>postAttachCommand</code> dans le conteneur.</li>
-<li><b>Settings:</b> utilisateurs, variables d’environnement, <code>mounts</code>, <code>workspaceMount</code>, <code>runArgs</code>, <code>appPort</code>, <code>forwardPorts</code> et des variables comme <code>${localWorkspaceFolder}</code>.</li>
+<li><b>Fonctionnalités:</b> issues de registres publics comme <code>ghcr.io</code>, d’une adresse web ou d’un dossier du projet.</li>
+<li><b>Commandes:</b> <code>initializeCommand</code> sur votre ordinateur ; <code>onCreateCommand</code>, <code>updateContentCommand</code>, <code>postCreateCommand</code>, <code>postStartCommand</code> et <code>postAttachCommand</code> dans le conteneur.</li>
+<li><b>Paramètres:</b> utilisateurs, variables d’environnement, <code>mounts</code>, <code>workspaceMount</code>, <code>runArgs</code>, <code>appPort</code>, <code>forwardPorts</code> et des variables comme <code>${localWorkspaceFolder}</code>.</li>
 </ul>
 <p>Les <code>customizations</code> des autres éditeurs, comme les extensions de VS Code, sont laissées de côté.</p>
 

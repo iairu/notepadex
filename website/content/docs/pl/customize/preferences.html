@@ -107,14 +107,24 @@ description: Okno ustawień NotepadEX: wszystkie strony Notepad++ oraz Title Bar
 <h2 id="animations">Wyłączanie animacji</h2>
 <p><b>Disable all animations</b> na stronie <b>Inne</b> jest domyślnie zaznaczone. Wtedy nic w NotepadEX nie porusza się samo: kółko przewija od razu, menu i okna dialogowe pojawiają się i znikają bez przenikania, kursor nie miga (niezależnie od <b>Miganie</b>), a oczekiwanie pokazuje trzy nieruchome kropki zamiast obracającego się pierścienia.</p>
 <p>W systemie Windows wyłącza to także efekty systemowe przy otwieraniu, zamykaniu, minimalizowaniu i maksymalizowaniu okien NotepadEX oraz okien otwierania i zapisywania plików. W systemach macOS i Linux zależą one od ustawień systemu.</p>
+<p>Nawet gdy jest odznaczone, NotepadEX pozostaje nieruchomy, gdy system prosi o mniej ruchu. Odznacz poniżej <b>Follow the system's reduced motion setting</b>, aby mimo to mieć animacje. Zobacz <a href="/docs/customize/accessibility/#system">co NotepadEX przejmuje z systemu</a>, gdzie opisano też rozmiar tekstu.</p>
 
 <h2 id="menu-bar">Pasek menu i klawiatura</h2>
 <p>Te opcje są na stronie <b>Ogólne</b>:</p>
 <ul>
 <li><b>Auto-hide</b>: pasek menu pojawia się, gdy wskaźnik myszy spoczywa na pasku tytułu NotepadEX albo przy górnej krawędzi okna, gdy pasek tytułu rysuje system, i znika, gdy wskaźnik go opuści. Leży nad paskiem narzędzi, więc tekst się nie przesuwa. <kbd>Alt</kbd> lub <kbd>F10</kbd> też go pokazuje.</li>
 <li><b>Ukryj</b> pasek menu pojawia się tylko po <kbd>Alt</kbd> lub <kbd>F10</kbd>.</li>
-<li><b>Focus on Alt press</b>: naciśnij i puść <kbd>Alt</kbd>, aby przenieść klawiaturę na pasek menu. <kbd>←</kbd> i <kbd>→</kbd> przechodzą między menu, <kbd>↓</kbd>, <kbd>Enter</kbd> lub podkreślona litera otwiera menu, a <kbd>Esc</kbd> lub <kbd>Alt</kbd> wraca do tekstu.</li>
+<li><b>Focus on Alt press</b>: naciśnij i puść <kbd>Alt</kbd>, aby przenieść klawiaturę na pasek menu. <kbd>←</kbd> i <kbd>→</kbd> przechodzą od menu do menu, <kbd>↓</kbd>, <kbd>Enter</kbd> lub podkreślona litera otwiera któreś z nich, a <kbd>Esc</kbd> lub <kbd>Alt</kbd> wraca tam, gdzie byłeś.</li>
 <li><b>Return to the editor when nothing is focused</b>, domyślnie zaznaczone: po kliknięciu na pasku stanu lub przycisku to, co piszesz, nadal trafia do dokumentu.</li>
+</ul>
+<h3 id="menu-keys">Menu z klawiatury</h3>
+<p>To działa niezależnie od tego, co zaznaczono powyżej:</p>
+<ul>
+<li><kbd>F10</kbd> przenosi klawiaturę na pasek menu, a <kbd>Alt</kbd> z literą menu otwiera to menu, na przykład <kbd data-fixed="">Alt+F</kbd> menu File. Skrót z tymi samymi klawiszami ma pierwszeństwo. W terminalu oba należą do powłoki, a w macOS <kbd>Option</kbd> z literą wpisuje znak.</li>
+<li>W otwartym menu podkreślona litera wybiera swoją pozycję lub otwiera jej podmenu. Litery mają też pozycje dodane przez NotepadEX, ostatnie pliki i wtyczki, dopóki jakieś są wolne. Gdy dwie pozycje mają tę samą literę, każde naciśnięcie przechodzi do następnej, a <kbd>Enter</kbd> ją wybiera.</li>
+<li><kbd>Shift</kbd> z literą przechodzi do następnej pozycji, której nazwa się od niej zaczyna.</li>
+<li><kbd>↑</kbd> i <kbd>↓</kbd> przechodzą po pozycjach, <kbd>Home</kbd> i <kbd>End</kbd> do pierwszej i ostatniej. <kbd>→</kbd> otwiera podmenu, a <kbd>←</kbd> lub <kbd>Esc</kbd> je opuszcza.</li>
+<li>Wszystko to działa też w menu otwartym myszą.</li>
 </ul>
 
 <h2 id="scrolling">Przewijanie</h2>
@@ -122,7 +132,7 @@ description: Okno ustawień NotepadEX: wszystkie strony Notepad++ oraz Title Bar
 <p>Edytor zawsze przewija całymi wierszami, więc żaden wiersz u góry nie jest ucięty. Jak daleko sięga jeden ząbek kółka myszy, zależy od ciebie: wpisz <b>Rows per wheel notch</b> i <b>Columns per notch sideways</b> (z <kbd>Shift</kbd> lub przechylanym kółkiem) w sekcji <b>Scrolling</b> na stronie <b>Inne</b>. Przy <b>0</b> NotepadEX bierze to, co ustawiono w Windows, a w innych systemach 3. Większa liczba przyspiesza też przewijanie touchpadem.</p>
 <p>Aby przewijać pięć razy dalej, przytrzymaj klawisz Windows (<kbd>Super</kbd> w Linuksie) lub <kbd>Control</kbd> w macOS i kręć kółkiem. Z <kbd>Shift</kbd> dodatkowo przewija na boki. Działa to w tekście oraz na listach i panelach. Niektóre środowiska Linux zachowują <kbd>Super</kbd> z kółkiem dla siebie: GNOME przełącza nim przestrzenie robocze. <kbd>Ctrl</kbd> z kółkiem lub <kbd>Cmd</kbd> z kółkiem w macOS zmienia rozmiar tekstu.</p>
 <p><b>Disable smooth-scrolling</b> na tej samej stronie jest domyślnie zaznaczone, podobnie jak <b>Disable all animations</b>. Sprawia, że kółko przewija od razu zamiast płynnie, także gdy inne animacje są włączone. Odznacz oba, aby przewijać płynnie.</p>
-<p>Przy którejkolwiek z nich <kbd>Page Up</kbd>, <kbd>Page Down</kbd> i inne klawisze dalekiego skoku przeskakują od razu. Tak jest też, gdy wyłączysz <b>Animation effects</b> w ustawieniach Windows, w <b>Accessibility &gt; Visual effects</b>.</p>
+<p>Z każdą z nich <kbd>Page Up</kbd>, <kbd>Page Down</kbd> i inne klawisze przenoszące daleko przeskakują tam od razu. Robią to także wtedy, gdy system prosi o mniej ruchu.</p>
 
 <h2 id="foreign-code">Kod innych programów</h2>
 <p>W Windows niektóre programy wczytują własną bibliotekę do każdego otwieranego okna. NotepadEX je odrzuca. Jeśli program działający wewnątrz innych okien, taki jak menedżer okien, rejestrator makr lub słownik, nic nie robi w NotepadEX, odznacz <b>Block code of other programs</b> na stronie <b>Inne</b> i uruchom NotepadEX ponownie. <b>? &gt; Dane debugowania</b> pokazuje stan po <b>Foreign Code</b>.</p>

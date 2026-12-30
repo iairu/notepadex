@@ -1,19 +1,19 @@
 title: Kebijakan privasi
 summary: Apa yang dikirim NotepadEX dan notepadex.com lewat internet, kapan, dan kepada siapa. Tidak ada akun, telemetri, atau iklan.
 seotitle: Kebijakan privasi NotepadEX
-updated: 2026-12-25
+updated: 2026-12-30
 ---
 <h1 class="title">Kebijakan privasi</h1>
 <p>NotepadEX tidak mengumpulkan data tentang Anda. Tidak ada akun, telemetri, atau iklan, dan proyek ini tidak menjalankan server yang menerima dokumen Anda. Berkas, pengaturan, dan laporan kerusakan Anda tetap di komputer Anda kecuali Anda memakai fitur yang mengirimnya ke suatu tempat.</p>
 
 <h2 class="heading" id="by-itself">Yang dilakukan program dengan sendirinya</h2>
-<p><b>Ia mencari pembaruan.</b> Program desktop menanyakan rilis terbaru kepada GitHub saat mulai dan setiap enam jam selama terbuka, lalu mengunduh yang lebih baru (salinan yang dipasang winget hanya memberi tahu Anda). Permintaannya menyebut bahwa ia berasal dari pembaru NotepadEX. Seperti setiap server yang Anda hubungi, GitHub juga melihat alamat IP Anda. Untuk mematikannya, setel <b>Preferensi &gt; Lain-lain &gt; Auto-updater</b> ke <b>Nonaktifkan</b>.</p>
+<p><b>Aplikasi ini mencari pembaruan.</b> Program desktop meminta rilis terbaru dari GitHub saat dimulai dan setiap enam jam selama terbuka, lalu mengunduh yang lebih baru (salinan yang dipasang winget hanya memberi tahu Anda). Permintaan itu menyatakan bahwa asalnya dari pembaru NotepadEX. Rilis baru sampai ke sebagian komputer lebih awal daripada yang lain; setiap komputer menentukannya sendiri, dengan angka acak yang tidak dikirimnya. Seperti setiap server yang Anda hubungi, GitHub juga melihat alamat IP Anda. Untuk mematikannya, atur <b>Preferensi &gt; Lain-lain &gt; Auto-updater</b> ke <b>Nonaktifkan</b>.</p>
 
 <h2 class="heading" id="on-request">Yang dikirim saat Anda memakai suatu fitur</h2>
 <p>Fitur-fitur ini terhubung ke internet karena Anda memulainya, menyiapkannya, atau mengizinkannya. Layanan yang Anda hubungi menerima apa yang dibutuhkan fitur, dan kebijakan privasinya sendiri berlaku.</p>
 <ul>
   <li><b>AI.</b> Agen, suntingan di baris, pelengkapan, dan pencarian menurut makna mengirim prompt Anda dan teks yang diperlukan, yang bisa mencakup bagian dari berkas Anda, ke model yang Anda pilih. Dengan Ollama di komputer sendiri, teks itu tetap di sana. Dengan model yang di-hosting, seperti milik <a href="https://www.anthropic.com/legal/privacy">Anthropic</a>, <a href="https://openai.com/policies/privacy-policy/">OpenAI</a>, atau <a href="https://openrouter.ai/privacy">OpenRouter</a>, teks pergi ke penyedia itu. Tidak ada yang dikirim sebelum Anda menyiapkan model.</li>
-  <li><b>Cloud sync.</b> Yang Anda pilih untuk disinkronkan pergi ke <a href="https://www.dropbox.com/privacy">Dropbox</a>, <a href="https://policies.google.com/privacy">Google Drive</a>, atau <a href="https://privacy.microsoft.com/privacystatement">OneDrive</a> milik Anda sendiri.</li>
+  <li><b>Sinkronisasi cloud.</b> Yang Anda pilih untuk disinkronkan pergi ke <a href="https://www.dropbox.com/privacy">Dropbox</a>, <a href="https://policies.google.com/privacy">Google Drive</a>, atau <a href="https://privacy.microsoft.com/privacystatement">OneDrive</a> milik Anda sendiri.</li>
   <li><b>Kolaborasi.</b> Dokumen, suara, layar, dan terminal yang Anda bagikan pergi ke orang yang Anda undang, terenkripsi ujung ke ujung. Bila Anda memakai relay, ia meneruskan data dan tidak bisa membacanya.</li>
   <li><b>Cari di Internet</b> membuka browser Anda dengan teks yang Anda pilih, di mesin pencari yang Anda pilih.</li>
   <li><b>Git, GitHub, GitLab, basis data, SSH, klien HTTP, dan webhook</b> terhubung ke server yang Anda sebut.</li>
@@ -23,7 +23,8 @@ updated: 2026-12-25
 <p>Server bahasa, ekstensi, plugin, dan agen AI adalah program milik orang lain. Setelah Anda memasang satu, ia bisa terhubung ke internet sendiri. Misalnya, server bahasa JSON mengambil deskripsi format berkas umum dari schemastore.org. Kebijakan mereka sendiri berlaku.</p>
 
 <h2 class="heading" id="crashes">Laporan kerusakan</h2>
-<p>Saat sebagian NotepadEX gagal atau jendelanya macet, ia menulis laporan ke folder pengaturan di komputer Anda. Laporan itu tidak pernah dikirim. Anda bisa melihatnya, dan melampirkannya sendiri ke issue GitHub.</p>
+<p>Ketika sebagian NotepadEX gagal atau jendelanya macet, ia menulis laporan ke folder pengaturan di komputer Anda. Laporan itu tidak pernah dikirim dengan sendirinya. Anda bisa melihatnya, dan melampirkannya sendiri ke issue GitHub.</p>
+<p>Jendela Crash Reports juga memiliki tombol, <b>Count This Crash</b>. Setiap tekan mengirim satu baris ke notepadex.com, yang ditampilkan jendela kepada Anda sebelumnya: versi NotepadEX, sistem (misalnya "windows x86_64"), dan fungsi yang gagal. Situs web menyimpan baris itu beserta waktu kedatangannya, di <a href="https://vercel.com/legal/privacy-policy">Vercel</a>, dan tidak menyimpan alamat IP Anda atau hal lain tentang Anda. Kecuali Anda menekannya, tidak ada yang dikirim.</p>
 
 <h2 class="heading" id="community">Saat Anda ikut serta dalam proyek</h2>
 <p>NotepadEX dikembangkan secara terbuka di GitHub. Anda tidak perlu akun untuk memakai program, tetapi perlu satu di sana untuk melaporkan bug atau mengirim perubahan. <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">Pernyataan privasi GitHub</a> berlaku.</p>

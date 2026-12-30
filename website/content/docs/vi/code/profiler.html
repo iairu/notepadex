@@ -31,7 +31,7 @@ description: Ghi lại chương trình hoặc bài kiểm thử trong NotepadEX 
 <h2>Đọc kết quả</h2>
 <ul>
 <li><b>Trong trình soạn thảo:</b> <code>38% · 1.2 s</code> là tỷ lệ thời gian dành cho dòng đó, kể cả thư viện nó gọi. <code>100% · 3.1 s in calls</code> là dòng chủ yếu chờ các hàm khác của dự án. Màu càng đậm, bản thân dòng càng chậm. Các dấu đi theo chỉnh sửa của bạn, dòng bạn đổi sẽ mất dấu, và <b>Show Slow Lines in Editor</b> ẩn chúng.</li>
-<li><b>Flame Graph:</b> mỗi thanh là một hàm, nằm dưới hàm gọi nó, rộng theo thời gian của nó. Thanh cam là mã của bạn, càng đậm càng tốn nhiều thời gian trong chính hàm; thanh xám là thư viện. Nhấp một thanh để cho nó chiếm hết chỗ, nhấp đúp để đến mã nguồn, và tìm kiếm để đóng khung những gì khớp. <b>My code</b> bỏ qua những gì runtime hoặc trình chạy kiểm thử làm trước khi đến mã của bạn.</li>
+<li><b>Biểu đồ ngọn lửa:</b> mỗi thanh là một hàm, nằm dưới hàm gọi nó, rộng theo thời gian của nó. Thanh cam là mã của bạn, càng đậm càng tốn nhiều thời gian trong chính hàm; thanh xám là thư viện. Nhấp một thanh để cho nó chiếm hết chỗ, nhấp đúp để đến mã nguồn, và tìm kiếm để đóng khung những gì khớp. <b>My code</b> bỏ qua những gì runtime hoặc trình chạy kiểm thử làm trước khi đến mã của bạn.</li>
 <li><b>Slow Lines</b> và <b>Slow Functions</b> liệt kê cùng số thời gian đó. Nhấp đầu cột để sắp xếp theo cột, và nhấp một hàng để đến đó.</li>
 </ul>
 <p>Thời gian là ước tính từ nhiều lần quan sát chương trình, nên những gì chỉ chạy vài mili giây có thể bị bỏ sót. Với Python và Ruby, chúng tính cả thời gian chờ đĩa, mạng hoặc <code>sleep</code>; với các ngôn ngữ khác chỉ tính việc tính toán. Bảng cho biết là kiểu nào.</p>

@@ -1,19 +1,19 @@
 title: 개인정보 처리방침
 summary: NotepadEX와 notepadex.com이 언제 누구에게 무엇을 인터넷으로 전송하는지 설명합니다. 계정, 원격 분석, 광고가 없으며 사용자에 관한 데이터를 수집하지 않습니다.
 seotitle: NotepadEX 개인정보 처리방침
-updated: 2026-12-25
+updated: 2026-12-30
 ---
 <h1 class="title">개인정보 처리방침</h1>
 <p>NotepadEX는 사용자에 관한 데이터를 수집하지 않습니다. 계정, 원격 분석, 광고가 없으며, 이 프로젝트는 사용자의 문서를 받는 서버를 운영하지 않습니다. 파일, 설정, 충돌 보고서는 어딘가로 보내는 기능을 사용하지 않는 한 사용자의 컴퓨터에 남습니다.</p>
 
 <h2 class="heading" id="by-itself">프로그램이 스스로 하는 일</h2>
-<p><b>업데이트를 확인합니다.</b> 데스크톱 프로그램은 시작할 때와 열려 있는 동안 6시간마다 GitHub에 최신 릴리스를 요청하고, 더 새 버전이 있으면 내려받습니다(winget으로 설치한 사본은 알려 주기만 합니다). 요청에는 NotepadEX 업데이터에서 보낸다는 표시가 있습니다. 접속하는 모든 서버처럼 GitHub도 사용자의 IP 주소를 볼 수 있습니다. 끄려면 <b>환경설정 &gt; 기타 &gt; 자동 업데이트</b> 항목을 <b>사용하지 않음</b>로 설정하세요.</p>
+<p><b>업데이트를 확인합니다.</b> 데스크톱 프로그램은 시작할 때와 열려 있는 동안 6시간마다 GitHub에 최신 릴리스를 문의하고, 더 새로운 것이 있으면 다운로드합니다(winget으로 설치한 사본은 알려 주기만 합니다). 요청에는 NotepadEX 업데이터에서 보낸 것이라고 표시됩니다. 새 릴리스는 일부 컴퓨터에 다른 컴퓨터보다 먼저 전달됩니다. 각 컴퓨터가 전송하지 않는 무작위 숫자로 직접 결정합니다. 접속하는 모든 서버와 마찬가지로 GitHub도 사용자의 IP 주소를 볼 수 있습니다. 끄려면 <b>환경설정 &gt; 기타 &gt; 자동 업데이트</b>를 <b>사용하지 않음</b>로 설정하세요.</p>
 
 <h2 class="heading" id="on-request">기능을 사용할 때 전송하는 것</h2>
 <p>다음 기능은 사용자가 시작하거나 설정하거나 허용했기 때문에 온라인에 접속합니다. 접속하는 서비스는 기능에 필요한 것을 받으며, 해당 서비스의 개인정보 처리방침이 적용됩니다.</p>
 <ul>
   <li><b>AI.</b> 에이전트, 인라인 편집, 자동 완성, 의미 검색은 프롬프트와 필요한 텍스트(파일의 일부가 포함될 수 있습니다)를 사용자가 고른 모델에 보냅니다. 자신의 컴퓨터에 있는 Ollama를 쓰면 그 텍스트는 거기에 남습니다. <a href="https://www.anthropic.com/legal/privacy">Anthropic</a>, <a href="https://openai.com/policies/privacy-policy/">OpenAI</a>, <a href="https://openrouter.ai/privacy">OpenRouter</a>의 모델 같은 호스팅 모델을 쓰면 해당 공급자에게 갑니다. 모델을 설정하기 전에는 아무것도 전송하지 않습니다.</li>
-  <li><b>Cloud sync.</b> 동기화하도록 선택한 것은 자신의 <a href="https://www.dropbox.com/privacy">Dropbox</a>, <a href="https://policies.google.com/privacy">Google Drive</a>, <a href="https://privacy.microsoft.com/privacystatement">OneDrive</a>로 갑니다.</li>
+  <li><b>클라우드 동기화.</b> 동기화하도록 선택한 것은 자신의 <a href="https://www.dropbox.com/privacy">Dropbox</a>, <a href="https://policies.google.com/privacy">Google Drive</a>, <a href="https://privacy.microsoft.com/privacystatement">OneDrive</a>로 갑니다.</li>
   <li><b>공동 작업.</b> 공유하는 문서, 음성, 화면, 터미널은 초대한 사람에게 종단 간 암호화되어 전달됩니다. 중계 서버를 쓰면 서버는 데이터를 전달만 하며 읽을 수 없습니다.</li>
   <li><b>인터넷에서 검색</b> 기능은 선택한 텍스트를 가지고 사용자가 고른 검색 엔진에서 브라우저를 엽니다.</li>
   <li><b>Git, GitHub, GitLab, 데이터베이스, SSH, HTTP 클라이언트, 웹훅</b>은 사용자가 지정한 서버에 접속합니다.</li>
@@ -23,7 +23,8 @@ updated: 2026-12-25
 <p>언어 서버, 확장, 플러그인, AI 에이전트는 다른 사람이 만든 프로그램입니다. 설치하면 스스로 온라인에 접속할 수 있습니다. 예를 들어 JSON 언어 서버는 schemastore.org에서 일반적인 파일 형식의 설명을 가져옵니다. 각자의 정책이 적용됩니다.</p>
 
 <h2 class="heading" id="crashes">충돌 보고서</h2>
-<p>NotepadEX의 일부가 실패하거나 창이 멈추면 사용자의 컴퓨터 설정 폴더에 보고서를 씁니다. 보고서는 절대 전송되지 않습니다. 직접 살펴보고 GitHub 이슈에 첨부할 수 있습니다.</p>
+<p>NotepadEX의 일부가 실패하거나 창이 멈추면 컴퓨터의 설정 폴더에 보고서를 씁니다. 보고서는 저절로 전송되지 않습니다. 직접 살펴보고 GitHub 이슈에 첨부할 수 있습니다.</p>
+<p>Crash Reports 창에는 <b>Count This Crash</b> 버튼도 있습니다. 누를 때마다 창이 먼저 보여 주는 한 줄이 notepadex.com으로 전송됩니다. NotepadEX 버전, 시스템(예: "windows x86_64"), 실패한 함수입니다. 웹사이트는 그 줄과 수신 시각을 <a href="https://vercel.com/legal/privacy-policy">Vercel</a>에 보관하며, IP 주소나 사용자에 관한 다른 정보는 보관하지 않습니다. 버튼을 누르지 않으면 아무것도 전송되지 않습니다.</p>
 
 <h2 class="heading" id="community">프로젝트에 참여할 때</h2>
 <p>NotepadEX는 GitHub에서 공개적으로 개발합니다. 프로그램을 쓰는 데는 계정이 필요 없지만, 버그를 보고하거나 변경을 보내려면 GitHub 계정이 필요합니다. <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub의 개인정보 처리방침</a>이 적용됩니다.</p>

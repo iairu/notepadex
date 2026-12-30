@@ -28,7 +28,7 @@ description: Git v NotepadEX: blame v riadku, staging úsekov, vetvy, graf commi
 <p>Panel zobrazuje repozitár aktívneho súboru. Ak súbor v žiadnom nie je, malá poznámka hore to povie a panel zobrazí repozitár priečinka otvoreného v paneli Explorer. Ak nie je v repozitári ani jeden, panel ponúkne pre priečinok inicializáciu. Pre súbor mimo tohto priečinka vás upozorní a ponúkne aj jeho vlastný priečinok.</p>
 
 <h2>História, stash a trvalé odkazy</h2>
-<p><b>History.</b> <b>History</b> v paneli Git alebo <b>Zobraziť &gt; Git &gt; Commit Graph</b> vypisuje commity všetkých vetiev od najnovších s grafom vetvenia a zlučovania. Vetvy a značky sú zobrazené ako štítky pred súhrnom commitu, práve checkoutnutý commit má bodku v krúžku a merge commit dutú bodku. Zaškrtnutím <b>Current branch only</b> vynecháte ostatné vetvy.</p>
+<p><b>História.</b> <b>History</b> v paneli Git alebo <b>Zobraziť &gt; Git &gt; Commit Graph</b> vypisuje commity všetkých vetiev od najnovších s grafom vetvenia a zlučovania. Vetvy a značky sú zobrazené ako štítky pred súhrnom commitu, práve checkoutnutý commit má bodku v krúžku a merge commit dutú bodku. Zaškrtnutím <b>Current branch only</b> vynecháte ostatné vetvy.</p>
 <ul>
 <li>Kliknutím na commit ho otvoríte so súbormi a zmenami v novej karte. Po ukázaní myšou uvidíte celý identifikátor, autora a dátum.</li>
 <li>Pravým kliknutím na commit nájdete <b>Copy Commit Hash</b>, <b>Copy Commit Permalink</b>, <b>Check Out (Detached)</b>, <b>Cherry-Pick</b> a <b>Revert</b> a nižšie opísané príkazy rebase, reset, vetvy, značky a worktree.</li>
@@ -64,7 +64,7 @@ description: Git v NotepadEX: blame v riadku, staging úsekov, vetvy, graf commi
 </table>
 <p>Necommitované zmeny možno počas rebase odložiť. Okno vás upozorní, keď sú niektoré commity už pushnuté, keď sa commity zahadzujú a keď sa vynechajú merge commity. <b>Rebase … onto This…</b> v ponuke commitu položí vlastné commity aktuálnej vetvy na tento commit.</p>
 <p><b>Reset.</b> <b>Reset … to Here…</b> presunie vetvu na commit. <b>Soft</b> ponechá zmeny v stage, <b>Mixed</b> ich ponechá v súboroch a <b>Hard</b> ich zahodí. Okno povie, koľko commitov opustí vetvu a koľko súborov stratí necommitované zmeny.</p>
-<p><b>Undo.</b> <b>Späť…</b> hore v paneli Git alebo <b>Zobraziť &gt; Git &gt; Undo Last Git Action…</b> vráti poslednú akciu vykonanú v NotepadEX: commit, rebase, cherry-pick, revert, reset, pull alebo prepnutie vetvy, novú alebo zmazanú značku, novú vetvu, stash alebo worktree. Najprv povie, čo urobí. Ďalším kliknutím vrátite akciu pred ňou. Necommitované zmeny zostanú a zmeny zahodené tvrdým resetom sa vrátia. Odmietne, ak repozitár medzitým zmenil iný program. Zoznam začína prázdny pri každom spustení NotepadEX a push vrátiť nemožno.</p>
+<p><b>Späť.</b> <b>Späť…</b> hore v paneli Git alebo <b>Zobraziť &gt; Git &gt; Undo Last Git Action…</b> vráti poslednú akciu vykonanú v NotepadEX: commit, rebase, cherry-pick, revert, reset, pull alebo prepnutie vetvy, novú alebo zmazanú značku, novú vetvu, stash alebo worktree. Najprv povie, čo urobí. Ďalším kliknutím vrátite akciu pred ňou. Necommitované zmeny zostanú a zmeny zahodené tvrdým resetom sa vrátia. Odmietne, ak repozitár medzitým zmenil iný program. Zoznam začína prázdny pri každom spustení NotepadEX a push vrátiť nemožno.</p>
 <p><b>Force Push…</b> v <b>Zobraziť &gt; Git</b> nahradí vetvu na remote po zmene jej histórie. Git odmietne, ak niekto iný pushol commity, ktoré ste si nestiahli.</p>
 
 <h2>Značky a worktrees</h2>

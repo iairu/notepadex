@@ -28,7 +28,7 @@ description: Git trong NotepadEX: blame tại dòng, stage từng hunk, nhánh, 
 <p>Bảng hiển thị kho của tệp đang mở. Nếu tệp đó không thuộc kho nào, một ghi chú nhỏ ở đầu cho biết và bảng hiển thị kho của thư mục đang mở trong Explorer. Nếu cả hai đều không thuộc kho, bảng đề nghị khởi tạo một kho cho thư mục. Với tệp nằm ngoài thư mục đó, nó cảnh báo bạn và cũng đề xuất thư mục của chính tệp.</p>
 
 <h2>Lịch sử, stash và permalink</h2>
-<p><b>History.</b> <b>History</b> trong bảng Git, hoặc <b>Xem &gt; Git &gt; Commit Graph</b>, liệt kê commit của mọi nhánh, mới nhất trước, kèm đồ thị cách chúng rẽ nhánh và gộp. Nhánh và tag hiện thành nhãn trước tóm tắt commit, commit đang được check out có chấm có vòng, còn commit merge có chấm rỗng. Đánh dấu <b>Current branch only</b> để bỏ qua các nhánh khác.</p>
+<p><b>Lịch sử.</b> <b>History</b> trong bảng Git, hoặc <b>Xem &gt; Git &gt; Commit Graph</b>, liệt kê commit của mọi nhánh, mới nhất trước, kèm đồ thị cách chúng rẽ nhánh và gộp. Nhánh và tag hiện thành nhãn trước tóm tắt commit, commit đang được check out có chấm có vòng, còn commit merge có chấm rỗng. Đánh dấu <b>Current branch only</b> để bỏ qua các nhánh khác.</p>
 <ul>
 <li>Nhấp một commit để mở nó, cùng tệp và thay đổi, trong thẻ mới. Rê chuột lên để xem mã đầy đủ, tác giả và ngày.</li>
 <li>Nhấp chuột phải vào một commit để có <b>Copy Commit Hash</b>, <b>Copy Commit Permalink</b>, <b>Check Out (Detached)</b>, <b>Cherry-Pick</b> và <b>Revert</b>, cùng các lệnh rebase, reset, nhánh, tag và worktree bên dưới.</li>
@@ -64,7 +64,7 @@ description: Git trong NotepadEX: blame tại dòng, stage từng hunk, nhánh, 
 </table>
 <p>Thay đổi chưa commit có thể được cất đi trong lúc rebase chạy. Cửa sổ cảnh báo bạn khi một số commit đã được push, khi có commit bị bỏ, và khi các commit merge sẽ bị loại. <b>Rebase … onto This…</b> trong menu của một commit đặt các commit riêng của nhánh hiện tại lên commit đó.</p>
 <p><b>Reset.</b> <b>Reset … to Here…</b> đưa nhánh về một commit. <b>Soft</b> giữ thay đổi ở trạng thái đã stage, <b>Mixed</b> giữ chúng trong tệp, còn <b>Hard</b> bỏ chúng. Cửa sổ cho biết bao nhiêu commit rời khỏi nhánh và bao nhiêu tệp mất thay đổi chưa commit.</p>
-<p><b>Undo.</b> <b>Hoàn tác…</b> ở đầu bảng Git, hoặc <b>Xem &gt; Git &gt; Undo Last Git Action…</b>, thu lại hành động gần nhất thực hiện trong NotepadEX: commit, rebase, cherry-pick, revert, reset, pull hoặc chuyển nhánh, tạo hay xóa tag, tạo nhánh, stash, hoặc worktree. Nó nói trước sẽ làm gì. Nhấp lần nữa cho hành động trước đó. Thay đổi chưa commit được giữ lại, và thay đổi bị bỏ bởi reset kiểu hard được lấy lại. Nó từ chối khi kho đã bị chương trình khác thay đổi từ lúc đó. Danh sách bắt đầu trống mỗi khi NotepadEX khởi động, và không thể hoàn tác push.</p>
+<p><b>Hoàn tác.</b> <b>Hoàn tác…</b> ở đầu bảng Git, hoặc <b>Xem &gt; Git &gt; Undo Last Git Action…</b>, thu lại hành động gần nhất thực hiện trong NotepadEX: commit, rebase, cherry-pick, revert, reset, pull hoặc chuyển nhánh, tạo hay xóa tag, tạo nhánh, stash, hoặc worktree. Nó nói trước sẽ làm gì. Nhấp lần nữa cho hành động trước đó. Thay đổi chưa commit được giữ lại, và thay đổi bị bỏ bởi reset kiểu hard được lấy lại. Nó từ chối khi kho đã bị chương trình khác thay đổi từ lúc đó. Danh sách bắt đầu trống mỗi khi NotepadEX khởi động, và không thể hoàn tác push.</p>
 <p><b>Force Push…</b> trong <b>Xem &gt; Git</b> thay nhánh trên remote sau khi lịch sử của nó đổi. Git từ chối nếu người khác đã push commit mà bạn chưa fetch.</p>
 
 <h2>Tag và worktree</h2>

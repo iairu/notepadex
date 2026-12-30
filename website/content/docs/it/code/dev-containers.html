@@ -22,7 +22,7 @@ description: Apri una cartella nel contenitore Docker o Podman di devcontainer.j
 
 <h2>Lavorarci</h2>
 <ul>
-<li><b>Files:</b> l'Explorer, Vai a file e Cerca nei file mostrano la cartella come la vede il contenitore. Quando un comando nel contenitore modifica un file aperto del progetto, NotepadEX se ne accorge, come per i file del tuo computer.</li>
+<li><b>File:</b> l'Explorer, Vai a file e Cerca nei file mostrano la cartella come la vede il contenitore. Quando un comando nel contenitore modifica un file aperto del progetto, NotepadEX se ne accorge, come per i file del tuo computer.</li>
 <li><b>Terminal:</b> un nuovo terminale è la shell del contenitore, nella cartella del progetto.</li>
 <li><b>Tasks</b> di <code>.zed/tasks.json</code> e <code>.vscode/tasks.json</code> vengono eseguiti nel contenitore.</li>
 <li><b>Git</b> è il <code>git</code> del contenitore. Se l'immagine non ne ha, i segni delle modifiche e il pannello Git restano vuoti.</li>
@@ -61,9 +61,9 @@ description: Apri una cartella nel contenitore Docker o Podman di devcontainer.j
 <h2>Che cosa di devcontainer.json viene usato</h2>
 <ul>
 <li><b>Da dove proviene:</b> <code>image</code>, <code>build</code> (un Dockerfile, con argomenti, target e opzioni) e <code>dockerComposeFile</code> con <code>service</code> e <code>runServices</code>.</li>
-<li><b>Features:</b> da registri pubblici come <code>ghcr.io</code>, da un indirizzo web o da una cartella del progetto.</li>
-<li><b>Commands:</b> <code>initializeCommand</code> sul tuo computer; <code>onCreateCommand</code>, <code>updateContentCommand</code>, <code>postCreateCommand</code>, <code>postStartCommand</code> e <code>postAttachCommand</code> nel contenitore.</li>
-<li><b>Settings:</b> utenti, variabili d'ambiente, <code>mounts</code>, <code>workspaceMount</code>, <code>runArgs</code>, <code>appPort</code>, <code>forwardPorts</code> e variabili come <code>${localWorkspaceFolder}</code>.</li>
+<li><b>Funzioni:</b> da registri pubblici come <code>ghcr.io</code>, da un indirizzo web o da una cartella del progetto.</li>
+<li><b>Comandi:</b> <code>initializeCommand</code> sul tuo computer; <code>onCreateCommand</code>, <code>updateContentCommand</code>, <code>postCreateCommand</code>, <code>postStartCommand</code> e <code>postAttachCommand</code> nel contenitore.</li>
+<li><b>Impostazioni:</b> utenti, variabili d'ambiente, <code>mounts</code>, <code>workspaceMount</code>, <code>runArgs</code>, <code>appPort</code>, <code>forwardPorts</code> e variabili come <code>${localWorkspaceFolder}</code>.</li>
 </ul>
 <p>Le <code>customizations</code> di altri editor, come le estensioni di VS Code, vengono ignorate.</p>
 

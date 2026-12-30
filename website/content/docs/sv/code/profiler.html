@@ -31,7 +31,7 @@ description: Spela in ett program eller test i NotepadEX och se de långsamma ra
 <h2>Tolka resultatet</h2>
 <ul>
 <li><b>I redigeraren:</b> <code>38% · 1.2 s</code> är andelen av tiden som lagts på raden, inklusive biblioteken den anropade. <code>100% · 3.1 s in calls</code> är en rad som mest väntade på projektets andra funktioner. Ju djupare ton, desto långsammare är raden själv. Markeringarna följer dina ändringar, en rad som du ändrar förlorar sin markering och <b>Show Slow Lines in Editor</b> döljer dem.</li>
-<li><b>Flame Graph:</b> varje stapel är en funktion, under den som anropade den, och lika bred som dess tid. Orange staplar är din kod, djupare ju mer tid i själva funktionen; grå är bibliotek. Klicka på en stapel för att ge den hela bredden, dubbelklicka för att gå till källkoden och sök för att rama in träffarna. <b>My code</b> utelämnar det som en körmiljö eller testkörare gör innan din kod nås.</li>
+<li><b>Flamdiagram:</b> varje stapel är en funktion, under den som anropade den, och lika bred som dess tid. Orange staplar är din kod, djupare ju mer tid i själva funktionen; grå är bibliotek. Klicka på en stapel för att ge den hela bredden, dubbelklicka för att gå till källkoden och sök för att rama in träffarna. <b>My code</b> utelämnar det som en körmiljö eller testkörare gör innan din kod nås.</li>
 <li><b>Slow Lines</b> och <b>Slow Functions</b> listar samma tider. Klicka på en kolumnrubrik för att sortera efter den, och på en rad för att gå dit.</li>
 </ul>
 <p>Tiderna är uppskattningar från många stickprov av programmet, så det som bara körde några millisekunder kan saknas. För Python och Ruby ingår väntan, på en disk, ett nätverk eller <code>sleep</code>; för alla andra räknas bara beräkning. Panelen anger vilket det är.</p>

@@ -1,19 +1,19 @@
 title: Adatvédelmi irányelvek
 summary: Mit küld a NotepadEX és a notepadex.com az interneten, mikor és kinek. Nincs fiók, nincs telemetria és nincs reklám.
 seotitle: NotepadEX adatvédelmi irányelvek
-updated: 2026-12-25
+updated: 2026-12-30
 ---
 <h1 class="title">Adatvédelmi irányelvek</h1>
 <p>A NotepadEX nem gyűjt adatokat Önről. Nincs fiók, telemetria és reklám, és a projekt nem üzemeltet olyan szervert, amely megkapná a dokumentumait. A fájljai, beállításai és összeomlási jelentései a számítógépén maradnak, hacsak nem használ olyan funkciót, amely elküldi őket valahová.</p>
 
 <h2 class="heading" id="by-itself">Amit a program magától tesz</h2>
-<p><b>Frissítéseket keres.</b> Az asztali program induláskor, majd nyitva tartás közben hatóránként lekérdezi a GitHubtól a legújabb kiadást, és letölti az újabbat (a winget által telepített példány csak szól róla). A kérés jelzi, hogy a NotepadEX frissítőjétől jön. Mint minden szerver, amelyhez csatlakozik, a GitHub is látja az Ön IP-címét. Ennek kikapcsolásához állítsa a(z) <b>Gépház &gt; Egyéb &gt; Automatikus frissítés</b> beállítást <b>Kikapcsolás</b> értékre.</p>
+<p><b>Frissítéseket keres.</b> Az asztali program induláskor, majd nyitva tartása alatt hatóránként megkérdezi a GitHubtól a legújabb kiadást, és letölti az újabbat (a winget által telepített példány csak szól róla). A kérés közli, hogy a NotepadEX frissítőjétől jön. Az új kiadás egyes számítógépekhez korábban jut el, mint másokhoz; ezt minden gép maga dönti el egy véletlenszám alapján, amelyet nem küld el. Mint minden kiszolgáló, amelyhez csatlakozik, a GitHub is látja az IP-címét. A kikapcsoláshoz állítsa a <b>Gépház &gt; Egyéb &gt; Automatikus frissítés</b> beállítást erre: <b>Kikapcsolás</b>.</p>
 
 <h2 class="heading" id="on-request">Amit akkor küld, ha Ön használ egy funkciót</h2>
 <p>Ezek a funkciók azért mennek online, mert Ön elindítja, beállítja vagy engedélyezi őket. A szolgáltatás, amelyhez csatlakozik, megkapja, ami a funkcióhoz kell, és a saját adatvédelmi irányelvei érvényesek rá.</p>
 <ul>
   <li><b>MI.</b> Az ügynök, a soron belüli szerkesztés, a kiegészítés és a jelentés szerinti keresés a kéréseit és a szükséges szöveget, amely a fájljai részleteit is tartalmazhatja, az Ön által választott modellnek küldi. A saját számítógépén futó Ollamánál ez a szöveg ott marad. Távolban futtatott modellnél, például az <a href="https://www.anthropic.com/legal/privacy">Anthropic</a>, az <a href="https://openai.com/policies/privacy-policy/">OpenAI</a> vagy az <a href="https://openrouter.ai/privacy">OpenRouter</a> modelljeinél, ahhoz a szolgáltatóhoz kerül. Semmi nem küldődik el, amíg be nem állít egy modellt.</li>
-  <li><b>Cloud sync.</b> Amit szinkronizálásra választ, a saját <a href="https://www.dropbox.com/privacy">Dropboxába</a>, <a href="https://policies.google.com/privacy">Google Drive-jába</a> vagy <a href="https://privacy.microsoft.com/privacystatement">OneDrive-jába</a> kerül.</li>
+  <li><b>Felhőszinkronizálás.</b> Amit szinkronizálásra választ, a saját <a href="https://www.dropbox.com/privacy">Dropboxába</a>, <a href="https://policies.google.com/privacy">Google Drive-jába</a> vagy <a href="https://privacy.microsoft.com/privacystatement">OneDrive-jába</a> kerül.</li>
   <li><b>Együttműködés.</b> A megosztott dokumentumok, hang, képernyők és terminálok a meghívottakhoz kerülnek, végpontok közti titkosítással. Ha átjátszót használ, az továbbadja az adatokat, de nem tudja elolvasni.</li>
   <li>A(z) <b>Keresés az interneten</b> megnyitja a böngészőjét a kijelölt szöveggel, az Ön által választott keresőmotorban.</li>
   <li><b>A Git, GitHub, GitLab, adatbázisok, SSH, a HTTP-kliens és a webhookok</b> az Ön által megnevezett szerverekhez csatlakoznak.</li>
@@ -23,7 +23,8 @@ updated: 2026-12-25
 <p>A nyelvi szerverek, kiterjesztések, bővítmények és MI-ügynökök mások programjai. Ha telepít egyet, magától is kapcsolódhat az internethez. Például a JSON nyelvi szerver a schemastore.org oldalról kéri le a gyakori fájlformátumok leírásait. Ezekre a saját irányelveik érvényesek.</p>
 
 <h2 class="heading" id="crashes">Összeomlási jelentések</h2>
-<p>Ha a NotepadEX egy része meghibásodik, vagy az ablaka lefagy, jelentést ír a számítógépén lévő beállításmappába. Ezt soha nem küldi el. Megnézheti, és maga csatolhatja egy GitHub-hibajegyhez.</p>
+<p>Ha a NotepadEX valamelyik része meghibásodik, vagy az ablaka lefagy, jelentést ír a számítógépén lévő beállításmappába. Ez magától soha nem küldődik el. Megnézheti, és saját maga csatolhatja egy GitHub-hibajegyhez.</p>
+<p>A Crash Reports ablakban van egy <b>Count This Crash</b> gomb is. Minden lenyomás egy sort küld a notepadex.com oldalra, amelyet az ablak előtte megmutat: a NotepadEX verzióját, a rendszert (például „windows x86_64”) és a hibázó függvényt. A webhely ezt a sort és beérkezése idejét a <a href="https://vercel.com/legal/privacy-policy">Vercel</a> szolgáltatásnál tárolja, az IP-címét vagy bármi mást Önről viszont nem. Amíg meg nem nyomja, semmi sem küldődik el.</p>
 
 <h2 class="heading" id="community">Ha részt vesz a projektben</h2>
 <p>A NotepadEX fejlesztése nyilvánosan, a GitHubon zajlik. A program használatához nem kell fiók, de hibabejelentéshez vagy módosítás küldéséhez ott szükséges. A <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub adatvédelmi nyilatkozata</a> érvényes.</p>

@@ -16,6 +16,7 @@ description: Rescrie textul selectat descriind modificarea, primește completăr
 <h3 id="inline-agents">Alege modelul sau agentul</h3>
 <p>Lista de lângă instrucțiune are toate modelele din panoul agentului și, pe desktop, <b>External Agents</b> precum Claude Code, Gemini CLI și Codex. Pentru un agent, a doua listă are modelele pe care le oferă. Ce alegi aici este ales și în panoul agentului.</p>
 <p>Un agent răspunde cu un diff, ca un model. Poate citi alte fișiere din proiect. NotepadEX îi refuză tot ce cere permisiune, cum ar fi modificarea unui fișier, așa că astfel de lucrări dă-le panoului agentului.</p>
+<p>Programul agentului rulează mai departe în fundal, așa că următorul Inline Assist nu trebuie să aștepte pornirea lui. Se încheie când nu l-a folosit nimic timp de 30 de minute, iar fiecare Inline Assist pornește din nou acest timp. <b>Preferințe &gt; AI Agent &gt; Keep running for</b> stabilește alt timp; 0 îl încheie imediat.</p>
 
 <h2>Completări în timp ce scrii</h2>
 <p><b>Editare &gt; AI Completion &gt; Completions as You Type</b> arată în gri la cursor ce crede modelul că urmează, la scurt timp după ce te oprești din tastat.</p>

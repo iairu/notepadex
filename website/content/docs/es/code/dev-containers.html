@@ -22,7 +22,7 @@ description: Abre una carpeta en el contenedor Docker o Podman que describe su d
 
 <h2>Trabajar dentro</h2>
 <ul>
-<li><b>Files:</b> el Explorer, Go to File y Buscar en archivos muestran la carpeta tal como la tiene el contenedor. Cuando un comando del contenedor cambia un archivo abierto del proyecto, NotepadEX lo detecta, igual que con los archivos de tu equipo.</li>
+<li><b>Archivos:</b> el Explorer, Go to File y Buscar en archivos muestran la carpeta tal como la tiene el contenedor. Cuando un comando del contenedor cambia un archivo abierto del proyecto, NotepadEX lo detecta, igual que con los archivos de tu equipo.</li>
 <li><b>Terminal:</b> un terminal nuevo es el shell del contenedor, en la carpeta del proyecto.</li>
 <li><b>Tasks</b> de <code>.zed/tasks.json</code> y <code>.vscode/tasks.json</code> se ejecutan en el contenedor.</li>
 <li><b>Git</b> es el <code>git</code> del contenedor. Si la imagen no lo tiene, las marcas de cambios y el panel Git se quedan vacíos.</li>
@@ -61,9 +61,9 @@ description: Abre una carpeta en el contenedor Docker o Podman que describe su d
 <h2>Qué se usa de devcontainer.json</h2>
 <ul>
 <li><b>De dónde sale:</b> <code>image</code>, <code>build</code> (un Dockerfile, con sus argumentos, destino y opciones) y <code>dockerComposeFile</code> con <code>service</code> y <code>runServices</code>.</li>
-<li><b>Features:</b> de registros públicos como <code>ghcr.io</code>, de una dirección web o de una carpeta del proyecto.</li>
-<li><b>Commands:</b> <code>initializeCommand</code> en tu equipo; <code>onCreateCommand</code>, <code>updateContentCommand</code>, <code>postCreateCommand</code>, <code>postStartCommand</code> y <code>postAttachCommand</code> en el contenedor.</li>
-<li><b>Settings:</b> usuarios, variables de entorno, <code>mounts</code>, <code>workspaceMount</code>, <code>runArgs</code>, <code>appPort</code>, <code>forwardPorts</code> y variables como <code>${localWorkspaceFolder}</code>.</li>
+<li><b>Funciones:</b> de registros públicos como <code>ghcr.io</code>, de una dirección web o de una carpeta del proyecto.</li>
+<li><b>Comandos:</b> <code>initializeCommand</code> en tu equipo; <code>onCreateCommand</code>, <code>updateContentCommand</code>, <code>postCreateCommand</code>, <code>postStartCommand</code> y <code>postAttachCommand</code> en el contenedor.</li>
+<li><b>Ajustes:</b> usuarios, variables de entorno, <code>mounts</code>, <code>workspaceMount</code>, <code>runArgs</code>, <code>appPort</code>, <code>forwardPorts</code> y variables como <code>${localWorkspaceFolder}</code>.</li>
 </ul>
 <p>Las <code>customizations</code> de otros editores, como las extensiones de VS Code, se dejan como están.</p>
 

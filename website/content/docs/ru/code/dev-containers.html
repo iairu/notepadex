@@ -22,7 +22,7 @@ description: Откройте папку в контейнере Docker или P
 
 <h2>Работа в контейнере</h2>
 <ul>
-<li><b>Files:</b> проводник, «Перейти к файлу» и «Найти в файлах» показывают папку такой, какая она в контейнере. Если команда в контейнере изменяет открытый файл проекта, NotepadEX замечает это, как и для файлов вашего компьютера.</li>
+<li><b>Файлы:</b> проводник, «Перейти к файлу» и «Найти в файлах» показывают папку такой, какая она в контейнере. Если команда в контейнере изменяет открытый файл проекта, NotepadEX замечает это, как и для файлов вашего компьютера.</li>
 <li><b>Terminal:</b> новый терминал открывает оболочку контейнера в папке проекта.</li>
 <li><b>Tasks</b> из <code>.zed/tasks.json</code> и <code>.vscode/tasks.json</code> выполняются в контейнере.</li>
 <li><b>Git</b> — это <code>git</code> контейнера. Если в образе его нет, пометки изменений и панель Git остаются пустыми.</li>
@@ -61,9 +61,9 @@ description: Откройте папку в контейнере Docker или P
 <h2>Что используется из devcontainer.json</h2>
 <ul>
 <li><b>Откуда берётся контейнер:</b> <code>image</code>, <code>build</code> (Dockerfile с аргументами, целью и параметрами) и <code>dockerComposeFile</code> с <code>service</code> и <code>runServices</code>.</li>
-<li><b>Features:</b> из публичных реестров, например <code>ghcr.io</code>, по веб-адресу или из папки проекта.</li>
-<li><b>Commands:</b> <code>initializeCommand</code> на вашем компьютере; <code>onCreateCommand</code>, <code>updateContentCommand</code>, <code>postCreateCommand</code>, <code>postStartCommand</code> и <code>postAttachCommand</code> в контейнере.</li>
-<li><b>Settings:</b> пользователи, переменные окружения, <code>mounts</code>, <code>workspaceMount</code>, <code>runArgs</code>, <code>appPort</code>, <code>forwardPorts</code> и переменные вроде <code>${localWorkspaceFolder}</code>.</li>
+<li><b>Компоненты:</b> из публичных реестров, например <code>ghcr.io</code>, по веб-адресу или из папки проекта.</li>
+<li><b>Команды:</b> <code>initializeCommand</code> на вашем компьютере; <code>onCreateCommand</code>, <code>updateContentCommand</code>, <code>postCreateCommand</code>, <code>postStartCommand</code> и <code>postAttachCommand</code> в контейнере.</li>
+<li><b>Настройки:</b> пользователи, переменные окружения, <code>mounts</code>, <code>workspaceMount</code>, <code>runArgs</code>, <code>appPort</code>, <code>forwardPorts</code> и переменные вроде <code>${localWorkspaceFolder}</code>.</li>
 </ul>
 <p><code>customizations</code> других редакторов, например расширения VS Code, не затрагиваются.</p>
 

@@ -22,7 +22,7 @@ description: Mở thư mục trong container Docker hoặc Podman mà devcontain
 
 <h2>Làm việc trong đó</h2>
 <ul>
-<li><b>Files:</b> Explorer, Go to File và Find in Files hiển thị thư mục như container thấy. Khi một lệnh trong container thay đổi một tệp đang mở của dự án, NotepadEX nhận ra, như với tệp trên máy bạn.</li>
+<li><b>Tệp:</b> Explorer, Go to File và Find in Files hiển thị thư mục như container thấy. Khi một lệnh trong container thay đổi một tệp đang mở của dự án, NotepadEX nhận ra, như với tệp trên máy bạn.</li>
 <li><b>Terminal:</b> terminal mới là shell của container, ở thư mục dự án.</li>
 <li><b>Tasks</b> trong <code>.zed/tasks.json</code> và <code>.vscode/tasks.json</code> chạy trong container.</li>
 <li><b>Git</b> là <code>git</code> của container. Nếu image không có git, dấu thay đổi và bảng Git để trống.</li>
@@ -61,9 +61,9 @@ description: Mở thư mục trong container Docker hoặc Podman mà devcontain
 <h2>Phần nào của devcontainer.json được dùng</h2>
 <ul>
 <li><b>Nguồn gốc:</b> <code>image</code>, <code>build</code> (một Dockerfile, cùng đối số, target và tùy chọn) và <code>dockerComposeFile</code> với <code>service</code> và <code>runServices</code>.</li>
-<li><b>Features:</b> từ registry công khai như <code>ghcr.io</code>, từ một địa chỉ web, hoặc từ một thư mục của dự án.</li>
-<li><b>Commands:</b> <code>initializeCommand</code> trên máy bạn; <code>onCreateCommand</code>, <code>updateContentCommand</code>, <code>postCreateCommand</code>, <code>postStartCommand</code> và <code>postAttachCommand</code> trong container.</li>
-<li><b>Settings:</b> người dùng, biến môi trường, <code>mounts</code>, <code>workspaceMount</code>, <code>runArgs</code>, <code>appPort</code>, <code>forwardPorts</code>, và các biến như <code>${localWorkspaceFolder}</code>.</li>
+<li><b>Tính năng:</b> từ registry công khai như <code>ghcr.io</code>, từ một địa chỉ web, hoặc từ một thư mục của dự án.</li>
+<li><b>Lệnh:</b> <code>initializeCommand</code> trên máy bạn; <code>onCreateCommand</code>, <code>updateContentCommand</code>, <code>postCreateCommand</code>, <code>postStartCommand</code> và <code>postAttachCommand</code> trong container.</li>
+<li><b>Cài đặt:</b> người dùng, biến môi trường, <code>mounts</code>, <code>workspaceMount</code>, <code>runArgs</code>, <code>appPort</code>, <code>forwardPorts</code>, và các biến như <code>${localWorkspaceFolder}</code>.</li>
 </ul>
 <p>Phần <code>customizations</code> dành cho trình soạn thảo khác, như tiện ích của VS Code, được để yên.</p>
 

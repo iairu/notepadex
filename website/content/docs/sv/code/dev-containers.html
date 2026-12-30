@@ -22,7 +22,7 @@ description: Öppna en mapp i den Docker- eller Podman-container som dess devcon
 
 <h2>Arbeta i den</h2>
 <ul>
-<li><b>Files:</b> utforskaren, Gå till fil och Sök i filer visar mappen så som containern har den. När ett kommando i containern ändrar en öppen fil i projektet märker NotepadEX det, precis som för filer på din dator.</li>
+<li><b>Filer:</b> utforskaren, Gå till fil och Sök i filer visar mappen så som containern har den. När ett kommando i containern ändrar en öppen fil i projektet märker NotepadEX det, precis som för filer på din dator.</li>
 <li><b>Terminal:</b> en ny terminal är containerns skal, i projektets mapp.</li>
 <li><b>Tasks</b> i <code>.zed/tasks.json</code> och <code>.vscode/tasks.json</code> körs i containern.</li>
 <li><b>Git</b> är containerns <code>git</code>. När avbildningen saknar det förblir ändringsmarkeringarna och Git-panelen tomma.</li>
@@ -61,9 +61,9 @@ description: Öppna en mapp i den Docker- eller Podman-container som dess devcon
 <h2>Vad av devcontainer.json som används</h2>
 <ul>
 <li><b>Varifrån den kommer:</b> <code>image</code>, <code>build</code> (en Dockerfile, med argument, mål och alternativ) och <code>dockerComposeFile</code> med <code>service</code> och <code>runServices</code>.</li>
-<li><b>Features:</b> från offentliga register som <code>ghcr.io</code>, från en webbadress eller från en mapp i projektet.</li>
-<li><b>Commands:</b> <code>initializeCommand</code> på din dator; <code>onCreateCommand</code>, <code>updateContentCommand</code>, <code>postCreateCommand</code>, <code>postStartCommand</code> och <code>postAttachCommand</code> i containern.</li>
-<li><b>Settings:</b> användare, miljövariabler, <code>mounts</code>, <code>workspaceMount</code>, <code>runArgs</code>, <code>appPort</code>, <code>forwardPorts</code> och variabler som <code>${localWorkspaceFolder}</code>.</li>
+<li><b>Funktioner:</b> från offentliga register som <code>ghcr.io</code>, från en webbadress eller från en mapp i projektet.</li>
+<li><b>Kommandon:</b> <code>initializeCommand</code> på din dator; <code>onCreateCommand</code>, <code>updateContentCommand</code>, <code>postCreateCommand</code>, <code>postStartCommand</code> och <code>postAttachCommand</code> i containern.</li>
+<li><b>Inställningar:</b> användare, miljövariabler, <code>mounts</code>, <code>workspaceMount</code>, <code>runArgs</code>, <code>appPort</code>, <code>forwardPorts</code> och variabler som <code>${localWorkspaceFolder}</code>.</li>
 </ul>
 <p><code>customizations</code> för andra redigerare, till exempel VS Codes tillägg, lämnas orörda.</p>
 

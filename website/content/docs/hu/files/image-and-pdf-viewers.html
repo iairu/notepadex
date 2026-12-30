@@ -1,7 +1,7 @@
 <!--
 title: Kép- és PDF-nézegető
 seo: Képek és PDF-fájlok megtekintése a NotepadEX-ben
-description: A NotepadEX a képeket és PDF-eket a lapjukon mutatja bájtok helyett: nagyítás, illesztés, szöveg másolása képekből, vagy megnyitás szövegként.
+description: A NotepadEX a képeket és PDF-eket fülön mutatja, nem bájtokként: nagyítás, körülvágás, a szövegük másolása vagy megnyitás szövegként, mint a Notepad++.
 -->
 <p>Ha egy képet vagy PDF-et a Notepad++-ban nyit meg, egy képernyőnyi bináris karaktert kap. A NotepadEX úgy mutatja meg, ahogy azt látni kell, ahogy a Zed is, de továbbra is megnyithatja a bájtokat szövegként, ha éppen erre van szüksége.</p>
 
@@ -12,9 +12,20 @@ description: A NotepadEX a képeket és PDF-eket a lapjukon mutatja bájtok hely
 <li>Nagyítson a <kbd>Ctrl</kbd> billentyű és az egérgörgő, a <kbd>Ctrl+Plus</kbd> és a <kbd>Ctrl+Minus</kbd>, vagy a gombok segítségével. A <b>Fit</b> a fülhöz igazítja a képet, a <b>100%</b> pedig valós méretben mutatja.</li>
 <li>Ha a kép nagyobb a fülnél, húzással mozgathatja.</li>
 <li>A(z) <kbd>Ctrl+C</kbd> vagy a(z) <b>Szerkesztés &gt; Másolás</b> a teljes képet képként, saját méretében másolja, hogy más programba illeszthesse.</li>
+<li>A <b>Crop</b> keretet tesz a képre, lásd: <a href="#crop-images">Kép körülvágása</a>.</li>
 <li>Az <b>Open as Text</b> vagy a <b>Nézet &gt; Show Image as Text</b> a fájl bájtjait mutatja a szerkesztőben.</li>
 <li>A(z) <b>Copy Text</b> beolvassa a kép szövegét, és a vágólapra másolja. Jobb kattintásra elérhető az <b>Open Text from Picture in New Tab</b>.</li>
 </ul>
+<h3 id="crop-images">Kép körülvágása</h3>
+<ol>
+<li>Nyomja meg a <b>Crop</b> gombot a fejlécben, és húzzon a megtartandó rész fölött. A keretet húzással mozgathatja, az oldalaival és sarkaival átméretezheti. A nyílbillentyűk egy képponttal mozgatják, a <kbd>Shift</kbd> billentyűvel tízzel.</li>
+<li>A <b>Shape</b> megtartja a keret arányait, például 1:1 vagy 16:9. A két szám a szélessége és a magassága képpontban: húzza őket, vagy kattintson az egyikre, és írja be. A <b>Fit to Content</b> elhagyja az egyszínű széleket.</li>
+<li>Nyomja meg az <kbd>Enter</kbd> billentyűt vagy az <b>Apply Crop</b> gombot. Az <kbd>Esc</kbd> változatlanul hagyja a képet.</li>
+</ol>
+<p>A <kbd>Ctrl+Z</kbd> visszavonja, a fájl pedig csak akkor változik, amikor a <kbd>Ctrl+S</kbd> billentyűkkel menti. A kép megtartja a formátumát, a színprofilját, valamint a fényképben lévő dátumot és helyet. Az animált GIF-ek minden képkockát megtartanak. Amíg a keret nyitva van, a <kbd>Ctrl+C</kbd> csak a benne lévőt másolja.</p>
+<p>A JPEG képek újra tömörülnek, jó minőségben. A WebP képek veszteségmentesen íródnak ki, ezért a fájl nagyobb lehet. Animált PNG és WebP képek, többoldalas TIFF fájlok, kurzorok és több méretet tartalmazó ikonok nem vághatók körül.</p>
+
+<h3 id="text-in-pictures">Szöveg a képekben</h3>
 <p>A szöveges képek dokumentumokban is szöveggé válnak. Illesszen be egy képernyőképet a(z) <kbd>Ctrl+V</kbd> billentyűkkel egy dokumentumba, és a szövege a kurzornál jelenik meg, vagy használja a(z) <b>Szerkesztés &gt; Paste Text from Picture (OCR)</b> parancsot. A szöveget a gépén egy beépített, a latin ábécét ismerő OCR-motor olvassa. A modelljei (12 MB) az első használatkor töltődnek le.</p>
 <div class="os">
 <div data-os="windows,mac,linux" data-label="Asztali"><p>A fenti formátumok mind a nézőben nyílnak meg, és a képek szövege másolható.</p></div><!-- /panel -->
@@ -54,8 +65,13 @@ description: A NotepadEX a képeket és PDF-eket a lapjukon mutatja bájtok hely
 <li><b>Szöveg</b>: kattintson egy sorra, és írja felül. Az <kbd>Enter</kbd> megtartja a módosítást, az <kbd>Esc</kbd> eldobja. Húzzon egy sort, vagy nyomja meg a nyílbillentyűket a mozgatásához (a(z) <kbd>Shift</kbd> billentyűvel nagyobb lépésekben). A sávon van a mérete és színe, a(z) <kbd>Del</kbd> törli. Minden sor külön áll: az alatta lévők nem mozdulnak.</li>
 <li><b>Pictures</b>: húzzon egy képet a mozgatásához, vagy a sarkait az átméretezéséhez. A <b>Picture&hellip;</b> saját képet tesz az oldalra.</li>
 <li><b>Szövegdobozok és rajzok</b>: <b>Text Box</b>, <b>Pen</b>, vonalak, nyilak, téglalapok és ellipszisek színnel, kitöltéssel, vonalvastagsággal és átlátszatlansággal. A(z) <kbd>Shift</kbd> lenyomásával vízszintes vonal, négyzet vagy kör rajzolható.</li>
-<li><b>Pages</b>: a(z) <b>Page</b> menü forgat, megkettőz, töröl és kinyer oldalakat, valamint üreseket vagy egy másik PDF oldalait szúrja be. A(z) <b>Thumbnails</b> alatt jelöljön ki több oldalt a(z) <kbd>Ctrl</kbd> vagy <kbd>Shift</kbd> billentyűvel, húzza őket új sorrendbe, vagy kattintson rájuk jobb gombbal.</li>
+<li><b>Pages</b>: a <b>Page</b> menü oldalakat forgat, körülvág, kettőz, töröl és kinyer, valamint üres vagy egy másik PDF-ből származó oldalakat szúr be. A <b>Thumbnails</b> részen jelöljön ki több oldalt a <kbd>Ctrl</kbd> vagy a <kbd>Shift</kbd> billentyűvel, húzza őket új sorrendbe, vagy kattintson rájuk a jobb gombbal.</li>
 </ul>
+<h3 id="pdf-crop">Oldalak körülvágása</h3>
+<p>Nyomja meg a <b>Crop</b> gombot a fejlécben, és húzzon az oldal megjelenítendő része fölött. A <b>Fit to Content</b> elhagyja az üres széleket. Válassza a <b>This Page</b> lehetőséget, vagy az <b>All Pages</b> lehetőséget, hogy mindegyikből ugyanannyit vágjon le, majd nyomja meg az <kbd>Enter</kbd> billentyűt vagy az <b>Apply Crop</b> gombot. Ha csak néhány oldalt vágna körül, jelölje ki őket a <b>Thumbnails</b> részen, kattintson rájuk a jobb gombbal, és válassza a <b>Crop Pages&hellip;</b> pontot.</p>
+<p>A körülvágás elrejti a kereten kívüli részt, de nem törli: a <b>Page</b> menü <b>Remove Crop</b> pontja újra megjeleníti, és ezt bárki megteheti, akinél ott a fájl, akár tiszta másolatban is.</p>
+
+<h3 id="pdf-edits">Mi marad a fájlban egy szerkesztés után</h3>
 <p>A szerkesztés a PDF végéhez kerül, így gyors, és más programok ugyanazokat az oldalakat mutatják. A fájl ezért továbbra is tartalmazza, amit törölt. Ha ezek nélkül szeretné odaadni, válassza a(z) <b>Page &gt; Save Clean Copy&hellip;</b> parancsot, amely új fájlt ír csak azzal, amit az oldalak most mutatnak.</p>
 
 <h2 id="protection">Védelem az ártalmas fájlok ellen</h2>

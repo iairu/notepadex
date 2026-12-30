@@ -107,14 +107,24 @@ description: Okno Predvoľby v NotepadEX: každá stránka Notepad++ plus Title 
 <h2 id="animations">Vypnutie animácií</h2>
 <p><b>Disable all animations</b> na stránke <b>Rôzne</b> je predvolene zaškrtnuté. Kým je, nič v NotepadEX sa nehýbe samo: koliesko posúva okamžite, ponuky a dialógy sa zobrazujú a skrývajú bez prelínania, kurzor nebliká (nech je <b>Rýchlosť blikania</b> akékoľvek) a čakanie ukazuje tri nehybné bodky namiesto otáčajúceho sa krúžku.</p>
 <p>Vo Windows sa tým vypnú aj systémové efekty pri otváraní, zatváraní, minimalizovaní a maximalizovaní okien NotepadEX a dialógov na otvorenie a uloženie súboru. V macOS a Linuxe ich riadia nastavenia systému.</p>
+<p>Aj keď to nie je začiarknuté, NotepadEX sa nehýbe, keď váš systém žiada menej pohybu. Ak chcete animácie aj tak, zrušte pod tým začiarknutie <b>Follow the system's reduced motion setting</b>. Pozrite <a href="/docs/customize/accessibility/#system">čo NotepadEX preberá z vášho systému</a>, kde je aj veľkosť textu.</p>
 
 <h2 id="menu-bar">Panel ponúk a klávesnica</h2>
 <p>Tieto sú na stránke <b>Všeobecné</b>:</p>
 <ul>
 <li><b>Auto-hide</b>: panel ponúk sa zobrazí, kým je ukazovateľ myši na záhlaví NotepadEX, alebo na hornom okraji okna, keď záhlavie kreslí systém, a po odchode ukazovateľa sa zasa skryje. Leží cez panel nástrojov, takže text sa nepohne. Zobrazí ho aj <kbd>Alt</kbd> alebo <kbd>F10</kbd>.</li>
 <li><b>Skryť</b>: panel ponúk sa zobrazí len po stlačení <kbd>Alt</kbd> alebo <kbd>F10</kbd>.</li>
-<li><b>Focus on Alt press</b>: stlačením a pustením <kbd>Alt</kbd> presuniete klávesnicu na panel ponúk. <kbd>←</kbd> a <kbd>→</kbd> prechádzajú medzi ponukami, <kbd>↓</kbd>, <kbd>Enter</kbd> alebo podčiarknuté písmeno niektorú otvorí a <kbd>Esc</kbd> alebo <kbd>Alt</kbd> vráti do textu.</li>
+<li><b>Focus on Alt press</b>: stlačením a pustením klávesu <kbd>Alt</kbd> presuniete klávesnicu na panel ponúk. <kbd>←</kbd> a <kbd>→</kbd> prechádzajú z ponuky na ponuku, <kbd>↓</kbd>, <kbd>Enter</kbd> alebo podčiarknuté písmeno niektorú otvorí a <kbd>Esc</kbd> alebo <kbd>Alt</kbd> vás vráti tam, kde ste boli.</li>
 <li><b>Return to the editor when nothing is focused</b>, predvolene zaškrtnuté: po kliknutí na stavový riadok alebo tlačidlo písanie stále ide do dokumentu.</li>
+</ul>
+<h3 id="menu-keys">Ponuky z klávesnice</h3>
+<p>Toto funguje bez ohľadu na to, čo je zaškrtnuté vyššie:</p>
+<ul>
+<li><kbd>F10</kbd> presunie klávesnicu na panel ponúk a <kbd>Alt</kbd> s písmenom ponuky túto ponuku otvorí, napríklad <kbd data-fixed="">Alt+F</kbd> ponuku File. Skratka s rovnakými klávesmi má prednosť. V termináli patria oba klávesy shellu a na macOS píše <kbd>Option</kbd> s písmenom znak.</li>
+<li>V otvorenej ponuke podčiarknuté písmeno vyberie svoju položku alebo otvorí jej podponuku. Písmená majú aj položky, ktoré pridáva NotepadEX, nedávne súbory a doplnky, pokiaľ nejaké zostávajú voľné. Keď majú dve položky rovnaké písmeno, každé stlačenie prejde na ďalšiu a <kbd>Enter</kbd> ju vyberie.</li>
+<li><kbd>Shift</kbd> a písmeno prejde na ďalšiu položku, ktorej názov sa ním začína.</li>
+<li><kbd>↑</kbd> a <kbd>↓</kbd> prechádzajú položkami, <kbd>Home</kbd> a <kbd>End</kbd> na prvú a poslednú. <kbd>→</kbd> otvorí podponuku a <kbd>←</kbd> alebo <kbd>Esc</kbd> ju opustí.</li>
+<li>To všetko funguje aj v ponuke, ktorú ste otvorili myšou.</li>
 </ul>
 
 <h2 id="scrolling">Posúvanie</h2>
@@ -122,7 +132,7 @@ description: Okno Predvoľby v NotepadEX: každá stránka Notepad++ plus Title 
 <p>Editor posúva vždy po celých riadkoch, takže žiadny nie je hore orezaný. Ako ďaleko posunie jeden zub kolieska myši, je na vás: zadajte <b>Rows per wheel notch</b> a <b>Columns per notch sideways</b> (so <kbd>Shift</kbd> alebo naklápacím kolieskom) v časti <b>Scrolling</b> na stránke <b>Rôzne</b>. Pri <b>0</b> NotepadEX berie nastavenie Windowsu a na iných systémoch 3. Väčšie číslo zrýchli aj posúvanie touchpadom.</p>
 <p>Ak chcete posúvať päťkrát ďalej, podržte kláves Windows (na Linuxe <kbd>Super</kbd>), alebo na macOS <kbd>Control</kbd>, a otáčajte kolieskom. So <kbd>Shift</kbd> navyše posúvate do strany. Funguje to v texte aj v zoznamoch a paneloch. Niektoré prostredia Linuxu si <kbd>Super</kbd> s kolieskom nechávajú pre seba: GNOME ním prepína pracovné plochy. <kbd>Ctrl</kbd> s kolieskom, na macOS <kbd>Cmd</kbd> s kolieskom, mení veľkosť textu.</p>
 <p><b>Disable smooth-scrolling</b> na tej istej stránke je predvolene zaškrtnuté, rovnako ako <b>Disable all animations</b>. Koliesko potom posúva okamžite namiesto plynulého kĺzania, aj keď sú ostatné animácie zapnuté. Pre plynulé posúvanie zrušte zaškrtnutie oboch.</p>
-<p>Pri ktorejkoľvek z nich <kbd>Page Up</kbd>, <kbd>Page Down</kbd> a ďalšie klávesy na veľký posun skočia na miesto okamžite. To isté platí, keď vypnete <b>Animation effects</b> v nastaveniach Windowsu v časti <b>Accessibility &gt; Visual effects</b>.</p>
+<p>S ktoroukoľvek z nich <kbd>Page Up</kbd>, <kbd>Page Down</kbd> a ďalšie klávesy, ktoré sa presúvajú ďaleko, skočia na miesto ihneď. Robia to aj vtedy, keď váš systém žiada menej pohybu.</p>
 
 <h2 id="foreign-code">Kód iných programov</h2>
 <p>Na Windowse niektoré programy nahrávajú vlastnú knižnicu do každého otvoreného okna. NotepadEX ich odmieta. Ak program, ktorý pracuje vnútri cudzích okien, napríklad správca okien, záznamník makier alebo slovník, v NotepadEX nič nerobí, zrušte zaškrtnutie <b>Block code of other programs</b> na stránke <b>Rôzne</b> a spustite NotepadEX znova. <b>? &gt; Informácie o ladení</b> ukazuje stav za <b>Foreign Code</b>.</p>

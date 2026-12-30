@@ -107,14 +107,24 @@ description: A NotepadEX Gépház ablaka: a Notepad++ minden oldala, valamint a 
 <h2 id="animations">Animációk kikapcsolása</h2>
 <p>A(z) <b>Egyéb</b> oldalon a(z) <b>Disable all animations</b> alapból be van jelölve. Amíg így van, a NotepadEX-ben semmi nem mozog magától: a görgő azonnal görget, a menük és párbeszédablakok áttűnés nélkül jelennek meg és tűnnek el, a kurzor nem villog (bármi is a(z) <b>Villogás</b>), a várakozást pedig forgó gyűrű helyett három álló pont jelzi.</p>
 <p>Windowson a rendszer effektusait is kikapcsolja a NotepadEX ablakainak, valamint a megnyitás és mentés párbeszédablakainak megnyitásakor, bezárásakor, kis és teljes méretre váltásakor. macOS-en és Linuxon ezek a rendszer beállításaihoz tartoznak.</p>
+<p>Ha nincs bejelölve, a NotepadEX akkor is mozdulatlan marad, amikor a rendszer kevesebb mozgást kér. Ha mégis szeretne animációkat, törölje alatta a <b>Follow the system's reduced motion setting</b> jelölését. Lásd: <a href="/docs/customize/accessibility/#system">mit vesz át a NotepadEX a rendszerből</a>, ahol a szövegméretről is olvashat.</p>
 
 <h2 id="menu-bar">A menüsor és a billentyűzet</h2>
 <p>Ezek az <b>Általános</b> oldalon vannak:</p>
 <ul>
 <li><b>Auto-hide</b>: a menüsor akkor jelenik meg, amikor az egérmutató a NotepadEX címsorán, vagy ha a rendszer rajzolja a címsort, az ablak felső szélén van, és eltűnik, amikor a mutató elhagyja. Az eszköztár fölött fekszik, így a szöveg nem mozdul el. Az <kbd>Alt</kbd> vagy az <kbd>F10</kbd> is megjeleníti.</li>
 <li><b>Elrejtés</b>: a menüsor csak a(z) <kbd>Alt</kbd> vagy <kbd>F10</kbd> megnyomása után látszik.</li>
-<li><b>Focus on Alt press</b>: nyomja le és engedje fel az <kbd>Alt</kbd> billentyűt, hogy a billentyűzet a menüsorra kerüljön. A(z) <kbd>←</kbd> és a(z) <kbd>→</kbd> menüről menüre lép, a(z) <kbd>↓</kbd>, az <kbd>Enter</kbd> vagy egy aláhúzott betű megnyit egyet, az <kbd>Esc</kbd> vagy az <kbd>Alt</kbd> visszavisz a szöveghez.</li>
+<li><b>Focus on Alt press</b>: nyomja meg és engedje fel az <kbd>Alt</kbd> billentyűt, hogy a billentyűzet a menüsorra kerüljön. A <kbd>←</kbd> és a <kbd>→</kbd> menüről menüre lép, a <kbd>↓</kbd>, az <kbd>Enter</kbd> vagy egy aláhúzott betű megnyit egyet, a <kbd>Esc</kbd> vagy a <kbd>Alt</kbd> pedig visszavisz oda, ahol volt.</li>
 <li>Az alapból bejelölt <b>Return to the editor when nothing is focused</b>: az állapotsorra vagy egy gombra kattintás után is a dokumentumba kerül, amit gépel.</li>
+</ul>
+<h3 id="menu-keys">Menük billentyűzetről</h3>
+<p>Ezek a fenti jelölőktől függetlenül működnek:</p>
+<ul>
+<li>Az <kbd>F10</kbd> a menüsorra viszi a billentyűzetet, a <kbd>Alt</kbd> egy menü betűjével pedig megnyitja azt a menüt, például a <kbd data-fixed="">Alt+F</kbd> a File menüt. Az azonos billentyűkből álló parancs elsőbbséget élvez. A terminálban mindkettő a shellé, macOS-en pedig az <kbd>Option</kbd> egy betűvel karaktert ír be.</li>
+<li>Megnyitott menüben az aláhúzott betű kiválasztja a bejegyzését, vagy megnyitja annak almenüjét. A NotepadEX által hozzáadott bejegyzéseknek, a legutóbbi fájloknak és a bővítményeknek is van betűjük, amíg van szabad. Ha két bejegyzésnek azonos a betűje, minden lenyomás a következőre lép, az <kbd>Enter</kbd> pedig kiválasztja.</li>
+<li>A <kbd>Shift</kbd> és egy betű a következő olyan bejegyzésre lép, amelynek a neve ezzel kezdődik.</li>
+<li>Az <kbd>↑</kbd> és a <kbd>↓</kbd> végiglépked a bejegyzéseken, a <kbd>Home</kbd> és az <kbd>End</kbd> az elsőre és az utolsóra ugrik. A <kbd>→</kbd> megnyit egy almenüt, a <kbd>←</kbd> vagy az <kbd>Esc</kbd> kilép belőle.</li>
+<li>Mindez az egérrel megnyitott menüben is működik.</li>
 </ul>
 
 <h2 id="scrolling">Görgetés</h2>
@@ -122,7 +132,7 @@ description: A NotepadEX Gépház ablaka: a Notepad++ minden oldala, valamint a 
 <p>A szerkesztő mindig egész sorokkal görget, így felül soha nem vág le sort. Hogy az egérgörgő egy kattanása meddig visz, azt Ön dönti el: adja meg a(z) <b>Rows per wheel notch</b> és a(z) <b>Columns per notch sideways</b> értéket (a(z) <kbd>Shift</kbd> billentyűvel vagy billenthető görgővel) a(z) <b>Egyéb</b> oldal <b>Scrolling</b> részében. <b>0</b> esetén a NotepadEX a Windows beállítását veszi át, más rendszereken 3-at. A nagyobb szám az érintőpad görgetését is gyorsítja.</p>
 <p>Ötször akkora görgetéshez tartsa lenyomva a Windows billentyűt (Linuxon <kbd>Super</kbd>), macOS-en a(z) <kbd>Control</kbd> billentyűt, és forgassa a görgőt. A(z) <kbd>Shift</kbd> billentyűvel együtt oldalra halad. Ez a szövegben, listákban és panelekben működik. Egyes linuxos asztali környezetek a(z) <kbd>Super</kbd> és a görgő kombinációt maguknak tartják fenn: a GNOME munkaterületet vált vele. A(z) <kbd>Ctrl</kbd> és a görgő, macOS-en a(z) <kbd>Cmd</kbd> és a görgő a szöveg méretét változtatja.</p>
 <p>Ugyanezen az oldalon a(z) <b>Disable smooth-scrolling</b> alapból be van jelölve, akárcsak a(z) <b>Disable all animations</b>. Ettől a görgő siklás helyett azonnal görget, akkor is, ha a többi animáció be van kapcsolva. A sima görgetéshez vegye ki mindkettő jelölését.</p>
-<p>Bármelyik bekapcsolásakor a(z) <kbd>Page Up</kbd>, a(z) <kbd>Page Down</kbd> és más, messzire ugró billentyűk azonnal odaugranak. Akkor is, ha a Windows beállításaiban a(z) <b>Accessibility &gt; Visual effects</b> alatt kikapcsolja az <b>Animation effects</b> lehetőséget.</p>
+<p>Bármelyikkel a <kbd>Page Up</kbd>, a <kbd>Page Down</kbd> és a többi messzire ugró billentyű azonnal odaugrik. Ezt akkor is teszik, ha a rendszer kevesebb mozgást kér.</p>
 
 <h2 id="foreign-code">Más programok kódja</h2>
 <p>Windowson egyes programok saját könyvtárat töltenek be minden megnyitott ablakba. A NotepadEX ezeket elutasítja. Ha egy más ablakokban működő program, például ablakkezelő, makrórögzítő vagy szótár, semmit sem csinál a NotepadEX-ben, vegye ki a(z) <b>Egyéb</b> oldalon a(z) <b>Block code of other programs</b> jelölését, és indítsa újra a NotepadEX-et. A(z) <b>? &gt; Hibakeresési adatok</b> a <b>Foreign Code</b> után mutatja az állapotot.</p>

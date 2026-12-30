@@ -1,7 +1,7 @@
 <!--
 title: Vizualizatoare de imagini și PDF
 seo: Vezi imagini și fișiere PDF în NotepadEX
-description: NotepadEX arată imagini și PDF-uri în fila lor, nu ca octeți: zoom, potrivire, copierea textului din imagini și PDF sau deschidere ca text.
+description: NotepadEX arată imaginile și PDF-urile în filă, nu ca octeți: zoom, decupare, copierea textului din ele sau deschiderea ca text, ca în Notepad++.
 -->
 <p>Deschide o imagine sau un PDF în Notepad++ și primești un ecran plin de caractere binare. NotepadEX le afișează așa cum trebuie văzute, ca Zed, și te lasă în continuare să deschizi octeții ca text când asta vrei.</p>
 
@@ -12,9 +12,20 @@ description: NotepadEX arată imagini și PDF-uri în fila lor, nu ca octeți: z
 <li>Mărește cu <kbd>Ctrl</kbd> și rotița mouse-ului, cu <kbd>Ctrl+Plus</kbd> și <kbd>Ctrl+Minus</kbd> sau cu butoanele. <b>Fit</b> potrivește imaginea la filă, iar <b>100%</b> o afișează la mărimea reală.</li>
 <li>Trage imaginea ca s-o muți când este mai mare decât fila.</li>
 <li><kbd>Ctrl+C</kbd> sau <b>Editare &gt; Copiere</b> copiază toată imaginea, la dimensiunea ei, ca să o lipești în alt program.</li>
+<li><b>Crop</b> pune un cadru peste imagine, vezi <a href="#crop-images">Decuparea unei imagini</a>.</li>
 <li><b>Open as Text</b> sau <b>Afișare &gt; Show Image as Text</b> afișează octeții fișierului în editor.</li>
 <li><b>Copy Text</b> citește textul din imagine și îl copiază în clipboard. Clic dreapta pe ea pentru <b>Open Text from Picture in New Tab</b>.</li>
 </ul>
+<h3 id="crop-images">Decuparea unei imagini</h3>
+<ol>
+<li>Apasă <b>Crop</b> în antet și trage peste partea de păstrat. Trage cadrul ca să-l muți sau laturile și colțurile ca să-l redimensionezi. Tastele săgeți îl mută cu un pixel, cu <kbd>Shift</kbd> cu zece.</li>
+<li><b>Shape</b> păstrează proporția cadrului, de exemplu 1:1 sau 16:9. Cele două numere sunt lățimea și înălțimea în pixeli: trage-le sau dă clic pe unul ca să-l scrii. <b>Fit to Content</b> lasă afară marginile de o singură culoare.</li>
+<li>Apasă <kbd>Enter</kbd> sau <b>Apply Crop</b>. <kbd>Esc</kbd> lasă imaginea așa cum este.</li>
+</ol>
+<p><kbd>Ctrl+Z</kbd> anulează, iar fișierul se schimbă doar când îl salvezi cu <kbd>Ctrl+S</kbd>. Imaginea își păstrează formatul, profilul de culoare și data și locul dintr-o fotografie. GIF-urile animate păstrează toate cadrele. Cât timp cadrul este deschis, <kbd>Ctrl+C</kbd> copiază doar ce e în el.</p>
+<p>Imaginile JPEG sunt comprimate din nou, la calitate înaltă. Imaginile WebP se scriu fără pierderi, deci fișierul poate deveni mai mare. Nu pot fi decupate imaginile PNG și WebP animate, fișierele TIFF cu mai multe pagini, cursoarele și pictogramele de mai multe dimensiuni.</p>
+
+<h3 id="text-in-pictures">Text în imagini</h3>
 <p>Imaginile de text devin text și în documente. Lipește o captură de ecran cu <kbd>Ctrl+V</kbd> într-un document și textul ei e lipit la cursor, sau folosește <b>Editare &gt; Paste Text from Picture (OCR)</b>. Textul este citit pe calculatorul tău de un motor OCR integrat care citește alfabetul latin. Modelele lui (12 MB) se descarcă prima dată când îl folosești.</p>
 <div class="os">
 <div data-os="windows,mac,linux" data-label="Desktop"><p>Toate formatele de mai sus se deschid în vizualizator, iar textul din imagini poate fi copiat.</p></div><!-- /panel -->
@@ -54,8 +65,13 @@ description: NotepadEX arată imagini și PDF-uri în fila lor, nu ca octeți: z
 <li><b>Text</b>: clic pe o linie și scrie peste ea. <kbd>Enter</kbd> păstrează modificarea, iar <kbd>Esc</kbd> renunță. Trage o linie sau apasă săgețile ca să o muți (cu <kbd>Shift</kbd> în pași mai mari). Bara are mărimea și culoarea ei, iar <kbd>Del</kbd> o șterge. Fiecare linie stă singură: cele de dedesubt nu se mută.</li>
 <li><b>Pictures</b>: trage o imagine ca să o muți sau colțurile ei ca să o redimensionezi. <b>Picture&hellip;</b> pune una de-a ta pe pagină.</li>
 <li><b>Casete de text și desene</b>: <b>Text Box</b>, <b>Pen</b>, linii, săgeți, dreptunghiuri și elipse, cu culoare, umplere, grosime de linie și opacitate. Ține apăsat <kbd>Shift</kbd> pentru o linie dreaptă, un pătrat sau un cerc.</li>
-<li><b>Pages</b>: meniul <b>Page</b> rotește, dublează, șterge și extrage pagini și inserează pagini goale sau din alt PDF. La <b>Thumbnails</b>, selectează mai multe pagini cu <kbd>Ctrl</kbd> sau <kbd>Shift</kbd>, trage-le într-o ordine nouă sau dă clic dreapta pe ele.</li>
+<li><b>Pages</b>: meniul <b>Page</b> rotește, decupează, duplică, șterge și extrage pagini și inserează pagini goale sau pe cele ale altui PDF. În <b>Thumbnails</b>, selectează mai multe pagini cu <kbd>Ctrl</kbd> sau <kbd>Shift</kbd>, trage-le în altă ordine sau dă clic dreapta pe ele.</li>
 </ul>
+<h3 id="pdf-crop">Decuparea paginilor</h3>
+<p>Apasă <b>Crop</b> în antet și trage peste partea de pagină care trebuie arătată. <b>Fit to Content</b> lasă afară marginile goale. Alege <b>This Page</b> sau <b>All Pages</b> ca să tai la fel de mult din fiecare, apoi apasă <kbd>Enter</kbd> sau <b>Apply Crop</b>. Ca să decupezi doar unele pagini, selectează-le în <b>Thumbnails</b>, dă clic dreapta pe ele și alege <b>Crop Pages&hellip;</b></p>
+<p>Decuparea ascunde ce e în afara cadrului, nu șterge: <b>Remove Crop</b> din meniul <b>Page</b> îl arată din nou, și la fel poate face oricine are fișierul, chiar și într-o copie curată.</p>
+
+<h3 id="pdf-edits">Ce lasă o editare în fișier</h3>
 <p>O editare se adaugă la finalul PDF-ului, ca să fie rapidă și alte programe să arate aceleași pagini. Fișierul conține deci încă ce ai șters. Ca să dai un PDF fără asta, alege <b>Page &gt; Save Clean Copy&hellip;</b>, care scrie un fișier nou doar cu ce arată paginile acum.</p>
 
 <h2 id="protection">Protecție împotriva fișierelor dăunătoare</h2>

@@ -26,7 +26,8 @@ description: NotepadEX funziona con gli screen reader (Narrator, NVDA, JAWS, Voi
 <h2 id="keyboard">Tastiera</h2>
 <ul>
 <li>Ogni comando dei menu, ogni impostazione delle Preferenze e ogni documento aperto si possono raggiungere dalla <a href="/docs/customize/title-bar-and-palette/">palette dei comandi</a> (<kbd>Ctrl+Shift+P</kbd>).</li>
-<li><kbd>Alt</kbd> o <kbd>F10</kbd> apre la barra dei menu, e le lettere sottolineate funzionano come in Notepad++.</li>
+<li><kbd>F10</kbd>, oppure <kbd>Alt</kbd> con la lettera di un menu, porta la tastiera alla barra dei menu. Tutti i menu funzionano con i tasti freccia e le lettere sottolineate; vedi <a href="/docs/customize/preferences/#menu-bar">La barra dei menu e la tastiera</a>.</li>
+<li><kbd>F6</kbd> passa dal testo ai pannelli, uno dopo l'altro, e una linea arancione mostra quale ha la tastiera. I pannelli si possono agganciare, ridimensionare e chiudere senza mouse; vedi <a href="/docs/files/windows-and-tabs/#panels-by-keyboard">I pannelli da tastiera</a>.</li>
 <li>Qualsiasi scorciatoia si può cambiare in <a href="/docs/customize/keyboard-shortcuts/">Tasti di scelta rapida</a>.</li>
 </ul>
 
@@ -34,8 +35,22 @@ description: NotepadEX funziona con gli screen reader (Narrator, NVDA, JAWS, Voi
 <ul>
 <li>Ingrandisci il testo con <kbd>Ctrl</kbd> e la rotellina del mouse, oppure con <b>Visualizza &gt; Ingrandimento</b>; <b>Ripristina l'ingrandimento predefinito</b> torna indietro.</li>
 <li>Ingrandisci menu, schede, pannelli e finestre di dialogo con <b>Visualizza &gt; Interface Zoom</b> (<kbd>Ctrl+Alt+PageUp</kbd>), fino al 300%.</li>
+<li>NotepadEX segue la dimensione del testo e l'impostazione di riduzione del movimento del sistema, vedi <a href="#system">sotto</a>.</li>
 <li>Imposta un carattere più grande in <b>Configurazione &gt; Configuratore di stili</b> (Global Styles, Global override), e un carattere più grande per le finestre di dialogo nella pagina <b>Generale</b> delle Preferenze.</li>
 <li>Rendi il cursore più largo e cambiane la velocità di lampeggio in <b>Preferenze &gt; Modifica 1</b>, ed evidenzia la riga corrente con uno sfondo o una cornice.</li>
 <li>Scegli la modalità chiara o scura, o colori tuoi ad alto contrasto, in <a href="/docs/customize/dark-mode-and-styles/">Modalità scura</a>.</li>
 </ul>
+
+<h2 id="system">Come è impostato il tuo sistema</h2>
+<p>NotepadEX riprende due impostazioni del sistema, anche quando le cambi mentre è in esecuzione. Per impostarle solo per NotepadEX, deselezionale nella pagina <b>Varie</b> delle Preferenze.</p>
+<ul>
+<li><b>Follow the system's text size</b>: menu, pannelli, finestre di dialogo e testo dei documenti sono più grandi quanto indica il sistema. <b>Visualizza &gt; Ingrandimento</b> e <b>Visualizza &gt; Interface Zoom</b> si aggiungono. Se avevi ingrandito prima che NotepadEX seguisse il sistema, questa casella è deselezionata, perché nulla venga ingrandito due volte.</li>
+<li><b>Follow the system's reduced motion setting</b>: quando il sistema chiede meno movimento, nulla in NotepadEX si muove da solo, anche con <a href="/docs/customize/preferences/#animations">Disable all animations</a> deselezionato. Power Mode Effects e Pixel Cats si muovono ancora se li attivi.</li>
+</ul>
+<div class="os">
+<div data-os="windows" data-label="Windows"><p>La dimensione del testo si trova in <b>Configurazione &gt; Accessibility &gt; Text size</b>, e il movimento è <b>Animation effects</b> in <b>Accessibility &gt; Visual effects</b>.</p></div><!-- /panel -->
+<div data-os="mac" data-label="macOS"><p>Il movimento è <b>Reduce motion</b> nelle impostazioni di Accessibilità. macOS non comunica agli altri programmi la dimensione del testo, quindi usa <b>Visualizza &gt; Interface Zoom</b> e <b>Visualizza &gt; Ingrandimento</b>.</p></div><!-- /panel -->
+<div data-os="linux" data-label="Linux"><p>Il movimento viene seguito su GNOME, su KDE Plasma e su altri desktop il cui portale delle impostazioni lo fornisce. La dimensione del testo è il ridimensionamento del testo di GNOME (<b>Large Text</b>).</p></div><!-- /panel -->
+<div data-os="web" data-label="App web"><p>Il movimento è quello che il browser trasmette dal sistema. La dimensione del testo è la dimensione del carattere nelle impostazioni del browser e, su iPhone e iPad, la dimensione del testo del sistema.</p></div><!-- /panel -->
+</div><!-- /os -->
 <p>C'è qualcosa che non riesci a raggiungere o a sentire? <a href="{{newissue}}">Apri una segnalazione</a>: i problemi di accessibilità sono bug.</p>

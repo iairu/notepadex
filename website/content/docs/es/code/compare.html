@@ -24,13 +24,23 @@ description: Compara archivos y carpetas enteras lado a lado en NotepadEX, copia
 <h2>Leer y usar la comparación</h2>
 <ul>
 <li>El otro texto está a la izquierda y tu documento a la derecha; <b>Swap Sides</b> los intercambia.</li>
-<li>Las líneas eliminadas aparecen en rojo, las añadidas en verde, las cambiadas en ambos lados con las palabras cambiadas destacadas, y unos huecos rayados ocupan el lugar donde un lado no tiene línea.</li>
+<li>Las líneas eliminadas salen en rojo, las añadidas en verde, las modificadas están en ambos lados con las palabras cambiadas resaltadas, y quedan huecos donde un lado no tiene línea.</li>
 <li>Un bloque que solo ha cambiado de sitio aparece en violeta en ambos lados en vez de en rojo y verde, con una etiqueta como <b>Moved to line 27</b>. Haz clic en la etiqueta para ir a su otra ubicación.</li>
 <li><b>Next Change</b> (<kbd>Alt+Down</kbd>) y <b>Previous Change</b> (<kbd>Alt+Up</kbd>) recorren los cambios; la regla de la derecha los muestra todos.</li>
 <li>Haz clic en una flecha entre las columnas para copiar un cambio al lado al que apunta. Cuando el otro lado es un archivo, se abre en una pestaña con el cambio, para guardarlo o deshacerlo.</li>
 <li><b>Ignore Whitespace</b> e <b>Ignore Case</b> cambian lo que cuenta como cambio.</li>
 <li>Pulsa <kbd>Esc</kbd> o elige <b>Close Compare</b> para terminar la comparación.</li>
 </ul>
+
+<h2>Clásico o moderno</h2>
+<p>Al final de <b>Vista &gt; Compare</b>, y con los botones de arriba a la derecha de una comparación, eliges su aspecto. NotepadEX lo recuerda.</p>
+<ul>
+<li><b>Modern Look</b> tiene colores más suaves, una barra a lo largo de las líneas modificadas y los cambios unidos entre las columnas. Las palabras cambiadas solo se resaltan donde la mayor parte de la línea se ha mantenido igual.</li>
+<li><b>Classic Look</b> tiene colores más intensos, huecos rayados y resalta cada palabra cambiada.</li>
+<li><b>Unified View</b> (Modern Look) muestra una sola columna: las líneas que desaparecieron están encima de las que llegaron, con − y + en el margen. <b>Revert</b> deshace un cambio. Para editar o copiar del otro texto, vuelve a las dos columnas.</li>
+<li><b>Hide Unchanged Lines</b> (Modern Look) deja solo los cambios y tres líneas alrededor de cada uno. Haz clic en una franja como <b>40 unchanged lines</b> para mostrarlas.</li>
+</ul>
+<p>Si usas el plugin ComparePlus, <b>Modern Look</b> y <b>Classic Look</b> se aplican también a sus colores e iconos del margen.</p>
 
 <h2>Editar en la comparación</h2>
 <p>Los dos lados son editores: haz clic en uno y escribe, y las diferencias se actualizan. La selección, el portapapeles, Deshacer y Rehacer funcionan como fuera de la comparación y, junto con los comandos del menú Editar y <b>Guardar</b>, actúan sobre el lado en el que estás. Un asterisco tras un nombre indica que ese lado tiene cambios sin guardar.</p>

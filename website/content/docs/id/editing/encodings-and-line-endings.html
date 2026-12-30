@@ -12,7 +12,7 @@ description: Cara NotepadEX membaca dan menulis UTF-8, UTF-8 dengan BOM, UTF-16,
 <li><b>ANSI, UTF-8, UTF-8-BOM, UTF-16 BE BOM, UTF-16 LE BOM</b> dan submenu <b>Set Karakter</b> <i>membaca ulang berkas</i> dengan pengodean tersebut. Gunakan ini bila berkas terbuka dengan karakter yang salah, misalnya <code>Ã©</code> alih-alih <code>é</code>.</li>
 <li><b>Konversi ke ANSI, Konversi ke UTF-8</b> dan entri <b>Konversi ke</b> lainnya <i>mempertahankan teksnya</i> dan mengubah pengodean yang dipakai saat menyimpan. Gunakan ini untuk mengubah berkas menjadi UTF-8.</li>
 </ul>
-<p>Submenu <b>Set Karakter</b> mencantumkan code page lama per wilayah, seperti Windows-1250 untuk Eropa Tengah, Windows-1251 untuk Sirilik, Shift-JIS untuk Jepang, GB2312 dan Big5 untuk Tionghoa, serta code page OEM dari DOS.</p>
+<p>Submenu <b>Character sets</b> mencantumkan halaman kode lama menurut wilayah, seperti Windows-1250 untuk Eropa Tengah, Windows-1251 untuk Kiril, Shift-JIS untuk Jepang, GB2312 dan Big5 untuk Tionghoa, serta halaman kode OEM dari DOS. Berkas dengan byte order mark (UTF-8-BOM atau UTF-16) menyatakan sendiri pengodeannya, sehingga set karakter tidak berpengaruh padanya.</p>
 <p>Dokumen baru memakai pengodean yang diatur di <b>Preferensi &gt; Dokumen Baru</b>, secara bawaan UTF-8. Di halaman yang sama, <b>Terapkan pada berkas ANSI terbuka</b> memperlakukan berkas tanpa karakter khusus sebagai UTF-8.</p>
 <div class="callout"><p>NotepadEX mengenali UTF-8, UTF-16, dan berkas dengan byte order mark secara andal. Menebak code page lama mana yang dipakai berkas lawas lebih sulit; jika karakternya tampak salah, pilih yang benar di <b>Pengodean &gt; Set Karakter</b>.</p></div>
 
@@ -43,7 +43,7 @@ description: Cara NotepadEX membaca dan menulis UTF-8, UTF-8 dengan BOM, UTF-16,
 <p><b>Preferensi &gt; Performa</b> menetapkan ukuran yang di atasnya berkas dianggap berkas besar: NotepadEX lalu mematikan fitur yang memakan waktu pada berkas besar, seperti penyorotan cerdas, pencocokan kurung, dan bungkus kata, agar log ratusan megabyte tetap cepat dibuka dan digulir.</p>
 <p>Berkas 512 MB atau lebih, juga yang berukuran banyak gigabyte, dibuka sesuai kebutuhan: NotepadEX membaca bagian yang Anda lihat dari disk alih-alih memuat seluruh berkas ke memori. Log 5 GB langsung ada di layar, sementara barisnya dihitung di latar belakang. Sebuah bilah di atas teks menunjukkan ukuran berkas dan jumlah barisnya.</p>
 <ul>
-<li><b>Go to:</b> tekan <kbd>Ctrl+G</kbd> lalu ketik sebuah baris, <code>+100</code> atau <code>-100</code> untuk bergeser dari baris saat ini, atau posisi seperti <code>50%</code>.</li>
+<li><b>Buka:</b> tekan <kbd>Ctrl+G</kbd> lalu ketik sebuah baris, <code>+100</code> atau <code>-100</code> untuk bergeser dari baris saat ini, atau posisi seperti <code>50%</code>.</li>
 <li><b>Temukan dan Ganti:</b> <kbd>Ctrl+F</kbd> dan <kbd>Ctrl+H</kbd> membuka bilah pencarian yang menelusuri seluruh berkas, dengan cocokkan huruf besar-kecil, kata utuh, dan ekspresi reguler. Pencarian panjang menampilkan kemajuannya dan bisa dibatalkan. Ekspresi reguler menemukan temuan sampai 64 KB.</li>
 <li><b>Menyunting dan menyimpan:</b> ketik, tempel, urungkan, dan ulangi seperti biasa. Hanya perubahan Anda yang disimpan di memori. Menyimpan menulis berkas baru di samping yang lama lalu menggantikannya, jadi disk perlu ruang untuk keduanya.</li>
 <li><b>Pemantauan:</b> <b>Tampilan &gt; Pemantauan (ekor -f)</b> hanya membaca apa yang ditambahkan ke berkas.</li>

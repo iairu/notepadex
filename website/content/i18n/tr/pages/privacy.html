@@ -1,19 +1,19 @@
 title: Gizlilik politikası
 summary: NotepadEX ve notepadex.com'un internet üzerinden ne gönderdiği, ne zaman ve kime. Hesap, telemetri ve reklam yoktur.
 seotitle: NotepadEX gizlilik politikası
-updated: 2026-12-25
+updated: 2026-12-30
 ---
 <h1 class="title">Gizlilik politikası</h1>
 <p>NotepadEX hakkınızda veri toplamaz. Hesabı, telemetrisi ve reklamı yoktur ve proje belgelerinizi alan bir sunucu çalıştırmaz. Dosyalarınız, ayarlarınız ve çökme raporlarınız, onları bir yere gönderen bir özellik kullanmadıkça bilgisayarınızda kalır.</p>
 
 <h2 class="heading" id="by-itself">Programın kendiliğinden yaptıkları</h2>
-<p><b>Güncelleme arar.</b> Masaüstü programı başladığında ve açıkken her altı saatte bir GitHub'dan en yeni sürümü ister ve daha yenisini indirir (winget ile kurulan kopya yalnızca haber verir). İstek NotepadEX güncelleyicisinden geldiğini belirtir. Bağlandığınız her sunucu gibi GitHub da IP adresinizi görür. Kapatmak için <b>Tercihler &gt; Çeşitli &gt; Oto-Güncelleyici</b> ayarını <b>Etkisizleştir</b> yapın.</p>
+<p><b>Güncellemeleri denetler.</b> Masaüstü programı başladığında ve açık kaldığı sürece altı saatte bir GitHub'dan en yeni sürümü sorar ve daha yenisini indirir (winget ile kurulan bir kopya yalnızca size bildirir). İstek, NotepadEX güncelleyicisinden geldiğini belirtir. Yeni bir sürüm bazı bilgisayarlara diğerlerinden daha erken ulaşır; her bilgisayar buna göndermediği rastgele bir sayıyla kendisi karar verir. Bağlandığınız her sunucu gibi GitHub da IP adresinizi görür. Bunu kapatmak için <b>Tercihler &gt; Çeşitli &gt; Oto-Güncelleyici</b> ayarını <b>Etkisizleştir</b> yapın.</p>
 
 <h2 class="heading" id="on-request">Bir özelliği kullandığınızda gönderilenler</h2>
 <p>Bu özellikler siz başlattığınız, kurduğunuz ya da izin verdiğiniz için çevrimiçi olur. Bağlandığınız hizmet özelliğin gerektirdiğini alır ve kendi gizlilik politikası geçerlidir.</p>
 <ul>
   <li><b>Yapay zekâ.</b> Aracı, satır içi düzenlemeler, tamamlamalar ve anlama göre arama, istemlerinizi ve gereken metni (dosyalarınızın bölümlerini içerebilir) seçtiğiniz modele gönderir. Kendi bilgisayarınızdaki Ollama ile metin orada kalır. <a href="https://www.anthropic.com/legal/privacy">Anthropic</a>, <a href="https://openai.com/policies/privacy-policy/">OpenAI</a> ya da <a href="https://openrouter.ai/privacy">OpenRouter</a> gibi barındırılan modellerde o sağlayıcıya gider. Siz bir model kurmadan hiçbir şey gönderilmez.</li>
-  <li><b>Cloud sync.</b> Eşitlemeyi seçtiğiniz şeyler kendi <a href="https://www.dropbox.com/privacy">Dropbox</a>, <a href="https://policies.google.com/privacy">Google Drive</a> ya da <a href="https://privacy.microsoft.com/privacystatement">OneDrive</a> hesabınıza gider.</li>
+  <li><b>Bulut eşitlemesi.</b> Eşitlemeyi seçtiğiniz şeyler kendi <a href="https://www.dropbox.com/privacy">Dropbox</a>, <a href="https://policies.google.com/privacy">Google Drive</a> ya da <a href="https://privacy.microsoft.com/privacystatement">OneDrive</a> hesabınıza gider.</li>
   <li><b>Birlikte çalışma.</b> Paylaştığınız belgeler, ses, ekranlar ve terminaller davet ettiğiniz kişilere uçtan uca şifreli gider. Röle kullanırsanız veriyi aktarır ama okuyamaz.</li>
   <li><b>İnternette Ara</b> seçtiğiniz metinle, seçtiğiniz arama motorunda tarayıcınızı açar.</li>
   <li><b>Git, GitHub, GitLab, veritabanları, SSH, HTTP istemcisi ve webhook'lar</b> adını verdiğiniz sunuculara bağlanır.</li>
@@ -23,7 +23,8 @@ updated: 2026-12-25
 <p>Dil sunucuları, uzantılar, eklentiler ve yapay zekâ aracıları başkalarının programlarıdır. Birini kurduktan sonra kendiliğinden çevrimiçi olabilir. Örneğin JSON dil sunucusu yaygın dosya biçimlerinin açıklamalarını schemastore.org'dan alır. Kendi politikaları geçerlidir.</p>
 
 <h2 class="heading" id="crashes">Çökme raporları</h2>
-<p>NotepadEX'in bir parçası başarısız olduğunda ya da penceresi takıldığında bilgisayarınızdaki ayarlar klasörüne bir rapor yazar. Asla gönderilmez. İnceleyip kendiniz bir GitHub sorun kaydına ekleyebilirsiniz.</p>
+<p>NotepadEX'in bir parçası başarısız olduğunda ya da penceresi donduğunda, bilgisayarınızdaki ayar klasörüne bir rapor yazar. Rapor asla kendiliğinden gönderilmez. Ona bakabilir ve bir GitHub issue'suna kendiniz ekleyebilirsiniz.</p>
+<p>Crash Reports penceresinde bir de düğme vardır: <b>Count This Crash</b>. Her basış, pencerenin size önceden gösterdiği tek bir satırı notepadex.com'a gönderir: NotepadEX sürümü, sistem ("windows x86_64" gibi) ve başarısız olan fonksiyon. Web sitesi bu satırı ve geldiği zamanı <a href="https://vercel.com/legal/privacy-policy">Vercel</a> üzerinde saklar; IP adresinizi ya da sizinle ilgili başka bir şeyi saklamaz. Siz düğmeye basmadıkça hiçbir şey gönderilmez.</p>
 
 <h2 class="heading" id="community">Projeye katıldığınızda</h2>
 <p>NotepadEX GitHub'da herkese açık geliştirilir. Programı kullanmak için hesap gerekmez, ama hata bildirmek ya da değişiklik göndermek için orada bir hesap gerekir. <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub gizlilik bildirimi</a> geçerlidir.</p>

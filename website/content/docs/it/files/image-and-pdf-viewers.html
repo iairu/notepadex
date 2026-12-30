@@ -1,7 +1,7 @@
 <!--
 title: Visualizzatori di immagini e PDF
 seo: Visualizza immagini e file PDF in NotepadEX
-description: NotepadEX mostra immagini e PDF nella scheda invece che come byte: zoom, adatta, copia il testo da immagini e PDF, o aprili come testo.
+description: NotepadEX mostra immagini e PDF nella scheda invece dei byte: zoom, ritaglio, copia del testo o apertura come testo, come fa Notepad++.
 -->
 <p>Apri un'immagine o un PDF in Notepad++ e ottieni una schermata di caratteri binari. NotepadEX li mostra come devono essere visti, come fa Zed, e ti permette comunque di aprire i byte come testo quando è ciò che vuoi.</p>
 
@@ -12,9 +12,20 @@ description: NotepadEX mostra immagini e PDF nella scheda invece che come byte: 
 <li>Ingrandisci con <kbd>Ctrl</kbd> e la rotellina del mouse, <kbd>Ctrl+Plus</kbd> e <kbd>Ctrl+Minus</kbd>, oppure con i pulsanti. <b>Fit</b> adatta l'immagine alla scheda e <b>100%</b> la mostra alla sua dimensione reale.</li>
 <li>Trascina l'immagine per spostarla quando è più grande della scheda.</li>
 <li><kbd>Ctrl+C</kbd> o <b>Modifica &gt; Copia</b> copia l'intera immagine, nella sua dimensione, per incollarla in un altro programma.</li>
+<li><b>Crop</b> mette una cornice sull'immagine, vedi <a href="#crop-images">Ritagliare un'immagine</a>.</li>
 <li><b>Open as Text</b>, oppure <b>Visualizza &gt; Show Image as Text</b>, mostra i byte del file nell'editor.</li>
 <li><b>Copy Text</b> legge il testo nell'immagine e lo copia negli appunti. Fai clic destro su di esso per <b>Open Text from Picture in New Tab</b>.</li>
 </ul>
+<h3 id="crop-images">Ritagliare un'immagine</h3>
+<ol>
+<li>Premi <b>Crop</b> nell'intestazione e trascina sulla parte da tenere. Trascina la cornice per spostarla, o i lati e gli angoli per ridimensionarla. I tasti freccia la spostano di un pixel, con <kbd>Shift</kbd> di dieci.</li>
+<li><b>Shape</b> mantiene le proporzioni della cornice, ad esempio 1:1 o 16:9. I due numeri sono la larghezza e l'altezza in pixel: trascinali, o fai clic su uno per digitarlo. <b>Fit to Content</b> esclude i bordi di un solo colore.</li>
+<li>Premi <kbd>Enter</kbd> o <b>Apply Crop</b>. <kbd>Esc</kbd> lascia l'immagine com'è.</li>
+</ol>
+<p><kbd>Ctrl+Z</kbd> lo annulla, e il file cambia solo quando lo salvi con <kbd>Ctrl+S</kbd>. L'immagine mantiene il formato, il profilo colore e la data e il luogo di una foto. Le GIF animate mantengono tutti i fotogrammi. Finché la cornice è aperta, <kbd>Ctrl+C</kbd> copia solo ciò che contiene.</p>
+<p>Le immagini JPEG vengono compresse di nuovo, con qualità alta. Le immagini WebP vengono scritte senza perdita, quindi il file può diventare più grande. Le immagini PNG e WebP animate, i file TIFF con più pagine, i cursori e le icone con più dimensioni non si possono ritagliare.</p>
+
+<h3 id="text-in-pictures">Testo nelle immagini</h3>
 <p>Anche nei documenti le immagini di testo diventano testo. Incolla uno screenshot con <kbd>Ctrl+V</kbd> in un documento e il suo testo viene incollato al cursore, oppure usa <b>Modifica &gt; Paste Text from Picture (OCR)</b>. Il testo viene letto sul tuo computer da un motore OCR integrato che legge l'alfabeto latino. I suoi modelli (12 MB) vengono scaricati al primo utilizzo.</p>
 <div class="os">
 <div data-os="windows,mac,linux" data-label="Desktop"><p>Tutti i formati sopra si aprono nel visualizzatore, e il testo delle immagini si può copiare.</p></div><!-- /panel -->
@@ -54,8 +65,13 @@ description: NotepadEX mostra immagini e PDF nella scheda invece che come byte: 
 <li><b>Testo</b>: fai clic su una riga e sovrascrivila. <kbd>Enter</kbd> conserva la modifica ed <kbd>Esc</kbd> la scarta. Trascina una riga, o premi i tasti freccia, per spostarla (con <kbd>Shift</kbd> a passi più grandi). La barra contiene dimensione e colore, e <kbd>Del</kbd> la elimina. Ogni riga è a sé: le righe sottostanti non si spostano.</li>
 <li><b>Pictures</b>: trascina un'immagine per spostarla, o i suoi angoli per ridimensionarla. <b>Picture&hellip;</b> ne mette una tua sulla pagina.</li>
 <li><b>Caselle di testo e disegni</b>: <b>Text Box</b>, <b>Pen</b>, linee, frecce, rettangoli ed ellissi, con colore, riempimento, spessore della linea e opacità. Tieni premuto <kbd>Shift</kbd> per una linea orizzontale, un quadrato o un cerchio.</li>
-<li><b>Pages</b>: il menu <b>Page</b> ruota, duplica, elimina ed estrae pagine, e inserisce pagine vuote o di un altro PDF. Sotto <b>Thumbnails</b>, seleziona più pagine con <kbd>Ctrl</kbd> o <kbd>Shift</kbd>, trascinale in un nuovo ordine o fai clic destro su di esse.</li>
+<li><b>Pages</b>: il menu <b>Page</b> ruota, ritaglia, duplica, elimina ed estrae pagine, e inserisce pagine vuote o quelle di un altro PDF. In <b>Thumbnails</b>, seleziona più pagine con <kbd>Ctrl</kbd> o <kbd>Shift</kbd>, trascinale in un nuovo ordine o fai clic destro su di esse.</li>
 </ul>
+<h3 id="pdf-crop">Ritagliare le pagine</h3>
+<p>Premi <b>Crop</b> nell'intestazione e trascina sulla parte della pagina da mostrare. <b>Fit to Content</b> esclude i bordi vuoti. Scegli <b>This Page</b>, o <b>All Pages</b> per togliere altrettanto da ognuna, e premi <kbd>Enter</kbd> o <b>Apply Crop</b>. Per ritagliare alcune pagine, selezionale in <b>Thumbnails</b>, fai clic destro su di esse e scegli <b>Crop Pages&hellip;</b></p>
+<p>Il ritaglio nasconde ciò che è fuori dalla cornice, non lo elimina: <b>Remove Crop</b> nel menu <b>Page</b> lo mostra di nuovo, e può farlo chiunque abbia il file, anche con una copia ripulita.</p>
+
+<h3 id="pdf-edits">Cosa lascia nel file una modifica</h3>
 <p>Una modifica viene aggiunta alla fine del PDF, così è rapida e gli altri programmi mostrano le stesse pagine. Il file contiene quindi ancora ciò che hai eliminato. Per dare un PDF senza di esso, scegli <b>Page &gt; Save Clean Copy&hellip;</b>, che scrive un nuovo file con solo ciò che le pagine mostrano ora.</p>
 
 <h2 id="protection">Protezione da file dannosi</h2>

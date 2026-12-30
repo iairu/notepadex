@@ -26,7 +26,8 @@ description: NotepadEX współpracuje z czytnikami ekranu (Narrator, NVDA, JAWS,
 <h2 id="keyboard">Klawiatura</h2>
 <ul>
 <li>Każde polecenie menu, każde ustawienie i każdy otwarty dokument są dostępne z <a href="/docs/customize/title-bar-and-palette/">palety poleceń</a> (<kbd>Ctrl+Shift+P</kbd>).</li>
-<li><kbd>Alt</kbd> lub <kbd>F10</kbd> otwiera pasek menu, a podkreślone litery działają jak w Notepad++.</li>
+<li><kbd>F10</kbd> lub <kbd>Alt</kbd> z literą menu przenosi klawiaturę na pasek menu. Każde menu działa ze strzałkami i podkreślonymi literami; zobacz <a href="/docs/customize/preferences/#menu-bar">Pasek menu i klawiatura</a>.</li>
+<li><kbd>F6</kbd> przechodzi od tekstu kolejno do paneli, a pomarańczowa linia pokazuje, który z nich ma klawiaturę. Panele można dokować, zmieniać ich rozmiar i zamykać bez myszy; zobacz <a href="/docs/files/windows-and-tabs/#panels-by-keyboard">Panele z klawiatury</a>.</li>
 <li>Każdy skrót można zmienić w oknie <a href="/docs/customize/keyboard-shortcuts/">Skróty klawiszowe</a>.</li>
 </ul>
 
@@ -34,8 +35,22 @@ description: NotepadEX współpracuje z czytnikami ekranu (Narrator, NVDA, JAWS,
 <ul>
 <li>Powiększaj tekst klawiszem <kbd>Ctrl</kbd> z kółkiem myszy lub przez <b>Widok &gt; Powiększenie</b>; <b>Przywróć domyślne</b> przywraca rozmiar.</li>
 <li>Powiększysz menu, karty, panele i okna dialogowe przez <b>Widok &gt; Interface Zoom</b> (<kbd>Ctrl+Alt+PageUp</kbd>), do 300%.</li>
+<li>NotepadEX przestrzega rozmiaru tekstu i ustawienia ograniczenia ruchu w systemie, zobacz <a href="#system">poniżej</a>.</li>
 <li>Ustaw większą czcionkę w <b>Ustawienia &gt; Konfigurator stylów</b> (Global Styles, Global override) i większą czcionkę okien dialogowych na stronie <b>Ogólne</b> w ustawieniach.</li>
 <li>Poszerz kursor i zmień częstotliwość jego mrugania w <b>Ustawienia &gt; Edycja 1</b> oraz wyróżnij bieżącą linię tłem lub ramką.</li>
 <li>Wybierz tryb jasny lub ciemny albo własne kolory o wysokim kontraście na stronie <a href="/docs/customize/dark-mode-and-styles/">Tryb ciemny</a>.</li>
 </ul>
+
+<h2 id="system">Co jest ustawione w Twoim systemie</h2>
+<p>NotepadEX przejmuje dwa ustawienia systemu, także gdy zmieniasz je podczas jego działania. Aby ustawić je tylko dla NotepadEX, odznacz je na stronie <b>Inne</b> w Ustawieniach.</p>
+<ul>
+<li><b>Follow the system's text size</b>: menu, panele, okna dialogowe i tekst dokumentów są o tyle większe, ile wskazuje system. <b>Widok &gt; Powiększenie</b> i <b>Widok &gt; Interface Zoom</b> liczą się dodatkowo. Jeśli widok był powiększony, zanim NotepadEX zaczął przestrzegać ustawień systemu, ta opcja jest odznaczona, aby nic nie powiększyło się dwa razy.</li>
+<li><b>Follow the system's reduced motion setting</b>: gdy system prosi o mniej ruchu, nic w NotepadEX nie porusza się samo, nawet jeśli <a href="/docs/customize/preferences/#animations">Disable all animations</a> jest odznaczone. Power Mode Effects i Pixel Cats nadal się poruszają, jeśli je włączysz.</li>
+</ul>
+<div class="os">
+<div data-os="windows" data-label="Windows"><p>Rozmiar tekstu znajdziesz w <b>Ustawienia &gt; Accessibility &gt; Text size</b>, a ruch to <b>Animation effects</b> w <b>Accessibility &gt; Visual effects</b>.</p></div><!-- /panel -->
+<div data-os="mac" data-label="macOS"><p>Ruch to <b>Reduce motion</b> w ustawieniach Dostępności. macOS nie podaje innym programom rozmiaru tekstu, więc użyj zamiast tego <b>Widok &gt; Interface Zoom</b> i <b>Widok &gt; Powiększenie</b>.</p></div><!-- /panel -->
+<div data-os="linux" data-label="Linux"><p>Ustawienie ruchu jest przestrzegane w GNOME, w KDE Plasma i na innych pulpitach, których portal ustawień je udostępnia. Rozmiar tekstu to skalowanie tekstu w GNOME (<b>Large Text</b>).</p></div><!-- /panel -->
+<div data-os="web" data-label="Aplikacja webowa"><p>Ruch to to, co przeglądarka przekazuje z systemu. Rozmiar tekstu to rozmiar czcionki w ustawieniach przeglądarki, a na iPhonie i iPadzie rozmiar tekstu systemu.</p></div><!-- /panel -->
+</div><!-- /os -->
 <p>Czegoś nie da się osiągnąć lub usłyszeć? <a href="{{newissue}}">Utwórz zgłoszenie</a>: problemy z dostępnością to błędy.</p>

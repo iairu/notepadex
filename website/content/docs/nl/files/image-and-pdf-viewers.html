@@ -1,7 +1,7 @@
 <!--
 title: Afbeeldings- en pdf-viewer
 seo: Afbeeldingen en pdf-bestanden bekijken
-description: NotepadEX toont afbeeldingen en PDF's in hun tabblad in plaats van als bytes: zoomen, passend maken, tekst kopiëren of als tekst openen.
+description: NotepadEX toont afbeeldingen en PDF’s in hun tabblad in plaats van als bytes: zoom, snijd bij, kopieer tekst eruit of open ze als tekst, als in Notepad++.
 -->
 <p>Open je een afbeelding of een pdf in Notepad++, dan krijg je een scherm vol binaire tekens. NotepadEX toont het bestand zoals het bedoeld is, zoals Zed dat doet, en laat je de bytes toch als tekst openen als je dat wilt.</p>
 
@@ -12,9 +12,20 @@ description: NotepadEX toont afbeeldingen en PDF's in hun tabblad in plaats van 
 <li>Zoom met <kbd>Ctrl</kbd> en het muiswiel, <kbd>Ctrl+Plus</kbd> en <kbd>Ctrl+Minus</kbd>, of de knoppen. <b>Fit</b> past de afbeelding in het tabblad en <b>100%</b> toont haar op ware grootte.</li>
 <li>Sleep de afbeelding om haar te verplaatsen als ze groter is dan het tabblad.</li>
 <li><kbd>Ctrl+C</kbd> of <b>Bewerken &gt; Kopiëren</b> kopieert de hele afbeelding als afbeelding, op eigen grootte, om in een ander programma te plakken.</li>
+<li><b>Crop</b> zet een kader over de afbeelding, zie <a href="#crop-images">Een afbeelding bijsnijden</a>.</li>
 <li><b>Open as Text</b>, of <b>Beeld &gt; Show Image as Text</b>, toont de bytes van het bestand in de editor.</li>
 <li><b>Copy Text</b> leest de tekst in de afbeelding en kopieert die naar het klembord. Klik er met rechts op voor <b>Open Text from Picture in New Tab</b>.</li>
 </ul>
+<h3 id="crop-images">Een afbeelding bijsnijden</h3>
+<ol>
+<li>Klik in de kopbalk op <b>Crop</b> en sleep over het deel dat je wilt behouden. Sleep het kader om het te verplaatsen, of de zijden en hoeken om de grootte te wijzigen. De pijltoetsen verplaatsen het één pixel, met <kbd>Shift</kbd> tien.</li>
+<li><b>Shape</b> houdt het kader in verhouding, zoals 1:1 of 16:9. De twee getallen zijn de breedte en hoogte in pixels: versleep ze, of klik er een aan om het te typen. <b>Fit to Content</b> laat randen met één kleur weg.</li>
+<li>Druk op <kbd>Enter</kbd> of <b>Apply Crop</b>. <kbd>Esc</kbd> laat de afbeelding zoals ze is.</li>
+</ol>
+<p><kbd>Ctrl+Z</kbd> maakt het ongedaan, en het bestand verandert pas als je het opslaat met <kbd>Ctrl+S</kbd>. De afbeelding behoudt haar indeling, haar kleurprofiel en de datum en plaats in een foto. Geanimeerde GIF’s behouden al hun frames. Zolang het kader openstaat, kopieert <kbd>Ctrl+C</kbd> alleen wat erin staat.</p>
+<p>JPEG-afbeeldingen worden opnieuw gecomprimeerd, in hoge kwaliteit. WebP-afbeeldingen worden zonder verlies weggeschreven, waardoor het bestand groter kan worden. Geanimeerde PNG- en WebP-afbeeldingen, TIFF-bestanden met meerdere pagina’s, cursors en pictogrammen met meerdere formaten kunnen niet worden bijgesneden.</p>
+
+<h3 id="text-in-pictures">Tekst in afbeeldingen</h3>
 <p>Afbeeldingen van tekst worden ook in documenten tekst. Plak een schermafbeelding met <kbd>Ctrl+V</kbd> in een document en de tekst ervan wordt bij de cursor geplakt, of gebruik <b>Bewerken &gt; Paste Text from Picture (OCR)</b>. De tekst wordt op je computer gelezen door een ingebouwde OCR-engine die het Latijnse alfabet leest. De modellen (12 MB) worden bij het eerste gebruik gedownload.</p>
 <div class="os">
 <div data-os="windows,mac,linux" data-label="Desktop"><p>Alle bovenstaande formaten openen in de weergave, en de tekst van afbeeldingen kan worden gekopieerd.</p></div><!-- /panel -->
@@ -54,8 +65,13 @@ description: NotepadEX toont afbeeldingen en PDF's in hun tabblad in plaats van 
 <li><b>Tekst</b>: klik op een regel en typ eroverheen. <kbd>Enter</kbd> behoudt de wijziging en <kbd>Esc</kbd> laat haar vallen. Sleep een regel, of druk op de pijltoetsen, om hem te verplaatsen (met <kbd>Shift</kbd> in grotere stappen). De balk bevat grootte en kleur, en <kbd>Del</kbd> verwijdert hem. Elke regel staat op zichzelf: de regels eronder verschuiven niet.</li>
 <li><b>Pictures</b>: sleep een afbeelding om haar te verplaatsen, of haar hoeken om de grootte te wijzigen. <b>Picture&hellip;</b> zet er een van jezelf op de pagina.</li>
 <li><b>Tekstvakken en tekeningen</b>: <b>Text Box</b>, <b>Pen</b>, lijnen, pijlen, rechthoeken en ellipsen, met kleur, vulling, lijndikte en dekking. Houd <kbd>Shift</kbd> ingedrukt voor een rechte lijn, een vierkant of een cirkel.</li>
-<li><b>Pages</b>: het menu <b>Page</b> draait, dupliceert, verwijdert en extraheert pagina's, en voegt lege of pagina's van een andere PDF in. Onder <b>Thumbnails</b> selecteer je meerdere pagina's met <kbd>Ctrl</kbd> of <kbd>Shift</kbd>, sleep je ze in een nieuwe volgorde of klik je er met rechts op.</li>
+<li><b>Pages</b>: het menu <b>Page</b> draait, snijdt bij, dupliceert, verwijdert en haalt pagina’s uit het document, en voegt lege pagina’s of pagina’s uit een andere PDF in. Selecteer onder <b>Thumbnails</b> meerdere pagina’s met <kbd>Ctrl</kbd> of <kbd>Shift</kbd>, sleep ze in een nieuwe volgorde of klik er met de rechtermuisknop op.</li>
 </ul>
+<h3 id="pdf-crop">Pagina’s bijsnijden</h3>
+<p>Klik in de kopbalk op <b>Crop</b> en sleep over het deel van de pagina dat zichtbaar moet zijn. <b>Fit to Content</b> laat de lege randen weg. Kies <b>This Page</b>, of <b>All Pages</b> om van elke pagina evenveel af te snijden, en druk op <kbd>Enter</kbd> of <b>Apply Crop</b>. Wil je een aantal pagina’s bijsnijden, selecteer ze dan onder <b>Thumbnails</b>, klik er met de rechtermuisknop op en kies <b>Crop Pages&hellip;</b></p>
+<p>Bijsnijden verbergt wat buiten het kader valt, het verwijdert het niet: <b>Remove Crop</b> in het menu <b>Page</b> toont het weer, en dat kan iedereen die het bestand heeft, ook bij een opgeschoonde kopie.</p>
+
+<h3 id="pdf-edits">Wat een bewerking in het bestand achterlaat</h3>
 <p>Een bewerking wordt aan het eind van de PDF toegevoegd, zodat dat snel gaat en andere programma's dezelfde pagina's tonen. Het bestand bevat dus nog wat je hebt verwijderd. Wil je een PDF weggeven zonder dat, kies dan <b>Page &gt; Save Clean Copy&hellip;</b>, dat een nieuw bestand schrijft met alleen wat de pagina's nu tonen.</p>
 
 <h2 id="protection">Bescherming tegen schadelijke bestanden</h2>

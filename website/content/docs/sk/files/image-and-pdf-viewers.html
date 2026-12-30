@@ -1,7 +1,7 @@
 <!--
 title: Prehliadače obrázkov a PDF
 seo: Prezeranie obrázkov a súborov PDF v NotepadEX
-description: NotepadEX zobrazuje obrázky a PDF v karte namiesto bajtov: priblíženie, prispôsobenie, kopírovanie textu z nich, alebo otvorenie ako text.
+description: NotepadEX zobrazuje obrázky a PDF v karte, nie ako bajty: priblíženie, orezanie, kopírovanie textu z nich alebo otvorenie ako text ako v Notepad++.
 -->
 <p>Otvorte obrázok alebo PDF v Notepad++ a dostanete obrazovku plnú binárnych znakov. NotepadEX ho zobrazí tak, ako sa má vidieť, podobne ako Zed, a stále vám dovolí otvoriť bajty ako text, keď to potrebujete.</p>
 
@@ -12,9 +12,20 @@ description: NotepadEX zobrazuje obrázky a PDF v karte namiesto bajtov: priblí
 <li>Približujte klávesom <kbd>Ctrl</kbd> s kolieskom myši, <kbd>Ctrl+Plus</kbd> a <kbd>Ctrl+Minus</kbd> alebo tlačidlami. <b>Fit</b> prispôsobí obrázok karte a <b>100%</b> ho zobrazí v skutočnej veľkosti.</li>
 <li>Keď je obrázok väčší ako karta, posúvajte ho ťahaním.</li>
 <li><kbd>Ctrl+C</kbd> alebo <b>Úpravy &gt; Kopírovať</b> skopíruje celý obrázok v jeho veľkosti, aby ste ho vložili do iného programu.</li>
+<li><b>Crop</b> položí na obrázok rámik, pozrite <a href="#crop-images">Orezanie obrázka</a>.</li>
 <li><b>Open as Text</b>, alebo <b>Zobraziť &gt; Show Image as Text</b>, zobrazí bajty súboru v editore.</li>
 <li><b>Copy Text</b> prečíta text v obrázku a skopíruje ho do schránky. Pravým kliknutím naň nájdete <b>Open Text from Picture in New Tab</b>.</li>
 </ul>
+<h3 id="crop-images">Orezanie obrázka</h3>
+<ol>
+<li>Stlačte <b>Crop</b> v hlavičke a potiahnite cez časť, ktorú chcete ponechať. Rámik presuniete potiahnutím, veľkosť zmeníte za jeho strany alebo rohy. Šípky ho posúvajú o pixel, s klávesom <kbd>Shift</kbd> o desať.</li>
+<li><b>Shape</b> drží rámik v pomere strán, napríklad 1:1 alebo 16:9. Dve čísla sú jeho šírka a výška v pixeloch: potiahnite ich, alebo na jedno kliknite a napíšte hodnotu. <b>Fit to Content</b> vynechá okraje, ktoré majú jednu farbu.</li>
+<li>Stlačte <kbd>Enter</kbd> alebo <b>Apply Crop</b>. <kbd>Esc</kbd> ponechá obrázok tak, ako je.</li>
+</ol>
+<p><kbd>Ctrl+Z</kbd> to vráti späť a súbor sa zmení, až keď ho uložíte cez <kbd>Ctrl+S</kbd>. Obrázok si zachová formát, farebný profil a dátum a miesto vo fotografii. Animované GIF si zachovajú všetky snímky. Kým je rámik otvorený, <kbd>Ctrl+C</kbd> kopíruje len to, čo je v ňom.</p>
+<p>Obrázky JPEG sa komprimujú znova, vo vysokej kvalite. Obrázky WebP sa zapisujú bezstratovo, takže súbor môže byť väčší. Animované obrázky PNG a WebP, súbory TIFF s viacerými stranami, kurzory a ikony s viacerými veľkosťami sa orezať nedajú.</p>
+
+<h3 id="text-in-pictures">Text na obrázkoch</h3>
 <p>Z obrázkov textu sa stáva text aj v dokumentoch. Vložte snímku obrazovky cez <kbd>Ctrl+V</kbd> do dokumentu a na mieste kurzora sa vloží jej text, alebo použite <b>Úpravy &gt; Paste Text from Picture (OCR)</b>. Text číta na vašom počítači vstavaný OCR engine pre latinku. Jeho modely (12 MB) sa stiahnu pri prvom použití.</p>
 <div class="os">
 <div data-os="windows,mac,linux" data-label="Desktop"><p>Všetky uvedené formáty sa otvárajú v prehliadači a text obrázkov sa dá kopírovať.</p></div><!-- /panel -->
@@ -54,8 +65,13 @@ description: NotepadEX zobrazuje obrázky a PDF v karte namiesto bajtov: priblí
 <li><b>Text</b> kliknite na riadok a prepíšte ho. <kbd>Enter</kbd> zmenu ponechá a <kbd>Esc</kbd> ju zahodí. Ťahaním riadka alebo klávesmi so šípkami ho presuniete (so <kbd>Shift</kbd> vo väčších krokoch). Lišta obsahuje jeho veľkosť a farbu a <kbd>Del</kbd> ho zmaže. Každý riadok stojí samostatne: riadky pod ním sa nepohnú.</li>
 <li><b>Pictures</b> ťahaním obrázok presuniete, ťahaním rohov zmeníte jeho veľkosť. <b>Picture&hellip;</b> vloží na stranu váš vlastný.</li>
 <li><b>Textové polia a kresby</b>: <b>Text Box</b>, <b>Pen</b>, čiary, šípky, obdĺžniky a elipsy s farbou, výplňou, hrúbkou čiary a priehľadnosťou. Podržaním <kbd>Shift</kbd> dostanete vodorovnú čiaru, štvorec alebo kruh.</li>
-<li><b>Pages</b> ponuka <b>Page</b> otáča, duplikuje, maže a extrahuje strany a vkladá prázdne alebo z iného PDF. V časti <b>Thumbnails</b> vyberte viac strán cez <kbd>Ctrl</kbd> alebo <kbd>Shift</kbd>, ťahaním ich preusporiadajte alebo na ne kliknite pravým tlačidlom.</li>
+<li><b>Pages</b>: ponuka <b>Page</b> otáča, orezáva, duplikuje, maže a extrahuje strany a vkladá prázdne strany alebo strany z iného PDF. V časti <b>Thumbnails</b> vyberte viac strán klávesom <kbd>Ctrl</kbd> alebo <kbd>Shift</kbd>, potiahnutím zmeňte ich poradie alebo na ne kliknite pravým tlačidlom.</li>
 </ul>
+<h3 id="pdf-crop">Orezanie strán</h3>
+<p>Stlačte <b>Crop</b> v hlavičke a potiahnite cez časť strany, ktorá sa má zobrazovať. <b>Fit to Content</b> vynechá prázdne okraje. Vyberte <b>This Page</b>, alebo <b>All Pages</b>, aby sa z každej strany odrezalo rovnako veľa, a stlačte <kbd>Enter</kbd> alebo <b>Apply Crop</b>. Ak chcete orezať len niektoré strany, vyberte ich v časti <b>Thumbnails</b>, kliknite na ne pravým tlačidlom a zvoľte <b>Crop Pages&hellip;</b></p>
+<p>Orezanie skryje to, čo je mimo rámika, nevymaže to: <b>Remove Crop</b> v ponuke <b>Page</b> to znova zobrazí, a rovnako to môže urobiť každý, kto má súbor, aj v čistej kópii.</p>
+
+<h3 id="pdf-edits">Čo po úprave zostane v súbore</h3>
 <p>Úprava sa pridáva na koniec PDF, takže je rýchla a iné programy ukazujú rovnaké strany. Súbor preto stále obsahuje to, čo ste zmazali. Ak chcete PDF odovzdať bez toho, zvoľte <b>Page &gt; Save Clean Copy&hellip;</b>, ktoré zapíše nový súbor len s tým, čo strany ukazujú teraz.</p>
 
 <h2 id="protection">Ochrana pred škodlivými súbormi</h2>

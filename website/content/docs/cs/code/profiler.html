@@ -31,7 +31,7 @@ description: Zaznamenejte program či test v NotepadEX a uvidíte pomalé řádk
 <h2>Čtení výsledku</h2>
 <ul>
 <li><b>V editoru:</b> <code>38% · 1.2 s</code> je podíl času stráveného na řádku včetně knihoven, které volal. <code>100% · 3.1 s in calls</code> je řádek, který hlavně čekal na jiné funkce projektu. Čím sytější barva, tím pomalejší samotný řádek. Značky sledují vaše úpravy, změněný řádek o značku přijde a <b>Show Slow Lines in Editor</b> je skryje.</li>
-<li><b>Flame Graph:</b> každý pruh je funkce pod tou, která ji volala, a je tak široký, kolik zabrala času. Oranžové pruhy jsou váš kód, čím sytější, tím více času přímo ve funkci; šedé jsou knihovny. Kliknutím dáte pruhu celou šířku, dvojklikem přejdete do zdrojového kódu a hledáním orámujete shody. <b>My code</b> vynechá to, co dělá běhové prostředí nebo spouštěč testů, než se dostane k vašemu kódu.</li>
+<li><b>Plamenný graf:</b> každý pruh je funkce pod tou, která ji volala, a je tak široký, kolik zabrala času. Oranžové pruhy jsou váš kód, čím sytější, tím více času přímo ve funkci; šedé jsou knihovny. Kliknutím dáte pruhu celou šířku, dvojklikem přejdete do zdrojového kódu a hledáním orámujete shody. <b>My code</b> vynechá to, co dělá běhové prostředí nebo spouštěč testů, než se dostane k vašemu kódu.</li>
 <li><b>Slow Lines</b> a <b>Slow Functions</b> vypisují tytéž časy. Kliknutím na záhlaví sloupce řadíte, kliknutím na řádek na něj přejdete.</li>
 </ul>
 <p>Časy jsou odhady z mnoha nahlédnutí do programu, takže to, co běželo jen pár milisekund, může chybět. U Pythonu a Ruby zahrnují čekání na disk, síť nebo <code>sleep</code>; u všech ostatních se počítá jen výpočet. Panel říká, o který případ jde.</p>

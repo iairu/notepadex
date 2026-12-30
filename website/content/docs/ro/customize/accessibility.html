@@ -26,7 +26,8 @@ description: NotepadEX funcționează cu cititoare de ecran (Narrator, NVDA, JAW
 <h2 id="keyboard">Tastatura</h2>
 <ul>
 <li>Orice comandă de meniu, orice setare din Preferințe și orice document deschis pot fi accesate din <a href="/docs/customize/title-bar-and-palette/">paleta de comenzi</a> (<kbd>Ctrl+Shift+P</kbd>).</li>
-<li><kbd>Alt</kbd> sau <kbd>F10</kbd> deschide bara de meniu, iar literele subliniate funcționează ca în Notepad++.</li>
+<li><kbd>F10</kbd> sau <kbd>Alt</kbd> cu litera unui meniu mută tastatura pe bara de meniu. Toate meniurile funcționează cu tastele săgeți și cu literele subliniate; vezi <a href="/docs/customize/preferences/#menu-bar">Bara de meniu și tastatura</a>.</li>
+<li><kbd>F6</kbd> trece de la text la panouri pe rând, iar o linie portocalie arată care are tastatura. Panourile pot fi andocate, redimensionate și închise fără mouse; vezi <a href="/docs/files/windows-and-tabs/#panels-by-keyboard">Panouri de la tastatură</a>.</li>
 <li>Orice scurtătură poate fi schimbată în <a href="/docs/customize/keyboard-shortcuts/">Lista combinațiilor de taste</a>.</li>
 </ul>
 
@@ -34,8 +35,22 @@ description: NotepadEX funcționează cu cititoare de ecran (Narrator, NVDA, JAW
 <ul>
 <li>Mărește textul cu <kbd>Ctrl</kbd> și rotița mouse-ului sau din <b>Afișare &gt; Dimensiune</b>; <b>Restabilește scalarea implicită</b> revine la normal.</li>
 <li>Mărește meniurile, filele, panourile și dialogurile cu <b>Afișare &gt; Interface Zoom</b> (<kbd>Ctrl+Alt+PageUp</kbd>), până la 300%.</li>
+<li>NotepadEX respectă dimensiunea textului și setarea de reducere a mișcării din sistemul tău, vezi <a href="#system">mai jos</a>.</li>
 <li>Setează un font mai mare în <b>Setări &gt; Configuratorul de stiluri</b> (Global Styles, Global override) și un font mai mare pentru dialoguri pe pagina <b>General</b> din Preferințe.</li>
 <li>Fă cursorul mai lat și schimbă-i viteza de clipire în <b>Preferințe &gt; Editare 1</b> și evidențiază linia curentă cu un fundal sau un cadru.</li>
 <li>Alege modul luminos sau întunecat ori propriile culori cu contrast ridicat în <a href="/docs/customize/dark-mode-and-styles/">Modul întunecat</a>.</li>
 </ul>
+
+<h2 id="system">Ce este setat în sistemul tău</h2>
+<p>NotepadEX preia două setări ale sistemului tău, și atunci când le schimbi în timp ce rulează. Ca să le stabilești doar pentru NotepadEX, debifează-le pe pagina <b>MISC.</b> din Preferințe.</p>
+<ul>
+<li><b>Follow the system's text size</b>: meniurile, panourile, casetele de dialog și textul documentelor tale sunt mai mari cu atât cât indică sistemul. <b>Afișare &gt; Dimensiune</b> și <b>Afișare &gt; Interface Zoom</b> se adaugă peste aceasta. Dacă măriseși vizualizarea înainte ca NotepadEX să urmeze sistemul, opțiunea este debifată, ca nimic să nu se mărească de două ori.</li>
+<li><b>Follow the system's reduced motion setting</b>: când sistemul cere mai puțină mișcare, nimic din NotepadEX nu se mișcă de la sine, chiar și cu <a href="/docs/customize/preferences/#animations">Disable all animations</a> debifat. Power Mode Effects și Pixel Cats se mișcă în continuare dacă le pornești.</li>
+</ul>
+<div class="os">
+<div data-os="windows" data-label="Windows"><p>Dimensiunea textului se află la <b>Setări &gt; Accessibility &gt; Text size</b>, iar mișcarea este <b>Animation effects</b> la <b>Accessibility &gt; Visual effects</b>.</p></div><!-- /panel -->
+<div data-os="mac" data-label="macOS"><p>Mișcarea este <b>Reduce motion</b> în setările de Accesibilitate. macOS nu comunică altor programe dimensiunea textului, așa că folosește în schimb <b>Afișare &gt; Interface Zoom</b> și <b>Afișare &gt; Dimensiune</b>.</p></div><!-- /panel -->
+<div data-os="linux" data-label="Linux"><p>Setarea de mișcare este urmată în GNOME, în KDE Plasma și pe alte desktopuri al căror portal de setări o oferă. Dimensiunea textului este scalarea textului din GNOME (<b>Large Text</b>).</p></div><!-- /panel -->
+<div data-os="web" data-label="Aplicația web"><p>Mișcarea este ceea ce transmite browserul de la sistem. Dimensiunea textului este dimensiunea fontului din setările browserului, iar pe iPhone și iPad dimensiunea textului din sistem.</p></div><!-- /panel -->
+</div><!-- /os -->
 <p>Ceva ce nu poți accesa sau auzi? <a href="{{newissue}}">Deschide un issue</a>: problemele de accesibilitate sunt bug-uri.</p>

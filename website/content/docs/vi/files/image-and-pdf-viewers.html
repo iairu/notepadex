@@ -1,7 +1,7 @@
 <!--
 title: Trình xem ảnh và PDF
 seo: Xem ảnh và tệp PDF trong NotepadEX
-description: NotepadEX hiển thị ảnh và PDF trong thẻ thay vì byte: thu phóng, vừa khung, sao chép chữ trong ảnh và PDF, hoặc mở dạng văn bản như Notepad++.
+description: NotepadEX hiển thị ảnh và PDF trong thẻ thay vì dạng byte: thu phóng, cắt xén, sao chép chữ trong ảnh và PDF, hoặc mở dạng văn bản như Notepad++.
 -->
 <p>Mở một bức ảnh hoặc một tệp PDF trong Notepad++, bạn sẽ thấy cả màn hình ký tự nhị phân. NotepadEX hiển thị nó đúng như cách nó được thiết kế để xem, giống như Zed, và vẫn cho phép bạn mở các byte dưới dạng văn bản khi bạn cần.</p>
 
@@ -12,9 +12,20 @@ description: NotepadEX hiển thị ảnh và PDF trong thẻ thay vì byte: thu
 <li>Thu phóng bằng <kbd>Ctrl</kbd> và con lăn chuột, <kbd>Ctrl+Plus</kbd> và <kbd>Ctrl+Minus</kbd>, hoặc các nút. <b>Fit</b> thu ảnh vừa với thẻ và <b>100%</b> hiển thị ảnh ở kích thước thật.</li>
 <li>Kéo ảnh để di chuyển khi nó lớn hơn thẻ.</li>
 <li><kbd>Ctrl+C</kbd> hoặc <b>Sửa &gt; Sao chép</b> sao chép cả hình thành ảnh, đúng kích thước gốc, để dán vào chương trình khác.</li>
+<li><b>Crop</b> đặt một khung lên ảnh, xem <a href="#crop-images">Cắt xén ảnh</a>.</li>
 <li><b>Open as Text</b>, hoặc <b>Xem &gt; Show Image as Text</b>, hiển thị các byte của tệp trong trình soạn thảo.</li>
 <li><b>Copy Text</b> đọc chữ trong hình và sao chép vào bảng tạm. Nhấp chuột phải vào nó để có <b>Open Text from Picture in New Tab</b>.</li>
 </ul>
+<h3 id="crop-images">Cắt xén ảnh</h3>
+<ol>
+<li>Nhấn <b>Crop</b> trên đầu trang rồi kéo qua phần muốn giữ lại. Kéo khung để di chuyển, hoặc kéo các cạnh và góc để đổi kích thước. Phím mũi tên di chuyển khung một pixel, kèm <kbd>Shift</kbd> thì mười pixel.</li>
+<li><b>Shape</b> giữ khung đúng tỷ lệ, chẳng hạn 1:1 hay 16:9. Hai con số là chiều rộng và chiều cao tính bằng pixel: kéo chúng, hoặc nhấp vào một số để gõ. <b>Fit to Content</b> bỏ đi các mép chỉ có một màu.</li>
+<li>Nhấn <kbd>Enter</kbd> hoặc <b>Apply Crop</b>. <kbd>Esc</kbd> giữ nguyên ảnh.</li>
+</ol>
+<p><kbd>Ctrl+Z</kbd> hoàn tác, và tệp chỉ thay đổi khi bạn lưu bằng <kbd>Ctrl+S</kbd>. Ảnh giữ nguyên định dạng, hồ sơ màu, cùng ngày và địa điểm trong ảnh chụp. GIF động giữ lại tất cả khung hình. Khi khung đang mở, <kbd>Ctrl+C</kbd> chỉ sao chép phần bên trong nó.</p>
+<p>Ảnh JPEG được nén lại ở chất lượng cao. Ảnh WebP được ghi không mất dữ liệu, nên tệp có thể lớn hơn. Không thể cắt xén ảnh PNG và WebP động, tệp TIFF nhiều trang, con trỏ chuột và biểu tượng có nhiều kích thước.</p>
+
+<h3 id="text-in-pictures">Chữ trong ảnh</h3>
 <p>Hình có chữ cũng thành văn bản trong tài liệu. Dán ảnh chụp màn hình bằng <kbd>Ctrl+V</kbd> vào tài liệu thì chữ trong đó được dán tại con trỏ, hoặc dùng <b>Sửa &gt; Paste Text from Picture (OCR)</b>. Chữ được đọc trên máy bạn bằng bộ máy OCR tích hợp đọc bảng chữ cái Latinh. Mô hình của nó (12 MB) được tải ở lần dùng đầu.</p>
 <div class="os">
 <div data-os="windows,mac,linux" data-label="Máy tính"><p>Mọi định dạng trên đều mở trong trình xem, và chữ trong hình sao chép được.</p></div><!-- /panel -->
@@ -54,8 +65,13 @@ description: NotepadEX hiển thị ảnh và PDF trong thẻ thay vì byte: thu
 <li><b>Văn bản</b> nhấp một dòng và gõ đè. <kbd>Enter</kbd> giữ thay đổi và <kbd>Esc</kbd> bỏ. Kéo dòng, hoặc nhấn phím mũi tên, để di chuyển (kèm <kbd>Shift</kbd> thì bước lớn hơn). Thanh có cỡ và màu chữ, <kbd>Del</kbd> xóa dòng. Mỗi dòng đứng riêng: các dòng dưới không dịch chuyển.</li>
 <li><b>Pictures</b> kéo hình để di chuyển, hoặc kéo góc để đổi cỡ. <b>Picture&hellip;</b> đặt hình của bạn lên trang.</li>
 <li><b>Hộp chữ và hình vẽ</b>: <b>Text Box</b>, <b>Pen</b>, đường, mũi tên, hình chữ nhật và elip, với màu, màu tô, độ dày nét và độ mờ. Giữ <kbd>Shift</kbd> để có đường ngang, hình vuông hoặc hình tròn.</li>
-<li><b>Pages</b> menu <b>Page</b> xoay, nhân đôi, xóa và trích trang, chèn trang trống hoặc trang từ PDF khác. Trong <b>Thumbnails</b>, chọn nhiều trang bằng <kbd>Ctrl</kbd> hoặc <kbd>Shift</kbd>, kéo để đổi thứ tự, hoặc nhấp chuột phải.</li>
+<li><b>Pages</b>: menu <b>Page</b> xoay, cắt xén, nhân đôi, xóa và trích xuất trang, đồng thời chèn trang trống hoặc trang của một PDF khác. Trong <b>Thumbnails</b>, chọn nhiều trang bằng <kbd>Ctrl</kbd> hoặc <kbd>Shift</kbd>, kéo chúng theo thứ tự mới, hoặc nhấp chuột phải vào chúng.</li>
 </ul>
+<h3 id="pdf-crop">Cắt xén trang</h3>
+<p>Nhấn <b>Crop</b> trên đầu trang rồi kéo qua phần của trang cần hiển thị. <b>Fit to Content</b> bỏ đi các mép trống. Chọn <b>This Page</b>, hoặc <b>All Pages</b> để cắt bớt chừng đó ở mỗi trang, rồi nhấn <kbd>Enter</kbd> hoặc <b>Apply Crop</b>. Để cắt xén một vài trang, hãy chọn chúng trong <b>Thumbnails</b>, nhấp chuột phải và chọn <b>Crop Pages&hellip;</b></p>
+<p>Cắt xén chỉ ẩn phần nằm ngoài khung chứ không xóa: <b>Remove Crop</b> trong menu <b>Page</b> hiện lại phần đó, và bất kỳ ai có tệp cũng làm được, kể cả với một bản sao sạch.</p>
+
+<h3 id="pdf-edits">Một lần chỉnh sửa để lại gì trong tệp</h3>
 <p>Mỗi lần sửa được thêm vào cuối PDF, nên nhanh và chương trình khác hiển thị cùng các trang. Do đó tệp vẫn chứa những gì bạn đã xóa. Để gửi PDF mà không kèm chúng, chọn <b>Page &gt; Save Clean Copy&hellip;</b>, ghi một tệp mới chỉ có những gì các trang đang hiển thị.</p>
 
 <h2 id="protection">Bảo vệ khỏi tệp độc hại</h2>

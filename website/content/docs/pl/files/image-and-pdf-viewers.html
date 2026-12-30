@@ -1,7 +1,7 @@
 <!--
 title: Przeglądarki obrazów i PDF
 seo: Przeglądanie obrazów i plików PDF w NotepadEX
-description: NotepadEX pokazuje obrazy i PDF w karcie zamiast jako bajty: powiększanie, dopasowanie, kopiowanie tekstu lub otwieranie jako tekst jak Notepad++.
+description: NotepadEX pokazuje obrazy i pliki PDF w karcie, nie jako bajty: powiększanie, przycinanie, kopiowanie z nich tekstu lub otwieranie jako tekst jak w Notepad++.
 -->
 <p>Otwórz obraz lub plik PDF w Notepad++, a zobaczysz ekran pełen znaków binarnych. NotepadEX pokazuje go tak, jak ma wyglądać, podobnie jak Zed, a jednocześnie pozwala otworzyć bajty jako tekst, gdy właśnie tego potrzebujesz.</p>
 
@@ -12,9 +12,20 @@ description: NotepadEX pokazuje obrazy i PDF w karcie zamiast jako bajty: powię
 <li>Powiększaj klawiszem <kbd>Ctrl</kbd> z kółkiem myszy, <kbd>Ctrl+Plus</kbd> i <kbd>Ctrl+Minus</kbd> lub przyciskami. <b>Fit</b> dopasowuje obraz do karty, a <b>100%</b> pokazuje go w rzeczywistym rozmiarze.</li>
 <li>Przeciągnij obraz, aby go przesunąć, gdy jest większy niż karta.</li>
 <li><kbd>Ctrl+C</kbd> lub <b>Edycja &gt; Kopiuj</b> kopiuje cały obraz jako grafikę, w jego rozmiarze, do wklejenia w innym programie.</li>
+<li><b>Crop</b> nakłada na obraz ramkę, zobacz <a href="#crop-images">Przycinanie obrazu</a>.</li>
 <li><b>Open as Text</b> lub <b>Widok &gt; Show Image as Text</b> pokazuje bajty pliku w edytorze.</li>
 <li><b>Copy Text</b> czyta tekst z obrazu i kopiuje go do schowka. Kliknij prawym przyciskiem, aby wybrać <b>Open Text from Picture in New Tab</b>.</li>
 </ul>
+<h3 id="crop-images">Przycinanie obrazu</h3>
+<ol>
+<li>Naciśnij <b>Crop</b> w nagłówku i przeciągnij po części, którą chcesz zachować. Przeciągnij ramkę, aby ją przesunąć, albo jej boki i rogi, aby zmienić rozmiar. Strzałki przesuwają ją o piksel, z <kbd>Shift</kbd> o dziesięć.</li>
+<li><b>Shape</b> utrzymuje proporcje ramki, na przykład 1:1 lub 16:9. Dwie liczby to jej szerokość i wysokość w pikselach: przeciągnij je lub kliknij jedną, aby ją wpisać. <b>Fit to Content</b> pomija brzegi w jednym kolorze.</li>
+<li>Naciśnij <kbd>Enter</kbd> lub <b>Apply Crop</b>. <kbd>Esc</kbd> zostawia obraz bez zmian.</li>
+</ol>
+<p><kbd>Ctrl+Z</kbd> to cofa, a plik zmienia się dopiero po zapisaniu go przez <kbd>Ctrl+S</kbd>. Obraz zachowuje format, profil kolorów oraz datę i miejsce ze zdjęcia. Animowane GIF-y zachowują wszystkie klatki. Gdy ramka jest otwarta, <kbd>Ctrl+C</kbd> kopiuje tylko to, co jest w niej.</p>
+<p>Obrazy JPEG są kompresowane ponownie, w wysokiej jakości. Obrazy WebP są zapisywane bezstratnie, więc plik może być większy. Nie można przycinać animowanych obrazów PNG i WebP, plików TIFF z kilkoma stronami, kursorów ani ikon w kilku rozmiarach.</p>
+
+<h3 id="text-in-pictures">Tekst na obrazach</h3>
 <p>Zdjęcia tekstu też zamieniają się w tekst w dokumentach. Wklej zrzut ekranu przez <kbd>Ctrl+V</kbd> do dokumentu, a jego tekst zostanie wklejony przy kursorze, lub użyj <b>Edycja &gt; Paste Text from Picture (OCR)</b>. Tekst jest odczytywany na twoim komputerze przez wbudowany silnik OCR czytający alfabet łaciński. Jego modele (12 MB) są pobierane przy pierwszym użyciu.</p>
 <div class="os">
 <div data-os="windows,mac,linux" data-label="Komputer"><p>Wszystkie powyższe formaty otwierają się w przeglądarce plików, a tekst z obrazów można kopiować.</p></div><!-- /panel -->
@@ -54,8 +65,13 @@ description: NotepadEX pokazuje obrazy i PDF w karcie zamiast jako bajty: powię
 <li><b>Tekst</b>: kliknij linię i wpisz nad nią nową treść. <kbd>Enter</kbd> zachowuje zmianę, a <kbd>Esc</kbd> ją porzuca. Przeciągnij linię lub użyj klawiszy strzałek, aby ją przenieść (z <kbd>Shift</kbd> większymi krokami). Pasek ma jej rozmiar i kolor, a <kbd>Del</kbd> ją usuwa. Każda linia jest niezależna: linie poniżej się nie przesuwają.</li>
 <li><b>Pictures</b>: przeciągnij obraz, aby go przenieść, lub jego rogi, aby zmienić rozmiar. <b>Picture&hellip;</b> umieszcza na stronie twój własny.</li>
 <li><b>Pola tekstowe i rysunki</b>: <b>Text Box</b>, <b>Pen</b>, linie, strzałki, prostokąty i elipsy, z kolorem, wypełnieniem, grubością linii i przezroczystością. Przytrzymaj <kbd>Shift</kbd>, aby narysować poziomą linię, kwadrat lub koło.</li>
-<li><b>Pages</b>: menu <b>Page</b> obraca, powiela, usuwa i wyodrębnia strony oraz wstawia puste lub z innego PDF. W panelu <b>Thumbnails</b> zaznacz kilka stron z <kbd>Ctrl</kbd> lub <kbd>Shift</kbd>, przeciągnij je w nowej kolejności lub kliknij prawym przyciskiem.</li>
+<li><b>Pages</b>: menu <b>Page</b> obraca, przycina, powiela, usuwa i wyodrębnia strony oraz wstawia puste lub strony z innego PDF. W <b>Thumbnails</b> zaznacz kilka stron z <kbd>Ctrl</kbd> lub <kbd>Shift</kbd>, przeciągnij je w nową kolejność albo kliknij je prawym przyciskiem.</li>
 </ul>
+<h3 id="pdf-crop">Przycinanie stron</h3>
+<p>Naciśnij <b>Crop</b> w nagłówku i przeciągnij po części strony, która ma być widoczna. <b>Fit to Content</b> pomija puste brzegi. Wybierz <b>This Page</b> albo <b>All Pages</b>, aby z każdej odciąć tyle samo, i naciśnij <kbd>Enter</kbd> lub <b>Apply Crop</b>. Aby przyciąć tylko niektóre strony, zaznacz je w <b>Thumbnails</b>, kliknij prawym przyciskiem i wybierz <b>Crop Pages&hellip;</b></p>
+<p>Przycięcie ukrywa to, co jest poza ramką, ale tego nie usuwa: <b>Remove Crop</b> w menu <b>Page</b> pokazuje to ponownie, i może to zrobić każdy, kto ma plik, także czystą kopię.</p>
+
+<h3 id="pdf-edits">Co edycja zostawia w pliku</h3>
 <p>Edycja jest dopisywana na końcu PDF, więc jest szybka, a inne programy pokazują te same strony. Plik nadal zawiera więc to, co usunięto. Aby przekazać PDF bez tego, wybierz <b>Page &gt; Save Clean Copy&hellip;</b>, co zapisuje nowy plik tylko z tym, co strony pokazują teraz.</p>
 
 <h2 id="protection">Ochrona przed szkodliwymi plikami</h2>

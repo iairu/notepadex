@@ -107,14 +107,24 @@ description: Fönstret Inställningar i NotepadEX: alla sidor från Notepad++ pl
 <h2 id="animations">Stänga av animationer</h2>
 <p><b>Disable all animations</b> på sidan <b>Övrigt</b> är förbockat som standard. Medan det är det rör sig ingenting i NotepadEX av sig självt: hjulet rullar direkt, menyer och dialogrutor visas och döljs utan toning, markören blinkar inte (oavsett dess <b>Blinkhastighet</b>) och väntan visas som tre stilla punkter i stället för en snurrande ring.</p>
 <p>I Windows stängs även systemets effekter av när NotepadEX fönster och dialogrutorna för att öppna och spara öppnas, stängs, minimeras och maximeras. I macOS och Linux hör de till systemets inställningar.</p>
+<p>Även när det är avmarkerat står NotepadEX stilla när systemet ber om mindre rörelse. Avmarkera <b>Follow the system's reduced motion setting</b> nedanför för att ändå få animationer. Se <a href="/docs/customize/accessibility/#system">vad NotepadEX tar över från ditt system</a>, där även textstorleken finns.</p>
 
 <h2 id="menu-bar">Menyraden och tangentbordet</h2>
 <p>Dessa finns på sidan <b>Allmänt</b>:</p>
 <ul>
 <li><b>Auto-hide</b>: menyraden visas medan muspekaren vilar på NotepadEX:s namnlist, eller vid fönstrets överkant när systemet ritar namnlisten, och döljs igen när pekaren lämnar den. Den lägger sig över verktygsfältet, så texten flyttar inte. <kbd>Alt</kbd> eller <kbd>F10</kbd> visar den också.</li>
 <li><b>Dölj</b>: menyraden visas bara efter <kbd>Alt</kbd> eller <kbd>F10</kbd>.</li>
-<li><b>Focus on Alt press</b>: tryck och släpp <kbd>Alt</kbd> för att flytta tangentbordet till menyraden. <kbd>←</kbd> och <kbd>→</kbd> går från meny till meny, <kbd>↓</kbd>, <kbd>Enter</kbd> eller en understruken bokstav öppnar en, och <kbd>Esc</kbd> eller <kbd>Alt</kbd> går tillbaka till texten.</li>
+<li><b>Focus on Alt press</b>: tryck ned och släpp <kbd>Alt</kbd> för att flytta tangentbordet till menyraden. <kbd>←</kbd> och <kbd>→</kbd> går från meny till meny, <kbd>↓</kbd>, <kbd>Enter</kbd> eller en understruken bokstav öppnar en, och <kbd>Esc</kbd> eller <kbd>Alt</kbd> går tillbaka dit där du var.</li>
 <li><b>Return to the editor when nothing is focused</b>, förbockat som standard: efter ett klick på statusfältet eller en knapp hamnar det du skriver ändå i dokumentet.</li>
+</ul>
+<h3 id="menu-keys">Menyer med tangentbordet</h3>
+<p>Dessa fungerar oavsett vad som är ikryssat ovan:</p>
+<ul>
+<li><kbd>F10</kbd> flyttar tangentbordet till menyraden, och <kbd>Alt</kbd> med en menys bokstav öppnar den menyn, till exempel <kbd data-fixed="">Alt+F</kbd> för Arkiv. Ett kortkommando med samma tangenter går före. I terminalen hör båda till skalet, och på macOS skriver <kbd>Option</kbd> med en bokstav ett tecken.</li>
+<li>I en öppen meny väljer den understrukna bokstaven sitt alternativ eller öppnar dess undermeny. Även alternativ som NotepadEX lägger till, senaste filer och insticksprogram har bokstäver, så länge det finns några kvar. Om två alternativ delar en bokstav går varje tryck till nästa, och <kbd>Enter</kbd> väljer det.</li>
+<li><kbd>Shift</kbd> och en bokstav går till nästa alternativ vars namn börjar med den.</li>
+<li><kbd>↑</kbd> och <kbd>↓</kbd> går genom alternativen, <kbd>Home</kbd> och <kbd>End</kbd> till det första och det sista. <kbd>→</kbd> öppnar en undermeny, och <kbd>←</kbd> eller <kbd>Esc</kbd> lämnar den.</li>
+<li>Allt detta fungerar även i en meny som du har öppnat med musen.</li>
 </ul>
 
 <h2 id="scrolling">Rullning</h2>
@@ -122,7 +132,7 @@ description: Fönstret Inställningar i NotepadEX: alla sidor från Notepad++ pl
 <p>Redigeraren rullar alltid hela rader, så ingen rad skärs av överst. Hur långt ett hack på mushjulet går bestämmer du: ange <b>Rows per wheel notch</b> och <b>Columns per notch sideways</b> (med <kbd>Shift</kbd>, eller ett hjul som lutar) under <b>Scrolling</b> på sidan <b>Övrigt</b>. Med <b>0</b> tar NotepadEX det som är inställt i Windows, och 3 i andra system. Ett större tal gör även att en styrplatta rullar snabbare.</p>
 <p>För att rulla fem gånger så långt håller du ner Windows-tangenten (<kbd>Super</kbd> i Linux), eller <kbd>Control</kbd> i macOS, och vrider på hjulet. Med <kbd>Shift</kbd> också går det i sidled. Detta fungerar i texten och i listor och paneler. Vissa Linux-skrivbord behåller <kbd>Super</kbd> och hjulet för sig själva: GNOME växlar arbetsyta med det. <kbd>Ctrl</kbd> och hjulet, eller <kbd>Cmd</kbd> och hjulet i macOS, ändrar textens storlek.</p>
 <p><b>Disable smooth-scrolling</b> på samma sida är förbockat som standard, liksom <b>Disable all animations</b>. Det får hjulet att rulla direkt i stället för att glida, även när övriga animationer är på. Avmarkera båda för mjuk rullning.</p>
-<p>Med någon av dem hoppar <kbd>Page Up</kbd>, <kbd>Page Down</kbd> och andra tangenter som flyttar långt dit direkt. Det gör de även när du stänger av <b>Animation effects</b> i Windows-inställningarna, under <b>Accessibility &gt; Visual effects</b>.</p>
+<p>Med någon av dem hoppar <kbd>Page Up</kbd>, <kbd>Page Down</kbd> och andra tangenter som flyttar långt dit direkt. Det gör de också när systemet ber om mindre rörelse.</p>
 
 <h2 id="foreign-code">Kod från andra program</h2>
 <p>I Windows laddar vissa program in ett eget bibliotek i alla fönster du öppnar. NotepadEX nekar dem. Om ett program som arbetar inuti andra fönster, till exempel en fönsterhanterare, en makroinspelare eller en ordbok, inte gör något i NotepadEX avmarkerar du <b>Block code of other programs</b> på sidan <b>Övrigt</b> och startar om NotepadEX. <b>? &gt; Felsökningsinformation</b> visar läget efter <b>Foreign Code</b>.</p>

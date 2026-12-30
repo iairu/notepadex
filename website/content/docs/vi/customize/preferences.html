@@ -107,14 +107,24 @@ description: Cửa sổ Sở thích của NotepadEX: mọi trang của Notepad++
 <h2 id="animations">Tắt hiệu ứng động</h2>
 <p><b>Disable all animations</b> trên trang <b>KHÁC</b> được đánh dấu mặc định. Khi đó, không gì trong NotepadEX tự chuyển động: con lăn cuộn ngay, menu và hộp thoại hiện ẩn không mờ dần, con trỏ không nhấp nháy (bất kể <b>Tốc độ nhấp nháy</b>), và khi chờ hiện ba chấm đứng yên thay vì vòng xoay.</p>
 <p>Trên Windows, tùy chọn này cũng tắt hiệu ứng của hệ thống khi cửa sổ NotepadEX và các hộp thoại mở và lưu tệp được mở, đóng, thu nhỏ và phóng to. Trên macOS và Linux, các hiệu ứng đó thuộc về cài đặt của hệ thống.</p>
+<p>Ngay cả khi không đánh dấu, NotepadEX vẫn đứng yên khi hệ thống yêu cầu ít chuyển động hơn. Hãy bỏ đánh dấu <b>Follow the system's reduced motion setting</b> bên dưới nếu vẫn muốn có hiệu ứng động. Xem <a href="/docs/customize/accessibility/#system">NotepadEX áp dụng những gì từ hệ thống của bạn</a>, trong đó cũng có cỡ chữ.</p>
 
 <h2 id="menu-bar">Thanh menu và bàn phím</h2>
 <p>Những mục này nằm trên trang <b>Tổng quát</b>:</p>
 <ul>
 <li><b>Auto-hide</b>: thanh menu hiện khi con trỏ chuột dừng trên thanh tiêu đề của NotepadEX, hoặc ở mép trên cửa sổ khi hệ thống vẽ thanh tiêu đề, và ẩn lại khi con trỏ rời đi. Nó nằm đè lên thanh công cụ, nên văn bản không dịch chuyển. <kbd>Alt</kbd> hoặc <kbd>F10</kbd> cũng hiện nó.</li>
 <li><b>Ẩn</b>: thanh menu chỉ hiện sau <kbd>Alt</kbd> hoặc <kbd>F10</kbd>.</li>
-<li><b>Focus on Alt press</b>: nhấn rồi thả <kbd>Alt</kbd> để chuyển bàn phím đến thanh menu. <kbd>←</kbd> và <kbd>→</kbd> đi giữa các menu, <kbd>↓</kbd>, <kbd>Enter</kbd> hoặc chữ cái gạch chân mở một menu, còn <kbd>Esc</kbd> hoặc <kbd>Alt</kbd> quay lại văn bản.</li>
+<li><b>Focus on Alt press</b>: nhấn rồi thả <kbd>Alt</kbd> để đưa bàn phím lên thanh menu. <kbd>←</kbd> và <kbd>→</kbd> đi từ menu này sang menu khác, <kbd>↓</kbd>, <kbd>Enter</kbd> hoặc một chữ cái gạch chân mở menu, còn <kbd>Esc</kbd> hoặc <kbd>Alt</kbd> quay về chỗ trước đó.</li>
 <li><b>Return to the editor when nothing is focused</b>, được đánh dấu mặc định: sau khi nhấp vào thanh trạng thái hay một nút, những gì bạn gõ vẫn vào tài liệu.</li>
+</ul>
+<h3 id="menu-keys">Dùng menu bằng bàn phím</h3>
+<p>Những cách sau hoạt động dù bạn đánh dấu gì ở trên:</p>
+<ul>
+<li><kbd>F10</kbd> đưa bàn phím lên thanh menu, và <kbd>Alt</kbd> cùng chữ cái của một menu sẽ mở menu đó, chẳng hạn <kbd data-fixed="">Alt+F</kbd> cho File. Phím tắt dùng cùng tổ hợp phím được ưu tiên. Trong terminal, cả hai thuộc về shell, và trên macOS, <kbd>Option</kbd> cùng một chữ cái sẽ gõ ra một ký tự.</li>
+<li>Trong menu đang mở, chữ cái gạch chân chọn mục tương ứng hoặc mở menu con của mục đó. Các mục do NotepadEX thêm vào, tệp gần đây và plugin cũng có chữ cái, chừng nào còn chữ chưa dùng. Khi hai mục dùng chung một chữ cái, mỗi lần nhấn sẽ chuyển sang mục tiếp theo, và <kbd>Enter</kbd> chọn mục đó.</li>
+<li><kbd>Shift</kbd> cùng một chữ cái chuyển đến mục tiếp theo có tên bắt đầu bằng chữ đó.</li>
+<li><kbd>↑</kbd> và <kbd>↓</kbd> đi qua các mục, <kbd>Home</kbd> và <kbd>End</kbd> đến mục đầu và mục cuối. <kbd>→</kbd> mở menu con, còn <kbd>←</kbd> hoặc <kbd>Esc</kbd> thoát khỏi nó.</li>
+<li>Tất cả những cách này cũng hoạt động trong menu bạn mở bằng chuột.</li>
 </ul>
 
 <h2 id="scrolling">Cuộn</h2>
@@ -122,7 +132,7 @@ description: Cửa sổ Sở thích của NotepadEX: mọi trang của Notepad++
 <p>Trình soạn thảo luôn cuộn theo cả hàng, nên không hàng nào bị cắt ở trên. Một nấc con lăn đi bao xa tùy bạn: nhập <b>Rows per wheel notch</b> và <b>Columns per notch sideways</b> (với <kbd>Shift</kbd>, hoặc con lăn nghiêng) trong mục <b>Scrolling</b> trên trang <b>KHÁC</b>. Với <b>0</b>, NotepadEX lấy thiết đặt của Windows, và 3 trên các hệ khác. Số lớn hơn cũng làm touchpad cuộn nhanh hơn.</p>
 <p>Để cuộn xa gấp năm lần, giữ phím Windows (<kbd>Super</kbd> trên Linux), hoặc <kbd>Control</kbd> trên macOS, rồi lăn con lăn. Kèm <kbd>Shift</kbd> thì cuộn ngang. Điều này áp dụng cho văn bản, danh sách và bảng. Một số desktop Linux giữ <kbd>Super</kbd> và con lăn cho riêng chúng: GNOME dùng để chuyển workspace. <kbd>Ctrl</kbd> và con lăn, hoặc <kbd>Cmd</kbd> và con lăn trên macOS, đổi cỡ chữ.</p>
 <p><b>Disable smooth-scrolling</b> trên cùng trang được đánh dấu mặc định, giống <b>Disable all animations</b>. Nó làm con lăn cuộn ngay thay vì trượt, kể cả khi các hiệu ứng khác đang bật. Bỏ đánh dấu cả hai để cuộn mượt.</p>
-<p>Với một trong hai, <kbd>Page Up</kbd>, <kbd>Page Down</kbd> và các phím di chuyển xa nhảy đến ngay. Điều này cũng xảy ra khi bạn tắt <b>Animation effects</b> trong thiết đặt Windows, ở <b>Accessibility &gt; Visual effects</b>.</p>
+<p>Với một trong hai, <kbd>Page Up</kbd>, <kbd>Page Down</kbd> và các phím di chuyển xa khác nhảy ngay đến đó. Chúng cũng làm vậy khi hệ thống yêu cầu ít chuyển động hơn.</p>
 
 <h2 id="foreign-code">Mã của chương trình khác</h2>
 <p>Trên Windows, một số chương trình nạp thư viện riêng vào mọi cửa sổ bạn mở. NotepadEX từ chối chúng. Nếu một chương trình làm việc bên trong cửa sổ khác, như trình quản lý cửa sổ, trình ghi macro hay từ điển, không làm gì trong NotepadEX, hãy bỏ đánh dấu <b>Block code of other programs</b> trên trang <b>KHÁC</b> rồi khởi động lại NotepadEX. <b>? &gt; Thông tin gỡ lỗi</b> cho thấy trạng thái sau <b>Foreign Code</b>.</p>

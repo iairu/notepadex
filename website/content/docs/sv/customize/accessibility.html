@@ -26,7 +26,8 @@ description: NotepadEX fungerar med skärmläsare (Skärmläsaren, NVDA, JAWS, V
 <h2 id="keyboard">Tangentbord</h2>
 <ul>
 <li>Varje menykommando, varje inställning i Inställningar och varje öppet dokument kan nås från <a href="/docs/customize/title-bar-and-palette/">kommandopaletten</a> (<kbd>Ctrl+Shift+P</kbd>).</li>
-<li><kbd>Alt</kbd> eller <kbd>F10</kbd> öppnar menyraden, och de understrukna bokstäverna fungerar som i Notepad++.</li>
+<li><kbd>F10</kbd>, eller <kbd>Alt</kbd> med bokstaven för en meny, flyttar tangentbordet till menyraden. Alla menyer fungerar med piltangenterna och de understrukna bokstäverna; se <a href="/docs/customize/preferences/#menu-bar">Menyraden och tangentbordet</a>.</li>
+<li><kbd>F6</kbd> går från texten till panelerna en efter en, och en orange linje visar vilken som har tangentbordet. Paneler kan dockas, ändras i storlek och stängas utan mus; se <a href="/docs/files/windows-and-tabs/#panels-by-keyboard">Paneler med tangentbordet</a>.</li>
 <li>Alla kortkommandon kan ändras i <a href="/docs/customize/keyboard-shortcuts/">Kortkommandon</a>.</li>
 </ul>
 
@@ -34,8 +35,22 @@ description: NotepadEX fungerar med skärmläsare (Skärmläsaren, NVDA, JAWS, V
 <ul>
 <li>Zooma texten med <kbd>Ctrl</kbd> och mushjulet, eller med <b>Visa &gt; Zooma</b>; <b>Återställ zoom</b> går tillbaka.</li>
 <li>Gör menyer, flikar, paneler och dialogrutor större med <b>Visa &gt; Interface Zoom</b> (<kbd>Ctrl+Alt+PageUp</kbd>), upp till 300 %.</li>
+<li>NotepadEX följer systemets textstorlek och inställningen för minskad rörelse, se <a href="#system">nedan</a>.</li>
 <li>Välj ett större teckensnitt i <b>Inställningar &gt; Stilkonfigurering</b> (Global Styles, Global override), och ett större teckensnitt för dialogrutor på sidan <b>Allmänt</b> i Inställningar.</li>
 <li>Gör markören bredare och ändra hur snabbt den blinkar i <b>Inställningar &gt; Redigering 1</b>, och framhäv den aktuella raden med en bakgrund eller en ram.</li>
 <li>Välj ljust eller mörkt läge, eller egna färger med hög kontrast, i <a href="/docs/customize/dark-mode-and-styles/">Mörkt läge</a>.</li>
 </ul>
+
+<h2 id="system">Vad ditt system är inställt på</h2>
+<p>NotepadEX tar över två inställningar från ditt system, även när du ändrar dem medan det körs. Vill du ställa in dem för enbart NotepadEX, avmarkera dem på sidan <b>Övrigt</b> i Inställningar.</p>
+<ul>
+<li><b>Follow the system's text size</b>: menyer, paneler, dialogrutor och texten i dina dokument blir så mycket större som systemet anger. <b>Visa &gt; Zooma</b> och <b>Visa &gt; Interface Zoom</b> räknas utöver det. Hade du zoomat in innan NotepadEX följde systemet är detta avmarkerat, så att inget blir större två gånger.</li>
+<li><b>Follow the system's reduced motion setting</b>: när systemet ber om mindre rörelse rör sig inget i NotepadEX av sig självt, även om <a href="/docs/customize/preferences/#animations">Disable all animations</a> är avmarkerat. Power Mode Effects och Pixel Cats rör sig fortfarande om du slår på dem.</li>
+</ul>
+<div class="os">
+<div data-os="windows" data-label="Windows"><p>Textstorleken finns under <b>Inställningar &gt; Accessibility &gt; Text size</b>, och rörelse är <b>Animation effects</b> under <b>Accessibility &gt; Visual effects</b>.</p></div><!-- /panel -->
+<div data-os="mac" data-label="macOS"><p>Rörelse är <b>Reduce motion</b> i inställningarna för Hjälpmedel. macOS berättar inte sin textstorlek för andra program, så använd <b>Visa &gt; Interface Zoom</b> och <b>Visa &gt; Zooma</b> i stället.</p></div><!-- /panel -->
+<div data-os="linux" data-label="Linux"><p>Rörelseinställningen följs på GNOME, på KDE Plasma och på andra skrivbordsmiljöer vars inställningsportal har den. Textstorleken är GNOME:s textskalning (<b>Large Text</b>).</p></div><!-- /panel -->
+<div data-os="web" data-label="Webbapp"><p>Rörelse är det som webbläsaren skickar vidare från systemet. Textstorleken är teckenstorleken i webbläsarens inställningar, och på iPhone och iPad systemets textstorlek.</p></div><!-- /panel -->
+</div><!-- /os -->
 <p>Är det något du inte kan nå eller höra? <a href="{{newissue}}">Öppna ett ärende</a>: tillgänglighetsproblem är buggar.</p>

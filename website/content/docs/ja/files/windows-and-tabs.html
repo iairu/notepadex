@@ -51,3 +51,17 @@ description: NotepadEX のタブをウィンドウの外にドラッグして新
 <p>固定を外したパネルは、移動やサイズ変更ができる独立したウィンドウとしてエディターの上にフロートします。▾ メニューから、または辺にドラッグして、再びドッキングできます。</p>
 <figure><img src="/docs-img/panels-floating.webp" alt="エディターの上にフロートしている Git パネルとターミナル"><figcaption>フロートするパネル。</figcaption></figure>
 <p>同じ辺にドッキングしたパネルはその辺を共有し、下部にパネルごとのタブが表示されます。各パネルの位置は記憶され、次回の起動時にも使われます。</p>
+<h3 id="panels-by-keyboard">キーボードでのパネル操作</h3>
+<p>キーボードがあるパネルは、アクティブなタブと同じように、見出しの上にオレンジ色の線が表示されます。その間、タブの線は薄くなります。</p>
+<table>
+<thead><tr><th>キー</th><th>働き</th></tr></thead>
+<tbody>
+<tr><td><kbd>F6</kbd>, <kbd>Shift+F6</kbd></td><td>次または前のパネル、テキストへ移動</td></tr>
+<tr><td><kbd>Ctrl+Shift+F6</kbd></td><td>同じ側に並ぶパネルの次のタブへ移動</td></tr>
+<tr><td><kbd>Tab</kbd>、矢印キー</td><td>パネルのボタン、入力欄、行を移動</td></tr>
+<tr><td><kbd>Esc</kbd></td><td>テキストに戻る</td></tr>
+<tr><td><kbd>Ctrl+F6</kbd></td><td>パネルの移動またはサイズ変更</td></tr>
+</tbody>
+</table>
+<p><kbd>Ctrl+F6</kbd> の後、矢印キーでパネルをその側にドッキングし、<kbd>Shift</kbd> と矢印キーでサイズを変更し、<kbd data-fixed="">Space</kbd> でフロート表示にし、<kbd>Ctrl</kbd> と矢印キーでフロート中のパネルを移動し、<kbd>Tab</kbd> で同じ側のほかのパネルと並べます。<kbd>Enter</kbd> で新しい位置を確定し、<kbd>Esc</kbd> ですべて元に戻します。操作中はキーが画面に表示されます。</p>
+<p>同じ操作は <b>表示 &gt; Panels</b> とコマンドパレットにもあり、それぞれに<a href="/docs/customize/keyboard-shortcuts/">ショートカット管理</a>でキーを割り当てられます。</p>

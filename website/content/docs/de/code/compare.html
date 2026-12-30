@@ -24,13 +24,23 @@ description: Dateien und ganze Ordner in NotepadEX nebeneinander vergleichen, Ä
 <h2>Den Vergleich lesen und nutzen</h2>
 <ul>
 <li>Der andere Text steht links, Ihr Dokument rechts; <b>Swap Sides</b> tauscht die Seiten.</li>
-<li>Entfernte Zeilen sind rot, hinzugefügte grün, geänderte Zeilen stehen auf beiden Seiten mit hervorgehobenen geänderten Wörtern, und schraffierte Lücken zeigen, wo eine Seite keine Zeile hat.</li>
+<li>Entfernte Zeilen sind rot, hinzugefügte grün, geänderte stehen auf beiden Seiten mit hervorgehobenen geänderten Wörtern, und wo eine Seite keine Zeile hat, bleibt eine Lücke.</li>
 <li>Ein Block, der nur verschoben wurde, ist auf beiden Seiten violett statt rot und grün, mit einer Beschriftung wie <b>Moved to line 27</b>. Ein Klick darauf führt zur anderen Stelle.</li>
 <li><b>Next Change</b> (<kbd>Alt+Down</kbd>) und <b>Previous Change</b> (<kbd>Alt+Up</kbd>) springen von Änderung zu Änderung; das Lineal rechts zeigt alle auf einen Blick.</li>
 <li>Klicken Sie auf einen Pfeil zwischen den Spalten, um eine Änderung auf die Seite zu kopieren, auf die er zeigt. Ist die andere Seite eine Datei, öffnet sie sich mit der Änderung in einem Tab, zum Speichern oder Rückgängigmachen.</li>
 <li><b>Ignore Whitespace</b> und <b>Ignore Case</b> legen fest, was als Änderung zählt.</li>
 <li>Drücken Sie <kbd>Esc</kbd> oder wählen Sie <b>Close Compare</b>, um den Vergleich zu beenden.</li>
 </ul>
+
+<h2>Klassisch oder modern</h2>
+<p>Am Ende von <b>Ansicht &gt; Compare</b> und mit den Schaltflächen oben rechts in einem Vergleich wählen Sie, wie er aussieht. NotepadEX merkt sich das.</p>
+<ul>
+<li><b>Modern Look</b> hat sanftere Farben, einen Balken entlang der geänderten Zeilen und verbindet die Änderungen zwischen den Spalten. Geänderte Wörter werden nur dort hervorgehoben, wo der größte Teil der Zeile gleich geblieben ist.</li>
+<li><b>Classic Look</b> hat kräftigere Farben, schraffierte Lücken und hebt jedes geänderte Wort hervor.</li>
+<li><b>Unified View</b> (Modern Look) zeigt eine einzige Spalte: Die entfallenen Zeilen stehen über den neu hinzugekommenen, mit − und + am Rand. <b>Revert</b> macht eine Änderung rückgängig. Zum Bearbeiten oder Kopieren des anderen Textes wechseln Sie wieder zu zwei Spalten.</li>
+<li><b>Hide Unchanged Lines</b> (Modern Look) zeigt nur noch die Änderungen und je drei Zeilen darum herum. Klicken Sie auf einen Streifen wie <b>40 unchanged lines</b>, um sie anzuzeigen.</li>
+</ul>
+<p>Wenn Sie das Plugin ComparePlus verwenden, gelten <b>Modern Look</b> und <b>Classic Look</b> auch für dessen Farben und Randsymbole.</p>
 
 <h2>Im Vergleich bearbeiten</h2>
 <p>Beide Seiten sind Editoren: Klicken Sie in eine und tippen Sie, und die Unterschiede folgen mit. Markieren, die Zwischenablage, Rückgängig und Wiederholen funktionieren wie außerhalb des Vergleichs, und mit den Befehlen des Menüs Bearbeiten sowie <b>Speichern</b> gelten sie für die Seite, auf der Sie sind. Ein Stern hinter einem Namen bedeutet, dass diese Seite ungespeicherte Änderungen hat.</p>

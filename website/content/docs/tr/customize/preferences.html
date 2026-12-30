@@ -107,14 +107,24 @@ description: NotepadEX'in Tercihler penceresi: tüm Notepad++ sayfaları ile Tit
 <h2 id="animations">Animasyonları kapatma</h2>
 <p><b>Çeşitli</b> sayfasındaki <b>Disable all animations</b> varsayılan olarak işaretlidir. İşaretliyken NotepadEX'te hiçbir şey kendiliğinden hareket etmez: tekerlek hemen kaydırır, menüler ve iletişim kutuları solmadan açılıp kapanır, imleç yanıp sönmez (<b>Yenilenme hızı</b> ne olursa olsun) ve bekleme, dönen halka yerine üç hareketsiz nokta gösterir.</p>
 <p>Windows'ta bu seçenek, NotepadEX pencereleri ile açma ve kaydetme iletişim kutuları açılırken, kapanırken, simge durumuna küçültülürken ve ekranı kaplarken görülen sistem efektlerini de kapatır. macOS ve Linux'ta bunlar sistemin ayarlarına bağlıdır.</p>
+<p>İşaretsiz olsa bile sisteminiz daha az hareket istediğinde NotepadEX hareketsiz kalır. Yine de animasyon olsun istiyorsanız altındaki <b>Follow the system's reduced motion setting</b> işaretini kaldırın. Bkz. <a href="/docs/customize/accessibility/#system">NotepadEX sisteminizden neleri devralır</a>; metin boyutu da orada anlatılır.</p>
 
 <h2 id="menu-bar">Menü çubuğu ve klavye</h2>
 <p>Bunlar <b>Genel</b> sayfasındadır:</p>
 <ul>
 <li><b>Auto-hide</b>: menü çubuğu, fare işaretçisi NotepadEX'in başlık çubuğunda (başlık çubuğunu sistem çiziyorsa pencerenin üst kenarında) dururken görünür ve işaretçi ayrılınca yeniden gizlenir. Araç çubuğunun üstüne biner, böylece metin kaymaz. <kbd>Alt</kbd> ya da <kbd>F10</kbd> de onu gösterir.</li>
 <li><b>Gizle</b> menü çubuğu yalnızca <kbd>Alt</kbd> ya da <kbd>F10</kbd> sonrasında görünür.</li>
-<li><b>Focus on Alt press</b>: klavyeyi menü çubuğuna taşımak için <kbd>Alt</kbd> tuşuna basıp bırakın. <kbd>←</kbd> ve <kbd>→</kbd> menüden menüye geçer, <kbd>↓</kbd>, <kbd>Enter</kbd> ya da altı çizili bir harf birini açar, <kbd>Esc</kbd> ya da <kbd>Alt</kbd> metne döner.</li>
+<li><b>Focus on Alt press</b>: klavyeyi menü çubuğuna taşımak için <kbd>Alt</kbd> tuşuna basıp bırakın. <kbd>←</kbd> ve <kbd>→</kbd> menüden menüye geçer; <kbd>↓</kbd>, <kbd>Enter</kbd> ya da altı çizili bir harf birini açar; <kbd>Esc</kbd> ya da <kbd>Alt</kbd> ise bulunduğunuz yere geri döndürür.</li>
 <li><b>Return to the editor when nothing is focused</b> varsayılan olarak işaretlidir: durum çubuğuna ya da bir düğmeye tıkladıktan sonra yazdıklarınız yine belgeye gider.</li>
+</ul>
+<h3 id="menu-keys">Klavyeyle menüler</h3>
+<p>Bunlar yukarıda neyin işaretli olduğuna bakılmaksızın çalışır:</p>
+<ul>
+<li><kbd>F10</kbd> klavyeyi menü çubuğuna taşır; bir menünün harfiyle <kbd>Alt</kbd> o menüyü açar, örneğin File için <kbd data-fixed="">Alt+F</kbd>. Aynı tuşları kullanan bir kısayol önceliklidir. Terminalde ikisi de kabuğa aittir ve macOS'ta bir harfle <kbd>Option</kbd> bir karakter yazar.</li>
+<li>Açık bir menüde altı çizili harf o girdiyi seçer ya da alt menüsünü açar. NotepadEX'in eklediği girdilerin, son dosyaların ve eklentilerin de, boşta harf kaldığı sürece, harfleri vardır. İki girdi aynı harfi paylaşıyorsa her basış bir sonrakine geçer ve <kbd>Enter</kbd> onu seçer.</li>
+<li><kbd>Shift</kbd> ve bir harf, adı o harfle başlayan bir sonraki girdiye gider.</li>
+<li><kbd>↑</kbd> ve <kbd>↓</kbd> girdiler arasında gezinir; <kbd>Home</kbd> ve <kbd>End</kbd> ilk ve son girdiye gider. <kbd>→</kbd> bir alt menü açar; <kbd>←</kbd> ya da <kbd>Esc</kbd> ondan çıkar.</li>
+<li>Bunların hepsi fareyle açtığınız bir menüde de çalışır.</li>
 </ul>
 
 <h2 id="scrolling">Kaydırma</h2>
@@ -122,7 +132,7 @@ description: NotepadEX'in Tercihler penceresi: tüm Notepad++ sayfaları ile Tit
 <p>Düzenleyici her zaman tam satırlar kadar kayar; böylece üstte hiçbir satır kesilmez. Fare tekerleğinin bir kademesinin ne kadar gideceği size kalmıştır: <b>Çeşitli</b> sayfasındaki <b>Scrolling</b> altında <b>Rows per wheel notch</b> ve <b>Columns per notch sideways</b> (<kbd>Shift</kbd> ya da yana yatan tekerlekle) değerlerini girin. <b>0</b> ile NotepadEX Windows'ta ayarlanmış olanı, diğer sistemlerde 3'ü alır. Daha büyük sayı dokunmatik yüzeyi de daha hızlı kaydırır.</p>
 <p>Beş kat uzağa kaydırmak için Windows tuşunu (Linux'ta <kbd>Super</kbd>), macOS'ta <kbd>Control</kbd> tuşunu basılı tutup tekerleği çevirin. <kbd>Shift</kbd> da basılıysa yana gider. Bu metinde, listelerde ve panellerde çalışır. Bazı Linux masaüstleri <kbd>Super</kbd> ve tekerleği kendilerine ayırır: GNOME onunla çalışma alanı değiştirir. <kbd>Ctrl</kbd> ve tekerlek, macOS'ta <kbd>Cmd</kbd> ve tekerlek metnin boyutunu değiştirir.</p>
 <p>Aynı sayfadaki <b>Disable smooth-scrolling</b>, <b>Disable all animations</b> gibi varsayılan olarak işaretlidir. Diğer animasyonlar açıkken de tekerleğin süzülmeden hemen kaydırmasını sağlar. Yumuşak kaydırma için ikisinin de işaretini kaldırın.</p>
-<p>İkisinden biri açıkken <kbd>Page Up</kbd>, <kbd>Page Down</kbd> ve uzağa giden diğer tuşlar oraya hemen atlar. Windows ayarlarında <b>Accessibility &gt; Visual effects</b> altındaki <b>Animation effects</b> kapalıyken de öyle yapar.</p>
+<p>İkisinden biriyle <kbd>Page Up</kbd>, <kbd>Page Down</kbd> ve uzağa giden diğer tuşlar hemen oraya atlar. Sisteminiz daha az hareket istediğinde de böyle yaparlar.</p>
 
 <h2 id="foreign-code">Diğer programların kodu</h2>
 <p>Windows'ta bazı programlar açtığınız her pencereye kendi kitaplıklarını yükler. NotepadEX bunları reddeder. Pencere yöneticisi, makro kaydedici ya da sözlük gibi başka pencerelerin içinde çalışan bir program NotepadEX'te hiçbir şey yapmıyorsa <b>Çeşitli</b> sayfasındaki <b>Block code of other programs</b> işaretini kaldırıp NotepadEX'i yeniden başlatın. <b>? &gt; Derleme Bilgileri</b>, <b>Foreign Code</b> ardından durumu gösterir.</p>

@@ -15,18 +15,42 @@ description: NotepadEX 透過各系統的無障礙 API 支援螢幕閱讀器（�
 </div><!-- /os -->
 <p>按鈕、核取方塊、編輯欄位和選單都會自行描述。NotepadEX 也會描述它自己繪製的內容：編輯器的文字與游標、頁籤、視窗按鈕，以及對話方塊中的文字。這些描述只有在螢幕閱讀器要求時才會建立，所以沒有螢幕閱讀器執行時，完全不會造成負擔。</p>
 
+<h2 id="reading">閱讀文件</h2>
+<p>螢幕閱讀器可取得整份文件，而不只畫面上的部分：它會繼續讀完整個檔案，並用它自己的按鍵按字元、字詞、行或段落閱讀。</p>
+<ul>
+<li><kbd>Alt+Page Down</kbd> 前往下一個標題或函式，<kbd>Alt+Page Up</kbd> 前往上一個，並唸出其名稱和行號。只要文件有<a href="/docs/code/outline-and-breadcrumbs/">大綱</a>就適用，不論是否使用螢幕閱讀器。</li>
+<li>在網頁版中，標題和函式也是頁面的標題，可使用螢幕閱讀器自己的標題快速鍵。啟用某一行會將游標移到該處。</li>
+<li>對於很長的文件（200,000 行；網頁版 50,000 行），螢幕閱讀器取得游標附近的部分，並隨游標移動。</li>
+</ul>
+
 <h2 id="keyboard">鍵盤</h2>
 <ul>
 <li>每一個選單命令、每一項偏好設定和每一份開啟中的文件，都可以從<a href="/docs/customize/title-bar-and-palette/">命令選擇區</a>（<kbd>Ctrl+Shift+P</kbd>）找到。</li>
-<li><kbd>Alt</kbd> 或 <kbd>F10</kbd> 會開啟選單列，加底線的字母和 Notepad++ 一樣可以使用。</li>
+<li><kbd>F10</kbd>，或 <kbd>Alt</kbd> 加選單的字母，可將鍵盤焦點移到選單列。每個選單都能用方向鍵和加底線的字母操作；參見<a href="/docs/customize/preferences/#menu-bar">選單列與鍵盤</a>。</li>
+<li><kbd>F6</kbd> 從文字依序移到各面板，橘色線標示哪個面板擁有鍵盤焦點。不用滑鼠也能停駐、調整大小和關閉面板；參見<a href="/docs/files/windows-and-tabs/#panels-by-keyboard">用鍵盤操作面板</a>。</li>
 <li>任何快速鍵都可以在<a href="/docs/customize/keyboard-shortcuts/">快速鍵對映表</a>中變更。</li>
 </ul>
 
 <h2 id="seeing">看清楚文字</h2>
 <ul>
 <li>用 <kbd>Ctrl</kbd> 加滑鼠滾輪，或 <b>檢視 &gt; 縮放</b> 來放大縮小文字；<b>還原預設大小</b> 可以恢復原狀。</li>
+<li>以 <b>檢視 &gt; Interface Zoom</b>（<kbd>Ctrl+Alt+PageUp</kbd>）放大選單、頁籤、面板和對話方塊，最大 300%。</li>
+<li>NotepadEX 會遵循系統的文字大小和減少動態效果設定，參見<a href="#system">下文</a>。</li>
 <li>在 <b>設定 &gt; 樣式設定</b>（Global Styles、Global override）中設定較大的字型，並在偏好設定的 <b>一般</b> 頁面設定較大的對話方塊字型。</li>
 <li>在 <b>偏好設定 &gt; 編輯一</b> 中讓游標變寬、調整閃爍頻率，並以背景色或外框標示目前行。</li>
 <li>在<a href="/docs/customize/dark-mode-and-styles/">深色模式</a>中選擇淺色或深色模式，或使用你自己的高對比色彩。</li>
 </ul>
+
+<h2 id="system">系統目前的設定</h2>
+<p>NotepadEX 會沿用系統的兩項設定，即使在它執行期間變更也一樣。若只想為 NotepadEX 單獨設定，請在偏好設定的 <b>其他</b> 頁面取消勾選。</p>
+<ul>
+<li><b>Follow the system's text size</b>：選單、面板、對話方塊和文件文字會依系統設定的幅度放大。<b>檢視 &gt; 縮放</b> 和 <b>檢視 &gt; Interface Zoom</b> 會在此基礎上再疊加。如果在 NotepadEX 開始遵循系統之前您已經放大過，此項會呈未勾選狀態，以免任何內容放大兩次。</li>
+<li><b>Follow the system's reduced motion setting</b>：當系統要求減少動態效果時，即使未勾選<a href="/docs/customize/preferences/#animations">Disable all animations</a>，NotepadEX 中也沒有任何東西會自行移動。Power Mode Effects 和 Pixel Cats 若開啟仍會移動。</li>
+</ul>
+<div class="os">
+<div data-os="windows" data-label="Windows"><p>文字大小位於 <b>設定 &gt; Accessibility &gt; Text size</b>，動態效果則是 <b>Accessibility &gt; Visual effects</b> 下的 <b>Animation effects</b>。</p></div><!-- /panel -->
+<div data-os="mac" data-label="macOS"><p>動態效果是「輔助使用」設定中的 <b>Reduce motion</b>。macOS 不會將其文字大小告知其他程式，請改用 <b>檢視 &gt; Interface Zoom</b> 和 <b>檢視 &gt; 縮放</b>。</p></div><!-- /panel -->
+<div data-os="linux" data-label="Linux"><p>在 GNOME、KDE Plasma 以及設定入口提供此項的其他桌面環境上會遵循動態效果設定。文字大小即 GNOME 的文字縮放（<b>Large Text</b>）。</p></div><!-- /panel -->
+<div data-os="web" data-label="網頁版"><p>動態效果取決於瀏覽器從系統傳來的設定。文字大小是瀏覽器設定中的字型大小，在 iPhone 和 iPad 上則是系統的文字大小。</p></div><!-- /panel -->
+</div><!-- /os -->
 <p>有什麼地方無法操作或聽不到嗎？請<a href="{{newissue}}">提出 issue</a>：無障礙問題就是 bug。</p>

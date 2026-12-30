@@ -107,14 +107,24 @@ description: NotepadEX の環境設定ウィンドウ: Notepad++ のすべての
 <h2 id="animations">アニメーションをオフにする</h2>
 <p><b>その他</b> ページの <b>Disable all animations</b> は、既定でオンです。オンの間、NotepadEX では何も勝手に動きません。ホイールは即座にスクロールし、メニューやダイアログはフェードせずに表示・非表示になり、キャレットは（<b>点滅速度</b> の設定にかかわらず）点滅せず、待機中は回る輪の代わりに静止した 3 つの点が表示されます。</p>
 <p>Windows では、NotepadEX のウィンドウやファイルを開く・保存するダイアログを開く、閉じる、最小化する、最大化するときのシステムの効果もオフになります。macOS と Linux では、これらはシステムの設定に従います。</p>
+<p>この項目がオフでも、システムが動きを減らすよう求めているときは NotepadEX は静止します。それでもアニメーションを表示するには、下の <b>Follow the system's reduced motion setting</b> のチェックを外してください。<a href="/docs/customize/accessibility/#system">NotepadEX がシステムから引き継ぐもの</a>をご覧ください。文字サイズについても説明しています。</p>
 
 <h2 id="menu-bar">メニューバーとキーボード</h2>
 <p>以下は <b>全般設定</b> ページにあります。</p>
 <ul>
 <li><b>Auto-hide</b>: マウスポインターが NotepadEX のタイトルバー（タイトルバーをシステムが描く場合はウィンドウ上端）にある間、メニューバーを表示し、ポインターが離れると隠します。ツールバーに重なるため、テキストは動きません。<kbd>Alt</kbd> か <kbd>F10</kbd> でも表示されます。</li>
 <li><b>隠す</b>: メニューバーは <kbd>Alt</kbd> か <kbd>F10</kbd> を押したときだけ表示されます。</li>
-<li><b>Focus on Alt press</b>: <kbd>Alt</kbd> を押して離すと、キーボードの操作先がメニューバーに移ります。<kbd>←</kbd> と <kbd>→</kbd> でメニュー間を移動し、<kbd>↓</kbd>、<kbd>Enter</kbd>、下線の付いた文字で開き、<kbd>Esc</kbd> か <kbd>Alt</kbd> でテキストに戻ります。</li>
+<li><b>Focus on Alt press</b>: <kbd>Alt</kbd> を押して離すと、キーボードの操作がメニューバーに移ります。<kbd>←</kbd> と <kbd>→</kbd> でメニュー間を移動し、<kbd>↓</kbd>、<kbd>Enter</kbd>、または下線の文字でメニューを開き、<kbd>Esc</kbd> または <kbd>Alt</kbd> で元の場所に戻ります。</li>
 <li><b>Return to the editor when nothing is focused</b>（既定でオン）: ステータスバーやボタンをクリックした後も、入力は文書に入ります。</li>
+</ul>
+<h3 id="menu-keys">キーボードでのメニュー操作</h3>
+<p>次の操作は、上のチェックの状態にかかわらず使えます。</p>
+<ul>
+<li><kbd>F10</kbd> でキーボードがメニューバーに移り、<kbd>Alt</kbd> とメニューの文字でそのメニューが開きます。たとえば File は <kbd data-fixed="">Alt+F</kbd> です。同じキーのショートカットがある場合は、そちらが優先されます。ターミナルではどちらもシェルに渡され、macOS では <kbd>Option</kbd> と文字の組み合わせは文字の入力になります。</li>
+<li>開いたメニューでは、下線の付いた文字でその項目を選ぶか、サブメニューを開きます。NotepadEX が追加した項目、最近使ったファイル、プラグインにも、文字が残っている限り割り当てられます。2 つの項目が同じ文字を持つ場合は、押すたびに次の項目へ移り、<kbd>Enter</kbd> で決定します。</li>
+<li><kbd>Shift</kbd> と文字で、名前がその文字で始まる次の項目に移ります。</li>
+<li><kbd>↑</kbd> と <kbd>↓</kbd> で項目を移動し、<kbd>Home</kbd> と <kbd>End</kbd> で最初と最後の項目に移ります。<kbd>→</kbd> でサブメニューを開き、<kbd>←</kbd> または <kbd>Esc</kbd> で閉じます。</li>
+<li>これらはすべて、マウスで開いたメニューでも使えます。</li>
 </ul>
 
 <h2 id="scrolling">スクロール</h2>
@@ -122,7 +132,7 @@ description: NotepadEX の環境設定ウィンドウ: Notepad++ のすべての
 <p>エディターは常に行単位でスクロールするため、上端で行が欠けることはありません。マウスホイールの 1 目盛りで進む量は自由に設定できます。<b>その他</b> ページの <b>Scrolling</b> で、<b>Rows per wheel notch</b> と <b>Columns per notch sideways</b>（<kbd>Shift</kbd> を使うか、左右に傾くホイール）を入力します。<b>0</b> の場合、Windows の設定値を使い、他のシステムでは 3 です。数を大きくすると、タッチパッドのスクロールも速くなります。</p>
 <p>5 倍の距離をスクロールするには、Windows キー（Linux では <kbd>Super</kbd>、macOS では <kbd>Control</kbd>）を押しながらホイールを回します。<kbd>Shift</kbd> も押すと横にスクロールします。テキスト、一覧、パネルで使えます。一部の Linux デスクトップは <kbd>Super</kbd> とホイールを独自に使います。GNOME はワークスペースの切り替えに使います。<kbd>Ctrl</kbd> とホイール、macOS では <kbd>Cmd</kbd> とホイールで、文字の大きさが変わります。</p>
 <p>同じページの <b>Disable smooth-scrolling</b> は、<b>Disable all animations</b> と同じく既定でオンです。他のアニメーションがオンでも、ホイールは滑らかに動かず即座にスクロールします。滑らかなスクロールには両方のチェックを外してください。</p>
-<p>どちらかがオンの場合、<kbd>Page Up</kbd>、<kbd>Page Down</kbd> など大きく移動するキーは、その位置にすぐジャンプします。Windows の設定の <b>Accessibility &gt; Visual effects</b> で<b>アニメーション効果</b>をオフにした場合も同じです。</p>
+<p>どちらの場合も、<kbd>Page Up</kbd>、<kbd>Page Down</kbd> などの遠くへ移動するキーは、そこへ即座に移動します。システムが動きを減らすよう求めているときも同じです。</p>
 
 <h2 id="foreign-code">他のプログラムのコード</h2>
 <p>Windows では、一部のプログラムが独自のライブラリを開いたすべてのウィンドウに読み込ませます。NotepadEX はそれを拒否します。ウィンドウ管理ツール、マクロレコーダー、辞書など、他のウィンドウ内で動作するプログラムが NotepadEX で何もしない場合は、<b>その他</b> ページの <b>Block code of other programs</b> のチェックを外し、NotepadEX を再起動してください。<b>? &gt; デバッグ情報</b> の <b>Foreign Code</b> に状態が表示されます。</p>

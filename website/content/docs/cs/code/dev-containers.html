@@ -22,7 +22,7 @@ description: Otevřete složku v kontejneru Docker či Podman popsaném v devcon
 
 <h2>Práce v kontejneru</h2>
 <ul>
-<li><b>Files:</b> Průzkumník, Přejít na soubor a Najít v souborech ukazují složku tak, jak ji má kontejner. Když příkaz v kontejneru změní otevřený soubor projektu, NotepadEX si toho všimne, stejně jako u souborů vašeho počítače.</li>
+<li><b>Soubory:</b> Průzkumník, Přejít na soubor a Najít v souborech ukazují složku tak, jak ji má kontejner. Když příkaz v kontejneru změní otevřený soubor projektu, NotepadEX si toho všimne, stejně jako u souborů vašeho počítače.</li>
 <li><b>Terminal:</b> nový terminál je shell kontejneru ve složce projektu.</li>
 <li><b>Tasks</b> z <code>.zed/tasks.json</code> a <code>.vscode/tasks.json</code> běží v kontejneru.</li>
 <li><b>Git</b> je <code>git</code> kontejneru. Když ho obraz nemá, značky změn a panel Git zůstanou prázdné.</li>
@@ -61,9 +61,9 @@ description: Otevřete složku v kontejneru Docker či Podman popsaném v devcon
 <h2>Co se z devcontainer.json používá</h2>
 <ul>
 <li><b>Odkud pochází:</b> <code>image</code>, <code>build</code> (Dockerfile s jeho argumenty, cílem a volbami) a <code>dockerComposeFile</code> s <code>service</code> a <code>runServices</code>.</li>
-<li><b>Features:</b> z veřejných registrů, jako je <code>ghcr.io</code>, z webové adresy nebo ze složky projektu.</li>
-<li><b>Commands:</b> <code>initializeCommand</code> na vašem počítači; <code>onCreateCommand</code>, <code>updateContentCommand</code>, <code>postCreateCommand</code>, <code>postStartCommand</code> a <code>postAttachCommand</code> v kontejneru.</li>
-<li><b>Settings:</b> uživatelé, proměnné prostředí, <code>mounts</code>, <code>workspaceMount</code>, <code>runArgs</code>, <code>appPort</code>, <code>forwardPorts</code> a proměnné jako <code>${localWorkspaceFolder}</code>.</li>
+<li><b>Funkce:</b> z veřejných registrů, jako je <code>ghcr.io</code>, z webové adresy nebo ze složky projektu.</li>
+<li><b>Příkazy:</b> <code>initializeCommand</code> na vašem počítači; <code>onCreateCommand</code>, <code>updateContentCommand</code>, <code>postCreateCommand</code>, <code>postStartCommand</code> a <code>postAttachCommand</code> v kontejneru.</li>
+<li><b>Nastavení:</b> uživatelé, proměnné prostředí, <code>mounts</code>, <code>workspaceMount</code>, <code>runArgs</code>, <code>appPort</code>, <code>forwardPorts</code> a proměnné jako <code>${localWorkspaceFolder}</code>.</li>
 </ul>
 <p><code>customizations</code> jiných editorů, například rozšíření VS Code, se ponechávají beze změny.</p>
 

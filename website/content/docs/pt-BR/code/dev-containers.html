@@ -22,7 +22,7 @@ description: Abra uma pasta no contêiner Docker ou Podman descrito no devcontai
 
 <h2>Trabalhar nele</h2>
 <ul>
-<li><b>Files:</b> o Explorador, Go to File e Localizar em arquivos mostram a pasta como o contêiner a tem. Quando um comando no contêiner altera um arquivo aberto do projeto, o NotepadEX percebe, como faz com arquivos do seu computador.</li>
+<li><b>Arquivos:</b> o Explorador, Go to File e Localizar em arquivos mostram a pasta como o contêiner a tem. Quando um comando no contêiner altera um arquivo aberto do projeto, o NotepadEX percebe, como faz com arquivos do seu computador.</li>
 <li><b>Terminal:</b> um novo terminal é o shell do contêiner, na pasta do projeto.</li>
 <li><b>Tasks</b> de <code>.zed/tasks.json</code> e <code>.vscode/tasks.json</code> rodam no contêiner.</li>
 <li><b>Git</b> é o <code>git</code> do contêiner. Quando a imagem não tem nenhum, as marcas de alteração e o painel Git ficam vazios.</li>
@@ -61,9 +61,9 @@ description: Abra uma pasta no contêiner Docker ou Podman descrito no devcontai
 <h2>O que é usado do devcontainer.json</h2>
 <ul>
 <li><b>De onde ele vem:</b> <code>image</code>, <code>build</code> (um Dockerfile, com seus argumentos, target e opções) e <code>dockerComposeFile</code> com <code>service</code> e <code>runServices</code>.</li>
-<li><b>Features:</b> de registros públicos como <code>ghcr.io</code>, de um endereço da web ou de uma pasta do projeto.</li>
-<li><b>Commands:</b> <code>initializeCommand</code> no seu computador; <code>onCreateCommand</code>, <code>updateContentCommand</code>, <code>postCreateCommand</code>, <code>postStartCommand</code> e <code>postAttachCommand</code> no contêiner.</li>
-<li><b>Settings:</b> usuários, variáveis de ambiente, <code>mounts</code>, <code>workspaceMount</code>, <code>runArgs</code>, <code>appPort</code>, <code>forwardPorts</code> e variáveis como <code>${localWorkspaceFolder}</code>.</li>
+<li><b>Recursos:</b> de registros públicos como <code>ghcr.io</code>, de um endereço da web ou de uma pasta do projeto.</li>
+<li><b>Comandos:</b> <code>initializeCommand</code> no seu computador; <code>onCreateCommand</code>, <code>updateContentCommand</code>, <code>postCreateCommand</code>, <code>postStartCommand</code> e <code>postAttachCommand</code> no contêiner.</li>
+<li><b>Configurações:</b> usuários, variáveis de ambiente, <code>mounts</code>, <code>workspaceMount</code>, <code>runArgs</code>, <code>appPort</code>, <code>forwardPorts</code> e variáveis como <code>${localWorkspaceFolder}</code>.</li>
 </ul>
 <p>As <code>customizations</code> de outros editores, como as extensões do VS Code, são deixadas de lado.</p>
 

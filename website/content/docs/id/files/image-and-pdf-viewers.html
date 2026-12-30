@@ -1,7 +1,7 @@
 <!--
 title: Penampil gambar dan PDF
 seo: Melihat gambar dan berkas PDF di NotepadEX
-description: NotepadEX menampilkan gambar dan PDF di tabnya, bukan sebagai byte: zoom, paskan, salin teks dari gambar dan PDF, atau buka sebagai teks.
+description: NotepadEX menampilkan gambar dan PDF di tab, bukan sebagai byte: zoom, pangkas, salin teks gambar dan PDF, atau buka sebagai teks seperti Notepad++.
 -->
 <p>Buka gambar atau PDF di Notepad++ dan yang Anda dapat adalah layar penuh karakter biner. NotepadEX menampilkannya sebagaimana mestinya, seperti Zed, dan tetap membiarkan Anda membuka byte-nya sebagai teks bila memang itu yang Anda inginkan.</p>
 
@@ -12,9 +12,20 @@ description: NotepadEX menampilkan gambar dan PDF di tabnya, bukan sebagai byte:
 <li>Perbesar dengan <kbd>Ctrl</kbd> dan roda mouse, <kbd>Ctrl+Plus</kbd> dan <kbd>Ctrl+Minus</kbd>, atau tombolnya. <b>Fit</b> menyesuaikan gambar dengan tab dan <b>100%</b> menampilkannya dalam ukuran sebenarnya.</li>
 <li>Seret gambar untuk menggesernya bila lebih besar dari tab.</li>
 <li><kbd>Ctrl+C</kbd> atau <b>Edit &gt; Salin</b> menyalin seluruh gambar sebagai citra, dalam ukurannya sendiri, untuk ditempel ke program lain.</li>
+<li><b>Crop</b> memasang bingkai di atas gambar, lihat <a href="#crop-images">Memangkas gambar</a>.</li>
 <li><b>Open as Text</b>, atau <b>Tampilan &gt; Show Image as Text</b>, menampilkan byte berkas di editor.</li>
 <li><b>Copy Text</b> membaca teks dalam gambar dan menyalinnya ke papan klip. Klik kanan untuk <b>Open Text from Picture in New Tab</b>.</li>
 </ul>
+<h3 id="crop-images">Memangkas gambar</h3>
+<ol>
+<li>Tekan <b>Crop</b> di header lalu seret di atas bagian yang ingin disimpan. Seret bingkai untuk memindahkannya, atau sisi dan sudutnya untuk mengubah ukurannya. Tombol panah menggesernya satu piksel, dengan <kbd>Shift</kbd> sepuluh piksel.</li>
+<li><b>Shape</b> menjaga proporsi bingkai, misalnya 1:1 atau 16:9. Kedua angka adalah lebar dan tingginya dalam piksel: seret angkanya, atau klik salah satu untuk mengetik. <b>Fit to Content</b> membuang tepi yang berwarna seragam.</li>
+<li>Tekan <kbd>Enter</kbd> atau <b>Apply Crop</b>. <kbd>Esc</kbd> membiarkan gambar apa adanya.</li>
+</ol>
+<p><kbd>Ctrl+Z</kbd> membatalkannya, dan berkas baru berubah saat Anda menyimpannya dengan <kbd>Ctrl+S</kbd>. Gambar mempertahankan formatnya, profil warnanya, serta tanggal dan tempat pada foto. GIF animasi mempertahankan semua frame-nya. Selama bingkai terbuka, <kbd>Ctrl+C</kbd> hanya menyalin isi di dalamnya.</p>
+<p>Gambar JPEG dikompresi ulang dengan kualitas tinggi. Gambar WebP ditulis tanpa kehilangan kualitas, sehingga berkasnya bisa menjadi lebih besar. Gambar PNG dan WebP animasi, berkas TIFF dengan beberapa halaman, kursor, dan ikon dengan beberapa ukuran tidak bisa dipangkas.</p>
+
+<h3 id="text-in-pictures">Teks di dalam gambar</h3>
 <p>Gambar berisi teks menjadi teks di dokumen juga. Tempel tangkapan layar dengan <kbd>Ctrl+V</kbd> ke dokumen dan teksnya ditempel di karet, atau pakai <b>Edit &gt; Paste Text from Picture (OCR)</b>. Teks dibaca di komputer Anda oleh mesin OCR bawaan yang membaca alfabet Latin. Modelnya (12 MB) diunduh saat pertama kali dipakai.</p>
 <div class="os">
 <div data-os="windows,mac,linux" data-label="Desktop"><p>Semua format di atas terbuka di penampil, dan teks dalam gambar bisa disalin.</p></div><!-- /panel -->
@@ -54,8 +65,13 @@ description: NotepadEX menampilkan gambar dan PDF di tabnya, bukan sebagai byte:
 <li><b>Teks</b>: klik sebuah baris lalu ketik menimpanya. <kbd>Enter</kbd> menyimpan perubahan dan <kbd>Esc</kbd> membuangnya. Seret baris, atau tekan tombol panah, untuk memindahkannya (dengan <kbd>Shift</kbd> dalam langkah lebih besar). Bilahnya memuat ukuran dan warna, dan <kbd>Del</kbd> menghapusnya. Setiap baris berdiri sendiri: baris di bawahnya tidak bergerak.</li>
 <li><b>Pictures</b>: seret gambar untuk memindahkannya, atau sudutnya untuk mengubah ukuran. <b>Picture&hellip;</b> menaruh gambar milik Anda di halaman.</li>
 <li><b>Kotak teks dan gambar</b>: <b>Text Box</b>, <b>Pen</b>, garis, panah, persegi panjang, dan elips, dengan warna, isian, tebal garis, dan opasitas. Tahan <kbd>Shift</kbd> untuk garis datar, bujur sangkar, atau lingkaran.</li>
-<li><b>Pages</b>: menu <b>Page</b> memutar, menduplikat, menghapus, dan mengekstrak halaman, serta menyisipkan halaman kosong atau halaman dari PDF lain. Di <b>Thumbnails</b>, pilih beberapa halaman dengan <kbd>Ctrl</kbd> atau <kbd>Shift</kbd>, seret ke urutan baru, atau klik kanan.</li>
+<li><b>Pages</b>: menu <b>Page</b> memutar, memangkas, menduplikatkan, menghapus, dan mengekstrak halaman, serta menyisipkan halaman kosong atau halaman dari PDF lain. Di bawah <b>Thumbnails</b>, pilih beberapa halaman dengan <kbd>Ctrl</kbd> atau <kbd>Shift</kbd>, seret ke urutan baru, atau klik kanan.</li>
 </ul>
+<h3 id="pdf-crop">Memangkas halaman</h3>
+<p>Tekan <b>Crop</b> di header lalu seret di atas bagian halaman yang ingin ditampilkan. <b>Fit to Content</b> membuang tepi yang kosong. Pilih <b>This Page</b>, atau <b>All Pages</b> untuk memotong sebanyak itu dari setiap halaman, lalu tekan <kbd>Enter</kbd> atau <b>Apply Crop</b>. Untuk memangkas sebagian halaman saja, pilih di bawah <b>Thumbnails</b>, klik kanan, dan pilih <b>Crop Pages&hellip;</b></p>
+<p>Memangkas menyembunyikan apa yang ada di luar bingkai, bukan menghapusnya: <b>Remove Crop</b> di menu <b>Page</b> menampilkannya lagi, dan siapa pun yang punya berkasnya juga bisa, bahkan dalam salinan bersih.</p>
+
+<h3 id="pdf-edits">Apa yang ditinggalkan suntingan di dalam berkas</h3>
 <p>Suntingan ditambahkan di akhir PDF, sehingga cepat dan program lain menampilkan halaman yang sama. Karena itu berkas masih berisi yang Anda hapus. Untuk membagikan PDF tanpanya, pilih <b>Page &gt; Save Clean Copy&hellip;</b>, yang menulis berkas baru hanya dengan apa yang ditampilkan halaman sekarang.</p>
 
 <h2 id="protection">Perlindungan dari berkas berbahaya</h2>

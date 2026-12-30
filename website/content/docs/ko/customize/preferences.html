@@ -107,14 +107,24 @@ description: NotepadEX의 환경설정 창: Notepad++의 모든 페이지와 Tit
 <h2 id="animations">애니메이션 끄기</h2>
 <p><b>기타</b> 페이지의 <b>Disable all animations</b> 옵션은 기본으로 선택되어 있습니다. 선택되어 있으면 NotepadEX의 어떤 것도 스스로 움직이지 않습니다. 휠은 즉시 스크롤하고, 메뉴와 대화 상자는 페이드 없이 뜨고 사라지며, 캐럿은 <b>깜빡임 속도</b> 값과 관계없이 깜박이지 않고, 대기 표시는 도는 고리 대신 멈춘 점 세 개입니다.</p>
 <p>Windows에서는 NotepadEX 창과 파일 열기 및 저장 대화 상자를 열고, 닫고, 최소화하고, 최대화할 때의 시스템 효과도 꺼집니다. macOS와 Linux에서는 시스템 설정을 따릅니다.</p>
+<p>선택 해제해도 시스템이 동작을 줄이도록 요청하면 NotepadEX는 움직이지 않습니다. 그래도 애니메이션을 보려면 아래의 <b>Follow the system's reduced motion setting</b>을 선택 해제하세요. <a href="/docs/customize/accessibility/#system">NotepadEX가 시스템에서 이어받는 것</a>을 참고하세요. 텍스트 크기도 설명되어 있습니다.</p>
 
 <h2 id="menu-bar">메뉴 표시줄과 키보드</h2>
 <p>다음은 <b>일반</b> 페이지에 있습니다.</p>
 <ul>
 <li><b>Auto-hide</b>: 마우스 포인터가 NotepadEX 제목 표시줄, 또는 시스템이 제목 표시줄을 그릴 때는 창 위쪽 가장자리에 머무는 동안 메뉴 표시줄이 보이고, 벗어나면 다시 숨습니다. 도구 모음 위에 겹치므로 텍스트는 움직이지 않습니다. <kbd>Alt</kbd> 또는 <kbd>F10</kbd> 키로도 보입니다.</li>
 <li><b>숨기기</b>: <kbd>Alt</kbd> 또는 <kbd>F10</kbd> 키를 누른 뒤에만 메뉴 표시줄이 보입니다.</li>
-<li><b>Focus on Alt press</b>: <kbd>Alt</kbd> 키를 눌렀다 떼면 키보드가 메뉴 표시줄로 이동합니다. <kbd>←</kbd>, <kbd>→</kbd> 키로 메뉴를 옮기고, <kbd>↓</kbd>, <kbd>Enter</kbd> 키나 밑줄 친 글자로 열며, <kbd>Esc</kbd> 또는 <kbd>Alt</kbd> 키로 텍스트로 돌아갑니다.</li>
+<li><b>Focus on Alt press</b>: <kbd>Alt</kbd>를 눌렀다 떼면 키보드가 메뉴 표시줄로 이동합니다. <kbd>←</kbd>와 <kbd>→</kbd>로 메뉴 사이를 이동하고, <kbd>↓</kbd>, <kbd>Enter</kbd> 또는 밑줄 친 글자로 메뉴를 열며, <kbd>Esc</kbd>나 <kbd>Alt</kbd>로 원래 있던 곳으로 돌아갑니다.</li>
 <li><b>Return to the editor when nothing is focused</b> 옵션은 기본으로 선택되어 있습니다. 상태 표시줄이나 버튼을 클릭한 뒤에도 입력은 문서로 갑니다.</li>
+</ul>
+<h3 id="menu-keys">키보드로 메뉴 다루기</h3>
+<p>다음은 위에서 무엇을 선택했든 항상 작동합니다.</p>
+<ul>
+<li><kbd>F10</kbd>은 키보드를 메뉴 표시줄로 옮기고, <kbd>Alt</kbd>와 메뉴의 글자를 누르면 해당 메뉴가 열립니다. 예를 들어 File은 <kbd data-fixed="">Alt+F</kbd>입니다. 같은 키를 쓰는 단축키가 있으면 그것이 우선합니다. 터미널에서는 둘 다 셸에 전달되며, macOS에서 <kbd>Option</kbd>과 글자를 함께 누르면 문자가 입력됩니다.</li>
+<li>열린 메뉴에서는 밑줄 친 글자로 해당 항목을 고르거나 하위 메뉴를 엽니다. NotepadEX가 추가한 항목, 최근 파일, 플러그인에도 남는 글자가 있는 한 글자가 붙습니다. 두 항목의 글자가 같으면 누를 때마다 다음 항목으로 이동하고, <kbd>Enter</kbd>로 선택합니다.</li>
+<li><kbd>Shift</kbd>와 글자를 누르면 이름이 그 글자로 시작하는 다음 항목으로 이동합니다.</li>
+<li><kbd>↑</kbd>와 <kbd>↓</kbd>로 항목을 이동하고, <kbd>Home</kbd>와 <kbd>End</kbd>로 첫 항목과 마지막 항목으로 갑니다. <kbd>→</kbd>로 하위 메뉴를 열고, <kbd>←</kbd>나 <kbd>Esc</kbd>로 나옵니다.</li>
+<li>이 모든 동작은 마우스로 연 메뉴에서도 됩니다.</li>
 </ul>
 
 <h2 id="scrolling">스크롤</h2>
@@ -122,7 +132,7 @@ description: NotepadEX의 환경설정 창: Notepad++의 모든 페이지와 Tit
 <p>편집기는 항상 행 단위로 스크롤하므로 위쪽에 잘리는 행이 없습니다. 휠 한 칸의 이동량은 <b>기타</b> 페이지의 <b>Scrolling</b> 아래 <b>Rows per wheel notch</b> 및 <b>Columns per notch sideways</b>(<kbd>Shift</kbd> 키나 기울이는 휠) 값으로 정합니다. <b>0</b> 값이면 Windows 설정을 따르고 다른 시스템에서는 3입니다. 값이 클수록 터치패드 스크롤도 빨라집니다.</p>
 <p>다섯 배 멀리 스크롤하려면 Windows 키(Linux는 <kbd>Super</kbd>), macOS는 <kbd>Control</kbd> 키를 누른 채 휠을 돌립니다. <kbd>Shift</kbd> 키를 함께 누르면 옆으로 갑니다. 텍스트, 목록, 패널에서 동작합니다. 일부 Linux 데스크톱은 <kbd>Super</kbd> 키와 휠을 자체 용도로 씁니다(GNOME은 작업 공간 전환). <kbd>Ctrl</kbd> 키와 휠, macOS의 <kbd>Cmd</kbd> 키와 휠은 텍스트 크기를 바꿉니다.</p>
 <p>같은 페이지의 <b>Disable smooth-scrolling</b> 옵션은 <b>Disable all animations</b> 옵션처럼 기본으로 선택되어 있습니다. 다른 애니메이션이 켜져 있어도 휠이 미끄러지지 않고 즉시 스크롤합니다. 부드럽게 스크롤하려면 둘 다 해제하세요.</p>
-<p>둘 중 하나라도 켜져 있으면 <kbd>Page Up</kbd>, <kbd>Page Down</kbd> 키 등 멀리 이동하는 키는 즉시 건너뜁니다. Windows 설정의 <b>Accessibility &gt; Visual effects</b>에서 <b>애니메이션 효과</b>를 꺼도 마찬가지입니다.</p>
+<p>둘 중 하나를 사용하면 <kbd>Page Up</kbd>, <kbd>Page Down</kbd> 및 멀리 이동하는 다른 키가 즉시 그곳으로 건너뜁니다. 시스템이 동작을 줄이도록 요청할 때도 마찬가지입니다.</p>
 
 <h2 id="foreign-code">다른 프로그램의 코드</h2>
 <p>Windows에서는 일부 프로그램이 여는 모든 창에 자체 라이브러리를 로드합니다. NotepadEX는 이를 거부합니다. 창 관리자, 매크로 기록기, 사전처럼 다른 창 안에서 동작하는 프로그램이 NotepadEX에서 아무 일도 하지 않으면 <b>기타</b> 페이지의 <b>Block code of other programs</b> 옵션을 해제하고 NotepadEX를 다시 시작하세요. <b>? &gt; 디버그 정보</b> 메뉴의 <b>Foreign Code</b> 뒤에 상태가 표시됩니다.</p>
