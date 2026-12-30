@@ -40,6 +40,16 @@ description: Signets, marquage des résultats, cinq styles de couleur pour les m
 <h2>Historique de modification</h2>
 <p>La marge montre quelles lignes vous avez modifiées depuis l’ouverture du fichier : en orange les modifications pas encore enregistrées, en vert celles qui le sont. <b>Recherche &gt; Historique de modification</b> passe à la modification suivante ou précédente, ou efface l’historique. Le type de repère se règle dans <b>Préférences &gt; Marges et bordure &gt; Historique de modification</b>. Pour les modifications par rapport à git, voir <a href="/docs/code/git/">Git</a>.</p>
 
+<h2 id="partial-opacity">Estomper ce qui est validé ou enregistré</h2>
+<p><b>Préférences &gt; Zones d’édition 1 &gt; Show saved or committed text in partial opacity</b> rend l’ancien texte plus pâle, pour faire ressortir ce que vous avez écrit depuis :</p>
+<ul>
+<li><b>No (default)</b> : tout le texte a la même apparence.</li>
+<li><b>Committed</b> : le texte tel qu’au dernier commit Git est pâle. Ce que vous avez ajouté depuis ne l’est pas, enregistré ou non.</li>
+<li><b>Saved</b> : le texte enregistré est pâle. Ce que vous avez tapé depuis le dernier enregistrement ne l’est pas.</li>
+<li><b>Committed (Markdown only)</b> et <b>Saved (Markdown only)</b> : de même, mais seulement dans les documents Markdown.</li>
+</ul>
+<p>Cela fonctionne aussi au sein d’une ligne : mettez un mot dans une ancienne phrase, et seul ce mot ressort. Le texte reste normal là où NotepadEX ne peut pas savoir : hors d’un dépôt Git, dans un document sans fichier, et avec <b>Saved</b> dans un document revenu de la dernière session avec des changements non enregistrés, jusqu’à son enregistrement. Dans <code>settings.json</code>, c’est <code>partial_opacity_text</code> dans <code>editing</code> : <code>no</code>, <code>committed</code>, <code>saved</code>, <code>committed_markdown</code> ou <code>saved_markdown</code>.</p>
+
 <h2>Masquer des lignes</h2>
 <p><b>Affichage &gt; Masquer les lignes</b> (<kbd>Alt+H</kbd>) masque les lignes sélectionnées. Deux flèches dans la marge signalent l’endroit ; cliquez dessus pour réafficher les lignes.</p>
 

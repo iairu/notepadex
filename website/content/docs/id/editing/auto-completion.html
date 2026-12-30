@@ -4,14 +4,15 @@ nav: Pelengkapan otomatis
 seo: Pelengkapan otomatis dan petunjuk parameter
 description: Aktifkan pelengkapan kata dan fungsi di NotepadEX, lihat petunjuk parameter, lengkapi jalur, tutup kurung dan tanda kutip otomatis, dan pakai server bahasa.
 -->
-<p>NotepadEX menawarkan dua jenis pelengkapan. Yang klasik melengkapi kata-kata di dokumen dan fungsi-fungsi dari berkas API bahasa, seperti di Notepad++. Bila sebuah <a href="/docs/code/language-servers/">server bahasa</a> berjalan untuk berkas itu, usulan pelengkapannya, lengkap dengan tipe dan dokumentasi, ikut masuk ke daftar.</p>
+<p>NotepadEX menawarkan dua jenis pelengkapan. Yang klasik melengkapi kata dalam dokumen dan fungsi dari berkas API bahasa, seperti di Notepad++. Saat <a href="/docs/code/language-servers/">server bahasa</a> berjalan untuk berkas itu, pelengkapannya, dengan tipe dan dokumentasi, ikut masuk daftar. Bahasa tanpa server, seperti Batch dan AutoIt, mendapatnya dari mesin bawaan NotepadEX.</p>
 <figure><img src="/docs-img/lsp-completion.webp" alt="Berkas Go dengan daftar pelengkapan terbuka setelah fmt.Pr, berisi Print, Printf, Println, dan lainnya beserta signature-nya, serta garis bawah diagnostik di atasnya"><figcaption>Pelengkapan dari server bahasa Go, dengan signature setiap fungsi.</figcaption></figure>
 
 <figure><img src="/docs-img/prefs-auto-completion.webp" alt="Halaman Pelengkapan Otomatis di Preferensi dengan pelengkapan otomatis pada tiap input, pelengkapan fungsi dan kata, karakter awal, tombol Sisipkan Pilihan, dan pasangan Sisipkan Otomatis"><figcaption>Preferensi &gt; Pelengkapan Otomatis.</figcaption></figure>
 
 <h2>Lengkapi sambil mengetik</h2>
 <p>Di <b>Preferensi &gt; Pelengkapan Otomatis</b>, centang <b>Aktifkan PO pada tiap input</b> lalu pilih <b>Pelengkapan fungsi</b>, <b>Pelengkapan kata</b>, atau <b>Pelengkapan kata dan fungsi</b>, serta mulai dari karakter keberapa daftarnya muncul. <b>Abaikan angka</b> menjauhkan angka dari daftar kata.</p>
-<p>Di dalam daftar, <kbd>Enter</kbd> atau <kbd>Tab</kbd> menyisipkan butir yang dipilih (halaman itu menentukan tombol mana yang berlaku), dan <kbd>Esc</kbd> menutupnya.</p>
+<p><b>Pelengkapan fungsi</b> menawarkan fungsi dan kata kunci bahasa, dari daftar yang disertakan Notepad++ untuk 34 bahasa, di antaranya C, C++, C#, Java, PHP, Python, Lua, Perl, SQL, dan PowerShell. Untuk bahasa Anda sendiri, taruh daftar berformat Notepad++ di folder <code>autoCompletion</code> dalam folder pengaturan, dinamai sesuai bahasanya (<code>My language.xml</code>); berkas bernama sama dengan bawaan (<code>python.xml</code>) menggantikannya. NotepadEX membacanya sekali, jadi mulai ulang setelah ada perubahan.</p>
+<p>Di daftar, <kbd>Enter</kbd> atau <kbd>Tab</kbd> menyisipkan item terpilih (halaman itu menentukan tombol mana yang berlaku), dan <kbd>Esc</kbd> menutupnya. <a href="/docs/editing/snippets/">Snippet</a> juga ada di daftar.</p>
 
 <h2>Lengkapi sesuai permintaan</h2>
 <table>
@@ -24,6 +25,7 @@ description: Aktifkan pelengkapan kata dan fungsi di NotepadEX, lihat petunjuk p
 <tr><td>Pelengkapan Jalur</td><td><kbd>Ctrl+Alt+Space</kbd></td></tr>
 </tbody>
 </table>
+<p>Petunjuk parameter menunjukkan cara memanggil fungsi, untuk fungsi dari daftar bahasa yang punya parameter di sana dan untuk yang didefinisikan di dokumen. Ia menandai parameter tempat karet berada, maju saat Anda mengetik <code>,</code>, dan menampilkan fungsi di luarnya saat Anda keluar dari panggilan bersarang.</p>
 <p>Dengan server bahasa, <kbd>Ctrl+Space</kbd> menampilkan usulan pelengkapan dari server, dan petunjuk parameter terbuka sendiri saat Anda mengetik <code>(</code> atau <code>,</code>, dengan parameter yang sedang diisi dicetak tebal.</p>
 
 <h2>Pasangan dan tag</h2>

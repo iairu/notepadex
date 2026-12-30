@@ -13,18 +13,25 @@ description: Yerleşik MCP sunucusunu açın; Claude Code ve Claude Desktop aç�
 <li><b>Enable the MCP server for Claude and other AI assistants</b> kutusunu işaretleyin. Sayfa, sunucunun dinlediği adresi gösterir; varsayılan olarak <code>http://127.0.0.1:39217/mcp</code>.</li>
 <li>Asistanın yalnızca belgeleri okuması, araması ve açması gerekiyorsa <b>Allow changes to documents (edit, save, run commands)</b> kutusunun işaretini kaldırın.</li>
 </ol>
-<p>Sunucu varsayılan olarak kapalıdır ve siz açana kadar hiçbir şey dinlemez. Yalnızca kendi bilgisayarınızda (127.0.0.1) dinler ve oradan gelmeyen istekleri reddeder; böylece diğer makineler ve web sayfaları ona ulaşamaz. 39217 kullanımdaysa <b>Port</b> değerini değiştirin. Birkaç NotepadEX penceresi açıksa ilki yanıt verir.</p>
+<p>Sunucu varsayılan olarak kapalıdır ve siz açana kadar hiçbir şey dinlemez. Yalnızca kendi bilgisayarınızda dinler (127.0.0.1) ve oradan gelmeyen istekleri reddeder; bu yüzden diğer makineler ve web sayfaları ona erişemez. Bilgisayarınızdaki diğer programlar sunucunun <a href="#key">anahtarına</a> ihtiyaç duyar. 39217 kullanımdaysa <b>Port</b> değerini değiştirin. Birkaç NotepadEX penceresi açıksa ilki yanıt verir.</p>
+
+<p>NotepadEX'in belgede bulduğu parola ve anahtarlar asistana yer tutucu olarak ulaşır ve asistan belgeyi NotepadEX üzerinden düzenlediğinde yeniden gizli değerler olur. <a href="/docs/ai/agent-panel/#hidden-secrets">Bir ayar</a> bunu kapatır.</p>
+
+<h2 id="key">Anahtar</h2>
+<p>Yalnızca sunucunun anahtarını gönderen program girer. NotepadEX anahtarı kendisi oluşturur ve Tercihler'den kopyaladığınız kurulumlar onu içerir; yazmanız gereken bir şey yoktur. NotepadEX onu Windows Kimlik Bilgisi Yöneticisi'nde, macOS Anahtar Zinciri'nde ya da Linux anahtarlığında tutar; anahtarlık yoksa yalnızca sizin okuyabileceğiniz bir dosyada.</p>
+<p>0.6.7 ya da önceki sürümle bir asistan bağladıysanız kurulumunu yeniden kopyalayıp eskisini değiştirin: NotepadEX anahtarı olana kadar onu reddeder.</p>
+<p>Asistan anahtarı kendi ayar dosyasında tutar; bu yüzden o dosyayı paylaşmayın ve bir projenin deposuna koymayın. MCP Server sayfasındaki <b>New Key</b> başka bir anahtar oluşturur ve eskisine sahip her şeyi dışarıda bırakır. Sonrasında kurulumu asistanlarınıza yeniden kopyalayın.</p>
 
 <h2 id="claude-code">Claude Code</h2>
-<p><b>Copy Claude Code Command</b>'a tıklayıp komutu bir terminalde çalıştırın ya da kendiniz yazın:</p>
-<pre><code>claude mcp add --transport http notepadex http://127.0.0.1:39217/mcp</code></pre>
-<p>NotepadEX'in her projede bulunması için <code>--scope user</code> ekleyin. Claude Code'da <code>/mcp</code>, bağlı olup olmadığını gösterir.</p>
+<p><b>Copy Claude Code Command</b> düğmesine tıklayıp terminalde çalıştırın. <code>&lt;key&gt;</code> yerinde sizin anahtarınız olacak biçimde şuna benzer:</p>
+<pre><code>claude mcp add --transport http notepadex http://127.0.0.1:39217/mcp --header "Authorization: Bearer &lt;key&gt;"</code></pre>
+<p>NotepadEX orada zaten kuruluysa önce <code>claude mcp remove notepadex</code> çalıştırın. NotepadEX her projede olsun diye <code>--scope user</code> ekleyin. Claude Code'da <code>/mcp</code> bağlı olup olmadığını gösterir.</p>
 
 <h2 id="claude-desktop">Claude Desktop</h2>
 <p>Claude Desktop yerel sunucularını program olarak başlatır ve <code>notepadex --mcp-stdio</code> o programdır: Claude'un iletilerini çalışan NotepadEX'e iletir, NotepadEX çalışmıyorsa da onu başlatır.</p>
 <ol class="steps" data-howto="Claude Desktop'ı NotepadEX'e bağlayın">
-<li><b>Copy Claude Desktop Config</b>'e tıklayın. Aşağıdaki girdiyi NotepadEX'inizin yoluyla birlikte kopyalar.</li>
-<li>Claude Desktop'ta <code>claude_desktop_config.json</code> dosyasını açmak için <b>Settings &gt; Developer &gt; Edit Config</b> seçeneğini seçin.</li>
+<li><b>Copy Claude Desktop Config</b> düğmesine tıklayın. Aşağıdaki girdiyi NotepadEX'inizin yolu ve anahtarla kopyalar.</li>
+<li>Claude Desktop'ta <code>claude_desktop_config.json</code> dosyasını açmak için <b>Ayarlar &gt; Developer &gt; Edit Config</b> seçeneğini seçin.</li>
 <li>Girdiyi <code>mcpServers</code> altına ekleyin, kaydedin ve Claude Desktop'ı yeniden başlatın.</li>
 </ol>
 <div class="os">
@@ -33,7 +40,8 @@ description: Yerleşik MCP sunucusunu açın; Claude Code ve Claude Desktop aç�
   "mcpServers": {
     "notepadex": {
       "command": "C:\\Program Files\\NotepadEX\\notepadex.exe",
-      "args": ["--mcp-stdio"]
+      "args": ["--mcp-stdio"],
+      "env": { "NOTEPADEX_MCP_KEY": "&lt;key&gt;" }
     }
   }
 }</code></pre>
@@ -43,7 +51,8 @@ description: Yerleşik MCP sunucusunu açın; Claude Code ve Claude Desktop aç�
   "mcpServers": {
     "notepadex": {
       "command": "/Applications/NotepadEX.app/Contents/MacOS/notepadex",
-      "args": ["--mcp-stdio"]
+      "args": ["--mcp-stdio"],
+      "env": { "NOTEPADEX_MCP_KEY": "&lt;key&gt;" }
     }
   }
 }</code></pre>
@@ -53,7 +62,8 @@ description: Yerleşik MCP sunucusunu açın; Claude Code ve Claude Desktop aç�
   "mcpServers": {
     "notepadex": {
       "command": "/usr/bin/notepadex",
-      "args": ["--mcp-stdio"]
+      "args": ["--mcp-stdio"],
+      "env": { "NOTEPADEX_MCP_KEY": "&lt;key&gt;" }
     }
   }
 }</code></pre>
@@ -89,6 +99,7 @@ description: Yerleşik MCP sunucusunu açın; Claude Code ve Claude Desktop aç�
 <h2 id="troubleshooting">Bağlanmazsa</h2>
 <ul>
 <li>Sayfanın sunucunun açık olduğunu söylediğini denetleyin. <b>Cannot listen on port</b>, bağlantı noktasını başka bir programın ya da başka bir NotepadEX'in kullandığı anlamına gelir: başka bir bağlantı noktası seçin ve istemcinizdeki adresi güncelleyin.</li>
+<li>NotepadEX anahtarsız bir programın reddedildiğini söylüyorsa asistanınızın kurulumunu yeniden kopyalayın. Bkz. <a href="#key">Anahtar</a>.</li>
 <li>Claude Code, NotepadEX ile aynı bilgisayarda çalışmalıdır.</li>
 <li>Claude Desktop için yapılandırmadaki yolun NotepadEX'in kurulu olduğu yer olduğunu denetleyin ve düzenledikten sonra Claude Desktop'ı yeniden başlatın.</li>
 </ul>

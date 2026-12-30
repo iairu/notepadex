@@ -1,0 +1,64 @@
+<!--
+title: Propiedades de notas y consultas
+seo: Propiedades de notas, consultas Dataview, Bases
+description: Edita como campos el front matter de notas Markdown en NotepadEX y muestra tablas, listas y tarjetas vivas con consultas Dataview o Bases de Obsidian.
+-->
+<p>Las notas pueden llevar <b>propiedades</b>: un estado, una fecha límite, etiquetas, una valoración. NotepadEX las edita como campos, y una <b>consulta</b> en una nota muestra una tabla, lista o tarjetas vivas de las notas cuyas propiedades, etiquetas, enlaces o carpeta coinciden. Los archivos siguen siendo Markdown sin más, y las consultas escritas para Dataview y Bases de Obsidian funcionan en su mayoría tal cual.</p>
+<figure><img src="/docs-img/note-queries.webp" alt="Una nota de lista de lecturas en el editor y su vista previa con una tabla de libros agrupados por estado"><figcaption>Una consulta en una nota y la tabla que muestra en la vista previa de Markdown.</figcaption></figure>
+
+<h2 id="properties">Editar propiedades como campos</h2>
+<p>Elige <b>Vista &gt; Properties</b>. El panel muestra el front matter de la nota actual, el bloque entre dos líneas <code>---</code> al principio:</p>
+<pre><code>---
+status: reading
+due: 2026-12-28
+tags: [book, classic]
+author: "[[Jane Austen]]"
+---</code></pre>
+<ul>
+<li>Escribe un nombre en <b>Add property</b>, o elige uno que usen otras notas. Una nota sin front matter recibe uno.</li>
+<li>El botón delante de una propiedad cambia su tipo (texto, lista, número, casilla, fecha, fecha y hora), la mueve o la quita.</li>
+<li>La flecha junto a un campo ofrece los valores que tienen otras notas, o un calendario para una fecha.</li>
+<li>Cada cambio es un paso que puedes deshacer, y solo cambian las líneas de esa propiedad. El YAML anidado se muestra pero solo se edita en el texto.</li>
+</ul>
+
+<h2 id="queries">Mostrar notas con una consulta</h2>
+<p>Pon un bloque <code>dataview</code> en una nota Markdown, o ejecuta <b>Notes: Insert Query</b> desde la <a href="/docs/customize/title-bar-and-palette/">paleta de comandos</a>, y abre <b>Vista &gt; Markdown Preview</b>:</p>
+<pre><code>```dataview
+TABLE author, pages, due AS "Due"
+FROM #book AND "Books"
+WHERE status != "done" AND due &lt; date(today) + dur(1 month)
+SORT due
+GROUP BY status
+```</code></pre>
+<ul>
+<li>Primero va <code>TABLE</code>, <code>LIST</code> o <code>CARDS</code>, con las propiedades que se muestran. <code>WITHOUT ID</code> omite la columna con la nota.</li>
+<li><code>FROM</code> admite una <code>#tag</code>, una <code>"folder"</code> o una <code>[[note]]</code> para las notas que enlazan con ella, unidas con <code>AND</code> y <code>OR</code>; un <code>-</code> delante excluye notas.</li>
+<li><code>WHERE</code>, <code>SORT</code>, <code>GROUP BY</code>, <code>FLATTEN</code> y <code>LIMIT</code> funcionan como en Dataview. Al agrupar por una lista, como <code>file.tags</code>, una nota aparece bajo cada elemento.</li>
+<li>Cada nota tiene además <code>file.name</code>, <code>file.folder</code>, <code>file.path</code>, <code>file.tags</code>, <code>file.size</code>, <code>file.mtime</code>, <code>file.ctime</code>, <code>file.outlinks</code> y <code>file.inlinks</code>.</li>
+</ul>
+<p>Un bloque <code>query</code> admite también una búsqueda como la del panel Tags, como <code>#book status:reading</code>, y muestra una lista.</p>
+<p>Las notas son las de las carpetas abiertas en el <a href="/docs/files/workspace-and-projects/">Explorer</a> y los documentos abiertos. El resultado se actualiza mientras escribes y recoge los cambios del disco en unos diez segundos. La aplicación web también lee las carpetas abiertas en ella.</p>
+
+<h2 id="edit">Trabajar en el resultado</h2>
+<ul>
+<li>Haz clic en una nota para abrirla, y en una etiqueta para buscarla.</li>
+<li>Haz clic en el nombre de una columna para ordenar por ella; otra vez para invertir el orden y una más para volver al propio de la consulta.</li>
+<li>Haz doble clic en una propiedad para editarla, o marca su casilla. La nota se cambia en su pestaña si está abierta; si no, <b>su archivo se guarda al momento</b>.</li>
+<li>El botón <b>…</b> copia el resultado como tabla Markdown o CSV.</li>
+</ul>
+
+<h2 id="bases">Bases de Obsidian</h2>
+<p>Un archivo <code>.base</code>, o un bloque <code>base</code> en una nota, muestra sus vistas en la vista previa de Markdown: tablas, listas y tarjetas con imágenes, con sus filtros, fórmulas, ordenación y grupos.</p>
+<pre><code>filters:
+  and:
+    - file.hasTag("book")
+formulas:
+  left: due - today()
+views:
+  - type: cards
+    name: Shelf
+    image: note.cover
+    order: [file.name, author, formula.left]</code></pre>
+
+<h2 id="limits">Lo que aún no está</h2>
+<p>No se admiten las consultas <code>TASK</code> y <code>CALENDAR</code> de Dataview, los campos en línea <code>key:: value</code>, las consultas JavaScript ni las funciones que reciben una función, como <code>filter</code> y <code>map</code>. Los resúmenes de Bases se omiten, y sus vistas de mapa se muestran como tablas.</p>

@@ -51,7 +51,7 @@ def key():
         return hashlib.sha256(output('git', 'ls-files', '-s', '--', *files).encode()).hexdigest()[:12]
 
     rust = output('rustc', '-V').split()[1]
-    print(f'{rust}-{checksum(vendored())}-{checksum(["Cargo.lock", "Cargo.toml", "crates/*/Cargo.toml"])}')
+    print(f'{rust}-{checksum(vendored())}-{checksum(["Cargo.lock", "Cargo.toml", "crates/*/Cargo.toml", ".cargo/config.toml"])}')
 
 
 def date():

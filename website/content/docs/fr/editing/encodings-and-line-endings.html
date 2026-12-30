@@ -12,9 +12,17 @@ description: Comment NotepadEX lit et écrit UTF-8, UTF-8 avec BOM, UTF-16 et an
 <li><b>ANSI, UTF-8, UTF-8-BOM, UTF-16 BE BOM, UTF-16 LE BOM</b> et le sous-menu <b>Codage de caractères</b> <i>relisent le fichier</i> dans cet encodage. Utilisez-les quand un fichier s’est ouvert avec de mauvais caractères, comme <code>Ã©</code> au lieu de <code>é</code>.</li>
 <li><b>Convertir en ANSI, Convertir en UTF-8</b> et les autres entrées <b>Convertir en</b> <i>conservent le texte</i> et changent l’encodage dans lequel il est enregistré. Utilisez-les pour passer un fichier en UTF-8.</li>
 </ul>
-<p>Le sous-menu <b>Codage de caractères</b> liste les anciennes pages de codes par région, comme Windows-1250 pour l’Europe centrale, Windows-1251 pour le cyrillique, Shift-JIS pour le japonais, GB2312 et Big5 pour le chinois, et les pages de codes OEM du DOS.</p>
+<p>Le sous-menu <b>Character sets</b> liste les anciennes pages de codes par région, comme Windows-1250 pour l’Europe centrale, Windows-1251 pour le cyrillique, Shift-JIS pour le japonais, GB2312 et Big5 pour le chinois, ainsi que les pages de codes OEM de DOS. Un fichier avec une marque d’ordre des octets (UTF-8-BOM ou UTF-16) indique lui-même son encodage ; un jeu de caractères n’a donc aucun effet sur lui.</p>
 <p>Les nouveaux documents utilisent l’encodage défini dans <b>Préférences &gt; Nouveau document</b>, UTF-8 par défaut. Sur la même page, <b>Appliquer aux fichiers ANSI ouverts</b> traite les fichiers sans caractères spéciaux comme de l’UTF-8.</p>
 <div class="callout"><p>NotepadEX reconnaît de façon fiable l’UTF-8, l’UTF-16 et les fichiers avec une marque d’ordre des octets (BOM). Deviner quelle ancienne page de codes utilise un vieux fichier est plus difficile ; si les caractères semblent faux, choisissez la bonne dans <b>Encodage &gt; Codage de caractères</b>.</p></div>
+
+<h2 id="lost-characters">Les caractères qu’un encodage ne peut pas contenir</h2>
+<p>ANSI et les jeux de caractères ne contiennent que certains caractères : Windows-1252 n’a pas de <code>ł</code>, <code>→</code> ni <code>日</code>. Si un document a des caractères que son encodage ne peut contenir, NotepadEX demande avant d’enregistrer :</p>
+<ul>
+<li><b>Save as UTF-8</b> passe le document en UTF-8, qui conserve tous les caractères.</li>
+<li><b>Save Anyway</b> garde l’encodage, et chacun de ces caractères devient <code>?</code> dans le fichier. NotepadEX ne redemande pas pour les mêmes caractères tant que le document est ouvert.</li>
+<li><b>Show First</b> n’enregistre pas, et sélectionne le premier de ces caractères.</li>
+</ul>
 
 <h2>Fins de ligne</h2>
 <table>
@@ -32,4 +40,13 @@ description: Comment NotepadEX lit et écrit UTF-8, UTF-8 avec BOM, UTF-16 et an
 <p>Un fichier peut contenir plusieurs sortes de fins de ligne, par exemple après avoir copié du texte entre systèmes. <b>Édition &gt; Convertir les sauts de ligne</b> les uniformise. Recherchez <code>\r\n</code> ou <code>\n</code> en mode <b>Étendu</b> pour les trouver.</p>
 
 <h2>Fichiers volumineux</h2>
-<p><b>Préférences &gt; Performance</b> définit la taille au-delà de laquelle un fichier est considéré comme volumineux : NotepadEX désactive alors les fonctions coûteuses sur les gros fichiers, comme le surlignage intelligent, la correspondance des accolades et le retour automatique à la ligne, pour qu’un journal de plusieurs centaines de mégaoctets s’ouvre et défile toujours rapidement.</p>
+<p><b>Préférences &gt; Performance</b> définit une taille au-delà de laquelle un fichier est volumineux : NotepadEX désactive alors les fonctions coûteuses sur les gros fichiers, comme le surlignage intelligent, la correspondance des parenthèses et le retour à la ligne, pour qu’un journal de centaines de mégaoctets s’ouvre et défile encore vite.</p>
+<p>Un fichier de 512 Mo ou plus, même de plusieurs gigaoctets, s’ouvre à la demande : NotepadEX lit sur le disque la partie que vous regardez au lieu de charger tout le fichier en mémoire. Un journal de 5 Go s’affiche aussitôt, tandis que ses lignes sont comptées en arrière-plan. Une barre au-dessus du texte indique la taille du fichier et son nombre de lignes.</p>
+<ul>
+<li><b>Aller à:</b> appuyez sur <kbd>Ctrl+G</kbd> et tapez une ligne, <code>+100</code> ou <code>-100</code> pour vous déplacer depuis la ligne actuelle, ou une position comme <code>50%</code>.</li>
+<li><b>Rechercher et remplacer :</b> <kbd>Ctrl+F</kbd> et <kbd>Ctrl+H</kbd> ouvrent une barre de recherche qui parcourt tout le fichier, avec respect de la casse, mots entiers et expressions régulières. Une longue recherche montre sa progression et peut être annulée. Une expression régulière trouve des occurrences jusqu’à 64 Ko.</li>
+<li><b>Modifier et enregistrer :</b> tapez, collez, annulez et rétablissez comme d’habitude. Seuls vos changements sont gardés en mémoire. Enregistrer écrit un nouveau fichier à côté de l’ancien puis prend sa place : le disque a donc besoin d’espace pour les deux.</li>
+<li><b>Surveillance :</b> <b>Affichage &gt; Surveillance de Log (tail -f)</b> ne lit que ce qui a été ajouté au fichier.</li>
+</ul>
+<p>Le langage du fichier est coloré, un bloc se plie d’un clic sur son repère à côté du numéro de ligne (jusqu’à 16 Mo), et des macros peuvent être enregistrées et rejouées. Les fonctions qui nécessitent tout le texte, comme Fold All, le tri des lignes, les curseurs multiples et la comparaison, sont désactivées dans cette vue. <b>Open in Editor</b> charge entièrement un fichier jusqu’à 2 Go, avec toutes les fonctions. Pour ouvrir un plus petit fichier à la demande, choisissez <b>Huge File: Open on Demand / in Editor</b> dans la palette de commandes.</p>
+<div class="callout"><p>L’application web charge chaque fichier en entier.</p></div>

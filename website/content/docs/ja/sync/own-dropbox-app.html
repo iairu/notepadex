@@ -9,7 +9,7 @@ description: 無料の Dropbox アプリを自分で登録してそのキーを 
 
 <h2>アプリを登録する</h2>
 <ol class="steps" data-howto="NotepadEX の同期に独自の Dropbox アプリを使う">
-<li>NotepadEX で <b>設定 &gt; Dropbox Sync...</b> を選び、<b>Your own Dropbox app</b> を開きます。Dropbox と連携済みの場合は、先に <b>Unlink</b> してください。アプリは連携していない間しか変更できません。</li>
+<li>NotepadEX で <b>Settings &gt; Cloud Sync...</b> を選び、<b>Your own Dropbox app</b> を開きます。Dropbox がリンクされている場合は、先に <b>Unlink</b> します。アプリはリンクしていないときだけ変更できます。</li>
 <li><a href="https://www.dropbox.com/developers/apps/create" rel="noopener">Dropbox App Console</a> を開き、<b>Scoped access</b>、<b>App folder</b> を選んで、名前に「Dropbox」を含まないアプリを作成します。たとえば <code>NotepadEX sync Alex</code> です。</li>
 <li><b>Permissions</b> タブで <code>files.metadata.read</code>、<code>files.content.read</code>、<code>files.content.write</code> にチェックを入れ、<b>Submit</b> をクリックします。</li>
 <li><b>Settings</b> タブの <b>OAuth 2 &gt; Redirect URIs</b> に、NotepadEX に表示されているとおりの 2 つのアドレス <code>http://127.0.0.1:48735/</code> と <code>https://www.notepadex.com/app/</code> を追加します（<b>Copy</b> ボタンを使ってください）。<b>Allow public clients (Implicit Grant &amp; PKCE)</b> は許可したままにします。アプリシークレットは不要です。</li>

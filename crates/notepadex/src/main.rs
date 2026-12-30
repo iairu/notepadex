@@ -391,6 +391,10 @@ fn main() -> eframe::Result {
     if let Some(code) = apart::run_if_asked() {
         std::process::exit(code);
     }
+    // the process that reads SQLite files: shut in as well
+    if let Some(code) = nex_db::run_if_asked() {
+        std::process::exit(code);
+    }
     // the process that decodes a video: shut in as well, on Windows
     if let Some(code) = nex_video::run_if_asked() {
         std::process::exit(code);

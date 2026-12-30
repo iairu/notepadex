@@ -1,0 +1,73 @@
+<!--
+title: settings.json
+seo: settings.json dan pengaturan per bahasa
+description: Atur semua di NotepadEX sebagai teks, serta ukuran tab, bungkus kata, dan format per bahasa atau proyek, lewat berkas settings.json berformat Zed.
+-->
+<p><b>Pengaturan &gt; Preferensi</b> berisi pengaturan Notepad++. Di atasnya, NotepadEX membaca <code>settings.json</code> berformat Zed. Berkas ini bisa mengatur semua yang bisa diatur Preferensi dan menu Tampilan, pengaturan yang tidak punya tempat di sana, dan pengaturan untuk satu bahasa saja.</p>
+<figure><img src="/docs-img/settings-json.webp" alt="settings.json baru: komentar yang menjelaskan kegunaan berkas, dan pengaturan untuk dinyalakan, untuk semua berkas dan untuk bahasa tertentu"><figcaption>settings.json yang dibuatkan NotepadEX untuk Anda mendaftar pengaturan untuk dinyalakan.</figcaption></figure>
+<p>Buka dengan <b>Edit settings.json...</b> di bagian bawah jendela Preferensi. Pada kali pertama, berkas dibuat dari templat berisi komentar. Proyek bisa punya <code>.zed/settings.json</code> sendiri di folder akarnya.</p>
+<pre><code>{
+  "tab_size": 4,
+  "show_whitespaces": "none",
+  "languages": {
+    "Python": { "tab_size": 4, "hard_tabs": false, "format_on_save": "on" },
+    "Makefile": { "hard_tabs": true },
+    "Markdown": { "soft_wrap": "preferred_line_length", "preferred_line_length": 80 }
+  }
+}</code></pre>
+<p>Perubahan berlaku begitu berkas disimpan. Bila ada kesalahan, bilah status menyebutkan letaknya, dan isi sebelumnya tetap berlaku sampai disimpan tanpa kesalahan. Komentar dan koma di akhir diperbolehkan.</p>
+
+<h2>Tombol</h2>
+<table>
+<thead><tr><th>Tombol</th><th>Fungsinya</th></tr></thead>
+<tbody>
+<tr><td><code>tab_size</code></td><td>Lebar tab dan ukuran indentasi, 1 sampai 64</td></tr>
+<tr><td><code>hard_tabs</code></td><td><code>true</code> mengindentasi dengan tab, <code>false</code> dengan spasi</td></tr>
+<tr><td><code>backspace_unindents</code></td><td><code>true</code> membuat <kbd>Backspace</kbd> di indentasi menghapus satu tingkat utuh</td></tr>
+<tr><td><code>auto_indent</code></td><td>Menyalakan atau mematikan indentasi otomatis</td></tr>
+<tr><td><code>soft_wrap</code></td><td><code>"none"</code>, <code>"editor_width"</code>, <code>"preferred_line_length"</code>, atau <code>"bounded"</code></td></tr>
+<tr><td><code>preferred_line_length</code></td><td>Kolom tempat baris dibungkus, 80 bila tidak ada</td></tr>
+<tr><td><code>show_whitespaces</code></td><td><code>"all"</code> menampilkan spasi dan tab, <code>"none"</code> menyembunyikannya</td></tr>
+<tr><td><code>remove_trailing_whitespace_on_save</code></td><td>Memangkas akhir baris saat menyimpan</td></tr>
+<tr><td><code>ensure_final_newline_on_save</code></td><td>Mengakhiri berkas dengan ganti baris saat menyimpan</td></tr>
+<tr><td><code>use_autoclose</code></td><td><code>false</code> menghentikan penyisipan otomatis kurung dan tanda kutip penutup</td></tr>
+<tr><td><code>syntax_errors</code></td><td><code>false</code> menghentikan garis bawah pada sintaks yang salah</td></tr>
+<tr><td><code>deceptive_characters</code></td><td><code>false</code> menghentikan penandaan karakter tak terlihat, terbalik, dan mirip</td></tr>
+<tr><td><code>gutter.line_numbers</code></td><td><code>false</code> menyembunyikan nomor baris</td></tr>
+<tr><td><code>formatter</code>, <code>format_on_save</code>, <code>prettier</code></td><td>Lihat <a href="/docs/code/formatting/">Format</a></td></tr>
+<tr><td><code>buffer_font_features</code>, <code>buffer_font_fallbacks</code></td><td>Lihat <a href="/docs/customize/fonts/">Font</a></td></tr>
+<tr><td><code>sleep_tabs_after</code></td><td>Menit sebelum tab yang tidak dipakai <a href="/docs/files/windows-and-tabs/#sleeping-tabs">tertidur</a> (10; <code>0</code> untuk tidak pernah)</td></tr>
+<tr><td><code>tabs_memory_limit</code></td><td>Kira-kira megabyte yang boleh dipakai semua tab terbuka bersama, sebelum yang di luar pandangan <a href="/docs/files/windows-and-tabs/#sleeping-tabs">tertidur</a> lebih awal (256; <code>0</code> tanpa batas)</td></tr>
+<tr><td><code>terminal.shell_integration</code>, <code>terminal.restore</code></td><td><code>false</code> mematikan tanda pada perintah, atau pemulihan terminal sesi terakhir</td></tr>
+<tr><td><code>terminal.keep_running</code></td><td><code>false</code> mengakhiri shell bersama NotepadEX, alih-alih membiarkannya <a href="/docs/code/terminal/#programs-that-keep-running">tetap berjalan</a> saat ia diperbarui atau dijalankan ulang</td></tr>
+<tr><td><code>terminal.warn_before_paste</code></td><td><code>false</code> menempel ke terminal tanpa <a href="/docs/code/terminal/#paste">bertanya dulu</a></td></tr>
+</tbody>
+</table>
+
+<h2 id="all">Setiap pengaturan</h2>
+<p><code>settings.json</code> Anda sendiri punya bagian untuk tiap halaman Preferensi, untuk menu Tampilan, dan untuk jendela seperti Pemeriksa Ejaan, Panel Agen, dan HEX-Editor:</p>
+<pre><code>{
+  "tab_bar": { "vertical": true },
+  "dark_mode": { "mode": "system", "tone": "blue" },
+  "view": { "minimap": true, "zoom": 2 }
+}</code></pre>
+<p>Klik <b>All settings</b> di bagian bawah jendela Preferensi untuk mendaftar semuanya di tab baru, beserta fungsinya, nilai yang bisa dipakai, dan nilainya sekarang. Salin yang Anda mau ke <code>settings.json</code> Anda.</p>
+<ul>
+<li>Isi berkas mengalahkan Preferensi. Saat Anda mengubah pengaturan seperti itu di Preferensi atau di menu, NotepadEX menulis nilai baru ke berkas dan membiarkan komentar Anda.</li>
+<li>Keluarkan sebuah pengaturan dari berkas, dan nilai sebelumnya berlaku lagi.</li>
+<li><code>.zed/settings.json</code> milik proyek tidak bisa mengatur ini, jadi folder yang Anda buka tidak bisa mengubah programnya.</li>
+<li>Kata sandi, token, dan API key tidak pernah ada di berkas.</li>
+<li>Aplikasi web tidak membaca <code>settings.json</code>.</li>
+</ul>
+
+<h2>Pengaturan mana yang menang</h2>
+<p>Dari yang paling lemah ke yang paling kuat:</p>
+<ol>
+<li>Preferensi</li>
+<li><code>settings.json</code> Anda</li>
+<li><code>.zed/settings.json</code> milik proyek</li>
+<li>Blok untuk bahasa dokumen di berkas Anda</li>
+<li>Blok untuk bahasa itu di berkas proyek</li>
+<li><code>.editorconfig</code> milik berkas</li>
+</ol>
+<p>Blok bahasa dicari berdasarkan nama bahasa di menu Bahasa atau di Zed, seperti <code>"C++"</code> atau <code>"Shell Script"</code>.</p>

@@ -1,0 +1,32 @@
+<!--
+title: Ayar profilleri
+seo: Ayar profilleri ve VS Code'dan içe aktarma
+description: NotepadEX'te tercih, kısayol, tema ve panel takımları arasında geçiş yapın, klasöre bağlayın; VS Code ya da Notepad++ ayarlarını içe aktarın.
+-->
+<p>Profil, adlandırılmış bir ayar takımıdır: tercihler, klavye kısayolları, tema, uzantılar ve panel düzeni. Geçiş hepsini yeniden başlatmadan bir kerede değiştirir. Her şey <b>Ayarlar &gt; Profiles</b> içindedir; ikinci profil olunca durum çubuğunda da görünür.</p>
+<figure><img src="/docs-img/settings-profiles.webp" alt="Default profilini ve New Profile, Import, Add Folder, Duplicate, Export düğmelerini gösteren Profiles penceresi"><figcaption>Profiles penceresi.</figcaption></figure>
+
+<h2>Profil oluşturma</h2>
+<p><b>New Profile...</b> başka bir profilin kopyasından, NotepadEX varsayılanlarından ya da bir şablondan (Writing, Presentation veya Code Review) başlar. <b>Varsayılan</b> her zaman sahip olduğunuz ayarlardır.</p>
+<p>Her bölüm için profilin kendi ayarı mı olacağını yoksa Default'unkini mi kullanacağını seçersiniz:</p>
+<table>
+<thead><tr><th>Bölüm</th><th>Nedir</th></tr></thead>
+<tbody>
+<tr><td>Tercihler</td><td>Tercihler penceresi, Görünüm menüsü ve <code>settings.json</code></td></tr>
+<tr><td>Kısayollar</td><td>Kısayol Eşleyici, keymap, makrolar ve Run komutları</td></tr>
+<tr><td>Tema</td><td>Açık ya da koyu, tema ve Stil Yapılandırıcı</td></tr>
+<tr><td>Zed eklentileri</td><td>Yüklü uzantılardan hangilerinin açık olduğu</td></tr>
+<tr><td>Panel düzeni</td><td>Hangi panellerin nerede açık olduğu</td></tr>
+</tbody>
+</table>
+
+<h2>Klasöre özel profil</h2>
+<p><b>Ayarlar &gt; Profiles</b> içinde bir klasörü bir profile bağlayın; klasörü açan pencere, klasörden çıkana kadar o profili kullanır. <code>notepadex -profile="Name"</code> bir profille başlatır.</p>
+
+<h2>Dışa ve içe aktarma</h2>
+<p><b>Export Profile...</b> işaretlediğiniz bölümlerle tek bir <code>.nexprofile</code> dosyası yazar. Belirteçler, hesaplar ve bu bilgisayarın klasörleri dışarıda bırakılır. <b>Import Profile...</b> önce dosyada ne olduğunu gösterir ve her zaman yeni bir profil oluşturur.</p>
+<ul>
+<li><b>Import from VS Code...</b> VS Code, VSCodium, Cursor ve Windsurf'ü kendisi bulur ve düzenleyici ayarlarını, yazı tipini, burada aynısı varsa temayı ve değiştirdiğiniz kısayolları alır. Alınamayanlar listelenir.</li>
+<li><b>Import from Notepad++...</b> tercihleri, kısayolları, makroları, stilleri, temaları ve kullanıcı tanımlı dilleri alır.</li>
+</ul>
+<p>Profillerinizi her cihazda bulundurmak için <a href="/docs/sync/settings-sync/">ayar eşitlemede</a> <b>Profiles</b> kutusunu işaretleyin.</p>

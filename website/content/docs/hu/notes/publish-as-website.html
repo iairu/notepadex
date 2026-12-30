@@ -1,0 +1,46 @@
+<!--
+title: Jegyzetek közzététele weboldalként
+nav: Közzététel weboldalként
+seo: Jegyzetmappa weboldallá alakítása
+description: Készítsen weboldalt Markdown-jegyzeteiből a NotepadEX-ben: működő hivatkozások, keresés, gráf és diagramok, sima fájlok bármely tárhelyre.
+-->
+<p>A NotepadEX egy jegyzetmappát weboldallá alakít: minden jegyzet egy oldal lesz a hivatkozásaival, képeivel, képleteivel, kódjával és diagramjaival. A weboldalon van kereső, a jegyzetek fája és gráf. Sima fájlok mappája, így bármely tárhelyre feltehető, és a lemezéről is működik.</p>
+<figure><img src="/docs-img/published-notes.webp" alt="Jegyzetekből készült weboldal: bal oldalon a jegyzetfa, a Garden jegyzet, valamint a compost keresés találatai"><figcaption>Közzétett jegyzet a „compost” kereséssel.</figcaption></figure>
+
+<h2>A weboldal elkészítése</h2>
+<ol>
+<li>Válassza a(z) <b>Fájl &gt; Publish Notes as Website...</b> parancsot.</li>
+<li>Ellenőrizze a jegyzetmappát és a weboldal mappáját. Módosítás nélkül a(z) <code>Field notes</code> weboldala mellé, a(z) <code>Field notes website</code> mappába kerül.</li>
+<li>Kattintson a(z) <b>Publish</b>, majd a(z) <b>Open Website</b> gombra a megtekintéséhez.</li>
+</ol>
+<figure><img src="/docs-img/publish-notes.webp" alt="A Publish Notes as Website ablak a jegyzetmappával, a weboldal mappájával, a címmel, a kezdőlappal és a Publish gombbal"><figcaption>Fájl &gt; Publish Notes as Website.</figcaption></figure>
+<p>Semmi nem küldődik el sehová. A weboldal közzétételéhez töltse fel a mappát egy tárhelyre, például GitHub Pagesre, Netlifyre vagy a saját szerverére.</p>
+<p>A jegyzetek módosítása után tegye közzé újra ugyanabba a mappába. A NotepadEX frissíti az oldalakat, és eltávolítja azokat, amelyeknek a jegyzete eltűnt. Az általa nem készített fájlokat soha nem módosítja és nem törli.</p>
+<p>A webalkalmazásban a(z) <b>Download</b> zip-archívumként menti a weboldalt.</p>
+
+<h2 id="choose">Mi kerül közzétételre</h2>
+<p>A mappa minden jegyzete közzétételre kerül, kivéve az ilyen <a href="/docs/files/note-properties-and-queries/">tulajdonságúakat</a>:</p>
+<pre><code>---
+publish: false
+---</code></pre>
+<p>Ha csak egyes jegyzeteket szeretne közzétenni, kapcsolja be ezt: <b>Only notes with the property publish: true</b>, és adja hozzá a tulajdonságot azokhoz.</p>
+<p>Ezek Önnél maradnak:</p>
+<ul>
+<li>képek és egyéb fájlok, hacsak közzétett jegyzet nem hivatkozik rájuk</li>
+<li>a(z) <code>%%</code> és <code>%%</code> közötti szöveg</li>
+<li>a jegyzetek tulajdonságai, a cím, dátum, leírás, szerzők és címkék kivételével</li>
+<li>rejtett fájlok és mappák.</li>
+</ul>
+<p>A nem közzétett jegyzetre mutató hivatkozás sima szöveg lesz, így a neve vagy a hivatkozás szavai továbbra is olvashatók.</p>
+
+<h2 id="contents">Mit tartalmaz a weboldal</h2>
+<ul>
+<li><b>Hivatkozások</b>: a(z) <code>[[wiki links]]</code>, a címsorokra mutató hivatkozások és a beágyazott jegyzetek működnek, és minden oldal felsorolja a rá hivatkozó jegyzeteket.</li>
+<li><b>Keresés</b> az összes jegyzet szövegében, gépelés közben.</li>
+<li><b>Graph</b>: az összes jegyzet és hivatkozásaik. Kattintson egy jegyzetre a megnyitásához.</li>
+<li><b>Tags</b>, és az összes jegyzet listája.</li>
+<li><b>Diagramok</b>: Mermaid a jegyzetekben, valamint <a href="/docs/files/excalidraw-and-drawio/">Excalidraw-, draw.io-</a> és <a href="/docs/files/umlet-diagrams/">UMLet</a>-fájlok. A <a href="/docs/notes/canvas/">vászontáblák</a> működő hivatkozású oldalak lesznek.</li>
+</ul>
+<figure><img src="/docs-img/published-graph.webp" alt="A weboldal gráfoldala: színes pontok a jegyzeteknek, vonalakkal összekötve a hivatkozásaik szerint"><figcaption>A weboldal gráfja.</figcaption></figure>
+<p>Az oldalak az olvasó rendszere szerint világosak vagy sötétek, és elférnek telefonon. A weboldal semmit nem tölt be máshonnan, a jegyzetei által megmutatott webes képeken kívül.</p>
+<p>A kezdőlap a(z) <b>Front page</b> alatt választott jegyzet. A(z) <b>Automatic</b> a(z) <code>index</code>, <code>Home</code> vagy <code>README</code> nevű jegyzetet veszi, egyébként az összes jegyzet listáját mutatja.</p>

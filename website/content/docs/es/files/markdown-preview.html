@@ -12,7 +12,17 @@ description: Activa Vista > Markdown Preview en NotepadEX para ver el Markdown r
 <li>Elige <b>Vista &gt; Markdown Preview</b>, o ejecuta <b>View: Markdown Preview</b> desde la <a href="/docs/customize/title-bar-and-palette/">paleta de comandos</a> (<kbd>Ctrl+Shift+P</kbd>).</li>
 <li>La vista previa sigue al documento Markdown que esté activo. Vuelve a elegir el comando para cerrarla.</li>
 </ol>
-<p>La vista previa representa encabezados, listas, tablas, listas de tareas, bloques de código, citas y enlaces. Un archivo cuenta como Markdown por su extensión, o cuando defines Markdown como su lenguaje.</p>
+<p>La vista previa muestra encabezados, listas, tablas, listas de tareas, bloques de código, citas y enlaces. También muestra lo que hace la <a href="/docs/notes/live-markdown/">edición en vivo de Markdown</a>: callouts como <code>&gt; [!warning] Title</code> en su color, texto <code>==highlighted==</code>, <code>&lt;u&gt;</code>, <code>&lt;sup&gt;</code>, <code>&lt;sub&gt;</code> y <code>&lt;kbd&gt;</code>, <code>#tags</code> y <code>[[note links]]</code>, que abren la nota al hacer clic. Un archivo cuenta como Markdown por su extensión o cuando pones su lenguaje en Markdown.</p>
+
+<h2 id="web-pictures">Imágenes de la web y de servidores de red</h2>
+<p>Una imagen de la web le dice a su sitio que has abierto el documento. Una de un servidor de red (<code>\\server\share</code>) puede hacer que Windows envíe a ese servidor tus datos de inicio de sesión. Por eso ninguna se carga sola. En su lugar, una barra en la parte inferior de la ventana nombra los sitios y servidores:</p>
+<ul>
+<li><b>Show</b> carga las imágenes web de esos sitios hasta que cierres NotepadEX.</li>
+<li><b>Always Show</b> carga todas las imágenes web a partir de ahora. Para volver atrás, desactiva <b>Show web pictures without asking</b> en <b>Preferencias &gt; Nube &amp; Enlaces</b>.</li>
+<li><b>Show...</b>, para un servidor de red, pregunta antes con el <a href="/docs/files/sessions-and-backup/#network-paths">aviso de ruta de red</a>.</li>
+<li><b>Not Now</b> oculta la barra para esos sitios o servidores hasta que cierres NotepadEX.</li>
+</ul>
+<p>Las imágenes de archivos de tu equipo se muestran como antes, igual que las del servidor desde el que abriste el documento. Lo mismo vale para la <a href="/docs/notes/live-markdown/">edición en vivo de Markdown</a>, las grabaciones en notas, los canvas, los diagramas, las pull requests e issues y las respuestas de la IA. Una exportación omite lo que no se ha permitido y lo enumera.</p>
 
 <h2>Marcar listas de tareas en la vista previa</h2>
 <p>Las casillas de una lista de tareas (<code>- [ ] item</code>) se pueden marcar en la vista previa, y el documento se actualiza: <code>[ ]</code> pasa a ser <code>[x]</code> en el texto, como un solo paso que puedes deshacer.</p>

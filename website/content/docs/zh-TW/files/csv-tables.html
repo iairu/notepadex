@@ -1,0 +1,87 @@
+<!--
+title: CSV 與 Markdown 表格
+seo: 以試算表方式編輯 CSV，以及 Markdown 表格
+description: 將 CSV、TSV 和 Excel 檔案當作試算表編輯，支援公式、篩選、圖表和樞紐分析表，並在輸入時格式化、排序及擴充 Markdown 表格。
+-->
+<h2>以表格檢視 CSV 檔案</h2>
+<p><b>檢視 &gt; CSV Table View</b> 在檔案自己的頁籤中，將使用中的 CSV 或 TSV 檔案顯示為試算表。每個頁籤記住自己的選擇，重新啟動後亦然。<b>Open as Text</b> 或再次執行同一命令可回到文字，游標位於你選取的儲存格。在表格中的變更是文件的一個還原步驟。只寫入你變更的欄位，檔案其餘部分保持原樣。</p>
+<figure><img src="/docs-img/csv-table.webp" alt="CSV Table View：檔案頁籤中有一份行程清單，選取了一塊儲存格，下方顯示總和與平均值"><figcaption>在自己的頁籤中以試算表呈現的 CSV 檔案。</figcaption></figure>
+<ul>
+<li>欄字母旁的箭頭按鈕依該欄排序：遞增、遞減，以及回到檔案原順序。在你按 <b>Apply Sort to File</b> 之前，檔案維持原順序。</li>
+<li><b>Filter</b> 只顯示含有你輸入文字的列。若要<a href="#filters">篩選單一欄</a>，請用其字母旁的漏斗。</li>
+<li><b>分隔字元</b> 會自動偵測。猜錯時可選擇逗號、分號、定位字元或直線；若第一列是標題，勾選 <b>First row is header</b>：標題會一直可見。</li>
+<li>拖曳欄字母的邊緣可調整寬度，按兩下可配合文字。</li>
+<li>拖曳右側和底部的捲軸可到任何列和欄。欄字母、標題和列號保持可見。</li>
+<li><b>搜尋 &gt; 尋找</b> 搜尋檔案，並選取包含找到內容的儲存格。</li>
+<li>若要同時看文字和表格，請在頁籤上按右鍵選擇 <b>同步顯示於另一檢視</b>：兩者之一可顯示表格，另一個顯示文字。</li>
+</ul>
+
+<h3 id="cells">選取與輸入</h3>
+<ul>
+<li>拖曳過儲存格，或按住 <kbd>Shift</kbd> 點按或按方向鍵，可選取一個區塊。列號和欄字母可選取整列、整欄。</li>
+<li>直接輸入可取代儲存格內容。<kbd>F2</kbd> 或按兩下可編輯其文字，表格上方的欄位亦可。<kbd>Enter</kbd> 向下，<kbd>Tab</kbd> 向右，<kbd>Esc</kbd> 保持儲存格原樣。</li>
+<li><kbd>Ctrl</kbd> 加方向鍵跳到已填儲存格的末端。<kbd>Home</kbd>、<kbd>End</kbd>、<kbd>Page Up</kbd> 和 <kbd>Page Down</kbd> 與其他試算表相同，<kbd>Ctrl+Space</kbd> 和 <kbd>Shift+Space</kbd> 選取欄和列。</li>
+<li>標示 <b>+</b> 的列和欄是空的：在那裡輸入即可新增。</li>
+</ul>
+
+<h3 id="blocks">複製、貼上與填滿</h3>
+<ul>
+<li>剪下、複製和貼上儲存格區塊，也可與 Excel、LibreOffice 和 Google Sheets 互通。區塊需要更多空間時表格會擴大。</li>
+<li>將一個值貼到較大的選取範圍可全部填滿。<kbd>Ctrl+D</kbd> 將第一個選取列向下重複，<kbd>Del</kbd> 清空儲存格。</li>
+</ul>
+
+<h3 id="rows-and-columns">列與欄</h3>
+<p><b>插入</b> 和 <b>刪除</b> 按鈕以及右鍵選單，可新增或刪除與選取數量相同的列或欄。公式會跟著所參照的儲存格移動。</p>
+
+<h3 id="formulas">總和與公式</h3>
+<p>表格下方的列顯示選取儲存格的總和、平均值、最小值、最大值和計數。<b>Σ Sum</b> 在選取儲存格下方寫入這樣的總和，只選一個儲存格時寫在整欄下方。</p>
+<p>以 <code>=</code> 開頭的儲存格是公式：<code>=B2*C2</code>、<code>=SUM(D2:D20)</code>、<code>=IF(C2&gt;10,"many","few")</code>。檔案保留公式，Excel 和 LibreOffice 開啟時也會計算，表格顯示結果。輸入公式時，點按或拖曳儲存格即可放入公式。<code>$</code> 使參照在複製公式時固定不動，如 <code>$B$1</code>。</p>
+<ul>
+<li>數值：<code>SUM</code>、<code>AVERAGE</code>、<code>MIN</code>、<code>MAX</code>、<code>MEDIAN</code>、<code>PRODUCT</code>、<code>COUNT</code>、<code>COUNTA</code>、<code>COUNTBLANK</code>、<code>SUMIF</code>、<code>COUNTIF</code>、<code>AVERAGEIF</code>、<code>ROUND</code>、<code>ROUNDUP</code>、<code>ROUNDDOWN</code>、<code>TRUNC</code>、<code>INT</code>、<code>ABS</code>、<code>SQRT</code>、<code>POWER</code>、<code>MOD</code></li>
+<li>條件：<code>IF</code>、<code>IFERROR</code>、<code>AND</code>、<code>OR</code>、<code>NOT</code></li>
+<li>文字：<code>CONCAT</code>、<code>LEFT</code>、<code>RIGHT</code>、<code>MID</code>、<code>LEN</code>、<code>UPPER</code>、<code>LOWER</code>、<code>TRIM</code>，以及用來串接文字的 <code>&amp;</code></li>
+</ul>
+<p>在數字使用小數逗號（如 <code>2,5</code>）的檔案中，公式也使用它，引數之間以分號分隔：<code>=ROUND(A2*1,2;1)</code>。</p>
+<p>對於讀不懂公式的程式，請選取儲存格，在右鍵選單中選擇 <b>Replace Formulas with Results</b>。</p>
+
+<h2 id="filters">依欄篩選</h2>
+<p>欄字母旁的漏斗開啟該欄的篩選器。選擇條件，例如 <b>Contains</b>、<b>Is more than</b> 或 <b>Is between</b>，或取消勾選不想看到的值。搜尋可在長清單中找值，每個值旁的數字表示有多少列含有它。</p>
+<figure><img src="/docs-img/csv-filter.webp" alt="Region 欄的篩選器，取消勾選 East，其他三個地區勾選"><figcaption>East 地區的列被隱藏。</figcaption></figure>
+<p>列通過所有欄的篩選條件時才顯示。有顏色的漏斗表示篩選器開啟中，<b>Clear Filters</b> 可全部移除。篩選只隱藏表格中的列：檔案保留每一列。</p>
+
+<h2 id="pivot-tables">樞紐分析表</h2>
+<p>表格頂端的 <b>Pivot Table</b> 依某欄的值將列分組，並彙總另一欄。選擇什麼構成 <b>Rows</b>、需要的話什麼構成 <b>Columns</b>，以及 <b>Values</b> 底下要計算什麼：總和、計數、平均值、最小值、最大值，或有多少不同值。<code>2026-12-24</code> 之類的日期可依月、季或年分組。</p>
+<figure><img src="/docs-img/csv-pivot.webp" alt="一個樞紐分析表，顯示各地區售出的數量，每個產品一欄，並含總計"><figcaption>依地區和產品統計的銷售數量。</figcaption></figure>
+<p>它只計算通過篩選的列，並跟隨表格的每項變更。<b>複製</b> 放到剪貼簿，<b>Open as CSV</b> 在新頁籤中開啟，<b>Chart It</b> 畫成圖表。</p>
+
+<h2 id="charts">圖表</h2>
+<p><b>Chart</b> 將顯示中的列畫成直條圖、橫條圖、折線圖、區域圖、圓餅圖或散佈圖。選擇為群組命名的欄和一個以上的值欄。多列同名時，<b>Same name</b> 可加總、計數或取平均。指向圖表的某部分可讀出數值。</p>
+<figure><img src="/docs-img/csv-chart.webp" alt="一個圖表：每個地區一根堆疊直條，每個產品一種顏色，游標旁顯示某地區的數值"><figcaption>樞紐分析表的圖表。</figcaption></figure>
+<p><b>Copy Picture</b>、<b>Save as PNG</b> 和 <b>Save as SVG</b> 提供白底的圖表，供文件或投影片使用。NotepadEX 記住每個檔案的圖表和樞紐分析表。</p>
+
+<h2 id="excel">Excel 檔案</h2>
+<p>像其他檔案一樣開啟 <code>.xlsx</code> 或 <code>.xlsm</code> 活頁簿。頁籤以表格顯示其中一個工作表，<b>Sheet</b> 前往其他工作表。像 CSV 檔案一樣變更儲存格、列和欄，用 <kbd>Ctrl+S</kbd> 儲存。只有你變更的儲存格會寫入活頁簿：格式、圖表、巨集和其他工作表保留。</p>
+<figure><img src="/docs-img/excel.webp" alt="含預算的活頁簿：工作表以表格呈現日期、金額和百分比"><figcaption>Excel 活頁簿的一個工作表。</figcaption></figure>
+<ul>
+<li><b>Open as Text</b> 以 CSV 顯示工作表，公式保持 Excel 中的樣子。</li>
+<li>灰色的結果來自 Excel：NotepadEX 無法計算該公式，顯示的是 Excel 儲存檔案時的值。Excel 開啟活頁簿時會重新計算所有公式。</li>
+<li><b>Save as Excel</b> 將 CSV 檔案另存一份活頁簿，<b>Save as CSV</b> 儲存工作表顯示的內容。用 <b>檔案 &gt; 另存新檔</b> 搭配副檔名 <code>.xlsx</code> 或 <code>.csv</code> 效果相同，並繼續在新檔案上工作。</li>
+</ul>
+<p>變更活頁簿前須知：</p>
+<ul>
+<li>插入或刪除列和欄會移動儲存格但不移動其格式，其他工作表上的公式不會跟著變動。</li>
+<li>你在這裡建立的圖表和樞紐分析表不會寫入活頁簿。</li>
+<li>舊的 <code>.xls</code> 檔案和有密碼的活頁簿無法開啟。</li>
+<li>在網頁版中，切換到另一個工作表前請先儲存。</li>
+</ul>
+<p>桌面版應用程式在<a href="/docs/files/image-and-pdf-viewers/#protection">受限的程序</a>中讀取和變更活頁簿，因此有害的活頁簿無法接觸你的其他檔案。</p>
+
+<h2>Markdown 表格</h2>
+<p>游標位於 Markdown 表格中時，<b>編輯 &gt; Markdown Table</b> 有處理它的命令：</p>
+<ul>
+<li><b>Format Table</b> 對齊各欄。</li>
+<li>插入和刪除列與欄，將欄左移或右移。</li>
+<li>將欄靠左、置中或靠右對齊。</li>
+<li>依游標所在欄遞增或遞減排序各列。</li>
+</ul>
+<p><kbd>Tab</kbd> 和 <kbd>Shift+Tab</kbd> 在儲存格之間移動。<b>Insert Table</b> 建立新表格，<b>Convert CSV/TSV Selection to Table</b> 將選取的行轉成表格。</p>

@@ -1,0 +1,50 @@
+<!--
+title: Prehliadač záznamov
+nav: Prehliadač záznamov
+seo: Prehliadač záznamov: úrovne, filtre, zlučovanie
+description: Sledujte log súbory v NotepadEX: farby podľa úrovne, filtre, pravidlá zvýraznenia, skok na čas, zlúčenie viacerých logov podľa času a rotácia.
+-->
+<p>Prehliadač záznamov zobrazuje log súbor s farebnými úrovňami a sleduje ho počas zapisovania. Skryje riadky, ktoré nepotrebujete, prejde na čas a spojí viac logov v poradí časových pečiatok.</p>
+<figure><img src="/docs-img/log-viewer.webp" alt="Dva logy zlúčené v prehliadači záznamov s chybami červenou, varovaniami žltou a časovou osou nad riadkami"><figcaption>Dva logy zlúčené podľa času.</figcaption></figure>
+
+<h2>Otvorenie logu</h2>
+<ol class="steps" data-howto="Otvorte log v prehliadači záznamov NotepadEX">
+<li>Otvorte log.</li>
+<li>Zvoľte <b>Zobraziť &gt; Log Viewer</b>.</li>
+<li>Nové riadky sa objavujú, ako sa zapisujú. Posuňte sa hore a pohľad ostane na mieste; <kbd>Ctrl</kbd>+<kbd>End</kbd> vráti na koniec.</li>
+<li>Zvolením <b>Open as Text</b> sa vrátite do editora na riadok, ktorý ste vybrali.</li>
+</ol>
+<p>Prehliadač používa <a href="/docs/files/monitoring/">sledovanie (tail -f)</a>: políčko <b>Follow</b> ho vypína a zapína. Ak chcete takto otvárať každý súbor <code>.log</code>, zaškrtnite <b>Open .log files in the log viewer</b> pod <b>Highlight...</b>.</p>
+
+<h2>Zobrazte len to podstatné</h2>
+<ul>
+<li><b>Úrovne.</b> Tlačidlá hore počítajú záznamy fatal, error, warning, info, debug a trace. Kliknutím na niektoré úroveň skryjete, alebo ju s <kbd>Ctrl</kbd>+kliknutím zobrazíte samu.</li>
+<li><b>Text.</b> do <b>Filter lines</b> napíšte, a uvidíte len zodpovedajúce riadky, ako text alebo regulárny výraz. <b>Keep</b> pridá filter do riadka nižšie a <b>Skryť</b> zodpovedajúce riadky vynechá. Pri viacerých ponechaných filtroch sa riadok zobrazí, keď zodpovedá ktorémukoľvek.</li>
+<li><b>Čas.</b> potiahnite cez časovú os, aby ste videli len tú časť, alebo kliknite pravým tlačidlom na riadok a zvoľte <b>Hide Lines Before This Time</b> alebo <b>Hide Lines After This Time</b>.</li>
+</ul>
+<p>Výpis zásobníka patrí k záznamu nad ním: má rovnakú farbu a filtre ich zobrazujú či skrývajú spolu. Kliknutím pravým tlačidlom na slovo podľa neho filtrujete, zvýrazníte ho alebo ho nájdete. <b>Show This Line without Filters</b> ukáže, čo sa dialo okolo riadka.</p>
+
+<h2>Pravidlá zvýraznenia</h2>
+<p><b>Highlight...</b> otvorí pravidlá, ktoré farbia text alebo celé riadky v každom logu. Každé má vlastnú farbu a môže byť regulárnym výrazom. Keď dve pravidlá zodpovedajú tomu istému textu, vyhráva prvé.</p>
+
+<h2>Prechod na čas</h2>
+<p>Stlačte <kbd>Ctrl</kbd>+<kbd>G</kbd> a napíšte:</p>
+<table>
+<thead><tr><th>Napíšte</th><th>Na prechod na</th></tr></thead>
+<tbody>
+<tr><td><code>15:30</code></td><td>Ten čas v deň, na ktorý sa pozeráte</td></tr>
+<tr><td><code>2026-12-22 15:30</code></td><td>Dátum a čas</td></tr>
+<tr><td><code>+5m</code>, <code>-1h30m</code></td><td>Neskôr alebo skôr než vybraný riadok</td></tr>
+<tr><td><code>120</code></td><td>Číslo riadka</td></tr>
+</tbody>
+</table>
+<p>Kliknutie na časovú os prejde na daný okamih. Tlačidlá <b>Chyba</b> prechádzajú od chyby k chybe.</p>
+
+<h2>Viac logov spolu</h2>
+<p><b>Add Log</b> pridá súbory alebo otvorené dokumenty. Ich riadky sa zlúčia podľa časovej pečiatky, každý s názvom svojho logu na okraji. Kliknutím na názov logu ho skryjete, odoberiete alebo posuniete jeho časy, keď mu ide hodiny zle.</p>
+<p>Rozpoznávajú sa bežné tvary časových pečiatok, medzi nimi ISO 8601, syslog, Apache, nginx, JSON lines a unixový čas. Pečiatka bez časového pásma sa berie ako miestny čas.</p>
+
+<h2>Rotované logy</h2>
+<p>Keď sa log premenuje alebo vyprázdni a začne znova, prehliadač dočíta starý súbor do konca a pokračuje novým; miesto označí čiara. Ak chcete vidieť, čo je v starších súboroch ako <code>app.log.1</code> alebo <code>app.log.2.gz</code>, kliknite na názov logu a zvoľte <b>Load Older Files</b>.</p>
+<p>Z veľmi veľkého logu sa zobrazí posledných 256 MB.</p>
+<div class="callout"><p>Webová aplikácia zobrazuje kópiu logu, ktorý ste otvorili. Súbor na disku sledovať ani načítať jeho staršie súbory nedokáže.</p></div>

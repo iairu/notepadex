@@ -1,0 +1,50 @@
+<!--
+title: Live Markdown-bewerken
+seo: Visueel Markdown bewerken in NotepadEX
+description: Bewerk Markdown dat ter plekke wordt weergegeven: opmaakbalk, sneltoetsen, tabellen, formules, Mermaid-diagrammen, callouts en lijsten.
+-->
+<p><b>Beeld &gt; Live Markdown Editing</b> (<kbd>Ctrl+Shift+M</kbd>) toont een Markdown-document weergegeven in de editor zelf, zoals Obsidian en Typora. De regel waarin de cursor staat toont haar Markdown, elke andere regel toont wat ze betekent. Het bestand blijft gewone Markdown.</p>
+<figure><img src="/docs-img/live-markdown.webp" alt="Een notitie in NotepadEX met koppen, een takenlijst, een callout, een tabel en een formule weergegeven in de editor, en de opmaakbalk erboven"><figcaption>Een notitie, bewerkt zoals ze eruitziet.</figcaption></figure>
+<p>Het is nog steeds de editor: elke regel houdt haar nummer, en zoeken, meerdere cursors en alle andere opdrachten werken zoals gewoonlijk. Kies de opdracht opnieuw om de gewone bron te zien. Elk document onthoudt of het aanstaat, ook na een herstart, en een document dat je daarna opent, begint met je laatste keuze.</p>
+
+<h2>Wat wordt getoond</h2>
+<ul>
+<li>Koppen op hun grootte, ook terwijl je ze bewerkt, en vet, cursief, doorgestreept, <code>==highlighted==</code>, code, koppelingen, <code>[[note links]]</code> en <code>#tags</code>.</li>
+<li>Tabellen met uitgelijnde kolommen. Tekst die te lang is voor een kolom, loopt in haar cel door.</li>
+<li>Formules tussen <code>$</code> of <code>$$</code>, <code>mermaid</code>-diagrammen en afbeeldingen. Ook <a href="/docs/notes/handwriting-and-recordings/">handgeschreven</a> tekeningen en opnames. Staat de cursor in een formule of diagram, dan wordt de bron boven de tekening getoond, die meeverandert terwijl je typt. Een diagram dat langer dan 20 seconden nodig heeft om te tekenen, wordt gestopt; de web-app tekent diagrammen tot 100 pijlen (sequentiediagrammen van elke grootte).</li>
+<li>Callouts zoals <code>&gt; [!tip]</code>, <code>&gt; [!warning]</code> en <code>&gt; [!question]</code> in hun kleur.</li>
+<li>Codeblokken met hun kleuren, en een knop <b>Kopiëren</b> onder de aanwijzer.</li>
+</ul>
+<p>Klik op het vakje van een taak om het aan te vinken. <kbd>Ctrl</kbd>+klik opent een koppeling of notitie.</p>
+<p>Regels lopen terug aan de rand van het venster, op de tekst die je ziet. <b>Beeld &gt; Wrap Lines in Live Markdown</b> zet dat uit.</p>
+
+<h2>Tekst opmaken</h2>
+<p>De balk boven het document bevat het kopniveau, vet, cursief, lijsten, koppelingen, tabellen en blokken. Een knop licht op als de cursor in wat hij maakt staat, en nogmaals gebruikt haalt hij de opmaak weg. <b>Beeld &gt; Markdown Formatting Bar</b> verbergt haar.</p>
+
+<h2 id="font">Het lettertype van het document</h2>
+<p>De lijst met lettertypen in de opmaakbalk, naast het kopniveau, geeft het hele document een eigen lettertype, zoals een schreefletter voor een lange tekst. Het is de lijst van <a href="/docs/customize/fonts/">Preferences &gt; Fonts</a>, met zoeken, filters en een voorbeeld, en de lettertypen die je onlangs koos, staan bovenaan. Code blijft in een lettertype met vaste breedte: dat van de editor, als dat er een is.</p>
+<p>NotepadEX onthoudt het lettertype van elk bestand. Het bestand zelf wordt niet gewijzigd, en andere documenten houden het hunne. Kies <b>(editor font)</b> om terug te gaan. De web-app heeft geen lijst, omdat browsers haar je lettertypen niet laten lezen.</p>
+
+<p>Elke opdracht staat ook in <b>Bewerken &gt; Markdown</b>, in het snelmenu en in het <a href="/docs/customize/title-bar-and-palette/">opdrachtenpalet</a>: typ <code>Markdown:</code>. Daar kun je ook een voetnoot, callout of inhoudsopgave maken en een lijst opnieuw nummeren.</p>
+<p>Terwijl Live Markdown-bewerken aanstaat, werken deze toetsen in een Markdown-document. In andere documenten doen ze wat ze in Notepad++ doen, en een toets die je in de Sneltoetsen-mapper aan een andere opdracht hebt gegeven, blijft bij die opdracht.</p>
+<table>
+<thead><tr><th>Toets</th><th>Wat het doet</th></tr></thead>
+<tbody>
+<tr><td><kbd>Ctrl+B</kbd></td><td>Vet</td></tr>
+<tr><td><kbd>Ctrl+I</kbd></td><td>Cursief</td></tr>
+<tr><td><kbd>Ctrl+E</kbd></td><td>Inline code</td></tr>
+<tr><td><kbd>Ctrl+K</kbd></td><td>Koppeling</td></tr>
+<tr><td><kbd>Ctrl+1</kbd> tot <kbd>Ctrl+6</kbd></td><td>Kop 1 tot 6</td></tr>
+</tbody>
+</table>
+
+<h2>Lijsten, citaten en tabellen</h2>
+<ul>
+<li><kbd>Enter</kbd> gaat door met een lijst, takenlijst of citaat. Op een leeg item beëindigt het de lijst. <kbd>Shift+Enter</kbd> begint een nieuwe regel in hetzelfde item.</li>
+<li><kbd>Tab</kbd> en <kbd>Shift+Tab</kbd> verplaatsen een item naar binnen en buiten, met de items eronder. Genummerde lijsten tellen zichzelf opnieuw.</li>
+<li>In een tabel gaat <kbd>Tab</kbd> naar de volgende cel en <kbd>Enter</kbd> naar de cel eronder. Na de laatste rij voegt het er een toe.</li>
+<li>Plak een adres over geselecteerde tekst om er een koppeling van te maken.</li>
+<li>Typ met geselecteerde tekst <code>*</code>, <code>_</code>, <code>~</code>, <code>=</code>, <code>$</code> of <code>`</code> om het om de tekst te zetten.</li>
+</ul>
+<p>Alle behalve de laatste, en de <kbd>Enter</kbd> van de tabel, werken ook met Live Markdown-bewerken uit.</p>
+<p>Wil je in plaats daarvan het weergegeven document naast de tekst zien, gebruik dan het <a href="/docs/files/markdown-preview/">Markdown-voorbeeld</a>. Zie voor de tabelopdrachten <a href="/docs/files/csv-tables/#markdown-tables">Markdown-tabellen</a>.</p>

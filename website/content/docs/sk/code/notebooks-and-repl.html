@@ -1,0 +1,89 @@
+<!--
+title: Notebooky a REPL
+seo: Notebooky Jupyter a spúšťanie kódu v bunkách
+description: Otvárajte notebooky Jupyter v NotepadEX a spúšťajte kód po bunkách v kerneli Jupyter, Python či Node.js, s výstupom a grafmi pod kódom.
+-->
+<p>Spustite kúsok kódu a jeho výstup uvidíte pod ním priamo v editore. Kód beží v kerneli, ktorý medzi spusteniami zostáva aktívny, takže neskoršie bunky vidia premenné skorších.</p>
+<figure><img src="/docs-img/notebook.webp" alt="Notebook s textovou bunkou a tromi bunkami kódu, vytlačeným výsledkom jednej a stĺpcovým grafom pod inou"><figcaption>Notebook Jupyter s výstupom pod každou bunkou.</figcaption></figure>
+
+<h2>Spustenie kódu</h2>
+<p><b>Spustiť &gt; Run Cell or Selection</b> (<kbd>Ctrl+Shift+Enter</kbd>) spustí:</p>
+<ul>
+<li>výber, ak nejaký je,</li>
+<li>inak bunku pri kurzore, keď je skript rozdelený na bunky riadkami začínajúcimi na <code># %%</code>,</li>
+<li>inak riadok s kurzorom.</li>
+</ul>
+<p>Kurzor sa potom presunie na ďalšiu bunku alebo riadok, takže stlačením toho istého klávesu môžete pokračovať. <b>Run All Cells</b> spustí celý dokument.</p>
+<pre><code># %% Load
+import math
+values = [math.sin(x / 10) for x in range(100)]
+
+# %% Look
+max(values)</code></pre>
+
+<h2 id="cells" data-en>Bunky notebooku</h2>
+<p>V notebooku (<code>.ipynb</code>) je každá bunka pole s vlastným tlačidlom spustenia. Stále je to jeden dokument: píšte kdekoľvek a hľadajte, vracajte zmeny a vyberajte naprieč bunkami.</p>
+<ul>
+<li>Kliknutím na <b>&#9654;</b> vedľa bunky ju spustíte. Kým beží, to isté tlačidlo preruší kernel.</li>
+<li>Stlačením <kbd>Enter</kbd> pridáte riadky: pole rastie s textom.</li>
+<li>Nasmerujte ukazovateľ na bunku a kliknite na <b>+ Code</b> alebo <b>+ Text</b> nad jej poľom, čím pod ňu pridáte bunku. Textové bunky sú Markdown.</li>
+<li>Bunku rozdelíte napísaním <code># %%</code> na samostatný riadok. Ak chcete bunky spojiť alebo zmazať, prejdite šípkami na riadok nad poľom: zobrazí sa tam jej <code># %%</code>, ktorý môžete upraviť alebo zmazať.</li>
+</ul>
+<p>Čiara pod kódom v notebooku znamená skutočný problém, napríklad neexistujúci názov alebo <a href="#packages">nenainštalovaný balík</a>. To, čo je v bunke bežné, ju nemá: príkazy ako <code>%matplotlib inline</code> a <code>!pip install</code>, hodnota na poslednom riadku ani poradie importov. Pravopis sa kontroluje v textových bunkách a komentároch.</p>
+
+<h2>Kernely</h2>
+<p>NotepadEX použije kernel Jupyter pre jazyk dokumentu, keď je nejaký nainštalovaný: ipykernel, IJulia, IRkernel, evcxr a ďalšie. Bez Jupytera Python a Node.js stále fungujú so vstavaným REPL. <b>Spustiť &gt; Select Kernel…</b> vyberie iný a každý dokument má vlastný kernel.</p>
+<p>Kernel súboru na SSH serveri, vo vývojovom kontajneri alebo vo WSL beží tam; pozrite <a href="#servers">Servery a kontajnery</a>.</p>
+<p><b>Interrupt Kernel</b> zastaví kód, ktorý trvá príliš dlho, <b>Restart Kernel</b> začne s prázdnymi premennými a <b>Shut Down Kernel</b> kernel ukončí.</p>
+<p>V priečinku, ktorému ste nedôverovali, beží kernel v <a href="/docs/files/workspace-and-projects/#restricted-mode">obmedzenom režime</a>: bez vašich ostatných súborov a bez internetu, kým nepovolíte stránku.</p>
+
+<h2 id="python-environment">Prostredie Pythonu projektu</h2>
+<p>Notebooky a bunky Pythonu bežia v prostredí, ktoré ukazuje stavový riadok: v priečinku <code>.venv</code> alebo <code>venv</code> projektu, ak existuje, alebo v <a href="/docs/code/language-servers/#python">inom, ktoré vyberiete alebo prepojíte</a>. Ak je v ňom ipykernel, je to kernel Jupyter. Bez neho je to vstavaný REPL s balíkmi prostredia, ktorý tiež zobrazuje grafy a tabuľky. Pre widgety a magické príkazy ako <code>%timeit</code> nainštalujte ipykernel cez <a href="#packages">Run &gt; Python Packages…</a> a reštartujte kernel.</p>
+<p>Výber iného prostredia zastaví kernel a ďalšia spustená bunka spustí kernel v novom prostredí. Notebook, ktorý menuje vlastný kernel iný než <code>python3</code>, ho dostane, keď je nainštalovaný. <b>Spustiť &gt; Select Kernel…</b> ich všetky vypíše.</p>
+
+<h2 id="packages">Inštalácia balíkov, ktoré notebook potrebuje</h2>
+<p>Import, ktorého balík nie je nainštalovaný, je podčiarknutý v notebookoch aj súboroch Pythonu, aj bez jazykového servera. Kliknutím naň balík nainštalujete:</p>
+<ul>
+<li><b>Install to .venv</b> ho nainštaluje do prostredia projektu cez pip, <code>uv add</code>, <code>uv pip</code> alebo <code>poetry add</code>, podľa toho, ako prostredie vzniklo. Okno najprv ukáže príkaz a ten potom beží v termináli.</li>
+<li><b>Install All</b> nainštaluje aj ostatné chýbajúce balíky súboru, ktoré NotepadEX pozná.</li>
+<li>Bez prostredia <b>Install to a New Environment</b> najprv vytvorí v projekte priečinok <code>.venv</code>, cez uv, ak ho máte, inak cez venv samotného Pythonu.</li>
+<li>Môžete inštalovať aj do iného prostredia, ktoré projekt potom používa.</li>
+<li><b>Never Underline This</b> je pre moduly, ktoré pochádzajú odtiaľ, kam sa NotepadEX nepozerá.</li>
+</ul>
+<p>Balík sa môže volať inak než jeho modul: <code>cv2</code> pochádza z <code>opencv-python</code>. NotepadEX pozná názvy niekoľkých stoviek obľúbených. Pri ostatných povie, že názov je odhad; otvorte jeho stránku na PyPI a overte si ho, lebo balík pod voľným názvom môže zverejniť ktokoľvek.</p>
+<h3>Začatie zo šablóny</h3>
+<p><b>Spustiť &gt; Python Packages…</b> vytvorí prostredie s balíkmi pre určitý druh práce: notebooky, analýzu údajov, grafy, štatistiku a vedu, strojové učenie, hlboké učenie alebo údaje z webu. Môže vziať aj to, čo importuje otvorený súbor, alebo <code>requirements.txt</code> projektu. Zoznam balíkov upravte podľa chuti a stlačte <b>Create</b>. Ak chcete pridať balíky do existujúceho prostredia, vyberte ho v <b>Install to</b>.</p>
+<p>V priečinku, ktorému ste <a href="/docs/files/workspace-and-projects/#trust">nedôverovali</a>, ani do systémového Pythonu sa nič neinštaluje. Funguje to pre súbory na tomto počítači, nie na serveroch, v kontajneroch ani vo WSL.</p>
+
+<h2>Výstup</h2>
+<ul>
+<li>Grafy z <a href="https://matplotlib.org/">Matplotlib</a>, seaborn a pandas a ďalšie obrázky sa zobrazia pod bunkou, s <code>plt.show()</code> aj bez neho. Musí byť len <a href="#packages">nainštalovaná</a> knižnica. <b>Spustiť &gt; Open Pictures of Cell</b> ich otvorí v prehliadači obrázkov.</li>
+<li>Tabuľky, napríklad DataFrame z pandas, sa zobrazujú ako tabuľky. Kliknutím na názov stĺpca ich zoradíte a cez <b>Open as CSV</b> s tabuľkou pracujete vo vlastnej karte.</li>
+<li>Markdown, HTML text a vzorce LaTeX sa zobrazia naformátované.</li>
+<li>Interaktívne webové stránky, napríklad grafy Plotly a Bokeh, majú tlačidlo, ktoré ich otvorí v prehliadači. Spustia sa tým ich skripty, preto ho použite len pri notebookoch, ktorým dôverujete.</li>
+<li>Dlhý výstup ukazuje prvé riadky. Kliknutím na riadok, ktorý hovorí, koľko ich je ešte, zobrazíte všetko. Z bunky, ktorá vypisuje donekonečna, sa uchová prvých 20 MB.</li>
+<li><b>Clear Outputs</b> výstupy odstráni.</li>
+</ul>
+
+<h2 id="input">Kód, ktorý si pýta vstup</h2>
+<p>Keď kód zavolá <code>input()</code> alebo <code>getpass()</code>, pod bunkou sa objaví pole. Napíšte odpoveď a stlačte <kbd>Enter</kbd>; kód potom pokračuje. Funguje to v kerneloch Jupyter aj vo vstavanom Python REPL.</p>
+
+<h2 id="widgets">Interaktívne widgety</h2>
+<p>Pod bunkou fungujú widgety z <a href="https://ipywidgets.readthedocs.io/">ipywidgets</a>: posuvníky, textové polia, zoznamy, tlačidlá, výbery dátumu a farby, nahrávanie súborov, ukazovatele priebehu (aj tqdm), karty a boxy a <code>interact</code>.</p>
+<pre><code># %%
+from ipywidgets import interact
+interact(lambda x: x * x, x=(0, 20))</code></pre>
+<p>Widgety potrebujú kernel Jupyter s nainštalovanými ipywidgets. Uložený notebook zachová ich vzhľad; ak ich chcete používať, spustite ich bunku znova. Widgety, ktoré prinášajú vlastný JavaScript, napríklad ipympl a anywidget, potrebujú Jupyter v prehliadači.</p>
+
+<h2 id="servers">Servery a kontajnery</h2>
+<p>Otvorte súbor alebo priečinok na <a href="/docs/files/sftp/">SSH serveri</a>, vo <a href="/docs/code/dev-containers/">vývojovom kontajneri</a> alebo vo <a href="/docs/code/wsl/">WSL</a> a jeho kód pobeží tam, v priečinku súboru. Prednosť má virtuálne prostredie projektu, potom kernely, ktoré tam má Jupyter. Server potrebuje Python 3.</p>
+<p>Ak chcete použiť už bežiaci server Jupyter (JupyterLab, Notebook alebo JupyterHub):</p>
+<ol>
+<li>Zvoľte <b>Spustiť &gt; Select Kernel…</b>.</li>
+<li>V časti <b>Use a running Jupyter server</b> vložte adresu, ktorú Jupyter vypísal, spolu s jej tokenom a stlačte <b>Connect</b>.</li>
+<li>Vyberte jeden z jeho kernelov.</li>
+</ol>
+<p>Kód potom beží na tom serveri, v jeho priečinku, nie v priečinku dokumentu. NotepadEX si adresu pamätá a token uchováva v systémovom úložisku prihlasovacích údajov. Servery, ktoré pýtajú heslo a nemajú token, nie sú podporované.</p>
+
+<h2>Notebooky Jupyter</h2>
+<p>Notebook (<code>.ipynb</code>) sa otvorí ako skript z buniek s výstupmi pod nimi. Uložením sa znova zapíše notebook s výstupmi buniek, ktoré ste spustili. Webová aplikácia otvára notebooky aj s výstupmi, ale kernely nespúšťa.</p>

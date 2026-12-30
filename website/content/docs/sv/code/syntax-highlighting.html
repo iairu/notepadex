@@ -1,7 +1,7 @@
 <!--
 title: Syntaxmarkering och språk
 nav: Syntaxmarkering
-seo: Syntaxmarkering för över 90 språk
+seo: Syntaxmarkering för över 120 språk
 description: Hur NotepadEX färgar kod med tree-sitter för alla Notepad++:s språk plus grammatiker från tillägg, hur du väljer språk och hur du ändrar färgerna.
 -->
 <p>NotepadEX färgar kod med tree-sitter-grammatiker, samma tolkar som Zed använder, för nästan alla språk som Notepad++ känner till, och för fler språk via Zed-tillägg. En tolk förstår kodens struktur, så ett funktionsnamn, en typ och ett nyckelord får var sin färg, och kod inuti annan kod, till exempel JavaScript och CSS i en HTML-sida eller kodblocken i Markdown, färgas enligt sitt eget språk.</p>
@@ -10,7 +10,7 @@ description: Hur NotepadEX färgar kod med tree-sitter för alla Notepad++:s spr
 <h2>Dokumentets språk</h2>
 <p>NotepadEX väljer språk utifrån filnamnets ändelse, eller utifrån välkända namn som <code>Makefile</code>, <code>CMakeLists.txt</code> och <code>Gemfile</code>. Statusfältet visar det till vänster.</p>
 <ul>
-<li>För att byta väljer du ett i menyn <b>Språk</b>, som är sorterad efter första bokstaven.</li>
+<li>Ändra det genom att välja ett i menyn <b>Språk</b>, sorterad efter första bokstav, eller skriv namnet i kommandopaletten (<kbd>Ctrl+Shift+P</kbd>).</li>
 <li>För att använda ett språk för en ändelse som det inte känner till lägger du till ändelsen i språkets fält <b>Användarfiländelse</b> i <b>Inställningar &gt; Stilkonfigurering</b>.</li>
 <li><b>Inställningar &gt; Språk</b> döljer språk som du aldrig använder i menyn, kan göra menyn till en enda platt lista och ställer in tabbstorlek och tabbar eller blanksteg för varje språk.</li>
 <li>På kommandoraden öppnar <code>-l&lt;language&gt;</code> en fil i ett visst språk.</li>
@@ -25,7 +25,7 @@ description: Hur NotepadEX färgar kod med tree-sitter för alla Notepad++:s spr
 <figure><img src="/docs-img/highlight-rust.webp" alt="Rust-kod i mörkt läge med makron, attribut, livstider, typer och strängar i olika färger"><figcaption>Rust i mörkt läge.</figcaption></figure>
 
 <h2>Fler språk från tillägg</h2>
-<p>Installera ett Zed-tillägg som för med sig ett språk, till exempel Kotlin, Zig, Elixir eller Svelte, från <b>Zed Extensions &gt; Zed Extensions Manager</b>. Dess grammatik kompileras första gången en fil i det språket öppnas, och språket dyker upp i menyn Språk.</p>
+<p>Utöver Notepad++:s språk har NotepadEX Markdown, Kotlin, Zig, Elixir, Dart, Scala, Svelte, Vue, Astro, SCSS, Terraform, Dockerfile, GraphQL med flera inbyggda. För ett annat installerar du ett Zed-tillägg som har det, till exempel Roc eller Racket, från <b>Zed Extensions &gt; Zed Extensions Manager</b>. Dess grammatik kompileras första gången en fil på språket öppnas, och språket visas i språkmenyn.</p>
 <figure><img src="/docs-img/highlight-kotlin-extension.webp" alt="En Kotlin-fil färgad av grammatiken i tillägget zedex kotlin"><figcaption>Kotlin, färgat av ett tilläggs grammatik.</figcaption></figure>
 
 <h2>Ditt eget språk</h2>
@@ -33,7 +33,17 @@ description: Hur NotepadEX färgar kod med tree-sitter för alla Notepad++:s spr
 
 <h2>Felaktig syntax</h2>
 <p>NotepadEX stryker under felaktig syntax med en röd våglinje medan du skriver, till exempel en parentes som aldrig stängs, och markerar den i rött på rullningslisten. Håll musen över den för att se vad som är fel. Det fungerar utan språkserver i de flesta språk, bland annat JavaScript, TypeScript, Python, Java, C#, PHP, Go, Rust, Ruby, HTML, CSS, JSON, XML och YAML. I C, C++, SQL, Pascal, PowerShell och språken från tillägg markeras bara parenteser och citattecken utan sin andra halva, och i C och C++ även vissa semikolon som saknas.</p>
-<p>Stäng av det genom att avmarkera <b>Inställningar &gt; Highlighting &gt; Underline incorrect syntax while typing</b>, eller ange <code>"syntax_errors": false</code> för ett språk i <a href="/docs/customize/settings-json/">settings.json</a>. Filer över 16 MB kontrolleras inte.</p>
+<p>Stäng av det genom att avmarkera <b>Inställningar &gt; Markering &gt; Underline incorrect syntax while typing</b>, eller ange <code>"syntax_errors": false</code> för ett språk i <a href="/docs/customize/settings-json/">settings.json</a>. Filer över 16 MB kontrolleras inte.</p>
+
+<h2>Vilseledande tecken</h2>
+<p>Vissa tecken får kod att se ut som något annat än den är. NotepadEX markerar dem i alla dokument, och ett fält längst ner i fönstret anger hur många det finns:</p>
+<ul>
+<li><b>Dolda tecken som ändrar textens ordning</b> får en röd stapel där de finns. NotepadEX visar koden runt dem i den ordning den är skriven, om inte raden innehåller arabisk eller hebreisk text.</li>
+<li><b>Osynliga tecken</b> får också en röd stapel. När de döljer en text visar verktygstipset den.</li>
+<li><b>Bokstäver som bara ser ut som latinska</b>, till exempel det kyrilliska ”а” i ett namn, får en ruta.</li>
+</ul>
+<p>Håll musen över en markering för att se vad som finns där, eller högerklicka på den för att ta bort tecknet eller ersätta det med den latinska bokstaven. I fältet går <b>Show Next</b> från en till nästa, <b>Fix All</b> rättar alla i ett steg som <b>Ångra</b> backar och <b>Not Now</b> stänger fältet. Vanlig text på andra språk och emoji markeras inte.</p>
+<p>Stäng av det genom att avmarkera <b>Inställningar &gt; Markering &gt; Mark hidden and look-alike characters</b>, eller ange <code>"deceptive_characters": false</code> för ett språk i <a href="/docs/customize/settings-json/">settings.json</a>. Filer över storleken i <b>Inställningar &gt; Prestanda</b> (200 MB) kontrolleras inte, och inte heller filer över 4 MB i webbappen.</p>
 
 <h2>Stäng av den</h2>
 <p><b>Visa &gt; Syntax Highlighting</b> slår av och på syntaxmarkeringen för alla dokument. Även stora filer får syntaxmarkering: över 16 MB läses bara delen runt raderna på skärmen, så att de förblir snabba.</p>

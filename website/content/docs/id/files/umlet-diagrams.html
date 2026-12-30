@@ -1,0 +1,67 @@
+<!--
+title: Diagram UMLet
+seo: Diagram UMLet: gambar UML, buka berkas .uxf
+description: Gambar diagram kelas, urutan, dan lainnya di NotepadEX, jelaskan elemen dalam teks biasa, buka dan simpan .uxf UMLet, ekspor ke SVG, PDF, PNG.
+-->
+<p>NotepadEX membuka berkas <code>.uxf</code> dari <a href="https://www.umlet.com">UMLet</a> sebagai diagram, dan menyimpannya agar UMLet bisa membukanya lagi. <b>Berkas &gt; New UMLet Diagram</b> memulai satu. Java tidak diperlukan.</p>
+<p>Yang membuat UMLet cepat juga ada di sini: Anda mengambil elemen dari palet dan menjelaskannya dalam teks biasa, tanpa dialog.</p>
+<figure><img src="/docs-img/umlet-diagram.webp" alt="Diagram kelas di NotepadEX dengan palet elemen dan teks kelas terpilih di sampingnya" width="1400" height="860" loading="lazy"><figcaption>Sebuah diagram, palet elemen, dan teks kelas terpilih.</figcaption></figure>
+
+<h2>Menggambar diagram</h2>
+<table>
+<thead><tr><th>Lakukan ini</th><th>Untuk</th></tr></thead>
+<tbody>
+<tr><td>Klik ganda elemen palet, atau seret</td><td>Menambahkannya ke diagram</td></tr>
+<tr><td>Seret elemen</td><td>Memindahkannya di kisi; relasinya mengikuti, atau tetap bila <kbd>Shift</kbd> ditahan</td></tr>
+<tr><td>Seret tepi atau sudut elemen terpilih</td><td>Mengubah ukurannya</td></tr>
+<tr><td>Seret ujung relasi ke tepi elemen</td><td>Menempelkannya di sana</td></tr>
+<tr><td>Seret garis relasi</td><td>Membengkokkannya; tarik lurus untuk menghilangkan bengkokan</td></tr>
+<tr><td>Seret kotak di tengah relasi</td><td>Memindahkan seluruhnya</td></tr>
+<tr><td>Klik ganda elemen diagram, <kbd>Ctrl+D</kbd></td><td>Menduplikatnya</td></tr>
+<tr><td><kbd>Ctrl</kbd> dan klik, <kbd>Ctrl</kbd> dan seret di latar belakang</td><td>Memilih lebih banyak, atau memilih dengan persegi panjang</td></tr>
+<tr><td><kbd>G</kbd>, <kbd>U</kbd></td><td>Mengelompokkan dan memisahkan pilihan</td></tr>
+<tr><td><kbd>Enter</kbd></td><td>Menuju teks elemen terpilih</td></tr>
+<tr><td>Tombol panah, <kbd>Delete</kbd></td><td>Menggeser sedikit atau menghapus pilihan</td></tr>
+<tr><td>Seret latar belakang, <kbd>Ctrl</kbd> dan roda</td><td>Bergeser, perbesar</td></tr>
+<tr><td><kbd>Ctrl+F</kbd></td><td>Mencari teks di diagram</td></tr>
+</tbody>
+</table>
+<p>Klik kanan memuat warna, perataan, layer, dan papan klip. Potong, salin, tempel, urungkan, dan ulangi berfungsi seperti di editor.</p>
+
+<h2>Menjelaskan elemen dalam teks</h2>
+<p>Kolom di kanan bawah berisi teks elemen terpilih. Tiap baris ditampilkan di dalamnya, dan sebagian baris punya arti:</p>
+<table>
+<thead><tr><th>Baris</th><th>Fungsinya</th></tr></thead>
+<tbody>
+<tr><td><code>--</code></td><td>Garis melintang di kelas, antara nama, atribut, dan operasinya</td></tr>
+<tr><td><code>*bold*</code>, <code>/italic/</code>, <code>_underlined_</code></td><td>Gaya teks</td></tr>
+<tr><td><code>bg=yellow</code>, <code>fg=#3355ff</code></td><td>Warna, menurut nama atau sebagai <code>#RRGGBB</code></td></tr>
+<tr><td><code>lt=&lt;&lt;-</code></td><td>Garis relasi dan ujungnya: <code>&lt;-</code> panah, <code>&lt;&lt;-</code> pewarisan, <code>&lt;&lt;&lt;&lt;-</code> agregasi, <code>&lt;&lt;&lt;&lt;&lt;-</code> komposisi, <code>&lt;.</code> putus-putus</td></tr>
+<tr><td><code>m1=0..n</code>, <code>r1=owner</code></td><td>Multiplisitas dan peran di awal relasi; <code>m2</code> dan <code>r2</code> di ujungnya</td></tr>
+<tr><td><code>lw=2</code>, <code>fontsize=18</code>, <code>halign=left</code></td><td>Tebal garis, ukuran teks, perataan</td></tr>
+<tr><td><code>style=autoresize</code></td><td>Elemen sebesar teksnya</td></tr>
+<tr><td><code>layer=2</code></td><td>Elemen di layer lebih tinggi berada di atas</td></tr>
+</tbody>
+</table>
+<p><b>+ Property</b> mendaftar semuanya untuk elemen terpilih, dan <kbd>Ctrl+Space</kbd> melengkapi yang sedang Anda ketik. Bila tidak ada yang dipilih, kolom berisi catatan diagram; <code>fontsize=</code> di sana mengubah semua teksnya.</p>
+
+<h2>Palet</h2>
+<p>Daftar di atas palet berisi 18 palet: kelas, use case, aktivitas, urutan, state, paket, deployment, flowchart, plot, dan lainnya. Pilih elemen diagram lalu pilih <b>Add to My Palette</b> dari menu klik kanan untuk menyimpannya bagi diagram lain. Di desktop, berkas <code>.uxf</code> di folder <code>umlet-palettes</code> dalam folder pengaturan NotepadEX juga tampil sebagai palet.</p>
+
+<h2>Ekspor dan cetak</h2>
+<p><b>Ekspor</b> di atas diagram menyimpannya sebagai SVG, PDF, PNG, JPEG, GIF, BMP, atau EPS, dan <b>Copy as Picture</b> menaruhnya di papan klip. <b>Berkas &gt; Cetak</b> mencetak diagram, disesuaikan dengan halaman. Di Windows ia terbuka sebagai PDF untuk dicetak.</p>
+<p>Baris perintah mengonversi berkas tanpa membuka jendela, dengan sakelar milik UMLet:</p>
+<pre><code>notepadex -action=convert -format=pdf -filename="*.uxf"
+notepadex -action=convertoverwrite -format=svg -filename=shop.uxf -output=docs/shop.svg</code></pre>
+
+<h2 id="convert">Mengonversi ke format lain</h2>
+<p><b>Convert</b> di atas diagram membuat darinya gambar Excalidraw, diagram draw.io, atau canvas, di tab baru. Tombol yang sama di sana membuat diagram UMLet. Lihat <a href="/docs/files/excalidraw-and-drawio/#convert">apa yang ikut terbawa</a>.</p>
+
+<h2>Perlu diketahui</h2>
+<ul>
+<li>Diagram ditampilkan dengan warna tema Anda, juga saat elemen punya warna seperti <code>bg=yellow</code>. Berkas mempertahankan warnanya sendiri. <b>White</b> di atas diagram menampilkannya di atas putih, seperti saat diekspor.</li>
+<li><b>Open as Text</b> menampilkan XML berkas. Urungkan dan simpan bekerja seperti pada berkas lain.</li>
+<li>Teks bisa sedikit lebih sempit atau lebar daripada di UMLet, yang mengukurnya dengan font lain.</li>
+<li>Elemen dengan kode Java sendiri digambar bila kodenya berpegang pada perintah gambar milik UMLet.</li>
+</ul>
+<p>UMLet adalah inspirasi editor ini. Kodenya milik NotepadEX sendiri; <b>? &gt; About UMLet</b> memuat kreditnya.</p>

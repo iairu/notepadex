@@ -1,0 +1,33 @@
+<!--
+title: Rechtschreibprüfung
+seo: Rechtschreibprüfung wie in DSpellCheck
+description: Rechtschreibung in Texten, Kommentaren und Zeichenketten in NotepadEX in mehreren Sprachen prüfen, dazu Grammatik und Stil im Englischen, offline.
+-->
+<p>NotepadEX hat die Rechtschreibprüfung eingebaut, die Notepad++ mitliefert: DSpellCheck. Falsch geschriebene Wörter werden rot unterwellt. Sie verwendet Hunspell-Wörterbücher, wie LibreOffice und Firefox.</p>
+<figure><img src="/docs-img/spell-check.webp" alt="Ein Brief mit roten Wellenlinien unter den falsch geschriebenen Wörtern"><figcaption>Falsch geschriebene Wörter werden rot unterwellt.</figcaption></figure>
+
+<h2>Einschalten</h2>
+<p><b>Plugins &gt; DSpellCheck &gt; Spell check document automatically</b> schaltet die Unterstreichungen ein und aus. English (United States) ist im Programm enthalten.</p>
+<ul>
+<li>Klicken Sie mit rechts auf ein unterstrichenes Wort, um Korrekturvorschläge zu sehen, das Wort zu ignorieren oder in Ihr Wörterbuch aufzunehmen.</li>
+<li>In Code werden nur Kommentare und Zeichenketten geprüft. In reinem Text, Markdown, LaTeX und HTML alles außer Code, Links und Tags. Das lässt sich in den Einstellungen abschalten.</li>
+</ul>
+
+<h2>Sprachen</h2>
+<p><b>Plugins &gt; DSpellCheck &gt; Change Current Language</b> wählt die Sprache, und <b>More Languages...</b> öffnet die Liste der herunterladbaren Wörterbücher. Haken Sie mehrere an, um gegen alle gleichzeitig zu prüfen: Ein Wort ist richtig, wenn eines davon es kennt.</p>
+<p>Das Desktop-Programm findet auch die Hunspell-Wörterbücher, die schon auf dem Computer sind, die von Notepad++, LibreOffice oder dem System. Die Web-App lädt die Wörterbücher bei jedem Besuch erneut herunter, außer der Browser hat sie noch.</p>
+
+<h2>Ihre eigenen Wörter</h2>
+<p>Das Einstellungsfenster von DSpellCheck hat eine Seite <b>User Dictionary</b> mit den hinzugefügten Wörtern, eines pro Zeile. <b>Clear Ignored Words</b> vergisst die Wörter, die Sie ignorieren wollten.</p>
+
+<h2 id="grammar">Grammatik und Stil</h2>
+<p><b>Plugins &gt; DSpellCheck &gt; Check Grammar and Style</b> prüft auch die Sätze englischer Texte. Fehler wie <i>an car</i>, <i>should of</i> oder ein doppelt geschriebenes Wort werden blau unterwellt. Stilfragen wie <i>in order to</i>, <i>free gift</i> und sehr lange Sätze lila. Es ist aus, bis Sie es einschalten, weil das Laden der Regeln etwa eine Sekunde und rund 150 MB Speicher braucht.</p>
+<p>Alles wird auf Ihrem Computer geprüft. Es funktioniert ohne Internet, und Ihr Text wird nirgendwohin gesendet. Die Web-App prüft auf dieselbe Weise im Browser.</p>
+<figure><img src="/docs-img/grammar.webp" alt="Eine Notiz mit blauen und lila Wellenlinien und ein Hinweis zu einer überflüssigen Formulierung"><figcaption>Fehler sind blau, Stilfragen lila.</figcaption></figure>
+<ul>
+<li>Halten Sie die Maus auf eine Unterstreichung, um zu lesen, was falsch ist. Klicken Sie mit rechts darauf, um eine Korrektur zu wählen, sie zu ignorieren, bis NotepadEX beendet wird, oder die Regel abzuschalten, die sie gefunden hat.</li>
+<li><b>Next Grammar or Style Issue</b> und <b>Previous Grammar or Style Issue</b> im selben Menü gehen durch das ganze Dokument, und die Statusleiste sagt bei jedem Halt, was falsch ist.</li>
+<li>In Markdown, HTML und LaTeX werden die Absätze ohne ihr Markup, Code und Formeln geprüft. In Code werden die Kommentare geprüft.</li>
+<li>Absätze in anderen Sprachen bleiben außen vor. Die Rechtschreibung wird weiterhin mit den oben genannten Wörterbüchern geprüft.</li>
+</ul>
+<p><b>Grammar and Style Settings...</b> schaltet Fehler, Stil und Kommentare von Code getrennt ein und aus und wählt amerikanisches, britisches, kanadisches, australisches oder indisches Englisch. Standardmäßig ist es das Englisch Ihres Rechtschreibwörterbuchs. Die Liste darunter enthält jede Regel, mehr als 900. Manche sind zu Beginn aus, weil sie Geschmackssache sind, etwa <b>Oxford Comma</b>. Das Passiv ist eine weitere. Die meisten Regeln stammen von <a href="https://writewithharper.com">Harper</a>, einer quelloffenen Grammatikprüfung.</p>

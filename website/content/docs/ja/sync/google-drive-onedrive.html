@@ -1,0 +1,44 @@
+<!--
+title: Google Drive や OneDrive との同期
+nav: Google Drive と OneDrive
+seo: Google Drive や OneDrive で文書を同期
+description: NotepadEX で開いている文書を、Dropbox の代わりに Google Drive や OneDrive に保持できます。ビルドにアプリがない場合は、自分のアプリを使います。
+-->
+<p>同期は Dropbox、Google Drive、OneDrive の 3 サービスで使えます。どれも動作は同じです。開いている文書は、アカウント内の NotepadEX 専用フォルダーに保持され、同じアカウントにリンクしたすべての端末で開き、閉じるとクラウドと他の端末から削除されます。<a href="/docs/sync/synced-sessions/">同期セッション</a>は 3 つすべてで使えます。</p>
+<figure><img src="/docs-img/cloud-services.webp" alt="Dropbox、Google Drive、OneDrive のサービス一覧を開いたクラウド同期ウィンドウ"><figcaption>クラウド同期でサービスを選びます。</figcaption></figure>
+
+<h2 id="turn-on">Google Drive や OneDrive をリンクする</h2>
+<ol class="steps" data-howto="NotepadEX を Google Drive や OneDrive と同期する">
+<li><b>設定 &gt; Cloud Sync...</b> を選びます。サービスがリンク済みの場合は先に <b>Unlink</b> をクリックします。サービスは、何もリンクしていないときだけ変更できます。</li>
+<li><b>Service</b> で <b>Google Drive</b> か <b>OneDrive</b> を選びます。</li>
+<li>このビルドにそのサービスのアプリがないと表示された場合は、下記のとおり自分のアプリを登録します。</li>
+<li><b>Link Google Drive...</b> か <b>Link OneDrive...</b> をクリックし、ブラウザーに開くページで NotepadEX を許可します。</li>
+<li>他の端末でも、同じアカウントと同じアプリで同じようにします。</li>
+</ol>
+
+<h2>文書の保存先</h2>
+<ul>
+<li><b>Google Drive</b>: ドライブの非表示のアプリケーションデータフォルダー。ドライブでは見えず、他のアプリは読めません。NotepadEX はそのフォルダーへのアクセスだけを求め、ドライブの他の部分は求めません。</li>
+<li><b>OneDrive</b>: <code>Apps/NotepadEX</code>（または <code>Apps/&lt;your app's name&gt;</code>）。Dropbox と同じく、開いている文書ごとに 1 フォルダーです。NotepadEX はそのフォルダーへのアクセスだけを求めます。</li>
+</ul>
+<p>サービスを移っても文書は移動しません。新しいサービスをリンクすると、開いている文書がそこに送られます。</p>
+
+<h2 id="google">自分の Google アプリ</h2>
+<ol class="steps" data-howto="NotepadEX 同期用の Google アプリを登録する">
+<li><a href="https://console.cloud.google.com/apis/library/drive.googleapis.com" rel="noopener">Google Cloud コンソール</a>でプロジェクトを作成し、<b>Google Drive API</b> を有効にします。</li>
+<li><a href="https://console.cloud.google.com/auth/overview" rel="noopener">Google Auth Platform</a> で <b>External</b>（外部）ユーザー向けに設定し、<b>Data Access</b> でスコープ <code>.../auth/drive.appdata</code> を追加し、<b>Audience &gt; Test users</b> に自分の Google アカウントを追加します。</li>
+<li><b>Clients</b> でクライアントを作成します。デスクトップ版は <b>Desktop app</b> を選びます。Google は設定なしでブラウザーを <code>http://127.0.0.1:48735/</code> に戻します。Web アプリは <b>Web application</b> を選び、承認済みの JavaScript 生成元に <code>https://www.notepadex.com</code>、承認済みのリダイレクト URI に <code>https://www.notepadex.com/app/</code> を指定します。</li>
+<li><b>クライアント ID</b> と<b>クライアントシークレット</b>を <b>Your own Google app</b> に貼り付けて、<b>Use this app</b> をクリックします。（Google はデスクトップクライアントに、秘密扱いしない「シークレット」を発行します。NotepadEX はこれを Google にだけ送ります。）</li>
+</ol>
+
+<h2 id="onedrive">自分の Microsoft アプリ</h2>
+<ol class="steps" data-howto="NotepadEX 同期用の Microsoft アプリを登録する">
+<li>Microsoft Entra の<a href="https://entra.microsoft.com/#view/Microsoft_AAD_RegisteredApps/ApplicationsListBlade" rel="noopener">アプリの登録</a>を開き、<b>New registration</b> をクリックします。サポートされるアカウントの種類は <b>Accounts in any organizational directory and personal Microsoft accounts</b> を選びます。</li>
+<li><b>Authentication</b> でプラットフォームを追加します。デスクトップ版は、リダイレクト URI が <code>http://127.0.0.1:48735/</code> の <b>Mobile and desktop applications</b>、Web アプリは <code>https://www.notepadex.com/app/</code> の <b>Single-page application</b> です。</li>
+<li><b>API permissions</b> で、Microsoft Graph の委任されたアクセス許可 <code>Files.ReadWrite.AppFolder</code> と <code>offline_access</code> を追加します。クライアントシークレットは不要です。</li>
+<li><b>Application (client) ID</b> を <b>Your own Microsoft app</b> に貼り付けて、<b>Use this app</b> をクリックします。</li>
+</ol>
+<p>Microsoft は、ブラウザーで作ったリンクを 1 日使わないと無効にします。Web アプリをそれ以上開いていなかった場合は、OneDrive を再びリンクしてください。デスクトップ版はリンクされたままです。</p>
+
+<h2>どの端末にも同じアプリが必要</h2>
+<p>アプリごとに専用フォルダーがあるため、文書を共有する端末には同じクライアント ID が必要です。デスクトップでは、変数 <code>NOTEPADEX_GOOGLE_CLIENT_ID</code>、<code>NOTEPADEX_GOOGLE_CLIENT_SECRET</code>、<code>NOTEPADEX_ONEDRIVE_CLIENT_ID</code> もアプリを指定し、ウィンドウより優先されます。</p>

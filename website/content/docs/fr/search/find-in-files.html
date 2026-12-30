@@ -15,11 +15,40 @@ description: Cherchez et remplacez dans un dossier et ses sous-dossiers : filtre
 <li>Cochez <b>Sous-dossiers</b> pour chercher en dessous, et <b>Dossiers cachés</b> pour inclure des dossiers comme <code>.git</code>.</li>
 <li>Cliquez sur <b>Trouver tout</b>.</li>
 </ol>
+<p>Les correspondances apparaissent dans le panneau à mesure qu’elles sont trouvées, pendant que la recherche continue. Une ligne au-dessus compte les fichiers parcourus. Pour arrêter une recherche, cliquez sur <b>Stop</b> à cet endroit ou dans la boîte, où il remplace <b>Trouver tout</b> : les correspondances déjà trouvées restent.</p>
 <p>Le respect de la casse, les mots entiers et le mode de recherche, y compris les <a href="/docs/search/regular-expressions/">expressions régulières</a>, fonctionnent comme dans un seul document.</p>
 
 <h2>Remplacer dans les fichiers</h2>
-<p>Remplissez <b>Remplacer par :</b> et cliquez sur <b>Remplacer tout</b>. NotepadEX demande confirmation, puis modifie et enregistre chaque fichier concerné, y compris les fichiers qui ne sont pas ouverts.</p>
-<div class="callout warn"><p><b>Le remplacement dans les fichiers ne peut pas être annulé</b> pour les fichiers qui n’étaient pas ouverts, car ils sont enregistrés immédiatement. Utilisez d’abord <b>Trouver tout</b> pour vérifier les résultats, et travaillez dans un dossier sous git, où <a href="/docs/code/git/">Git</a> montre et annule les modifications.</p></div>
+<p>Remplissez <b>Remplacer par</b> et cliquez sur <b>Remplacer tout</b>. NotepadEX cherche en arrière-plan et liste d’abord chaque changement, avec la ligne avant et après. Rien n’est encore modifié.</p>
+<ol class="steps">
+<li>Décochez les changements non voulus, ou un fichier entier. Cliquez sur une ligne pour la voir dans l’éditeur.</li>
+<li>Cliquez sur <b>Replace … matches in … files</b>. <b>Stop</b> l’arrête, et ce qui a déjà été changé peut être annulé.</li>
+<li>Pour revenir en arrière, cliquez sur <b>Annuler</b>, ou choisissez <b>Recherche &gt; Undo Replace in Files</b> plus tard. Tous les fichiers sont restaurés d’un coup. Rechoisissez-la pour le remplacement précédent.</li>
+</ol>
+<p>Les documents ouverts sont modifiés dans l’éditeur et non enregistrés. Les autres fichiers sont enregistrés aussitôt.</p>
+<p>Un fichier est laissé de côté, et la fenêtre dit pourquoi, quand il a changé après la recherche, quand il est protégé en écriture, ou quand son encodage ne peut pas contenir le nouveau texte.</p>
+
+<p>Dans un <a href="/docs/files/sftp/">dossier distant</a>, les fichiers sont modifiés sur le serveur, avec les mêmes règles. Tout le nouveau texte est envoyé avant de modifier le premier fichier : une connexion perdue ne laisse aucun fichier à moitié écrit.</p>
+
+<h2 id="undo">Annuler un remplacement après un redémarrage</h2>
+<p>Vous pouvez annuler un remplacement pendant 30 jours, même après avoir fermé NotepadEX ou après un plantage. Pour un remplacement d’avant un redémarrage, NotepadEX dit d’abord ce qui a été remplacé, dans combien de fichiers et quand, et l’annule quand vous cliquez sur <b>Annuler</b>. Si NotepadEX a été fermé au milieu d’un remplacement, il vous le signale au démarrage suivant.</p>
+<ul>
+<li>Les 20 derniers remplacements sont conservés. Les fichiers que vous avez modifiés après le remplacement sont laissés de côté.</li>
+<li>Ce qu’il faut pour l’annulation comprend le texte remplacé. Il est <a href="/docs/files/sessions-and-backup/#encryption">chiffré comme le texte non enregistré</a>.</li>
+<li>Les changements dans des <a href="/docs/files/password-protected-files/">documents protégés par mot de passe</a> ouverts ne peuvent être annulés que jusqu’à la fermeture de NotepadEX.</li>
+<li>Dans l’application web, l’annulation fonctionne jusqu’à la fermeture de la page.</li>
+</ul>
+
+<h2 id="big-projects">Grands projets</h2>
+<p>NotepadEX tient un index des dossiers de l’<a href="/docs/files/workspace-and-projects/">Explorer</a>, pour qu’une recherche n’ouvre que les fichiers qui peuvent contenir une correspondance. Rien à configurer : l’index est créé en arrière-plan à l’ouverture d’un dossier, et tout autre dossier en reçoit un après deux recherches dans la même session.</p>
+<ul>
+<li>Les résultats sont les mêmes que sans index. Chaque recherche vérifie la taille et les dates de chaque fichier, et lit ceux qui ont changé.</li>
+<li>Les mots rares y gagnent le plus. Les recherches d’un ou deux caractères, ou de quelque chose présent dans la plupart des fichiers, lisent quand même les fichiers.</li>
+<li>Une recherche qui trouve des millions de correspondances les liste toutes, et le panneau défile toujours sans à-coups, même avec <b>Retour à la ligne automatique</b>. D’une très longue ligne, comme dans un fichier minifié, le panneau montre les 2 048 premiers caractères, comme Notepad++. La copie donne la ligne entière.</li>
+<li>L’index est dans <code>search-index</code> dans le dossier des réglages de cet ordinateur et n’est pas synchronisé. Il contient les noms des fichiers et les groupes de trois caractères qu’ils renferment, pas leur texte. Vous pouvez le supprimer à tout moment.</li>
+<li>Les fichiers que OneDrive ou iCloud Drive gardent uniquement en ligne ne sont pas téléchargés pour l’index.</li>
+<li>Les dossiers distants sont fouillés sur leur serveur, sans index. L’application web n’en a pas non plus.</li>
+</ul>
 
 <h2>Rechercher dans les projets</h2>
 <p>L’onglet <b>Rechercher dans les projets</b> parcourt les fichiers des <a href="/docs/files/workspace-and-projects/">Panneaux de projet</a> au lieu d’un dossier. Cochez le Panneau de projet #1, #2 ou #3, puis <b>Trouver tout</b> ou <b>Remplacer tout</b>.</p>

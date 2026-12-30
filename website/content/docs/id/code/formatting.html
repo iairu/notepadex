@@ -10,7 +10,7 @@ description: Format dokumen di NotepadEX dengan Prettier, server bahasa, atau fo
 <h2>Formatter mana yang berjalan</h2>
 <p>Secara bawaan (<code>"formatter": "auto"</code>), NotepadEX mencoba secara berurutan:</p>
 <ol>
-<li><b>Prettier</b> untuk bahasa yang bisa diformatnya: JavaScript, TypeScript, JSON, CSS, SCSS, HTML, Markdown, YAML, GraphQL, dan lainnya. NotepadEX memakai Prettier milik proyek (<code>node_modules/.bin/prettier</code>), yang ada di <code>PATH</code> Anda, atau memasangnya dengan npm pada kali pertama. Berkas konfigurasi Prettier di proyek tetap dihormati.</li>
+<li><b>Prettier</b> untuk bahasa yang diformatnya: JavaScript, TypeScript, JSON, CSS, SCSS, HTML, Markdown, YAML, GraphQL, dan lainnya. NotepadEX memakai Prettier milik proyek (<code>node_modules/.bin/prettier</code>), yang ada di <code>PATH</code> Anda, atau menawarkan memasangnya dengan npm: klik <b>Install Prettier?</b> di bilah status. Pertanyaan itu muncul sendiri saat Anda memformat dokumen secara manual. Berkas konfigurasi Prettier di proyek dipatuhi.</li>
 <li><b>Server bahasa</b> untuk berkas itu, jika bisa memformat.</li>
 <li><b>Program formatter</b> yang ditemukan di komputer Anda, seperti rustfmt, gofmt, ruff atau black, clang-format, shfmt, stylua, atau taplo.</li>
 </ol>
@@ -27,5 +27,6 @@ description: Format dokumen di NotepadEX dengan Prettier, server bahasa, atau fo
   }
 }</code></pre>
 <p><code>"formatter"</code> berisi <code>"auto"</code>, <code>"language_server"</code>, <code>"prettier"</code>, perintah eksternal (perintah ini menerima teks lewat standard input-nya dan <code>{buffer_path}</code> di argumennya adalah jalur berkas), atau daftar dari semua itu, yang dijalankan satu per satu.</p>
+<p>Di folder yang belum Anda <a href="/docs/files/workspace-and-projects/#trust">percayai</a>, tidak ada program formatter yang berjalan, apa pun isi pengaturan proyek.</p>
 <p>Pemformatan adalah satu langkah urungkan: <kbd>Ctrl+Z</kbd> membatalkannya.</p>
-<div class="callout"><p>Aplikasi web memformat dengan <a href="/docs/code/language-servers/">server bahasa</a> bawaannya: JSON, CSS, HTML, JavaScript, TypeScript, dan YAML. Prettier dan program pemformat lainnya memerlukan program desktop.</p></div>
+<div class="callout"><p>Aplikasi web memformat dengan <a href="/docs/code/language-servers/">server bahasa</a> bawaannya: JSON, CSS, HTML, JavaScript, TypeScript, YAML, Python, Go, dan Dockerfile. Prettier dan program formatter lain memerlukan program desktop.</p></div>

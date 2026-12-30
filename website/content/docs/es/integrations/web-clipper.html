@@ -1,0 +1,26 @@
+<!--
+title: Web Clipper
+seo: Web Clipper: guarda páginas web como Markdown
+description: Guarda con Web Clipper una página web, o la parte que selecciones, desde Chrome, Edge o Firefox como nota Markdown en una carpeta de tu equipo.
+-->
+<p>NotepadEX Web Clipper es una extensión de navegador para Chrome, Edge, Firefox y otros navegadores Chromium. Guarda una página web, o la parte que hayas seleccionado, como nota Markdown en una carpeta de tu equipo.</p>
+<figure><img src="/docs-img/web-clipper.webp" alt="Los ajustes de Web Clipper con el puerto, la carpeta de los recortes y la clave de emparejamiento"><figcaption>Los ajustes de Web Clipper en NotepadEX.</figcaption></figure>
+
+<h2>Configurarlo</h2>
+<ol class="steps">
+<li>En NotepadEX, abre <b>Herramientas &gt; Integrations &gt; Web Clipper...</b> y marca <b>Receive clips from the browser extension</b>.</li>
+<li>Elige una carpeta si no quieres <code>Documents/NotepadEX/Clippings</code>. Copia la clave de emparejamiento y haz clic en <b>Guardar</b>.</li>
+<li>Consigue la <a href="{{repo}}/tree/main/clipper">carpeta <code>clipper</code></a> del proyecto. En Chrome o Edge, abre <code>chrome://extensions</code>, activa el <b>Developer mode</b>, haz clic en <b>Load unpacked</b> y elige esa carpeta. En Firefox, abre <code>about:debugging#/runtime/this-firefox</code>, haz clic en <b>Load Temporary Add-on...</b> y elige su <code>manifest.json</code>.</li>
+<li>Abre las opciones de la extensión, pega la clave de emparejamiento y haz clic en <b>Test Connection</b>.</li>
+</ol>
+
+<h2>Recortar una página</h2>
+<ul>
+<li>El botón de la barra de herramientas (<kbd>Alt+Shift+K</kbd>) abre una ventana emergente donde puedes cambiar el título, elegir <b>Article</b>, <b>Whole page</b> o <b>Selection</b>, y añadir etiquetas.</li>
+<li>Haz clic derecho en una página o una selección para las mismas opciones.</li>
+<li><kbd>Alt+Shift+J</kbd> recorta al momento: la selección si la hay y, si no, el artículo. El botón muestra ✓ cuando se ha guardado la nota.</li>
+</ul>
+<p><b>Article</b> conserva el texto principal y deja fuera menús, barras laterales y el pie. Cada recorte es un archivo nuevo con el nombre de su título, con la dirección, la fecha y las etiquetas al principio. Nunca se sobrescribe una nota.</p>
+
+<h2>¿Es seguro?</h2>
+<p>El receptor solo funciona mientras la casilla está marcada, y solo en tu equipo: otros de la red no pueden llegar a él y las páginas web se rechazan. La extensión tiene que enviar la clave de emparejamiento, y <b>New Key</b> la sustituye. Las notas solo se escriben dentro de la carpeta que elegiste.</p>

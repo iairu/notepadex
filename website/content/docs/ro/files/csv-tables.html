@@ -1,0 +1,87 @@
+<!--
+title: Tabele CSV și Markdown
+seo: Editează CSV și tabele Markdown ca tabele
+description: Editează CSV, TSV și Excel ca foaie de calcul, cu formule, filtre, grafice și tabele pivot, și formatează, sortează tabele Markdown.
+-->
+<h2>Fișiere CSV ca tabel</h2>
+<p><b>Afișare &gt; CSV Table View</b> arată fișierul CSV sau TSV activ ca foaie de calcul, chiar în fila lui. Fiecare filă își păstrează alegerea, și după o repornire. <b>Open as Text</b> sau aceeași comandă revine la text, cu cursorul în celula selectată. O modificare în tabel e un singur pas de anulare al documentului. Se scriu doar câmpurile modificate; restul fișierului rămâne cum e.</p>
+<figure><img src="/docs-img/csv-table.webp" alt="CSV Table View cu o listă de călătorii în fila fișierului, un bloc de celule selectate și suma și media lor dedesubt"><figcaption>Un fișier CSV ca foaie de calcul, în fila lui.</figcaption></figure>
+<ul>
+<li>Butoanele săgeată de lângă litera unei coloane sortează după ea: crescător, descrescător și ca în fișier. Fișierul își păstrează ordinea până dai clic pe <b>Apply Sort to File</b>.</li>
+<li><b>Filter</b> arată doar rândurile care au textul tastat. Ca să filtrezi <a href="#filters">o singură coloană</a>, folosește pâlnia de lângă litera ei.</li>
+<li><b>Delimiter</b> este găsit automat. Alege virgulă, punct și virgulă, tabulator sau bară verticală când ghicirea e greșită și bifează <b>First row is header</b> dacă este cazul: antetul rămâne atunci vizibil.</li>
+<li>Trage marginea literei unei coloane ca să-i dai mărime sau dă dublu clic pe ea ca să se potrivească textului.</li>
+<li>Trage barele de derulare din dreapta și de jos ca să ajungi la orice rând și coloană. Literele coloanelor, antetul și numerele rândurilor rămân vizibile.</li>
+<li><b>Căutare &gt; Căutare</b> caută în fișier și selectează celula cu ce a găsit.</li>
+<li>Ca să vezi textul și tabelul alăturat, dă clic dreapta pe filă și alege <b>Clonează în alt panou</b>: una poate arăta tabelul, cealaltă textul.</li>
+</ul>
+
+<h3 id="cells">Selectează și scrie</h3>
+<ul>
+<li>Trage peste celule sau ține <kbd>Shift</kbd> cu un clic ori o săgeată ca să selectezi un bloc. Numărul unui rând și litera unei coloane le selectează în întregime.</li>
+<li>Scrie ca să înlocuiești o celulă. <kbd>F2</kbd> sau un dublu clic îi editează textul, la fel și câmpul de deasupra tabelului. <kbd>Enter</kbd> merge în jos, <kbd>Tab</kbd> la dreapta, iar <kbd>Esc</kbd> lasă celula cum era.</li>
+<li><kbd>Ctrl</kbd> cu o săgeată sare la capătul celulelor completate. <kbd>Home</kbd>, <kbd>End</kbd>, <kbd>Page Up</kbd> și <kbd>Page Down</kbd> funcționează ca în alte foi de calcul, iar <kbd>Ctrl+Space</kbd> și <kbd>Shift+Space</kbd> selectează coloane și rânduri.</li>
+<li>Rândul și coloana marcate <b>+</b> sunt goale: scrie acolo ca să adaugi unul.</li>
+</ul>
+
+<h3 id="blocks">Copiere, lipire și umplere</h3>
+<ul>
+<li>Decupează, copiază și lipește blocuri de celule, și din sau în Excel, LibreOffice și Google Sheets. Tabelul crește când un bloc are nevoie de mai mult loc.</li>
+<li>Lipește o valoare într-o selecție mai mare ca să o umpli. <kbd>Ctrl+D</kbd> repetă primul rând selectat în cele de dedesubt, iar <kbd>Del</kbd> golește celulele.</li>
+</ul>
+
+<h3 id="rows-and-columns">Rânduri și coloane</h3>
+<p>Butoanele <b>Inserare</b> și <b>Ștergere</b> și meniul de clic dreapta adaugă și șterg atâtea rânduri sau coloane câte sunt selectate. Formulele urmează celulele la care se referă.</p>
+
+<h3 id="formulas">Sume și formule</h3>
+<p>Linia de sub tabel arată suma, media, minimul, maximul și numărul celulelor selectate. <b>Σ Sum</b> scrie o astfel de sumă sub celulele selectate sau sub toată coloana când e selectată o celulă.</p>
+<p>O celulă care începe cu <code>=</code> este o formulă: <code>=B2*C2</code>, <code>=SUM(D2:D20)</code>, <code>=IF(C2&gt;10,"many","few")</code>. Fișierul păstrează formula, pe care Excel și LibreOffice o calculează și ele la deschidere, iar tabelul arată rezultatul. Cât scrii o formulă, dă clic sau trage peste celule ca să le pui în ea. <code>$</code> ține o referință pe loc la copierea formulei, ca în <code>$B$1</code>.</p>
+<ul>
+<li>Numere: <code>SUM</code>, <code>AVERAGE</code>, <code>MIN</code>, <code>MAX</code>, <code>MEDIAN</code>, <code>PRODUCT</code>, <code>COUNT</code>, <code>COUNTA</code>, <code>COUNTBLANK</code>, <code>SUMIF</code>, <code>COUNTIF</code>, <code>AVERAGEIF</code>, <code>ROUND</code>, <code>ROUNDUP</code>, <code>ROUNDDOWN</code>, <code>TRUNC</code>, <code>INT</code>, <code>ABS</code>, <code>SQRT</code>, <code>POWER</code>, <code>MOD</code></li>
+<li>Condiții: <code>IF</code>, <code>IFERROR</code>, <code>AND</code>, <code>OR</code>, <code>NOT</code></li>
+<li>Text: <code>CONCAT</code>, <code>LEFT</code>, <code>RIGHT</code>, <code>MID</code>, <code>LEN</code>, <code>UPPER</code>, <code>LOWER</code>, <code>TRIM</code> și <code>&amp;</code> pentru unirea textelor</li>
+</ul>
+<p>Într-un fișier ale cărui numere au virgulă zecimală, cum ar fi <code>2,5</code>, o folosesc și formulele, cu punct și virgulă între argumente: <code>=ROUND(A2*1,2;1)</code>.</p>
+<p>Pentru un program care nu citește formule, selectează celulele și alege <b>Replace Formulas with Results</b> din meniul de clic dreapta.</p>
+
+<h2 id="filters">Filtrează după coloană</h2>
+<p>Pâlnia de lângă litera unei coloane deschide filtrul ei. Alege o condiție, cum ar fi <b>Contains</b>, <b>Is more than</b> sau <b>Is between</b>, ori debifează valorile pe care nu vrei să le vezi. O căutare găsește o valoare într-o listă lungă, iar numărul de lângă fiecare spune câte rânduri o au.</p>
+<figure><img src="/docs-img/csv-filter.webp" alt="Filtrul coloanei Region, cu valoarea East debifată și celelalte trei regiuni bifate"><figcaption>Rândurile regiunii East sunt ascunse.</figcaption></figure>
+<p>Un rând apare când trece filtrele tuturor coloanelor. O pâlnie colorată e un filtru activ, iar <b>Clear Filters</b> le elimină pe toate. Filtrele ascund rânduri doar în tabel: fișierul păstrează fiecare rând.</p>
+
+<h2 id="pivot-tables">Tabele pivot</h2>
+<p><b>Pivot Table</b>, din partea de sus a tabelului, grupează rândurile după valorile unei coloane și adună alta. Alege ce formează <b>Rows</b>, ce formează <b>Columns</b> dacă vrei și ce se calculează la <b>Values</b>: sumă, număr, medie, minim, maxim sau câte valori diferite există. Datele precum <code>2026-12-24</code> pot fi grupate pe lună, trimestru sau an.</p>
+<figure><img src="/docs-img/csv-pivot.webp" alt="Un tabel pivot cu unitățile vândute în fiecare regiune, o coloană pentru fiecare produs și totaluri"><figcaption>Unități vândute, pe regiune și produs.</figcaption></figure>
+<p>Numără doar rândurile lăsate de filtre și urmează orice modificare a tabelului. <b>Copiere</b> îl pune în clipboard, <b>Open as CSV</b> îl deschide într-o filă nouă, iar <b>Chart It</b> îl desenează.</p>
+
+<h2 id="charts">Grafice</h2>
+<p><b>Chart</b> desenează rândurile afișate ca coloane, bare, linii, arie, diagramă circulară sau de dispersie. Alege coloana care numește grupurile și una sau mai multe cu valorile. Când mai multe rânduri au același nume, <b>Same name</b> le adună, le numără sau le face media. Indică o parte a graficului ca să-i citești numerele.</p>
+<figure><img src="/docs-img/csv-chart.webp" alt="Un grafic cu o coloană stivuită pentru fiecare regiune, o culoare pentru fiecare produs și numerele unei regiuni lângă indicator"><figcaption>Un grafic al tabelului pivot.</figcaption></figure>
+<p><b>Copy Picture</b>, <b>Save as PNG</b> și <b>Save as SVG</b> îți dau graficul pe fundal alb, pentru un document sau o prezentare. NotepadEX ține minte graficul și tabelul pivot al fiecărui fișier.</p>
+
+<h2 id="excel">Fișiere Excel</h2>
+<p>Deschide un registru <code>.xlsx</code> sau <code>.xlsm</code> ca orice fișier. Fila lui arată una dintre foi ca tabel, iar <b>Sheet</b> merge la celelalte. Modifică celule, rânduri și coloane ca într-un fișier CSV și salvează cu <kbd>Ctrl+S</kbd>. În registru se scriu doar celulele modificate: formatarea, graficele, macrourile și celelalte foi rămân.</p>
+<figure><img src="/docs-img/excel.webp" alt="Un registru cu un buget: foaia ca tabel cu date, sume și procente"><figcaption>O foaie dintr-un registru Excel.</figcaption></figure>
+<ul>
+<li><b>Open as Text</b> arată foaia ca CSV, cu formulele cum sunt în Excel.</li>
+<li>Un rezultat în gri vine din Excel: NotepadEX nu poate calcula acea formulă și arată ce avea Excel când a salvat fișierul. Excel recalculează toate formulele când deschide registrul.</li>
+<li><b>Save as Excel</b> salvează o copie a unui fișier CSV ca registru, iar <b>Save as CSV</b> salvează ce arată o foaie. <b>Fișier &gt; Salvare ca</b> cu extensia <code>.xlsx</code> sau <code>.csv</code> face la fel și continuă cu fișierul nou.</li>
+</ul>
+<p>Câteva lucruri de știut înainte să modifici un registru:</p>
+<ul>
+<li>Inserarea sau ștergerea de rânduri și coloane mută celulele, dar nu și formatarea lor, iar formulele din alte foi nu urmează.</li>
+<li>Graficele și tabelele pivot create aici nu sunt scrise în registru.</li>
+<li>Fișierele vechi <code>.xls</code> și registrele cu parolă nu pot fi deschise.</li>
+<li>În aplicația web, salvează înainte să treci la altă foaie.</li>
+</ul>
+<p>Aplicația de desktop citește și modifică registrele într-un <a href="/docs/files/image-and-pdf-viewers/#protection">proces izolat</a>, ca unul dăunător să nu ajungă la celelalte fișiere.</p>
+
+<h2>Tabele Markdown</h2>
+<p>Cu cursorul într-un tabel Markdown, <b>Editare &gt; Markdown Table</b> are comenzile pentru lucrul cu el:</p>
+<ul>
+<li><b>Format Table</b> aliniază coloanele.</li>
+<li>Inserează și șterge rânduri și coloane și mută o coloană la stânga sau la dreapta.</li>
+<li>Aliniază o coloană la stânga, centru sau dreapta.</li>
+<li>Sortează rândurile după coloana cursorului, crescător sau descrescător.</li>
+</ul>
+<p><kbd>Tab</kbd> și <kbd>Shift+Tab</kbd> se mută între celule. <b>Insert Table</b> începe unul nou, iar <b>Convert CSV/TSV Selection to Table</b> face unul din liniile selectate.</p>

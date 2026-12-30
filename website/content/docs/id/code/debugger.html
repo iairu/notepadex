@@ -19,20 +19,54 @@ description: Debug program di NotepadEX dengan debug adapter dari ekstensi Zed: 
 
 <h2>Apa yang ditampilkan panel</h2>
 <ul>
+<li><b>Threads</b>: semua utas program, dan apakah sedang terjeda. Klik salah satu untuk melihat tumpukan panggilan dan variabelnya; tombol langkah lalu menggerakkan utas itu.</li>
 <li><b>Call Stack</b>: fungsi-fungsi yang mengarah ke baris ini; klik salah satunya untuk menuju ke sana.</li>
 <li><b>Variables</b>: variabel lokal dan nilainya, yang bisa dibuka menjadi field dan butir.</li>
-<li><b>Breakpoints</b>: setiap breakpoint, untuk dituju atau dihapus.</li>
+<li><b>Breakpoints</b>: semua breakpoint, untuk dituju, dimatikan, disunting, atau dihapus.</li>
+<li><b>Stop on Exceptions</b>: jenis pengecualian yang menjeda program.</li>
 <li><b>Output</b>: apa yang dicetak program dan adapter, dengan kolom untuk mengevaluasi ekspresi di program yang terhenti.</li>
 </ul>
 
 <h2>Berhenti pada pengecualian</h2>
-<p>Di bawah <b>Stop on Exceptions</b>, centang jenis pengecualian yang membuat program berhenti; setiap adaptor menawarkan jenisnya sendiri. Daftar muncul setelah adaptor dijalankan pertama kali, dan pilihan Anda disimpan untuk sesi berikutnya.</p>
+<p>Di bawah <b>Stop on Exceptions</b>, centang jenis pengecualian yang ingin menjeda program. Tiap debug adapter punya jenisnya sendiri: debugpy menawarkan raised, uncaught, dan user uncaught exceptions, gdb menawarkan pengecualian C++ saat dilempar, dilempar ulang, atau ditangkap. Beberapa menerima kondisi. Daftar muncul setelah adapter dijalankan pertama kali, dan pilihan Anda disimpan untuk sesi berikutnya.</p>
+<p>Saat program berhenti, panel menampilkan jenis dan pesan pengecualian di atas daftar utas, bila adapter memberikannya.</p>
 
 <h2>Mengubah nilai</h2>
-<p>Saat program dijeda, klik dua kali sebuah nilai di <b>Variables</b> atau di panel Watch, ketik nilai baru, lalu tekan <kbd>Enter</kbd>; <kbd>Esc</kbd> membatalkan.</p>
+<p>Saat program terjeda, klik ganda sebuah nilai di <b>Variables</b> atau di panel <b>Watch</b>, atau klik ikon pensilnya. Ketik nilai baru seperti Anda menulisnya dalam bahasa program itu, lalu tekan <kbd>Enter</kbd>, atau <kbd>Esc</kbd> untuk membatalkan. Program berlanjut dengan nilai baru. Bila adapter menolaknya, panel menjelaskan sebabnya.</p>
 
 <h2>Kondisi, logpoint, dan ekspresi yang dipantau</h2>
 <p><b>Edit Breakpoint</b> memberi breakpoint sebuah kondisi, jumlah hit, atau pesan yang ditulis alih-alih berhenti. <b>Zed Extensions &gt; Debug &gt; Watch</b> membuka panel ekspresi yang dievaluasi pada setiap perhentian.</p>
+
+<h2 id="value-changes">Jeda saat nilai berubah</h2>
+<p>Untuk mengetahui apa yang mengubah sebuah nilai, biarkan program memberi tahu Anda. Saat terjeda, buka menu <b>…</b> pada variabel atau ekspresi di panel <b>Watch</b> lalu pilih <b>Pause When It Changes</b>. <b>Continue</b>, dan program akan terjeda pada saat perubahan, dengan nilai lama dan baru di atas tumpukan panggilan. Menu itu juga bisa menjedanya saat nilai dibaca.</p>
+<p>Di editor, pilih sebuah ekspresi lalu pakai <b>Zed Extensions &gt; Debug &gt; Pause When Selection Changes</b>. Breakpoint ini ada di daftar <b>Breakpoints</b>, tempat Anda menghapusnya, dan berakhir bersama sesi.</p>
+<p>Debug adapter harus mendukungnya: CodeLLDB dan GDB mendukung, debugpy tidak. Prosesor hanya mengawasi sedikit tempat sekaligus, sering kali empat. Hapus breakpoint pada variabel lokal setelah fungsinya selesai, karena nilai lain akan menempati tempatnya di memori.</p>
+
+<h2 id="memory">Melihat memori</h2>
+<p><b>Zed Extensions &gt; Debug &gt; Memory</b> menampilkan byte program yang terjeda. Ketik alamat atau ekspresi, misalnya <code>0x7ffe10</code>, <code>&amp;count</code>, atau <code>$sp</code>, atau pilih <b>View Memory</b> di menu <b>…</b> variabel. Pointer menampilkan apa yang ditunjuknya.</p>
+<ul>
+<li>Bergeraklah dengan roda tetikus, tombol panah, atau keyboard.</li>
+<li>Klik sebuah byte untuk membacanya sebagai bilangan bulat dan titik mengambang. Ketik dua digit heksa untuk mengubahnya, bila adapter bisa menulis memori.</li>
+<li>Setelah satu langkah, byte yang berubah berwarna merah. Ekspresi dihitung ulang di setiap perhentian.</li>
+<li><code>??</code> adalah memori yang tidak bisa dibaca.</li>
+</ul>
+
+<h2 id="disassembly">Melihat kode mesin</h2>
+<p><b>Zed Extensions &gt; Debug &gt; Disassembly</b> menampilkan instruksi mesin di sekitar tempat program terjeda, beserta baris sumber asalnya. Tampilan mengikuti program dan frame yang Anda pilih di tumpukan panggilan. Ketik alamat atau nama fungsi untuk melihat tempat lain.</p>
+<ul>
+<li>Klik sebuah instruksi untuk memasang atau melepas breakpoint padanya.</li>
+<li><b>Step Over Instruction</b> dan <b>Step Into Instruction</b> bergerak satu instruksi, bukan satu baris.</li>
+<li>Register ada di bawah <b>Variables</b>.</li>
+</ul>
+<p>Memori dan kode mesin memerlukan adapter untuk program native, seperti CodeLLDB atau GDB.</p>
+
+<h2 id="elsewhere">Debug di server, di container, atau di WSL</h2>
+<p>Bila proyek berupa folder yang dibuka lewat SSH, di <a href="/docs/code/dev-containers/">dev container</a>, atau di <a href="/docs/code/wsl/">WSL</a>, debugger bekerja dengan cara yang sama, dan debug adapter serta program Anda berjalan di sana. Breakpoint, tumpukan panggilan, dan keluaran adalah milik berkas yang Anda lihat di editor.</p>
+<ul>
+<li>Skenario dibaca dari <code>.zed/debug.json</code> dan <code>.vscode/launch.json</code> di folder di sana, dan tugas build-nya berjalan di sana.</li>
+<li>Adapter yang diunduh NotepadEX disalin ke <code>~/.cache/notepadex</code> di server pada kali pertama. Apa yang diperlukan adapter, seperti Python atau Node.js, harus sudah terpasang di sana.</li>
+<li>Tidak perlu membuka apa pun di firewall: semuanya lewat koneksi SSH.</li>
+</ul>
 
 <p>Perintah-perintahnya juga ada di palet sebagai <b>Debug: …</b> dan bisa diberi tombol di Peta Pintasan, seperti <kbd>F9</kbd> untuk breakpoint serta <kbd>F10</kbd> dan <kbd>F11</kbd> untuk melangkah.</p>
 <div class="callout"><p>Debugger memerlukan program desktop. Hal yang tidak dapat dilakukan adaptor, seperti mengubah nilai, tidak ditawarkan.</p></div>

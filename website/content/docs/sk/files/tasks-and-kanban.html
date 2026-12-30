@@ -1,0 +1,55 @@
+<!--
+title: Úlohy a nástenky Kanban
+seo: Zoznam úloh a nástenky Kanban v Markdowne
+description: Uchovávajte úlohy ako čistý Markdown v NotepadEX: nástenky Kanban s kartami na ťahanie a panel To-Do s termínmi, pripomienkami a kalendárom.
+-->
+<p>Úlohy v NotepadEX sú riadky čistého Markdownu. <b>Nástenka Kanban</b> zobrazuje súbor Markdown ako stĺpce kariet a panel <b>To-Do</b> zbiera úlohy zo všetkých poznámok a komentáre <code>TODO</code> z projektu do jedného zoznamu či kalendára. Súbory ostávajú čitateľné v každom inom editore a používajú rovnaké značky ako pluginy Kanban a Tasks pre Obsidian.</p>
+<figure><img src="/docs-img/kanban-board.webp" alt="Nástenka Kanban v NotepadEX so stĺpcami Backlog, In progress, Review a Done"><figcaption>Súbor Markdown zobrazený ako nástenka Kanban.</figcaption></figure>
+
+<h2 id="kanban">Vytvorenie nástenky Kanban</h2>
+<ol class="steps" data-howto="Vytvorte nástenku Kanban v NotepadEX">
+<li>Zvoľte <b>Súbor &gt; New Kanban Board</b>.</li>
+<li>Kliknite na <b>Add a card</b> pod stĺpcom a píšte. <kbd>Enter</kbd> pridá kartu a začne ďalšiu.</li>
+<li>Ťahajte karty medzi stĺpcami a stĺpec presuniete ťahaním za názov.</li>
+<li>Uložte nástenku ako súbor <code>.md</code>. Odvtedy sa otvára ako nástenka.</li>
+</ol>
+<p>Ponuka <b>⋮</b> stĺpca ho premenuje, nastaví limit kariet, zoradí jeho karty a označí stĺpec ako hotový, takže karta doň pustená sa zaškrtne. Kliknutím pravým tlačidlom na kartu zmeníte jej prioritu, termín či stav, alebo ju archivujete. <b>Archive Done</b> presunie všetky hotové karty do archívu na konci súboru.</p>
+<p>Každá zmena je úpravou dokumentu, takže ju možno vrátiť. <b>Open as Text</b> zobrazí Markdown za nástenkou: každý stĺpec je nadpis <code>##</code> a každá karta riadok <code>- [ ]</code>.</p>
+
+<h2 id="to-do">Všetky úlohy</h2>
+<p><b>Zobraziť &gt; To-Do</b> otvorí panel s úlohami z priečinka poznámok, z otvoreného pracovného priestoru a z otvorených súborov. Nájde aj komentáre ako <code>TODO</code> a <code>FIXME</code> v zdrojovom kóde. Zaškrtnite úlohu v paneli a jej súbor sa zmení, otvorený či nie. Kliknutím na úlohu prejdete na jej riadok.</p>
+<figure><img src="/docs-img/todo-calendar.webp" alt="Panel To-Do v NotepadEX s úlohami na mesačnom kalendári"><figcaption>Kalendár panela To-Do.</figcaption></figure>
+<p><b>Calendar</b> zobrazí úlohy podľa termínu. Presunutím úlohy na deň ju tam posuniete. Prázdne krúžky sú budúce termíny opakujúcich sa úloh.</p>
+<p>Napíšte do poľa hore a pridáte úlohu. NotepadEX z textu prečíta dátum, prioritu a opakovanie: <code>Send invoices friday !high every month #money</code> alebo <code>Call Mia tomorrow 15:00</code>. Nové úlohy idú do <code>Documents/NotepadEX/Tasks.md</code>, ak si v nastaveniach panela (ponuka <b>☰</b>) nezvolíte iný súbor.</p>
+
+<h2 id="reminders">Pripomienky</h2>
+<p>Úloha s časom aj dátumom dostane v termíne systémové upozornenie. <b>Done</b> na upozornení úlohu zaškrtne, <b>Snooze</b> ju vráti o 10 minút a kliknutie na upozornenie prejde na úlohu. Ak upozornenie zmeškáte alebo ho systém nezobrazí, pripomienka čaká v malom okne v NotepadEX.</p>
+<p>Keď sa NotepadEX spustí a keď začne nový deň, vypíše, čo je splatné dnes, a zbalené aj to, čo mešká. Úlohu tam zaškrtnite, kliknutím na ňu prejdite alebo ju odložte. <b>Hide Until Tomorrow</b> zoznam do konca dňa neukáže. <b>Due Today</b> v <a href="/docs/customize/title-bar-and-palette/">palete príkazov</a> ho zobrazí kedykoľvek.</p>
+<p>NotepadEX musí bežať, aby vám pripomínal. Ak má bežať aj po zatvorení okna, zvoľte <b>Nastavenia &gt; Predvoľby &gt; Rôzne &gt; oblasti oznámení</b>. Pripomienka splatná počas zatvoreného NotepadEX príde pri ďalšom štarte. Ponuka <b>☰</b> panela To-Do pod <b>Nastavenia</b> vypína zoznam a upozornenia a mení, ako dlho čaká Snooze.</p>
+
+<h2 id="marks">Termíny, priority a opakovania</h2>
+<p>Kliknite pravým tlačidlom na úlohu, alebo na ňu dajte kurzor a spustite <b>Edit Task at Caret</b> z <a href="/docs/customize/title-bar-and-palette/">palety príkazov</a>, a nastavíte to v okne. <kbd>Ctrl+Alt+X</kbd> zaškrtne úlohu pri kurzore alebo z riadka urobí úlohu.</p>
+<table>
+<thead><tr><th>Značka</th><th>Význam</th></tr></thead>
+<tbody>
+<tr><td><code>📅 2026-12-24</code></td><td>Termín. Čítajú sa aj <code>due:2026-12-24</code>, <code>[due:: 2026-12-24]</code> a <code>@{2026-12-24}</code>.</td></tr>
+<tr><td><code>⏰ 15:00</code></td><td>Čas v deň termínu, keď sa vám pripomenie. Čítajú sa aj <code>time:15:00</code>, <code>[time:: 15:00]</code>, <code>@@{15:00}</code> a čas hneď za termínom. <code>⏰ 2026-12-23 15:00</code> pripomenie v inom dni než termín.</td></tr>
+<tr><td><code>⏳ 2026-12-24</code>, <code>🛫 2026-12-24</code></td><td>Naplánovaný dátum a dátum začiatku.</td></tr>
+<tr><td><code>🔺 ⏫ 🔼 🔽 ⏬</code></td><td>Priorita od najvyššej po najnižšiu.</td></tr>
+<tr><td><code>🔁 every week on Friday</code></td><td>Opakovanie. Zaškrtnutie úlohy pridá ďalšiu s novým dátumom.</td></tr>
+<tr><td><code>✅ 2026-12-24</code></td><td>Deň, keď bola hotová, pridaný pri zaškrtnutí.</td></tr>
+</tbody>
+</table>
+
+<h2 id="filter">Filtrovanie zoznamu</h2>
+<p>Filter prijíma slová a tieto výrazy. <code>-</code> pred výrazom vynechá to, čo nájde, a <code>OR</code> medzi výrazmi nájde ktorýkoľvek.</p>
+<table>
+<thead><tr><th>Výraz</th><th>Nájde</th></tr></thead>
+<tbody>
+<tr><td><code>#home</code></td><td>Úlohy so značkou alebo so značkou v nej vnorenou.</td></tr>
+<tr><td><code>due:today</code>, <code>due:week</code>, <code>due:month</code>, <code>due:overdue</code>, <code>due:none</code></td><td>Úlohy podľa termínu.</td></tr>
+<tr><td><code>p:high</code></td><td>Úlohy s prioritou.</td></tr>
+<tr><td><code>is:task</code>, <code>is:repeating</code>, <code>is:todo</code>, <code>is:fixme</code></td><td>Úlohy alebo komentáre daného druhu.</td></tr>
+<tr><td><code>path:src</code>, <code>in:heading</code></td><td>Úlohy v súbore alebo pod nadpisom.</td></tr>
+</tbody>
+</table>

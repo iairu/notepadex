@@ -9,7 +9,7 @@ description: Buscar y sustituir en NotepadEX: el cuadro de diálogo Buscar y sus
 <ol class="steps" data-howto="Buscar texto en NotepadEX">
 <li>Pulsa <kbd>Ctrl+F</kbd>.</li>
 <li>Escribe lo que quieres buscar en <b>Qué buscar</b>. Las búsquedas anteriores están en su lista.</li>
-<li>Haz clic en <b>Encontrar siguiente</b> o pulsa <kbd>Enter</kbd>. Cada pulsación va a la coincidencia siguiente.</li>
+<li>Haz clic en <b>Buscar siguiente</b> o pulsa <kbd>Enter</kbd>. Cada pulsación va a la siguiente coincidencia, y <kbd>Ctrl+Enter</kbd> va a la anterior.</li>
 <li>Cierra el cuadro de diálogo con <kbd>Esc</kbd> y sigue con <kbd>F3</kbd> (siguiente) y <kbd>Shift+F3</kbd> (anterior).</li>
 </ol>
 <p>Otros botones de la pestaña Buscar:</p>
@@ -27,6 +27,7 @@ description: Buscar y sustituir en NotepadEX: el cuadro de diálogo Buscar y sus
 <tr><td>Coincidir mayúsculas y minúsculas</td><td>Distingue las mayúsculas de las minúsculas</td></tr>
 <tr><td>Buscar en todo el documento</td><td>Continúa desde el otro extremo del documento</td></tr>
 <tr><td>En la selección</td><td>Busca y sustituye solo dentro de la selección</td></tr>
+<tr><td>Resaltar todas las coincidencias</td><td>Marca todas las coincidencias en el texto, mientras escribes, con la pestaña Find o Replace abierta. Activado de forma predeterminada</td></tr>
 <tr><td>Transparencia</td><td>Hace que el cuadro de diálogo sea transparente, siempre o al perder el foco</td></tr>
 </tbody>
 </table>
@@ -47,6 +48,21 @@ description: Buscar y sustituir en NotepadEX: el cuadro de diálogo Buscar y sus
 <p><b>Sustituir en todos los archivos abiertos</b> hace lo mismo en cada pestaña. Cada Sustituir todo es un solo paso de deshacer: <kbd>Ctrl+Z</kbd> lo revierte entero.</p>
 <figure><img src="/docs-img/replace-dialog.webp" alt="El cuadro de diálogo Sustituir buscando Hello para sustituirlo, con los botones Sustituir, Sustituir todo y Sustituir en todos los archivos abiertos" loading="lazy"><figcaption>Sustituir, con las opciones y los modos de búsqueda en la parte inferior.</figcaption></figure>
 
+<h2 id="inline">Buscar y sustituir en línea</h2>
+<p>Marca <b>Preferencias &gt; Buscar &gt; Find and Replace inline</b> para tener una pequeña barra en la esquina superior derecha del texto en lugar del cuadro de diálogo, como en VS Code. <kbd>Ctrl+F</kbd> la abre para buscar, <kbd>Ctrl+H</kbd> para sustituir, y la flecha de su izquierda muestra u oculta el campo de sustitución. Va a la primera coincidencia mientras escribes y dice en qué coincidencia estás, por ejemplo <b>2 of 17</b>. El texto se desplaza para salir de debajo de la barra cuando una coincidencia quedaría tapada.</p>
+<table>
+<thead><tr><th>Teclas de la barra</th><th>Qué hacen</th></tr></thead>
+<tbody>
+<tr><td><kbd>Enter</kbd> / <kbd>Ctrl+Enter</kbd> o <kbd>Shift+Enter</kbd></td><td>Coincidencia siguiente / anterior. En el campo de sustitución, <kbd>Enter</kbd> sustituye la coincidencia y va a la siguiente</td></tr>
+<tr><td><kbd>Ctrl+Alt+Enter</kbd></td><td>Sustituir todo</td></tr>
+<tr><td><kbd>Alt+Enter</kbd></td><td>Selecciona todas las coincidencias, para editarlas juntas</td></tr>
+<tr><td><kbd>Alt+C</kbd>, <kbd>Alt+W</kbd>, <kbd>Alt+R</kbd>, <kbd>Alt+X</kbd></td><td>Coincidir mayúsculas, palabra completa, expresión regular, modo Extended</td></tr>
+<tr><td><kbd>Alt+L</kbd></td><td>Busca y sustituye solo dentro del texto seleccionado ahora, hasta que se pulse de nuevo</td></tr>
+<tr><td><kbd>Esc</kbd></td><td>Cierra la barra</td></tr>
+</tbody>
+</table>
+<p>El botón <b>…</b> abre el cuadro de diálogo Buscar, para Contar, Buscar todo y los demás botones. Buscar en archivos y Marcar usan siempre el cuadro.</p>
+
 <h2>Búsquedas rápidas sin el cuadro de diálogo</h2>
 <table>
 <thead><tr><th>Comando (menú Buscar)</th><th>Teclas</th><th>Qué hace</th></tr></thead>
@@ -62,4 +78,4 @@ description: Buscar y sustituir en NotepadEX: el cuadro de diálogo Buscar y sus
 <p>En la <a href="/docs/customize/title-bar-and-palette/">paleta de comandos</a>, <code>:</code> seguido de un número también va a esa línea.</p>
 
 <h2>Ajustes de búsqueda</h2>
-<p><b>Preferencias &gt; Buscar</b> define cómo se comporta el cuadro de diálogo: si rellena <b>Qué buscar</b> con la selección y hasta cuántos caracteres, si una selección grande marca <b>En la selección</b> por sí sola, si sigue abierto después de Encontrar siguiente, si Sustituir se detiene tras la última coincidencia y cómo muestra las coincidencias la ventana de resultados de búsqueda.</p>
+<p><b>Preferencias &gt; Buscar</b> define cómo se comporta el cuadro: si rellena <b>Qué buscar</b> con la selección y hasta cuántos caracteres, si una selección grande marca <b>En la selección</b> por sí sola, si se resaltan todas las coincidencias, si Buscar y Sustituir se abren <a href="#inline">en línea</a>, si sigue abierto tras Buscar siguiente, si Sustituir se detiene tras la última coincidencia y cómo lista las coincidencias la ventana de resultados de búsqueda.</p>

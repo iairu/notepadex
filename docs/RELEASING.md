@@ -6,7 +6,7 @@ Every push to `main` is released automatically by the [release workflow](../.git
 
 The version is the newest release's with the patch number raised by one (0.2.6, then 0.2.7, and so on). For a new minor or major version, set it in `Cargo.toml` (for example `0.3.0`) and merge that through `develop` to `main`; the next release uses it.
 
-Each release also scans the packages NotepadEX uses for known vulnerabilities, with the [package scan workflow](../.github/workflows/package-scan.yml). It takes about a minute. When it finds one, the run is marked as failed and nothing is signed or published. Update the package, or if NotepadEX does not use the part concerned (or has to go out before there is a fix), add the advisory with the reason to [`.cargo/audit.toml`](../.cargo/audit.toml). Then merge that through `develop` to `main`, which starts the release again. The npm packages have no such list: update them, or set a fixed version under `overrides` in `crates/nex-lsp/web/package.json`. When only the scan itself did not work, for example because a download failed, start the failed jobs of the run again. To scan at any other time, start the workflow by hand or run `.github/scripts/scan-packages.sh rust`.
+Each release also scans the packages NotepadEX uses for known vulnerabilities, with the [package scan workflow](../.github/workflows/package-scan.yml). It takes about a minute. When it finds one, the run is marked as failed and nothing is signed or published. Update the package, or if NotepadEX does not use the part concerned (or has to go out before there is a fix), add the advisory with the reason to [`.cargo/audit.toml`](../.cargo/audit.toml). Then merge that through `develop` to `main`, which starts the release again. The npm packages have no such list: update them, or set a fixed version under `overrides` in `crates/nex-lsp/web/package.json`. When only the scan itself did not work, for example because a download failed, start the failed jobs of the run again. Before that, [ci.yml](../.github/workflows/ci.yml) checks that every package was reviewed or is listed as not reviewed: see [The packages of others](PACKAGES.md). To scan at any other time, start the workflow by hand or run `.github/scripts/scan-packages.sh rust`.
 
 A release is also compared with the one before it, on Windows and Linux: both programs do the same work by turns on one computer ([`bench/run.py --against`](../bench/README.md)). It is stopped when a step takes clearly longer than before, by 30 % and by a few milliseconds, and still does when measured again. The page of the run (the job **Speed**) says which step it was. Make that faster. If the release may be slower, add its version with the reason to [`bench/slower-releases.txt`](../bench/slower-releases.txt). Merge either through `develop` to `main`, which starts the release again. When only the comparison itself did not work, start the failed jobs of the run again.
 
@@ -44,14 +44,50 @@ Sign the release before it too, with `-Tag` (for example `-Tag v0.6.8`). When an
 ### Sign each release
 
 1. Wait until the release is on the [releases page](https://github.com/iairu/notepadex/releases).
-2. Run `powershell -ExecutionPolicy Bypass -File tools\sign-release.ps1`. It takes the newest release, checks that the release workflow uploaded the files and that the checksums belong to them, shows what it is about to sign and asks for the password.
-3. It uploads the signatures with `gh`. Without `gh`, it opens their folder and the release's page, where you drop them.
+2. Run `powershell -ExecutionPolicy Bypass -File tools\sign-release.ps1`, in an up-to-date clone. It needs `git` and [`gh`](https://cli.github.com/) (`scoop install gh`). It takes the newest release, checks that the checksums belong to the files and [what they were built from](#what-a-release-was-built-from), shows what it is about to sign and asks for the password.
+3. It uploads the signatures.
 
-Sign only a release you expected. The script cannot know whether somebody else changed the code or the workflow that built it.
+Sign only a release you expected. The script proves that the files were made by this repository's workflows from the code of the tag. It cannot know whether that code is good: somebody who took over the GitHub account could have merged a change. So it lists what changed since the release before in how NotepadEX is built (the workflows, build scripts, packages of others, the installer and the signing itself), with a link to all changes. Look at a change there that you do not remember.
 
 Until a release is signed, copies that check signatures do not install or announce it, and **? > Update NotepadEX** says that it is not signed yet. The macOS packages are added to a release later (`macos.yml`): run the script once they are there, or again if you ran it before. It signs only what is missing.
 
 What is signed is each package's `.sha256` file, which names the package and its version, so an old package cannot be passed off as a new one. The signature is `<package>.sha256.minisig`. Anybody can check it: `minisign -Vm <package>.sha256 -P <public key>`.
+
+### What a release was built from
+
+After the packages are built, a job that compiles nothing has GitHub sign three statements about them ([`actions/attest`](../.github/actions/attest/action.yml)). They are public, and kept in a log that nobody can change afterwards.
+
+| Statement | Says |
+|---|---|
+| Provenance | which workflow made the file, in which run and from which commit of the workflow |
+| Build | the commit and the git tree of the code, and the versions of Rust and of the C compiler |
+| Parts | every package of others in it, with version, license and checksum. It is also a file of the release, `NotepadEX-<version>-<system>.sbom.json` (CycloneDX) |
+
+The second is there because GitHub's own statement names the commit that the workflow ran on. A release runs the workflow of `develop`, and the Windows packages come from the pull request into `main`, so that commit is not the one of the tag. The git tree is a checksum of all files of the code, and it is the same.
+
+`sign-release.ps1` signs a file only when:
+
+- `ci.yml`, `release.yml` or `macos.yml` of this repository made it, on GitHub's own machines,
+- from exactly the files of the tag, which it reads with `git` and not from the release, and
+- with the workflow that the tag has. A release can run a newer one of `develop`. Then the script shows the files that are not the same.
+
+Anybody can check a package:
+
+```sh
+gh attestation verify NotepadEX-<version>-windows-x64.msi --repo iairu/notepadex
+```
+
+Releases up to 0.6.19 have no such statements. To sign one of those, add `-WithoutProof`.
+
+### Build a release again
+
+The statements come from GitHub. Only a build on another computer shows that GitHub's machines did what they say. With `-Rebuild`, `sign-release.ps1` builds the Linux packages again on yours before it signs, in [Docker](https://www.docker.com/products/docker-desktop/), from the code of the tag and with the same Rust. Then it compares every file in them ([`tools/rebuild-linux.sh`](../tools/rebuild-linux.sh)). It takes 20 minutes to an hour, and refuses to sign when a file differs.
+
+Everything that is compiled has to come out the same each time for this. Up to 0.6.19 it did not: a macro in a package of others wrote its code in another order with every build. Such a mistake shows as a program of the same size in which many bytes differ.
+
+The Windows packages cannot be compared like that on just any computer, because the program also depends on the version of Microsoft's compiler and on the folder it was compiled in. The workflow [Build a release again](../.github/workflows/rebuild.yml), started by hand, does it on another of GitHub's machines, for Linux too. It compares the programs in the .zip and in the installer. The installer itself is never the same, because each has a [certificate of its own](../installer/build.sh) in it. The macOS packages are not compared.
+
+A difference does not have to be an attack. First look whether the compilers are the same: the script says when they are not, and Ubuntu and GitHub update theirs now and then.
 
 ### Small updates
 

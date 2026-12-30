@@ -2,12 +2,54 @@
 title: Tisk a uložení do PDF
 nav: Tisk
 seo: Tisk dokumentu nebo jeho uložení do PDF
-description: Tiskněte dokumenty z NotepadEX i s barvami syntaxe, čísly řádků, okraji, záhlavím a zápatím, nebo je uložte jako PDF ve Windows, macOS, Linuxu i na webu.
+description: Tiskněte kód, náhled Markdown, tabulky, obrázky i PDF s náhledem, nebo uložte soubor jako PDF, ve Windows, macOS, Linuxu i na webu.
 -->
-<p><b>Soubor &gt; Tisk...</b> (<kbd>Ctrl+P</kbd>) vytiskne aktivní dokument s barvami syntaxe a s rozvržením podle nastavení v <b>Nastavení &gt; Volby &gt; Tisk</b>.</p>
+<p><b>Soubor &gt; Tisk...</b> (<kbd>Ctrl+P</kbd>) otevře okno Tisk s náhledem stránek vedle všeho, co o nich můžete nastavit. <b>Soubor &gt; Print to File (PDF)...</b> uloží tytéž stránky jako PDF.</p>
+
+<h2 id="print">Tisk</h2>
+<figure><img src="/docs-img/print-window.webp" alt="Okno Print se zaškrtnutým políčkem náhledu Markdown, volbami stránek, papíru a barev a náhledem vytištěné stránky"><figcaption>Okno Print s dokumentem Markdown.</figcaption></figure>
+<ul>
+<li><b>Pages</b>: všechny, výběr, nebo stránky jako <code>1-3, 5</code>; jen liché nebo sudé stránky; poslední stránka první.</li>
+<li><b>Paper</b>: formát nebo vlastní rozměr, na výšku či na šířku, až 16 stran na list, nebo <b>Booklet</b> ke složení.</li>
+<li><b>Look</b>: barvy, čísla řádků, stupně šedi, záhlaví a zápatí, čísla stránek, měřítko, okraje a vodoznak jako „Draft“.</li>
+</ul>
+<p>Náhled se mění s vašimi volbami a volby se uchovají pro příště. <b>Soubor &gt; Tisknout teď</b> tiskne na výchozí tiskárně se stejnými volbami, bez dotazu.</p>
+<div class="os">
+<div data-os="windows" data-label="Windows"><p>Po <b>Tisk...</b> v okně Print se dialog Tisk systému Windows zeptá na tiskárnu, její vlastnosti a počet kopií.</p></div><!-- /panel -->
+<div data-os="mac,linux" data-label="macOS a Linux"><p>Okno Print vypisuje tiskárny systému s počtem kopií a oboustranným tiskem.</p></div><!-- /panel -->
+<div data-os="web" data-label="Webová aplikace"><p>Stránky se otevřou v tiskovém dialogu prohlížeče, který vypisuje tiskárny zařízení. Pokud se nic neotevře, povolte pro web vyskakovací okna a tiskněte znovu.</p></div><!-- /panel -->
+</div><!-- /os -->
+
+<h2 id="paper-colours">Barvy pro papír</h2>
+<p>S tmavým motivem se text tiskne v barvách světlého motivu a barvy, které jsou na bílý papír stále příliš bledé, se ztmaví, takže vše lze přečíst. Chcete-li barvy svého motivu, zvolte v <b>Colours</b> <b>As on the screen</b> nebo <b>Inverted</b>.</p>
+
+<h2 id="kinds">Náhled Markdown, tabulky a další soubory</h2>
+<p>U Markdown tiskne <b>Print the Markdown preview</b> nadpisy, seznamy, tabulky, obrázky, upozorňovací bloky v jejich barvě, text <code>==highlighted==</code>, matematiku a diagramy Mermaid tak, jak je ukazuje náhled. Zrušením zaškrtnutí vytisknete zdroj. Může začínat obsahem, každý hlavní nadpis může začít na nové stránce a lze zobrazit adresy odkazů.</p>
+<table>
+<thead><tr><th>Soubor</th><th>Co se tiskne</th></tr></thead>
+<tbody>
+<tr><td>CSV a Excel</td><td>Tabulka, nebo text souboru</td></tr>
+<tr><td>Notebooky</td><td>Text, kód a výsledky, nebo jen kód</td></tr>
+<tr><td>Webové stránky</td><td>Zdrojový kód, nebo stránka jako formátovaný text</td></tr>
+<tr><td>Word a EPUB</td><td>Dokument jako formátovaný text</td></tr>
+<tr><td>Obrázky, soubory draw.io, Excalidraw, UMLet a canvas</td><td>Obrázek nebo kresba</td></tr>
+<tr><td>PDF</td><td>Jeho stránky: zmenšené, vyplňující papír nebo ve skutečné velikosti, s komentáři a poli formulářů, nebo bez nich</td></tr>
+<tr><td>Soubory, které nejsou text</td><td>Jejich bajty, jako v zobrazení hex</td></tr>
+</tbody>
+</table>
+<p>Soubory příliš velké pro normální editor vytisknout nelze.</p>
+
+<h2 id="pdf-file">Tisk do souboru PDF</h2>
+<p><b>Soubor &gt; Print to File (PDF)...</b> funguje u všech souborů v tabulce výše. Kromě voleb papíru nabízí:</p>
+<ul>
+<li>Záložky z nadpisů a klikatelné odkazy u formátovaného textu.</li>
+<li>Verzi: PDF 1.4, 1.7 nebo 2.0, nebo PDF/A-2b a PDF/A-3b pro archivaci.</li>
+<li>Autora, kompresi a otevření PDF po uložení.</li>
+</ul>
+<p>Obrázky, kresby a PDF si ponechávají velikost vlastních stránek, dokud nevyberete papír.</p>
 
 <h2>Nastavení tisku</h2>
-<p><b>Nastavení &gt; Volby &gt; Tisk</b> má stejné volby jako v Notepad++:</p>
+<p><b>Nastavení &gt; Volby &gt; Tisk</b> obsahuje stejné volby jako v Notepad++. Čísla řádků, barvy a okraje lze měnit i v okně Tisk:</p>
 <figure><img src="/docs-img/prefs-print.webp" alt="Stránka Tisk ve Volbách s čísly řádků, možnostmi barev, okraji a částmi záhlaví a zápatí"><figcaption>Volby &gt; Tisk.</figcaption></figure>
 <ul>
 <li><b>Tisknout čísla řádků</b>: čísla řádků vlevo od každého řádku.</li>

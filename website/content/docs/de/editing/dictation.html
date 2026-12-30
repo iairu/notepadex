@@ -1,0 +1,55 @@
+<!--
+title: Diktat und Audio-Transkription
+seo: Offline-Diktat und Audio-Transkription
+description: Text am Cursor diktieren und Aufnahmen in NotepadEX zu Dokumenten oder Untertiteln machen, mit einem Whisper-Modell auf Ihrem eigenen Computer.
+-->
+<p>NotepadEX schreibt am Cursor mit, was Sie sagen, und macht aus Audiodateien Dokumente oder Untertitel. Ein Whisper-Sprachmodell erledigt das <b>auf Ihrem eigenen Computer</b>: Kein Ton und kein Text wird irgendwohin gesendet, und nach dem Herunterladen des Modells funktioniert es ohne Internet. Die Diktierfunktion gehört zur Desktop-App. Die Web-App hat sie nicht.</p>
+<figure><img src="/docs-img/dictation.webp" alt="In NotepadEX in ein Dokument diktieren, mit der Diktierleiste unten im Fenster"><figcaption>Die Leiste unten zeigt, dass das Mikrofon an ist.</figcaption></figure>
+
+<h2 id="set-up">Diktieren einrichten</h2>
+<ol class="steps" data-howto="Diktieren in NotepadEX einrichten">
+<li>Wählen Sie <b>Bearbeiten &gt; Dictation &gt; Dictation Settings</b>.</li>
+<li>Klicken Sie neben einem Sprachmodell auf <b>Download</b>. <b>Base</b> ist ein guter Anfang.</li>
+<li>Wählen Sie die <b>Sprache</b>, die Sie sprechen. NotepadEX kann sie selbst erkennen, aber wenn Sie sie wählen, geht es schneller und genauer.</li>
+</ol>
+<figure><img src="/docs-img/dictation-settings.webp" alt="Das Fenster Dictation Settings von NotepadEX mit vier Sprachmodellen"><figcaption>Es wird nichts heruntergeladen, bis Sie auf Download klicken.</figcaption></figure>
+<table>
+<thead><tr><th>Modell</th><th>Download</th><th>Geeignet für</th></tr></thead>
+<tbody>
+<tr><td>Tiny</td><td>43 MB</td><td>Langsame Computer, vor allem Englisch.</td></tr>
+<tr><td>Base</td><td>79 MB</td><td>Englisch und andere weit verbreitete Sprachen.</td></tr>
+<tr><td>Small</td><td>252 MB</td><td>Die meisten Sprachen. Etwa dreimal langsamer als Base.</td></tr>
+<tr><td>Large v3 Turbo</td><td>1,1 GB</td><td>Die höchste Genauigkeit in jeder Sprache, für Audiodateien. Langsam und braucht 2 GB Arbeitsspeicher.</td></tr>
+</tbody>
+</table>
+<p>Die Modelle kennen rund 100 Sprachen. Für kleinere Sprachen, etwa Slowakisch oder Tschechisch, verwenden Sie Small oder Large v3 Turbo.</p>
+
+<h2 id="dictate">Diktieren</h2>
+<p>Setzen Sie den Cursor dorthin, wo der Text stehen soll, und drücken Sie <kbd>Ctrl+F9</kbd> oder wählen Sie <b>Bearbeiten &gt; Dictation &gt; Dictate at the Caret</b>. Sprechen Sie und machen Sie eine kurze Pause: Nach jeder Pause wird der Text geschrieben. Drücken Sie erneut <kbd>Ctrl+F9</kbd>, um aufzuhören. Das Diktat endet außerdem nach einer Minute Stille von selbst; das lässt sich in den Einstellungen ändern.</p>
+<p>Das Modell setzt die Satzzeichen selbst. Sie können sie auch sprechen, in 19 Sprachen:</p>
+<table>
+<thead><tr><th>Sagen Sie</th><th>Um zu erhalten</th></tr></thead>
+<tbody>
+<tr><td>comma, period, question mark, colon</td><td><code>,</code> <code>.</code> <code>?</code> <code>:</code></td></tr>
+<tr><td>open quote, close quote, open parenthesis, close parenthesis</td><td><code>“</code> <code>”</code> <code>(</code> <code>)</code></td></tr>
+<tr><td>new line, new paragraph</td><td>Ein Zeilenumbruch, eine Leerzeile</td></tr>
+<tr><td>literal comma</td><td>Das Wort „comma“ (im Englischen)</td></tr>
+<tr><td>undo that</td><td>Nimmt zurück, was zuletzt geschrieben wurde</td></tr>
+<tr><td>stop dictation</td><td>Beendet das Diktat</td></tr>
+</tbody>
+</table>
+<p>Sagen Sie <b>undo that</b> und <b>stop dictation</b> für sich allein, mit einer Pause davor und danach. <b>What you can say</b> in den Einstellungen listet die Wörter Ihrer Sprache auf. Unter <b>Punctuation</b> können Sie wählen, nur die Zeichen zu erhalten, die Sie sagen, oder nur die, die das Modell schreibt.</p>
+<p>Tragen Sie Namen und seltene Wörter in <b>Names and words</b> ein, damit das Modell sie richtig schreibt.</p>
+
+<h2 id="audio-files">Eine Audiodatei in Text umwandeln</h2>
+<ol class="steps" data-howto="Eine Audiodatei in NotepadEX transkribieren">
+<li>Wählen Sie <b>Bearbeiten &gt; Dictation &gt; Transcribe Audio File</b> und dann eine Aufnahme oder ein Video.</li>
+<li>Wählen Sie die Sprache und was geschrieben werden soll: Text, Text mit Zeiten oder Untertitel (SRT oder WebVTT).</li>
+<li>Klicken Sie auf <b>Transcribe</b>. Der Text erscheint in einem neuen Dokument, während er geschrieben wird.</li>
+</ol>
+<p>NotepadEX liest MP3-, M4A-, WAV-, FLAC-, Ogg-, Opus-, AIFF- und CAF-Dateien sowie den Ton von MP4-, MOV-, MKV- und WebM-Videos. <b>Translate into English</b> schreibt Englisch, egal was gesprochen wird, mit jedem Modell außer Large v3 Turbo.</p>
+
+<p>Um eine Aufnahme mit einem anklickbaren Transkript, mit dem Sie eine Stelle erneut hören, in einer Notiz zu behalten, siehe <a href="/docs/notes/handwriting-and-recordings/">Handschrift und Aufnahmen</a>.</p>
+
+<h2 id="problems">Wenn es Sie nicht hört</h2>
+<p>Unter Windows erlauben Sie Desktop-Apps unter <b>Einstellungen &gt; Privacy &amp; security &gt; Microphone</b> die Nutzung des Mikrofons. Unter macOS erlauben Sie NotepadEX unter <b>System Settings &gt; Privacy &amp; Security &gt; Microphone</b>. Unter Linux nimmt NotepadEX mit <code>parec</code>, <code>pw-record</code> oder <code>arecord</code> auf, und eines davon muss installiert sein. Haben Sie mehr als ein Mikrofon, wählen Sie das richtige in den Diktiereinstellungen.</p>

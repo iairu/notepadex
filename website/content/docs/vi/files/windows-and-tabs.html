@@ -11,8 +11,11 @@ description: Kéo một thẻ ra khỏi NotepadEX để mở nó trong cửa s�
 <div class="os">
 <div data-os="windows,mac,linux" data-label="Máy tính">
 <ul>
-<li>Kéo một thẻ ra khỏi thanh thẻ và thả nó bên ngoài mọi cửa sổ NotepadEX: nó sẽ mở trong một cửa sổ mới ngay tại chỗ bạn thả.</li>
-<li>Còn nếu thả nó lên một cửa sổ NotepadEX khác, nó sẽ chuyển vào cửa sổ đó.</li>
+<li>Kéo một thẻ bằng nút chuột trái, không giữ phím nào, và thả ngoài mọi cửa sổ NotepadEX: nó mở trong cửa sổ mới ở chỗ bạn thả.</li>
+<li>Thả vào giữa trình soạn thảo cũng được cửa sổ mới, cả khi cửa sổ đang phóng to. Đường viền ghi <b>New window</b> cho biết trước khi bạn thả. Gần mép trình soạn thảo thì nó mở trong <a href="/docs/editing/tabs-and-views/">khung chia</a>.</li>
+<li>Thả lên cửa sổ NotepadEX khác, thẻ chuyển vào cửa sổ đó: giữa hai thẻ trên thanh thẻ, vào một khung, hoặc vào khung mới ở mép. Cửa sổ đó sáng lên ở nơi thẻ sẽ đến.</li>
+<li>Để gộp hai cửa sổ, kéo các thẻ của cửa sổ này sang cửa sổ kia. Cửa sổ đóng khi thẻ cuối rời đi.</li>
+<li>Nhấn <kbd>Esc</kbd> khi đang kéo để để thẻ ở nguyên chỗ.</li>
 <li>Dù bằng cách nào, tài liệu vẫn giữ các thay đổi chưa lưu: không có gì bị lưu hay bị mất trong quá trình đó.</li>
 <li>Nhấp chuột phải vào một thẻ và chọn <b>Di chuyển đến hiện thể mới</b> hoặc <b>Mở trong hiện thể mới</b>, như trong Notepad++.</li>
 <li>Chạy <code>notepadex --new-window</code> (hoặc <code>-multiInst</code>) để mở một cửa sổ mới từ terminal.</li>
@@ -20,10 +23,16 @@ description: Kéo một thẻ ra khỏi NotepadEX để mở nó trong cửa s�
 <p>Mỗi cửa sổ giữ các thẻ và phiên làm việc riêng, và các cửa sổ có thể được <a href="/docs/sync/synced-sessions/">đồng bộ giữa các thiết bị của bạn</a>.</p>
 </div><!-- /panel -->
 <div data-os="web" data-label="Ứng dụng web">
-<p>Ứng dụng web chỉ có một cửa sổ, nên kéo một thẻ chỉ di chuyển nó đến vị trí khác trên thanh thẻ. Mở ứng dụng web trong thẻ trình duyệt thứ hai để có cửa sổ thứ hai.</p>
+<p>Ứng dụng web chỉ có một cửa sổ, nên kéo thẻ sẽ chuyển nó sang chỗ khác trên thanh thẻ hoặc vào khung chia. Mở ứng dụng web ở thẻ trình duyệt thứ hai để có cửa sổ thứ hai.</p>
 </div><!-- /panel -->
 </div><!-- /os -->
 <p>Để hiển thị hai tài liệu trong cùng một cửa sổ, hãy dùng khung nhìn thứ hai: nhấp chuột phải vào một thẻ và chọn <b>Di chuyển đến khung nhìn khác</b> hoặc <b>Sao đôi sang khung nhìn khác</b>. Xem <a href="/docs/editing/tabs-and-views/">Thẻ và khung nhìn</a>.</p>
+
+<h2 id="sleeping-tabs">Thẻ ngủ</h2>
+<p>Trong ứng dụng máy tính, thẻ khuất tầm nhìn 10 phút sẽ đi ngủ: văn bản được nén trong bộ nhớ, nên nhiều tệp lớn đang mở tốn ít bộ nhớ hơn. Nhấp thẻ là nó trở lại, kèm con trỏ, dấu trang, chỗ gập và các bước hoàn tác. Tệp không được đọc lại cho việc đó.</p>
+<p>Thẻ đi ngủ sớm hơn khi tổng tất cả chiếm quá khoảng 256 MB: thẻ bạn xem lâu nhất về trước ngủ đầu tiên. Hình, PDF, bản vẽ và nhật ký cũng giải phóng bộ nhớ, và mở lại đúng chỗ.</p>
+<p>Khi chính máy tính thiếu bộ nhớ, thẻ đi ngủ sau một phút, và các mô hình của AI tích hợp, đọc chính tả, nhận dạng chữ được gỡ khỏi bộ nhớ cho đến khi bạn dùng lại. Khi gần hết bộ nhớ, mọi thẻ bạn không thấy đi ngủ ngay.</p>
+<p>Thẻ có thay đổi chưa lưu giữ văn bản trong bộ nhớ, trừ khi văn bản dài và máy gần hết bộ nhớ. Khi đó nó cũng được nén, và không mất gì. Để đổi thời gian hoặc giới hạn, hoặc tắt, đặt <code>sleep_tabs_after</code> và <code>tabs_memory_limit</code> trong <a href="/docs/customize/settings-json/">settings.json</a>.</p>
 
 <h2 id="panels">Các bảng</h2>
 <p>Các bảng trong menu Xem (Thư mục như là không gian làm việc, Danh sách tài liệu, Bản đồ tài liệu, Danh sách hàm, các Bảng Dự án, Lịch sử bảng tạm, Bảng chèn ASCII) và những bảng mà NotepadEX bổ sung (Git, Markdown Preview, terminal, kết quả tìm kiếm) đều neo theo cùng một cách.</p>
@@ -42,3 +51,17 @@ description: Kéo một thẻ ra khỏi NotepadEX để mở nó trong cửa s�
 <p>Một bảng được bỏ ghim sẽ nổi trên trình soạn thảo trong một cửa sổ riêng mà bạn có thể di chuyển và đổi kích thước. Neo lại nó từ menu ▾ hoặc bằng cách kéo đến một cạnh.</p>
 <figure><img src="/docs-img/panels-floating.webp" alt="Bảng Git và terminal nổi trên trình soạn thảo"><figcaption>Các bảng nổi.</figcaption></figure>
 <p>Các bảng được neo ở cùng một cạnh sẽ chia sẻ cạnh đó, với một thẻ cho mỗi bảng ở dưới cùng. Vị trí của mọi bảng được ghi nhớ cho lần khởi động sau.</p>
+<h3 id="panels-by-keyboard">Điều khiển bảng bằng bàn phím</h3>
+<p>Bảng đang nhận bàn phím có một vạch màu cam phía trên tiêu đề, giống như thẻ đang hoạt động. Trong lúc đó vạch của thẻ bị mờ đi.</p>
+<table>
+<thead><tr><th>Phím</th><th>Tác dụng</th></tr></thead>
+<tbody>
+<tr><td><kbd>F6</kbd>, <kbd>Shift+F6</kbd></td><td>Sang bảng tiếp theo hoặc trước đó, và về văn bản</td></tr>
+<tr><td><kbd>Ctrl+Shift+F6</kbd></td><td>Sang thẻ tiếp theo của các bảng cùng nằm một cạnh</td></tr>
+<tr><td><kbd>Tab</kbd>, phím mũi tên</td><td>Đi qua các nút, ô nhập và hàng của bảng</td></tr>
+<tr><td><kbd>Esc</kbd></td><td>Trở về văn bản</td></tr>
+<tr><td><kbd>Ctrl+F6</kbd></td><td>Di chuyển hoặc đổi kích thước bảng</td></tr>
+</tbody>
+</table>
+<p>Sau <kbd>Ctrl+F6</kbd>, phím mũi tên neo bảng vào cạnh tương ứng, <kbd>Shift</kbd> cùng phím mũi tên đổi kích thước bảng, <kbd data-fixed="">Space</kbd> cho bảng nổi tự do, <kbd>Ctrl</kbd> cùng phím mũi tên di chuyển bảng đang nổi, còn <kbd>Tab</kbd> đặt bảng cạnh các bảng khác cùng phía. <kbd>Enter</kbd> giữ vị trí mới và <kbd>Esc</kbd> trả mọi thứ về như cũ. Các phím được hiển thị trên màn hình trong khi bạn thực hiện.</p>
+<p>Các bước tương tự có trong <b>Xem &gt; Panels</b> và trong bảng lệnh, và mỗi bước có thể được gán một phím trong <a href="/docs/customize/keyboard-shortcuts/">Ánh xạ phím tắt</a>.</p>

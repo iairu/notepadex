@@ -1,0 +1,30 @@
+<!--
+title: KI
+seo: KI-Agent, Inline Assist und Vervollständigungen
+description: KI in NotepadEX mit Modellen auf Ihrem Computer oder eigenen API-Schlüsseln: ein Agent für Ihre Dateien, Inline-Änderungen und Vervollständigungen.
+-->
+<p>NotepadEX hat keinen eigenen KI-Dienst und sendet nirgendwohin etwas, bis Sie einen einrichten. Sie wählen, wo die Modelle laufen: auf Ihrem Computer mit <a href="https://ollama.com">Ollama</a>, <a href="/docs/ai/inline-assist-and-completions/#built-in">in NotepadEX selbst</a> für Vervollständigungen und Suche, oder bei Anthropic, OpenAI oder OpenRouter mit Ihrem eigenen API-Schlüssel.</p>
+<figure><img src="/docs-img/agent-panel.webp" alt="Das Agenten-Fenster neben einer Rust-Datei: Der Agent hat die Datei gelesen und fragt, ob er sie bearbeiten darf, mit den Schaltflächen Allow, Always Allow und Deny"><figcaption>Das Agenten-Fenster fragt, bevor es eine Datei ändert.</figcaption></figure>
+<div class="cards">
+<a class="card" href="/docs/ai/agent-panel/"><b>Agent Panel</b><span>Stellen Sie Fragen zu Ihrem Projekt oder lassen Sie Dateien erstellen und bearbeiten, wobei Sie jede Änderung bestätigen.</span></a> <a class="card" href="/docs/ai/inline-assist-and-completions/"><b>Inline Assist und Vervollständigungen</b><span>Die Auswahl nach Ihrer Beschreibung umschreiben lassen und beim Tippen Vervollständigungen sehen.</span></a> <a class="card" href="/docs/search/search-by-meaning/"><b>Suche nach Bedeutung</b><span>Textstellen nach ihrem Inhalt finden.</span></a> <a class="card" href="/docs/integrations/claude-mcp/"><b>Connect Claude</b><span>Einen KI-Assistenten außerhalb von NotepadEX die geöffneten Dokumente lesen und bearbeiten lassen.</span></a> <a class="card" href="/docs/editing/dictation/"><b>Dictation</b><span>Sprechen statt tippen, mit einem Modell auf diesem Computer.</span></a>
+</div>
+
+<h2>Ollama einrichten</h2>
+<ol class="steps">
+<li>Installieren Sie Ollama von <a href="https://ollama.com/download">ollama.com/download</a> und starten Sie es.</li>
+<li>Holen Sie sich ein Modell. Im Agenten funktionieren Modelle, die Werkzeuge nutzen können, am besten, zum Beispiel <code>ollama pull qwen3</code>.</li>
+<li>Öffnen Sie <b>Ansicht &gt; Agent Panel</b>. Das Fenster findet Ollama auf diesem Computer und listet seine Modelle auf. Für ein Ollama auf einem anderen Computer stellen Sie in den Einstellungen des Fensters <b>API URL</b> ein.</li>
+</ol>
+
+<h2>Einen API-Schlüssel verwenden</h2>
+<p>Öffnen Sie <b>⚙ Settings</b> im Agenten-Fenster, fügen Sie den Schlüssel unter <b>Hosted models</b> ein und klicken Sie auf <b>Speichern</b>. Die Modellauswahl zeigt dann die Modelle dieses Anbieters neben denen von Ollama. Der Anbieter stellt Ihnen in Rechnung, was Sie nutzen.</p>
+<table>
+<thead><tr><th>Anbieter</th><th>Schlüssel holen</th><th>Oder die Variable setzen</th></tr></thead>
+<tbody>
+<tr><td>Anthropic (Claude)</td><td><a href="https://platform.claude.com/settings/keys">platform.claude.com</a></td><td><code>ANTHROPIC_API_KEY</code></td></tr>
+<tr><td>OpenAI</td><td><a href="https://platform.openai.com/api-keys">platform.openai.com</a></td><td><code>OPENAI_API_KEY</code></td></tr>
+<tr><td>OpenRouter</td><td><a href="https://openrouter.ai/settings/keys">openrouter.ai</a></td><td><code>OPENROUTER_API_KEY</code></td></tr>
+</tbody>
+</table>
+<p>Die Schlüssel werden im Anmeldeinformationsspeicher des Systems abgelegt: in der Windows-Anmeldeinformationsverwaltung, im macOS-Schlüsselbund oder im Secret Service unter Linux. Auf einem Linux-System ohne einen solchen kommen sie in eine Datei im Einstellungsordner, die nur Sie lesen können. Die Web-App speichert sie verschlüsselt im Browser. Die Verschlüsselung braucht <code>https</code>, und manchen privaten Fenstern fehlt sie. Dort gilt ein Schlüssel nur, bis Sie die Seite schließen. <b>Entfernen</b> löscht einen gespeicherten Schlüssel.</p>
+<p>In der Web-App muss Ollama die Seite zulassen: Starten Sie es mit <code>OLLAMA_ORIGINS=https://www.notepadex.com ollama serve</code>.</p>

@@ -229,7 +229,7 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
     match ask {
         Ask::RenameTab { tab, mut value } => {
             let mut ok = false;
-            egui::Modal::new(egui::Id::unique("rename_tab")).show(ctx, |ui| {
+            crate::a11y::modal(ctx, egui::Id::unique("rename_tab"), |ui| {
                 ui.set_min_width(crate::narrow::width(ui.ctx(), 320.0));
                 ui.heading("Rename Current Tab");
                 ui.add_space(8.0);
@@ -303,7 +303,7 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
                 .and_then(|t| t.doc.path.clone());
             let Some(path) = path else { return };
             let mut answer = None;
-            egui::Modal::new(egui::Id::unique("delete_file")).show(ctx, |ui| {
+            crate::a11y::modal(ctx, egui::Id::unique("delete_file"), |ui| {
                 ui.set_min_width(crate::narrow::width(ui.ctx(), 320.0));
                 ui.heading("Delete file");
                 ui.add_space(8.0);
@@ -313,10 +313,16 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
                 ));
                 ui.add_space(12.0);
                 ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                    if ui.add_sized([75.0, 22.0], egui::Button::new("Cancel")).clicked() {
+                    if ui
+                        .add_sized([75.0, 22.0], egui::Button::new("Cancel"))
+                        .clicked()
+                    {
                         answer = Some(false);
                     }
-                    if ui.add_sized([75.0, 22.0], egui::Button::new("OK")).clicked() {
+                    if ui
+                        .add_sized([75.0, 22.0], egui::Button::new("OK"))
+                        .clicked()
+                    {
                         answer = Some(true);
                     }
                 });

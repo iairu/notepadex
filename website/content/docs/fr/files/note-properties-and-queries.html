@@ -1,0 +1,64 @@
+<!--
+title: Propriétés de notes et requêtes
+seo: Propriétés, requêtes Dataview, Bases
+description: Modifiez le front matter des notes Markdown comme des champs, et affichez tableaux, listes et cartes en direct avec Dataview ou Obsidian Bases.
+-->
+<p>Les notes peuvent porter des <b>propriétés</b> : un statut, une échéance, des tags, une note. NotepadEX les modifie comme des champs, et une <b>requête</b> dans une note montre en direct un tableau, une liste ou des cartes des notes dont les propriétés, tags, liens ou dossiers correspondent. Les fichiers restent du Markdown ordinaire, et les requêtes écrites pour Dataview et Bases d’Obsidian fonctionnent pour la plupart telles quelles.</p>
+<figure><img src="/docs-img/note-queries.webp" alt="Une note avec une liste de lecture dans l’éditeur, et son aperçu avec un tableau de livres groupés par statut"><figcaption>Une requête dans une note, et le tableau qu’elle affiche dans l’aperçu Markdown.</figcaption></figure>
+
+<h2 id="properties">Modifier les propriétés comme des champs</h2>
+<p>Choisissez <b>Affichage &gt; Properties</b>. Le panneau montre le front matter de la note actuelle, le bloc entre deux lignes <code>---</code> en haut :</p>
+<pre><code>---
+status: reading
+due: 2026-12-28
+tags: [book, classic]
+author: "[[Jane Austen]]"
+---</code></pre>
+<ul>
+<li>Tapez un nom sous <b>Add property</b>, ou choisissez-en un utilisé par d’autres notes. Une note sans front matter en reçoit un.</li>
+<li>Le bouton devant une propriété change son type (texte, liste, nombre, case à cocher, date, date et heure), la déplace ou la retire.</li>
+<li>La flèche à côté d’un champ propose les valeurs des autres notes, ou un calendrier pour une date.</li>
+<li>Chaque changement est une étape annulable, et seules les lignes de cette propriété changent. Le YAML imbriqué est affiché mais ne se modifie que dans le texte.</li>
+</ul>
+
+<h2 id="queries">Afficher des notes avec une requête</h2>
+<p>Mettez un bloc <code>dataview</code> dans une note Markdown, ou exécutez <b>Notes: Insert Query</b> depuis la <a href="/docs/customize/title-bar-and-palette/">palette de commandes</a>, et ouvrez <b>Affichage &gt; Markdown Preview</b> :</p>
+<pre><code>```dataview
+TABLE author, pages, due AS "Due"
+FROM #book AND "Books"
+WHERE status != "done" AND due &lt; date(today) + dur(1 month)
+SORT due
+GROUP BY status
+```</code></pre>
+<ul>
+<li><code>TABLE</code>, <code>LIST</code> ou <code>CARDS</code> vient en premier, avec les propriétés à afficher. <code>WITHOUT ID</code> omet la colonne avec la note.</li>
+<li><code>FROM</code> prend un <code>#tag</code>, un <code>"folder"</code>, ou une <code>[[note]]</code> pour les notes qui y renvoient, combinés avec <code>AND</code> et <code>OR</code> ; un <code>-</code> devant écarte des notes.</li>
+<li><code>WHERE</code>, <code>SORT</code>, <code>GROUP BY</code>, <code>FLATTEN</code> et <code>LIMIT</code> fonctionnent comme dans Dataview. Groupées par une liste, comme <code>file.tags</code>, une note est affichée sous chaque élément.</li>
+<li>Chaque note a aussi <code>file.name</code>, <code>file.folder</code>, <code>file.path</code>, <code>file.tags</code>, <code>file.size</code>, <code>file.mtime</code>, <code>file.ctime</code>, <code>file.outlinks</code> et <code>file.inlinks</code>.</li>
+</ul>
+<p>Un bloc <code>query</code> prend aussi une recherche comme le panneau Tags, telle que <code>#book status:reading</code>, et affiche une liste.</p>
+<p>Les notes sont celles des dossiers ouverts dans l’<a href="/docs/files/workspace-and-projects/">Explorer</a> et des documents ouverts. Le résultat suit la saisie, et prend en compte les changements du disque en une dizaine de secondes. L’application web lit aussi les dossiers qui y sont ouverts.</p>
+
+<h2 id="edit">Travailler dans le résultat</h2>
+<ul>
+<li>Cliquez sur une note pour l’ouvrir, et sur un tag pour le chercher.</li>
+<li>Cliquez sur le nom d’une colonne pour trier selon elle ; encore une fois pour inverser l’ordre, et une fois de plus pour celui de la requête.</li>
+<li>Double-cliquez sur une propriété pour la modifier, ou cochez sa case. La note est modifiée dans son onglet quand elle est ouverte ; sinon <b>son fichier est enregistré immédiatement</b>.</li>
+<li>Le bouton <b>…</b> copie le résultat en tableau Markdown ou en CSV.</li>
+</ul>
+
+<h2 id="bases">Obsidian Bases</h2>
+<p>Un fichier <code>.base</code>, ou un bloc <code>base</code> dans une note, affiche ses vues dans l’aperçu Markdown : tableaux, listes et cartes avec images, avec leurs filtres, formules, tri et groupes.</p>
+<pre><code>filters:
+  and:
+    - file.hasTag("book")
+formulas:
+  left: due - today()
+views:
+  - type: cards
+    name: Shelf
+    image: note.cover
+    order: [file.name, author, formula.left]</code></pre>
+
+<h2 id="limits">Ce qui manque encore</h2>
+<p>Les requêtes <code>TASK</code> et <code>CALENDAR</code> de Dataview, les champs <code>key:: value</code> en ligne, les requêtes JavaScript et les fonctions qui prennent une fonction, comme <code>filter</code> et <code>map</code>, ne sont pas pris en charge. Les résumés de Bases sont omis, et ses vues en carte géographique s’affichent en tableaux.</p>

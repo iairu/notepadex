@@ -1,0 +1,26 @@
+<!--
+title: Web Clipper
+seo: Web Clipper: вебсторінки як нотатки Markdown
+description: Зберігайте вебсторінку чи виділену частину з Chrome, Edge або Firefox нотаткою Markdown у теці на вашому комп’ютері за допомогою Web Clipper.
+-->
+<p>NotepadEX Web Clipper — це розширення браузера для Chrome, Edge, Firefox та інших на Chromium. Він зберігає вебсторінку чи виділену частину нотаткою Markdown у теці на вашому комп’ютері.</p>
+<figure><img src="/docs-img/web-clipper.webp" alt="Налаштування Web Clipper із портом, текою для вирізок і ключем сполучення"><figcaption>Налаштування Web Clipper у NotepadEX.</figcaption></figure>
+
+<h2>Налаштування</h2>
+<ol class="steps">
+<li>У NotepadEX відкрийте <b>Інструменти &gt; Integrations &gt; Web Clipper...</b> і позначте <b>Receive clips from the browser extension</b>.</li>
+<li>Виберіть теку, якщо не хочете <code>Documents/NotepadEX/Clippings</code>. Скопіюйте ключ сполучення й натисніть <b>Зберегти</b>.</li>
+<li>Візьміть <a href="{{repo}}/tree/main/clipper">теку <code>clipper</code></a> проєкту. У Chrome чи Edge відкрийте <code>chrome://extensions</code>, увімкніть <b>Developer mode</b>, натисніть <b>Load unpacked</b> і виберіть цю теку. У Firefox відкрийте <code>about:debugging#/runtime/this-firefox</code>, натисніть <b>Load Temporary Add-on...</b> і виберіть її <code>manifest.json</code>.</li>
+<li>Відкрийте параметри розширення, вставте ключ сполучення й натисніть <b>Test Connection</b>.</li>
+</ol>
+
+<h2>Вирізання сторінки</h2>
+<ul>
+<li>Кнопка панелі інструментів (<kbd>Alt+Shift+K</kbd>) відкриває віконце, де можна змінити заголовок, вибрати <b>Article</b>, <b>Whole page</b> чи <b>Selection</b> і додати теги.</li>
+<li>Клацніть правою кнопкою сторінку чи виділене, щоб мати той самий вибір.</li>
+<li><kbd>Alt+Shift+J</kbd> вирізає одразу: виділене, якщо є, інакше статтю. Кнопка показує ✓, коли нотатку збережено.</li>
+</ul>
+<p><b>Article</b> лишає основний текст і прибирає меню, бічні панелі та нижній колонтитул. Кожна вирізка — новий файл, названий за заголовком, з адресою, датою й тегами вгорі. Жодна нотатка ніколи не перезаписується.</p>
+
+<h2>Чи це безпечно?</h2>
+<p>Приймач працює, лише поки позначено прапорець, і лише на вашому комп’ютері: інші в мережі не дістануться, а вебсторінки відхиляються. Розширення має надіслати ключ сполучення, а <b>New Key</b> заміняє його. Нотатки записуються лише у вибрану вами теку.</p>

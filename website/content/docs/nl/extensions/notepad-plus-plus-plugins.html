@@ -14,21 +14,42 @@ description: Installeer Notepad++-plugins op Windows met Plugin-beheer, gebruik 
 <tr><td>MIME Tools</td><td>Base64 coderen en decoderen (met opvulling, per regel, strikt, URL-veilig), Quoted-printable, URL-codering en -decodering, SAML decoderen</td></tr>
 <tr><td>Converter</td><td>ASCII naar HEX, HEX naar ASCII, en het Conversion Panel tussen ASCII, decimaal, hexadecimaal, octaal en binair</td></tr>
 <tr><td>NppExport</td><td>Exporteren naar RTF of HTML, of RTF, HTML of beide naar het klembord kopiëren, met de syntaxiskleuren</td></tr>
+<tr><td>Pixel Cats</td><td>Drie katten die onder in de editor en achter de muisaanwijzer aan rennen, naast de tekst waar plaats is en ervoor waar die de breedte vult: <b>Tiny Chasers</b>, of de <b>Cherry Blossom Scene</b> met een doorzichtige achtergrond. Eerst uit; <b>Let Them Run</b> uitzetten houdt ze zittend, en <b>Change Less Often</b> laat ze langer rusten tussen twee rondjes</td></tr>
+<tr><td>Power Mode Effects</td><td>Effecten terwijl je typt: Screen Shake, Sparks, Explosions on Delete, Shockwaves on New Line, Flames vanaf een combo van 10, Fireworks bij elke 25, Fiesta Opening (vuurwerk, confetti en serpentines vanuit de tekstcursor als het wordt aangezet, als NotepadEX ermee aan start en bij elke combo van 100), Confetti on Save en een Combo Counter. <b>Turn On Power Mode</b> is de schakelaar voor alles, en elk effect heeft een eigen. Eerst uit</td></tr>
 </tbody>
 </table>
-<p>Ze werken op de selectie, of op het hele document als er niets is geselecteerd, in het desktopprogramma en in de web-app.</p>
+<p>MIME Tools, Converter en NppExport werken op de selectie, of op het hele document als niets is geselecteerd, in het desktopprogramma en de web-app.</p>
+
+<h2 id="built-into-notepadex">Plug-ins die je niet meer nodig hebt</h2>
+<p>NotepadEX doet zelf wat veel Notepad++-plug-ins toevoegen. Plugins Admin op Windows toont die als <b>Built In</b> in de kolom <b>Type</b> van het tabblad <b>Available</b>. Kies er een en het kader onder de lijst zegt waar de functie zit; <b>Open Built-In</b> gaat ernaartoe. Enkele, zoals die de tekst wijzigen, zeggen alleen waar ze zitten.</p>
+<table>
+<thead><tr><th>Plugin</th><th>In NotepadEX</th></tr></thead>
+<tbody>
+<tr><td>ComparePlus</td><td><b>Beeld &gt; Compare</b></td></tr>
+<tr><td>Explorer, FileFinder, NavigateTo</td><td><b>Beeld &gt; Map als werkruimte</b> en <b>Bestand &gt; Go to File</b></td></tr>
+<tr><td>Markdown Panel, MarkdownReader en andere Markdown-voorbeelden</td><td><b>Beeld &gt; Markdown Preview</b></td></tr>
+<tr><td>JSON Viewer, XML Tree, XML Navigator</td><td><b>Beeld &gt; Data Tree</b></td></tr>
+<tr><td>CSV Visual Editor, xsvViewer++</td><td><b>Beeld &gt; CSV Table View</b></td></tr>
+<tr><td>GitSCM</td><td><b>Beeld &gt; Git &gt; Git Panel</b></td></tr>
+<tr><td>NppVim, VSCode Keymap NPP</td><td><b>Instellingen &gt; Voorkeuren &gt; Keymap</b></td></tr>
+<tr><td>HEX-Editor, DSpellCheck, LuaScript, Mime tools, Npp Converter, NppExport</td><td>Het menu <b>Plugins</b></td></tr>
+</tbody>
+</table>
+<p>Heb je liever de plug-in, klik dan op <b>Install Anyway</b>. Plug-ins die je al hebt, blijven werken en updates krijgen. Plug-ins die ook iets doen wat NotepadEX niet doet, zoals NppFTP, NppExec, JSON Tools en XML Tools, installeer je zoals voorheen.</p>
 
 <h2 id="dll">Plugin-DLL's van Notepad++</h2>
 <div class="os">
 <div data-os="windows" data-label="Windows">
 <ol class="steps" data-howto="Een Notepad++-plugin installeren in NotepadEX">
-<li>Kies <b>Plugins &gt; Plugin-beheer...</b>.</li>
-<li>Het tabblad <b>Beschikbaar</b> toont de plugins uit de eigen pluginlijst van Notepad++, voor je processor (x64 of ARM64). Vink de plugins aan die je wilt en klik op <b>Installeren</b>.</li>
-<li>Start NotepadEX opnieuw. De plugins verschijnen in het menu <b>Plugins</b>, met hun eigen opdrachten en instellingen.</li>
+<li>Kies <b>Plugins &gt; Pluginbeheer...</b>.</li>
+<li>Het tabblad <b>Available</b> toont de plug-ins uit de eigen plug-inlijst van Notepad++, voor je processor (x64 of ARM64). Vink de gewenste aan en klik op <b>Installeren</b>. Voor een plug-in gemarkeerd als <b>Built In</b>, zie <a href="#built-into-notepadex">hieronder</a>.</li>
+<li>Herstart NotepadEX. De plug-ins staan in het menu <b>Plugins</b> onder <b>Notepad++ Plugins</b>, met hun eigen opdrachten en instellingen.</li>
 </ol>
 <p>Het tabblad <b>Updates</b> biedt nieuwere versies aan, en <b>Geïnstalleerd</b> toont wat je hebt, klaar om te verwijderen. Om een plugin-DLL toe te voegen die je zelf hebt gedownload, zet je die in <code>plugins\&lt;Name&gt;\&lt;Name&gt;.dll</code> van de map hieronder en start je opnieuw.</p>
 <p>Plugins worden geladen uit de map <code>plugins</code> naast <code>notepadex.exe</code>, zoals Notepad++ doet, en uit <code>%APPDATA%\NotepadEX\plugins</code>, waar Plugin-beheer ze installeert. Hun instellingen komen in <code>%APPDATA%\NotepadEX\plugins\Config</code>.</p>
-<div class="callout"><p>NotepadEX beantwoordt de plugin-API van Notepad++ (de <code>NPPM_*</code>- en Scintilla <code>SCI_*</code>-berichten) zelf, zonder Scintilla-venster. De meeste plugins werken. Doet er een vreemd, start dan één keer met <code>notepadex -noPlugin</code> en <a href="{{newissue}}">laat het ons weten in een issue</a>.</p></div>
+<p>De panelen van plug-ins koppelen vast zoals die van NotepadEX zelf: sleep er een aan zijn titel naar een andere kant, op een ander paneel om de plek als tabblad te delen, of uit het venster om het te laten zweven. Dubbelklik op de titel van een zwevend paneel om het weer vast te koppelen. Open panelen komen bij de volgende start terug.</p>
+<p>Een plug-in kan ook iets eigens tonen in plaats van de tekst, zoals HexEditor met <b>View in HEX</b>. De bytes die je daar bewerkt, zijn de bytes die worden opgeslagen.</p>
+<div class="callout"><p>NotepadEX beantwoordt de plug-in-API van Notepad++ (de <code>NPPM_*</code>- en Scintilla-<code>SCI_*</code>-berichten) zelf, zonder de Scintilla-editor. De meeste plug-ins werken, ook die rechtstreeks op de tekst tekenen, zonder eigen venster. Gedraagt er een zich verkeerd, start dan één keer met <code>notepadex -noPlugin</code> en <a href="{{newissue}}">meld het ons in een issue</a>.</p></div>
 </div><!-- /panel -->
 <div data-os="mac,linux" data-label="macOS en Linux">
 <p>Notepad++-plugins zijn Windows-DLL's en kunnen dus niet op macOS of Linux draaien. De ingebouwde plugins hierboven zijn er wel, en <a href="/docs/extensions/zed-extensions/">Zed-extensies</a> doen het meeste van wat andere plugins doen. Plugin-beheer toont en installeert op deze systemen Zed-extensies.</p>
@@ -38,3 +59,27 @@ description: Installeer Notepad++-plugins op Windows met Plugin-beheer, gebruik 
 </div><!-- /panel -->
 </div><!-- /os -->
 <p>In Plugin-beheer staan Zed-extensies naast de DLL's: het extensieregister vult <b>Beschikbaar</b> en <b>Updates</b>, en extensies die niet gelezen kunnen worden, staan onder <b>Niet compatibel</b>. <b>Instellingen &gt; Importeren &gt; Plugins importeren (Zed)...</b> installeert een extensie uit een map met een <code>extension.toml</code>.</p>
+
+<h2 id="separate">Als een Notepad++-plug-in crasht</h2>
+<p>Elke plug-in draait in een eigen proces, dus een crash ervan sluit NotepadEX niet. NotepadEX meldt het, gaat door zonder de plug-in en laadt haar bij de volgende start opnieuw. Een plug-in die binnen NotepadEX moet zitten, zoals HexEditor, draait daar. Vindt NotepadEX er nog een die dat doet, dan vraagt het je opnieuw te starten.</p>
+<p>Mist een plug-in iets of is ze traag bij grote documenten, kies haar dan op het tabblad <b>Installed</b>, klik op <b>Run Inside</b> en herstart. Een crash van die plug-in sluit NotepadEX dan ook. <b>Run Separately</b> draait dit terug.</p>
+
+<h2 id="limits">Beperken wat een plug-in kan openen</h2>
+<p>Op Windows kan NotepadEX een plug-in beperken tot je werkruimte en de eigen mappen van de plug-ins. Je andere documenten, SSH-sleutels, opgeslagen wachtwoorden en browsers blijven ervoor gesloten. Dit gebruikt dezelfde Windows-gebruiker als <a href="/docs/files/workspace-and-projects/#program-access">Program Access</a>: kies <b>Bestand &gt; Program Access...</b> en druk één keer op <b>Set Up...</b>.</p>
+<ul>
+<li><b>Plug-ins die je al hebt, zijn niet beperkt.</b> Wil je er een beperken, vink dan het vakje ervan aan in <b>Bestand &gt; Program Access...</b> en herstart NotepadEX.</li>
+<li><b>Plug-ins die je na Set Up toevoegt, zijn beperkt</b>, en NotepadEX meldt dat wanneer er een voor het eerst start. Plug-ins waarvan bekend is dat ze je andere bestanden of programma's nodig hebben, zoals NppExec, PythonScript, Explorer en ComparePlus, worden overgeslagen.</li>
+<li>Mist een beperkte plug-in iets, vink dan haar vakje uit, of geef haar met <b>Allow a Folder...</b> toegang tot nog een map, en herstart.</li>
+<li>Als een beperkte plug-in NotepadEX vraagt een bestand elders te openen of op te slaan, vraagt NotepadEX jou eerst.</li>
+<li>Om te beperken waar een plug-in verbinding mee maakt, kies je <b>Only these sites</b> ernaast. Een lege lijst staat er geen toe. Tot dan mag ze met elke site verbinden.</li>
+</ul>
+<p>Wat je moet weten:</p>
+<ul>
+<li>Een plug-in die binnen NotepadEX draait, zoals HexEditor, kan niet worden beperkt.</li>
+<li>Een beperkte plug-in draait als een andere Windows-gebruiker. Haar bestandsvensters beginnen in de mappen van die gebruiker, en ze vindt geen instellingen die ze in jouw deel van het register had bewaard.</li>
+<li>Ze opent de mappen die in je werkruimte stonden toen NotepadEX startte. Voor een later toegevoegde map herstart je.</li>
+<li>Alle plug-ins delen één instellingenmap, dus een beperkte plug-in kan lezen wat een andere daar heeft opgeslagen.</li>
+<li>Een plug-in die tot enkele sites is beperkt en geen proxy's kent, kan helemaal geen verbinding maken.</li>
+<li>Beperkte plug-ins starten niet terwijl NotepadEX als beheerder draait.</li>
+<li>De beperkingen beschermen je bestanden tegen fouten en nieuwsgierigheid van een plug-in. Ze houden geen plug-in tegen die is gemaakt om kwaad te doen: die ziet de documenten die je open hebt, en kan de menu's en toetsen van NotepadEX gebruiken zoals jij.</li>
+</ul>

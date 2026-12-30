@@ -54,6 +54,7 @@ jobs:
           name: ${{ runner.os == 'Windows' && 'windows-trained' || 'linux-trained' }}
       - uses: ./.github/actions/bench-display
       - name: Build
+        id: build
         # as the releases are built, to use what is cached
         run: |
           if [ "$RUNNER_OS" = Windows ]; then
@@ -82,6 +83,15 @@ jobs:
           name: log-speed-${{ matrix.name }}
           if-no-files-found: ignore
           path: target/logs
+      # By hand only: what redrawing only the changed parts saves
+      # (src/repaint/directx.rs). The server has no graphics card: this is
+      # DirectX on the processor.
+      - name: Type with DirectX
+        if: ${{ !cancelled() && github.event_name == 'workflow_dispatch' && runner.os == 'Windows' && steps.build.outcome == 'success' }}
+        run: |
+          rm -f target/release/opengl32.dll target/release/libgallium_wgl.dll
+          NOTEPADEX_REPAINT=all python bench/latency.py --exe target/release/notepadex.exe --graphics software --save all.json
+          python bench/latency.py --exe target/release/notepadex.exe --graphics software --compare all.json
 
   report:
     name: Say that it failed

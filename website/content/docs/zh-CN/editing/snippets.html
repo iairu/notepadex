@@ -1,0 +1,55 @@
+<!--
+title: 代码片段
+seo: 代码片段：输入短词即得整段文本
+description: 输入一个短词，按 Tab 键，即可得到带有待填写位置的整段文本。可以为所有文件或某一种语言制作代码片段，也可以直接使用 Zed 扩展附带提供的代码片段。
+-->
+<p>代码片段是藏在短词后的一段文本：一个函数、一封邮件回复、一个表格。输入短词，按 <kbd>Tab</kbd>，该文本就替换它。之后 <kbd>Tab</kbd> 在各个待填位置间依次跳转。</p>
+<figure><img src="/docs-img/snippets.webp" alt="Snippets 窗口，左侧是代码片段列表，右侧是某一片段的短词、名称、语言和文本"><figcaption>设置 &gt; Snippets。</figcaption></figure>
+
+<h2>制作代码片段</h2>
+<ol>
+<li>打开 <b>设置 &gt; Snippets...</b> 并按 <b>新建</b>。如果文档中有选中文本，片段以它开头。</li>
+<li>输入一个 <b>Short word</b>，或多个以逗号分隔的短词。</li>
+<li>选择一种 <b>语言</b>，或 <b>All languages</b>。新片段默认属于当前文档的语言。</li>
+<li>编写 <b>文本</b>。选中其中一部分并按 <b>Add Place</b> 将其设为待填位置，按 <b>Add End</b> 设定光标最终停留处。</li>
+</ol>
+<p>更改随做随存。<b>导入...</b> 添加 VS Code 或 Zed 片段文件中的片段；网页版没有此功能。</p>
+
+<h2>插入</h2>
+<table>
+<thead><tr><th>按键</th><th>作用</th></tr></thead>
+<tbody>
+<tr><td>短词后按 <kbd>Tab</kbd></td><td>插入片段，缩进与所在行一致</td></tr>
+<tr><td><kbd>Tab</kbd></td><td>跳到下一个位置，最后跳到末尾</td></tr>
+<tr><td><kbd>Shift+Tab</kbd></td><td>返回上一个位置</td></tr>
+<tr><td><kbd>Esc</kbd></td><td>退出片段；将光标移出其位置也一样</td></tr>
+</tbody>
+</table>
+<p>一次 <b>撤消</b> 即撤回整段。代码片段也出现在<a href="/docs/editing/auto-completion/">补全列表</a>和命令面板（以 <b>Snippet: name</b> 形式）中，后者可将片段套在选中文本外。</p>
+<p>其他情况下 <kbd>Tab</kbd> 保持原有功能。补全列表打开时，<kbd>Tab</kbd> 接受你用方向键移到的条目。如果没有移动，完整的短词会展开为其片段。光标处显示的 AI 补全优先。</p>
+<p>如果多个片段使用同一短词，你的优先于扩展的，针对某语言的优先于通用的。</p>
+
+<h2 id="text">文本中可以包含什么</h2>
+<table>
+<thead><tr><th>Write</th><th>得到</th></tr></thead>
+<tbody>
+<tr><td><code>$1</code>, <code>$2</code></td><td>按此顺序排列的待填位置</td></tr>
+<tr><td><code>${1:name}</code></td><td>带预设文本的位置，可保留或覆盖</td></tr>
+<tr><td>再次出现的 <code>$1</code></td><td>随输入同步重复第一处输入的内容</td></tr>
+<tr><td><code>${1|one,two|}</code></td><td>带选项列表的位置</td></tr>
+<tr><td><code>$0</code></td><td>光标最终停留处；未指定时在末尾</td></tr>
+<tr><td><code>$TM_FILENAME</code>, <code>$TM_FILENAME_BASE</code>, <code>$TM_DIRECTORY</code>, <code>$TM_FILEPATH</code></td><td>文档的文件名（带和不带扩展名）、所在文件夹和路径</td></tr>
+<tr><td><code>$TM_SELECTED_TEXT</code>, <code>$CLIPBOARD</code></td><td>选中的文本或剪贴板中的文本</td></tr>
+<tr><td><code>$TM_CURRENT_LINE</code>, <code>$TM_CURRENT_WORD</code>, <code>$TM_LINE_NUMBER</code>, <code>$TM_LINE_INDEX</code></td><td>当前行、光标处单词，以及从 1 或从 0 开始的行号</td></tr>
+<tr><td><code>$CURRENT_YEAR</code>, <code>$CURRENT_MONTH</code>, <code>$CURRENT_DATE</code>, <code>$CURRENT_HOUR</code>, <code>$CURRENT_MINUTE</code>, <code>$CURRENT_SECOND</code></td><td>数字形式的日期和时间；还有 <code>$CURRENT_MONTH_NAME</code>、<code>$CURRENT_DAY_NAME</code>、它们的 <code>_SHORT</code> 形式、<code>$CURRENT_YEAR_SHORT</code> 和 <code>$CURRENT_SECONDS_UNIX</code></td></tr>
+<tr><td><code>$UUID</code>, <code>$RANDOM</code>, <code>$RANDOM_HEX</code></td><td>新的标识符、六位随机数字、六位随机十六进制数字</td></tr>
+<tr><td><code>\$</code>, <code>\}</code>, <code>\\</code></td><td>原样的美元符号、花括号或反斜杠</td></tr>
+</tbody>
+</table>
+<p>美元符号后的其他名称（如 <code>$this</code>）保持原样。对值的变换（如 VS Code 中的 <code>${TM_FILENAME/(.*)/${1:/upcase}/}</code>）会被略去：插入的是值本身。</p>
+
+<h2>扩展提供的代码片段</h2>
+<p><a href="/docs/extensions/zed-extensions/">Zed 扩展</a>可以带来代码片段，扩展一安装即可同样使用。窗口将它们列在扩展名称下。<b>Copy to My Snippets</b> 复制出一份你可以修改的副本。</p>
+
+<h2>保存位置</h2>
+<p>保存在设置文件夹的 <code>snippets.json</code> 中，采用 VS Code 的 <code>.code-snippets</code> 文件格式。<a href="/docs/sync/settings-sync/">设置同步</a>随键盘快捷键同步它们，备份中也包含它们。所有配置档共享。</p>

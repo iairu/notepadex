@@ -1,0 +1,67 @@
+<!--
+title: UMLet 다이어그램
+seo: UMLet 다이어그램: UML 그리기와 .uxf
+description: NotepadEX에서 클래스, 시퀀스, 상태 등 다이어그램을 그리고, 요소를 텍스트로 설명하며, UMLet의 .uxf 파일을 열고 저장하고 SVG, PDF, PNG로 내보내세요.
+-->
+<p>NotepadEX는 <a href="https://www.umlet.com">UMLet</a>의 <code>.uxf</code> 파일을 다이어그램으로 열고, UMLet이 다시 열 수 있게 저장합니다. <b>파일 &gt; New UMLet Diagram</b> 메뉴로 새로 시작합니다. Java는 필요 없습니다.</p>
+<p>UMLet이 빠른 이유도 그대로입니다. 팔레트에서 요소를 가져와 대화 상자 없이 텍스트로 설명합니다.</p>
+<figure><img src="/docs-img/umlet-diagram.webp" alt="요소 팔레트와 선택한 클래스의 텍스트가 옆에 있는 NotepadEX의 클래스 다이어그램" width="1400" height="860" loading="lazy"><figcaption>다이어그램, 요소 팔레트, 선택한 클래스의 텍스트.</figcaption></figure>
+
+<h2>다이어그램 그리기</h2>
+<table>
+<thead><tr><th>이렇게 하려면</th><th>하는 일</th></tr></thead>
+<tbody>
+<tr><td>팔레트의 요소를 두 번 클릭하거나 끌기</td><td>다이어그램에 추가합니다</td></tr>
+<tr><td>요소 끌기</td><td>격자에서 옮깁니다. 연결선이 따라가며, <kbd>Shift</kbd> 키를 누르면 그대로 남습니다</td></tr>
+<tr><td>선택한 요소의 가장자리나 모서리 끌기</td><td>크기를 바꿉니다</td></tr>
+<tr><td>연결선 끝을 요소 테두리로 끌기</td><td>그곳에 연결합니다</td></tr>
+<tr><td>연결선의 선 끌기</td><td>꺾습니다. 꺾인 곳을 펴면 없어집니다</td></tr>
+<tr><td>연결선 가운데의 사각형 끌기</td><td>전체를 옮깁니다</td></tr>
+<tr><td>다이어그램의 요소를 두 번 클릭, <kbd>Ctrl+D</kbd></td><td>복제합니다</td></tr>
+<tr><td><kbd>Ctrl</kbd> 클릭, 배경에서 <kbd>Ctrl</kbd> 드래그</td><td>더 선택하거나 사각형으로 선택합니다</td></tr>
+<tr><td><kbd>G</kbd>, <kbd>U</kbd></td><td>선택 항목의 그룹과 그룹 해제</td></tr>
+<tr><td><kbd>Enter</kbd></td><td>선택한 요소의 텍스트로 이동</td></tr>
+<tr><td>화살표 키, <kbd>Delete</kbd></td><td>선택 항목을 조금 옮기거나 삭제합니다</td></tr>
+<tr><td>배경 끌기, <kbd>Ctrl</kbd> 키와 휠</td><td>화면 이동, 확대·축소</td></tr>
+<tr><td><kbd>Ctrl+F</kbd></td><td>다이어그램에서 텍스트 찾기</td></tr>
+</tbody>
+</table>
+<p>마우스 오른쪽 버튼 메뉴에는 색, 정렬, 레이어, 클립보드가 있습니다. 잘라내기, 복사, 붙여넣기, 실행 취소, 다시 실행은 편집기처럼 동작합니다.</p>
+
+<h2>텍스트로 요소 설명</h2>
+<p>오른쪽 아래 입력란에 선택한 요소의 텍스트가 있습니다. 각 줄은 요소에 표시되며, 일부 줄에는 의미가 있습니다.</p>
+<table>
+<thead><tr><th>줄</th><th>하는 일</th></tr></thead>
+<tbody>
+<tr><td><code>--</code></td><td>클래스를 이름, 속성, 연산 사이로 나누는 선</td></tr>
+<tr><td><code>*bold*</code>, <code>/italic/</code>, <code>_underlined_</code></td><td>텍스트 스타일</td></tr>
+<tr><td><code>bg=yellow</code>, <code>fg=#3355ff</code></td><td>색. 이름 또는 <code>#RRGGBB</code></td></tr>
+<tr><td><code>lt=&lt;&lt;-</code></td><td>연결선의 선과 끝: <code>&lt;-</code> 화살표, <code>&lt;&lt;-</code> 상속, <code>&lt;&lt;&lt;&lt;-</code> 집합, <code>&lt;&lt;&lt;&lt;&lt;-</code> 합성, <code>&lt;.</code> 점선</td></tr>
+<tr><td><code>m1=0..n</code>, <code>r1=owner</code></td><td>연결 시작의 다중성과 역할. 끝은 <code>m2</code> 및 <code>r2</code></td></tr>
+<tr><td><code>lw=2</code>, <code>fontsize=18</code>, <code>halign=left</code></td><td>선 굵기, 텍스트 크기, 정렬</td></tr>
+<tr><td><code>style=autoresize</code></td><td>요소 크기가 텍스트에 맞춰집니다</td></tr>
+<tr><td><code>layer=2</code></td><td>높은 레이어의 요소가 위에 옵니다</td></tr>
+</tbody>
+</table>
+<p><b>+ Property</b> 버튼은 선택한 요소의 모든 속성을 나열하고, <kbd>Ctrl+Space</kbd> 키는 입력 중인 것을 완성합니다. 아무것도 선택하지 않으면 입력란에 다이어그램 노트가 있으며 <code>fontsize=</code> 값은 전체 텍스트를 바꿉니다.</p>
+
+<h2>팔레트</h2>
+<p>팔레트 위 목록에는 클래스, 유스케이스, 액티비티, 시퀀스, 상태, 패키지, 배치, 순서도, 플롯 등 18개가 있습니다. 다이어그램의 요소를 선택하고 마우스 오른쪽 버튼 메뉴의 <b>Add to My Palette</b> 항목을 골라 다른 다이어그램용으로 보관합니다. 데스크톱에서는 NotepadEX 설정 폴더의 <code>umlet-palettes</code> 폴더에 있는 <code>.uxf</code> 파일도 팔레트로 보입니다.</p>
+
+<h2>내보내기와 인쇄</h2>
+<p>다이어그램 위의 <b>내보내기</b> 버튼은 SVG, PDF, PNG, JPEG, GIF, BMP, EPS로 저장하고, <b>Copy as Picture</b> 버튼은 클립보드에 넣습니다. <b>파일 &gt; 인쇄</b> 메뉴는 페이지에 맞춰 인쇄합니다. Windows에서는 인쇄용 PDF로 열립니다.</p>
+<p>명령줄은 UMLet의 스위치로 창을 열지 않고 파일을 변환합니다.</p>
+<pre><code>notepadex -action=convert -format=pdf -filename="*.uxf"
+notepadex -action=convertoverwrite -format=svg -filename=shop.uxf -output=docs/shop.svg</code></pre>
+
+<h2 id="convert">다른 형식으로 변환</h2>
+<p>다이어그램 위의 <b>Convert</b> 버튼은 새 탭에 Excalidraw 그림, draw.io 다이어그램, 캔버스를 만듭니다. 그쪽의 같은 버튼은 UMLet 다이어그램을 만듭니다. <a href="/docs/files/excalidraw-and-drawio/#convert">함께 옮겨지는 것</a>을 참고하세요.</p>
+
+<h2>알아 두면 좋은 점</h2>
+<ul>
+<li>요소에 <code>bg=yellow</code> 같은 색이 있어도 다이어그램은 테마 색으로 표시됩니다. 파일은 자체 색을 유지합니다. 다이어그램 위의 <b>White</b> 버튼은 내보낼 때처럼 흰 배경에 보여 줍니다.</li>
+<li><b>Open as Text</b> 버튼은 파일의 XML을 보여 줍니다. 실행 취소와 저장은 다른 파일과 같습니다.</li>
+<li>UMLet은 다른 글꼴로 측정하므로 텍스트가 조금 좁거나 넓을 수 있습니다.</li>
+<li>자체 Java 코드가 있는 요소는 코드가 UMLet의 그리기 명령만 쓰면 그려집니다.</li>
+</ul>
+<p>UMLet은 이 편집기의 영감입니다. 코드는 NotepadEX 자체 코드이며, 크레딧은 <b>? &gt; About UMLet</b> 메뉴에 있습니다.</p>

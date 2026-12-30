@@ -1,0 +1,50 @@
+<!--
+title: Tệp trên máy chủ (SFTP/SSH)
+nav: SFTP / SSH
+seo: Sửa tệp máy chủ qua SFTP và SSH
+description: Duyệt máy chủ qua SSH, mở tệp và lưu lại tại chỗ, với khóa ssh, agent và ~/.ssh/config của bạn.
+-->
+<p>NotepadEX mở và lưu tệp trên mọi máy chủ bạn kết nối được bằng SSH, như NppFTP làm cho Notepad++. Nó chạy trên Windows, macOS và Linux.</p>
+<figure><img src="/docs-img/sftp-open.webp" alt="Hộp thoại Open from Server (SFTP) với ô máy chủ và mật khẩu"><figcaption>Open from Server (SFTP).</figcaption></figure>
+
+<h2>Mở tệp</h2>
+<ol>
+<li>Chọn <b>Tệp &gt; Open from Server (SFTP)...</b> (hoặc <b>File: Open from Server</b> trong bảng lệnh).</li>
+<li>Gõ máy chủ: <code>user@host</code>, <code>user@host:port</code>, hoặc tên một <code>Host</code> trong <code>~/.ssh/config</code>. Nhấp <b>Connect</b>.</li>
+<li>Duyệt thư mục (nhấp đúp để vào, ⬆ để lên, hoặc gõ đường dẫn) rồi nhấp đúp vào tệp để mở.</li>
+</ol>
+<p>Dòng lệnh cũng nhận URL: <code>notepadex sftp://me@example.com/etc/nginx/nginx.conf</code>. <code>sftp://host/~/notes.txt</code> là một tệp trong thư mục home của bạn.</p>
+<p>Thanh tiêu đề của thẻ hiển thị địa chỉ <code>sftp://</code> của tệp. Các máy chủ bạn đã dùng, và thư mục cuối của mỗi máy, được liệt kê dưới <b>Recent</b>.</p>
+
+<h2>Lưu</h2>
+<ul>
+<li><b>Lưu</b> (Ctrl+S) ghi tệp lại lên máy chủ. Tệp giữ chủ sở hữu và quyền.</li>
+<li>Khi ai đó đã đổi tệp trên máy chủ từ lúc bạn mở, NotepadEX hỏi trước khi ghi đè phiên bản của họ.</li>
+<li>Khi không kết nối được máy chủ, bạn nhận thông báo và tài liệu vẫn ở trạng thái đã sửa: lưu lại để thử lại.</li>
+<li><b>Tệp &gt; Save to Server (SFTP)...</b> lưu tài liệu hiện tại (cả tài liệu mới) vào một thư mục của máy chủ.</li>
+</ul>
+
+<h2>Đăng nhập</h2>
+<p>NotepadEX dùng chương trình <code>ssh</code> của hệ thống (OpenSSH, đi kèm Windows 10 trở lên, macOS và Linux), nên khóa, SSH agent, <code>~/.ssh/config</code> (bí danh máy, người dùng, cổng, máy trung gian) và <code>known_hosts</code> đều hoạt động như trong terminal.</p>
+<ul>
+<li><b>Khóa và agent</b> được thử trước. Nếu cần mật khẩu, hoặc cụm mật khẩu của khóa không có trong agent, gõ vào ô <b>Password</b> rồi kết nối lại. Nó được giữ trong bộ nhớ cho đến khi NotepadEX thoát, không bao giờ ghi ra đĩa. Mật khẩu cần OpenSSH 8.4 trở lên (Windows 11, macOS và Linux hiện hành); với bản cũ hơn, hãy dùng khóa.</li>
+<li id="host-key"><b>NotepadEX hỏi trước khi tin một máy chủ mới.</b> Ở lần kết nối đầu, nó hiển thị vân tay khóa máy chủ. So với vân tay từ nhà cung cấp hoặc quản trị viên, rồi nhấp <b>Trust and Connect</b>, thêm khóa vào <code>known_hosts</code>, hoặc <b>Don't Connect</b>. Mật khẩu không được gửi trước khi bạn trả lời. Thư mục từ xa, git, dev container và cơ sở dữ liệu qua SSH hỏi theo cùng cách, còn terminal hỏi ngay trong terminal.</li>
+<li>Nếu sau này khóa của máy chủ đổi, NotepadEX từ chối kết nối, như <code>ssh</code>.</li>
+<li>Câu hỏi này cần OpenSSH 8.4 trở lên. Với bản cũ hơn, kết nối một lần bằng <code>ssh</code> trong terminal để chấp nhận khóa.</li>
+<li>Trên Windows, nếu không tìm thấy <code>ssh</code>, cài nó trong Settings &gt; System &gt; Optional features &gt; OpenSSH Client.</li>
+</ul>
+
+<h2>Cách hoạt động</h2>
+<p>Tệp đã mở là bản sao trên máy bạn, trong thư mục cache của NotepadEX (<code>%LOCALAPPDATA%\NotepadEX\sftp</code> trên Windows, <code>~/Library/Caches/NotepadEX/sftp</code> trên macOS, <code>~/.cache/notepadex/sftp</code> trên Linux). Mọi thứ làm được với tệp đều làm được với nó: phiên, tệp gần đây, tô sáng cú pháp. Lưu ghi bản sao rồi gửi lên máy chủ. Nếu cache bị xóa, tệp của phiên trước được tải lại từ máy chủ. Mở được tệp mọi kích thước: khi tệp lớn đang về, tiến độ hiện kèm nút Cancel, và nó không được tải lại cho đến khi đổi trên máy chủ.</p>
+
+<h2 id="shared-connection">Làm việc trong thư mục trên máy chủ</h2>
+<p>Git và các lệnh tệp của thư mục mở bằng <b>Tệp &gt; Open Remote Folder (SSH)</b> dùng chung một kết nối, nên không đăng nhập vào máy chủ mỗi lần. Máy chủ càng xa, tiết kiệm càng nhiều thời gian.</p>
+<ul>
+<li><b>Thay đổi trên máy chủ tự hiện.</b> Khi chương trình khác tạo, đổi hoặc xóa tệp ở đó, Explorer và Git Panel cập nhật sau vài giây. Trong thư mục rất lớn thì lâu hơn. Thay đổi trong <code>node_modules</code>, trên đĩa khác được gắn vào thư mục, và trong dev container hiện chậm hơn.</li>
+<li><b>Kết nối bị mất được nối lại</b>, ví dụ sau khi laptop ngủ. Nếu nó đứt khi đang thay đổi gì đó trên máy chủ, như commit, NotepadEX báo cho bạn và không lặp lại: hãy xem việc đó đã xong chưa.</li>
+<li><b>Không có gì được cài trên máy chủ.</b> NotepadEX gửi một script shell nhỏ qua kết nối. Script giữ tệp của nó trong thư mục riêng ở <code>/tmp</code>, và xóa thư mục khi kết nối kết thúc. Trên máy chủ không chạy được script, mỗi lệnh tự đăng nhập.</li>
+</ul>
+<p>Terminal, máy chủ ngôn ngữ và việc truyền tệp có kết nối riêng.</p>
+
+<h2>Trong ứng dụng web</h2>
+<p>Trình duyệt không mở được kết nối SSH, nên ứng dụng web hiển thị các lệnh này nhưng không đến được máy chủ: dùng ứng dụng máy tính cho tệp trên máy chủ.</p>

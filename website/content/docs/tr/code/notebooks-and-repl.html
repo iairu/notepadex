@@ -1,0 +1,89 @@
+<!--
+title: Not defterleri ve REPL
+seo: Jupyter not defterleri ve hücrelerde kod
+description: Jupyter not defterlerini NotepadEX'te açın, kodu hücre hücre Python ya da Node.js Jupyter çekirdeğinde çalıştırın; çıktı ve grafikler kodun altında.
+-->
+<p>Bir kod parçasını çalıştırın ve çıktısını düzenleyicide altında görün. Kod, çalıştırmalar arasında açık kalan bir çekirdekte çalışır; böylece sonraki hücreler öncekilerin değişkenlerini görür.</p>
+<figure><img src="/docs-img/notebook.webp" alt="Bir metin hücresi ve üç kod hücresi olan bir not defteri: birinin yazdırılan sonucu, diğerinin altında bir çubuk grafik"><figcaption>Her hücrenin çıktısı altında olan bir Jupyter not defteri.</figcaption></figure>
+
+<h2>Kod çalıştırma</h2>
+<p><b>Çalıştır &gt; Run Cell or Selection</b> (<kbd>Ctrl+Shift+Enter</kbd>) şunu çalıştırır:</p>
+<ul>
+<li>varsa seçimi,</li>
+<li>yoksa, betik <code># %%</code> ile başlayan satırlarla hücrelere bölünmüşse imlecin bulunduğu hücreyi,</li>
+<li>yoksa imlecin bulunduğu satırı.</li>
+</ul>
+<p>İmleç ardından sonraki hücreye ya da satıra geçer; devam etmek için tuşa yeniden basabilirsiniz. <b>Run All Cells</b> tüm belgeyi çalıştırır.</p>
+<pre><code># %% Load
+import math
+values = [math.sin(x / 10) for x in range(100)]
+
+# %% Look
+max(values)</code></pre>
+
+<h2 id="cells" data-en>Not defteri hücreleri</h2>
+<p>Bir not defterinde (<code>.ipynb</code>) her hücre kendi çalıştır düğmesi olan bir alandır. Yine de tek bir belgedir: her yere yazın, hücreler boyunca arayın, geri alın ve seçin.</p>
+<ul>
+<li>Çalıştırmak için hücrenin yanındaki <b>&#9654;</b> işaretine tıklayın. Çalışırken aynı düğme çekirdeği keser.</li>
+<li>Satır eklemek için <kbd>Enter</kbd> tuşuna basın: alan metniyle birlikte büyür.</li>
+<li>Bir hücrenin üzerine gelin ve altına hücre eklemek için alanının üstündeki <b>+ Code</b> ya da <b>+ Text</b> yazısına tıklayın. Metin hücreleri Markdown'dır.</li>
+<li>Bir hücreyi bölmek için tek başına bir satıra <code># %%</code> yazın. Hücreleri birleştirmek ya da silmek için ok tuşlarıyla bir alanın üstündeki satıra gidin: orada <code># %%</code> görünür, onu düzenleyebilir ya da silebilirsiniz.</li>
+</ul>
+<p>Not defterinde kodun altındaki çizgi gerçek bir sorun demektir, örneğin var olmayan bir ad ya da <a href="#packages">yüklü olmayan bir paket</a>. Bir hücrede olağan olan şeylerin altı çizilmez: <code>%matplotlib inline</code> ve <code>!pip install</code> gibi komutlar, son satırdaki değer ve import sırası. Metin hücrelerinde ve yorumlarda yazım denetlenir.</p>
+
+<h2>Çekirdekler</h2>
+<p>NotepadEX belgenin dili için yüklü bir Jupyter çekirdeği varsa onu kullanır: ipykernel, IJulia, IRkernel, evcxr ve diğerleri. Jupyter olmadan da Python ve Node.js yerleşik bir REPL ile çalışır. <b>Çalıştır &gt; Select Kernel…</b> başka birini seçer; her belgenin kendi çekirdeği vardır.</p>
+<p>SSH sunucusundaki, geliştirme kapsayıcısındaki ya da WSL'deki bir dosyanın çekirdeği orada çalışır; bkz. <a href="#servers">Sunucular ve kapsayıcılar</a>.</p>
+<p><b>Interrupt Kernel</b> çok uzun süren kodu durdurur, <b>Restart Kernel</b> boş değişkenlerle yeniden başlatır, <b>Shut Down Kernel</b> ise çekirdeği sonlandırır.</p>
+<p>Güvenmediğiniz bir klasörde çekirdek <a href="/docs/files/workspace-and-projects/#restricted-mode">Kısıtlı Modda</a> çalışır: diğer dosyalarınız olmadan ve siz bir siteye izin verene kadar internetsiz.</p>
+
+<h2 id="python-environment">Projenin Python ortamı</h2>
+<p>Not defterleri ve Python hücreleri, durum çubuğunun gösterdiği ortamda çalışır: varsa projenin <code>.venv</code> ya da <code>venv</code> klasörü, yoksa <a href="/docs/code/language-servers/#python">sizin seçtiğiniz ya da bağladığınız başka biri</a>. İçinde ipykernel yüklüyse bu bir Jupyter çekirdeğidir. Yoksa ortamın paketlerini kullanan yerleşik REPL'dir; grafik ve tabloları o da gösterir. Widget'lar ve <code>%timeit</code> gibi magic komutları için <a href="#packages">Run &gt; Python Packages…</a> ile ipykernel yükleyip çekirdeği yeniden başlatın.</p>
+<p>Başka bir ortam seçmek çekirdeği durdurur; çalıştırdığınız sonraki hücre yeni ortamda bir tane başlatır. <code>python3</code> dışında kendi çekirdeğinin adını veren bir not defteri, o çekirdek yüklüyse onu alır. <b>Çalıştır &gt; Select Kernel…</b> hepsini listeler.</p>
+
+<h2 id="packages">Not defterinin gerektirdiği paketleri yükleme</h2>
+<p>Paketi yüklü olmayan bir import, not defterlerinde ve Python dosyalarında, dil sunucusu olmasa da altı çizili gösterilir. Paketi yüklemek için üzerine tıklayın:</p>
+<ul>
+<li><b>Install to .venv</b> onu ortam nasıl oluşturulduysa pip, <code>uv add</code>, <code>uv pip</code> ya da <code>poetry add</code> ile projenin ortamına yükler. Kutu önce komutu gösterir ve komut terminalde çalışır.</li>
+<li><b>Install All</b> dosyanın NotepadEX'in tanıdığı diğer eksik paketlerini de yükler.</li>
+<li>Ortam yoksa <b>Install to a New Environment</b> önce projede bir <code>.venv</code> klasörü oluşturur: uv varsa onunla, yoksa Python'ın kendi venv'iyle.</li>
+<li>Başka bir ortama da yükleyebilirsiniz; proje ondan sonra o ortamı kullanır.</li>
+<li><b>Never Underline This</b>, NotepadEX'in bakmadığı bir yerden gelen modüller içindir.</li>
+</ul>
+<p>Bir paketin adı modülününkinden farklı olabilir: <code>cv2</code>, <code>opencv-python</code> paketinden gelir. NotepadEX birkaç yüz popüler olanın adını bilir. Diğerleri için adın bir tahmin olduğunu söyler; denetlemek için PyPI'deki sayfasını açın, çünkü herkes boştaki bir adla paket yayımlayabilir.</p>
+<h3>Şablondan başlama</h3>
+<p><b>Çalıştır &gt; Python Packages…</b>, not defterleri, veri analizi, grafikler, istatistik ve bilim, makine öğrenmesi, derin öğrenme ya da web'den veri gibi bir iş türünün paketlerini içeren bir ortam oluşturur. Açık dosyanın içe aktardıklarını ya da projenin <code>requirements.txt</code> dosyasını da alabilir. Paket listesini dilediğiniz gibi değiştirip <b>Create</b> düğmesine basın. Var olan bir ortama paket eklemek için onu <b>Install to</b> altında seçin.</p>
+<p><a href="/docs/files/workspace-and-projects/#trust">Güvenmediğiniz</a> bir klasörde ya da sistemin kendi Python'ında hiçbir şey yüklenmez. Bu, sunuculardaki, kapsayıcılardaki ya da WSL'deki değil, bu bilgisayardaki dosyalar için çalışır.</p>
+
+<h2>Çıktı</h2>
+<ul>
+<li><a href="https://matplotlib.org/">Matplotlib</a>, seaborn ve pandas grafikleri ve diğer resimler, <code>plt.show()</code> olsun olmasın hücrenin altında görünür. Yalnızca kitaplığın <a href="#packages">yüklü</a> olması gerekir. <b>Çalıştır &gt; Open Pictures of Cell</b> onları resim görüntüleyicide açar.</li>
+<li>pandas DataFrame gibi tablolar tablo olarak görünür. Sıralamak için sütun adına tıklayın; tabloda kendi sekmesinde çalışmak için <b>Open as CSV</b> kullanın.</li>
+<li>Markdown, HTML metni ve LaTeX formülleri biçimlendirilmiş olarak görünür.</li>
+<li>Plotly ve Bokeh grafikleri gibi etkileşimli web sayfalarında onları tarayıcınızda açan bir düğme bulunur. Bu, içlerindeki betikleri çalıştırır; bu yüzden yalnızca güvendiğiniz not defterlerinde kullanın.</li>
+<li>Uzun bir çıktı ilk satırlarını gösterir. Tümünü görmek için kaç satır daha olduğunu yazan satıra tıklayın. Sonu gelmeden yazdıran bir hücrenin ilk 20 MB'ı tutulur.</li>
+<li><b>Clear Outputs</b> çıktıları kaldırır.</li>
+</ul>
+
+<h2 id="input">Girdi isteyen kod</h2>
+<p>Kod <code>input()</code> ya da <code>getpass()</code> çağırdığında hücrenin altında bir alan görünür. Yanıtı yazıp <kbd>Enter</kbd> tuşuna basın; kod devam eder. Bu, Jupyter çekirdeklerinde ve yerleşik Python REPL'de çalışır.</p>
+
+<h2 id="widgets">Etkileşimli widget'lar</h2>
+<p><a href="https://ipywidgets.readthedocs.io/">ipywidgets</a> widget'ları hücrenin altında çalışır: kaydırıcılar, metin alanları, listeler, düğmeler, tarih ve renk seçiciler, dosya yüklemeleri, ilerleme çubukları (tqdm de), sekmeler ve kutular ile <code>interact</code>.</p>
+<pre><code># %%
+from ipywidgets import interact
+interact(lambda x: x * x, x=(0, 20))</code></pre>
+<p>Widget'lar ipywidgets yüklü bir Jupyter çekirdeği gerektirir. Not defterini kaydetmek görünüşlerini korur; kullanmak için hücrelerini yeniden çalıştırın. ipympl ve anywidget gibi kendi JavaScript'ini getiren widget'lar tarayıcıda Jupyter gerektirir.</p>
+
+<h2 id="servers">Sunucular ve kapsayıcılar</h2>
+<p>Bir <a href="/docs/files/sftp/">SSH sunucusunda</a>, <a href="/docs/code/dev-containers/">geliştirme kapsayıcısında</a> ya da <a href="/docs/code/wsl/">WSL</a> içinde dosya veya klasör açın; kodu orada, dosyanın klasöründe çalışır. Önce projenin sanal ortamı, sonra Jupyter'in oradaki çekirdekleri gelir. Sunucuda Python 3 gerekir.</p>
+<p>Zaten çalışan bir Jupyter sunucusunu kullanmak için (JupyterLab, Notebook ya da JupyterHub):</p>
+<ol>
+<li><b>Çalıştır &gt; Select Kernel…</b> seçin.</li>
+<li><b>Use a running Jupyter server</b> altına Jupyter'in yazdırdığı adresi belirteciyle birlikte yapıştırın ve <b>Connect</b> düğmesine basın.</li>
+<li>Çekirdeklerinden birini seçin.</li>
+</ol>
+<p>Kod artık o sunucuda, belgenin değil sunucunun klasöründe çalışır. NotepadEX adresi hatırlar ve belirteci sistemin kimlik bilgisi deposunda tutar. Parola isteyen ve belirteci olmayan sunucular desteklenmez.</p>
+
+<h2>Jupyter not defterleri</h2>
+<p>Bir not defteri (<code>.ipynb</code>), çıktıları altlarında olan bir hücre betiği olarak açılır. Kaydetmek, çalıştırdığınız hücrelerin çıktılarıyla yeniden bir not defteri yazar. Web uygulaması not defterlerini çıktılarıyla açar ama çekirdek çalıştırmaz.</p>

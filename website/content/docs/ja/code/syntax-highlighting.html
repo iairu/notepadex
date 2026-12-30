@@ -1,7 +1,7 @@
 <!--
 title: 構文の強調表示と言語
 nav: 構文の強調表示
-seo: 90 以上の言語に対応した構文の強調表示
+seo: 120 以上の言語に対応した構文の強調表示
 description: NotepadEX が Notepad++ のすべての言語と拡張機能の文法を tree-sitter でどう強調表示するか、言語の設定方法、色の変更方法を説明します。
 -->
 <p>NotepadEX は、Zed と同じパーサーである tree-sitter の文法を使ってコードを強調表示します。Notepad++ が対応するほぼすべての言語に加え、Zed 拡張機能によってさらに多くの言語に対応します。パーサーはコードの構造を理解するので、関数名、型、キーワードにはそれぞれ別の色が付きます。また、HTML ページ内の JavaScript と CSS や Markdown のコードブロックのように、コードの中にあるコードは、それ自身の言語で強調表示されます。</p>
@@ -10,7 +10,7 @@ description: NotepadEX が Notepad++ のすべての言語と拡張機能の文�
 <h2>文書の言語</h2>
 <p>NotepadEX は、ファイル名の拡張子、または <code>Makefile</code>、<code>CMakeLists.txt</code>、<code>Gemfile</code> などのよく知られた名前から言語を選びます。言語はステータスバーの左側に表示されます。</p>
 <ul>
-<li>変更するには、頭文字順に並んだ <b>言語</b> メニューから選びます。</li>
+<li>変更するには、頭文字順に並んだ <b>言語</b> メニューで選ぶか、コマンドパレット（<kbd>Ctrl+Shift+P</kbd>）に名前を入力します。</li>
 <li>認識されない拡張子に言語を割り当てるには、<b>設定 &gt; スタイル設定</b> で、その言語の <b>ユーザー設定拡張子</b> 欄に拡張子を追加します。</li>
 <li><b>環境設定 &gt; 言語メニュー</b> では、使わない言語をメニューから隠したり、メニューを 1 つの平らな一覧にしたり、言語ごとにタブ幅とタブかスペースかを設定したりできます。</li>
 <li>コマンドラインでは、<code>-l&lt;language&gt;</code> を付けると指定した言語でファイルを開きます。</li>
@@ -25,7 +25,7 @@ description: NotepadEX が Notepad++ のすべての言語と拡張機能の文�
 <figure><img src="/docs-img/highlight-rust.webp" alt="ダークモードの Rust コード。マクロ、属性、ライフタイム、型、文字列がそれぞれ異なる色で表示されている"><figcaption>ダークモードの Rust。</figcaption></figure>
 
 <h2>拡張機能でさらに多くの言語</h2>
-<p>Kotlin、Zig、Elixir、Svelte などの言語を提供する Zed 拡張機能を <b>Zed Extensions &gt; Zed Extensions Manager</b> からインストールします。その言語のファイルを初めて開いたときに文法がコンパイルされ、言語メニューにその言語が表示されます。</p>
+<p>Notepad++ の言語に加え、Markdown、Kotlin、Zig、Elixir、Dart、Scala、Svelte、Vue、Astro、SCSS、Terraform、Dockerfile、GraphQL などを内蔵しています。Roc や Racket などのほかの言語は、<b>Zed Extensions &gt; Zed Extensions Manager</b> でそれを含む Zed 拡張機能をインストールしてください。文法は、その言語のファイルを初めて開いたときにコンパイルされ、言語メニューに追加されます。</p>
 <figure><img src="/docs-img/highlight-kotlin-extension.webp" alt="zedex の kotlin 拡張機能の文法で強調表示された Kotlin ファイル"><figcaption>拡張機能の文法で強調表示された Kotlin。</figcaption></figure>
 
 <h2>独自の言語</h2>
@@ -33,7 +33,17 @@ description: NotepadEX が Notepad++ のすべての言語と拡張機能の文�
 
 <h2>誤った構文</h2>
 <p>NotepadEX は入力中に、閉じられていない括弧などの誤った構文に赤い波線を引き、スクロールバーにも赤い印を付けます。マウスを重ねると、何が誤りかが表示されます。JavaScript、TypeScript、Python、Java、C#、PHP、Go、Rust、Ruby、HTML、CSS、JSON、XML、YAML など、ほとんどの言語で言語サーバーなしで動作します。C、C++、SQL、Pascal、PowerShell と拡張機能の言語では、対になっていない括弧と引用符だけに印が付き、C と C++ では一部のセミコロン抜けにも付きます。</p>
-<p>オフにするには <b>環境設定 &gt; Highlighting &gt; Underline incorrect syntax while typing</b> のチェックを外すか、<a href="/docs/customize/settings-json/">settings.json</a> で言語ごとに <code>"syntax_errors": false</code> を設定します。16 MB を超えるファイルは確認されません。</p>
+<p>オフにするには <b>環境設定 &gt; 強調表示 &gt; Underline incorrect syntax while typing</b> のチェックを外すか、<a href="/docs/customize/settings-json/">settings.json</a> で言語ごとに <code>"syntax_errors": false</code> を設定します。16 MB を超えるファイルは確認されません。</p>
+
+<h2>紛らわしい文字</h2>
+<p>一部の文字は、コードを実際とは違うものに見せかけます。NotepadEX はすべての文書でそれらに印を付け、ウィンドウ下部のバーに件数を表示します。</p>
+<ul>
+<li><b>テキストの順序を変える隠し文字</b>は、その位置に赤いバーが表示されます。行にアラビア語やヘブライ語がなければ、NotepadEX は周囲のコードを書かれた順に表示します。</li>
+<li><b>不可視の文字</b>にも赤いバーが付きます。テキストを隠している場合は、ツールチップに表示されます。</li>
+<li>名前の中のキリル文字の「а」のような<b>ラテン文字に似ているだけの文字</b>は、枠で囲まれます。</li>
+</ul>
+<p>印にマウスを合わせると内容が表示され、右クリックすると文字を削除するかラテン文字に置き換えられます。バーの <b>Show Next</b> は順に移動し、<b>Fix All</b> は <b>元に戻す</b> で取り消せる 1 回の操作ですべて直し、<b>Not Now</b> はバーを閉じます。他の言語の通常のテキストや絵文字には印は付きません。</p>
+<p>オフにするには、<b>環境設定 &gt; 強調表示 &gt; Mark hidden and look-alike characters</b> のチェックを外すか、<a href="/docs/customize/settings-json/">settings.json</a> で言語ごとに <code>"deceptive_characters": false</code> を設定します。<b>環境設定 &gt; パフォーマンス</b> のサイズ（200 MB）を超えるファイルは検査されず、Web アプリでは 4 MB を超えるファイルも検査されません。</p>
 
 <h2>オフにする</h2>
 <p><b>表示 &gt; Syntax Highlighting</b> で、すべての文書の強調表示をオフ / オンにします。大きなファイルも強調表示されます。16 MB を超えると、高速に保つために画面に表示されている行の周辺だけを解析します。</p>

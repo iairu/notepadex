@@ -497,7 +497,7 @@ fn edit_ui(app: &mut App, ctx: &egui::Context) {
     let asks_name = !matches!(e.what, What::Delete(..));
     let waits = e.asked.is_some();
     let (mut done, mut cancel) = (false, false);
-    egui::Modal::new(egui::Id::unique("shared_folder_op")).show(ctx, |ui| {
+    crate::a11y::modal(ctx, egui::Id::unique("shared_folder_op"), |ui| {
         ui.set_min_width(crate::narrow::width(ui.ctx(), 360.0));
         ui.heading(title);
         ui.add_space(8.0);

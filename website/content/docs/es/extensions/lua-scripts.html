@@ -1,0 +1,126 @@
+<!--
+title: Scripts Lua
+seo: Automatiza NotepadEX con scripts Lua
+description: Escribe scripts Lua que editan documentos, ejecutan comandos de menú y reaccionan a eventos en NotepadEX, pruébalos en la consola y asígnales atajos.
+-->
+<p>NotepadEX incorpora el lenguaje de scripting Lua 5.4, para las ediciones que son demasiado para una <a href="/docs/editing/macros/">macro</a> o una búsqueda y sustitución. Un script lee y cambia documentos, ejecuta cualquier comando de menú, te pregunta cosas y puede reaccionar cuando se abre, cambia o guarda un archivo. Hace lo que los plugins PythonScript y LuaScript hacen para Notepad++, en Windows, macOS y Linux, sin instalar nada.</p>
+<figure><img src="/docs-img/lua-scripts.webp" alt="Un script Lua que ordena líneas por longitud abierto en el editor, sobre la consola de scripts con salida, una línea escrita y un error"><figcaption>Un script y la consola de scripts.</figcaption></figure>
+<div class="callout"><p>Los scripts necesitan el programa de escritorio. Se ejecutan con tus permisos y pueden leer y cambiar tus archivos, como cualquier programa: ejecuta solo scripts en los que confíes.</p></div>
+
+<h2>Escribir y ejecutar un script</h2>
+<ol class="steps" data-howto="Escribir un script Lua en NotepadEX">
+<li>Elige <b>Complementos &gt; Lua Scripts &gt; New Script...</b> y ponle un nombre. Se abre con un pequeño script que pasa a mayúsculas el texto seleccionado.</li>
+<li>Cámbialo y elige <b>Run Current Document as Script</b> en el mismo menú para probarlo. Cualquier documento abierto se puede ejecutar así, guardado o no.</li>
+<li>Guárdalo. Ahora aparece en <b>Complementos &gt; Lua Scripts</b> y en la <a href="/docs/customize/title-bar-and-palette/">paleta de comandos</a> (<kbd>Ctrl+Shift+P</kbd>).</li>
+</ol>
+<p>Todo lo que un script cambia en un documento es un solo paso: <kbd>Ctrl+Z</kbd> lo revierte todo. <b>Add Example Scripts</b> pone en el menú algunos scripts de ejemplo de los que aprender.</p>
+<p>Los scripts son archivos <code>.lua</code> en la carpeta <code>scripts</code> de la carpeta de ajustes; <b>Open Scripts Folder</b> la abre. Una carpeta dentro de ella se convierte en un submenú. Los archivos de <code>scripts/lib</code> no aparecen: son módulos que los scripts cargan con <code>require</code>.</p>
+
+<h2>Asignar un atajo a un script</h2>
+<p>Elige <b>Complementos &gt; Lua Scripts &gt; Modify Shortcut...</b>, o la pestaña <b>Comandos de complementos</b> de <b>Configuración &gt; Configurador de accesos directos</b>, y haz doble clic en el script. Más información en <a href="/docs/customize/keyboard-shortcuts/">Atajos de teclado</a>.</p>
+
+<h2>La consola de scripts</h2>
+<p><b>Complementos &gt; Lua Scripts &gt; Show Script Console</b> muestra lo que <code>print</code> los scripts y sus errores: haz clic en un error para ir a su línea. Escribe Lua en la línea de abajo y pulsa <kbd>Enter</kbd> para ejecutarlo; se imprime el valor de una expresión, y <kbd>Up</kbd> recupera las líneas que escribiste antes. <b>Stop</b> termina un script que tarda demasiado.</p>
+
+<h2>Convertir una macro en script</h2>
+<p><b>Macro &gt; Convert Macro to Script</b> lista la macro grabada y las guardadas, y abre la que elijas como script. Sus pasos se convierten en líneas como estas, que puedes cambiar a tu gusto:</p>
+<pre><code>local function macro()
+  editor:type("- ")
+  editor:key("Down")
+  editor:key("Home")
+end
+
+npp.until_end(macro)</code></pre>
+
+<h2>Reaccionar a eventos</h2>
+<p>El script <code>startup.lua</code> se ejecuta cuando se inicia NotepadEX: elige <b>Edit Startup Script</b> para crearlo. Es el sitio para las funciones que se ejecutan cuando ocurre algo. Este quita los espacios al final de las líneas cada vez que se guarda un archivo Python:</p>
+<pre><code>npp.on("beforesave", function(doc)
+  if doc:name():match("%.py$") then
+    doc:replace("[ \\t]+$", "", { regex = true })
+  end
+end)</code></pre>
+<p>Las funciones siguen registradas cuando termina el script. Al ejecutar de nuevo el script se sustituyen, <b>Remove Event Handlers and Timers</b> las quita todas, y la que falla se quita y su error se muestra en la consola. Iniciar NotepadEX con <code>-noPlugin</code> omite <code>startup.lua</code>.</p>
+<table>
+<thead><tr><th>Evento</th><th>Cuándo</th><th>La función recibe</th></tr></thead>
+<tbody>
+<tr><td><code>open</code>, <code>new</code></td><td>Se abrió un archivo o se creó un documento nuevo</td><td>el documento</td></tr>
+<tr><td><code>close</code></td><td>Se cerró un documento</td><td>su nombre</td></tr>
+<tr><td><code>activate</code></td><td>Otra pestaña pasó al frente</td><td>el documento</td></tr>
+<tr><td><code>change</code></td><td>Cambiaste el documento activo</td><td>el documento</td></tr>
+<tr><td><code>select</code></td><td>El cursor o la selección se movió</td><td>el documento, inicio, fin</td></tr>
+<tr><td><code>char</code></td><td>Se escribió un carácter</td><td>el documento, el carácter</td></tr>
+<tr><td><code>beforesave</code></td><td>Justo antes de guardar un documento. Sus cambios también se guardan; no puede mostrar cuadros de diálogo</td><td>el documento</td></tr>
+<tr><td><code>save</code></td><td>Se guardó un documento</td><td>el documento</td></tr>
+<tr><td><code>shutdown</code></td><td>NotepadEX se cierra</td><td>nada</td></tr>
+</tbody>
+</table>
+
+<h2>Referencia: <code>npp</code></h2>
+<p><code>npp</code> es NotepadEX. Sus funciones se llaman con un punto.</p>
+<table>
+<thead><tr><th>Función</th><th>Qué hace</th></tr></thead>
+<tbody>
+<tr><td><code>npp.command(name)</code></td><td>Ejecuta un comando de menú, por su ruta (<code>"Edit &gt; Convert Case to &gt; UPPERCASE"</code>), su nombre de Notepad++ (<code>"IDM_EDIT_UPPERCASE"</code>) o su número. <code>false</code> cuando está atenuado</td></tr>
+<tr><td><code>npp.search(button, options)</code></td><td>Pulsa un botón del cuadro de diálogo Buscar, como <code>npp.search("replace_all", { find = "a", replace = "b", case = true })</code>, y deja el cuadro como está. <code>false</code> cuando <code>find</code> o <code>replace</code> no encuentra nada</td></tr>
+<tr><td><code>npp.commands(filter)</code></td><td>Las rutas de los comandos que contienen un texto</td></tr>
+<tr><td><code>npp.current()</code>, <code>npp.documents()</code></td><td>El documento activo; la lista de todos</td></tr>
+<tr><td><code>npp.open(path)</code>, <code>npp.new(text)</code></td><td>Abre un archivo o un documento nuevo y lo devuelve</td></tr>
+<tr><td><code>npp.save_all()</code></td><td>Guarda todos los documentos</td></tr>
+<tr><td><code>npp.message(text, title)</code></td><td>Muestra un mensaje</td></tr>
+<tr><td><code>npp.confirm(question, title)</code></td><td>Pregunta sí o no: <code>true</code> o <code>false</code></td></tr>
+<tr><td><code>npp.prompt(question, value, title)</code></td><td>Pide un texto; <code>nil</code> si se cancela</td></tr>
+<tr><td><code>npp.choose(list, title)</code></td><td>Permite elegir de una lista: su número, o <code>nil</code></td></tr>
+<tr><td><code>npp.status(text)</code></td><td>Muestra un texto en la barra de estado</td></tr>
+<tr><td><code>npp.clipboard()</code>, <code>npp.set_clipboard(text)</code></td><td>El texto del portapapeles</td></tr>
+<tr><td><code>npp.run(command_line)</code></td><td>Inicia un programa, como hace <b>Ejecutar &gt; Ejecutar</b></td></tr>
+<tr><td><code>npp.until_end(f)</code></td><td>Ejecuta una función hasta que el cursor llegue al final del documento</td></tr>
+<tr><td><code>npp.sleep(ms)</code></td><td>Espera; NotepadEX sigue utilizable</td></tr>
+<tr><td><code>npp.on(event, f)</code></td><td>Ejecuta una función ante un evento</td></tr>
+<tr><td><code>npp.after(ms, f)</code>, <code>npp.every(ms, f)</code></td><td>Ejecuta una función una vez más tarde, o una y otra vez</td></tr>
+<tr><td><code>npp.off(handler)</code></td><td>Quita lo que devolvieron <code>on</code>, <code>after</code> o <code>every</code></td></tr>
+<tr><td><code>npp.languages()</code>, <code>npp.workspace_folders()</code>, <code>npp.config_dir()</code></td><td>Los nombres de los lenguajes, las carpetas de Folder as Workspace, la carpeta de ajustes</td></tr>
+<tr><td><code>npp.version</code>, <code>npp.scripts_dir</code></td><td>La versión y la carpeta de scripts, como textos</td></tr>
+</tbody>
+</table>
+
+<h2>Referencia: documentos</h2>
+<p><code>editor</code> es el documento activo, sea cual sea en ese momento. <code>npp.current()</code>, <code>npp.open()</code> y los eventos te dan un documento concreto. Las funciones se llaman con dos puntos y son las mismas en ambos casos.</p>
+<p>Las posiciones cuentan los caracteres desde 0, así que <code>editor:slice(0, 3)</code> son los tres primeros. Las líneas y columnas se cuentan desde 1, como en la barra de estado. Escribe <code>\n</code> para una línea nueva: se convierte en el final de línea propio del documento.</p>
+<table>
+<thead><tr><th>Función</th><th>Qué hace</th></tr></thead>
+<tbody>
+<tr><td><code>text()</code>, <code>set_text(text)</code></td><td>El texto completo</td></tr>
+<tr><td><code>length()</code>, <code>line_count()</code></td><td>Cuántos caracteres y líneas</td></tr>
+<tr><td><code>line(n)</code>, <code>set_line(n, text)</code>, <code>delete_line(n)</code></td><td>Una línea, sin su final de línea</td></tr>
+<tr><td><code>lines(first, last)</code>, <code>set_lines(first, last, list)</code></td><td>Líneas como lista; todas si no se dan números</td></tr>
+<tr><td><code>map_lines(f)</code></td><td>Llama a <code>f(text, number)</code> para cada línea seleccionada, o para todas cuando no hay nada seleccionado. Devuelve el texto nuevo, <code>false</code> para borrar la línea o <code>nil</code> para dejarla</td></tr>
+<tr><td><code>change_lines(f)</code></td><td>Da a <code>f</code> la lista de esas líneas para ordenarlas, filtrarlas o sustituirlas</td></tr>
+<tr><td><code>map_selections(f)</code></td><td>Llama a <code>f(text)</code> para cada selección, o para todo el texto cuando no hay nada seleccionado, y pone ahí lo que devuelve</td></tr>
+<tr><td><code>line_range()</code></td><td>La primera y la última línea seleccionadas</td></tr>
+<tr><td><code>slice(start, stop)</code></td><td>El texto entre dos posiciones</td></tr>
+<tr><td><code>insert(text)</code>, <code>append(text)</code>, <code>insert_at(pos, text)</code></td><td>Inserta en cada cursor (en lugar de la selección), al final o en una posición</td></tr>
+<tr><td><code>replace_range(start, stop, text)</code>, <code>delete_range(start, stop)</code></td><td>Cambia una parte del texto</td></tr>
+<tr><td><code>type(text)</code>, <code>key("Ctrl+Right")</code></td><td>Escribe un texto o pulsa una tecla, como lo harías tú</td></tr>
+<tr><td><code>cut()</code>, <code>copy()</code></td><td>Corta o copia la selección</td></tr>
+<tr><td><code>caret()</code>, <code>goto_pos(pos)</code>, <code>goto_line(line, column)</code></td><td>Dónde está el cursor, y lo mueve</td></tr>
+<tr><td><code>selected_text()</code>, <code>selection()</code>, <code>select(start, stop)</code>, <code>select_all()</code></td><td>La selección: su texto, su inicio y su fin</td></tr>
+<tr><td><code>selections()</code>, <code>set_selections(list)</code></td><td>Todas las selecciones, como una lista de <code>{start, stop}</code></td></tr>
+<tr><td><code>line_of(pos)</code>, <code>column_of(pos)</code>, <code>line_start(n)</code>, <code>line_end(n)</code></td><td>Convierte posiciones en líneas y viceversa</td></tr>
+<tr><td><code>word_at(pos)</code></td><td>Inicio y fin de la palabra que hay ahí</td></tr>
+<tr><td><code>find(what, options)</code></td><td>Inicio y fin de la primera coincidencia y luego sus grupos; <code>nil</code> cuando no hay ninguna</td></tr>
+<tr><td><code>matches(what, options)</code></td><td>Todas las coincidencias: <code>for start, stop, group in editor:matches(...) do</code></td></tr>
+<tr><td><code>replace(what, with, options)</code></td><td>Sustituye todas las coincidencias y devuelve cuántas. <code>with</code> es un texto (<code>$1</code> es el primer grupo) o una función que recibe la coincidencia y sus grupos</td></tr>
+<tr><td><code>bookmarks()</code>, <code>set_bookmark(line, on)</code>, <code>clear_bookmarks()</code></td><td>Las líneas con marcador</td></tr>
+<tr><td><code>undo()</code>, <code>redo()</code></td><td>Un paso atrás o adelante</td></tr>
+<tr><td><code>name()</code>, <code>path()</code>, <code>is_dirty()</code></td><td>El nombre de la pestaña, el archivo (<code>nil</code> si no tiene) y si tiene cambios sin guardar</td></tr>
+<tr><td><code>language()</code>, <code>eol()</code>, <code>encoding()</code>, <code>is_read_only()</code></td><td>Lo que muestra la barra de estado; <code>set_language</code>, <code>set_eol("crlf")</code>, <code>set_encoding("utf-8")</code> y <code>set_read_only(true)</code> lo cambian</td></tr>
+<tr><td><code>activate()</code>, <code>save()</code>, <code>save_as(path)</code>, <code>close(discard)</code></td><td>Trae la pestaña al frente, la guarda, la cierra. <code>close()</code> pregunta por los cambios sin guardar, <code>close(true)</code> los descarta</td></tr>
+</tbody>
+</table>
+<p>Los botones de <code>npp.search</code> son <code>find</code>, <code>count</code>, <code>find_all</code>, <code>find_all_open</code>, <code>replace</code>, <code>replace_all</code>, <code>replace_all_open</code>, <code>find_in_files</code>, <code>replace_in_files</code>, <code>find_in_projects</code>, <code>replace_in_projects</code>, <code>mark_all</code> y <code>clear_marks</code>. Sus opciones son los textos <code>find</code>, <code>replace</code>, <code>folder</code> y <code>filters</code>, y, puestos a <code>true</code>, <code>regex</code>, <code>extended</code>, <code>case</code>, <code>word</code>, <code>dotall</code>, <code>wrap</code>, <code>up</code>, <code>selection</code>, <code>purge</code>, <code>bookmark</code>, <code>subfolders</code>, <code>hidden</code> y de <code>project1</code> a <code>project3</code>, para los botones que las tienen. Sustituir en archivos muestra primero los cambios, y sustituir en todos los documentos abiertos pregunta, igual que el cuadro de diálogo.</p>
+<p>Las opciones de <code>find</code>, <code>matches</code> y <code>replace</code> son una tabla: <code>regex</code>, <code>case</code> (coincidir mayúsculas), <code>word</code> (palabras completas), <code>dotall</code> (<code>.</code> coincide con los saltos de línea), y <code>from</code> y <code>to</code>, las posiciones entre las que buscar.</p>
+<pre><code>-- prices with a tenth more
+editor:replace([[\$(\d+)]], function(all, price)
+  return "$" .. math.floor(price * 1.1 + 0.5)
+end, { regex = true })</code></pre>
+<p>También están las bibliotecas propias de Lua (<code>string</code>, <code>table</code>, <code>math</code>, <code>io</code>, <code>os</code>, <code>utf8</code>). Su descripción está en el <a href="https://www.lua.org/manual/5.4/">manual de Lua</a>.</p>
