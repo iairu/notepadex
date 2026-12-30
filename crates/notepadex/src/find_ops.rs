@@ -12,7 +12,9 @@ use crate::hits::{FileHits, Hit};
 use crate::macros::{Step, Times};
 use crate::motion::UiExt as _;
 use crate::multibuffer::Multibuffer;
-use crate::quick_find::{self, Finder as TextFinder, Found, Goal, Job, Outcome, Replacements, Went};
+use crate::quick_find::{
+    self, Finder as TextFinder, Found, Goal, Job, Outcome, Replacements, Went,
+};
 use crate::resources::cmd::*;
 use crate::scroll_menu::ResponseExt as _;
 use crate::search_ops::FIND_MARK_STYLE;
@@ -785,18 +787,18 @@ pub fn find_typed(app: &mut App, ctx: &egui::Context) {
         start,
         within: (lo, hi),
     };
-    go(app, ctx, from, Why::Typed, quick_find::Go { query: q, goal });
+    go(
+        app,
+        ctx,
+        from,
+        Why::Typed,
+        quick_find::Go { query: q, goal },
+    );
     app.find_results.patient = false;
 }
 
 /// Starts a search that goes to a match, in place of the one at work.
-fn go(
-    app: &mut App,
-    ctx: &egui::Context,
-    from: Begun,
-    why: Why,
-    work: quick_find::Go,
-) -> bool {
+fn go(app: &mut App, ctx: &egui::Context, from: Begun, why: Why, work: quick_find::Go) -> bool {
     app.find_results.going = None;
     let now = !app.find_results.patient;
     let text = SearchText::new(app.doc());
@@ -1246,9 +1248,8 @@ fn mark(app: &mut App, ctx: &egui::Context, query: Query, within: Found, how: Ma
     let now = !app.find_results.patient;
     let text = SearchText::new(app.doc());
     let work = quick_find::Each { query, within };
-    let marks = move |text: &SearchText, found: Vec<Found>| {
-        (found.len(), text.marks(&found, how.bookmark))
-    };
+    let marks =
+        move |text: &SearchText, found: Vec<Found>| (found.len(), text.marks(&found, how.bookmark));
     let outcome = quick_find::run(ctx, text, now, work, marks);
     match outcome {
         Outcome::Done((n, found)) => put_marks(app, ctx, n, found, how),

@@ -103,7 +103,8 @@ fn ask(
         Some(t) => (t.name, Some(Closure::wrap(t.bytes))),
         None => (String::new(), None),
     };
-    let bytes = text.as_ref().map_or(&JsValue::UNDEFINED, |t| t.as_ref());
+    let none = JsValue::UNDEFINED;
+    let bytes = text.as_ref().map_or(&none, |t| t.as_ref());
     let app = wasm_bindgen::module();
     let id = ask_work(crew, &app, kind, head, &name, bytes, &deliver);
     Ticket {

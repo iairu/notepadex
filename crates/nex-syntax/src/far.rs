@@ -281,10 +281,9 @@ impl Far {
             Unsent::All => Ask::Text { doc, grammar, text },
         };
         // (of parses that are on their way only the last one matters)
-        self.parsing = Some(
-            self.line
-                .ask(&what, &self.lost, |a| matches!(a, Answer::Parsed).then_some(())),
-        );
+        self.parsing = Some(self.line.ask(&what, &self.lost, |a| {
+            matches!(a, Answer::Parsed).then_some(())
+        }));
     }
 
     /// Whether a parse came to its end since.
@@ -325,23 +324,27 @@ impl Far {
     }
 
     pub fn items(&self) -> Receiver<Items> {
-        self.line.ask(&Ask::Items { doc: self.doc }, &self.lost, |a| match a {
-            Answer::Items(outline, runnables) => Some(Items { outline, runnables }),
-            _ => None,
-        })
+        self.line
+            .ask(&Ask::Items { doc: self.doc }, &self.lost, |a| match a {
+                Answer::Items(outline, runnables) => Some(Items { outline, runnables }),
+                _ => None,
+            })
     }
 
     pub fn errors(&self) -> Receiver<Vec<SyntaxError>> {
-        self.line.ask(&Ask::Errors { doc: self.doc }, &self.lost, |a| match a {
-            Answer::Errors(errors) => Some(errors),
-            _ => None,
-        })
+        self.line
+            .ask(&Ask::Errors { doc: self.doc }, &self.lost, |a| match a {
+                Answer::Errors(errors) => Some(errors),
+                _ => None,
+            })
     }
 }
 
 impl Drop for Far {
     fn drop(&mut self) {
-        let _: Receiver<()> = self.line.ask(&Ask::Close { doc: self.doc }, &self.lost, |_| None);
+        let _: Receiver<()> = self
+            .line
+            .ask(&Ask::Close { doc: self.doc }, &self.lost, |_| None);
         if self.line.0.open.fetch_sub(1, Ordering::Relaxed) == 1 {
             (self.line.0.keep)(false);
         }
@@ -661,7 +664,9 @@ mod tests {
             assert!(doc.edit(&crate::syntax::diff(doc.text(), &text), " "));
         }
         assert_eq!(both.waiting(), 1);
-        assert!(doc.highlights_in_time(&mut both.registry, 0..20, &|_| true).is_none());
+        assert!(doc
+            .highlights_in_time(&mut both.registry, 0..20, &|_| true)
+            .is_none());
         both.work();
         doc.poll();
         assert_eq!(both.waiting(), 1);

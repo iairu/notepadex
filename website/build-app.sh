@@ -298,4 +298,8 @@ stamp sw.js
 # Runs two in Chrome: one that never comes back must not hold up the page.
 if node "$here/parts-profile.mjs" --has-chrome; then node "$here/plugins-check.mjs" "$out"; fi
 
+# ----- workers ----------------------------------------------------------------
+# Long texts are parsed and searched in workers (static/app/work.js).
+if node "$here/parts-profile.mjs" --has-chrome; then node "$here/work-check.mjs" "$out"; fi
+
 echo "build-app.sh: web app $build in $out ($(du -h notepadex_bg.wasm | cut -f1) of WebAssembly)"

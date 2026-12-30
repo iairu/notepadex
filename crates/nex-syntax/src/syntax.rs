@@ -227,7 +227,10 @@ struct Injecting {
 impl DocSyntax {
     pub fn new(registry: &mut Registry, config: Arc<HighlightConfig>) -> DocSyntax {
         // (the worker knows no grammars of extensions)
-        let line = registry.far.clone().filter(|_| registry.is_builtin(&config));
+        let line = registry
+            .far
+            .clone()
+            .filter(|_| registry.is_builtin(&config));
         DocSyntax {
             config,
             tree: None,
@@ -272,7 +275,9 @@ impl DocSyntax {
     /// Whether there is a tree, of the text or of the one before the last
     /// edits, wherever it is.
     pub fn has_tree(&self) -> bool {
-        self.far.as_ref().map_or(self.tree.is_some(), |f| f.has_tree)
+        self.far
+            .as_ref()
+            .map_or(self.tree.is_some(), |f| f.has_tree)
     }
 
     /// Whether the worker is to parse the text.

@@ -116,7 +116,11 @@ impl From<Hits> for Sent {
         let mut lines: Vec<Arc<str>> = Vec::new();
         let mut list = Vec::with_capacity(hits.list.len());
         for hit in hits.list {
-            let LineText { lines: of, from, to } = hit.text;
+            let LineText {
+                lines: of,
+                from,
+                to,
+            } = hit.text;
             // (hits that are near each other share theirs)
             if !lines.last().is_some_and(|last| Arc::ptr_eq(last, &of)) {
                 lines.push(of);
