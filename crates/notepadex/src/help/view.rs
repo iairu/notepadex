@@ -212,7 +212,9 @@ pub fn show(
     let mut content = rect;
     if !narrow {
         let side = Rect::from_min_size(rect.min, vec2(SIDEBAR_W, rect.height()));
-        let fill = if visuals.dark_mode {
+        let fill = if crate::roles::high() {
+            visuals.panel_fill
+        } else if visuals.dark_mode {
             visuals.panel_fill.lerp_to_gamma(Color32::BLACK, 0.18)
         } else {
             visuals.panel_fill.lerp_to_gamma(Color32::BLACK, 0.025)
@@ -781,7 +783,7 @@ impl Draw<'_> {
             for (text, hit) in marked(&s.text, &self.words) {
                 let mut f = f.clone();
                 if hit {
-                    f.background = Color32::from_rgb(0xFF, 0xC8, 0x00).gamma_multiply(0.35);
+                    f.background = crate::roles::roles().match_tint;
                 }
                 job.append(text, 0.0, f);
                 // (joined with the one before if they look the same)

@@ -3,6 +3,7 @@
 //! git status. Notepad++'s panel only browses.
 
 use crate::app::App;
+use crate::roles::roles;
 use egui::{Align, Color32, Layout};
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -217,7 +218,7 @@ pub fn dialog_ui(app: &mut App, ctx: &egui::Context) {
             }
         }
         if let Some(e) = &edit.error {
-            ui.colored_label(Color32::from_rgb(0xD0, 0x30, 0x30), e);
+            ui.colored_label(roles().bad, e);
         }
         ui.add_space(12.0);
         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
@@ -450,10 +451,10 @@ pub fn git_colours(app: &App) -> HashMap<PathBuf, char> {
 
 pub fn colour_of(code: Option<&char>) -> Option<Color32> {
     Some(match code? {
-        'A' | '?' => Color32::from_rgb(0x2E, 0xA0, 0x43),
-        'D' => Color32::from_rgb(0xD0, 0x40, 0x40),
-        '!' => Color32::from_rgb(0xE0, 0x60, 0x00),
-        _ => Color32::from_rgb(0xC8, 0x90, 0x10),
+        'A' | '?' => roles().good,
+        'D' => roles().bad,
+        '!' => roles().unsaved,
+        _ => roles().warn,
     })
 }
 

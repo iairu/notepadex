@@ -275,12 +275,8 @@ pub(super) fn show(ui: &mut Ui, icon: Icon, size: f32, colour: Color32) {
 }
 
 /// The colour of "all is well".
-pub(super) fn fine(ui: &Ui) -> Color32 {
-    if ui.visuals().dark_mode {
-        Color32::from_rgb(0x6C, 0xC6, 0x8A)
-    } else {
-        Color32::from_rgb(0x1F, 0x85, 0x45)
-    }
+pub(super) fn fine(_: &Ui) -> Color32 {
+    crate::roles::roles().good
 }
 
 /// A line with an icon before its text, which may wrap.

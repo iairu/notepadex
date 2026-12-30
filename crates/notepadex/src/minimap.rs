@@ -12,6 +12,7 @@ use crate::app::App;
 use crate::editor::ViewState;
 use crate::find::Query;
 use crate::git::LineMark;
+use crate::roles::roles;
 use crate::syntax::Run;
 use crate::theme::EditorColors;
 use crate::wrap::Layout;
@@ -476,9 +477,9 @@ pub struct Mark {
 
 pub fn git_colour(mark: LineMark) -> Color32 {
     match mark {
-        LineMark::Added => Color32::from_rgb(0x2E, 0xA0, 0x43),
-        LineMark::Modified => Color32::from_rgb(0x3B, 0x82, 0xD6),
-        LineMark::Deleted => Color32::from_rgb(0xD0, 0x40, 0x40),
+        LineMark::Added => roles().good,
+        LineMark::Modified => roles().changed,
+        LineMark::Deleted => roles().bad,
     }
 }
 
@@ -836,9 +837,7 @@ pub fn prepare(
                 }
                 let sel = (doc.sel.start(), doc.sel.end());
                 if find_open || s.ranges.binary_search(&sel).is_ok() {
-                    state
-                        .hits
-                        .push((s.lines, Color32::from_rgb(0xF0, 0x80, 0x10)));
+                    state.hits.push((s.lines, roles().unsaved));
                 }
             }
         }

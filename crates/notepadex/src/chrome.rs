@@ -8,6 +8,7 @@ use crate::app::{App, APP_NAME};
 use crate::mac_window;
 use crate::palette::{Action, Row};
 use crate::platform::IS_WEB;
+use crate::roles::roles;
 use egui::viewport::ResizeDirection;
 use egui::{
     pos2, vec2, Color32, CursorIcon, FontId, Id, Key, LayerId, Modifiers, Order, Rect, Sense,
@@ -24,8 +25,6 @@ const ROW_H: f32 = 24.0;
 const MAX_ROWS: usize = 12;
 /// The task modal's footer (Rerun Last Task, Spawn).
 const TASK_FOOTER_H: f32 = 28.0;
-
-const FAULT: Color32 = Color32::from_rgb(0xE8, 0x32, 0x1F);
 
 /// The NotepadEX mark (docs/brand/logo/mark.svg, a 32-unit square): a
 /// sheet with a folded corner in `colour` and the letters "EX" cut out,
@@ -267,7 +266,7 @@ impl App {
             crate::a11y::button(&resp, label);
             let hot = resp.hovered();
             if hot {
-                let fill = if i == 2 { FAULT } else { t.hot_bg };
+                let fill = if i == 2 { roles().danger } else { t.hot_bg };
                 let fill = if resp.is_pointer_button_down_on() {
                     fill.gamma_multiply(0.8)
                 } else {
@@ -276,7 +275,7 @@ impl App {
                 painter.rect_filled(r, 0.0, fill);
             }
             let colour = if hot && i == 2 {
-                Color32::WHITE
+                roles().on_danger
             } else if hot || focused {
                 t.text
             } else {
@@ -490,10 +489,11 @@ impl App {
                 let painter = ui.painter().clone();
                 let t = self.theme;
                 // shadow, body and border
+                let shadow = Color32::from_black_alpha(70);
                 painter.rect_filled(
                     frame_rect.translate(vec2(0.0, 4.0)).expand(3.0),
                     2.0,
-                    Color32::from_black_alpha(70),
+                    crate::roles::wash(shadow, 1.0, Color32::TRANSPARENT),
                 );
                 painter.rect_filled(frame_rect, 0.0, t.bg);
                 painter.rect_stroke(

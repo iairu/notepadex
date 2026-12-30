@@ -1354,14 +1354,12 @@ fn list_ui(ui: &mut Ui, r: &mut Results, look: &Look, act: &mut Option<Act>) {
     let char_width = ui.fonts_mut(|f| f.glyph_width(&look.font, '0'));
     let gutter = 26.0 + char_width * (widest.max().unwrap_or(3) + 1) as f32;
     let tint = |kind| {
-        let (r, g, b, a) = match (kind, look.dark) {
-            (Kind::Before, true) => (0xE0, 0x50, 0x50, 0x38),
-            (Kind::Before, false) => (0xE0, 0x30, 0x30, 0x26),
-            (Kind::After, true) => (0x40, 0xC0, 0x60, 0x30),
-            (Kind::After, false) => (0x20, 0xA0, 0x40, 0x22),
-            (Kind::Found, _) => return Color32::TRANSPARENT,
-        };
-        Color32::from_rgba_unmultiplied(r, g, b, a)
+        let r = crate::roles::roles_on(look.dark);
+        match kind {
+            Kind::Before => r.removed,
+            Kind::After => r.added,
+            Kind::Found => Color32::TRANSPARENT,
+        }
     };
     let Results { files, lines, .. } = r;
     egui::ScrollArea::both()

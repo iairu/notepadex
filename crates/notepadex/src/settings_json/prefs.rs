@@ -336,6 +336,15 @@ const PREFS: &[(&str, &str, &[Row])] = &[
                 ]),
             ),
             (
+                "high_contrast",
+                crate::contrast::RADIOS,
+                Radio(&[
+                    ("system", crate::contrast::RADIOS),
+                    ("on", crate::contrast::ON),
+                    ("off", crate::contrast::OFF),
+                ]),
+            ),
+            (
                 "tone",
                 "IDC_RADIO_DARKMODE_BLACK",
                 Radio(&[

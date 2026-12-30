@@ -3,6 +3,7 @@
 use crate::dialogs::Dialogs;
 use crate::editor::{self, EditorSettings, ViewState};
 use crate::resources::{self, cmd};
+use crate::roles::roles;
 use crate::scroll_menu::{ResponseExt as _, UiExt as _};
 use crate::shortcuts::shown;
 use crate::tables;
@@ -4200,7 +4201,9 @@ impl App {
                 let hovered = resp.hovered();
                 // Change inactive tab color: inactive tabs darker than the
                 // active one; off, all alike
-                let inactive_fill = if !tb.inactive_colour {
+                let inactive_fill = if t.high_contrast {
+                    t.soft_bg
+                } else if !tb.inactive_colour {
                     t.ctrl_bg
                 } else if dark {
                     t.bg
@@ -4210,23 +4213,12 @@ impl App {
                 let mut fill = if active { t.ctrl_bg } else { inactive_fill };
                 // View > Tab > Apply Color (stylers.model.xml: Tab color 1-5)
                 if let Some(c) = tab.colour {
-                    const LIGHT: [(u8, u8, u8); 5] = [
-                        (0xF3, 0xF0, 0xCB),
-                        (0xDB, 0xF3, 0xCB),
-                        (0xCB, 0xDB, 0xF3),
-                        (0xF3, 0xDB, 0xCB),
-                        (0xF3, 0xCB, 0xEE),
-                    ];
-                    const DARK: [(u8, u8, u8); 5] = [
-                        (0x80, 0x78, 0x48),
-                        (0x56, 0x80, 0x48),
-                        (0x50, 0x70, 0x94),
-                        (0x80, 0x48, 0x49),
-                        (0x75, 0x48, 0x80),
-                    ];
-                    let (r, g, b) = if dark { DARK } else { LIGHT }[c as usize % 5];
-                    let c = Color32::from_rgb(r, g, b);
-                    fill = if active { c } else { c.gamma_multiply(0.75) };
+                    let c = roles().tabs[c as usize % 5];
+                    fill = if active {
+                        c
+                    } else {
+                        crate::roles::wash(c, 0.75, c)
+                    };
                 } else if hovered && !active && fill != t.ctrl_bg && dragged.is_none() {
                     // hover on a darker inactive tab makes it lighter
                     fill = fill.lerp_to_gamma(t.ctrl_bg, 0.35);
@@ -4237,7 +4229,7 @@ impl App {
                     0.0,
                     Stroke::new(
                         1.0,
-                        if dark {
+                        if dark || t.high_contrast {
                             t.edge
                         } else {
                             Color32::from_gray(0xB8)
@@ -4254,7 +4246,7 @@ impl App {
                     };
                     // pale, as Notepad++'s of the other view, while a panel
                     // or the other view has the keyboard
-                    let orange = crate::panel_keys::ORANGE;
+                    let orange = roles().focus;
                     let line = if has_keys {
                         orange
                     } else {
@@ -4316,7 +4308,7 @@ impl App {
                     crate::a11y::button(&x_resp, &format!("Close {}", tab.name()));
                     if buttons_shown || x_resp.hovered() {
                         let x_color = if x_resp.hovered() {
-                            Color32::from_rgb(0xD0, 0x30, 0x30)
+                            roles().bad
                         } else {
                             t.dim_text
                         };
@@ -4352,7 +4344,7 @@ impl App {
                         || (!tb.only_pinned_button && (buttons_shown || pin_resp.hovered()));
                     if show {
                         let colour = if tab.pinned {
-                            Color32::from_rgb(0xD0, 0x60, 0x30)
+                            roles().unsaved
                         } else if pin_resp.hovered() {
                             t.text
                         } else {

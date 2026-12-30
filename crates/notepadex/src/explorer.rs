@@ -763,7 +763,7 @@ pub fn plain_icon(p: &Painter, r: Rect, dir: bool, open: bool, t: &crate::theme:
     let c = r.center();
     let palette = crate::file_icons::look(p.ctx()).palette;
     if dir {
-        let colour = palette.map_or(Color32::from_rgb(0xDC, 0xB6, 0x7A), |p| p.folder);
+        let colour = palette.map_or(crate::roles::roles().warn, |p| p.folder);
         let body = Rect::from_min_max(c + vec2(-7.0, -3.5), c + vec2(7.0, 5.5));
         p.rect_filled(
             Rect::from_min_max(c + vec2(-7.0, -5.5), c + vec2(-1.0, -2.0)),
@@ -793,16 +793,6 @@ pub fn plain_icon(p: &Painter, r: Rect, dir: bool, open: bool, t: &crate::theme:
             ],
             s,
         ));
-    }
-}
-
-/// Black or white, whichever reads on `bg`.
-fn on(bg: Color32) -> Color32 {
-    let l = 0.299 * bg.r() as f32 + 0.587 * bg.g() as f32 + 0.114 * bg.b() as f32;
-    if l > 150.0 {
-        Color32::BLACK
-    } else {
-        Color32::WHITE
     }
 }
 
@@ -1364,9 +1354,11 @@ impl App {
             let dirty = self.tabs.iter().filter(|t| t.doc.is_dirty()).count();
             if dirty > 0 {
                 let text = format!("{dirty} unsaved");
-                let g = ui
-                    .painter()
-                    .layout_no_wrap(text, FontId::proportional(10.5), on(t.accent));
+                let g = ui.painter().layout_no_wrap(
+                    text,
+                    FontId::proportional(10.5),
+                    crate::roles::black_or_white(t.accent),
+                );
                 let badge = Rect::from_min_size(
                     pos2(head.left() + 28.0 + title_w, head.center().y - 8.0),
                     vec2(g.size().x + 10.0, 16.0),
@@ -1375,7 +1367,7 @@ impl App {
                 ui.painter().galley(
                     badge.min + vec2(5.0, (16.0 - g.size().y) / 2.0),
                     g,
-                    on(t.accent),
+                    crate::roles::black_or_white(t.accent),
                 );
             }
         }
@@ -1634,7 +1626,8 @@ impl App {
                         .add_sized(
                             wide,
                             egui::Button::new(
-                                egui::RichText::new("Open Folder").color(on(t.accent)),
+                                egui::RichText::new("Open Folder")
+                                    .color(crate::roles::black_or_white(t.accent)),
                             )
                             .fill(t.accent),
                         )
@@ -1711,7 +1704,9 @@ impl App {
             let r =
                 Rect::from_min_size(area.min + vec2(10.0, 4.0), vec2(area.width() - 20.0, 26.0));
             let text = format!("Allow Access to {}", root_name(root));
-            let button = egui::Button::new(egui::RichText::new(text).color(on(t.accent)));
+            let button = egui::Button::new(
+                egui::RichText::new(text).color(crate::roles::black_or_white(t.accent)),
+            );
             if ui.put(r, button.fill(t.accent).truncate()).clicked() {
                 crate::platform::web_fs::unlock(root);
             }
@@ -1915,7 +1910,7 @@ impl App {
                     ui.painter().rect_stroke(
                         Rect::from_center_size(c, vec2(9.0, 9.0)),
                         2.0,
-                        Stroke::new(1.2, Color32::from_rgb(0xB1, 0x80, 0xD7)),
+                        Stroke::new(1.2, crate::roles::roles().special),
                         egui::StrokeKind::Inside,
                     );
                     ui.painter().with_clip_rect(r).text(

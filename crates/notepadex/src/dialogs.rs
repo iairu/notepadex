@@ -289,6 +289,15 @@ fn preference_hits(query: &str) -> Vec<crate::prefs_window::Hit> {
         .collect()
 }
 
+/// Light or dark, as chosen on the Dark Mode page; None follows the system.
+fn mode_radio(page: &DialogState) -> Option<bool> {
+    match page.radio(MODE_RADIOS).as_str() {
+        "IDC_RADIO_DARKMODE_DARKMODE" => Some(true),
+        "IDC_RADIO_DARKMODE_FOLLOWWINDOWS" => None,
+        _ => Some(false),
+    }
+}
+
 /// Index of "Dark Mode" in [`PREFERENCE_PAGES`] (found by its title, as
 /// NotepadEX's own pages shift the others), and the first radio button
 /// of its two groups.
@@ -716,12 +725,20 @@ impl Dialogs {
     /// "Follow Windows".
     pub fn theme_mode(&self, system_dark: bool) -> Mode {
         let page = &self.preference_pages[dark_mode_page()];
-        let dark = match page.radio(MODE_RADIOS).as_str() {
-            "IDC_RADIO_DARKMODE_DARKMODE" => true,
-            "IDC_RADIO_DARKMODE_FOLLOWWINDOWS" => system_dark,
-            _ => false,
-        };
-        if !dark {
+        if self.high_contrast() {
+            // the contrast theme of Windows is light or dark itself
+            let system = crate::contrast::follows(page).then(crate::system_prefs::contrast_dark);
+            let dark = system.flatten().unwrap_or_else(|| match mode_radio(page) {
+                Some(dark) => dark,
+                None => system_dark,
+            });
+            return if dark {
+                Mode::Dark(Tone::Black)
+            } else {
+                Mode::Light
+            };
+        }
+        if !mode_radio(page).unwrap_or(system_dark) {
             return Mode::Light;
         }
         Mode::Dark(match page.radio(TONE_RADIOS).as_str() {
@@ -736,6 +753,11 @@ impl Dialogs {
             }
             _ => Tone::Black,
         })
+    }
+
+    /// Whether everything is drawn in high contrast.
+    pub fn high_contrast(&self) -> bool {
+        crate::contrast::wanted(&self.preference_pages[dark_mode_page()])
     }
 
     /// Picks radio buttons of the Dark Mode page (by identifier).
@@ -1149,7 +1171,8 @@ fn show_preferences(app: &mut App, ctx: &egui::Context) {
 /// applies and greys out what does not.
 pub fn sync_preference_page(app: &mut App, ctx: &egui::Context, page: usize) {
     let system_dark = ctx.system_theme() != Some(egui::Theme::Light);
-    let dark = app.dialogs.theme_mode(system_dark) != Mode::Light;
+    // the tones are those of the usual contrast
+    let tones = app.dialogs.theme_mode(system_dark) != Mode::Light && !app.dialogs.high_contrast();
     let title = PREFERENCE_PAGES[page].0;
     let page_state = &mut app.dialogs.preference_pages[page];
     if title == crate::window_prefs::GENERAL {
@@ -1161,7 +1184,7 @@ pub fn sync_preference_page(app: &mut App, ctx: &egui::Context, page: usize) {
     }
     crate::prefs::sync_page(title, page_state);
     crate::file_prefs::update_enabled(page_state, title);
-    crate::window_prefs::sync_enabled(title, page_state, dark);
+    crate::window_prefs::sync_enabled(title, page_state, tones);
     crate::lang_prefs::sync_page(title, page_state);
 }
 

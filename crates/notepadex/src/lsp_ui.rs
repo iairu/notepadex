@@ -3,6 +3,7 @@
 //! about servers: `crate::lsp` fills [`LspView`] in and reads its requests
 //! back every frame.
 
+use crate::roles::roles;
 use crate::wrap::Layout;
 use egui::{pos2, vec2, Color32, FontId, Painter, Pos2, Stroke, Ui};
 use nex_core::Document;
@@ -308,10 +309,10 @@ const MOST_WAVES: usize = 300;
 
 pub fn severity_color(severity: u8) -> Color32 {
     match severity {
-        1 => Color32::from_rgb(0xE5, 0x1A, 0x1A),
-        2 => Color32::from_rgb(0xD0, 0x90, 0x00),
-        3 => Color32::from_rgb(0x1A, 0x73, 0xE8),
-        _ => Color32::from_rgb(0x80, 0x80, 0x80),
+        1 => roles().bad,
+        2 => roles().warn,
+        3 => roles().changed,
+        _ => roles().neutral,
     }
 }
 

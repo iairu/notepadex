@@ -285,7 +285,7 @@ pub fn bar(app: &mut App, ui: &mut Ui, index: usize) {
         job
     };
     let path_g = galley(&label, &font, t.dim_text);
-    let sep_g = galley(sep, &font, t.disabled_text);
+    let sep_g = galley(sep, &font, t.dim_text);
     let mut items: Vec<_> = crumbs
         .iter()
         .map(|e| ui.fonts_mut(|f| f.layout_job(item_job(e))))
@@ -362,7 +362,7 @@ pub fn bar(app: &mut App, ui: &mut Ui, index: usize) {
         let sg = if sep_text == sep {
             sep_g.clone()
         } else {
-            galley(sep_text, &font, t.disabled_text)
+            galley(sep_text, &font, t.dim_text)
         };
         painter.galley(egui::pos2(x, y - sg.size().y / 2.0), sg.clone(), t.dim_text);
         x += sg.size().x;
