@@ -1305,6 +1305,12 @@ pub fn palette_extras() -> Vec<crate::palette::Entry> {
             action: Action::Command(id),
         });
     }
+    for (label, id) in crate::panel_keys::palette_entries() {
+        out.push(Entry {
+            label,
+            action: Action::Command(id),
+        });
+    }
     #[cfg(not(target_arch = "wasm32"))]
     for (label, id) in crate::dictation::palette_entries() {
         out.push(Entry {
@@ -2779,6 +2785,7 @@ impl App {
                     }
                     let grayed = flags.iter().any(|f| f == "GRAYED");
                     let text = crate::native_lang::command(*id, text);
+                    crate::menu_bar::entry(&text);
                     let mut button = if self.command_checked(*id) {
                         egui::Button::new(format!("✔ {}", strip_mnemonic(&text)))
                     } else {
@@ -2983,6 +2990,7 @@ impl App {
                     let search_menu = text == "&Search";
                     let label = crate::native_lang::popup(text);
                     crate::menu_bar::name_next(&label);
+                    crate::menu_bar::entry(&label);
                     ui.scroll_menu_button(strip_mnemonic(&label), |ui| {
                         if plugins_menu {
                             // the plugins first, then Plugins Admin and the
@@ -3555,6 +3563,24 @@ impl App {
                 t.to_string()
             }
         };
+        // the panels by keyboard
+        ui.scroll_menu_button(crate::native_lang::ui(crate::panel_keys::TITLE), |ui| {
+            for (id, title) in crate::panel_keys::MENU {
+                if id == 0 {
+                    ui.separator();
+                    continue;
+                }
+                let title = crate::native_lang::ui(title);
+                let mut button = egui::Button::new(check(self.command_checked(id), &title));
+                if let Some(s) = self.shortcut_text(id) {
+                    button = button.shortcut_text(s);
+                }
+                let enabled = crate::panel_keys::enabled(self, id);
+                if ui.add_enabled(enabled, button).clicked() {
+                    *clicked = Some(id);
+                }
+            }
+        });
         let md = crate::markdown::CMD_MARKDOWN_PREVIEW;
         if ui
             .button(check(self.command_checked(md), crate::markdown::TITLE))
@@ -3864,6 +3890,7 @@ impl App {
             id if crate::ink::handles(id) => self.ink.sheet.is_some(),
             #[cfg(not(target_arch = "wasm32"))]
             id if crate::note_audio::handles(id) => crate::note_audio::checked(self, id),
+            id if crate::panel_keys::handles(id) => crate::panel_keys::checked(self, id),
             id if crate::zen::handles(id) => crate::zen::checked(self, id),
             id if crate::minimap::handles(id) => crate::minimap::checked(self, id),
             id if crate::conceal::handles(id) => crate::conceal::checked(self, id),
@@ -4047,6 +4074,12 @@ impl App {
         let peek = crate::switcher::options(self);
         let mut peeked = None;
         let dark = t.is_dark();
+        // whether the keyboard is in this view, and not in a panel
+        let has_keys = !self.panels.dock.focus.any()
+            && self
+                .tabs
+                .get(self.active)
+                .is_none_or(|t| t.split.view == view);
         // tabs beyond the window are not drawn: of a thousand open files a
         // few have their tab on screen (a screen reader reads them all)
         let all = crate::a11y::enabled(ui.ctx());
@@ -4215,7 +4248,15 @@ impl App {
                     } else {
                         Rect::from_min_size(rect.min, vec2(rect.width(), 3.0))
                     };
-                    p.rect_filled(bar_rect, 0.0, Color32::from_rgb(0xFA, 0xAA, 0x3C));
+                    // pale, as Notepad++'s of the other view, while a panel
+                    // or the other view has the keyboard
+                    let orange = crate::panel_keys::ORANGE;
+                    let line = if has_keys {
+                        orange
+                    } else {
+                        fill.lerp_to_gamma(orange, 0.4)
+                    };
+                    p.rect_filled(bar_rect, 0.0, line);
                 }
                 // document state icon (saved, unsaved, read-only, monitored)
                 let icon = crate::window_prefs::tab_icon(
@@ -5046,6 +5087,8 @@ impl App {
         // the Shortcut Mapper, Macro > Playback as in Notepad++).
         crate::menu_bar::take_keys(self, &ctx);
         let menu_keys = crate::menu_bar::has_keys(self);
+        let free = !modal_open && !self.palette.open && !menu_keys;
+        crate::panel_keys::take_keys(self, &ctx, free, &mut commands);
         if !modal_open && !self.palette.open && !menu_keys {
             // the keys given to a command in one place, such as the terminal
             commands.extend(crate::shortcuts::places::frame(self, &ctx));
@@ -5260,6 +5303,7 @@ impl App {
         // where it is dropped
         let theme = self.theme;
         self.panels.dock.frame_end(&ctx, &theme);
+        crate::panel_keys::frame(self, &ctx);
         self.after_frame(&ctx, commands, bar);
         part("plugin panels", || crate::npp::frame_end(self, &ctx));
         // config.xml: Preferences and View toggles that changed
@@ -6302,7 +6346,7 @@ pub fn consume_shortcut(i: &mut egui::InputState, s: &KeyboardShortcut) -> bool 
 
 /// The same, only with just the shortcut's modifiers: Ctrl+Shift+T is the
 /// shell's when Ctrl+T is the shortcut. What it would type goes too.
-fn consume_exactly(i: &mut egui::InputState, s: &KeyboardShortcut) -> bool {
+pub fn consume_exactly(i: &mut egui::InputState, s: &KeyboardShortcut) -> bool {
     let (m, want) = (i.modifiers, s.modifiers);
     // (on a Mac Control is the shell's)
     let ctrl = crate::shortcuts::mac::held(m, s, true);

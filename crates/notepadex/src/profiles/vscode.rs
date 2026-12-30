@@ -1046,7 +1046,15 @@ const MENU: [(&str, &str); 59] = [
 ];
 
 /// VS Code's commands: NotepadEX's own.
-const OWN: [(&str, i32); 37] = [
+const OWN: [(&str, i32); 39] = [
+    (
+        "workbench.action.focusNextPart",
+        crate::panel_keys::CMD_NEXT,
+    ),
+    (
+        "workbench.action.focusPreviousPart",
+        crate::panel_keys::CMD_PREVIOUS,
+    ),
     ("workbench.action.toggleZenMode", crate::zen::CMD_ZEN),
     ("editor.action.deleteLines", crate::keymap::CMD_DELETE_LINE),
     ("expandLineSelection", crate::keymap::CMD_SELECT_LINE),

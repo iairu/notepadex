@@ -1,13 +1,13 @@
 title: Privacy policy
 summary: What NotepadEX and notepadex.com send over the internet, when, and to whom. There is no account, no telemetry and no advertising.
 seotitle: NotepadEX privacy policy
-updated: 2026-12-25
+updated: 2026-12-30
 ---
 <h1 class="title">Privacy policy</h1>
 <p>NotepadEX does not collect data about you. It has no account, no telemetry and no advertising, and the project runs no server that receives your documents. Your files, settings and crash reports stay on your computer unless you use a feature that sends them somewhere.</p>
 
 <h2 class="heading" id="by-itself">What the program does by itself</h2>
-<p><b>It looks for updates.</b> The desktop program asks GitHub for the newest release when it starts and every six hours while it is open, and downloads a newer one (a copy that winget installed only tells you about it). The request says that it comes from the NotepadEX updater. Like every server you connect to, GitHub also sees your IP address. To turn this off, set <b>Preferences &gt; MISC. &gt; Auto-updater</b> to <b>Disable</b>.</p>
+<p><b>It looks for updates.</b> The desktop program asks GitHub for the newest release when it starts and every six hours while it is open, and downloads a newer one (a copy that winget installed only tells you about it). The request says that it comes from the NotepadEX updater. A new release goes to some computers earlier than to others; each computer decides that itself, by a random number that it does not send. Like every server you connect to, GitHub also sees your IP address. To turn this off, set <b>Preferences &gt; MISC. &gt; Auto-updater</b> to <b>Disable</b>.</p>
 
 <h2 class="heading" id="on-request">What it sends when you use a feature</h2>
 <p>These features go online because you start them, set them up or allow them. The service you connect to receives what the feature needs, and its own privacy policy applies.</p>
@@ -23,7 +23,8 @@ updated: 2026-12-25
 <p>Language servers, extensions, plugins and AI agents are programs of other people. Once you install one, it can go online by itself. For example, the JSON language server fetches descriptions of common file formats from schemastore.org. Their own policies apply.</p>
 
 <h2 class="heading" id="crashes">Crash reports</h2>
-<p>When a part of NotepadEX fails or its window hangs, it writes a report to the settings folder on your computer. It is never sent. You can look at it, and attach it to a GitHub issue yourself.</p>
+<p>When a part of NotepadEX fails or its window hangs, it writes a report to the settings folder on your computer. It is never sent by itself. You can look at it, and attach it to a GitHub issue yourself.</p>
+<p>The Crash Reports window also has a button, <b>Count This Crash</b>. Each press sends one line to notepadex.com, which the window shows you before: the version of NotepadEX, the system (such as "windows x86_64") and the function that failed. The website keeps that line and the time it came, at <a href="https://vercel.com/legal/privacy-policy">Vercel</a>, and not your IP address or anything else about you. Unless you press it, nothing is sent.</p>
 
 <h2 class="heading" id="community">When you take part in the project</h2>
 <p>NotepadEX is developed in public on GitHub. You need no account to use the program, but you need one there to report a bug or send a change. <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub's privacy statement</a> applies.</p>

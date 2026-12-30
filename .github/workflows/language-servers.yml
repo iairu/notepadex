@@ -11,7 +11,10 @@ name: Language servers
 # them as the artifact pins.json: put it in crates/nex-lsp, run this workflow
 # again to check the servers, and commit it.
 #
-# The fence around programs (File > Program Access) is checked by ci.yml.
+# The fence around programs (File > Program Access) is checked by ci.yml. With
+# "limits" this workflow checks the servers on Windows inside the one that
+# needs no administrator, and tries some other programs in it. Those that work
+# are in WITHOUT_ACCOUNT of crates/nex-fence/src/lib.rs.
 
 on:
   workflow_dispatch:
@@ -26,6 +29,10 @@ on:
         default: all
       pins:
         description: 'Only look up newer versions (pins.json)'
+        type: boolean
+        default: false
+      limits:
+        description: 'Check with the limits of Windows that need no administrator'
         type: boolean
         default: false
 
@@ -71,10 +78,40 @@ jobs:
           name: pins
           path: crates/nex-lsp/pins.json
 
+  limits:
+    name: Limits without an administrator (${{ matrix.programs[0] }})
+    if: inputs.limits
+    strategy:
+      fail-fast: false
+      matrix:
+        programs:
+          - [shell, git, 'git, changes', git over HTTPS, Python, Git Bash]
+          - [rust-analyzer, 'rust-analyzer, a project', cargo, cargo over HTTPS]
+          - [Pyright, Node.js, npx, TypeScript server]
+          - [Claude Code, Codex]
+          - [Gemini CLI, MCP server]
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # v1
+        with:
+          toolchain: stable
+          components: rust-analyzer
+      - uses: ./.github/actions/cargo-cache
+        with:
+          name: windows-small
+      - name: Try them
+        shell: bash
+        env:
+          PROGRAMS: ${{ toJSON(matrix.programs) }}
+        run: |
+          mapfile -t programs < <(jq -r '.[]' <<< "$PROGRAMS" | tr -d '\r')
+          cargo run --locked -p nex-fence --example check -- token "${programs[@]}"
   # Every download of every system, looked up without fetching it.
   downloads:
     name: Downloads exist
-    if: ${{ inputs.servers == '' && !inputs.pins }}
+    if: ${{ inputs.servers == '' && !inputs.pins && !inputs.limits }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -93,7 +130,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        system: ${{ fromJSON(inputs.systems == 'all' && '["windows","linux","macos"]' || format('["{0}"]', inputs.systems)) }}
+        system: ${{ fromJSON(inputs.limits && '["windows"]' || inputs.systems == 'all' && '["windows","linux","macos"]' || format('["{0}"]', inputs.systems)) }}
         kind: [download, npm, toolchain]
     runs-on: ${{ matrix.system == 'linux' && 'ubuntu-latest' || format('{0}-latest', matrix.system) }}
     timeout-minutes: 60
@@ -156,7 +193,7 @@ jobs:
       - name: Check the servers
         run: >
           cargo run --locked -p nex-lsp --example check --
-          --installed-by ${{ matrix.kind }} --report report.md ${{ inputs.servers != '' && '--verbose' || '' }} $SERVERS
+          --installed-by ${{ matrix.kind }} --report report.md ${{ inputs.limits && '--limits' || '' }} ${{ inputs.servers != '' && '--verbose' || '' }} $SERVERS
       - name: Report
         if: always()
         run: cat report.md >> "$GITHUB_STEP_SUMMARY"
@@ -165,7 +202,7 @@ jobs:
   # say. One job each, so that one that no longer builds stays alone.
   by-hand:
     name: By hand, ${{ matrix.server }}
-    if: ${{ !inputs.pins && (inputs.systems == 'all' || inputs.systems == 'linux') }}
+    if: ${{ !inputs.pins && !inputs.limits && (inputs.systems == 'all' || inputs.systems == 'linux') }}
     strategy:
       fail-fast: false
       matrix:
