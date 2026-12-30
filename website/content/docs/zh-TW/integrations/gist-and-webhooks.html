@@ -4,26 +4,26 @@ nav: GitHub Gist 與 webhook
 seo: 將程式碼分享為 GitHub Gist 或傳送到 Slack
 description: 從 NotepadEX 將選取範圍或文件分享為 GitHub gist，或發布到 Slack、Discord、Mattermost、Google Chat 或任何 JSON webhook。
 -->
-<p>有兩項整合可以一步把文字從 NotepadEX 送出去：<b>Share as GitHub Gist</b> 和 <b>Send to Chat Webhook</b>，兩者都在 <b>工具 &gt; Integrations</b> 和命令選擇區中。它們會傳送選取範圍，沒有選取任何內容時則傳送整份文件。</p>
-<p>若文字看似含有密碼或金鑰，NotepadEX 會先詢問：<b>Hide and Share</b> 以 <code>********</code> 取代，<b>Share Anyway</b> 照原樣傳送。</p>
+<p>有兩項整合可以一步把文字從 NotepadEX 送出去：<b>以 GitHub Gist 分享</b> 和 <b>傳送到聊天 Webhook</b>，兩者都在 <b>工具 &gt; 整合</b> 和命令選擇區中。它們會傳送選取範圍，沒有選取任何內容時則傳送整份文件。</p>
+<p>若文字看似含有密碼或金鑰，NotepadEX 會先詢問：<b>隱藏後分享</b> 以 <code>********</code> 取代，<b>仍要分享</b> 照原樣傳送。</p>
 <figure><img src="/docs-img/prefs-integrations.webp" alt="偏好設定的 Integrations 頁面，已輸入 GitHub 權杖和 Slack webhook 網址"><figcaption>偏好設定 &gt; Integrations 中的 GitHub Gist 與 Chat Webhook 區段。</figcaption></figure>
 
 <h2 id="gist">分享為 GitHub Gist</h2>
 <ol class="steps" data-howto="從 NotepadEX 將文件分享為 GitHub gist">
-<li>開啟 <b>設定 &gt; 偏好設定 &gt; Integrations</b>。</li>
-<li>在 <b>GitHub Gist</b> 下按一下 <b>Create Token...</b>。GitHub 會在你的瀏覽器中開啟，並帶出一個只能建立 gist 的新權杖。產生權杖並複製它。</li>
+<li>開啟 <b>設定 &gt; 偏好設定 &gt; 整合</b>。</li>
+<li>在 <b>GitHub Gist</b> 下按一下 <b>建立權杖...</b>。GitHub 會在你的瀏覽器中開啟，並帶出一個只能建立 gist 的新權杖。產生權杖並複製它。</li>
 <li>把它貼到 <b>Token:</b> 中。如果你的 gist 應該公開列出，請勾選 <b>Public gists</b>；不勾選時，gist 為秘密狀態（但任何擁有連結的人仍然可以開啟）。</li>
-<li>選取一些文字（或不選取任何內容以使用整份文件），然後選擇 <b>工具 &gt; Integrations &gt; Share as GitHub Gist</b>。</li>
+<li>選取一些文字（或不選取任何內容以使用整份文件），然後選擇 <b>工具 &gt; 整合 &gt; 以 GitHub Gist 分享</b>。</li>
 </ol>
 <p>NotepadEX 會以文件的名稱建立 gist，讓 GitHub 以正確的程式語言進行醒目提示，並把它的網址複製到剪貼簿。完成時 NotepadEX 會通知你，失敗時也會說明原因。</p>
 
 <h2 id="webhooks">傳送到聊天 webhook</h2>
 <ol class="steps" data-howto="從 NotepadEX 將文字傳送到聊天 webhook">
 <li>在你的聊天服務中建立傳入 webhook，並複製其網址。</li>
-<li>在 <b>設定 &gt; 偏好設定 &gt; Integrations</b> 的 <b>Chat Webhook</b> 下，選擇 <b>Service:</b> 並貼上 <b>URL:</b>。</li>
-<li>按一下 <b>Send Test</b> 發布一則測試訊息。</li>
-<li>選取一些文字（或不選取任何內容以使用整份文件），然後選擇 <b>工具 &gt; Integrations &gt; Send to Chat Webhook</b>。</li>
+<li>在 <b>設定 &gt; 偏好設定 &gt; 整合</b> 的 <b>聊天 Webhook</b> 下，選擇 <b>Service:</b> 並貼上 <b>URL:</b>。</li>
+<li>按一下 <b>傳送測試訊息</b> 發布一則測試訊息。</li>
+<li>選取一些文字（或不選取任何內容以使用整份文件），然後選擇 <b>工具 &gt; 整合 &gt; 傳送到聊天 Webhook</b>。</li>
 </ol>
-<p>Slack、Discord、Mattermost 和 Google Chat 會收到放在文件名稱下方的程式碼區塊，長度會截斷到一則訊息所能容納的範圍。<b>Other (JSON)</b> 會把 <code>{"source": "NotepadEX", "name": ..., "text": ...}</code> 發布到任何網址，供你自己的自動化流程使用。</p>
+<p>Slack、Discord、Mattermost 和 Google Chat 會收到放在文件名稱下方的程式碼區塊，長度會截斷到一則訊息所能容納的範圍。<b>其他 (JSON)</b> 會把 <code>{"source": "NotepadEX", "name": ..., "text": ...}</code> 發布到任何網址，供你自己的自動化流程使用。</p>
 <div class="callout warn"><p>權杖和 Webhook 網址以系統認證存放區中的金鑰加密儲存在這台電腦上，設定同步不會傳到你的其他裝置。在沒有認證存放區的系統上，它們存在只有你能讀取的檔案。任何取得它們的人都能以你的名義建立 gist 或發文到你的頻道，請視同密碼。</p></div>
 <div class="callout"><p>這兩項功能都只在桌面程式中提供：瀏覽器不允許網頁發布到 webhook，也無法保存供 API 使用的 GitHub 權杖。</p></div>

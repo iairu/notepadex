@@ -9,8 +9,8 @@ description: Ha dina öppna NotepadEX-dokument i Google Drive eller OneDrive i s
 
 <h2 id="turn-on">Länka Google Drive eller OneDrive</h2>
 <ol class="steps" data-howto="Synkronisera NotepadEX med Google Drive eller OneDrive">
-<li>Välj <b>Inställningar &gt; Cloud Sync...</b>. Om en tjänst är länkad klickar du först på <b>Unlink</b>: tjänsten kan bara bytas när inget är länkat.</li>
-<li>Välj <b>Google Drive</b> eller <b>OneDrive</b> under <b>Service</b>.</li>
+<li>Välj <b>Inställningar &gt; Molnsynkronisering...</b>. Om en tjänst är länkad klickar du först på <b>Ta bort länk</b>: tjänsten kan bara bytas när inget är länkat.</li>
+<li>Välj <b>Google Drive</b> eller <b>OneDrive</b> under <b>Tjänst</b>.</li>
 <li>Säger fönstret att den här versionen inte har någon app för tjänsten registrerar du en egen enligt nedan.</li>
 <li>Klicka på <b>Link Google Drive...</b> eller <b>Link OneDrive...</b> och tillåt NotepadEX på sidan som öppnas i webbläsaren.</li>
 <li>Gör likadant på dina andra enheter, med samma konto och samma app.</li>
@@ -28,7 +28,7 @@ description: Ha dina öppna NotepadEX-dokument i Google Drive eller OneDrive i s
 <li>Skapa ett projekt i <a href="https://console.cloud.google.com/apis/library/drive.googleapis.com" rel="noopener">Google Cloud-konsolen</a> och aktivera <b>Google Drive API</b>.</li>
 <li>Konfigurera det för <b>External</b>-användare i <a href="https://console.cloud.google.com/auth/overview" rel="noopener">Google Auth Platform</a>, lägg till omfattningen <code>.../auth/drive.appdata</code> under <b>Data Access</b> och lägg till ditt Google-konto under <b>Audience &gt; Test users</b>.</li>
 <li>Skapa en klient under <b>Clients</b>. För skrivbordsprogrammet väljer du <b>Desktop app</b>: Google skickar då webbläsaren tillbaka till <code>http://127.0.0.1:48735/</code> utan någon inställning. För webbappen väljer du <b>Web application</b>, med <code>https://www.notepadex.com</code> som auktoriserat JavaScript-ursprung och <code>https://www.notepadex.com/app/</code> som auktoriserad omdirigerings-URI.</li>
-<li>Klistra in <b>client ID</b> och <b>client secret</b> i <b>Your own Google app</b> och klicka på <b>Use this app</b>. (Google ger skrivbordsklienter en ”hemlighet” som det inte behandlar som en; NotepadEX skickar den bara till Google.)</li>
+<li>Klistra in <b>client ID</b> och <b>client secret</b> i <b>Din egen Google-app</b> och klicka på <b>Använd den här appen</b>. (Google ger skrivbordsklienter en ”hemlighet” som det inte behandlar som en; NotepadEX skickar den bara till Google.)</li>
 </ol>
 
 <h2 id="onedrive">Din egen Microsoft-app</h2>
@@ -36,7 +36,7 @@ description: Ha dina öppna NotepadEX-dokument i Google Drive eller OneDrive i s
 <li>Öppna <a href="https://entra.microsoft.com/#view/Microsoft_AAD_RegisteredApps/ApplicationsListBlade" rel="noopener">App registrations</a> i Microsoft Entra och klicka på <b>New registration</b>. Under kontotyper som stöds väljer du <b>Accounts in any organizational directory and personal Microsoft accounts</b>.</li>
 <li>Lägg till en plattform under <b>Authentication</b>: <b>Mobile and desktop applications</b> med omdirigerings-URI:n <code>http://127.0.0.1:48735/</code> för skrivbordsprogrammet och <b>Single-page application</b> med <code>https://www.notepadex.com/app/</code> för webbappen.</li>
 <li>Under <b>API permissions</b> lägger du till Microsoft Graphs delegerade behörigheter <code>Files.ReadWrite.AppFolder</code> och <code>offline_access</code>. Ingen klienthemlighet behövs.</li>
-<li>Klistra in <b>Application (client) ID</b> i <b>Your own Microsoft app</b> och klicka på <b>Use this app</b>.</li>
+<li>Klistra in <b>Program-ID (klient)</b> i <b>Din egen Microsoft-app</b> och klicka på <b>Använd den här appen</b>.</li>
 </ol>
 <p>Microsoft begränsar en länk skapad i webbläsaren till en dag utan användning: om webbappen inte har öppnats på längre tid länkar du OneDrive igen. Skrivbordsprogrammet förblir länkat.</p>
 

@@ -430,7 +430,7 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
                 d.errors[..d.errors.len() - more].join("\n")
             );
             if more > 0 {
-                text.push_str(&format!("\n… and {more} more"));
+                text.push_str(&crate::said!("\n… and {more} more"));
             }
             app.dialogs.message("Compare Folders", text);
         }
@@ -439,7 +439,7 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
 }
 
 fn items(n: usize) -> String {
-    format!("{n} item{}", if n == 1 { "" } else { "s" })
+    crate::said!("{n} item{}", if n == 1 { "" } else { "s" })
 }
 
 /// The Compare Folders window.
@@ -557,7 +557,10 @@ pub fn show(app: &mut App, ui: &mut Ui, index: usize) {
         }
         if let Some(j) = &f.job {
             ui.busy();
-            ui.weak(format!("{} read", j.progress.seen.load(Ordering::Relaxed)));
+            ui.weak(crate::said!(
+                "{} read",
+                j.progress.seen.load(Ordering::Relaxed)
+            ));
             ctx.request_repaint_after(std::time::Duration::from_millis(100));
         } else if f.work.is_some() {
             ui.busy();
@@ -865,7 +868,7 @@ pub fn show(app: &mut App, ui: &mut Ui, index: usize) {
                         entry(
                             ui,
                             true,
-                            &format!("Copy {side} Path"),
+                            &crate::said!("Copy {side} Path"),
                             Act::CopyPath(path.clone()),
                         );
                         entry(
@@ -1211,7 +1214,7 @@ fn question_ui(app: &mut App, ctx: &egui::Context, id: u64) {
                 text.push_str(&format!("\n{}", last_name(p)));
             }
             if paths.len() > 8 {
-                text.push_str(&format!("\n… and {} more", paths.len() - 8));
+                text.push_str(&crate::said!("\n… and {} more", paths.len() - 8));
             }
             let title = if *right {
                 "Delete Right"

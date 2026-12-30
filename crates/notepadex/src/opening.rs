@@ -422,7 +422,7 @@ impl Group {
                 go_back(app, back);
                 if !waited_for {
                     if let (Some(ctx), Some(name)) = (app.opening.ctx.clone(), name) {
-                        app.notify(&ctx, format!("Opened \"{name}\""));
+                        app.notify(&ctx, crate::said!("Opened \"{name}\""));
                     }
                 }
             }
@@ -986,7 +986,7 @@ fn show(app: &mut App, ctx: &egui::Context) {
                             file.job = None;
                         }
                     }
-                    ui.label(format!("and {} more", count - LISTED));
+                    ui.label(crate::said!("and {} more", count - LISTED));
                 });
             }
         });

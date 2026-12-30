@@ -11,14 +11,14 @@ description: Как скачать и установить NotepadEX: устан
 <div data-os="windows">
 <p>Поддерживаются Windows 10 и Windows 11 на x64. Есть две сборки:</p>
 <ul>
-<li><a href="/downloads/latest/windows-msi/"><b>Установщик (.msi)</b></a>: устанавливает в <code>C:\Program Files\NotepadEX</code>, добавляет пункт в меню «Пуск» и пункт <b>Edit with NotepadEX</b> в контекстное меню Проводника.</li>
+<li><a href="/downloads/latest/windows-msi/"><b>Установщик (.msi)</b></a>: устанавливает в <code>C:\Program Files\NotepadEX</code>, добавляет пункт в меню «Пуск» и пункт <b>Править в NotepadEX</b> в контекстное меню Проводника.</li>
 <li><a href="/downloads/latest/windows-zip/"><b>Портативная версия (.zip)</b></a>: распакуйте её куда угодно, например на флешку, и запустите <code>notepadex.exe</code>. В реестр ничего не записывается.</li>
 </ul>
 <ol class="steps" data-howto="Установка NotepadEX в Windows">
 <li>Скачайте <b>NotepadEX-windows-x64.msi</b> со страницы загрузки.</li>
 <li>Запустите его. У установщика пока нет цифровой подписи, поэтому при первом запуске Microsoft Defender SmartScreen может показать предупреждение: нажмите <b>Подробнее</b>, затем <b>Выполнить в любом случае</b>.</li>
 <li>Пройдите шаги мастера: приветствие, лицензия, папка установки, готовность к установке.</li>
-<li>На последней странице отметьте нужное: <b>Launch NotepadEX</b>, <a href="/docs/getting-started/updating/"><b>Update NotepadEX automatically</b></a>, открывать файлы <b>.md</b> в NotepadEX и файлы <b>.txt</b> в NotepadEX. Нажмите <b>Finish</b>. Команды <code>notepadex</code> и <code>nex</code> необязательны: отметьте <b>Install the notepadex and nex commands</b> на последней странице установщика или включайте и выключайте их позже в настройках на странице <b>Разное</b>.</li>
+<li>На последней странице отметьте нужное: <b>Launch NotepadEX</b>, <a href="/docs/getting-started/updating/"><b>Update NotepadEX automatically</b></a>, открывать файлы <b>.md</b> в NotepadEX и файлы <b>.txt</b> в NotepadEX. Нажмите <b>Готово</b>. Команды <code>notepadex</code> и <code>nex</code> необязательны: отметьте <b>Установить команды notepadex и nex</b> на последней странице установщика или включайте и выключайте их позже в настройках на странице <b>Разное</b>.</li>
 </ol>
 <figure><img src="/docs-img/installer-wizard.webp" alt="Шесть страниц установщика NotepadEX для Windows: приветствие, лицензия, папка установки, готовность к установке, сообщение об обновлении и финальная страница с флажками"><figcaption>Страницы установщика. Установленная версия заменяется на том же шаге, а ваши настройки сохраняются.</figcaption></figure>
 <p>Windows защищает приложение по умолчанию, которое вы уже выбрали. Если файлы .txt или .md уже открываются в другой программе, установщик откроет <b>Параметры &gt; Приложения по умолчанию</b> на странице NotepadEX, где изменение подтверждается одним щелчком.</p>
@@ -46,7 +46,7 @@ description: Как скачать и установить NotepadEX: устан
 <li>Для .deb выполните <code>sudo apt install ./notepadex_*_amd64.deb</code> в папке, куда вы его скачали.</li>
 <li>Для .tar.gz распакуйте его и запустите <code>./notepadex</code>.</li>
 <li>Для AppImage выполните <code>chmod +x NotepadEX-*.AppImage</code> (или разрешите выполнение в свойствах файла) и откройте его. Если он пишет, что нет FUSE, установите пакет <code>fuse3</code> вашего дистрибутива или запустите с <code>--appimage-extract-and-run</code>.</li>
-<li>Чтобы AppImage или распакованная программа были в меню приложений со значком, переместите файл туда, где он останется, запустите и выберите <b>Опции &gt; Add to Applications Menu...</b>. <b>For all users</b> записывает <code>/usr/share/applications/notepadex.desktop</code> и спрашивает пароль администратора; <b>Only for me</b> пишет в <code>~/.local/share/applications</code> и ничего не спрашивает. То же окно удаляет этот пункт.</li>
+<li>Чтобы AppImage или распакованная программа были в меню приложений со значком, переместите файл туда, где он останется, запустите и выберите <b>Опции &gt; Добавить в меню приложений...</b>. <b>Для всех пользователей</b> записывает <code>/usr/share/applications/notepadex.desktop</code> и спрашивает пароль администратора; <b>Только для меня</b> пишет в <code>~/.local/share/applications</code> и ничего не спрашивает. То же окно удаляет этот пункт.</li>
 </ol>
 <p>Ваши настройки хранятся в <code>~/.config/notepadex</code> (или в <code>$XDG_CONFIG_HOME/notepadex</code>).</p>
 </div><!-- /panel -->

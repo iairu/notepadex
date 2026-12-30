@@ -3,7 +3,7 @@ title: Terminal
 seo: Wbudowany terminal w NotepadEX
 description: Prawdziwy terminal pod edytorem w NotepadEX: PowerShell, bash, zsh lub WSL, podzielone panele, wyszukiwanie, klikalne ścieżki i wynik poleceń.
 -->
-<p><b>Widok &gt; Terminal &gt; Show Terminal</b> otwiera Twoją powłokę w panelu pod edytorem, tak jak w Zed i VS Code. To prawdziwy terminal (ConPTY w Windows, pseudoterminal w macOS i Linuksie), więc kolory, znaki zachęty, <code>vim</code>, <code>htop</code> i inne programy pełnoekranowe działają, a historia przewijania jest dostępna.</p>
+<p><b>Widok &gt; Terminal &gt; Pokaż terminal</b> otwiera Twoją powłokę w panelu pod edytorem, tak jak w Zed i VS Code. To prawdziwy terminal (ConPTY w Windows, pseudoterminal w macOS i Linuksie), więc kolory, znaki zachęty, <code>vim</code>, <code>htop</code> i inne programy pełnoekranowe działają, a historia przewijania jest dostępna.</p>
 <figure><img src="/docs-img/terminal.webp" alt="Panel terminala pod edytorem z poleceniem ls i kolorowym wynikiem w folderze projektu oraz panelem Git i podglądem Markdown obok edytora"><figcaption>Panel terminala zadokowany na dole.</figcaption></figure>
 
 <h2>Otwieranie terminala</h2>
@@ -40,20 +40,20 @@ description: Prawdziwy terminal pod edytorem w NotepadEX: PowerShell, bash, zsh 
 </div><!-- /os -->
 
 <h2>Twoja domyślna powłoka</h2>
-<p>Gdy otwierasz pierwszy terminal, a powłok jest kilka, NotepadEX pyta, którą mają uruchamiać nowe terminale. Wybierz jedną albo <b>Always ask me</b>, aby wybierać za każdym razem.</p>
-<p>Aby to później zmienić, użyj <b>Widok &gt; Terminal &gt; Choose Default Shell...</b> lub <b>Ustawienia &gt; Ustawienia &gt; Inne &gt; Terminal</b>. Dla jednego terminala z inną powłoką kliknij ▾ obok <b>Nowy</b>. Foldery w WSL i na serwerach otwierają powłokę tamtego miejsca.</p>
+<p>Gdy otwierasz pierwszy terminal, a powłok jest kilka, NotepadEX pyta, którą mają uruchamiać nowe terminale. Wybierz jedną albo <b>Zawsze mnie pytaj</b>, aby wybierać za każdym razem.</p>
+<p>Aby to później zmienić, użyj <b>Widok &gt; Terminal &gt; Wybierz domyślną powłokę...</b> lub <b>Ustawienia &gt; Ustawienia &gt; Inne &gt; Terminal</b>. Dla jednego terminala z inną powłoką kliknij ▾ obok <b>Nowy</b>. Foldery w WSL i na serwerach otwierają powłokę tamtego miejsca.</p>
 
 <h2>Gdy powłoka się kończy</h2>
 <p>Wpisz <code>exit</code>, a terminal zamknie się razem z powłoką. Panel zamyka się z ostatnim terminalem. Powłoka, która nie zdoła się uruchomić, pozostaje otwarta, aby można było przeczytać powód, podobnie jak zakończone <a href="/docs/code/tasks/">zadanie</a>.</p>
 
 <h2>Korzystanie z terminala</h2>
 <ul>
-<li>Nagłówek panelu ma <b>Nowy</b>, <b>Split</b>, <b>Szukaj</b> i <b>Kopiuj</b> oraz przycisk dla każdej karty, gdy jest ich kilka. Resztę znajdziesz pod prawym przyciskiem w terminalu.</li>
+<li>Nagłówek panelu ma <b>Nowy</b>, <b>Podziel</b>, <b>Szukaj</b> i <b>Kopiuj</b> oraz przycisk dla każdej karty, gdy jest ich kilka. Resztę znajdziesz pod prawym przyciskiem w terminalu.</li>
 <li>Zaznaczaj tekst myszą (podwójne kliknięcie dla słowa lub ścieżki, potrójne dla linii) i kopiuj go przez <kbd>Ctrl+C</kbd> lub <kbd>Ctrl+Shift+C</kbd>.</li>
 <li>Gdy terminal ma fokus, klawisze trafiają do powłoki, więc <kbd data-fixed="">Ctrl+C</kbd> zatrzymuje tam program, gdy nie zaznaczono tekstu (na Macu zawsze: kopiuje <kbd>Cmd+C</kbd>). Kliknij edytor, aby znów pisać w dokumencie.</li>
 <li>Panel można zadokować z dowolnej strony lub zostawić jako pływający, jak inne panele: przeciągnij jego nagłówek lub użyj jego menu ▾.</li>
 <li><a href="/docs/code/tasks/">Zadania</a> działają we własnych terminalach, obok Twoich powłok.</li>
-<li><b>Restricted</b> nad terminalem oznacza, że działa w <a href="/docs/files/workspace-and-projects/#restricted-mode">trybie ograniczonym</a>, ponieważ nie ufasz folderowi lub włączyłeś ten tryb. Otwiera projekt, a nie twoje pozostałe pliki, i nie łączy się z żadną witryną, dopóki na to nie zezwolisz. Kliknij, aby to zmienić.</li>
+<li><b>Z ograniczeniami</b> nad terminalem oznacza, że działa w <a href="/docs/files/workspace-and-projects/#restricted-mode">trybie ograniczonym</a>, ponieważ nie ufasz folderowi lub włączyłeś ten tryb. Otwiera projekt, a nie twoje pozostałe pliki, i nie łączy się z żadną witryną, dopóki na to nie zezwolisz. Kliknij, aby to zmienić.</li>
 </ul>
 
 <h2>Klawisze w terminalu</h2>
@@ -73,7 +73,7 @@ description: Prawdziwy terminal pod edytorem w NotepadEX: PowerShell, bash, zsh 
 <h2 id="paste">Bezpieczne wklejanie</h2>
 <p>NotepadEX pokazuje tekst i pyta przed wklejeniem w dwóch przypadkach:</p>
 <ul>
-<li><b>Polecenia uruchomiłyby się od razu.</b> Niektóre programy, takie jak PowerShell i Wiersz polecenia, nie odróżniają tekstu wklejonego od wpisanego, więc każdy koniec linii działa jak <kbd>Enter</kbd>. Jeśli koniec linii jest tylko na końcu, <b>Paste Without Running</b> pozostawia polecenie w wierszu do sprawdzenia.</li>
+<li><b>Polecenia uruchomiłyby się od razu.</b> Niektóre programy, takie jak PowerShell i Wiersz polecenia, nie odróżniają tekstu wklejonego od wpisanego, więc każdy koniec linii działa jak <kbd>Enter</kbd>. Jeśli koniec linii jest tylko na końcu, <b>Wklej bez uruchamiania</b> pozostawia polecenie w wierszu do sprawdzenia.</li>
 <li><b>Tekst zawiera ukryte znaki</b>, których strony internetowe mogą używać do maskowania polecenia. Są oznaczone w tekście i pomijane przy wklejaniu.</li>
 </ul>
 <p>bash, zsh i fish zwykle czekają po wklejeniu na <kbd>Enter</kbd>, więc kilka linii wkleja się tam bez pytania. Aby nigdy nie pytać, ustaw <code>"terminal": { "warn_before_paste": false }</code> w <code>settings.json</code>.</p>

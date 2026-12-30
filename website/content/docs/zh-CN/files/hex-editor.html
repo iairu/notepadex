@@ -3,7 +3,7 @@ title: 十六进制编辑器
 seo: 以十六进制字节编辑文件
 description: 在 NotepadEX 中以十六进制或二进制查看和修改文件字节、查找字节、逐字节比较两个文件并填充模式。内置 Notepad++ 的 HEX-Editor 插件。
 -->
-<p>NotepadEX 内置了 Notepad++ 的 HEX-Editor 插件。<b>插件 &gt; HEX-Editor &gt; View in HEX</b>（<kbd>Ctrl+Alt+Shift+H</kbd>）以字节代替文本显示文档，再次执行同一命令返回。</p>
+<p>NotepadEX 内置了 Notepad++ 的 HEX-Editor 插件。<b>插件 &gt; HEX-Editor &gt; 以十六进制查看</b>（<kbd>Ctrl+Alt+Shift+H</kbd>）以字节代替文本显示文档，再次执行同一命令返回。</p>
 <figure><img src="/docs-img/hex-editor.webp" alt="十六进制编辑器中的 PNG 文件：左侧为偏移量，中间为字节，右侧为字符"><figcaption>一个 PNG 文件的字节。</figcaption></figure>
 <p>每行包含地址、十六进制字节和对应字符。</p>
 
@@ -16,15 +16,15 @@ description: 在 NotepadEX 中以十六进制或二进制查看和修改文件�
 <p>字节即文档按其编码保存时的字节。如果某次更改留下该编码无法容纳的字节，文档会变为可容纳任意字节的 ANSI。</p>
 
 <h2>查找和跳转</h2>
-<p><kbd>Ctrl+F</kbd> 查找字节（例如 <code>4D 5A</code>）或文本。<kbd>F3</kbd> 和 <kbd>Shift+F3</kbd> 继续查找。<b>Go to Offset...</b> 接受 <code>26</code>、<code>0x1A</code> 或 <code>1Ah</code> 之类的数字。</p>
+<p><kbd>Ctrl+F</kbd> 查找字节（例如 <code>4D 5A</code>）或文本。<kbd>F3</kbd> 和 <kbd>Shift+F3</kbd> 继续查找。<b>转到偏移量...</b> 接受 <code>26</code>、<code>0x1A</code> 或 <code>1Ah</code> 之类的数字。</p>
 
 <h2>更多命令</h2>
 <table>
 <thead><tr><th>命令</th><th>作用</th></tr></thead>
 <tbody>
-<tr><td><b>Compare HEX</b></td><td>标记与另一视图中文件不同的字节</td></tr>
-<tr><td><b>Insert Columns...</b></td><td>在光标处插入重复的字节模式</td></tr>
-<tr><td><b>Pattern Replace</b></td><td>用重复模式填充选中的字节</td></tr>
-<tr><td><b>Options</b></td><td>列数、8 到 64 位的分组、二进制、小端或大端、大写字母，以及以十六进制打开的文件类型</td></tr>
+<tr><td><b>比较十六进制</b></td><td>标记与另一视图中文件不同的字节</td></tr>
+<tr><td><b>插入列...</b></td><td>在光标处插入重复的字节模式</td></tr>
+<tr><td><b>模式替换</b></td><td>用重复模式填充选中的字节</td></tr>
+<tr><td><b>选项</b></td><td>列数、8 到 64 位的分组、二进制、小端或大端、大写字母，以及以十六进制打开的文件类型</td></tr>
 </tbody>
 </table>

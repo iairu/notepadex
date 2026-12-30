@@ -84,12 +84,22 @@ pub struct Config {
     pending_since: Option<f64>,
     /// When the settings were looked at last.
     looked: Option<f64>,
+    /// What another thread writes now.
+    writing: Option<Writing>,
     /// `settings.json` as it was last taken over, and what it sets of these
     /// values. They are not `config.xml`'s: a change of one goes there.
     json: Rc<serde_json::Value>,
     over: Values,
     /// `over` is to be made again.
     look_again: bool,
+}
+
+/// Changed values on their way into the file.
+struct Writing {
+    done: std::sync::mpsc::Receiver<std::io::Result<()>>,
+    /// Those values as they were before: they are still to be written when
+    /// this fails.
+    before: Vec<(String, Option<String>)>,
 }
 
 fn yes_no(v: bool) -> &'static str {
@@ -793,6 +803,7 @@ pub fn read_for(profile: &crate::profiles::Profile) -> Values {
 /// One `config.xml`, by its name relative to the settings folder; its newest
 /// good copy while it cannot be read ([`crate::good_copies`]).
 pub fn read_file(name: &str) -> Values {
+    crate::later::finish(crate::later::COMMAND);
     crate::good_copies::read(name)
         .map(|t| from_xml(&t))
         .unwrap_or_default()
@@ -804,6 +815,8 @@ pub fn write_changes(
     profile: &crate::profiles::Profile,
     changes: Vec<(String, Option<String>)>,
 ) -> std::io::Result<()> {
+    // (in the order in which they were made)
+    crate::later::finish(crate::later::COMMAND);
     let (own, shared): (Vec<_>, Vec<_>) =
         changes.into_iter().partition(|(k, _)| profile.owns_key(k));
     for (name, changes) in [(FILE.to_string(), shared), (profile.file(FILE), own)] {
@@ -1239,6 +1252,7 @@ impl Config {
     /// Call it once a frame; `closing` writes at once.
     pub fn autosave(app: &mut App, ctx: &egui::Context, closing: bool) {
         let now = ctx.input(|i| i.time);
+        Config::written(app, now, closing);
         crate::integrations::store_passwords(app, ctx, closing);
         if let Some(left) = app.config.looked.map(|at| at + LOOK - now) {
             if !closing && left > 0.0 {
@@ -1252,26 +1266,67 @@ impl Config {
             app.config.pending_since = None;
             return;
         }
+        if app.config.writing.is_some() {
+            // (the window is drawn again when that is done)
+            return;
+        }
         let since = *app.config.pending_since.get_or_insert(now);
         if !closing && now - since < SAVE_DELAY {
             let left = since + SAVE_DELAY - now;
             ctx.request_repaint_after(std::time::Duration::from_secs_f64(left));
             return;
         }
-        Config::write(app, current, now);
+        Config::write(app, ctx, current, now);
+        if closing {
+            Config::written(app, now, true);
+        }
     }
 
     /// Writes what changed and was not written yet, before the window takes
     /// another profile.
-    pub fn flush(app: &mut App, now: f64) {
+    pub fn flush(app: &mut App, ctx: &egui::Context) {
+        let now = ctx.input(|i| i.time);
+        Config::written(app, now, true);
         let current = without_defaults(snapshot(app), &app.config.defaults);
         if current != app.config.saved {
-            Config::write(app, current, now);
+            Config::write(app, ctx, current, now);
+            Config::written(app, now, true);
         }
     }
 
-    /// Only what this window changed, over what is on disk now.
-    fn write(app: &mut App, current: Values, now: f64) {
+    /// Takes in how writing went, once that is known. `wait`: now.
+    fn written(app: &mut App, now: f64, wait: bool) {
+        use std::sync::mpsc::TryRecvError;
+        let Some(writing) = &app.config.writing else {
+            return;
+        };
+        if wait {
+            crate::later::finish(crate::later::COMMAND);
+        }
+        let done = match writing.done.try_recv() {
+            Err(TryRecvError::Empty) => return,
+            Err(TryRecvError::Disconnected) => Err(std::io::Error::other("it was not written")),
+            Ok(done) => done,
+        };
+        let Some(writing) = app.config.writing.take() else {
+            return;
+        };
+        if let Err(e) = done {
+            // they are still to be written
+            for (key, value) in writing.before {
+                match value {
+                    Some(v) => app.config.saved.insert(key, v),
+                    None => app.config.saved.remove(&key),
+                };
+            }
+            app.config.pending_since = Some(now + RETRY);
+            app.status_message = Some((format!("{FILE}: {e}"), now + 5.0));
+        }
+    }
+
+    /// Only what this window changed, over what is on disk now. Another
+    /// thread does it: the disk may take its time.
+    fn write(app: &mut App, ctx: &egui::Context, current: Values, now: f64) {
         let saved = &app.config.saved;
         let keys: BTreeSet<&String> = saved.keys().chain(current.keys()).collect();
         let changes = keys
@@ -1285,18 +1340,16 @@ impl Config {
         if changes.is_empty() {
             return;
         }
-        let keys: Vec<String> = changes.iter().map(|(k, _)| k.clone()).collect();
-        if let Err(e) = write_changes(&crate::profiles::active(), changes) {
-            // they are still to be written
-            for key in keys {
-                match before.get(&key) {
-                    Some(v) => app.config.saved.insert(key, v.clone()),
-                    None => app.config.saved.remove(&key),
-                };
-            }
-            app.config.pending_since = Some(now + RETRY);
-            app.status_message = Some((format!("{FILE}: {e}"), now + 5.0));
-        }
+        let before = (changes.iter())
+            .map(|(k, _)| (k.clone(), before.get(k).cloned()))
+            .collect();
+        let (send, done) = std::sync::mpsc::channel();
+        app.config.writing = Some(Writing { done, before });
+        let (profile, ctx) = (crate::profiles::active(), ctx.clone());
+        crate::later::run(move || {
+            let _ = send.send(write_changes(&profile, changes));
+            ctx.request_repaint();
+        });
     }
 }
 

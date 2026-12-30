@@ -32,12 +32,12 @@ description: Wie NotepadEX Dateien und ungespeicherte Änderungen zwischen Start
 <p>Schalten Sie den Snapshot ab, verhält sich NotepadEX wieder wie ein klassischer Editor: Es fragt beim Schließen nach jedem ungespeicherten Dokument.</p>
 
 <h2 id="automatic-saving">Automatisches Speichern</h2>
-<p>Der Snapshot behält Ihre Änderungen, aber Ihre Dateien bleiben unverändert, bis Sie sie speichern. Soll NotepadEX die Dateien auch speichern, öffnen Sie auf dem Desktop <b>Datei &gt; Automatic Saving...</b>. Es ist aus, bis Sie es dort einschalten.</p>
+<p>Der Snapshot behält Ihre Änderungen, aber Ihre Dateien bleiben unverändert, bis Sie sie speichern. Soll NotepadEX die Dateien auch speichern, öffnen Sie auf dem Desktop <b>Datei &gt; Automatisches Speichern...</b>. Es ist aus, bis Sie es dort einschalten.</p>
 <ul>
-<li><b>Save files automatically in all folders</b> schaltet es für jede Datei ein, außer in Ordnern mit eigener Einstellung.</li>
-<li><b>After a pause of</b> speichert, sobald Sie so lange nicht getippt haben (standardmäßig 1 Sekunde).</li>
-<li><b>When I switch to another tab or program</b> speichert das verlassene Dokument oder alle, wenn Sie zu einem anderen Programm wechseln. Bei beiden Optionen speichert das Schließen eines Tabs ohne Nachfrage.</li>
-<li><b>Folders</b> können eine eigene Einstellung haben: <b>Saves itself</b> oder <b>Saved by hand</b>. Sie gilt für alles im Ordner, und der nächstgelegene Ordner gewinnt.</li>
+<li><b>Dateien in allen Ordnern automatisch speichern</b> schaltet es für jede Datei ein, außer in Ordnern mit eigener Einstellung.</li>
+<li><b>Nach einer Pause von</b> speichert, sobald Sie so lange nicht getippt haben (standardmäßig 1 Sekunde).</li>
+<li><b>Wenn ich zu einem anderen Tab oder Programm wechsle</b> speichert das verlassene Dokument oder alle, wenn Sie zu einem anderen Programm wechseln. Bei beiden Optionen speichert das Schließen eines Tabs ohne Nachfrage.</li>
+<li><b>Ordner</b> können eine eigene Einstellung haben: <b>Automatisch gespeichert</b> oder <b>Von Hand gespeichert</b>. Sie gilt für alles im Ordner, und der nächstgelegene Ordner gewinnt.</li>
 </ul>
 <p>Was Sie darüber wissen sollten:</p>
 <ul>
@@ -58,16 +58,16 @@ description: Wie NotepadEX Dateien und ungespeicherte Änderungen zwischen Start
 <li>Dokumente, die andere mit Ihnen bearbeitet haben, beginnen ohne Rückgängig-Schritte.</li>
 <li>Das Schließen eines Tabs vergisst seine Rückgängig-Schritte.</li>
 </ul>
-<p>Zum Abschalten entfernen Sie den Haken bei <b>Optionen &gt; Sicherheitskopien &gt; Keep the undo history of open documents after a restart, encrypted</b>. Das Behaltene wird gelöscht.</p>
+<p>Zum Abschalten entfernen Sie den Haken bei <b>Optionen &gt; Sicherheitskopien &gt; Rückgängig-Verlauf offener Dokumente nach einem Neustart behalten, verschlüsselt</b>. Das Behaltene wird gelöscht.</p>
 
 <h2 id="closed-without-saving">Ohne Speichern geschlossene Dokumente</h2>
 <p>Schließen Sie ein Dokument und antworten auf die Speicherfrage mit <b>Nein</b>, können Sie den Text noch 7 Tage lang zurückholen:</p>
 <ul>
 <li><b>Datei &gt; Zuletzt geschlossene Datei wieder öffnen</b> (<kbd>Ctrl+Shift+T</kbd>) holt zurück, was Sie zuletzt geschlossen haben, mit den nicht gespeicherten Änderungen.</li>
-<li><b>Datei &gt; Closed Without Saving</b> listet all diese Dokumente mit dem Zeitpunkt des Schließens auf. <b>Delete All</b> am Ende löscht sie endgültig.</li>
+<li><b>Datei &gt; Ohne Speichern geschlossen</b> listet all diese Dokumente mit dem Zeitpunkt des Schließens auf. <b>Alle löschen</b> am Ende löscht sie endgültig.</li>
 </ul>
 <p>Text und Namen werden verschlüsselt auf diesem Computer behalten. Wo NotepadEX sie nicht verschlüsseln kann, etwa ohne Schlüsselbund unter Linux und ohne <a href="#master-password">Master-Passwort</a>, wird nichts auf die Festplatte geschrieben, und die Dokumente können nur zurückkommen, bis Sie das Fenster schließen. In der Web-App können sie zurückkommen, bis Sie die Seite verlassen. <a href="/docs/files/password-protected-files/">Passwortgeschützte Dokumente</a> und zu große Dateien werden nicht behalten.</p>
-<p>Zum Abschalten entfernen Sie den Haken bei <b>Optionen &gt; Sicherheitskopien &gt; Keep documents closed without saving for 7 days, encrypted</b>. Vorher behaltene Dokumente bleiben, bis ihre Zeit um ist oder Sie sie löschen.</p>
+<p>Zum Abschalten entfernen Sie den Haken bei <b>Optionen &gt; Sicherheitskopien &gt; Ohne Speichern geschlossene Dokumente 7 Tage verschlüsselt aufbewahren</b>. Vorher behaltene Dokumente bleiben, bis ihre Zeit um ist oder Sie sie löschen.</p>
 
 <h2 id="encryption">Ungespeicherter Text wird verschlüsselt</h2>
 <p>Auf dem Desktop wird der Text im Snapshot verschlüsselt. Der Schlüssel liegt in der Windows-Anmeldeinformationsverwaltung, im macOS-Schlüsselbund oder im Linux-Schlüsselbund. Andere Benutzer des Computers, Sicherungen und Programme, die Ihre Dateien durchsuchen, sehen nichts Lesbares. Ein Programm unter Ihrem eigenen Konto kann den Schlüssel trotzdem abfragen, wie NotepadEX.</p>
@@ -81,14 +81,14 @@ description: Wie NotepadEX Dateien und ungespeicherte Änderungen zwischen Start
 <p>Der verschlüsselte Text öffnet sich nur auf dem Computer, der ihn gespeichert hat. Um ihn auf einen neuen Computer mitzunehmen oder bei einer Neuinstallation des Systems zu behalten, <a href="#move">machen Sie eine Sicherung</a>.</p>
 
 <h2 id="move">Auf einen neuen Computer umziehen</h2>
-<p><b>Einstellungen &gt; Back Up NotepadEX...</b> schreibt alles, was NotepadEX für Sie behält, in eine Datei, verschlüsselt mit einem Passwort Ihrer Wahl. Sie wählen, was hineinkommt:</p>
+<p><b>Einstellungen &gt; NotepadEX sichern...</b> schreibt alles, was NotepadEX für Sie behält, in eine Datei, verschlüsselt mit einem Passwort Ihrer Wahl. Sie wählen, was hineinkommt:</p>
 <ul>
 <li><b>Einstellungen:</b> Optionen, Kürzel, Makros, Designs, Sprachen, Profile, Skripte, Agenten-Chats und Kanäle.</li>
 <li><b>Sitzungen, nicht gespeicherter Text und Notizen:</b> Ihre Fenster und Tabs, nie gespeicherter Text und die Notizen im Einstellungsordner.</li>
-<li><b>Plugins and extensions</b>, mit ihren Einstellungen.</li>
-<li><b>Passwords and API keys</b> von KI-Modellen, Datenbanken, GitHub, GitLab, Jupyter und MCP-Servern.</li>
+<li><b>Plugins und Erweiterungen</b>, mit ihren Einstellungen.</li>
+<li><b>Kennwörter und API-Schlüssel</b> von KI-Modellen, Datenbanken, GitHub, GitLab, Jupyter und MCP-Servern.</li>
 </ul>
-<p>Installieren Sie auf dem neuen Computer NotepadEX, wählen Sie <b>Einstellungen &gt; Restore a Backup...</b> und starten Sie neu. Sitzungen werden zu den vorhandenen hinzugefügt. Einstellungen werden ersetzt, die alten bleiben in <code>before-restore</code> im Einstellungsordner.</p>
+<p>Installieren Sie auf dem neuen Computer NotepadEX, wählen Sie <b>Einstellungen &gt; Sicherung wiederherstellen...</b> und starten Sie neu. Sitzungen werden zu den vorhandenen hinzugefügt. Einstellungen werden ersetzt, die alten bleiben in <code>before-restore</code> im Einstellungsordner.</p>
 <ul>
 <li>Ihre eigenen Dateien sind nicht in der Sicherung, nur welche geöffnet sind. Kopieren Sie sie vor dem Neustart selbst an dieselbe Stelle in Ihrem persönlichen Ordner.</li>
 <li>Ohne Passwort kann niemand die Sicherung öffnen.</li>
@@ -98,9 +98,9 @@ description: Wie NotepadEX Dateien und ungespeicherte Änderungen zwischen Start
 <p>Die Web-App hat keine Sicherung.</p>
 
 <h2 id="automatic-backups">Automatisch sichern</h2>
-<p><b>Einstellungen &gt; Automatic Backups...</b> erstellt täglich oder wöchentlich im Hintergrund eine solche Sicherung:</p>
+<p><b>Einstellungen &gt; Automatische Sicherungen...</b> erstellt täglich oder wöchentlich im Hintergrund eine solche Sicherung:</p>
 <ol>
-<li>Wählen Sie <b>Every day</b> oder <b>Every week</b> und einen Ordner. Am besten einen auf einem anderen Laufwerk oder einen, der mit der Cloud synchronisiert wird.</li>
+<li>Wählen Sie <b>Täglich</b> oder <b>Wöchentlich</b> und einen Ordner. Am besten einen auf einem anderen Laufwerk oder einen, der mit der Cloud synchronisiert wird.</li>
 <li>Wählen Sie, wie viele Sicherungen behalten werden. Ältere werden gelöscht, aber nur die auf diese Weise erstellten.</li>
 <li>Tippen Sie zweimal ein Passwort und klicken Sie auf <b>Speichern</b>. Die erste Sicherung wird sofort erstellt.</li>
 </ol>
@@ -109,16 +109,16 @@ description: Wie NotepadEX Dateien und ungespeicherte Änderungen zwischen Start
 <h2 id="master-password">Master-Passwort</h2>
 <p>Mit einem Master-Passwort verschlüsselt NotepadEX auf jedem Computer, was es für Sie behält, auch unter Linux ohne Schlüsselbund und in einem portablen Einstellungsordner (<code>-settingsDir</code>), den Sie auf einem USB-Stick mitnehmen. Es erfasst ungespeicherten Text, ohne Speichern geschlossene Dokumente, API-Schlüssel und die anderen in den Einstellungen gespeicherten Passwörter.</p>
 <ol>
-<li>Öffnen Sie <b>Optionen &gt; Sicherheitskopien</b> und klicken Sie auf <b>Master Password...</b></li>
-<li>Tippen Sie zweimal ein Passwort und klicken Sie auf <b>Set Password</b>. Unverschlüsselt Gespeichertes wird jetzt verschlüsselt.</li>
+<li>Öffnen Sie <b>Optionen &gt; Sicherheitskopien</b> und klicken Sie auf <b>Master-Kennwort...</b></li>
+<li>Tippen Sie zweimal ein Passwort und klicken Sie auf <b>Kennwort festlegen</b>. Unverschlüsselt Gespeichertes wird jetzt verschlüsselt.</li>
 </ol>
-<p>Von da an fragt NotepadEX beim Start nach dem Passwort. <b>Continue Without It</b> öffnet NotepadEX ohne Ihre letzte Sitzung, und ungespeicherter Text wird erst gespeichert, wenn Sie das Passwort bei einem späteren Start eingeben. Dieselbe Schaltfläche in den Optionen ändert oder entfernt das Passwort.</p>
+<p>Von da an fragt NotepadEX beim Start nach dem Passwort. <b>Ohne es fortfahren</b> öffnet NotepadEX ohne Ihre letzte Sitzung, und ungespeicherter Text wird erst gespeichert, wenn Sie das Passwort bei einem späteren Start eingeben. Dieselbe Schaltfläche in den Optionen ändert oder entfernt das Passwort.</p>
 <p><b>Ein vergessenes Passwort kann niemand wiederherstellen.</b> <b>Forgot the password?</b> lässt Sie neu beginnen: Ihre Dateien sind nicht betroffen, aber damit verschlüsselter ungespeicherter Text und Passwörter lassen sich nicht mehr öffnen.</p>
 <p>Die Web-App hat kein Master-Passwort.</p>
 
 <h2 id="lock">NotepadEX sperren, wenn Sie weg sind</h2>
-<p>Mit einem Master-Passwort sperrt sich NotepadEX nach 10 Minuten ohne Tastendruck oder Maus, oder sofort mit <b>Datei &gt; Lock NotepadEX</b> (<kbd>Ctrl+Shift+F12</kbd>). Es verbirgt Ihre Dateien, ihre Namen und alle Fenster, bis Sie das Passwort eingeben. Alle NotepadEX-Fenster werden gemeinsam gesperrt und entsperrt.</p>
-<p>Um die Zeit zu ändern oder abzuschalten, öffnen Sie <b>Optionen &gt; Sicherheitskopien &gt; Master Password...</b>. Haben Sie noch kein Master-Passwort, bittet Sie <b>Lock NotepadEX</b>, eines festzulegen.</p>
+<p>Mit einem Master-Passwort sperrt sich NotepadEX nach 10 Minuten ohne Tastendruck oder Maus, oder sofort mit <b>Datei &gt; NotepadEX sperren</b> (<kbd>Ctrl+Shift+F12</kbd>). Es verbirgt Ihre Dateien, ihre Namen und alle Fenster, bis Sie das Passwort eingeben. Alle NotepadEX-Fenster werden gemeinsam gesperrt und entsperrt.</p>
+<p>Um die Zeit zu ändern oder abzuschalten, öffnen Sie <b>Optionen &gt; Sicherheitskopien &gt; Master-Kennwort...</b>. Haben Sie noch kein Master-Passwort, bittet Sie <b>NotepadEX sperren</b>, eines festzulegen.</p>
 <p>Nichts von dem, was Sie getippt haben, geht verloren, und hinter der Sperre läuft die Arbeit weiter: KI-Agenten, Tasks, Synchronisation und geteilte Dokumente. Solange gesperrt ist:</p>
 <ul>
 <li><a href="/docs/notes/daily-notes-and-templates/#quick-note">Quick Note</a> öffnet sich nicht. Was Sie darin getippt haben, ist nach dem Entsperren da.</li>

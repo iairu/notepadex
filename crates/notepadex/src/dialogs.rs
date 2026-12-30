@@ -1694,7 +1694,7 @@ fn show_about(app: &mut App, ctx: &egui::Context) {
         if which == About::NotepadEx {
             state.set_text(
                 "IDC_BUILD_DATETIME",
-                format!("Version {}", env!("CARGO_PKG_VERSION")),
+                crate::said!("Version {}", env!("CARGO_PKG_VERSION")),
             );
             let bits = if cfg!(target_pointer_width = "64") {
                 "(64-bit)"
@@ -1730,9 +1730,11 @@ fn show_about(app: &mut App, ctx: &egui::Context) {
 }
 
 fn show_message(app: &mut App, ctx: &egui::Context) {
-    let Some((title, text)) = app.dialogs.message.clone() else {
+    let Some((title, text)) = &app.dialogs.message else {
         return;
     };
+    let shown = |t: &str| crate::native_lang::ui(t).into_owned();
+    let (title, text) = (shown(title), shown(text));
     let mut close = false;
     let native = crate::os_window::native(ctx);
     let body = |ui: &mut egui::Ui, close: &mut bool| {

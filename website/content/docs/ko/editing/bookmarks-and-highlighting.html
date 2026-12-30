@@ -31,7 +31,7 @@ description: NotepadEX에서 줄에 책갈피를 달고, 검색 결과를 모두
 <li><b>찾기 &gt; 형식을 가진 텍스트 복사</b>는 한 형식 또는 모든 형식의 텍스트를 복사합니다.</li>
 <li><b>찾기 &gt; 형식 해제</b>는 한 형식 또는 모든 형식을 지웁니다.</li>
 </ul>
-<p>편집기의 오른쪽 클릭 메뉴에도 같은 명령이 있습니다. 색은 <b>설정 &gt; 스타일 설정 &gt; Global Styles</b>에서 정합니다.</p>
+<p>편집기의 오른쪽 클릭 메뉴에도 같은 명령이 있습니다. 색은 <b>설정 &gt; 스타일 설정 &gt; 전역 스타일</b>에서 정합니다.</p>
 
 <h2>스마트 강조</h2>
 <p>단어를 선택하거나 더블 클릭하면 화면에 보이는 같은 단어가 모두 초록색으로 강조됩니다. <b>환경설정 &gt; 강조 표시</b>에서 이 기능을 켤지, 대소문자와 단어 단위로만 일치시킬지 아니면 찾기 대화 상자의 옵션을 따를지, 다른 보기에서도 강조할지를 정합니다. 언어 서버가 실행 중이면 캐럿 아래 기호의 위치도 같은 방식으로 강조됩니다.</p>
@@ -41,14 +41,14 @@ description: NotepadEX에서 줄에 책갈피를 달고, 검색 결과를 모두
 <p>여백에는 파일을 연 뒤 바꾼 줄이 표시됩니다. 아직 저장하지 않은 변경은 주황색, 저장한 변경은 초록색입니다. <b>찾기 &gt; 변경 이력</b>으로 다음 또는 이전 변경으로 이동하거나 이력을 지웁니다. 표시 방식은 <b>환경설정 &gt; 여백/경계선/가장자리 &gt; 변경 이력</b>에서 정합니다. git 기준의 변경은 <a href="/docs/code/git/">Git</a>을 참고하세요.</p>
 
 <h2 id="partial-opacity">커밋되었거나 저장된 텍스트 흐리게</h2>
-<p><b>환경설정 &gt; 편집 1 &gt; Show saved or committed text in partial opacity</b> 설정은 오래된 텍스트를 흐리게 해서 이후에 쓴 것이 눈에 띄게 합니다.</p>
+<p><b>환경설정 &gt; 편집 1 &gt; 저장되거나 커밋된 텍스트를 반투명하게 표시</b> 설정은 오래된 텍스트를 흐리게 해서 이후에 쓴 것이 눈에 띄게 합니다.</p>
 <ul>
-<li><b>No (default)</b>: 모든 텍스트가 같게 보입니다.</li>
-<li><b>Committed</b>: 마지막 Git 커밋과 같은 텍스트가 흐립니다. 그 뒤에 추가한 것은 저장 여부와 관계없이 흐리지 않습니다.</li>
-<li><b>Saved</b>: 저장된 텍스트가 흐립니다. 마지막 저장 이후에 입력한 것은 흐리지 않습니다.</li>
-<li><b>Committed (Markdown only)</b>, <b>Saved (Markdown only)</b>: 같지만 Markdown 문서에서만 적용됩니다.</li>
+<li><b>아니요 (기본값)</b>: 모든 텍스트가 같게 보입니다.</li>
+<li><b>커밋된 텍스트</b>: 마지막 Git 커밋과 같은 텍스트가 흐립니다. 그 뒤에 추가한 것은 저장 여부와 관계없이 흐리지 않습니다.</li>
+<li><b>저장된 텍스트</b>: 저장된 텍스트가 흐립니다. 마지막 저장 이후에 입력한 것은 흐리지 않습니다.</li>
+<li><b>커밋된 텍스트 (Markdown만)</b>, <b>저장된 텍스트 (Markdown만)</b>: 같지만 Markdown 문서에서만 적용됩니다.</li>
 </ul>
-<p>줄 안에서도 동작합니다. 예전 문장에 단어 하나를 넣으면 그 단어만 눈에 띕니다. NotepadEX가 판단할 수 없는 곳은 평소대로 표시됩니다: Git 저장소 밖, 아직 파일이 없는 문서, 그리고 <b>Saved</b> 선택에서 지난 세션의 저장하지 않은 변경과 함께 돌아온 문서(저장할 때까지). <code>settings.json</code> 파일에서는 <code>editing</code> 아래의 <code>partial_opacity_text</code> 항목이며 값은 <code>no</code>, <code>committed</code>, <code>saved</code>, <code>committed_markdown</code>, <code>saved_markdown</code> 중 하나입니다.</p>
+<p>줄 안에서도 동작합니다. 예전 문장에 단어 하나를 넣으면 그 단어만 눈에 띕니다. NotepadEX가 판단할 수 없는 곳은 평소대로 표시됩니다: Git 저장소 밖, 아직 파일이 없는 문서, 그리고 <b>저장된 텍스트</b> 선택에서 지난 세션의 저장하지 않은 변경과 함께 돌아온 문서(저장할 때까지). <code>settings.json</code> 파일에서는 <code>editing</code> 아래의 <code>partial_opacity_text</code> 항목이며 값은 <code>no</code>, <code>committed</code>, <code>saved</code>, <code>committed_markdown</code>, <code>saved_markdown</code> 중 하나입니다.</p>
 
 <h2>줄 숨기기</h2>
 <p><b>보기 &gt; 줄 숨기기</b>(<kbd>Alt+H</kbd>)는 선택한 줄을 숨깁니다. 그 자리는 여백의 화살표 두 개로 표시되며, 이를 클릭하면 줄이 다시 보입니다.</p>

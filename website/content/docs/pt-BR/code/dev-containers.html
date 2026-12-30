@@ -13,10 +13,10 @@ description: Abra uma pasta no contêiner Docker ou Podman descrito no devcontai
 
 <h2>Abrir uma pasta no contêiner dela</h2>
 <ol>
-<li>Escolha <b>Arquivo &gt; Dev Containers &gt; Open Folder in Dev Container</b>. A pasta do seu espaço de trabalho já vem preenchida; <b>Browse</b> escolhe outra.</li>
+<li>Escolha <b>Arquivo &gt; Dev Containers &gt; Abrir pasta em Dev Container</b>. A pasta do seu espaço de trabalho já vem preenchida; <b>Procurar</b> escolhe outra.</li>
 <li>A janela mostra a configuração encontrada: <code>.devcontainer/devcontainer.json</code>, <code>.devcontainer.json</code> ou <code>.devcontainer/&lt;name&gt;/devcontainer.json</code>. Se houver várias, escolha uma. Uma pasta sem nenhuma pode receber uma de uma lista de imagens prontas, para Python, Node.js, Rust, Go e outras.</li>
 <li>Leia o que ela pede: comandos que ela executa no seu próprio computador, pastas que monta e permissões especiais são listados. Abra apenas projetos em que você confia.</li>
-<li>Clique em <b>Open in Container</b>. Na primeira vez, a imagem é baixada ou construída, o que pode levar minutos; o log mostra o andamento. Depois disso, o contêiner só precisa ser iniciado.</li>
+<li>Clique em <b>Abrir em contêiner</b>. Na primeira vez, a imagem é baixada ou construída, o que pode levar minutos; o log mostra o andamento. Depois disso, o contêiner só precisa ser iniciado.</li>
 </ol>
 <p>A pasta no Explorador passa a mostrar <b>[Dev Container: nome]</b>, e os arquivos abertos da pasta vão junto. Um contêiner que o VS Code ou o comando <code>devcontainer</code> criou para a pasta é usado como está.</p>
 
@@ -24,10 +24,10 @@ description: Abra uma pasta no contêiner Docker ou Podman descrito no devcontai
 <ul>
 <li><b>Arquivos:</b> o Explorador, Go to File e Localizar em arquivos mostram a pasta como o contêiner a tem. Quando um comando no contêiner altera um arquivo aberto do projeto, o NotepadEX percebe, como faz com arquivos do seu computador.</li>
 <li><b>Terminal:</b> um novo terminal é o shell do contêiner, na pasta do projeto.</li>
-<li><b>Tasks</b> de <code>.zed/tasks.json</code> e <code>.vscode/tasks.json</code> rodam no contêiner.</li>
+<li><b>Tarefas</b> de <code>.zed/tasks.json</code> e <code>.vscode/tasks.json</code> rodam no contêiner.</li>
 <li><b>Git</b> é o <code>git</code> do contêiner. Quando a imagem não tem nenhum, as marcas de alteração e o painel Git ficam vazios.</li>
 <li><b>Servidores de linguagem</b> são os instalados no contêiner. Quando falta um, a barra de status diz qual; adicione-o em <code>postCreateCommand</code> ou nas features, para que ele continue lá depois de um rebuild.</li>
-<li><b>Portas</b> em <code>forwardPorts</code> podem ser acessadas em <code>localhost</code> no seu computador. <b>Show Log and Ports</b> as lista como links. Se um número já estiver em uso aqui, o próximo livre é usado.</li>
+<li><b>Portas</b> em <code>forwardPorts</code> podem ser acessadas em <code>localhost</code> no seu computador. <b>Mostrar log e portas</b> as lista como links. Se um número já estiver em uso aqui, o próximo livre é usado.</li>
 </ul>
 
 <h2>Depurar e testar nele</h2>
@@ -36,25 +36,25 @@ description: Abra uma pasta no contêiner Docker ou Podman descrito no devcontai
 <h2 id="ssh">Abrir uma pasta de um servidor no contêiner dela</h2>
 <p>Quando o projeto está em um servidor SSH, o contêiner dele também pode rodar lá. O servidor precisa de Docker ou Podman, que o seu usuário ali possa usar; o seu computador não precisa de nenhum dos dois.</p>
 <ol>
-<li>Abra a pasta com <b>Arquivo &gt; Open Remote Folder (SSH)</b>. Quando ela tem um dev container, a barra de status avisa.</li>
-<li>Escolha <b>Arquivo &gt; Dev Containers &gt; Open Folder in Dev Container</b>. A pasta vem preenchida como <code>sftp://user@server/folder</code>; você também pode digitar um endereço assim e pressionar <kbd>Enter</kbd>.</li>
-<li>Clique em <b>Open in Container</b>. A imagem é construída e o contêiner roda no servidor.</li>
+<li>Abra a pasta com <b>Arquivo &gt; Abrir pasta remota (SSH)</b>. Quando ela tem um dev container, a barra de status avisa.</li>
+<li>Escolha <b>Arquivo &gt; Dev Containers &gt; Abrir pasta em Dev Container</b>. A pasta vem preenchida como <code>sftp://user@server/folder</code>; você também pode digitar um endereço assim e pressionar <kbd>Enter</kbd>.</li>
+<li>Clique em <b>Abrir em contêiner</b>. A imagem é construída e o contêiner roda no servidor.</li>
 </ol>
 <p>O Explorador passa a mostrar <b>[Dev Container: nome on user@server]</b>, e tudo nesta página funciona do mesmo jeito, com o servidor no lugar do seu computador:</p>
 <ul>
 <li><code>initializeCommand</code>, <code>mounts</code>, <code>${localWorkspaceFolder}</code> e <code>${localEnv:NAME}</code> se referem ao servidor.</li>
 <li>As portas em <code>forwardPorts</code> continuam acessíveis em <code>localhost</code> no seu computador. As de <code>appPort</code> são abertas no servidor.</li>
-<li><b>Reopen Folder Locally</b> abre a pasta no servidor novamente, fora do contêiner.</li>
-<li>Cada comando se conecta de novo ao servidor, então use uma chave ou o agente SSH. Uma senha funciona depois que você a digita em <b>Open Remote Folder (SSH)</b>, até o NotepadEX fechar.</li>
+<li><b>Reabrir pasta localmente</b> abre a pasta no servidor novamente, fora do contêiner.</li>
+<li>Cada comando se conecta de novo ao servidor, então use uma chave ou o agente SSH. Uma senha funciona depois que você a digita em <b>Abrir pasta remota (SSH)</b>, até o NotepadEX fechar.</li>
 <li>Quando um comando no contêiner altera um arquivo que você tem aberto, feche o arquivo e abra-o de novo para ver a alteração.</li>
 </ul>
 <p>O servidor precisa rodar Linux ou macOS; um que rode Windows não funciona.</p>
 
 <h2>Parar, iniciar e reconstruir</h2>
 <ul>
-<li><b>Reopen Folder Locally</b> abre a pasta do seu computador novamente e para o contêiner.</li>
-<li><b>Rebuild Dev Container</b> cria o contêiner de novo. Faça isso depois de alterar o <code>devcontainer.json</code>; o NotepadEX avisa quando eles deixam de corresponder. O que foi instalado manualmente no contêiner antigo é perdido, e a pasta do projeto não é tocada.</li>
-<li><b>Stop</b> e <b>Start Dev Container</b> fazem exatamente isso.</li>
+<li><b>Reabrir pasta localmente</b> abre a pasta do seu computador novamente e para o contêiner.</li>
+<li><b>Reconstruir Dev Container</b> cria o contêiner de novo. Faça isso depois de alterar o <code>devcontainer.json</code>; o NotepadEX avisa quando eles deixam de corresponder. O que foi instalado manualmente no contêiner antigo é perdido, e a pasta do projeto não é tocada.</li>
+<li><b>Parar</b> e <b>Iniciar Dev Container</b> fazem exatamente isso.</li>
 <li>Contêineres que o NotepadEX iniciou são parados quando ele é encerrado, a menos que <code>"shutdownAction": "none"</code> esteja definido. Na próxima abertura, o contêiner de uma pasta ainda aberta é iniciado.</li>
 </ul>
 

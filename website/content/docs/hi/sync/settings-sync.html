@@ -3,24 +3,24 @@ title: Settings Sync
 seo: सेटिंग और शॉर्टकट सब डिवाइसों पर sync करें
 description: अपनी पसंदगी, कीबोर्ड शॉर्टकट, macro, थीम और user-defined भाषाएँ Dropbox, Google Drive या OneDrive से हर डिवाइस पर एक जैसी रखें।
 -->
-<p>Cloud Sync आपके खुले दस्तावेज़ हर डिवाइस पर रखता है। <b>Settings Sync</b> NotepadEX के सेटअप के साथ यही करता है: आपकी पसंदगी, कीबोर्ड शॉर्टकट, थीम और user-defined भाषाएँ उसी Dropbox, Google Drive या OneDrive खाते से जाती हैं, और एक डिवाइस का बदलाव कुछ सेकंड में, बिना restart के, दूसरों तक पहुँचता है।</p>
+<p>Cloud Sync आपके खुले दस्तावेज़ हर डिवाइस पर रखता है। <b>सेटिंग्स सिंक</b> NotepadEX के सेटअप के साथ यही करता है: आपकी पसंदगी, कीबोर्ड शॉर्टकट, थीम और user-defined भाषाएँ उसी Dropbox, Google Drive या OneDrive खाते से जाती हैं, और एक डिवाइस का बदलाव कुछ सेकंड में, बिना restart के, दूसरों तक पहुँचता है।</p>
 <figure><img src="/docs-img/settings-sync.webp" alt="linked डिवाइस की Cloud Sync विंडो, Settings Sync के नीचे दूसरे डिवाइसों पर जाने वाली चीज़ों के check box के साथ"><figcaption>Cloud Sync विंडो के नीचे Settings Sync।</figcaption></figure>
 
 <h2 id="turn-on">Settings Sync चालू करें</h2>
 <ol class="steps" data-howto="NotepadEX सेटिंग सब डिवाइसों पर sync करें">
-<li><b>सेटिंग &gt; Cloud Sync...</b> में सेवा link करें, जैसा <a href="/docs/sync/dropbox-sync/">Dropbox sync</a> या <a href="/docs/sync/google-drive-onedrive/">Google Drive और OneDrive</a> में बताया है।</li>
-<li>उसी विंडो में <b>Settings Sync</b> के नीचे टिक करें कि हर डिवाइस पर क्या एक जैसा रहे।</li>
+<li><b>सेटिंग &gt; क्लाउड सिंक...</b> में सेवा link करें, जैसा <a href="/docs/sync/dropbox-sync/">Dropbox sync</a> या <a href="/docs/sync/google-drive-onedrive/">Google Drive और OneDrive</a> में बताया है।</li>
+<li>उसी विंडो में <b>सेटिंग्स सिंक</b> के नीचे टिक करें कि हर डिवाइस पर क्या एक जैसा रहे।</li>
 <li>उसी खाते से linked अपने दूसरे डिवाइसों पर यही करें।</li>
 </ol>
 <p>कोई चीज़ पहली बार चालू करने पर cloud में पहले से मौजूद कॉपी इस डिवाइस वाली की जगह लेती है। इसलिए पहले उस डिवाइस पर चालू करें जिसकी सेटिंग रखनी हैं: वह उन्हें upload करता है, और बाद में चालू करने वाला हर डिवाइस उन्हें लेता है। उसके बाद आखिरी बदलाव मान्य होता है।</p>
 
 <h2 id="what">क्या sync हो सकता है</h2>
 <ul>
-<li><b>Preferences and View settings</b>: <code>config.xml</code>, Preferences डायलॉग और View मेनू की याद रखी हर चीज़। <b>पसंदगी (Preferences) &gt; क्लाउड (Cloud)</b> में चुना सेटिंग फ़ोल्डर हर डिवाइस का अपना है और बाहर रहता है।</li>
-<li><b>Keyboard shortcuts, macros, Run commands and snippets</b>: <code>shortcuts.xml</code>, जैसा Shortcut Mapper लिखता है, और <code>snippets.json</code>।</li>
-<li><b>Themes and Style Configurator changes</b>: <code>stylers.xml</code> और <code>themes</code> फ़ोल्डर की फ़ाइलें।</li>
-<li><b>User-defined languages</b>: <code>userDefineLang.xml</code> और <code>userDefineLangs</code> फ़ोल्डर।</li>
-<li><b>Profiles</b>: <b>सेटिंग &gt; Profiles</b> में बनाई सेटिंग profile, हर एक अपनी सेटिंग के साथ। ऊपर के बॉक्स Default profile के हैं। डिवाइस कौन-सी profile इस्तेमाल करता है, और किसी profile से जुड़े फ़ोल्डर, डिवाइस पर ही रहते हैं।</li>
-<li><b>Open documents and sessions</b>: डिफ़ॉल्ट रूप से चालू, जैसा Cloud Sync हमेशा करता था। इस डिवाइस पर सिर्फ़ सेटिंग sync करने के लिए टिक हटाएँ: इसके दस्तावेज़ इसी के पास रहते हैं, और दूसरे डिवाइसों के दस्तावेज़ यहाँ नहीं खुलते।</li>
+<li><b>पसंदगी और व्यू की सेटिंग्स</b>: <code>config.xml</code>, Preferences डायलॉग और View मेनू की याद रखी हर चीज़। <b>पसंदगी (Preferences) &gt; क्लाउड (Cloud)</b> में चुना सेटिंग फ़ोल्डर हर डिवाइस का अपना है और बाहर रहता है।</li>
+<li><b>कीबोर्ड शॉर्टकट, मैक्रो, रन कमांड और स्निपेट</b>: <code>shortcuts.xml</code>, जैसा Shortcut Mapper लिखता है, और <code>snippets.json</code>।</li>
+<li><b>थीम और स्टाइल कॉन्फ़िगरेटर के बदलाव</b>: <code>stylers.xml</code> और <code>themes</code> फ़ोल्डर की फ़ाइलें।</li>
+<li><b>उपयोगकर्ता निर्दिष्ट भाषाएँ</b>: <code>userDefineLang.xml</code> और <code>userDefineLangs</code> फ़ोल्डर।</li>
+<li><b>प्रोफ़ाइल</b>: <b>सेटिंग &gt; प्रोफ़ाइल</b> में बनाई सेटिंग profile, हर एक अपनी सेटिंग के साथ। ऊपर के बॉक्स Default profile के हैं। डिवाइस कौन-सी profile इस्तेमाल करता है, और किसी profile से जुड़े फ़ोल्डर, डिवाइस पर ही रहते हैं।</li>
+<li><b>खुले दस्तावेज़ और सत्र</b>: डिफ़ॉल्ट रूप से चालू, जैसा Cloud Sync हमेशा करता था। इस डिवाइस पर सिर्फ़ सेटिंग sync करने के लिए टिक हटाएँ: इसके दस्तावेज़ इसी के पास रहते हैं, और दूसरे डिवाइसों के दस्तावेज़ यहाँ नहीं खुलते।</li>
 </ul>
 <p>सेटिंग आपके खाते के NotepadEX फ़ोल्डर में, दस्तावेज़ों के पास, <code>settings</code> फ़ोल्डर में रहती हैं। कुछ बंद करने पर यह डिवाइस उसे भेजना और लेना रोक देता है; cloud की कॉपी दूसरे डिवाइसों के लिए रहती है। इसी तरह एक डिवाइस पर मिटाई थीम या भाषा दूसरों पर रहती है, और पहले पर तभी लौटती है जब कोई दूसरा डिवाइस उसे बदले।</p>

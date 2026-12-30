@@ -18,10 +18,10 @@ description: NotepadEX는 자동 완성, 호버, 정의, 참조, 이름 바꾸�
 <li>캐럿 아래에 있는 기호의 다른 위치가 강조됩니다.</li>
 <li><a href="/docs/code/outline-and-breadcrumbs/">함수 목록, 이동 경로</a>와 접기는 서버가 파악한 파일 구조를 씁니다.</li>
 </ul>
-<p>설치할 수 있는 서버가 없는 언어가 38개 있습니다. Batch, AutoIt, Visual Basic, Tcl, NSIS, Inno Setup, SAS, PostScript, INI, 레지스트리 파일 등입니다. 이 언어에는 NotepadEX의 자체 엔진이 있으며 상태 표시줄에 <b>built-in</b>으로 표시됩니다. 언어의 이름을 자동 완성하고 설명하며, 정의와 사용처를 찾고, 이름을 바꾸고, 끝이 없는 블록, 닫히지 않은 문자열, 없는 레이블로의 점프를 표시합니다. HEX 파일의 체크섬, 패치의 줄 수, cron 표의 시간도 검사합니다. 형식은 알지 못합니다. 끄려면 <code>lsp.json</code> 파일의 <code>servers</code> 아래에 <code>"built-in": { "enabled": false }</code> 값을 설정합니다.</p>
+<p>설치할 수 있는 서버가 없는 언어가 38개 있습니다. Batch, AutoIt, Visual Basic, Tcl, NSIS, Inno Setup, SAS, PostScript, INI, 레지스트리 파일 등입니다. 이 언어에는 NotepadEX의 자체 엔진이 있으며 상태 표시줄에 <b>내장</b>으로 표시됩니다. 언어의 이름을 자동 완성하고 설명하며, 정의와 사용처를 찾고, 이름을 바꾸고, 끝이 없는 블록, 닫히지 않은 문자열, 없는 레이블로의 점프를 표시합니다. HEX 파일의 체크섬, 패치의 줄 수, cron 표의 시간도 검사합니다. 형식은 알지 못합니다. 끄려면 <code>lsp.json</code> 파일의 <code>servers</code> 아래에 <code>"built-in": { "enabled": false }</code> 값을 설정합니다.</p>
 
 <h2>명령</h2>
-<p>나머지는 Notepad++에서 플러그인이 추가하는 위치인 <b>플러그인 &gt; Language Server</b> 메뉴와 명령 팔레트의 <b>Language Server: …</b> 항목에 있습니다.</p>
+<p>나머지는 Notepad++에서 플러그인이 추가하는 위치인 <b>플러그인 &gt; 언어 서버</b> 메뉴와 명령 팔레트의 <b>Language Server: …</b> 항목에 있습니다.</p>
 <table>
 <thead><tr><th>명령</th><th>하는 일</th></tr></thead>
 <tbody>
@@ -47,8 +47,8 @@ description: NotepadEX는 자동 완성, 호버, 정의, 참조, 이름 바꾸�
 <p>컴퓨터에 서버가 없는 파일을 열면 NotepadEX가 설치 전에 묻습니다. 상태 표시줄에 예를 들어 <b>Install taplo?</b>가 표시됩니다. 클릭하면 서버, 버전, 출처를 보고 고릅니다.</p>
 <ul>
 <li><b>설치</b> 버튼은 백그라운드에서 설치하고 준비되면 시작합니다. 진행 상황은 상태 표시줄에 표시됩니다.</li>
-<li><b>Not Now</b> 버튼은 NotepadEX를 다시 시작한 뒤 다시 묻습니다.</li>
-<li><b>Don't Ask Again</b> 버튼은 팔레트에서 <b>Language Server: Install for This Language</b> 항목을 고를 때까지 이 서버를 제외합니다.</li>
+<li><b>나중에</b> 버튼은 NotepadEX를 다시 시작한 뒤 다시 묻습니다.</li>
+<li><b>다시 묻지 않음</b> 버튼은 팔레트에서 <b>언어 서버: 이 언어용으로 설치</b> 항목을 고를 때까지 이 서버를 제외합니다.</li>
 </ul>
 <table>
 <thead><tr><th>종류</th><th>방법</th><th>예</th></tr></thead>
@@ -60,12 +60,12 @@ description: NotepadEX는 자동 완성, 호버, 정의, 참조, 이름 바꾸�
 </tbody>
 </table>
 <p>프로젝트 폴더에서는 서버가 프로젝트 파일이 지시하는 것을 실행하므로, NotepadEX가 먼저 <a href="/docs/files/workspace-and-projects/#trust">폴더를 신뢰하는지</a> 묻습니다. Linux와 macOS에서 서버는 홈 폴더의 나머지가 아닌 <a href="/docs/files/workspace-and-projects/#program-access">프로젝트와 자체 파일</a>만 엽니다.</p>
-<p>서버는 설정 폴더의 <code>lsp-servers</code>에 보관됩니다. <code>PATH</code>에 이미 있는 서버는 내려받은 것보다 항상 우선하므로 직접 설치한 버전이 사용됩니다. 묻지 않고 설치하려면 <code>lsp.json</code> 파일(아래)에 <code>"auto_install": true</code> 값을 설정합니다. <code>false</code> 값이면 묻지 않으며, 팔레트의 <b>Language Server: Install for This Language</b> 항목으로 설치합니다.</p>
+<p>서버는 설정 폴더의 <code>lsp-servers</code>에 보관됩니다. <code>PATH</code>에 이미 있는 서버는 내려받은 것보다 항상 우선하므로 직접 설치한 버전이 사용됩니다. 묻지 않고 설치하려면 <code>lsp.json</code> 파일(아래)에 <code>"auto_install": true</code> 값을 설정합니다. <code>false</code> 값이면 묻지 않으며, 팔레트의 <b>언어 서버: 이 언어용으로 설치</b> 항목으로 설치합니다.</p>
 <p>각 NotepadEX 버전은 그날의 최신이 아니라 정해진 버전의 서버를 설치합니다. 다운로드, npm·Python 패키지, Node.js, Java는 파일이 정확히 예상한 것인지 확인하며, 바뀐 파일은 실행하지 않습니다. 서버의 새 버전은 NotepadEX의 새 버전과 함께 옵니다. 고정되지 않은 도구는 둘입니다. GitHub가 최신 버전을 요구하는 GitHub Copilot 언어 서버와 Zed 확장이 내려받는 것입니다.</p>
 <p>일부 서버는 주 서버와 함께 실행됩니다. ESLint, Tailwind CSS, Biome은 TypeScript 서버와, Ruff는 Pyright와 함께 실행됩니다. ESLint, Tailwind CSS, Biome은 해당 설정 파일이 있는 프로젝트에서만 시작됩니다.</p>
 
 <h2>설정: lsp.json</h2>
-<p><b>플러그인 &gt; Language Server &gt; Settings (lsp.json)</b> 또는 팔레트의 <b>Language Server: Settings</b>는 설정 폴더의 <code>lsp.json</code>을 엽니다. 여기서 서버를 끄고, 명령줄을 바꾸고, 설정을 전달하고, 다른 언어용 서버를 추가합니다.</p>
+<p><b>플러그인 &gt; 언어 서버 &gt; 설정 (lsp.json)</b> 또는 팔레트의 <b>언어 서버: 설정</b>는 설정 폴더의 <code>lsp.json</code>을 엽니다. 여기서 서버를 끄고, 명령줄을 바꾸고, 설정을 전달하고, 다른 언어용 서버를 추가합니다.</p>
 <pre><code>{
   "format_on_save": true,
   "inlay_hints": true,
@@ -91,9 +91,9 @@ description: NotepadEX는 자동 완성, 호버, 정의, 참조, 이름 바꾸�
 <p>Zed 확장도 언어 서버를 제공할 수 있습니다. <a href="/docs/extensions/zed-extensions/">Zed 확장</a>을 참고하세요.</p>
 
 <h2 id="python">Python 환경 선택</h2>
-<p>Python 파일에서는 상태 표시줄에 프로젝트가 쓰는 환경이 표시됩니다(예: <b>Python 3.12 (.venv)</b>). 클릭해 다른 것을 고릅니다. 목록에는 venv, uv, Poetry의 가상 환경과 프로젝트에서 찾은 conda 환경, <b>System Python (PATH)</b> 항목이 있습니다. 선택은 프로젝트별로 유지됩니다.</p>
-<p>고르기 전에는 <b>Automatic</b> 설정입니다. 프로젝트의 가상 환경이 우선이며, <code>.venv</code> 및 <code>venv</code> 폴더가 다른 것보다 앞섭니다. 파일 폴더나 상위 폴더에서 열린 폴더 또는 저장소까지(둘 다에 속하지 않는 파일은 위로 최대 세 폴더) 찾으며, 프로젝트가 열린 동안 만들어도 찾습니다.</p>
-<p>다른 곳의 환경은 <b>Link Environment Folder...</b> 항목을, Python 프로그램은 <b>Link Interpreter...</b> 항목을 선택합니다. 그러면 <b>Unlink</b> 버튼을 누를 때까지 모든 프로젝트 목록에 나타납니다. <b>New Environment or Packages...</b> 항목은 <a href="/docs/code/notebooks-and-repl/#packages">템플릿으로</a> 환경을 만듭니다.</p>
+<p>Python 파일에서는 상태 표시줄에 프로젝트가 쓰는 환경이 표시됩니다(예: <b>Python 3.12 (.venv)</b>). 클릭해 다른 것을 고릅니다. 목록에는 venv, uv, Poetry의 가상 환경과 프로젝트에서 찾은 conda 환경, <b>시스템 Python (PATH)</b> 항목이 있습니다. 선택은 프로젝트별로 유지됩니다.</p>
+<p>고르기 전에는 <b>자동</b> 설정입니다. 프로젝트의 가상 환경이 우선이며, <code>.venv</code> 및 <code>venv</code> 폴더가 다른 것보다 앞섭니다. 파일 폴더나 상위 폴더에서 열린 폴더 또는 저장소까지(둘 다에 속하지 않는 파일은 위로 최대 세 폴더) 찾으며, 프로젝트가 열린 동안 만들어도 찾습니다.</p>
+<p>다른 곳의 환경은 <b>환경 폴더 연결...</b> 항목을, Python 프로그램은 <b>인터프리터 연결...</b> 항목을 선택합니다. 그러면 <b>연결 해제</b> 버튼을 누를 때까지 모든 프로젝트 목록에 나타납니다. <b>새 환경 또는 패키지...</b> 항목은 <a href="/docs/code/notebooks-and-repl/#packages">템플릿으로</a> 환경을 만듭니다.</p>
 <p>언어 서버, 작업, 테스트, 디버거, 새 터미널, <a href="/docs/code/notebooks-and-repl/#python-environment">노트북</a>이 이 환경을 사용합니다.</p>
 <p>Pyright, basedpyright, pylsp, Ruff는 그 환경으로 시작하며, <a href="/docs/code/tasks/">작업</a>과 새 <a href="/docs/code/terminal/">터미널</a>은 환경이 활성화된 상태로 실행됩니다. 데스크톱 앱에서만 됩니다.</p>
 
@@ -108,7 +108,7 @@ description: NotepadEX는 자동 완성, 호버, 정의, 참조, 이름 바꾸�
 <tr><td>Java</td><td>SDKMAN!, IntelliJ IDEA, Gradle, asdf, mise, Homebrew, 시스템 폴더, <code>JAVA_HOME</code>의 JDK</td><td><code>.java-version</code>, <code>.sdkmanrc</code></td></tr>
 </tbody>
 </table>
-<p><b>Automatic</b> 설정이면 그런 파일이 요청하는 버전을 쓰고, <code>.tool-versions</code> 및 <code>mise.toml</code> 파일도 참고하며, 없으면 시스템 버전을 씁니다. 그 버전이 설치되어 있지 않으면 목록에 표시되며 NotepadEX가 설치하지는 않습니다. 버전을 설치하거나 파일을 바꾼 뒤에는 목록에서 <b>Refresh Versions</b> 항목을 선택합니다.</p>
+<p><b>자동</b> 설정이면 그런 파일이 요청하는 버전을 쓰고, <code>.tool-versions</code> 및 <code>mise.toml</code> 파일도 참고하며, 없으면 시스템 버전을 씁니다. 그 버전이 설치되어 있지 않으면 목록에 표시되며 NotepadEX가 설치하지는 않습니다. 버전을 설치하거나 파일을 바꾼 뒤에는 목록에서 <b>버전 새로 고침</b> 항목을 선택합니다.</p>
 <p>프로젝트의 <a href="/docs/code/tasks/">작업</a>, <a href="/docs/code/test-explorer/">테스트</a>, <a href="/docs/code/debugger/">디버거</a>, 포매터, 새 <a href="/docs/code/terminal/">터미널</a>이 이 버전을 사용합니다. rust-analyzer와 gopls도 마찬가지이며, Eclipse JDT LS는 해당 JDK 기준으로 코드를 검사합니다. JavaScript와 TypeScript 서버는 자체 Node.js에서 계속 실행됩니다. 이미 열린 터미널은 버전을 유지하며, 셸 시작 파일이 여전히 바꿀 수 있습니다.</p>
 <p>데스크톱 앱에서 이 컴퓨터의 파일에 적용됩니다. WSL, SSH, 개발 컨테이너에서는 그곳에 설치된 버전을 사용합니다.</p>
 
@@ -117,8 +117,8 @@ description: NotepadEX는 자동 완성, 호버, 정의, 참조, 이름 바꾸�
 <p>해당 파일로 돌아오면 서버가 다시 시작되어 파일을 처음 열 때처럼 프로젝트를 다시 읽습니다. 시간을 바꾸려면 <code>lsp.json</code> 파일의 <code>"rest_after"</code> 값을 다른 분 수로, 또는 서버를 계속 실행하려면 <code>0</code> 값으로 설정하세요.</p>
 
 <h2 id="memory">서버가 메모리를 너무 많이 쓸 때</h2>
-<p>NotepadEX는 컴퓨터 메모리의 절반 이상을 쓰는 서버를 다른 작업이 느려지기 전에 중지하고 알려 줍니다. 서버는 자동으로 한 번 다시 시작합니다. 한 시간 안에 같은 일이 생기면 <b>Language Server: Restart</b> 항목을 고를 때까지 중지된 상태로 둡니다.</p>
-<p><b>파일 &gt; Helper Programs</b> 메뉴는 각 언어 서버, 에이전트, MCP 서버가 쓰는 메모리와 프로세서 시간을 보여 줍니다. 거기서 중지하거나 다시 시작하고, 한도를 바꾸거나 없앨 수 있습니다. 에이전트는 빌드 때문에 한도를 넘어 쓸 수 있지만, 메모리가 거의 다 찼고 <a href="/docs/files/windows-and-tabs/#sleeping-tabs">NotepadEX가 스스로 해제하는 것</a>만으로 부족하면 에이전트를 포함해 가장 큰 프로그램을 중지합니다. 다른 컴퓨터, 컨테이너, WSL의 서버는 측정하지 않습니다.</p>
+<p>NotepadEX는 컴퓨터 메모리의 절반 이상을 쓰는 서버를 다른 작업이 느려지기 전에 중지하고 알려 줍니다. 서버는 자동으로 한 번 다시 시작합니다. 한 시간 안에 같은 일이 생기면 <b>언어 서버: 다시 시작</b> 항목을 고를 때까지 중지된 상태로 둡니다.</p>
+<p><b>파일 &gt; 도우미 프로그램</b> 메뉴는 각 언어 서버, 에이전트, MCP 서버가 쓰는 메모리와 프로세서 시간을 보여 줍니다. 거기서 중지하거나 다시 시작하고, 한도를 바꾸거나 없앨 수 있습니다. 에이전트는 빌드 때문에 한도를 넘어 쓸 수 있지만, 메모리가 거의 다 찼고 <a href="/docs/files/windows-and-tabs/#sleeping-tabs">NotepadEX가 스스로 해제하는 것</a>만으로 부족하면 에이전트를 포함해 가장 큰 프로그램을 중지합니다. 다른 컴퓨터, 컨테이너, WSL의 서버는 측정하지 않습니다.</p>
 
 <h2>플랫폼별 참고 사항</h2>
 <div class="os">
@@ -137,7 +137,7 @@ description: NotepadEX는 자동 완성, 호버, 정의, 참조, 이름 바꾸�
 
 <h2>제대로 동작하지 않을 때</h2>
 <ul>
-<li>상태 표시줄에 서버 이름과 상태가 표시됩니다. 서버가 설치되지 않았다고 나오면 안내를 따르거나 <b>Language Server: Install for This Language</b>를 실행하세요.</li>
+<li>상태 표시줄에 서버 이름과 상태가 표시됩니다. 서버가 설치되지 않았다고 나오면 안내를 따르거나 <b>언어 서버: 이 언어용으로 설치</b>를 실행하세요.</li>
 <li>많은 서버는 프로젝트 루트를 알아야 제대로 동작합니다. <b>파일 &gt; 작업 영역으로 폴더 열기</b>로 프로젝트 폴더를 열거나, 파일을 git 저장소 안에 두세요.</li>
-<li>팔레트의 <b>Language Server: Restart</b>는 해당 파일의 서버를 다시 시작합니다.</li>
+<li>팔레트의 <b>언어 서버: 다시 시작</b>는 해당 파일의 서버를 다시 시작합니다.</li>
 </ul>

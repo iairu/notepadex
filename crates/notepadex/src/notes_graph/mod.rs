@@ -1125,7 +1125,7 @@ pub fn graph_ui(app: &mut App, ui: &mut Ui) {
                 ui.painter().text(
                     rect.center(),
                     Align2::CENTER_CENTER,
-                    "Laying out...",
+                    crate::native_lang::ui("Laying out..."),
                     FontId::proportional(12.0),
                     t.text,
                 );
@@ -1385,7 +1385,7 @@ pub fn graph_ui(app: &mut App, ui: &mut Ui) {
         painter.text(
             rect.center(),
             Align2::CENTER_CENTER,
-            text,
+            crate::native_lang::ui(text),
             small.clone(),
             t.dim_text,
         );
@@ -1407,13 +1407,13 @@ pub fn graph_ui(app: &mut App, ui: &mut Ui) {
     };
     let count = |f: &dyn Fn(&Node) -> bool| g.nodes.iter().filter(|n| n.shown && f(n)).count();
     let tags = count(&|n| matches!(n.kind, NodeKind::Tag(_)));
-    status.push_str(&format!("{} notes, ", shown - tags));
+    status.push_str(&crate::said!("{} notes, ", shown - tags));
     if tags > 0 {
-        status.push_str(&format!("{tags} tags, "));
+        status.push_str(&crate::said!("{tags} tags, "));
     }
-    status.push_str(&format!("{links} links"));
+    status.push_str(&crate::said!("{links} links"));
     if g.left_out > 0 {
-        status.push_str(&format!(" ({} least linked left out)", g.left_out));
+        status.push_str(&crate::said!(" ({} least linked left out)", g.left_out));
     }
     ui.painter().text(
         pos2(rect.left() + 6.0, rect.bottom() + 3.0),
@@ -1671,7 +1671,7 @@ pub fn tags_ui(app: &mut App, ui: &mut Ui) {
                             .iter()
                             .filter(|n| query.matches(&n.rel, &n.meta))
                             .collect();
-                        ui.label(egui::RichText::new(format!("Notes ({})", hits.len())).strong());
+                        ui.label(egui::RichText::new(crate::said!("Notes ({})", hits.len())).strong());
                         if hits.is_empty() {
                             ui.label(
                                 egui::RichText::new("No notes match.")
@@ -1706,7 +1706,7 @@ pub fn tags_ui(app: &mut App, ui: &mut Ui) {
                         }
                         if hits.len() > MAX_LISTED {
                             ui.label(
-                                egui::RichText::new(format!("… and {} more", hits.len() - MAX_LISTED))
+                                egui::RichText::new(crate::said!("… and {} more", hits.len() - MAX_LISTED))
                                     .color(t.dim_text)
                                     .font(small.clone()),
                             );
@@ -1715,7 +1715,7 @@ pub fn tags_ui(app: &mut App, ui: &mut Ui) {
                         ui.separator();
                     }
                     let tags = tag_tree(notes.iter().map(|n| &*n.meta), s.by_count);
-                    ui.label(egui::RichText::new(format!("Tags ({})", tags.len())).strong());
+                    ui.label(egui::RichText::new(crate::said!("Tags ({})", tags.len())).strong());
                     if tags.is_empty() {
                         ui.label(
                             egui::RichText::new(
@@ -1757,7 +1757,7 @@ pub fn tags_ui(app: &mut App, ui: &mut Ui) {
                         ui.add_space(8.0);
                         ui.separator();
                         ui.label(
-                            egui::RichText::new(format!("Properties ({})", keys.len())).strong(),
+                            egui::RichText::new(crate::said!("Properties ({})", keys.len())).strong(),
                         );
                         for (k, c) in &keys {
                             let term = format!("has:{}", k.to_lowercase());

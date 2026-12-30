@@ -10,26 +10,26 @@ description: Collega note Markdown con [[link wiki]], vedi cosa collega a una no
 <ul>
 <li><code>[[Name]]</code> collega alla nota <code>Name.md</code>, ovunque si trovi nelle cartelle aperte nell'<a href="/docs/files/workspace-and-projects/">Explorer</a>. <code>[[folder/Name]]</code> ne sceglie una tra più, <code>[[Name#Heading]]</code> va a un titolo, e <code>[[Name|text]]</code> mostra un altro testo.</li>
 <li>Anche i link Markdown a file, come <code>[text](folder/Name.md)</code>, contano come link tra note. I link dentro il codice no.</li>
-<li>Fai doppio clic su un <code>[[link]]</code> per aprire la sua nota. Una nota che ancora non esiste viene creata. <b>Notes: Follow Link at Caret</b> nella palette dei comandi fa lo stesso dalla tastiera.</li>
+<li>Fai doppio clic su un <code>[[link]]</code> per aprire la sua nota. Una nota che ancora non esiste viene creata. <b>Note: Segui link nel punto del cursore</b> nella palette dei comandi fa lo stesso dalla tastiera.</li>
 <li><code>[[diagram.png]]</code> collega a un file che non è una nota.</li>
-<li><b>Visualizza &gt; Backlinks</b> elenca le note che collegano a quella corrente, con la riga di ogni link, e i link in uscita.</li>
+<li><b>Visualizza &gt; Link in entrata</b> elenca le note che collegano a quella corrente, con la riga di ogni link, e i link in uscita.</li>
 </ul>
 
 <h2 id="rename">Rinominare o spostare una nota</h2>
-<p>Quando rinomini o sposti un file o una cartella nell'Explorer, o con <b>File &gt; Rinomina</b>, NotepadEX cerca nelle note delle cartelle aperte i link che non vi porterebbero più. Se ce ne sono, <b>Update Links</b> elenca ciascuno, con la riga prima e dopo. Non è ancora cambiato nulla.</p>
+<p>Quando rinomini o sposti un file o una cartella nell'Explorer, o con <b>File &gt; Rinomina</b>, NotepadEX cerca nelle note delle cartelle aperte i link che non vi porterebbero più. Se ce ne sono, <b>Aggiorna link</b> elenca ciascuno, con la riga prima e dopo. Non è ancora cambiato nulla.</p>
 <ul>
-<li>Deseleziona la casella di un link per lasciarlo com'è, poi fai clic su <b>Aggiorna</b>. <b>Leave Links</b> non ne cambia nessuno.</li>
+<li>Deseleziona la casella di un link per lasciarlo com'è, poi fai clic su <b>Aggiorna</b>. <b>Lascia i link</b> non ne cambia nessuno.</li>
 <li>Vengono aggiornati i <code>[[links]]</code>, i link Markdown, le immagini e le note su un <a href="/docs/notes/canvas/">canvas</a>, così come i link relativi di una nota spostata. Titoli e testo mostrato restano.</li>
 <li>Le note aperte in una scheda vengono modificate lì e non salvate. Le altre vengono salvate subito.</li>
-<li><b>Annulla digitazione</b> annulla insieme i link e la rinomina. In seguito, scegli <b>Ricerca &gt; Undo Rename and Its Links</b>.</li>
+<li><b>Annulla digitazione</b> annulla insieme i link e la rinomina. In seguito, scegli <b>Ricerca &gt; Annulla ridenominazione e relativi link</b>.</li>
 </ul>
 <p>I link nelle cartelle remote non vengono aggiornati.</p>
 
 <h2 id="tags">Taggare le note</h2>
-<p>Scrivi <code>#tag</code> nel testo di una nota, o <code>tags: [a, b]</code> nel suo front matter. I tag con una barra, come <code>#work/ideas</code>, sono annidati. <b>Visualizza &gt; Tags</b> elenca tutti i tag e le proprietà e quante note ha ciascuno. Fai clic su uno per vederne le note, o digita una ricerca come <code>#work status:open</code>.</p>
+<p>Scrivi <code>#tag</code> nel testo di una nota, o <code>tags: [a, b]</code> nel suo front matter. I tag con una barra, come <code>#work/ideas</code>, sono annidati. <b>Visualizza &gt; Tag</b> elenca tutti i tag e le proprietà e quante note ha ciascuno. Fai clic su uno per vederne le note, o digita una ricerca come <code>#work status:open</code>.</p>
 
 <h2 id="graph">Aprire il grafo</h2>
-<p>Scegli <b>Visualizza &gt; Graph View</b>, o esegui <b>View: Graph View</b> dalla <a href="/docs/customize/title-bar-and-palette/">palette dei comandi</a>. Ogni nota è un punto, più grande quanti più link ha, e la nota corrente ha un anello. Il pulsante con due frecce, o <b>Visualizza &gt; Graph Options &gt; Large Graph</b>, ingrandisce il pannello sopra la finestra e lo rimette a posto.</p>
+<p>Scegli <b>Visualizza &gt; Vista grafo</b>, o esegui <b>Visualizza: Vista grafo</b> dalla <a href="/docs/customize/title-bar-and-palette/">palette dei comandi</a>. Ogni nota è un punto, più grande quanti più link ha, e la nota corrente ha un anello. Il pulsante con due frecce, o <b>Visualizza &gt; Opzioni del grafo &gt; Grafo grande</b>, ingrandisce il pannello sopra la finestra e lo rimette a posto.</p>
 <table>
 <tr><th>Per</th><th>Fai così</th></tr>
 <tr><td>Aprire una nota</td><td>Fai clic sul suo punto. Un punto vuoto è una nota che ancora non esiste: un clic la crea.</td></tr>
@@ -38,17 +38,17 @@ description: Collega note Markdown con [[link wiki]], vedi cosa collega a una no
 <tr><td>Spostare un punto</td><td>Trascinalo.</td></tr>
 <tr><td>Copiare un link, aprire la cartella e altro</td><td>Fai clic destro su un punto o sullo sfondo.</td></tr>
 </table>
-<p><b>Visualizza &gt; Local Graph</b> mostra solo le note vicine a quella corrente e ti segue di nota in nota. Sotto <b>Options</b>, imposta a quanti link di distanza arriva e se segue i link in entrata, in uscita o entrambi.</p>
+<p><b>Visualizza &gt; Grafo locale</b> mostra solo le note vicine a quella corrente e ti segue di nota in nota. Sotto <b>Opzioni</b>, imposta a quanti link di distanza arriva e se segue i link in entrata, in uscita o entrambi.</p>
 
 <h2 id="options">Filtrare, colorare e disporre</h2>
-<p>Il campo in alto accetta le stesse ricerche del pannello Tag, come <code>#book</code>, <code>status:draft</code>, <code>path:Travel</code> o <code>-#done</code>. <b>Options</b> apre il resto:</p>
+<p>Il campo in alto accetta le stesse ricerche del pannello Tag, come <code>#book</code>, <code>status:draft</code>, <code>path:Travel</code> o <code>-#done</code>. <b>Opzioni</b> apre il resto:</p>
 <ul>
 <li><b>Filtri</b> mostrano o nascondono i tag come punti a sé, gli allegati, le note non ancora create e le note senza link.</li>
-<li><b>Groups</b> danno un colore alle note trovate da una ricerca. Vince il primo gruppo che corrisponde; le altre sono colorate dal loro primo tag.</li>
-<li><b>Visualizza</b> ha le frecce, quando compaiono i nomi, la dimensione di punti e link, e <b>Play timelapse</b>, che mostra le note nell'ordine in cui sono state create.</li>
-<li><b>Forces</b> impostano quanto le note sono attratte al centro, respinte tra loro e tenute insieme dai link.</li>
+<li><b>Gruppi</b> danno un colore alle note trovate da una ricerca. Vince il primo gruppo che corrisponde; le altre sono colorate dal loro primo tag.</li>
+<li><b>Visualizza</b> ha le frecce, quando compaiono i nomi, la dimensione di punti e link, e <b>Riproduci time-lapse</b>, che mostra le note nell'ordine in cui sono state create.</li>
+<li><b>Forze</b> impostano quanto le note sono attratte al centro, respinte tra loro e tenute insieme dai link.</li>
 </ul>
-<p>Le opzioni vengono conservate per la volta successiva. Le più usate sono anche sotto <b>Visualizza &gt; Graph Options</b> e nella palette dei comandi come <b>Graph: ...</b>, insieme a <b>Save Graph as SVG</b>.</p>
+<p>Le opzioni vengono conservate per la volta successiva. Le più usate sono anche sotto <b>Visualizza &gt; Opzioni del grafo</b> e nella palette dei comandi come <b>Graph: ...</b>, insieme a <b>Salva grafo come SVG</b>.</p>
 
 <h2 id="limits">Buono a sapersi</h2>
 <p>Il grafo copre le cartelle aperte e i documenti aperti e rileva le modifiche su disco entro circa dieci secondi. Disegna fino a 3.000 note e oltre tralascia quelle meno collegate. Il timelapse non si riproduce mentre le animazioni sono disattivate in <b>Preferenze &gt; Varie</b> Nell'app web, apri una cartella per collegare le sue note; senza, i link funzionano tra i documenti aperti.</p>

@@ -19,14 +19,28 @@ description: NotepadEX 透過各系統的無障礙 API 支援螢幕閱讀器（�
 <p>螢幕閱讀器可取得整份文件，而不只畫面上的部分：它會繼續讀完整個檔案，並用它自己的按鍵按字元、字詞、行或段落閱讀。</p>
 <ul>
 <li><kbd>Alt+Page Down</kbd> 前往下一個標題或函式，<kbd>Alt+Page Up</kbd> 前往上一個，並唸出其名稱和行號。只要文件有<a href="/docs/code/outline-and-breadcrumbs/">大綱</a>就適用，不論是否使用螢幕閱讀器。</li>
+<li>當游標停在某一行時，會讀出該行的錯誤、拼字錯誤、中斷點和書籤，以及該行已變更。參見<a href="#line">錯誤與變更</a>。</li>
 <li>在網頁版中，標題和函式也是頁面的標題，可使用螢幕閱讀器自己的標題快速鍵。啟用某一行會將游標移到該處。</li>
 <li>對於很長的文件（200,000 行；網頁版 50,000 行），螢幕閱讀器取得游標附近的部分，並隨游標移動。</li>
 </ul>
+
+<h2 id="tables-pdfs-boards">表格、PDF 與白板</h2>
+<ul>
+<li><a href="/docs/files/csv-tables/">表格</a>是一個格線。移到某個儲存格時，會連同欄標題和位置一起讀出：「12.50, Price, B3」。</li>
+<li><a href="/docs/files/image-and-pdf-viewers/#pdf">PDF</a> 是一篇可以逐頁、逐欄閱讀的完整文字，每頁都有一個標題。<kbd>Ctrl+F7</kbd> 用來開啟和關閉文字游標：開啟後，方向鍵會在頁面文字中移動，按住 <kbd>Shift</kbd> 可選取文字。只有圖片的頁面會說明它沒有文字。</li>
+<li><a href="/docs/notes/canvas/">白板</a>以及 UMLet、draw.io 或 Excalidraw 圖表是一份形狀清單，每個形狀都附有它通往哪裡、來自哪裡，之後是連線清單。<kbd>Alt+Page Down</kbd> 和 <kbd>Alt+Page Up</kbd> 會選取下一個和上一個項目並將其顯示出來，無論是否使用螢幕閱讀器。</li>
+</ul>
+
+<h2 id="line">某一行的錯誤與變更</h2>
+<p>有些內容只是畫在行上：錯誤或拼錯的字詞下方的紅線，以及邊界的標記。游標到達該行片刻之後，螢幕閱讀器會將它們讀出。橫跨多行的變更只在你進入時讀一次。如果你正在輸入的行出現錯誤，會在你停頓時讀出。</p>
+<p>在 <b>偏好設定 &gt; 其他 &gt; 插入點所在行</b> 中選擇要讀出的內容：<b>錯誤與警告</b>、<b>拼字與文法</b>、<b>變更的行</b>、<b>中斷點與書籤</b>。</p>
+<p><b>Play a sound for them</b> 會為每種內容加上一個短音，沒有螢幕閱讀器也能使用：錯誤音調下降，中斷點音調上升，拼字錯誤是兩聲急促的滴答，變更是一聲。此項預設關閉，需要你自行開啟；勾選 <b>停用所有音效</b> 時不會發聲。</p>
 
 <h2 id="keyboard">鍵盤</h2>
 <ul>
 <li>每一個選單命令、每一項偏好設定和每一份開啟中的文件，都可以從<a href="/docs/customize/title-bar-and-palette/">命令選擇區</a>（<kbd>Ctrl+Shift+P</kbd>）找到。</li>
 <li><kbd>F10</kbd>，或 <kbd>Alt</kbd> 加選單的字母，可將鍵盤焦點移到選單列。每個選單都能用方向鍵和加底線的字母操作；參見<a href="/docs/customize/preferences/#menu-bar">選單列與鍵盤</a>。</li>
+<li><kbd>Tab</kbd> 和 <kbd>Shift</kbd>+<kbd>Tab</kbd> 會依閱讀順序在對話方塊的控制項之間移動，並用一條線標明鍵盤焦點所在的控制項。清單只算一站：用方向鍵在其各列之間移動。</li>
 <li><kbd>F6</kbd> 從文字依序移到各面板，橘色線標示哪個面板擁有鍵盤焦點。不用滑鼠也能停駐、調整大小和關閉面板；參見<a href="/docs/files/windows-and-tabs/#panels-by-keyboard">用鍵盤操作面板</a>。</li>
 <li>任何快速鍵都可以在<a href="/docs/customize/keyboard-shortcuts/">快速鍵對映表</a>中變更。</li>
 </ul>
@@ -34,23 +48,24 @@ description: NotepadEX 透過各系統的無障礙 API 支援螢幕閱讀器（�
 <h2 id="seeing">看清楚文字</h2>
 <ul>
 <li>用 <kbd>Ctrl</kbd> 加滑鼠滾輪，或 <b>檢視 &gt; 縮放</b> 來放大縮小文字；<b>還原預設大小</b> 可以恢復原狀。</li>
-<li>以 <b>檢視 &gt; Interface Zoom</b>（<kbd>Ctrl+Alt+PageUp</kbd>）放大選單、頁籤、面板和對話方塊，最大 300%。</li>
-<li>NotepadEX 會遵循系統的文字大小和減少動態效果設定，參見<a href="#system">下文</a>。</li>
+<li>以 <b>檢視 &gt; 介面縮放</b>（<kbd>Ctrl+Alt+PageUp</kbd>）放大選單、頁籤、面板和對話方塊，最大 300%。</li>
+<li>NotepadEX 會遵循系統的高對比、文字大小和減少動態效果設定，參見<a href="#system">下文</a>。</li>
 <li>在 <b>設定 &gt; 樣式設定</b>（Global Styles、Global override）中設定較大的字型，並在偏好設定的 <b>一般</b> 頁面設定較大的對話方塊字型。</li>
 <li>在 <b>偏好設定 &gt; 編輯一</b> 中讓游標變寬、調整閃爍頻率，並以背景色或外框標示目前行。</li>
-<li>在<a href="/docs/customize/dark-mode-and-styles/">深色模式</a>中選擇淺色或深色模式，或使用你自己的高對比色彩。</li>
+<li>在<a href="/docs/customize/dark-mode-and-styles/">深色模式</a>中選擇淺色或深色模式，或使用你自己的色彩；同一頁面上還有<a href="/docs/customize/dark-mode-and-styles/#high-contrast">高對比</a>。</li>
 </ul>
 
 <h2 id="system">系統目前的設定</h2>
-<p>NotepadEX 會沿用系統的兩項設定，即使在它執行期間變更也一樣。若只想為 NotepadEX 單獨設定，請在偏好設定的 <b>其他</b> 頁面取消勾選。</p>
+<p>NotepadEX 會沿用系統的三項設定，在執行期間變更也一樣。如果只想為 NotepadEX 單獨設定，請在偏好設定的 <b>深色模式</b> 頁面開啟或關閉 <b>高對比</b>，並在 <b>其他</b> 頁面取消勾選另外兩項。</p>
 <ul>
-<li><b>Follow the system's text size</b>：選單、面板、對話方塊和文件文字會依系統設定的幅度放大。<b>檢視 &gt; 縮放</b> 和 <b>檢視 &gt; Interface Zoom</b> 會在此基礎上再疊加。如果在 NotepadEX 開始遵循系統之前您已經放大過，此項會呈未勾選狀態，以免任何內容放大兩次。</li>
-<li><b>Follow the system's reduced motion setting</b>：當系統要求減少動態效果時，即使未勾選<a href="/docs/customize/preferences/#animations">Disable all animations</a>，NotepadEX 中也沒有任何東西會自行移動。Power Mode Effects 和 Pixel Cats 若開啟仍會移動。</li>
+<li><b>高對比</b>：當系統要求更高的對比時，整個視窗和程式碼都會使用<a href="/docs/customize/dark-mode-and-styles/#high-contrast">高對比色彩</a>。</li>
+<li><b>依照系統的文字大小</b>：選單、面板、對話方塊和文件文字會依系統設定的幅度放大。<b>檢視 &gt; 縮放</b> 和 <b>檢視 &gt; 介面縮放</b> 會在此基礎上再疊加。如果在 NotepadEX 開始遵循系統之前您已經放大過，此項會呈未勾選狀態，以免任何內容放大兩次。</li>
+<li><b>依照系統的減少動態效果設定</b>：當系統要求減少動態效果時，即使未勾選<a href="/docs/customize/preferences/#animations">Disable all animations</a>，NotepadEX 中也沒有任何東西會自行移動。Power Mode Effects 和 Pixel Cats 若開啟仍會移動。</li>
 </ul>
 <div class="os">
-<div data-os="windows" data-label="Windows"><p>文字大小位於 <b>設定 &gt; Accessibility &gt; Text size</b>，動態效果則是 <b>Accessibility &gt; Visual effects</b> 下的 <b>Animation effects</b>。</p></div><!-- /panel -->
-<div data-os="mac" data-label="macOS"><p>動態效果是「輔助使用」設定中的 <b>Reduce motion</b>。macOS 不會將其文字大小告知其他程式，請改用 <b>檢視 &gt; Interface Zoom</b> 和 <b>檢視 &gt; 縮放</b>。</p></div><!-- /panel -->
-<div data-os="linux" data-label="Linux"><p>在 GNOME、KDE Plasma 以及設定入口提供此項的其他桌面環境上會遵循動態效果設定。文字大小即 GNOME 的文字縮放（<b>Large Text</b>）。</p></div><!-- /panel -->
-<div data-os="web" data-label="網頁版"><p>動態效果取決於瀏覽器從系統傳來的設定。文字大小是瀏覽器設定中的字型大小，在 iPhone 和 iPad 上則是系統的文字大小。</p></div><!-- /panel -->
+<div data-os="windows" data-label="Windows"><p>對比位於 <b>設定 &gt; Accessibility &gt; Contrast themes</b>，文字大小位於 <b>設定 &gt; Accessibility &gt; 文字大小</b>，動態效果則是 <b>Accessibility &gt; Visual effects</b> 下的 <b>Animation effects</b>。</p></div><!-- /panel -->
+<div data-os="mac" data-label="macOS"><p>在「輔助使用」設定中，對比是 <b>Increase contrast</b>，動態效果是 <b>Reduce motion</b>。macOS 不會將其文字大小告知其他程式，請改用 <b>檢視 &gt; 介面縮放</b> 和 <b>檢視 &gt; 縮放</b>。</p></div><!-- /panel -->
+<div data-os="linux" data-label="Linux"><p>對比是 GNOME 的 <b>高對比</b>，或設定入口提供此項的其他桌面環境中的對應設定。在 GNOME、KDE Plasma 以及設定入口提供此項的其他桌面環境上會遵循動態效果設定。文字大小即 GNOME 的文字縮放（<b>Large Text</b>）。</p></div><!-- /panel -->
+<div data-os="web" data-label="網頁版"><p>對比和動態效果取決於瀏覽器從系統傳來的設定。文字大小是瀏覽器設定中的字型大小，在 iPhone 和 iPad 上則是系統的文字大小。</p></div><!-- /panel -->
 </div><!-- /os -->
 <p>有什麼地方無法操作或聽不到嗎？請<a href="{{newissue}}">提出 issue</a>：無障礙問題就是 bug。</p>

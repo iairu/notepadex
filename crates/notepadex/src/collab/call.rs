@@ -55,7 +55,7 @@ impl Place {
     pub fn title(self, app: &App) -> String {
         #[cfg(not(target_arch = "wasm32"))]
         if let (Place::Channel, Some(l)) = (self, app.collab.channels.live()) {
-            return format!("the channel \"{}\"", l.channel.name);
+            return crate::said!("the channel \"{}\"", l.channel.name);
         }
         let _ = app;
         "the session".into()
@@ -115,7 +115,7 @@ impl Calls {
 
     fn store(&self) {
         let v = serde_json::json!({ "microphone": self.microphone, "speaker": self.speaker });
-        let _ = crate::app::write_config(
+        crate::app::store_config(
             CONFIG,
             &serde_json::to_string_pretty(&v).unwrap_or_default(),
         );

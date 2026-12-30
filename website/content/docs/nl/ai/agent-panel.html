@@ -3,16 +3,16 @@ title: Agent Panel
 seo: Agent Panel: een AI-agent voor je project
 description: Laat een AI-agent bestanden van je project lezen, schrijven en doorzoeken in NotepadEX, keur elke wijziging goed of gebruik Claude Code of Codex.
 -->
-<p><b>Beeld &gt; Agent Panel</b> opent een chat met een agent die de bestanden van je project kan lezen en wijzigen: de mappen in de Verkenner, of zonder die de mappen van de geopende bestanden. De agent werkt ook op de geopende documenten, ook de niet-opgeslagen. Stel eerst een model in, zie <a href="/docs/ai/">AI</a>.</p>
+<p><b>Beeld &gt; Agentpaneel</b> opent een chat met een agent die de bestanden van je project kan lezen en wijzigen: de mappen in de Verkenner, of zonder die de mappen van de geopende bestanden. De agent werkt ook op de geopende documenten, ook de niet-opgeslagen. Stel eerst een model in, zie <a href="/docs/ai/">AI</a>.</p>
 <div class="callout"><p>Het paneel werkt ook in de <a href="/docs/getting-started/web-app/">web-app</a>, met Ollama-, Claude-, OpenAI-, OpenRouter- en Gemini-modellen. Externe agents, MCP-servers en kopieën van het project hebben het desktopprogramma nodig.</p></div>
 <figure><img src="/docs-img/agent-panel.webp" alt="Een gesprek in het Agent Panel: het verzoek om een cirkel toe te voegen, het bestand dat de agent heeft gelezen, zijn antwoord, en een bewerking die wacht op Allow of Deny"><figcaption>De agent heeft een bestand gelezen en wacht op je antwoord voordat hij het bewerkt.</figcaption></figure>
 
 <h2>Wijzigingen goedkeuren</h2>
 <p>Een tool die iets wijzigt, wacht op een kaart die de wijziging als diff toont:</p>
 <ul>
-<li><b>Allow</b> voert de tool één keer uit.</li>
+<li><b>Toestaan</b> voert de tool één keer uit.</li>
 <li><b>Always Allow</b> voert die tool voortaan uit zonder te vragen, behalve buiten het project en bij <a href="#what-it-reads">bestanden met geheimen</a>. De instellingen tonen deze tools en je kunt de toestemming daar intrekken.</li>
-<li><b>Deny</b> vertelt het model dat het is geweigerd.</li>
+<li><b>Weigeren</b> vertelt het model dat het is geweigerd.</li>
 </ul>
 <p>Het profiel naast het model bepaalt wat de agent überhaupt mag gebruiken:</p>
 <table>
@@ -23,7 +23,7 @@ description: Laat een AI-agent bestanden van je project lezen, schrijven en door
 <tr><td>Minimal</td><td>Geen: een gewone chat</td></tr>
 </tbody>
 </table>
-<p>Een model dat geen tools kan gebruiken, antwoordt toch, en elk codeblok heeft <b>New File</b>, <b>Invoegen</b> en <b>Kopiëren</b>.</p>
+<p>Een model dat geen tools kan gebruiken, antwoordt toch, en elk codeblok heeft <b>Nieuw bestand</b>, <b>Invoegen</b> en <b>Kopiëren</b>.</p>
 <p>In een leeg berichtvak bladeren <kbd>↑</kbd> en <kbd>↓</kbd> door de berichten die je eerder hebt verstuurd. Het vak van Inline Assist doet hetzelfde.</p>
 
 <h2 id="what-it-reads">Wat de agent mag lezen</h2>
@@ -32,9 +32,9 @@ description: Laat een AI-agent bestanden van je project lezen, schrijven en door
 <li><b>een bestand of map buiten het project</b>, ook als een koppeling in het project daarheen leidt;</li>
 <li><b>een bestand dat wachtwoorden of sleutels kan bevatten</b>, in het project of geopend in een tabblad: <code>.env</code>, <code>*.pem</code>, <code>id_rsa</code>, <code>credentials.json</code>, alles in <code>.ssh</code> en dergelijke. Zoekopdrachten slaan deze bestanden over.</li>
 </ul>
-<p>De kaart laat zien waar het bestand werkelijk staat. <b>Allow</b> geldt voor één keer, en <b>Allow in This Thread</b> ook voor de volgende keren in hetzelfde gesprek. <b>Always Allow</b> geldt niet voor deze bestanden, dus ook een wijziging eraan vraagt toestemming. Wil je dat de agent een andere map vrij kan gebruiken, voeg die dan toe aan de werkruimte.</p>
+<p>De kaart laat zien waar het bestand werkelijk staat. <b>Toestaan</b> geldt voor één keer, en <b>Toestaan in deze thread</b> ook voor de volgende keren in hetzelfde gesprek. <b>Always Allow</b> geldt niet voor deze bestanden, dus ook een wijziging eraan vraagt toestemming. Wil je dat de agent een andere map vrij kan gebruiken, voeg die dan toe aan de werkruimte.</p>
 <h3 id="hidden-secrets">Verborgen wachtwoorden en sleutels</h3>
-<p><b>Wachtwoorden en sleutels in gewone bestanden worden verborgen.</b> Het model krijgt op hun plaats een tijdelijke aanduiding zoals <code>&lt;HIDDEN_SECRET_1a2b3c4d&gt;</code>, in de agent, in Inline Assist en bij aanvullingen. Als de agent het bestand bewerkt, wordt het geheim teruggezet. <b>Hide passwords and keys in the text that models get</b> in de instellingen van het paneel zet dit uit.</p>
+<p><b>Wachtwoorden en sleutels in gewone bestanden worden verborgen.</b> Het model krijgt op hun plaats een tijdelijke aanduiding zoals <code>&lt;HIDDEN_SECRET_1a2b3c4d&gt;</code>, in de agent, in Inline Assist en bij aanvullingen. Als de agent het bestand bewerkt, wordt het geheim teruggezet. <b>Wachtwoorden en sleutels verbergen in de tekst die modellen krijgen</b> in de instellingen van het paneel zet dit uit.</p>
 <div class="callout"><p>Niet elk geheim kan worden herkend, dus houd ze waar mogelijk uit bronbestanden. Externe agents en MCP-servers vragen niets voordat ze lezen. Op Linux en macOS openen ze alleen <a href="/docs/files/workspace-and-projects/#program-access">het project en hun eigen bestanden</a>. Voor externe agents wordt niets verborgen.</p></div>
 <p>Zonder werkruimte maakt een bestand dat rechtstreeks in je thuismap of in de hoofdmap van een schijf is geopend, niet die hele map tot het project. De agent werkt dan alleen met het geopende bestand.</p>
 
@@ -43,47 +43,47 @@ description: Laat een AI-agent bestanden van je project lezen, schrijven en door
 <p><code>/</code> heeft opdrachten: <code>/compact</code> dikt het gesprek in, <code>/clear</code> begint een nieuw gesprek, <code>/rules</code> toont de gebruikte regels en <code>/skills</code> somt de skills op. Een skill is een map met een <code>SKILL.md</code> in de map <code>skills</code> van het project, of in de map <code>skills</code> naast de instellingen van NotepadEX.</p>
 
 <h2>Ongedaan maken wat de agent deed</h2>
-<p>Nadat de agent een document heeft gewijzigd, toont de balk erboven hoeveel regels nieuw en verdwenen zijn. <b>Accept</b> behoudt de wijziging en <b>Reject</b> draait ze terug. De balk verdwijnt zodra je het document zelf bewerkt.</p>
-<p>Onder elk van je berichten dat tot een wijziging leidde, zet <b>Restore Checkpoint</b> elk bestand en document terug zoals het vóór dat bericht was. Dit kan voor berichten die zijn verstuurd sinds NotepadEX is gestart.</p>
+<p>Nadat de agent een document heeft gewijzigd, toont de balk erboven hoeveel regels nieuw en verdwenen zijn. <b>Accept</b> behoudt de wijziging en <b>Weigeren</b> draait ze terug. De balk verdwijnt zodra je het document zelf bewerkt.</p>
+<p>Onder elk van je berichten dat tot een wijziging leidde, zet <b>Controlepunt herstellen</b> elk bestand en document terug zoals het vóór dat bericht was. Dit kan voor berichten die zijn verstuurd sinds NotepadEX is gestart.</p>
 
 <h2>Lange klussen</h2>
 <ul>
-<li>Na 200 rondes met tools, of wanneer hij zichzelf herhaalt, pauzeert de agent totdat je op <b>Continue</b> drukt. Het aantal stel je in bij Settings.</li>
-<li>Als een gesprek bijna vult wat het model kan lezen, wordt het oudere deel samengevat. <b>Condense</b> doet dat direct.</li>
-<li><b>New Thread</b> begint een nieuw gesprek, en <b>History</b> gaat terug naar de laatste 100 gesprekken. Ze worden alleen op deze computer bewaard, en je kunt dat in de instellingen uitzetten.</li>
+<li>Na 200 rondes met tools, of wanneer hij zichzelf herhaalt, pauzeert de agent totdat je op <b>Doorgaan</b> drukt. Het aantal stel je in bij Settings.</li>
+<li>Als een gesprek bijna vult wat het model kan lezen, wordt het oudere deel samengevat. <b>Inkorten</b> doet dat direct.</li>
+<li><b>Nieuwe thread</b> begint een nieuw gesprek, en <b>Geschiedenis</b> gaat terug naar de laatste 100 gesprekken. Ze worden alleen op deze computer bewaard, en je kunt dat in de instellingen uitzetten.</li>
 </ul>
 
 <h2 id="several-jobs">Meerdere klussen tegelijk</h2>
 <p>Een gesprek gaat door met zijn klus als je een ander gesprek begint of opent. De lijst boven in het paneel toont welke gesprekken bezig zijn, op je antwoord wachten of wijzigingen hebben om te controleren.</p>
-<p>Een gesprek dat je begint terwijl een ander bezig is, krijgt een eigen kopie van het project, een git-worktree. De keuze onder het berichtvak, <b>In the project</b> of <b>In its own copy</b>, bepaalt dit voor elk nieuw gesprek. In zijn kopie bewerkt de agent zonder te vragen, en aan het eind controleer je alles:</p>
+<p>Een gesprek dat je begint terwijl een ander bezig is, krijgt een eigen kopie van het project, een git-worktree. De keuze onder het berichtvak, <b>In het project</b> of <b>In een eigen kopie</b>, bepaalt dit voor elk nieuw gesprek. In zijn kopie bewerkt de agent zonder te vragen, en aan het eind controleer je alles:</p>
 <ul>
-<li><b>Apply to Project</b> voegt de aangevinkte bestanden samen met wat jij intussen hebt gewijzigd. Hebben jullie allebei dezelfde regels gewijzigd, dan kies je in de editor.</li>
-<li><b>Discard</b> verwijdert de wijzigingen.</li>
+<li><b>Toepassen op project</b> voegt de aangevinkte bestanden samen met wat jij intussen hebt gewijzigd. Hebben jullie allebei dezelfde regels gewijzigd, dan kies je in de editor.</li>
+<li><b>Verwerpen</b> verwijdert de wijzigingen.</li>
 <li><b>Ongedaan maken</b> draait een van beide terug.</li>
 </ul>
 <p>Het project moet in een git-repository op deze computer staan. Bestanden die git negeert, staan niet in de kopie.</p>
 
 <h2>Instellingen</h2>
-<p><b>Instellingen &gt; Voorkeuren &gt; AI Agent</b> bevat de aanbieder, de sleutel en het model, en hoe het paneel eruitziet: <b>Group with panels</b> maakt er een tabblad van tussen de andere panelen. De aanbieder <b>OpenAI-compatible</b> is voor een eigen server, zoals LM Studio.</p>
+<p><b>Instellingen &gt; Voorkeuren &gt; AI-agent</b> bevat de aanbieder, de sleutel en het model, en hoe het paneel eruitziet: <b>Group with panels</b> maakt er een tabblad van tussen de andere panelen. De aanbieder <b>OpenAI-compatible</b> is voor een eigen server, zoals LM Studio.</p>
 
 <h2 id="unsafe-options">Onveilige opties</h2>
-<p><b>Unsafe Options...</b> op dezelfde pagina bevat vier opties die uitstaan. Bij elke optie staat wat er mis kan gaan, en je zet ze alleen aan door de bijbehorende zin met de hand te typen:</p>
+<p><b>Onveilige opties...</b> op dezelfde pagina bevat vier opties die uitstaan. Bij elke optie staat wat er mis kan gaan, en je zet ze alleen aan door de bijbehorende zin met de hand te typen:</p>
 <ul>
-<li><b>Allow every request of external agents</b>: ze voeren opdrachten uit en wijzigen bestanden zonder te vragen.</li>
-<li><b>Keep API keys as plain text</b>: in <code>apiKeys.json</code> in de instellingenmap, in plaats van in de referentieopslag van het systeem.</li>
-<li><b>Let agents overwrite my edits</b>: een bestand dat een agent wijzigt, vervangt het geopende document, inclusief niet-opgeslagen bewerkingen, en <b>Reject</b> draait ook terug wat je na de agent hebt getypt.</li>
-<li><b>Let @ attach files with passwords</b>: ze gaan ongewijzigd naar het model, en bestanden buiten het project ook.</li>
+<li><b>Elk verzoek van externe agents toestaan</b>: ze voeren opdrachten uit en wijzigen bestanden zonder te vragen.</li>
+<li><b>API-sleutels als leesbare tekst bewaren</b>: in <code>apiKeys.json</code> in de instellingenmap, in plaats van in de referentieopslag van het systeem.</li>
+<li><b>Agents mijn bewerkingen laten overschrijven</b>: een bestand dat een agent wijzigt, vervangt het geopende document, inclusief niet-opgeslagen bewerkingen, en <b>Weigeren</b> draait ook terug wat je na de agent hebt getypt.</li>
+<li><b>Met @ bestanden met wachtwoorden laten bijvoegen</b>: ze gaan ongewijzigd naar het model, en bestanden buiten het project ook.</li>
 </ul>
-<p>Het paneel toont hoeveel er aanstaan. Ze gelden alleen voor deze computer, worden bewaard waar de API-sleutels staan en niet in <code>settings.json</code> of <code>agent.json</code>, en voor <b>Turn Off</b> hoef je niets te typen.</p>
+<p>Het paneel toont hoeveel er aanstaan. Ze gelden alleen voor deze computer, worden bewaard waar de API-sleutels staan en niet in <code>settings.json</code> of <code>agent.json</code>, en voor <b>Uitschakelen</b> hoef je niets te typen.</p>
 
 <h2>Regels</h2>
-<p>De agent volgt het eerste regelbestand dat hij bovenin een projectmap vindt, zoals <code>.rules</code>, <code>.cursorrules</code>, <code>AGENTS.md</code> of <code>CLAUDE.md</code>. Onder <b>Instellingen &gt; Rules &gt; Edit My Rules</b> staan je eigen regels voor elk project.</p>
+<p>De agent volgt het eerste regelbestand dat hij bovenin een projectmap vindt, zoals <code>.rules</code>, <code>.cursorrules</code>, <code>AGENTS.md</code> of <code>CLAUDE.md</code>. Onder <b>Instellingen &gt; Regels &gt; Mijn regels bewerken</b> staan je eigen regels voor elk project.</p>
 
 <h2>Als een model niet kan worden gebruikt</h2>
-<p>Als je een model of externe agent kiest, controleert het paneel of het werkt. Zo niet, dan zegt het gesprek waarom: de server is niet bereikbaar, het model is niet geïnstalleerd, de API-sleutel is geweigerd of het programma van de agent ontbreekt. Los het op en druk op <b>Check Again</b>, of kies een andere. Een bericht eraan wordt ook met de reden beantwoord.</p>
+<p>Als je een model of externe agent kiest, controleert het paneel of het werkt. Zo niet, dan zegt het gesprek waarom: de server is niet bereikbaar, het model is niet geïnstalleerd, de API-sleutel is geweigerd of het programma van de agent ontbreekt. Los het op en druk op <b>Opnieuw controleren</b>, of kies een andere. Een bericht eraan wordt ook met de reden beantwoord.</p>
 
 <h2>Externe agents</h2>
-<p>Boven in de modellenlijst staan <b>External Agents</b>. Ze draaien met hun eigen modellen, aanmelding en facturering, en tonen hier hun plan, hun antwoorden en een kaart voor elke tool-aanroep.</p>
+<p>Boven in de modellenlijst staan <b>Externe agents</b>. Ze draaien met hun eigen modellen, aanmelding en facturering, en tonen hier hun plan, hun antwoorden en een kaart voor elke tool-aanroep.</p>
 <table>
 <thead><tr><th>Agent</th><th>Nodig</th></tr></thead>
 <tbody>
@@ -94,8 +94,8 @@ description: Laat een AI-agent bestanden van je project lezen, schrijven en door
 <tr><td>Antigravity</td><td>Het programma <code>agy</code></td></tr>
 </tbody>
 </table>
-<p><b>Instellingen &gt; External agents</b> voegt elke andere agent toe die het <a href="https://agentclientprotocol.com">Agent Client Protocol</a> spreekt, via de opdrachtregel ervan.</p>
+<p><b>Instellingen &gt; Externe agents</b> voegt elke andere agent toe die het <a href="https://agentclientprotocol.com">Agent Client Protocol</a> spreekt, via de opdrachtregel ervan.</p>
 <p>De lijst naast de agent toont <b>de eigen modellen van de agent</b>. Je keuze geldt vanaf het volgende bericht en in nieuwe gesprekken.</p>
 
 <h2>Meer tools van MCP-servers</h2>
-<p><b>Instellingen &gt; MCP servers</b> voegt servers van het Model Context Protocol toe met een naam en een opdrachtregel. Hun tools komen bij die van de agent. Tools die alleen lezen, draaien direct; alle andere vragen eerst toestemming. Zie ook <a href="/docs/integrations/context-servers/">contextservers</a>.</p>
+<p><b>Instellingen &gt; MCP-servers</b> voegt servers van het Model Context Protocol toe met een naam en een opdrachtregel. Hun tools komen bij die van de agent. Tools die alleen lezen, draaien direct; alle andere vragen eerst toestemming. Zie ook <a href="/docs/integrations/context-servers/">contextservers</a>.</p>

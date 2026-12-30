@@ -325,13 +325,16 @@ fn write(
     {
         nex_core::safe_write::write(target, out.bytes)
             .map_err(|e| format!("{}: {e}", target.display()))?;
-        Ok((format!("Exported to {}", target.display()), out.warnings))
+        Ok((
+            crate::said!("Exported to {}", target.display()),
+            out.warnings,
+        ))
     }
     #[cfg(target_arch = "wasm32")]
     {
         let name = target.display().to_string();
         crate::platform::download(&name, &out.bytes);
-        Ok((format!("{name} downloaded"), out.warnings))
+        Ok((crate::said!("{name} downloaded"), out.warnings))
     }
 }
 
@@ -347,7 +350,7 @@ fn written(app: &mut App, ctx: &egui::Context, result: Result<(String, Vec<Strin
                 text.push_str(&format!("\n- {w}"));
             }
             if warnings.len() > SHOWN {
-                text.push_str(&format!("\n- and {} more", warnings.len() - SHOWN));
+                text.push_str(&crate::said!("\n- and {} more", warnings.len() - SHOWN));
             }
             app.dialogs.message("Export Markdown", text);
         }
@@ -498,7 +501,7 @@ fn finish_import(
         Ok(pictures) => {
             app.open_path(&target);
             let note = match pictures {
-                0 => format!("Imported as {}", target.display()),
+                0 => crate::said!("Imported as {}", target.display()),
                 1 => format!("Imported as {}, with a picture", target.display()),
                 n => format!("Imported as {}, with {n} pictures", target.display()),
             };

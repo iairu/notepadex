@@ -3,7 +3,7 @@ title: Terminal
 seo: Terminalul integrat din NotepadEX
 description: Un terminal real sub editor în NotepadEX: PowerShell, bash, zsh sau WSL, cu panouri divizate, căutare, căi pe care se poate da clic și marcaje.
 -->
-<p><b>Afișare &gt; Terminal &gt; Show Terminal</b> deschide shell-ul tău într-un panou sub editor, ca în Zed și VS Code. Este un terminal adevărat (ConPTY pe Windows, un pseudoterminal pe macOS și Linux), așa că funcționează culorile, prompturile, <code>vim</code>, <code>htop</code> și alte programe pe tot ecranul, cu istoric de derulare.</p>
+<p><b>Afișare &gt; Terminal &gt; Afișează terminalul</b> deschide shell-ul tău într-un panou sub editor, ca în Zed și VS Code. Este un terminal adevărat (ConPTY pe Windows, un pseudoterminal pe macOS și Linux), așa că funcționează culorile, prompturile, <code>vim</code>, <code>htop</code> și alte programe pe tot ecranul, cu istoric de derulare.</p>
 <figure><img src="/docs-img/terminal.webp" alt="Panoul terminal sub editor, rulând ls cu ieșire colorată într-un folder de proiect, cu panoul Git și previzualizarea Markdown lângă editor"><figcaption>Panoul terminal, andocat jos.</figcaption></figure>
 
 <h2>Deschide un terminal</h2>
@@ -40,20 +40,20 @@ description: Un terminal real sub editor în NotepadEX: PowerShell, bash, zsh sa
 </div><!-- /os -->
 
 <h2>Shellul tău implicit</h2>
-<p>Când deschizi primul terminal și există mai multe shelluri, NotepadEX întreabă care să pornească în terminalele noi. Alege unul sau <b>Always ask me</b> ca să alegi de fiecare dată.</p>
-<p>Ca să schimbi mai târziu, folosește <b>Afișare &gt; Terminal &gt; Choose Default Shell...</b> sau <b>Setări &gt; Preferințe &gt; MISC. &gt; Terminal</b>. Pentru un singur terminal cu alt shell, dă clic pe ▾ lângă <b>Nou</b>. Folderele din WSL și de pe servere deschid shellul acelui loc.</p>
+<p>Când deschizi primul terminal și există mai multe shelluri, NotepadEX întreabă care să pornească în terminalele noi. Alege unul sau <b>Întreabă-mă întotdeauna</b> ca să alegi de fiecare dată.</p>
+<p>Ca să schimbi mai târziu, folosește <b>Afișare &gt; Terminal &gt; Alege shell-ul implicit...</b> sau <b>Setări &gt; Preferințe &gt; MISC. &gt; Terminal</b>. Pentru un singur terminal cu alt shell, dă clic pe ▾ lângă <b>Nou</b>. Folderele din WSL și de pe servere deschid shellul acelui loc.</p>
 
 <h2>Când un shell se încheie</h2>
 <p>Scrie <code>exit</code>, iar terminalul se închide împreună cu shellul. Panoul se închide odată cu ultimul terminal din el. Un shell care nu pornește rămâne deschis, ca să poți citi de ce, la fel și o <a href="/docs/code/tasks/">sarcină</a> încheiată.</p>
 
 <h2>Folosirea lui</h2>
 <ul>
-<li>Antetul panoului are <b>Nou</b>, <b>Split</b>, <b>Căutare</b> și <b>Copiere</b> și un buton pentru fiecare filă când sunt mai multe. Clic dreapta pe terminal pentru restul.</li>
+<li>Antetul panoului are <b>Nou</b>, <b>Împarte</b>, <b>Căutare</b> și <b>Copiere</b> și un buton pentru fiecare filă când sunt mai multe. Clic dreapta pe terminal pentru restul.</li>
 <li>Selectează text cu mouse-ul (dublu clic pentru un cuvânt sau o cale, triplu clic pentru o linie) și copiază-l cu <kbd>Ctrl+C</kbd> sau <kbd>Ctrl+Shift+C</kbd>.</li>
 <li>Tastele merg la shell cât terminalul are focalizarea, deci <kbd data-fixed="">Ctrl+C</kbd> oprește acolo un program când nu e selectat text (pe Mac, indiferent dacă e selectat text: <kbd>Cmd+C</kbd> copiază). Clic în editor ca să scrii din nou în document.</li>
 <li>Panoul poate fi andocat pe orice latură sau lăsat flotant, ca celelalte panouri: trage-i bara de titlu sau folosește meniul său ▾.</li>
 <li><a href="/docs/code/tasks/">Sarcinile</a> rulează în terminale proprii, lângă shell-urile tale.</li>
-<li><b>Restricted</b> deasupra unui terminal înseamnă că rulează în <a href="/docs/files/workspace-and-projects/#restricted-mode">Modul restricționat</a>, pentru că nu ai încredere în folder sau ai activat modul. Deschide proiectul, nu celelalte fișiere ale tale, și nu se conectează la niciun site până nu permiți. Clic pe el ca să schimbi asta.</li>
+<li><b>Restricționat</b> deasupra unui terminal înseamnă că rulează în <a href="/docs/files/workspace-and-projects/#restricted-mode">Modul restricționat</a>, pentru că nu ai încredere în folder sau ai activat modul. Deschide proiectul, nu celelalte fișiere ale tale, și nu se conectează la niciun site până nu permiți. Clic pe el ca să schimbi asta.</li>
 </ul>
 
 <h2>Taste în terminal</h2>
@@ -73,7 +73,7 @@ description: Un terminal real sub editor în NotepadEX: PowerShell, bash, zsh sa
 <h2 id="paste">Lipire sigură</h2>
 <p>NotepadEX arată textul și întreabă înainte să îl lipească în două cazuri:</p>
 <ul>
-<li><b>Comenzile ar rula imediat.</b> Unele programe, precum PowerShell și Linia de comandă, nu deosebesc textul lipit de cel tastat, deci fiecare sfârșit de linie se comportă ca <kbd>Enter</kbd>. Dacă doar finalul are un sfârșit de linie, <b>Paste Without Running</b> lasă comanda la prompt ca să o verifici.</li>
+<li><b>Comenzile ar rula imediat.</b> Unele programe, precum PowerShell și Linia de comandă, nu deosebesc textul lipit de cel tastat, deci fiecare sfârșit de linie se comportă ca <kbd>Enter</kbd>. Dacă doar finalul are un sfârșit de linie, <b>Lipește fără a executa</b> lasă comanda la prompt ca să o verifici.</li>
 <li><b>Textul are caractere ascunse</b>, pe care paginile web le pot folosi ca să deghizeze o comandă. Sunt marcate în text și omise la lipire.</li>
 </ul>
 <p>bash, zsh și fish așteaptă de obicei <kbd>Enter</kbd> după o lipire, deci acolo mai multe linii se lipesc fără întrebare. Ca să nu fii întrebat niciodată, setează <code>"terminal": { "warn_before_paste": false }</code> în <code>settings.json</code>.</p>

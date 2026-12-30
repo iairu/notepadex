@@ -15,15 +15,15 @@ description: Caută și înlocuiește într-un folder și subfolderele lui cu G�
 <li>Bifează <b>În toate subfolderele</b> ca să cauți și sub el și <b>În folderele ascunse</b> ca să incluzi foldere precum <code>.git</code>.</li>
 <li>Dă clic pe <b>Căutare totală</b>.</li>
 </ol>
-<p>Potrivirile apar în panou pe măsură ce sunt găsite, cât continuă căutarea. O linie deasupra lor numără fișierele căutate. Ca să închei mai devreme, dă clic pe <b>Stop</b> acolo sau în dialog, unde ia locul lui <b>Căutare totală</b>: potrivirile găsite rămân.</p>
+<p>Potrivirile apar în panou pe măsură ce sunt găsite, cât continuă căutarea. O linie deasupra lor numără fișierele căutate. Ca să închei mai devreme, dă clic pe <b>Oprește</b> acolo sau în dialog, unde ia locul lui <b>Căutare totală</b>: potrivirile găsite rămân.</p>
 <p>Potrivirea literelor, cuvintele întregi și modul de căutare, inclusiv <a href="/docs/search/regular-expressions/">expresiile regulate</a>, funcționează ca într-un singur document.</p>
 
 <h2>Înlocuire în fișiere</h2>
 <p>Completează <b>Înlocuire cu</b> și dă clic pe <b>Înlocuire în fișiere</b>. NotepadEX caută în fundal și listează mai întâi fiecare modificare, cu linia dinainte și de după. Nimic nu e modificat încă.</p>
 <ol class="steps">
 <li>Debifează modificările pe care nu le vrei sau un fișier întreg. Clic pe o linie ca să o vezi în editor.</li>
-<li>Clic pe <b>Replace … matches in … files</b>. <b>Stop</b> îl încheie mai devreme, iar ce s-a modificat până atunci poate fi anulat.</li>
-<li>Ca să îl retragi, dă clic pe <b>Anulare</b> sau alege mai târziu <b>Căutare &gt; Undo Replace in Files</b>. Restaurează toate fișierele deodată. Alege din nou pentru înlocuirea dinaintea ei.</li>
+<li>Clic pe <b>Replace … matches in … files</b>. <b>Oprește</b> îl încheie mai devreme, iar ce s-a modificat până atunci poate fi anulat.</li>
+<li>Ca să îl retragi, dă clic pe <b>Anulare</b> sau alege mai târziu <b>Căutare &gt; Anulează înlocuirea în fișiere</b>. Restaurează toate fișierele deodată. Alege din nou pentru înlocuirea dinaintea ei.</li>
 </ol>
 <p>Documentele deschise sunt modificate în editor și nesalvate. Celelalte fișiere sunt salvate imediat.</p>
 <p>Un fișier este omis, iar fereastra spune de ce, când a fost modificat după căutare, când e protejat la scriere sau când codificarea lui nu poate păstra textul nou.</p>
@@ -44,7 +44,7 @@ description: Caută și înlocuiește într-un folder și subfolderele lui cu G�
 <ul>
 <li>Rezultatele sunt aceleași ca fără index. Fiecare căutare verifică mărimea și orele fiecărui fișier și le citește pe cele modificate.</li>
 <li>Cuvintele rare câștigă cel mai mult. Căutările de un caracter sau două, ori de ceva ce conțin majoritatea fișierelor, tot citesc fișierele.</li>
-<li>O căutare care găsește milioane de potriviri le listează pe toate, iar panoul tot se derulează lin, și cu <b>Word wrap long lines</b>. Dintr-o linie foarte lungă, ca într-un fișier minificat, panoul arată primele 2.048 de caractere, ca Notepad++. Copierea dă linia întreagă.</li>
+<li>O căutare care găsește milioane de potriviri le listează pe toate, iar panoul tot se derulează lin, și cu <b>Limitează lungimea liniilor pentru cuvintele lungi</b>. Dintr-o linie foarte lungă, ca într-un fișier minificat, panoul arată primele 2.048 de caractere, ca Notepad++. Copierea dă linia întreagă.</li>
 <li>Indexul este în <code>search-index</code> din folderul de setări al acestui calculator și nu se sincronizează. Conține numele fișierelor și ce grupuri de trei caractere apar în ele, nu textul lor. Îl poți șterge oricând.</li>
 <li>Fișierele pe care OneDrive sau iCloud Drive le țin doar online nu sunt descărcate pentru index.</li>
 <li>Folderele la distanță sunt căutate pe serverul lor, fără index. Nici aplicația web nu are unul.</li>

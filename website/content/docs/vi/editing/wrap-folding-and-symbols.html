@@ -11,8 +11,8 @@ description: Xuống dòng dài trong NotepadEX, gập khối mã, hiện dấu 
 <ul>
 <li><b>Sở thích &gt; Chỉnh sửa 1 &gt; Tự ngắt dòng</b> đặt nơi bắt đầu của các hàng được ngắt: ở mép trái (<b>Mặc định</b>), thẳng hàng với đầu văn bản (<b>Được căn chỉnh</b>), hoặc thụt thêm một mức (<b>Thụt lề</b>).</li>
 <li><b>Xem &gt; Hiển thị ký tự đặc biệt &gt; Hiện kí hiệu ngắt chữ</b> đánh dấu các hàng là phần tiếp theo của một dòng.</li>
-<li><b>Sở thích &gt; Chỉnh sửa 1 &gt; Enable word wrap by default for each document</b> bật tính năng này cho mọi thẻ mới.</li>
-<li><b>Xem &gt; Word Wrap Column</b> ngắt dòng ở cột bạn chọn thay vì ở mép cửa sổ. <b>Center Wrapped Text</b> ở đó đặt văn bản vào giữa cửa sổ: các dòng giữ độ dài, còn số dòng vẫn ở bên trái.</li>
+<li><b>Sở thích &gt; Chỉnh sửa 1 &gt; Bật tự ngắt chữ theo mặc định cho mỗi tài liệu</b> bật tính năng này cho mọi thẻ mới.</li>
+<li><b>Xem &gt; Cột tự ngắt chữ</b> ngắt dòng ở cột bạn chọn thay vì ở mép cửa sổ. <b>Căn giữa văn bản được ngắt</b> ở đó đặt văn bản vào giữa cửa sổ: các dòng giữ độ dài, còn số dòng vẫn ở bên trái.</li>
 </ul>
 <p>Để ngắt dòng ngay trong tệp, hãy chọn các dòng rồi dùng <b>Sửa &gt; Thao tác dòng &gt; Tách dòng</b> (<kbd>Ctrl+I</kbd>).</p>
 <figure><img src="/docs-img/word-wrap.webp" alt="Một tài liệu có đoạn văn dài và lời gọi hàm dài được ngắt tại mép cửa sổ, các hàng được ngắt thụt vào"><figcaption>Tự ngắt chữ với thiết đặt Thụt lề.</figcaption></figure>
@@ -42,11 +42,11 @@ description: Xuống dòng dài trong NotepadEX, gập khối mã, hiện dấu 
 </table>
 <p>Mỗi ngôn ngữ gập theo khối riêng: ngoặc nhọn trong các ngôn ngữ kiểu C và JSON; <code>begin</code>/<code>end</code> và tương tự trong Pascal, Ruby, Lua, SQL, Ada, VHDL, Verilog, MATLAB, script shell và CMake; <code>Sub</code>/<code>End Sub</code>, <code>If</code>/<code>End If</code> và tương tự trong Visual Basic, AutoIt và các BASIC khác cùng Fortran; thẻ trong HTML và XML (kèm ngoặc nhọn của script và style bên trong); mục trong INI, TOML, tệp registry và diff; thụt lề trong Python, YAML và Nim; và các từ khóa gập của <a href="/docs/code/user-defined-languages/">ngôn ngữ người dùng tự định nghĩa</a>. Khi máy chủ ngôn ngữ đang chạy, phạm vi gập của nó được dùng.</p>
 <p>Ở mọi ngôn ngữ, chú thích trải nhiều dòng gập được, cũng như cụm từ hai dòng chú thích trở lên, khối tiền xử lý (<code>#if</code> ... <code>#endif</code>) và vùng đánh dấu trong chú thích: <code>#region</code> ... <code>#endregion</code>, <code>// region</code> ... <code>// endregion</code>, <code>{$REGION}</code> ... <code>{$ENDREGION}</code> hoặc <code>&lt;!-- #region --&gt;</code> ... <code>&lt;!-- #endregion --&gt;</code>.</p>
-<p><b>Sở thích &gt; Mép/Viền/Cạnh &gt; Kiểu dáng mép thư mục</b> chọn kiểu lề gập: đơn giản, mũi tên, cây hình tròn hoặc cây hình vuông. Kiểu cây vẽ một đường dọc theo từng khối đang mở, có góc ở chỗ kết thúc. Dấu của khối chứa con trỏ lấy màu <b>Fold active</b> trong Cấu hình kiểu dáng, các dấu khác lấy màu <b>Fold</b>.</p>
+<p><b>Sở thích &gt; Mép/Viền/Cạnh &gt; Kiểu dáng mép thư mục</b> chọn kiểu lề gập: đơn giản, mũi tên, cây hình tròn hoặc cây hình vuông. Kiểu cây vẽ một đường dọc theo từng khối đang mở, có góc ở chỗ kết thúc. Dấu của khối chứa con trỏ lấy màu <b>Khối gấp đang hoạt động</b> trong Cấu hình kiểu dáng, các dấu khác lấy màu <b>Gập</b>.</p>
 
 <h2>Thu phóng</h2>
-<p><kbd>Ctrl</kbd> cùng con lăn chuột, <kbd>Ctrl+Plus</kbd> và <kbd>Ctrl+Minus</kbd> thu phóng văn bản; <kbd>Ctrl+0</kbd> (<b>Xem &gt; Thu phóng &gt; Khôi phục mức thu phóng mặc định</b>) đưa về ban đầu. Trên macOS là <kbd>Cmd</kbd> với từng cái. <b>Synchronize Across Views</b> thu phóng cả hai khung cùng nhau. Cỡ gốc của văn bản là cỡ phông của <b>Default Style</b> trong <a href="/docs/customize/dark-mode-and-styles/">Cấu hình kiểu dáng</a>.</p>
-<p><b>Xem &gt; Interface Zoom</b> làm mọi thứ khác to hoặc nhỏ hơn: menu, thanh công cụ, thẻ, bảng, hộp thoại và thanh trạng thái, từ 50% đến 300%. Văn bản giữ nguyên cỡ. Phím là <kbd>Ctrl+Alt+PageUp</kbd>, <kbd>Ctrl+Alt+PageDown</kbd> và, để về 100%, <kbd>Ctrl+Alt+Home</kbd>. Cả hai mức thu phóng đều được nhớ.</p>
+<p><kbd>Ctrl</kbd> cùng con lăn chuột, <kbd>Ctrl+Plus</kbd> và <kbd>Ctrl+Minus</kbd> thu phóng văn bản; <kbd>Ctrl+0</kbd> (<b>Xem &gt; Thu phóng &gt; Khôi phục mức thu phóng mặc định</b>) đưa về ban đầu. Trên macOS là <kbd>Cmd</kbd> với từng cái. <b>Đồng bộ hóa giữa các khung nhìn</b> thu phóng cả hai khung cùng nhau. Cỡ gốc của văn bản là cỡ phông của <b>Kiểu dáng mặc định</b> trong <a href="/docs/customize/dark-mode-and-styles/">Cấu hình kiểu dáng</a>.</p>
+<p><b>Xem &gt; Thu phóng giao diện</b> làm mọi thứ khác to hoặc nhỏ hơn: menu, thanh công cụ, thẻ, bảng, hộp thoại và thanh trạng thái, từ 50% đến 300%. Văn bản giữ nguyên cỡ. Phím là <kbd>Ctrl+Alt+PageUp</kbd>, <kbd>Ctrl+Alt+PageDown</kbd> và, để về 100%, <kbd>Ctrl+Alt+Home</kbd>. Cả hai mức thu phóng đều được nhớ.</p>
 
 <h2 id="window-modes">Chế độ cửa sổ</h2>
 <table>

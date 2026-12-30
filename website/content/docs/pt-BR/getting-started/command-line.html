@@ -9,11 +9,11 @@ description: Inicie o NotepadEX pelo terminal: abra arquivos em uma linha, compa
 <h2>O comando notepadex</h2>
 <div class="os">
 <div data-os="windows">
-<p>Os comandos <code>notepadex</code> e <code>nex</code> são opcionais: marque <b>Install the notepadex and nex commands</b> na última página do instalador, ou ative-os ou desative-os depois nas Preferências, na página <b>Diversos</b>. Isso adiciona <code>C:\Program Files\NotepadEX\bin</code> ao seu <code>PATH</code>, para que <code>notepadex</code>, e <code>nex</code> como forma curta, funcionem no Prompt de Comando, no PowerShell e no Windows Terminal (abra um terminal novo depois de instalar). Eles também funcionam em shells do WSL, onde caminhos do Linux são convertidos em caminhos do Windows para você; veja <a href="/docs/code/wsl/">WSL</a>.</p>
+<p>Os comandos <code>notepadex</code> e <code>nex</code> são opcionais: marque <b>Instalar os comandos notepadex e nex</b> na última página do instalador, ou ative-os ou desative-os depois nas Preferências, na página <b>Diversos</b>. Isso adiciona <code>C:\Program Files\NotepadEX\bin</code> ao seu <code>PATH</code>, para que <code>notepadex</code>, e <code>nex</code> como forma curta, funcionem no Prompt de Comando, no PowerShell e no Windows Terminal (abra um terminal novo depois de instalar). Eles também funcionam em shells do WSL, onde caminhos do Linux são convertidos em caminhos do Windows para você; veja <a href="/docs/code/wsl/">WSL</a>.</p>
 <p>Com o .zip portátil, ative os comandos nas Preferências na página <b>Diversos</b>, ou execute <code>notepadex.exe</code> com o caminho completo.</p>
 </div><!-- /panel -->
 <div data-os="mac">
-<p>Mova o NotepadEX para a pasta Aplicativos e ative <b>Install the notepadex and nex commands</b> nas Preferências na página <b>Diversos</b>. Isso coloca <code>notepadex</code>, e <code>nex</code> como forma curta, em <code>/usr/local/bin</code>, onde o Terminal os encontra; o macOS pode pedir a senha de um administrador. A mesma configuração os remove.</p>
+<p>Mova o NotepadEX para a pasta Aplicativos e ative <b>Instalar os comandos notepadex e nex</b> nas Preferências na página <b>Diversos</b>. Isso coloca <code>notepadex</code>, e <code>nex</code> como forma curta, em <code>/usr/local/bin</code>, onde o Terminal os encontra; o macOS pode pedir a senha de um administrador. A mesma configuração os remove.</p>
 <p>No 0.6.14 e anteriores, a configuração fica esmaecida no Mac. Nesse caso, adicione um nome curto ao perfil do seu shell:</p>
 <pre><code>alias notepadex='/Applications/NotepadEX.app/Contents/MacOS/notepadex'
 alias nex=notepadex</code></pre>
@@ -21,7 +21,7 @@ alias nex=notepadex</code></pre>
 </div><!-- /panel -->
 <div data-os="linux">
 <p>O .deb instala <code>/usr/bin/notepadex</code>, e <code>nex</code> como forma curta, a menos que outro programa (o nvi tem um) use esse nome.</p>
-<p>Com o AppImage ou o .tar.gz, ative <b>Install the notepadex and nex commands</b> nas Preferências na página <b>Diversos</b>. Isso coloca os dois comandos em <code>~/.local/bin</code>, se o seu <code>PATH</code> tiver essa pasta, ou então em <code>/usr/local/bin</code>, o que pede a senha de um administrador. A mesma configuração os remove. Depois de mover ou renomear o arquivo, ative a configuração de novo.</p>
+<p>Com o AppImage ou o .tar.gz, ative <b>Instalar os comandos notepadex e nex</b> nas Preferências na página <b>Diversos</b>. Isso coloca os dois comandos em <code>~/.local/bin</code>, se o seu <code>PATH</code> tiver essa pasta, ou então em <code>/usr/local/bin</code>, o que pede a senha de um administrador. A mesma configuração os remove. Depois de mover ou renomear o arquivo, ative a configuração de novo.</p>
 <p>Em versões em que a configuração fica esmaecida, crie um link do arquivo em uma pasta do seu <code>PATH</code>, por exemplo <code>ln -s "$PWD/notepadex" ~/.local/bin/notepadex</code>.</p>
 <p><kbd data-fixed="">Ctrl+C</kbd> no terminal fecha um NotepadEX iniciado ali. Você pode usar o terminal de novo na hora: o NotepadEX armazena a sessão em segundo plano, e a janela pergunta sobre documentos não salvos se eles não são mantidos na sessão. Ele fecha do mesmo jeito quando você fecha o terminal.</p>
 </div><!-- /panel -->

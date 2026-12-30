@@ -409,7 +409,7 @@ impl State {
             "rulesOff": self.rules_off,
             "rulesOn": self.rules_on,
         });
-        let _ = crate::settings_json::stores::write(
+        crate::settings_json::stores::store(
             SETTINGS_FILE,
             &serde_json::to_string_pretty(&v).unwrap_or_default(),
         );
@@ -1028,11 +1028,14 @@ pub fn page(s: &mut State, ui: &mut egui::Ui, languages: &[String]) {
             for row in &rows[range] {
                 match row {
                     Err(group) => {
-                        ui.strong(*group);
+                        ui.strong(crate::native_lang::ui(group));
                     }
                     Ok(rule) => {
                         let mut on = s.rule_on(rule);
-                        if ui.checkbox(&mut on, &rule.label).changed() {
+                        if ui
+                            .checkbox(&mut on, crate::native_lang::ui(&rule.label))
+                            .changed()
+                        {
                             toggle = Some((rule.name.clone(), on));
                         }
                     }

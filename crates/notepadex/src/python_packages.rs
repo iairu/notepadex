@@ -680,10 +680,10 @@ fn marks_of(app: &mut App, ctx: &egui::Context, di: usize) -> Option<Arc<Vec<Squ
     let place = match &runs {
         Runs::Env(p) => p.file_name().map_or_else(
             || "this environment".to_string(),
-            |n| format!("the environment {}", n.to_string_lossy()),
+            |n| crate::said!("the environment {}", n.to_string_lossy()),
         ),
         Runs::Program(p) => p.display().to_string(),
-        Runs::System => "your Python".to_string(),
+        Runs::System => crate::native_lang::ui("your Python").into_owned(),
     };
     let doc = &app.tabs[di].doc;
     let mark = |i: &Import| Squiggle {
@@ -831,7 +831,7 @@ fn start(
     let count = commands.len();
     let steps = commands.into_iter().enumerate().map(|(i, c)| {
         let label = match count {
-            1 => format!("Python packages: {name}"),
+            1 => crate::said!("Python packages: {name}"),
             _ => format!("Python packages: {name} ({} of {count})", i + 1),
         };
         (label, c)
@@ -1145,7 +1145,7 @@ fn offer_body(o: &mut Offer, ui: &mut egui::Ui, tools: &Tools, can_make: bool) -
     let current = o.places.first().filter(|_| o.in_use);
     if let Some(t) = current {
         let commands = command_text(&t.commands(&what), &o.project);
-        let button = egui::Button::new(format!("Install to {}", t.label()));
+        let button = egui::Button::new(crate::said!("Install to {}", t.label()));
         let button = ui.add_enabled(named, button);
         if button
             .on_hover_text(t.env.prefix.display().to_string())
@@ -1176,7 +1176,7 @@ fn offer_body(o: &mut Offer, ui: &mut egui::Ui, tools: &Tools, can_make: bool) -
             wish = Some(Wish::New(all.clone()));
         }
         if named {
-            let list = format!("Installs {}", all.join(", "));
+            let list = crate::said!("Installs {}", all.join(", "));
             ui.add(egui::Label::new(egui::RichText::new(list).weak()).wrap());
         }
     } else {
@@ -1191,7 +1191,7 @@ fn offer_body(o: &mut Offer, ui: &mut egui::Ui, tools: &Tools, can_make: bool) -
         ui.separator();
         ui.weak("Or use another environment for this project:");
         for t in others {
-            let button = egui::Button::new(format!("Install to {}", t.label()));
+            let button = egui::Button::new(crate::said!("Install to {}", t.label()));
             let button = ui.add_enabled(named, button);
             let tip = format!(
                 "{}\n{}",

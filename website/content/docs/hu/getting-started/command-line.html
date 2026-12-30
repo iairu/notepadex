@@ -9,11 +9,11 @@ description: A NotepadEX indítása terminálból: fájlok megnyitása adott sor
 <h2>A notepadex parancs</h2>
 <div class="os">
 <div data-os="windows">
-<p>A(z) <code>notepadex</code> és a(z) <code>nex</code> parancs választható: jelölje be a(z) <b>Install the notepadex and nex commands</b> lehetőséget a telepítő utolsó oldalán, vagy később a Gépházban a(z) <b>Egyéb</b> oldalon kapcsolja be vagy ki. Ez hozzáadja a(z) <code>C:\Program Files\NotepadEX\bin</code> mappát a(z) <code>PATH</code> változóhoz, így a(z) <code>notepadex</code>, röviden <code>nex</code>, működik a Parancssorban, a PowerShellben és a Windows Terminálban (telepítés után nyisson új terminált). WSL-shellekben is működnek, ahol a linuxos útvonalakat windowsos útvonalakká alakítja; lásd: <a href="/docs/code/wsl/">WSL</a>.</p>
+<p>A(z) <code>notepadex</code> és a(z) <code>nex</code> parancs választható: jelölje be a(z) <b>A notepadex és a nex parancs telepítése</b> lehetőséget a telepítő utolsó oldalán, vagy később a Gépházban a(z) <b>Egyéb</b> oldalon kapcsolja be vagy ki. Ez hozzáadja a(z) <code>C:\Program Files\NotepadEX\bin</code> mappát a(z) <code>PATH</code> változóhoz, így a(z) <code>notepadex</code>, röviden <code>nex</code>, működik a Parancssorban, a PowerShellben és a Windows Terminálban (telepítés után nyisson új terminált). WSL-shellekben is működnek, ahol a linuxos útvonalakat windowsos útvonalakká alakítja; lásd: <a href="/docs/code/wsl/">WSL</a>.</p>
 <p>A hordozható .zip esetén kapcsolja be a parancsokat a Gépház <b>Egyéb</b> oldalán, vagy futtassa a(z) <code>notepadex.exe</code> programot a teljes útvonalával.</p>
 </div><!-- /panel -->
 <div data-os="mac">
-<p>Helyezze a NotepadEX-et az Alkalmazások mappába, majd kapcsolja be a Gépház <b>Egyéb</b> oldalán a(z) <b>Install the notepadex and nex commands</b> beállítást. Ez a(z) <code>notepadex</code>, röviden <code>nex</code>, parancsot a(z) <code>/usr/local/bin</code> mappába teszi, ahol a Terminál megtalálja; a macOS rendszergazdai jelszót kérhet. Ugyanez a beállítás el is távolítja.</p>
+<p>Helyezze a NotepadEX-et az Alkalmazások mappába, majd kapcsolja be a Gépház <b>Egyéb</b> oldalán a(z) <b>A notepadex és a nex parancs telepítése</b> beállítást. Ez a(z) <code>notepadex</code>, röviden <code>nex</code>, parancsot a(z) <code>/usr/local/bin</code> mappába teszi, ahol a Terminál megtalálja; a macOS rendszergazdai jelszót kérhet. Ugyanez a beállítás el is távolítja.</p>
 <p>A 0.6.14-es és korábbi verziókban a beállítás Macen szürke. Ott helyette adjon rövid nevet a shellprofiljához:</p>
 <pre><code>alias notepadex='/Applications/NotepadEX.app/Contents/MacOS/notepadex'
 alias nex=notepadex</code></pre>
@@ -21,7 +21,7 @@ alias nex=notepadex</code></pre>
 </div><!-- /panel -->
 <div data-os="linux">
 <p>A .deb a(z) <code>/usr/bin/notepadex</code> programot telepíti, és röviden a(z) <code>nex</code> nevet, hacsak egy másik program (az nvi-nek van ilyen) nem használja azt a nevet.</p>
-<p>AppImage vagy .tar.gz esetén kapcsolja be a Gépház <b>Egyéb</b> oldalán a(z) <b>Install the notepadex and nex commands</b> beállítást. Ez mindkét parancsot a(z) <code>~/.local/bin</code> mappába teszi, ha a(z) <code>PATH</code> változóban szerepel ez a mappa, különben a(z) <code>/usr/local/bin</code> mappába, amihez rendszergazdai jelszó kell. Ugyanez a beállítás el is távolítja őket. A fájl áthelyezése vagy átnevezése után kapcsolja be újra.</p>
+<p>AppImage vagy .tar.gz esetén kapcsolja be a Gépház <b>Egyéb</b> oldalán a(z) <b>A notepadex és a nex parancs telepítése</b> beállítást. Ez mindkét parancsot a(z) <code>~/.local/bin</code> mappába teszi, ha a(z) <code>PATH</code> változóban szerepel ez a mappa, különben a(z) <code>/usr/local/bin</code> mappába, amihez rendszergazdai jelszó kell. Ugyanez a beállítás el is távolítja őket. A fájl áthelyezése vagy átnevezése után kapcsolja be újra.</p>
 <p>Azokban a verziókban, ahol a beállítás szürke, helyette linkelje a fájlt a(z) <code>PATH</code> egy mappájába, például így: <code>ln -s "$PWD/notepadex" ~/.local/bin/notepadex</code>.</p>
 <p>A terminálban a(z) <kbd data-fixed="">Ctrl+C</kbd> bezárja az onnan indított NotepadEX-et. A terminált azonnal újra használhatja: a NotepadEX a munkamenetét a háttérben tárolja, és az ablaka rákérdez a mentetlen dokumentumokra, ha nincsenek benne a munkamenetben. Ugyanígy záródik be, ha bezárja a terminált.</p>
 </div><!-- /panel -->

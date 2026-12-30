@@ -11,14 +11,14 @@ description: NotepadEX herunterladen und installieren: Windows-Installer oder po
 <div data-os="windows">
 <p>Unterstützt werden Windows 10 und Windows 11 auf x64. Es gibt zwei Versionen:</p>
 <ul>
-<li><a href="/downloads/latest/windows-msi/"><b>Installationsprogramm (.msi)</b></a>: installiert nach <code>C:\Program Files\NotepadEX</code>, fügt einen Startmenüeintrag hinzu und <b>Edit with NotepadEX</b> zum Rechtsklickmenü des Explorers.</li>
+<li><a href="/downloads/latest/windows-msi/"><b>Installationsprogramm (.msi)</b></a>: installiert nach <code>C:\Program Files\NotepadEX</code>, fügt einen Startmenüeintrag hinzu und <b>Mit NotepadEX bearbeiten</b> zum Rechtsklickmenü des Explorers.</li>
 <li><a href="/downloads/latest/windows-zip/"><b>Portabel (.zip)</b></a>: Entpacken Sie es an einen beliebigen Ort, zum Beispiel auf einen USB-Stick, und starten Sie <code>notepadex.exe</code>. In die Registry wird nichts geschrieben.</li>
 </ul>
 <ol class="steps" data-howto="NotepadEX unter Windows installieren">
 <li>Laden Sie <b>NotepadEX-windows-x64.msi</b> von der Download-Seite herunter.</li>
 <li>Führen Sie die Datei aus. Der Installer ist noch nicht codesigniert, daher kann Microsoft Defender SmartScreen beim ersten Mal warnen: Wählen Sie <b>Weitere Informationen</b> und dann <b>Trotzdem ausführen</b>.</li>
 <li>Folgen Sie dem Assistenten: Willkommen, Lizenz, Installationsordner, bereit zur Installation.</li>
-<li>Haken Sie auf der letzten Seite an, was Sie möchten: <b>Launch NotepadEX</b>, <a href="/docs/getting-started/updating/"><b>Update NotepadEX automatically</b></a>, <b>.md</b>-Dateien mit NotepadEX öffnen und <b>.txt</b>-Dateien mit NotepadEX öffnen. Klicken Sie auf <b>Finish</b>. Die Befehle <code>notepadex</code> und <code>nex</code> sind optional: Haken Sie <b>Install the notepadex and nex commands</b> auf der letzten Seite des Installationsprogramms an oder schalten Sie sie später in den Optionen auf der Seite <b>Diverses</b> ein oder aus.</li>
+<li>Haken Sie auf der letzten Seite an, was Sie möchten: <b>Launch NotepadEX</b>, <a href="/docs/getting-started/updating/"><b>Update NotepadEX automatically</b></a>, <b>.md</b>-Dateien mit NotepadEX öffnen und <b>.txt</b>-Dateien mit NotepadEX öffnen. Klicken Sie auf <b>Fertigstellen</b>. Die Befehle <code>notepadex</code> und <code>nex</code> sind optional: Haken Sie <b>Befehle notepadex und nex installieren</b> auf der letzten Seite des Installationsprogramms an oder schalten Sie sie später in den Optionen auf der Seite <b>Diverses</b> ein oder aus.</li>
 </ol>
 <figure><img src="/docs-img/installer-wizard.webp" alt="Die sechs Seiten des NotepadEX-Installationsprogramms für Windows: Willkommen, Lizenz, Zielordner, Bereit zur Installation, ein Hinweis zum Upgrade und die Abschlussseite mit Kontrollkästchen"><figcaption>Die Seiten des Installers. Eine vorhandene Version wird im selben Schritt ersetzt, Ihre Einstellungen bleiben erhalten.</figcaption></figure>
 <p>Windows schützt eine Standard-App, die Sie bereits gewählt haben. Wenn .txt- oder .md-Dateien schon mit einem anderen Programm geöffnet werden, öffnet der Installer <b>Einstellungen &gt; Standard-Apps</b> auf der Seite von NotepadEX, wo ein Klick die Änderung bestätigt.</p>
@@ -46,7 +46,7 @@ description: NotepadEX herunterladen und installieren: Windows-Installer oder po
 <li>Für das .deb führen Sie im Download-Ordner <code>sudo apt install ./notepadex_*_amd64.deb</code> aus.</li>
 <li>Entpacken Sie das .tar.gz und führen Sie <code>./notepadex</code> aus.</li>
 <li>Beim AppImage führen Sie <code>chmod +x NotepadEX-*.AppImage</code> aus (oder erlauben Sie das Ausführen in den Dateieigenschaften) und öffnen es dann. Meldet es, dass FUSE fehlt, installieren Sie das Paket <code>fuse3</code> Ihrer Distribution oder starten es mit <code>--appimage-extract-and-run</code>.</li>
-<li>Damit das AppImage oder das entpackte Programm mit Symbol im Anwendungsmenü erscheint, verschieben Sie die Datei an ihren festen Platz, starten sie und wählen <b>Einstellungen &gt; Add to Applications Menu...</b>. <b>For all users</b> schreibt <code>/usr/share/applications/notepadex.desktop</code> und fragt nach einem Administratorpasswort; <b>Only for me</b> schreibt nach <code>~/.local/share/applications</code> und fragt nichts. Dasselbe Fenster entfernt den Eintrag wieder.</li>
+<li>Damit das AppImage oder das entpackte Programm mit Symbol im Anwendungsmenü erscheint, verschieben Sie die Datei an ihren festen Platz, starten sie und wählen <b>Einstellungen &gt; Zum Anwendungsmenü hinzufügen...</b>. <b>Für alle Benutzer</b> schreibt <code>/usr/share/applications/notepadex.desktop</code> und fragt nach einem Administratorpasswort; <b>Nur für mich</b> schreibt nach <code>~/.local/share/applications</code> und fragt nichts. Dasselbe Fenster entfernt den Eintrag wieder.</li>
 </ol>
 <p>Ihre Einstellungen liegen in <code>~/.config/notepadex</code> (oder <code>$XDG_CONFIG_HOME/notepadex</code>).</p>
 </div><!-- /panel -->

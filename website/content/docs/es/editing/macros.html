@@ -13,7 +13,7 @@ description: Graba pulsaciones de teclas y comandos como una macro en NotepadEX,
 <li>Elige <b>Macro &gt; Fin de grabación</b> o vuelve a pulsar <kbd>Ctrl+Shift+R</kbd>.</li>
 <li>Elige <b>Macro &gt; Reproducir</b>, o el botón de reproducir de la barra de herramientas, para ejecutarla una vez.</li>
 </ol>
-<div class="callout"><p><kbd>Ctrl+Shift+P</kbd>, la tecla de Reproducir en Notepad++, abre la paleta de comandos en NotepadEX. Usa el menú o el botón de la barra de herramientas, o desactiva la paleta en <b>Preferencias &gt; Title Bar</b> para devolver la tecla a Reproducir.</p></div>
+<div class="callout"><p><kbd>Ctrl+Shift+P</kbd>, la tecla de Reproducir en Notepad++, abre la paleta de comandos en NotepadEX. Usa el menú o el botón de la barra de herramientas, o desactiva la paleta en <b>Preferencias &gt; Barra de título</b> para devolver la tecla a Reproducir.</p></div>
 <figure><img src="/docs-img/macro-save.webp" alt="El menú Macro con Inicio de grabación, Fin de grabación, Reproducir, Guardar macro actualmente grabada y Ejecutar macro múltiples veces, sobre el cuadro de diálogo de atajo para llamar a una macro Bullet list con las casillas Ctrl, Alt y Shift"><figcaption>El menú Macro y el cuadro de diálogo que guarda una macro con un nombre y un atajo.</figcaption></figure>
 
 <h2>Ejecutar una macro muchas veces</h2>
@@ -21,7 +21,7 @@ description: Graba pulsaciones de teclas y comandos como una macro en NotepadEX,
 <figure><img src="/docs-img/macro-run.webp" alt="Una lista de frutas en la que una macro grabada ha añadido una viñeta a cada línea tras ejecutarse hasta el final del archivo"><figcaption>Una macro que añade una viñeta, ejecutada hasta el final del archivo.</figcaption></figure>
 
 <h2>Guardar una macro</h2>
-<p><b>Macro &gt; Save Current Recorded Macro</b> pide un nombre y, si quieres, un atajo. Las macros guardadas aparecen al final del menú Macro y en la <a href="/docs/customize/title-bar-and-palette/">paleta de comandos</a>, y se guardan en <code>shortcuts.xml</code> en la carpeta de ajustes, con el mismo formato que las de Notepad++, así que las macros copiadas de Notepad++ también funcionan, con sus búsquedas.</p>
+<p><b>Macro &gt; Guardar macro actualmente grabada</b> pide un nombre y, si quieres, un atajo. Las macros guardadas aparecen al final del menú Macro y en la <a href="/docs/customize/title-bar-and-palette/">paleta de comandos</a>, y se guardan en <code>shortcuts.xml</code> en la carpeta de ajustes, con el mismo formato que las de Notepad++, así que las macros copiadas de Notepad++ también funcionan, con sus búsquedas.</p>
 <p>Para renombrar una macro, cambiar su atajo o borrarla, abre <b>Configuración &gt; Configurador de accesos directos</b> y su pestaña <b>Macros</b>, o elige <b>Modificar o borrar accesos directos de macros</b> al final del menú Macro.</p>
 
 <h2>Qué puede grabar una macro</h2>
@@ -33,4 +33,4 @@ description: Graba pulsaciones de teclas y comandos como una macro en NotepadEX,
 </ul>
 <p>Reproducir una macro no toca lo que tengas en el cuadro de diálogo Buscar. Una macro que sustituye en archivos, en proyectos o en todos los documentos abiertos pregunta una vez antes de ejecutarse. Al ejecutar hasta el final del archivo, una búsqueda no vuelve al principio, y la macro termina cuando una búsqueda no encuentra nada más.</p>
 <p>Los clics del ratón en el texto y las opciones escritas en otros cuadros de diálogo no se graban: muévete con el teclado mientras grabas.</p>
-<p><b>Macro &gt; Convert Macro to Script</b> (en el programa de escritorio) abre una macro grabada o guardada como <a href="/docs/extensions/lua-scripts/">script Lua</a>. Un script puede hacer lo que una macro no: decidir, contar y preguntarte algo.</p>
+<p><b>Macro &gt; Convertir macro en script</b> (en el programa de escritorio) abre una macro grabada o guardada como <a href="/docs/extensions/lua-scripts/">script Lua</a>. Un script puede hacer lo que una macro no: decidir, contar y preguntarte algo.</p>

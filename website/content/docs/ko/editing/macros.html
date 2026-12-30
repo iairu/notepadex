@@ -13,7 +13,7 @@ description: NotepadEX에서 키 입력과 명령을 매크로로 기록하고, 
 <li><b>매크로 &gt; 기록 중지</b>를 고르거나 <kbd>Ctrl+Shift+R</kbd>을 다시 누릅니다.</li>
 <li><b>매크로 &gt; 실행</b>이나 도구 모음의 재생 단추로 한 번 실행합니다.</li>
 </ol>
-<div class="callout"><p>Notepad++에서 매크로 실행 키인 <kbd>Ctrl+Shift+P</kbd>는 NotepadEX에서 명령 팔레트를 엽니다. 메뉴나 도구 모음 단추를 쓰거나, <b>환경설정 &gt; Title Bar</b>에서 팔레트를 끄면 이 키가 매크로 실행으로 돌아갑니다.</p></div>
+<div class="callout"><p>Notepad++에서 매크로 실행 키인 <kbd>Ctrl+Shift+P</kbd>는 NotepadEX에서 명령 팔레트를 엽니다. 메뉴나 도구 모음 단추를 쓰거나, <b>환경설정 &gt; 제목 표시줄</b>에서 팔레트를 끄면 이 키가 매크로 실행으로 돌아갑니다.</p></div>
 <figure><img src="/docs-img/macro-save.webp" alt="기록 시작, 기록 중지, 실행, 현재 기록된 매크로 저장, 매크로 반복 실행이 있는 매크로 메뉴와, 그 위에 Ctrl, Alt, Shift 상자가 있어 매크로 이름을 Bullet list로 정하는 단축키 대화 상자"><figcaption>매크로 메뉴와, 매크로를 이름과 단축키로 저장하는 대화 상자.</figcaption></figure>
 
 <h2>매크로를 여러 번 실행하기</h2>
@@ -21,7 +21,7 @@ description: NotepadEX에서 키 입력과 명령을 매크로로 기록하고, 
 <figure><img src="/docs-img/macro-run.webp" alt="기록한 매크로를 파일 끝까지 실행해 모든 줄에 글머리 기호가 붙은 과일 목록"><figcaption>글머리 기호를 붙이는 매크로를 파일 끝까지 실행한 모습.</figcaption></figure>
 
 <h2>매크로 저장하기</h2>
-<p><b>매크로 &gt; Save Current Recorded Macro</b> 메뉴는 이름과, 원하면 단축키를 묻습니다. 저장한 매크로는 매크로 메뉴 아래와 <a href="/docs/customize/title-bar-and-palette/">명령 팔레트</a>에 나열되며, Notepad++와 같은 형식으로 설정 폴더의 <code>shortcuts.xml</code> 파일에 보관됩니다. 그래서 Notepad++에서 복사한 매크로도 검색까지 그대로 동작합니다.</p>
+<p><b>매크로 &gt; 현재 기록된 매크로 저장</b> 메뉴는 이름과, 원하면 단축키를 묻습니다. 저장한 매크로는 매크로 메뉴 아래와 <a href="/docs/customize/title-bar-and-palette/">명령 팔레트</a>에 나열되며, Notepad++와 같은 형식으로 설정 폴더의 <code>shortcuts.xml</code> 파일에 보관됩니다. 그래서 Notepad++에서 복사한 매크로도 검색까지 그대로 동작합니다.</p>
 <p>매크로의 이름이나 단축키를 바꾸거나 매크로를 지우려면 <b>설정 &gt; 단축키 설정</b>의 <b>매크로</b> 탭을 열거나, 매크로 메뉴 아래쪽의 <b>단축키 변경/매크로 삭제</b>를 고르세요.</p>
 
 <h2>매크로가 기록할 수 있는 것</h2>
@@ -33,4 +33,4 @@ description: NotepadEX에서 키 입력과 명령을 매크로로 기록하고, 
 </ul>
 <p>매크로를 재생해도 찾기 대화 상자의 내용은 그대로입니다. 파일, 프로젝트, 열린 모든 문서에서 바꾸는 매크로는 실행 전에 한 번 묻습니다. 파일 끝까지 실행하면 검색은 처음으로 돌아가지 않으며, 더 찾을 것이 없으면 매크로가 끝납니다.</p>
 <p>텍스트의 마우스 클릭과 다른 대화 상자에 입력한 옵션은 기록되지 않습니다. 기록 중에는 키보드로 이동하세요.</p>
-<p><b>매크로 &gt; Convert Macro to Script</b> 메뉴(데스크톱 프로그램)는 기록하거나 저장한 매크로를 <a href="/docs/extensions/lua-scripts/">Lua 스크립트</a>로 엽니다. 스크립트는 매크로가 못하는 판단, 개수 세기, 질문을 할 수 있습니다.</p>
+<p><b>매크로 &gt; 매크로를 스크립트로 변환</b> 메뉴(데스크톱 프로그램)는 기록하거나 저장한 매크로를 <a href="/docs/extensions/lua-scripts/">Lua 스크립트</a>로 엽니다. 스크립트는 매크로가 못하는 판단, 개수 세기, 질문을 할 수 있습니다.</p>

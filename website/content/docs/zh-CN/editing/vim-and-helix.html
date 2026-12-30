@@ -3,11 +3,11 @@ title: Vim 和 Helix 模式
 seo: Vim 模式、Helix 模式和按键预设
 description: 在 NotepadEX 中用 Vim 或 Helix 按键编辑，查看前缀键之后可按的键，或使用 VS Code、Zed、Sublime Text、JetBrains IDE 或 Emacs 的快捷键。在各个平台上用法相同。
 -->
-<p>NotepadEX 默认使用 Notepad++ 的按键。<b>设置 &gt; 首选项 &gt; Keymap</b> 中有其他选择：Vim 或 Helix 式的模态编辑，以及其他编辑器的快捷键。它们在 Windows、macOS、Linux 和网页版中用法相同。</p>
+<p>NotepadEX 默认使用 Notepad++ 的按键。<b>设置 &gt; 首选项 &gt; 键位映射</b> 中有其他选择：Vim 或 Helix 式的模态编辑，以及其他编辑器的快捷键。它们在 Windows、macOS、Linux 和网页版中用法相同。</p>
 <figure><img src="/docs-img/vim-mode.webp" alt="按下 g 键后的 Vim 模式：状态栏显示 NORMAL，底部框列出后续可按的键"><figcaption>Vim 模式。按下 g 等键后，框中列出后续可按的键。</figcaption></figure>
 
 <h2>Vim 模式</h2>
-<p>在 <b>首选项 &gt; Keymap</b> 中开启，或使用<a href="/docs/customize/title-bar-and-palette/">命令面板</a>中的 Vim 命令。状态栏显示当前模式，<kbd>Esc</kbd> 或 <kbd>Ctrl+[</kbd> 返回普通模式。它包括：</p>
+<p>在 <b>首选项 &gt; 键位映射</b> 中开启，或使用<a href="/docs/customize/title-bar-and-palette/">命令面板</a>中的 Vim 命令。状态栏显示当前模式，<kbd>Esc</kbd> 或 <kbd>Ctrl+[</kbd> 返回普通模式。它包括：</p>
 <ul>
 <li>普通、插入、替换、可视、可视行和可视块模式，支持计数（<code>3dd</code>）以及用 <code>.</code> 重复上一次修改。</li>
 <li>配合移动命令和文本对象的操作符：<code>dw</code>、<code>ci"</code>、<code>yap</code>、<code>gUiw</code>、<code>=</code>、<code>&lt;</code> 和 <code>&gt;</code>。</li>
@@ -52,9 +52,9 @@ description: 在 NotepadEX 中用 Vim 或 Helix 按键编辑，查看前缀键�
 <h2>其他设置</h2>
 <ul>
 <li><b>Let Vim and Helix use Ctrl keys</b> 将 <kbd>Ctrl+D</kbd>、<kbd>Ctrl+U</kbd>、<kbd>Ctrl+F</kbd>、<kbd>Ctrl+B</kbd> 等交给它们使用。不勾选时这些键保持在 NotepadEX 中的含义。</li>
-<li><b>Yank and put use the system clipboard</b> 使 <code>y</code> 和 <code>p</code> 与其他程序共享剪贴板。</li>
+<li><b>复制和粘贴使用系统剪贴板</b> 使 <code>y</code> 和 <code>p</code> 与其他程序共享剪贴板。</li>
 </ul>
 
 <h2>按键预设</h2>
-<p>在 <b>Keymap Preset</b> 下选择 <b>VS Code</b>、<b>Zed</b>、<b>Sublime Text</b>、<b>JetBrains</b> 或 <b>Emacs</b>，为命令指定你熟悉的按键。<b>Notepad++ (default)</b> 恢复原有按键。你的宏和运行命令保留其按键。每个按键仍可在<a href="/docs/customize/keyboard-shortcuts/">快捷键管理</a>中逐一修改。</p>
+<p>在 <b>键位映射预设</b> 下选择 <b>VS Code</b>、<b>Zed</b>、<b>Sublime Text</b>、<b>JetBrains</b> 或 <b>Emacs</b>，为命令指定你熟悉的按键。<b>Notepad++（默认）</b> 恢复原有按键。你的宏和运行命令保留其按键。每个按键仍可在<a href="/docs/customize/keyboard-shortcuts/">快捷键管理</a>中逐一修改。</p>
 <figure><img src="/docs-img/prefs-keymap.webp" alt="首选项的 Keymap 页面，含 Vim 和 Helix 模式选项以及按键预设列表"><figcaption>设置 &gt; 首选项 &gt; Keymap。</figcaption></figure>

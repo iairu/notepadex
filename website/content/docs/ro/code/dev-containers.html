@@ -13,10 +13,10 @@ description: Deschide un folder în containerul Docker sau Podman descris de dev
 
 <h2>Deschide un folder în containerul lui</h2>
 <ol>
-<li>Alege <b>Fișier &gt; Dev Containers &gt; Open Folder in Dev Container</b>. Folderul spațiului de lucru e completat; <b>Browse</b> alege altul.</li>
+<li>Alege <b>Fișier &gt; Dev Containers &gt; Deschide folderul în Dev Container</b>. Folderul spațiului de lucru e completat; <b>Răsfoiește</b> alege altul.</li>
 <li>Fereastra arată configurația găsită: <code>.devcontainer/devcontainer.json</code>, <code>.devcontainer.json</code> sau <code>.devcontainer/&lt;name&gt;/devcontainer.json</code>. Dacă sunt mai multe, alege una. Un folder fără niciuna poate primi una dintr-o listă de imagini gata făcute, pentru Python, Node.js, Rust, Go și altele.</li>
 <li>Citește ce cere: sunt listate comenzile pe care le rulează pe calculatorul tău, folderele pe care le montează și drepturile speciale. Deschide doar proiecte în care ai încredere.</li>
-<li>Clic pe <b>Open in Container</b>. Prima dată, imaginea este descărcată sau construită, ceea ce poate dura câteva minute; jurnalul arată progresul. Apoi containerul trebuie doar pornit.</li>
+<li>Clic pe <b>Deschide în container</b>. Prima dată, imaginea este descărcată sau construită, ceea ce poate dura câteva minute; jurnalul arată progresul. Apoi containerul trebuie doar pornit.</li>
 </ol>
 <p>Folderul din Explorer afișează atunci <b>[Dev Container: name]</b>, iar fișierele deschise din folder se mută odată cu el. Un container creat pentru folder de VS Code sau de comanda <code>devcontainer</code> este folosit așa cum este.</p>
 
@@ -24,10 +24,10 @@ description: Deschide un folder în containerul Docker sau Podman descris de dev
 <ul>
 <li><b>Fișiere:</b> Explorer, Go to File și Find in Files arată folderul așa cum îl are containerul. Când o comandă din container modifică un fișier deschis al proiectului, NotepadEX observă, ca la fișierele de pe calculatorul tău.</li>
 <li><b>Terminal:</b> un terminal nou este shellul containerului, în folderul proiectului.</li>
-<li><b>Tasks</b> din <code>.zed/tasks.json</code> și <code>.vscode/tasks.json</code> rulează în container.</li>
+<li><b>Sarcini</b> din <code>.zed/tasks.json</code> și <code>.vscode/tasks.json</code> rulează în container.</li>
 <li><b>Git</b> este <code>git</code> al containerului. Când imaginea nu are git, marcajele de modificare și panoul Git rămân goale.</li>
 <li><b>Serverele de limbaj</b> sunt cele instalate în container. Când lipsește unul, bara de stare spune care; adaugă-l la <code>postCreateCommand</code> sau la features, ca să fie prezent și după o reconstruire.</li>
-<li><b>Porturile</b> din <code>forwardPorts</code> pot fi accesate la <code>localhost</code> pe calculatorul tău. <b>Show Log and Ports</b> le listează ca legături. Dacă un număr e ocupat aici, se folosește următorul liber.</li>
+<li><b>Porturile</b> din <code>forwardPorts</code> pot fi accesate la <code>localhost</code> pe calculatorul tău. <b>Afișează jurnalul și porturile</b> le listează ca legături. Dacă un număr e ocupat aici, se folosește următorul liber.</li>
 </ul>
 
 <h2>Depanează și testează în el</h2>
@@ -36,25 +36,25 @@ description: Deschide un folder în containerul Docker sau Podman descris de dev
 <h2 id="ssh">Deschide un folder de pe un server în containerul lui</h2>
 <p>Când proiectul e pe un server SSH, containerul lui poate rula și el acolo. Serverul are nevoie de Docker sau Podman, pe care utilizatorul tău de acolo să îl poată folosi; calculatorul tău nu are nevoie de niciunul.</p>
 <ol>
-<li>Deschide folderul cu <b>Fișier &gt; Open Remote Folder (SSH)</b>. Când are un container de dezvoltare, bara de stare spune asta.</li>
-<li>Alege <b>Fișier &gt; Dev Containers &gt; Open Folder in Dev Container</b>. Folderul e completat ca <code>sftp://user@server/folder</code>; poți și să scrii tu o astfel de adresă și să apeși <kbd>Enter</kbd>.</li>
-<li>Clic pe <b>Open in Container</b>. Imaginea este construită, iar containerul rulează pe server.</li>
+<li>Deschide folderul cu <b>Fișier &gt; Deschide un folder la distanță (SSH)</b>. Când are un container de dezvoltare, bara de stare spune asta.</li>
+<li>Alege <b>Fișier &gt; Dev Containers &gt; Deschide folderul în Dev Container</b>. Folderul e completat ca <code>sftp://user@server/folder</code>; poți și să scrii tu o astfel de adresă și să apeși <kbd>Enter</kbd>.</li>
+<li>Clic pe <b>Deschide în container</b>. Imaginea este construită, iar containerul rulează pe server.</li>
 </ol>
 <p>Explorer afișează atunci <b>[Dev Container: name on user@server]</b>, iar tot ce e pe această pagină funcționează la fel, cu serverul în locul calculatorului tău:</p>
 <ul>
 <li><code>initializeCommand</code>, <code>mounts</code>, <code>${localWorkspaceFolder}</code> și <code>${localEnv:NAME}</code> se referă la server.</li>
 <li>Porturile din <code>forwardPorts</code> sunt accesate tot la <code>localhost</code> pe calculatorul tău. Cele din <code>appPort</code> se deschid pe server.</li>
-<li><b>Reopen Folder Locally</b> deschide din nou folderul de pe server, în afara containerului.</li>
-<li>Fiecare comandă se conectează din nou la server, deci folosește o cheie sau agentul SSH. O parolă funcționează după ce ai tastat-o în <b>Open Remote Folder (SSH)</b>, până închizi NotepadEX.</li>
+<li><b>Redeschide folderul local</b> deschide din nou folderul de pe server, în afara containerului.</li>
+<li>Fiecare comandă se conectează din nou la server, deci folosește o cheie sau agentul SSH. O parolă funcționează după ce ai tastat-o în <b>Deschide un folder la distanță (SSH)</b>, până închizi NotepadEX.</li>
 <li>Când o comandă din container modifică un fișier deschis, închide fișierul și deschide-l din nou ca să vezi modificarea.</li>
 </ul>
 <p>Serverul trebuie să ruleze Linux sau macOS; unul cu Windows nu funcționează.</p>
 
 <h2>Oprire, pornire și reconstruire</h2>
 <ul>
-<li><b>Reopen Folder Locally</b> deschide din nou folderul de pe calculatorul tău și oprește containerul.</li>
-<li><b>Rebuild Dev Container</b> recreează containerul. Fă asta după ce modifici <code>devcontainer.json</code>; NotepadEX te anunță când nu mai corespunde. Ce a fost instalat manual în containerul vechi se pierde, iar folderul proiectului nu e atins.</li>
-<li><b>Stop</b> și <b>Start Dev Container</b> fac exact asta.</li>
+<li><b>Redeschide folderul local</b> deschide din nou folderul de pe calculatorul tău și oprește containerul.</li>
+<li><b>Reconstruiește Dev Container</b> recreează containerul. Fă asta după ce modifici <code>devcontainer.json</code>; NotepadEX te anunță când nu mai corespunde. Ce a fost instalat manual în containerul vechi se pierde, iar folderul proiectului nu e atins.</li>
+<li><b>Oprește</b> și <b>Pornește Dev Container</b> fac exact asta.</li>
 <li>Containerele pornite de NotepadEX sunt oprite când acesta se închide, dacă nu e setat <code>"shutdownAction": "none"</code>. La următoarea lansare pornește containerul unui folder încă deschis.</li>
 </ul>
 

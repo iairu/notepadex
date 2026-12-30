@@ -9,13 +9,13 @@ description: Koppel NotepadEX aan Dropbox om je geopende documenten op elk appar
 
 <h2 id="turn-on">Dropbox-synchronisatie aanzetten</h2>
 <ol class="steps" data-howto="Dropbox-synchronisatie aanzetten in NotepadEX">
-<li>Kies <b>Instellingen &gt; Cloud Sync...</b> (of typ <code>Cloud</code> in het <a href="/docs/customize/title-bar-and-palette/">opdrachtenpalet</a>).</li>
-<li>Laat <b>Service</b> op <b>Dropbox</b> staan (zie voor Google Drive of OneDrive <a href="/docs/sync/google-drive-onedrive/">Google Drive en OneDrive</a>) en klik op <b>Link Dropbox...</b>. Dropbox opent in je browser en vraagt je NotepadEX toe te staan.</li>
+<li>Kies <b>Instellingen &gt; Cloudsynchronisatie...</b> (of typ <code>Cloud</code> in het <a href="/docs/customize/title-bar-and-palette/">opdrachtenpalet</a>).</li>
+<li>Laat <b>Dienst</b> op <b>Dropbox</b> staan (zie voor Google Drive of OneDrive <a href="/docs/sync/google-drive-onedrive/">Google Drive en OneDrive</a>) en klik op <b>Link Dropbox...</b>. Dropbox opent in je browser en vraagt je NotepadEX toe te staan.</li>
 <li>Sta het toe. Het venster meldt dan hoeveel geopende documenten worden gesynchroniseerd.</li>
 <li>Doe hetzelfde op je andere apparaten, met hetzelfde Dropbox-account.</li>
 </ol>
 <div class="os">
-<div data-os="windows,mac,linux" data-label="Desktop"><p>De pagina van Dropbox opent in je standaardbrowser, en NotepadEX gaat vanzelf door zodra je het toestaat. Opent er geen pagina, gebruik dan <b>Copy address</b> en plak het in je browser; toont Dropbox daarna een code, plak die dan in NotepadEX en klik op <b>Finish</b>. De koppeling wordt in de referentieopslag van je systeem bewaard: Windows Referentiebeheer, de macOS-sleutelhanger of de Linux Secret Service. Een Linux-systeem zonder zo'n opslag bewaart haar in <code>sync.json</code> in de instellingenmap, alleen door jou leesbaar.</p></div><!-- /panel -->
+<div data-os="windows,mac,linux" data-label="Desktop"><p>De pagina van Dropbox opent in je standaardbrowser, en NotepadEX gaat vanzelf door zodra je het toestaat. Opent er geen pagina, gebruik dan <b>Adres kopiëren</b> en plak het in je browser; toont Dropbox daarna een code, plak die dan in NotepadEX en klik op <b>Voltooien</b>. De koppeling wordt in de referentieopslag van je systeem bewaard: Windows Referentiebeheer, de macOS-sleutelhanger of de Linux Secret Service. Een Linux-systeem zonder zo'n opslag bewaart haar in <code>sync.json</code> in de instellingenmap, alleen door jou leesbaar.</p></div><!-- /panel -->
 <div data-os="web" data-label="Web-app"><p>De web-app gaat naar de pagina van Dropbox en komt terug op <code>notepadex.com/app/</code> zodra je het toestaat. De koppeling wordt versleuteld in de browser bewaard.</p></div><!-- /panel -->
 </div><!-- /os -->
 
@@ -25,8 +25,8 @@ description: Koppel NotepadEX aan Dropbox om je geopende documenten op elk appar
 <li><b>Een document sluiten verwijdert het uit Dropbox</b> en sluit het op de andere apparaten.</li>
 <li>NotepadEX afsluiten, de browser sluiten of de pagina herladen is geen sluiten: de documenten blijven in Dropbox en zijn de volgende keer weer open, hier of elders. Als je afsluit, gaat het venster meteen dicht en verstuurt NotepadEX de laatste wijzigingen op de achtergrond.</li>
 <li>Alleen de geopende documenten worden geüpload. NotepadEX ziet alleen zijn eigen map, <code>Dropbox/Apps/NotepadEX</code>, en verder niets in je account.</li>
-<li>Een onaangeroerd, leeg <b>nieuw 1</b> wordt niet gesynchroniseerd. Een document dat groter is dan <b>Largest file to sync</b> (in hetzelfde venster, in MB) blijft op het apparaat waar het staat.</li>
-<li>Wijzigingen van andere apparaten worden om de paar seconden opgehaald. <b>Sync now</b> haalt ze meteen op.</li>
+<li>Een onaangeroerd, leeg <b>nieuw 1</b> wordt niet gesynchroniseerd. Een document dat groter is dan <b>Grootste te synchroniseren bestand</b> (in hetzelfde venster, in MB) blijft op het apparaat waar het staat.</li>
+<li>Wijzigingen van andere apparaten worden om de paar seconden opgehaald. <b>Nu synchroniseren</b> haalt ze meteen op.</li>
 </ul>
 
 <h2 id="conflicts">Bewerkingen op twee apparaten</h2>
@@ -44,8 +44,11 @@ description: Koppel NotepadEX aan Dropbox om je geopende documenten op elk appar
 </table>
 <div class="callout"><p>NotepadEX voegt regel voor regel samen. Als beide apparaten dezelfde regel wijzigen, of op dezelfde plek regels toevoegen, krijg je een conflictkopie. Vergelijk de twee met <a href="/docs/code/compare/">View &gt; Compare &gt; Compare with Document</a>.</p></div>
 
+<h2 id="pause">Synchronisatie pauzeren</h2>
+<p>Wil je de synchronisatie een tijd stoppen maar gekoppeld blijven, kies dan <b>Instellingen &gt; Cloudsynchronisatie...</b> en klik op <b>Pauzeren</b>, of klik met de rechtermuisknop op de wolk in de statusbalk en kies <b>Cloudsynchronisatie pauzeren</b>. Op dit apparaat wordt niets verzonden of opgehaald, ook niet na een herstart, tot je op <b>Hervatten</b> klikt. Je andere apparaten blijven synchroniseren. Als je hervat, worden de wijzigingen van beide kanten samengevoegd alsof je offline was geweest. Met Google Drive en OneDrive werkt het net zo.</p>
+
 <h2 id="unlink">Dropbox ontkoppelen</h2>
-<p>Kies <b>Instellingen &gt; Cloud Sync...</b> en klik op <b>Unlink</b>. De documenten blijven op dit apparaat open en blijven in je Dropbox; ze synchroniseren alleen niet meer. Om de toegang van NotepadEX helemaal in te trekken, verwijder je het onder <b>Connected apps</b> in de accountinstellingen van Dropbox.</p>
+<p>Kies <b>Instellingen &gt; Cloudsynchronisatie...</b> en klik op <b>Ontkoppelen</b>. De documenten blijven op dit apparaat open en blijven in je Dropbox; ze synchroniseren alleen niet meer. Om de toegang van NotepadEX helemaal in te trekken, verwijder je het onder <b>Connected apps</b> in de accountinstellingen van Dropbox.</p>
 
 <h2 id="sessions">Vensters en sessies</h2>
 <p>Met synchronisatie aan is elk NotepadEX-venster een sessie in Dropbox, zodat een ander apparaat dezelfde set tabbladen kan openen. Zie <a href="/docs/sync/synced-sessions/">Gesynchroniseerde sessies</a>. Kan de ingebouwde Dropbox-app ooit geen accounts meer koppelen, <a href="/docs/sync/own-dropbox-app/">gebruik dan een eigen Dropbox-app</a>.</p>

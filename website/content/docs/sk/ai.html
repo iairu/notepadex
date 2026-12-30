@@ -6,18 +6,18 @@ description: Používajte AI v NotepadEX s modelmi na vlastnom počítači alebo
 <p>NotepadEX nemá vlastnú službu AI a nikam nič neposiela, kým si ju nenastavíte. Sami si vyberáte, kde modely bežia: na vašom počítači cez <a href="https://ollama.com">Ollama</a>, <a href="/docs/ai/inline-assist-and-completions/#built-in">priamo v NotepadEX</a> na dokončovanie a vyhľadávanie, alebo u Anthropic, OpenAI či OpenRouter s vlastným API kľúčom.</p>
 <figure><img src="/docs-img/agent-panel.webp" alt="Panel Agent Panel vedľa súboru v Ruste: agent si súbor prečítal a pýta sa, či ho smie upraviť, s tlačidlami Allow, Always Allow a Deny"><figcaption>Agent Panel sa pýta predtým, než zmení súbor.</figcaption></figure>
 <div class="cards">
-<a class="card" href="/docs/ai/agent-panel/"><b>Agent Panel</b><span>Pýtajte sa na svoj projekt alebo nechajte vytvárať a upravovať súbory, pričom každú zmenu schvaľujete.</span></a> <a class="card" href="/docs/ai/inline-assist-and-completions/"><b>Inline Assist a dokončovanie</b><span>Prepíšte výber podľa svojho popisu a sledujte dokončenia počas písania.</span></a> <a class="card" href="/docs/search/search-by-meaning/"><b>Vyhľadávanie podľa významu</b><span>Nájdite pasáže podľa toho, čo hovoria.</span></a> <a class="card" href="/docs/integrations/claude-mcp/"><b>Connect Claude</b><span>Dovoľte AI asistentovi mimo NotepadEX čítať a upravovať otvorené dokumenty.</span></a> <a class="card" href="/docs/editing/dictation/"><b>Dictation</b><span>Hovorte namiesto písania, s modelom na tomto počítači.</span></a>
+<a class="card" href="/docs/ai/agent-panel/"><b>Panel agenta</b><span>Pýtajte sa na svoj projekt alebo nechajte vytvárať a upravovať súbory, pričom každú zmenu schvaľujete.</span></a> <a class="card" href="/docs/ai/inline-assist-and-completions/"><b>Inline Assist a dokončovanie</b><span>Prepíšte výber podľa svojho popisu a sledujte dokončenia počas písania.</span></a> <a class="card" href="/docs/search/search-by-meaning/"><b>Vyhľadávanie podľa významu</b><span>Nájdite pasáže podľa toho, čo hovoria.</span></a> <a class="card" href="/docs/integrations/claude-mcp/"><b>Pripojiť Claude</b><span>Dovoľte AI asistentovi mimo NotepadEX čítať a upravovať otvorené dokumenty.</span></a> <a class="card" href="/docs/editing/dictation/"><b>Diktovanie</b><span>Hovorte namiesto písania, s modelom na tomto počítači.</span></a>
 </div>
 
 <h2>Nastavenie Ollama</h2>
 <ol class="steps">
 <li>Nainštalujte Ollama z <a href="https://ollama.com/download">ollama.com/download</a> a spustite ho.</li>
 <li>Stiahnite si model. V agentovi fungujú najlepšie modely, ktoré vedia používať nástroje, napríklad <code>ollama pull qwen3</code>.</li>
-<li>Otvorte <b>Zobraziť &gt; Agent Panel</b>. Panel nájde Ollama na tomto počítači a vypíše jeho modely. Ak beží na inom počítači, nastavte v nastaveniach panela pole <b>API URL</b>.</li>
+<li>Otvorte <b>Zobraziť &gt; Panel agenta</b>. Panel nájde Ollama na tomto počítači a vypíše jeho modely. Ak beží na inom počítači, nastavte v nastaveniach panela pole <b>URL API</b>.</li>
 </ol>
 
 <h2>Použitie API kľúča</h2>
-<p>V paneli Agent Panel otvorte <b>⚙ Settings</b>, vložte kľúč pod <b>Hosted models</b> a stlačte <b>Uložiť</b>. Výber modelu potom ponúkne modely tohto poskytovateľa popri modeloch z Ollama. Poskytovateľ vám účtuje to, čo spotrebujete.</p>
+<p>V paneli Agent Panel otvorte <b>⚙ Settings</b>, vložte kľúč pod <b>Hostované modely</b> a stlačte <b>Uložiť</b>. Výber modelu potom ponúkne modely tohto poskytovateľa popri modeloch z Ollama. Poskytovateľ vám účtuje to, čo spotrebujete.</p>
 <table>
 <thead><tr><th>Poskytovateľ</th><th>Získanie kľúča</th><th>Alebo nastavte premennú</th></tr></thead>
 <tbody>

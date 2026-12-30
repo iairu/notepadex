@@ -15,34 +15,34 @@ description: Lösningar på vanliga problem i NotepadEX: första starten, fönst
 
 <h2 id="window">Fönstret visas inte eller ser fel ut</h2>
 <ul>
-<li id="graphics">NotepadEX ritar med OpenGL. I Windows utan en fungerande OpenGL-drivrutin, till exempel på ett fjärrskrivbord, i en virtuell maskin eller med en gammal drivrutin, använder det DirectX 12 i stället, vid behov utan grafikkort. <b>? &gt; Felsökningsinformation</b> visar vilket det använder, efter <b>Graphics</b>.</li>
+<li id="graphics">NotepadEX ritar med OpenGL. I Windows utan en fungerande OpenGL-drivrutin, till exempel på ett fjärrskrivbord, i en virtuell maskin eller med en gammal drivrutin, använder det DirectX 12 i stället, vid behov utan grafikkort. <b>? &gt; Felsökningsinformation</b> visar vilket det använder, efter <b>Grafik</b>.</li>
 <li>Om fönstret öppnas i Windows men ser fel ut stänger du NotepadEX och startar det med <code>notepadex -graphics=directx</code>, eller med <code>notepadex -graphics=software</code> för att rita utan grafikkortet, vilket är långsammare. Vill du alltid rita med en annan metod eller ett annat grafikkort, även i Linux, väljer du det under <a href="/docs/customize/preferences/#graphics">Inställningar &gt; Graphics</a>. Om NotepadEX inte fungerar med ditt val går det tillbaka av sig självt.</li>
 <li id="rendering-mode">Om bokstäverna ser fel eller för tunna ut i Windows provar du ett annat <b>som renderingsläge</b> under <b>Inställningar &gt; Övrigt</b>: GDI, DirectWrite eller DirectWrite till en GDI-DC, som följer Windows ClearType-inställningar för kontrast. Det ändras direkt. Lägena ritar bokstäverna olika; kolumner och ligaturer är desamma.</li>
 <li>Om ett meddelande säger att fönstret inte kan ritas uppdaterar du drivrutinen för grafikkortet eller den virtuella maskinen. Meddelandet listar vad som har provats.</li>
 <li>Om en grafikdrivrutin får NotepadEX att stängas medan det startar <a href="#safe-start">startar du det säkert</a>: i Windows ritar en säker start med DirectX i stället för OpenGL.</li>
 <li>Om NotepadEX öppnas utanför skärmen efter att du har bytt bildskärm startar du det med <code>notepadex -x0 -y0</code> för att placera det uppe till vänster.</li>
-<li>Om namnlisten inte passar din skrivbordsmiljö kryssar du i <b>Use the system's title bar</b> i <a href="/docs/customize/title-bar-and-palette/">Inställningar &gt; Title Bar</a>.</li>
+<li>Om namnlisten inte passar din skrivbordsmiljö kryssar du i <b>Använd systemets namnlist</b> i <a href="/docs/customize/title-bar-and-palette/">Inställningar &gt; Title Bar</a>.</li>
 </ul>
 
 <h2 id="safe-start">NotepadEX stängs eller hänger sig direkt efter start</h2>
 <p>Öppna det igen. Om NotepadEX kraschade, eller hängde sig tills du avslutade det, inom de första 20 sekunderna frågar det hur det ska starta den här gången:</p>
 <ul>
-<li><b>Start Safely</b> utelämnar insticksprogram, startskript, Zed-tillägg och förra sessionen. Ingenting tas bort: sessionen och dess osparade text öppnas vid nästa normala start. En säker start har ingen egen session, så spara det du skriver där. <b>Restart Normally</b> i fönstret <b>Safe Start</b> avslutar den.</li>
+<li><b>Starta säkert</b> utelämnar insticksprogram, startskript, Zed-tillägg och förra sessionen. Ingenting tas bort: sessionen och dess osparade text öppnas vid nästa normala start. En säker start har ingen egen session, så spara det du skriver där. <b>Starta om normalt</b> i fönstret <b>Säker start</b> avslutar den.</li>
 <li><b>Return to</b> föregående version visas när NotepadEX har uppdaterats och den nya versionen inte har startat ordentligt än. Se <a href="/docs/getting-started/updating/#return">Uppdatera</a>.</li>
-<li><b>Start Normally</b> försöker igen med allt.</li>
+<li><b>Starta normalt</b> försöker igen med allt.</li>
 </ul>
 <p>I Windows heter knapparna <b>Ja</b>, <b>Nej</b>, <b>Stäng</b> och <b>Avbryt</b>, och texten säger vad var och en gör. För att starta säkert när som helst kör du <code>notepadex -safeStart</code>.</p>
 
 <h2 id="slow-start">NotepadEX startar långsamt</h2>
-<p><b>? &gt; Felsökningsinformation</b> visar hur lång tid den här starten tog och dess tre längsta steg, efter <b>Start</b>. De senaste 20 starterna finns i <code>starts.log</code> i den här datorns inställningsmapp, så att du kan slå upp en långsam i efterhand. Filen innehåller steg och tider, inga namn på dina filer. I Windows är första raden tiden innan NotepadEX:s egen kod började, som går till Windows och antivirusprogram.</p>
+<p><b>? &gt; Felsökningsinformation</b> visar hur lång tid den här starten tog och dess tre längsta steg, efter <b>Början</b>. De senaste 20 starterna finns i <code>starts.log</code> i den här datorns inställningsmapp, så att du kan slå upp en långsam i efterhand. Filen innehåller steg och tider, inga namn på dina filer. I Windows är första raden tiden innan NotepadEX:s egen kod började, som går till Windows och antivirusprogram.</p>
 <p>Om du <a href="{{newissue}}">rapporterar en långsam start</a> bifogar du den filen.</p>
 
 <h2 id="freeze">NotepadEX hänger sig eller en del av det slutar fungera</h2>
-<p>När en del av NotepadEX slutar fungera, eller fönstret inte svarar på mer än en sekund, skriver NotepadEX en rapport på din dator. <b>? &gt; Crash Reports...</b> listar dem:</p>
+<p>När en del av NotepadEX slutar fungera, eller fönstret inte svarar på mer än en sekund, skriver NotepadEX en rapport på din dator. <b>? &gt; Kraschrapporter...</b> listar dem:</p>
 <ul>
-<li><b>Show Report</b> öppnar en. En frysningsrapport anger var i programmet NotepadEX hängde sig, vad som kördes och hur länge. Den har inga namn eller texter från dina dokument.</li>
-<li><b>Report on GitHub...</b> öppnar ett nytt ärende i webbläsaren och mappen med rapporten, så att du kan bifoga den. NotepadEX skickar aldrig en rapport själv.</li>
-<li><b>Count This Crash</b> talar om för utvecklaren att det hände. Ett tryck skickar versionen, systemet och funktionen som misslyckades till notepadex.com, och inget annat; fönstret visar den raden före.</li>
+<li><b>Visa rapport</b> öppnar en. En frysningsrapport anger var i programmet NotepadEX hängde sig, vad som kördes och hur länge. Den har inga namn eller texter från dina dokument.</li>
+<li><b>Rapportera på GitHub...</b> öppnar ett nytt ärende i webbläsaren och mappen med rapporten, så att du kan bifoga den. NotepadEX skickar aldrig en rapport själv.</li>
+<li><b>Räkna den här kraschen</b> talar om för utvecklaren att det hände. Ett tryck skickar versionen, systemet och funktionen som misslyckades till notepadex.com, och inget annat; fönstret visar den raden före.</li>
 </ul>
 <p>Om du var tvungen att avsluta NotepadEX medan det hängde sig visar nästa start rapporten, och dina <a href="/docs/files/sessions-and-backup/#snapshot">osparade dokument</a> kommer tillbaka. Webbappen skriver inga rapporter.</p>
 
@@ -55,11 +55,11 @@ description: Lösningar på vanliga problem i NotepadEX: första starten, fönst
 <ul>
 <li>Starta med <code>notepadex -noPlugin</code> för att starta utan Notepad++-insticksprogram.</li>
 <li>Om ett Notepad++-insticksprogram saknar något låter du det <a href="/docs/extensions/notepad-plus-plus-plugins/#separate">köras inuti NotepadEX</a>.</li>
-<li>Inaktivera tilläggen ett i taget i <b>Zed Extensions &gt; Zed Extensions Manager</b>.</li>
+<li>Inaktivera tilläggen ett i taget i <b>Zed-tillägg &gt; Hanteraren för Zed-tillägg</b>.</li>
 </ul>
 
 <h2 id="lsp">Komplettering eller fel visas inte</h2>
-<p>En <a href="/docs/code/language-servers/">språkserver</a> måste vara installerad för språket. Statusfältet säger till när en saknas: välj <b>Insticksprogram &gt; Language Server &gt; Install for This Language</b> (finns även i kommandopaletten), eller installera den själv och ange dess sökväg i <code>lsp.json</code> (<b>Insticksprogram &gt; Language Server &gt; Settings (lsp.json)</b>).</p>
+<p>En <a href="/docs/code/language-servers/">språkserver</a> måste vara installerad för språket. Statusfältet säger till när en saknas: välj <b>Insticksprogram &gt; Språkserver &gt; Installera för det här språket</b> (finns även i kommandopaletten), eller installera den själv och ange dess sökväg i <code>lsp.json</code> (<b>Insticksprogram &gt; Språkserver &gt; Inställningar (lsp.json)</b>).</p>
 
 <h2 id="unsaved">Jag stängde NotepadEX och min text är borta</h2>
 <ul>
@@ -73,7 +73,7 @@ description: Lösningar på vanliga problem i NotepadEX: första starten, fönst
 
 <h2 id="sync">Dropbox-synken slutar fungera</h2>
 <ul>
-<li>Öppna <b>Inställningar &gt; Cloud Sync...</b>: den visar eventuella fel. <b>Sync now</b> försöker igen direkt.</li>
+<li>Öppna <b>Inställningar &gt; Molnsynkronisering...</b>: den visar eventuella fel. <b>Synkronisera nu</b> försöker igen direkt.</li>
 <li>Om Dropbox inte låter dig länka kan du <a href="/docs/sync/own-dropbox-app/">använda en egen Dropbox-app</a>.</li>
 <li>En flik som heter <b>(conflicted copy)</b> betyder att ett dokument redigerades på två enheter samtidigt; se <a href="/docs/sync/dropbox-sync/#conflicts">Redigeringar på två enheter</a>.</li>
 </ul>

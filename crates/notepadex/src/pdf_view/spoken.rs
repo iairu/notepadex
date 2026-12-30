@@ -448,10 +448,10 @@ pub fn show(ui: &Ui, v: &mut View, body: &Response, shown: &Shown) {
         let headings = Some(&s.headings);
         crate::a11y::editor(ui, body, &s.doc, (first, last), &lines, headings, true);
         ctx.accesskit_node_builder(body.id, |node| {
-            node.set_description(match shown.cursor {
+            node.set_description(crate::native_lang::ui(match shown.cursor {
                 true => "PDF, with the text cursor",
                 false => "PDF, Ctrl F7 for the text cursor",
-            });
+            }));
         });
     }
     v.spoken = s;

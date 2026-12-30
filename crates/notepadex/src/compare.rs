@@ -745,9 +745,9 @@ pub fn step(hunks: &[Hunk], current: Option<usize>, forward: bool) -> Option<usi
 fn summary(d: &Diff, current: Option<usize>, o: Options) -> String {
     if d.hunks.is_empty() {
         return if o.ignore_whitespace || o.ignore_case {
-            "No differences (with what is ignored)".to_string()
+            crate::native_lang::ui("No differences (with what is ignored)").into_owned()
         } else {
-            "No differences".to_string()
+            crate::native_lang::ui("No differences").into_owned()
         };
     }
     let n = d.hunks.len();
@@ -757,7 +757,7 @@ fn summary(d: &Diff, current: Option<usize>, o: Options) -> String {
     let s = |n: usize| if n == 1 { "" } else { "s" };
     let mut out = format!("{at}{n} change{}  +{} −{}", s(n), d.added, d.removed);
     if d.moved > 0 {
-        out += &format!("  {} line{} moved", d.moved, s(d.moved));
+        out += &crate::said!("  {} line{} moved", d.moved, s(d.moved));
     }
     out
 }
@@ -1250,7 +1250,13 @@ pub fn run(app: &mut App, ctx: &egui::Context, id: i32) {
             }
         }
         CMD_COMPARE_CLIPBOARD => match clipboard(app) {
-            Some(text) => start(app, index, Source::Clipboard, "Clipboard".into(), text),
+            Some(text) => start(
+                app,
+                index,
+                Source::Clipboard,
+                crate::native_lang::ui("Clipboard").into_owned(),
+                text,
+            ),
             None => app.notify(ctx, "The clipboard holds no text"),
         },
         CMD_COMPARE_SELECTION_CLIPBOARD => {
@@ -1264,7 +1270,13 @@ pub fn run(app: &mut App, ctx: &egui::Context, id: i32) {
                 return;
             };
             // as Zed: the clipboard on the left, the selection on the right
-            start(app, index, Source::Selection, "Clipboard".into(), text);
+            start(
+                app,
+                index,
+                Source::Selection,
+                crate::native_lang::ui("Clipboard").into_owned(),
+                text,
+            );
             if let Some(c) = app.compares.get_mut(&tab_id) {
                 c.frozen = Some(Pane::of(&selection));
                 c.frozen_right = Some((format!("{name} (selection)"), selection));
@@ -2697,7 +2709,7 @@ pub fn show(app: &mut App, ui: &mut Ui, index: usize, commands: &mut Vec<i32>) {
         }
         let col = if is_right { doc_col } else { other_col };
         let from = if is_right { "from" } else { "to" };
-        let text = format!("Moved {from} line {}", there + 1);
+        let text = crate::said!("Moved {from} line {}", there + 1);
         let clip = painter.with_clip_rect(col);
         let galley = clip.layout_no_wrap(text.clone(), small.clone(), t.text);
         let size = galley.size() + vec2(10.0, 0.0);
@@ -2741,7 +2753,11 @@ pub fn show(app: &mut App, ui: &mut Ui, index: usize, commands: &mut Vec<i32>) {
             .iter()
             .filter(|h| plan.hunks[**h].start >= visible.start)
         {
-            let galley = clip.layout_no_wrap("Revert".into(), small.clone(), t.text);
+            let galley = clip.layout_no_wrap(
+                crate::native_lang::ui("Revert").into_owned(),
+                small.clone(),
+                t.text,
+            );
             let size = galley.size() + vec2(12.0, 0.0);
             let y = row_y(plan.hunks[hi].start) + (row_h - size.y) / 2.0;
             let r = Rect::from_min_size(pos2(doc_col.right() - size.x - 16.0, y), size);
@@ -2860,7 +2876,7 @@ pub fn show(app: &mut App, ui: &mut Ui, index: usize, commands: &mut Vec<i32>) {
         painter.with_clip_rect(content).text(
             pos2(content.center().x, y + row_h / 2.0),
             egui::Align2::CENTER_CENTER,
-            format!("⋯  {} unchanged lines  ⋯", rows.len()),
+            crate::said!("⋯  {} unchanged lines  ⋯", rows.len()),
             small.clone(),
             ink,
         );

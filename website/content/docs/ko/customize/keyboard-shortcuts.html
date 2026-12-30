@@ -49,11 +49,11 @@ description: NotepadEX에는 Notepad++의 단축키가 그대로 있습니다. �
 <p><kbd>Tab</kbd>, <kbd>Enter</kbd>, <kbd>Esc</kbd> 키를 단독으로 누르면 창을 조작합니다. 이 키나 시스템·브라우저가 가져가는 키를 단축키로 쓰려면 확인란을 선택하고 입력란 아래 목록에서 키를 고릅니다.</p>
 
 <h2 id="place">한 곳에서만 쓰는 단축키</h2>
-<p>한 키가 터미널에서는 한 가지 일을, 다른 곳에서는 다른 일을 할 수 있습니다. 3단계 창의 <b>Works in</b> 항목에서 <b>Editor</b>, <b>Terminal</b>, <b>탐색기</b>, <b>찾기 결과들</b>, <b>Agent Panel</b> 중 위치를 고릅니다. 그러면 키보드가 그곳에 있을 때만 명령이 실행되며, 그 위치의 원래 동작보다 우선합니다. 예를 들어 터미널에서 <b>파일 &gt; 새 파일</b> 명령에 <kbd>Ctrl+T</kbd> 키를 지정하면 셸이 더 이상 받지 않고, 편집기에서 <kbd>Ctrl+T</kbd> 키는 원래대로 동작합니다.</p>
+<p>한 키가 터미널에서는 한 가지 일을, 다른 곳에서는 다른 일을 할 수 있습니다. 3단계 창의 <b>작동 위치</b> 항목에서 <b>편집기</b>, <b>터미널</b>, <b>탐색기</b>, <b>찾기 결과들</b>, <b>에이전트 패널</b> 중 위치를 고릅니다. 그러면 키보드가 그곳에 있을 때만 명령이 실행되며, 그 위치의 원래 동작보다 우선합니다. 예를 들어 터미널에서 <b>파일 &gt; 새 파일</b> 명령에 <kbd>Ctrl+T</kbd> 키를 지정하면 셸이 더 이상 받지 않고, 편집기에서 <kbd>Ctrl+T</kbd> 키는 원래대로 동작합니다.</p>
 <p>한 명령은 모든 곳에서 쓰는 키와 위치별 키를 가질 수 있습니다. 서로 다른 위치의 같은 키는 충돌이 아닙니다.</p>
 
 <h2 id="condition">언어별 단축키</h2>
-<p>키는 조건에 따라 동작할 수도 있습니다: 특정 언어, 텍스트 선택 중, Vim의 특정 모드. 같은 창의 <b>Works in</b> 항목에서 <b>On a condition...</b> 항목을 고르고 <b>Condition</b> 항목을 입력하거나 <b>추가</b> 항목에서 고릅니다. 앞에 있는 문서가 목록 맨 위에 옵니다.</p>
+<p>키는 조건에 따라 동작할 수도 있습니다: 특정 언어, 텍스트 선택 중, Vim의 특정 모드. 같은 창의 <b>작동 위치</b> 항목에서 <b>조건에 따라...</b> 항목을 고르고 <b>조건</b> 항목을 입력하거나 <b>추가</b> 항목에서 고릅니다. 앞에 있는 문서가 목록 맨 위에 옵니다.</p>
 <figure><img src="/docs-img/shortcut-condition.webp" alt="Ctrl+Alt+U, Works in이 On a condition, 조건이 Editor와 언어 Python인 Shortcut 창"><figcaption>Python 파일용 단축키.</figcaption></figure>
 <p>조건은 Zed <code>keymap.json</code> 파일의 <code>context</code> 항목처럼 씁니다.</p>
 <table>

@@ -1046,7 +1046,7 @@ fn act(app: &mut App, ctx: &egui::Context, index: usize, view: &mut View, id: i3
                     let what = m.copy(&ids);
                     let side = &mut app.diagram.side;
                     match side.add_own(view.drawio, what, &fonts) {
-                        Ok(()) => format!("Added to {}", shelf::OWN),
+                        Ok(()) => crate::said!("Added to {}", shelf::OWN),
                         Err(e) => e,
                     }
                 }

@@ -9,15 +9,15 @@ description: 从 Zed Extensions > Context Servers 启动 Zed 扩展提供的 MCP
 
 <h2 id="use">使用上下文服务器</h2>
 <ol class="steps" data-howto="在 NotepadEX 中调用 MCP 上下文服务器的工具">
-<li>选择 <b>Zed Extensions &gt; Context Servers...</b>。这里列出了你已启用的扩展和你的设置中的服务器。</li>
-<li>点击服务器旁边的 <b>Start</b>。服务器运行后，会列出它的 <b>Tools</b>、<b>Prompts</b> 和 <b>Resources</b>，以及每类各有多少个。</li>
-<li>选择一个工具，填写它的 <b>Arguments (JSON):</b>，然后点击 <b>Call Tool</b>。对于提示，填写参数后点击 <b>Get Prompt</b>；对于资源，点击 <b>Read Resource</b>。</li>
-<li>选择 <b>Insert at Caret</b> 或 <b>Open in New Tab</b> 来放置结果。</li>
+<li>选择 <b>Zed 扩展 &gt; 上下文服务器...</b>。这里列出了你已启用的扩展和你的设置中的服务器。</li>
+<li>点击服务器旁边的 <b>起点</b>。服务器运行后，会列出它的 <b>Tools</b>、<b>Prompts</b> 和 <b>Resources</b>，以及每类各有多少个。</li>
+<li>选择一个工具，填写它的 <b>Arguments (JSON):</b>，然后点击 <b>调用工具</b>。对于提示，填写参数后点击 <b>获取提示词</b>；对于资源，点击 <b>读取资源</b>。</li>
+<li>选择 <b>在光标处插入</b> 或 <b>在新标签页中打开</b> 来放置结果。</li>
 </ol>
-<p><b>Stop</b> 会停止服务器。如果服务器需要设置（例如 API 密钥），窗口会在 <b>Setting it up</b> 下显示这些设置。</p>
+<p><b>停止</b> 会停止服务器。如果服务器需要设置（例如 API 密钥），窗口会在 <b>设置方法</b> 下显示这些设置。</p>
 
 <h2 id="settings">设置和你自己的服务器</h2>
-<p><b>Zed Extensions &gt; Extension Settings</b> 会打开 <code>extension-settings.json</code>，其格式与 Zed 的设置相同。其中的 <code>context_servers</code> 部分保存扩展服务器的设置，也可以添加你自己的服务器：任何以程序方式运行的 MCP 服务器都可以。</p>
+<p><b>Zed 扩展 &gt; 扩展设置</b> 会打开 <code>extension-settings.json</code>，其格式与 Zed 的设置相同。其中的 <code>context_servers</code> 部分保存扩展服务器的设置，也可以添加你自己的服务器：任何以程序方式运行的 MCP 服务器都可以。</p>
 <pre><code>{
   "context_servers": {
     // settings for an extension's server

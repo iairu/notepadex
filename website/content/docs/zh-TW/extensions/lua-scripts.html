@@ -9,21 +9,21 @@ description: 撰寫 Lua 指令碼來編輯文件、執行任何選單命令，�
 
 <h2>撰寫並執行指令碼</h2>
 <ol class="steps" data-howto="在 NotepadEX 中撰寫 Lua 指令碼">
-<li>選擇 <b>外掛 &gt; Lua Scripts &gt; New Script...</b> 並為它命名。它會開啟一段將選取文字轉成大寫的小指令碼。</li>
-<li>修改它，然後在同一選單中選擇 <b>Run Current Document as Script</b> 試試看。任何開啟中的文件都能這樣執行，不論是否已儲存。</li>
-<li>儲存它。它現在列在 <b>外掛 &gt; Lua Scripts</b> 和<a href="/docs/customize/title-bar-and-palette/">命令選擇區</a>（<kbd>Ctrl+Shift+P</kbd>）中。</li>
+<li>選擇 <b>外掛 &gt; Lua 指令碼 &gt; 新增指令碼...</b> 並為它命名。它會開啟一段將選取文字轉成大寫的小指令碼。</li>
+<li>修改它，然後在同一選單中選擇 <b>將目前文件當成指令碼執行</b> 試試看。任何開啟中的文件都能這樣執行，不論是否已儲存。</li>
+<li>儲存它。它現在列在 <b>外掛 &gt; Lua 指令碼</b> 和<a href="/docs/customize/title-bar-and-palette/">命令選擇區</a>（<kbd>Ctrl+Shift+P</kbd>）中。</li>
 </ol>
-<p>指令碼在文件中所做的一切變更視為一步：<kbd>Ctrl+Z</kbd> 可全部撤銷。<b>Add Example Scripts</b> 在選單中放入幾個供學習的指令碼。</p>
-<p>指令碼是設定資料夾中 <code>scripts</code> 資料夾內的 <code>.lua</code> 檔案；<b>Open Scripts Folder</b> 可開啟該資料夾。其中的子資料夾成為子選單。<code>scripts/lib</code> 中的檔案不列出：它們是指令碼用 <code>require</code> 載入的模組。</p>
+<p>指令碼在文件中所做的一切變更視為一步：<kbd>Ctrl+Z</kbd> 可全部撤銷。<b>新增範例指令碼</b> 在選單中放入幾個供學習的指令碼。</p>
+<p>指令碼是設定資料夾中 <code>scripts</code> 資料夾內的 <code>.lua</code> 檔案；<b>開啟指令碼資料夾</b> 可開啟該資料夾。其中的子資料夾成為子選單。<code>scripts/lib</code> 中的檔案不列出：它們是指令碼用 <code>require</code> 載入的模組。</p>
 
 <h2>將指令碼指定給快速鍵</h2>
-<p>選擇 <b>外掛 &gt; Lua Scripts &gt; Modify Shortcut...</b>，或 <b>設定 &gt; 快速鍵對映表</b> 的 <b>外掛</b> 頁籤，按兩下該指令碼。詳見<a href="/docs/customize/keyboard-shortcuts/">快速鍵</a>。</p>
+<p>選擇 <b>外掛 &gt; Lua 指令碼 &gt; 修改快速鍵...</b>，或 <b>設定 &gt; 快速鍵對映表</b> 的 <b>外掛</b> 頁籤，按兩下該指令碼。詳見<a href="/docs/customize/keyboard-shortcuts/">快速鍵</a>。</p>
 
 <h2>指令碼主控台</h2>
-<p><b>外掛 &gt; Lua Scripts &gt; Show Script Console</b> 顯示指令碼 <code>print</code> 的內容及其錯誤：按一下錯誤可跳到該行。在底部那一行輸入 Lua 後按 <kbd>Enter</kbd> 執行；運算式的值會印出，<kbd>Up</kbd> 叫回你之前輸入的行。<b>Stop</b> 終止執行過久的指令碼。</p>
+<p><b>外掛 &gt; Lua 指令碼 &gt; 顯示指令碼主控台</b> 顯示指令碼 <code>print</code> 的內容及其錯誤：按一下錯誤可跳到該行。在底部那一行輸入 Lua 後按 <kbd>Enter</kbd> 執行；運算式的值會印出，<kbd>Up</kbd> 叫回你之前輸入的行。<b>停止</b> 終止執行過久的指令碼。</p>
 
 <h2>將巨集轉成指令碼</h2>
-<p><b>巨集 &gt; Convert Macro to Script</b> 列出錄製的巨集和已儲存的巨集，並將你挑選的那個以指令碼開啟。其步驟變成如下的行，可隨意修改：</p>
+<p><b>巨集 &gt; 將巨集轉換為指令碼</b> 列出錄製的巨集和已儲存的巨集，並將你挑選的那個以指令碼開啟。其步驟變成如下的行，可隨意修改：</p>
 <pre><code>local function macro()
   editor:type("- ")
   editor:key("Down")
@@ -33,13 +33,13 @@ end
 npp.until_end(macro)</code></pre>
 
 <h2>回應事件</h2>
-<p>指令碼 <code>startup.lua</code> 在 NotepadEX 啟動時執行：選擇 <b>Edit Startup Script</b> 建立它。這裡適合放置在事件發生時執行的函式。下面這個在每次儲存 Python 檔案時移除行尾空格：</p>
+<p>指令碼 <code>startup.lua</code> 在 NotepadEX 啟動時執行：選擇 <b>編輯啟動指令碼</b> 建立它。這裡適合放置在事件發生時執行的函式。下面這個在每次儲存 Python 檔案時移除行尾空格：</p>
 <pre><code>npp.on("beforesave", function(doc)
   if doc:name():match("%.py$") then
     doc:replace("[ \\t]+$", "", { regex = true })
   end
 end)</code></pre>
-<p>指令碼結束後函式仍保持註冊。再次執行指令碼會取代它們，<b>Remove Event Handlers and Timers</b> 移除全部，失敗的函式會被移除並在主控台顯示錯誤。以 <code>-noPlugin</code> 啟動 NotepadEX 會略過 <code>startup.lua</code>。</p>
+<p>指令碼結束後函式仍保持註冊。再次執行指令碼會取代它們，<b>移除事件處理常式與計時器</b> 移除全部，失敗的函式會被移除並在主控台顯示錯誤。以 <code>-noPlugin</code> 啟動 NotepadEX 會略過 <code>startup.lua</code>。</p>
 <table>
 <thead><tr><th>事件</th><th>時機</th><th>函式接收到</th></tr></thead>
 <tbody>

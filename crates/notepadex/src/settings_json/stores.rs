@@ -446,9 +446,23 @@ fn split(
 /// Writes the settings file `file` of a window: what `settings.json` sets
 /// goes there when it changed, and the rest into the file.
 pub fn write(file: &str, text: &str) -> std::io::Result<()> {
+    crate::app::write_config(file, &rest(file, text)?)
+}
+
+/// The same for what may fail without a word: the window does not wait for
+/// the disk ([`crate::later`]).
+pub fn store(file: &str, text: &str) {
+    if let Ok(rest) = rest(file, text) {
+        crate::app::store_config(file, &rest);
+    }
+}
+
+/// What is left for the file `file` of `text`, after what `settings.json`
+/// sets went there.
+fn rest(file: &str, text: &str) -> std::io::Result<String> {
     SEEN.with(|s| s.borrow_mut().remove(&crate::profiles::resolve(file)));
     let Some(store) = find(file) else {
-        return crate::app::write_config(file, text);
+        return Ok(text.to_owned());
     };
     let root = super::root();
     let before = crate::app::read_config(file);
@@ -460,7 +474,7 @@ pub fn write(file: &str, text: &str) -> std::io::Result<()> {
     if !changes.is_empty() {
         super::write(&changes).map_err(std::io::Error::other)?;
     }
-    crate::app::write_config(file, &rest)
+    Ok(rest)
 }
 
 /// Sets one setting of a window, as [`write`] does; `None`: as it was before

@@ -3,16 +3,16 @@ title: Căutare și înlocuire structurală
 seo: Căutare și înlocuire structurală de cod
 description: Găsește și înlocuiește cod după sintaxă în NotepadEX: modele cu metavariabile, previzualizarea modificărilor, într-un document sau folder.
 -->
-<p>Căutarea structurală găsește cod după sintaxă, nu după text. Scrie o bucată de cod, pune <code>$NAME</code> unde poate fi orice, iar NotepadEX găsește fiecare loc construit așa, oricum ar fi spațiat sau rupt pe linii, și niciodată într-un comentariu sau un șir. Alege <b>Căutare &gt; Structural Search and Replace</b>. <a href="/docs/search/find-and-replace/">Dialogul Căutare</a> rămâne cum e.</p>
+<p>Căutarea structurală găsește cod după sintaxă, nu după text. Scrie o bucată de cod, pune <code>$NAME</code> unde poate fi orice, iar NotepadEX găsește fiecare loc construit așa, oricum ar fi spațiat sau rupt pe linii, și niciodată într-un comentariu sau un șir. Alege <b>Căutare &gt; Căutare și înlocuire structurală</b>. <a href="/docs/search/find-and-replace/">Dialogul Căutare</a> rămâne cum e.</p>
 <figure><img src="/docs-img/structural-search.webp" alt="Fereastra Structural Search and Replace cu modelul console.log și trei puncte de argumente, o înlocuire și o listă de modificări în trei fișiere, liniile vechi în roșu și cele noi în verde, fiecare cu o casetă de bifat"><figcaption>Fiecare modificare este arătată înainte să fie făcută.</figcaption></figure>
 
 <h2>Găsește cod</h2>
 <ol class="steps" data-howto="Găsește cod după sintaxă în NotepadEX">
-<li>Alege <b>Căutare &gt; Structural Search and Replace</b>. Codul selectat devine modelul.</li>
-<li>La <b>Find code like</b>, scrie codul de găsit, cu metavariabile pentru părțile care variază: <code>console.log($$$ARGS)</code>.</li>
-<li>La <b>Search in</b>, alege documentul curent, selecția, toate documentele deschise sau un folder.</li>
+<li>Alege <b>Căutare &gt; Căutare și înlocuire structurală</b>. Codul selectat devine modelul.</li>
+<li>La <b>Caută cod ca</b>, scrie codul de găsit, cu metavariabile pentru părțile care variază: <code>console.log($$$ARGS)</code>.</li>
+<li>La <b>Caută în</b>, alege documentul curent, selecția, toate documentele deschise sau un folder.</li>
 <li>Potrivirile sunt listate în timp ce scrii. Pentru un folder, dă clic pe <b>Căutare totală</b> sau apasă <kbd>Ctrl+Enter</kbd>.</li>
-<li>Clic pe o potrivire ca să mergi la ea sau pe <b>Show in Search Results</b> ca să le parcurgi cu <kbd>F4</kbd> în panoul <a href="/docs/search/search-results/">Search results</a>.</li>
+<li>Clic pe o potrivire ca să mergi la ea sau pe <b>Afișează în Rezultatele căutării</b> ca să le parcurgi cu <kbd>F4</kbd> în panoul <a href="/docs/search/search-results/">Search results</a>.</li>
 </ol>
 
 <h2>Modele</h2>
@@ -34,12 +34,12 @@ description: Găsește și înlocuiește cod după sintaxă în NotepadEX: model
 <li>Bifează <b>Înlocuire cu</b> și scrie noul cod cu aceleași metavariabile: <code>log.debug($$$ARGS)</code>. Lasă gol ca să elimini codul.</li>
 <li>Parcurge modificările. Liniile vechi sunt roșii, cele noi verzi. Debifează o modificare sau un fișier întreg ca să le omiți.</li>
 <li>Clic pe <b>Înlocuire</b>.</li>
-<li>Ca să retragi, dă clic pe <b>Anulare</b> sau alege mai târziu <b>Căutare &gt; Undo Structural Replace</b>. Restaurează toate fișierele deodată.</li>
+<li>Ca să retragi, dă clic pe <b>Anulare</b> sau alege mai târziu <b>Căutare &gt; Anulează înlocuirea structurală</b>. Restaurează toate fișierele deodată.</li>
 </ol>
 <p>Documentele deschise sunt modificate în editor și nu sunt salvate încă; <kbd>Ctrl+Z</kbd> o retrage într-unul din ele. Fișierele nedeschise sunt salvate imediat. Anularea funcționează 30 de zile, <a href="/docs/search/find-in-files/#undo">și după repornire</a>. Un fișier este omis când s-a schimbat de la căutare, e protejat la scriere sau nu poate păstra textul nou în codificarea lui, iar Anulează omite un fișier pe care l-ai modificat după înlocuire.</p>
 
 <h2>Restrânge potrivirile</h2>
-<p>Deschide <b>Only where</b> și scrie câte o condiție pe linie:</p>
+<p>Deschide <b>Numai unde</b> și scrie câte o condiție pe linie:</p>
 <ul>
 <li><code>$A ~ ^get</code>: codul se potrivește unei <a href="/docs/search/regular-expressions/">expresii regulate</a>.</li>
 <li><code>$A !~ ^get</code>: nu se potrivește.</li>
@@ -47,5 +47,5 @@ description: Găsește și înlocuiește cod după sintaxă în NotepadEX: model
 </ul>
 
 <h2>Limbaje și foldere</h2>
-<p>Funcționează în orice limbaj care are o <a href="/docs/code/syntax-highlighting/">gramatică tree-sitter</a>. Modelul este citit în limbajul documentului curent dacă nu alegi altul. Într-un folder se caută doar fișierele acelui limbaj, iar un model JavaScript se uită și în fișiere TypeScript și TSX, unul C în C++. <b>Files</b> primește filtrele din <a href="/docs/search/find-in-files/">Find in Files</a>. Folderele ascunse și foldere precum <code>node_modules</code> și <code>target</code> sunt omise. Folderele de pe un server nu sunt căutate, doar documentele deschise din ele. În aplicația web poți căuta în documentele deschise.</p>
+<p>Funcționează în orice limbaj care are o <a href="/docs/code/syntax-highlighting/">gramatică tree-sitter</a>. Modelul este citit în limbajul documentului curent dacă nu alegi altul. Într-un folder se caută doar fișierele acelui limbaj, iar un model JavaScript se uită și în fișiere TypeScript și TSX, unul C în C++. <b>Fișiere</b> primește filtrele din <a href="/docs/search/find-in-files/">Find in Files</a>. Folderele ascunse și foldere precum <code>node_modules</code> și <code>target</code> sunt omise. Folderele de pe un server nu sunt căutate, doar documentele deschise din ele. În aplicația web poți căuta în documentele deschise.</p>
 <p>Ce gramatica nu citește ca cod nu e găsit: un apel în argumentele unui macro Rust precum <code>assert!</code> este pentru ea doar un șir de tokeni.</p>

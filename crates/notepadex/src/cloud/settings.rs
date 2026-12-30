@@ -150,13 +150,17 @@ impl Default for Choices {
 
 impl Choices {
     pub fn load() -> Choices {
-        Host::load(CHOICES_NAME)
+        // (what is still to be written counts)
+        crate::later::waiting(CHOICES_NAME.as_ref())
+            .or_else(|| Host::load(CHOICES_NAME))
             .map(|t| Choices::from_text(&t))
             .unwrap_or_default()
     }
 
     fn save(&self) {
-        Host::save(CHOICES_NAME, &self.to_text());
+        crate::later::put(CHOICES_NAME.as_ref(), self.to_text(), |text| {
+            Host::save(CHOICES_NAME, text);
+        });
     }
 
     /// One `name=on|off` a line; what is missing keeps its default.
@@ -372,7 +376,7 @@ pub(super) fn arrived(
         _ => crate::app::write_raw(name, &text),
     };
     if let Err(e) = written {
-        app.notify(ctx, format!("Settings Sync: {name}: {e}"));
+        app.notify(ctx, crate::said!("Settings Sync: {name}: {e}"));
         return;
     }
     match kind {

@@ -31,7 +31,7 @@ description: Záložky na riadkoch v NotepadEX, označenie každej zhody, päť 
 <li><b>Hľadať &gt; Kopírovať štylizovaný text</b> skopíruje text jedného štýlu alebo všetkých.</li>
 <li><b>Hľadať &gt; Vymazať štýl</b> odstráni jeden štýl alebo všetky.</li>
 </ul>
-<p>Rovnaké príkazy má aj ponuka editora po kliknutí pravým tlačidlom. Farby nájdete v <b>Nastavenia &gt; Nastavenie štýlov &gt; Global Styles</b>.</p>
+<p>Rovnaké príkazy má aj ponuka editora po kliknutí pravým tlačidlom. Farby nájdete v <b>Nastavenia &gt; Nastavenie štýlov &gt; Globálne štýly</b>.</p>
 
 <h2>Inteligentné zvýrazňovanie</h2>
 <p>Keď vyberiete slovo alebo naň dvakrát kliknete, každý jeho ďalší výskyt na obrazovke sa zvýrazní nazeleno. <b>Predvoľby &gt; Zvýrazňovanie</b> určuje, či je zapnuté, či rozlišuje veľkosť písmen a hľadá iba celé slová, alebo sa riadi možnosťami dialógu Hľadať, a či zvýrazňuje aj v druhom zobrazení. Keď beží jazykový server, výskyty symbolu pod kurzorom sa zvýraznia rovnako.</p>
@@ -41,14 +41,14 @@ description: Záložky na riadkoch v NotepadEX, označenie každej zhody, päť 
 <p>Okraj ukazuje, ktoré riadky ste zmenili od otvorenia súboru: oranžovou neuložené zmeny, zelenou uložené zmeny. <b>Hľadať &gt; História zmien</b> skočí na ďalšiu alebo predchádzajúcu zmenu, alebo históriu vymaže. Druh značky sa nastavuje v <b>Predvoľby &gt; Okraje a ohraničenia &gt; História zmien</b>. Zmeny oproti gitu nájdete v časti <a href="/docs/code/git/">Git</a>.</p>
 
 <h2 id="partial-opacity">Stlmenie commitnutého alebo uloženého</h2>
-<p><b>Predvoľby &gt; Úprava 1 &gt; Show saved or committed text in partial opacity</b> robí starý text bledším, takže vynikne to, čo ste napísali odvtedy:</p>
+<p><b>Predvoľby &gt; Úprava 1 &gt; Zobraziť uložený alebo commitnutý text čiastočne priehľadný</b> robí starý text bledším, takže vynikne to, čo ste napísali odvtedy:</p>
 <ul>
-<li><b>No (default)</b> všetok text vyzerá rovnako.</li>
-<li><b>Committed</b> text, ktorý je rovnaký ako v poslednom commite gitu, je bledý. To, čo ste pridali odvtedy, uložené či nie, nie je.</li>
-<li><b>Saved</b> uložený text je bledý. To, čo ste napísali od posledného uloženia, nie je.</li>
-<li><b>Committed (Markdown only)</b> a <b>Saved (Markdown only)</b> to isté, ale len v dokumentoch Markdown.</li>
+<li><b>Nie (predvolené)</b> všetok text vyzerá rovnako.</li>
+<li><b>Commitnutý</b> text, ktorý je rovnaký ako v poslednom commite gitu, je bledý. To, čo ste pridali odvtedy, uložené či nie, nie je.</li>
+<li><b>Uložený</b> uložený text je bledý. To, čo ste napísali od posledného uloženia, nie je.</li>
+<li><b>Commitnutý (iba Markdown)</b> a <b>Uložený (iba Markdown)</b> to isté, ale len v dokumentoch Markdown.</li>
 </ul>
-<p>Funguje to aj v rámci riadka: vložte slovo do starej vety a vynikne len to slovo. Text ostáva ako zvyčajne tam, kde to NotepadEX nevie určiť: mimo repozitára git, v dokumente, ktorý ešte nemá súbor, a pri <b>Saved</b> v dokumente, ktorý sa vrátil s neuloženými zmenami z poslednej relácie, kým ho neuložíte. V <code>settings.json</code> je to <code>partial_opacity_text</code> v <code>editing</code>: <code>no</code>, <code>committed</code>, <code>saved</code>, <code>committed_markdown</code> alebo <code>saved_markdown</code>.</p>
+<p>Funguje to aj v rámci riadka: vložte slovo do starej vety a vynikne len to slovo. Text ostáva ako zvyčajne tam, kde to NotepadEX nevie určiť: mimo repozitára git, v dokumente, ktorý ešte nemá súbor, a pri <b>Uložený</b> v dokumente, ktorý sa vrátil s neuloženými zmenami z poslednej relácie, kým ho neuložíte. V <code>settings.json</code> je to <code>partial_opacity_text</code> v <code>editing</code>: <code>no</code>, <code>committed</code>, <code>saved</code>, <code>committed_markdown</code> alebo <code>saved_markdown</code>.</p>
 
 <h2>Skrytie riadkov</h2>
 <p><b>Zobraziť &gt; Skryť riadky</b> (<kbd>Alt+H</kbd>) skryje vybrané riadky. Miesto označia dve šípky na okraji; kliknutím na ne riadky znova zobrazíte.</p>

@@ -7,7 +7,7 @@ description: Sửa front matter của ghi chú Markdown như các trường tron
 <figure><img src="/docs-img/note-queries.webp" alt="Một ghi chú danh sách đọc trong trình soạn thảo, và bản xem trước với bảng sách nhóm theo trạng thái"><figcaption>Một truy vấn trong ghi chú, và bảng nó hiển thị trong bản xem trước Markdown.</figcaption></figure>
 
 <h2 id="properties">Sửa thuộc tính như các trường</h2>
-<p>Chọn <b>Xem &gt; Properties</b>. Bảng hiển thị front matter của ghi chú hiện tại, khối nằm giữa hai dòng <code>---</code> ở đầu:</p>
+<p>Chọn <b>Xem &gt; Thuộc tính</b>. Bảng hiển thị front matter của ghi chú hiện tại, khối nằm giữa hai dòng <code>---</code> ở đầu:</p>
 <pre><code>---
 status: reading
 due: 2026-12-28
@@ -15,14 +15,14 @@ tags: [book, classic]
 author: "[[Jane Austen]]"
 ---</code></pre>
 <ul>
-<li>Gõ tên dưới <b>Add property</b>, hoặc chọn một tên ghi chú khác đang dùng. Ghi chú chưa có front matter sẽ được thêm.</li>
+<li>Gõ tên dưới <b>Thêm thuộc tính</b>, hoặc chọn một tên ghi chú khác đang dùng. Ghi chú chưa có front matter sẽ được thêm.</li>
 <li>Nút trước thuộc tính đổi kiểu của nó (văn bản, danh sách, số, ô đánh dấu, ngày, ngày và giờ), di chuyển hoặc xóa nó.</li>
 <li>Mũi tên bên cạnh trường đưa ra các giá trị của ghi chú khác, hoặc lịch cho ngày.</li>
 <li>Mỗi thay đổi là một bước hoàn tác được, và chỉ các dòng của thuộc tính đó đổi. YAML lồng được hiển thị nhưng chỉ sửa trong văn bản.</li>
 </ul>
 
 <h2 id="queries">Hiện ghi chú bằng truy vấn</h2>
-<p>Đặt một khối <code>dataview</code> trong ghi chú Markdown, hoặc chạy <b>Notes: Insert Query</b> từ <a href="/docs/customize/title-bar-and-palette/">bảng lệnh</a>, rồi mở <b>Xem &gt; Markdown Preview</b>:</p>
+<p>Đặt một khối <code>dataview</code> trong ghi chú Markdown, hoặc chạy <b>Ghi chú: Chèn truy vấn</b> từ <a href="/docs/customize/title-bar-and-palette/">bảng lệnh</a>, rồi mở <b>Xem &gt; Xem trước Markdown</b>:</p>
 <pre><code>```dataview
 TABLE author, pages, due AS "Due"
 FROM #book AND "Books"

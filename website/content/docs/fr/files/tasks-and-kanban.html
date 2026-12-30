@@ -3,28 +3,28 @@ title: Tâches et tableaux Kanban
 seo: Listes de tâches et Kanban en Markdown
 description: Gardez vos tâches en Markdown : tableaux Kanban à cartes, et panneau To-Do avec échéances, rappels, priorités, répétitions et calendrier.
 -->
-<p>Les tâches de NotepadEX sont des lignes de Markdown ordinaire. Un <b>tableau Kanban</b> montre un fichier Markdown en colonnes de cartes, et le panneau <b>To-Do</b> rassemble les tâches de toutes vos notes et les commentaires <code>TODO</code> de votre projet dans une liste ou un calendrier. Les fichiers restent lisibles dans tout autre éditeur, et utilisent les mêmes marques que les plugins Kanban et Tasks d’Obsidian.</p>
+<p>Les tâches de NotepadEX sont des lignes de Markdown ordinaire. Un <b>tableau Kanban</b> montre un fichier Markdown en colonnes de cartes, et le panneau <b>Tâches</b> rassemble les tâches de toutes vos notes et les commentaires <code>TODO</code> de votre projet dans une liste ou un calendrier. Les fichiers restent lisibles dans tout autre éditeur, et utilisent les mêmes marques que les plugins Kanban et Tasks d’Obsidian.</p>
 <figure><img src="/docs-img/kanban-board.webp" alt="Un tableau Kanban dans NotepadEX avec les colonnes Backlog, In progress, Review et Done"><figcaption>Un fichier Markdown affiché en tableau Kanban.</figcaption></figure>
 
 <h2 id="kanban">Créer un tableau Kanban</h2>
 <ol class="steps" data-howto="Créer un tableau Kanban dans NotepadEX">
-<li>Choisissez <b>Fichier &gt; New Kanban Board</b>.</li>
+<li>Choisissez <b>Fichier &gt; Nouveau tableau Kanban</b>.</li>
 <li>Cliquez sur <b>Add a card</b> sous une colonne et tapez. <kbd>Enter</kbd> ajoute la carte et commence la suivante.</li>
 <li>Faites glisser les cartes entre les colonnes, et faites glisser une colonne par son titre pour la déplacer.</li>
 <li>Enregistrez le tableau en fichier <code>.md</code>. Il s’ouvre désormais en tableau.</li>
 </ol>
-<p>Le menu <b>⋮</b> d’une colonne la renomme, fixe une limite de cartes, trie ses cartes et marque la colonne comme terminée, pour qu’une carte déposée là soit cochée. Faites un clic droit sur une carte pour changer sa priorité, son échéance ou son statut, ou l’archiver. <b>Archive Done</b> déplace toutes les cartes terminées dans l’archive à la fin du fichier.</p>
-<p>Chaque changement est une modification du document : vous pouvez l’annuler. <b>Open as Text</b> montre le Markdown derrière le tableau : chaque colonne est un titre <code>##</code>, et chaque carte une ligne <code>- [ ]</code>.</p>
+<p>Le menu <b>⋮</b> d’une colonne la renomme, fixe une limite de cartes, trie ses cartes et marque la colonne comme terminée, pour qu’une carte déposée là soit cochée. Faites un clic droit sur une carte pour changer sa priorité, son échéance ou son statut, ou l’archiver. <b>Archiver les terminées</b> déplace toutes les cartes terminées dans l’archive à la fin du fichier.</p>
+<p>Chaque changement est une modification du document : vous pouvez l’annuler. <b>Ouvrir en texte</b> montre le Markdown derrière le tableau : chaque colonne est un titre <code>##</code>, et chaque carte une ligne <code>- [ ]</code>.</p>
 
 <h2 id="to-do">Voir toutes vos tâches</h2>
-<p><b>Affichage &gt; To-Do</b> ouvre un panneau avec les tâches de votre dossier de notes, de l’espace de travail ouvert et des fichiers ouverts. Il trouve aussi les commentaires comme <code>TODO</code> et <code>FIXME</code> dans le code source. Cochez une tâche dans le panneau et son fichier est modifié, ouvert ou non. Cliquez sur une tâche pour aller à sa ligne.</p>
+<p><b>Affichage &gt; Tâches</b> ouvre un panneau avec les tâches de votre dossier de notes, de l’espace de travail ouvert et des fichiers ouverts. Il trouve aussi les commentaires comme <code>TODO</code> et <code>FIXME</code> dans le code source. Cochez une tâche dans le panneau et son fichier est modifié, ouvert ou non. Cliquez sur une tâche pour aller à sa ligne.</p>
 <figure><img src="/docs-img/todo-calendar.webp" alt="Le panneau To-Do de NotepadEX montrant des tâches sur un calendrier mensuel"><figcaption>Le calendrier du panneau To-Do.</figcaption></figure>
-<p><b>Calendar</b> montre les tâches selon leur échéance. Faites glisser une tâche sur un jour pour l’y déplacer. Les cercles vides sont les dates à venir des tâches qui se répètent.</p>
+<p><b>Calendrier</b> montre les tâches selon leur échéance. Faites glisser une tâche sur un jour pour l’y déplacer. Les cercles vides sont les dates à venir des tâches qui se répètent.</p>
 <p>Tapez dans la case en haut pour ajouter une tâche. NotepadEX lit la date, la priorité et la répétition dans les mots : <code>Send invoices friday !high every month #money</code>, ou <code>Call Mia tomorrow 15:00</code>. Les nouvelles tâches vont dans <code>Documents/NotepadEX/Tasks.md</code>, sauf si vous choisissez un autre fichier dans les réglages du panneau (menu <b>☰</b>).</p>
 
 <h2 id="reminders">Recevoir un rappel</h2>
-<p>Une tâche avec une heure en plus d’une date déclenche une notification de votre système à l’échéance. <b>Done</b> sur la notification coche la tâche, <b>Snooze</b> la ramène 10 minutes plus tard, et un clic sur la notification va à la tâche. Si vous la manquez, ou si votre système n’en affiche pas, le rappel attend dans une petite fenêtre dans NotepadEX.</p>
-<p>Au démarrage de NotepadEX, et au début d’un nouveau jour, il liste ce qui est dû aujourd’hui et, replié, ce qui est en retard. Cochez une tâche là, cliquez dessus pour y aller, ou reportez-la. <b>Hide Until Tomorrow</b> écarte la liste pour le reste de la journée. <b>Due Today</b> dans la <a href="/docs/customize/title-bar-and-palette/">palette de commandes</a> l’affiche à tout moment.</p>
+<p>Une tâche avec une heure en plus d’une date déclenche une notification de votre système à l’échéance. <b>Terminé</b> sur la notification coche la tâche, <b>Rappeler plus tard</b> la ramène 10 minutes plus tard, et un clic sur la notification va à la tâche. Si vous la manquez, ou si votre système n’en affiche pas, le rappel attend dans une petite fenêtre dans NotepadEX.</p>
+<p>Au démarrage de NotepadEX, et au début d’un nouveau jour, il liste ce qui est dû aujourd’hui et, replié, ce qui est en retard. Cochez une tâche là, cliquez dessus pour y aller, ou reportez-la. <b>Masquer jusqu’à demain</b> écarte la liste pour le reste de la journée. <b>Prévu aujourd’hui</b> dans la <a href="/docs/customize/title-bar-and-palette/">palette de commandes</a> l’affiche à tout moment.</p>
 <p>NotepadEX doit être en marche pour vous rappeler. Pour qu’il continue quand vous fermez sa fenêtre, choisissez <b>Paramètres &gt; Préférences &gt; Divers &gt; la barre de notifications</b>. Un rappel dû pendant que NotepadEX était fermé arrive au démarrage suivant. Le menu <b>☰</b> du panneau To-Do, sous <b>Paramètres</b>, désactive la liste et les notifications et change la durée du report.</p>
 
 <h2 id="marks">Dates, priorités et répétitions</h2>

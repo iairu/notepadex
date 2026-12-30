@@ -9,24 +9,24 @@ description: NotepadEX 在頁籤中以圖片和 PDF 呈現而非原始位元組�
 <figure><img src="/docs-img/image-viewer.webp" alt="一張 PNG 圖片顯示在頁籤中的棋盤格背景上，上方標示其尺寸、格式和檔案大小，以及縮放按鈕"><figcaption>圖片檢視器。</figcaption></figure>
 <p>PNG、JPEG、GIF、WebP、BMP、ICO、TIFF、TGA 和 SVG 檔案會在圖片檢視器中開啟，並縮放到符合頁籤大小；透明的部分以棋盤格顯示，上方則標示圖片的尺寸、格式和檔案大小。</p>
 <ul>
-<li>用 <kbd>Ctrl</kbd> 加滑鼠滾輪、<kbd>Ctrl+Plus</kbd> 和 <kbd>Ctrl+Minus</kbd>，或按鈕來縮放。<b>Fit</b> 會讓圖片符合頁籤大小，<b>100%</b> 則以實際大小顯示。</li>
+<li>用 <kbd>Ctrl</kbd> 加滑鼠滾輪、<kbd>Ctrl+Plus</kbd> 和 <kbd>Ctrl+Minus</kbd>，或按鈕來縮放。<b>符合大小</b> 會讓圖片符合頁籤大小，<b>100%</b> 則以實際大小顯示。</li>
 <li>圖片比頁籤大時，可以拖曳圖片來移動。</li>
 <li><kbd>Ctrl+C</kbd> 或 <b>編輯 &gt; 複製</b> 將整張圖片以原始大小複製為影像，可貼到其他程式。</li>
-<li><b>Crop</b> 在圖片上放置裁剪框，參見<a href="#crop-images">裁剪圖片</a>。</li>
-<li><b>Open as Text</b> 或 <b>檢視 &gt; Show Image as Text</b> 會在編輯器中顯示檔案的位元組。</li>
-<li><b>Copy Text</b> 讀取圖片中的文字並複製到剪貼簿。在它上面按右鍵可選 <b>Open Text from Picture in New Tab</b>。</li>
+<li><b>裁剪</b> 在圖片上放置裁剪框，參見<a href="#crop-images">裁剪圖片</a>。</li>
+<li><b>以文字開啟</b> 或 <b>檢視 &gt; Show Image as Text</b> 會在編輯器中顯示檔案的位元組。</li>
+<li><b>複製文字</b> 讀取圖片中的文字並複製到剪貼簿。在它上面按右鍵可選 <b>Open Text from Picture in New Tab</b>。</li>
 </ul>
 <h3 id="crop-images">裁剪圖片</h3>
 <ol>
-<li>按標題列的 <b>Crop</b>，拖曳出要保留的部分。拖曳框可移動，拖曳邊或角可調整大小。方向鍵移動一個像素，搭配 <kbd>Shift</kbd> 移動十個。</li>
-<li><b>Shape</b> 讓框保持比例，例如 1:1 或 16:9。兩個數字是以像素為單位的寬和高：可拖曳，或按一下輸入。<b>Fit to Content</b> 去除單一色彩的邊緣。</li>
-<li>按 <kbd>Enter</kbd> 或 <b>Apply Crop</b>。<kbd>Esc</kbd> 保持圖片原樣。</li>
+<li>按標題列的 <b>裁剪</b>，拖曳出要保留的部分。拖曳框可移動，拖曳邊或角可調整大小。方向鍵移動一個像素，搭配 <kbd>Shift</kbd> 移動十個。</li>
+<li><b>圖形</b> 讓框保持比例，例如 1:1 或 16:9。兩個數字是以像素為單位的寬和高：可拖曳，或按一下輸入。<b>符合內容大小</b> 去除單一色彩的邊緣。</li>
+<li>按 <kbd>Enter</kbd> 或 <b>套用裁剪</b>。<kbd>Esc</kbd> 保持圖片原樣。</li>
 </ol>
 <p><kbd>Ctrl+Z</kbd> 可復原，只有用 <kbd>Ctrl+S</kbd> 儲存時檔案才會改變。圖片保留其格式、色彩描述檔以及相片中的日期和地點。GIF 動畫保留所有影格。裁剪框開啟時，<kbd>Ctrl+C</kbd> 只複製框內內容。</p>
 <p>JPEG 圖片會以高品質重新壓縮。WebP 圖片以無失真寫出，檔案可能變大。PNG 和 WebP 動畫、多頁 TIFF 檔案、游標，以及含多種大小的圖示無法裁剪。</p>
 
 <h3 id="text-in-pictures">圖片中的文字</h3>
-<p>圖片中的文字也能變成文件中的文字。用 <kbd>Ctrl+V</kbd> 將螢幕擷取畫面貼到文件中，其文字會貼在游標處；或使用 <b>編輯 &gt; Paste Text from Picture (OCR)</b>。文字由內建 OCR 引擎在你的電腦上讀取，它能讀拉丁字母。其模型（12 MB）在第一次使用時下載。</p>
+<p>圖片中的文字也能變成文件中的文字。用 <kbd>Ctrl+V</kbd> 將螢幕擷取畫面貼到文件中，其文字會貼在游標處；或使用 <b>編輯 &gt; 貼上圖片中的文字 (OCR)</b>。文字由內建 OCR 引擎在你的電腦上讀取，它能讀拉丁字母。其模型（12 MB）在第一次使用時下載。</p>
 <div class="os">
 <div data-os="windows,mac,linux" data-label="桌面版"><p>以上所有格式都在檢視器中開啟，圖片中的文字也能複製。</p></div><!-- /panel -->
 <div data-os="web" data-label="網頁版"><p>網頁版在檢視器中顯示 PNG、BMP 和 ICO 檔案；其他圖片以文字開啟。讀取圖片文字僅限桌面版應用程式。</p></div><!-- /panel -->
@@ -36,11 +36,12 @@ description: NotepadEX 在頁籤中以圖片和 PDF 呈現而非原始位元組�
 <figure><img src="/docs-img/pdf-viewer.webp" alt="頁籤中的一份 PDF 文件，頁面上下排列，標頭中有頁碼、縮放和搜尋欄位"><figcaption>PDF 檢視器。</figcaption></figure>
 <p><code>.pdf</code> 檔案的頁面會上下排列，方便捲動瀏覽。檢視器內建在 NotepadEX 中，所以你的電腦不需要安裝任何 PDF 程式，網頁版也同樣可以使用。</p>
 <ul>
-<li><b>Page</b>：你所在的頁面。輸入數字即可跳到該頁。</li>
-<li><b>Zoom</b>：<b>Automatic</b>、<b>Fit Width</b> 或 <b>Fit Page</b>，或使用 &minus; 和 + 按鈕。<kbd>Ctrl</kbd> 加滑鼠滾輪、<kbd>Ctrl+Plus</kbd>、<kbd>Ctrl+Minus</kbd> 和 <kbd>Ctrl+0</kbd> 也都可以使用。</li>
+<li><b>頁數</b>：你所在的頁面。輸入數字即可跳到該頁。</li>
+<li><b>Zoom</b>：<b>自動</b>、<b>符合寬度</b> 或 <b>符合頁面</b>，或使用 &minus; 和 + 按鈕。<kbd>Ctrl</kbd> 加滑鼠滾輪、<kbd>Ctrl+Plus</kbd>、<kbd>Ctrl+Minus</kbd> 和 <kbd>Ctrl+0</kbd> 也都可以使用。</li>
 <li><b>Search</b>：按 <kbd>Ctrl+F</kbd> 並輸入文字，然後按 <kbd>Enter</kbd> 和 <kbd>Shift+Enter</kbd> 移到下一個和上一個相符項目。</li>
 <li><b>檢視</b>：逐頁顯示、兩頁並排，或含封面的兩頁。紙張可選原色、懷舊或深色。深色紙張上圖片保留原色彩。NotepadEX 記住兩項選擇。</li>
 <li>拖曳滑鼠經過文字即可選取。<kbd>Ctrl+C</kbd> 會複製，<kbd>Ctrl+A</kbd> 會全選。</li>
+<li><kbd>Ctrl+F7</kbd> 用來開啟和關閉文字游標：方向鍵會在頁面文字中移動，按住 <kbd>Shift</kbd> 可選取文字。</li>
 </ul>
 <p>受密碼保護的 PDF 在開啟時會要求輸入密碼。</p>
 <figure><img src="/docs-img/pdf-search.webp" alt="在 PDF 中找到的字詞，相符項目在頁面上醒目標示"><figcaption>用 Ctrl+F 搜尋 PDF。</figcaption></figure>
@@ -51,33 +52,33 @@ description: NotepadEX 在頁籤中以圖片和 PDF 呈現而非原始位元組�
 <h3 id="pdf-review">檢閱與填寫 PDF</h3>
 <figure><img src="/docs-img/pdf-review.webp" alt="一個 PDF，含醒目提示的文字，左側是註解清單，以及一則正在撰寫的註解"><figcaption>醒目提示與註解。</figcaption></figure>
 <ul>
-<li><b>Contents</b>：開啟左側面板顯示 PDF 的目錄；<b>Comments</b>：所有註解的清單；<b>Thumbnails</b>：頁面縮圖。按一下項目或縮圖即可前往。拖曳面板邊緣可並排更多或更少縮圖。NotepadEX 記住你上次用的是哪一個。</li>
+<li><b>Contents</b>：開啟左側面板顯示 PDF 的目錄；<b>註解</b>：所有註解的清單；<b>縮圖</b>：頁面縮圖。按一下項目或縮圖即可前往。拖曳面板邊緣可並排更多或更少縮圖。NotepadEX 記住你上次用的是哪一個。</li>
 <li><b>連結</b>：按一下前往其頁面或開啟其網址。標題列的 ⏴ 帶你回去。</li>
-<li><b>Highlight</b>：選取文字後按 <b>Highlight</b>，或先按下再拖曳過文字。旁邊的圓點有色彩、<b>底線</b> 和 <b>Strikethrough</b>。</li>
+<li><b>醒目提示</b>：選取文字後按 <b>醒目提示</b>，或先按下再拖曳過文字。旁邊的圓點有色彩、<b>底線</b> 和 <b>刪除線</b>。</li>
 <li><b>區塊式註解</b>：對選取文字或你接下來按一下的位置加註解。按一下註解或醒目提示可修改、回覆或刪除。</li>
 <li><b>表單</b>：按一下欄位即可輸入、勾選或選擇。<kbd>Tab</kbd> 前往下一個欄位。</li>
 </ul>
 <p>變更成為 PDF 的一部分，因此其他 PDF 程式也看得到。<kbd>Ctrl+S</kbd> 儲存，<kbd>Ctrl+Z</kbd> 復原。加密的 PDF 可讀取但不能變更，表單中的指令碼不會執行。</p>
 
 <h3 id="pdf-edit">編輯 PDF</h3>
-<p>按標題列的 <b>Edit PDF</b>。會出現工具列，游標指向頁面的文字行和圖片時會加上框。</p>
+<p>按標題列的 <b>編輯 PDF</b>。會出現工具列，游標指向頁面的文字行和圖片時會加上框。</p>
 <ul>
 <li><b>文字</b>：按一下某行並直接覆寫。<kbd>Enter</kbd> 保留變更，<kbd>Esc</kbd> 捨棄。拖曳或按方向鍵可移動一行（加 <kbd>Shift</kbd> 步伐較大）。工具列中有大小和色彩，<kbd>Del</kbd> 刪除。每行各自獨立：下方的行不會移動。</li>
-<li><b>Pictures</b>：拖曳圖片移動，拖曳角落調整大小。<b>Picture&hellip;</b> 將你自己的圖片放到頁面上。</li>
-<li><b>文字方塊與繪圖</b>：<b>Text Box</b>、<b>Pen</b>、直線、箭頭、矩形和橢圓，可設定色彩、填滿、線寬和不透明度。按住 <kbd>Shift</kbd> 可畫水平線、正方形或圓形。</li>
-<li><b>Pages</b>：<b>Page</b> 選單可旋轉、裁剪、複製一份、刪除和擷取頁面，並插入空白頁或其他 PDF 的頁面。在 <b>Thumbnails</b> 底下用 <kbd>Ctrl</kbd> 或 <kbd>Shift</kbd> 選取多頁，拖曳成新順序，或按右鍵。</li>
+<li><b>圖片</b>：拖曳圖片移動，拖曳角落調整大小。<b>Picture&hellip;</b> 將你自己的圖片放到頁面上。</li>
+<li><b>文字方塊與繪圖</b>：<b>文字方塊</b>、<b>筆</b>、直線、箭頭、矩形和橢圓，可設定色彩、填滿、線寬和不透明度。按住 <kbd>Shift</kbd> 可畫水平線、正方形或圓形。</li>
+<li><b>頁面</b>：<b>頁數</b> 選單可旋轉、裁剪、複製一份、刪除和擷取頁面，並插入空白頁或其他 PDF 的頁面。在 <b>縮圖</b> 底下用 <kbd>Ctrl</kbd> 或 <kbd>Shift</kbd> 選取多頁，拖曳成新順序，或按右鍵。</li>
 </ul>
 <h3 id="pdf-crop">裁剪頁面</h3>
-<p>按標題列的 <b>Crop</b>，拖曳出頁面要顯示的部分。<b>Fit to Content</b> 去除空白邊緣。選擇 <b>This Page</b>，或選 <b>All Pages</b> 讓每頁裁掉相同的量，然後按 <kbd>Enter</kbd> 或 <b>Apply Crop</b>。若只裁部分頁面，請在 <b>Thumbnails</b> 底下選取、按右鍵並選 <b>Crop Pages&hellip;</b></p>
-<p>裁剪只是隱藏框外內容，並不刪除：<b>Page</b> 選單中的 <b>Remove Crop</b> 可再次顯示，任何拿到檔案的人（即使是乾淨副本）也一樣可以。</p>
+<p>按標題列的 <b>裁剪</b>，拖曳出頁面要顯示的部分。<b>符合內容大小</b> 去除空白邊緣。選擇 <b>此頁面</b>，或選 <b>所有頁面</b> 讓每頁裁掉相同的量，然後按 <kbd>Enter</kbd> 或 <b>套用裁剪</b>。若只裁部分頁面，請在 <b>縮圖</b> 底下選取、按右鍵並選 <b>Crop Pages&hellip;</b></p>
+<p>裁剪只是隱藏框外內容，並不刪除：<b>頁數</b> 選單中的 <b>移除裁剪</b> 可再次顯示，任何拿到檔案的人（即使是乾淨副本）也一樣可以。</p>
 
 <h3 id="pdf-edits">編輯後檔案中留下什麼</h3>
-<p>編輯內容附加在 PDF 結尾，因此速度快，其他程式也顯示相同頁面。因此檔案仍含有你刪除的內容。若要提供不含這些內容的 PDF，請選 <b>Page &gt; Save Clean Copy&hellip;</b>，它會寫出只含頁面目前顯示內容的新檔案。</p>
+<p>編輯內容附加在 PDF 結尾，因此速度快，其他程式也顯示相同頁面。因此檔案仍含有你刪除的內容。若要提供不含這些內容的 PDF，請選 <b>頁數 &gt; Save Clean Copy&hellip;</b>，它會寫出只含頁面目前顯示內容的新檔案。</p>
 
 <h2 id="protection">防範有害檔案</h2>
 <p>陌生人的圖片或 PDF 可能被刻意製作來攻擊開啟它的程式。因此桌面版應用程式在獨立的受限程序中讀取圖片和 PDF，該程序無法開啟你的檔案、使用網際網路或啟動其他程式。有害檔案使它當機時，只有該檔案保持關閉：NotepadEX 和你的文件照常運作。</p>
 <p>Word、EPUB、Excel 檔案和匯入的網頁也以同樣方式讀取，各在自己的程序中。</p>
-<p>若你的系統不讓 NotepadEX 啟動受限程序，NotepadEX 會說明並且不讀取該檔案。<b>Open Without Protection</b>（Office 檔案為 <b>Continue Without Protection</b>）會在不受保護下讀取檔案，直到你關閉 NotepadEX。僅用於你信任的檔案。</p>
+<p>若你的系統不讓 NotepadEX 啟動受限程序，NotepadEX 會說明並且不讀取該檔案。<b>不受保護地開啟</b>（Office 檔案為 <b>不受保護地繼續</b>）會在不受保護下讀取檔案，直到你關閉 NotepadEX。僅用於你信任的檔案。</p>
 
 <h2 id="turn-off">關閉檢視器</h2>
-<p>如果想像 Notepad++ 一樣每次都以文字開啟圖片或 PDF 檔案，請取消勾選 <b>檢視 &gt; Image Viewer</b> 或 <b>檢視 &gt; PDF Viewer</b>。檢視器標頭中的 <b>Open as Text</b> 則只對單一檔案這麼做。</p>
+<p>如果想像 Notepad++ 一樣每次都以文字開啟圖片或 PDF 檔案，請取消勾選 <b>檢視 &gt; 圖片檢視器</b> 或 <b>檢視 &gt; PDF 檢視器</b>。檢視器標頭中的 <b>以文字開啟</b> 則只對單一檔案這麼做。</p>

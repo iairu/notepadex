@@ -473,7 +473,7 @@ fn count(app: &App, index: usize) -> (String, bool) {
         return Default::default();
     }
     if bar.broken {
-        return ("Not valid".into(), true);
+        return (crate::native_lang::ui("Not valid").into_owned(), true);
     }
     let tab = &app.tabs[index];
     let doc = &app.tabs[crate::views::document_index(app, index)].doc;
@@ -488,7 +488,7 @@ fn count(app: &App, index: usize) -> (String, bool) {
     let inside = &found.ranges[from..to];
     if inside.is_empty() {
         return match found.current {
-            true => ("No results".into(), true),
+            true => (crate::native_lang::ui("No results").into_owned(), true),
             false => ("…".into(), false),
         };
     }

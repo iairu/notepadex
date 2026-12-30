@@ -13,10 +13,10 @@ description: devcontainer.json に記述された Docker や Podman のコンテ
 
 <h2>フォルダーをコンテナーで開く</h2>
 <ol>
-<li><b>ファイル &gt; Dev Containers &gt; Open Folder in Dev Container</b> を選びます。ワークスペースのフォルダーが入力されています。<b>Browse</b> で別のフォルダーを選べます。</li>
+<li><b>ファイル &gt; 開発コンテナー &gt; 開発コンテナーでフォルダーを開く</b> を選びます。ワークスペースのフォルダーが入力されています。<b>参照</b> で別のフォルダーを選べます。</li>
 <li>ウィンドウには見つかった構成（<code>.devcontainer/devcontainer.json</code>、<code>.devcontainer.json</code>、<code>.devcontainer/&lt;name&gt;/devcontainer.json</code>）が表示されます。複数ある場合は 1 つ選びます。構成がないフォルダーには、Python、Node.js、Rust、Go などの既製イメージの一覧から追加できます。</li>
 <li>要求内容を確認してください。自分のコンピューターで実行するコマンド、マウントするフォルダー、特別な権限が一覧表示されます。信頼できるプロジェクトだけを開いてください。</li>
-<li><b>Open in Container</b> をクリックします。初回はイメージのダウンロードやビルドがあり、数分かかることがあります。進み具合はログで確認できます。2 回目以降はコンテナーを起動するだけです。</li>
+<li><b>コンテナーで開く</b> をクリックします。初回はイメージのダウンロードやビルドがあり、数分かかることがあります。進み具合はログで確認できます。2 回目以降はコンテナーを起動するだけです。</li>
 </ol>
 <p>エクスプローラーのフォルダーには <b>[Dev Container: name]</b> と表示され、そのフォルダーの開いているファイルも一緒に移ります。VS Code や <code>devcontainer</code> コマンドがフォルダー用に作ったコンテナーは、そのまま使われます。</p>
 
@@ -24,10 +24,10 @@ description: devcontainer.json に記述された Docker や Podman のコンテ
 <ul>
 <li><b>ファイル：</b> エクスプローラー、ファイルへ移動、複数ファイル内を検索は、コンテナー内のフォルダーの状態を表示します。コンテナー内のコマンドがプロジェクトの開いているファイルを変更すると、コンピューター上のファイルと同じように NotepadEX が検知します。</li>
 <li><b>Terminal:</b> 新しいターミナルは、プロジェクトのフォルダーで開くコンテナーのシェルです。</li>
-<li><code>.zed/tasks.json</code> と <code>.vscode/tasks.json</code> の <b>Tasks</b> はコンテナー内で実行されます。</li>
+<li><code>.zed/tasks.json</code> と <code>.vscode/tasks.json</code> の <b>タスク</b> はコンテナー内で実行されます。</li>
 <li><b>Git</b> はコンテナーの <code>git</code> です。イメージに git がない場合、変更マークと Git パネルは空のままです。</li>
 <li><b>言語サーバー</b>はコンテナーにインストールされたものです。足りない場合はステータスバーに名前が表示されます。再ビルド後も使えるように、<code>postCreateCommand</code> または features に追加してください。</li>
-<li><code>forwardPorts</code> の<b>ポート</b>は、コンピューターの <code>localhost</code> でアクセスできます。<b>Show Log and Ports</b> はそれらをリンクとして一覧表示します。番号がこちらで使用中の場合は、次の空き番号が使われます。</li>
+<li><code>forwardPorts</code> の<b>ポート</b>は、コンピューターの <code>localhost</code> でアクセスできます。<b>ログとポートを表示</b> はそれらをリンクとして一覧表示します。番号がこちらで使用中の場合は、次の空き番号が使われます。</li>
 </ul>
 
 <h2>コンテナー内でデバッグ・テストする</h2>
@@ -36,25 +36,25 @@ description: devcontainer.json に記述された Docker や Podman のコンテ
 <h2 id="ssh">サーバー上のフォルダーをコンテナーで開く</h2>
 <p>プロジェクトが SSH サーバー上にある場合、コンテナーもそこで実行できます。サーバーには Docker か Podman が必要で、そのユーザーが使える必要があります。自分のコンピューターにはどちらも不要です。</p>
 <ol>
-<li><b>ファイル &gt; Open Remote Folder (SSH)</b> でフォルダーを開きます。Dev Container がある場合は、ステータスバーに表示されます。</li>
-<li><b>ファイル &gt; Dev Containers &gt; Open Folder in Dev Container</b> を選びます。フォルダー欄には <code>sftp://user@server/folder</code> が入力されます。このようなアドレスを自分で入力して <kbd>Enter</kbd> を押すこともできます。</li>
-<li><b>Open in Container</b> をクリックします。サーバー上でイメージがビルドされ、コンテナーが実行されます。</li>
+<li><b>ファイル &gt; リモートフォルダーを開く(SSH)</b> でフォルダーを開きます。Dev Container がある場合は、ステータスバーに表示されます。</li>
+<li><b>ファイル &gt; 開発コンテナー &gt; 開発コンテナーでフォルダーを開く</b> を選びます。フォルダー欄には <code>sftp://user@server/folder</code> が入力されます。このようなアドレスを自分で入力して <kbd>Enter</kbd> を押すこともできます。</li>
+<li><b>コンテナーで開く</b> をクリックします。サーバー上でイメージがビルドされ、コンテナーが実行されます。</li>
 </ol>
 <p>エクスプローラーには <b>[Dev Container: name on user@server]</b> と表示され、このページの内容はすべて、コンピューターをサーバーに置き換えて同じように機能します。</p>
 <ul>
 <li><code>initializeCommand</code>、<code>mounts</code>、<code>${localWorkspaceFolder}</code>、<code>${localEnv:NAME}</code> はサーバー側を指します。</li>
 <li><code>forwardPorts</code> のポートは、引き続き自分のコンピューターの <code>localhost</code> でアクセスします。<code>appPort</code> のポートはサーバー上で開きます。</li>
-<li><b>Reopen Folder Locally</b> は、サーバー上のフォルダーをコンテナーの外で開き直します。</li>
-<li>各コマンドはサーバーに改めて接続するため、鍵か SSH エージェントを使ってください。パスワードは、<b>Open Remote Folder (SSH)</b> で一度入力すれば、NotepadEX を閉じるまで使えます。</li>
+<li><b>フォルダーをローカルで開き直す</b> は、サーバー上のフォルダーをコンテナーの外で開き直します。</li>
+<li>各コマンドはサーバーに改めて接続するため、鍵か SSH エージェントを使ってください。パスワードは、<b>リモートフォルダーを開く(SSH)</b> で一度入力すれば、NotepadEX を閉じるまで使えます。</li>
 <li>コンテナー内のコマンドが開いているファイルを変更した場合は、ファイルを閉じて開き直すと変更が表示されます。</li>
 </ul>
 <p>サーバーは Linux か macOS である必要があります。Windows のサーバーでは動作しません。</p>
 
 <h2>停止、起動、再ビルド</h2>
 <ul>
-<li><b>Reopen Folder Locally</b> は、自分のコンピューターのフォルダーを開き直し、コンテナーを停止します。</li>
-<li><b>Rebuild Dev Container</b> はコンテナーを作り直します。<code>devcontainer.json</code> を変更した後に実行してください。内容が一致しなくなると NotepadEX が知らせます。古いコンテナーに手動でインストールしたものは失われますが、プロジェクトのフォルダーは変更されません。</li>
-<li><b>Stop</b> と <b>Start Dev Container</b> は、それぞれ停止と起動だけを行います。</li>
+<li><b>フォルダーをローカルで開き直す</b> は、自分のコンピューターのフォルダーを開き直し、コンテナーを停止します。</li>
+<li><b>開発コンテナーをリビルド</b> はコンテナーを作り直します。<code>devcontainer.json</code> を変更した後に実行してください。内容が一致しなくなると NotepadEX が知らせます。古いコンテナーに手動でインストールしたものは失われますが、プロジェクトのフォルダーは変更されません。</li>
+<li><b>停止</b> と <b>開発コンテナーを開始</b> は、それぞれ停止と起動だけを行います。</li>
 <li>NotepadEX が起動したコンテナーは、<code>"shutdownAction": "none"</code> が設定されていなければ終了時に停止します。次回の起動時には、開いたままのフォルダーのコンテナーが起動します。</li>
 </ul>
 

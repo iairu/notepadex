@@ -9,26 +9,26 @@ description: Bläddra på en server över SSH, öppna dess filer och spara dem t
 
 <h2>Öppna en fil</h2>
 <ol>
-<li>Välj <b>Arkiv &gt; Open from Server (SFTP)...</b> (eller <b>File: Open from Server</b> i kommandopaletten).</li>
-<li>Skriv servern: <code>user@host</code>, <code>user@host:port</code> eller namnet på en <code>Host</code> i din <code>~/.ssh/config</code>. Klicka på <b>Connect</b>.</li>
+<li>Välj <b>Arkiv &gt; Öppna från server (SFTP)...</b> (eller <b>File: Open from Server</b> i kommandopaletten).</li>
+<li>Skriv servern: <code>user@host</code>, <code>user@host:port</code> eller namnet på en <code>Host</code> i din <code>~/.ssh/config</code>. Klicka på <b>Anslut</b>.</li>
 <li>Bläddra i mapparna (dubbelklicka för att gå in i en, ⬆ för att gå upp, eller skriv en sökväg) och dubbelklicka på en fil för att öppna den.</li>
 </ol>
 <p>Kommandoraden tar också URL:er: <code>notepadex sftp://me@example.com/etc/nginx/nginx.conf</code>. <code>sftp://host/~/notes.txt</code> är en fil i din hemmapp.</p>
-<p>Flikens namnlist visar filens <code>sftp://</code>-adress. Servrarna du har använt, och den senaste mappen för var och en, listas under <b>Recent</b>.</p>
+<p>Flikens namnlist visar filens <code>sftp://</code>-adress. Servrarna du har använt, och den senaste mappen för var och en, listas under <b>Senaste</b>.</p>
 
 <h2>Spara</h2>
 <ul>
 <li><b>Spara</b> (Ctrl+S) skriver tillbaka filen till servern. Filen behåller ägare och rättigheter.</li>
 <li>När någon har ändrat filen på servern sedan du öppnade den frågar NotepadEX innan det skriver över deras version.</li>
 <li>När servern inte går att nå får du ett meddelande och dokumentet förblir ändrat: spara igen för att försöka på nytt.</li>
-<li><b>Arkiv &gt; Save to Server (SFTP)...</b> sparar det aktuella dokumentet (även ett nytt) i en mapp på en server.</li>
+<li><b>Arkiv &gt; Spara till server (SFTP)...</b> sparar det aktuella dokumentet (även ett nytt) i en mapp på en server.</li>
 </ul>
 
 <h2>Logga in</h2>
 <p>NotepadEX använder systemets <code>ssh</code>-program (OpenSSH, som följer med Windows 10 och senare, macOS och Linux), så dina nycklar, SSH-agenten, <code>~/.ssh/config</code> (värdalias, användare, portar, hoppvärdar) och <code>known_hosts</code> fungerar som i en terminal.</p>
 <ul>
-<li><b>Nycklar och agenten</b> provas först. Behöver du ett lösenord, eller lösenfrasen för en nyckel som inte finns i agenten, skriver du det i rutan <b>Password</b> och ansluter igen. Det behålls i minnet tills NotepadEX avslutas, aldrig på disk. Lösenord kräver OpenSSH 8.4 eller senare (Windows 11, aktuella macOS och Linux); med en äldre version använder du en nyckel.</li>
-<li id="host-key"><b>NotepadEX frågar innan det litar på en ny server.</b> Vid första anslutningen visar det fingeravtrycket för serverns värdnyckel. Jämför det med det från din leverantör eller administratör och klicka sedan på <b>Trust and Connect</b>, som lägger till nyckeln i <code>known_hosts</code>, eller <b>Don't Connect</b>. Ditt lösenord skickas inte innan du har svarat. Fjärrmappar, git, utvecklingscontainrar och databaser som nås över SSH frågar på samma sätt, och en terminal frågar i terminalen.</li>
+<li><b>Nycklar och agenten</b> provas först. Behöver du ett lösenord, eller lösenfrasen för en nyckel som inte finns i agenten, skriver du det i rutan <b>Lösenord</b> och ansluter igen. Det behålls i minnet tills NotepadEX avslutas, aldrig på disk. Lösenord kräver OpenSSH 8.4 eller senare (Windows 11, aktuella macOS och Linux); med en äldre version använder du en nyckel.</li>
+<li id="host-key"><b>NotepadEX frågar innan det litar på en ny server.</b> Vid första anslutningen visar det fingeravtrycket för serverns värdnyckel. Jämför det med det från din leverantör eller administratör och klicka sedan på <b>Lita på och anslut</b>, som lägger till nyckeln i <code>known_hosts</code>, eller <b>Anslut inte</b>. Ditt lösenord skickas inte innan du har svarat. Fjärrmappar, git, utvecklingscontainrar och databaser som nås över SSH frågar på samma sätt, och en terminal frågar i terminalen.</li>
 <li>Om en servers nyckel senare ändras vägrar NotepadEX att ansluta, som <code>ssh</code> gör.</li>
 <li>Frågan kräver OpenSSH 8.4 eller senare. Med en äldre version ansluter du en gång med <code>ssh</code> i en terminal för att godkänna nyckeln.</li>
 <li>Om inget <code>ssh</code> hittas i Windows installerar du det under Inställningar &gt; System &gt; Valfria funktioner &gt; OpenSSH-klienten.</li>
@@ -38,7 +38,7 @@ description: Bläddra på en server över SSH, öppna dess filer och spara dem t
 <p>En öppnad fil är en kopia på din dator, i NotepadEX:s cachemapp (<code>%LOCALAPPDATA%\NotepadEX\sftp</code> i Windows, <code>~/Library/Caches/NotepadEX/sftp</code> i macOS, <code>~/.cache/notepadex/sftp</code> i Linux). Allt som fungerar på filer fungerar på den: sessioner, senaste filer, syntaxmarkering. När du sparar skrivs kopian och skickas sedan till servern. Om cachen har rensats hämtas en fil från din förra session från servern igen. Filer av alla storlekar kan öppnas: medan en stor hämtas visas förloppet med en knapp för att avbryta, och den hämtas inte igen förrän den ändras på servern.</p>
 
 <h2 id="shared-connection">Arbeta i en mapp på en server</h2>
-<p>Git och filkommandona för en mapp öppnad med <b>Arkiv &gt; Open Remote Folder (SSH)</b> delar en anslutning, så de loggar inte in på servern varje gång. Ju längre bort servern är, desto mer tid sparar det.</p>
+<p>Git och filkommandona för en mapp öppnad med <b>Arkiv &gt; Öppna fjärrmapp (SSH)</b> delar en anslutning, så de loggar inte in på servern varje gång. Ju längre bort servern är, desto mer tid sparar det.</p>
 <ul>
 <li><b>Ändringar på servern visas av sig själva.</b> När ett annat program skapar, ändrar eller tar bort filer där följer utforskaren och Git-panelen efter några sekunder. I mycket stora mappar tar det längre tid. Ändringar inuti <code>node_modules</code>, på andra diskar monterade i mappen och i utvecklingscontainrar visas långsammare.</li>
 <li><b>En förlorad anslutning upprättas igen</b>, till exempel efter att din bärbara dator har sovit. Om den bröts medan något ändrades på servern, till exempel en commit, talar NotepadEX om det och upprepar det inte: kontrollera om det blev gjort.</li>

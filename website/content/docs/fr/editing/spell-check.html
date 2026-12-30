@@ -7,27 +7,27 @@ description: Vérifiez hors ligne l’orthographe des textes, commentaires et ch
 <figure><img src="/docs-img/spell-check.webp" alt="Une lettre avec des soulignements ondulés rouges sous les mots mal orthographiés"><figcaption>Les mots mal orthographiés reçoivent un soulignement ondulé rouge.</figcaption></figure>
 
 <h2>L’activer</h2>
-<p><b>Modules d’extension &gt; DSpellCheck &gt; Spell check document automatically</b> active et désactive les soulignements. L’anglais (États-Unis) est livré avec le programme.</p>
+<p><b>Modules d’extension &gt; DSpellCheck &gt; Vérifier automatiquement l’orthographe du document</b> active et désactive les soulignements. L’anglais (États-Unis) est livré avec le programme.</p>
 <ul>
 <li>Faites un clic droit sur un mot souligné pour voir des corrections, ignorer le mot ou l’ajouter à votre dictionnaire.</li>
 <li>Dans le code, seuls les commentaires et les chaînes sont vérifiés. Dans le texte brut, Markdown, LaTeX et HTML, tout l’est, sauf le code, les liens et les balises. Les paramètres peuvent désactiver cela.</li>
 </ul>
 
 <h2>Langages</h2>
-<p><b>Modules d’extension &gt; DSpellCheck &gt; Change Current Language</b> choisit la langue, et <b>More Languages...</b> ouvre la liste des dictionnaires à télécharger. Cochez-en plusieurs pour vérifier avec tous à la fois : un mot est juste quand l’un d’eux l’a.</p>
+<p><b>Modules d’extension &gt; DSpellCheck &gt; Changer la langue actuelle</b> choisit la langue, et <b>Autres langues...</b> ouvre la liste des dictionnaires à télécharger. Cochez-en plusieurs pour vérifier avec tous à la fois : un mot est juste quand l’un d’eux l’a.</p>
 <p>Le programme de bureau trouve aussi les dictionnaires Hunspell déjà présents sur l’ordinateur, ceux de Notepad++, de LibreOffice ou du système. L’application web retélécharge les dictionnaires à chaque visite, sauf si le navigateur les a encore.</p>
 
 <h2>Vos propres mots</h2>
-<p>La fenêtre des paramètres de DSpellCheck a une page <b>User Dictionary</b> avec les mots que vous avez ajoutés, un par ligne. <b>Clear Ignored Words</b> oublie les mots que vous aviez choisi d’ignorer.</p>
+<p>La fenêtre des paramètres de DSpellCheck a une page <b>Dictionnaire de l’utilisateur</b> avec les mots que vous avez ajoutés, un par ligne. <b>Effacer les mots ignorés</b> oublie les mots que vous aviez choisi d’ignorer.</p>
 
 <h2 id="grammar">Grammaire et style</h2>
-<p><b>Modules d’extension &gt; DSpellCheck &gt; Check Grammar and Style</b> vérifie aussi les phrases des textes anglais. Les fautes, comme <i>an car</i>, <i>should of</i> ou un mot écrit deux fois, reçoivent un soulignement ondulé bleu. Les questions de style, comme <i>in order to</i>, <i>free gift</i> et les phrases très longues, en reçoivent un violet. C’est désactivé jusqu’à ce que vous l’activiez, car les règles mettent environ une seconde à se charger et occupent quelque 150 Mo de mémoire.</p>
+<p><b>Modules d’extension &gt; DSpellCheck &gt; Vérifier la grammaire et le style</b> vérifie aussi les phrases des textes anglais. Les fautes, comme <i>an car</i>, <i>should of</i> ou un mot écrit deux fois, reçoivent un soulignement ondulé bleu. Les questions de style, comme <i>in order to</i>, <i>free gift</i> et les phrases très longues, en reçoivent un violet. C’est désactivé jusqu’à ce que vous l’activiez, car les règles mettent environ une seconde à se charger et occupent quelque 150 Mo de mémoire.</p>
 <p>Tout est vérifié sur votre ordinateur. Cela fonctionne sans internet, et votre texte n’est envoyé nulle part. L’application web vérifie de la même façon dans le navigateur.</p>
 <figure><img src="/docs-img/grammar.webp" alt="Une note avec des soulignements ondulés bleus et violets, et une infobulle sur une expression redondante"><figcaption>Les fautes sont en bleu, les questions de style en violet.</figcaption></figure>
 <ul>
 <li>Placez la souris sur un soulignement pour lire ce qui ne va pas. Faites un clic droit pour choisir une correction, l’ignorer jusqu’à la fermeture de NotepadEX, ou désactiver la règle qui l’a trouvé.</li>
-<li><b>Next Grammar or Style Issue</b> et <b>Previous Grammar or Style Issue</b> du même menu parcourent tout le document, et la barre d’état dit ce qui ne va pas à chaque arrêt.</li>
+<li><b>Problème de grammaire ou de style suivant</b> et <b>Problème de grammaire ou de style précédent</b> du même menu parcourent tout le document, et la barre d’état dit ce qui ne va pas à chaque arrêt.</li>
 <li>En Markdown, HTML et LaTeX, les paragraphes sont vérifiés sans leur balisage, le code ni les formules. Dans le code, ce sont les commentaires.</li>
 <li>Les paragraphes dans d’autres langues sont laissés de côté. L’orthographe reste vérifiée par les dictionnaires ci-dessus.</li>
 </ul>
-<p><b>Grammar and Style Settings...</b> active et désactive séparément les fautes, le style et les commentaires du code, et choisit l’anglais américain, britannique, canadien, australien ou indien. Par défaut, c’est l’anglais de votre dictionnaire orthographique. La liste en dessous contient toutes les règles, plus de 900. Certaines sont désactivées au départ parce qu’elles relèvent du goût, comme <b>Oxford Comma</b>. La voix passive en est une autre. La plupart des règles sont celles de <a href="https://writewithharper.com">Harper</a>, un correcteur grammatical open source.</p>
+<p><b>Paramètres de grammaire et de style...</b> active et désactive séparément les fautes, le style et les commentaires du code, et choisit l’anglais américain, britannique, canadien, australien ou indien. Par défaut, c’est l’anglais de votre dictionnaire orthographique. La liste en dessous contient toutes les règles, plus de 900. Certaines sont désactivées au départ parce qu’elles relèvent du goût, comme <b>Oxford Comma</b>. La voix passive en est une autre. La plupart des règles sont celles de <a href="https://writewithharper.com">Harper</a>, un correcteur grammatical open source.</p>

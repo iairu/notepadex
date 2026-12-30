@@ -212,7 +212,11 @@ fn notes(app: &App, index: usize, line: usize) -> Vec<Note> {
     let dbg = &app.debugger;
     if let Some(path) = &doc.path {
         if dbg.current.as_ref() == Some(&(path.clone(), line)) {
-            found.push((What::Paused, start, "Paused here".to_string()));
+            found.push((
+                What::Paused,
+                start,
+                crate::native_lang::ui("Paused here").into_owned(),
+            ));
         }
         if let Some(bp) = dbg.breakpoints.get(path).and_then(|l| l.get(&line)) {
             let name = match bp {
@@ -220,15 +224,24 @@ fn notes(app: &App, index: usize, line: usize) -> Vec<Note> {
                 b if b.is_conditional() => "Conditional breakpoint",
                 _ => "Breakpoint",
             };
-            let off = if bp.disabled { ", disabled" } else { "" };
+            let name = crate::native_lang::ui(name);
+            let off = match bp.disabled {
+                true => crate::native_lang::ui(", disabled"),
+                false => "".into(),
+            };
             found.push((What::Breakpoint, start, format!("{name}{off}")));
         }
     }
     if doc.has_bookmark(line) {
-        found.push((What::Bookmark, start, "Bookmark".to_string()));
+        found.push((
+            What::Bookmark,
+            start,
+            crate::native_lang::ui("Bookmark").into_owned(),
+        ));
     }
     if let Some(how) = change(view, doc, line) {
-        found.push((What::Change, start, how.to_string()));
+        let how = crate::native_lang::ui(how).into_owned();
+        found.push((What::Change, start, how));
     }
     found.sort_by_key(|f| (f.0, f.1));
     let mut out: Vec<Note> = Vec::new();
@@ -258,14 +271,14 @@ fn words(notes: &[Note]) -> String {
             let words = texts.collect::<Vec<_>>().join(", ");
             let more = match more {
                 0 => String::new(),
-                n => format!(" and {n} more"),
+                n => crate::said!(" and {n} more"),
             };
-            out.push(format!("Misspelt: {words}{more}"));
+            out.push(crate::said!("Misspelt: {words}{more}"));
             continue;
         }
         out.extend(texts.map(|t| t.trim_end_matches('.').to_string()));
         if more > 0 {
-            out.push(format!("{more} more"));
+            out.push(crate::said!("{more} more"));
         }
     }
     out.join(". ")
@@ -441,8 +454,10 @@ pub fn marks(view: &ViewState, doc: &Document, lines: Range<usize>) -> Marks {
                     what,
                     range: part.start - start..part.end - start,
                     text: match what {
-                        What::Spelling => "Misspelt".to_string(),
-                        What::Deceptive => "Deceptive character".to_string(),
+                        What::Spelling => crate::native_lang::ui("Misspelt").into_owned(),
+                        What::Deceptive => {
+                            crate::native_lang::ui("Deceptive character").into_owned()
+                        }
                         What::Grammar => named("Grammar", message),
                         What::Warning => named("Warning", message),
                         What::Information => named("Information", message),

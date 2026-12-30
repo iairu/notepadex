@@ -3,7 +3,7 @@ title: UMLet-diagramok
 seo: UMLet: UML rajzolása és .uxf fájlok megnyitása
 description: Rajzoljon osztály-, szekvencia-, állapot- és más diagramokat a NotepadEX-ben, nyisson meg és mentsen .uxf fájlokat, export SVG, PDF vagy PNG.
 -->
-<p>A NotepadEX az <a href="https://www.umlet.com">UMLet</a> <code>.uxf</code> fájljait diagramként nyitja meg, és úgy menti, hogy az UMLet újra meg tudja nyitni őket. A(z) <b>Fájl &gt; New UMLet Diagram</b> indít egyet. Java nem kell.</p>
+<p>A NotepadEX az <a href="https://www.umlet.com">UMLet</a> <code>.uxf</code> fájljait diagramként nyitja meg, és úgy menti, hogy az UMLet újra meg tudja nyitni őket. A(z) <b>Fájl &gt; Új UMLet-diagram</b> indít egyet. Java nem kell.</p>
 <p>Ami az UMLetet gyorssá teszi, itt is megvan: elemeket vesz egy palettáról, és sima szöveggel írja le őket, párbeszédablakok nélkül.</p>
 <figure><img src="/docs-img/umlet-diagram.webp" alt="Osztálydiagram a NotepadEX-ben egy elempalettával, mellette a kijelölt osztály szövege" width="1400" height="860" loading="lazy"><figcaption>Diagram, az elempaletta és a kijelölt osztály szövege.</figcaption></figure>
 
@@ -43,25 +43,25 @@ description: Rajzoljon osztály-, szekvencia-, állapot- és más diagramokat a 
 <tr><td><code>layer=2</code></td><td>A magasabb rétegű elemek vannak felül</td></tr>
 </tbody>
 </table>
-<p>A <b>+ Property</b> a kijelölt elemnél mindet felsorolja, a(z) <kbd>Ctrl+Space</kbd> pedig kiegészíti, amelyet éppen ír. Ha nincs kijelölés, a mező a diagram megjegyzéseit tartalmazza; a(z) <code>fontsize=</code> ott a teljes szöveget módosítja.</p>
+<p>A <b>+ Tulajdonság</b> a kijelölt elemnél mindet felsorolja, a(z) <kbd>Ctrl+Space</kbd> pedig kiegészíti, amelyet éppen ír. Ha nincs kijelölés, a mező a diagram megjegyzéseit tartalmazza; a(z) <code>fontsize=</code> ott a teljes szöveget módosítja.</p>
 
 <h2>Paletták</h2>
-<p>A paletta fölötti listában 18 van: osztályok, használati esetek, tevékenységek, szekvenciák, állapotok, csomagok, telepítések, folyamatábrák, ábrázolások és más. Jelöljön ki elemeket egy diagramon, és válassza a jobb gombos menü <b>Add to My Palette</b> parancsát, hogy más diagramokhoz is megtartsa őket. Asztali gépen a NotepadEX beállításmappájának <code>umlet-palettes</code> mappájában lévő <code>.uxf</code> fájlok is palettaként jelennek meg.</p>
+<p>A paletta fölötti listában 18 van: osztályok, használati esetek, tevékenységek, szekvenciák, állapotok, csomagok, telepítések, folyamatábrák, ábrázolások és más. Jelöljön ki elemeket egy diagramon, és válassza a jobb gombos menü <b>Hozzáadás a saját palettához</b> parancsát, hogy más diagramokhoz is megtartsa őket. Asztali gépen a NotepadEX beállításmappájának <code>umlet-palettes</code> mappájában lévő <code>.uxf</code> fájlok is palettaként jelennek meg.</p>
 
 <h2>Exportálás és nyomtatás</h2>
-<p>A diagram fölötti <b>Exportálás</b> SVG, PDF, PNG, JPEG, GIF, BMP vagy EPS formátumban menti, a(z) <b>Copy as Picture</b> pedig a vágólapra teszi. A(z) <b>Fájl &gt; Nyomtatás</b> a lapra igazítva nyomtatja ki a diagramot. Windowson nyomtatható PDF-ként nyílik meg.</p>
+<p>A diagram fölötti <b>Exportálás</b> SVG, PDF, PNG, JPEG, GIF, BMP vagy EPS formátumban menti, a(z) <b>Másolás képként</b> pedig a vágólapra teszi. A(z) <b>Fájl &gt; Nyomtatás</b> a lapra igazítva nyomtatja ki a diagramot. Windowson nyomtatható PDF-ként nyílik meg.</p>
 <p>A parancssor ablak megnyitása nélkül alakít át fájlokat az UMLet kapcsolóival:</p>
 <pre><code>notepadex -action=convert -format=pdf -filename="*.uxf"
 notepadex -action=convertoverwrite -format=svg -filename=shop.uxf -output=docs/shop.svg</code></pre>
 
 <h2 id="convert">Átalakítás másik formátumra</h2>
-<p>A diagram fölötti <b>Convert</b> új lapon Excalidraw-rajzot, draw.io-diagramot vagy vásznat készít belőle. Ugyanez a gomb azokban UMLet-diagramot készít. Lásd: <a href="/docs/files/excalidraw-and-drawio/#convert">mi kerül át</a>.</p>
+<p>A diagram fölötti <b>Átalakítás</b> új lapon Excalidraw-rajzot, draw.io-diagramot vagy vásznat készít belőle. Ugyanez a gomb azokban UMLet-diagramot készít. Lásd: <a href="/docs/files/excalidraw-and-drawio/#convert">mi kerül át</a>.</p>
 
 <h2>Jó tudni</h2>
 <ul>
-<li>A diagram a témája színeivel jelenik meg, ott is, ahol egy elemnek színe van, például <code>bg=yellow</code>. A fájl megtartja a sajátját. A diagram fölötti <b>White</b> fehér háttéren mutatja őket, ahogy exportálódik.</li>
-<li>A(z) <b>Open as Text</b> a fájl XML-jét mutatja. A visszavonás és a mentés ugyanúgy működik, mint bármely más fájlnál.</li>
+<li>A diagram a témája színeivel jelenik meg, ott is, ahol egy elemnek színe van, például <code>bg=yellow</code>. A fájl megtartja a sajátját. A diagram fölötti <b>Fehér</b> fehér háttéren mutatja őket, ahogy exportálódik.</li>
+<li>A(z) <b>Megnyitás szövegként</b> a fájl XML-jét mutatja. A visszavonás és a mentés ugyanúgy működik, mint bármely más fájlnál.</li>
 <li>A szöveg valamivel keskenyebb vagy szélesebb lehet, mint az UMLetben, amely más betűtípusokkal méri.</li>
 <li>A saját Java-kóddal rendelkező elemek akkor rajzolódnak ki, ha a kód az UMLet rajzolóparancsait használja.</li>
 </ul>
-<p>Ennek a szerkesztőnek az UMLet az ihletője. A kód a NotepadEX sajátja; a köszönetnyilvánítás itt található: <b>? &gt; About UMLet</b>.</p>
+<p>Ennek a szerkesztőnek az UMLet az ihletője. A kód a NotepadEX sajátja; a köszönetnyilvánítás itt található: <b>? &gt; Az UMLet névjegye</b>.</p>

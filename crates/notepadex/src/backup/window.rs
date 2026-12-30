@@ -193,7 +193,7 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
 
 pub(super) fn size(bytes: u64) -> String {
     match bytes {
-        0..1024 => format!("{bytes} bytes"),
+        0..1024 => crate::said!("{bytes} bytes"),
         1024..1_048_576 => format!("{} KB", bytes / 1024),
         1_048_576..1_073_741_824 => format!("{:.1} MB", bytes as f64 / 1_048_576.0),
         _ => format!("{:.2} GB", bytes as f64 / 1_073_741_824.0),
@@ -208,7 +208,7 @@ pub(super) fn check_parts(
 ) {
     for part in Part::ALL.into_iter().filter(|p| there.contains(p)) {
         let mut on = chosen.contains(&part);
-        let mut label = part.label().to_owned();
+        let mut label = crate::native_lang::ui(part.label()).into_owned();
         if let Some(s) = sizes.get(&part).filter(|_| part != Part::Passwords) {
             label += &format!(" ({})", size(*s));
         }
@@ -298,7 +298,7 @@ fn show_back_up(app: &mut App, ctx: &egui::Context, w: &mut BackUp) -> bool {
         }
         if let Some(report) = &w.done {
             ui.strong("The backup is made.");
-            ui.label(format!(
+            ui.label(crate::said!(
                 "{} files, {}: {}",
                 report.files,
                 size(report.bytes),
@@ -410,7 +410,7 @@ fn pick_dest() -> Option<PathBuf> {
 
 fn start_back_up(app: &mut App, ctx: &egui::Context, w: &mut BackUp, dest: PathBuf) {
     // what was changed a moment ago is in it
-    crate::config::Config::flush(app, ctx.input(|i| i.time));
+    crate::config::Config::flush(app, ctx);
     if w.parts.contains(&Part::Documents)
         && app.session.persist
         && !crate::session::write(app, true)

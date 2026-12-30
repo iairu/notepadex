@@ -9,11 +9,11 @@ description: टर्मिनल से NotepadEX शुरू करें: �
 <h2>notepadex कमांड</h2>
 <div class="os">
 <div data-os="windows">
-<p><code>notepadex</code> और <code>nex</code> कमांड वैकल्पिक हैं: installer के आखिरी पेज पर <b>Install the notepadex and nex commands</b> पर टिक करें, या बाद में Preferences के <b>विविध (MISC.)</b> पेज पर चालू या बंद करें। यह आपके <code>PATH</code> में <code>C:\Program Files\NotepadEX\bin</code> जोड़ता है, ताकि <code>notepadex</code>, और छोटे रूप में <code>nex</code>, Command Prompt, PowerShell और Windows Terminal में चलें (इंस्टॉल के बाद नया टर्मिनल खोलें)। वे WSL शेल के अंदर भी चलते हैं, जहाँ Linux पाथ आपके लिए Windows पाथ में बदल जाते हैं; <a href="/docs/code/wsl/">WSL</a> देखें।</p>
+<p><code>notepadex</code> और <code>nex</code> कमांड वैकल्पिक हैं: installer के आखिरी पेज पर <b>notepadex और nex कमांड इंस्टॉल करें</b> पर टिक करें, या बाद में Preferences के <b>विविध (MISC.)</b> पेज पर चालू या बंद करें। यह आपके <code>PATH</code> में <code>C:\Program Files\NotepadEX\bin</code> जोड़ता है, ताकि <code>notepadex</code>, और छोटे रूप में <code>nex</code>, Command Prompt, PowerShell और Windows Terminal में चलें (इंस्टॉल के बाद नया टर्मिनल खोलें)। वे WSL शेल के अंदर भी चलते हैं, जहाँ Linux पाथ आपके लिए Windows पाथ में बदल जाते हैं; <a href="/docs/code/wsl/">WSL</a> देखें।</p>
 <p>portable .zip में Preferences के <b>विविध (MISC.)</b> पेज पर कमांड चालू करें, या <code>notepadex.exe</code> को उसके पूरे पाथ से चलाएँ।</p>
 </div><!-- /panel -->
 <div data-os="mac">
-<p>NotepadEX को Applications फ़ोल्डर में ले जाएँ, फिर Preferences के <b>विविध (MISC.)</b> पेज पर <b>Install the notepadex and nex commands</b> चालू करें। यह <code>notepadex</code>, और छोटे रूप में <code>nex</code>, को <code>/usr/local/bin</code> में रखता है, जहाँ Terminal उन्हें पाता है; macOS administrator का पासवर्ड माँग सकता है। वही सेटिंग उन्हें फिर हटाती है।</p>
+<p>NotepadEX को Applications फ़ोल्डर में ले जाएँ, फिर Preferences के <b>विविध (MISC.)</b> पेज पर <b>notepadex और nex कमांड इंस्टॉल करें</b> चालू करें। यह <code>notepadex</code>, और छोटे रूप में <code>nex</code>, को <code>/usr/local/bin</code> में रखता है, जहाँ Terminal उन्हें पाता है; macOS administrator का पासवर्ड माँग सकता है। वही सेटिंग उन्हें फिर हटाती है।</p>
 <p>0.6.14 और पहले के संस्करणों में Mac पर सेटिंग धूसर है। वहाँ इसके बजाय अपनी शेल profile में छोटा नाम जोड़ें:</p>
 <pre><code>alias notepadex='/Applications/NotepadEX.app/Contents/MacOS/notepadex'
 alias nex=notepadex</code></pre>
@@ -21,7 +21,7 @@ alias nex=notepadex</code></pre>
 </div><!-- /panel -->
 <div data-os="linux">
 <p>.deb <code>/usr/bin/notepadex</code> इंस्टॉल करता है, और छोटे रूप में <code>nex</code>, जब तक कोई दूसरा प्रोग्राम (nvi में है) वह नाम इस्तेमाल न करे।</p>
-<p>AppImage या .tar.gz के साथ Preferences के <b>विविध (MISC.)</b> पेज पर <b>Install the notepadex and nex commands</b> चालू करें। यह दोनों कमांड को <code>~/.local/bin</code> में रखता है अगर आपके <code>PATH</code> में वह फ़ोल्डर है, वरना <code>/usr/local/bin</code> में, जो administrator का पासवर्ड माँगता है। वही सेटिंग उन्हें फिर हटाती है। फ़ाइल हिलाने या नाम बदलने के बाद सेटिंग फिर चालू करें।</p>
+<p>AppImage या .tar.gz के साथ Preferences के <b>विविध (MISC.)</b> पेज पर <b>notepadex और nex कमांड इंस्टॉल करें</b> चालू करें। यह दोनों कमांड को <code>~/.local/bin</code> में रखता है अगर आपके <code>PATH</code> में वह फ़ोल्डर है, वरना <code>/usr/local/bin</code> में, जो administrator का पासवर्ड माँगता है। वही सेटिंग उन्हें फिर हटाती है। फ़ाइल हिलाने या नाम बदलने के बाद सेटिंग फिर चालू करें।</p>
 <p>जिन संस्करणों में सेटिंग धूसर है, वहाँ इसके बजाय अपने <code>PATH</code> के किसी फ़ोल्डर में फ़ाइल का link बनाएँ, जैसे <code>ln -s "$PWD/notepadex" ~/.local/bin/notepadex</code>।</p>
 <p>टर्मिनल में <kbd data-fixed="">Ctrl+C</kbd> वहाँ से शुरू हुए NotepadEX को बंद करता है। आप टर्मिनल तुरंत फिर इस्तेमाल कर सकते हैं: NotepadEX अपना सत्र पृष्ठभूमि में रखता है, और उसकी विंडो उन बिना सेव दस्तावेज़ों के बारे में पूछती है जो सत्र में नहीं रखे जाते। टर्मिनल बंद करने पर भी वह इसी तरह बंद होता है।</p>
 </div><!-- /panel -->

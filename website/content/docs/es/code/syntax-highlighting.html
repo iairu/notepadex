@@ -20,12 +20,12 @@ description: Cómo resalta NotepadEX el código con tree-sitter para los lenguaj
 <p>Los colores del resaltado vienen de uno de estos dos sitios:</p>
 <ul>
 <li>El <a href="/docs/customize/dark-mode-and-styles/">Configurador de estilos</a> (<b>Configuración &gt; Configurador de estilos</b>) con los temas de Notepad++, como Default, Obsidian, Monokai, Zenburn y Solarized. Los estilos de cada lenguaje, como las palabras clave, los comentarios y las cadenas, se pueden cambiar uno a uno.</li>
-<li>Un tema de una <a href="/docs/extensions/themes-and-icon-themes/">extensión de Zed</a>, como Catppuccin, Dracula u One Dark, elegido en <b>Zed Extensions &gt; Theme</b>. Estos colorean el código según los nombres del analizador, como hace Zed.</li>
+<li>Un tema de una <a href="/docs/extensions/themes-and-icon-themes/">extensión de Zed</a>, como Catppuccin, Dracula u One Dark, elegido en <b>Extensiones de Zed &gt; Tema</b>. Estos colorean el código según los nombres del analizador, como hace Zed.</li>
 </ul>
 <figure><img src="/docs-img/highlight-rust.webp" alt="Código Rust en modo oscuro con macros, atributos, tiempos de vida, tipos y cadenas en colores distintos"><figcaption>Rust en modo oscuro.</figcaption></figure>
 
 <h2>Más lenguajes con extensiones</h2>
-<p>Además de los lenguajes de Notepad++, NotepadEX incluye Markdown, Kotlin, Zig, Elixir, Dart, Scala, Svelte, Vue, Astro, SCSS, Terraform, Dockerfile, GraphQL y más. Para otro, instala una extensión de Zed que lo aporte, como Roc o Racket, desde <b>Zed Extensions &gt; Zed Extensions Manager</b>. Su gramática se compila la primera vez que se abre un archivo de ese lenguaje, y el lenguaje aparece en el menú Lenguaje.</p>
+<p>Además de los lenguajes de Notepad++, NotepadEX incluye Markdown, Kotlin, Zig, Elixir, Dart, Scala, Svelte, Vue, Astro, SCSS, Terraform, Dockerfile, GraphQL y más. Para otro, instala una extensión de Zed que lo aporte, como Roc o Racket, desde <b>Extensiones de Zed &gt; Gestor de extensiones de Zed</b>. Su gramática se compila la primera vez que se abre un archivo de ese lenguaje, y el lenguaje aparece en el menú Lenguaje.</p>
 <figure><img src="/docs-img/highlight-kotlin-extension.webp" alt="Un archivo Kotlin resaltado con la gramática de la extensión zedex kotlin"><figcaption>Kotlin, resaltado con la gramática de una extensión.</figcaption></figure>
 
 <h2>Tu propio lenguaje</h2>
@@ -33,7 +33,7 @@ description: Cómo resalta NotepadEX el código con tree-sitter para los lenguaj
 
 <h2>Sintaxis incorrecta</h2>
 <p>NotepadEX subraya con una línea ondulada roja la sintaxis incorrecta mientras escribe, como un paréntesis que nunca se cierra, y la marca en rojo en la barra de desplazamiento. Deje el ratón encima para ver qué falla. Funciona sin servidor de lenguaje en la mayoría de los lenguajes, entre ellos JavaScript, TypeScript, Python, Java, C#, PHP, Go, Rust, Ruby, HTML, CSS, JSON, XML y YAML. En C, C++, SQL, Pascal, PowerShell y los lenguajes de extensiones solo se marcan los paréntesis y las comillas sin pareja, y en C y C++ también algunos puntos y coma que faltan.</p>
-<p>Para desactivarlo, desmarque <b>Preferencias &gt; Resaltado &gt; Underline incorrect syntax while typing</b>, o ponga <code>"syntax_errors": false</code> para un lenguaje en <a href="/docs/customize/settings-json/">settings.json</a>. Los archivos de más de 16 MB no se comprueban.</p>
+<p>Para desactivarlo, desmarque <b>Preferencias &gt; Resaltado &gt; Subrayar la sintaxis incorrecta al escribir</b>, o ponga <code>"syntax_errors": false</code> para un lenguaje en <a href="/docs/customize/settings-json/">settings.json</a>. Los archivos de más de 16 MB no se comprueban.</p>
 
 <h2>Caracteres engañosos</h2>
 <p>Algunos caracteres hacen que el código parezca algo que no es. NotepadEX los marca en todos los documentos, y una barra en la parte inferior de la ventana indica cuántos hay:</p>
@@ -42,8 +42,8 @@ description: Cómo resalta NotepadEX el código con tree-sitter para los lenguaj
 <li><b>Los caracteres invisibles</b> también llevan una barra roja. Cuando ocultan un texto, la sugerencia emergente lo muestra.</li>
 <li><b>Las letras que solo parecen latinas</b>, como la «а» cirílica en un nombre, llevan un recuadro.</li>
 </ul>
-<p>Pasa el ratón sobre una marca para ver qué hay ahí, o haz clic derecho en ella para borrar el carácter o sustituirlo por la letra latina. En la barra, <b>Show Next</b> va de una a otra, <b>Fix All</b> las corrige todas en un paso que <b>Deshacer</b> revierte, y <b>Not Now</b> cierra la barra. El texto normal en otros idiomas y los emojis no se marcan.</p>
-<p>Para desactivarlo, desmarca <b>Preferencias &gt; Resaltado &gt; Mark hidden and look-alike characters</b>, o pon <code>"deceptive_characters": false</code> para un lenguaje en <a href="/docs/customize/settings-json/">settings.json</a>. No se comprueban los archivos que superan el tamaño indicado en <b>Preferencias &gt; Rendimiento</b> (200 MB), ni en la aplicación web los de más de 4 MB.</p>
+<p>Pasa el ratón sobre una marca para ver qué hay ahí, o haz clic derecho en ella para borrar el carácter o sustituirlo por la letra latina. En la barra, <b>Mostrar siguiente</b> va de una a otra, <b>Corregir todo</b> las corrige todas en un paso que <b>Deshacer</b> revierte, y <b>Ahora no</b> cierra la barra. El texto normal en otros idiomas y los emojis no se marcan.</p>
+<p>Para desactivarlo, desmarca <b>Preferencias &gt; Resaltado &gt; Marcar los caracteres ocultos y los que se parecen a otros</b>, o pon <code>"deceptive_characters": false</code> para un lenguaje en <a href="/docs/customize/settings-json/">settings.json</a>. No se comprueban los archivos que superan el tamaño indicado en <b>Preferencias &gt; Rendimiento</b> (200 MB), ni en la aplicación web los de más de 4 MB.</p>
 
 <h2>Desactivarlo</h2>
-<p><b>Vista &gt; Syntax Highlighting</b> desactiva y activa el resaltado en todos los documentos. Los archivos grandes también se resaltan: por encima de 16 MB solo se lee la parte que rodea las líneas en pantalla, para que sigan siendo rápidos.</p>
+<p><b>Vista &gt; Resaltado de sintaxis</b> desactiva y activa el resaltado en todos los documentos. Los archivos grandes también se resaltan: por encima de 16 MB solo se lee la parte que rodea las líneas en pantalla, para que sigan siendo rápidos.</p>

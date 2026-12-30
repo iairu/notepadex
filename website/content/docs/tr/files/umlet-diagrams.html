@@ -3,7 +3,7 @@ title: UMLet şemaları
 seo: UMLet şemaları: UML çizin, .uxf açın
 description: NotepadEX'te sınıf, sıra, durum şemaları çizin, öğeleri düz metinle tanımlayın, UMLet .uxf dosyalarını açıp kaydedin, SVG, PDF, PNG alın.
 -->
-<p>NotepadEX <a href="https://www.umlet.com">UMLet</a>'in <code>.uxf</code> dosyalarını şema olarak açar ve UMLet yeniden açacak biçimde kaydeder. <b>Dosya &gt; New UMLet Diagram</b> bir tane başlatır. Java gerekmez.</p>
+<p>NotepadEX <a href="https://www.umlet.com">UMLet</a>'in <code>.uxf</code> dosyalarını şema olarak açar ve UMLet yeniden açacak biçimde kaydeder. <b>Dosya &gt; Yeni UMLet Diyagramı</b> bir tane başlatır. Java gerekmez.</p>
 <p>UMLet'i hızlı kılan şey burada da var: öğeleri paletten alır ve iletişim kutusu olmadan düz metinle tanımlarsınız.</p>
 <figure><img src="/docs-img/umlet-diagram.webp" alt="Öğe paleti ve yanında seçili sınıfın metni olan bir NotepadEX sınıf şeması" width="1400" height="860" loading="lazy"><figcaption>Bir şema, öğe paleti ve seçili sınıfın metni.</figcaption></figure>
 
@@ -43,25 +43,25 @@ description: NotepadEX'te sınıf, sıra, durum şemaları çizin, öğeleri dü
 <tr><td><code>layer=2</code></td><td>Üst katmandaki öğeler üsttedir</td></tr>
 </tbody>
 </table>
-<p><b>+ Property</b> seçili öğe için hepsini listeler, <kbd>Ctrl+Space</kbd> ise yazdığınızı tamamlar. Hiçbir şey seçili değilken alan şemanın notlarını tutar; oradaki <code>fontsize=</code> tüm metnini değiştirir.</p>
+<p><b>+ Özellik</b> seçili öğe için hepsini listeler, <kbd>Ctrl+Space</kbd> ise yazdığınızı tamamlar. Hiçbir şey seçili değilken alan şemanın notlarını tutar; oradaki <code>fontsize=</code> tüm metnini değiştirir.</p>
 
 <h2>Paletler</h2>
-<p>Paletin üstündeki listede 18 tane vardır: sınıflar, kullanım durumları, etkinlikler, sıralar, durumlar, paketler, dağıtımlar, akış şemaları, grafikler ve daha fazlası. Bir şemanın öğelerini seçip diğer şemalar için saklamak üzere sağ tık menüsünden <b>Add to My Palette</b> seçin. Masaüstünde NotepadEX ayarlar klasörünün <code>umlet-palettes</code> dizinindeki <code>.uxf</code> dosyaları da palet olarak görünür.</p>
+<p>Paletin üstündeki listede 18 tane vardır: sınıflar, kullanım durumları, etkinlikler, sıralar, durumlar, paketler, dağıtımlar, akış şemaları, grafikler ve daha fazlası. Bir şemanın öğelerini seçip diğer şemalar için saklamak üzere sağ tık menüsünden <b>Paletime Ekle</b> seçin. Masaüstünde NotepadEX ayarlar klasörünün <code>umlet-palettes</code> dizinindeki <code>.uxf</code> dosyaları da palet olarak görünür.</p>
 
 <h2>Dışa aktarma ve yazdırma</h2>
-<p>Şemanın üstündeki <b>Dışa Aktar</b> onu SVG, PDF, PNG, JPEG, GIF, BMP ya da EPS olarak kaydeder, <b>Copy as Picture</b> panoya koyar. <b>Dosya &gt; Yazdır</b> şemayı sayfaya sığdırarak yazdırır. Windows'ta yazdırmak için PDF olarak açılır.</p>
+<p>Şemanın üstündeki <b>Dışa Aktar</b> onu SVG, PDF, PNG, JPEG, GIF, BMP ya da EPS olarak kaydeder, <b>Resim Olarak Kopyala</b> panoya koyar. <b>Dosya &gt; Yazdır</b> şemayı sayfaya sığdırarak yazdırır. Windows'ta yazdırmak için PDF olarak açılır.</p>
 <p>Komut satırı, pencere açmadan dosyaları UMLet'in anahtarlarıyla dönüştürür:</p>
 <pre><code>notepadex -action=convert -format=pdf -filename="*.uxf"
 notepadex -action=convertoverwrite -format=svg -filename=shop.uxf -output=docs/shop.svg</code></pre>
 
 <h2 id="convert">Başka biçime dönüştürme</h2>
-<p>Şemanın üstündeki <b>Convert</b> ondan yeni bir sekmede Excalidraw çizimi, draw.io şeması ya da canvas yapar. Onlardaki aynı düğme UMLet şeması yapar. Bkz. <a href="/docs/files/excalidraw-and-drawio/#convert">neler birlikte gelir</a>.</p>
+<p>Şemanın üstündeki <b>Dönüştür</b> ondan yeni bir sekmede Excalidraw çizimi, draw.io şeması ya da canvas yapar. Onlardaki aynı düğme UMLet şeması yapar. Bkz. <a href="/docs/files/excalidraw-and-drawio/#convert">neler birlikte gelir</a>.</p>
 
 <h2>Bilmekte yarar var</h2>
 <ul>
-<li>Şema temanızın renkleriyle gösterilir; bir öğenin <code>bg=yellow</code> gibi rengi olan yerlerde de. Dosya kendi renklerini korur. Şemanın üstündeki <b>White</b> onları dışa aktarıldığı gibi beyaz üzerinde gösterir.</li>
-<li><b>Open as Text</b> dosyanın XML'ini gösterir. Geri alma ve kaydetme her dosyadaki gibi çalışır.</li>
+<li>Şema temanızın renkleriyle gösterilir; bir öğenin <code>bg=yellow</code> gibi rengi olan yerlerde de. Dosya kendi renklerini korur. Şemanın üstündeki <b>Beyaz</b> onları dışa aktarıldığı gibi beyaz üzerinde gösterir.</li>
+<li><b>Metin Olarak Aç</b> dosyanın XML'ini gösterir. Geri alma ve kaydetme her dosyadaki gibi çalışır.</li>
 <li>Metin, onu başka yazı tipleriyle ölçen UMLet'tekinden biraz daha dar ya da geniş olabilir.</li>
 <li>Kendi Java kodu olan öğeler, kod UMLet'in çizim komutlarına bağlı kaldığında çizilir.</li>
 </ul>
-<p>UMLet bu düzenleyicinin ilham kaynağıdır. Kod NotepadEX'in kendisidir; <b>? &gt; About UMLet</b> katkıları listeler.</p>
+<p>UMLet bu düzenleyicinin ilham kaynağıdır. Kod NotepadEX'in kendisidir; <b>? &gt; UMLet Hakkında</b> katkıları listeler.</p>

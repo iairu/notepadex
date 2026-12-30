@@ -1829,7 +1829,7 @@ impl crate::app::App {
                     }
                     if let Row::Leaf(i) = row {
                         if let Some(l) = entries[*i].line {
-                            resp.on_hover_text(format!("Line {}", l + 1));
+                            resp.on_hover_text(crate::said!("Line {}", l + 1));
                         }
                     }
                 }

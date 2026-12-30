@@ -17,7 +17,7 @@ Content-Type: application/json
 ### The items, with the token of the response above
 GET {{host}}/items?page={{page}}
 Authorization: Bearer {{login.response.body.$.token}}</code></pre>
-<p>Klicken Sie im Rand auf ▶ oder drücken Sie <kbd>Ctrl+Shift+Enter</kbd> mit dem Cursor in einer Anfrage. <b>Ausführen &gt; HTTP Client</b> bietet den Rest. <b>New HTTP Request</b> öffnet ein Beispiel als Ausgangspunkt.</p>
+<p>Klicken Sie im Rand auf ▶ oder drücken Sie <kbd>Ctrl+Shift+Enter</kbd> mit dem Cursor in einer Anfrage. <b>Ausführen &gt; HTTP-Client</b> bietet den Rest. <b>Neue HTTP-Anfrage</b> öffnet ein Beispiel als Ausgangspunkt.</p>
 
 <h2>Anfragen</h2>
 <ul>
@@ -51,7 +51,7 @@ WEBSOCKET ws://localhost:3000/chat
 {"join": "room"}
 === wait-for-server
 {"say": "Hello"}</code></pre>
-<p><code>===</code> auf einer Zeile steht zwischen Nachrichten, und <code>=== wait-for-server</code> wartet vor der nächsten auf eine Antwort. Das Fenster zeigt die Nachrichten beider Seiten, sobald sie kommen. Die Verbindung bleibt offen: Tippen Sie weitere Nachrichten in das Feld darunter, senden Sie sie mit <kbd>Ctrl+Enter</kbd> und klicken Sie auf <b>Disconnect</b>, wenn Sie fertig sind. <b>Send All Requests in File</b> schließt sie nach der letzten Nachricht.</p>
+<p><code>===</code> auf einer Zeile steht zwischen Nachrichten, und <code>=== wait-for-server</code> wartet vor der nächsten auf eine Antwort. Das Fenster zeigt die Nachrichten beider Seiten, sobald sie kommen. Die Verbindung bleibt offen: Tippen Sie weitere Nachrichten in das Feld darunter, senden Sie sie mit <kbd>Ctrl+Enter</kbd> und klicken Sie auf <b>Trennen</b>, wenn Sie fertig sind. <b>Alle Anfragen der Datei senden</b> schließt sie nach der letzten Nachricht.</p>
 
 <h2 id="grpc">gRPC</h2>
 <pre><code>### One item
@@ -116,13 +116,13 @@ Content-Type: application/json
 <div class="callout"><p>Geheimnisse gehören in <code>http-client.private.env.json</code>, die dieselbe Form hat. Ihre Werte haben Vorrang. Halten Sie diese Datei aus Git heraus.</p></div>
 
 <h2>Die Antwort</h2>
-<p>Das Fenster zeigt Status, Zeit und Größe sowie den Body mit seinen Farben oder das Bild. JSON und XML werden eingerückt; <b>Raw</b> zeigt sie so, wie sie kamen. <b>Headers</b> enthält auch die Weiterleitungen, <b>Request</b> zeigt, was gesendet wurde, und <b>Speichern…</b> schreibt den Body in eine Datei.</p>
-<p><b>History</b> enthält die letzten 200 Anfragen. Zwischen den Sitzungen bleiben nur Zeit, Adresse, Datei und das Ergebnis erhalten, nie Header, Bodys oder Geheimnisse.</p>
+<p>Das Fenster zeigt Status, Zeit und Größe sowie den Body mit seinen Farben oder das Bild. JSON und XML werden eingerückt; <b>Roh</b> zeigt sie so, wie sie kamen. <b>Header</b> enthält auch die Weiterleitungen, <b>Anfrage</b> zeigt, was gesendet wurde, und <b>Speichern…</b> schreibt den Body in eine Datei.</p>
+<p><b>Verlauf</b> enthält die letzten 200 Anfragen. Zwischen den Sitzungen bleiben nur Zeit, Adresse, Datei und das Ergebnis erhalten, nie Header, Bodys oder Geheimnisse.</p>
 
 <h2>cURL</h2>
 <ul>
-<li><b>Copy Request as cURL</b> kopiert die Anfrage an der Cursorposition für eine Shell, mit den Werten ihrer Variablen, Geheimnisse eingeschlossen.</li>
-<li><b>Paste cURL as HTTP Request</b> macht aus einem Befehl in der Zwischenablage, wie ihn <b>Copy as cURL</b> eines Browsers liefert, eine Anfrage.</li>
+<li><b>Anfrage als cURL kopieren</b> kopiert die Anfrage an der Cursorposition für eine Shell, mit den Werten ihrer Variablen, Geheimnisse eingeschlossen.</li>
+<li><b>cURL als HTTP-Anfrage einfügen</b> macht aus einem Befehl in der Zwischenablage, wie ihn <b>Copy as cURL</b> eines Browsers liefert, eine Anfrage.</li>
 </ul>
 
 <h2>Grenzen</h2>

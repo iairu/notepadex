@@ -153,7 +153,10 @@ fn answer(shelf: &Shelf, ask: Ask, bytes: Vec<u8>) -> (Answer, Vec<u8>) {
     match done {
         Some(Ok(done)) => done,
         Some(Err(e)) => (Answer::Failed(e), Vec::new()),
-        None => (Answer::Failed("it is damaged".into()), Vec::new()),
+        None => (
+            Answer::Failed(crate::native_lang::ui("it is damaged").into_owned()),
+            Vec::new(),
+        ),
     }
 }
 

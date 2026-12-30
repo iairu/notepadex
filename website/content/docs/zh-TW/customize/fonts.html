@@ -3,25 +3,25 @@ title: 字型
 seo: 字型、連字與備用字型
 description: 在 NotepadEX 中挑選編輯器要用的字型，開啟或關閉連字與 OpenType 功能，為中文等其他文字系統設定備用字型，並且以彩色方式顯示各種表情符號。
 -->
-<p><b>設定 &gt; 偏好設定 &gt; Fonts</b> 設定編輯器字型，旁邊有淺色和深色預覽。網頁版中字型由瀏覽器決定。</p>
+<p><b>設定 &gt; 偏好設定 &gt; 字型</b> 設定編輯器字型，旁邊有淺色和深色預覽。網頁版中字型由瀏覽器決定。</p>
 <figure><img src="/docs-img/prefs-fonts.webp" alt="偏好設定的 Fonts 頁面：編輯器字型、連字與 OpenType 功能、備用字型，以及文字繪製方式"><figcaption>設定 &gt; 偏好設定 &gt; Fonts。</figcaption></figure>
 
 <h2>編輯器字型</h2>
-<p>佈景主題有自己的字型，像 Notepad++ 一樣在 <b>設定 &gt; 樣式設定</b> 中設定；參見<a href="/docs/customize/dark-mode-and-styles/">深色模式與樣式</a>。在你於此變更字型、大小、粗體、斜體或底線之前，頁面顯示該字型；變更後會勾選 <b>Use this font with every theme</b>。取消勾選即可回到佈景主題的字型。字重、行高和字距永遠生效。</p>
+<p>佈景主題有自己的字型，像 Notepad++ 一樣在 <b>設定 &gt; 樣式設定</b> 中設定；參見<a href="/docs/customize/dark-mode-and-styles/">深色模式與樣式</a>。在你於此變更字型、大小、粗體、斜體或底線之前，頁面顯示該字型；變更後會勾選 <b>在所有主題中使用此字型</b>。取消勾選即可回到佈景主題的字型。字重、行高和字距永遠生效。</p>
 
 <h2>選擇字型</h2>
-<p>清單以各字型自身的字形顯示所有已安裝字型。輸入名稱即可搜尋，或按 <b>Sans Serif</b>、<b>Serif</b>、<b>Monospace</b> 或其他類別只看該類。游標或方向鍵指向的字型會在清單下方以你可修改的文字預覽；按 Enter 或按一下即可選用。NotepadEX 開啟期間安裝的字型，下次開啟清單時就會出現。其他字型清單（例如 <b>一般 &gt; Dialog Font</b> 和樣式設定中的清單）運作方式相同。</p>
+<p>清單以各字型自身的字形顯示所有已安裝字型。輸入名稱即可搜尋，或按 <b>無襯線</b>、<b>襯線</b>、<b>等寬</b> 或其他類別只看該類。游標或方向鍵指向的字型會在清單下方以你可修改的文字預覽；按 Enter 或按一下即可選用。NotepadEX 開啟期間安裝的字型，下次開啟清單時就會出現。其他字型清單（例如 <b>一般 &gt; Dialog Font</b> 和樣式設定中的清單）運作方式相同。</p>
 
 <h2>連字與 OpenType 功能</h2>
 <ul>
-<li><b>Draw ligatures</b> 會在字型支援時（如 Fira Code 和 Cascadia Code）將 <code>=&gt;</code> 和 <code>!=</code> 之類的字元合併顯示。<b>Show the single characters while the caret is on a ligature</b> 讓你編輯時把它拆開。</li>
-<li><b>Features</b> 接受 OpenType 功能名稱，例如 <code>ss01</code>、<code>zero</code>、<code>cv05=2</code> 或 <code>-calt</code>。有哪些功能由字型決定。</li>
+<li><b>Draw ligatures</b> 會在字型支援時（如 Fira Code 和 Cascadia Code）將 <code>=&gt;</code> 和 <code>!=</code> 之類的字元合併顯示。<b>插入點位於連字上時顯示個別字元</b> 讓你編輯時把它拆開。</li>
+<li><b>功能</b> 接受 OpenType 功能名稱，例如 <code>ss01</code>、<code>zero</code>、<code>cv05=2</code> 或 <code>-calt</code>。有哪些功能由字型決定。</li>
 </ul>
 
 <h2>備用字型</h2>
-<p>編輯器字型缺少的字元，取自此清單中第一個擁有該字元的字型。名稱以逗號分隔，例如 <code>Noto Sans JP, Noto Sans Arabic</code>。<b>Installed</b> 列出這台電腦上的字型。</p>
+<p>編輯器字型缺少的字元，取自此清單中第一個擁有該字元的字型。名稱以逗號分隔，例如 <code>Noto Sans JP, Noto Sans Arabic</code>。<b>已安裝</b> 列出這台電腦上的字型。</p>
 
 <h2>繪製方式</h2>
 <p>表情符號可以彩色顯示，文字也可以畫得更銳利：此時字母和欄位對齊螢幕的整數像素。</p>
-<p><b>偏好設定 &gt; 編輯一 &gt; Smooth font</b> 決定編輯器字母邊緣的繪製方式。<b>Enabled</b> 使用介於文字與背景之間的色階（反鋸齒）。<b>Disabled</b> 完全不用：每個像素只有開或關。<b>Default (System)</b> 依 Windows 的設定，在其他系統上等同 <b>Enabled</b>。在 <code>settings.json</code> 中是 <code>smooth_font</code>：<code>system</code>、<code>disabled</code> 或 <code>enabled</code>。</p>
+<p><b>偏好設定 &gt; 編輯一 &gt; 平滑字型：</b> 決定編輯器字母邊緣的繪製方式。<b>已啟用</b> 使用介於文字與背景之間的色階（反鋸齒）。<b>已停用</b> 完全不用：每個像素只有開或關。<b>預設（系統）</b> 依 Windows 的設定，在其他系統上等同 <b>已啟用</b>。在 <code>settings.json</code> 中是 <code>smooth_font</code>：<code>system</code>、<code>disabled</code> 或 <code>enabled</code>。</p>
 <p>相同的設定在 <a href="/docs/customize/settings-json/">settings.json</a> 中為 <code>buffer_font_features</code> 和 <code>buffer_font_fallbacks</code>。</p>

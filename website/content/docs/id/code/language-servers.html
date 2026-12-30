@@ -18,10 +18,10 @@ description: NotepadEX menjalankan server bahasa untuk pelengkapan, hover, defin
 <li>Kemunculan lain dari simbol di bawah kursor disorot.</li>
 <li><a href="/docs/code/outline-and-breadcrumbs/">Daftar Fungsi, breadcrumb</a>, dan pelipatan memakai pemahaman server atas berkas tersebut.</li>
 </ul>
-<p>38 bahasa tidak memiliki server yang bisa dipasang, di antaranya Batch, AutoIt, Visual Basic, Tcl, NSIS, Inno Setup, SAS, PostScript, INI, dan berkas registry. Untuk bahasa ini NotepadEX punya mesin sendiri, ditampilkan sebagai <b>built-in</b> di bilah status. Ia melengkapi dan menjelaskan nama-nama bahasa itu, menemukan definisi dan pemakaian, mengganti nama, serta menandai blok tanpa penutup, string terbuka, dan lompatan ke label yang tidak ada. Ia juga memeriksa checksum berkas HEX, jumlah baris patch, dan waktu tabel cron. Ia tidak mengenal tipe. Untuk mematikannya, atur <code>"built-in": { "enabled": false }</code> di bawah <code>servers</code> dalam <code>lsp.json</code>.</p>
+<p>38 bahasa tidak memiliki server yang bisa dipasang, di antaranya Batch, AutoIt, Visual Basic, Tcl, NSIS, Inno Setup, SAS, PostScript, INI, dan berkas registry. Untuk bahasa ini NotepadEX punya mesin sendiri, ditampilkan sebagai <b>bawaan</b> di bilah status. Ia melengkapi dan menjelaskan nama-nama bahasa itu, menemukan definisi dan pemakaian, mengganti nama, serta menandai blok tanpa penutup, string terbuka, dan lompatan ke label yang tidak ada. Ia juga memeriksa checksum berkas HEX, jumlah baris patch, dan waktu tabel cron. Ia tidak mengenal tipe. Untuk mematikannya, atur <code>"built-in": { "enabled": false }</code> di bawah <code>servers</code> dalam <code>lsp.json</code>.</p>
 
 <h2>Perintah</h2>
-<p>Sisanya ada di <b>Plugin &gt; Language Server</b>, tempat Notepad++ menaruh tambahan dari plugin, dan di palet perintah sebagai <b>Language Server: …</b>.</p>
+<p>Sisanya ada di <b>Plugin &gt; Server Bahasa</b>, tempat Notepad++ menaruh tambahan dari plugin, dan di palet perintah sebagai <b>Language Server: …</b>.</p>
 <table>
 <thead><tr><th>Perintah</th><th>Fungsinya</th></tr></thead>
 <tbody>
@@ -47,8 +47,8 @@ description: NotepadEX menjalankan server bahasa untuk pelengkapan, hover, defin
 <p>Saat Anda membuka berkas yang servernya belum ada di komputer, NotepadEX bertanya sebelum memasangnya. Bilah status menampilkan, misalnya, <b>Install taplo?</b> Klik untuk melihat server, versinya, dan asalnya, lalu pilih:</p>
 <ul>
 <li><b>Pasang</b> memasangnya di latar belakang dan menjalankannya setelah siap. Bilah status menampilkan kemajuannya.</li>
-<li><b>Not Now</b> bertanya lagi setelah Anda memulai ulang NotepadEX.</li>
-<li><b>Don't Ask Again</b> mengecualikan server ini, sampai Anda memilih <b>Language Server: Install for This Language</b> di palet.</li>
+<li><b>Jangan Sekarang</b> bertanya lagi setelah Anda memulai ulang NotepadEX.</li>
+<li><b>Jangan Tanya Lagi</b> mengecualikan server ini, sampai Anda memilih <b>Server Bahasa: Pasang untuk Bahasa Ini</b> di palet.</li>
 </ul>
 <table>
 <thead><tr><th>Jenis</th><th>Caranya</th><th>Contoh</th></tr></thead>
@@ -60,12 +60,12 @@ description: NotepadEX menjalankan server bahasa untuk pelengkapan, hover, defin
 </tbody>
 </table>
 <p>Di folder proyek, NotepadEX lebih dulu bertanya apakah Anda <a href="/docs/files/workspace-and-projects/#trust">memercayai folder itu</a>, karena server menjalankan apa yang disuruh berkas proyek. Di Linux dan macOS, server membuka <a href="/docs/files/workspace-and-projects/#program-access">proyek dan berkasnya sendiri</a>, bukan sisa folder beranda Anda.</p>
-<p>Server disimpan di <code>lsp-servers</code> di folder pengaturan. Server yang sudah ada di <code>PATH</code> selalu didahulukan daripada yang diunduh, sehingga versi yang Anda pasang sendiri dipakai. Untuk memasang server tanpa ditanya, atur <code>"auto_install": true</code> di <code>lsp.json</code> (di bawah). Dengan <code>false</code> Anda tidak pernah ditanya, dan <b>Language Server: Install for This Language</b> di palet memasang satu.</p>
+<p>Server disimpan di <code>lsp-servers</code> di folder pengaturan. Server yang sudah ada di <code>PATH</code> selalu didahulukan daripada yang diunduh, sehingga versi yang Anda pasang sendiri dipakai. Untuk memasang server tanpa ditanya, atur <code>"auto_install": true</code> di <code>lsp.json</code> (di bawah). Dengan <code>false</code> Anda tidak pernah ditanya, dan <b>Server Bahasa: Pasang untuk Bahasa Ini</b> di palet memasang satu.</p>
 <p>Setiap NotepadEX memasang versi server yang tetap, bukan versi terbaru hari itu. Untuk unduhan, paket npm dan Python, Node.js, dan Java, ia juga memeriksa bahwa berkasnya persis yang diharapkan, dan tidak menjalankan berkas yang telah diubah. Versi server yang lebih baru datang bersama versi NotepadEX yang lebih baru. Dua alat tidak tetap: server bahasa GitHub Copilot, yang menurut GitHub harus versi terkini, dan apa yang diunduh ekstensi Zed.</p>
 <p>Beberapa server berjalan di samping server utama: ESLint, Tailwind CSS, dan Biome di samping server TypeScript, Ruff di samping Pyright. ESLint, Tailwind CSS, dan Biome hanya berjalan di proyek yang punya berkas konfigurasinya.</p>
 
 <h2>Pengaturan: lsp.json</h2>
-<p><b>Plugin &gt; Language Server &gt; Settings (lsp.json)</b>, atau <b>Language Server: Settings</b> di palet, membuka <code>lsp.json</code> di folder pengaturan. Berkas ini mematikan server, mengubah baris perintahnya, meneruskan pengaturan, dan menambahkan server untuk bahasa lain:</p>
+<p><b>Plugin &gt; Server Bahasa &gt; Pengaturan (lsp.json)</b>, atau <b>Server Bahasa: Pengaturan</b> di palet, membuka <code>lsp.json</code> di folder pengaturan. Berkas ini mematikan server, mengubah baris perintahnya, meneruskan pengaturan, dan menambahkan server untuk bahasa lain:</p>
 <pre><code>{
   "format_on_save": true,
   "inlay_hints": true,
@@ -91,9 +91,9 @@ description: NotepadEX menjalankan server bahasa untuk pelengkapan, hover, defin
 <p>Ekstensi Zed juga bisa membawa server bahasa; lihat <a href="/docs/extensions/zed-extensions/">Ekstensi Zed</a>.</p>
 
 <h2 id="python">Memilih environment Python</h2>
-<p>Untuk berkas Python, bilah status menampilkan environment yang dipakai proyeknya, misalnya <b>Python 3.12 (.venv)</b>. Klik untuk memilih yang lain. Daftarnya berisi virtual environment dari venv, uv, dan Poetry serta environment conda yang ditemukan untuk proyek itu, dan <b>System Python (PATH)</b>. Pilihan disimpan per proyek.</p>
-<p>Sebelum Anda memilih, pilihannya <b>Automatic</b>: virtual environment di dalam proyek didahulukan, <code>.venv</code> dan <code>venv</code> sebelum yang lain. Ia dicari di folder berkas atau folder di atasnya, sampai folder yang dibuka atau repositori (atau sampai tiga folder di atas berkas yang tidak ada di keduanya), juga bila Anda membuatnya saat proyek terbuka.</p>
-<p>Untuk environment di tempat lain, pilih <b>Link Environment Folder...</b>, atau <b>Link Interpreter...</b> untuk program Python. Ia lalu ada di daftar setiap proyek, sampai Anda menekan <b>Unlink</b>. <b>New Environment or Packages...</b> membuat satu <a href="/docs/code/notebooks-and-repl/#packages">dari templat</a>.</p>
+<p>Untuk berkas Python, bilah status menampilkan environment yang dipakai proyeknya, misalnya <b>Python 3.12 (.venv)</b>. Klik untuk memilih yang lain. Daftarnya berisi virtual environment dari venv, uv, dan Poetry serta environment conda yang ditemukan untuk proyek itu, dan <b>Python Sistem (PATH)</b>. Pilihan disimpan per proyek.</p>
+<p>Sebelum Anda memilih, pilihannya <b>Otomatis</b>: virtual environment di dalam proyek didahulukan, <code>.venv</code> dan <code>venv</code> sebelum yang lain. Ia dicari di folder berkas atau folder di atasnya, sampai folder yang dibuka atau repositori (atau sampai tiga folder di atas berkas yang tidak ada di keduanya), juga bila Anda membuatnya saat proyek terbuka.</p>
+<p>Untuk environment di tempat lain, pilih <b>Tautkan Folder Lingkungan...</b>, atau <b>Tautkan Interpreter...</b> untuk program Python. Ia lalu ada di daftar setiap proyek, sampai Anda menekan <b>Putuskan Tautan</b>. <b>Lingkungan atau Paket Baru...</b> membuat satu <a href="/docs/code/notebooks-and-repl/#packages">dari templat</a>.</p>
 <p>Server bahasa, tugas, tes, debugger, terminal baru, dan <a href="/docs/code/notebooks-and-repl/#python-environment">notebook</a> memakai environment itu.</p>
 <p>Pyright, basedpyright, pylsp, dan Ruff dijalankan dengan environment itu, dan <a href="/docs/code/tasks/">tugas</a> serta <a href="/docs/code/terminal/">terminal</a> baru berjalan dengannya dalam keadaan aktif. Ini hanya di aplikasi desktop.</p>
 
@@ -108,7 +108,7 @@ description: NotepadEX menjalankan server bahasa untuk pelengkapan, hover, defin
 <tr><td>Java</td><td>JDK dari SDKMAN!, IntelliJ IDEA, Gradle, asdf, mise, Homebrew, folder sistem, dan <code>JAVA_HOME</code></td><td><code>.java-version</code>, <code>.sdkmanrc</code></td></tr>
 </tbody>
 </table>
-<p>Dengan <b>Automatic</b>, proyek mendapat versi yang diminta berkas semacam itu, juga dari <code>.tool-versions</code> atau <code>mise.toml</code>, dan bila tidak, versi sistem. Bila versi itu tidak terpasang, daftar memberitahukannya; NotepadEX tidak memasangnya. Setelah Anda memasang versi atau mengubah berkas semacam itu, pilih <b>Refresh Versions</b> di daftar.</p>
+<p>Dengan <b>Otomatis</b>, proyek mendapat versi yang diminta berkas semacam itu, juga dari <code>.tool-versions</code> atau <code>mise.toml</code>, dan bila tidak, versi sistem. Bila versi itu tidak terpasang, daftar memberitahukannya; NotepadEX tidak memasangnya. Setelah Anda memasang versi atau mengubah berkas semacam itu, pilih <b>Segarkan Versi</b> di daftar.</p>
 <p><a href="/docs/code/tasks/">Tugas</a>, <a href="/docs/code/test-explorer/">tes</a>, <a href="/docs/code/debugger/">debugger</a>, formatter, dan <a href="/docs/code/terminal/">terminal</a> baru milik proyek memakai versi itu. Begitu juga rust-analyzer dan gopls, dan Eclipse JDT LS memeriksa kode Anda terhadap JDK itu. Server JavaScript dan TypeScript tetap berjalan pada Node.js miliknya sendiri. Terminal yang sudah terbuka mempertahankan versinya, dan berkas startup shell Anda masih bisa mengubahnya.</p>
 <p>Ini untuk berkas di komputer ini, di aplikasi desktop. Di WSL, lewat SSH, dan di dev container, versi yang terpasang di sana yang dipakai.</p>
 
@@ -117,8 +117,8 @@ description: NotepadEX menjalankan server bahasa untuk pelengkapan, hover, defin
 <p>Ia berjalan lagi sendiri saat Anda kembali ke salah satu berkasnya, dan membaca ulang proyek Anda, seperti saat pertama kali membuka berkas itu. Untuk mengubah waktunya, atur <code>"rest_after"</code> di <code>lsp.json</code> ke jumlah menit lain, atau ke <code>0</code> agar server tetap berjalan.</p>
 
 <h2 id="memory">Bila server memakai terlalu banyak memori</h2>
-<p>NotepadEX menghentikan server yang memakai lebih dari separuh memori komputer Anda, sebelum ia memperlambat yang lain, dan memberi tahu Anda. Server berjalan lagi sendiri satu kali. Bila hal yang sama terjadi dalam satu jam, ia tetap berhenti sampai Anda memilih <b>Language Server: Restart</b>.</p>
-<p><b>Berkas &gt; Helper Programs</b> menunjukkan berapa memori dan waktu prosesor yang dipakai tiap server bahasa, agen, dan server MCP. Anda bisa menghentikan atau memulai ulang mereka di sana, dan memilih batas lain atau tanpa batas. Agen boleh memakai lebih dari batas, karena build yang dijalankannya, tetapi bila komputer hampir kehabisan memori dan <a href="/docs/files/windows-and-tabs/#sleeping-tabs">yang dibebaskan NotepadEX sendiri</a> tidak cukup, program terbesar dihentikan, termasuk agen. Server di komputer lain, di container, atau di WSL tidak diukur.</p>
+<p>NotepadEX menghentikan server yang memakai lebih dari separuh memori komputer Anda, sebelum ia memperlambat yang lain, dan memberi tahu Anda. Server berjalan lagi sendiri satu kali. Bila hal yang sama terjadi dalam satu jam, ia tetap berhenti sampai Anda memilih <b>Server Bahasa: Mulai Ulang</b>.</p>
+<p><b>Berkas &gt; Program Pembantu</b> menunjukkan berapa memori dan waktu prosesor yang dipakai tiap server bahasa, agen, dan server MCP. Anda bisa menghentikan atau memulai ulang mereka di sana, dan memilih batas lain atau tanpa batas. Agen boleh memakai lebih dari batas, karena build yang dijalankannya, tetapi bila komputer hampir kehabisan memori dan <a href="/docs/files/windows-and-tabs/#sleeping-tabs">yang dibebaskan NotepadEX sendiri</a> tidak cukup, program terbesar dihentikan, termasuk agen. Server di komputer lain, di container, atau di WSL tidak diukur.</p>
 
 <h2>Catatan platform</h2>
 <div class="os">
@@ -137,7 +137,7 @@ description: NotepadEX menjalankan server bahasa untuk pelengkapan, hover, defin
 
 <h2>Bila ada yang tidak berfungsi</h2>
 <ul>
-<li>Bilah status menampilkan nama dan keadaan server. Jika tertulis bahwa server belum terpasang, ikuti petunjuknya, atau jalankan <b>Language Server: Install for This Language</b>.</li>
+<li>Bilah status menampilkan nama dan keadaan server. Jika tertulis bahwa server belum terpasang, ikuti petunjuknya, atau jalankan <b>Server Bahasa: Pasang untuk Bahasa Ini</b>.</li>
 <li>Banyak server memerlukan akar proyek agar bekerja dengan baik: buka folder proyek dengan <b>Berkas &gt; Buka Folder sebagai Ruang Kerja</b>, atau simpan berkas di dalam repositori git-nya.</li>
-<li><b>Language Server: Restart</b> di palet menjalankan ulang server-server untuk berkas itu.</li>
+<li><b>Server Bahasa: Mulai Ulang</b> di palet menjalankan ulang server-server untuk berkas itu.</li>
 </ul>

@@ -19,14 +19,28 @@ description: NotepadEX funziona con gli screen reader (Narrator, NVDA, JAWS, Voi
 <p>Uno screen reader riceve l'intero documento, non solo ciò che è sullo schermo: continua a leggere nel file, e per carattere, parola, riga o paragrafo con i propri tasti.</p>
 <ul>
 <li><kbd>Alt+Page Down</kbd> va al titolo o alla funzione successiva e <kbd>Alt+Page Up</kbd> a quella precedente, e ne vengono annunciati nome e riga. Funzionano in ogni documento che ha una <a href="/docs/code/outline-and-breadcrumbs/">struttura</a>, con o senza screen reader.</li>
+<li>Quando il cursore si ferma su una riga, vengono annunciati i suoi errori, gli errori di ortografia, il punto di interruzione e il segnalibro, e il fatto che è stata modificata. Vedi <a href="#line">Errori e modifiche</a>.</li>
 <li>Nell'app web, titoli e funzioni sono anche titoli della pagina, per i tasti di navigazione tra titoli dello screen reader. Attivando una riga vi si porta il cursore.</li>
 <li>Di un documento molto lungo (200.000 righe; 50.000 nell'app web) lo screen reader riceve la parte attorno al cursore, che si sposta con esso.</li>
 </ul>
+
+<h2 id="tables-pdfs-boards">Tabelle, PDF e lavagne</h2>
+<ul>
+<li>Una <a href="/docs/files/csv-tables/">tabella</a> è una griglia. La cella in cui vai viene letta con l'intestazione della colonna e la sua posizione: «12.50, Price, B3».</li>
+<li>Un <a href="/docs/files/image-and-pdf-viewers/#pdf">PDF</a> è un unico testo da leggere, pagina per pagina e colonna per colonna, con un titolo per ogni pagina. <kbd>Ctrl+F7</kbd> attiva e disattiva il cursore di testo: i tasti freccia percorrono allora il testo delle pagine e lo selezionano con <kbd>Shift</kbd>. Una pagina che è solo un'immagine dice di non avere testo.</li>
+<li>Una <a href="/docs/notes/canvas/">lavagna</a>, come un diagramma di UMLet, draw.io o Excalidraw, è un elenco delle sue forme, ognuna con ciò a cui porta e da cui proviene, e poi dei suoi collegamenti. <kbd>Alt+Page Down</kbd> e <kbd>Alt+Page Up</kbd> selezionano l'elemento successivo e quello precedente e lo portano in vista, con o senza screen reader.</li>
+</ul>
+
+<h2 id="line">Errori e modifiche su una riga</h2>
+<p>Alcune cose sono solo disegnate su una riga: la linea rossa sotto un errore o una parola sbagliata e i segni nel margine. Lo screen reader le annuncia un attimo dopo che il cursore arriva sulla riga. Una modifica su più righe viene annunciata una volta, dove vi entri. Se compare un errore sulla riga che stai scrivendo, viene annunciato quando fai una pausa.</p>
+<p>In <b>Preferenze &gt; Varie &gt; Riga del cursore</b> scegli che cosa viene annunciato: <b>Errori e avvisi</b>, <b>Ortografia e grammatica</b>, <b>Righe modificate</b>, <b>Punti di interruzione e segnalibri</b>.</p>
+<p><b>Play a sound for them</b> aggiunge un breve suono per ogni tipo e funziona anche senza screen reader: un errore scende, un punto di interruzione sale, un errore di ortografia è due tic veloci e una modifica uno solo. È disattivato finché non lo attivi, e muto finché <b>Disattiva suoni</b> è selezionato.</p>
 
 <h2 id="keyboard">Tastiera</h2>
 <ul>
 <li>Ogni comando dei menu, ogni impostazione delle Preferenze e ogni documento aperto si possono raggiungere dalla <a href="/docs/customize/title-bar-and-palette/">palette dei comandi</a> (<kbd>Ctrl+Shift+P</kbd>).</li>
 <li><kbd>F10</kbd>, oppure <kbd>Alt</kbd> con la lettera di un menu, porta la tastiera alla barra dei menu. Tutti i menu funzionano con i tasti freccia e le lettere sottolineate; vedi <a href="/docs/customize/preferences/#menu-bar">La barra dei menu e la tastiera</a>.</li>
+<li><kbd>Tab</kbd> e <kbd>Shift</kbd>+<kbd>Tab</kbd> percorrono i controlli di una finestra di dialogo in ordine di lettura, e una linea mostra quale ha la tastiera. Un elenco è una sola fermata: i tasti freccia ne percorrono le righe.</li>
 <li><kbd>F6</kbd> passa dal testo ai pannelli, uno dopo l'altro, e una linea arancione mostra quale ha la tastiera. I pannelli si possono agganciare, ridimensionare e chiudere senza mouse; vedi <a href="/docs/files/windows-and-tabs/#panels-by-keyboard">I pannelli da tastiera</a>.</li>
 <li>Qualsiasi scorciatoia si può cambiare in <a href="/docs/customize/keyboard-shortcuts/">Tasti di scelta rapida</a>.</li>
 </ul>
@@ -34,23 +48,24 @@ description: NotepadEX funziona con gli screen reader (Narrator, NVDA, JAWS, Voi
 <h2 id="seeing">Vedere il testo</h2>
 <ul>
 <li>Ingrandisci il testo con <kbd>Ctrl</kbd> e la rotellina del mouse, oppure con <b>Visualizza &gt; Ingrandimento</b>; <b>Ripristina l'ingrandimento predefinito</b> torna indietro.</li>
-<li>Ingrandisci menu, schede, pannelli e finestre di dialogo con <b>Visualizza &gt; Interface Zoom</b> (<kbd>Ctrl+Alt+PageUp</kbd>), fino al 300%.</li>
-<li>NotepadEX segue la dimensione del testo e l'impostazione di riduzione del movimento del sistema, vedi <a href="#system">sotto</a>.</li>
+<li>Ingrandisci menu, schede, pannelli e finestre di dialogo con <b>Visualizza &gt; Ingrandimento interfaccia</b> (<kbd>Ctrl+Alt+PageUp</kbd>), fino al 300%.</li>
+<li>NotepadEX segue il contrasto elevato, la dimensione del testo e l'impostazione di riduzione del movimento del sistema, vedi <a href="#system">sotto</a>.</li>
 <li>Imposta un carattere più grande in <b>Configurazione &gt; Configuratore di stili</b> (Global Styles, Global override), e un carattere più grande per le finestre di dialogo nella pagina <b>Generale</b> delle Preferenze.</li>
 <li>Rendi il cursore più largo e cambiane la velocità di lampeggio in <b>Preferenze &gt; Modifica 1</b>, ed evidenzia la riga corrente con uno sfondo o una cornice.</li>
-<li>Scegli la modalità chiara o scura, o colori tuoi ad alto contrasto, in <a href="/docs/customize/dark-mode-and-styles/">Modalità scura</a>.</li>
+<li>Scegli la modalità chiara o scura, o colori tuoi, in <a href="/docs/customize/dark-mode-and-styles/">Modalità scura</a>, e <a href="/docs/customize/dark-mode-and-styles/#high-contrast">Contrasto elevato</a> nella stessa pagina.</li>
 </ul>
 
 <h2 id="system">Come è impostato il tuo sistema</h2>
-<p>NotepadEX riprende due impostazioni del sistema, anche quando le cambi mentre è in esecuzione. Per impostarle solo per NotepadEX, deselezionale nella pagina <b>Varie</b> delle Preferenze.</p>
+<p>NotepadEX riprende tre impostazioni del sistema, anche quando le cambi mentre è in esecuzione. Per impostarle solo per NotepadEX, attiva o disattiva <b>Contrasto elevato</b> nella pagina <b>Modalità scura</b> delle Preferenze e deseleziona le altre due nella pagina <b>Varie</b>.</p>
 <ul>
-<li><b>Follow the system's text size</b>: menu, pannelli, finestre di dialogo e testo dei documenti sono più grandi quanto indica il sistema. <b>Visualizza &gt; Ingrandimento</b> e <b>Visualizza &gt; Interface Zoom</b> si aggiungono. Se avevi ingrandito prima che NotepadEX seguisse il sistema, questa casella è deselezionata, perché nulla venga ingrandito due volte.</li>
-<li><b>Follow the system's reduced motion setting</b>: quando il sistema chiede meno movimento, nulla in NotepadEX si muove da solo, anche con <a href="/docs/customize/preferences/#animations">Disable all animations</a> deselezionato. Power Mode Effects e Pixel Cats si muovono ancora se li attivi.</li>
+<li><b>Contrasto elevato</b>: quando il sistema chiede più contrasto, tutta la finestra e il codice prendono i <a href="/docs/customize/dark-mode-and-styles/#high-contrast">colori a contrasto elevato</a>.</li>
+<li><b>Segui la dimensione del testo del sistema</b>: menu, pannelli, finestre di dialogo e testo dei documenti sono più grandi quanto indica il sistema. <b>Visualizza &gt; Ingrandimento</b> e <b>Visualizza &gt; Ingrandimento interfaccia</b> si aggiungono. Se avevi ingrandito prima che NotepadEX seguisse il sistema, questa casella è deselezionata, perché nulla venga ingrandito due volte.</li>
+<li><b>Segui l'impostazione di riduzione dei movimenti del sistema</b>: quando il sistema chiede meno movimento, nulla in NotepadEX si muove da solo, anche con <a href="/docs/customize/preferences/#animations">Disable all animations</a> deselezionato. Power Mode Effects e Pixel Cats si muovono ancora se li attivi.</li>
 </ul>
 <div class="os">
-<div data-os="windows" data-label="Windows"><p>La dimensione del testo si trova in <b>Configurazione &gt; Accessibility &gt; Text size</b>, e il movimento è <b>Animation effects</b> in <b>Accessibility &gt; Visual effects</b>.</p></div><!-- /panel -->
-<div data-os="mac" data-label="macOS"><p>Il movimento è <b>Reduce motion</b> nelle impostazioni di Accessibilità. macOS non comunica agli altri programmi la dimensione del testo, quindi usa <b>Visualizza &gt; Interface Zoom</b> e <b>Visualizza &gt; Ingrandimento</b>.</p></div><!-- /panel -->
-<div data-os="linux" data-label="Linux"><p>Il movimento viene seguito su GNOME, su KDE Plasma e su altri desktop il cui portale delle impostazioni lo fornisce. La dimensione del testo è il ridimensionamento del testo di GNOME (<b>Large Text</b>).</p></div><!-- /panel -->
-<div data-os="web" data-label="App web"><p>Il movimento è quello che il browser trasmette dal sistema. La dimensione del testo è la dimensione del carattere nelle impostazioni del browser e, su iPhone e iPad, la dimensione del testo del sistema.</p></div><!-- /panel -->
+<div data-os="windows" data-label="Windows"><p>Il contrasto si trova in <b>Configurazione &gt; Accessibility &gt; Contrast themes</b>, la dimensione del testo in <b>Configurazione &gt; Accessibility &gt; Dimensione del testo</b>, e il movimento è <b>Animation effects</b> in <b>Accessibility &gt; Visual effects</b>.</p></div><!-- /panel -->
+<div data-os="mac" data-label="macOS"><p>Il contrasto è <b>Increase contrast</b> e il movimento <b>Reduce motion</b> nelle impostazioni di Accessibilità. macOS non comunica agli altri programmi la dimensione del testo, quindi usa <b>Visualizza &gt; Ingrandimento interfaccia</b> e <b>Visualizza &gt; Ingrandimento</b>.</p></div><!-- /panel -->
+<div data-os="linux" data-label="Linux"><p>Il contrasto è <b>Contrasto elevato</b> di GNOME, o quello di un altro desktop il cui portale delle impostazioni lo fornisce. Il movimento viene seguito su GNOME, su KDE Plasma e su altri desktop il cui portale delle impostazioni lo fornisce. La dimensione del testo è il ridimensionamento del testo di GNOME (<b>Large Text</b>).</p></div><!-- /panel -->
+<div data-os="web" data-label="App web"><p>Contrasto e movimento sono quelli che il browser trasmette dal sistema. La dimensione del testo è la dimensione del carattere nelle impostazioni del browser e, su iPhone e iPad, la dimensione del testo del sistema.</p></div><!-- /panel -->
 </div><!-- /os -->
 <p>C'è qualcosa che non riesci a raggiungere o a sentire? <a href="{{newissue}}">Apri una segnalazione</a>: i problemi di accessibilità sono bug.</p>

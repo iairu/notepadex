@@ -3,7 +3,7 @@ title: HEX エディター
 seo: ファイルを 16 進バイトで編集する
 description: NotepadEX で、ファイルのバイトを 16 進数や 2 進数で表示・変更し、バイト列の検索、2 つのファイルのバイト単位の比較、パターンの挿入ができます。
 -->
-<p>NotepadEX には Notepad++ の HEX-Editor プラグインが組み込まれています。<b>プラグイン &gt; HEX-Editor &gt; View in HEX</b>（<kbd>Ctrl+Alt+Shift+H</kbd>）は、テキストの代わりに文書のバイトを表示し、同じコマンドで戻ります。</p>
+<p>NotepadEX には Notepad++ の HEX-Editor プラグインが組み込まれています。<b>プラグイン &gt; HEX-Editor &gt; 16進数で表示</b>（<kbd>Ctrl+Alt+Shift+H</kbd>）は、テキストの代わりに文書のバイトを表示し、同じコマンドで戻ります。</p>
 <figure><img src="/docs-img/hex-editor.webp" alt="HEX エディターで開いた PNG ファイル。左にオフセット、中央にバイト、右に文字があります"><figcaption>PNG ファイルのバイト。</figcaption></figure>
 <p>各行は、アドレス、16 進数のバイト、文字としてのバイトで構成されます。</p>
 
@@ -16,15 +16,15 @@ description: NotepadEX で、ファイルのバイトを 16 進数や 2 進数�
 <p>表示するのは、文書をそのエンコードで保存した場合のバイトです。エンコードで保持できないバイトができると、文書はすべてのバイトを保持できる ANSI になります。</p>
 
 <h2>検索と移動</h2>
-<p><kbd>Ctrl+F</kbd> で、<code>4D 5A</code> のようなバイト列やテキストを検索します。<kbd>F3</kbd> と <kbd>Shift+F3</kbd> で続けます。<b>Go to Offset...</b> は <code>26</code>、<code>0x1A</code>、<code>1Ah</code> のような数値を受け付けます。</p>
+<p><kbd>Ctrl+F</kbd> で、<code>4D 5A</code> のようなバイト列やテキストを検索します。<kbd>F3</kbd> と <kbd>Shift+F3</kbd> で続けます。<b>オフセットへ移動...</b> は <code>26</code>、<code>0x1A</code>、<code>1Ah</code> のような数値を受け付けます。</p>
 
 <h2>その他のコマンド</h2>
 <table>
 <thead><tr><th>コマンド</th><th>動作</th></tr></thead>
 <tbody>
-<tr><td><b>Compare HEX</b></td><td>もう一方のビューのファイルと異なるバイトに印を付けます</td></tr>
-<tr><td><b>Insert Columns...</b></td><td>キャレット位置にバイトのパターンを繰り返し挿入します</td></tr>
-<tr><td><b>Pattern Replace</b></td><td>選択したバイトを繰り返しパターンで埋めます</td></tr>
-<tr><td><b>Options</b></td><td>列数、8 ～ 64 ビットのグループ、2 進数、リトル / ビッグエンディアン、大文字表示、HEX で開くファイルの種類</td></tr>
+<tr><td><b>16進数で比較</b></td><td>もう一方のビューのファイルと異なるバイトに印を付けます</td></tr>
+<tr><td><b>列を挿入...</b></td><td>キャレット位置にバイトのパターンを繰り返し挿入します</td></tr>
+<tr><td><b>パターン置換</b></td><td>選択したバイトを繰り返しパターンで埋めます</td></tr>
+<tr><td><b>オプション</b></td><td>列数、8 ～ 64 ビットのグループ、2 進数、リトル / ビッグエンディアン、大文字表示、HEX で開くファイルの種類</td></tr>
 </tbody>
 </table>

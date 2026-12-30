@@ -3,44 +3,44 @@ title: Cifrado de extremo a extremo
 seo: Cifra los archivos sincronizados en la nube
 description: Cifra los documentos, ajustes y carpetas que sincroniza NotepadEX con una contraseña que solo tú sabes, para que Dropbox, Google o Microsoft no puedan leerlos.
 -->
-<p>Sin cifrado, los archivos que NotepadEX sincroniza son legibles para el servicio que los almacena y para cualquiera que entre en tu cuenta en él. Con <b>End-to-End Encryption</b>, tu dispositivo los cifra antes de enviarlos, y solo tus dispositivos pueden leerlos. Cubre todo lo que almacena Cloud Sync: documentos abiertos, sesiones, ajustes y carpetas sincronizadas, nombres incluidos. Está desactivado hasta que lo actives.</p>
+<p>Sin cifrado, los archivos que NotepadEX sincroniza son legibles para el servicio que los almacena y para cualquiera que entre en tu cuenta en él. Con <b>Cifrado de extremo a extremo</b>, tu dispositivo los cifra antes de enviarlos, y solo tus dispositivos pueden leerlos. Cubre todo lo que almacena Cloud Sync: documentos abiertos, sesiones, ajustes y carpetas sincronizadas, nombres incluidos. Está desactivado hasta que lo actives.</p>
 <div class="note warn"><p>Si pierdes la contraseña y no te queda ningún dispositivo que sincronice, <b>se pierde todo lo que hay en la nube</b>. Nadie puede restablecer la contraseña. Los archivos de tus dispositivos se quedan como están.</p></div>
 
 <h2 id="turn-on">Activarlo</h2>
 <ol class="steps" data-howto="Cifrar los archivos sincronizados con NotepadEX">
 <li>Actualiza NotepadEX en todos tus dispositivos. Las <a href="#older">versiones antiguas</a> no pueden leer archivos cifrados.</li>
-<li>Abre <b>Configuración &gt; Cloud Sync...</b> en un dispositivo vinculado y haz clic en <b>Turn On...</b> en <b>End-to-End Encryption</b>.</li>
+<li>Abre <b>Configuración &gt; Sincronización en la nube...</b> en un dispositivo vinculado y haz clic en <b>Activar...</b> en <b>Cifrado de extremo a extremo</b>.</li>
 <li>Elige una contraseña de al menos 10 caracteres. Unas cuantas palabras al azar forman una buena. Guárdala en un lugar seguro, como un gestor de contraseñas.</li>
-<li>Haz clic en <b>Turn On</b>. Ahora se cifra lo que ya está en la nube. La ventana dice cuántos archivos faltan.</li>
+<li>Haz clic en <b>Activar</b>. Ahora se cifra lo que ya está en la nube. La ventana dice cuántos archivos faltan.</li>
 </ol>
 <p>Los archivos legibles se eliminan solo cuando todos están cifrados y las copias se han comprobado. La sincronización se pausa hasta entonces. Puedes seguir trabajando y cerrar NotepadEX: continúa en el siguiente arranque.</p>
 <p>Dropbox y OneDrive conservan un tiempo los archivos eliminados. Quítalos definitivamente en el sitio web del servicio: en <b>Deleted files</b> en Dropbox, en la <b>Recycle bin</b> en OneDrive.</p>
 
 <h2 id="devices">Tus otros dispositivos</h2>
-<p>Cada uno deja de sincronizar y pide la contraseña una vez, en <b>Configuración &gt; Cloud Sync...</b>. El programa de escritorio guarda la clave en el almacén de credenciales de tu sistema, o en un archivo que solo tú puedes leer si no hay ninguno. La aplicación web la guarda en el navegador. <b>Unlink</b> la quita.</p>
+<p>Cada uno deja de sincronizar y pide la contraseña una vez, en <b>Configuración &gt; Sincronización en la nube...</b>. El programa de escritorio guarda la clave en el almacén de credenciales de tu sistema, o en un archivo que solo tú puedes leer si no hay ninguno. La aplicación web la guarda en el navegador. <b>Desvincular</b> la quita.</p>
 
 <h2 id="password">Cambiar la contraseña</h2>
-<p>Haz clic en <b>Change Password...</b> en un dispositivo que sincronice. No pide la contraseña antigua, así que también puedes usarlo cuando la hayas olvidado. A los dispositivos que ya sincronizan no se les vuelve a preguntar.</p>
+<p>Haz clic en <b>Cambiar contraseña...</b> en un dispositivo que sincronice. No pide la contraseña antigua, así que también puedes usarlo cuando la hayas olvidado. A los dispositivos que ya sincronizan no se les vuelve a preguntar.</p>
 <p>Una contraseña nueva no cambia la clave en sí. Si alguien conoce la contraseña antigua y puede haber copiado tus archivos, desactiva el cifrado y vuelve a activarlo.</p>
 
 <h2 id="older">Dispositivos con una versión antigua</h2>
-<p>Para una versión anterior a la 0.6.8, los archivos cifrados parecen haber desaparecido. Cierra las pestañas sincronizadas que no tengan texto sin guardar y deja de sincronizar carpetas, cuyos archivos se quedan. Lo que cambies ahí después va a la nube legible. La ventana de tus otros dispositivos dice entonces cuántos archivos se pueden leer todavía: actualiza el dispositivo antiguo y haz clic en <b>Encrypt Them</b>.</p>
+<p>Para una versión anterior a la 0.6.8, los archivos cifrados parecen haber desaparecido. Cierra las pestañas sincronizadas que no tengan texto sin guardar y deja de sincronizar carpetas, cuyos archivos se quedan. Lo que cambies ahí después va a la nube legible. La ventana de tus otros dispositivos dice entonces cuántos archivos se pueden leer todavía: actualiza el dispositivo antiguo y haz clic en <b>Cifrarlos</b>.</p>
 
 <h2 id="visible">Lo que el servicio sigue viendo</h2>
 <ul>
 <li>Cuántos documentos, sesiones y carpetas hay, lo grandes que son los archivos, si dos de ellos son iguales y cuándo cambian.</li>
 <li>Los archivos que pongas tú en la carpeta de NotepadEX en la nube, en carpetas por debajo de otras.</li>
 </ul>
-<p>Puede eliminar archivos o devolver otros más antiguos, pero no cambiar su contenido, y NotepadEX <a href="#old-files">lo nota</a>. Los archivos de tus propios dispositivos no se cifran con esto. Para archivos sueltos, usa <b>Archivo &gt; Password Protection</b>.</p>
+<p>Puede eliminar archivos o devolver otros más antiguos, pero no cambiar su contenido, y NotepadEX <a href="#old-files">lo nota</a>. Los archivos de tus propios dispositivos no se cifran con esto. Para archivos sueltos, usa <b>Archivo &gt; Protección con contraseña</b>.</p>
 
 <h2 id="old-files">Cuando la nube devuelve archivos antiguos</h2>
-<p>Cada dispositivo recuerda la versión más reciente de cada archivo que ha visto, y tus dispositivos guardan en la nube un registro cifrado de sus cambios. Si allí falta un archivo, o tiene una versión antigua, y ninguno de tus dispositivos registró ese cambio, NotepadEX deja tus archivos como están: no se cierra ninguna pestaña y no se elimina ni se sustituye nada. Al cabo de dos minutos te lo dice y lista los archivos en <b>Configuración &gt; Cloud Sync...</b>:</p>
+<p>Cada dispositivo recuerda la versión más reciente de cada archivo que ha visto, y tus dispositivos guardan en la nube un registro cifrado de sus cambios. Si allí falta un archivo, o tiene una versión antigua, y ninguno de tus dispositivos registró ese cambio, NotepadEX deja tus archivos como están: no se cierra ninguna pestaña y no se elimina ni se sustituye nada. Al cabo de dos minutos te lo dice y lista los archivos en <b>Configuración &gt; Sincronización en la nube...</b>:</p>
 <ul>
-<li><b>Keep This Device's Files</b> vuelve a enviar a la nube lo que tiene este dispositivo. Úsalo si no sabes por qué cambiaron los archivos.</li>
-<li><b>Use What Is in the Cloud</b> aplica el cambio en todos tus dispositivos. Úsalo si restauraste o eliminaste tú los archivos, por ejemplo en el sitio web del servicio.</li>
+<li><b>Conservar los archivos de este dispositivo</b> vuelve a enviar a la nube lo que tiene este dispositivo. Úsalo si no sabes por qué cambiaron los archivos.</li>
+<li><b>Usar lo que hay en la nube</b> aplica el cambio en todos tus dispositivos. Úsalo si restauraste o eliminaste tú los archivos, por ejemplo en el sitio web del servicio.</li>
 </ul>
 <p>Un dispositivo con una versión de NotepadEX que no lleva este registro provoca el mismo aviso cuando cierra o elimina algo: actualízalo. Si no encuentras ningún motivo, cambia la contraseña de tu cuenta en el servicio y comprueba quién tiene acceso a ella.</p>
 <p>NotepadEX no puede notar un cambio que el servicio oculte por completo a un dispositivo, junto con su registro. Los archivos nuevos de una carpeta sincronizada solo se registran cuando cambian, así que si uno nunca llega a un segundo dispositivo, allí no se avisa.</p>
 
 <h2 id="turn-off">Desactivarlo</h2>
-<p>Haz clic en <b>Turn Off...</b>. Todo lo que hay en la nube se descifra. Tus otros dispositivos se detienen y preguntan antes de sincronizar sin cifrado. Si no lo has desactivado tú, no aceptes: puede que alguien haya eliminado la clave para que tus archivos sean legibles.</p>
+<p>Haz clic en <b>Desactivar...</b>. Todo lo que hay en la nube se descifra. Tus otros dispositivos se detienen y preguntan antes de sincronizar sin cifrado. Si no lo has desactivado tú, no aceptes: puede que alguien haya eliminado la clave para que tus archivos sean legibles.</p>

@@ -148,7 +148,7 @@ pub fn menu(app: &App, ui: &mut egui::Ui, clicked: &mut Option<i32>) {
             }
         }
         ui.separator();
-        ui.weak(format!("Now {}%", app.interface_zoom));
+        ui.weak(crate::said!("Now {}%", app.interface_zoom));
         let system = (text_scale(app) * 100.0).round();
         if system != 100.0 {
             ui.weak(format!("The system's text size: {system}%"));

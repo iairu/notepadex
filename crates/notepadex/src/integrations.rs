@@ -322,7 +322,7 @@ pub fn page_events(app: &mut App, ctx: &egui::Context, events: &DialogEvents) {
             ctx.copy_text(text);
             let name = CLIENTS.get(i).copied().unwrap_or_default();
             let note = if mcp.enabled {
-                format!("{name} setup copied")
+                crate::said!("{name} setup copied")
             } else {
                 format!("{name} setup copied. Turn on the MCP server (Preferences > MCP Server) before connecting.")
             };
@@ -636,7 +636,7 @@ pub(crate) fn send_webhook(app: &mut App, ctx: &egui::Context, name: String, tex
         return say(app, ctx, "Nothing to send: the document is empty.");
     }
     let service_name = HOOK_SERVICES.get(service).copied().unwrap_or_default();
-    say(app, ctx, &format!("Sending to {service_name}…"));
+    say(app, ctx, &crate::said!("Sending to {service_name}…"));
     let body = webhook_body(service, &name, &text);
     let service_name = service_name.to_string();
     spawn(app, ctx, move || {
@@ -741,8 +741,8 @@ fn post_webhook(url: &str, body: &serde_json::Value, service: &str) -> Outcome {
         .set("Content-Type", "application/json")
         .send_string(&body.to_string())
     {
-        Ok(_) => format!("Sent to {service}."),
-        Err(e) => format!("Not sent to {service}: {}", failure(e)),
+        Ok(_) => crate::said!("Sent to {service}."),
+        Err(e) => crate::said!("Not sent to {service}: {}", failure(e)),
     };
     Outcome {
         message,

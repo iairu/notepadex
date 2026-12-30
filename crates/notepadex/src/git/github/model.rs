@@ -732,8 +732,8 @@ pub fn commit_status(v: &Value) -> Check {
 pub fn duration(secs: i64) -> String {
     match secs {
         s if s < 60 => format!("{s}s"),
-        s if s < 3_600 => format!("{}m {}s", s / 60, s % 60),
-        s => format!("{}h {}m", s / 3_600, s % 3_600 / 60),
+        s if s < 3_600 => crate::said!("{}m {}s", s / 60, s % 60),
+        s => crate::said!("{}h {}m", s / 3_600, s % 3_600 / 60),
     }
 }
 

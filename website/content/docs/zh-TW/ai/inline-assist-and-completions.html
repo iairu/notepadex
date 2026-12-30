@@ -8,18 +8,18 @@ description: 只要描述想要的修改，Inline Assist 就會改寫選取的�
 <figure><img src="/docs-img/inline-assist.webp" alt="編輯器中的一個函式，將移除的行以紅色標示、新增的行以綠色標示在下方，再下方是 Inline Assist 輸入框：指示、模型，以及 Accept、Reject 和 Regenerate 按鈕"><figcaption>Inline Assist 會先在文件中顯示變更，再由你決定是否接受。</figcaption></figure>
 <ol class="steps">
 <li>選取文字，或把游標移到要插入新文字的位置。</li>
-<li>按 <kbd>Ctrl+Shift+I</kbd>，或選擇 <b>編輯 &gt; Inline Assist...</b>。</li>
+<li>按 <kbd>Ctrl+Shift+I</kbd>，或選擇 <b>編輯 &gt; 內嵌輔助...</b>。</li>
 <li>輸入你的需求並按 <kbd>Enter</kbd>。變更會直接顯示在文件中：要移除的行以紅色標示，新行以綠色標示。</li>
-<li><b>Accept</b>（<kbd>Ctrl+Enter</kbd>）將變更套用為一個還原步驟，<b>Reject</b>（<kbd>Esc</kbd>）保持文字不變，<b>Regenerate</b> 重新產生。</li>
+<li><b>接受</b>（<kbd>Ctrl+Enter</kbd>）將變更套用為一個還原步驟，<b>拒絕</b>（<kbd>Esc</kbd>）保持文字不變，<b>重新產生</b> 重新產生。</li>
 </ol>
 <p>在你接受之前，文件不會變更。當變更超出視窗長度時，輸入框仍會保持可見，<b>&#9650;</b> 和 <b>&#9660;</b> 可跳到上一個和下一個變更處。</p>
 <h3 id="inline-agents">選擇模型或代理</h3>
-<p>指示旁的清單包含代理面板中的所有模型，桌面版還包含 <b>External Agents</b>，例如 Claude Code、Gemini CLI 和 Codex。選擇代理時，第二個清單會列出該代理提供的模型。你在這裡的選擇也會套用到代理面板。</p>
+<p>指示旁的清單包含代理面板中的所有模型，桌面版還包含 <b>外部代理程式</b>，例如 Claude Code、Gemini CLI 和 Codex。選擇代理時，第二個清單會列出該代理提供的模型。你在這裡的選擇也會套用到代理面板。</p>
 <p>代理和模型一樣以差異比較回覆。它可能會讀取專案中的其他檔案。凡是它要求許可的操作（例如變更檔案），NotepadEX 一律拒絕，因此這類工作請交給代理面板。</p>
-<p>代理程式會在背景持續執行，這樣下一次 Inline Assist 就不必等它啟動。閒置 30 分鐘後它會結束，每次 Inline Assist 都會重新計時。<b>偏好設定 &gt; AI Agent &gt; Keep running for</b> 可設定其他時間；0 表示立即結束。</p>
+<p>代理程式會在背景持續執行，這樣下一次 Inline Assist 就不必等它啟動。閒置 30 分鐘後它會結束，每次 Inline Assist 都會重新計時。<b>偏好設定 &gt; AI 代理程式 &gt; 繼續執行</b> 可設定其他時間；0 表示立即結束。</p>
 
 <h2>輸入時自動完成</h2>
-<p><b>編輯 &gt; AI Completion &gt; Completions as You Type</b> 會在你停止輸入片刻後，於游標處以灰色顯示模型推測的後續內容。</p>
+<p><b>編輯 &gt; AI 自動完成 &gt; 輸入時自動完成</b> 會在你停止輸入片刻後，於游標處以灰色顯示模型推測的後續內容。</p>
 <figure><img src="/docs-img/ai-completion-settings.webp" alt="AI 自動完成設定：邊輸入邊顯示自動完成的核取方塊、Ollama 伺服器、模型、詢問前的停頓時間和最多行數"><figcaption>AI 自動完成的設定。</figcaption></figure>
 <table>
 <thead><tr><th>按鍵</th><th>作用</th></tr></thead>
@@ -30,30 +30,30 @@ description: 只要描述想要的修改，Inline Assist 就會改寫選取的�
 <tr><td><kbd>Alt+\</kbd></td><td>立即要求一則，即使該設定已關閉</td></tr>
 </tbody>
 </table>
-<p><b>AI Completion Settings...</b> 可選擇伺服器、模型、停頓時間和自動完成的最多行數。專為填補程式碼而設計的小型模型回應最快，例如：</p>
+<p><b>AI 自動完成設定...</b> 可選擇伺服器、模型、停頓時間和自動完成的最多行數。專為填補程式碼而設計的小型模型回應最快，例如：</p>
 <pre><code>ollama pull qwen2.5-coder:1.5b</code></pre>
 
 <h2 id="built-in">不用 Ollama 的自動完成</h2>
 <p>桌面版的 NotepadEX 可以自行執行小型模型。在你要求之前不會下載任何東西，其他功能不需要它也能運作。</p>
 <ol class="steps">
-<li>選擇 <b>編輯 &gt; AI Completion &gt; AI Completion Settings...</b>，然後選取 <b>Built in, offline</b>。</li>
-<li>按模型旁的 <b>Download</b>。<b>Qwen2.5-Coder 0.5B</b>（874 MB）速度快，適合補完一行。<b>Qwen2.5-Coder 1.5B</b>（1.9 GB）寫出的程式碼較好，但慢兩到三倍。</li>
-<li>開啟 <b>Show completions as you type</b>。</li>
+<li>選擇 <b>編輯 &gt; AI 自動完成 &gt; AI 自動完成設定...</b>，然後選取 <b>內建，離線</b>。</li>
+<li>按模型旁的 <b>下載</b>。<b>Qwen2.5-Coder 0.5B</b>（874 MB）速度快，適合補完一行。<b>Qwen2.5-Coder 1.5B</b>（1.9 GB）寫出的程式碼較好，但慢兩到三倍。</li>
+<li>開啟 <b>輸入時顯示自動完成建議</b>。</li>
 </ol>
 <p>此後它不需網路即可運作，你的文字也留在你的電腦上。模型使用期間需要 1 到 2.2 GB 的記憶體。它不會預測你的下一個編輯。<b>刪除</b> 可再次移除它。</p>
 
 <h2 id="next-edit">你的下一個編輯</h2>
-<p>一次編輯常常會讓其他地方也需要修改：改名後的變數仍在某處以舊名使用、新增的欄位或引數在需要處遺漏。<b>編輯 &gt; AI Completion &gt; Predict the Next Edit</b> 會在該處提出這項變更，舊文字以紅色標示，新行放在綠色框中。邊輸入邊完成開啟時，此功能也會開啟。</p>
+<p>一次編輯常常會讓其他地方也需要修改：改名後的變數仍在某處以舊名使用、新增的欄位或引數在需要處遺漏。<b>編輯 &gt; AI 自動完成 &gt; 預測下一個編輯</b> 會在該處提出這項變更，舊文字以紅色標示，新行放在綠色框中。邊輸入邊完成開啟時，此功能也會開啟。</p>
 <table>
 <thead><tr><th>按鍵</th><th>作用</th></tr></thead>
 <tbody>
 <tr><td><kbd>Tab</kbd></td><td>跳到該編輯處。當游標位於該行時，以一個還原步驟套用變更，並接著提出下一個</td></tr>
 <tr><td><kbd>Esc</kbd></td><td>捨棄建議。輸入或移動游標也有相同效果</td></tr>
-<tr><td><kbd>Alt+F9</kbd></td><td>立即要求一則，即使 <b>Predict the Next Edit</b> 已關閉。必須開啟邊輸入邊完成，因為是它保留最近的編輯紀錄</td></tr>
+<tr><td><kbd>Alt+F9</kbd></td><td>立即要求一則，即使 <b>預測下一個編輯</b> 已關閉。必須開啟邊輸入邊完成，因為是它保留最近的編輯紀錄</td></tr>
 </tbody>
 </table>
 <p>若編輯處不在畫面中，文字邊緣的標籤會指出所在行。一個檔案中的編輯也會牽動其他檔案：切換到使用你變更內容的檔案，變更就會在那裡提出。</p>
-<p>任何聊天或程式碼模型都可以使用；只做中間填補的模型則不行。約 30 億參數的模型能找出的明顯多於較小的模型，而設定視窗中的 <b>Model for edits</b> 可以與用於自動完成的模型不同：</p>
+<p>任何聊天或程式碼模型都可以使用；只做中間填補的模型則不行。約 30 億參數的模型能找出的明顯多於較小的模型，而設定視窗中的 <b>編輯用的模型：</b> 可以與用於自動完成的模型不同：</p>
 <pre><code>ollama pull qwen2.5-coder:3b</code></pre>
 
 <h3 id="other-files">會從其他檔案傳送什麼</h3>
@@ -62,24 +62,24 @@ description: 只要描述想要的修改，Inline Assist 就會改寫選取的�
 <h3 id="copilot">GitHub Copilot</h3>
 <p>在桌面版上，可以由 GitHub Copilot 代替模型提供自動完成。你需要具備 Copilot 方案的 GitHub 帳戶；有免費方案。</p>
 <ol class="steps">
-<li>選擇 <b>編輯 &gt; AI Completion &gt; AI Completion Settings...</b>，然後選取 <b>GitHub Copilot</b>。</li>
-<li>按 <b>Install and Sign In</b>。第一次會下載 GitHub 的 Copilot 語言伺服器，約 150 MB。</li>
-<li>按 <b>Copy Code and Open GitHub</b>，在開啟的頁面上貼上代碼並允許存取。</li>
-<li>開啟 <b>Show completions as you type</b>。</li>
+<li>選擇 <b>編輯 &gt; AI 自動完成 &gt; AI 自動完成設定...</b>，然後選取 <b>GitHub Copilot</b>。</li>
+<li>按 <b>安裝並登入</b>。第一次會下載 GitHub 的 Copilot 語言伺服器，約 150 MB。</li>
+<li>按 <b>複製代碼並開啟 GitHub</b>，在開啟的頁面上貼上代碼並允許存取。</li>
+<li>開啟 <b>輸入時顯示自動完成建議</b>。</li>
 </ol>
-<p>按鍵相同，<b>Predict the Next Edit</b> 也能使用。若要使用 GitHub Enterprise 伺服器上的 Copilot，請在 <b>GitHub address</b> 底下輸入其位址。</p>
-<p>你進行自動完成的文件會傳送到 GitHub，但依名稱判定含有機密的檔案、NotepadEX 在其中找到密碼或金鑰的文件，以及加密文件除外。只有在你勾選 <b>Let Copilot use other open files and the project's folders</b> 時，Copilot 才會得知你開啟中的其他檔案和專案資料夾。</p>
+<p>按鍵相同，<b>預測下一個編輯</b> 也能使用。若要使用 GitHub Enterprise 伺服器上的 Copilot，請在 <b>GitHub 位址：</b> 底下輸入其位址。</p>
+<p>你進行自動完成的文件會傳送到 GitHub，但依名稱判定含有機密的檔案、NotepadEX 在其中找到密碼或金鑰的文件，以及加密文件除外。只有在你勾選 <b>允許 Copilot 使用其他開啟的檔案與專案資料夾</b> 時，Copilot 才會得知你開啟中的其他檔案和專案資料夾。</p>
 
 <h3 id="zeta">Zed 的 Zeta</h3>
 <p>Zeta 2.1 是 Zed 編輯器的編輯預測模型。Zed 以 Apache 2.0 授權發布，NotepadEX 可在你自己的 Ollama 上使用。它提供自動完成和下一步編輯建議，行中間也可以。不會向 Zed 傳送任何資料，你也不需要 Zed 帳戶。NotepadEX 並未隨附此模型。</p>
 <ol class="steps">
 <li>安裝 <a href="https://ollama.com/download">Ollama</a> 並啟動。</li>
-<li>選擇 <b>編輯 &gt; AI Completion &gt; AI Completion Settings...</b>，然後選取 <b>Zed's Zeta</b>。</li>
-<li>按 <b>Download</b>。Ollama 會從 huggingface.co 下載模型一次，共 5.1 GB。<b>刪除</b> 可再次移除它。</li>
-<li>開啟 <b>Show completions as you type</b>。</li>
+<li>選擇 <b>編輯 &gt; AI 自動完成 &gt; AI 自動完成設定...</b>，然後選取 <b>Zed 的 Zeta</b>。</li>
+<li>按 <b>下載</b>。Ollama 會從 huggingface.co 下載模型一次，共 5.1 GB。<b>刪除</b> 可再次移除它。</li>
+<li>開啟 <b>輸入時顯示自動完成建議</b>。</li>
 </ol>
 <p>它需要約 6 GB 的記憶體，沒有顯示卡時速度很慢。下載的是<a href="https://huggingface.co/mradermacher/zeta-2.1-GGUF">為 Ollama 轉換的版本</a>，並非由 Zed 製作；NotepadEX 會用已知的總和檢查碼驗證，不符的檔案會刪除。</p>
-<p>若你的 Ollama 中已有 Zeta 2 或 2.1（其他大小也行），請選取 <b>An AI model</b> 並在其中選用。這在網頁版也可行。</p>
+<p>若你的 Ollama 中已有 Zeta 2 或 2.1（其他大小也行），請選取 <b>AI 模型</b> 並在其中選用。這在網頁版也可行。</p>
 
 <h3>在網頁版中</h3>
 <p>網頁是從你的瀏覽器連到 Ollama，因此 Ollama 必須允許該頁面。設定視窗會顯示確切的命令，如下所示：</p>

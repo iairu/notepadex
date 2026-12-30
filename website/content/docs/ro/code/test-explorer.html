@@ -3,7 +3,7 @@ title: Test Explorer
 seo: Rulează, depanează și măsoară teste
 description: Listează, rulează și depanează testele unui proiect în NotepadEX în Rust, Python, JavaScript, Go, Java, C#, C++, PHP sau Ruby, și la fiecare salvare.
 -->
-<p><b>Executare &gt; Tests &gt; Test Explorer</b> listează testele proiectului deschis și le rulează cu unealta proprie a proiectului. Nu trebuie configurat nimic.</p>
+<p><b>Executare &gt; Teste &gt; Explorator de teste</b> listează testele proiectului deschis și le rulează cu unealta proprie a proiectului. Nu trebuie configurat nimic.</p>
 <figure><img src="/docs-img/test-explorer.webp" alt="Test Explorer în stânga cu trei teste dintr-un proiect Rust, toate trecute, și bife verzi lângă testele din cod"><figcaption>Test Explorer și rezultatele lângă cod.</figcaption></figure>
 <table>
 <thead><tr><th>Instrument</th><th>Găsite de</th><th>Acoperirea cere</th><th>Depanarea cere</th></tr></thead>
@@ -22,11 +22,11 @@ description: Listează, rulează și depanează testele unui proiect în Notepad
 </tbody>
 </table>
 <p>Când lipsește ceva, panoul spune asta și are un buton care rulează comanda în terminal. Pentru Python, se folosește <code>.venv</code> al proiectului când există.</p>
-<p>Java, C# și C++ sunt compilate mai întâi; fila <b>Log</b> arată ce spune compilatorul. Un proiect C++ este construit în folderul ultimului build sau în <code>build</code>, iar pentru acoperire în <code>notepadex-coverage</code> din el. Când acel build nu are informații de depanare, depanarea face unul în <code>notepadex-debug</code>. Testele cunoscute doar de CTest sunt listate sub CTest după prima rulare.</p>
+<p>Java, C# și C++ sunt compilate mai întâi; fila <b>Jurnal</b> arată ce spune compilatorul. Un proiect C++ este construit în folderul ultimului build sau în <code>build</code>, iar pentru acoperire în <code>notepadex-coverage</code> din el. Când acel build nu are informații de depanare, depanarea face unul în <code>notepadex-debug</code>. Testele cunoscute doar de CTest sunt listate sub CTest după prima rulare.</p>
 
 <h2>Rulează testele</h2>
 <ul>
-<li><b>Run All</b> rulează tot, <b>Failed</b> doar testele eșuate, iar ▶ un test, un grup sau un fișier.</li>
+<li><b>Execută tot</b> rulează tot, <b>Eșuat</b> doar testele eșuate, iar ▶ un test, un grup sau un fișier.</li>
 <li>▶ de lângă un test din editor face la fel și devine rezultatul lui: ✓, ✖ sau – pentru omis.</li>
 <li>Selectează un test pentru mesajul lui, rezultat și un link către linia care a eșuat. Acea linie arată mesajul și în editor.</li>
 <li>Testele create în timpul rulării, precum seturile de parametri, <code>test.each</code>, seturile de date și subtestele Go, apar sub testul lor după prima rulare.</li>
@@ -34,17 +34,17 @@ description: Listează, rulează și depanează testele unui proiect în Notepad
 <p>Într-un folder în care nu ai încredere, testele rulează în <a href="/docs/files/workspace-and-projects/#restricted-mode">Modul restricționat</a>. Un test care are nevoie de un fișier din altă parte sau de un site eșuează acolo până permiți.</p>
 
 <h2 id="on-save">Teste la fiecare salvare</h2>
-<p>Activează <b>Executare &gt; Tests &gt; Run Affected Tests on Save</b> sau butonul <b>On Save</b> din Test Explorer. La fiecare salvare a unui fișier rulează testele din el, precum și testele din fișierele care îl folosesc, direct sau prin alte fișiere. Rezultatele apar în margine și în panou. Un mesaj apare doar când testele încep să eșueze sau trec din nou.</p>
-<p>Ce folosește un fișier se citește din cod: importurile în Rust, Python, Go, JavaScript și TypeScript, <code>#include</code> în C++ și numele claselor în Java, C#, PHP și Ruby. Un test care ajunge la un fișier altfel, de exemplu citindu-l sau prin numele lui într-un șir, nu e găsit: pentru acelea folosește <b>Run All</b>. Salvarea din nou în timp ce testele rulează le repornește cu codul nou. Testele pornite de tine sunt terminate mai întâi.</p>
+<p>Activează <b>Executare &gt; Teste &gt; Execută testele afectate la salvare</b> sau butonul <b>La salvare</b> din Test Explorer. La fiecare salvare a unui fișier rulează testele din el, precum și testele din fișierele care îl folosesc, direct sau prin alte fișiere. Rezultatele apar în margine și în panou. Un mesaj apare doar când testele încep să eșueze sau trec din nou.</p>
+<p>Ce folosește un fișier se citește din cod: importurile în Rust, Python, Go, JavaScript și TypeScript, <code>#include</code> în C++ și numele claselor în Java, C#, PHP și Ruby. Un test care ajunge la un fișier altfel, de exemplu citindu-l sau prin numele lui într-un șir, nu e găsit: pentru acelea folosește <b>Execută tot</b>. Salvarea din nou în timp ce testele rulează le repornește cu codul nou. Testele pornite de tine sunt terminate mai întâi.</p>
 
 <h2>Depanează un test</h2>
-<p>Butonul cu gândac sau <b>Debug Test</b> din meniul contextual pornește testul în <a href="/docs/code/debugger/">depanator</a> cu punctele tale de întrerupere. Java nu are încă depanator în NotepadEX. CodeLLDB se blochează la unele clase din GoogleTest; când <code>lldb-dap</code> din LLVM este în <code>PATH</code>, se folosește acela.</p>
+<p>Butonul cu gândac sau <b>Depanează testul</b> din meniul contextual pornește testul în <a href="/docs/code/debugger/">depanator</a> cu punctele tale de întrerupere. Java nu are încă depanator în NotepadEX. CodeLLDB se blochează la unele clase din GoogleTest; când <code>lldb-dap</code> din LLVM este în <code>PATH</code>, se folosește acela.</p>
 
 <h2>Acoperire</h2>
-<p>Butonul <b>Coverage</b> rulează testele și desenează o bandă în marginea editorului: liniile verzi au rulat, cele roșii nu, iar cele galbene au omis o ramură. Fila <b>Coverage</b> listează fișierele. <b>Executare &gt; Tests &gt; Show Coverage in Margin</b> ascunde banda.</p>
+<p>Butonul <b>Acoperire</b> rulează testele și desenează o bandă în marginea editorului: liniile verzi au rulat, cele roșii nu, iar cele galbene au omis o ramură. Fila <b>Acoperire</b> listează fișierele. <b>Executare &gt; Teste &gt; Afișează acoperirea în margine</b> ascunde banda.</p>
 
 <h2 id="profile">Află de ce un test e lent</h2>
-<p><b>Profile Test</b> din meniul contextual sau <b>Executare &gt; Tests &gt; Profile Test at Caret</b> înregistrează unde își petrece timpul testul și arată liniile lente în editor. Vezi <a href="/docs/code/profiler/">Profiler</a>.</p>
+<p><b>Profile Test</b> din meniul contextual sau <b>Executare &gt; Teste &gt; Profilează testul de la cursor</b> înregistrează unde își petrece timpul testul și arată liniile lente în editor. Vezi <a href="/docs/code/profiler/">Profiler</a>.</p>
 
 <h2>Foldere la distanță, containere și WSL</h2>
 <p>Într-un folder deschis prin SSH, într-un <a href="/docs/code/dev-containers/">container de dezvoltare</a> și într-un folder din <a href="/docs/code/wsl/">WSL</a>, testele rulează acolo, cu uneltele instalate acolo, și pot fi <a href="/docs/code/debugger/#elsewhere">depanate acolo</a>. CodeLLDB, js-debug, netcoredbg și adaptorul pentru PHP sunt copiate pe server la prima folosire; debugpy, Delve, Xdebug și gema debug a Ruby trebuie instalate pe el.</p>

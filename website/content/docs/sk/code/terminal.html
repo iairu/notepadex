@@ -3,7 +3,7 @@ title: Terminál
 seo: Vstavaný terminál v NotepadEX
 description: Skutočný terminál pod editorom v NotepadEX: PowerShell, bash, zsh či WSL, s rozdelením panelov, hľadaním, cestami na klik a značkou výsledku príkazu.
 -->
-<p><b>Zobraziť &gt; Terminal &gt; Show Terminal</b> otvorí váš shell v paneli pod editorom, ako v Zede a VS Code. Je to skutočný terminál (ConPTY na Windowse, pseudoterminál na macOS a Linuxe), takže farby, výzvy, <code>vim</code>, <code>htop</code> a ďalšie programy na celú obrazovku fungujú, aj s históriou posúvania.</p>
+<p><b>Zobraziť &gt; Terminál &gt; Zobraziť terminál</b> otvorí váš shell v paneli pod editorom, ako v Zede a VS Code. Je to skutočný terminál (ConPTY na Windowse, pseudoterminál na macOS a Linuxe), takže farby, výzvy, <code>vim</code>, <code>htop</code> a ďalšie programy na celú obrazovku fungujú, aj s históriou posúvania.</p>
 <figure><img src="/docs-img/terminal.webp" alt="Panel terminálu pod editorom so spusteným ls a farebným výstupom v priečinku projektu, s panelom Git a náhľadom Markdownu vedľa editora"><figcaption>Panel terminálu ukotvený dole.</figcaption></figure>
 
 <h2>Otvorenie terminálu</h2>
@@ -40,20 +40,20 @@ description: Skutočný terminál pod editorom v NotepadEX: PowerShell, bash, zs
 </div><!-- /os -->
 
 <h2>Váš predvolený shell</h2>
-<p>Keď otvoríte prvý terminál a shellov je viac, NotepadEX sa opýta, ktorý majú nové terminály spúšťať. Jeden vyberte alebo zvoľte <b>Always ask me</b>, aby ste vyberali zakaždým.</p>
-<p>Neskôr ho zmeníte cez <b>Zobraziť &gt; Terminal &gt; Choose Default Shell...</b> alebo <b>Nastavenia &gt; Predvoľby &gt; Rôzne &gt; Terminal</b>. Pre jeden terminál s iným shellom kliknite na ▾ vedľa <b>Nový</b>. Priečinky vo WSL a na serveroch otvárajú shell daného miesta.</p>
+<p>Keď otvoríte prvý terminál a shellov je viac, NotepadEX sa opýta, ktorý majú nové terminály spúšťať. Jeden vyberte alebo zvoľte <b>Vždy sa pýtať</b>, aby ste vyberali zakaždým.</p>
+<p>Neskôr ho zmeníte cez <b>Zobraziť &gt; Terminál &gt; Vybrať predvolený shell...</b> alebo <b>Nastavenia &gt; Predvoľby &gt; Rôzne &gt; Terminál</b>. Pre jeden terminál s iným shellom kliknite na ▾ vedľa <b>Nový</b>. Priečinky vo WSL a na serveroch otvárajú shell daného miesta.</p>
 
 <h2>Keď shell skončí</h2>
 <p>Napíšte <code>exit</code> a terminál sa zatvorí so svojím shellom. Panel sa zatvorí s posledným terminálom. Shell, ktorý sa nepodarilo spustiť, ostane otvorený, aby ste si prečítali prečo, rovnako ako dokončená <a href="/docs/code/tasks/">úloha</a>.</p>
 
 <h2>Používanie</h2>
 <ul>
-<li>Hlavička panela má <b>Nový</b>, <b>Split</b>, <b>Hľadať</b> a <b>Kopírovať</b> a pri viacerých kartách tlačidlo pre každú. Ostatné nájdete pravým kliknutím na terminál.</li>
+<li>Hlavička panela má <b>Nový</b>, <b>Rozdeliť</b>, <b>Hľadať</b> a <b>Kopírovať</b> a pri viacerých kartách tlačidlo pre každú. Ostatné nájdete pravým kliknutím na terminál.</li>
 <li>Text vyberte myšou (dvojitým kliknutím slovo alebo cestu, trojitým riadok) a skopírujte ho cez <kbd>Ctrl+C</kbd> alebo <kbd>Ctrl+Shift+C</kbd>.</li>
 <li>Kým má terminál fokus, klávesy idú do shellu, takže <kbd data-fixed="">Ctrl+C</kbd> tam zastaví program, keď nie je vybraný text (na Macu bez ohľadu na výber: <kbd>Cmd+C</kbd> kopíruje). Kliknutím do editora budete opäť písať do dokumentu.</li>
 <li>Panel môžete ukotviť na ktorúkoľvek stranu alebo nechať plávať, ako ostatné panely: potiahnite jeho titulok alebo použite jeho ponuku ▾.</li>
 <li><a href="/docs/code/tasks/">Úlohy</a> bežia vo vlastných termináloch vedľa vašich shellov.</li>
-<li><b>Restricted</b> nad terminálom znamená, že beží v <a href="/docs/files/workspace-and-projects/#restricted-mode">obmedzenom režime</a>, pretože ste priečinku nedôverovali alebo ste tento režim zapli. Otvorí projekt, nie vaše ostatné súbory, a k stránkam sa nepripája, kým to nepovolíte. Kliknutím to zmeníte.</li>
+<li><b>Obmedzené</b> nad terminálom znamená, že beží v <a href="/docs/files/workspace-and-projects/#restricted-mode">obmedzenom režime</a>, pretože ste priečinku nedôverovali alebo ste tento režim zapli. Otvorí projekt, nie vaše ostatné súbory, a k stránkam sa nepripája, kým to nepovolíte. Kliknutím to zmeníte.</li>
 </ul>
 
 <h2>Klávesy v termináli</h2>
@@ -73,7 +73,7 @@ description: Skutočný terminál pod editorom v NotepadEX: PowerShell, bash, zs
 <h2 id="paste">Bezpečné vkladanie</h2>
 <p>NotepadEX zobrazí text a opýta sa pred vložením v dvoch prípadoch:</p>
 <ul>
-<li><b>Príkazy by sa spustili hneď.</b> Niektoré programy, napríklad PowerShell a Príkazový riadok, nerozlišujú vložený text od napísaného, takže každé zalomenie riadka funguje ako <kbd>Enter</kbd>. Ak je zalomenie len na konci, <b>Paste Without Running</b> nechá príkaz pri výzve, aby ste ho skontrolovali.</li>
+<li><b>Príkazy by sa spustili hneď.</b> Niektoré programy, napríklad PowerShell a Príkazový riadok, nerozlišujú vložený text od napísaného, takže každé zalomenie riadka funguje ako <kbd>Enter</kbd>. Ak je zalomenie len na konci, <b>Prilepiť bez spustenia</b> nechá príkaz pri výzve, aby ste ho skontrolovali.</li>
 <li><b>Text obsahuje skryté znaky</b>, ktorými môžu webové stránky zamaskovať príkaz. V texte sú označené a pri vložení sa vynechajú.</li>
 </ul>
 <p>bash, zsh a fish po vložení zvyčajne čakajú na <kbd>Enter</kbd>, takže tam sa viac riadkov vloží bez otázky. Ak sa nikdy nechcete nechať pýtať, nastavte <code>"terminal": { "warn_before_paste": false }</code> v <code>settings.json</code>.</p>

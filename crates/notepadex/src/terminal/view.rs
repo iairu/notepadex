@@ -266,9 +266,9 @@ fn took(d: std::time::Duration) -> String {
     } else if s < 60.0 {
         format!("{s:.1} s")
     } else if s < 3600.0 {
-        format!("{} min {} s", s as u64 / 60, s as u64 % 60)
+        crate::said!("{} min {} s", s as u64 / 60, s as u64 % 60)
     } else {
-        format!("{} h {} min", s as u64 / 3600, s as u64 / 60 % 60)
+        crate::said!("{} h {} min", s as u64 / 3600, s as u64 / 60 % 60)
     }
 }
 
@@ -483,9 +483,9 @@ impl Pane {
         let count = if self.find.query.is_empty() {
             String::new()
         } else if self.find.error {
-            "Invalid".into()
+            crate::native_lang::ui("Invalid").into_owned()
         } else if self.find.hits.is_empty() {
-            "No results".into()
+            crate::native_lang::ui("No results").into_owned()
         } else {
             format!("{} of {}", self.find.at + 1, self.find.hits.len())
         };
@@ -1322,7 +1322,7 @@ impl Pane {
         let painter = ui.painter();
         let result = if m.end.is_none() {
             painter.circle_stroke(c, 3.0, Stroke::new(1.0, t.dim_text));
-            "Running".to_string()
+            crate::native_lang::ui("Running").into_owned()
         } else if m.failed() {
             let s = Stroke::new(1.5, ansi(9, dark));
             painter.line_segment([c - vec2(3.0, 3.0), c + vec2(3.0, 3.0)], s);
@@ -1330,11 +1330,11 @@ impl Pane {
             format!("Failed with exit code {}", m.exit.unwrap_or_default())
         } else if m.exit.is_some() {
             painter.circle_filled(c, 3.0, ansi(2, dark));
-            "Succeeded".to_string()
+            crate::native_lang::ui("Succeeded").into_owned()
         } else {
             // the Command Prompt does not say how it went
             painter.circle_filled(c, 3.0, t.dim_text);
-            "Ended".to_string()
+            crate::native_lang::ui("Ended").into_owned()
         };
         if resp.hovered() {
             painter.rect_stroke(

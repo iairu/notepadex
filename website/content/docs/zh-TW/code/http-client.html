@@ -17,7 +17,7 @@ Content-Type: application/json
 ### The items, with the token of the response above
 GET {{host}}/items?page={{page}}
 Authorization: Bearer {{login.response.body.$.token}}</code></pre>
-<p>按邊界中的 ▶，或在游標位於要求中時按 <kbd>Ctrl+Shift+Enter</kbd>。其餘功能在 <b>執行 &gt; HTTP Client</b> 中。<b>New HTTP Request</b> 開啟一個可作起點的範例。</p>
+<p>按邊界中的 ▶，或在游標位於要求中時按 <kbd>Ctrl+Shift+Enter</kbd>。其餘功能在 <b>執行 &gt; HTTP 用戶端</b> 中。<b>新增 HTTP 要求</b> 開啟一個可作起點的範例。</p>
 
 <h2>要求</h2>
 <ul>
@@ -51,7 +51,7 @@ WEBSOCKET ws://localhost:3000/chat
 {"join": "room"}
 === wait-for-server
 {"say": "Hello"}</code></pre>
-<p>單獨一行 <code>===</code> 用於分隔訊息，<code>=== wait-for-server</code> 會在下一則訊息前等待回覆。面板在訊息到達時顯示雙方的訊息。連線保持開啟：在下方方塊輸入更多訊息，按 <kbd>Ctrl+Enter</kbd> 傳送，完成後按 <b>Disconnect</b>。<b>Send All Requests in File</b> 會在最後一則訊息後關閉連線。</p>
+<p>單獨一行 <code>===</code> 用於分隔訊息，<code>=== wait-for-server</code> 會在下一則訊息前等待回覆。面板在訊息到達時顯示雙方的訊息。連線保持開啟：在下方方塊輸入更多訊息，按 <kbd>Ctrl+Enter</kbd> 傳送，完成後按 <b>中斷連線</b>。<b>傳送檔案中的所有要求</b> 會在最後一則訊息後關閉連線。</p>
 
 <h2 id="grpc">gRPC</h2>
 <pre><code>### One item
@@ -74,13 +74,13 @@ Content-Type: application/json
   });
   client.global.set("token", response.body.token);
 %}</code></pre>
-<p>面板的 <b>Tests</b> 頁面顯示哪些測試通過、指令碼記錄了什麼，以及它們設定的變數。通過數量也會顯示在要求那一行的後面。</p>
+<p>面板的 <b>測試</b> 頁面顯示哪些測試通過、指令碼記錄了什麼，以及它們設定的變數。通過數量也會顯示在要求那一行的後面。</p>
 <table>
 <thead><tr><th>在指令碼中</th><th>作用</th></tr></thead>
 <tbody>
 <tr><td><code>client.test(name, function)</code></td><td>一項測試，當函式擲出例外時失敗</td></tr>
 <tr><td><code>client.assert(condition, message)</code></td><td>條件為 false 時擲出例外</td></tr>
-<tr><td><code>client.log(...)</code></td><td>寫到 <b>Tests</b> 頁面</td></tr>
+<tr><td><code>client.log(...)</code></td><td>寫到 <b>測試</b> 頁面</td></tr>
 <tr><td><code>client.global.set(name, value)</code></td><td>為之後所有要求設定變數，直到 NotepadEX 關閉</td></tr>
 <tr><td><code>request.variables.set(name, value)</code></td><td>只為此要求設定變數</td></tr>
 <tr><td><code>response.status</code>, <code>response.body</code></td><td>回應；主體為 JSON 時是物件</td></tr>
@@ -116,13 +116,13 @@ Content-Type: application/json
 <div class="callout"><p>機密放在格式相同的 <code>http-client.private.env.json</code> 中。它的值優先於其他值。請勿將該檔案納入 git。</p></div>
 
 <h2>回應</h2>
-<p>面板顯示狀態、時間和大小，以及帶色彩的主體或圖片。JSON 和 XML 會縮排；<b>Raw</b> 依原樣顯示。<b>Headers</b> 也包含重新導向，<b>Request</b> 顯示實際傳送的內容，<b>儲存…</b> 將主體寫入檔案。</p>
-<p><b>History</b> 保存最近 200 個要求。在各次執行之間只保留時間、位址、檔案和結果，絕不保留標頭、主體或機密。</p>
+<p>面板顯示狀態、時間和大小，以及帶色彩的主體或圖片。JSON 和 XML 會縮排；<b>原始</b> 依原樣顯示。<b>標頭</b> 也包含重新導向，<b>要求</b> 顯示實際傳送的內容，<b>儲存…</b> 將主體寫入檔案。</p>
+<p><b>記錄</b> 保存最近 200 個要求。在各次執行之間只保留時間、位址、檔案和結果，絕不保留標頭、主體或機密。</p>
 
 <h2>cURL</h2>
 <ul>
-<li><b>Copy Request as cURL</b> 將游標處的要求複製給殼層使用，含變數的值，包括機密。</li>
-<li><b>Paste cURL as HTTP Request</b> 將剪貼簿中的命令（例如瀏覽器的 <b>Copy as cURL</b> 所產生者）轉為要求。</li>
+<li><b>將要求複製為 cURL</b> 將游標處的要求複製給殼層使用，含變數的值，包括機密。</li>
+<li><b>將 cURL 貼上為 HTTP 要求</b> 將剪貼簿中的命令（例如瀏覽器的 <b>Copy as cURL</b> 所產生者）轉為要求。</li>
 </ul>
 
 <h2>限制</h2>

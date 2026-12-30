@@ -509,7 +509,7 @@ pub fn limits_typed(
 /// What the code of a project is called in the log of connections.
 fn name_of(folder: &Path) -> String {
     let name = folder.file_name().unwrap_or(folder.as_os_str());
-    format!("Code of {}", name.to_string_lossy())
+    crate::said!("Code of {}", name.to_string_lossy())
 }
 
 /// Has the code of project `id` ([`nex_fence::Sites::id`]) connect to
@@ -604,7 +604,7 @@ pub fn limits_shared(
     };
     let name = match folder.and_then(Path::file_name) {
         Some(n) => format!("Shared terminal of {}", n.to_string_lossy()),
-        None => "Shared terminal".into(),
+        None => crate::native_lang::ui("Shared terminal").into_owned(),
     };
     let mut limits = Limits {
         projects: folder.map(Path::to_path_buf).into_iter().collect(),
@@ -981,7 +981,7 @@ fn contents(
                     ui.horizontal(|ui| {
                         let name = f.path.display().to_string();
                         let button = ui.button("Remove");
-                        crate::a11y::rename(&button, &format!("Remove: {name}"));
+                        crate::a11y::rename(&button, &crate::said!("Remove: {name}"));
                         if button.clicked() {
                             remove = Some(i);
                         }
@@ -1006,7 +1006,7 @@ fn contents(
                     .hint_text("/srv/data")
                     .desired_width(crate::narrow::field(ui.ctx(), 260.0));
                 let edit = ui.add(edit);
-                crate::a11y::rename(&edit, &format!("Folder on {}", system.name));
+                crate::a11y::rename(&edit, &crate::said!("Folder on {}", system.name));
                 let typed = path.trim();
                 let enter = edit.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
                 let ok = typed.starts_with('/') || typed.starts_with("~/");
@@ -1074,13 +1074,13 @@ fn contents(
                     ui.horizontal(|ui| {
                         let name = f.display().to_string();
                         let button = ui.button("Forget").on_hover_text("As in other folders");
-                        crate::a11y::rename(&button, &format!("Forget: {name}"));
+                        crate::a11y::rename(&button, &crate::said!("Forget: {name}"));
                         if button.clicked() {
                             act = Some(Act::Folder(f.clone(), None));
                         }
                         let mut on = restricted;
                         let tick = ui.checkbox(&mut on, "Restricted");
-                        crate::a11y::rename(&tick, &format!("Restricted: {name}"));
+                        crate::a11y::rename(&tick, &crate::said!("Restricted: {name}"));
                         if tick.changed() {
                             act = Some(Act::Folder(f.clone(), Some(on)));
                         }

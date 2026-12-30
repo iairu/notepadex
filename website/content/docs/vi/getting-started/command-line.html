@@ -9,11 +9,11 @@ description: Khởi động NotepadEX từ terminal: mở tệp tại một dòn
 <h2>Lệnh notepadex</h2>
 <div class="os">
 <div data-os="windows">
-<p>Các lệnh <code>notepadex</code> và <code>nex</code> là tùy chọn: đánh dấu <b>Install the notepadex and nex commands</b> ở trang cuối của trình cài đặt, hoặc bật tắt sau trong Sở thích ở trang <b>KHÁC</b>. Việc này thêm <code>C:\Program Files\NotepadEX\bin</code> vào <code>PATH</code> của bạn, nên <code>notepadex</code>, và <code>nex</code> viết tắt, chạy được trong Command Prompt, PowerShell và Windows Terminal (mở terminal mới sau khi cài). Chúng cũng chạy trong shell WSL, nơi đường dẫn Linux được đổi sang Windows giúp bạn; xem <a href="/docs/code/wsl/">WSL</a>.</p>
+<p>Các lệnh <code>notepadex</code> và <code>nex</code> là tùy chọn: đánh dấu <b>Cài đặt các lệnh notepadex và nex</b> ở trang cuối của trình cài đặt, hoặc bật tắt sau trong Sở thích ở trang <b>KHÁC</b>. Việc này thêm <code>C:\Program Files\NotepadEX\bin</code> vào <code>PATH</code> của bạn, nên <code>notepadex</code>, và <code>nex</code> viết tắt, chạy được trong Command Prompt, PowerShell và Windows Terminal (mở terminal mới sau khi cài). Chúng cũng chạy trong shell WSL, nơi đường dẫn Linux được đổi sang Windows giúp bạn; xem <a href="/docs/code/wsl/">WSL</a>.</p>
 <p>Với bản .zip di động, bật các lệnh trong Sở thích ở trang <b>KHÁC</b>, hoặc chạy <code>notepadex.exe</code> bằng đường dẫn đầy đủ.</p>
 </div><!-- /panel -->
 <div data-os="mac">
-<p>Chuyển NotepadEX vào thư mục Applications, rồi bật <b>Install the notepadex and nex commands</b> trong Sở thích ở trang <b>KHÁC</b>. Việc này đặt <code>notepadex</code>, và <code>nex</code> viết tắt, vào <code>/usr/local/bin</code>, nơi Terminal tìm thấy; macOS có thể hỏi mật khẩu quản trị. Cùng thiết đặt đó gỡ chúng đi.</p>
+<p>Chuyển NotepadEX vào thư mục Applications, rồi bật <b>Cài đặt các lệnh notepadex và nex</b> trong Sở thích ở trang <b>KHÁC</b>. Việc này đặt <code>notepadex</code>, và <code>nex</code> viết tắt, vào <code>/usr/local/bin</code>, nơi Terminal tìm thấy; macOS có thể hỏi mật khẩu quản trị. Cùng thiết đặt đó gỡ chúng đi.</p>
 <p>Ở bản 0.6.14 trở về trước, thiết đặt này bị mờ trên Mac. Khi đó, hãy thêm tên ngắn vào hồ sơ shell:</p>
 <pre><code>alias notepadex='/Applications/NotepadEX.app/Contents/MacOS/notepadex'
 alias nex=notepadex</code></pre>
@@ -21,7 +21,7 @@ alias nex=notepadex</code></pre>
 </div><!-- /panel -->
 <div data-os="linux">
 <p>Gói .deb cài <code>/usr/bin/notepadex</code>, và <code>nex</code> viết tắt trừ khi chương trình khác (nvi có) đã dùng tên đó.</p>
-<p>Với AppImage hoặc .tar.gz, bật <b>Install the notepadex and nex commands</b> trong Sở thích ở trang <b>KHÁC</b>. Việc này đặt cả hai lệnh vào <code>~/.local/bin</code> nếu <code>PATH</code> của bạn có thư mục đó, nếu không thì vào <code>/usr/local/bin</code>, sẽ hỏi mật khẩu quản trị. Cùng thiết đặt đó gỡ chúng. Sau khi di chuyển hoặc đổi tên tệp, hãy bật lại thiết đặt.</p>
+<p>Với AppImage hoặc .tar.gz, bật <b>Cài đặt các lệnh notepadex và nex</b> trong Sở thích ở trang <b>KHÁC</b>. Việc này đặt cả hai lệnh vào <code>~/.local/bin</code> nếu <code>PATH</code> của bạn có thư mục đó, nếu không thì vào <code>/usr/local/bin</code>, sẽ hỏi mật khẩu quản trị. Cùng thiết đặt đó gỡ chúng. Sau khi di chuyển hoặc đổi tên tệp, hãy bật lại thiết đặt.</p>
 <p>Ở những bản mà thiết đặt bị mờ, hãy tạo liên kết tệp vào một thư mục trên <code>PATH</code>, ví dụ <code>ln -s "$PWD/notepadex" ~/.local/bin/notepadex</code>.</p>
 <p><kbd data-fixed="">Ctrl+C</kbd> trong terminal đóng NotepadEX được khởi chạy từ đó. Bạn dùng lại terminal ngay: NotepadEX cất phiên ở nền, và cửa sổ của nó hỏi về tài liệu chưa lưu nếu chúng không được giữ trong phiên. Nó cũng đóng như vậy khi bạn đóng terminal.</p>
 </div><!-- /panel -->

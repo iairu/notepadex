@@ -899,7 +899,7 @@ fn reload(app: &mut App, ctx: &egui::Context) {
 /// Makes `p` the profile of this window.
 fn apply(app: &mut App, ctx: &egui::Context, p: Profile) {
     // a change of the last moments still belongs to the old profile
-    Config::flush(app, ctx.input(|i| i.time));
+    Config::flush(app, ctx);
     set_active(p);
     reload(app, ctx);
 }
@@ -911,7 +911,7 @@ pub fn switch(app: &mut App, ctx: &egui::Context, id: &str) {
         app.profiles.refresh();
         return;
     };
-    let mut note = format!("Profile: {}", p.name);
+    let mut note = crate::said!("Profile: {}", p.name);
     let mut local = Local::load();
     let folder = app.panels.folders.first().cloned();
     let tied = folder
@@ -920,7 +920,7 @@ pub fn switch(app: &mut App, ctx: &egui::Context, id: &str) {
         .map(|(dir, _)| dir.to_path_buf());
     match tied {
         Some(dir) => {
-            note += &format!(", also for {}", dir.display());
+            note += &crate::said!(", also for {}", dir.display());
             local.folders.insert(dir, p.id.clone());
         }
         None => local.last = p.id.clone(),
@@ -966,8 +966,8 @@ fn follow_folder(app: &mut App, ctx: &egui::Context, before: Option<&Path>) {
     }
     let Some(p) = get(&wanted) else { return };
     let note = match now {
-        Some(f) => format!("Profile: {}, for {}", p.name, f.display()),
-        None => format!("Profile: {}", p.name),
+        Some(f) => crate::said!("Profile: {}, for {}", p.name, f.display()),
+        None => crate::said!("Profile: {}", p.name),
     };
     apply(app, ctx, p);
     app.notify(ctx, note);
@@ -981,7 +981,7 @@ pub fn change(app: &mut App, ctx: &egui::Context, new: Profile) -> std::io::Resu
     };
     let current = active().id == new.id;
     if current {
-        Config::flush(app, ctx.input(|i| i.time));
+        Config::flush(app, ctx);
     }
     for part in Part::ALL {
         if new.owns(part) && !old.owns(part) {
@@ -1016,7 +1016,7 @@ pub fn discard(app: &mut App, ctx: &egui::Context, id: &str) {
         reload(app, ctx);
     }
     app.profiles.refresh();
-    app.notify(ctx, format!("Profile {} deleted", p.name));
+    app.notify(ctx, crate::said!("Profile {} deleted", p.name));
 }
 
 /// Once a frame.
@@ -1107,7 +1107,7 @@ pub fn run(app: &mut App, ctx: &egui::Context, id: i32) {
                 app.notify(ctx, format!("{} is tied to no profile", dir.display()));
             } else {
                 tie_folder(app, ctx, &dir, Some(&p.id));
-                app.notify(ctx, format!("{} opens with {}", dir.display(), p.name));
+                app.notify(ctx, crate::said!("{} opens with {}", dir.display(), p.name));
             }
         }
         CMD_EXPORT => window::open_export(app, &active().id.clone()),
@@ -1253,7 +1253,7 @@ pub fn take_synced(
     }
     if active().id == id && file != META {
         // what was changed here a moment ago is over the shared file
-        Config::flush(app, ctx.input(|i| i.time));
+        Config::flush(app, ctx);
         app.profiles.stale = true;
     }
     write_raw(name, text)?;

@@ -8,11 +8,11 @@ description: Installera Zed-tillägg i NotepadEX med Zed Extensions Manager: tem
 
 <h2 id="install">Installera ett tillägg</h2>
 <ol class="steps" data-howto="Installera ett Zed-tillägg i NotepadEX">
-<li>Välj <b>Zed Extensions &gt; Zed Extensions Manager...</b>.</li>
-<li>Öppna fliken <b>Browse</b>, skriv ett namn i <b>Search Zed extensions</b> och tryck på <kbd>Enter</kbd>. Listrutan bredvid (<b>Everything</b>) begränsar listan till vad ett tillägg erbjuder, till exempel teman eller språkservrar.</li>
+<li>Välj <b>Zed-tillägg &gt; Hanteraren för Zed-tillägg...</b>.</li>
+<li>Öppna fliken <b>Bläddra</b>, skriv ett namn i <b>Sök Zed-tillägg</b> och tryck på <kbd>Enter</kbd>. Listrutan bredvid (<b>Allt</b>) begränsar listan till vad ett tillägg erbjuder, till exempel teman eller språkservrar.</li>
 <li>Klicka på <b>Install</b>. Statusraden visar när det är installerat.</li>
 </ol>
-<p>Fliken <b>Installed</b> listar dina tillägg, med vad vart och ett har. <b>Uppdatera</b> visas under Browse när en nyare version finns, och <b>Inaktivera</b>, <b>Aktivera</b> och <b>Uninstall</b> gör vad de säger. Plugins Admin i menyn Insticksprogram hanterar samma tillägg i Notepad++:s dialogruta, märkta <b>Zed Extension</b> i kolumnen <b>Typ</b>.</p>
+<p>Fliken <b>Installerade</b> listar dina tillägg, med vad vart och ett har. <b>Uppdatera</b> visas under Browse när en nyare version finns, och <b>Inaktivera</b>, <b>Aktivera</b> och <b>Avinstallera</b> gör vad de säger. Plugins Admin i menyn Insticksprogram hanterar samma tillägg i Notepad++:s dialogruta, märkta <b>Zed-tillägg</b> i kolumnen <b>Typ</b>.</p>
 
 <h2 id="updates">Granska en uppdatering och gå tillbaka</h2>
 <p><b>Uppdatera</b> laddar ner den nya versionen och visar först vad den ändrar. Ingenting ersätts förrän du klickar på <b>Uppdatera</b> igen i det fönstret. Det listar:</p>
@@ -21,8 +21,8 @@ description: Installera Zed-tillägg i NotepadEX med Zed Extensions Manager: tem
 <li>språkservrar, kommandon, språk och teman som tillkommer eller försvinner;</li>
 <li>alla filer som ändras. Klicka på en textfil för att se raderna.</li>
 </ul>
-<p>Versionen du hade sparas. <b>Go Back...</b> på fliken <b>Installed</b> går tillbaka till den, efter att ha visat vad det ändrar, och den nyare sparas då i dess ställe. En tidigare version sparas för varje tillägg, tills du avinstallerar det.</p>
-<p><b>Details</b> visar när och varifrån ett tillägg installerades, anger SHA-256-kontrollsumman för nedladdningen och kontrollerar om filerna fortfarande är de som installerades.</p>
+<p>Versionen du hade sparas. <b>Gå tillbaka...</b> på fliken <b>Installerade</b> går tillbaka till den, efter att ha visat vad det ändrar, och den nyare sparas då i dess ställe. En tidigare version sparas för varje tillägg, tills du avinstallerar det.</p>
+<p><b>Detaljer</b> visar när och varifrån ett tillägg installerades, anger SHA-256-kontrollsumman för nedladdningen och kontrollerar om filerna fortfarande är de som installerades.</p>
 <p>Zeds register publicerar inga kontrollsummor, så en version som är ny för din dator kan inte kontrolleras mot någon. NotepadEX kommer ihåg kontrollsumman för varje version det installerar. Skickar registret senare en annan fil under samma versionsnummer varnar det dig innan den installeras.</p>
 
 <h2 id="provides">Vad ett tillägg kan föra med sig</h2>
@@ -43,12 +43,12 @@ description: Installera Zed-tillägg i NotepadEX med Zed Extensions Manager: tem
 
 <h2 id="menu">Menyn Zed Extensions</h2>
 <ul>
-<li><b>Zed Extensions Manager...</b>: bläddra bland, installera och hantera tillägg.</li>
-<li><b>Install Dev Extension...</b>: installera ett tillägg från en mapp med en <code>extension.toml</code>, för att prova ett som du håller på att skriva.</li>
-<li><b>Open Extensions Folder</b> och <b>Reload Extensions</b>.</li>
-<li><b>Extension Settings</b>: öppnar <code>extension-settings.json</code>, där tilläggens språkservrar och kontextservrar får sina inställningar, i Zeds format.</li>
-<li><b>Extension Permissions...</b>: vad tillägg <a href="#permissions">får ladda ner, skicka och köra</a>.</li>
-<li><b>Slash Commands...</b>, <b>Context Servers...</b>, <b>Theme</b>, <b>Icon Theme</b> och undermenyn <b>Debug</b>.</li>
+<li><b>Hanteraren för Zed-tillägg...</b>: bläddra bland, installera och hantera tillägg.</li>
+<li><b>Installera utvecklingstillägg...</b>: installera ett tillägg från en mapp med en <code>extension.toml</code>, för att prova ett som du håller på att skriva.</li>
+<li><b>Öppna tilläggsmappen</b> och <b>Läs in tillägg igen</b>.</li>
+<li><b>Tilläggsinställningar</b>: öppnar <code>extension-settings.json</code>, där tilläggens språkservrar och kontextservrar får sina inställningar, i Zeds format.</li>
+<li><b>Tilläggsbehörigheter...</b>: vad tillägg <a href="#permissions">får ladda ner, skicka och köra</a>.</li>
+<li><b>Snedstreckskommandon...</b>, <b>Kontextservrar...</b>, <b>Tema</b>, <b>Ikontema</b> och undermenyn <b>Felsökning</b>.</li>
 </ul>
 <div class="os">
 <div data-os="windows" data-label="Windows"><p>Tilläggen installeras i <code>%APPDATA%\NotepadEX\extensions</code>.</p></div><!-- /panel -->
@@ -58,15 +58,15 @@ description: Installera Zed-tillägg i NotepadEX med Zed Extensions Manager: tem
 </div><!-- /os -->
 
 <h2 id="permissions">Vad ett tillägg får göra</h2>
-<p>NotepadEX, även webbappen, frågar <b>Allow this Zed extension?</b> i fönstrets hörn innan ett tillägg:</p>
+<p>NotepadEX, även webbappen, frågar <b>Tillåta det här Zed-tillägget?</b> i fönstrets hörn innan ett tillägg:</p>
 <ul>
 <li><b>laddar ner</b> något. Frågan anger webbplatsen, repot på GitHub, GitLab eller Codeberg, eller npm-paketet;</li>
 <li><b>skickar data</b> till en webbplats;</li>
 <li><b>kör ett program</b>, inklusive språkservrar, kontextservrar och felsökare. Frågan visar hela kommandoraden.</li>
 </ul>
-<p><b>Allow</b> och <b>Don't Allow</b> koms ihåg för det frågan anger: den webbplatsen, det paketet eller det programmet. För ett skal gäller svaret bara just det kommandot. <b>Allow Everything</b> gör slut på frågorna för det tillägget. Stänger du frågan är svaret nej tills NotepadEX startar igen.</p>
-<p><b>Zed Extensions &gt; Extension Permissions...</b> listar dina svar och ändrar dem. De stannar på den här datorn, i webbappen i den här webbläsaren, synkroniseras inte och försvinner när du avinstallerar tillägget.</p>
+<p><b>Tillåt</b> och <b>Tillåt inte</b> koms ihåg för det frågan anger: den webbplatsen, det paketet eller det programmet. För ett skal gäller svaret bara just det kommandot. <b>Tillåt allt</b> gör slut på frågorna för det tillägget. Stänger du frågan är svaret nej tills NotepadEX startar igen.</p>
+<p><b>Zed-tillägg &gt; Tilläggsbehörigheter...</b> listar dina svar och ändrar dem. De stannar på den här datorn, i webbappen i den här webbläsaren, synkroniseras inte och försvinner när du avinstallerar tillägget.</p>
 <p>NotepadEX slår upp utgåve- och versionsnummer på GitHub och npm åt ett tillägg utan att fråga. Kontextservrar som du själv lägger till i <code>extension-settings.json</code> startar utan fråga.</p>
-<p>Ett tillägg som räknar mer än 10 sekunder åt gången, eller behöver mer än 512 MB minne, stoppas. Efter tre gånger förblir det avstängt tills du väljer <b>Zed Extensions &gt; Reload Extensions</b>. Programmen det startar har inga sådana gränser. I webbappen stoppas ett tillägg som inte svarar på 30 sekunder, och startar igen när det behövs nästa gång.</p>
+<p>Ett tillägg som räknar mer än 10 sekunder åt gången, eller behöver mer än 512 MB minne, stoppas. Efter tre gånger förblir det avstängt tills du väljer <b>Zed-tillägg &gt; Läs in tillägg igen</b>. Programmen det startar har inga sådana gränser. I webbappen stoppas ett tillägg som inte svarar på 30 sekunder, och startar igen när det behövs nästa gång.</p>
 <div class="callout warn"><p>Ett tilläggs kod körs i en WebAssembly-sandlåda, men de språkservrar, kontextservrar och felsökare som det startar är vanliga program på din dator. Installera tillägg från upphovspersoner du litar på, precis som i Zed.</p></div>
 <p>I webbappen körs båda i en sandlåda i webbläsaren. De har ingen åtkomst till resten av appen, till det webbläsaren sparar eller till nätverket, annat än genom dessa frågor. De kan läsa textfilerna i mappen du har öppnat och kan inte ändra dem.</p>

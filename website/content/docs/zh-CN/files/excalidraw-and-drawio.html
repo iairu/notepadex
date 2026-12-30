@@ -4,7 +4,7 @@ seo: 在 NotepadEX 中编辑 Excalidraw 和 draw.io 文件
 description: 在 NotepadEX 标签页中新建、打开和编辑 .excalidraw 绘图和 .drawio 图表，支持图形库、连接线和多页，可导出为 SVG、PNG 或 PDF。无需浏览器和账户，离线可用。
 -->
 <p>NotepadEX 将 <a href="https://excalidraw.com">Excalidraw</a> 和 <a href="https://www.drawio.com">draw.io</a> 的文件作为绘图在标签页中打开，并以这些程序能再次打开的方式保存。编辑器是 NotepadEX 的一部分：无需浏览器和账户，可离线使用。</p>
-<p><b>文件</b> 菜单中的 <b>New Excalidraw Drawing</b> 和 <b>New draw.io Diagram</b> 新建一个。两种格式有各自的编辑器，工具和按键相同。</p>
+<p><b>文件</b> 菜单中的 <b>新建 Excalidraw 绘图</b> 和 <b>新建 draw.io 图表</b> 新建一个。两种格式有各自的编辑器，工具和按键相同。</p>
 <figure><img src="/docs-img/excalidraw-drawing.webp" alt="NotepadEX 的 Excalidraw 编辑器中的手绘图表，右侧是所选形状的属性" width="1400" height="860" loading="lazy"><figcaption>选中一个形状的 Excalidraw 绘图。</figcaption></figure>
 
 <h2>文件</h2>
@@ -15,7 +15,7 @@ description: 在 NotepadEX 标签页中新建、打开和编辑 .excalidraw 绘�
 <tr><td>draw.io</td><td><code>.drawio</code>、<code>.dio</code>、<code>.drawio.xml</code>，也支持压缩页面</td></tr>
 </tbody>
 </table>
-<p>一次修改只写入文件中相关的部分，因此 Git 中的图表差异很小。图表上方的 <b>Open as Text</b> 显示 JSON 或 XML，撤消和保存与其他文件一样。</p>
+<p>一次修改只写入文件中相关的部分，因此 Git 中的图表差异很小。图表上方的 <b>以文本方式打开</b> 显示 JSON 或 XML，撤消和保存与其他文件一样。</p>
 
 <h2>绘图</h2>
 <table>
@@ -47,26 +47,26 @@ description: 在 NotepadEX 标签页中新建、打开和编辑 .excalidraw 绘�
 <tr><td><kbd>Ctrl+F</kbd></td><td>在图表中查找文本</td></tr>
 </tbody>
 </table>
-<p>右侧面板包含所选内容的颜色、线条、填充、字体、大小和链接，以及排序和对齐按钮。右键菜单有更多功能，例如锁定。粘贴图片即可添加，或选择 <b>插入 &gt; Picture</b>。</p>
+<p>右侧面板包含所选内容的颜色、线条、填充、字体、大小和链接，以及排序和对齐按钮。右键菜单有更多功能，例如锁定。粘贴图片即可添加，或选择 <b>插入 &gt; 图片</b>。</p>
 
 <h2>图形库</h2>
 <p>左侧面板包含可点击或拖入图表的图形，并有搜索框。draw.io 提供通用、流程图、UML、BPMN、箭头图形和连接线。Excalidraw 在你打开图形库或保留自己的选中内容后才显示该面板。</p>
-<p><b>插入 &gt; Shape Library</b> 打开 <a href="https://libraries.excalidraw.com">Excalidraw 图形库</a>的 <code>.excalidrawlib</code> 文件和 draw.io 的库文件。它们保留在面板中；网页版保存在你的浏览器中。右键菜单中的 <b>Add to My Library</b> 将选中内容保留给同一格式的其他图表。</p>
+<p><b>插入 &gt; 形状库</b> 打开 <a href="https://libraries.excalidraw.com">Excalidraw 图形库</a>的 <code>.excalidrawlib</code> 文件和 draw.io 的库文件。它们保留在面板中；网页版保存在你的浏览器中。右键菜单中的 <b>添加到我的形状库</b> 将选中内容保留给同一格式的其他图表。</p>
 
 <h2>draw.io 文件的页面</h2>
 <p>draw.io 图表下方的标签页是它的页面。<b>+</b> 添加页面，右键点击它复制当前页面。右键点击页面可重命名、移动或删除。</p>
 <h2 id="layers">draw.io 文件的图层</h2>
-<p>右侧面板底部的 <b>Layers</b> 列出页面的图层，最上层在最前。新图形放在你点击的图层上。眼睛图标隐藏图层，挂锁图标锁定图层；<b>+</b> 添加图层，双击重命名。右键可上移或下移图层、将选中内容移到该层，或连同图形删除图层。图形右键菜单中的 <b>Move to Layer</b> 可从图表执行同样操作。</p>
+<p>右侧面板底部的 <b>图层</b> 列出页面的图层，最上层在最前。新图形放在你点击的图层上。眼睛图标隐藏图层，挂锁图标锁定图层；<b>+</b> 添加图层，双击重命名。右键可上移或下移图层、将选中内容移到该层，或连同图形删除图层。图形右键菜单中的 <b>移动到图层</b> 可从图表执行同样操作。</p>
 
 <h2 id="line-jumps">draw.io 文件中的跨线跳跃</h2>
-<p>draw.io 连接线可以跨越与它交叉的连接线。选中它，在右侧 <b>Line jumps</b> 下选择 <b>Arc</b>、<b>Gap</b>、<b>Sharp</b> 或 <b>行</b>；<b>Jump size</b> 设定跳跃宽度。两条交叉线中，位于上层的一条跳跃。</p>
+<p>draw.io 连接线可以跨越与它交叉的连接线。选中它，在右侧 <b>跨线</b> 下选择 <b>弧形</b>、<b>间隙</b>、<b>尖角</b> 或 <b>行</b>；<b>跨线大小</b> 设定跳跃宽度。两条交叉线中，位于上层的一条跳跃。</p>
 <figure><img src="/docs-img/drawio-diagram.webp" alt="NotepadEX 的 draw.io 编辑器中的流程图，左侧为图形，右侧为属性，下方为页面" width="1400" height="860" loading="lazy"><figcaption>深色主题下的 draw.io 图表。</figcaption></figure>
 
 <h2>导出和打印</h2>
 <p>图表上方的 <b>导出</b> 将其保存为 SVG、PNG 或 PDF，或复制为图片或 SVG。<b>文件 &gt; 打印</b> 打印它。</p>
 
 <h2 id="convert">转换为其他格式</h2>
-<p>图表上方的 <b>Convert</b> 将它转为 Excalidraw 绘图、draw.io 图表、<a href="/docs/files/umlet-diagrams/">UMLet 图</a>或<a href="/docs/notes/canvas/">画布</a>，四种格式之间可任意互转。结果在尚未保存的新标签页中打开，原文件保持不变。</p>
+<p>图表上方的 <b>转换</b> 将它转为 Excalidraw 绘图、draw.io 图表、<a href="/docs/files/umlet-diagrams/">UMLet 图</a>或<a href="/docs/notes/canvas/">画布</a>，四种格式之间可任意互转。结果在尚未保存的新标签页中打开，原文件保持不变。</p>
 <p>形状、文字、颜色、组合以及带标签的箭头都会保留，箭头保持连接。各格式容纳的内容不同，因此部分内容会改变：</p>
 <ul>
 <li>另一格式没有的形状会变成相近的形状，或看起来相似的线条。</li>
@@ -78,8 +78,8 @@ description: 在 NotepadEX 标签页中新建、打开和编辑 .excalidraw 绘�
 
 <h2>须知</h2>
 <ul>
-<li>图表以你主题的颜色、在与其他文件相同的背景上显示，并随主题改变。文件保留自己的颜色：在其他程序中、导出和打印时看起来与原来一样。图表上方的 <b>Original</b> 显示这些颜色。</li>
+<li>图表以你主题的颜色、在与其他文件相同的背景上显示，并随主题改变。文件保留自己的颜色：在其他程序中、导出和打印时看起来与原来一样。图表上方的 <b>原始</b> 显示这些颜色。</li>
 <li>draw.io 的图标库（例如云服务商和网络图标）不包含在内。其图标显示为带图标名称的方框，在文件中保持原样。</li>
 <li>draw.io 文件中链接的网络图片在显示图表时下载，并包含在导出内容中。文件保留链接。没有连接或网站不允许网页版读取其图片时显示占位图。</li>
 </ul>
-<p>NotepadEX 与 Excalidraw 和 draw.io 没有隶属关系。<b>? &gt; About Excalidraw and draw.io</b> 中列有致谢信息。</p>
+<p>NotepadEX 与 Excalidraw 和 draw.io 没有隶属关系。<b>? &gt; 关于 Excalidraw 和 draw.io</b> 中列有致谢信息。</p>

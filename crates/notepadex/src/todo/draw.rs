@@ -151,7 +151,7 @@ pub fn chips_job(
         );
     }
     if let Some(d) = meta.start.filter(|d| *d > today) {
-        put(format!("from {}", date::label(d, today)), t.dim_text);
+        put(crate::said!("from {}", date::label(d, today)), t.dim_text);
     }
     if let Some(r) = meta.repeat {
         put(format!("🔁 {r}"), t.dim_text);
@@ -160,7 +160,7 @@ pub fn chips_job(
         put(format!("☑ {done}/{all}"), t.dim_text);
     }
     if let Some(d) = meta.done {
-        put(format!("done {}", date::label(d, today)), t.dim_text);
+        put(crate::said!("done {}", date::label(d, today)), t.dim_text);
     }
     job
 }

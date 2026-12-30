@@ -3,47 +3,47 @@ title: Debugger
 seo: Ladenie programov cez ladiace adaptéry
 description: Laďte programy v NotepadEX pomocou ladiacich adaptérov z rozšírení pre Zed: nastavte body prerušenia, krokujte kód a prezerajte zásobník volaní a premenné.
 -->
-<p>NotepadEX hovorí protokolom Debug Adapter Protocol, tým istým, ktorý používajú VS Code a Zed, a spúšťa ladiace adaptéry, ktoré prinášajú rozšírenia pre Zed, napríklad pre Python (debugpy), Go (Delve), Rust a C (CodeLLDB) alebo JavaScript. Najprv nainštalujte rozšírenie pre svoj jazyk cez <b>Zed Extensions &gt; Zed Extensions Manager</b>.</p>
+<p>NotepadEX hovorí protokolom Debug Adapter Protocol, tým istým, ktorý používajú VS Code a Zed, a spúšťa ladiace adaptéry, ktoré prinášajú rozšírenia pre Zed, napríklad pre Python (debugpy), Go (Delve), Rust a C (CodeLLDB) alebo JavaScript. Najprv nainštalujte rozšírenie pre svoj jazyk cez <b>Rozšírenia Zed &gt; Správca rozšírení Zed</b>.</p>
 <figure><img src="/docs-img/debugger.webp" alt="Panel Debugger ukotvený dole s výberom ladiaceho adaptéra, tlačidlami Continue, Pause, Step Over, Step Into, Step Out a Stop, zásobníkom volaní, premennými, bodmi prerušenia a výstupom"><figcaption>Panel Debugger ukotvený pod editorom.</figcaption></figure>
 
 <h2>Ladenie programu</h2>
 <ol class="steps" data-howto="Odlaďte program v NotepadEX">
 <li>Uložte súbor: body prerušenia sa nastavujú v súboroch.</li>
-<li>Kliknite na okraj vľavo od čísla riadka alebo použite <b>Zed Extensions &gt; Debug &gt; Toggle Breakpoint</b> a nastavíte bod prerušenia (červenú bodku).</li>
-<li>Otvorte <b>Zed Extensions &gt; Debug &gt; Debugger</b>. Vyberte <b>Debug adapter</b>.</li>
-<li>Skontrolujte <b>launch configuration</b>, vlastné nastavenia adaptéra v JSON. <b>Configuration for Current File</b> vyplní takú, ktorá spustí aktuálny súbor.</li>
-<li>Kliknite na <b>Start</b> (neskôr <b>Continue</b>). Program sa zastaví na bode prerušenia a riadok sa zvýrazní.</li>
-<li>Krokujte cez <b>Step Over</b>, <b>Step Into</b> a <b>Step Out</b>; <b>Pause</b> a <b>Stop</b> ladenie ukončia, kde chcete.</li>
+<li>Kliknite na okraj vľavo od čísla riadka alebo použite <b>Rozšírenia Zed &gt; Ladenie &gt; Prepnúť bod prerušenia</b> a nastavíte bod prerušenia (červenú bodku).</li>
+<li>Otvorte <b>Rozšírenia Zed &gt; Ladenie &gt; Ladiaci nástroj</b>. Vyberte <b>Ladiaci adaptér</b>.</li>
+<li>Skontrolujte <b>launch configuration</b>, vlastné nastavenia adaptéra v JSON. <b>Konfigurácia pre aktuálny súbor</b> vyplní takú, ktorá spustí aktuálny súbor.</li>
+<li>Kliknite na <b>Začiatok</b> (neskôr <b>Pokračovať</b>). Program sa zastaví na bode prerušenia a riadok sa zvýrazní.</li>
+<li>Krokujte cez <b>Krok cez</b>, <b>Krok dnu</b> a <b>Krok von</b>; <b>Pozastaviť</b> a <b>Zastaviť</b> ladenie ukončia, kde chcete.</li>
 </ol>
 <figure><img src="/docs-img/debugger-extension.webp" alt="Súbor v Pythone pozastavený na bode prerušenia v plávajúcom okne Debugger, ktoré ukazuje zásobník volaní, lokálne premenné, zoznam bodov prerušenia a výstup programu"><figcaption>Program v Pythone pozastavený na bode prerušenia.</figcaption></figure>
 
 <h2>Čo panel zobrazuje</h2>
 <ul>
-<li><b>Threads</b>: každé vlákno programu a či je pozastavené. Kliknutím na vlákno zobrazíte jeho zásobník volaní a premenné; tlačidlá krokovania potom posúvajú toto vlákno.</li>
-<li><b>Call Stack</b>: funkcie, ktoré viedli k tomuto riadku; kliknutím na jednu na ňu prejdete.</li>
-<li><b>Variables</b>: lokálne premenné a ich hodnoty, ktoré sa rozbaľujú na polia a položky.</li>
-<li><b>Breakpoints</b>: všetky body prerušenia na prechod, vypnutie, úpravu alebo odstránenie.</li>
-<li><b>Stop on Exceptions</b>: druhy výnimiek, ktoré program pozastavia.</li>
-<li><b>Output</b>: čo vypisuje program a adaptér, s poľom na vyhodnotenie výrazu v pozastavenom programe.</li>
+<li><b>Vlákna</b>: každé vlákno programu a či je pozastavené. Kliknutím na vlákno zobrazíte jeho zásobník volaní a premenné; tlačidlá krokovania potom posúvajú toto vlákno.</li>
+<li><b>Zásobník volaní</b>: funkcie, ktoré viedli k tomuto riadku; kliknutím na jednu na ňu prejdete.</li>
+<li><b>Premenné</b>: lokálne premenné a ich hodnoty, ktoré sa rozbaľujú na polia a položky.</li>
+<li><b>Body prerušenia</b>: všetky body prerušenia na prechod, vypnutie, úpravu alebo odstránenie.</li>
+<li><b>Zastaviť pri výnimkách</b>: druhy výnimiek, ktoré program pozastavia.</li>
+<li><b>Výstup</b>: čo vypisuje program a adaptér, s poľom na vyhodnotenie výrazu v pozastavenom programe.</li>
 </ul>
 
 <h2>Zastavenie pri výnimkách</h2>
-<p>V časti <b>Stop on Exceptions</b> zaškrtnite druhy výnimiek, pri ktorých sa má program pozastaviť. Každý ladiaci adaptér má vlastné: debugpy ponúka vyvolané, nezachytené a používateľom nezachytené výnimky, gdb ponúka výnimky C++ pri vyvolaní, opätovnom vyvolaní alebo zachytení. Niektoré prijímajú podmienku. Zoznam sa objaví po prvom spustení adaptéra a vaša voľba sa uchová pre ďalšie relácie.</p>
+<p>V časti <b>Zastaviť pri výnimkách</b> zaškrtnite druhy výnimiek, pri ktorých sa má program pozastaviť. Každý ladiaci adaptér má vlastné: debugpy ponúka vyvolané, nezachytené a používateľom nezachytené výnimky, gdb ponúka výnimky C++ pri vyvolaní, opätovnom vyvolaní alebo zachytení. Niektoré prijímajú podmienku. Zoznam sa objaví po prvom spustení adaptéra a vaša voľba sa uchová pre ďalšie relácie.</p>
 <p>Keď sa program zastaví, panel nad vláknami zobrazí typ a správu výnimky, ak ich adaptér poskytne.</p>
 
 <h2>Zmena hodnoty</h2>
-<p>Kým je program pozastavený, dvakrát kliknite na hodnotu v <b>Variables</b> alebo v paneli <b>Watch</b>, alebo kliknite na jej ceruzku. Napíšte novú hodnotu tak, ako by ste ju napísali v jazyku programu, a stlačte <kbd>Enter</kbd>, alebo <kbd>Esc</kbd> na zrušenie. Program pokračuje s novou hodnotou. Ak ju adaptér odmietne, panel povie prečo.</p>
+<p>Kým je program pozastavený, dvakrát kliknite na hodnotu v <b>Premenné</b> alebo v paneli <b>Sledovať</b>, alebo kliknite na jej ceruzku. Napíšte novú hodnotu tak, ako by ste ju napísali v jazyku programu, a stlačte <kbd>Enter</kbd>, alebo <kbd>Esc</kbd> na zrušenie. Program pokračuje s novou hodnotou. Ak ju adaptér odmietne, panel povie prečo.</p>
 
 <h2>Podmienky, logpointy a sledované výrazy</h2>
-<p><b>Edit Breakpoint</b> pridá bodu prerušenia podmienku, počet prechodov alebo správu, ktorá sa vypíše namiesto zastavenia. <b>Zed Extensions &gt; Debug &gt; Watch</b> otvorí panel s výrazmi, ktoré sa vyhodnotia pri každom zastavení.</p>
+<p><b>Upraviť bod prerušenia</b> pridá bodu prerušenia podmienku, počet prechodov alebo správu, ktorá sa vypíše namiesto zastavenia. <b>Rozšírenia Zed &gt; Ladenie &gt; Sledovať</b> otvorí panel s výrazmi, ktoré sa vyhodnotia pri každom zastavení.</p>
 
 <h2 id="value-changes">Pozastavenie pri zmene hodnoty</h2>
-<p>Ak chcete zistiť, čo hodnotu mení, nechajte si to povedať programom. Keď je pozastavený, otvorte ponuku <b>…</b> premennej alebo výrazu v paneli <b>Watch</b> a zvoľte <b>Pause When It Changes</b>. Stlačte <b>Continue</b> a program sa pozastaví pri zmene so starou a novou hodnotou nad zásobníkom volaní. Ponuka ho vie pozastaviť aj pri čítaní hodnoty.</p>
-<p>V editore vyberte výraz a použite <b>Zed Extensions &gt; Debug &gt; Pause When Selection Changes</b>. Tieto body prerušenia sú v zozname <b>Breakpoints</b>, kde ich odstránite, a zaniknú s koncom relácie.</p>
+<p>Ak chcete zistiť, čo hodnotu mení, nechajte si to povedať programom. Keď je pozastavený, otvorte ponuku <b>…</b> premennej alebo výrazu v paneli <b>Sledovať</b> a zvoľte <b>Pozastaviť pri zmene</b>. Stlačte <b>Pokračovať</b> a program sa pozastaví pri zmene so starou a novou hodnotou nad zásobníkom volaní. Ponuka ho vie pozastaviť aj pri čítaní hodnoty.</p>
+<p>V editore vyberte výraz a použite <b>Rozšírenia Zed &gt; Ladenie &gt; Pozastaviť pri zmene výberu</b>. Tieto body prerušenia sú v zozname <b>Body prerušenia</b>, kde ich odstránite, a zaniknú s koncom relácie.</p>
 <p>Ladiaci adaptér to musí podporovať: CodeLLDB a GDB to vedia, debugpy nie. Procesory sledujú naraz len niekoľko miest, často štyri. Bod prerušenia na lokálnej premennej odstráňte po návrate z jej funkcie, pretože na jej miesto v pamäti prídu iné hodnoty.</p>
 
 <h2 id="memory">Zobrazenie pamäte</h2>
-<p><b>Zed Extensions &gt; Debug &gt; Memory</b> zobrazuje bajty pozastaveného programu. Napíšte adresu alebo výraz, napríklad <code>0x7ffe10</code>, <code>&amp;count</code> alebo <code>$sp</code>, alebo zvoľte <b>View Memory</b> v ponuke <b>…</b> premennej. Ukazovateľ zobrazí to, na čo ukazuje.</p>
+<p><b>Rozšírenia Zed &gt; Ladenie &gt; Pamäť</b> zobrazuje bajty pozastaveného programu. Napíšte adresu alebo výraz, napríklad <code>0x7ffe10</code>, <code>&amp;count</code> alebo <code>$sp</code>, alebo zvoľte <b>Zobraziť pamäť</b> v ponuke <b>…</b> premennej. Ukazovateľ zobrazí to, na čo ukazuje.</p>
 <ul>
 <li>Pohybujte sa kolieskom myši, šípkovými tlačidlami alebo klávesnicou.</li>
 <li>Kliknutím na bajt ho prečítate ako celé číslo a číslo s pohyblivou rádovou čiarkou. Zadaním dvoch šestnástkových číslic ho zmeníte, ak adaptér vie zapisovať do pamäte.</li>
@@ -52,11 +52,11 @@ description: Laďte programy v NotepadEX pomocou ladiacich adaptérov z rozšír
 </ul>
 
 <h2 id="disassembly">Zobrazenie strojového kódu</h2>
-<p><b>Zed Extensions &gt; Debug &gt; Disassembly</b> zobrazuje strojové inštrukcie okolo miesta, kde je program pozastavený, spolu so zdrojovými riadkami, z ktorých vznikli. Sleduje program a rámec, ktorý vyberiete v zásobníku volaní. Na zobrazenie inde napíšte adresu alebo názov funkcie.</p>
+<p><b>Rozšírenia Zed &gt; Ladenie &gt; Strojový kód</b> zobrazuje strojové inštrukcie okolo miesta, kde je program pozastavený, spolu so zdrojovými riadkami, z ktorých vznikli. Sleduje program a rámec, ktorý vyberiete v zásobníku volaní. Na zobrazenie inde napíšte adresu alebo názov funkcie.</p>
 <ul>
 <li>Kliknutím na inštrukciu na nej nastavíte alebo odstránite bod prerušenia.</li>
-<li><b>Step Over Instruction</b> a <b>Step Into Instruction</b> sa posúvajú o jednu inštrukciu namiesto jedného riadka.</li>
-<li>Registre nájdete v <b>Variables</b>.</li>
+<li><b>Krok cez inštrukciu</b> a <b>Krok do inštrukcie</b> sa posúvajú o jednu inštrukciu namiesto jedného riadka.</li>
+<li>Registre nájdete v <b>Premenné</b>.</li>
 </ul>
 <p>Pamäť a strojový kód potrebujú adaptér pre natívne programy, napríklad CodeLLDB alebo GDB.</p>
 

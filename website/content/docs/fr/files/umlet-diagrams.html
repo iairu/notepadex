@@ -3,7 +3,7 @@ title: Diagrammes UMLet
 seo: UMLet : dessiner en UML, ouvrir des .uxf
 description: Dessinez diagrammes de classes, de séquence, d’états, décrivez les éléments en texte, ouvrez les .uxf d’UMLet et exportez en SVG, PDF ou PNG.
 -->
-<p>NotepadEX ouvre les fichiers <code>.uxf</code> d’<a href="https://www.umlet.com">UMLet</a> comme des diagrammes, et les enregistre pour qu’UMLet les rouvre. <b>Fichier &gt; New UMLet Diagram</b> en commence un. Java n’est pas nécessaire.</p>
+<p>NotepadEX ouvre les fichiers <code>.uxf</code> d’<a href="https://www.umlet.com">UMLet</a> comme des diagrammes, et les enregistre pour qu’UMLet les rouvre. <b>Fichier &gt; Nouveau diagramme UMLet</b> en commence un. Java n’est pas nécessaire.</p>
 <p>Ce qui rend UMLet rapide est là aussi : on prend des éléments dans une palette et on les décrit en texte, sans boîtes de dialogue.</p>
 <figure><img src="/docs-img/umlet-diagram.webp" alt="Un diagramme de classes dans NotepadEX avec une palette d’éléments et le texte de la classe sélectionnée à côté" width="1400" height="860" loading="lazy"><figcaption>Un diagramme, la palette d’éléments et le texte de la classe sélectionnée.</figcaption></figure>
 
@@ -43,25 +43,25 @@ description: Dessinez diagrammes de classes, de séquence, d’états, décrivez
 <tr><td><code>layer=2</code></td><td>Les éléments des calques supérieurs sont au-dessus</td></tr>
 </tbody>
 </table>
-<p><b>+ Property</b> les liste tous pour l’élément sélectionné, et <kbd>Ctrl+Space</kbd> complète celui que vous tapez. Sans sélection, le champ contient les notes du diagramme ; <code>fontsize=</code> y change tout son texte.</p>
+<p><b>+ Propriété</b> les liste tous pour l’élément sélectionné, et <kbd>Ctrl+Space</kbd> complète celui que vous tapez. Sans sélection, le champ contient les notes du diagramme ; <code>fontsize=</code> y change tout son texte.</p>
 
 <h2>Palettes</h2>
-<p>La liste au-dessus de la palette en a 18 : classes, cas d’utilisation, activités, séquences, états, paquetages, déploiements, organigrammes, graphes et plus. Sélectionnez des éléments d’un diagramme et choisissez <b>Add to My Palette</b> dans le menu du clic droit pour les garder pour d’autres diagrammes. Sur ordinateur, les fichiers <code>.uxf</code> du dossier <code>umlet-palettes</code> du dossier des paramètres s’affichent aussi comme palettes.</p>
+<p>La liste au-dessus de la palette en a 18 : classes, cas d’utilisation, activités, séquences, états, paquetages, déploiements, organigrammes, graphes et plus. Sélectionnez des éléments d’un diagramme et choisissez <b>Ajouter à ma palette</b> dans le menu du clic droit pour les garder pour d’autres diagrammes. Sur ordinateur, les fichiers <code>.uxf</code> du dossier <code>umlet-palettes</code> du dossier des paramètres s’affichent aussi comme palettes.</p>
 
 <h2>Exporter et imprimer</h2>
-<p><b>Exporter</b> au-dessus du diagramme l’enregistre en SVG, PDF, PNG, JPEG, GIF, BMP ou EPS, et <b>Copy as Picture</b> le met dans le presse-papiers. <b>Fichier &gt; Imprimer</b> imprime le diagramme, ajusté à la page. Sous Windows, il s’ouvre en PDF à imprimer.</p>
+<p><b>Exporter</b> au-dessus du diagramme l’enregistre en SVG, PDF, PNG, JPEG, GIF, BMP ou EPS, et <b>Copier comme image</b> le met dans le presse-papiers. <b>Fichier &gt; Imprimer</b> imprime le diagramme, ajusté à la page. Sous Windows, il s’ouvre en PDF à imprimer.</p>
 <p>La ligne de commande convertit des fichiers sans ouvrir de fenêtre, avec les options d’UMLet :</p>
 <pre><code>notepadex -action=convert -format=pdf -filename="*.uxf"
 notepadex -action=convertoverwrite -format=svg -filename=shop.uxf -output=docs/shop.svg</code></pre>
 
 <h2 id="convert">Convertir en un autre format</h2>
-<p><b>Convert</b> au-dessus du diagramme en fait un dessin Excalidraw, un diagramme draw.io ou un canevas, dans un nouvel onglet. Le même bouton dans ceux-ci fait un diagramme UMLet. Voir <a href="/docs/files/excalidraw-and-drawio/#convert">ce qui suit</a>.</p>
+<p><b>Convertir</b> au-dessus du diagramme en fait un dessin Excalidraw, un diagramme draw.io ou un canevas, dans un nouvel onglet. Le même bouton dans ceux-ci fait un diagramme UMLet. Voir <a href="/docs/files/excalidraw-and-drawio/#convert">ce qui suit</a>.</p>
 
 <h2>Bon à savoir</h2>
 <ul>
-<li>Le diagramme est affiché avec les couleurs de votre thème, même quand un élément a une couleur comme <code>bg=yellow</code>. Le fichier garde les siennes. <b>White</b> au-dessus du diagramme les montre sur blanc, comme à l’export.</li>
-<li><b>Open as Text</b> montre le XML du fichier. L’annulation et l’enregistrement fonctionnent comme pour tout autre fichier.</li>
+<li>Le diagramme est affiché avec les couleurs de votre thème, même quand un élément a une couleur comme <code>bg=yellow</code>. Le fichier garde les siennes. <b>Blanc</b> au-dessus du diagramme les montre sur blanc, comme à l’export.</li>
+<li><b>Ouvrir en texte</b> montre le XML du fichier. L’annulation et l’enregistrement fonctionnent comme pour tout autre fichier.</li>
 <li>Le texte peut être un peu plus étroit ou plus large que dans UMLet, qui le mesure avec d’autres polices.</li>
 <li>Les éléments avec leur propre code Java se dessinent quand le code s’en tient aux commandes de dessin d’UMLet.</li>
 </ul>
-<p>UMLet est l’inspiration de cet éditeur. Le code est propre à NotepadEX ; <b>? &gt; About UMLet</b> contient les crédits.</p>
+<p>UMLet est l’inspiration de cet éditeur. Le code est propre à NotepadEX ; <b>? &gt; À propos d’UMLet</b> contient les crédits.</p>

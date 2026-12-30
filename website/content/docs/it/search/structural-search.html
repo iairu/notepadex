@@ -3,16 +3,16 @@ title: Ricerca e sostituzione strutturale
 seo: Ricerca e sostituzione strutturale nel codice
 description: Trova e sostituisci codice per sintassi in NotepadEX: modelli con metavariabili, anteprima di ogni modifica, in un documento o una cartella.
 -->
-<p>La ricerca strutturale trova il codice in base alla sintassi invece che al testo. Scrivi un pezzo di codice, metti <code>$NAME</code> dove può stare qualsiasi cosa, e NotepadEX trova ogni punto costruito così, comunque sia spaziato o spezzato in righe, e mai in un commento o in una stringa. Scegli <b>Ricerca &gt; Structural Search and Replace</b>. La <a href="/docs/search/find-and-replace/">finestra Trova</a> resta com'è.</p>
+<p>La ricerca strutturale trova il codice in base alla sintassi invece che al testo. Scrivi un pezzo di codice, metti <code>$NAME</code> dove può stare qualsiasi cosa, e NotepadEX trova ogni punto costruito così, comunque sia spaziato o spezzato in righe, e mai in un commento o in una stringa. Scegli <b>Ricerca &gt; Ricerca e sostituzione strutturale</b>. La <a href="/docs/search/find-and-replace/">finestra Trova</a> resta com'è.</p>
 <figure><img src="/docs-img/structural-search.webp" alt="La finestra Structural Search and Replace con il modello console.log e tre puntini di argomenti, una sostituzione e un elenco di modifiche in tre file, le vecchie righe rosse e le nuove verdi, ciascuna con una casella"><figcaption>Ogni modifica è mostrata prima di essere eseguita.</figcaption></figure>
 
 <h2>Trovare codice</h2>
 <ol class="steps" data-howto="Trovare codice per sintassi in NotepadEX">
-<li>Scegli <b>Ricerca &gt; Structural Search and Replace</b>. Il codice selezionato diventa il modello.</li>
-<li>In <b>Find code like</b>, scrivi il codice da trovare, con metavariabili per le parti che variano: <code>console.log($$$ARGS)</code>.</li>
-<li>In <b>Search in</b>, scegli il documento corrente, la selezione, tutti i documenti aperti o una cartella.</li>
+<li>Scegli <b>Ricerca &gt; Ricerca e sostituzione strutturale</b>. Il codice selezionato diventa il modello.</li>
+<li>In <b>Trova codice come</b>, scrivi il codice da trovare, con metavariabili per le parti che variano: <code>console.log($$$ARGS)</code>.</li>
+<li>In <b>Cerca in</b>, scegli il documento corrente, la selezione, tutti i documenti aperti o una cartella.</li>
 <li>Le corrispondenze sono elencate mentre scrivi. Per una cartella, fai clic su <b>Trova tutti</b> o premi <kbd>Ctrl+Enter</kbd>.</li>
-<li>Fai clic su una corrispondenza per andarci, o su <b>Show in Search Results</b> per scorrerle con <kbd>F4</kbd> nel pannello <a href="/docs/search/search-results/">dei risultati di ricerca</a>.</li>
+<li>Fai clic su una corrispondenza per andarci, o su <b>Mostra nei risultati della ricerca</b> per scorrerle con <kbd>F4</kbd> nel pannello <a href="/docs/search/search-results/">dei risultati di ricerca</a>.</li>
 </ol>
 
 <h2>Modelli</h2>
@@ -34,12 +34,12 @@ description: Trova e sostituisci codice per sintassi in NotepadEX: modelli con m
 <li>Spunta <b>Sostituisci con</b> e scrivi il nuovo codice con le stesse metavariabili: <code>log.debug($$$ARGS)</code>. Lascialo vuoto per rimuovere il codice.</li>
 <li>Esamina le modifiche. Le righe vecchie sono rosse e le nuove verdi. Togli la spunta a una modifica, o a un intero file, per escluderla.</li>
 <li>Fai clic su <b>Sostituisci</b>.</li>
-<li>Per annullare, fai clic su <b>Annulla digitazione</b>, o scegli <b>Ricerca &gt; Undo Structural Replace</b> in seguito. Ripristina tutti i file insieme.</li>
+<li>Per annullare, fai clic su <b>Annulla digitazione</b>, o scegli <b>Ricerca &gt; Annulla sostituzione strutturale</b> in seguito. Ripristina tutti i file insieme.</li>
 </ol>
 <p>I documenti aperti vengono modificati nell'editor e non sono ancora salvati; <kbd>Ctrl+Z</kbd> annulla in uno di essi. I file non aperti vengono salvati subito. Annulla funziona per 30 giorni, <a href="/docs/search/find-in-files/#undo">anche dopo un riavvio</a>. Un file è tralasciato quando è cambiato dopo la ricerca, è protetto da scrittura o non può contenere il nuovo testo nella sua codifica, e Annulla tralascia un file che hai modificato dopo la sostituzione.</p>
 
 <h2>Restringere le corrispondenze</h2>
-<p>Apri <b>Only where</b> e scrivi una condizione per riga:</p>
+<p>Apri <b>Solo se</b> e scrivi una condizione per riga:</p>
 <ul>
 <li><code>$A ~ ^get</code>: il codice corrisponde a un'<a href="/docs/search/regular-expressions/">espressione regolare</a>.</li>
 <li><code>$A !~ ^get</code>: non corrisponde.</li>
@@ -47,5 +47,5 @@ description: Trova e sostituisci codice per sintassi in NotepadEX: modelli con m
 </ul>
 
 <h2>Linguaggi e cartelle</h2>
-<p>Funziona in ogni linguaggio che ha una <a href="/docs/code/syntax-highlighting/">grammatica tree-sitter</a>. Il modello viene letto nel linguaggio del documento corrente a meno che tu non ne scelga un altro. In una cartella vengono cercati solo i file di quel linguaggio, e un modello JavaScript guarda anche nei file TypeScript e TSX, un modello C nel C++. <b>Files</b> accetta i filtri di <a href="/docs/search/find-in-files/">Cerca nei file</a>. Le cartelle nascoste e cartelle come <code>node_modules</code> e <code>target</code> vengono escluse. Le cartelle su un server non vengono cercate, solo i documenti aperti da esse. Nell'app web puoi cercare nei documenti aperti.</p>
+<p>Funziona in ogni linguaggio che ha una <a href="/docs/code/syntax-highlighting/">grammatica tree-sitter</a>. Il modello viene letto nel linguaggio del documento corrente a meno che tu non ne scelga un altro. In una cartella vengono cercati solo i file di quel linguaggio, e un modello JavaScript guarda anche nei file TypeScript e TSX, un modello C nel C++. <b>File</b> accetta i filtri di <a href="/docs/search/find-in-files/">Cerca nei file</a>. Le cartelle nascoste e cartelle come <code>node_modules</code> e <code>target</code> vengono escluse. Le cartelle su un server non vengono cercate, solo i documenti aperti da esse. Nell'app web puoi cercare nei documenti aperti.</p>
 <p>Ciò che la grammatica non legge come codice non viene trovato: una chiamata dentro gli argomenti di una macro Rust come <code>assert!</code> è per essa solo una fila di token.</p>

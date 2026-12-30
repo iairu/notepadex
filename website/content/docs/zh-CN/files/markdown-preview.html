@@ -3,13 +3,13 @@ title: Markdown 预览
 seo: NotepadEX 中的实时 Markdown 预览
 description: 在 NotepadEX 中打开视图 > Markdown Preview，即可在编辑器旁边实时看到渲染后的 Markdown，支持表格、代码以及可以勾选的任务列表。
 -->
-<p><b>视图 &gt; Markdown Preview</b> 会在编辑器旁边的面板中显示你正在编辑的 Markdown 文档的渲染效果，并随着输入实时更新，与 Zed 和 VS Code 一样。</p>
+<p><b>视图 &gt; Markdown 预览</b> 会在编辑器旁边的面板中显示你正在编辑的 Markdown 文档的渲染效果，并随着输入实时更新，与 Zed 和 VS Code 一样。</p>
 <figure><img src="/docs-img/markdown-preview.webp" alt="编辑器中有一个包含任务列表和表格的 Markdown 文档，右侧面板中是它的渲染预览"><figcaption>Markdown 文档及其实时预览。</figcaption></figure>
 
 <h2>显示预览</h2>
 <ol class="steps" data-howto="在 NotepadEX 中预览 Markdown 文档">
 <li>打开一个 Markdown 文件（<code>.md</code>）。</li>
-<li>选择<b>视图 &gt; Markdown Preview</b>，或者在<a href="/docs/customize/title-bar-and-palette/">命令面板</a>（<kbd>Ctrl+Shift+P</kbd>）中运行 <b>View: Markdown Preview</b>。</li>
+<li>选择<b>视图 &gt; Markdown 预览</b>，或者在<a href="/docs/customize/title-bar-and-palette/">命令面板</a>（<kbd>Ctrl+Shift+P</kbd>）中运行 <b>视图: Markdown 预览</b>。</li>
 <li>预览会跟随当前活动的 Markdown 文档。再次选择该命令即可关闭预览。</li>
 </ol>
 <p>预览会渲染标题、列表、表格、任务列表、代码块、引用和链接。它还显示<a href="/docs/notes/live-markdown/">实时 Markdown 编辑</a>支持的内容：按颜色显示的 <code>&gt; [!warning] Title</code> 之类的标注块、<code>==highlighted==</code> 文本、<code>&lt;u&gt;</code>、<code>&lt;sup&gt;</code>、<code>&lt;sub&gt;</code> 和 <code>&lt;kbd&gt;</code>、<code>#tags</code>，以及 <code>[[note links]]</code>（点击打开相应笔记）。文件按扩展名判定为 Markdown，或由你将其语言设为 Markdown。</p>
@@ -17,10 +17,10 @@ description: 在 NotepadEX 中打开视图 > Markdown Preview，即可在编辑�
 <h2 id="web-pictures">来自网络和网络服务器的图片</h2>
 <p>网络图片会让其网站知道你打开了文档。网络服务器（<code>\\server\share</code>）上的图片可能让 Windows 向该服务器发送你的登录信息。因此两者都不会自动加载，窗口底部的栏会列出相应网站和服务器：</p>
 <ul>
-<li><b>Show</b> 加载这些网站的网络图片，直到你关闭 NotepadEX。</li>
-<li><b>Always Show</b> 从现在起加载所有网络图片。要改回，请在 <b>首选项 &gt; 云同步与链接</b> 中关闭 <b>Show web pictures without asking</b>。</li>
-<li>网络服务器的 <b>Show...</b> 会先用<a href="/docs/files/sessions-and-backup/#network-paths">网络路径警告</a>询问。</li>
-<li><b>Not Now</b> 隐藏这些网站或服务器的提示栏，直到你关闭 NotepadEX。</li>
+<li><b>显示</b> 加载这些网站的网络图片，直到你关闭 NotepadEX。</li>
+<li><b>始终显示</b> 从现在起加载所有网络图片。要改回，请在 <b>首选项 &gt; 云同步与链接</b> 中关闭 <b>不经询问即显示网络图片</b>。</li>
+<li>网络服务器的 <b>显示...</b> 会先用<a href="/docs/files/sessions-and-backup/#network-paths">网络路径警告</a>询问。</li>
+<li><b>暂不</b> 隐藏这些网站或服务器的提示栏，直到你关闭 NotepadEX。</li>
 </ul>
 <p>电脑上文件中的图片照常显示，打开文档所在服务器上的图片也一样。<a href="/docs/notes/live-markdown/">实时 Markdown 编辑</a>、笔记中的录音、画布、图表、拉取请求和议题以及 AI 回答同样适用。导出时会略去未被允许的内容并列出。</p>
 

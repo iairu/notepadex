@@ -9,19 +9,19 @@ description: Hoe NotepadEX UTF-8, UTF-8 met BOM, UTF-16 en oude codetabellen lee
 <h2>Tekensets</h2>
 <p>Het menu <b>Tekenset</b> heeft twee soorten items, en het verschil is belangrijk:</p>
 <ul>
-<li><b>ANSI, UTF-8, UTF-8-BOM, UTF-16 BE BOM, UTF-16 LE BOM</b> en het submenu <b>Character sets</b> <i>lezen het bestand opnieuw in</i> met die tekenset. Gebruik ze als een bestand met de verkeerde tekens is geopend, zoals <code>Ã©</code> in plaats van <code>é</code>.</li>
+<li><b>ANSI, UTF-8, UTF-8-BOM, UTF-16 BE BOM, UTF-16 LE BOM</b> en het submenu <b>Tekensets</b> <i>lezen het bestand opnieuw in</i> met die tekenset. Gebruik ze als een bestand met de verkeerde tekens is geopend, zoals <code>Ã©</code> in plaats van <code>é</code>.</li>
 <li><b>Converteren naar ANSI, Converteren naar UTF-8</b> en de andere <b>Converteren naar</b>-items <i>behouden de tekst</i> en wijzigen de tekenset waarin hij wordt opgeslagen. Gebruik ze om een bestand naar UTF-8 om te zetten.</li>
 </ul>
-<p>Het submenu <b>Character sets</b> toont de oude codetabellen per regio, zoals Windows-1250 voor Centraal-Europees, Windows-1251 voor Cyrillisch, Shift-JIS voor Japans, GB2312 en Big5 voor Chinees, en de OEM-codetabellen van DOS. Een bestand met een byte order mark (UTF-8-BOM of UTF-16) geeft zelf aan in welke codering het staat, dus een tekenset heeft daarop geen effect.</p>
+<p>Het submenu <b>Tekensets</b> toont de oude codetabellen per regio, zoals Windows-1250 voor Centraal-Europees, Windows-1251 voor Cyrillisch, Shift-JIS voor Japans, GB2312 en Big5 voor Chinees, en de OEM-codetabellen van DOS. Een bestand met een byte order mark (UTF-8-BOM of UTF-16) geeft zelf aan in welke codering het staat, dus een tekenset heeft daarop geen effect.</p>
 <p>Nieuwe documenten gebruiken de tekenset uit <b>Voorkeuren &gt; Nieuw document</b>, standaard UTF-8. Op dezelfde pagina behandelt <b>Toepassen op geopende ANSI-bestanden</b> bestanden zonder speciale tekens als UTF-8.</p>
-<div class="callout"><p>NotepadEX herkent UTF-8, UTF-16 en bestanden met een byte order mark betrouwbaar. Raden welke oude codetabel een oud bestand gebruikt, is lastiger; zien de tekens er verkeerd uit, kies dan de juiste in <b>Tekenset &gt; Character sets</b>.</p></div>
+<div class="callout"><p>NotepadEX herkent UTF-8, UTF-16 en bestanden met een byte order mark betrouwbaar. Raden welke oude codetabel een oud bestand gebruikt, is lastiger; zien de tekens er verkeerd uit, kies dan de juiste in <b>Tekenset &gt; Tekensets</b>.</p></div>
 
 <h2 id="lost-characters">Tekens die een tekenset niet kan bevatten</h2>
 <p>ANSI en de tekensets bevatten maar een deel van de tekens: Windows-1252 heeft geen <code>ł</code>, <code>→</code> of <code>日</code>. Bevat een document tekens die zijn tekenset niet kan bevatten, dan vraagt NotepadEX het voordat het opslaat:</p>
 <ul>
-<li><b>Save as UTF-8</b> zet het document om naar UTF-8, dat elk teken behoudt.</li>
-<li><b>Save Anyway</b> behoudt de tekenset, en elk van deze tekens wordt <code>?</code> in het bestand. NotepadEX vraagt niet opnieuw over dezelfde tekens zolang het document open is.</li>
-<li><b>Show First</b> slaat niet op en selecteert het eerste van deze tekens.</li>
+<li><b>Opslaan als UTF-8</b> zet het document om naar UTF-8, dat elk teken behoudt.</li>
+<li><b>Toch opslaan</b> behoudt de tekenset, en elk van deze tekens wordt <code>?</code> in het bestand. NotepadEX vraagt niet opnieuw over dezelfde tekens zolang het document open is.</li>
+<li><b>Eerste tonen</b> slaat niet op en selecteert het eerste van deze tekens.</li>
 </ul>
 
 <h2>Regeleinden</h2>
@@ -48,5 +48,5 @@ description: Hoe NotepadEX UTF-8, UTF-8 met BOM, UTF-16 en oude codetabellen lee
 <li><b>Bewerken en opslaan:</b> typ, plak, maak ongedaan en voer opnieuw uit zoals gewoonlijk. Alleen je wijzigingen blijven in het geheugen. Opslaan schrijft een nieuw bestand naast het oude en neemt daarna zijn plaats in, dus de schijf heeft ruimte voor beide nodig.</li>
 <li><b>Monitoring:</b> <b>Beeld &gt; Monitoren (tail -f)</b> leest alleen wat aan het bestand is toegevoegd.</li>
 </ul>
-<p>De taal van het bestand wordt gemarkeerd, een blok klapt in met een klik op het teken naast het regelnummer (tot 16 MB ervan), en macro's kunnen worden opgenomen en afgespeeld. Functies die de hele tekst nodig hebben, zoals Alles inklappen, regels sorteren, meerdere cursors en vergelijken, staan in deze weergave uit. <b>Open in Editor</b> laadt een bestand tot 2 GB helemaal, met alle functies. Om een kleiner bestand op aanvraag te openen, kies je <b>Huge File: Open on Demand / in Editor</b> in het opdrachtenpalet.</p>
+<p>De taal van het bestand wordt gemarkeerd, een blok klapt in met een klik op het teken naast het regelnummer (tot 16 MB ervan), en macro's kunnen worden opgenomen en afgespeeld. Functies die de hele tekst nodig hebben, zoals Alles inklappen, regels sorteren, meerdere cursors en vergelijken, staan in deze weergave uit. <b>Openen in editor</b> laadt een bestand tot 2 GB helemaal, met alle functies. Om een kleiner bestand op aanvraag te openen, kies je <b>Enorm bestand: Op aanvraag openen / in editor</b> in het opdrachtenpalet.</p>
 <div class="callout"><p>De web-app laadt elk bestand volledig.</p></div>

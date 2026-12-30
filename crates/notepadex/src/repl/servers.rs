@@ -224,11 +224,11 @@ pub fn picker(app: &mut App, ctx: &egui::Context) {
         .open(&mut open)
         .show(ctx, |ui| {
             ui.set_max_width(crate::narrow::width(ui.ctx(), 460.0));
-            ui.label(format!("Kernel for {name}:"));
+            ui.label(crate::said!("Kernel for {name}:"));
             ui.add_space(4.0);
             egui::ScrollArea::vertical().max_height(360.0).show(ui, |ui| {
                 if let Some((server, dir)) = &there {
-                    ui.strong(format!("On {}", nex_core::there::label(server)));
+                    ui.strong(crate::said!("On {}", nex_core::there::label(server)));
                     let place = Place::On(server.clone());
                     let (s, d) = (server.clone(), dir.clone());
                     let list = servers.list(ctx, &place, move || {
@@ -243,7 +243,7 @@ pub fn picker(app: &mut App, ctx: &egui::Context) {
                     ui.add_space(6.0);
                     ui.push_id(&s.url, |ui| {
                         ui.horizontal(|ui| {
-                            ui.strong(format!("Jupyter server {}", s.label()));
+                            ui.strong(crate::said!("Jupyter server {}", s.label()));
                             if ui.small_button("Remove").clicked() {
                                 remove = Some(s.url.clone());
                             }

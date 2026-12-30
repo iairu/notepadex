@@ -8,11 +8,11 @@ description: Telusuri dan pasang ekstensi di NotepadEX dengan Zed Extensions Man
 
 <h2 id="install">Memasang ekstensi</h2>
 <ol class="steps" data-howto="Memasang ekstensi Zed di NotepadEX">
-<li>Pilih <b>Zed Extensions &gt; Zed Extensions Manager...</b>.</li>
-<li>Buka tab <b>Browse</b>, ketik nama di <b>Search Zed extensions</b>, lalu tekan <kbd>Enter</kbd>. Daftar tarik-turun di sampingnya (<b>Everything</b>) mempersempit daftar menurut apa yang disediakan ekstensi, seperti tema atau server bahasa.</li>
+<li>Pilih <b>Ekstensi Zed &gt; Pengelola Ekstensi Zed...</b>.</li>
+<li>Buka tab <b>Telusuri</b>, ketik nama di <b>Cari ekstensi Zed</b>, lalu tekan <kbd>Enter</kbd>. Daftar tarik-turun di sampingnya (<b>Semuanya</b>) mempersempit daftar menurut apa yang disediakan ekstensi, seperti tema atau server bahasa.</li>
 <li>Klik <b>Install</b>. Baris status memberi tahu saat ekstensi sudah terpasang.</li>
 </ol>
-<p>Tab <b>Installed</b> mendaftar ekstensi Anda, beserta apa yang dibawa masing-masing. <b>Perbarui</b> muncul di bawah Browse saat ada versi lebih baru, dan <b>Nonaktifkan</b>, <b>Aktifkan</b>, serta <b>Uninstall</b> melakukan sesuai namanya. Plugins Admin di menu Plugins mengelola ekstensi yang sama dalam dialog Notepad++, ditandai <b>Zed Extension</b> di kolom <b>Jenis</b>.</p>
+<p>Tab <b>Terpasang</b> mendaftar ekstensi Anda, beserta apa yang dibawa masing-masing. <b>Perbarui</b> muncul di bawah Browse saat ada versi lebih baru, dan <b>Nonaktifkan</b>, <b>Aktifkan</b>, serta <b>Copot</b> melakukan sesuai namanya. Plugins Admin di menu Plugins mengelola ekstensi yang sama dalam dialog Notepad++, ditandai <b>Ekstensi Zed</b> di kolom <b>Jenis</b>.</p>
 
 <h2 id="updates">Melihat pembaruan, dan kembali</h2>
 <p><b>Perbarui</b> mengunduh versi baru dan lebih dulu menunjukkan apa yang berubah. Tidak ada yang diganti sampai Anda mengklik <b>Perbarui</b> lagi di jendela itu. Ia mendaftar:</p>
@@ -21,8 +21,8 @@ description: Telusuri dan pasang ekstensi di NotepadEX dengan Zed Extensions Man
 <li>server bahasa, perintah, bahasa, dan tema yang datang atau hilang;</li>
 <li>setiap berkas yang berubah. Klik berkas teks untuk melihat barisnya.</li>
 </ul>
-<p>Versi yang Anda punya disimpan. <b>Go Back...</b> di tab <b>Installed</b> kembali ke sana, setelah menunjukkan apa yang berubah karenanya, dan versi yang lebih baru lalu disimpan sebagai gantinya. Satu versi sebelumnya disimpan untuk tiap ekstensi, sampai Anda mencopotnya.</p>
-<p><b>Details</b> menyebutkan kapan dan dari mana ekstensi dipasang, memberikan checksum SHA-256 unduhannya, dan memeriksa apakah berkasnya masih sama dengan yang dipasang.</p>
+<p>Versi yang Anda punya disimpan. <b>Kembali...</b> di tab <b>Terpasang</b> kembali ke sana, setelah menunjukkan apa yang berubah karenanya, dan versi yang lebih baru lalu disimpan sebagai gantinya. Satu versi sebelumnya disimpan untuk tiap ekstensi, sampai Anda mencopotnya.</p>
+<p><b>Detail</b> menyebutkan kapan dan dari mana ekstensi dipasang, memberikan checksum SHA-256 unduhannya, dan memeriksa apakah berkasnya masih sama dengan yang dipasang.</p>
 <p>Registry Zed tidak menerbitkan checksum, jadi versi yang baru bagi komputer Anda tidak bisa diperiksa terhadapnya. NotepadEX mengingat checksum tiap versi yang dipasangnya. Bila registry nanti mengirim berkas lain dengan nomor versi yang sama, ia memperingatkan Anda sebelum memasangnya.</p>
 
 <h2 id="provides">Apa yang bisa dibawa ekstensi</h2>
@@ -43,12 +43,12 @@ description: Telusuri dan pasang ekstensi di NotepadEX dengan Zed Extensions Man
 
 <h2 id="menu">Menu Zed Extensions</h2>
 <ul>
-<li><b>Zed Extensions Manager...</b>: menelusuri, memasang, dan mengelola ekstensi.</li>
-<li><b>Install Dev Extension...</b>: memasang ekstensi dari folder yang berisi <code>extension.toml</code>, untuk mencoba ekstensi yang sedang Anda tulis.</li>
-<li><b>Open Extensions Folder</b> dan <b>Reload Extensions</b>.</li>
-<li><b>Extension Settings</b>: membuka <code>extension-settings.json</code>, tempat server bahasa dan context server dari ekstensi mendapat pengaturannya, dalam format Zed.</li>
-<li><b>Extension Permissions...</b>: apa yang <a href="#permissions">boleh diunduh, dikirim, dan dijalankan</a> ekstensi.</li>
-<li><b>Slash Commands...</b>, <b>Context Servers...</b>, <b>Theme</b>, <b>Icon Theme</b>, dan submenu <b>Debug</b>.</li>
+<li><b>Pengelola Ekstensi Zed...</b>: menelusuri, memasang, dan mengelola ekstensi.</li>
+<li><b>Pasang Ekstensi Pengembang...</b>: memasang ekstensi dari folder yang berisi <code>extension.toml</code>, untuk mencoba ekstensi yang sedang Anda tulis.</li>
+<li><b>Buka Folder Ekstensi</b> dan <b>Muat Ulang Ekstensi</b>.</li>
+<li><b>Pengaturan Ekstensi</b>: membuka <code>extension-settings.json</code>, tempat server bahasa dan context server dari ekstensi mendapat pengaturannya, dalam format Zed.</li>
+<li><b>Izin Ekstensi...</b>: apa yang <a href="#permissions">boleh diunduh, dikirim, dan dijalankan</a> ekstensi.</li>
+<li><b>Perintah Garis Miring...</b>, <b>Server Konteks...</b>, <b>Tema</b>, <b>Tema Ikon</b>, dan submenu <b>Debug</b>.</li>
 </ul>
 <div class="os">
 <div data-os="windows" data-label="Windows"><p>Ekstensi dipasang di <code>%APPDATA%\NotepadEX\extensions</code>.</p></div><!-- /panel -->
@@ -58,15 +58,15 @@ description: Telusuri dan pasang ekstensi di NotepadEX dengan Zed Extensions Man
 </div><!-- /os -->
 
 <h2 id="permissions">Apa yang boleh dilakukan ekstensi</h2>
-<p>NotepadEX, termasuk aplikasi web, menanyakan <b>Allow this Zed extension?</b> di sudut jendela sebelum ekstensi:</p>
+<p>NotepadEX, termasuk aplikasi web, menanyakan <b>Izinkan ekstensi Zed ini?</b> di sudut jendela sebelum ekstensi:</p>
 <ul>
 <li><b>mengunduh</b> sesuatu. Pertanyaannya menyebut situs, repositori di GitHub, GitLab, atau Codeberg, atau paket npm;</li>
 <li><b>mengirim data</b> ke sebuah situs;</li>
 <li><b>menjalankan program</b>, termasuk server bahasa, server konteks, dan debugger. Pertanyaannya menampilkan seluruh baris perintah.</li>
 </ul>
-<p><b>Allow</b> dan <b>Don't Allow</b> diingat untuk apa yang disebut pertanyaan: situs, paket, atau program itu. Untuk shell, jawabannya hanya berlaku untuk perintah itu. <b>Allow Everything</b> menghentikan pertanyaan untuk ekstensi itu. Bila Anda menutup pertanyaan, jawabannya tidak sampai NotepadEX dimulai lagi.</p>
-<p><b>Zed Extensions &gt; Extension Permissions...</b> mendaftar jawaban Anda dan mengubahnya. Jawaban tetap di komputer ini, di aplikasi web di browser ini, tidak disinkronkan, dan hilang saat Anda mencopot ekstensi.</p>
+<p><b>Izinkan</b> dan <b>Jangan Izinkan</b> diingat untuk apa yang disebut pertanyaan: situs, paket, atau program itu. Untuk shell, jawabannya hanya berlaku untuk perintah itu. <b>Izinkan Semuanya</b> menghentikan pertanyaan untuk ekstensi itu. Bila Anda menutup pertanyaan, jawabannya tidak sampai NotepadEX dimulai lagi.</p>
+<p><b>Ekstensi Zed &gt; Izin Ekstensi...</b> mendaftar jawaban Anda dan mengubahnya. Jawaban tetap di komputer ini, di aplikasi web di browser ini, tidak disinkronkan, dan hilang saat Anda mencopot ekstensi.</p>
 <p>NotepadEX mencari nomor rilis dan versi di GitHub dan npm untuk sebuah ekstensi tanpa bertanya. Server konteks yang Anda tambahkan sendiri ke <code>extension-settings.json</code> dijalankan tanpa bertanya.</p>
-<p>Ekstensi yang menghitung lebih dari 10 detik sekaligus, atau memerlukan memori lebih dari 512 MB, dihentikan. Setelah tiga kali, ia tetap mati sampai Anda memilih <b>Zed Extensions &gt; Reload Extensions</b>. Program yang dijalankannya tidak dibatasi begitu. Di aplikasi web, ekstensi yang tidak menjawab selama 30 detik dihentikan, dan dijalankan lagi saat diperlukan.</p>
+<p>Ekstensi yang menghitung lebih dari 10 detik sekaligus, atau memerlukan memori lebih dari 512 MB, dihentikan. Setelah tiga kali, ia tetap mati sampai Anda memilih <b>Ekstensi Zed &gt; Muat Ulang Ekstensi</b>. Program yang dijalankannya tidak dibatasi begitu. Di aplikasi web, ekstensi yang tidak menjawab selama 30 detik dihentikan, dan dijalankan lagi saat diperlukan.</p>
 <div class="callout warn"><p>Kode sebuah ekstensi berjalan di sandbox WebAssembly, tetapi server bahasa, context server, dan debugger yang dijalankannya adalah program biasa di komputer Anda. Pasang ekstensi dari pembuat yang Anda percayai, seperti yang Anda lakukan di Zed.</p></div>
 <p>Di aplikasi web, keduanya berjalan dalam sandbox browser. Mereka tidak punya akses ke bagian lain aplikasi, ke yang disimpan browser, atau ke jaringan, kecuali lewat pertanyaan-pertanyaan ini. Mereka bisa membaca berkas teks di folder yang Anda buka, dan tidak bisa mengubahnya.</p>

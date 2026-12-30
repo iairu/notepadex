@@ -32,12 +32,12 @@ description: Jak NotepadEX znovu otevírá vaše soubory a mezi spuštěními uc
 <p>Když body obnovení vypnete, NotepadEX se opět chová jako klasický editor: při zavírání se ptá na každý neuložený dokument.</p>
 
 <h2 id="automatic-saving">Automatické ukládání</h2>
-<p>Snímek uchovává vaše změny, ale vaše soubory zůstávají, jak byly, dokud je neuložíte. Chcete-li, aby NotepadEX ukládal i soubory, otevřete na desktopu <b>Soubor &gt; Automatic Saving...</b>. Je vypnuté, dokud ho tam nezapnete.</p>
+<p>Snímek uchovává vaše změny, ale vaše soubory zůstávají, jak byly, dokud je neuložíte. Chcete-li, aby NotepadEX ukládal i soubory, otevřete na desktopu <b>Soubor &gt; Automatické ukládání...</b>. Je vypnuté, dokud ho tam nezapnete.</p>
 <ul>
-<li><b>Save files automatically in all folders</b> ho zapne pro všechny soubory, s výjimkou složek, které mají vlastní volbu.</li>
-<li><b>After a pause of</b> ukládá, když po tuto dobu nepíšete (ve výchozím stavu 1 sekunda).</li>
-<li><b>When I switch to another tab or program</b> ukládá dokument, který opouštíte, nebo všechny, když přejdete do jiného programu. S kteroukoli volbou se karta při zavření uloží bez dotazu.</li>
-<li><b>Folders</b> mohou mít vlastní volbu: <b>Saves itself</b> nebo <b>Saved by hand</b>. Platí pro vše ve složce a vyhrává nejbližší složka.</li>
+<li><b>Automaticky ukládat soubory ve všech složkách</b> ho zapne pro všechny soubory, s výjimkou složek, které mají vlastní volbu.</li>
+<li><b>Po odmlce</b> ukládá, když po tuto dobu nepíšete (ve výchozím stavu 1 sekunda).</li>
+<li><b>Když přepnu na jinou kartu nebo program</b> ukládá dokument, který opouštíte, nebo všechny, když přejdete do jiného programu. S kteroukoli volbou se karta při zavření uloží bez dotazu.</li>
+<li><b>Složky</b> mohou mít vlastní volbu: <b>Ukládá se sám</b> nebo <b>Ukládá se ručně</b>. Platí pro vše ve složce a vyhrává nejbližší složka.</li>
 </ul>
 <p>Co o tom vědět:</p>
 <ul>
@@ -58,16 +58,16 @@ description: Jak NotepadEX znovu otevírá vaše soubory a mezi spuštěními uc
 <li>Dokumenty, které s vámi upravovali jiní, začínají bez kroků zpět.</li>
 <li>Zavření karty její kroky zpět zapomene.</li>
 </ul>
-<p>Vypnete to zrušením zaškrtnutí <b>Volby &gt; Zálohování &gt; Keep the undo history of open documents after a restart, encrypted</b>. Co bylo uchováno, se smaže.</p>
+<p>Vypnete to zrušením zaškrtnutí <b>Volby &gt; Zálohování &gt; Zachovat historii úprav otevřených dokumentů i po restartu, šifrovaně</b>. Co bylo uchováno, se smaže.</p>
 
 <h2 id="closed-without-saving">Dokumenty zavřené bez uložení</h2>
 <p>Pokud dokument zavřete a na dotaz NotepadEX, zda ho uložit, odpovíte <b>Ne</b>, text můžete získat zpět ještě 7 dní:</p>
 <ul>
 <li><b>Soubor &gt; Znovuotevřít aktuálně zavřený soubor</b> (<kbd>Ctrl+Shift+T</kbd>) vrátí to, co jste zavřeli naposledy, se změnami, které jste neuložili.</li>
-<li><b>Soubor &gt; Closed Without Saving</b> vypisuje všechny tyto dokumenty s časem, kdy jste je zavřeli. <b>Delete All</b> na konci je smaže nadobro.</li>
+<li><b>Soubor &gt; Zavřeno bez uložení</b> vypisuje všechny tyto dokumenty s časem, kdy jste je zavřeli. <b>Odstranit vše</b> na konci je smaže nadobro.</li>
 </ul>
 <p>Text a názvy se uchovávají zašifrované na tomto počítači. Kde je NotepadEX nemůže zašifrovat, například bez klíčenky v Linuxu a bez <a href="#master-password">hlavního hesla</a>, na disk se nic nezapíše a dokumenty se mohou vrátit jen do zavření okna. Ve webové aplikaci se mohou vrátit, dokud neopustíte stránku. <a href="/docs/files/password-protected-files/">Dokumenty chráněné heslem</a> a soubory příliš velké k načtení se neuchovávají.</p>
-<p>Vypnete to zrušením zaškrtnutí <b>Volby &gt; Zálohování &gt; Keep documents closed without saving for 7 days, encrypted</b>. Dříve uchované dokumenty zůstanou, dokud jim nevyprší čas nebo je nesmažete.</p>
+<p>Vypnete to zrušením zaškrtnutí <b>Volby &gt; Zálohování &gt; Uchovávat dokumenty zavřené bez uložení 7 dní, šifrovaně</b>. Dříve uchované dokumenty zůstanou, dokud jim nevyprší čas nebo je nesmažete.</p>
 
 <h2 id="encryption">Neuložený text je šifrovaný</h2>
 <p>Na desktopu je text ve snímku zašifrovaný. Klíč je ve Správci přihlašovacích údajů ve Windows, v Klíčence v macOS nebo v klíčence v Linuxu. Ostatní uživatelé počítače, zálohy a programy, které prohledávají vaše soubory, nevidí nic čitelného. Program, který běží pod vaším vlastním účtem, si o klíč může stále říct, stejně jako NotepadEX.</p>
@@ -81,14 +81,14 @@ description: Jak NotepadEX znovu otevírá vaše soubory a mezi spuštěními uc
 <p>Šifrovaný text se otevře jen na počítači, který ho uložil. Chcete-li ho přenést na nový počítač nebo uchovat při přeinstalaci systému, <a href="#move">vytvořte zálohu</a>.</p>
 
 <h2 id="move">Přechod na nový počítač</h2>
-<p><b>Nastavení &gt; Back Up NotepadEX...</b> zapíše vše, co NotepadEX pro vás uchovává, do jednoho souboru zašifrovaného heslem, které zvolíte. Sami vybíráte, co do něj půjde:</p>
+<p><b>Nastavení &gt; Zálohovat NotepadEX...</b> zapíše vše, co NotepadEX pro vás uchovává, do jednoho souboru zašifrovaného heslem, které zvolíte. Sami vybíráte, co do něj půjde:</p>
 <ul>
 <li><b>Nastavení:</b> volby, zkratky, makra, motivy, syntaxe, profily, skripty, chaty s agentem a kanály.</li>
 <li><b>Relace, neuložený text a poznámky:</b> vaše okna a karty, nikdy neuložený text a poznámky ve složce nastavení.</li>
-<li><b>Plugins and extensions</b> s jejich nastaveními.</li>
-<li><b>Passwords and API keys</b> modelů AI, databází, GitHub, GitLab, Jupyter a serverů MCP.</li>
+<li><b>Pluginy a rozšíření</b> s jejich nastaveními.</li>
+<li><b>Hesla a klíče API</b> modelů AI, databází, GitHub, GitLab, Jupyter a serverů MCP.</li>
 </ul>
-<p>Na novém počítači nainstalujte NotepadEX, zvolte <b>Nastavení &gt; Restore a Backup...</b> a restartujte. Relace se přidají k těm, které tam už jsou. Nastavení se nahradí a stará se uchovají v <code>before-restore</code> ve složce nastavení.</p>
+<p>Na novém počítači nainstalujte NotepadEX, zvolte <b>Nastavení &gt; Obnovit zálohu...</b> a restartujte. Relace se přidají k těm, které tam už jsou. Nastavení se nahradí a stará se uchovají v <code>before-restore</code> ve složce nastavení.</p>
 <ul>
 <li>Vaše vlastní soubory v záloze nejsou, jen to, které jsou otevřené. Před restartem je zkopírujte sami na stejné místo v domovské složce.</li>
 <li>Bez hesla zálohu nikdo neotevře.</li>
@@ -98,9 +98,9 @@ description: Jak NotepadEX znovu otevírá vaše soubory a mezi spuštěními uc
 <p>Webová aplikace zálohu nemá.</p>
 
 <h2 id="automatic-backups">Automatické zálohování</h2>
-<p><b>Nastavení &gt; Automatic Backups...</b> takovou zálohu vytváří každý den nebo každý týden, na pozadí:</p>
+<p><b>Nastavení &gt; Automatické zálohování...</b> takovou zálohu vytváří každý den nebo každý týden, na pozadí:</p>
 <ol>
-<li>Zvolte <b>Every day</b> nebo <b>Every week</b> a složku. Nejlepší je na jiném disku nebo taková, která se synchronizuje do cloudu.</li>
+<li>Zvolte <b>Každý den</b> nebo <b>Každý týden</b> a složku. Nejlepší je na jiném disku nebo taková, která se synchronizuje do cloudu.</li>
 <li>Zvolte, kolik záloh ponechat. Starší se mažou, ale jen ty vytvořené tímto způsobem.</li>
 <li>Napište dvakrát heslo a stiskněte <b>Uložit</b>. První záloha se vytvoří hned.</li>
 </ol>
@@ -109,16 +109,16 @@ description: Jak NotepadEX znovu otevírá vaše soubory a mezi spuštěními uc
 <h2 id="master-password">Hlavní heslo</h2>
 <p>S hlavním heslem NotepadEX šifruje to, co pro vás uchovává, na libovolném počítači, i v Linuxu bez klíčenky a v přenosné složce nastavení (<code>-settingsDir</code>), kterou nosíte na flash disku. Týká se to neuloženého textu, dokumentů zavřených bez uložení, klíčů API a ostatních hesel uložených v nastavení.</p>
 <ol>
-<li>Otevřete <b>Volby &gt; Zálohování</b> a stiskněte <b>Master Password...</b></li>
-<li>Napište dvakrát heslo a stiskněte <b>Set Password</b>. Co bylo uloženo nešifrovaně, se teď zašifruje.</li>
+<li>Otevřete <b>Volby &gt; Zálohování</b> a stiskněte <b>Hlavní heslo...</b></li>
+<li>Napište dvakrát heslo a stiskněte <b>Nastavit heslo</b>. Co bylo uloženo nešifrovaně, se teď zašifruje.</li>
 </ol>
-<p>Od té chvíle se NotepadEX při spuštění ptá na heslo. <b>Continue Without It</b> otevře NotepadEX bez minulé relace a neuložený text se neukládá, dokud heslo nezadáte při pozdějším spuštění. Stejné tlačítko ve Volbách heslo mění nebo odstraňuje.</p>
+<p>Od té chvíle se NotepadEX při spuštění ptá na heslo. <b>Pokračovat bez něj</b> otevře NotepadEX bez minulé relace a neuložený text se neukládá, dokud heslo nezadáte při pozdějším spuštění. Stejné tlačítko ve Volbách heslo mění nebo odstraňuje.</p>
 <p><b>Zapomenuté heslo nikdo nedokáže obnovit.</b> <b>Forgot the password?</b> umožní začít znovu: vašich souborů se to netýká, ale neuložený text a hesla, která jím byla zašifrovaná, už otevřít nepůjde.</p>
 <p>Webová aplikace hlavní heslo nemá.</p>
 
 <h2 id="lock">Zamknutí NotepadEX, když odejdete</h2>
-<p>S hlavním heslem se NotepadEX zamkne po 10 minutách bez klávesy a myši, nebo hned přes <b>Soubor &gt; Lock NotepadEX</b> (<kbd>Ctrl+Shift+F12</kbd>). Skryje vaše soubory, jejich názvy i všechna svá okna, dokud nezadáte heslo. Všechna okna NotepadEX se zamykají a odemykají společně.</p>
-<p>Chcete-li změnit čas nebo to vypnout, otevřete <b>Volby &gt; Zálohování &gt; Master Password...</b>. Pokud ještě hlavní heslo nemáte, <b>Lock NotepadEX</b> vás požádá o jeho nastavení.</p>
+<p>S hlavním heslem se NotepadEX zamkne po 10 minutách bez klávesy a myši, nebo hned přes <b>Soubor &gt; Zamknout NotepadEX</b> (<kbd>Ctrl+Shift+F12</kbd>). Skryje vaše soubory, jejich názvy i všechna svá okna, dokud nezadáte heslo. Všechna okna NotepadEX se zamykají a odemykají společně.</p>
+<p>Chcete-li změnit čas nebo to vypnout, otevřete <b>Volby &gt; Zálohování &gt; Hlavní heslo...</b>. Pokud ještě hlavní heslo nemáte, <b>Zamknout NotepadEX</b> vás požádá o jeho nastavení.</p>
 <p>Nic z toho, co jste napsali, se neztratí a práce pokračuje i za zámkem: agenti AI, úlohy, synchronizace i sdílené dokumenty. Dokud je zamknuto:</p>
 <ul>
 <li><a href="/docs/notes/daily-notes-and-templates/#quick-note">Rychlá poznámka</a> se neotevře. To, co jste do ní napsali, tam bude po odemknutí.</li>

@@ -49,11 +49,11 @@ description: NotepadEX ma skróty klawiszowe Notepad++. Zmień dowolny z nich w 
 <p>Same <kbd>Tab</kbd>, <kbd>Enter</kbd> i <kbd>Esc</kbd> obsługują okno. Aby użyć któregoś z nich jako skrótu albo klawiszy, które system lub przeglądarka przechwytuje dla siebie, zaznacz pola i wybierz klawisz z listy pod polem.</p>
 
 <h2 id="place">Skrót dla jednego miejsca</h2>
-<p>Klawisz może robić jedno w terminalu, a co innego wszędzie indziej. W oknie z kroku 3 wybierz miejsce w polu <b>Works in</b>: <b>Editor</b>, <b>Terminal</b>, <b>W eksploratorze plików</b>, <b>Wyniki wyszukiwania</b> lub <b>Agent Panel</b>. Klawisz uruchamia wtedy polecenie tylko, gdy klawiatura jest w tym miejscu, i ma pierwszeństwo przed tym, co to miejsce z nim robi. Na przykład nadaj poleceniu <b>Plik &gt; Nowy</b> klawisz <kbd>Ctrl+T</kbd> w terminalu: powłoka przestanie go dostawać, a w edytorze <kbd>Ctrl+T</kbd> będzie działać jak dotąd.</p>
+<p>Klawisz może robić jedno w terminalu, a co innego wszędzie indziej. W oknie z kroku 3 wybierz miejsce w polu <b>Działa w</b>: <b>Edytor</b>, <b>Terminal</b>, <b>W eksploratorze plików</b>, <b>Wyniki wyszukiwania</b> lub <b>Panel agenta</b>. Klawisz uruchamia wtedy polecenie tylko, gdy klawiatura jest w tym miejscu, i ma pierwszeństwo przed tym, co to miejsce z nim robi. Na przykład nadaj poleceniu <b>Plik &gt; Nowy</b> klawisz <kbd>Ctrl+T</kbd> w terminalu: powłoka przestanie go dostawać, a w edytorze <kbd>Ctrl+T</kbd> będzie działać jak dotąd.</p>
 <p>Polecenie może mieć jeden klawisz wszędzie i inny w każdym miejscu. Ten sam klawisz w dwóch miejscach nie jest konfliktem.</p>
 
 <h2 id="condition">Skrót dla jednego języka</h2>
-<p>Klawisz może też działać pod warunkiem: w jednym języku, gdy tekst jest zaznaczony, w jednym trybie Vim. W tym samym oknie wybierz <b>On a condition...</b> w polu <b>Works in</b> i wpisz <b>Condition</b> albo wybierz, o co pyta, w <b>Dodaj</b>. Dokument na wierzchu jest na tej liście pierwszy.</p>
+<p>Klawisz może też działać pod warunkiem: w jednym języku, gdy tekst jest zaznaczony, w jednym trybie Vim. W tym samym oknie wybierz <b>Pod warunkiem...</b> w polu <b>Działa w</b> i wpisz <b>Warunek</b> albo wybierz, o co pyta, w <b>Dodaj</b>. Dokument na wierzchu jest na tej liście pierwszy.</p>
 <figure><img src="/docs-img/shortcut-condition.webp" alt="Okno skrótu z Ctrl+Alt+U, polem Works in ustawionym na On a condition i warunkiem Editor and language is Python"><figcaption>Skrót dla plików Python.</figcaption></figure>
 <p>Warunki pisze się tak jak w polu <code>context</code> pliku <code>keymap.json</code> edytora Zed:</p>
 <table>
@@ -73,4 +73,4 @@ description: NotepadEX ma skróty klawiszowe Notepad++. Zmień dowolny z nich w 
 <p>Profil zaimportowany z VS Code przenosi te warunki, takie jak <code>editorLangId == python</code>.</p>
 
 <h2 id="file">Plik skrótów</h2>
-<p>Skróty są przechowywane w pliku <code>shortcuts.xml</code> w folderze ustawień, w formacie Notepad++, więc możesz skopiować swoje z Notepad++. <b>Uruchom &gt; Validate shortcuts.xml</b> sprawdza plik po ręcznej edycji.</p>
+<p>Skróty są przechowywane w pliku <code>shortcuts.xml</code> w folderze ustawień, w formacie Notepad++, więc możesz skopiować swoje z Notepad++. <b>Uruchom &gt; Sprawdź poprawność shortcuts.xml</b> sprawdza plik po ręcznej edycji.</p>

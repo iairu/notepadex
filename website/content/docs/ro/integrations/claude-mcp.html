@@ -9,9 +9,9 @@ description: Pornește serverul MCP din NotepadEX ca Claude Code și Claude Desk
 
 <h2 id="turn-on">Pornește serverul</h2>
 <ol class="steps" data-howto="Pornește serverul MCP al NotepadEX">
-<li>Alege <b>Setări &gt; Preferințe &gt; MCP Server</b>.</li>
-<li>Bifează <b>Enable the MCP server for Claude and other AI assistants</b>. Pagina afișează adresa pe care ascultă, implicit <code>http://127.0.0.1:39217/mcp</code>.</li>
-<li>Debifează <b>Allow changes to documents (edit, save, run commands)</b> dacă asistentul trebuie doar să citească, să caute și să deschidă documente.</li>
+<li>Alege <b>Setări &gt; Preferințe &gt; Server MCP</b>.</li>
+<li>Bifează <b>Activează serverul MCP pentru Claude și alți asistenți AI</b>. Pagina afișează adresa pe care ascultă, implicit <code>http://127.0.0.1:39217/mcp</code>.</li>
+<li>Debifează <b>Permite modificarea documentelor (editare, salvare, executarea comenzilor)</b> dacă asistentul trebuie doar să citească, să caute și să deschidă documente.</li>
 </ol>
 <p>Serverul e oprit implicit și nimic nu ascultă până nu îl activezi. Ascultă doar pe calculatorul tău (127.0.0.1) și refuză cererile care nu vin de la el, deci alte mașini și pagini web nu pot ajunge la el. Alte programe de pe calculatorul tău au nevoie de <a href="#key">cheia</a> serverului. Schimbă <b>Port</b> dacă 39217 e ocupat. Cu mai multe ferestre NotepadEX deschise, răspunde prima.</p>
 
@@ -20,17 +20,17 @@ description: Pornește serverul MCP din NotepadEX ca Claude Code și Claude Desk
 <h2 id="key">Cheia</h2>
 <p>Intră doar un program care trimite cheia serverului. NotepadEX creează singur cheia, iar configurările pe care le copiezi din Preferințe o conțin, deci nu e nimic de tastat. NotepadEX o păstrează în Windows Credential Manager, macOS Keychain sau inelul de chei Linux; fără un inel de chei, într-un fișier pe care doar tu îl poți citi.</p>
 <p>Dacă ai conectat un asistent cu versiunea 0.6.7 sau mai veche, copiază din nou configurarea și înlocuiește-o pe cea veche: NotepadEX îl refuză până are cheia.</p>
-<p>Asistentul păstrează cheia în propriul fișier de setări, deci nu partaja fișierul și nu îl pune în depozitul unui proiect. <b>New Key</b> de pe pagina MCP Server creează altă cheie și închide ușa pentru tot ce are cheia veche. Copiază din nou configurarea la asistenții tăi după aceea.</p>
+<p>Asistentul păstrează cheia în propriul fișier de setări, deci nu partaja fișierul și nu îl pune în depozitul unui proiect. <b>Cheie nouă</b> de pe pagina MCP Server creează altă cheie și închide ușa pentru tot ce are cheia veche. Copiază din nou configurarea la asistenții tăi după aceea.</p>
 
 <h2 id="claude-code">Claude Code</h2>
-<p>Clic pe <b>Copy Claude Code Command</b> și rulează-o într-un terminal. Arată așa, cu cheia ta în locul lui <code>&lt;key&gt;</code>:</p>
+<p>Clic pe <b>Copiază comanda Claude Code</b> și rulează-o într-un terminal. Arată așa, cu cheia ta în locul lui <code>&lt;key&gt;</code>:</p>
 <pre><code>claude mcp add --transport http notepadex http://127.0.0.1:39217/mcp --header "Authorization: Bearer &lt;key&gt;"</code></pre>
 <p>Dacă NotepadEX e deja configurat acolo, rulează mai întâi <code>claude mcp remove notepadex</code>. Adaugă <code>--scope user</code> ca să ai NotepadEX în orice proiect. În Claude Code, <code>/mcp</code> arată dacă e conectat.</p>
 
 <h2 id="claude-desktop">Claude Desktop</h2>
 <p>Claude Desktop își pornește serverele locale ca programe, iar <code>notepadex --mcp-stdio</code> este acel program: transmite mesajele lui Claude către NotepadEX-ul care rulează și pornește NotepadEX dacă nu rulează.</p>
 <ol class="steps" data-howto="Conectează Claude Desktop la NotepadEX">
-<li>Clic pe <b>Copy Claude Desktop Config</b>. Copiază intrarea de mai jos cu calea NotepadEX al tău și cheia.</li>
+<li>Clic pe <b>Copiază configurația Claude Desktop</b>. Copiază intrarea de mai jos cu calea NotepadEX al tău și cheia.</li>
 <li>În Claude Desktop, alege <b>Setări &gt; Developer &gt; Edit Config</b> ca să deschizi <code>claude_desktop_config.json</code>.</li>
 <li>Adaugă intrarea sub <code>mcpServers</code>, salvează și repornește Claude Desktop.</li>
 </ol>

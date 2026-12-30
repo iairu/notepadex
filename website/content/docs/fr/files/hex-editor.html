@@ -3,7 +3,7 @@ title: Éditeur hexadécimal
 seo: Modifier des fichiers en octets hexa
 description: Voyez et modifiez les octets d’un fichier en hexadécimal ou binaire, cherchez des octets, comparez deux fichiers et remplissez avec des motifs.
 -->
-<p>NotepadEX intègre le plugin HEX-Editor de Notepad++. <b>Modules d’extension &gt; HEX-Editor &gt; View in HEX</b> (<kbd>Ctrl+Alt+Shift+H</kbd>) montre les octets d’un document à la place de son texte, et la même commande revient.</p>
+<p>NotepadEX intègre le plugin HEX-Editor de Notepad++. <b>Modules d’extension &gt; HEX-Editor &gt; Afficher en HEX</b> (<kbd>Ctrl+Alt+Shift+H</kbd>) montre les octets d’un document à la place de son texte, et la même commande revient.</p>
 <figure><img src="/docs-img/hex-editor.webp" alt="Un fichier PNG dans l’éditeur hexadécimal : les décalages à gauche, les octets au milieu et les caractères à droite"><figcaption>Les octets d’un fichier PNG.</figcaption></figure>
 <p>Chaque ligne a son adresse, les octets en hexadécimal et les octets sous forme de caractères.</p>
 
@@ -16,15 +16,15 @@ description: Voyez et modifiez les octets d’un fichier en hexadécimal ou bina
 <p>Les octets sont ceux sous lesquels le document est enregistré, dans son encodage. Si un changement laisse des octets que cet encodage ne peut contenir, le document devient ANSI, qui contient tous les octets.</p>
 
 <h2>Chercher et aller à</h2>
-<p><kbd>Ctrl+F</kbd> cherche des octets, comme <code>4D 5A</code>, ou du texte. <kbd>F3</kbd> et <kbd>Shift+F3</kbd> continuent. <b>Go to Offset...</b> prend un nombre comme <code>26</code>, <code>0x1A</code> ou <code>1Ah</code>.</p>
+<p><kbd>Ctrl+F</kbd> cherche des octets, comme <code>4D 5A</code>, ou du texte. <kbd>F3</kbd> et <kbd>Shift+F3</kbd> continuent. <b>Aller à la position...</b> prend un nombre comme <code>26</code>, <code>0x1A</code> ou <code>1Ah</code>.</p>
 
 <h2>Autres commandes</h2>
 <table>
 <thead><tr><th>Commande</th><th>Ce qu’elle fait</th></tr></thead>
 <tbody>
-<tr><td><b>Compare HEX</b></td><td>Marque les octets qui diffèrent du fichier de l’autre vue</td></tr>
-<tr><td><b>Insert Columns...</b></td><td>Insère un motif d’octets au curseur, répété</td></tr>
-<tr><td><b>Pattern Replace</b></td><td>Remplit les octets sélectionnés avec un motif répété</td></tr>
+<tr><td><b>Comparer en HEX</b></td><td>Marque les octets qui diffèrent du fichier de l’autre vue</td></tr>
+<tr><td><b>Insérer des colonnes...</b></td><td>Insère un motif d’octets au curseur, répété</td></tr>
+<tr><td><b>Remplacer par un motif</b></td><td>Remplit les octets sélectionnés avec un motif répété</td></tr>
 <tr><td><b>Options</b></td><td>Les colonnes, les groupes de 8 à 64 bits, le binaire, petit ou grand boutiste, les majuscules et les types de fichiers qui s’ouvrent en hexadécimal</td></tr>
 </tbody>
 </table>

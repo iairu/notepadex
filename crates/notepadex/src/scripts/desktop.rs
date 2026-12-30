@@ -263,7 +263,7 @@ fn open_script(app: &mut App, path: &Path, text: &str) {
         if let Err(e) = made {
             app.dialogs.message(
                 "Lua Scripts",
-                format!("Cannot write \"{}\".\n{e}", path.display()),
+                crate::said!("Cannot write \"{}\".\n{e}", path.display()),
             );
             return;
         }
@@ -323,7 +323,7 @@ pub fn run(app: &mut App, ctx: &egui::Context, id: i32) {
             if let Err(e) = opened {
                 app.dialogs.message(
                     "Lua Scripts",
-                    format!("Cannot open \"{}\".\n{e}", dir.display()),
+                    crate::said!("Cannot open \"{}\".\n{e}", dir.display()),
                 );
             }
         }
@@ -419,7 +419,7 @@ fn start_script(app: &mut App, ctx: &egui::Context, id: i32) {
         Err(e) => {
             app.dialogs.message(
                 "Lua Scripts",
-                format!("Cannot read \"{}\".\n{e}", path.display()),
+                crate::said!("Cannot read \"{}\".\n{e}", path.display()),
             );
             return;
         }
@@ -1066,12 +1066,12 @@ pub fn panel_ui(app: &mut App, ui: &mut Ui) {
                     names.sort_unstable();
                     let mut text = String::new();
                     if !names.is_empty() {
-                        text = format!("Handles {}", names.join(", "));
+                        text = crate::said!("Handles {}", names.join(", "));
                     }
                     if s.timers > 0 {
                         let sep = if text.is_empty() { "" } else { " · " };
                         let many = if s.timers == 1 { "" } else { "s" };
-                        text += &format!("{sep}{} timer{many}", s.timers);
+                        text += &crate::said!("{sep}{} timer{many}", s.timers);
                     }
                     ui.label(RichText::new(text).weak());
                     if ui

@@ -3,7 +3,7 @@ title: Test Explorer
 seo: Jalankan, debug, dan ukur tes
 description: Daftar, jalankan, dan debug tes proyek di NotepadEX dalam Rust, Python, JavaScript, Go, Java, C#, C++, PHP, atau Ruby, juga setiap penyimpanan.
 -->
-<p><b>Jalankan &gt; Tests &gt; Test Explorer</b> mendaftar tes proyek yang terbuka dan menjalankannya dengan alat milik proyek itu sendiri. Tidak ada yang perlu disiapkan.</p>
+<p><b>Jalankan &gt; Pengujian &gt; Penjelajah Pengujian</b> mendaftar tes proyek yang terbuka dan menjalankannya dengan alat milik proyek itu sendiri. Tidak ada yang perlu disiapkan.</p>
 <figure><img src="/docs-img/test-explorer.webp" alt="Test Explorer di kiri dengan tiga tes proyek Rust, semuanya lulus, dan tanda centang hijau di samping tes di kode"><figcaption>Test Explorer, dan hasil di samping kode.</figcaption></figure>
 <table>
 <thead><tr><th>Tool</th><th>Ditemukan lewat</th><th>Cakupan memerlukan</th><th>Debug memerlukan</th></tr></thead>
@@ -26,7 +26,7 @@ description: Daftar, jalankan, dan debug tes proyek di NotepadEX dalam Rust, Pyt
 
 <h2>Menjalankan tes</h2>
 <ul>
-<li><b>Run All</b> menjalankan semuanya, <b>Failed</b> hanya tes yang gagal, dan ▶ satu tes, satu kelompok, atau satu berkas.</li>
+<li><b>Jalankan Semua</b> menjalankan semuanya, <b>Gagal</b> hanya tes yang gagal, dan ▶ satu tes, satu kelompok, atau satu berkas.</li>
 <li>▶ di samping tes di editor melakukan hal yang sama, lalu berubah menjadi hasilnya: ✓, ✖, atau – untuk yang dilewati.</li>
 <li>Pilih tes untuk melihat pesannya, keluarannya, dan tautan ke baris yang gagal. Baris itu juga menampilkan pesannya di editor.</li>
 <li>Tes yang dibuat saat berjalan, seperti set parameter, <code>test.each</code>, set data, dan subtes Go, muncul di bawah tesnya setelah eksekusi pertama.</li>
@@ -34,17 +34,17 @@ description: Daftar, jalankan, dan debug tes proyek di NotepadEX dalam Rust, Pyt
 <p>Di folder yang belum Anda percayai, tes berjalan dalam <a href="/docs/files/workspace-and-projects/#restricted-mode">Restricted Mode</a>. Tes yang memerlukan berkas di tempat lain atau sebuah situs web akan gagal di sana sampai Anda mengizinkannya.</p>
 
 <h2 id="on-save">Tes setiap kali menyimpan</h2>
-<p>Nyalakan <b>Jalankan &gt; Tests &gt; Run Affected Tests on Save</b>, atau tombol <b>On Save</b> di Test Explorer. Setiap kali Anda menyimpan berkas, tes di dalamnya berjalan, begitu pula tes di berkas yang memakainya, langsung atau lewat berkas lain. Hasilnya muncul di margin dan di panel. Pesan hanya muncul saat tes mulai gagal atau kembali lulus.</p>
-<p>Apa yang memakai suatu berkas dibaca dari kode: import di Rust, Python, Go, JavaScript, dan TypeScript, <code>#include</code> di C++, serta nama class di Java, C#, PHP, dan Ruby. Tes yang menjangkau berkas dengan cara lain, misalnya membacanya atau lewat namanya dalam string, tidak ditemukan: pakai <b>Run All</b> untuk yang seperti itu. Menyimpan lagi saat tes berjalan memulainya lagi dengan kode baru. Tes yang Anda jalankan sendiri diselesaikan dulu.</p>
+<p>Nyalakan <b>Jalankan &gt; Pengujian &gt; Jalankan Pengujian Terdampak saat Menyimpan</b>, atau tombol <b>Saat Menyimpan</b> di Test Explorer. Setiap kali Anda menyimpan berkas, tes di dalamnya berjalan, begitu pula tes di berkas yang memakainya, langsung atau lewat berkas lain. Hasilnya muncul di margin dan di panel. Pesan hanya muncul saat tes mulai gagal atau kembali lulus.</p>
+<p>Apa yang memakai suatu berkas dibaca dari kode: import di Rust, Python, Go, JavaScript, dan TypeScript, <code>#include</code> di C++, serta nama class di Java, C#, PHP, dan Ruby. Tes yang menjangkau berkas dengan cara lain, misalnya membacanya atau lewat namanya dalam string, tidak ditemukan: pakai <b>Jalankan Semua</b> untuk yang seperti itu. Menyimpan lagi saat tes berjalan memulainya lagi dengan kode baru. Tes yang Anda jalankan sendiri diselesaikan dulu.</p>
 
 <h2>Men-debug tes</h2>
-<p>Tombol serangga, atau <b>Debug Test</b> di menu konteks, menjalankan tes di <a href="/docs/code/debugger/">debugger</a> dengan breakpoint Anda. Java belum punya debugger di NotepadEX. CodeLLDB crash pada sebagian class GoogleTest; bila <code>lldb-dap</code> milik LLVM ada di <code>PATH</code>, itu yang dipakai.</p>
+<p>Tombol serangga, atau <b>Debug Pengujian</b> di menu konteks, menjalankan tes di <a href="/docs/code/debugger/">debugger</a> dengan breakpoint Anda. Java belum punya debugger di NotepadEX. CodeLLDB crash pada sebagian class GoogleTest; bila <code>lldb-dap</code> milik LLVM ada di <code>PATH</code>, itu yang dipakai.</p>
 
 <h2>Cakupan</h2>
-<p>Tombol <b>Coverage</b> menjalankan tes dan menggambar strip di margin editor: baris hijau dijalankan, merah tidak, dan kuning melewatkan satu cabang. Tab <b>Coverage</b> mendaftar berkas. <b>Jalankan &gt; Tests &gt; Show Coverage in Margin</b> menyembunyikan strip.</p>
+<p>Tombol <b>Cakupan</b> menjalankan tes dan menggambar strip di margin editor: baris hijau dijalankan, merah tidak, dan kuning melewatkan satu cabang. Tab <b>Cakupan</b> mendaftar berkas. <b>Jalankan &gt; Pengujian &gt; Tampilkan Cakupan di Margin</b> menyembunyikan strip.</p>
 
 <h2 id="profile">Mencari tahu mengapa tes lambat</h2>
-<p><b>Profile Test</b> di menu konteks, atau <b>Jalankan &gt; Tests &gt; Profile Test at Caret</b>, merekam ke mana waktu tes habis, dan menampilkan baris lambat di editor. Lihat <a href="/docs/code/profiler/">Profiler</a>.</p>
+<p><b>Profile Test</b> di menu konteks, atau <b>Jalankan &gt; Pengujian &gt; Buat Profil Pengujian di Posisi Kursor</b>, merekam ke mana waktu tes habis, dan menampilkan baris lambat di editor. Lihat <a href="/docs/code/profiler/">Profiler</a>.</p>
 
 <h2>Folder jarak jauh, container, dan WSL</h2>
 <p>Di folder yang dibuka lewat SSH, di <a href="/docs/code/dev-containers/">dev container</a>, dan di folder <a href="/docs/code/wsl/">WSL</a>, tes berjalan di sana, dengan alat yang terpasang di sana, dan juga bisa <a href="/docs/code/debugger/#elsewhere">di-debug di sana</a>. CodeLLDB, js-debug, netcoredbg, dan adapter untuk PHP disalin ke server saat pertama dipakai; debugpy, Delve, Xdebug, dan gem debug milik Ruby harus sudah terpasang di sana.</p>

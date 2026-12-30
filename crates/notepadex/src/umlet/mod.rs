@@ -648,7 +648,7 @@ fn act(app: &mut App, ctx: &egui::Context, index: usize, view: &mut View, id: i3
                 app.notify(ctx, "Select the elements to add to the palette first");
             } else if let Ok(d) = &view.diagram {
                 let note = match app.umlet.side.add_own(&d.part(&ids).elements) {
-                    Ok(()) => format!("Added to {}", side::OWN),
+                    Ok(()) => crate::said!("Added to {}", side::OWN),
                     Err(e) => e,
                 };
                 app.notify(ctx, note);
@@ -752,7 +752,7 @@ pub fn save_bytes(
             return;
         };
         match nex_core::safe_write::write(&path, bytes) {
-            Ok(()) => app.notify(ctx, format!("Exported to {}", path.display())),
+            Ok(()) => app.notify(ctx, crate::said!("Exported to {}", path.display())),
             Err(e) => app
                 .dialogs
                 .message("Export", format!("{}: {e}", path.display())),
@@ -763,7 +763,7 @@ pub fn save_bytes(
         // the browser asks for no type
         let _ = kind;
         crate::platform::download(&name, bytes);
-        app.notify(ctx, format!("Downloaded {name}"));
+        app.notify(ctx, crate::said!("Downloaded {name}"));
     }
 }
 

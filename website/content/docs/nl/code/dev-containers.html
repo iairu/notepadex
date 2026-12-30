@@ -13,10 +13,10 @@ description: Open een map in de Docker- of Podman-container uit devcontainer.jso
 
 <h2>Een map in haar container openen</h2>
 <ol>
-<li>Kies <b>Bestand &gt; Dev Containers &gt; Open Folder in Dev Container</b>. De map van je werkruimte is al ingevuld; met <b>Browse</b> kies je een andere.</li>
+<li>Kies <b>Bestand &gt; Devcontainers &gt; Map openen in devcontainer</b>. De map van je werkruimte is al ingevuld; met <b>Bladeren</b> kies je een andere.</li>
 <li>Het venster toont de gevonden configuratie: <code>.devcontainer/devcontainer.json</code>, <code>.devcontainer.json</code> of <code>.devcontainer/&lt;name&gt;/devcontainer.json</code>. Zijn er meerdere, kies er een. Een map zonder configuratie kan er een krijgen uit een lijst met kant-en-klare images, voor Python, Node.js, Rust, Go en andere.</li>
 <li>Lees wat ze vraagt: de opdrachten die ze op je eigen computer uitvoert, de mappen die ze koppelt en speciale rechten staan vermeld. Open alleen projecten die je vertrouwt.</li>
-<li>Klik op <b>Open in Container</b>. De eerste keer wordt de image gedownload of gebouwd, wat enkele minuten kan duren; het logboek toont hoe ver het is. Daarna hoeft de container alleen nog te starten.</li>
+<li>Klik op <b>Openen in container</b>. De eerste keer wordt de image gedownload of gebouwd, wat enkele minuten kan duren; het logboek toont hoe ver het is. Daarna hoeft de container alleen nog te starten.</li>
 </ol>
 <p>De map in de Verkenner heet dan <b>[Dev Container: name]</b>, en de geopende bestanden van de map verhuizen mee. Een container die VS Code of de opdracht <code>devcontainer</code> voor de map heeft gemaakt, wordt gebruikt zoals die is.</p>
 
@@ -24,10 +24,10 @@ description: Open een map in de Docker- of Podman-container uit devcontainer.jso
 <ul>
 <li><b>Bestanden:</b> de Verkenner, Ga naar bestand en Zoeken in bestanden tonen de map zoals de container die heeft. Als een opdracht in de container een geopend bestand van het project wijzigt, merkt NotepadEX dat, net als bij bestanden op je computer.</li>
 <li><b>Terminal:</b> een nieuwe terminal is de shell van de container, in de map van het project.</li>
-<li><b>Tasks</b> uit <code>.zed/tasks.json</code> en <code>.vscode/tasks.json</code> draaien in de container.</li>
+<li><b>Taken</b> uit <code>.zed/tasks.json</code> en <code>.vscode/tasks.json</code> draaien in de container.</li>
 <li><b>Git</b> is de <code>git</code> van de container. Heeft de image er geen, dan blijven de wijzigingsmarkeringen en het Git-paneel leeg.</li>
 <li><b>Taalservers</b> zijn die in de container zijn geïnstalleerd. Ontbreekt er een, dan zegt de statusbalk welke; voeg die toe aan <code>postCreateCommand</code> of aan de features, zodat ze er ook na opnieuw bouwen is.</li>
-<li><b>Poorten</b> in <code>forwardPorts</code> zijn bereikbaar op <code>localhost</code> op je computer. <b>Show Log and Ports</b> toont ze als koppelingen. Is een nummer hier bezet, dan wordt het volgende vrije gebruikt.</li>
+<li><b>Poorten</b> in <code>forwardPorts</code> zijn bereikbaar op <code>localhost</code> op je computer. <b>Logboek en poorten tonen</b> toont ze als koppelingen. Is een nummer hier bezet, dan wordt het volgende vrije gebruikt.</li>
 </ul>
 
 <h2>Debuggen en testen erin</h2>
@@ -36,25 +36,25 @@ description: Open een map in de Docker- of Podman-container uit devcontainer.jso
 <h2 id="ssh">Een map op een server in haar container openen</h2>
 <p>Staat het project op een SSH-server, dan kan de container daar ook draaien. De server heeft Docker of Podman nodig, dat je gebruiker daar mag gebruiken; je eigen computer heeft geen van beide nodig.</p>
 <ol>
-<li>Open de map met <b>Bestand &gt; Open Remote Folder (SSH)</b>. Heeft ze een devcontainer, dan zegt de statusbalk dat.</li>
-<li>Kies <b>Bestand &gt; Dev Containers &gt; Open Folder in Dev Container</b>. De map is ingevuld als <code>sftp://user@server/folder</code>; je kunt zo'n adres ook zelf typen en op <kbd>Enter</kbd> drukken.</li>
-<li>Klik op <b>Open in Container</b>. De image wordt gebouwd en de container draait op de server.</li>
+<li>Open de map met <b>Bestand &gt; Externe map openen (SSH)</b>. Heeft ze een devcontainer, dan zegt de statusbalk dat.</li>
+<li>Kies <b>Bestand &gt; Devcontainers &gt; Map openen in devcontainer</b>. De map is ingevuld als <code>sftp://user@server/folder</code>; je kunt zo'n adres ook zelf typen en op <kbd>Enter</kbd> drukken.</li>
+<li>Klik op <b>Openen in container</b>. De image wordt gebouwd en de container draait op de server.</li>
 </ol>
 <p>De Verkenner toont dan <b>[Dev Container: name on user@server]</b>, en alles op deze pagina werkt hetzelfde, met de server in de plaats van je computer:</p>
 <ul>
 <li><code>initializeCommand</code>, <code>mounts</code>, <code>${localWorkspaceFolder}</code> en <code>${localEnv:NAME}</code> gaan over de server.</li>
 <li>Poorten in <code>forwardPorts</code> bereik je nog steeds op <code>localhost</code> op je computer. Die in <code>appPort</code> worden op de server geopend.</li>
-<li><b>Reopen Folder Locally</b> opent de map op de server opnieuw, buiten de container.</li>
-<li>Elke opdracht maakt opnieuw verbinding met de server, dus gebruik een sleutel of de SSH-agent. Een wachtwoord werkt zodra je het hebt getypt in <b>Open Remote Folder (SSH)</b>, tot NotepadEX sluit.</li>
+<li><b>Map lokaal opnieuw openen</b> opent de map op de server opnieuw, buiten de container.</li>
+<li>Elke opdracht maakt opnieuw verbinding met de server, dus gebruik een sleutel of de SSH-agent. Een wachtwoord werkt zodra je het hebt getypt in <b>Externe map openen (SSH)</b>, tot NotepadEX sluit.</li>
 <li>Als een opdracht in de container een geopend bestand wijzigt, sluit het dan en open het opnieuw om de wijziging te zien.</li>
 </ul>
 <p>De server moet Linux of macOS draaien; een server met Windows werkt niet.</p>
 
 <h2>Stoppen, starten en opnieuw bouwen</h2>
 <ul>
-<li><b>Reopen Folder Locally</b> opent de map van je computer weer en stopt de container.</li>
-<li><b>Rebuild Dev Container</b> maakt de container opnieuw. Doe dit nadat je <code>devcontainer.json</code> hebt gewijzigd; NotepadEX meldt wanneer die niet meer overeenkomt. Wat met de hand in de oude container was geïnstalleerd, gaat verloren, en de map van het project wordt niet aangeraakt.</li>
-<li><b>Stop</b> en <b>Start Dev Container</b> doen precies dat.</li>
+<li><b>Map lokaal opnieuw openen</b> opent de map van je computer weer en stopt de container.</li>
+<li><b>Devcontainer opnieuw bouwen</b> maakt de container opnieuw. Doe dit nadat je <code>devcontainer.json</code> hebt gewijzigd; NotepadEX meldt wanneer die niet meer overeenkomt. Wat met de hand in de oude container was geïnstalleerd, gaat verloren, en de map van het project wordt niet aangeraakt.</li>
+<li><b>Stoppen</b> en <b>Devcontainer starten</b> doen precies dat.</li>
 <li>Containers die NotepadEX heeft gestart, worden gestopt wanneer het afsluit, tenzij <code>"shutdownAction": "none"</code> is ingesteld. Bij de volgende start wordt de container van een nog geopende map gestart.</li>
 </ul>
 

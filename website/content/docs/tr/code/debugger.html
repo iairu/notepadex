@@ -3,47 +3,47 @@ title: Hata ayıklayıcı
 seo: NotepadEX'te hata ayıklama bağdaştırıcılarıyla debug
 description: Zed eklentilerinin hata ayıklama bağdaştırıcılarıyla NotepadEX'te program ayıklayın: kesme noktası koyun, kodda adım adım ilerleyin, çağrı yığınını ve değişkenleri inceleyin.
 -->
-<p>NotepadEX, VS Code ve Zed'in de kullandığı Debug Adapter Protocol'ü konuşur ve Zed eklentilerinin getirdiği hata ayıklama bağdaştırıcılarını çalıştırır: Python (debugpy), Go (Delve), Rust ve C (CodeLLDB) ya da JavaScript için olanlar gibi. Önce dilinizin eklentisini <b>Zed Extensions &gt; Zed Extensions Manager</b> içinden yükleyin.</p>
+<p>NotepadEX, VS Code ve Zed'in de kullandığı Debug Adapter Protocol'ü konuşur ve Zed eklentilerinin getirdiği hata ayıklama bağdaştırıcılarını çalıştırır: Python (debugpy), Go (Delve), Rust ve C (CodeLLDB) ya da JavaScript için olanlar gibi. Önce dilinizin eklentisini <b>Zed Uzantıları &gt; Zed Uzantı Yöneticisi</b> içinden yükleyin.</p>
 <figure><img src="/docs-img/debugger.webp" alt="Altta yerleşik Debugger paneli: hata ayıklama bağdaştırıcısı seçicisi, Continue, Pause, Step Over, Step Into, Step Out ve Stop düğmeleri, çağrı yığını, değişkenler, kesme noktaları ve çıktı"><figcaption>Düzenleyicinin altına yerleştirilmiş Debugger paneli.</figcaption></figure>
 
 <h2>Bir programda hata ayıklama</h2>
 <ol class="steps" data-howto="NotepadEX'te bir programda hata ayıklayın">
 <li>Dosyayı kaydedin: kesme noktaları dosyalara konur.</li>
-<li>Kesme noktası (kırmızı nokta) koymak için bir satır numarasının solundaki kenar boşluğuna tıklayın ya da <b>Zed Extensions &gt; Debug &gt; Toggle Breakpoint</b> komutunu kullanın.</li>
-<li><b>Zed Extensions &gt; Debug &gt; Debugger</b> öğesini açın. <b>Debug adapter</b> seçin.</li>
-<li>Bağdaştırıcının JSON biçimindeki kendi ayarları olan <b>launch configuration</b> değerini kontrol edin. <b>Configuration for Current File</b>, geçerli dosyayı çalıştıran bir yapılandırmayı doldurur.</li>
-<li><b>Start</b> düğmesine (sonra <b>Continue</b>) tıklayın. Program kesme noktasında durur ve satır vurgulanır.</li>
-<li><b>Step Over</b>, <b>Step Into</b> ve <b>Step Out</b> ile adım adım ilerleyin; <b>Pause</b> ve <b>Stop</b> istediğiniz yerde durdurur.</li>
+<li>Kesme noktası (kırmızı nokta) koymak için bir satır numarasının solundaki kenar boşluğuna tıklayın ya da <b>Zed Uzantıları &gt; Hata ayıklama &gt; Kesme Noktası Ekle/Kaldır</b> komutunu kullanın.</li>
+<li><b>Zed Uzantıları &gt; Hata ayıklama &gt; Hata Ayıklayıcı</b> öğesini açın. <b>Hata ayıklama bağdaştırıcısı</b> seçin.</li>
+<li>Bağdaştırıcının JSON biçimindeki kendi ayarları olan <b>launch configuration</b> değerini kontrol edin. <b>Geçerli Dosya İçin Yapılandırma</b>, geçerli dosyayı çalıştıran bir yapılandırmayı doldurur.</li>
+<li><b>Başlangıç</b> düğmesine (sonra <b>Devam</b>) tıklayın. Program kesme noktasında durur ve satır vurgulanır.</li>
+<li><b>Üzerinden Geç</b>, <b>İçine Gir</b> ve <b>Dışına Çık</b> ile adım adım ilerleyin; <b>Duraklat</b> ve <b>Durdur</b> istediğiniz yerde durdurur.</li>
 </ol>
 <figure><img src="/docs-img/debugger-extension.webp" alt="Bir kesme noktasında duraklatılmış Python dosyası; yüzen Debugger penceresinde çağrı yığını, yerel değişkenler, kesme noktası listesi ve program çıktısı"><figcaption>Bir kesme noktasında duraklatılmış Python programı.</figcaption></figure>
 
 <h2>Panel neleri gösterir</h2>
 <ul>
-<li><b>Threads</b>: programın her iş parçacığı ve duraklatılmış olup olmadığı. Çağrı yığınını ve değişkenlerini görmek için birine tıklayın; adım düğmeleri artık o iş parçacığını ilerletir.</li>
-<li><b>Call Stack</b>: bu satıra götüren fonksiyonlar; oraya gitmek için birine tıklayın.</li>
-<li><b>Variables</b>: yerel değişkenler ve değerleri; alanlara ve öğelere açılır.</li>
-<li><b>Breakpoints</b>: her kesme noktası; ona gidin, kapatın, düzenleyin ya da kaldırın.</li>
-<li><b>Stop on Exceptions</b>: programı duraklatan istisna türleri.</li>
-<li><b>Output</b>: programın ve bağdaştırıcının yazdıkları; duraklatılmış programda bir ifadeyi değerlendirmek için bir alanla birlikte.</li>
+<li><b>İş Parçacıkları</b>: programın her iş parçacığı ve duraklatılmış olup olmadığı. Çağrı yığınını ve değişkenlerini görmek için birine tıklayın; adım düğmeleri artık o iş parçacığını ilerletir.</li>
+<li><b>Çağrı Yığını</b>: bu satıra götüren fonksiyonlar; oraya gitmek için birine tıklayın.</li>
+<li><b>Değişkenler</b>: yerel değişkenler ve değerleri; alanlara ve öğelere açılır.</li>
+<li><b>Kesme Noktaları</b>: her kesme noktası; ona gidin, kapatın, düzenleyin ya da kaldırın.</li>
+<li><b>Özel Durumlarda Dur</b>: programı duraklatan istisna türleri.</li>
+<li><b>Çıktı</b>: programın ve bağdaştırıcının yazdıkları; duraklatılmış programda bir ifadeyi değerlendirmek için bir alanla birlikte.</li>
 </ul>
 
 <h2>İstisnalarda durma</h2>
-<p><b>Stop on Exceptions</b> altında duraklanacak istisna türlerini işaretleyin. Her hata ayıklama bağdaştırıcısının kendi türleri vardır: debugpy fırlatılan, yakalanmayan ve kullanıcı kodunda yakalanmayan istisnaları sunar; gdb ise C++ istisnalarını fırlatıldığında, yeniden fırlatıldığında ya da yakalandığında. Bazıları bir koşul alır. Liste, bağdaştırıcı ilk kez başladığında görünür ve seçiminiz sonraki oturumlar için saklanır.</p>
+<p><b>Özel Durumlarda Dur</b> altında duraklanacak istisna türlerini işaretleyin. Her hata ayıklama bağdaştırıcısının kendi türleri vardır: debugpy fırlatılan, yakalanmayan ve kullanıcı kodunda yakalanmayan istisnaları sunar; gdb ise C++ istisnalarını fırlatıldığında, yeniden fırlatıldığında ya da yakalandığında. Bazıları bir koşul alır. Liste, bağdaştırıcı ilk kez başladığında görünür ve seçiminiz sonraki oturumlar için saklanır.</p>
 <p>Program durduğunda panel, bağdaştırıcı veriyorsa istisnanın türünü ve iletisini iş parçacıklarının üstünde gösterir.</p>
 
 <h2>Bir değeri değiştirme</h2>
-<p>Program duraklatılmışken <b>Variables</b> ya da <b>Watch</b> panelindeki bir değere çift tıklayın ya da kalem simgesine tıklayın. Yeni değeri programın dilinde yazacağınız gibi yazıp <kbd>Enter</kbd> tuşuna, vazgeçmek için <kbd>Esc</kbd> tuşuna basın. Program yeni değerle devam eder. Bağdaştırıcı değeri reddederse panel nedenini söyler.</p>
+<p>Program duraklatılmışken <b>Değişkenler</b> ya da <b>İzle</b> panelindeki bir değere çift tıklayın ya da kalem simgesine tıklayın. Yeni değeri programın dilinde yazacağınız gibi yazıp <kbd>Enter</kbd> tuşuna, vazgeçmek için <kbd>Esc</kbd> tuşuna basın. Program yeni değerle devam eder. Bağdaştırıcı değeri reddederse panel nedenini söyler.</p>
 
 <h2>Koşullar, günlük noktaları ve izlenen ifadeler</h2>
-<p><b>Edit Breakpoint</b>, bir kesme noktasına koşul, isabet sayısı veya durmak yerine yazılacak bir ileti verir. <b>Zed Extensions &gt; Debug &gt; Watch</b>, her duruşta değerlendirilen ifadelerin panelini açar.</p>
+<p><b>Kesme Noktasını Düzenle</b>, bir kesme noktasına koşul, isabet sayısı veya durmak yerine yazılacak bir ileti verir. <b>Zed Uzantıları &gt; Hata ayıklama &gt; İzle</b>, her duruşta değerlendirilen ifadelerin panelini açar.</p>
 
 <h2 id="value-changes">Bir değer değiştiğinde durma</h2>
-<p>Bir değeri neyin değiştirdiğini bulmak için programın size söylemesini sağlayın. Program duraklatılmışken <b>Watch</b> panelindeki bir değişkenin ya da ifadenin <b>…</b> menüsünü açıp <b>Pause When It Changes</b> seçin. <b>Continue</b> düğmesine basın; program değişiklik anında durur ve eski ile yeni değer çağrı yığınının üstünde görünür. Menüden değer okunduğunda durmasını da isteyebilirsiniz.</p>
-<p>Düzenleyicide bir ifade seçip <b>Zed Extensions &gt; Debug &gt; Pause When Selection Changes</b> komutunu kullanın. Bu kesme noktaları <b>Breakpoints</b> listesindedir, oradan kaldırılır ve oturumla birlikte sona erer.</p>
+<p>Bir değeri neyin değiştirdiğini bulmak için programın size söylemesini sağlayın. Program duraklatılmışken <b>İzle</b> panelindeki bir değişkenin ya da ifadenin <b>…</b> menüsünü açıp <b>Değiştiğinde Duraklat</b> seçin. <b>Devam</b> düğmesine basın; program değişiklik anında durur ve eski ile yeni değer çağrı yığınının üstünde görünür. Menüden değer okunduğunda durmasını da isteyebilirsiniz.</p>
+<p>Düzenleyicide bir ifade seçip <b>Zed Uzantıları &gt; Hata ayıklama &gt; Seçim Değiştiğinde Duraklat</b> komutunu kullanın. Bu kesme noktaları <b>Kesme Noktaları</b> listesindedir, oradan kaldırılır ve oturumla birlikte sona erer.</p>
 <p>Hata ayıklama bağdaştırıcısının bunu desteklemesi gerekir: CodeLLDB ve GDB destekler, debugpy desteklemez. İşlemciler aynı anda yalnızca birkaç yeri, çoğu zaman dört yeri izler. Bir yerel değişkenin fonksiyonu döndüğünde kesme noktasını kaldırın, çünkü bellekte onun yerini başka değerler alır.</p>
 
 <h2 id="memory">Belleği görüntüleme</h2>
-<p><b>Zed Extensions &gt; Debug &gt; Memory</b> duraklatılmış programın baytlarını gösterir. <code>0x7ffe10</code>, <code>&amp;count</code> ya da <code>$sp</code> gibi bir adres veya ifade yazın ya da bir değişkenin <b>…</b> menüsünden <b>View Memory</b> seçin. İşaretçi, işaret ettiği yeri gösterir.</p>
+<p><b>Zed Uzantıları &gt; Hata ayıklama &gt; Bellek</b> duraklatılmış programın baytlarını gösterir. <code>0x7ffe10</code>, <code>&amp;count</code> ya da <code>$sp</code> gibi bir adres veya ifade yazın ya da bir değişkenin <b>…</b> menüsünden <b>Belleği Görüntüle</b> seçin. İşaretçi, işaret ettiği yeri gösterir.</p>
 <ul>
 <li>Fare tekerleği, ok düğmeleri ya da klavye ile gezinin.</li>
 <li>Bir baytı tam sayı ve kayan noktalı sayı olarak okumak için tıklayın. Bağdaştırıcı belleğe yazabiliyorsa değiştirmek için iki onaltılık rakam yazın.</li>
@@ -52,11 +52,11 @@ description: Zed eklentilerinin hata ayıklama bağdaştırıcılarıyla Notepad
 </ul>
 
 <h2 id="disassembly">Makine kodunu görüntüleme</h2>
-<p><b>Zed Extensions &gt; Debug &gt; Disassembly</b> programın duraklatıldığı yerin çevresindeki makine komutlarını, geldikleri kaynak satırlarıyla birlikte gösterir. Programı ve çağrı yığınında seçtiğiniz çerçeveyi izler. Başka bir yere bakmak için bir adres ya da fonksiyon adı yazın.</p>
+<p><b>Zed Uzantıları &gt; Hata ayıklama &gt; Ayrıştırılmış Kod</b> programın duraklatıldığı yerin çevresindeki makine komutlarını, geldikleri kaynak satırlarıyla birlikte gösterir. Programı ve çağrı yığınında seçtiğiniz çerçeveyi izler. Başka bir yere bakmak için bir adres ya da fonksiyon adı yazın.</p>
 <ul>
 <li>Bir komutta kesme noktası koymak ya da kaldırmak için üzerine tıklayın.</li>
-<li><b>Step Over Instruction</b> ve <b>Step Into Instruction</b> bir satır yerine bir komut ilerler.</li>
-<li>Yazmaçlar <b>Variables</b> altındadır.</li>
+<li><b>Yönergenin Üzerinden Geç</b> ve <b>Yönergenin İçine Gir</b> bir satır yerine bir komut ilerler.</li>
+<li>Yazmaçlar <b>Değişkenler</b> altındadır.</li>
 </ul>
 <p>Bellek ve makine kodu için CodeLLDB ya da GDB gibi yerel programlara yönelik bir bağdaştırıcı gerekir.</p>
 

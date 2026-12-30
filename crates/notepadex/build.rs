@@ -138,12 +138,62 @@ fn main() {
         writeln!(out, "];").unwrap();
     }
 
+    own_texts(&manifest, &out_dir, &mut out);
     help_book(&manifest, &out_dir, &mut out);
 
     let dest = out_dir.join("embedded.rs");
     std::fs::write(dest, out).unwrap();
 
     windows_resources(&manifest);
+}
+
+/// NotepadEX's own translations (`resources/notepadex/lang/<code>.json`, the
+/// English text and its translation): the English texts of all of them, once,
+/// under "en", and for each language the translations in the same order, empty
+/// where it has none. `\0` is between two of them.
+fn own_texts(manifest: &Path, out_dir: &Path, out: &mut String) {
+    let dir = manifest.join("../../resources/notepadex/lang");
+    println!("cargo:rerun-if-changed={}", dir.display());
+    let mut files = Vec::new();
+    collect(&dir, &mut files);
+    files.retain(|f| f.extension().is_some_and(|e| e == "json"));
+    let mut languages = std::collections::BTreeMap::new();
+    for f in files {
+        let code = f.file_stem().unwrap().to_string_lossy().to_string();
+        let text = std::fs::read_to_string(&f).unwrap();
+        let texts: std::collections::BTreeMap<String, String> =
+            serde_json::from_str(&text).unwrap_or_else(|e| panic!("{}: {e}", f.display()));
+        languages.insert(code, texts);
+    }
+    let english: std::collections::BTreeSet<&String> =
+        languages.values().flat_map(|t| t.keys()).collect();
+    let mut packed = vec![(
+        "en".to_string(),
+        english.iter().map(|e| e.as_str()).collect::<Vec<_>>(),
+    )];
+    for (code, texts) in &languages {
+        let translated = english
+            .iter()
+            .map(|e| texts.get(*e).map_or("", String::as_str));
+        packed.push((code.clone(), translated.collect()));
+    }
+    writeln!(
+        out,
+        "pub static OWN_TEXTS: &[(&str, fn() -> &'static [u8])] = &["
+    )
+    .unwrap();
+    for (code, texts) in packed {
+        let bytes = miniz_oxide::deflate::compress_to_vec(texts.join("\0").as_bytes(), 9);
+        let dest = out_dir.join(format!("lang-{code}.deflate"));
+        std::fs::write(&dest, bytes).unwrap();
+        writeln!(
+            out,
+            "    ({code:?}, || include_bytes!({:?})),",
+            dest.display().to_string()
+        )
+        .unwrap();
+    }
+    writeln!(out, "];").unwrap();
 }
 
 /// The Help Book (src/help): the English pages of the documentation, in the

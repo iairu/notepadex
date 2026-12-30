@@ -1286,7 +1286,7 @@ pub fn run(app: &mut App, ctx: &egui::Context, id: i32) {
         CMD_PDF_CURSOR => {
             app.pdfs.cursor = !app.pdfs.cursor;
             let on = if app.pdfs.cursor { "on" } else { "off" };
-            app.notify(ctx, format!("Text cursor {on}"));
+            app.notify(ctx, crate::said!("Text cursor {on}"));
             return;
         }
         CMD_PDF_PICTURE => return edit::pick_picture(app, ctx, shown),
@@ -1843,7 +1843,7 @@ fn review_tools(ui: &mut Ui, v: &mut View, colour: &mut usize, command: &mut Opt
         });
     }
     let (name, c) = review::COLOURS[*colour];
-    let menu = review::swatch(ui, &format!("Colour: {name}"), c, false);
+    let menu = review::swatch(ui, &crate::said!("Colour: {name}"), c, false);
     egui::Popup::menu(&menu).show(|ui| {
         ui.horizontal(|ui| {
             for (i, (name, c)) in review::COLOURS.iter().enumerate() {
@@ -2138,7 +2138,7 @@ pub fn show(app: &mut App, ui: &mut Ui, index: usize) {
                 if v.searched.1 < n {
                     "…".into()
                 } else {
-                    "No matches".into()
+                    crate::native_lang::ui("No matches").into_owned()
                 }
             } else {
                 format!(
@@ -2221,9 +2221,9 @@ pub fn show(app: &mut App, ui: &mut Ui, index: usize) {
                 .on_hover_text("How the pages lie, and their colours");
             // the zoom
             let zl = |z: Zoom| match z {
-                Zoom::Auto => "Automatic".to_string(),
-                Zoom::Width => "Fit Width".to_string(),
-                Zoom::Page => "Fit Page".to_string(),
+                Zoom::Auto => crate::native_lang::ui("Automatic").into_owned(),
+                Zoom::Width => crate::native_lang::ui("Fit Width").into_owned(),
+                Zoom::Page => crate::native_lang::ui("Fit Page").into_owned(),
                 Zoom::Scale(s) => format!("{:.0}%", s * 100.0),
             };
             if ui
@@ -2434,7 +2434,7 @@ pub fn show(app: &mut App, ui: &mut Ui, index: usize) {
                 (None, None) => {
                     let text = match v.unreadable.contains(&i) {
                         true => format!("Page {} could not be drawn", i + 1),
-                        false => format!("Page {}", i + 1),
+                        false => crate::said!("Page {}", i + 1),
                     };
                     painter.text(
                         page_rect.center(),

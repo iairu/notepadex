@@ -3,7 +3,7 @@ title: Hex düzenleyici
 seo: Dosyaları hex bayt olarak düzenleyin
 description: NotepadEX'te bir dosyanın baytlarını hex ya da ikili olarak görüp değiştirin, bayt bulun, iki dosyayı bayt bayt karşılaştırın, desen doldurun.
 -->
-<p>NotepadEX'te Notepad++'ın HEX-Editor eklentisi yerleşiktir. <b>Eklentiler &gt; HEX-Editor &gt; View in HEX</b> (<kbd>Ctrl+Alt+Shift+H</kbd>) bir belgenin baytlarını metninin yerinde gösterir; aynı komut geri döner.</p>
+<p>NotepadEX'te Notepad++'ın HEX-Editor eklentisi yerleşiktir. <b>Eklentiler &gt; HEX-Editor &gt; HEX Olarak Görüntüle</b> (<kbd>Ctrl+Alt+Shift+H</kbd>) bir belgenin baytlarını metninin yerinde gösterir; aynı komut geri döner.</p>
 <figure><img src="/docs-img/hex-editor.webp" alt="Hex düzenleyicide bir PNG dosyası: solda konumlar, ortada baytlar, sağda karakterler"><figcaption>Bir PNG dosyasının baytları.</figcaption></figure>
 <p>Her satırda adresi, baytlar hex olarak ve baytlar karakter olarak bulunur.</p>
 
@@ -16,15 +16,15 @@ description: NotepadEX'te bir dosyanın baytlarını hex ya da ikili olarak gör
 <p>Baytlar, belgenin kendi kodlamasıyla kaydedildiği baytlardır. Bir değişiklik o kodlamanın tutamayacağı baytlar bırakırsa belge her baytı tutan ANSI olur.</p>
 
 <h2>Bulma ve gitme</h2>
-<p><kbd>Ctrl+F</kbd> <code>4D 5A</code> gibi baytları ya da metni bulur. <kbd>F3</kbd> ve <kbd>Shift+F3</kbd> devam eder. <b>Go to Offset...</b>, <code>26</code>, <code>0x1A</code> ya da <code>1Ah</code> gibi bir sayı alır.</p>
+<p><kbd>Ctrl+F</kbd> <code>4D 5A</code> gibi baytları ya da metni bulur. <kbd>F3</kbd> ve <kbd>Shift+F3</kbd> devam eder. <b>Ofsete Git...</b>, <code>26</code>, <code>0x1A</code> ya da <code>1Ah</code> gibi bir sayı alır.</p>
 
 <h2>Diğer komutlar</h2>
 <table>
 <thead><tr><th>Komut</th><th>Ne yapar</th></tr></thead>
 <tbody>
-<tr><td><b>Compare HEX</b></td><td>Diğer görünümdeki dosyadan farklı olan baytları işaretler</td></tr>
-<tr><td><b>Insert Columns...</b></td><td>İmlece yinelenen bir bayt deseni ekler</td></tr>
-<tr><td><b>Pattern Replace</b></td><td>Seçili baytları yinelenen bir desenle doldurur</td></tr>
-<tr><td><b>Options</b></td><td>Sütunlar, 8 ile 64 bitlik gruplar, ikili, küçük ya da büyük endian, büyük harfler ve hex olarak açılan dosya türleri</td></tr>
+<tr><td><b>HEX Karşılaştır</b></td><td>Diğer görünümdeki dosyadan farklı olan baytları işaretler</td></tr>
+<tr><td><b>Sütun Ekle...</b></td><td>İmlece yinelenen bir bayt deseni ekler</td></tr>
+<tr><td><b>Desenle Değiştir</b></td><td>Seçili baytları yinelenen bir desenle doldurur</td></tr>
+<tr><td><b>Seçenekler</b></td><td>Sütunlar, 8 ile 64 bitlik gruplar, ikili, küçük ya da büyük endian, büyük harfler ve hex olarak açılan dosya türleri</td></tr>
 </tbody>
 </table>

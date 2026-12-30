@@ -3,24 +3,24 @@ title: Ayar Eşitleme
 seo: Ayar ve kısayolları cihazlarda eşitleyin
 description: Tercihler, kısayollar, makrolar, temalar ve kullanıcı tanımlı dilleri Dropbox, Google Drive ya da OneDrive ile her cihazda aynı tutun.
 -->
-<p>Cloud Sync açık belgelerinizi her cihazda tutar. <b>Settings Sync</b> aynısını NotepadEX'in kurulumu için yapar: tercihleriniz, klavye kısayollarınız, temalarınız ve kullanıcı tanımlı dilleriniz aynı Dropbox, Google Drive ya da OneDrive hesabından geçer ve bir cihazdaki değişiklik yeniden başlatmadan saniyeler içinde diğerlerine ulaşır.</p>
+<p>Cloud Sync açık belgelerinizi her cihazda tutar. <b>Ayar Eşitleme</b> aynısını NotepadEX'in kurulumu için yapar: tercihleriniz, klavye kısayollarınız, temalarınız ve kullanıcı tanımlı dilleriniz aynı Dropbox, Google Drive ya da OneDrive hesabından geçer ve bir cihazdaki değişiklik yeniden başlatmadan saniyeler içinde diğerlerine ulaşır.</p>
 <figure><img src="/docs-img/settings-sync.webp" alt="Diğer cihazlara gidecekler için Settings Sync altında onay kutularıyla bağlı bir cihazın Cloud Sync penceresi"><figcaption>Cloud Sync penceresinin altındaki Settings Sync.</figcaption></figure>
 
 <h2 id="turn-on">Ayar Eşitleme'yi açma</h2>
 <ol class="steps" data-howto="NotepadEX ayarlarını cihazlar arasında eşitleyin">
-<li><a href="/docs/sync/dropbox-sync/">Dropbox eşitleme</a> ya da <a href="/docs/sync/google-drive-onedrive/">Google Drive ve OneDrive</a>'da anlatıldığı gibi <b>Ayarlar &gt; Cloud Sync...</b> içinde bir hizmet bağlayın.</li>
-<li>Aynı pencerede <b>Settings Sync</b> altında her cihazda aynı tutulacakları işaretleyin.</li>
+<li><a href="/docs/sync/dropbox-sync/">Dropbox eşitleme</a> ya da <a href="/docs/sync/google-drive-onedrive/">Google Drive ve OneDrive</a>'da anlatıldığı gibi <b>Ayarlar &gt; Bulut Eşitleme...</b> içinde bir hizmet bağlayın.</li>
+<li>Aynı pencerede <b>Ayar Eşitleme</b> altında her cihazda aynı tutulacakları işaretleyin.</li>
 <li>Aynı hesaba bağlı diğer cihazlarınızda da aynısını yapın.</li>
 </ol>
 <p>Bir şey ilk kez açıldığında buluttaki kopya bu cihazdakinin yerini alır. Bu yüzden önce ayarlarını korumak istediğiniz cihazda açın: onları yükler, sonra açan her cihaz alır. Bundan sonra son değişiklik kazanır.</p>
 
 <h2 id="what">Neler eşitlenebilir</h2>
 <ul>
-<li><b>Preferences and View settings</b>: Tercihler iletişim kutusunun ve Görünüm menüsünün hatırladığı her şey, <code>config.xml</code>. <b>Tercihler &gt; Bulut &amp; Linki</b> içinde seçilen ayar klasörü her cihaza aittir ve dışarıda kalır.</li>
-<li><b>Keyboard shortcuts, macros, Run commands and snippets</b>: Kısayol Eşleyici'nin yazdığı biçimde <code>shortcuts.xml</code> ve <code>snippets.json</code>.</li>
-<li><b>Themes and Style Configurator changes</b>: <code>stylers.xml</code> ve <code>themes</code> klasörünün dosyaları.</li>
-<li><b>User-defined languages</b>: <code>userDefineLang.xml</code> ve <code>userDefineLangs</code> klasörü.</li>
-<li><b>Profiles</b>: <b>Ayarlar &gt; Profiles</b> içinde oluşturduğunuz, her biri kendi ayarlarına sahip ayar profilleri. Yukarıdaki kutular Default profiliyle ilgilidir. Bir cihazın hangi profili kullandığı ve birine bağlı klasörler cihazda kalır.</li>
-<li><b>Open documents and sessions</b>: Cloud Sync'in her zaman yaptığı gibi varsayılan olarak açık. Bu cihazda yalnızca ayarları eşitlemek için işareti kaldırın: belgeleri kendinde kalır ve diğer cihazların belgeleri burada açılmaz.</li>
+<li><b>Tercihler ve Görünüm ayarları</b>: Tercihler iletişim kutusunun ve Görünüm menüsünün hatırladığı her şey, <code>config.xml</code>. <b>Tercihler &gt; Bulut &amp; Linki</b> içinde seçilen ayar klasörü her cihaza aittir ve dışarıda kalır.</li>
+<li><b>Klavye kısayolları, makrolar, Çalıştır komutları ve kod parçacıkları</b>: Kısayol Eşleyici'nin yazdığı biçimde <code>shortcuts.xml</code> ve <code>snippets.json</code>.</li>
+<li><b>Temalar ve Stil Yapılandırıcı değişiklikleri</b>: <code>stylers.xml</code> ve <code>themes</code> klasörünün dosyaları.</li>
+<li><b>Kullanıcı tanımlı diller</b>: <code>userDefineLang.xml</code> ve <code>userDefineLangs</code> klasörü.</li>
+<li><b>Profiller</b>: <b>Ayarlar &gt; Profiller</b> içinde oluşturduğunuz, her biri kendi ayarlarına sahip ayar profilleri. Yukarıdaki kutular Default profiliyle ilgilidir. Bir cihazın hangi profili kullandığı ve birine bağlı klasörler cihazda kalır.</li>
+<li><b>Açık belgeler ve oturumlar</b>: Cloud Sync'in her zaman yaptığı gibi varsayılan olarak açık. Bu cihazda yalnızca ayarları eşitlemek için işareti kaldırın: belgeleri kendinde kalır ve diğer cihazların belgeleri burada açılmaz.</li>
 </ul>
 <p>Ayarlar, hesabınızda NotepadEX'e ait klasörde belgelerin yanındaki bir <code>settings</code> klasöründe bulunur. Bir şeyi kapatmak bu cihazın onu göndermesini ve almasını durdurur; buluttaki kopya diğer cihazlar için kalır. Aynı şekilde bir cihazda silinen tema ya da dil diğerlerinde kalır ve ilkine yalnızca başka bir cihaz değiştirirse geri döner.</p>

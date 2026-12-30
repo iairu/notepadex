@@ -193,7 +193,7 @@ fn text_name(text: &str) -> String {
     let mut chars = text.chars();
     match (chars.next(), chars.next()) {
         (Some(c), None) => char_name(c),
-        _ if text.trim().is_empty() => "blank".to_string(),
+        _ if text.trim().is_empty() => crate::native_lang::ui("blank").into_owned(),
         _ => text.trim().to_string(),
     }
 }
@@ -369,10 +369,10 @@ impl Mirror {
         if line != self.line_start(was.focus.node) {
             let mut said = text_name(&self.line_text(now.focus.node));
             if said.is_empty() {
-                said = "blank".to_string();
+                said = crate::native_lang::ui("blank").into_owned();
             }
             if selects {
-                said.push_str(", selected");
+                said.push_str(&crate::native_lang::ui(", selected"));
             }
             return Some(said);
         }

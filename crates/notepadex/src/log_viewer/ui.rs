@@ -410,13 +410,13 @@ fn header(
         let (shown, total) = (view.merged.visible().len(), view.merged.total());
         let part = view.merged.progress();
         ui.weak(if view.feeds.iter().any(|f| f.loading) {
-            "Reading…".to_string()
+            crate::native_lang::ui("Reading…").into_owned()
         } else if part < 1.0 {
-            format!("Filtering… {:.0}%", part * 100.0)
+            crate::said!("Filtering… {:.0}%", part * 100.0)
         } else if shown < total {
-            format!("{} of {} lines", thousands(shown), thousands(total))
+            crate::said!("{} of {} lines", thousands(shown), thousands(total))
         } else {
-            format!("{} lines", thousands(total))
+            crate::said!("{} lines", thousands(total))
         });
     });
 
@@ -439,7 +439,7 @@ fn header(
                 f.enabled = !f.enabled;
             }
             let r = ui.small_button("✕").on_hover_text("Remove this filter");
-            crate::a11y::rename(&r, &format!("Remove filter {}", f.pattern.text));
+            crate::a11y::rename(&r, &crate::said!("Remove filter {}", f.pattern.text));
             if r.clicked() {
                 gone = Some(i);
             }
@@ -451,7 +451,7 @@ fn header(
             if let Some(at) = *time {
                 ui.label(format!("{name} {}", parse::format_time(at + zone)));
                 let r = ui.small_button("✕").on_hover_text("Remove this limit");
-                crate::a11y::rename(&r, &format!("Remove {name}"));
+                crate::a11y::rename(&r, &crate::said!("Remove {name}"));
                 if r.clicked() {
                     *time = None;
                 }
@@ -478,8 +478,8 @@ fn source_menu(
     }
     let f = &mut view.feeds[s];
     let label = match f.older.len() {
-        0 => "No Older Files".to_string(),
-        1 => "Load Older File".to_string(),
+        0 => crate::native_lang::ui("No Older Files").into_owned(),
+        1 => crate::native_lang::ui("Load Older File").into_owned(),
         n => format!("Load {n} Older Files"),
     };
     let names: Vec<String> = f
@@ -969,7 +969,7 @@ fn rows(
 
     if len == 0 {
         let text = if view.feeds.iter().any(|f| f.loading) || working {
-            "Reading…".to_string()
+            crate::native_lang::ui("Reading…").into_owned()
         } else if let Some(why) = view.feeds.iter().find_map(|f| f.missing.as_ref()) {
             format!("Waiting for the file: {why}")
         } else if view.merged.total() > 0 {
@@ -1096,7 +1096,7 @@ fn rows(
         if view.feeds[s].marks.contains(&id.line) {
             p.hline(area.x_range(), y, Stroke::new(1.5, t.accent));
             let label = ui.painter().layout_no_wrap(
-                format!("{}: new file", view.feeds[s].name),
+                crate::said!("{}: new file", view.feeds[s].name),
                 FontId::proportional(11.0),
                 black_or_white(t.accent),
             );
@@ -1189,9 +1189,9 @@ fn rows(
     let new = len.saturating_sub(view.rows_seen);
     if !view.at_end && view.follow && new > 0 && !working {
         let text = if new == 1 {
-            "▼ 1 new line".to_string()
+            crate::native_lang::ui("▼ 1 new line").into_owned()
         } else {
-            format!("▼ {} new lines", thousands(new))
+            crate::said!("▼ {} new lines", thousands(new))
         };
         let size = vec2(160.0, 24.0);
         let at = Rect::from_center_size(pos2(area.center().x, area.bottom() - 22.0), size);
@@ -1316,10 +1316,14 @@ fn context_menu(ui: &mut Ui, view: &mut View, asks: &mut Vec<Ask>) {
         }
         r.clicked()
     };
-    if item(ui, view.caret.is_some(), "Copy".into()) {
+    if item(
+        ui,
+        view.caret.is_some(),
+        crate::native_lang::ui("Copy").into_owned(),
+    ) {
         asks.push(Ask::Command(CMD_COPY));
     }
-    if item(ui, true, "Select All".into()) {
+    if item(ui, true, crate::native_lang::ui("Select All").into_owned()) {
         asks.push(Ask::Command(CMD_SELECT_ALL));
     }
     if !word.is_empty() {
@@ -1330,10 +1334,10 @@ fn context_menu(ui: &mut Ui, view: &mut View, asks: &mut Vec<Ask>) {
         if item(ui, true, format!("Hide Lines with {quoted}")) {
             view.keep_filter(Pattern::new(&word, false, false), true);
         }
-        if item(ui, true, format!("Highlight {quoted}")) {
+        if item(ui, true, crate::said!("Highlight {quoted}")) {
             asks.push(Ask::Rule(word.clone()));
         }
-        if item(ui, true, format!("Find {quoted}")) {
+        if item(ui, true, crate::said!("Find {quoted}")) {
             view.find = word;
         }
     }
@@ -1355,7 +1359,11 @@ fn context_menu(ui: &mut Ui, view: &mut View, asks: &mut Vec<Ask>) {
     if item(ui, true, "Highlight Rules...".into()) {
         asks.push(Ask::Command(CMD_HIGHLIGHT_RULES));
     }
-    if item(ui, true, "Open as Text".into()) {
+    if item(
+        ui,
+        true,
+        crate::native_lang::ui("Open as Text").into_owned(),
+    ) {
         asks.push(Ask::Command(CMD_LOG_VIEWER));
     }
 }

@@ -176,8 +176,8 @@ impl Designer {
     fn title(&self) -> String {
         match self.task {
             Task::Create => format!("New Table on {}", self.on),
-            Task::Change => format!("Design Table {}", self.table),
-            Task::Drop => format!("Drop Table {}", self.table),
+            Task::Change => crate::said!("Design Table {}", self.table),
+            Task::Drop => crate::said!("Drop Table {}", self.table),
         }
     }
 }
@@ -339,8 +339,10 @@ fn statements(ui: &mut Ui, d: &Designer) {
 
 /// A button that removes the row it is in.
 fn remove(ui: &mut Ui, what: &str) -> bool {
-    let r = ui.small_button("×").on_hover_text(format!("Remove {what}"));
-    crate::a11y::button(&r, &format!("Remove {what}"));
+    let r = ui
+        .small_button("×")
+        .on_hover_text(crate::said!("Remove {what}"));
+    crate::a11y::button(&r, &crate::said!("Remove {what}"));
     r.clicked()
 }
 
@@ -413,12 +415,12 @@ fn columns(ui: &mut Ui, d: &mut Designer) {
                 let id = c.id;
                 let exists = d.old.as_ref().is_some_and(|o| o.column(id).is_some());
                 let called = if c.name.is_empty() {
-                    format!("column {}", i + 1)
+                    crate::said!("column {}", i + 1)
                 } else {
                     c.name.clone()
                 };
                 let r = ui.add(TextEdit::singleline(&mut c.name).min_size(vec2(170.0, 0.0)));
-                crate::a11y::rename(&r, &format!("Name of {called}"));
+                crate::a11y::rename(&r, &crate::said!("Name of {called}"));
                 if focus == Some(c.id) {
                     r.request_focus();
                 }
@@ -428,7 +430,7 @@ fn columns(ui: &mut Ui, d: &mut Designer) {
                         !c.generated,
                         TextEdit::singleline(&mut c.ty).desired_width(130.0),
                     );
-                    crate::a11y::rename(&r, &format!("Type of {called}"));
+                    crate::a11y::rename(&r, &crate::said!("Type of {called}"));
                     ui.add_enabled_ui(!c.generated, |ui| {
                         let r = ui.scroll_menu_button("⏷", |ui| {
                             for ty in design::types(kind) {
@@ -437,7 +439,7 @@ fn columns(ui: &mut Ui, d: &mut Designer) {
                                 }
                             }
                         });
-                        crate::a11y::button(&r.response, &format!("Types for {called}"));
+                        crate::a11y::button(&r.response, &crate::said!("Types for {called}"));
                     });
                 });
                 let mut key = d.new.key.contains(&id);
@@ -445,7 +447,7 @@ fn columns(ui: &mut Ui, d: &mut Designer) {
                     ui,
                     &mut key,
                     !d.new.columns[i].generated,
-                    &format!("Key: {called}"),
+                    &crate::said!("Key: {called}"),
                 )
                 .changed()
                 {
@@ -461,13 +463,13 @@ fn columns(ui: &mut Ui, d: &mut Designer) {
                 let c = &mut d.new.columns[i];
                 let forced = key && kind != Kind::Sqlite;
                 if forced {
-                    tick(ui, &mut true, false, &format!("Required: {called}"));
+                    tick(ui, &mut true, false, &crate::said!("Required: {called}"));
                 } else {
                     tick(
                         ui,
                         &mut c.not_null,
                         !c.generated,
-                        &format!("Required: {called}"),
+                        &crate::said!("Required: {called}"),
                     );
                 }
                 // these cannot change it later
@@ -476,7 +478,7 @@ fn columns(ui: &mut Ui, d: &mut Designer) {
                     ui,
                     &mut c.auto,
                     !fixed && !c.generated,
-                    &format!("Counts up: {called}"),
+                    &crate::said!("Counts up: {called}"),
                 );
                 if counted.changed() && c.auto && kind == Kind::Sqlite {
                     c.ty = "INTEGER".into();
@@ -490,7 +492,7 @@ fn columns(ui: &mut Ui, d: &mut Designer) {
                         .hint_text(hint)
                         .min_size(vec2(170.0, 0.0)),
                 );
-                crate::a11y::rename(&r, &format!("Default of {called}"));
+                crate::a11y::rename(&r, &crate::said!("Default of {called}"));
                 if c.generated {
                     r.on_disabled_hover_text(
                         "This column is computed from others: it can be renamed or removed here.",
@@ -596,7 +598,7 @@ fn links(ui: &mut Ui, d: &mut Designer, known: &Known, t: &Theme) {
     for (n, l) in d.new.links.iter_mut().enumerate() {
         let id = l.id;
         ui.horizontal_wrapped(|ui| {
-            let what = format!("foreign key {}", n + 1);
+            let what = crate::said!("foreign key {}", n + 1);
             if remove(ui, &what) {
                 gone = Some(id);
             }
@@ -640,7 +642,7 @@ fn links(ui: &mut Ui, d: &mut Designer, known: &Known, t: &Theme) {
                     .and_then(|c| own.iter().find(|(i, _)| i == c))
                     .map(|(_, n)| n.clone())
                     .unwrap_or_default();
-                let name = format!("Column of {what}");
+                let name = crate::said!("Column of {what}");
                 if pick(
                     ui,
                     ("db_link_from", id, p),
@@ -666,7 +668,7 @@ fn links(ui: &mut Ui, d: &mut Designer, known: &Known, t: &Theme) {
             if pick(
                 ui,
                 ("db_link_table", id),
-                &format!("Table of {what}"),
+                &crate::said!("Table of {what}"),
                 &mut now,
                 &tables,
                 "table",
@@ -776,10 +778,10 @@ fn indexes(ui: &mut Ui, d: &mut Designer) {
                 ui.label("Unique together:");
             } else {
                 let r = ui.add(TextEdit::singleline(&mut i.name).desired_width(200.0));
-                crate::a11y::rename(&r, &format!("Name of {what}"));
+                crate::a11y::rename(&r, &crate::said!("Name of {what}"));
             }
             let shown = match named(&i.columns) {
-                s if s.is_empty() => "Columns ⏷".to_string(),
+                s if s.is_empty() => crate::native_lang::ui("Columns ⏷").into_owned(),
                 s => format!("{s} ⏷"),
             };
             // it stays open: an index can have several

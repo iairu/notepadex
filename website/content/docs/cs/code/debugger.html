@@ -3,47 +3,47 @@ title: Debugger
 seo: Ladění programů pomocí debug adaptérů
 description: Laďte programy v NotepadEX pomocí debug adaptérů z rozšíření Zed: nastavujte zarážky, krokujte kódem a prohlížejte zásobník volání a proměnné.
 -->
-<p>NotepadEX rozumí protokolu Debug Adapter Protocol, stejnému, jaký používají VS Code a Zed, a spouští debug adaptéry, které přinášejí rozšíření Zed, například pro Python (debugpy), Go (Delve), Rust a C (CodeLLDB) nebo JavaScript. Nejprve si nainstalujte rozšíření pro svůj jazyk přes <b>Zed Extensions &gt; Zed Extensions Manager</b>.</p>
+<p>NotepadEX rozumí protokolu Debug Adapter Protocol, stejnému, jaký používají VS Code a Zed, a spouští debug adaptéry, které přinášejí rozšíření Zed, například pro Python (debugpy), Go (Delve), Rust a C (CodeLLDB) nebo JavaScript. Nejprve si nainstalujte rozšíření pro svůj jazyk přes <b>Rozšíření Zed &gt; Správce rozšíření Zed</b>.</p>
 <figure><img src="/docs-img/debugger.webp" alt="Panel Debugger ukotvený dole s výběrem debug adaptéru, tlačítky Continue, Pause, Step Over, Step Into, Step Out a Stop, zásobníkem volání, proměnnými, zarážkami a výstupem"><figcaption>Panel Debugger ukotvený pod editorem.</figcaption></figure>
 
 <h2>Ladění programu</h2>
 <ol class="steps" data-howto="Ladění programu v NotepadEX">
 <li>Uložte soubor: zarážky se nastavují v souborech.</li>
-<li>Klikněte na okraj vlevo od čísla řádku, nebo použijte <b>Zed Extensions &gt; Debug &gt; Toggle Breakpoint</b>, a nastavíte zarážku (červenou tečku).</li>
-<li>Otevřete <b>Zed Extensions &gt; Debug &gt; Debugger</b>. Vyberte <b>Debug adapter</b>.</li>
-<li>Zkontrolujte <b>launch configuration</b>, vlastní nastavení adaptéru v JSON. <b>Configuration for Current File</b> vyplní konfiguraci, která spustí aktuální soubor.</li>
-<li>Klikněte na <b>Start</b> (později <b>Continue</b>). Program se zastaví na zarážce a řádek se zvýrazní.</li>
-<li>Krokujte pomocí <b>Step Over</b>, <b>Step Into</b> a <b>Step Out</b>; <b>Pause</b> a <b>Stop</b> ladění zastaví, kde chcete.</li>
+<li>Klikněte na okraj vlevo od čísla řádku, nebo použijte <b>Rozšíření Zed &gt; Ladění &gt; Přepnout bod přerušení</b>, a nastavíte zarážku (červenou tečku).</li>
+<li>Otevřete <b>Rozšíření Zed &gt; Ladění &gt; Ladicí nástroj</b>. Vyberte <b>Ladicí adaptér</b>.</li>
+<li>Zkontrolujte <b>launch configuration</b>, vlastní nastavení adaptéru v JSON. <b>Konfigurace pro aktuální soubor</b> vyplní konfiguraci, která spustí aktuální soubor.</li>
+<li>Klikněte na <b>Začátek</b> (později <b>Pokračovat</b>). Program se zastaví na zarážce a řádek se zvýrazní.</li>
+<li>Krokujte pomocí <b>Krok přes</b>, <b>Krok do</b> a <b>Krok ven</b>; <b>Pozastavit</b> a <b>Zastavit</b> ladění zastaví, kde chcete.</li>
 </ol>
 <figure><img src="/docs-img/debugger-extension.webp" alt="Soubor v Pythonu zastavený na zarážce v plovoucím okně Debugger, které ukazuje zásobník volání, lokální proměnné, seznam zarážek a výstup programu"><figcaption>Program v Pythonu zastavený na zarážce.</figcaption></figure>
 
 <h2>Co panel ukazuje</h2>
 <ul>
-<li><b>Threads</b>: všechna vlákna programu a zda jsou pozastavená. Kliknutím na některé zobrazíte jeho zásobník volání a proměnné; tlačítka krokování pak posouvají toto vlákno.</li>
-<li><b>Call Stack</b>: funkce, které vedly k tomuto řádku; kliknutím na jednu na ni přejdete.</li>
-<li><b>Variables</b>: lokální proměnné a jejich hodnoty, rozbalitelné na pole a položky.</li>
-<li><b>Breakpoints</b>: všechny zarážky, na které lze přejít, vypnout je, upravit nebo odstranit.</li>
-<li><b>Stop on Exceptions</b>: druhy výjimek, které program pozastaví.</li>
-<li><b>Output</b>: co vypisuje program a adaptér, s polem pro vyhodnocení výrazu v pozastaveném programu.</li>
+<li><b>Vlákna</b>: všechna vlákna programu a zda jsou pozastavená. Kliknutím na některé zobrazíte jeho zásobník volání a proměnné; tlačítka krokování pak posouvají toto vlákno.</li>
+<li><b>Zásobník volání</b>: funkce, které vedly k tomuto řádku; kliknutím na jednu na ni přejdete.</li>
+<li><b>Proměnné</b>: lokální proměnné a jejich hodnoty, rozbalitelné na pole a položky.</li>
+<li><b>Body přerušení</b>: všechny zarážky, na které lze přejít, vypnout je, upravit nebo odstranit.</li>
+<li><b>Zastavit na výjimkách</b>: druhy výjimek, které program pozastaví.</li>
+<li><b>Výstup</b>: co vypisuje program a adaptér, s polem pro vyhodnocení výrazu v pozastaveném programu.</li>
 </ul>
 
 <h2>Zastavení na výjimkách</h2>
-<p>Pod <b>Stop on Exceptions</b> zaškrtněte druhy výjimek, na kterých se má program zastavit. Každý ladicí adaptér má své: debugpy nabízí vyvolané, nezachycené a uživatelem nezachycené výjimky, gdb nabízí výjimky C++ při vyvolání, opětovném vyvolání nebo zachycení. Některé přijímají podmínku. Seznam se objeví, jakmile se adaptér poprvé spustí, a vaše volba se zachová pro další relace.</p>
+<p>Pod <b>Zastavit na výjimkách</b> zaškrtněte druhy výjimek, na kterých se má program zastavit. Každý ladicí adaptér má své: debugpy nabízí vyvolané, nezachycené a uživatelem nezachycené výjimky, gdb nabízí výjimky C++ při vyvolání, opětovném vyvolání nebo zachycení. Některé přijímají podmínku. Seznam se objeví, jakmile se adaptér poprvé spustí, a vaše volba se zachová pro další relace.</p>
 <p>Když se program zastaví, panel nad vlákny ukáže typ a zprávu výjimky, pokud je adaptér poskytne.</p>
 
 <h2>Změna hodnoty</h2>
-<p>Když je program pozastavený, poklepejte na hodnotu v <b>Variables</b> nebo v panelu <b>Watch</b>, nebo klikněte na její tužku. Napište novou hodnotu tak, jak byste ji psali v jazyce programu, a stiskněte <kbd>Enter</kbd>, nebo <kbd>Esc</kbd>, chcete-li ji ponechat. Program pokračuje s novou hodnotou. Když ji adaptér odmítne, panel řekne proč.</p>
+<p>Když je program pozastavený, poklepejte na hodnotu v <b>Proměnné</b> nebo v panelu <b>Sledovat</b>, nebo klikněte na její tužku. Napište novou hodnotu tak, jak byste ji psali v jazyce programu, a stiskněte <kbd>Enter</kbd>, nebo <kbd>Esc</kbd>, chcete-li ji ponechat. Program pokračuje s novou hodnotou. Když ji adaptér odmítne, panel řekne proč.</p>
 
 <h2>Podmínky, logpointy a sledované výrazy</h2>
-<p><b>Edit Breakpoint</b> přidá zarážce podmínku, počet průchodů nebo zprávu, která se vypíše místo zastavení. <b>Zed Extensions &gt; Debug &gt; Watch</b> otevře panel s výrazy, které se vyhodnotí při každém zastavení.</p>
+<p><b>Upravit bod přerušení</b> přidá zarážce podmínku, počet průchodů nebo zprávu, která se vypíše místo zastavení. <b>Rozšíření Zed &gt; Ladění &gt; Sledovat</b> otevře panel s výrazy, které se vyhodnotí při každém zastavení.</p>
 
 <h2 id="value-changes">Pozastavení při změně hodnoty</h2>
-<p>Chcete-li zjistit, co hodnotu mění, nechte si to říct programem. Když je pozastavený, otevřete nabídku <b>…</b> proměnné nebo výrazu v panelu <b>Watch</b> a zvolte <b>Pause When It Changes</b>. <b>Continue</b> a program se při změně zastaví, se starou a novou hodnotou nad zásobníkem volání. Nabídka ho umí pozastavit i při čtení hodnoty.</p>
-<p>V editoru vyberte výraz a použijte <b>Zed Extensions &gt; Debug &gt; Pause When Selection Changes</b>. Tyto zarážky jsou v seznamu <b>Breakpoints</b>, kde je odstraníte, a zanikají s relací.</p>
+<p>Chcete-li zjistit, co hodnotu mění, nechte si to říct programem. Když je pozastavený, otevřete nabídku <b>…</b> proměnné nebo výrazu v panelu <b>Sledovat</b> a zvolte <b>Pozastavit při změně</b>. <b>Pokračovat</b> a program se při změně zastaví, se starou a novou hodnotou nad zásobníkem volání. Nabídka ho umí pozastavit i při čtení hodnoty.</p>
+<p>V editoru vyberte výraz a použijte <b>Rozšíření Zed &gt; Ladění &gt; Pozastavit při změně výběru</b>. Tyto zarážky jsou v seznamu <b>Body přerušení</b>, kde je odstraníte, a zanikají s relací.</p>
 <p>Ladicí adaptér to musí podporovat: CodeLLDB a GDB to umí, debugpy ne. Procesory sledují najednou jen několik míst, často čtyři. Zarážku na lokální proměnné odstraňte, jakmile se její funkce vrátí, protože na jejím místě v paměti budou jiné hodnoty.</p>
 
 <h2 id="memory">Zobrazení paměti</h2>
-<p><b>Zed Extensions &gt; Debug &gt; Memory</b> ukazuje bajty pozastaveného programu. Zadejte adresu nebo výraz, například <code>0x7ffe10</code>, <code>&amp;count</code> nebo <code>$sp</code>, nebo zvolte <b>View Memory</b> v nabídce <b>…</b> proměnné. Ukazatel zobrazí to, na co ukazuje.</p>
+<p><b>Rozšíření Zed &gt; Ladění &gt; Paměť</b> ukazuje bajty pozastaveného programu. Zadejte adresu nebo výraz, například <code>0x7ffe10</code>, <code>&amp;count</code> nebo <code>$sp</code>, nebo zvolte <b>Zobrazit paměť</b> v nabídce <b>…</b> proměnné. Ukazatel zobrazí to, na co ukazuje.</p>
 <ul>
 <li>Pohybujte se kolečkem myši, tlačítky se šipkami nebo klávesnicí.</li>
 <li>Kliknutím na bajt ho přečtete jako celé číslo a číslo s pohyblivou řádovou čárkou. Napsáním dvou hexadecimálních číslic ho změníte, pokud adaptér umí do paměti zapisovat.</li>
@@ -52,11 +52,11 @@ description: Laďte programy v NotepadEX pomocí debug adaptérů z rozšířen�
 </ul>
 
 <h2 id="disassembly">Zobrazení strojového kódu</h2>
-<p><b>Zed Extensions &gt; Debug &gt; Disassembly</b> ukazuje strojové instrukce okolo místa, kde je program pozastavený, se zdrojovými řádky, ze kterých pocházejí. Sleduje program a rámec, který vyberete v zásobníku volání. Chcete-li se podívat jinam, zadejte adresu nebo název funkce.</p>
+<p><b>Rozšíření Zed &gt; Ladění &gt; Disassembly</b> ukazuje strojové instrukce okolo místa, kde je program pozastavený, se zdrojovými řádky, ze kterých pocházejí. Sleduje program a rámec, který vyberete v zásobníku volání. Chcete-li se podívat jinam, zadejte adresu nebo název funkce.</p>
 <ul>
 <li>Kliknutím na instrukci na ni nastavíte nebo z ní odstraníte zarážku.</li>
-<li><b>Step Over Instruction</b> a <b>Step Into Instruction</b> posunou o jednu instrukci místo o jeden řádek.</li>
-<li>Registry najdete pod <b>Variables</b>.</li>
+<li><b>Krok přes instrukci</b> a <b>Krok do instrukce</b> posunou o jednu instrukci místo o jeden řádek.</li>
+<li>Registry najdete pod <b>Proměnné</b>.</li>
 </ul>
 <p>Paměť a strojový kód vyžadují adaptér pro nativní programy, například CodeLLDB nebo GDB.</p>
 

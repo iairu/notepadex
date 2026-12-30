@@ -3,47 +3,47 @@ title: Debuger
 seo: Debugowanie programów z adapterami debugowania
 description: Debuguj programy w NotepadEX adapterami debugowania z rozszerzeń Zed: punkty przerwania, wykonywanie krokowe, stos wywołań i podgląd zmiennych.
 -->
-<p>NotepadEX obsługuje Debug Adapter Protocol, ten sam, którego używają VS Code i Zed, i uruchamia adaptery debugowania dostarczane przez rozszerzenia Zed, na przykład dla Pythona (debugpy), Go (Delve), Rust i C (CodeLLDB) lub JavaScript. Najpierw zainstaluj rozszerzenie dla swojego języka z <b>Zed Extensions &gt; Zed Extensions Manager</b>.</p>
+<p>NotepadEX obsługuje Debug Adapter Protocol, ten sam, którego używają VS Code i Zed, i uruchamia adaptery debugowania dostarczane przez rozszerzenia Zed, na przykład dla Pythona (debugpy), Go (Delve), Rust i C (CodeLLDB) lub JavaScript. Najpierw zainstaluj rozszerzenie dla swojego języka z <b>Rozszerzenia Zed &gt; Menedżer rozszerzeń Zed</b>.</p>
 <figure><img src="/docs-img/debugger.webp" alt="Panel Debugger zadokowany na dole z wyborem adaptera debugowania, przyciskami Continue, Pause, Step Over, Step Into, Step Out i Stop, stosem wywołań, zmiennymi, punktami przerwania i wyjściem programu"><figcaption>Panel Debugger zadokowany pod edytorem.</figcaption></figure>
 
 <h2>Debugowanie programu</h2>
 <ol class="steps" data-howto="Debugowanie programu w NotepadEX">
 <li>Zapisz plik: punkty przerwania ustawia się w plikach.</li>
-<li>Kliknij margines na lewo od numeru linii lub użyj <b>Zed Extensions &gt; Debug &gt; Toggle Breakpoint</b>, aby ustawić punkt przerwania (czerwona kropka).</li>
-<li>Otwórz <b>Zed Extensions &gt; Debug &gt; Debugger</b>. Wybierz <b>Debug adapter</b>.</li>
-<li>Sprawdź <b>launch configuration</b>, czyli własne ustawienia adaptera w formacie JSON. <b>Configuration for Current File</b> wypełnia konfigurację, która uruchamia bieżący plik.</li>
-<li>Kliknij <b>Start</b> (później <b>Continue</b>). Program zatrzymuje się na punkcie przerwania, a linia jest wyróżniona.</li>
-<li>Wykonuj kod krokowo przyciskami <b>Step Over</b>, <b>Step Into</b> i <b>Step Out</b>; <b>Pause</b> i <b>Stop</b> zatrzymują tam, gdzie chcesz.</li>
+<li>Kliknij margines na lewo od numeru linii lub użyj <b>Rozszerzenia Zed &gt; Debugowanie &gt; Przełącz punkt przerwania</b>, aby ustawić punkt przerwania (czerwona kropka).</li>
+<li>Otwórz <b>Rozszerzenia Zed &gt; Debugowanie &gt; Debugger</b>. Wybierz <b>Adapter debugowania</b>.</li>
+<li>Sprawdź <b>launch configuration</b>, czyli własne ustawienia adaptera w formacie JSON. <b>Konfiguracja dla bieżącego pliku</b> wypełnia konfigurację, która uruchamia bieżący plik.</li>
+<li>Kliknij <b>Początek</b> (później <b>Kontynuuj</b>). Program zatrzymuje się na punkcie przerwania, a linia jest wyróżniona.</li>
+<li>Wykonuj kod krokowo przyciskami <b>Krok z pominięciem</b>, <b>Krok do wewnątrz</b> i <b>Krok na zewnątrz</b>; <b>Wstrzymaj</b> i <b>Zatrzymaj</b> zatrzymują tam, gdzie chcesz.</li>
 </ol>
 <figure><img src="/docs-img/debugger-extension.webp" alt="Plik Pythona zatrzymany na punkcie przerwania w pływającym oknie Debugger, które pokazuje stos wywołań, zmienne lokalne, listę punktów przerwania i wyjście programu"><figcaption>Program w Pythonie zatrzymany na punkcie przerwania.</figcaption></figure>
 
 <h2>Co pokazuje panel</h2>
 <ul>
-<li><b>Threads</b>: wszystkie wątki programu i to, czy są wstrzymane. Kliknij jeden, aby zobaczyć jego stos wywołań i zmienne; przyciski kroków poruszają wtedy tym wątkiem.</li>
-<li><b>Call Stack</b>: funkcje, które doprowadziły do tej linii; kliknij jedną, aby do niej przejść.</li>
-<li><b>Variables</b>: zmienne lokalne i ich wartości, rozwijane do pól i elementów.</li>
-<li><b>Breakpoints</b>: wszystkie punkty przerwania, do przejścia, wyłączenia, edycji lub usunięcia.</li>
-<li><b>Stop on Exceptions</b>: rodzaje wyjątków, które wstrzymują program.</li>
-<li><b>Output</b>: to, co wypisują program i adapter, z polem do obliczania wyrażeń w zatrzymanym programie.</li>
+<li><b>Wątki</b>: wszystkie wątki programu i to, czy są wstrzymane. Kliknij jeden, aby zobaczyć jego stos wywołań i zmienne; przyciski kroków poruszają wtedy tym wątkiem.</li>
+<li><b>Stos wywołań</b>: funkcje, które doprowadziły do tej linii; kliknij jedną, aby do niej przejść.</li>
+<li><b>Zmienne</b>: zmienne lokalne i ich wartości, rozwijane do pól i elementów.</li>
+<li><b>Punkty przerwania</b>: wszystkie punkty przerwania, do przejścia, wyłączenia, edycji lub usunięcia.</li>
+<li><b>Zatrzymuj przy wyjątkach</b>: rodzaje wyjątków, które wstrzymują program.</li>
+<li><b>Wynik</b>: to, co wypisują program i adapter, z polem do obliczania wyrażeń w zatrzymanym programie.</li>
 </ul>
 
 <h2>Zatrzymywanie na wyjątkach</h2>
-<p>W sekcji <b>Stop on Exceptions</b> zaznacz rodzaje wyjątków, na których program ma się zatrzymywać. Każdy adapter debugowania ma własne: debugpy oferuje wyjątki zgłoszone, nieprzechwycone i nieprzechwycone w kodzie użytkownika, gdb oferuje wyjątki C++ przy ich zgłaszaniu, ponownym zgłaszaniu lub przechwytywaniu. Niektóre przyjmują warunek. Lista pojawia się po pierwszym uruchomieniu adaptera, a twój wybór jest zachowywany na kolejne sesje.</p>
+<p>W sekcji <b>Zatrzymuj przy wyjątkach</b> zaznacz rodzaje wyjątków, na których program ma się zatrzymywać. Każdy adapter debugowania ma własne: debugpy oferuje wyjątki zgłoszone, nieprzechwycone i nieprzechwycone w kodzie użytkownika, gdb oferuje wyjątki C++ przy ich zgłaszaniu, ponownym zgłaszaniu lub przechwytywaniu. Niektóre przyjmują warunek. Lista pojawia się po pierwszym uruchomieniu adaptera, a twój wybór jest zachowywany na kolejne sesje.</p>
 <p>Gdy program się zatrzyma, panel pokazuje nad wątkami typ i komunikat wyjątku, jeśli adapter je podaje.</p>
 
 <h2>Zmiana wartości</h2>
-<p>Gdy program jest wstrzymany, kliknij dwukrotnie wartość w <b>Variables</b> lub w panelu <b>Watch</b> albo kliknij jej ołówek. Wpisz nową wartość tak, jak zapisałbyś ją w języku programu, i naciśnij <kbd>Enter</kbd> lub <kbd>Esc</kbd>, aby z tego zrezygnować. Program działa dalej z nową wartością. Jeśli adapter ją odrzuci, panel podaje powód.</p>
+<p>Gdy program jest wstrzymany, kliknij dwukrotnie wartość w <b>Zmienne</b> lub w panelu <b>Oglądaj</b> albo kliknij jej ołówek. Wpisz nową wartość tak, jak zapisałbyś ją w języku programu, i naciśnij <kbd>Enter</kbd> lub <kbd>Esc</kbd>, aby z tego zrezygnować. Program działa dalej z nową wartością. Jeśli adapter ją odrzuci, panel podaje powód.</p>
 
 <h2>Warunki, logpointy i obserwowane wyrażenia</h2>
-<p><b>Edit Breakpoint</b> nadaje punktowi przerwania warunek, liczbę trafień lub komunikat wypisywany zamiast zatrzymania. <b>Zed Extensions &gt; Debug &gt; Watch</b> otwiera panel wyrażeń obliczanych przy każdym zatrzymaniu.</p>
+<p><b>Edycja punktu przerwania</b> nadaje punktowi przerwania warunek, liczbę trafień lub komunikat wypisywany zamiast zatrzymania. <b>Rozszerzenia Zed &gt; Debugowanie &gt; Oglądaj</b> otwiera panel wyrażeń obliczanych przy każdym zatrzymaniu.</p>
 
 <h2 id="value-changes">Zatrzymanie przy zmianie wartości</h2>
-<p>Aby dowiedzieć się, co zmienia wartość, pozwól, by program sam to pokazał. Gdy jest wstrzymany, otwórz menu <b>…</b> zmiennej lub wyrażenia w panelu <b>Watch</b> i wybierz <b>Pause When It Changes</b>. Po <b>Continue</b> program zatrzyma się przy zmianie, a nad stosem wywołań pojawi się stara i nowa wartość. Z tego menu można też zatrzymywać go przy odczycie wartości.</p>
-<p>W edytorze zaznacz wyrażenie i użyj <b>Zed Extensions &gt; Debug &gt; Pause When Selection Changes</b>. Te punkty przerwania są na liście <b>Breakpoints</b>, gdzie możesz je usunąć, i znikają wraz z sesją.</p>
+<p>Aby dowiedzieć się, co zmienia wartość, pozwól, by program sam to pokazał. Gdy jest wstrzymany, otwórz menu <b>…</b> zmiennej lub wyrażenia w panelu <b>Oglądaj</b> i wybierz <b>Wstrzymaj, gdy się zmieni</b>. Po <b>Kontynuuj</b> program zatrzyma się przy zmianie, a nad stosem wywołań pojawi się stara i nowa wartość. Z tego menu można też zatrzymywać go przy odczycie wartości.</p>
+<p>W edytorze zaznacz wyrażenie i użyj <b>Rozszerzenia Zed &gt; Debugowanie &gt; Wstrzymaj, gdy zaznaczenie się zmieni</b>. Te punkty przerwania są na liście <b>Punkty przerwania</b>, gdzie możesz je usunąć, i znikają wraz z sesją.</p>
 <p>Adapter debugowania musi to obsługiwać: CodeLLDB i GDB to potrafią, debugpy nie. Procesory obserwują tylko kilka miejsc naraz, często cztery. Usuń punkt przerwania na zmiennej lokalnej po powrocie z jej funkcji, ponieważ jej miejsce w pamięci zajmują inne wartości.</p>
 
 <h2 id="memory">Podgląd pamięci</h2>
-<p><b>Zed Extensions &gt; Debug &gt; Memory</b> pokazuje bajty wstrzymanego programu. Wpisz adres lub wyrażenie, na przykład <code>0x7ffe10</code>, <code>&amp;count</code> lub <code>$sp</code>, albo wybierz <b>View Memory</b> w menu <b>…</b> zmiennej. Wskaźnik pokazuje to, na co wskazuje.</p>
+<p><b>Rozszerzenia Zed &gt; Debugowanie &gt; Pamięć</b> pokazuje bajty wstrzymanego programu. Wpisz adres lub wyrażenie, na przykład <code>0x7ffe10</code>, <code>&amp;count</code> lub <code>$sp</code>, albo wybierz <b>Pokaż pamięć</b> w menu <b>…</b> zmiennej. Wskaźnik pokazuje to, na co wskazuje.</p>
 <ul>
 <li>Poruszaj się kółkiem myszy, przyciskami strzałek lub klawiaturą.</li>
 <li>Kliknij bajt, aby odczytać go jako liczby całkowite i zmiennoprzecinkowe. Wpisz dwie cyfry szesnastkowe, aby go zmienić, jeśli adapter potrafi zapisywać pamięć.</li>
@@ -52,11 +52,11 @@ description: Debuguj programy w NotepadEX adapterami debugowania z rozszerzeń Z
 </ul>
 
 <h2 id="disassembly">Podgląd kodu maszynowego</h2>
-<p><b>Zed Extensions &gt; Debug &gt; Disassembly</b> pokazuje instrukcje maszynowe wokół miejsca, w którym program jest wstrzymany, razem z liniami źródła, z których pochodzą. Podąża za programem i za ramką wybraną na stosie wywołań. Wpisz adres lub nazwę funkcji, aby obejrzeć inne miejsce.</p>
+<p><b>Rozszerzenia Zed &gt; Debugowanie &gt; Dezasemblacja</b> pokazuje instrukcje maszynowe wokół miejsca, w którym program jest wstrzymany, razem z liniami źródła, z których pochodzą. Podąża za programem i za ramką wybraną na stosie wywołań. Wpisz adres lub nazwę funkcji, aby obejrzeć inne miejsce.</p>
 <ul>
 <li>Kliknij instrukcję, aby ustawić lub usunąć na niej punkt przerwania.</li>
-<li><b>Step Over Instruction</b> i <b>Step Into Instruction</b> przechodzą o jedną instrukcję zamiast o jedną linię.</li>
-<li>Rejestry znajdują się w sekcji <b>Variables</b>.</li>
+<li><b>Krok z pominięciem instrukcji</b> i <b>Krok do wnętrza instrukcji</b> przechodzą o jedną instrukcję zamiast o jedną linię.</li>
+<li>Rejestry znajdują się w sekcji <b>Zmienne</b>.</li>
 </ul>
 <p>Pamięć i kod maszynowy wymagają adaptera dla programów natywnych, takiego jak CodeLLDB lub GDB.</p>
 

@@ -298,7 +298,7 @@ pub fn question(app: &mut App, ctx: &egui::Context) {
             ui.label(again.path().display().to_string());
         }
         if asked.again.len() > SHOWN {
-            ui.label(format!("and {} more", asked.again.len() - SHOWN));
+            ui.label(crate::said!("and {} more", asked.again.len() - SHOWN));
         }
         ui.add_space(4.0);
         ui.label(&asked.why);

@@ -64,7 +64,7 @@ impl Setup {
             .filter_map(|name| {
                 let now = crate::git::global_config(&[name]).ok()?;
                 let now = now.trim();
-                (!now.is_empty() && now != "notepadex").then(|| format!("{name} is {now} now"))
+                (!now.is_empty() && now != "notepadex").then(|| crate::said!("{name} is {now} now"))
             })
             .collect();
         Setup {

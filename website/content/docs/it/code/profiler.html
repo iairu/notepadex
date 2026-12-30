@@ -3,7 +3,7 @@ title: Profiler
 seo: Trova il codice lento con un flame graph
 description: Registra un programma o un test in NotepadEX e vedi righe lente nell'editor e flame graph, per Python, JavaScript, Ruby, Java, Go, Rust, C e C++.
 -->
-<p><b>Esegui &gt; Profiler &gt; Profile Program at Caret</b> esegue il programma nel file attivo e registra dove va il suo tempo. Al termine, ogni riga lenta nell'editor mostra quanta parte del tempo ha richiesto, e il pannello Profiler mostra un flame graph. Non c'è nulla da modificare nel codice.</p>
+<p><b>Esegui &gt; Profiler &gt; Profila programma nel punto del cursore</b> esegue il programma nel file attivo e registra dove va il suo tempo. Al termine, ogni riga lenta nell'editor mostra quanta parte del tempo ha richiesto, e il pannello Profiler mostra un flame graph. Non c'è nulla da modificare nel codice.</p>
 <figure><img src="/docs-img/profiler.webp" alt="Un programma Python con le righe lente colorate in arancione che mostrano la loro quota di tempo, e sotto il pannello Profiler con un flame graph"><figcaption>Le righe lente accanto al codice, e il flame graph.</figcaption></figure>
 <table>
 <thead><tr><th>Linguaggi</th><th>Registrato da</th><th>Richiede</th></tr></thead>
@@ -20,19 +20,19 @@ description: Registra un programma o un test in NotepadEX e vedi righe lente nel
 
 <h2>Che cosa registrare</h2>
 <ul>
-<li><b>Profile Program at Caret</b> esegue ciò che eseguirebbe il ▶ al cursore, oppure il file.</li>
-<li><b>Profile Task…</b> registra qualsiasi task dell'elenco, compresi quelli di <a href="/docs/code/tasks/"><code>tasks.json</code></a>. I task da cui dipende vengono eseguiti prima e non sono registrati.</li>
-<li><b>Profile Last Program Again</b> serve dopo una modifica. Le ultime dieci registrazioni restano nel pannello, per confrontarle.</li>
-<li><b>Esegui &gt; Tests &gt; Profile Test at Caret</b>, o Profile Test nel menu contestuale del <a href="/docs/code/test-explorer/">Test Explorer</a>, registra i test.</li>
-<li><b>Open Profile…</b> legge ciò che ha scritto un altro strumento: un <code>.cpuprofile</code> di Node.js o Chrome, un file <code>pprof</code>, il testo di <code>perf script</code> o stack compressi.</li>
+<li><b>Profila programma nel punto del cursore</b> esegue ciò che eseguirebbe il ▶ al cursore, oppure il file.</li>
+<li><b>Profila attività…</b> registra qualsiasi task dell'elenco, compresi quelli di <a href="/docs/code/tasks/"><code>tasks.json</code></a>. I task da cui dipende vengono eseguiti prima e non sono registrati.</li>
+<li><b>Profila di nuovo l'ultimo programma</b> serve dopo una modifica. Le ultime dieci registrazioni restano nel pannello, per confrontarle.</li>
+<li><b>Esegui &gt; Test &gt; Profila test nel punto del cursore</b>, o Profile Test nel menu contestuale del <a href="/docs/code/test-explorer/">Test Explorer</a>, registra i test.</li>
+<li><b>Apri profilo…</b> legge ciò che ha scritto un altro strumento: un <code>.cpuprofile</code> di Node.js o Chrome, un file <code>pprof</code>, il testo di <code>perf script</code> o stack compressi.</li>
 </ul>
-<p><b>Stop</b> termina un programma che resta in esecuzione, come un server, come fa Ctrl+C, e mostra quanto registrato fino a quel momento. Un secondo clic lo termina subito; in tal caso Python e Ruby potrebbero non aver scritto nulla.</p>
+<p><b>Ferma</b> termina un programma che resta in esecuzione, come un server, come fa Ctrl+C, e mostra quanto registrato fino a quel momento. Un secondo clic lo termina subito; in tal caso Python e Ruby potrebbero non aver scritto nulla.</p>
 
 <h2>Leggere il risultato</h2>
 <ul>
-<li><b>Nell'editor:</b> <code>38% · 1.2 s</code> è la quota di tempo spesa sulla riga, comprese le librerie che ha chiamato. <code>100% · 3.1 s in calls</code> è una riga che ha soprattutto atteso altre funzioni del progetto. Più intensa è la tinta, più lenta è la riga stessa. I segni seguono le tue modifiche, una riga che modifichi perde il segno, e <b>Show Slow Lines in Editor</b> li nasconde.</li>
-<li><b>Grafico a fiamma:</b> ogni barra è una funzione, sotto quella che l'ha chiamata, e larga quanto il suo tempo. Le barre arancioni sono il tuo codice, più intense quanto più tempo è speso nella funzione stessa; quelle grigie sono librerie. Fai clic su una barra per darle tutto lo spazio, doppio clic per andare al sorgente, e cerca per incorniciare ciò che corrisponde. <b>My code</b> esclude ciò che un runtime o un esecutore di test fa prima di arrivare al tuo codice.</li>
-<li><b>Slow Lines</b> e <b>Slow Functions</b> elencano gli stessi tempi. Fai clic sull'intestazione di una colonna per ordinare in base a essa, e su una riga per andarci.</li>
+<li><b>Nell'editor:</b> <code>38% · 1.2 s</code> è la quota di tempo spesa sulla riga, comprese le librerie che ha chiamato. <code>100% · 3.1 s in calls</code> è una riga che ha soprattutto atteso altre funzioni del progetto. Più intensa è la tinta, più lenta è la riga stessa. I segni seguono le tue modifiche, una riga che modifichi perde il segno, e <b>Mostra righe lente nell'editor</b> li nasconde.</li>
+<li><b>Grafico a fiamma:</b> ogni barra è una funzione, sotto quella che l'ha chiamata, e larga quanto il suo tempo. Le barre arancioni sono il tuo codice, più intense quanto più tempo è speso nella funzione stessa; quelle grigie sono librerie. Fai clic su una barra per darle tutto lo spazio, doppio clic per andare al sorgente, e cerca per incorniciare ciò che corrisponde. <b>Il mio codice</b> esclude ciò che un runtime o un esecutore di test fa prima di arrivare al tuo codice.</li>
+<li><b>Righe lente</b> e <b>Funzioni lente</b> elencano gli stessi tempi. Fai clic sull'intestazione di una colonna per ordinare in base a essa, e su una riga per andarci.</li>
 </ul>
 <p>I tempi sono stime basate su molte osservazioni del programma, quindi può mancare ciò che è durato solo pochi millisecondi. Per Python e Ruby includono le attese, di un disco, di una rete o di <code>sleep</code>; per tutti gli altri conta solo il calcolo. Il pannello dice quale dei due casi è.</p>
 <p>Rust, C e C++ sono molto più lenti senza ottimizzazione, e le righe lente potrebbero essere altre: registra <code>cargo run --release</code> per ciò che ottengono i tuoi utenti. NotepadEX fa mantenere a Cargo i numeri di riga nelle build di release. Per le tue build C e C++, aggiungi <code>-g</code>.</p>
@@ -42,7 +42,7 @@ description: Registra un programma o un test in NotepadEX e vedi righe lente nel
 <li>I programmi .NET e PHP non si possono registrare.</li>
 <li>I programmi e i test su server, in contenitori e in WSL non si possono ancora registrare.</li>
 <li>Python permette al profiler di guardare solo in certi punti, quindi il tempo di un ciclo può essere mostrato su una sola delle sue righe invece che su ciascuna. I tempi delle funzioni sono corretti.</li>
-<li>Ciò che gira in <b>Restricted Mode</b>, come il codice delle cartelle che non hai considerato attendibili, non si può registrare. Se ti fidi del progetto, autorizzalo in <b>Esegui &gt; Restricted Mode</b>.</li>
+<li>Ciò che gira in <b>Modalità con restrizioni</b>, come il codice delle cartelle che non hai considerato attendibili, non si può registrare. Se ti fidi del progetto, autorizzalo in <b>Esegui &gt; Modalità con restrizioni</b>.</li>
 <li>Per JavaScript, una riga ha solo il proprio tempo, perché V8 non dice su quale riga è stata fatta una chiamata.</li>
 <li>Gradle viene eseguito senza il suo daemon durante la registrazione, il che richiede più tempo per l'avvio.</li>
 <li>L'app web non ha un profiler, perché non può avviare programmi.</li>

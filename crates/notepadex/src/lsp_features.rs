@@ -1182,7 +1182,7 @@ pub fn answer(app: &mut App, ctx: &egui::Context, request: u64, answer: Answer) 
     // the panel says itself what is wrong
     let hierarchy = |a: Answer| match a {
         Answer::Hierarchy(items) => Ok(items),
-        Answer::Error(e) => Err(format!("Language server: {e}")),
+        Answer::Error(e) => Err(crate::said!("Language server: {e}")),
         _ => Err("The language server of this document does not offer this.".into()),
     };
     match p {
@@ -1201,7 +1201,7 @@ pub fn answer(app: &mut App, ctx: &egui::Context, request: u64, answer: Answer) 
     if let Answer::Error(e) = &answer {
         // automatic requests fail quietly
         if p.asked() {
-            app.notify(ctx, format!("Language server: {e}"));
+            app.notify(ctx, crate::said!("Language server: {e}"));
         }
         if let Pending::Format {
             tab,
@@ -1215,10 +1215,10 @@ pub fn answer(app: &mut App, ctx: &egui::Context, request: u64, answer: Answer) 
     }
     match (p, answer) {
         (Pending::Goto { what }, Answer::Locations(locations)) => {
-            show_locations(app, ctx, what, &format!("Go to {what}"), locations)
+            show_locations(app, ctx, what, &crate::said!("Go to {what}"), locations)
         }
         (Pending::References { name }, Answer::Locations(locations)) => {
-            let title = format!("References to \"{name}\"");
+            let title = crate::said!("References to \"{name}\"");
             show_locations(app, ctx, "reference", &title, locations)
         }
         (Pending::PrepareRename { tab, word }, a) => {
@@ -1891,7 +1891,7 @@ fn list_locations(
     locations: Vec<Location>,
 ) {
     match locations.len() {
-        0 => app.notify(ctx, format!("No {what} found")),
+        0 => app.notify(ctx, crate::said!("No {what} found")),
         1 if what != "reference" => {
             let l = &locations[0];
             go_to(app, &l.path.clone(), l.range);
@@ -2298,7 +2298,7 @@ pub fn install_field(app: &mut App, ui: &mut egui::Ui) {
     let Some(offer) = s.offers.front_mut() else {
         return;
     };
-    let text = format!("Install {}?", offer.of.name());
+    let text = crate::said!("Install {}?", offer.of.name());
     let width = status_popup::field_width(ui, &text);
     s.offers_squeezed = ui.available_width() < width;
     if s.offers_squeezed {
@@ -2359,7 +2359,7 @@ fn offer_box(app: &mut App, ctx: &egui::Context) {
     let id = egui::Id::unique("install_offer");
     let mut open = !crate::os_window::escaped(ctx, id);
     let mut answer = None;
-    egui::Window::new(format!("Install {}?", offer.of.name()))
+    egui::Window::new(crate::said!("Install {}?", offer.of.name()))
         .id(id)
         .collapsible(false)
         .resizable(false)

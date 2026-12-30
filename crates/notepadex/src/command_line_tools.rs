@@ -42,12 +42,15 @@ enum State {
     System,
     /// The system asks for an administrator.
     Asking,
+    /// The folders of the `PATH` have not answered yet.
+    Looking,
 }
 
 impl State {
     fn status(self) -> &'static str {
         match self {
             State::NotHere => "Only in NotepadEX for Windows, macOS and Linux.",
+            State::Looking => "Looking for the commands...",
             State::NoScripts => "This copy of NotepadEX comes without the commands.",
             State::Off | State::On if cfg!(target_os = "macos") => {
                 "For the Terminal, in /usr/local/bin. macOS may ask for an administrator."
@@ -89,9 +92,39 @@ pub fn run(args: &[OsString]) -> Option<i32> {
     })
 }
 
+/// What another thread finds: a folder of the `PATH` can be on a network
+/// drive.
+#[cfg(not(target_arch = "wasm32"))]
+static KNOWN: std::sync::Mutex<(crate::drives::Look<State>, State)> =
+    std::sync::Mutex::new((crate::drives::Look::new(), State::Looking));
+
+#[cfg(not(target_arch = "wasm32"))]
+fn known_state() -> State {
+    let Ok(exe) = std::env::current_exe() else {
+        return State::NoScripts;
+    };
+    let mut known = KNOWN.lock().unwrap_or_else(|e| e.into_inner());
+    let every = std::time::Duration::from_secs(1);
+    if let Some(state) = known.0.again(&exe, every, || || Some(system::state())) {
+        known.1 = state;
+    }
+    known.1
+}
+
+/// The commands were changed: it is looked at once.
+#[cfg(not(target_arch = "wasm32"))]
+fn look_again() {
+    KNOWN.lock().unwrap_or_else(|e| e.into_inner()).0.forget();
+}
+
+#[cfg(target_arch = "wasm32")]
+fn known_state() -> State {
+    system::state()
+}
+
 /// Before each frame of the page: shows what the system says.
 pub fn sync_page(d: &mut DialogState) {
-    let state = system::state();
+    let state = known_state();
     d.set_checked(SETTING, matches!(state, State::On | State::System));
     crate::prefs::grey(d, SETTING, !matches!(state, State::On | State::Off));
     d.set_text(STATUS, state.status());
@@ -120,6 +153,8 @@ pub fn page_events(app: &mut App, ctx: &egui::Context, events: &DialogEvents) {
             failed(app, &e);
         }
     }
+    #[cfg(not(target_arch = "wasm32"))]
+    look_again();
 }
 
 /// Every frame: once the commands were changed, Preferences shows it at once,
@@ -127,6 +162,7 @@ pub fn page_events(app: &mut App, ctx: &egui::Context, events: &DialogEvents) {
 #[cfg(unix)]
 pub fn frame(app: &mut App, ctx: &egui::Context) {
     if system::take_done() {
+        look_again();
         app.prefs_style.refresh();
         ctx.request_repaint();
     }

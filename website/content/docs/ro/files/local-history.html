@@ -3,7 +3,7 @@ title: Istoricul fișierelor cu git
 seo: Istoricul fișierelor cu git
 description: NotepadEX lasă istoricul fișierelor în seama git. Fă dintr-un folder un depozit git cu o comandă, fă commit și revino la versiuni anterioare.
 -->
-<p>NotepadEX nu păstrează singur copii ale salvărilor: <a href="/docs/code/git/">git</a> face asta mai bine. <b>Initialize Git Repository</b> pregătește un folder pentru el.</p>
+<p>NotepadEX nu păstrează singur copii ale salvărilor: <a href="/docs/code/git/">git</a> face asta mai bine. <b>Inițializează un depozit Git</b> pregătește un folder pentru el.</p>
 
 <h2>De ce git</h2>
 <ul>
@@ -17,14 +17,14 @@ description: NotepadEX lasă istoricul fișierelor în seama git. Fă dintr-un f
 <ol class="steps">
 <li>Instalează <a href="https://git-scm.com/downloads">git</a> dacă nu îl ai.</li>
 <li>Deschide un fișier din folder sau folderul însuși cu <b>Fișier &gt; Deschide un folder ca spațiu de lucru</b>.</li>
-<li>Alege <b>Fișier &gt; Initialize Git Repository...</b>. Butonul este și în panoul Git și sub <b>Timeline</b> în Explorer.</li>
-<li>Verifică folderul din fereastră și dă clic pe <b>Initialize</b>. Se adaugă un folder ascuns <code>.git</code> și niciun fișier al tău nu se schimbă.</li>
-<li>În panoul Git, scrie un mesaj și dă clic pe <b>Commit All</b>. Aceasta e prima ta versiune.</li>
+<li>Alege <b>Fișier &gt; Inițializează un depozit Git...</b>. Butonul este și în panoul Git și sub <b>Cronologie</b> în Explorer.</li>
+<li>Verifică folderul din fereastră și dă clic pe <b>Inițializează</b>. Se adaugă un folder ascuns <code>.git</code> și niciun fișier al tău nu se schimbă.</li>
+<li>În panoul Git, scrie un mesaj și dă clic pe <b>Commit la tot</b>. Aceasta e prima ta versiune.</li>
 </ol>
 <p>Nimic nu e păstrat până nu faci commit, deci fă commit ori de câte ori vrei să poți reveni.</p>
 
 <h2>Vezi versiuni anterioare</h2>
-<p><b>Afișare &gt; Git &gt; History of Current File</b> listează commiturile care au modificat un fișier, iar <b>Diff of Current File</b> arată ce ai schimbat de la ultimul. <a href="/docs/code/git/">Git</a> descrie restul.</p>
+<p><b>Afișare &gt; Git &gt; Istoricul fișierului curent</b> listează commiturile care au modificat un fișier, iar <b>Diferențele fișierului curent</b> arată ce ai schimbat de la ultimul. <a href="/docs/code/git/">Git</a> descrie restul.</p>
 
 <h2>Versiuni păstrate de NotepadEX mai vechi</h2>
 <p>Până la 0.6.7, NotepadEX păstra o copie a fiecărei salvări, numită Local History. Acele copii nu sunt șterse: sunt fișiere obișnuite în folderul <code>history</code> din folderul de setări. În fiecare folder de acolo, <code>entries.json</code> numește fișierul ale cărui copii sunt. Șterge <code>history</code> când nu mai ai nevoie de ele.</p>

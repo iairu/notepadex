@@ -3,7 +3,7 @@ title: Riwayat berkas dengan git
 seo: Riwayat berkas dengan git
 description: NotepadEX menyerahkan riwayat berkas ke git. Jadikan folder repositori git dengan satu perintah, commit pekerjaan Anda, dan kembali ke versi lama.
 -->
-<p>NotepadEX tidak menyimpan sendiri salinan setiap simpanan Anda: <a href="/docs/code/git/">git</a> melakukannya lebih baik. <b>Initialize Git Repository</b> menyiapkan folder untuknya.</p>
+<p>NotepadEX tidak menyimpan sendiri salinan setiap simpanan Anda: <a href="/docs/code/git/">git</a> melakukannya lebih baik. <b>Inisialisasi Repositori Git</b> menyiapkan folder untuknya.</p>
 
 <h2>Mengapa git</h2>
 <ul>
@@ -17,14 +17,14 @@ description: NotepadEX menyerahkan riwayat berkas ke git. Jadikan folder reposit
 <ol class="steps">
 <li>Pasang <a href="https://git-scm.com/downloads">git</a> bila belum ada.</li>
 <li>Buka berkas dari folder itu, atau foldernya dengan <b>Berkas &gt; Buka Folder sebagai Ruang Kerja</b>.</li>
-<li>Pilih <b>Berkas &gt; Initialize Git Repository...</b>. Tombolnya juga ada di panel Git dan di bawah <b>Timeline</b> di Explorer.</li>
-<li>Periksa folder di jendela lalu klik <b>Initialize</b>. Ini menambah folder tersembunyi <code>.git</code> dan tidak mengubah berkas Anda.</li>
-<li>Di panel Git, ketik pesan lalu klik <b>Commit All</b>. Itu versi pertama Anda.</li>
+<li>Pilih <b>Berkas &gt; Inisialisasi Repositori Git...</b>. Tombolnya juga ada di panel Git dan di bawah <b>Linimasa</b> di Explorer.</li>
+<li>Periksa folder di jendela lalu klik <b>Inisialisasi</b>. Ini menambah folder tersembunyi <code>.git</code> dan tidak mengubah berkas Anda.</li>
+<li>Di panel Git, ketik pesan lalu klik <b>Commit Semua</b>. Itu versi pertama Anda.</li>
 </ol>
 <p>Tidak ada yang disimpan sebelum Anda commit, jadi commit kapan pun Anda ingin bisa kembali.</p>
 
 <h2>Melihat versi sebelumnya</h2>
-<p><b>Tampilan &gt; Git &gt; History of Current File</b> mendaftar commit yang mengubah sebuah berkas, dan <b>Diff of Current File</b> menunjukkan apa yang Anda ubah sejak commit terakhir. <a href="/docs/code/git/">Git</a> menjelaskan selebihnya.</p>
+<p><b>Tampilan &gt; Git &gt; Riwayat Berkas Ini</b> mendaftar commit yang mengubah sebuah berkas, dan <b>Diff Berkas Ini</b> menunjukkan apa yang Anda ubah sejak commit terakhir. <a href="/docs/code/git/">Git</a> menjelaskan selebihnya.</p>
 
 <h2>Versi yang disimpan NotepadEX lama</h2>
 <p>Sampai 0.6.7, NotepadEX menyimpan salinan setiap simpanan, yang disebut Local History. Salinan itu tidak dihapus: itu berkas biasa di folder <code>history</code> dalam folder pengaturan. Di tiap folder di sana, <code>entries.json</code> menyebut berkas asal salinan. Hapus <code>history</code> bila Anda tidak memerlukannya.</p>

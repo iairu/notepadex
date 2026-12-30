@@ -17,7 +17,7 @@ Content-Type: application/json
 ### The items, with the token of the response above
 GET {{host}}/items?page={{page}}
 Authorization: Bearer {{login.response.body.$.token}}</code></pre>
-<p>Clique em ▶ na margem ou pressione <kbd>Ctrl+Shift+Enter</kbd> com o cursor em uma requisição. <b>Executar &gt; HTTP Client</b> tem o restante. <b>New HTTP Request</b> abre um exemplo para começar.</p>
+<p>Clique em ▶ na margem ou pressione <kbd>Ctrl+Shift+Enter</kbd> com o cursor em uma requisição. <b>Executar &gt; Cliente HTTP</b> tem o restante. <b>Nova requisição HTTP</b> abre um exemplo para começar.</p>
 
 <h2>Requisições</h2>
 <ul>
@@ -51,7 +51,7 @@ WEBSOCKET ws://localhost:3000/chat
 {"join": "room"}
 === wait-for-server
 {"say": "Hello"}</code></pre>
-<p><code>===</code> em uma linha separa as mensagens, e <code>=== wait-for-server</code> espera uma resposta antes da seguinte. O painel mostra as mensagens dos dois lados conforme chegam. A conexão continua aberta: digite mais mensagens na caixa abaixo, envie-as com <kbd>Ctrl+Enter</kbd> e pressione <b>Disconnect</b> quando terminar. <b>Send All Requests in File</b> a fecha depois da última mensagem.</p>
+<p><code>===</code> em uma linha separa as mensagens, e <code>=== wait-for-server</code> espera uma resposta antes da seguinte. O painel mostra as mensagens dos dois lados conforme chegam. A conexão continua aberta: digite mais mensagens na caixa abaixo, envie-as com <kbd>Ctrl+Enter</kbd> e pressione <b>Desconectar</b> quando terminar. <b>Enviar todas as requisições do arquivo</b> a fecha depois da última mensagem.</p>
 
 <h2 id="grpc">gRPC</h2>
 <pre><code>### One item
@@ -74,13 +74,13 @@ Content-Type: application/json
   });
   client.global.set("token", response.body.token);
 %}</code></pre>
-<p>A página <b>Tests</b> do painel mostra quais testes passaram, o que os scripts registraram e as variáveis que definiram. Quantos passaram também aparece depois da linha da requisição.</p>
+<p>A página <b>Testes</b> do painel mostra quais testes passaram, o que os scripts registraram e as variáveis que definiram. Quantos passaram também aparece depois da linha da requisição.</p>
 <table>
 <thead><tr><th>Em um script</th><th>O que faz</th></tr></thead>
 <tbody>
 <tr><td><code>client.test(name, function)</code></td><td>Um teste, que falha quando a função lança um erro</td></tr>
 <tr><td><code>client.assert(condition, message)</code></td><td>Lança um erro quando a condição é falsa</td></tr>
-<tr><td><code>client.log(...)</code></td><td>Escreve na página <b>Tests</b></td></tr>
+<tr><td><code>client.log(...)</code></td><td>Escreve na página <b>Testes</b></td></tr>
 <tr><td><code>client.global.set(name, value)</code></td><td>Define uma variável para todas as requisições seguintes, até o NotepadEX ser fechado</td></tr>
 <tr><td><code>request.variables.set(name, value)</code></td><td>Define uma variável apenas para esta requisição</td></tr>
 <tr><td><code>response.status</code>, <code>response.body</code></td><td>A resposta; o corpo é um objeto quando é JSON</td></tr>
@@ -116,13 +116,13 @@ Content-Type: application/json
 <div class="callout"><p>Segredos vão para <code>http-client.private.env.json</code>, que tem o mesmo formato. Os valores dele têm prioridade sobre os outros. Mantenha esse arquivo fora do git.</p></div>
 
 <h2>A resposta</h2>
-<p>O painel mostra o status, o tempo e o tamanho, e o corpo com as cores, ou a imagem. JSON e XML são indentados; <b>Raw</b> os mostra como chegaram. <b>Headers</b> também tem os redirecionamentos, <b>Request</b> mostra o que foi enviado e <b>Salvar…</b> grava o corpo em um arquivo.</p>
-<p><b>History</b> guarda as últimas 200 requisições. Entre execuções, só são mantidos o horário, o endereço, o arquivo e como foi, nunca cabeçalhos, corpos ou segredos.</p>
+<p>O painel mostra o status, o tempo e o tamanho, e o corpo com as cores, ou a imagem. JSON e XML são indentados; <b>Bruto</b> os mostra como chegaram. <b>Cabeçalhos</b> também tem os redirecionamentos, <b>Requisição</b> mostra o que foi enviado e <b>Salvar…</b> grava o corpo em um arquivo.</p>
+<p><b>Histórico</b> guarda as últimas 200 requisições. Entre execuções, só são mantidos o horário, o endereço, o arquivo e como foi, nunca cabeçalhos, corpos ou segredos.</p>
 
 <h2>cURL</h2>
 <ul>
-<li><b>Copy Request as cURL</b> copia a requisição no cursor para um shell, com os valores das variáveis, incluindo os segredos.</li>
-<li><b>Paste cURL as HTTP Request</b> transforma em requisição um comando que está na área de transferência, como o gerado por <b>Copy as cURL</b> de um navegador.</li>
+<li><b>Copiar requisição como cURL</b> copia a requisição no cursor para um shell, com os valores das variáveis, incluindo os segredos.</li>
+<li><b>Colar cURL como requisição HTTP</b> transforma em requisição um comando que está na área de transferência, como o gerado por <b>Copy as cURL</b> de um navegador.</li>
 </ul>
 
 <h2>Limites</h2>

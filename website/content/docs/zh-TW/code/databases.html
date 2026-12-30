@@ -4,47 +4,47 @@ nav: 資料庫
 seo: 在 NotepadEX 中瀏覽及查詢 SQL 資料庫
 description: 在 NotepadEX 中瀏覽及設計 SQLite、PostgreSQL、MySQL 和 SQL Server 資料庫：變更資料列和資料表、檢視關聯圖、執行 SQL 並讀取查詢計畫。
 -->
-<p><b>檢視 &gt; Database</b> 會開啟一個面板，支援 SQLite 檔案，以及 PostgreSQL、MySQL、MariaDB 和 Microsoft SQL Server。它會列出資料表、顯示資料列，並執行你在文件中撰寫的 SQL。你也可以<a href="#design">不用 SQL 就建立及變更資料表</a>，並檢視<a href="#diagram">資料表之間的關聯</a>。此功能在桌面版程式中；瀏覽器無法連線到資料庫。</p>
+<p><b>檢視 &gt; 資料庫</b> 會開啟一個面板，支援 SQLite 檔案，以及 PostgreSQL、MySQL、MariaDB 和 Microsoft SQL Server。它會列出資料表、顯示資料列，並執行你在文件中撰寫的 SQL。你也可以<a href="#design">不用 SQL 就建立及變更資料表</a>，並檢視<a href="#diagram">資料表之間的關聯</a>。此功能在桌面版程式中；瀏覽器無法連線到資料庫。</p>
 <figure><img src="/docs-img/database-grid.webp" alt="資料庫面板：左側是 SQLite 檔案的資料表，格狀檢視中是 customers 資料表的資料列，一個儲存格已變更，一列標記為待刪除"><figcaption>SQLite 檔案的一個資料表，含兩項尚未提交的變更。</figcaption></figure>
 
 <h2>開啟資料庫</h2>
 <ul>
-<li><b>SQLite 檔案：</b>像開啟其他檔案一樣開啟，或在面板中選擇 <b>新增檔案 &gt; Open SQLite File</b>。<b>New SQLite File</b> 會建立一個空白資料庫。</li>
-<li><b>伺服器：</b>選擇 <b>新增檔案 &gt; New Connection</b>，挑選 PostgreSQL、MySQL 或 SQL Server，並填入主機、使用者、密碼和資料庫名稱。</li>
+<li><b>SQLite 檔案：</b>像開啟其他檔案一樣開啟，或在面板中選擇 <b>新增檔案 &gt; 開啟 SQLite 檔案</b>。<b>新增 SQLite 檔案</b> 會建立一個空白資料庫。</li>
+<li><b>伺服器：</b>選擇 <b>新增檔案 &gt; 新增連線</b>，挑選 PostgreSQL、MySQL 或 SQL Server，並填入主機、使用者、密碼和資料庫名稱。</li>
 </ul>
-<p><b>Encryption</b> 是自動的：連往其他電腦的連線會加密並檢查伺服器的憑證，連往本機的連線則不加密。伺服器使用私有憑證授權單位的憑證時，請在 <b>CA certificate</b> 底下選擇該授權單位的 PEM 檔案。開啟 <b>Read-only</b> 後，會變更內容的陳述式會失敗。</p>
+<p><b>加密</b> 是自動的：連往其他電腦的連線會加密並檢查伺服器的憑證，連往本機的連線則不加密。伺服器使用私有憑證授權單位的憑證時，請在 <b>CA 憑證：</b> 底下選擇該授權單位的 PEM 檔案。開啟 <b>唯讀</b> 後，會變更內容的陳述式會失敗。</p>
 
 <h2 id="sql-server">連線到 SQL Server</h2>
 <ul>
-<li>在 <b>Host</b> 底下填入伺服器名稱。具名執行個體請寫成 <code>server\instance</code>；NotepadEX 會向伺服器的 SQL Server Browser 查詢其連接埠。</li>
-<li>輸入 SQL Server 登入的使用者和密碼。在 Windows 上，將 <b>User</b> 留空即可用你的 Windows 帳戶登入。</li>
+<li>在 <b>主持人</b> 底下填入伺服器名稱。具名執行個體請寫成 <code>server\instance</code>；NotepadEX 會向伺服器的 SQL Server Browser 查詢其連接埠。</li>
+<li>輸入 SQL Server 登入的使用者和密碼。在 Windows 上，將 <b>使用者</b> 留空即可用你的 Windows 帳戶登入。</li>
 <li>在文件中，單獨成行的 <code>GO</code> 會結束一個批次，和 Microsoft 的工具一樣。</li>
 </ul>
 
 <h2 id="ssh">透過 SSH 連線</h2>
-<p>若資料庫只有另一台伺服器能連到，請在連線視窗的 <b>Through SSH</b> 底下填入該伺服器：<code>user@server</code>、<code>user@server:port</code>，或 <code>~/.ssh/config</code> 中的名稱。此時 <b>Host</b> 是 SSH 伺服器所看到的資料庫位址；資料庫就在該伺服器上時請留空。</p>
+<p>若資料庫只有另一台伺服器能連到，請在連線視窗的 <b>透過 SSH：</b> 底下填入該伺服器：<code>user@server</code>、<code>user@server:port</code>，或 <code>~/.ssh/config</code> 中的名稱。此時 <b>主持人</b> 是 SSH 伺服器所看到的資料庫位址；資料庫就在該伺服器上時請留空。</p>
 <ul>
 <li>NotepadEX 使用系統的 <code>ssh</code> 程式，因此你的金鑰、SSH agent 和已知主機清單的運作方式與終端機相同。</li>
 <li>若伺服器拒絕登入，NotepadEX 會詢問密碼或金鑰的通行短語。它只保存在記憶體中，直到你關閉 NotepadEX。</li>
-<li>透過 SSH 時，無法檢查位於另一台主機上的 MySQL 伺服器憑證。請將 <b>Encryption</b> 設為 <b>On, accept any certificate</b> 或 <b>Off</b>；無論如何，通往 SSH 伺服器的路徑都會加密。</li>
+<li>透過 SSH 時，無法檢查位於另一台主機上的 MySQL 伺服器憑證。請將 <b>加密</b> 設為 <b>開啟，接受任何憑證</b> 或 <b>關閉</b>；無論如何，通往 SSH 伺服器的路徑都會加密。</li>
 </ul>
 
 <h2>密碼</h2>
-<p>每次執行只需輸入一次密碼，並保存在記憶體中。勾選 <b>Save it in the system's credential store</b>，即可將密碼保存在 Windows 認證管理員、macOS 鑰匙圈或 Linux keyring。NotepadEX 絕不會將密碼寫入檔案，沒有認證儲存區的系統則無法儲存。</p>
+<p>每次執行只需輸入一次密碼，並保存在記憶體中。勾選 <b>儲存在系統的認證存放區</b>，即可將密碼保存在 Windows 認證管理員、macOS 鑰匙圈或 Linux keyring。NotepadEX 絕不會將密碼寫入檔案，沒有認證儲存區的系統則無法儲存。</p>
 
 <h2>瀏覽資料表</h2>
 <ul>
 <li>按一下資料表的箭頭，可檢視其欄位、索引和外部索引鍵。</li>
 <li>按兩下資料表可檢視其資料列，一次 200 列。按一下欄位名稱可排序，在 <b>WHERE</b> 後輸入條件可篩選。</li>
-<li>在值上按右鍵，可複製該值或其資料列，或用 <b>Show Value</b> 檢視完整內容。</li>
-<li>在資料表上按右鍵並選擇 <b>Show Definition</b>，會以文件形式開啟其 <code>CREATE</code> 陳述式。</li>
+<li>在值上按右鍵，可複製該值或其資料列，或用 <b>顯示值</b> 檢視完整內容。</li>
+<li>在資料表上按右鍵並選擇 <b>顯示定義</b>，會以文件形式開啟其 <code>CREATE</code> 陳述式。</li>
 </ul>
 
 <h2>變更資料列</h2>
 <ol>
 <li>按兩下資料表的儲存格即可輸入。<kbd>Enter</kbd> 套用新值，<kbd>Tab</kbd> 移到下一個儲存格，<kbd>Esc</kbd> 保持原本的儲存格內容。較長或含多行的值會在視窗中開啟。</li>
-<li>在儲存格上按右鍵可使用 <b>Set to NULL</b>、<b>Set to Empty Text</b>、<b>Undo Change</b> 和 <b>Delete Row</b>。<b>Add Row</b> 新增一列；未填寫的儲存格會採用欄位的預設值。</li>
-<li>選擇 <b>Commit Changes</b> 查看 SQL，然後按 <b>Commit</b> 執行。</li>
+<li>在儲存格上按右鍵可使用 <b>設為 NULL</b>、<b>設為空白文字</b>、<b>還原變更</b> 和 <b>刪除列</b>。<b>新增列</b> 新增一列；未填寫的儲存格會採用欄位的預設值。</li>
+<li>選擇 <b>提交變更</b> 查看 SQL，然後按 <b>提交</b> 執行。</li>
 </ol>
 <figure><img src="/docs-img/database-review.webp" alt="Commit Changes 視窗，顯示一個 DELETE 和一個 UPDATE 陳述式，以及 Commit、Copy、Open as Document 和 Cancel 按鈕"><figcaption>SQL 執行前你會先看到內容。</figcaption></figure>
 <p>提交前不會寫入任何內容。所有變更要麼全部完成，要麼全部不做：若某個陳述式失敗，或它對應的資料列已不存在，其他變更會撤銷，你的變更仍留在格狀檢視中。有交易進行中時，這些變更會併入該交易。尚未提交的變更會在你關閉 NotepadEX 時遺失。</p>
@@ -52,30 +52,30 @@ description: 在 NotepadEX 中瀏覽及設計 SQLite、PostgreSQL、MySQL 和 SQ
 
 <h2 id="design">不用 SQL 建立及變更資料表</h2>
 <ol>
-<li>在面板中選擇 <b>Design &gt; New Table</b>，或在資料表上按右鍵並選擇 <b>Design Table</b>。</li>
+<li>在面板中選擇 <b>Design &gt; 新增資料表</b>，或在資料表上按右鍵並選擇 <b>設計資料表</b>。</li>
 <li>填寫欄位：名稱、類型、是否屬於主索引鍵、是否必填、是否自動遞增，以及預設值。在欄位下方新增外部索引鍵和索引。</li>
-<li>選擇 <b>Review SQL</b> 查看陳述式，然後執行。</li>
+<li>選擇 <b>檢閱 SQL</b> 查看陳述式，然後執行。</li>
 </ol>
 <figure><img src="/docs-img/database-design.webp" alt="orders 資料表的 Design Table 視窗，顯示其欄位、指向 customers 的外部索引鍵，以及新增欄位、外部索引鍵和索引的按鈕"><figcaption>資料表的欄位、外部索引鍵和索引。</figcaption></figure>
 <p>執行陳述式之前不會有任何變更。若其中一個失敗，全部都會撤銷，視窗保持開啟並顯示錯誤。MySQL 無法撤銷這類變更：此時訊息會說明已執行了多少個陳述式。</p>
 <p>SQLite 只能就地變更少數項目。其他變更時，NotepadEX 會重建資料表並複製資料列。若資料表含有視窗未顯示、且會因此遺失的內容（例如 <code>CHECK</code> 規則），它會拒絕。</p>
-<p>右鍵選單中的 <b>Drop Table</b> 會在顯示 SQL 之後，刪除資料表及其資料列。唯讀連線上無法變更資料表。</p>
+<p>右鍵選單中的 <b>刪除資料表</b> 會在顯示 SQL 之後，刪除資料表及其資料列。唯讀連線上無法變更資料表。</p>
 
 <h2 id="diagram">檢視資料表之間的關聯</h2>
-<p><b>Design &gt; Show Diagram</b> 會畫出資料表及其欄位，每個外部索引鍵畫一條線。實心圓點代表主索引鍵。線的末端有三趾的一側是可以有多列的一方，短橫線的一側則是只有一列的一方。</p>
+<p><b>Design &gt; 顯示圖表</b> 會畫出資料表及其欄位，每個外部索引鍵畫一條線。實心圓點代表主索引鍵。線的末端有三趾的一側是可以有多列的一方，短橫線的一側則是只有一列的一方。</p>
 <figure><img src="/docs-img/database-diagram.webp" alt="一家商店的七個資料表關聯圖，線條從 customers 連到 orders 和 addresses、從 orders 連到訂單項目、從 suppliers 連到 products"><figcaption>一家商店的資料表。</figcaption></figure>
 <ul>
-<li>拖曳資料表可移動它。位置會被記住；<b>Arrange</b> 會重新排列所有資料表。</li>
-<li>拖曳背景或捲動即可移動，捲動時按住 <kbd>Ctrl</kbd> 可縮放。<b>Show All</b> 讓所有內容符合視窗大小。</li>
+<li>拖曳資料表可移動它。位置會被記住；<b>排列</b> 會重新排列所有資料表。</li>
+<li>拖曳背景或捲動即可移動，捲動時按住 <kbd>Ctrl</kbd> 可縮放。<b>全部顯示</b> 讓所有內容符合視窗大小。</li>
 <li>將游標指向資料表可醒目顯示其關聯，指向線條可看到它的欄位以及刪除時的行為。</li>
 <li>從某個欄位的圓點拖曳到另一個資料表的欄位即可建立關聯。該資料表的視窗會開啟，並帶有新的外部索引鍵。</li>
 <li>按兩下資料表可變更它，在上面按右鍵可檢視其資料列或刪除資料表。</li>
-<li><b>Export SVG</b> 將關聯圖存成圖片，供文件和網站使用。</li>
+<li><b>匯出 SVG</b> 將關聯圖存成圖片，供文件和網站使用。</li>
 </ul>
 
 <h2>從文件執行 SQL</h2>
-<p>在面板頂端選擇連線。在 SQL 文件中，<kbd>Ctrl+Shift+Enter</kbd> 會執行選取的內容，或游標所在的陳述式。<b>執行 &gt; SQL &gt; Run All Statements</b> 執行整份文件，並在第一個錯誤處停止。</p>
-<p>每個回傳資料列的陳述式都有自己的頁籤。<b>Messages</b> 列出每個陳述式及其耗時和變更的列數；按一下錯誤可跳到相關位置。<b>Stop</b> 終止耗時過久的陳述式。有交易進行中時，面板會顯示 <b>Commit</b> 和 <b>Rollback</b>。</p>
+<p>在面板頂端選擇連線。在 SQL 文件中，<kbd>Ctrl+Shift+Enter</kbd> 會執行選取的內容，或游標所在的陳述式。<b>執行 &gt; SQL &gt; 執行所有陳述式</b> 執行整份文件，並在第一個錯誤處停止。</p>
+<p>每個回傳資料列的陳述式都有自己的頁籤。<b>訊息</b> 列出每個陳述式及其耗時和變更的列數；按一下錯誤可跳到相關位置。<b>停止</b> 終止耗時過久的陳述式。有交易進行中時，面板會顯示 <b>提交</b> 和 <b>回復</b>。</p>
 
 <h2 id="dangerous">執行可能大量刪除資料的 SQL 前，NotepadEX 會先詢問</h2>
 <p>在執行文件中的 SQL 之前，NotepadEX 會顯示容易讓人後悔的陳述式，並等你按下 <b>執行</b>：</p>
@@ -85,8 +85,8 @@ description: 在 NotepadEX 中瀏覽及設計 SQLite、PostgreSQL、MySQL 和 SQ
 <li>沒有 <code>WHERE</code> 的 <code>DELETE</code> 和 <code>UPDATE</code>。</li>
 </ul>
 <p>指令碼只會在第一個陳述式執行前詢問一次。若選擇 <b>取消</b>，則全部都不執行。</p>
-<p>在出錯代價高昂的連線視窗中勾選 <b>Production</b>。NotepadEX 會在面板中標示該連線，並在每個會變更內容的陳述式（例如 <code>INSERT</code> 或 <code>CREATE</code>）之前詢問。</p>
-<p>NotepadEX 依陳述式中的字詞判斷。它看不到你呼叫預存程序或函式時實際做了什麼，也看不到指令碼在執行時組合出的 SQL。若要杜絕任何變更，請改為勾選 <b>Read-only</b>。</p>
+<p>在出錯代價高昂的連線視窗中勾選 <b>正式環境</b>。NotepadEX 會在面板中標示該連線，並在每個會變更內容的陳述式（例如 <code>INSERT</code> 或 <code>CREATE</code>）之前詢問。</p>
+<p>NotepadEX 依陳述式中的字詞判斷。它看不到你呼叫預存程序或函式時實際做了什麼，也看不到指令碼在執行時組合出的 SQL。若要杜絕任何變更，請改為勾選 <b>唯讀</b>。</p>
 
 <h2 id="names">輸入時提示資料表和欄位名稱</h2>
 <p>在 SQL 文件中，自動完成清單會在關鍵字上方提供你所連線資料庫中的名稱：</p>
@@ -95,12 +95,17 @@ description: 在 NotepadEX 中瀏覽及設計 SQLite、PostgreSQL、MySQL 和 SQ
 <li>在陳述式的其他部分：陳述式所用資料表的欄位。兩個資料表都有的欄位會連同資料表名稱一起寫出。</li>
 <li>在 <code>o.</code> 之後：陳述式中名為 <code>o</code> 的資料表欄位。子查詢和 <code>WITH</code> 查詢也適用。</li>
 </ul>
-<p>需要引號的名稱會自動加上。清單在輸入時開啟，或按 <kbd>Ctrl+Space</kbd> 開啟。它依面板頂端選擇的連線而定，且僅在該連線已連上時有效。其他人變更資料表後，請在連線的右鍵選單中使用 <b>Refresh</b>。</p>
+<p>需要引號的名稱會自動加上。清單在輸入時開啟，或按 <kbd>Ctrl+Space</kbd> 開啟。它依面板頂端選擇的連線而定，且僅在該連線已連上時有效。其他人變更資料表後，請在連線的右鍵選單中使用 <b>重新整理</b>。</p>
 
 <h2 id="plans">查明查詢為何緩慢</h2>
-<p>面板中的 <b>Explain &gt; Show Plan</b> 或 <b>執行 &gt; SQL &gt; Explain Statement</b> 會在不執行的情況下，顯示資料庫處理游標處陳述式的步驟。讀取整個資料表的步驟會被標示：那裡加索引可能有幫助。</p>
-<p><b>Explain &gt; Run and Measure</b> 會執行查詢，並顯示每個步驟的時間和列數。資料庫預期的數字與實際相差甚大的列會醒目顯示。會變更內容的陳述式會被拒絕，SQLite 無法量測其步驟。MySQL 從 8.0.18 版起支援。</p>
-<p>每個計畫保留在各自的頁籤中，方便與下一個比較。<b>Open as Document</b> 會以資料庫原本寫出的形式提供計畫。</p>
+<p>面板中的 <b>Explain &gt; 顯示計畫</b> 或 <b>執行 &gt; SQL &gt; 說明陳述式</b> 會在不執行的情況下，顯示資料庫處理游標處陳述式的步驟。讀取整個資料表的步驟會被標示：那裡加索引可能有幫助。</p>
+<p><b>Explain &gt; 執行並測量</b> 會執行查詢，並顯示每個步驟的時間和列數。資料庫預期的數字與實際相差甚大的列會醒目顯示。會變更內容的陳述式會被拒絕，SQLite 無法量測其步驟。MySQL 從 8.0.18 版起支援。</p>
+<p>每個計畫保留在各自的頁籤中，方便與下一個比較。<b>開啟為文件</b> 會以資料庫原本寫出的形式提供計畫。</p>
 
 <h2>匯出結果</h2>
-<p><b>匯出</b> 將資料列以 CSV、TSV、JSON、Markdown 表格或 SQL <code>INSERT</code> 陳述式寫入檔案、剪貼簿或新文件。針對資料表，<b>All Rows to File</b> 會匯出所有符合篩選條件的資料列，而不只目前顯示的頁面。</p>
+<p><b>匯出</b> 將資料列以 CSV、TSV、JSON、Markdown 表格或 SQL <code>INSERT</code> 陳述式寫入檔案、剪貼簿或新文件。針對資料表，<b>將所有列匯出至檔案</b> 會匯出所有符合篩選條件的資料列，而不只目前顯示的頁面。</p>
+
+<h2 id="protection">防範有害的資料庫檔案</h2>
+<p>來自陌生人的資料庫檔案可能經過特殊設計，用來攻擊開啟它的程式。因此，桌面版會像處理<a href="/docs/files/image-and-pdf-viewers/#protection">圖片和 PDF</a> 一樣，在獨立的受限處理程序中讀取 SQLite 檔案。該處理程序只能使用你開啟的資料庫檔案，無法存取網際網路或其他程式。如果有害檔案使它當機，NotepadEX 和你的文件仍會繼續執行。</p>
+<p>在 SQL 中使用另一個資料庫時，陳述式寫明其檔案名稱即可開啟，例如 <code>ATTACH 'other.db' AS other</code>。由多個部分拼接而成的名稱會被拒絕。</p>
+<p>如果系統不允許 NotepadEX 啟動受限處理程序，面板會顯示提示並提供 <b>不受保護地開啟</b>。之後，在你關閉 NotepadEX 之前，資料庫檔案會在沒有該處理程序的情況下讀取。請只用於你信任的檔案。</p>

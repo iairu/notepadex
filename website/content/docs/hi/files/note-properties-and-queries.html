@@ -7,7 +7,7 @@ description: NotepadEX में Markdown नोट का front matter फ़�
 <figure><img src="/docs-img/note-queries.webp" alt="एडिटर में पढ़ने की सूची वाला नोट, और उसका preview जिसमें स्थिति के हिसाब से समूहबद्ध किताबों की टेबल"><figcaption>नोट की एक क्वेरी, और Markdown preview में वह जो टेबल दिखाती है।</figcaption></figure>
 
 <h2 id="properties">गुण फ़ील्ड की तरह संपादित करें</h2>
-<p><b>व्यू &gt; Properties</b> चुनें। पैनल मौजूदा नोट का front matter दिखाता है, यानी उसके ऊपर दो <code>---</code> पंक्तियों के बीच का ब्लॉक:</p>
+<p><b>व्यू &gt; प्रॉपर्टी</b> चुनें। पैनल मौजूदा नोट का front matter दिखाता है, यानी उसके ऊपर दो <code>---</code> पंक्तियों के बीच का ब्लॉक:</p>
 <pre><code>---
 status: reading
 due: 2026-12-28
@@ -15,14 +15,14 @@ tags: [book, classic]
 author: "[[Jane Austen]]"
 ---</code></pre>
 <ul>
-<li><b>Add property</b> के नीचे नाम टाइप करें, या दूसरे नोट में इस्तेमाल कोई चुनें। बिना front matter वाले नोट को एक मिल जाता है।</li>
+<li><b>प्रॉपर्टी जोड़ें</b> के नीचे नाम टाइप करें, या दूसरे नोट में इस्तेमाल कोई चुनें। बिना front matter वाले नोट को एक मिल जाता है।</li>
 <li>गुण के आगे का बटन उसका प्रकार (टेक्स्ट, सूची, संख्या, चेकबॉक्स, तारीख, तारीख और समय) बदलता है, उसे हिलाता या हटाता है।</li>
 <li>फ़ील्ड के पास का तीर दूसरे नोट के मान, या तारीख के लिए कैलेंडर देता है।</li>
 <li>हर बदलाव एक undo किया जा सकने वाला स्टेप है, और सिर्फ़ उस गुण की पंक्तियाँ बदलती हैं। nested YAML दिखाया जाता है पर सिर्फ़ टेक्स्ट में संपादित होता है।</li>
 </ul>
 
 <h2 id="queries">क्वेरी से नोट दिखाएँ</h2>
-<p>Markdown नोट में <code>dataview</code> ब्लॉक रखें, या <a href="/docs/customize/title-bar-and-palette/">कमांड पैलेट</a> से <b>Notes: Insert Query</b> चलाएँ, और <b>व्यू &gt; Markdown Preview</b> खोलें:</p>
+<p>Markdown नोट में <code>dataview</code> ब्लॉक रखें, या <a href="/docs/customize/title-bar-and-palette/">कमांड पैलेट</a> से <b>नोट: क्वेरी डालें</b> चलाएँ, और <b>व्यू &gt; Markdown पूर्वावलोकन</b> खोलें:</p>
 <pre><code>```dataview
 TABLE author, pages, due AS "Due"
 FROM #book AND "Books"

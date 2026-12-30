@@ -3,16 +3,16 @@ title: Strukturalne znajdź i zamień
 seo: Strukturalne znajdź i zamień dla kodu
 description: Znajduj i zamieniaj kod po składni w NotepadEX: wzorce z metazmiennymi, podgląd każdej zmiany i szukanie w dokumencie lub całym folderze.
 -->
-<p>Wyszukiwanie strukturalne znajduje kod po jego składni zamiast po tekście. Napisz fragment kodu, wstaw <code>$NAME</code> tam, gdzie może być cokolwiek, a NotepadEX znajdzie każde miejsce zbudowane tak samo, niezależnie od odstępów i podziału na linie, i nigdy w komentarzu czy łańcuchu. Wybierz <b>Szukaj &gt; Structural Search and Replace</b>. <a href="/docs/search/find-and-replace/">Okno wyszukiwania</a> pozostaje bez zmian.</p>
+<p>Wyszukiwanie strukturalne znajduje kod po jego składni zamiast po tekście. Napisz fragment kodu, wstaw <code>$NAME</code> tam, gdzie może być cokolwiek, a NotepadEX znajdzie każde miejsce zbudowane tak samo, niezależnie od odstępów i podziału na linie, i nigdy w komentarzu czy łańcuchu. Wybierz <b>Szukaj &gt; Strukturalne wyszukiwanie i zamiana</b>. <a href="/docs/search/find-and-replace/">Okno wyszukiwania</a> pozostaje bez zmian.</p>
 <figure><img src="/docs-img/structural-search.webp" alt="Okno strukturalnego znajdź i zamień ze wzorcem console.log i trzema kropkami argumentów, zamianą i listą zmian w trzech plikach, stare linie na czerwono, nowe na zielono, każda z polem wyboru"><figcaption>Każda zmiana jest pokazana, zanim zostanie wykonana.</figcaption></figure>
 
 <h2>Znajdowanie kodu</h2>
 <ol class="steps" data-howto="Znajdowanie kodu po składni w NotepadEX">
-<li>Wybierz <b>Szukaj &gt; Structural Search and Replace</b>. Zaznaczony kod staje się wzorcem.</li>
-<li>W polu <b>Find code like</b> napisz kod do znalezienia, z metazmiennymi dla zmiennych części: <code>console.log($$$ARGS)</code>.</li>
-<li>W polu <b>Search in</b> wybierz bieżący dokument, zaznaczenie, wszystkie otwarte dokumenty lub folder.</li>
+<li>Wybierz <b>Szukaj &gt; Strukturalne wyszukiwanie i zamiana</b>. Zaznaczony kod staje się wzorcem.</li>
+<li>W polu <b>Znajdź kod podobny do</b> napisz kod do znalezienia, z metazmiennymi dla zmiennych części: <code>console.log($$$ARGS)</code>.</li>
+<li>W polu <b>Szukaj w</b> wybierz bieżący dokument, zaznaczenie, wszystkie otwarte dokumenty lub folder.</li>
 <li>Dopasowania są wyświetlane w trakcie pisania. Dla folderu kliknij <b>Znajdź wszystko</b> lub naciśnij <kbd>Ctrl+Enter</kbd>.</li>
-<li>Kliknij dopasowanie, aby do niego przejść, lub kliknij <b>Show in Search Results</b>, aby przechodzić po nich przez <kbd>F4</kbd> w panelu <a href="/docs/search/search-results/">wyników wyszukiwania</a>.</li>
+<li>Kliknij dopasowanie, aby do niego przejść, lub kliknij <b>Pokaż w wynikach wyszukiwania</b>, aby przechodzić po nich przez <kbd>F4</kbd> w panelu <a href="/docs/search/search-results/">wyników wyszukiwania</a>.</li>
 </ol>
 
 <h2>Wzorce</h2>
@@ -34,12 +34,12 @@ description: Znajduj i zamieniaj kod po składni w NotepadEX: wzorce z metazmien
 <li>Zaznacz <b>Zamień na</b> i napisz nowy kod z tymi samymi metazmiennymi: <code>log.debug($$$ARGS)</code>. Zostaw puste, aby usunąć kod.</li>
 <li>Przejrzyj zmiany. Stare linie są czerwone, nowe zielone. Odznacz zmianę lub cały plik, aby je pominąć.</li>
 <li>Kliknij <b>Zamień</b>.</li>
-<li>Aby to cofnąć, kliknij <b>Cofnij</b> lub później wybierz <b>Szukaj &gt; Undo Structural Replace</b>. Przywraca wszystkie pliki naraz.</li>
+<li>Aby to cofnąć, kliknij <b>Cofnij</b> lub później wybierz <b>Szukaj &gt; Cofnij zamianę strukturalną</b>. Przywraca wszystkie pliki naraz.</li>
 </ol>
 <p>Otwarte dokumenty są zmieniane w edytorze i jeszcze niezapisane; <kbd>Ctrl+Z</kbd> cofa zmianę w jednym z nich. Nieotwarte pliki są zapisywane od razu. Cofanie działa przez 30 dni, <a href="/docs/search/find-in-files/#undo">także po ponownym uruchomieniu</a>. Plik jest pomijany, gdy zmienił się od wyszukiwania, jest chroniony przed zapisem lub nie pomieści nowego tekstu w swoim kodowaniu, a cofanie pomija plik zmieniony przez ciebie po zamianie.</p>
 
 <h2>Zawężanie dopasowań</h2>
-<p>Otwórz <b>Only where</b> i wpisz po jednym warunku w linii:</p>
+<p>Otwórz <b>Tylko gdzie</b> i wpisz po jednym warunku w linii:</p>
 <ul>
 <li><code>$A ~ ^get</code>: kod pasuje do <a href="/docs/search/regular-expressions/">wyrażenia regularnego</a>.</li>
 <li><code>$A !~ ^get</code>: nie pasuje.</li>
@@ -47,5 +47,5 @@ description: Znajduj i zamieniaj kod po składni w NotepadEX: wzorce z metazmien
 </ul>
 
 <h2>Języki i foldery</h2>
-<p>Działa w każdym języku z <a href="/docs/code/syntax-highlighting/">gramatyką tree-sitter</a>. Wzorzec jest czytany w języku bieżącego dokumentu, chyba że wybierzesz inny. W folderze przeszukiwane są tylko pliki tego języka, a wzorzec JavaScript szuka też w plikach TypeScript i TSX, wzorzec C w C++. <b>Files</b> przyjmuje filtry z <a href="/docs/search/find-in-files/">Szukaj w plikach</a>. Foldery ukryte i takie jak <code>node_modules</code> i <code>target</code> są pomijane. Foldery na serwerze nie są przeszukiwane, tylko otwarte z nich dokumenty. W aplikacji webowej możesz przeszukiwać otwarte dokumenty.</p>
+<p>Działa w każdym języku z <a href="/docs/code/syntax-highlighting/">gramatyką tree-sitter</a>. Wzorzec jest czytany w języku bieżącego dokumentu, chyba że wybierzesz inny. W folderze przeszukiwane są tylko pliki tego języka, a wzorzec JavaScript szuka też w plikach TypeScript i TSX, wzorzec C w C++. <b>Pliki</b> przyjmuje filtry z <a href="/docs/search/find-in-files/">Szukaj w plikach</a>. Foldery ukryte i takie jak <code>node_modules</code> i <code>target</code> są pomijane. Foldery na serwerze nie są przeszukiwane, tylko otwarte z nich dokumenty. W aplikacji webowej możesz przeszukiwać otwarte dokumenty.</p>
 <p>To, czego gramatyka nie czyta jako kodu, nie zostanie znalezione: wywołanie w argumentach makra Rust, takiego jak <code>assert!</code>, to dla niej tylko ciąg tokenów.</p>

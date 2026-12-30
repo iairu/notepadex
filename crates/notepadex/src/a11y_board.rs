@@ -300,14 +300,15 @@ fn items_of(mut sketch: Sketch, format: Format) -> Items {
                 }
                 let more = match all.len().saturating_sub(TIES) {
                     0 => String::new(),
-                    n => format!(" and {n} more"),
+                    n => crate::said!(" and {n} more"),
                 };
                 let some = &all[..all.len().min(TIES)];
+                let what = crate::native_lang::ui(what);
                 about.push(format!("{what} {}{more}", some.join(", ")));
             }
         }
         if let Some(link) = s.link.as_ref().filter(|l| **l != s.text) {
-            about.push(format!("links to {}", flat(link, TEXT)));
+            about.push(crate::said!("links to {}", flat(link, TEXT)));
         }
         items.push(Item {
             id: s.id.clone(),
@@ -341,7 +342,7 @@ fn items_of(mut sketch: Sketch, format: Format) -> Items {
         about.push(count(strokes, "pen stroke", "pen strokes"));
     }
     if items.len() > MOST {
-        about.push(format!("the first {MOST} are listed"));
+        about.push(crate::said!("the first {MOST} are listed"));
         items.truncate(MOST);
     }
     Items {
@@ -353,17 +354,24 @@ fn items_of(mut sketch: Sketch, format: Format) -> Items {
 /// "Arrow from A to B: then".
 fn line_name(l: &Line, a: Option<&String>, b: Option<&String>) -> String {
     let (at_a, at_b) = (l.heads[0] != Head::None, l.heads[1] != Head::None);
-    let what = if at_a || at_b { "Arrow" } else { "Line" };
+    let what = match at_a || at_b {
+        true => crate::native_lang::ui("Arrow"),
+        // (other languages have another word for a line of text)
+        false => match crate::native_lang::ui("Connecting line") {
+            std::borrow::Cow::Borrowed(_) => "Line".into(),
+            line => line,
+        },
+    };
     let (from, to) = if at_a && !at_b { (b, a) } else { (a, b) };
     let mut name = match (from, to) {
         (Some(a), Some(b)) if at_a == at_b && at_a => {
-            format!("{what} both ways between {a} and {b}")
+            crate::said!("{what} both ways between {a} and {b}")
         }
-        (Some(a), Some(b)) if at_a == at_b => format!("{what} between {a} and {b}"),
-        (Some(a), Some(b)) => format!("{what} from {a} to {b}"),
-        (Some(a), None) => format!("{what} from {a}, to nothing"),
-        (None, Some(b)) => format!("{what} to {b}, from nothing"),
-        (None, None) => format!("{what}, not connected"),
+        (Some(a), Some(b)) if at_a == at_b => crate::said!("{what} between {a} and {b}"),
+        (Some(a), Some(b)) => crate::said!("{what} from {a} to {b}"),
+        (Some(a), None) => crate::said!("{what} from {a}, to nothing"),
+        (None, Some(b)) => crate::said!("{what} to {b}, from nothing"),
+        (None, None) => crate::said!("{what}, not connected"),
     };
     let label = flat(&l.label, TEXT);
     if !label.is_empty() {
@@ -507,7 +515,7 @@ pub fn describe(app: &mut App, ctx: &Context, index: usize) {
         nodes.push((id(i), node));
     }
     let list = Id::unique(("board-items", tab_id));
-    let name = format!("Items of {}", app.tabs[index].name());
+    let name = crate::said!("Items of {}", app.tabs[index].name());
     ctx.accesskit_node_builder(list, |node| {
         node.set_role(Role::List);
         node.set_label(name);
@@ -558,9 +566,13 @@ pub fn run(app: &mut App, ctx: &Context, id: i32) {
     };
     match all.items.get(to) {
         Some(item) => choose(app, index, item),
-        None if all.items.is_empty() => crate::a11y::announce(ctx, "The board is empty"),
-        None if forward => crate::a11y::announce(ctx, "No item after this one"),
-        None => crate::a11y::announce(ctx, "No item before this one"),
+        None if all.items.is_empty() => {
+            crate::a11y::announce(ctx, crate::native_lang::ui("The board is empty"))
+        }
+        None if forward => {
+            crate::a11y::announce(ctx, crate::native_lang::ui("No item after this one"))
+        }
+        None => crate::a11y::announce(ctx, crate::native_lang::ui("No item before this one")),
     }
     ctx.request_repaint();
 }

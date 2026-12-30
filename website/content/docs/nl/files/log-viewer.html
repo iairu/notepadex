@@ -10,22 +10,22 @@ description: Volg logbestanden: regels gekleurd op niveau, filters, markeerregel
 <h2>Een log openen</h2>
 <ol class="steps" data-howto="Een log openen in de logboekviewer van NotepadEX">
 <li>Open het logbestand.</li>
-<li>Kies <b>Beeld &gt; Log Viewer</b>.</li>
+<li>Kies <b>Beeld &gt; Logboekweergave</b>.</li>
 <li>Nieuwe regels verschijnen zodra ze worden geschreven. Scroll omhoog en de weergave blijft waar je bent; <kbd>Ctrl</kbd>+<kbd>End</kbd> gaat terug naar het einde.</li>
-<li>Kies <b>Open as Text</b> om terug te gaan naar de editor, op de geselecteerde regel.</li>
+<li>Kies <b>Openen als tekst</b> om terug te gaan naar de editor, op de geselecteerde regel.</li>
 </ol>
-<p>De viewer gebruikt <a href="/docs/files/monitoring/">Monitoring (tail -f)</a>: het vakje <b>Follow</b> zet het uit en aan. Wil je elk <code>.log</code>-bestand zo openen, vink dan <b>Open .log files in the log viewer</b> aan onder <b>Highlight...</b>.</p>
+<p>De viewer gebruikt <a href="/docs/files/monitoring/">Monitoring (tail -f)</a>: het vakje <b>Volgen</b> zet het uit en aan. Wil je elk <code>.log</code>-bestand zo openen, vink dan <b>.log-bestanden openen in de logboekweergave</b> aan onder <b>Markeren...</b>.</p>
 
 <h2>Alleen tonen wat ertoe doet</h2>
 <ul>
 <li><b>Niveaus.</b> De knoppen bovenaan tellen de fatale, fout-, waarschuwings-, info-, debug- en trace-items. Klik op een knop om dat niveau te verbergen, of <kbd>Ctrl</kbd>+klik om alleen dat niveau te zien.</li>
-<li><b>Tekst.</b> Typ in <b>Filter lines</b> om alleen de overeenkomende regels te zien, als tekst of als reguliere expressie. <b>Keep</b> voegt het filter toe aan de rij eronder, en <b>Verbergen</b> laat de overeenkomende regels weg. Bij meerdere bewaarde filters wordt een regel getoond als hij met een ervan overeenkomt.</li>
-<li><b>Tijd.</b> Sleep over de tijdlijn om alleen dat deel te zien, of klik met rechts op een regel en kies <b>Hide Lines Before This Time</b> of <b>Hide Lines After This Time</b>.</li>
+<li><b>Tekst.</b> Typ in <b>Regels filteren</b> om alleen de overeenkomende regels te zien, als tekst of als reguliere expressie. <b>Behouden</b> voegt het filter toe aan de rij eronder, en <b>Verbergen</b> laat de overeenkomende regels weg. Bij meerdere bewaarde filters wordt een regel getoond als hij met een ervan overeenkomt.</li>
+<li><b>Tijd.</b> Sleep over de tijdlijn om alleen dat deel te zien, of klik met rechts op een regel en kies <b>Regels vóór deze tijd verbergen</b> of <b>Regels na deze tijd verbergen</b>.</li>
 </ul>
-<p>Een stacktrace hoort bij het item erboven: ze heeft dezelfde kleur, en filters tonen of verbergen ze samen. Klik met rechts op een woord om erop te filteren, het te markeren of te zoeken. <b>Show This Line without Filters</b> toont wat er rond een regel gebeurde.</p>
+<p>Een stacktrace hoort bij het item erboven: ze heeft dezelfde kleur, en filters tonen of verbergen ze samen. Klik met rechts op een woord om erop te filteren, het te markeren of te zoeken. <b>Deze regel zonder filters tonen</b> toont wat er rond een regel gebeurde.</p>
 
 <h2>Markeerregels</h2>
-<p><b>Highlight...</b> opent de regels die in elk log tekst of hele regels kleuren. Elke regel heeft een eigen kleur en kan een reguliere expressie zijn. Komen twee regels met dezelfde tekst overeen, dan wint de eerste.</p>
+<p><b>Markeren...</b> opent de regels die in elk log tekst of hele regels kleuren. Elke regel heeft een eigen kleur en kan een reguliere expressie zijn. Komen twee regels met dezelfde tekst overeen, dan wint de eerste.</p>
 
 <h2>Naar een tijd gaan</h2>
 <p>Druk op <kbd>Ctrl</kbd>+<kbd>G</kbd> en typ:</p>
@@ -41,7 +41,7 @@ description: Volg logbestanden: regels gekleurd op niveau, filters, markeerregel
 <p>Een klik op de tijdlijn gaat naar dat moment. De knoppen <b>Fout</b> gaan van de ene fout naar de volgende.</p>
 
 <h2>Meerdere logs samen</h2>
-<p><b>Add Log</b> voegt bestanden of geopende documenten toe. Hun regels worden samengevoegd op tijdstempel, elk met de naam van zijn log in de marge. Klik op de naam van een log om het te verbergen, eruit te halen of de tijden te verschuiven als de klok ervan fout is.</p>
+<p><b>Logboek toevoegen</b> voegt bestanden of geopende documenten toe. Hun regels worden samengevoegd op tijdstempel, elk met de naam van zijn log in de marge. Klik op de naam van een log om het te verbergen, eruit te halen of de tijden te verschuiven als de klok ervan fout is.</p>
 <p>De gangbare vormen van tijdstempels worden herkend, onder andere ISO 8601, syslog, Apache, nginx, JSON lines en Unix-tijd. Een stempel zonder tijdzone wordt als lokale tijd beschouwd.</p>
 
 <h2>Geroteerde logs</h2>

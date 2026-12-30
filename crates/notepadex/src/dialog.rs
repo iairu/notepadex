@@ -459,7 +459,7 @@ pub fn show_controls(
             ControlKind::Text | ControlKind::Icon => {
                 // a text the program sets takes the template's place
                 let label = match state.texts.get(&k) {
-                    Some(t) => t.clone(),
+                    Some(t) => crate::native_lang::ui(t).into_owned(),
                     None => label,
                 };
                 if label.trim().is_empty() {
@@ -479,14 +479,24 @@ pub fn show_controls(
                     text_color
                 };
                 let spoken = strip_link_markup(&label);
-                let mut job = egui::text::LayoutJob::simple(
-                    label,
-                    font.clone(),
-                    text_color,
-                    r.width().max(1.0),
-                );
-                job.halign = align;
-                let galley = ui.painter().layout_job(job);
+                let layout = |ui: &Ui, scale: f32| {
+                    let font = FontId::new(font.size * scale, font.family.clone());
+                    let width = r.width().max(1.0);
+                    let mut job =
+                        egui::text::LayoutJob::simple(label.clone(), font, text_color, width);
+                    job.halign = align;
+                    ui.painter().layout_job(job)
+                };
+                let mut galley = layout(ui, 1.0);
+                // a word that is longer in another language ("Größe:") where
+                // there is room for one line
+                if galley.rows.len() > 1 && r.height() < 26.0 {
+                    galley = [0.92, 0.84, 0.76]
+                        .into_iter()
+                        .map(|scale| layout(ui, scale))
+                        .find(|g| g.rows.len() == 1)
+                        .unwrap_or(galley);
+                }
                 let x = match align {
                     Align::Min => r.left(),
                     Align::Center => r.center().x,
@@ -513,7 +523,7 @@ pub fn show_controls(
             ControlKind::PushButton | ControlKind::DefPushButton => {
                 // a label the program sets ("Undock") takes the template's place
                 let label = match state.texts.get(&format!("{k}#label")) {
-                    Some(t) => t.clone(),
+                    Some(t) => crate::native_lang::ui(t).into_owned(),
                     None => label,
                 };
                 // screen readers: a name for an arrow ("˄")
@@ -827,7 +837,8 @@ pub fn show_controls(
                             ui.spacing_mut().item_spacing.y = 0.0;
                             ui.with_layout(Layout::top_down_justified(Align::Min), |ui| {
                                 for (i, item) in items.iter().enumerate() {
-                                    let resp = ui.selectable_label(i == sel, item);
+                                    let shown = crate::native_lang::name(item);
+                                    let resp = ui.selectable_label(i == sel, shown.as_ref());
                                     crate::tab_order::item(&resp, i == sel);
                                     if resp.clicked() {
                                         sel = i;
@@ -1139,7 +1150,7 @@ fn list_view(
             ui.painter().with_clip_rect(cell).text(
                 cell.left_center() + vec2(5.0, 0.0),
                 Align2::LEFT_CENTER,
-                title,
+                crate::native_lang::ui(title),
                 font.clone(),
                 visuals.text_color(),
             );

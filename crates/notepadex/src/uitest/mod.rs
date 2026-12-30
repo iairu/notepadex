@@ -46,6 +46,7 @@
 //! - `idle_disk` lets the window draw while nothing it does by itself may ask
 //!   a disk or work for long.
 //! - `install_offer` answers whether to install a language server.
+//! - `languages` looks for English texts that have a translation.
 //! - `leaks` does things again and again, and looks at what is left behind.
 //! - `live_markdown` types, formats and clicks in a note shown rendered.
 //! - `long_lines` compares a very long line with a shorter one.
@@ -105,6 +106,8 @@
 //!   underlines off.
 //! - `tabs` drags tabs along the tab bar, into views and out of the window.
 //! - `terminals` ends NotepadEX and starts it again while a shell runs.
+//! - `waits` is part of every test: the window's thread waits for no disk,
+//!   network or program in a place that is not known.
 //! - `toolbar` puts commands on the toolbar and takes them off.
 //! - `toolbars_wrap` makes the window narrower, and looks for each button of
 //!   the toolbars above PDF files, pictures and other views.
@@ -188,6 +191,7 @@ mod install_offer;
 mod integrations;
 mod interface_zoom;
 mod kanban;
+mod languages;
 mod large;
 #[cfg(all(target_os = "linux", target_env = "gnu"))]
 mod leaks;
@@ -268,6 +272,8 @@ mod toolchains;
 mod umlet;
 mod undo_history;
 mod update;
+#[cfg(all(target_os = "linux", target_env = "gnu"))]
+mod waits;
 mod word_wrap;
 mod zen;
 
@@ -335,6 +341,8 @@ const CHILD: &str = "NOTEPADEX_UITEST";
 pub fn isolated(name: &str, body: impl FnOnce()) {
     if std::env::var(CHILD).is_ok_and(|n| n == name) {
         body();
+        #[cfg(all(target_os = "linux", target_env = "gnu"))]
+        waits::finish(name);
         return;
     }
     let home = std::env::temp_dir().join(format!(

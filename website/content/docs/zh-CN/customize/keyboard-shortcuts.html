@@ -49,11 +49,11 @@ description: NotepadEX 沿用 Notepad++ 的键盘快捷键。你可以在设置 
 <p>单独的 <kbd>Tab</kbd>、<kbd>Enter</kbd> 和 <kbd>Esc</kbd> 用于操作窗口。要将其中之一或系统、浏览器自用的按键用作快捷键，请勾选相应复选框，并在字段下方列表中选择按键。</p>
 
 <h2 id="place">限于某处的快捷键</h2>
-<p>一个按键可以在终端中做一件事，在其他地方做另一件事。在第 3 步的窗口中，于 <b>Works in</b> 中选择位置：<b>Editor</b>、<b>Terminal</b>、<b>文件管理器</b>、<b>搜索结果</b> 或 <b>Agent Panel</b>。该键仅在键盘焦点位于该处时运行命令，并优先于该处对它的处理。例如，在终端中为 <b>文件 &gt; 新建</b> 指定 <kbd>Ctrl+T</kbd>：shell 不再收到它，而在编辑器中 <kbd>Ctrl+T</kbd> 仍执行原来的功能。</p>
+<p>一个按键可以在终端中做一件事，在其他地方做另一件事。在第 3 步的窗口中，于 <b>生效范围：</b> 中选择位置：<b>编辑器</b>、<b>终端</b>、<b>文件管理器</b>、<b>搜索结果</b> 或 <b>智能体面板</b>。该键仅在键盘焦点位于该处时运行命令，并优先于该处对它的处理。例如，在终端中为 <b>文件 &gt; 新建</b> 指定 <kbd>Ctrl+T</kbd>：shell 不再收到它，而在编辑器中 <kbd>Ctrl+T</kbd> 仍执行原来的功能。</p>
 <p>一个命令可以有一个全局按键，并在每个位置另有按键。同一按键用于两个位置不算冲突。</p>
 
 <h2 id="condition">限于某种语言的快捷键</h2>
-<p>按键也可按条件生效：在某种语言中、选中文本时、处于某个 Vim 模式时。在同一窗口中，于 <b>Works in</b> 中选择 <b>On a condition...</b>，并输入 <b>Condition</b>，或在 <b>添加</b> 中选取它要求的内容。当前文档的情况排在该列表首位。</p>
+<p>按键也可按条件生效：在某种语言中、选中文本时、处于某个 Vim 模式时。在同一窗口中，于 <b>生效范围：</b> 中选择 <b>按条件...</b>，并输入 <b>条件</b>，或在 <b>添加</b> 中选取它要求的内容。当前文档的情况排在该列表首位。</p>
 <figure><img src="/docs-img/shortcut-condition.webp" alt="快捷键窗口，按键为 Ctrl+Alt+U，Works in 设为 On a condition，条件为编辑器且语言为 Python"><figcaption>用于 Python 文件的快捷键。</figcaption></figure>
 <p>条件的写法与 Zed 的 <code>keymap.json</code> 中的 <code>context</code> 相同：</p>
 <table>

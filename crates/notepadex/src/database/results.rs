@@ -350,12 +350,12 @@ impl Tab {
             (Some(_), _) if n == 0 => "No rows".to_string(),
             (Some(b), _) => {
                 let from = b.page * PAGE;
-                format!("Rows {} to {}", from + 1, from + n)
+                crate::said!("Rows {} to {}", from + 1, from + n)
             }
             (None, Some(total)) if self.set.truncated => format!("The first {n} of {total} rows"),
             (None, _) if self.set.truncated => format!("The first {n} rows (there are more)"),
             _ if n == 1 => "1 row".to_string(),
-            _ => format!("{n} rows"),
+            _ => crate::said!("{n} rows"),
         };
         format!("{what}, {time}")
     }
@@ -438,7 +438,7 @@ pub fn shown(v: &Value) -> String {
             s
         }
         Value::Blob(b) if b.len() > 16 => {
-            format!("0x{}… ({} bytes)", nex_db::hex(&b[..16]), b.len())
+            crate::said!("0x{}… ({} bytes)", nex_db::hex(&b[..16]), b.len())
         }
         v => v.to_string(),
     }
@@ -552,7 +552,7 @@ pub fn grid(ui: &mut Ui, tab: &mut Tab, t: &crate::theme::Theme, editable: bool)
                                     .truncate(),
                             )
                             .on_hover_text(if c.ty.is_empty() {
-                                "Click to sort".to_string()
+                                crate::native_lang::ui("Click to sort").into_owned()
                             } else {
                                 format!("{}: click to sort", c.ty)
                             });

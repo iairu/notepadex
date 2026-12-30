@@ -9,11 +9,11 @@ description: Uruchamiaj NotepadEX z terminala: otwieraj pliki w danej linii, por
 <h2>Polecenie notepadex</h2>
 <div class="os">
 <div data-os="windows">
-<p>Polecenia <code>notepadex</code> i <code>nex</code> są opcjonalne: zaznacz <b>Install the notepadex and nex commands</b> na ostatniej stronie instalatora albo włącz je lub wyłącz później w ustawieniach na stronie <b>Inne</b>. Dodaje to <code>C:\Program Files\NotepadEX\bin</code> do twojej zmiennej <code>PATH</code>, więc <code>notepadex</code>, a w skrócie <code>nex</code>, działają w Wierszu polecenia, PowerShell i Windows Terminal (po instalacji otwórz nowy terminal). Działają też w powłokach WSL, gdzie ścieżki Linux są zamieniane na ścieżki Windows; patrz <a href="/docs/code/wsl/">WSL</a>.</p>
+<p>Polecenia <code>notepadex</code> i <code>nex</code> są opcjonalne: zaznacz <b>Zainstaluj polecenia notepadex i nex</b> na ostatniej stronie instalatora albo włącz je lub wyłącz później w ustawieniach na stronie <b>Inne</b>. Dodaje to <code>C:\Program Files\NotepadEX\bin</code> do twojej zmiennej <code>PATH</code>, więc <code>notepadex</code>, a w skrócie <code>nex</code>, działają w Wierszu polecenia, PowerShell i Windows Terminal (po instalacji otwórz nowy terminal). Działają też w powłokach WSL, gdzie ścieżki Linux są zamieniane na ścieżki Windows; patrz <a href="/docs/code/wsl/">WSL</a>.</p>
 <p>Przy przenośnym .zip włącz polecenia w ustawieniach na stronie <b>Inne</b> albo uruchamiaj <code>notepadex.exe</code> z pełną ścieżką.</p>
 </div><!-- /panel -->
 <div data-os="mac">
-<p>Przenieś NotepadEX do folderu Applications, a potem włącz <b>Install the notepadex and nex commands</b> w ustawieniach na stronie <b>Inne</b>. Umieszcza to <code>notepadex</code>, a w skrócie <code>nex</code>, w <code>/usr/local/bin</code>, gdzie Terminal je znajdzie; macOS może poprosić o hasło administratora. To samo ustawienie je usuwa.</p>
+<p>Przenieś NotepadEX do folderu Applications, a potem włącz <b>Zainstaluj polecenia notepadex i nex</b> w ustawieniach na stronie <b>Inne</b>. Umieszcza to <code>notepadex</code>, a w skrócie <code>nex</code>, w <code>/usr/local/bin</code>, gdzie Terminal je znajdzie; macOS może poprosić o hasło administratora. To samo ustawienie je usuwa.</p>
 <p>W wersji 0.6.14 i starszych to ustawienie jest na Macu wyszarzone. Dodaj wtedy krótką nazwę do profilu powłoki:</p>
 <pre><code>alias notepadex='/Applications/NotepadEX.app/Contents/MacOS/notepadex'
 alias nex=notepadex</code></pre>
@@ -21,7 +21,7 @@ alias nex=notepadex</code></pre>
 </div><!-- /panel -->
 <div data-os="linux">
 <p>Pakiet .deb instaluje <code>/usr/bin/notepadex</code>, a w skrócie <code>nex</code>, chyba że tej nazwy używa inny program (ma ją nvi).</p>
-<p>Przy AppImage lub .tar.gz włącz <b>Install the notepadex and nex commands</b> w ustawieniach na stronie <b>Inne</b>. Umieszcza to oba polecenia w <code>~/.local/bin</code>, jeśli ten folder jest w <code>PATH</code>, a w przeciwnym razie w <code>/usr/local/bin</code>, co wymaga hasła administratora. To samo ustawienie je usuwa. Po przeniesieniu lub zmianie nazwy pliku włącz ustawienie ponownie.</p>
+<p>Przy AppImage lub .tar.gz włącz <b>Zainstaluj polecenia notepadex i nex</b> w ustawieniach na stronie <b>Inne</b>. Umieszcza to oba polecenia w <code>~/.local/bin</code>, jeśli ten folder jest w <code>PATH</code>, a w przeciwnym razie w <code>/usr/local/bin</code>, co wymaga hasła administratora. To samo ustawienie je usuwa. Po przeniesieniu lub zmianie nazwy pliku włącz ustawienie ponownie.</p>
 <p>W wersjach, w których ustawienie jest wyszarzone, zamiast tego utwórz dowiązanie do pliku w folderze z <code>PATH</code>, na przykład <code>ln -s "$PWD/notepadex" ~/.local/bin/notepadex</code>.</p>
 <p><kbd data-fixed="">Ctrl+C</kbd> w terminalu zamyka NotepadEX uruchomiony z tego terminala. Terminala można od razu używać ponownie: NotepadEX zapisuje sesję w tle, a jego okno pyta o niezapisane dokumenty, jeśli nie są trzymane w sesji. Zamyka się tak samo po zamknięciu terminala.</p>
 </div><!-- /panel -->

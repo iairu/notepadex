@@ -3,24 +3,24 @@ title: Settings Sync
 seo: Sincronizează setările și scurtăturile
 description: Ține Preferințele, scurtăturile, macrourile, temele și limbajele definite de utilizator identice pe fiecare dispozitiv, prin Dropbox sau OneDrive.
 -->
-<p>Cloud Sync ține documentele deschise pe fiecare dispozitiv. <b>Settings Sync</b> face la fel pentru cum e configurat NotepadEX: Preferințele, scurtăturile de tastatură, temele și limbajele definite de utilizator circulă prin același cont Dropbox, Google Drive sau OneDrive, iar o modificare de pe un dispozitiv ajunge la celelalte în câteva secunde, fără repornire.</p>
+<p>Cloud Sync ține documentele deschise pe fiecare dispozitiv. <b>Sincronizarea setărilor</b> face la fel pentru cum e configurat NotepadEX: Preferințele, scurtăturile de tastatură, temele și limbajele definite de utilizator circulă prin același cont Dropbox, Google Drive sau OneDrive, iar o modificare de pe un dispozitiv ajunge la celelalte în câteva secunde, fără repornire.</p>
 <figure><img src="/docs-img/settings-sync.webp" alt="Fereastra Cloud Sync a unui dispozitiv legat, cu casete de bifat sub Settings Sync pentru ce circulă la celelalte dispozitive"><figcaption>Settings Sync, în partea de jos a ferestrei Cloud Sync.</figcaption></figure>
 
 <h2 id="turn-on">Activează Settings Sync</h2>
 <ol class="steps" data-howto="Sincronizează setările NotepadEX între dispozitive">
-<li>Leagă un serviciu în <b>Setări &gt; Cloud Sync...</b>, cum e descris în <a href="/docs/sync/dropbox-sync/">sincronizarea Dropbox</a> sau <a href="/docs/sync/google-drive-onedrive/">Google Drive și OneDrive</a>.</li>
-<li>La <b>Settings Sync</b> din aceeași fereastră, bifează ce să rămână identic pe fiecare dispozitiv.</li>
+<li>Leagă un serviciu în <b>Setări &gt; Sincronizare în cloud...</b>, cum e descris în <a href="/docs/sync/dropbox-sync/">sincronizarea Dropbox</a> sau <a href="/docs/sync/google-drive-onedrive/">Google Drive și OneDrive</a>.</li>
+<li>La <b>Sincronizarea setărilor</b> din aceeași fereastră, bifează ce să rămână identic pe fiecare dispozitiv.</li>
 <li>Fă la fel pe celelalte dispozitive, legate la același cont.</li>
 </ol>
 <p>Prima dată când se activează ceva, copia deja din cloud o înlocuiește pe cea de pe acest dispozitiv. Deci activează mai întâi pe dispozitivul ale cărui setări vrei să le păstrezi: le încarcă, iar fiecare dispozitiv care activează după le preia. De atunci câștigă ultima modificare.</p>
 
 <h2 id="what">Ce se poate sincroniza</h2>
 <ul>
-<li><b>Preferences and View settings</b>: <code>config.xml</code>, tot ce țin minte dialogul Preferințe și meniul Afișare. Folderul de setări ales în <b>Preferințe &gt; Cloud &amp; Link</b> ține de fiecare dispozitiv și rămâne afară.</li>
-<li><b>Keyboard shortcuts, macros, Run commands and snippets</b>: <code>shortcuts.xml</code>, cum îl scrie Lista combinațiilor de taste, și <code>snippets.json</code>.</li>
-<li><b>Themes and Style Configurator changes</b>: <code>stylers.xml</code> și fișierele din folderul <code>themes</code>.</li>
-<li><b>User-defined languages</b>: <code>userDefineLang.xml</code> și folderul <code>userDefineLangs</code>.</li>
-<li><b>Profiles</b>: profilurile de setări create în <b>Setări &gt; Profiles</b>, fiecare cu setările lui. Casetele de mai sus se referă la profilul Default. Ce profil folosește un dispozitiv și folderele legate de unul rămân pe dispozitiv.</li>
-<li><b>Open documents and sessions</b>: activată implicit, cum a făcut mereu Cloud Sync. Debifează ca să sincronizezi doar setările pe acest dispozitiv: documentele lui rămân ale lui, iar cele ale altor dispozitive nu se deschid aici.</li>
+<li><b>Preferințe și setări din Afișare</b>: <code>config.xml</code>, tot ce țin minte dialogul Preferințe și meniul Afișare. Folderul de setări ales în <b>Preferințe &gt; Cloud și legături</b> ține de fiecare dispozitiv și rămâne afară.</li>
+<li><b>Combinații de taste, macrocomenzi, comenzi din Executare și fragmente de cod</b>: <code>shortcuts.xml</code>, cum îl scrie Lista combinațiilor de taste, și <code>snippets.json</code>.</li>
+<li><b>Teme și modificări din Configuratorul de stiluri</b>: <code>stylers.xml</code> și fișierele din folderul <code>themes</code>.</li>
+<li><b>Limbaje definite de utilizator</b>: <code>userDefineLang.xml</code> și folderul <code>userDefineLangs</code>.</li>
+<li><b>Profiluri</b>: profilurile de setări create în <b>Setări &gt; Profiluri</b>, fiecare cu setările lui. Casetele de mai sus se referă la profilul Default. Ce profil folosește un dispozitiv și folderele legate de unul rămân pe dispozitiv.</li>
+<li><b>Documente deschise și sesiuni</b>: activată implicit, cum a făcut mereu Cloud Sync. Debifează ca să sincronizezi doar setările pe acest dispozitiv: documentele lui rămân ale lui, iar cele ale altor dispozitive nu se deschid aici.</li>
 </ul>
 <p>Setările stau într-un folder <code>settings</code> lângă documente, în folderul care aparține NotepadEX în contul tău. Dezactivarea unui lucru oprește acest dispozitiv din trimiterea și preluarea lui; copia din cloud rămâne pentru celelalte. La fel, o temă sau un limbaj șters pe un dispozitiv rămâne pe celelalte și revine la primul doar dacă îl modifică alt dispozitiv.</p>

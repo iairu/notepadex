@@ -4,7 +4,7 @@ seo: Modifier des fichiers Excalidraw et draw.io
 description: Créez et modifiez des dessins .excalidraw et diagrammes .drawio dans un onglet, avec bibliothèques de formes et connecteurs, et export SVG, PNG, PDF.
 -->
 <p>NotepadEX ouvre les fichiers d’<a href="https://excalidraw.com">Excalidraw</a> et de <a href="https://www.drawio.com">draw.io</a> comme des dessins dans un onglet, et les enregistre pour que ces programmes les rouvrent. Les éditeurs font partie de NotepadEX : ni navigateur ni compte, et ils fonctionnent hors ligne.</p>
-<p><b>New Excalidraw Drawing</b> et <b>New draw.io Diagram</b> dans le menu <b>Fichier</b> en créent un. Les deux formats ont des éditeurs distincts, qui utilisent les mêmes outils et touches.</p>
+<p><b>Nouveau dessin Excalidraw</b> et <b>Nouveau diagramme draw.io</b> dans le menu <b>Fichier</b> en créent un. Les deux formats ont des éditeurs distincts, qui utilisent les mêmes outils et touches.</p>
 <figure><img src="/docs-img/excalidraw-drawing.webp" alt="Un diagramme dessiné à la main dans l’éditeur Excalidraw de NotepadEX, avec les propriétés de la forme sélectionnée à droite" width="1400" height="860" loading="lazy"><figcaption>Un dessin Excalidraw avec une forme sélectionnée.</figcaption></figure>
 
 <h2>Fichiers</h2>
@@ -15,7 +15,7 @@ description: Créez et modifiez des dessins .excalidraw et diagrammes .drawio da
 <tr><td>draw.io</td><td><code>.drawio</code>, <code>.dio</code>, <code>.drawio.xml</code>, y compris avec des pages compressées</td></tr>
 </tbody>
 </table>
-<p>Un changement n’écrit que la partie du fichier concernée : un diagramme dans Git montre donc de petites différences. <b>Open as Text</b> au-dessus du diagramme montre le JSON ou le XML, et l’annulation et l’enregistrement fonctionnent comme pour tout autre fichier.</p>
+<p>Un changement n’écrit que la partie du fichier concernée : un diagramme dans Git montre donc de petites différences. <b>Ouvrir en texte</b> au-dessus du diagramme montre le JSON ou le XML, et l’annulation et l’enregistrement fonctionnent comme pour tout autre fichier.</p>
 
 <h2>Dessiner</h2>
 <table>
@@ -47,26 +47,26 @@ description: Créez et modifiez des dessins .excalidraw et diagrammes .drawio da
 <tr><td><kbd>Ctrl+F</kbd></td><td>Trouver du texte dans le diagramme</td></tr>
 </tbody>
 </table>
-<p>Le panneau de droite contient les couleurs, lignes, remplissages, polices, taille et liens de la sélection, et des boutons pour l’ordonner et l’aligner. Un clic droit en offre davantage, comme le verrouillage. Collez une image pour l’ajouter, ou choisissez <b>Insertion &gt; Picture</b>.</p>
+<p>Le panneau de droite contient les couleurs, lignes, remplissages, polices, taille et liens de la sélection, et des boutons pour l’ordonner et l’aligner. Un clic droit en offre davantage, comme le verrouillage. Collez une image pour l’ajouter, ou choisissez <b>Insertion &gt; Image</b>.</p>
 
 <h2>Bibliothèques de formes</h2>
 <p>Le panneau de gauche contient des formes à cliquer ou à faire glisser dans le diagramme, avec un champ pour les chercher. Pour draw.io, il a les formes générales, organigramme, UML, BPMN et flèches, et les connecteurs. Pour Excalidraw, il apparaît dès que vous ouvrez une bibliothèque ou gardez une sélection à vous.</p>
-<p><b>Insertion &gt; Shape Library</b> ouvre les fichiers <code>.excalidrawlib</code> des <a href="https://libraries.excalidraw.com">bibliothèques d’Excalidraw</a> et les fichiers de bibliothèque de draw.io. Ils restent dans le panneau ; l’application web les garde dans votre navigateur. <b>Add to My Library</b> dans le menu du clic droit garde la sélection pour d’autres diagrammes du même format.</p>
+<p><b>Insertion &gt; Bibliothèque de formes</b> ouvre les fichiers <code>.excalidrawlib</code> des <a href="https://libraries.excalidraw.com">bibliothèques d’Excalidraw</a> et les fichiers de bibliothèque de draw.io. Ils restent dans le panneau ; l’application web les garde dans votre navigateur. <b>Ajouter à ma bibliothèque</b> dans le menu du clic droit garde la sélection pour d’autres diagrammes du même format.</p>
 
 <h2>Pages des fichiers draw.io</h2>
 <p>Les onglets sous un diagramme draw.io sont ses pages. <b>+</b> en ajoute une, et un clic droit dessus copie la page affichée. Un clic droit sur une page la renomme, la déplace ou la supprime.</p>
 <h2 id="layers">Calques des fichiers draw.io</h2>
-<p><b>Layers</b>, en bas du panneau de droite, liste les calques de la page, le plus haut en premier. Les nouvelles formes vont sur le calque sur lequel vous cliquez. L’œil masque un calque et le cadenas le verrouille ; <b>+</b> en ajoute un, et un double-clic le renomme. Un clic droit le monte ou le descend, y déplace la sélection ou le supprime avec ses formes. <b>Move to Layer</b> dans le menu du clic droit d’une forme fait de même depuis le diagramme.</p>
+<p><b>Calques</b>, en bas du panneau de droite, liste les calques de la page, le plus haut en premier. Les nouvelles formes vont sur le calque sur lequel vous cliquez. L’œil masque un calque et le cadenas le verrouille ; <b>+</b> en ajoute un, et un double-clic le renomme. Un clic droit le monte ou le descend, y déplace la sélection ou le supprime avec ses formes. <b>Déplacer vers un calque</b> dans le menu du clic droit d’une forme fait de même depuis le diagramme.</p>
 
 <h2 id="line-jumps">Sauts de ligne dans les fichiers draw.io</h2>
-<p>Un connecteur draw.io peut sauter par-dessus les connecteurs qu’il croise. Sélectionnez-le et choisissez <b>Arc</b>, <b>Gap</b>, <b>Sharp</b> ou <b>Ligne</b> sous <b>Line jumps</b> à droite ; <b>Jump size</b> règle la largeur du saut. De deux connecteurs qui se croisent, c’est celui de devant qui saute.</p>
+<p>Un connecteur draw.io peut sauter par-dessus les connecteurs qu’il croise. Sélectionnez-le et choisissez <b>Arc</b>, <b>Écart</b>, <b>Angulaire</b> ou <b>Ligne</b> sous <b>Sauts aux croisements</b> à droite ; <b>Taille du saut</b> règle la largeur du saut. De deux connecteurs qui se croisent, c’est celui de devant qui saute.</p>
 <figure><img src="/docs-img/drawio-diagram.webp" alt="Un organigramme dans l’éditeur draw.io de NotepadEX, avec les formes à gauche, les propriétés à droite et les pages en dessous" width="1400" height="860" loading="lazy"><figcaption>Un diagramme draw.io avec le thème sombre.</figcaption></figure>
 
 <h2>Exporter et imprimer</h2>
 <p><b>Exporter</b> au-dessus du diagramme l’enregistre en SVG, PNG ou PDF, et le copie en image ou en SVG. <b>Fichier &gt; Imprimer</b> l’imprime.</p>
 
 <h2 id="convert">Convertir en un autre format</h2>
-<p><b>Convert</b> au-dessus du diagramme en fait un dessin Excalidraw, un diagramme draw.io, un <a href="/docs/files/umlet-diagrams/">diagramme UMLet</a> ou un <a href="/docs/notes/canvas/">canevas</a>, et fonctionne de chacun des quatre vers tous les autres. Le résultat s’ouvre dans un nouvel onglet non encore enregistré, et le fichier de départ reste tel quel.</p>
+<p><b>Convertir</b> au-dessus du diagramme en fait un dessin Excalidraw, un diagramme draw.io, un <a href="/docs/files/umlet-diagrams/">diagramme UMLet</a> ou un <a href="/docs/notes/canvas/">canevas</a>, et fonctionne de chacun des quatre vers tous les autres. Le résultat s’ouvre dans un nouvel onglet non encore enregistré, et le fichier de départ reste tel quel.</p>
 <p>Les formes, textes, couleurs, groupes et flèches avec leurs étiquettes suivent, et les flèches restent attachées. Les formats ne contiennent pas les mêmes choses : une partie change donc :</p>
 <ul>
 <li>Une forme que l’autre format n’a pas devient une forme proche, ou des lignes qui lui ressemblent.</li>
@@ -78,8 +78,8 @@ description: Créez et modifiez des dessins .excalidraw et diagrammes .drawio da
 
 <h2>Bon à savoir</h2>
 <ul>
-<li>Le diagramme est affiché avec les couleurs de votre thème, sur le fond de vos autres fichiers, et change avec lui. Le fichier garde ses propres couleurs : il a le même aspect que toujours dans d’autres programmes, exporté et imprimé. <b>Original</b> au-dessus du diagramme les affiche.</li>
+<li>Le diagramme est affiché avec les couleurs de votre thème, sur le fond de vos autres fichiers, et change avec lui. Le fichier garde ses propres couleurs : il a le même aspect que toujours dans d’autres programmes, exporté et imprimé. <b>Origine</b> au-dessus du diagramme les affiche.</li>
 <li>Les bibliothèques d’icônes de draw.io, comme celles des fournisseurs cloud et des réseaux, ne sont pas incluses. Leurs icônes s’affichent en boîte avec le nom de l’icône, et restent telles quelles dans le fichier.</li>
 <li>Les images qu’un fichier draw.io relie depuis le web sont téléchargées à l’affichage du diagramme et font partie de ce que vous exportez. Le fichier garde le lien. Un emplacement vide s’affiche sans connexion, ou quand un site ne laisse pas l’application web lire ses images.</li>
 </ul>
-<p>NotepadEX n’est pas affilié à Excalidraw ni à draw.io. <b>? &gt; About Excalidraw and draw.io</b> contient les crédits.</p>
+<p>NotepadEX n’est pas affilié à Excalidraw ni à draw.io. <b>? &gt; À propos d’Excalidraw et de draw.io</b> contient les crédits.</p>

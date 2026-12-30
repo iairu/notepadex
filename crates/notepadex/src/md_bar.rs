@@ -165,8 +165,8 @@ pub fn show(app: &mut App, ui: &mut Ui, index: usize, commands: &mut Vec<i32>) {
     // the heading level, a menu
     let level_rect = Rect::from_min_size(pos2(x, y - 11.0), vec2(LEVEL, 22.0));
     let name = match level {
-        0 => "Paragraph".to_string(),
-        n => format!("Heading {n}"),
+        0 => crate::native_lang::ui("Paragraph").into_owned(),
+        n => crate::said!("Heading {n}"),
     };
     let mut at = ui.new_child(egui::UiBuilder::new().max_rect(level_rect));
     at.spacing_mut().button_padding = vec2(6.0, 2.0);

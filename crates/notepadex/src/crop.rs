@@ -245,7 +245,7 @@ impl Frame {
     /// them.
     pub fn tools(&mut self, ui: &mut Ui, unit: &str) {
         let name = |s: Shape| SHAPES.iter().find(|k| k.1 == s).map_or("Free", |k| k.0);
-        let label = format!("Shape: {}", name(self.shape));
+        let label = crate::said!("Shape: {}", name(self.shape));
         let menu = ui.menu_button(label, |ui| {
             for (name, shape) in SHAPES {
                 if ui.radio(self.shape == shape, name).clicked() {

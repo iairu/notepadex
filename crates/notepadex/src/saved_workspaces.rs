@@ -214,12 +214,12 @@ pub fn menu(app: &App, ui: &mut egui::Ui, clicked: &mut Option<i32>) {
 fn about(w: &Saved) -> String {
     let files = w.has.session["tabs"].as_array().map_or(0, Vec::len);
     let files = match files {
-        0 => "No files".to_owned(),
+        0 => crate::native_lang::ui("No files").into_owned(),
         1 => "1 file".to_owned(),
-        n => format!("{n} files"),
+        n => crate::said!("{n} files"),
     };
     match &w.has.folders[..] {
-        [] => format!("{files}, no folder"),
+        [] => crate::said!("{files}, no folder"),
         folders => format!("{files}\n{}", folders.join("\n")),
     }
 }
@@ -336,7 +336,7 @@ fn save_as(app: &mut App, ctx: &egui::Context, name: &str) -> Result<(), String>
     enter(app, id, has);
     // the panels are its own from now on, as they are
     crate::workspace_panels::keep(app, ctx);
-    app.notify(ctx, format!("Workspace saved: {name}"));
+    app.notify(ctx, crate::said!("Workspace saved: {name}"));
     Ok(())
 }
 
@@ -386,7 +386,7 @@ fn open(app: &mut App, ctx: &egui::Context, id: &str) {
     crate::workspace_panels::forget(app, id);
     enter(app, w.id, w.has);
     let note = match missing {
-        0 => format!("Workspace: {}", w.name),
+        0 => crate::said!("Workspace: {}", w.name),
         1 => format!("Workspace: {}. 1 file could not be opened", w.name),
         n => format!("Workspace: {}. {n} files could not be opened", w.name),
     };
@@ -443,7 +443,7 @@ fn remove(app: &mut App, ctx: &egui::Context, id: &str) {
                 // the window stays as it is
                 crate::workspace_panels::keep(app, ctx);
             }
-            app.notify(ctx, format!("Workspace deleted: {name}"));
+            app.notify(ctx, crate::said!("Workspace deleted: {name}"));
         }
         Err(e) => app.notify(ctx, e),
     }

@@ -4,47 +4,47 @@ nav: Basis data
 seo: Jelajahi dan kueri basis data SQL
 description: Jelajahi dan rancang basis data SQLite, PostgreSQL, MySQL, dan SQL Server di NotepadEX: ubah baris dan tabel, lihat diagram, jalankan SQL dan rencana.
 -->
-<p><b>Tampilan &gt; Database</b> membuka panel untuk berkas SQLite serta untuk PostgreSQL, MySQL, MariaDB, dan Microsoft SQL Server. Panel ini mendaftar tabelnya, menampilkan barisnya, dan menjalankan SQL yang Anda tulis di sebuah dokumen. Anda juga bisa <a href="#design">membuat dan mengubah tabel tanpa SQL</a> serta melihat <a href="#diagram">bagaimana tabel-tabel saling terhubung</a>. Fitur ini ada di program desktop; browser tidak bisa terhubung ke basis data.</p>
+<p><b>Tampilan &gt; Basis Data</b> membuka panel untuk berkas SQLite serta untuk PostgreSQL, MySQL, MariaDB, dan Microsoft SQL Server. Panel ini mendaftar tabelnya, menampilkan barisnya, dan menjalankan SQL yang Anda tulis di sebuah dokumen. Anda juga bisa <a href="#design">membuat dan mengubah tabel tanpa SQL</a> serta melihat <a href="#diagram">bagaimana tabel-tabel saling terhubung</a>. Fitur ini ada di program desktop; browser tidak bisa terhubung ke basis data.</p>
 <figure><img src="/docs-img/database-grid.webp" alt="Panel Basis Data dengan tabel-tabel sebuah berkas SQLite di kiri dan baris tabel customers dalam kisi, satu sel diubah dan satu baris ditandai untuk dihapus"><figcaption>Tabel dari berkas SQLite, dengan dua perubahan yang belum di-commit.</figcaption></figure>
 
 <h2>Membuka basis data</h2>
 <ul>
-<li><b>Berkas SQLite:</b> buka seperti berkas lain, atau pilih <b>Baru &gt; Open SQLite File</b> di panel. <b>New SQLite File</b> membuat berkas kosong.</li>
-<li><b>Server:</b> pilih <b>Baru &gt; New Connection</b>, ambil PostgreSQL, MySQL, atau SQL Server, lalu isi host, pengguna, kata sandi, dan nama basis data.</li>
+<li><b>Berkas SQLite:</b> buka seperti berkas lain, atau pilih <b>Baru &gt; Buka Berkas SQLite</b> di panel. <b>Berkas SQLite Baru</b> membuat berkas kosong.</li>
+<li><b>Server:</b> pilih <b>Baru &gt; Koneksi Baru</b>, ambil PostgreSQL, MySQL, atau SQL Server, lalu isi host, pengguna, kata sandi, dan nama basis data.</li>
 </ul>
-<p><b>Encryption</b> bersifat otomatis: koneksi ke komputer lain dienkripsi dan sertifikat servernya diperiksa, sedangkan koneksi ke komputer ini tidak dienkripsi. Untuk server dengan sertifikat dari otoritas privat, pilih berkas PEM otoritas itu di <b>CA certificate</b>. Bila <b>Read-only</b> menyala, pernyataan yang mengubah sesuatu akan gagal.</p>
+<p><b>Enkripsi</b> bersifat otomatis: koneksi ke komputer lain dienkripsi dan sertifikat servernya diperiksa, sedangkan koneksi ke komputer ini tidak dienkripsi. Untuk server dengan sertifikat dari otoritas privat, pilih berkas PEM otoritas itu di <b>Sertifikat CA</b>. Bila <b>Baca-saja</b> menyala, pernyataan yang mengubah sesuatu akan gagal.</p>
 
 <h2 id="sql-server">Terhubung ke SQL Server</h2>
 <ul>
-<li>Tulis nama server di <b>Host</b>. Untuk instance bernama, tulis <code>server\instance</code>; NotepadEX menanyakan portnya ke SQL Server Browser di server.</li>
-<li>Masukkan pengguna dan kata sandi login SQL Server. Di Windows, kosongkan <b>User</b> untuk masuk dengan akun Windows Anda.</li>
+<li>Tulis nama server di <b>Tuan rumah</b>. Untuk instance bernama, tulis <code>server\instance</code>; NotepadEX menanyakan portnya ke SQL Server Browser di server.</li>
+<li>Masukkan pengguna dan kata sandi login SQL Server. Di Windows, kosongkan <b>Pengguna</b> untuk masuk dengan akun Windows Anda.</li>
 <li>Di dalam dokumen, <code>GO</code> pada baris tersendiri mengakhiri satu batch, seperti di alat Microsoft.</li>
 </ul>
 
 <h2 id="ssh">Terhubung lewat SSH</h2>
-<p>Untuk basis data yang hanya bisa dijangkau server lain, tulis server itu di <b>Through SSH</b> pada jendela koneksi: <code>user@server</code>, <code>user@server:port</code>, atau nama dari <code>~/.ssh/config</code> Anda. <b>Host</b> lalu berisi alamat basis data seperti yang dilihat server SSH; kosongkan bila basis data berjalan di server itu.</p>
+<p>Untuk basis data yang hanya bisa dijangkau server lain, tulis server itu di <b>Melalui SSH</b> pada jendela koneksi: <code>user@server</code>, <code>user@server:port</code>, atau nama dari <code>~/.ssh/config</code> Anda. <b>Tuan rumah</b> lalu berisi alamat basis data seperti yang dilihat server SSH; kosongkan bila basis data berjalan di server itu.</p>
 <ul>
 <li>NotepadEX memakai program <code>ssh</code> di sistem Anda, jadi key, agen SSH, dan known hosts berfungsi seperti di terminal.</li>
 <li>Bila server menolak login, NotepadEX meminta kata sandi atau passphrase key Anda. Itu disimpan di memori sampai Anda menutup NotepadEX.</li>
-<li>Sertifikat server MySQL di host lain tidak bisa diperiksa lewat SSH. Atur <b>Encryption</b> ke <b>On, accept any certificate</b> atau <b>Off</b>; bagaimanapun, jalur ke server SSH tetap terenkripsi.</li>
+<li>Sertifikat server MySQL di host lain tidak bisa diperiksa lewat SSH. Atur <b>Enkripsi</b> ke <b>Aktif, terima sertifikat apa pun</b> atau <b>Nonaktif</b>; bagaimanapun, jalur ke server SSH tetap terenkripsi.</li>
 </ul>
 
 <h2>Kata sandi</h2>
-<p>Kata sandi diminta sekali setiap kali program dijalankan dan disimpan di memori. Centang <b>Save it in the system's credential store</b> untuk menyimpannya di Windows Credential Manager, macOS Keychain, atau keyring Linux. NotepadEX tidak pernah menulisnya ke berkas, dan bila tidak ada penyimpanan kredensial, kata sandi tidak bisa disimpan.</p>
+<p>Kata sandi diminta sekali setiap kali program dijalankan dan disimpan di memori. Centang <b>Simpan di penyimpanan kredensial sistem</b> untuk menyimpannya di Windows Credential Manager, macOS Keychain, atau keyring Linux. NotepadEX tidak pernah menulisnya ke berkas, dan bila tidak ada penyimpanan kredensial, kata sandi tidak bisa disimpan.</p>
 
 <h2>Menjelajahi tabel</h2>
 <ul>
 <li>Klik panah sebuah tabel untuk melihat kolom, indeks, dan foreign key-nya.</li>
 <li>Klik ganda tabel untuk melihat barisnya, 200 sekaligus. Klik nama kolom untuk mengurutkan, dan ketik kondisi setelah <b>WHERE</b> untuk menyaring.</li>
-<li>Klik kanan sebuah nilai untuk menyalinnya atau barisnya, atau untuk melihat seluruhnya dengan <b>Show Value</b>.</li>
-<li>Klik kanan tabel untuk <b>Show Definition</b>, yang membuka pernyataan <code>CREATE</code>-nya sebagai dokumen.</li>
+<li>Klik kanan sebuah nilai untuk menyalinnya atau barisnya, atau untuk melihat seluruhnya dengan <b>Tampilkan Nilai</b>.</li>
+<li>Klik kanan tabel untuk <b>Tampilkan Definisi</b>, yang membuka pernyataan <code>CREATE</code>-nya sebagai dokumen.</li>
 </ul>
 
 <h2>Mengubah baris</h2>
 <ol>
 <li>Klik ganda sel sebuah tabel lalu ketik. <kbd>Enter</kbd> menerima nilai baru, <kbd>Tab</kbd> lanjut ke sel berikutnya, dan <kbd>Esc</kbd> membiarkan sel seperti semula. Nilai yang panjang atau berbaris-baris terbuka di jendela.</li>
-<li>Klik kanan sel untuk <b>Set to NULL</b>, <b>Set to Empty Text</b>, <b>Undo Change</b>, dan <b>Delete Row</b>. <b>Add Row</b> membuat baris baru; sel yang tidak Anda isi mendapat nilai baku kolomnya.</li>
-<li>Pilih <b>Commit Changes</b> untuk melihat SQL-nya, lalu <b>Commit</b> untuk menjalankannya.</li>
+<li>Klik kanan sel untuk <b>Atur ke NULL</b>, <b>Atur ke Teks Kosong</b>, <b>Urungkan Perubahan</b>, dan <b>Hapus Baris</b>. <b>Tambah Baris</b> membuat baris baru; sel yang tidak Anda isi mendapat nilai baku kolomnya.</li>
+<li>Pilih <b>Commit Perubahan</b> untuk melihat SQL-nya, lalu <b>Commit</b> untuk menjalankannya.</li>
 </ol>
 <figure><img src="/docs-img/database-review.webp" alt="Jendela Commit Changes dengan pernyataan DELETE dan UPDATE serta tombol Commit, Copy, Open as Document, dan Cancel"><figcaption>Anda melihat SQL sebelum dijalankan.</figcaption></figure>
 <p>Tidak ada yang ditulis sebelum Anda melakukan commit. Semua perubahan diterapkan, atau tidak sama sekali: bila sebuah pernyataan gagal, atau barisnya sudah tidak ada, yang lain dibatalkan dan perubahan Anda tetap ada di kisi. Saat ada transaksi terbuka, perubahan menjadi bagiannya. Perubahan yang belum di-commit hilang saat Anda menutup NotepadEX.</p>
@@ -52,30 +52,30 @@ description: Jelajahi dan rancang basis data SQLite, PostgreSQL, MySQL, dan SQL 
 
 <h2 id="design">Membuat dan mengubah tabel tanpa SQL</h2>
 <ol>
-<li>Pilih <b>Design &gt; New Table</b> di panel, atau klik kanan tabel untuk <b>Design Table</b>.</li>
+<li>Pilih <b>Design &gt; Tabel Baru</b> di panel, atau klik kanan tabel untuk <b>Rancang Tabel</b>.</li>
 <li>Isi kolom-kolomnya: nama, tipe, apakah bagian dari primary key, apakah wajib diisi, apakah bertambah otomatis, dan nilai bakunya. Di bawahnya, tambahkan foreign key dan indeks.</li>
-<li>Pilih <b>Review SQL</b> untuk melihat pernyataannya, lalu jalankan.</li>
+<li>Pilih <b>Tinjau SQL</b> untuk melihat pernyataannya, lalu jalankan.</li>
 </ol>
 <figure><img src="/docs-img/database-design.webp" alt="Jendela Design Table untuk tabel orders dengan kolom-kolomnya, foreign key ke customers, dan tombol untuk menambah kolom, foreign key, dan indeks"><figcaption>Kolom, foreign key, dan indeks sebuah tabel.</figcaption></figure>
 <p>Tidak ada yang berubah sebelum Anda menjalankan pernyataannya. Bila satu gagal, semuanya dibatalkan, dan jendela tetap terbuka dengan pesan kesalahannya. MySQL tidak bisa membatalkan perubahan semacam itu: pesannya lalu menyebutkan berapa pernyataan yang sudah terlaksana.</p>
 <p>SQLite hanya bisa mengubah sedikit hal secara langsung. Untuk yang lain, NotepadEX membuat ulang tabelnya dan menyalin barisnya. NotepadEX menolak bila tabel memiliki sesuatu yang tidak ditampilkan jendela dan akan hilang, misalnya aturan <code>CHECK</code>.</p>
-<p><b>Drop Table</b> di menu klik kanan menghapus tabel beserta barisnya, setelah menampilkan SQL-nya kepada Anda. Pada koneksi hanya-baca, tabel tidak bisa diubah.</p>
+<p><b>Hapus Tabel</b> di menu klik kanan menghapus tabel beserta barisnya, setelah menampilkan SQL-nya kepada Anda. Pada koneksi hanya-baca, tabel tidak bisa diubah.</p>
 
 <h2 id="diagram">Melihat hubungan antartabel</h2>
-<p><b>Design &gt; Show Diagram</b> menggambar tabel beserta kolomnya, dan satu garis untuk tiap foreign key. Titik penuh menandai primary key. Ujung garis bercabang tiga adalah sisi yang bisa memiliki banyak baris, dan garis palang adalah sisi dengan satu baris.</p>
+<p><b>Design &gt; Tampilkan Diagram</b> menggambar tabel beserta kolomnya, dan satu garis untuk tiap foreign key. Titik penuh menandai primary key. Ujung garis bercabang tiga adalah sisi yang bisa memiliki banyak baris, dan garis palang adalah sisi dengan satu baris.</p>
 <figure><img src="/docs-img/database-diagram.webp" alt="Diagram tujuh tabel sebuah toko, dengan garis dari customers ke orders dan addresses, dari orders ke order items, dan dari suppliers ke products"><figcaption>Tabel-tabel sebuah toko.</figcaption></figure>
 <ul>
-<li>Seret tabel untuk memindahkannya. Posisinya diingat; <b>Arrange</b> menata ulang semuanya.</li>
-<li>Seret latar belakang atau gulir untuk bergeser, dan tahan <kbd>Ctrl</kbd> sambil menggulir untuk memperbesar atau memperkecil. <b>Show All</b> memuat semuanya di jendela.</li>
+<li>Seret tabel untuk memindahkannya. Posisinya diingat; <b>Tata</b> menata ulang semuanya.</li>
+<li>Seret latar belakang atau gulir untuk bergeser, dan tahan <kbd>Ctrl</kbd> sambil menggulir untuk memperbesar atau memperkecil. <b>Tampilkan Semua</b> memuat semuanya di jendela.</li>
 <li>Arahkan penunjuk ke tabel untuk menyoroti hubungannya, atau ke garis untuk melihat kolomnya dan apa yang terjadi saat dihapus.</li>
 <li>Seret dari titik sebuah kolom ke kolom di tabel lain untuk menghubungkannya. Jendela tabel terbuka dengan foreign key baru.</li>
 <li>Klik ganda tabel untuk mengubahnya, atau klik kanan untuk melihat barisnya atau membuangnya.</li>
-<li><b>Export SVG</b> menyimpan diagram sebagai gambar untuk dokumen dan situs web.</li>
+<li><b>Ekspor SVG</b> menyimpan diagram sebagai gambar untuk dokumen dan situs web.</li>
 </ul>
 
 <h2>Menjalankan SQL dari dokumen</h2>
-<p>Pilih koneksi di bagian atas panel. Di dokumen SQL, <kbd>Ctrl+Shift+Enter</kbd> menjalankan pilihan, atau pernyataan di karet. <b>Jalankan &gt; SQL &gt; Run All Statements</b> menjalankan seluruh dokumen dan berhenti pada kesalahan pertama.</p>
-<p>Setiap pernyataan yang menghasilkan baris punya tab sendiri. <b>Messages</b> mendaftar setiap pernyataan beserta waktunya dan jumlah baris yang diubah; klik sebuah kesalahan untuk menuju tempatnya. <b>Stop</b> mengakhiri pernyataan yang terlalu lama. Saat ada transaksi terbuka, panel menampilkan <b>Commit</b> dan <b>Rollback</b>.</p>
+<p>Pilih koneksi di bagian atas panel. Di dokumen SQL, <kbd>Ctrl+Shift+Enter</kbd> menjalankan pilihan, atau pernyataan di karet. <b>Jalankan &gt; SQL &gt; Jalankan Semua Pernyataan</b> menjalankan seluruh dokumen dan berhenti pada kesalahan pertama.</p>
+<p>Setiap pernyataan yang menghasilkan baris punya tab sendiri. <b>Pesan</b> mendaftar setiap pernyataan beserta waktunya dan jumlah baris yang diubah; klik sebuah kesalahan untuk menuju tempatnya. <b>Hentikan</b> mengakhiri pernyataan yang terlalu lama. Saat ada transaksi terbuka, panel menampilkan <b>Commit</b> dan <b>Rollback</b>.</p>
 
 <h2 id="dangerous">NotepadEX bertanya sebelum menjalankan SQL yang bisa menghapus banyak data</h2>
 <p>Sebelum menjalankan SQL sebuah dokumen, NotepadEX menampilkan pernyataan yang mudah disesali dan menunggu <b>Jalankan</b> dari Anda:</p>
@@ -85,8 +85,8 @@ description: Jelajahi dan rancang basis data SQLite, PostgreSQL, MySQL, dan SQL 
 <li><code>DELETE</code> dan <code>UPDATE</code> tanpa <code>WHERE</code>.</li>
 </ul>
 <p>Skrip ditanyakan sekali, sebelum pernyataan pertamanya berjalan. Bila Anda memilih <b>Batal</b>, tidak satu pun dijalankan.</p>
-<p>Centang <b>Production</b> di jendela koneksi bila kesalahan di sana berakibat mahal. NotepadEX lalu menandai koneksi itu di panel dan bertanya sebelum setiap pernyataan yang mengubah sesuatu, seperti <code>INSERT</code> atau <code>CREATE</code>.</p>
-<p>NotepadEX menilai dari kata-kata sebuah pernyataan. Ia tidak melihat apa yang dilakukan stored procedure atau fungsi saat Anda memanggilnya, atau SQL yang disusun skrip saat berjalan. Untuk menutup kemungkinan perubahan, centang <b>Read-only</b>.</p>
+<p>Centang <b>Produksi</b> di jendela koneksi bila kesalahan di sana berakibat mahal. NotepadEX lalu menandai koneksi itu di panel dan bertanya sebelum setiap pernyataan yang mengubah sesuatu, seperti <code>INSERT</code> atau <code>CREATE</code>.</p>
+<p>NotepadEX menilai dari kata-kata sebuah pernyataan. Ia tidak melihat apa yang dilakukan stored procedure atau fungsi saat Anda memanggilnya, atau SQL yang disusun skrip saat berjalan. Untuk menutup kemungkinan perubahan, centang <b>Baca-saja</b>.</p>
 
 <h2 id="names">Nama tabel dan kolom sambil mengetik</h2>
 <p>Di dokumen SQL, daftar pelengkapan otomatis menawarkan nama-nama dari basis data yang terhubung, di atas kata kunci:</p>
@@ -95,12 +95,17 @@ description: Jelajahi dan rancang basis data SQLite, PostgreSQL, MySQL, dan SQL 
 <li>Di bagian lain pernyataan: kolom tabel yang dipakai pernyataan itu. Kolom yang dimiliki dua tabel ditulis bersama nama tabelnya.</li>
 <li>Setelah <code>o.</code>: kolom tabel yang disebut <code>o</code> dalam pernyataan. Subkueri dan kueri <code>WITH</code> juga bisa.</li>
 </ul>
-<p>Nama yang memerlukan tanda kutip akan diberi tanda kutip. Daftar terbuka saat Anda mengetik, atau dengan <kbd>Ctrl+Space</kbd>. Daftar mengikuti koneksi yang dipilih di atas panel, dan hanya selama koneksi itu tersambung. Pakai <b>Refresh</b> di menu klik kanan koneksi setelah orang lain mengubah tabel.</p>
+<p>Nama yang memerlukan tanda kutip akan diberi tanda kutip. Daftar terbuka saat Anda mengetik, atau dengan <kbd>Ctrl+Space</kbd>. Daftar mengikuti koneksi yang dipilih di atas panel, dan hanya selama koneksi itu tersambung. Pakai <b>Segarkan</b> di menu klik kanan koneksi setelah orang lain mengubah tabel.</p>
 
 <h2 id="plans">Mencari tahu mengapa kueri lambat</h2>
-<p><b>Explain &gt; Show Plan</b> di panel, atau <b>Jalankan &gt; SQL &gt; Explain Statement</b>, menampilkan langkah yang diambil basis data untuk pernyataan di karet, tanpa menjalankannya. Langkah yang membaca seluruh tabel ditandai: indeks mungkin membantu di sana.</p>
-<p><b>Explain &gt; Run and Measure</b> menjalankan kueri dan menampilkan waktu serta jumlah baris tiap langkah. Baris disorot bila basis data memperkirakan angka yang jauh berbeda. Pernyataan yang mengubah sesuatu ditolak, dan SQLite tidak bisa mengukur langkahnya. MySQL bisa mulai versi 8.0.18.</p>
-<p>Setiap rencana tetap di tab sendiri, sehingga bisa Anda bandingkan dengan yang berikutnya. <b>Open as Document</b> memberikan rencana persis seperti yang ditulis basis data.</p>
+<p><b>Explain &gt; Tampilkan Rencana</b> di panel, atau <b>Jalankan &gt; SQL &gt; Jelaskan Pernyataan</b>, menampilkan langkah yang diambil basis data untuk pernyataan di karet, tanpa menjalankannya. Langkah yang membaca seluruh tabel ditandai: indeks mungkin membantu di sana.</p>
+<p><b>Explain &gt; Jalankan dan Ukur</b> menjalankan kueri dan menampilkan waktu serta jumlah baris tiap langkah. Baris disorot bila basis data memperkirakan angka yang jauh berbeda. Pernyataan yang mengubah sesuatu ditolak, dan SQLite tidak bisa mengukur langkahnya. MySQL bisa mulai versi 8.0.18.</p>
+<p>Setiap rencana tetap di tab sendiri, sehingga bisa Anda bandingkan dengan yang berikutnya. <b>Buka sebagai Dokumen</b> memberikan rencana persis seperti yang ditulis basis data.</p>
 
 <h2>Mengekspor hasil</h2>
-<p><b>Ekspor</b> menulis baris sebagai CSV, TSV, JSON, tabel Markdown, atau pernyataan SQL <code>INSERT</code>, ke berkas, papan klip, atau dokumen baru. Untuk tabel, <b>All Rows to File</b> mengekspor semua baris yang cocok dengan saringan, bukan hanya halaman yang ditampilkan.</p>
+<p><b>Ekspor</b> menulis baris sebagai CSV, TSV, JSON, tabel Markdown, atau pernyataan SQL <code>INSERT</code>, ke berkas, papan klip, atau dokumen baru. Untuk tabel, <b>Semua Baris ke Berkas</b> mengekspor semua baris yang cocok dengan saringan, bukan hanya halaman yang ditampilkan.</p>
+
+<h2 id="protection">Perlindungan dari file basis data berbahaya</h2>
+<p>File basis data dari orang asing bisa dibuat untuk menyerang program yang membukanya. Karena itu aplikasi desktop membaca file SQLite dalam proses terpisah yang terkunci, seperti <a href="/docs/files/image-and-pdf-viewers/#protection">gambar dan PDF</a>. Proses itu hanya memiliki file basis data yang Anda buka, tanpa akses ke internet atau program lain. Jika file berbahaya membuatnya macet, NotepadEX dan dokumen Anda tetap berjalan.</p>
+<p>Basis data lain yang Anda pakai dalam SQL dibuka ketika pernyataannya menyebut filenya, seperti dalam <code>ATTACH 'other.db' AS other</code>. Nama yang disusun dari beberapa bagian ditolak.</p>
+<p>Jika sistem Anda tidak mengizinkan NotepadEX memulai proses terkunci itu, panel memberitahukannya dan menawarkan <b>Buka Tanpa Perlindungan</b>. Setelah itu file basis data dibaca tanpa proses tersebut sampai Anda menutup NotepadEX. Gunakan hanya untuk file yang Anda percayai.</p>

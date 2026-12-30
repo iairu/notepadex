@@ -9,21 +9,21 @@ description: Scrie scripturi Lua care editează documente, rulează comenzi de m
 
 <h2>Scrie și rulează un script</h2>
 <ol class="steps" data-howto="Scrie un script Lua în NotepadEX">
-<li>Alege <b>Module (Plugin-uri) &gt; Lua Scripts &gt; New Script...</b> și dă-i un nume. Se deschide cu un mic script care transformă textul selectat în majuscule.</li>
-<li>Modifică-l și alege <b>Run Current Document as Script</b> din același meniu ca să îl încerci. Orice document deschis poate fi rulat așa, salvat sau nu.</li>
-<li>Salvează-l. Acum apare în <b>Module (Plugin-uri) &gt; Lua Scripts</b> și în <a href="/docs/customize/title-bar-and-palette/">paleta de comenzi</a> (<kbd>Ctrl+Shift+P</kbd>).</li>
+<li>Alege <b>Module (Plugin-uri) &gt; Scripturi Lua &gt; Script nou...</b> și dă-i un nume. Se deschide cu un mic script care transformă textul selectat în majuscule.</li>
+<li>Modifică-l și alege <b>Execută documentul curent ca script</b> din același meniu ca să îl încerci. Orice document deschis poate fi rulat așa, salvat sau nu.</li>
+<li>Salvează-l. Acum apare în <b>Module (Plugin-uri) &gt; Scripturi Lua</b> și în <a href="/docs/customize/title-bar-and-palette/">paleta de comenzi</a> (<kbd>Ctrl+Shift+P</kbd>).</li>
 </ol>
-<p>Tot ce modifică un script într-un document e un singur pas: <kbd>Ctrl+Z</kbd> le retrage pe toate. <b>Add Example Scripts</b> pune în meniu câteva scripturi din care să înveți.</p>
-<p>Scripturile sunt fișiere <code>.lua</code> din folderul <code>scripts</code> al folderului de setări; <b>Open Scripts Folder</b> îl deschide. Un folder din el devine submeniu. Fișierele din <code>scripts/lib</code> nu sunt listate: sunt module pe care scripturile le încarcă cu <code>require</code>.</p>
+<p>Tot ce modifică un script într-un document e un singur pas: <kbd>Ctrl+Z</kbd> le retrage pe toate. <b>Adaugă scripturi exemplu</b> pune în meniu câteva scripturi din care să înveți.</p>
+<p>Scripturile sunt fișiere <code>.lua</code> din folderul <code>scripts</code> al folderului de setări; <b>Deschide folderul scripturilor</b> îl deschide. Un folder din el devine submeniu. Fișierele din <code>scripts/lib</code> nu sunt listate: sunt module pe care scripturile le încarcă cu <code>require</code>.</p>
 
 <h2>Pune un script pe o scurtătură</h2>
-<p>Alege <b>Module (Plugin-uri) &gt; Lua Scripts &gt; Modify Shortcut...</b> sau fila <b>Plugin commands</b> din <b>Setări &gt; Lista combinațiilor de taste</b> și dă dublu clic pe script. Mai multe în <a href="/docs/customize/keyboard-shortcuts/">Scurtături de tastatură</a>.</p>
+<p>Alege <b>Module (Plugin-uri) &gt; Scripturi Lua &gt; Modifică scurtătura...</b> sau fila <b>Comenzi de plugin</b> din <b>Setări &gt; Lista combinațiilor de taste</b> și dă dublu clic pe script. Mai multe în <a href="/docs/customize/keyboard-shortcuts/">Scurtături de tastatură</a>.</p>
 
 <h2>Consola de scripturi</h2>
-<p><b>Module (Plugin-uri) &gt; Lua Scripts &gt; Show Script Console</b> arată ce afișează scripturile cu <code>print</code> și erorile lor: clic pe o eroare ca să mergi la linia ei. Scrie Lua în linia de jos și apasă <kbd>Enter</kbd> ca să o rulezi; valoarea unei expresii este afișată, iar <kbd>Up</kbd> readuce liniile tastate înainte. <b>Stop</b> oprește un script care durează prea mult.</p>
+<p><b>Module (Plugin-uri) &gt; Scripturi Lua &gt; Afișează consola de scripturi</b> arată ce afișează scripturile cu <code>print</code> și erorile lor: clic pe o eroare ca să mergi la linia ei. Scrie Lua în linia de jos și apasă <kbd>Enter</kbd> ca să o rulezi; valoarea unei expresii este afișată, iar <kbd>Up</kbd> readuce liniile tastate înainte. <b>Oprește</b> oprește un script care durează prea mult.</p>
 
 <h2>Transformă un macro în script</h2>
-<p><b>Macrocomenzi (Macro-uri) &gt; Convert Macro to Script</b> listează macroul înregistrat și cele salvate și deschide cel ales ca script. Pașii lui devin linii ca acestea, de modificat cum vrei:</p>
+<p><b>Macrocomenzi (Macro-uri) &gt; Convertește macrocomanda în script</b> listează macroul înregistrat și cele salvate și deschide cel ales ca script. Pașii lui devin linii ca acestea, de modificat cum vrei:</p>
 <pre><code>local function macro()
   editor:type("- ")
   editor:key("Down")
@@ -33,13 +33,13 @@ end
 npp.until_end(macro)</code></pre>
 
 <h2>Reacționează la evenimente</h2>
-<p>Scriptul <code>startup.lua</code> rulează când pornește NotepadEX: alege <b>Edit Startup Script</b> ca să îl creezi. Este locul pentru funcțiile care rulează când se întâmplă ceva. Acesta elimină spațiile de la finalul liniilor la fiecare salvare a unui fișier Python:</p>
+<p>Scriptul <code>startup.lua</code> rulează când pornește NotepadEX: alege <b>Editează scriptul de pornire</b> ca să îl creezi. Este locul pentru funcțiile care rulează când se întâmplă ceva. Acesta elimină spațiile de la finalul liniilor la fiecare salvare a unui fișier Python:</p>
 <pre><code>npp.on("beforesave", function(doc)
   if doc:name():match("%.py$") then
     doc:replace("[ \\t]+$", "", { regex = true })
   end
 end)</code></pre>
-<p>Funcțiile rămân înregistrate după ce scriptul se termină. Rularea din nou a scriptului le înlocuiește, <b>Remove Event Handlers and Timers</b> le elimină pe toate, iar una care eșuează este eliminată și eroarea ei apare în consolă. Pornirea NotepadEX cu <code>-noPlugin</code> sare peste <code>startup.lua</code>.</p>
+<p>Funcțiile rămân înregistrate după ce scriptul se termină. Rularea din nou a scriptului le înlocuiește, <b>Elimină gestionarii de evenimente și temporizatoarele</b> le elimină pe toate, iar una care eșuează este eliminată și eroarea ei apare în consolă. Pornirea NotepadEX cu <code>-noPlugin</code> sare peste <code>startup.lua</code>.</p>
 <table>
 <thead><tr><th>Eveniment</th><th>Când</th><th>Funcția primește</th></tr></thead>
 <tbody>

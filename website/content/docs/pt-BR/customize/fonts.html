@@ -3,25 +3,25 @@ title: Fontes
 seo: Fontes, ligaduras e fontes reserva
 description: Escolha a fonte do editor no NotepadEX, ative ligaduras e recursos OpenType, defina fontes reserva para outros alfabetos e mostre emojis em cores.
 -->
-<p><b>Configurações &gt; Preferências &gt; Fonts</b> define a fonte do editor, com uma prévia em modo claro e escuro ao lado. No aplicativo web, o navegador escolhe as fontes.</p>
+<p><b>Configurações &gt; Preferências &gt; Fontes</b> define a fonte do editor, com uma prévia em modo claro e escuro ao lado. No aplicativo web, o navegador escolhe as fontes.</p>
 <figure><img src="/docs-img/prefs-fonts.webp" alt="A página Fonts das Preferências: a fonte do editor, ligaduras e recursos OpenType, fontes reserva e como o texto é desenhado"><figcaption>Configurações &gt; Preferências &gt; Fonts.</figcaption></figure>
 
 <h2>Fonte do editor</h2>
-<p>Um tema tem fonte própria, definida em <b>Configurações &gt; Configurador de estilos</b>, como no Notepad++; veja <a href="/docs/customize/dark-mode-and-styles/">Modo escuro e estilos</a>. A página mostra essa fonte até você mudar aqui a fonte, o tamanho, o negrito, o itálico ou o sublinhado: isso marca <b>Use this font with every theme</b>. Desmarque para voltar à fonte do tema. O peso, a altura da linha e o espaçamento entre letras sempre valem.</p>
+<p>Um tema tem fonte própria, definida em <b>Configurações &gt; Configurador de estilos</b>, como no Notepad++; veja <a href="/docs/customize/dark-mode-and-styles/">Modo escuro e estilos</a>. A página mostra essa fonte até você mudar aqui a fonte, o tamanho, o negrito, o itálico ou o sublinhado: isso marca <b>Usar esta fonte com todos os temas</b>. Desmarque para voltar à fonte do tema. O peso, a altura da linha e o espaçamento entre letras sempre valem.</p>
 
 <h2>Escolher uma fonte</h2>
-<p>A lista mostra cada fonte instalada com as próprias letras. Digite para pesquisar pelo nome, ou clique em <b>Sans Serif</b>, <b>Serif</b>, <b>Monospace</b> ou outro tipo para ver só essas. A fonte sob o ponteiro ou as setas é exibida abaixo da lista, em um texto que você pode mudar; Enter ou um clique a escolhe. As fontes que você instalar com o NotepadEX aberto aparecem na próxima vez que a lista for aberta. As outras listas de fontes, como <b>Geral &gt; Dialog Font</b> e a do Configurador de estilos, funcionam do mesmo jeito.</p>
+<p>A lista mostra cada fonte instalada com as próprias letras. Digite para pesquisar pelo nome, ou clique em <b>Sem serifa</b>, <b>Com serifa</b>, <b>Monoespaçada</b> ou outro tipo para ver só essas. A fonte sob o ponteiro ou as setas é exibida abaixo da lista, em um texto que você pode mudar; Enter ou um clique a escolhe. As fontes que você instalar com o NotepadEX aberto aparecem na próxima vez que a lista for aberta. As outras listas de fontes, como <b>Geral &gt; Dialog Font</b> e a do Configurador de estilos, funcionam do mesmo jeito.</p>
 
 <h2>Ligaduras e recursos OpenType</h2>
 <ul>
-<li><b>Draw ligatures</b> une caracteres como <code>=&gt;</code> e <code>!=</code> quando a fonte os tem, como a Fira Code e a Cascadia Code. <b>Show the single characters while the caret is on a ligature</b> separa uma delas enquanto você a edita.</li>
-<li><b>Features</b> aceita os nomes de recursos OpenType, como <code>ss01</code>, <code>zero</code>, <code>cv05=2</code> ou <code>-calt</code>. A fonte decide quais existem.</li>
+<li><b>Draw ligatures</b> une caracteres como <code>=&gt;</code> e <code>!=</code> quando a fonte os tem, como a Fira Code e a Cascadia Code. <b>Mostrar os caracteres separados enquanto o cursor estiver em uma ligadura</b> separa uma delas enquanto você a edita.</li>
+<li><b>Recursos</b> aceita os nomes de recursos OpenType, como <code>ss01</code>, <code>zero</code>, <code>cv05=2</code> ou <code>-calt</code>. A fonte decide quais existem.</li>
 </ul>
 
 <h2>Fontes reserva</h2>
-<p>Caracteres que a fonte do editor não tem vêm da primeira fonte desta lista que os tenha. Separe os nomes com vírgulas, por exemplo <code>Noto Sans JP, Noto Sans Arabic</code>. <b>Installed</b> lista as fontes deste computador.</p>
+<p>Caracteres que a fonte do editor não tem vêm da primeira fonte desta lista que os tenha. Separe os nomes com vírgulas, por exemplo <code>Noto Sans JP, Noto Sans Arabic</code>. <b>Instalados</b> lista as fontes deste computador.</p>
 
 <h2>Renderização</h2>
 <p>Os emojis podem ser mostrados em cores, e o texto pode ser desenhado mais nítido: as letras e colunas ficam então em pixels inteiros da tela.</p>
-<p><b>Preferências &gt; Edição 1 &gt; Smooth font</b> define como as bordas das letras do editor são desenhadas. <b>Enabled</b> usa tons entre o texto e o fundo (suavização). <b>Disabled</b> não usa nenhum: cada pixel está ligado ou desligado. <b>Default (System)</b> faz o que o Windows está configurado para fazer e é o mesmo que <b>Enabled</b> em outros sistemas. No <code>settings.json</code>, é <code>smooth_font</code>: <code>system</code>, <code>disabled</code> ou <code>enabled</code>.</p>
+<p><b>Preferências &gt; Edição 1 &gt; Suavização da fonte</b> define como as bordas das letras do editor são desenhadas. <b>Ativado</b> usa tons entre o texto e o fundo (suavização). <b>Desativado</b> não usa nenhum: cada pixel está ligado ou desligado. <b>Padrão (sistema)</b> faz o que o Windows está configurado para fazer e é o mesmo que <b>Ativado</b> em outros sistemas. No <code>settings.json</code>, é <code>smooth_font</code>: <code>system</code>, <code>disabled</code> ou <code>enabled</code>.</p>
 <p>As mesmas configurações são <code>buffer_font_features</code> e <code>buffer_font_fallbacks</code> no <a href="/docs/customize/settings-json/">settings.json</a>.</p>

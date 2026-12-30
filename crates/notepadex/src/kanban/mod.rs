@@ -448,7 +448,7 @@ fn apply(app: &mut App, ctx: &egui::Context, index: usize, view: &mut View, dos:
                 let n = b.archive_done();
                 changed = n > 0;
                 view.selected = None;
-                app.notify(ctx, format!("{n} cards archived"));
+                app.notify(ctx, crate::said!("{n} cards archived"));
             }
             Do::ArchiveLane(l) => {
                 for i in (0..b.lanes[l].cards.len()).rev() {
@@ -655,7 +655,7 @@ fn toolbar(ui: &mut Ui, mut bar: Bar, view: &mut View, t: &crate::theme::Theme, 
         }
         let cards = view.board.lanes.iter().flat_map(|l| &l.cards);
         let done = cards.clone().filter(|c| c.closed()).count();
-        ui.weak(format!("{} cards · {done} done", cards.count()));
+        ui.weak(crate::said!("{} cards · {done} done", cards.count()));
     });
     bar.done(ui);
 }
@@ -914,7 +914,9 @@ fn lane_menu(
     }
     ui.scroll_menu_button("Card Limit", |ui| {
         for n in [None, Some(1), Some(2), Some(3), Some(5), Some(8), Some(10)] {
-            let name = n.map_or("No limit".to_string(), |n| n.to_string());
+            let name = n.map_or(crate::native_lang::ui("No limit").into_owned(), |n| {
+                n.to_string()
+            });
             if ui.selectable_label(limit == n, name).clicked() {
                 done = Some(Do::Limit(l, n));
             }
@@ -1103,7 +1105,7 @@ fn card_menu(
         }
     }
     for name in &links {
-        if ui.button(format!("Open {name}")).clicked() {
+        if ui.button(crate::said!("Open {name}")).clicked() {
             done = Some(Do::Follow(name.clone()));
         }
     }

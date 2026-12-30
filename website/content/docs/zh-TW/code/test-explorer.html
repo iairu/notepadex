@@ -3,7 +3,7 @@ title: 測試總管
 seo: 執行、偵錯及評量測試
 description: 在 NotepadEX 中列出、執行及偵錯專案的測試，支援 Rust、Python、JavaScript、Go、Java、C#、C++、PHP 或 Ruby，也可在每次儲存時自動執行。
 -->
-<p><b>執行 &gt; Tests &gt; Test Explorer</b> 列出開啟中專案的測試，並用專案自己的工具執行。不需任何設定。</p>
+<p><b>執行 &gt; 測試 &gt; 測試總管</b> 列出開啟中專案的測試，並用專案自己的工具執行。不需任何設定。</p>
 <figure><img src="/docs-img/test-explorer.webp" alt="左側的測試總管，顯示 Rust 專案的三個測試全部通過，程式碼中的測試旁有綠色勾號"><figcaption>測試總管，以及程式碼旁的結果。</figcaption></figure>
 <table>
 <thead><tr><th>工具</th><th>尋找依據</th><th>涵蓋率需要</th><th>偵錯需要</th></tr></thead>
@@ -22,11 +22,11 @@ description: 在 NotepadEX 中列出、執行及偵錯專案的測試，支援 R
 </tbody>
 </table>
 <p>缺少某項時，面板會告訴你，並提供在終端機執行該命令的按鈕。Python 專案有 <code>.venv</code> 時會使用它。</p>
-<p>Java、C# 和 C++ 會先編譯；<b>Log</b> 頁籤顯示編譯器的訊息。C++ 專案在上次建置的資料夾中建置，或在 <code>build</code> 中；涵蓋率則在其中的 <code>notepadex-coverage</code>。當該建置沒有偵錯資訊時，偵錯會在 <code>notepadex-debug</code> 建立一個。只有 CTest 知道的測試在第一次執行後列在 CTest 底下。</p>
+<p>Java、C# 和 C++ 會先編譯；<b>記錄</b> 頁籤顯示編譯器的訊息。C++ 專案在上次建置的資料夾中建置，或在 <code>build</code> 中；涵蓋率則在其中的 <code>notepadex-coverage</code>。當該建置沒有偵錯資訊時，偵錯會在 <code>notepadex-debug</code> 建立一個。只有 CTest 知道的測試在第一次執行後列在 CTest 底下。</p>
 
 <h2>執行測試</h2>
 <ul>
-<li><b>Run All</b> 執行全部，<b>Failed</b> 只執行失敗的測試，▶ 執行單一測試、群組或檔案。</li>
+<li><b>全部執行</b> 執行全部，<b>失敗</b> 只執行失敗的測試，▶ 執行單一測試、群組或檔案。</li>
 <li>編輯器中測試旁的 ▶ 功能相同，執行後變為結果：✓、✖，或代表略過的 –。</li>
 <li>選取測試可看到其訊息、輸出，以及失敗行的連結。該行在編輯器中也會顯示訊息。</li>
 <li>執行時才產生的測試（例如參數集、<code>test.each</code>、資料集和 Go 子測試），在第一次執行後列在其測試底下。</li>
@@ -34,17 +34,17 @@ description: 在 NotepadEX 中列出、執行及偵錯專案的測試，支援 R
 <p>在你未信任的資料夾中，測試以<a href="/docs/files/workspace-and-projects/#restricted-mode">受限模式</a>執行。需要其他位置檔案或網站的測試在那裡會失敗，直到你允許為止。</p>
 
 <h2 id="on-save">每次儲存時執行測試</h2>
-<p>開啟 <b>執行 &gt; Tests &gt; Run Affected Tests on Save</b>，或測試總管的 <b>On Save</b> 按鈕。每次儲存檔案，其中的測試就會執行，直接或透過其他檔案使用它的檔案中的測試也一樣。結果顯示在邊界和面板中。只有當測試開始失敗或重新通過時才會出現訊息。</p>
-<p>某個檔案被誰使用是從程式碼讀出的：Rust、Python、Go、JavaScript 和 TypeScript 的匯入、C++ 的 <code>#include</code>，以及 Java、C#、PHP 和 Ruby 的類別名稱。透過其他方式接觸檔案的測試（例如直接讀取，或字串中的名稱）不會找到：請用 <b>Run All</b>。測試執行中再次儲存，會以新程式碼重新開始。你自己啟動的測試會先完成。</p>
+<p>開啟 <b>執行 &gt; 測試 &gt; 儲存時執行受影響的測試</b>，或測試總管的 <b>儲存時</b> 按鈕。每次儲存檔案，其中的測試就會執行，直接或透過其他檔案使用它的檔案中的測試也一樣。結果顯示在邊界和面板中。只有當測試開始失敗或重新通過時才會出現訊息。</p>
+<p>某個檔案被誰使用是從程式碼讀出的：Rust、Python、Go、JavaScript 和 TypeScript 的匯入、C++ 的 <code>#include</code>，以及 Java、C#、PHP 和 Ruby 的類別名稱。透過其他方式接觸檔案的測試（例如直接讀取，或字串中的名稱）不會找到：請用 <b>全部執行</b>。測試執行中再次儲存，會以新程式碼重新開始。你自己啟動的測試會先完成。</p>
 
 <h2>偵錯測試</h2>
-<p>蟲形按鈕，或內容功能表中的 <b>Debug Test</b>，會帶著你的中斷點在<a href="/docs/code/debugger/">偵錯工具</a>中啟動測試。NotepadEX 目前還沒有 Java 偵錯工具。CodeLLDB 在某些 GoogleTest 類別上會當機；當 LLVM 的 <code>lldb-dap</code> 位於 <code>PATH</code> 時，改用它。</p>
+<p>蟲形按鈕，或內容功能表中的 <b>偵錯測試</b>，會帶著你的中斷點在<a href="/docs/code/debugger/">偵錯工具</a>中啟動測試。NotepadEX 目前還沒有 Java 偵錯工具。CodeLLDB 在某些 GoogleTest 類別上會當機；當 LLVM 的 <code>lldb-dap</code> 位於 <code>PATH</code> 時，改用它。</p>
 
 <h2>涵蓋率</h2>
-<p><b>Coverage</b> 按鈕執行測試並在編輯器邊界畫出色條：綠色行有執行到，紅色沒有，黃色則漏掉某個分支。<b>Coverage</b> 頁籤列出檔案。<b>執行 &gt; Tests &gt; Show Coverage in Margin</b> 可隱藏色條。</p>
+<p><b>涵蓋範圍</b> 按鈕執行測試並在編輯器邊界畫出色條：綠色行有執行到，紅色沒有，黃色則漏掉某個分支。<b>涵蓋範圍</b> 頁籤列出檔案。<b>執行 &gt; 測試 &gt; 在邊界中顯示涵蓋範圍</b> 可隱藏色條。</p>
 
 <h2 id="profile">查明測試為何緩慢</h2>
-<p>內容功能表中的 <b>Profile Test</b> 或 <b>執行 &gt; Tests &gt; Profile Test at Caret</b>，記錄測試的時間花在哪裡，並在編輯器中顯示緩慢的行。參見<a href="/docs/code/profiler/">效能分析器</a>。</p>
+<p>內容功能表中的 <b>Profile Test</b> 或 <b>執行 &gt; 測試 &gt; 分析插入點處的測試</b>，記錄測試的時間花在哪裡，並在編輯器中顯示緩慢的行。參見<a href="/docs/code/profiler/">效能分析器</a>。</p>
 
 <h2>遠端資料夾、容器與 WSL</h2>
 <p>在透過 SSH 開啟的資料夾、<a href="/docs/code/dev-containers/">開發容器</a>和 <a href="/docs/code/wsl/">WSL</a> 資料夾中，測試在那裡以那裡安裝的工具執行，也可以<a href="/docs/code/debugger/#elsewhere">在那裡偵錯</a>。CodeLLDB、js-debug、netcoredbg 和 PHP 的配接器在第一次使用時複製到伺服器；debugpy、Delve、Xdebug 和 Ruby 的 debug gem 必須安裝在伺服器上。</p>

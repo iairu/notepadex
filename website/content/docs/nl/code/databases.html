@@ -9,42 +9,42 @@ description: Bekijk en ontwerp SQLite-, PostgreSQL-, MySQL- en SQL Server-databa
 
 <h2>Een database openen</h2>
 <ul>
-<li><b>Een SQLite-bestand:</b> open het als elk ander bestand, of kies <b>Nieuw &gt; Open SQLite File</b> in het paneel. <b>New SQLite File</b> maakt een leeg bestand.</li>
-<li><b>Een server:</b> kies <b>Nieuw &gt; New Connection</b>, kies PostgreSQL, MySQL of SQL Server en vul de host, gebruikersnaam, het wachtwoord en de databasenaam in.</li>
+<li><b>Een SQLite-bestand:</b> open het als elk ander bestand, of kies <b>Nieuw &gt; SQLite-bestand openen</b> in het paneel. <b>Nieuw SQLite-bestand</b> maakt een leeg bestand.</li>
+<li><b>Een server:</b> kies <b>Nieuw &gt; Nieuwe verbinding</b>, kies PostgreSQL, MySQL of SQL Server en vul de host, gebruikersnaam, het wachtwoord en de databasenaam in.</li>
 </ul>
-<p><b>Encryption</b> is automatisch: verbindingen met een andere computer worden versleuteld en het certificaat van de server wordt gecontroleerd, en verbindingen met deze computer worden niet versleuteld. Heeft een server een certificaat van een eigen certificeringsinstantie, kies dan het PEM-bestand van die instantie bij <b>CA certificate</b>. Staat <b>Read-only</b> aan, dan mislukken opdrachten die iets wijzigen.</p>
+<p><b>Versleuteling</b> is automatisch: verbindingen met een andere computer worden versleuteld en het certificaat van de server wordt gecontroleerd, en verbindingen met deze computer worden niet versleuteld. Heeft een server een certificaat van een eigen certificeringsinstantie, kies dan het PEM-bestand van die instantie bij <b>CA-certificaat</b>. Staat <b>Alleen-lezen</b> aan, dan mislukken opdrachten die iets wijzigen.</p>
 
 <h2 id="sql-server">Verbinden met SQL Server</h2>
 <ul>
 <li>Schrijf de naam van de server bij <b>Host</b>. Voor een benoemd exemplaar schrijf je <code>server\instance</code>; NotepadEX vraagt de poort op bij de SQL Server Browser van de server.</li>
-<li>Vul de gebruikersnaam en het wachtwoord van een SQL Server-aanmelding in. Op Windows laat je <b>User</b> leeg om je aan te melden met je Windows-account.</li>
+<li>Vul de gebruikersnaam en het wachtwoord van een SQL Server-aanmelding in. Op Windows laat je <b>Gebruiker</b> leeg om je aan te melden met je Windows-account.</li>
 <li>In een document beëindigt <code>GO</code> op een eigen regel een batch, zoals in de hulpprogramma's van Microsoft.</li>
 </ul>
 
 <h2 id="ssh">Verbinden via SSH</h2>
-<p>Is een database alleen vanaf een andere server bereikbaar, schrijf die server dan bij <b>Through SSH</b> in het venster van de verbinding: <code>user@server</code>, <code>user@server:port</code> of een naam uit je <code>~/.ssh/config</code>. <b>Host</b> is dan het adres van de database zoals de SSH-server die ziet; laat het leeg als de database op die server draait.</p>
+<p>Is een database alleen vanaf een andere server bereikbaar, schrijf die server dan bij <b>Via SSH</b> in het venster van de verbinding: <code>user@server</code>, <code>user@server:port</code> of een naam uit je <code>~/.ssh/config</code>. <b>Host</b> is dan het adres van de database zoals de SSH-server die ziet; laat het leeg als de database op die server draait.</p>
 <ul>
 <li>NotepadEX gebruikt het programma <code>ssh</code> van je systeem, dus je sleutels, SSH-agent en bekende hosts werken zoals in een terminal.</li>
 <li>Weigert de server de aanmelding, dan vraagt NotepadEX om een wachtwoord of de wachtwoordzin van je sleutel. Die wordt in het geheugen bewaard totdat je NotepadEX sluit.</li>
-<li>Het certificaat van een MySQL-server op een andere host kan via SSH niet worden gecontroleerd. Zet <b>Encryption</b> op <b>On, accept any certificate</b> of <b>Off</b>; de weg naar de SSH-server is hoe dan ook versleuteld.</li>
+<li>Het certificaat van een MySQL-server op een andere host kan via SSH niet worden gecontroleerd. Zet <b>Versleuteling</b> op <b>Aan, elk certificaat accepteren</b> of <b>Uit</b>; de weg naar de SSH-server is hoe dan ook versleuteld.</li>
 </ul>
 
 <h2>Wachtwoorden</h2>
-<p>Een wachtwoord wordt één keer per sessie gevraagd en in het geheugen bewaard. Vink <b>Save it in the system's credential store</b> aan om het te bewaren in Windows Referentiebeheer, de macOS-sleutelhanger of de Linux-sleutelbos. NotepadEX schrijft het nooit naar een bestand, en zonder referentieopslag kan het niet worden opgeslagen.</p>
+<p>Een wachtwoord wordt één keer per sessie gevraagd en in het geheugen bewaard. Vink <b>Opslaan in de referentieopslag van het systeem</b> aan om het te bewaren in Windows Referentiebeheer, de macOS-sleutelhanger of de Linux-sleutelbos. NotepadEX schrijft het nooit naar een bestand, en zonder referentieopslag kan het niet worden opgeslagen.</p>
 
 <h2>Tabellen bekijken</h2>
 <ul>
 <li>Klik op de pijl van een tabel om de kolommen, indexen en externe sleutels te zien.</li>
 <li>Dubbelklik op een tabel om de rijen te zien, 200 per keer. Klik op de naam van een kolom om te sorteren, en typ een voorwaarde na <b>WHERE</b> om te filteren.</li>
-<li>Klik met de rechtermuisknop op een waarde om die of de rij te kopiëren, of om de hele waarde te zien met <b>Show Value</b>.</li>
-<li>Klik met rechts op een tabel voor <b>Show Definition</b>, dat de bijbehorende <code>CREATE</code>-instructie als document opent.</li>
+<li>Klik met de rechtermuisknop op een waarde om die of de rij te kopiëren, of om de hele waarde te zien met <b>Waarde tonen</b>.</li>
+<li>Klik met rechts op een tabel voor <b>Definitie tonen</b>, dat de bijbehorende <code>CREATE</code>-instructie als document opent.</li>
 </ul>
 
 <h2>Rijen wijzigen</h2>
 <ol>
 <li>Dubbelklik op een cel van een tabel en typ. <kbd>Enter</kbd> neemt de nieuwe waarde over, <kbd>Tab</kbd> gaat naar de volgende cel en <kbd>Esc</kbd> laat de cel zoals die was. Een lange waarde of een waarde met meerdere regels opent in een venster.</li>
-<li>Klik met rechts op een cel voor <b>Set to NULL</b>, <b>Set to Empty Text</b>, <b>Undo Change</b> en <b>Delete Row</b>. <b>Add Row</b> maakt een nieuwe rij; cellen die je niet aanraakt, krijgen de standaardwaarde van de kolom.</li>
-<li>Kies <b>Commit Changes</b> om de SQL te zien, en daarna <b>Commit</b> om die uit te voeren.</li>
+<li>Klik met rechts op een cel voor <b>Instellen op NULL</b>, <b>Instellen op lege tekst</b>, <b>Wijziging ongedaan maken</b> en <b>Rij verwijderen</b>. <b>Rij toevoegen</b> maakt een nieuwe rij; cellen die je niet aanraakt, krijgen de standaardwaarde van de kolom.</li>
+<li>Kies <b>Wijzigingen committen</b> om de SQL te zien, en daarna <b>Commit</b> om die uit te voeren.</li>
 </ol>
 <figure><img src="/docs-img/database-review.webp" alt="Het venster Commit Changes met een DELETE- en een UPDATE-instructie en de knoppen Commit, Copy, Open as Document en Cancel"><figcaption>Je ziet de SQL voordat die wordt uitgevoerd.</figcaption></figure>
 <p>Er wordt niets geschreven voordat je commit. Alle wijzigingen worden doorgevoerd, of geen enkele: mislukt een instructie, of is de rij verdwenen, dan worden de andere ongedaan gemaakt en blijven je wijzigingen in het raster. Zolang een transactie openstaat, worden de wijzigingen er deel van. Niet-gecommitte wijzigingen gaan verloren als je NotepadEX sluit.</p>
@@ -52,30 +52,30 @@ description: Bekijk en ontwerp SQLite-, PostgreSQL-, MySQL- en SQL Server-databa
 
 <h2 id="design">Tabellen maken en wijzigen zonder SQL</h2>
 <ol>
-<li>Kies <b>Design &gt; New Table</b> in het paneel, of klik met rechts op een tabel voor <b>Design Table</b>.</li>
+<li>Kies <b>Design &gt; Nieuwe tabel</b> in het paneel, of klik met rechts op een tabel voor <b>Tabel ontwerpen</b>.</li>
 <li>Vul de kolommen in: naam, type, of ze deel is van de primaire sleutel, of ze verplicht is, of ze automatisch doortelt en de standaardwaarde. Voeg daaronder externe sleutels en indexen toe.</li>
-<li>Kies <b>Review SQL</b> om de instructies te zien en voer ze dan uit.</li>
+<li>Kies <b>SQL beoordelen</b> om de instructies te zien en voer ze dan uit.</li>
 </ol>
 <figure><img src="/docs-img/database-design.webp" alt="Het venster Design Table van de tabel orders met de kolommen, een externe sleutel naar customers en knoppen om kolommen, externe sleutels en indexen toe te voegen"><figcaption>De kolommen, externe sleutels en indexen van een tabel.</figcaption></figure>
 <p>Er verandert niets voordat je de instructies uitvoert. Mislukt er een, dan worden ze allemaal ongedaan gemaakt en blijft het venster open met de fout. MySQL kan zulke wijzigingen niet ongedaan maken: de melding zegt dan hoeveel instructies al zijn uitgevoerd.</p>
 <p>SQLite kan maar enkele dingen ter plaatse wijzigen. Voor de andere maakt NotepadEX de tabel opnieuw en kopieert de rijen. Het weigert als de tabel iets heeft dat het venster niet toont en dat verloren zou gaan, zoals een <code>CHECK</code>-regel.</p>
-<p><b>Drop Table</b> in het snelmenu verwijdert een tabel met haar rijen, nadat je de SQL hebt gezien. Op alleen-lezenverbindingen kunnen tabellen niet worden gewijzigd.</p>
+<p><b>Tabel verwijderen</b> in het snelmenu verwijdert een tabel met haar rijen, nadat je de SQL hebt gezien. Op alleen-lezenverbindingen kunnen tabellen niet worden gewijzigd.</p>
 
 <h2 id="diagram">Zien hoe tabellen gekoppeld zijn</h2>
-<p><b>Design &gt; Show Diagram</b> tekent de tabellen met hun kolommen, en een lijn voor elke externe sleutel. Een gevulde stip markeert een primaire sleutel. Het uiteinde met drie tenen is de kant die veel rijen kan hebben, en een streep is de kant met één rij.</p>
+<p><b>Design &gt; Diagram tonen</b> tekent de tabellen met hun kolommen, en een lijn voor elke externe sleutel. Een gevulde stip markeert een primaire sleutel. Het uiteinde met drie tenen is de kant die veel rijen kan hebben, en een streep is de kant met één rij.</p>
 <figure><img src="/docs-img/database-diagram.webp" alt="Een diagram van zeven tabellen van een winkel, met lijnen van customers naar orders en addresses, van orders naar order items en van suppliers naar products"><figcaption>De tabellen van een winkel.</figcaption></figure>
 <ul>
-<li>Sleep een tabel om haar te verplaatsen. De plek wordt onthouden; <b>Arrange</b> plaatst ze allemaal opnieuw.</li>
-<li>Sleep de achtergrond of scrol om rond te bewegen, en houd <kbd>Ctrl</kbd> ingedrukt terwijl je scrolt om te zoomen. <b>Show All</b> past alles in het venster.</li>
+<li>Sleep een tabel om haar te verplaatsen. De plek wordt onthouden; <b>Schikken</b> plaatst ze allemaal opnieuw.</li>
+<li>Sleep de achtergrond of scrol om rond te bewegen, en houd <kbd>Ctrl</kbd> ingedrukt terwijl je scrolt om te zoomen. <b>Alles tonen</b> past alles in het venster.</li>
 <li>Wijs een tabel aan om haar koppelingen te markeren, of een lijn om de kolommen te zien en wat er bij verwijderen gebeurt.</li>
 <li>Sleep van de stip van een kolom naar een kolom van een andere tabel om ze te koppelen. Het venster van de tabel opent met de nieuwe externe sleutel.</li>
 <li>Dubbelklik op een tabel om haar te wijzigen, of klik met rechts om de rijen te zien of haar te verwijderen.</li>
-<li><b>Export SVG</b> slaat het diagram op als afbeelding voor documenten en websites.</li>
+<li><b>SVG exporteren</b> slaat het diagram op als afbeelding voor documenten en websites.</li>
 </ul>
 
 <h2>SQL uitvoeren vanuit een document</h2>
-<p>Kies de verbinding bovenaan het paneel. In een SQL-document voert <kbd>Ctrl+Shift+Enter</kbd> de selectie uit, of de instructie bij de cursor. <b>Uitvoeren &gt; SQL &gt; Run All Statements</b> voert het hele document uit en stopt bij de eerste fout.</p>
-<p>Elke instructie die rijen oplevert, krijgt een eigen tabblad. <b>Messages</b> somt elke instructie op met haar tijd en de gewijzigde rijen; klik op een fout om naar de betreffende plek te gaan. <b>Stop</b> beëindigt een instructie die te lang duurt. Zolang een transactie openstaat, toont het paneel <b>Commit</b> en <b>Rollback</b>.</p>
+<p>Kies de verbinding bovenaan het paneel. In een SQL-document voert <kbd>Ctrl+Shift+Enter</kbd> de selectie uit, of de instructie bij de cursor. <b>Uitvoeren &gt; SQL &gt; Alle instructies uitvoeren</b> voert het hele document uit en stopt bij de eerste fout.</p>
+<p>Elke instructie die rijen oplevert, krijgt een eigen tabblad. <b>Berichten</b> somt elke instructie op met haar tijd en de gewijzigde rijen; klik op een fout om naar de betreffende plek te gaan. <b>Stoppen</b> beëindigt een instructie die te lang duurt. Zolang een transactie openstaat, toont het paneel <b>Commit</b> en <b>Rollback</b>.</p>
 
 <h2 id="dangerous">NotepadEX vraagt bevestiging voor SQL die veel kan verwijderen</h2>
 <p>Voordat NotepadEX de SQL van een document uitvoert, toont het de instructies waar je snel spijt van krijgt en wacht op je <b>Uitvoeren</b>:</p>
@@ -85,8 +85,8 @@ description: Bekijk en ontwerp SQLite-, PostgreSQL-, MySQL- en SQL Server-databa
 <li><code>DELETE</code> en <code>UPDATE</code> zonder <code>WHERE</code>.</li>
 </ul>
 <p>Voor een script wordt één keer gevraagd, voordat de eerste instructie draait. Kies je <b>Annuleren</b>, dan wordt er niets van uitgevoerd.</p>
-<p>Vink <b>Production</b> aan in het venster van een verbinding als fouten daar duur uitvallen. NotepadEX markeert de verbinding dan in het paneel en vraagt bevestiging voor elke instructie die iets wijzigt, zoals een <code>INSERT</code> of een <code>CREATE</code>.</p>
-<p>NotepadEX gaat af op de woorden van een instructie. Het ziet niet wat een stored procedure of functie doet als je die aanroept, of SQL die een script tijdens het uitvoeren samenstelt. Wil je wijzigingen uitsluiten, vink dan <b>Read-only</b> aan.</p>
+<p>Vink <b>Productie</b> aan in het venster van een verbinding als fouten daar duur uitvallen. NotepadEX markeert de verbinding dan in het paneel en vraagt bevestiging voor elke instructie die iets wijzigt, zoals een <code>INSERT</code> of een <code>CREATE</code>.</p>
+<p>NotepadEX gaat af op de woorden van een instructie. Het ziet niet wat een stored procedure of functie doet als je die aanroept, of SQL die een script tijdens het uitvoeren samenstelt. Wil je wijzigingen uitsluiten, vink dan <b>Alleen-lezen</b> aan.</p>
 
 <h2 id="names">Tabel- en kolomnamen terwijl je typt</h2>
 <p>In een SQL-document biedt de aanvullijst de namen van de verbonden database aan, boven de sleutelwoorden:</p>
@@ -95,12 +95,17 @@ description: Bekijk en ontwerp SQLite-, PostgreSQL-, MySQL- en SQL Server-databa
 <li>In de andere delen van een instructie: de kolommen van de tabellen die de instructie gebruikt. Een kolom die twee tabellen hebben, wordt met de tabel erbij geschreven.</li>
 <li>Na <code>o.</code>: de kolommen van de tabel die in de instructie <code>o</code> heet. Subquery's en <code>WITH</code>-query's werken ook.</li>
 </ul>
-<p>Namen die aanhalingstekens nodig hebben, krijgen die. De lijst opent terwijl je typt, of met <kbd>Ctrl+Space</kbd>. Ze volgt de verbinding die bovenaan het paneel is gekozen, en alleen zolang die verbonden is. Gebruik <b>Refresh</b> in het snelmenu van een verbinding nadat iemand anders de tabellen heeft gewijzigd.</p>
+<p>Namen die aanhalingstekens nodig hebben, krijgen die. De lijst opent terwijl je typt, of met <kbd>Ctrl+Space</kbd>. Ze volgt de verbinding die bovenaan het paneel is gekozen, en alleen zolang die verbonden is. Gebruik <b>Vernieuwen</b> in het snelmenu van een verbinding nadat iemand anders de tabellen heeft gewijzigd.</p>
 
 <h2 id="plans">Zien waarom een query traag is</h2>
-<p><b>Explain &gt; Show Plan</b> in het paneel, of <b>Uitvoeren &gt; SQL &gt; Explain Statement</b>, toont de stappen die de database neemt voor de instructie bij de cursor, zonder die uit te voeren. Stappen die een hele tabel lezen, zijn gemarkeerd: een index kan daar helpen.</p>
-<p><b>Explain &gt; Run and Measure</b> voert de query uit en toont de tijd en de rijen van elke stap. Rijen worden gemarkeerd waar de database een heel ander aantal verwachtte. Een instructie die iets wijzigt, wordt geweigerd, en SQLite kan zijn stappen niet meten. MySQL kan dat vanaf versie 8.0.18.</p>
-<p>Elk plan blijft in een eigen tabblad, zodat je het met het volgende kunt vergelijken. <b>Open as Document</b> geeft het plan zoals de database het heeft geschreven.</p>
+<p><b>Explain &gt; Plan tonen</b> in het paneel, of <b>Uitvoeren &gt; SQL &gt; Instructie uitleggen</b>, toont de stappen die de database neemt voor de instructie bij de cursor, zonder die uit te voeren. Stappen die een hele tabel lezen, zijn gemarkeerd: een index kan daar helpen.</p>
+<p><b>Explain &gt; Uitvoeren en meten</b> voert de query uit en toont de tijd en de rijen van elke stap. Rijen worden gemarkeerd waar de database een heel ander aantal verwachtte. Een instructie die iets wijzigt, wordt geweigerd, en SQLite kan zijn stappen niet meten. MySQL kan dat vanaf versie 8.0.18.</p>
+<p>Elk plan blijft in een eigen tabblad, zodat je het met het volgende kunt vergelijken. <b>Openen als document</b> geeft het plan zoals de database het heeft geschreven.</p>
 
 <h2>Resultaten exporteren</h2>
-<p><b>Exporteren</b> schrijft de rijen als CSV, TSV, JSON, een Markdown-tabel of SQL-<code>INSERT</code>-instructies naar een bestand, het klembord of een nieuw document. Voor een tabel exporteert <b>All Rows to File</b> elke rij die aan het filter voldoet, niet alleen de getoonde pagina.</p>
+<p><b>Exporteren</b> schrijft de rijen als CSV, TSV, JSON, een Markdown-tabel of SQL-<code>INSERT</code>-instructies naar een bestand, het klembord of een nieuw document. Voor een tabel exporteert <b>Alle rijen naar bestand</b> elke rij die aan het filter voldoet, niet alleen de getoonde pagina.</p>
+
+<h2 id="protection">Bescherming tegen schadelijke databasebestanden</h2>
+<p>Een databasebestand van een onbekende kan zo gemaakt zijn dat het het programma aanvalt dat het opent. De desktop-app leest SQLite-bestanden daarom in een apart, afgeschermd proces, net als <a href="/docs/files/image-and-pdf-viewers/#protection">afbeeldingen en pdf's</a>. Dat proces heeft alleen de bestanden van de database die je hebt geopend, en geen toegang tot internet of andere programma's. Laat een schadelijk bestand het crashen, dan gaan NotepadEX en je documenten door.</p>
+<p>Een andere database die je in SQL gebruikt, wordt geopend wanneer de opdracht het bestand noemt, zoals in <code>ATTACH 'other.db' AS other</code>. Een naam die uit delen is samengesteld, wordt geweigerd.</p>
+<p>Als je systeem NotepadEX het afgeschermde proces niet laat starten, meldt het paneel dat en biedt het <b>Zonder beveiliging openen</b> aan. Databasebestanden worden dan zonder dat proces gelezen tot je NotepadEX sluit. Gebruik dit alleen voor bestanden die je vertrouwt.</p>

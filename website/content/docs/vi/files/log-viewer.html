@@ -10,22 +10,22 @@ description: Theo dõi tệp log trong NotepadEX: tô màu theo mức, bộ lọ
 <h2>Mở một nhật ký</h2>
 <ol class="steps" data-howto="Mở một nhật ký trong trình xem của NotepadEX">
 <li>Mở tệp nhật ký.</li>
-<li>Chọn <b>Xem &gt; Log Viewer</b>.</li>
+<li>Chọn <b>Xem &gt; Trình xem nhật ký</b>.</li>
 <li>Dòng mới xuất hiện khi được ghi. Cuộn lên thì khung nhìn đứng nguyên; <kbd>Ctrl</kbd>+<kbd>End</kbd> quay về cuối.</li>
-<li>Chọn <b>Open as Text</b> để quay lại trình soạn thảo, ở dòng bạn đã chọn.</li>
+<li>Chọn <b>Mở dưới dạng văn bản</b> để quay lại trình soạn thảo, ở dòng bạn đã chọn.</li>
 </ol>
-<p>Trình xem dùng <a href="/docs/files/monitoring/">Monitoring (tail -f)</a>: ô <b>Follow</b> tắt và bật nó. Để mọi tệp <code>.log</code> mở theo cách này, đánh dấu <b>Open .log files in the log viewer</b> trong <b>Highlight...</b>.</p>
+<p>Trình xem dùng <a href="/docs/files/monitoring/">Monitoring (tail -f)</a>: ô <b>Theo dõi</b> tắt và bật nó. Để mọi tệp <code>.log</code> mở theo cách này, đánh dấu <b>Mở tệp .log trong trình xem nhật ký</b> trong <b>Tô sáng...</b>.</p>
 
 <h2>Chỉ hiện những gì quan trọng</h2>
 <ul>
 <li><b>Mức.</b> Các nút ở trên đếm số mục fatal, error, warning, info, debug và trace. Nhấp một nút để ẩn mức đó, hoặc <kbd>Ctrl</kbd>+nhấp để chỉ xem mức đó.</li>
-<li><b>Văn bản.</b> Gõ vào <b>Filter lines</b> để chỉ xem các dòng khớp, dạng văn bản hoặc biểu thức chính quy. <b>Keep</b> thêm bộ lọc vào hàng bên dưới, và <b>Ẩn</b> bỏ các dòng khớp. Với nhiều bộ lọc được giữ, dòng hiện khi khớp bất kỳ bộ nào.</li>
-<li><b>Thời gian.</b> Kéo trên dòng thời gian để chỉ xem phần đó, hoặc nhấp chuột phải vào một dòng và chọn <b>Hide Lines Before This Time</b> hoặc <b>Hide Lines After This Time</b>.</li>
+<li><b>Văn bản.</b> Gõ vào <b>Lọc dòng</b> để chỉ xem các dòng khớp, dạng văn bản hoặc biểu thức chính quy. <b>Giữ</b> thêm bộ lọc vào hàng bên dưới, và <b>Ẩn</b> bỏ các dòng khớp. Với nhiều bộ lọc được giữ, dòng hiện khi khớp bất kỳ bộ nào.</li>
+<li><b>Thời gian.</b> Kéo trên dòng thời gian để chỉ xem phần đó, hoặc nhấp chuột phải vào một dòng và chọn <b>Ẩn các dòng trước thời điểm này</b> hoặc <b>Ẩn các dòng sau thời điểm này</b>.</li>
 </ul>
-<p>Stack trace thuộc về mục phía trên nó: cùng màu, và bộ lọc hiện hoặc ẩn chúng cùng nhau. Nhấp chuột phải vào một từ để lọc theo nó, tô sáng hoặc tìm nó. <b>Show This Line without Filters</b> cho thấy những gì xảy ra quanh một dòng.</p>
+<p>Stack trace thuộc về mục phía trên nó: cùng màu, và bộ lọc hiện hoặc ẩn chúng cùng nhau. Nhấp chuột phải vào một từ để lọc theo nó, tô sáng hoặc tìm nó. <b>Hiện dòng này khi không có bộ lọc</b> cho thấy những gì xảy ra quanh một dòng.</p>
 
 <h2>Quy tắc tô sáng</h2>
-<p><b>Highlight...</b> mở các quy tắc tô màu văn bản, hoặc cả dòng, trong mọi nhật ký. Mỗi quy tắc có màu riêng, và có thể là biểu thức chính quy. Khi hai quy tắc khớp cùng văn bản, quy tắc đầu thắng.</p>
+<p><b>Tô sáng...</b> mở các quy tắc tô màu văn bản, hoặc cả dòng, trong mọi nhật ký. Mỗi quy tắc có màu riêng, và có thể là biểu thức chính quy. Khi hai quy tắc khớp cùng văn bản, quy tắc đầu thắng.</p>
 
 <h2>Đi đến một thời điểm</h2>
 <p>Nhấn <kbd>Ctrl</kbd>+<kbd>G</kbd> rồi gõ:</p>
@@ -41,7 +41,7 @@ description: Theo dõi tệp log trong NotepadEX: tô màu theo mức, bộ lọ
 <p>Nhấp trên dòng thời gian đi đến thời điểm đó. Các nút <b>Lỗi</b> đi từ lỗi này sang lỗi khác.</p>
 
 <h2>Nhiều nhật ký cùng lúc</h2>
-<p><b>Add Log</b> thêm tệp, hoặc tài liệu đang mở. Các dòng được gộp theo dấu thời gian, mỗi dòng có tên nhật ký ở lề. Nhấp tên một nhật ký để ẩn nó, bỏ nó ra, hoặc dịch thời gian khi đồng hồ của nó sai.</p>
+<p><b>Thêm nhật ký</b> thêm tệp, hoặc tài liệu đang mở. Các dòng được gộp theo dấu thời gian, mỗi dòng có tên nhật ký ở lề. Nhấp tên một nhật ký để ẩn nó, bỏ nó ra, hoặc dịch thời gian khi đồng hồ của nó sai.</p>
 <p>Các dạng dấu thời gian phổ biến được nhận ra, trong đó có ISO 8601, syslog, Apache, nginx, JSON lines và thời gian Unix. Dấu không có múi giờ được coi là giờ địa phương.</p>
 
 <h2>Nhật ký xoay vòng</h2>

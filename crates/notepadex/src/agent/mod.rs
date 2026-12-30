@@ -487,7 +487,7 @@ impl Settings {
     fn save(&self) {
         providers::set_custom_url(&self.custom_url);
         let text = serde_json::to_string_pretty(&self.to_json()).unwrap_or_default();
-        let _ = crate::settings_json::stores::write(FILE, &text);
+        crate::settings_json::stores::store(FILE, &text);
     }
 
     /// The address to use: the setting, `OLLAMA_HOST`, or the default.
@@ -815,7 +815,7 @@ impl Thread {
         for c in calls {
             let content = match &c.state {
                 CallState::Done(r) => r.clone(),
-                CallState::Failed(e) => format!("Error: {e}"),
+                CallState::Failed(e) => crate::said!("Error: {e}"),
                 CallState::Denied => "The user denied this tool call; nothing was changed. Don't try it again unless they ask.".to_string(),
                 CallState::Waiting | CallState::Running => unreachable!("undecided"),
             };
@@ -2318,7 +2318,7 @@ fn call_title(app: &App, c: &Call) -> String {
     let paths = tools::paths_of(app, &c.args);
     let first = paths.first().cloned().unwrap_or_default();
     match c.name.as_str() {
-        "read_file" => format!("Read file {first}"),
+        "read_file" => crate::said!("Read file {first}"),
         "write_file" => {
             let roots = tools::roots(app);
             let exists = tools::resolve(&roots, s("path")).is_ok_and(|p| {
@@ -2326,51 +2326,51 @@ fn call_title(app: &App, c: &Call) -> String {
                     && crate::drives::exists(&p) == Some(true)
             });
             if exists {
-                format!("Overwrite {first}")
+                crate::said!("Overwrite {first}")
             } else {
-                format!("Create file {first}")
+                crate::said!("Create file {first}")
             }
         }
-        "edit_file" => format!("Edit {first}"),
+        "edit_file" => crate::said!("Edit {first}"),
         "list_directory" => format!("List the {first} directory's contents"),
         "find_path" => format!("Find paths matching \"{}\"", s("glob")),
         "grep" => format!("Search files for \"{}\"", s("regex")),
         crate::semantic::TOOL => format!("Search by meaning: \"{}\"", s("query")),
-        "create_directory" => format!("Create directory {first}"),
-        "copy_path" => format!(
+        "create_directory" => crate::said!("Create directory {first}"),
+        "copy_path" => crate::said!(
             "Copy {} to {}",
             first,
             paths.get(1).cloned().unwrap_or_default()
         ),
-        "move_path" => format!(
+        "move_path" => crate::said!(
             "Move {} to {}",
             first,
             paths.get(1).cloned().unwrap_or_default()
         ),
-        "delete_path" => format!("Delete {first}"),
+        "delete_path" => crate::said!("Delete {first}"),
         "create_file" => {
             if first.is_empty() {
                 "Create a new untitled document".into()
             } else {
-                format!("Create file {first}")
+                crate::said!("Create file {first}")
             }
         }
         "replace_text" => "Edit an open document".into(),
         "insert_text" => "Insert text into an open document".into(),
-        "replace_selection" => "Replace the selection".into(),
+        "replace_selection" => crate::native_lang::ui("Replace the selection").into_owned(),
         "set_document_text" => "Replace a document's whole text".into(),
         "save_document" => match s("path") {
-            "" => "Save a document".into(),
+            "" => crate::native_lang::ui("Save a document").into_owned(),
             p => format!("Save a document as {p}"),
         },
         "new_document" => "Open a new document".into(),
-        "open_file" => format!("Open {}", s("path")),
+        "open_file" => crate::said!("Open {}", s("path")),
         "list_documents" => "List the open documents".into(),
         "read_document" => "Read an open document".into(),
-        "get_selection" => "Read the selection".into(),
+        "get_selection" => crate::native_lang::ui("Read the selection").into_owned(),
         "search" => format!("Search the open documents for \"{}\"", s("query")),
-        "activate_document" => "Switch documents".into(),
-        "select_range" => "Select text".into(),
+        "activate_document" => crate::native_lang::ui("Switch documents").into_owned(),
+        "select_range" => crate::native_lang::ui("Select text").into_owned(),
         other => other.to_string(),
     }
 }
@@ -2831,7 +2831,7 @@ fn entries_ui(
                                             actions.push(Action::AllowInThread(*i));
                                         }
                                     } else if ui
-                                        .button(format!("Always Allow {}", c.name))
+                                        .button(crate::said!("Always Allow {}", c.name))
                                         .on_hover_text("Run this tool without asking from now on (the agent's settings can take it back)")
                                         .clicked()
                                     {
@@ -4276,7 +4276,7 @@ fn contents(app: &mut App, ui: &mut Ui) -> Vec<Action> {
                         RichText::new(if size > 0 {
                             format!("{} / {} tokens", fmt(a.thread.tokens), fmt(size))
                         } else {
-                            format!("{} tokens", fmt(a.thread.tokens))
+                            crate::said!("{} tokens", fmt(a.thread.tokens))
                         })
                             .small()
                             .color(t.dim_text),
@@ -4318,7 +4318,7 @@ fn act(app: &mut App, ctx: &egui::Context, actions: Vec<Action>) {
                     app.agent
                         .thread
                         .entries
-                        .push(Entry::Note("Stopped.".into()));
+                        .push(Entry::Note(crate::native_lang::ui("Stopped.").into_owned()));
                     continue;
                 }
                 if app.agent.thread.external.is_some() {
@@ -4344,7 +4344,7 @@ fn act(app: &mut App, ctx: &egui::Context, actions: Vec<Action>) {
                 app.agent
                     .thread
                     .entries
-                    .push(Entry::Note("Stopped.".into()));
+                    .push(Entry::Note(crate::native_lang::ui("Stopped.").into_owned()));
             }
             Action::NewThread => new_thread(&mut app.agent),
             Action::DeleteThread(i) => {

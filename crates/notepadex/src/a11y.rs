@@ -107,7 +107,7 @@ pub fn active_item(ctx: &Context, field: Id, item: Id) {
 pub fn suggestion(ctx: &Context, name: &str, at: usize, of: usize) {
     let id = Id::unique("notepadex-a11y-suggestion");
     let now = ctx.cumulative_frame_nr();
-    let text = format!("{name}, suggestion {at} of {of}");
+    let text = crate::said!("{name}, suggestion {at} of {of}");
     let before = ctx.data_mut(|d| {
         let before = d.get_temp::<(String, u64)>(id);
         d.insert_temp(id, (text.clone(), now));

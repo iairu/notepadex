@@ -41,10 +41,10 @@ impl Breakpoint {
     pub fn describe(&self) -> String {
         let mut parts = Vec::new();
         if !self.condition.trim().is_empty() {
-            parts.push(format!("when {}", self.condition.trim()));
+            parts.push(crate::said!("when {}", self.condition.trim()));
         }
         if !self.hit_condition.trim().is_empty() {
-            parts.push(format!("hit {}", self.hit_condition.trim()));
+            parts.push(crate::said!("hit {}", self.hit_condition.trim()));
         }
         if self.is_logpoint() {
             parts.push(format!("log \"{}\"", self.log_message.trim()));
@@ -405,11 +405,8 @@ fn save(app: &App) {
         return;
     }
     let file = settings_file();
-    if let Some(d) = file.parent() {
-        let _ = std::fs::create_dir_all(d);
-    }
     if let Ok(text) = serde_json::to_string_pretty(&to_json(&app.debugger)) {
-        let _ = nex_core::safe_write::write(file, text);
+        crate::later::write(&file, text);
     }
 }
 

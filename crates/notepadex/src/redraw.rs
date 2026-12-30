@@ -86,7 +86,7 @@ fn list(all: &[String]) -> String {
     match all {
         [] => String::new(),
         [one] => one.clone(),
-        [some @ .., last] => format!("{} and {last}", some.join(", ")),
+        [some @ .., last] => crate::said!("{} and {last}", some.join(", ")),
     }
 }
 

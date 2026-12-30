@@ -138,10 +138,7 @@ impl Drafts {
         if text == "{}" && !p.exists() {
             return;
         }
-        if let Some(dir) = p.parent() {
-            let _ = std::fs::create_dir_all(dir);
-        }
-        let _ = nex_core::safe_write::write(p, text);
+        crate::later::write(&p, text);
     }
 }
 

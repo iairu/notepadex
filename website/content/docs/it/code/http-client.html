@@ -17,7 +17,7 @@ Content-Type: application/json
 ### The items, with the token of the response above
 GET {{host}}/items?page={{page}}
 Authorization: Bearer {{login.response.body.$.token}}</code></pre>
-<p>Fai clic su ▶ nel margine, o premi <kbd>Ctrl+Shift+Enter</kbd> con il cursore in una richiesta. <b>Esegui &gt; HTTP Client</b> contiene il resto. <b>New HTTP Request</b> apre un esempio da cui partire.</p>
+<p>Fai clic su ▶ nel margine, o premi <kbd>Ctrl+Shift+Enter</kbd> con il cursore in una richiesta. <b>Esegui &gt; Client HTTP</b> contiene il resto. <b>Nuova richiesta HTTP</b> apre un esempio da cui partire.</p>
 
 <h2>Richieste</h2>
 <ul>
@@ -51,7 +51,7 @@ WEBSOCKET ws://localhost:3000/chat
 {"join": "room"}
 === wait-for-server
 {"say": "Hello"}</code></pre>
-<p><code>===</code> su una riga separa i messaggi, e <code>=== wait-for-server</code> attende una risposta prima del successivo. Il pannello mostra i messaggi di entrambi i lati man mano che arrivano. La connessione resta aperta: digita altri messaggi nella casella in basso, inviali con <kbd>Ctrl+Enter</kbd> e premi <b>Disconnect</b> quando hai finito. <b>Send All Requests in File</b> la chiude dopo l'ultimo messaggio.</p>
+<p><code>===</code> su una riga separa i messaggi, e <code>=== wait-for-server</code> attende una risposta prima del successivo. Il pannello mostra i messaggi di entrambi i lati man mano che arrivano. La connessione resta aperta: digita altri messaggi nella casella in basso, inviali con <kbd>Ctrl+Enter</kbd> e premi <b>Disconnetti</b> quando hai finito. <b>Invia tutte le richieste del file</b> la chiude dopo l'ultimo messaggio.</p>
 
 <h2 id="grpc">gRPC</h2>
 <pre><code>### One item
@@ -74,13 +74,13 @@ Content-Type: application/json
   });
   client.global.set("token", response.body.token);
 %}</code></pre>
-<p>La pagina <b>Tests</b> del pannello mostra quali test sono passati, cosa hanno registrato gli script e le variabili che hanno impostato. Quanti sono passati compare anche dopo la riga della richiesta.</p>
+<p>La pagina <b>Test</b> del pannello mostra quali test sono passati, cosa hanno registrato gli script e le variabili che hanno impostato. Quanti sono passati compare anche dopo la riga della richiesta.</p>
 <table>
 <thead><tr><th>In uno script</th><th>Cosa fa</th></tr></thead>
 <tbody>
 <tr><td><code>client.test(name, function)</code></td><td>Un test, che non riesce quando la funzione solleva un'eccezione</td></tr>
 <tr><td><code>client.assert(condition, message)</code></td><td>Solleva un'eccezione quando la condizione è falsa</td></tr>
-<tr><td><code>client.log(...)</code></td><td>Scrive nella pagina <b>Tests</b></td></tr>
+<tr><td><code>client.log(...)</code></td><td>Scrive nella pagina <b>Test</b></td></tr>
 <tr><td><code>client.global.set(name, value)</code></td><td>Imposta una variabile per tutte le richieste successive, fino alla chiusura di NotepadEX</td></tr>
 <tr><td><code>request.variables.set(name, value)</code></td><td>Imposta una variabile solo per questa richiesta</td></tr>
 <tr><td><code>response.status</code>, <code>response.body</code></td><td>La risposta; il corpo è un oggetto quando è JSON</td></tr>
@@ -116,13 +116,13 @@ Content-Type: application/json
 <div class="callout"><p>I segreti vanno in <code>http-client.private.env.json</code>, che ha la stessa forma. I suoi valori prevalgono sugli altri. Tieni quel file fuori da git.</p></div>
 
 <h2>La risposta</h2>
-<p>Il pannello mostra lo stato, il tempo e la dimensione, e il corpo con i suoi colori, oppure l'immagine. JSON e XML sono indentati; <b>Raw</b> li mostra come sono arrivati. <b>Headers</b> contiene anche i reindirizzamenti, <b>Request</b> mostra cosa è stato inviato e <b>Salva…</b> scrive il corpo in un file.</p>
-<p><b>History</b> contiene le ultime 200 richieste. Tra un'esecuzione e l'altra vengono conservati solo l'ora, l'indirizzo, il file e l'esito, mai intestazioni, corpi o segreti.</p>
+<p>Il pannello mostra lo stato, il tempo e la dimensione, e il corpo con i suoi colori, oppure l'immagine. JSON e XML sono indentati; <b>Non elaborato</b> li mostra come sono arrivati. <b>Intestazioni</b> contiene anche i reindirizzamenti, <b>Richiesta</b> mostra cosa è stato inviato e <b>Salva…</b> scrive il corpo in un file.</p>
+<p><b>Cronologia</b> contiene le ultime 200 richieste. Tra un'esecuzione e l'altra vengono conservati solo l'ora, l'indirizzo, il file e l'esito, mai intestazioni, corpi o segreti.</p>
 
 <h2>cURL</h2>
 <ul>
-<li><b>Copy Request as cURL</b> copia la richiesta al cursore per una shell, con i valori delle variabili, segreti compresi.</li>
-<li><b>Paste cURL as HTTP Request</b> trasforma in una richiesta un comando presente negli appunti, come quello che fornisce <b>Copy as cURL</b> di un browser.</li>
+<li><b>Copia richiesta come cURL</b> copia la richiesta al cursore per una shell, con i valori delle variabili, segreti compresi.</li>
+<li><b>Incolla cURL come richiesta HTTP</b> trasforma in una richiesta un comando presente negli appunti, come quello che fornisce <b>Copy as cURL</b> di un browser.</li>
 </ul>
 
 <h2>Limiti</h2>

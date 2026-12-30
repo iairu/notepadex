@@ -9,28 +9,28 @@ description: NotepadEX の組み込み MCP サーバーをオンにすると、C
 
 <h2 id="turn-on">サーバーをオンにする</h2>
 <ol class="steps" data-howto="NotepadEX の MCP サーバーをオンにする">
-<li><b>設定 &gt; 環境設定 &gt; MCP Server</b> を選びます。</li>
-<li><b>Enable the MCP server for Claude and other AI assistants</b> にチェックを入れます。ページに待ち受けアドレスが表示されます。既定は <code>http://127.0.0.1:39217/mcp</code> です。</li>
-<li>アシスタントに文書の読み取り、検索、オープンだけを許可する場合は、<b>Allow changes to documents (edit, save, run commands)</b> のチェックを外します。</li>
+<li><b>設定 &gt; 環境設定 &gt; MCPサーバー</b> を選びます。</li>
+<li><b>ClaudeなどのAIアシスタント用にMCPサーバーを有効にする</b> にチェックを入れます。ページに待ち受けアドレスが表示されます。既定は <code>http://127.0.0.1:39217/mcp</code> です。</li>
+<li>アシスタントに文書の読み取り、検索、オープンだけを許可する場合は、<b>文書の変更を許可する(編集、保存、コマンドの実行)</b> のチェックを外します。</li>
 </ol>
-<p>サーバーは既定でオフで、オンにするまで何も待ち受けません。自分のコンピューター（127.0.0.1）でのみ待ち受け、そこ以外からのリクエストは拒否するため、他のマシンや Web ページは到達できません。コンピューター上の他のプログラムには、サーバーの<a href="#key">キー</a>が必要です。39217 が使用中の場合は <b>Port</b> を変更します。NotepadEX のウィンドウが複数ある場合は、最初のものが応答します。</p>
+<p>サーバーは既定でオフで、オンにするまで何も待ち受けません。自分のコンピューター（127.0.0.1）でのみ待ち受け、そこ以外からのリクエストは拒否するため、他のマシンや Web ページは到達できません。コンピューター上の他のプログラムには、サーバーの<a href="#key">キー</a>が必要です。39217 が使用中の場合は <b>ポート</b> を変更します。NotepadEX のウィンドウが複数ある場合は、最初のものが応答します。</p>
 
 <p>NotepadEX が文書内で見つけたパスワードやキーは、プレースホルダーとしてアシスタントに届き、NotepadEX を通して文書を編集すると元の秘密情報に戻ります。<a href="/docs/ai/agent-panel/#hidden-secrets">設定</a>でオフにできます。</p>
 
 <h2 id="key">キー</h2>
 <p>サーバーのキーを送るプログラムだけが接続できます。キーは NotepadEX が自動で作り、環境設定からコピーする設定に含まれるため、入力するものはありません。NotepadEX は Windows 資格情報マネージャー、macOS のキーチェーン、Linux のキーリングに保持し、キーリングがない場合は本人だけが読めるファイルに保持します。</p>
 <p>バージョン 0.6.7 以前でアシスタントを接続した場合は、設定をもう一度コピーして古いものと置き換えてください。キーがないと NotepadEX は拒否します。</p>
-<p>アシスタントはキーを自分の設定ファイルに保持するので、そのファイルを共有したり、プロジェクトのリポジトリに入れたりしないでください。MCP サーバーページの <b>New Key</b> は別のキーを作り、古いキーを持つものをすべて締め出します。その後、アシスタントに設定をもう一度コピーしてください。</p>
+<p>アシスタントはキーを自分の設定ファイルに保持するので、そのファイルを共有したり、プロジェクトのリポジトリに入れたりしないでください。MCP サーバーページの <b>新しいキー</b> は別のキーを作り、古いキーを持つものをすべて締め出します。その後、アシスタントに設定をもう一度コピーしてください。</p>
 
 <h2 id="claude-code">Claude Code</h2>
-<p><b>Copy Claude Code Command</b> をクリックし、ターミナルで実行します。<code>&lt;key&gt;</code> の位置に自分のキーが入った、次のような形です。</p>
+<p><b>Claude Codeのコマンドをコピー</b> をクリックし、ターミナルで実行します。<code>&lt;key&gt;</code> の位置に自分のキーが入った、次のような形です。</p>
 <pre><code>claude mcp add --transport http notepadex http://127.0.0.1:39217/mcp --header "Authorization: Bearer &lt;key&gt;"</code></pre>
 <p>そこで NotepadEX がすでに設定されている場合は、先に <code>claude mcp remove notepadex</code> を実行してください。全プロジェクトで NotepadEX を使うには <code>--scope user</code> を追加します。Claude Code では <code>/mcp</code> で接続状態を確認できます。</p>
 
 <h2 id="claude-desktop">Claude Desktop</h2>
 <p>Claude Desktop はローカルサーバーをプログラムとして起動します。<code>notepadex --mcp-stdio</code> がそのプログラムで、Claude のメッセージを実行中の NotepadEX に渡し、NotepadEX が起動していなければ起動します。</p>
 <ol class="steps" data-howto="Claude Desktop を NotepadEX に接続する">
-<li><b>Copy Claude Desktop Config</b> をクリックします。NotepadEX のパスとキーを含む次の項目がコピーされます。</li>
+<li><b>Claude Desktopの設定をコピー</b> をクリックします。NotepadEX のパスとキーを含む次の項目がコピーされます。</li>
 <li>Claude Desktop で <b>設定 &gt; Developer &gt; Edit Config</b> を選び、<code>claude_desktop_config.json</code> を開きます。</li>
 <li><code>mcpServers</code> の下に項目を追加して保存し、Claude Desktop を再起動します。</li>
 </ol>

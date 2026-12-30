@@ -53,7 +53,7 @@ fn text(p: Progress) -> String {
                 .into()
         }
         Step::SigningIn => return "Signing in...".into(),
-        Step::Connecting => return "Connecting...".into(),
+        Step::Connecting => return crate::native_lang::ui("Connecting...").into_owned(),
         Step::Listing if p.done == 0 => return "Looking at what is in the cloud...".into(),
         Step::Listing => {
             return format!(
@@ -68,7 +68,7 @@ fn text(p: Progress) -> String {
         Step::Documents => "documents",
     };
     let at = (p.done + 1).min(p.total);
-    format!("Syncing {what}: {at} of {}...", p.total)
+    crate::said!("Syncing {what}: {at} of {}...", p.total)
 }
 
 pub(super) fn arrived(cloud: &mut Cloud, now: Progress, time: f64) {
@@ -103,7 +103,10 @@ pub(super) fn first_ui(ui: &mut egui::Ui, cloud: &mut Cloud) {
     let time = ui.input(|i| i.time);
     let working = cloud.working.as_ref();
     bar(ui, working.map_or(0.0, |w| w.part));
-    ui.label(working.map_or_else(|| "Starting...".into(), |w| text(w.now)));
+    ui.label(working.map_or_else(
+        || crate::native_lang::ui("Starting...").into_owned(),
+        |w| text(w.now),
+    ));
     let Some(working) = working else {
         return;
     };

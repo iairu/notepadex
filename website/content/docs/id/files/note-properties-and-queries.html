@@ -7,7 +7,7 @@ description: Sunting front matter catatan Markdown sebagai kolom di NotepadEX, d
 <figure><img src="/docs-img/note-queries.webp" alt="Catatan daftar bacaan di editor, dan pratinjaunya dengan tabel buku dikelompokkan menurut status"><figcaption>Kueri di sebuah catatan, dan tabel yang ditampilkannya di pratinjau Markdown.</figcaption></figure>
 
 <h2 id="properties">Menyunting properti sebagai kolom isian</h2>
-<p>Pilih <b>Tampilan &gt; Properties</b>. Panel menampilkan front matter catatan saat ini, blok di antara dua baris <code>---</code> di bagian atas:</p>
+<p>Pilih <b>Tampilan &gt; Properti</b>. Panel menampilkan front matter catatan saat ini, blok di antara dua baris <code>---</code> di bagian atas:</p>
 <pre><code>---
 status: reading
 due: 2026-12-28
@@ -15,14 +15,14 @@ tags: [book, classic]
 author: "[[Jane Austen]]"
 ---</code></pre>
 <ul>
-<li>Ketik nama di bawah <b>Add property</b>, atau pilih yang dipakai catatan lain. Catatan tanpa front matter akan mendapatkannya.</li>
+<li>Ketik nama di bawah <b>Tambah properti</b>, atau pilih yang dipakai catatan lain. Catatan tanpa front matter akan mendapatkannya.</li>
 <li>Tombol di depan properti mengubah jenisnya (teks, daftar, angka, kotak centang, tanggal, tanggal dan waktu), memindahkan, atau menghapusnya.</li>
 <li>Panah di samping kolom menawarkan nilai yang dimiliki catatan lain, atau kalender untuk tanggal.</li>
 <li>Setiap perubahan adalah satu langkah yang bisa diurungkan, dan hanya baris properti itu yang berubah. YAML bersarang ditampilkan tetapi hanya disunting di teks.</li>
 </ul>
 
 <h2 id="queries">Menampilkan catatan dengan kueri</h2>
-<p>Taruh blok <code>dataview</code> di catatan Markdown, atau jalankan <b>Notes: Insert Query</b> dari <a href="/docs/customize/title-bar-and-palette/">palet perintah</a>, lalu buka <b>Tampilan &gt; Markdown Preview</b>:</p>
+<p>Taruh blok <code>dataview</code> di catatan Markdown, atau jalankan <b>Catatan: Sisipkan Kueri</b> dari <a href="/docs/customize/title-bar-and-palette/">palet perintah</a>, lalu buka <b>Tampilan &gt; Pratinjau Markdown</b>:</p>
 <pre><code>```dataview
 TABLE author, pages, due AS "Due"
 FROM #book AND "Books"

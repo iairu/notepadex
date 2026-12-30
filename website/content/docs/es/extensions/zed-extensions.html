@@ -8,11 +8,11 @@ description: Instala extensiones de Zed en NotepadEX con el Zed Extensions Manag
 
 <h2 id="install">Instalar una extensión</h2>
 <ol class="steps" data-howto="Instalar una extensión de Zed en NotepadEX">
-<li>Elige <b>Zed Extensions &gt; Zed Extensions Manager...</b>.</li>
-<li>Abre la pestaña <b>Browse</b>, escribe un nombre en <b>Search Zed extensions</b> y pulsa <kbd>Enter</kbd>. La lista desplegable de al lado (<b>Everything</b>) acota la lista según lo que aporta cada extensión, como temas o servidores de lenguaje.</li>
+<li>Elige <b>Extensiones de Zed &gt; Gestor de extensiones de Zed...</b>.</li>
+<li>Abre la pestaña <b>Examinar</b>, escribe un nombre en <b>Buscar extensiones de Zed</b> y pulsa <kbd>Enter</kbd>. La lista desplegable de al lado (<b>Todo</b>) acota la lista según lo que aporta cada extensión, como temas o servidores de lenguaje.</li>
 <li>Haz clic en <b>Install</b>. La línea de estado indica cuándo está instalada.</li>
 </ol>
-<p>La pestaña <b>Installed</b> lista tus extensiones, con lo que aporta cada una. <b>Actualizar</b> aparece en Browse cuando hay una versión más nueva, y <b>Deshabilitar</b>, <b>Habilitar</b> y <b>Uninstall</b> hacen lo que dicen. Plugins Admin, en el menú Plugins, gestiona las mismas extensiones en el cuadro de diálogo de Notepad++, marcadas como <b>Zed Extension</b> en su columna <b>Tipo</b>.</p>
+<p>La pestaña <b>Instalados</b> lista tus extensiones, con lo que aporta cada una. <b>Actualizar</b> aparece en Browse cuando hay una versión más nueva, y <b>Deshabilitar</b>, <b>Habilitar</b> y <b>Desinstalar</b> hacen lo que dicen. Plugins Admin, en el menú Plugins, gestiona las mismas extensiones en el cuadro de diálogo de Notepad++, marcadas como <b>Extensión de Zed</b> en su columna <b>Tipo</b>.</p>
 
 <h2 id="updates">Ver una actualización y volver atrás</h2>
 <p><b>Actualizar</b> descarga la versión nueva y primero muestra qué cambia. No se sustituye nada hasta que hagas clic de nuevo en <b>Actualizar</b> en esa ventana. Enumera:</p>
@@ -21,8 +21,8 @@ description: Instala extensiones de Zed en NotepadEX con el Zed Extensions Manag
 <li>servidores de lenguaje, comandos, lenguajes y temas que aparecen o desaparecen;</li>
 <li>todos los archivos que cambian. Haz clic en un archivo de texto para ver sus líneas.</li>
 </ul>
-<p>La versión que tenías se conserva. <b>Go Back...</b> en la pestaña <b>Installed</b> vuelve a ella, tras mostrar qué cambia eso, y la más nueva se guarda entonces en su lugar. Se conserva una versión anterior de cada extensión, hasta que la desinstales.</p>
-<p><b>Details</b> indica cuándo y de dónde se instaló una extensión, da la suma de verificación SHA-256 de su descarga y comprueba si sus archivos siguen siendo los que se instalaron.</p>
+<p>La versión que tenías se conserva. <b>Volver...</b> en la pestaña <b>Instalados</b> vuelve a ella, tras mostrar qué cambia eso, y la más nueva se guarda entonces en su lugar. Se conserva una versión anterior de cada extensión, hasta que la desinstales.</p>
+<p><b>Detalles</b> indica cuándo y de dónde se instaló una extensión, da la suma de verificación SHA-256 de su descarga y comprueba si sus archivos siguen siendo los que se instalaron.</p>
 <p>El registro de Zed no publica sumas de verificación, así que una versión nueva para tu equipo no se puede comprobar contra ninguna. NotepadEX recuerda la suma de cada versión que instala. Si más tarde el registro envía otro archivo con el mismo número de versión, te avisa antes de instalarlo.</p>
 
 <h2 id="provides">Qué puede aportar una extensión</h2>
@@ -43,12 +43,12 @@ description: Instala extensiones de Zed en NotepadEX con el Zed Extensions Manag
 
 <h2 id="menu">El menú Zed Extensions</h2>
 <ul>
-<li><b>Zed Extensions Manager...</b>: explora, instala y gestiona extensiones.</li>
-<li><b>Install Dev Extension...</b>: instala una extensión desde una carpeta con un <code>extension.toml</code>, para probar una que estés escribiendo.</li>
-<li><b>Open Extensions Folder</b> y <b>Reload Extensions</b>.</li>
-<li><b>Extension Settings</b>: abre <code>extension-settings.json</code>, donde los servidores de lenguaje y los servidores de contexto de las extensiones reciben sus ajustes, con el formato de Zed.</li>
-<li><b>Extension Permissions...</b> lo que las extensiones <a href="#permissions">pueden descargar, enviar y ejecutar</a>.</li>
-<li><b>Slash Commands...</b>, <b>Context Servers...</b>, <b>Theme</b>, <b>Icon Theme</b> y el submenú <b>Debug</b>.</li>
+<li><b>Gestor de extensiones de Zed...</b>: explora, instala y gestiona extensiones.</li>
+<li><b>Instalar extensión de desarrollo...</b>: instala una extensión desde una carpeta con un <code>extension.toml</code>, para probar una que estés escribiendo.</li>
+<li><b>Abrir carpeta de extensiones</b> y <b>Recargar extensiones</b>.</li>
+<li><b>Configuración de extensiones</b>: abre <code>extension-settings.json</code>, donde los servidores de lenguaje y los servidores de contexto de las extensiones reciben sus ajustes, con el formato de Zed.</li>
+<li><b>Permisos de extensiones...</b> lo que las extensiones <a href="#permissions">pueden descargar, enviar y ejecutar</a>.</li>
+<li><b>Comandos de barra...</b>, <b>Servidores de contexto...</b>, <b>Tema</b>, <b>Tema de iconos</b> y el submenú <b>Depurar</b>.</li>
 </ul>
 <div class="os">
 <div data-os="windows" data-label="Windows"><p>Las extensiones se instalan en <code>%APPDATA%\NotepadEX\extensions</code>.</p></div><!-- /panel -->
@@ -58,15 +58,15 @@ description: Instala extensiones de Zed en NotepadEX con el Zed Extensions Manag
 </div><!-- /os -->
 
 <h2 id="permissions">Qué puede hacer una extensión</h2>
-<p>NotepadEX, también la aplicación web, pregunta <b>Allow this Zed extension?</b> en la esquina de la ventana antes de que una extensión:</p>
+<p>NotepadEX, también la aplicación web, pregunta <b>¿Permitir esta extensión de Zed?</b> en la esquina de la ventana antes de que una extensión:</p>
 <ul>
 <li><b>descargue</b> algo. La pregunta nombra el sitio, el repositorio de GitHub, GitLab o Codeberg, o el paquete de npm;</li>
 <li><b>envíe datos</b> a un sitio;</li>
 <li><b>ejecute un programa</b>, incluidos servidores de lenguaje, servidores de contexto y depuradores. La pregunta muestra la línea de comandos completa.</li>
 </ul>
-<p><b>Allow</b> y <b>Don't Allow</b> se recuerdan para lo que nombra la pregunta: ese sitio, paquete o programa. En el caso de un shell, la respuesta solo cubre ese comando. <b>Allow Everything</b> termina con las preguntas de esa extensión. Si cierras la pregunta, la respuesta es no hasta que NotepadEX se vuelva a iniciar.</p>
-<p><b>Zed Extensions &gt; Extension Permissions...</b> lista tus respuestas y permite cambiarlas. Se quedan en este equipo (en la aplicación web, en este navegador), no se sincronizan y desaparecen al desinstalar la extensión.</p>
+<p><b>Permitir</b> y <b>No permitir</b> se recuerdan para lo que nombra la pregunta: ese sitio, paquete o programa. En el caso de un shell, la respuesta solo cubre ese comando. <b>Permitir todo</b> termina con las preguntas de esa extensión. Si cierras la pregunta, la respuesta es no hasta que NotepadEX se vuelva a iniciar.</p>
+<p><b>Extensiones de Zed &gt; Permisos de extensiones...</b> lista tus respuestas y permite cambiarlas. Se quedan en este equipo (en la aplicación web, en este navegador), no se sincronizan y desaparecen al desinstalar la extensión.</p>
 <p>NotepadEX consulta sin preguntar los números de versiones y publicaciones en GitHub y npm para una extensión. Los servidores de contexto que añadas tú a <code>extension-settings.json</code> se inician sin preguntar.</p>
-<p>Una extensión que calcula durante más de 10 segundos seguidos, o necesita más de 512 MB de memoria, se detiene. Tras tres veces se queda desactivada hasta que elijas <b>Zed Extensions &gt; Reload Extensions</b>. Los programas que inicia no tienen esos límites. En la aplicación web, una extensión que no responde en 30 segundos se detiene, y se vuelve a iniciar cuando se necesita de nuevo.</p>
+<p>Una extensión que calcula durante más de 10 segundos seguidos, o necesita más de 512 MB de memoria, se detiene. Tras tres veces se queda desactivada hasta que elijas <b>Extensiones de Zed &gt; Recargar extensiones</b>. Los programas que inicia no tienen esos límites. En la aplicación web, una extensión que no responde en 30 segundos se detiene, y se vuelve a iniciar cuando se necesita de nuevo.</p>
 <div class="callout warn"><p>El código de una extensión se ejecuta en un entorno aislado de WebAssembly, pero los servidores de lenguaje, los servidores de contexto y los depuradores que inicia son programas normales de tu ordenador. Instala extensiones de autores en los que confíes, como harías en Zed.</p></div>
 <p>En la aplicación web, ambos se ejecutan en un sandbox del navegador. No tienen acceso al resto de la aplicación, a lo que guarda el navegador ni a la red, salvo a través de estas preguntas. Pueden leer los archivos de texto de la carpeta que has abierto y no pueden cambiarlos.</p>

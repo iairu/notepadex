@@ -11,11 +11,11 @@ description: Navigera i koden med panelen Funktionslista, sökvägsraden ovanfö
 <figure><img src="/docs-img/function-list-lsp.webp" alt="Panelen Funktionslista till höger om en Rust-fil, som listar structen Point, dess fält och funktionerna add och main"><figcaption>Funktionslistan för en Rust-fil.</figcaption></figure>
 
 <h2>Sökvägsrad</h2>
-<p>Raden ovanför varje vy visar var markören står: filens sökväg, från arbetsytans mapp om filen ligger i en, följd av objekten runt markören, till exempel <code>impl Display for Point › fn fmt</code>. Klicka på ett objekt för att gå dit, eller klicka på sökvägen för att öppna filens disposition i kommandopaletten. <b>Visa &gt; Breadcrumbs</b> visar eller döljer raden.</p>
+<p>Raden ovanför varje vy visar var markören står: filens sökväg, från arbetsytans mapp om filen ligger i en, följd av objekten runt markören, till exempel <code>impl Display for Point › fn fmt</code>. Klicka på ett objekt för att gå dit, eller klicka på sökvägen för att öppna filens disposition i kommandopaletten. <b>Visa &gt; Sökvägsfält</b> visar eller döljer raden.</p>
 <figure><img src="/docs-img/breadcrumbs.webp" alt="Sökvägsraden ovanför en Rust-fil som visar filens sökväg, impl fmt::Display for Point och metoden fmt, med ett verktygstips på ett objekt"><figcaption>Sökvägsraden ovanför redigeraren.</figcaption></figure>
 
 <h2>Fästa blockrubriker</h2>
-<p>När du rullar genom en lång funktion ligger raderna som öppnar blocken du är i, till exempel <code>impl</code>, funktionen och slingan, fästa överst i redigeraren, upp till fem stycken. Klicka på en fäst rad för att gå till den. Det fungerar i alla språk som kan vikas. Det är avstängt från början: <b>Visa &gt; Sticky Scroll</b> slår på eller av det, och <b>Inställningar &gt; Redigering 1 &gt; Enable sticky scroll by default for each document</b> slår på det för varje ny flik.</p>
+<p>När du rullar genom en lång funktion ligger raderna som öppnar blocken du är i, till exempel <code>impl</code>, funktionen och slingan, fästa överst i redigeraren, upp till fem stycken. Klicka på en fäst rad för att gå till den. Det fungerar i alla språk som kan vikas. Det är avstängt från början: <b>Visa &gt; Klibbig rullning</b> slår på eller av det, och <b>Inställningar &gt; Redigering 1 &gt; Aktivera klibbig rullning som standard för varje dokument</b> slår på det för varje ny flik.</p>
 
 <h2>Minikarta och markeringar på rullningslisten</h2>
 <p>Minikartan till höger i redigeraren visar dokumentet i miniatyr, i textens färger. Klicka i den för att gå dit, eller dra i det skuggade området för att rulla. Den döljs i en smal redigerare och medan dokumentkartan är öppen.</p>
@@ -25,7 +25,7 @@ description: Navigera i koden med panelen Funktionslista, sökvägsraden ovanfö
 <li><b>Mitten:</b> sökträffar: träffarna i sökdialogen medan den är öppen eller medan en av dem är markerad, de andra förekomsterna av det markerade ordet och markerad text.</li>
 <li><b>Höger:</b> fel, varningar och anmärkningar från <a href="/docs/code/language-servers/">språkservern</a>.</li>
 </ul>
-<p><b>Visa &gt; Minimap</b> och <b>Visa &gt; Scroll Bar Marks</b> slår på eller av dem, och det gör även ett högerklick i minikartan.</p>
+<p><b>Visa &gt; Minikarta</b> och <b>Visa &gt; Rullningslistmarkeringar</b> slår på eller av dem, och det gör även ett högerklick i minikartan.</p>
 
 <h2>Disposition i paletten</h2>
 <p>Tryck på <kbd>Ctrl+Shift+P</kbd> och skriv <code>@</code> för att lista dokumentets symboler; fortsätt skriva för att filtrera och tryck på <kbd>Enter</kbd> för att gå dit. Skriv i stället <code>#</code> för att söka bland symbolerna i hela projektet, vilket kräver en <a href="/docs/code/language-servers/">språkserver</a>.</p>
