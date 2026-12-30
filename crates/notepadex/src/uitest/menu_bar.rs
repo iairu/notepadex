@@ -67,6 +67,24 @@ fn focused(ui: &Ui) -> Option<Id> {
     ui.h.ctx.memory(|m| m.focused())
 }
 
+/// The bar goes with its menu open: what is typed next is for the text.
+#[test]
+fn typing_after_distraction_free_mode() {
+    super::isolated("menu_bar::typing_after_distraction_free_mode", || {
+        let mut ui = open();
+        ui.key(Modifiers::CTRL, Key::Home);
+        for label in ["View", "Distraction Free Mode"] {
+            let at = place(&ui, label).expect(label).center();
+            ui.click_at(at);
+        }
+        assert!(ui.app().modes.distraction_free);
+        assert!(place(&ui, "View").is_none(), "the bar is still there");
+        ui.type_text("typed ");
+        let text = ui.app().doc().text();
+        assert!(text.starts_with("typed some text"), "{:?}", &text[..20]);
+    });
+}
+
 #[test]
 fn hides_itself() {
     super::isolated("menu_bar::hides_itself", || {
@@ -558,5 +576,28 @@ fn letters_in_the_menus() {
         });
         wrong.check(ui.text() == before, || "typed into the text".into());
         wrong.finish();
+    });
+}
+
+/// The same in each mode without bars, some time later as well.
+#[test]
+fn typing_after_each_bare_mode() {
+    super::isolated("menu_bar::typing_after_each_bare_mode", || {
+        let mut lost = Vec::new();
+        for mode in ["Distraction Free Mode", "Post-It", "Zen Mode"] {
+            let mut ui = open();
+            ui.key(Modifiers::CTRL, Key::Home);
+            let at = place(&ui, "View").expect("View").center();
+            ui.click_at(at);
+            let all = ui.seen();
+            let item = all.iter().find(|s| s.label.starts_with(mode));
+            ui.click_at(item.expect(mode).rect.center());
+            rest(&mut ui);
+            ui.type_text("typed ");
+            if !ui.app().doc().text().starts_with("typed ") {
+                lost.push(mode);
+            }
+        }
+        assert!(lost.is_empty(), "typed text is lost after {lost:?}");
     });
 }
