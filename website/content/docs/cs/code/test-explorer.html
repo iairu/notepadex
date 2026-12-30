@@ -1,0 +1,51 @@
+<!--
+title: Test Explorer
+seo: Spouštění, ladění a měření testů
+description: Vypisujte, spouštějte a laďte v NotepadEX testy projektu v Rustu, Pythonu, JavaScriptu, Go, Javě, C#, C++, PHP nebo Ruby, i při každém uložení.
+-->
+<p><b>Spustit &gt; Tests &gt; Test Explorer</b> vypíše testy otevřeného projektu a spouští je vlastním nástrojem projektu. Nic se nemusí nastavovat.</p>
+<figure><img src="/docs-img/test-explorer.webp" alt="Test Explorer vlevo se třemi testy projektu v Rustu, všechny prošly, a zelené fajfky vedle testů v kódu"><figcaption>Test Explorer a vedle kódu výsledky.</figcaption></figure>
+<table>
+<thead><tr><th>Nástroj</th><th>Nalezeno podle</th><th>Pokrytí vyžaduje</th><th>Ladění vyžaduje</th></tr></thead>
+<tbody>
+<tr><td><code>cargo test</code></td><td><code>Cargo.toml</code></td><td><code>cargo install cargo-llvm-cov</code></td><td>Nic: CodeLLDB se stáhne při prvním použití</td></tr>
+<tr><td>pytest</td><td><code>test_*.py</code> a <code>*_test.py</code></td><td><code>pip install coverage</code></td><td><code>pip install debugpy</code></td></tr>
+<tr><td>Jest</td><td><code>jest</code> v <code>package.json</code></td><td>Nic</td><td>Nic: js-debug se stáhne při prvním použití</td></tr>
+<tr><td>Vitest</td><td><code>vitest</code> v <code>package.json</code></td><td><code>npm install -D @vitest/coverage-v8</code></td><td>Totéž co Jest</td></tr>
+<tr><td><code>go test</code></td><td><code>go.mod</code></td><td>Nic</td><td>Delve (<code>dlv</code>)</td></tr>
+<tr><td>Maven</td><td><code>pom.xml</code></td><td>Nic: JaCoCo spouští Maven</td><td>Není k dispozici</td></tr>
+<tr><td>Gradle</td><td><code>build.gradle</code> nebo <code>build.gradle.kts</code></td><td>Nic: JaCoCo spouští Gradle</td><td>Není k dispozici</td></tr>
+<tr><td><code>dotnet test</code> (xUnit, NUnit, MSTest)</td><td>Soubor <code>.csproj</code> testovacího projektu</td><td><code>dotnet add package coverlet.collector</code>, který mají nové testovací projekty</td><td>Nic: netcoredbg se stáhne při prvním použití. V macOS ho sestavte a dejte do <code>PATH</code></td></tr>
+<tr><td>GoogleTest, Catch2 a doctest</td><td><code>CMakeLists.txt</code></td><td><code>pip install gcovr</code> a GCC nebo Clang</td><td>Nic: CodeLLDB se stáhne při prvním použití</td></tr>
+<tr><td>PHPUnit a Pest</td><td><code>composer.json</code> nebo <code>phpunit.xml</code></td><td>Rozšíření PHP PCOV nebo Xdebug</td><td>Xdebug: jeho ladicí adaptér se po vašem souhlasu stáhne při prvním použití a potřebuje Node.js</td></tr>
+<tr><td>RSpec a Minitest</td><td><code>*_spec.rb</code>, <code>*_test.rb</code> a <code>test_*.rb</code></td><td>Nic</td><td><code>gem install debug</code></td></tr>
+</tbody>
+</table>
+<p>Když něco chybí, panel to řekne a má tlačítko, které příkaz spustí v terminálu. U Pythonu se použije <code>.venv</code> projektu, pokud existuje.</p>
+<p>Java, C# a C++ se nejdřív zkompilují; karta <b>Log</b> ukazuje, co říká překladač. Projekt v C++ se sestaví ve složce svého posledního sestavení nebo v <code>build</code> a pro pokrytí v <code>notepadex-coverage</code> uvnitř ní. Když toto sestavení nemá ladicí informace, ladění si je vytvoří v <code>notepadex-debug</code>. Testy, které zná jen CTest, se po prvním spuštění vypisují pod CTest.</p>
+
+<h2>Spouštění testů</h2>
+<ul>
+<li><b>Run All</b> spustí vše, <b>Failed</b> jen testy, které selhaly, a ▶ jeden test, skupinu nebo soubor.</li>
+<li>▶ vedle testu v editoru dělá totéž a změní se na jeho výsledek: ✓, ✖ nebo – pro přeskočený.</li>
+<li>Vyberte test a uvidíte jeho zprávu, výstup a odkaz na řádek, který selhal. Tento řádek ukazuje zprávu i v editoru.</li>
+<li>Testy vytvořené za běhu, například sady parametrů, <code>test.each</code>, datové sady a podtesty Go, se po prvním spuštění objeví pod svým testem.</li>
+</ul>
+<p>Ve složce, které jste nedůvěřovali, běží testy v <a href="/docs/files/workspace-and-projects/#restricted-mode">omezeném režimu</a>. Test, který potřebuje soubor jinde nebo web, tam selže, dokud to nepovolíte.</p>
+
+<h2 id="on-save">Testy při každém uložení</h2>
+<p>Zapněte <b>Spustit &gt; Tests &gt; Run Affected Tests on Save</b> nebo tlačítko <b>On Save</b> v Test Explorer. Při každém uložení souboru se spustí testy v něm a také testy v souborech, které ho používají, přímo nebo přes jiné soubory. Výsledky se objeví na okraji a v panelu. Zpráva se ukáže jen tehdy, když testy začnou selhávat nebo zase procházet.</p>
+<p>Co soubor používá, se čte z kódu: importy v Rustu, Pythonu, Go, JavaScriptu a TypeScriptu, <code>#include</code> v C++ a názvy tříd v Javě, C#, PHP a Ruby. Test, který se k souboru dostane jinak, například čtením nebo podle názvu v řetězci, se nenajde: pro takové použijte <b>Run All</b>. Nové uložení během běhu testy spustí znovu s novým kódem. Testy, které jste spustili sami, se nejdřív dokončí.</p>
+
+<h2>Ladění testu</h2>
+<p>Tlačítko s broukem nebo <b>Debug Test</b> v místní nabídce spustí test v <a href="/docs/code/debugger/">debuggeru</a> s vašimi zarážkami. Java zatím v NotepadEX debugger nemá. CodeLLDB u některých tříd GoogleTest padá; když je <code>lldb-dap</code> z LLVM na <code>PATH</code>, použije se místo něj.</p>
+
+<h2>Pokrytí</h2>
+<p>Tlačítko <b>Coverage</b> spustí testy a nakreslí pruh na okraji editoru: zelené řádky proběhly, červené ne a žluté vynechaly některou větev. Karta <b>Coverage</b> vypisuje soubory. <b>Spustit &gt; Tests &gt; Show Coverage in Margin</b> pruh skryje.</p>
+
+<h2 id="profile">Proč je test pomalý</h2>
+<p><b>Profile Test</b> v místní nabídce nebo <b>Spustit &gt; Tests &gt; Profile Test at Caret</b> zaznamená, kde test tráví čas, a ukáže pomalé řádky v editoru. Viz <a href="/docs/code/profiler/">Profiler</a>.</p>
+
+<h2>Vzdálené složky, kontejnery a WSL</h2>
+<p>Ve složce otevřené přes SSH, v <a href="/docs/code/dev-containers/">dev kontejneru</a> a ve složce z <a href="/docs/code/wsl/">WSL</a> běží testy tam, s nástroji nainstalovanými tam, a lze je tam i <a href="/docs/code/debugger/#elsewhere">ladit</a>. CodeLLDB, js-debug, netcoredbg a adaptér pro PHP se na server zkopírují při prvním použití; debugpy, Delve, Xdebug a ladicí gem Ruby na něm musí být nainstalované.</p>
+<p>Webová aplikace Test Explorer nemá, protože neumí spouštět programy.</p>

@@ -15,6 +15,14 @@ description: NotepadEX fonctionne avec les lecteurs d’écran (Narrateur, NVDA,
 </div><!-- /os -->
 <p>Les boutons, cases à cocher, champs de saisie et menus se décrivent eux-mêmes. NotepadEX décrit aussi ce qu’il dessine lui-même : le texte et le curseur de l’éditeur, les onglets, les boutons de la fenêtre et les textes des boîtes de dialogue. La description n’est construite que lorsqu’un lecteur d’écran la demande : elle ne coûte rien quand aucun n’est lancé.</p>
 
+<h2 id="reading">Lire un document</h2>
+<p>Un lecteur d’écran reçoit tout le document, pas seulement ce qui est à l’écran : il poursuit sa lecture dans le fichier, et par caractère, mot, ligne ou paragraphe avec ses propres touches.</p>
+<ul>
+<li><kbd>Alt+Page Down</kbd> va au titre ou à la fonction suivante et <kbd>Alt+Page Up</kbd> à la précédente, et son nom et sa ligne sont annoncés. Cela fonctionne dans tout document qui a un <a href="/docs/code/outline-and-breadcrumbs/">plan</a>, avec ou sans lecteur d’écran.</li>
+<li>Dans l’application web, les titres et fonctions sont aussi des titres de la page, pour les touches de titres propres au lecteur d’écran. Activer une ligne y place le curseur.</li>
+<li>D’un très long document (200 000 lignes ; 50 000 dans l’application web), le lecteur d’écran reçoit la partie autour du curseur, qui se déplace avec lui.</li>
+</ul>
+
 <h2 id="keyboard">Clavier</h2>
 <ul>
 <li>Chaque commande de menu, chaque paramètre des Préférences et chaque document ouvert est accessible depuis la <a href="/docs/customize/title-bar-and-palette/">palette de commandes</a> (<kbd>Ctrl+Shift+P</kbd>).</li>
@@ -25,6 +33,7 @@ description: NotepadEX fonctionne avec les lecteurs d’écran (Narrateur, NVDA,
 <h2 id="seeing">Bien voir le texte</h2>
 <ul>
 <li>Agrandissez le texte avec <kbd>Ctrl</kbd> et la molette de la souris, ou avec <b>Affichage &gt; Zoom</b> ; <b>Restaurer zoom</b> revient à la taille d’origine.</li>
+<li>Agrandissez les menus, onglets, panneaux et boîtes de dialogue avec <b>Affichage &gt; Interface Zoom</b> (<kbd>Ctrl+Alt+PageUp</kbd>), jusqu’à 300 %.</li>
 <li>Choisissez une police plus grande dans <b>Paramètres &gt; Configurateur de coloration syntaxique</b> (Global Styles, Global override), et une police de boîte de dialogue plus grande sur la page <b>Général</b> des Préférences.</li>
 <li>Élargissez le curseur et modifiez sa vitesse de clignotement dans <b>Préférences &gt; Zones d’édition 1</b>, et mettez en évidence la ligne actuelle avec un arrière-plan ou un cadre.</li>
 <li>Choisissez le mode clair ou sombre, ou vos propres couleurs à fort contraste, dans le <a href="/docs/customize/dark-mode-and-styles/">Mode sombre</a>.</li>

@@ -11,19 +11,28 @@ description: Glissez un onglet hors de NotepadEX pour l’ouvrir dans une nouvel
 <div class="os">
 <div data-os="windows,mac,linux" data-label="Bureau">
 <ul>
-<li>Faites glisser un onglet hors de la barre d’onglets et déposez-le en dehors de toute fenêtre NotepadEX : il s’ouvre dans une nouvelle fenêtre à l’endroit où vous l’avez déposé.</li>
-<li>Déposez-le plutôt sur une autre fenêtre NotepadEX, et il s’y déplace.</li>
+<li>Faites glisser un onglet avec le bouton gauche, sans touche enfoncée, et déposez-le hors de toute fenêtre NotepadEX : il s’ouvre dans une nouvelle fenêtre à cet endroit.</li>
+<li>Déposez-le au milieu de l’éditeur pour une nouvelle fenêtre aussi, ce qui fonctionne même avec la fenêtre agrandie. Un contour marqué <b>New window</b> l’indique avant que vous lâchiez. Près d’un bord de l’éditeur, il s’ouvre plutôt dans une <a href="/docs/editing/tabs-and-views/">vue divisée</a>.</li>
+<li>Déposez-le sur une autre fenêtre NotepadEX, et il y passe : entre deux onglets de sa barre, dans une vue, ou dans une nouvelle vue à un bord. Cette fenêtre s’illumine là où l’onglet ira.</li>
+<li>Pour réunir deux fenêtres, faites glisser les onglets de l’une dans l’autre. La fenêtre se ferme quand son dernier onglet la quitte.</li>
+<li>Appuyez sur <kbd>Esc</kbd> pendant le glissement pour laisser l’onglet où il est.</li>
 <li>Dans les deux cas, le document garde ses modifications non enregistrées : rien n’est enregistré ni perdu en route.</li>
-<li>Faites un clic droit sur un onglet et choisissez <b>Déplacer le document Clic droit sur un onglet pour <b>Déplacer vers une nouvelle fenêtre</b> et <b>Ouvrir dans une nouvelle fenêtre</b>, comme dans Notepad++.gt; Déplacer vers une nouvelle fenêtre</b> ou <b>Ouvrir dans une nouvelle fenêtre</b>, comme dans Notepad++.</li>
+<li>Faites un clic droit sur un onglet et choisissez <b>Move Document &gt; Déplacer vers une nouvelle fenêtre</b> ou <b>Ouvrir dans une nouvelle fenêtre</b>, comme dans Notepad++.</li>
 <li>Lancez <code>notepadex --new-window</code> (ou <code>-multiInst</code>) pour ouvrir une nouvelle fenêtre depuis un terminal.</li>
 </ul>
 <p>Chaque fenêtre garde ses propres onglets et sa propre session, et les fenêtres peuvent être <a href="/docs/sync/synced-sessions/">synchronisées entre vos appareils</a>.</p>
 </div><!-- /panel -->
 <div data-os="web" data-label="Application web">
-<p>L’application web n’a qu’une seule fenêtre : faire glisser un onglet le déplace seulement ailleurs dans la barre d’onglets. Ouvrez l’application web dans un deuxième onglet du navigateur pour avoir une deuxième fenêtre.</p>
+<p>L’application web a une seule fenêtre : faire glisser un onglet le déplace donc ailleurs dans la barre ou dans une vue divisée. Ouvrez l’application web dans un second onglet du navigateur pour une seconde fenêtre.</p>
 </div><!-- /panel -->
 </div><!-- /os -->
-<p>Pour afficher deux documents dans la même fenêtre, utilisez plutôt la deuxième vue : faites un clic droit sur un onglet et choisissez <b>Déplacer le document clic droit sur un onglet et choisissez <b>Déplacer vers l’autre vue</b> ou <b>Cloner vers l’autre vue</b>gt; Déplacer vers l’autre vue</b> ou <b>Cloner vers l’autre vue</b>. Voir <a href="/docs/editing/tabs-and-views/">Onglets et vues</a>.</p>
+<p>Pour montrer deux documents dans la même fenêtre, utilisez plutôt la seconde vue : faites un clic droit sur un onglet et choisissez <b>Move Document &gt; Déplacer vers l’autre vue</b> ou <b>Cloner vers l’autre vue</b>. Voir <a href="/docs/editing/tabs-and-views/">Onglets et vues</a>.</p>
+
+<h2 id="sleeping-tabs">Onglets en sommeil</h2>
+<p>Dans l’application de bureau, un onglet hors de vue depuis 10 minutes s’endort : son texte est compressé en mémoire, et de nombreux gros fichiers ouverts en prennent moins. Cliquez sur l’onglet et il revient, avec son curseur, ses signets, ses plis et ses étapes d’annulation. Le fichier n’est pas relu pour autant.</p>
+<p>Les onglets s’endorment plus tôt quand ils occupent ensemble plus d’environ 256 Mo : d’abord celui que vous avez regardé il y a le plus longtemps. Les images, PDF, dessins et journaux libèrent aussi leur mémoire, et se rouvrent là où vous étiez.</p>
+<p>Quand l’ordinateur lui-même manque de mémoire, les onglets s’endorment après une minute, et les modèles de l’IA intégrée, de la dictée et de la reconnaissance de texte sont déchargés jusqu’à leur prochaine utilisation. Quand elle est presque épuisée, tous les onglets non visibles s’endorment aussitôt.</p>
+<p>Un onglet avec des changements non enregistrés garde son texte chargé, sauf si le texte est long et que l’ordinateur manque presque de mémoire. Alors il est compressé aussi, et rien n’en est perdu. Pour changer le délai ou la limite, ou les désactiver, définissez <code>sleep_tabs_after</code> et <code>tabs_memory_limit</code> dans <a href="/docs/customize/settings-json/">settings.json</a>.</p>
 
 <h2 id="panels">Panneaux</h2>
 <p>Les panneaux du menu Affichage (Dossier en tant qu’espace de travail, Commutateur de documents, Plan du document, Liste des fonctions, les Panneaux de projet, l’Historique du presse-papiers, le Panneau des codes ASCII) et ceux qu’ajoute NotepadEX (Git, Markdown Preview, le terminal, les résultats de recherche) s’ancrent tous de la même façon.</p>

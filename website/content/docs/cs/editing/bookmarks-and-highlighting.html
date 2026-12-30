@@ -40,6 +40,16 @@ description: Označujte řádky v NotepadEX záložkami, označte každou shodu 
 <h2>Historie změn</h2>
 <p>Okraj ukazuje, které řádky jste od otevření souboru změnili: oranžově změny, které ještě nejsou uložené, zeleně uložené změny. <b>Najít &gt; Historie změn</b> přejde na další nebo předchozí změnu, nebo historii smaže. Druh značky nastavíte ve <b>Volby &gt; Okraje/Lem/Hrana &gt; Historie změn</b>. Změny vůči gitu popisuje stránka <a href="/docs/code/git/">Git</a>.</p>
 
+<h2 id="partial-opacity">Zeslabení commitnutého nebo uloženého textu</h2>
+<p><b>Volby &gt; Editace 1 &gt; Show saved or committed text in partial opacity</b> dělá starý text bledším, takže vynikne to, co jste napsali od té doby:</p>
+<ul>
+<li><b>No (default)</b>: všechen text vypadá stejně.</li>
+<li><b>Committed</b>: text stejný jako v posledním commitu Git je bledý. To, co jste od té doby přidali, ne, ať uložené, či neuložené.</li>
+<li><b>Saved</b>: uložený text je bledý. To, co jste napsali od posledního uložení, ne.</li>
+<li><b>Committed (Markdown only)</b> a <b>Saved (Markdown only)</b>: totéž, ale jen v dokumentech Markdown.</li>
+</ul>
+<p>Funguje to i uvnitř řádku: vložte slovo do staré věty a vynikne jen to slovo. Kde to NotepadEX nemůže poznat, zůstává text jako obvykle: mimo repozitář Git, v dokumentu, který ještě nemá soubor, a s volbou <b>Saved</b> v dokumentu, který se z minulé relace vrátil s neuloženými změnami, dokud ho neuložíte. V <code>settings.json</code> jde o <code>partial_opacity_text</code> v <code>editing</code>: <code>no</code>, <code>committed</code>, <code>saved</code>, <code>committed_markdown</code> nebo <code>saved_markdown</code>.</p>
+
 <h2>Skrytí řádků</h2>
 <p><b>Zobrazit &gt; Skrýt řádky</b> (<kbd>Alt+H</kbd>) skryje vybrané řádky. Místo označí dvě šipky na okraji; kliknutím na ně řádky znovu zobrazíte.</p>
 

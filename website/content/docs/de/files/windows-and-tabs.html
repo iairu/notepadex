@@ -11,8 +11,11 @@ description: Ziehen Sie einen Tab in ein neues oder anderes Fenster, und docken 
 <div class="os">
 <div data-os="windows,mac,linux" data-label="Desktop">
 <ul>
-<li>Ziehen Sie einen Tab aus der Tableiste und lassen Sie ihn außerhalb jedes NotepadEX-Fensters los: Er öffnet sich in einem neuen Fenster an der Stelle, an der Sie ihn losgelassen haben.</li>
-<li>Lassen Sie ihn stattdessen über einem anderen NotepadEX-Fenster los, wandert er in dieses Fenster.</li>
+<li>Ziehen Sie einen Tab mit der linken Maustaste, ohne eine Taste zu halten, und legen Sie ihn außerhalb aller NotepadEX-Fenster ab: Er öffnet sich dort in einem neuen Fenster.</li>
+<li>Auch in der Mitte des Editors abgelegt entsteht ein neues Fenster, was auch bei maximiertem Fenster geht. Ein Umriss mit <b>New window</b> zeigt es vor dem Loslassen. Nahe einem Rand des Editors öffnet er sich stattdessen in einer <a href="/docs/editing/tabs-and-views/">geteilten Ansicht</a>.</li>
+<li>Legen Sie ihn auf einem anderen NotepadEX-Fenster ab, wandert er dorthin: zwischen zwei Tabs der Tableiste, in eine Ansicht oder in eine neue Ansicht an einem Rand. Das Fenster hebt hervor, wohin der Tab kommt.</li>
+<li>Um zwei Fenster zu vereinen, ziehen Sie die Tabs des einen ins andere. Das Fenster schließt sich, wenn sein letzter Tab geht.</li>
+<li>Drücken Sie beim Ziehen <kbd>Esc</kbd>, um den Tab zu lassen, wo er ist.</li>
 <li>In beiden Fällen behält das Dokument seine ungespeicherten Änderungen: Unterwegs wird nichts gespeichert und nichts geht verloren.</li>
 <li>Klicken Sie mit der rechten Maustaste auf einen Tab und wählen Sie <b>Datei verschieben/duplizieren &gt; In neue Instanz verschieben</b> oder <b>In neue Instanz duplizieren</b>, wie in Notepad++.</li>
 <li>Führen Sie <code>notepadex --new-window</code> (oder <code>-multiInst</code>) aus, um aus einem Terminal ein neues Fenster zu öffnen.</li>
@@ -20,10 +23,16 @@ description: Ziehen Sie einen Tab in ein neues oder anderes Fenster, und docken 
 <p>Jedes Fenster hat eigene Tabs und eine eigene Sitzung, und Fenster lassen sich <a href="/docs/sync/synced-sessions/">über Ihre Geräte hinweg synchronisieren</a>.</p>
 </div><!-- /panel -->
 <div data-os="web" data-label="Web-App">
-<p>Die Web-App hat nur ein Fenster, daher verschiebt das Ziehen eines Tabs ihn nur an eine andere Stelle der Tableiste. Öffnen Sie die Web-App in einem zweiten Browser-Tab, um ein zweites Fenster zu erhalten.</p>
+<p>Die Web-App hat nur ein Fenster, das Ziehen eines Tabs verschiebt ihn also an eine andere Stelle der Tableiste oder in eine geteilte Ansicht. Für ein zweites Fenster öffnen Sie die Web-App in einem zweiten Browser-Tab.</p>
 </div><!-- /panel -->
 </div><!-- /os -->
 <p>Um zwei Dokumente im selben Fenster zu zeigen, verwenden Sie stattdessen die zweite Ansicht: Klicken Sie mit der rechten Maustaste auf einen Tab und wählen Sie <b>Datei verschieben/duplizieren &gt; In zweite Ansicht verschieben</b> oder <b>In zweite Ansicht duplizieren</b>. Siehe <a href="/docs/editing/tabs-and-views/">Tabs und Ansichten</a>.</p>
+
+<h2 id="sleeping-tabs">Schlafende Tabs</h2>
+<p>In der Desktop-App geht ein Tab, der 10 Minuten nicht sichtbar war, schlafen: Sein Text wird im Speicher gepackt, viele große offene Dateien belegen also weniger davon. Klicken Sie auf den Tab, und er ist wieder da, mit Cursor, Lesezeichen, Faltungen und Rückgängig-Schritten. Die Datei wird dafür nicht neu gelesen.</p>
+<p>Tabs gehen früher schlafen, wenn alle zusammen mehr als etwa 256 MB belegen: zuerst der am längsten nicht angesehene. Bilder, PDFs, Zeichnungen und Logs geben ihren Speicher ebenfalls frei und öffnen sich wieder an derselben Stelle.</p>
+<p>Wird dem Computer selbst der Speicher knapp, gehen Tabs nach einer Minute schlafen, und die Modelle der eingebauten KI, des Diktats und der Texterkennung werden bis zur nächsten Nutzung entladen. Ist fast kein Speicher mehr frei, gehen alle nicht sichtbaren Tabs sofort schlafen.</p>
+<p>Ein Tab mit ungespeicherten Änderungen behält seinen Text geladen, außer der Text ist lang und der Computer fast ohne Speicher. Dann wird er auch gepackt, und nichts davon geht verloren. Um Zeit oder Grenze zu ändern oder sie abzuschalten, setzen Sie <code>sleep_tabs_after</code> und <code>tabs_memory_limit</code> in der <a href="/docs/customize/settings-json/">settings.json</a>.</p>
 
 <h2 id="panels">Fenster</h2>
 <p>Die Fenster des Menüs Ansicht (Ordner als Arbeitsbereich, Dokumentenliste, Miniaturansicht, Funktionsliste, die Projektfenster, Verlauf der Zwischenablage, die ASCII-Zeichentabelle) und die, die NotepadEX hinzufügt (Git, Markdown Preview, das Terminal, Suchergebnisse), werden alle auf dieselbe Weise angedockt.</p>

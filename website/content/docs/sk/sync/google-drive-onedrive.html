@@ -1,0 +1,44 @@
+<!--
+title: Synchronizácia s Google Drive alebo OneDrive
+nav: Google Drive a OneDrive
+seo: Synchronizácia s Google Drive alebo OneDrive
+description: Uchovávajte otvorené dokumenty z NotepadEX vo svojom Google Drive či OneDrive namiesto Dropboxu, s vlastnou aplikáciou, ak ju zostava nemá.
+-->
+<p>Synchronizácia funguje s tromi službami: Dropbox, Google Drive a OneDrive. Nech si vyberiete ktorúkoľvek, správa sa rovnako: otvorené dokumenty sa uchovávajú v priečinku vášho účtu, ktorý patrí len NotepadEX, otvoria sa na každom zariadení prepojenom s tým istým účtom a zatvorenie dokumentu ho odstráni z cloudu aj z ostatných zariadení. <a href="/docs/sync/synced-sessions/">Synchronizované relácie</a> fungujú so všetkými tromi.</p>
+<figure><img src="/docs-img/cloud-services.webp" alt="Okno Cloud Sync s otvoreným zoznamom služieb: Dropbox, Google Drive a OneDrive"><figcaption>Službu vyberiete v Cloud Sync.</figcaption></figure>
+
+<h2 id="turn-on">Prepojenie Google Drive alebo OneDrive</h2>
+<ol class="steps" data-howto="Synchronizácia NotepadEX s Google Drive alebo OneDrive">
+<li>Zvoľte <b>Nastavenia &gt; Cloud Sync...</b>. Ak je prepojená nejaká služba, najprv kliknite na <b>Unlink</b>: službu možno zmeniť, len keď nie je nič prepojené.</li>
+<li>Pod <b>Service</b> vyberte <b>Google Drive</b> alebo <b>OneDrive</b>.</li>
+<li>Ak okno hovorí, že táto zostava nemá aplikáciu pre službu, zaregistrujte si vlastnú podľa postupu nižšie.</li>
+<li>Kliknite na <b>Link Google Drive...</b> alebo <b>Link OneDrive...</b> a na stránke, ktorá sa otvorí v prehliadači, povoľte NotepadEX.</li>
+<li>To isté urobte na ostatných zariadeniach, s tým istým účtom a tou istou aplikáciou.</li>
+</ol>
+
+<h2>Kam idú dokumenty</h2>
+<ul>
+<li><b>Google Drive</b>: skrytý priečinok údajov aplikácie na vašom Drive. V Drive ho nevidíte a žiadna iná aplikácia ho nemôže čítať. NotepadEX žiada prístup len k tomuto priečinku, nie k zvyšku vášho Drive.</li>
+<li><b>OneDrive</b>: <code>Apps/NotepadEX</code> (alebo <code>Apps/&lt;your app's name&gt;</code>), po jednom priečinku na otvorený dokument, ako v Dropboxe. NotepadEX žiada prístup len k tomuto priečinku.</li>
+</ul>
+<p>Prechod z jednej služby na druhú dokumenty nepresunie: prepojte novú službu a otvorené dokumenty sa do nej odošlú.</p>
+
+<h2 id="google">Vaša vlastná aplikácia Google</h2>
+<ol class="steps" data-howto="Registrácia aplikácie Google na synchronizáciu NotepadEX">
+<li>V <a href="https://console.cloud.google.com/apis/library/drive.googleapis.com" rel="noopener">Google Cloud console</a> vytvorte projekt a povoľte <b>Google Drive API</b>.</li>
+<li>V <a href="https://console.cloud.google.com/auth/overview" rel="noopener">Google Auth Platform</a> ju nastavte pre používateľov <b>External</b>, pridajte pod <b>Data Access</b> rozsah <code>.../auth/drive.appdata</code> a pod <b>Audience &gt; Test users</b> pridajte svoj účet Google.</li>
+<li>Pod <b>Clients</b> vytvorte klienta. Pre desktopový program zvoľte <b>Desktop app</b>: Google potom posiela prehliadač späť na <code>http://127.0.0.1:48735/</code> bez akéhokoľvek nastavenia. Pre webovú aplikáciu zvoľte <b>Web application</b> s <code>https://www.notepadex.com</code> ako povoleným pôvodom JavaScriptu a <code>https://www.notepadex.com/app/</code> ako povoleným presmerovacím URI.</li>
+<li>Vložte <b>client ID</b> a <b>client secret</b> do <b>Your own Google app</b> a kliknite na <b>Use this app</b>. (Google dáva desktopovým klientom „secret“, ktorý za tajomstvo nepovažuje; NotepadEX ho posiela len Googlu.)</li>
+</ol>
+
+<h2 id="onedrive">Vaša vlastná aplikácia Microsoft</h2>
+<ol class="steps" data-howto="Registrácia aplikácie Microsoft na synchronizáciu NotepadEX">
+<li>V Microsoft Entra otvorte <a href="https://entra.microsoft.com/#view/Microsoft_AAD_RegisteredApps/ApplicationsListBlade" rel="noopener">App registrations</a> a kliknite na <b>New registration</b>. Medzi podporovanými typmi účtov zvoľte <b>Accounts in any organizational directory and personal Microsoft accounts</b>.</li>
+<li>V časti <b>Authentication</b> pridajte platformu: <b>Mobile and desktop applications</b> s presmerovacím URI <code>http://127.0.0.1:48735/</code> pre desktopový program a <b>Single-page application</b> s <code>https://www.notepadex.com/app/</code> pre webovú aplikáciu.</li>
+<li>V časti <b>API permissions</b> pridajte delegované oprávnenia Microsoft Graph <code>Files.ReadWrite.AppFolder</code> a <code>offline_access</code>. Client secret netreba.</li>
+<li>Vložte <b>Application (client) ID</b> do <b>Your own Microsoft app</b> a kliknite na <b>Use this app</b>.</li>
+</ol>
+<p>Microsoft obmedzuje prepojenie vytvorené v prehliadači na deň bez používania: ak webová aplikácia nebola otvorená dlhšie, prepojte OneDrive znova. Desktopový program ostáva prepojený.</p>
+
+<h2>Každé zariadenie potrebuje rovnakú aplikáciu</h2>
+<p>Každá aplikácia má vlastný priečinok, takže každé zariadenie, ktoré má zdieľať dokumenty, potrebuje rovnaké client ID. Na desktope aplikáciu nastavujú aj premenné <code>NOTEPADEX_GOOGLE_CLIENT_ID</code>, <code>NOTEPADEX_GOOGLE_CLIENT_SECRET</code> a <code>NOTEPADEX_ONEDRIVE_CLIENT_ID</code> a majú prednosť pred oknom.</p>

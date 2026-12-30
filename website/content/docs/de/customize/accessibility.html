@@ -15,6 +15,14 @@ description: NotepadEX arbeitet über die Schnittstelle des Systems mit Screenre
 </div><!-- /os -->
 <p>Schaltflächen, Kontrollkästchen, Eingabefelder und Menüs beschreiben sich selbst. NotepadEX beschreibt außerdem, was es selbst zeichnet: Text und Cursor des Editors, die Tabs, die Fensterschaltflächen und die Texte der Dialoge. Die Beschreibung wird erst erstellt, wenn ein Screenreader danach fragt, sie kostet also nichts, solange keiner läuft.</p>
 
+<h2 id="reading">Ein Dokument lesen</h2>
+<p>Ein Screenreader bekommt das ganze Dokument, nicht nur das, was auf dem Bildschirm ist: Er liest die Datei durch, mit eigenen Tasten auch zeichen-, wort-, zeilen- oder absatzweise.</p>
+<ul>
+<li><kbd>Alt+Page Down</kbd> springt zur nächsten Überschrift oder Funktion und <kbd>Alt+Page Up</kbd> zur vorherigen, und Name und Zeile werden angesagt. Sie funktionieren in jedem Dokument mit <a href="/docs/code/outline-and-breadcrumbs/">Gliederung</a>, mit oder ohne Screenreader.</li>
+<li>In der Web-App sind Überschriften und Funktionen auch Überschriften der Seite, für die Überschriftentasten des Screenreaders. Das Aktivieren einer Zeile setzt den Cursor dorthin.</li>
+<li>Bei einem sehr langen Dokument (200.000 Zeilen; 50.000 in der Web-App) bekommt der Screenreader den Teil um den Cursor, der mit ihm wandert.</li>
+</ul>
+
 <h2 id="keyboard">Tastatur</h2>
 <ul>
 <li>Jeder Menübefehl, jede Einstellung der Optionen und jedes geöffnete Dokument ist über die <a href="/docs/customize/title-bar-and-palette/">Befehlspalette</a> (<kbd>Ctrl+Shift+P</kbd>) erreichbar.</li>
@@ -25,6 +33,7 @@ description: NotepadEX arbeitet über die Schnittstelle des Systems mit Screenre
 <h2 id="seeing">Den Text sehen</h2>
 <ul>
 <li>Vergrößern Sie den Text mit <kbd>Ctrl</kbd> und dem Mausrad oder über <b>Ansicht &gt; Zoom</b>; <b>Standardgröße</b> stellt ihn zurück.</li>
+<li>Menüs, Tabs, Fenster und Dialoge vergrößern Sie mit <b>Ansicht &gt; Interface Zoom</b> (<kbd>Ctrl+Alt+PageUp</kbd>), bis zu 300 %.</li>
 <li>Stellen Sie unter <b>Einstellungen &gt; Stil-Konfigurator</b> (Global Styles, Global override) eine größere Schrift ein und auf der Seite <b>Allgemein</b> der Optionen eine größere Dialogschrift.</li>
 <li>Machen Sie den Cursor unter <b>Optionen &gt; Bearbeiten 1</b> breiter, ändern Sie seine Blinkrate und heben Sie die aktuelle Zeile mit einem Hintergrund oder einem Rahmen hervor.</li>
 <li>Wählen Sie unter <a href="/docs/customize/dark-mode-and-styles/">Dunkler Modus</a> den hellen oder dunklen Modus oder eigene kontrastreiche Farben.</li>

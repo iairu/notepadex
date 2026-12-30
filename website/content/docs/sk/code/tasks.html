@@ -13,7 +13,7 @@ description: Spúšťajte v NotepadEX zostavenia, testy a skripty ako úlohy, so
 <li><b>Spustiť &gt; Rerun Last Task</b> znova spustí poslednú.</li>
 <li><b>Spustiť &gt; Stop Task</b> zastaví bežiacu.</li>
 </ul>
-<p>Výstup úlohy sa objaví v paneli <a href="/docs/code/terminal/">terminálu</a>, označený ▶ počas behu, ✓ po úspechu a ✗ po neúspechu.</p>
+<p>Výstup úlohy sa zobrazí v paneli <a href="/docs/code/terminal/">terminálu</a>, počas behu označený ▶, po úspechu ✓ a po zlyhaní ✗. <b>(restricted)</b> vedľa názvu znamená, že beží v <a href="/docs/files/workspace-and-projects/#restricted-mode">obmedzenom režime</a>, ako v priečinku, ktorému ste nedôverovali.</p>
 
 <h2>Chyby v editore</h2>
 <p>Keď úloha vypíše chybu so súborom a riadkom, NotepadEX ju v tom súbore podčiarkne: chyby červenou, upozornenia žltou. Podržte na nej ukazovateľ a zobrazí sa správa. <b>Doplnky &gt; Language Server &gt; Show Problems</b> ich vypíše pre všetky súbory spolu s tým, čo hlásia jazykové servery, a stavový riadok ich počíta.</p>
@@ -78,7 +78,7 @@ description: Spúšťajte v NotepadEX zostavenia, testy a skripty ako úlohy, so
 <p>Rozšírenie, ktoré pridáva jazyk, môže preň priniesť úlohy v súbore <code>languages/&lt;name&gt;/tasks.json</code> vo formáte Zedu. Zobrazia sa pri dokumentoch v tomto jazyku, kým je rozšírenie zapnuté.</p>
 
 <h2>Úlohy vo webovej aplikácii</h2>
-<p>Webová aplikácia spúšťa JavaScript v prehliadači, v pracovnom vlákne na pozadí. Jednorazový príkaz sa spustí ako JavaScript a úloha, ktorá spúšťa <code>node</code>, <code>deno</code>, <code>bun</code> s otvoreným dokumentom, spustí tento dokument. Výstup sa zobrazí na vlastnej karte a <b>Spustiť &gt; Stop Task</b> ho zastaví. Prehliadač nemá priečinky projektu, preto úlohy pochádzajú z otvorených dokumentov s názvom <code>tasks.json</code>; <b>Spustiť &gt; Edit Project Tasks</b> taký vytvorí.</p>
+<p>Webová aplikácia spúšťa JavaScript v prehliadači v pozaďovom workeri. Jednorazový príkaz beží ako JavaScript a úloha, ktorá na otvorenom dokumente spúšťa <code>node</code>, <code>deno</code> alebo <code>bun</code>, spustí daný dokument. Výstup sa zobrazí vo vlastnej karte a <b>Spustiť &gt; Stop Task</b> ho zastaví. Úlohy pochádzajú z otvorených dokumentov s názvom <code>tasks.json</code>; <b>Spustiť &gt; Edit Project Tasks</b> taký vytvorí.</p>
 
 <h2>Klasická ponuka Spustiť</h2>
 <p><b>Spustiť &gt; Spustiť</b> (<kbd>F5</kbd>) je tá z Notepad++: napíšte príkaz s premennými ako <code>$(FULL_CURRENT_PATH)</code> a spustite ho, alebo ho <b>Uložte</b> pod názvom a so skratkou do dolnej časti ponuky Spustiť. Tieto príkazy spustia program a nezobrazia jeho výstup; úlohy áno.</p>

@@ -1,0 +1,30 @@
+<!--
+title: AI
+seo: Agent AI, asistent v textu a dokončování
+description: Používejte v NotepadEX AI s modely na svém počítači nebo s vlastními klíči API: agenta nad vašimi soubory, úpravy přímo v textu a dokončování.
+-->
+<p>NotepadEX nemá žádnou vlastní službu AI a nikam nic neposílá, dokud si nějakou nenastavíte. Sami vybíráte, kde modely poběží: na vašem počítači pomocí <a href="https://ollama.com">Ollama</a>, pro dokončování a hledání <a href="/docs/ai/inline-assist-and-completions/#built-in">přímo v NotepadEX</a>, nebo u Anthropic, OpenAI či OpenRouter s vlastním klíčem API.</p>
+<figure><img src="/docs-img/agent-panel.webp" alt="Panel Agent Panel vedle souboru v Rustu: agent soubor přečetl a ptá se, zda ho smí upravit, s tlačítky Allow, Always Allow a Deny"><figcaption>Agent Panel se zeptá, než soubor změní.</figcaption></figure>
+<div class="cards">
+<a class="card" href="/docs/ai/agent-panel/"><b>Agent Panel</b><span>Ptejte se na svůj projekt nebo nechte vytvářet a upravovat soubory, každou změnu schvalujete.</span></a> <a class="card" href="/docs/ai/inline-assist-and-completions/"><b>Inline Assist a dokončování</b><span>Přepište výběr podle svého popisu a při psaní sledujte návrhy dokončení.</span></a> <a class="card" href="/docs/search/search-by-meaning/"><b>Hledání podle významu</b><span>Najděte pasáže podle toho, co říkají.</span></a> <a class="card" href="/docs/integrations/claude-mcp/"><b>Connect Claude</b><span>Nechte asistenta AI mimo NotepadEX číst a upravovat otevřené dokumenty.</span></a> <a class="card" href="/docs/editing/dictation/"><b>Dictation</b><span>Mluvte místo psaní, s modelem na tomto počítači.</span></a>
+</div>
+
+<h2>Nastavení Ollama</h2>
+<ol class="steps">
+<li>Nainstalujte Ollama z <a href="https://ollama.com/download">ollama.com/download</a> a spusťte ji.</li>
+<li>Stáhněte si model. V agentovi fungují nejlépe modely, které umí používat nástroje, například <code>ollama pull qwen3</code>.</li>
+<li>Otevřete <b>Zobrazit &gt; Agent Panel</b>. Panel Ollama na tomto počítači najde a vypíše její modely. Pro Ollama na jiném počítači nastavte v nastavení panelu <b>API URL</b>.</li>
+</ol>
+
+<h2>Použití klíče API</h2>
+<p>Otevřete v panelu Agent Panel <b>⚙ Settings</b>, vložte klíč pod <b>Hosted models</b> a stiskněte <b>Uložit</b>. Výběr modelu pak vedle modelů Ollama nabídne i modely daného poskytovatele. Poskytovatel vám účtuje to, co spotřebujete.</p>
+<table>
+<thead><tr><th>Poskytovatel</th><th>Získání klíče</th><th>Nebo nastavte proměnnou</th></tr></thead>
+<tbody>
+<tr><td>Anthropic (Claude)</td><td><a href="https://platform.claude.com/settings/keys">platform.claude.com</a></td><td><code>ANTHROPIC_API_KEY</code></td></tr>
+<tr><td>OpenAI</td><td><a href="https://platform.openai.com/api-keys">platform.openai.com</a></td><td><code>OPENAI_API_KEY</code></td></tr>
+<tr><td>OpenRouter</td><td><a href="https://openrouter.ai/settings/keys">openrouter.ai</a></td><td><code>OPENROUTER_API_KEY</code></td></tr>
+</tbody>
+</table>
+<p>Klíče se ukládají do úložiště přihlašovacích údajů systému: do Správce přihlašovacích údajů ve Windows, do Klíčenky v macOS nebo do Secret Service v Linuxu. Na linuxovém systému bez takového úložiště se uloží do souboru ve složce nastavení, který můžete číst jen vy. Webová aplikace je uchovává zašifrované v prohlížeči. Šifrování vyžaduje <code>https</code> a v některých anonymních oknech není k dispozici. Tam klíč funguje jen do zavření stránky. <b>Odstranit</b> smaže uložený klíč.</p>
+<p>Ve webové aplikaci musí Ollama stránku povolit: spusťte ji příkazem <code>OLLAMA_ORIGINS=https://www.notepadex.com ollama serve</code>.</p>

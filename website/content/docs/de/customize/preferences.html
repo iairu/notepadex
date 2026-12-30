@@ -6,6 +6,8 @@ description: Das Fenster Optionen: alle Seiten von Notepad++ plus Title Bar, MCP
 <p><b>Einstellungen &gt; Optionen …</b> enthält dieselben Seiten und Einstellungen wie in Notepad++, in derselben Reihenfolge, dazu Seiten für das, was NotepadEX hinzufügt. Ein Suchfeld findet eine Einstellung über ihren Namen, und die Befehlspalette springt direkt zu einer Einstellung.</p>
 <figure><img src="/docs-img/prefs-general.webp" alt="Das Fenster Optionen: links das Feld Search settings und die Liste der Seiten, rechts die Seite Allgemein mit Menüsprache, Statusleiste, Menü und Dialogschrift"><figcaption>Das Fenster Optionen.</figcaption></figure>
 
+<p>Einstellungen können als Sätze verwaltet werden. Ein Profil unter <b>Einstellungen &gt; Profiles</b> hat eigene Optionen, Kürzel, Design, Extensions und Fensteranordnung oder teilt welche davon mit Default. Wechseln Sie über das Menü, die Statusleiste oder die Befehlspalette, binden Sie ein Profil an einen Ordner, exportieren Sie es als eine Datei oder erstellen Sie eines mit <b>Importieren</b> aus den Einstellungen von VS Code oder einem installierten Notepad++.</p>
+
 <h2 id="find">Eine Einstellung finden</h2>
 <ul>
 <li>Tippen Sie oben links in <b>Search settings</b> (<kbd>Ctrl+F</kbd>). Die Liste behält nur die Seiten, auf denen eine Einstellung Ihren Text in der Beschriftung enthält.</li>
@@ -15,11 +17,21 @@ description: Das Fenster Optionen: alle Seiten von Notepad++ plus Title Bar, MCP
 <p>Wählen Sie dort eine Einstellung, öffnen sich die Optionen auf ihrer Seite, mit markiertem Bedienelement:</p>
 <figure><img src="/docs-img/palette-setting-jump.webp" alt="Die Seite Bearbeiten 1 der Optionen mit rot umrandetem Schieberegler für die Blinkrate"><figcaption>Die gewählte Einstellung, umrandet.</figcaption></figure>
 
+<h2 id="styles">Tastenkürzel und Optionen wie in einem anderen Editor</h2>
+<p>Beim ersten Start fragt NotepadEX, welche Tastenkürzel Sie möchten, nach welchen Editor-Einstellungen die Optionen aussehen sollen, <a href="#graphics">womit NotepadEX zeichnen soll</a> und <a href="#frame-rate">wie oft</a>. Notepad++ ist gewählt, bis Sie etwas anderes nehmen. Dasselbe Fenster öffnen Sie später mit <b>Einstellungen &gt; Setup...</b>.</p>
+<ul>
+<li><b>Hotkeys</b>: Notepad++, Zed, VS Code, Sublime Text, JetBrains, Emacs oder Vim. Eine neue Wahl ersetzt die Tasten, die Sie selbst Befehlen gegeben haben.</li>
+<li><b>Vim</b> schaltet im Editor den <a href="/docs/editing/vim-and-helix/">Vim-Modus</a> ein, und die Menüs haben die Tasten von Notepad++. Eine andere Wahl schaltet ihn wieder aus.</li>
+<li><b>Optionen wie in Zed</b>: links Seiten und Abschnitte, rechts jede Einstellung mit Beschreibung und Steuerelement. Ein Pfeil neben einer geänderten Einstellung stellt ihren Standard wieder her.</li>
+<li><b>Optionen wie in VS Code</b>: eine Liste aller Einstellungen, nach ID sortiert. Geänderte Einstellungen haben einen blauen Balken, <code>@modified</code> in der Suche listet sie auf, und das Zahnrad neben einer Einstellung setzt sie zurück oder kopiert sie als JSON.</li>
+</ul>
+<p>Die Einstellungen selbst sind in allen drei gleich, mit den Namen, der Reihenfolge und den Beschreibungen, die Sie aus diesem Editor kennen. Die Stile von Zed und VS Code haben außerdem den Rest des Menüs <b>Einstellungen</b> als Schaltflächen, etwa Stil-Konfigurator, Profile und Cloud Sync.</p>
+
 <h2 id="pages">Die Seiten</h2>
 <table>
 <thead><tr><th>Seite</th><th>Was sie einstellt</th></tr></thead>
 <tbody>
-<tr><td>Allgemein</td><td>Sprache der Oberfläche, Menüleiste, Statusleiste und Dialogschrift</td></tr>
+<tr><td>Allgemein</td><td>Sprache der Oberfläche, <a href="#menu-bar">Menüleiste</a>, Tastaturfokus, Statusleiste und Dialogschrift</td></tr>
 <tr><td>Symbolleiste</td><td>Aus- oder eingeblendet, Symbolsatz und -größe, Farbe</td></tr>
 <tr><td>Dateireiter (Tabs)</td><td>Vertikale oder mehrzeilige Tabs, Schließen- und Anheften-Schaltflächen, Verhalten</td></tr>
 <tr><td>Title Bar</td><td>Eigene Titelleiste von NotepadEX oder die des Systems und die Befehlspalette (NotepadEX)</td></tr>
@@ -32,31 +44,93 @@ description: Das Fenster Optionen: alle Seiten von Notepad++ plus Title Bar, MCP
 <tr><td>Dateiverknüpfungen</td><td>Welche Dateitypen mit NotepadEX geöffnet werden (Windows)</td></tr>
 <tr><td>Sprache</td><td>Sprachmenü, Tabulatoreinstellungen je Sprache</td></tr>
 <tr><td>Einrückungen</td><td>Tabulatorbreite, Tabulatoren oder Leerzeichen, automatisches Einrücken, je Sprache</td></tr>
-<tr><td>Hervorhebung</td><td>Intelligente Hervorhebung und passende Tags</td></tr>
+<tr><td>Hervorhebung</td><td>Intelligente Hervorhebung, passende Tags und fehlerhafte Syntax</td></tr>
 <tr><td>Drucken</td><td>Zeilennummern, Farben, Ränder, Kopf- und Fußzeile (siehe <a href="/docs/files/printing/">Drucken</a>)</td></tr>
 <tr><td>Suche</td><td>Verhalten des Suchdialogs und Suchergebnisse</td></tr>
 <tr><td>Sicherheitskopien</td><td>Sitzung, Snapshot und Sicherheitskopien (siehe <a href="/docs/files/sessions-and-backup/">Sitzungen und Sicherung</a>)</td></tr>
 <tr><td>Autovervollständigung</td><td>Wort- und Funktionsvervollständigung, automatisches Einfügen von Klammern und Anführungszeichen</td></tr>
 <tr><td>Instanzen &amp; Datum</td><td>Ein Fenster oder mehrere und das eigene Datumsformat</td></tr>
 <tr><td>Trennzeichen</td><td>Wortzeichen und Trennzeichen für die Auswahl</td></tr>
-<tr><td>Leistung</td><td>Einschränkungen für große Dateien</td></tr>
-<tr><td>Cloud &amp; Links</td><td>Einstellungen in der Cloud und anklickbare Links</td></tr>
+<tr><td>Leistung</td><td>Einschränkungen für große Dateien und wie viel Speicher der Rückgängig-Verlauf eines Dokuments belegen darf (NotepadEX)</td></tr>
+<tr><td>Cloud &amp; Links</td><td>Einstellungen in der Cloud, anklickbare Links und Bilder aus dem Web</td></tr>
 <tr><td>Suchmaschine</td><td>Welche Suchmaschine <b>Im Internet suchen</b> verwendet</td></tr>
 <tr><td>MCP Server</td><td>Der Server für Claude und andere KI-Assistenten (NotepadEX; siehe <a href="/docs/integrations/claude-mcp/">Claude</a>)</td></tr>
 <tr><td>Integrations</td><td>KI-Assistenten, GitHub Gist, Chat-Webhooks und Dropbox an einem Ort (NotepadEX; siehe <a href="/docs/integrations/">Integrationen</a>)</td></tr>
-<tr><td>Diverses</td><td>Erkennung von Dateiänderungen, Dokumentenumschalter, Miniaturansicht und mehr</td></tr>
+<tr><td>Keymap</td><td>Vim- und Helix-Modus sowie die Kürzel anderer Editoren (NotepadEX; siehe <a href="/docs/editing/vim-and-helix/">Vim- und Helix-Modus</a>)</td></tr>
+<tr><td>Schriftarten</td><td>Editorschrift, Ligaturen, OpenType-Features, Ersatzschriften und Emojis (NotepadEX; siehe <a href="/docs/customize/fonts/">Schriftarten</a>)</td></tr>
+<tr><td>Diverses</td><td>Erkennung von Dateiänderungen, Dokumentwechsler, Miniaturansicht, Klänge, Updates, <a href="#animations">Animationen</a>, <a href="#scrolling">Scrollen</a>, <a href="#foreign-code">Code anderer Programme</a> und mehr</td></tr>
 </tbody>
 </table>
-<p>Die meisten Einstellungen wirken, sobald Sie sie ändern.</p>
+<p>Die meisten Einstellungen wirken, sobald Sie sie ändern. Die <a href="/docs/reference/settings/">Referenz</a> listet jede Einstellung jeder Seite auf.</p>
 <figure><img src="/docs-img/prefs-editing-1.webp" alt="Die Seite Bearbeiten 1 der Optionen mit Anzeige der aktuellen Zeile, Cursor-Einstellungen, Zeilenumbruch und den Editor-Optionen"><figcaption>Optionen &gt; Bearbeiten 1.</figcaption></figure>
 
+<h2 id="background-image">Ein Bild hinter dem Text</h2>
+<p><b>Optionen &gt; Background Image</b> zeigt ein Bild hinter dem Text des Editors, etwa ein PNG mit transparentem Hintergrund in der unteren rechten Ecke. <b>Browse...</b> wählt es aus, <b>Löschen</b> entfernt es.</p>
+<ul>
+<li><b>Opacity</b> legt fest, wie viel vom Bild zu sehen ist: zunächst 15 %.</li>
+<li><b>Position</b> ist eine der vier Ecken oder die Mitte des Textbereichs. Das Bild bleibt beim Scrollen dort.</li>
+<li><b>Größe</b> ist ein Prozentsatz der eigenen Bildgröße. Es wird nie größer als der Textbereich gezeichnet.</li>
+</ul>
+<p><b>Behind the Text of the Terminal</b> ist ein zweites Bild mit denselben Einstellungen, für das Terminal-Fenster. Text auf farbigem Hintergrund verdeckt es.</p>
+<p>PNG-, SVG-, WebP-, JPEG-, GIF- (erstes Einzelbild), BMP- und ICO-Dateien funktionieren. Die Wahl des Bildes bleibt auf diesem Computer: Settings Sync sendet sie nicht.</p>
+
+<h2 id="graphics">Grafikkarte und Rendering wählen</h2>
+<p><b>Optionen &gt; Graphics</b> listet die Arten auf, wie NotepadEX sein Fenster auf Ihrem Computer zeichnen kann. Die Einrichtung beim ersten Start hat dieselbe Liste. <b>Automatic</b> ist für die meisten Computer richtig.</p>
+<ul>
+<li><b>Windows:</b> OpenGL, DirectX 12 mit jeder Ihrer Grafikkarten und DirectX 12 ohne Grafikkarte. Bei OpenGL wählt Windows die Karte. Was die Buchstaben zeichnet, GDI oder DirectWrite, wählen Sie unter der Liste.</li>
+<li><b>Linux:</b> OpenGL mit jeder Ihrer Grafikkarten oder ohne eine.</li>
+<li><b>macOS:</b> OpenGL, auf der Grafikkarte, die macOS wählt. Mehr gibt es nicht zu wählen.</li>
+</ul>
+<p>Jede zeigt, wie viele Millisekunden sie im Test für dasselbe textgefüllte Fenster brauchte, sodass Sie vergleichen können. Neben der verwendeten sehen Sie außerdem, wie lange ein Frame von NotepadEX <b>gerade</b> dauert, ohne die Wartezeit auf den Bildschirm, und wie viele Frames es pro Sekunde gibt.</p>
+<p>Eine, die nicht funktioniert, lässt sich nicht wählen:</p>
+<ul>
+<li>Jede wird zuerst im Hintergrund getestet: NotepadEX zeichnet damit ein Bild, das niemand sieht, und vergleicht es mit dem richtigen. Eine, die abstürzt, hängt, falsch zeichnet oder eine andere Karte nimmt, ist ausgegraut. Zeigen Sie darauf, um den Grund zu lesen.</li>
+<li><b>Restart and Try It</b> startet NotepadEX neu und fragt, ob Sie sie behalten möchten. Antwortet innerhalb von 15 Sekunden niemand, kehrt NotepadEX zu Automatic zurück.</li>
+<li>Stürzt NotepadEX damit ab oder hängt es, ist der nächste Start wieder Automatic, und diese bleibt ausgegraut, bis der Treiber oder NotepadEX aktualisiert ist. Eine, die Sie zuvor behalten haben, muss nur ihren Test erneut bestehen.</li>
+<li>Nach einem Update des Grafiktreibers wird Ihre Wahl erneut getestet, bevor sich das Fenster öffnet.</li>
+</ul>
+<p>Die Wahl bleibt auf diesem Computer. Sie steht nicht in <code>settings.json</code>, und Settings Sync sendet sie nicht.</p>
+
+<h2 id="frame-rate">Die Bildrate festlegen</h2>
+<p><b>Optionen &gt; Graphics &gt; Frame Rate</b> legt fest, wie oft das Fenster gezeichnet wird, während NotepadEX im Vordergrund ist:</p>
+<ul>
+<li><b>Always variable (Power Saving)</b>, der Standard, zeichnet nur, wenn sich etwas ändert, was am wenigsten Strom braucht.</li>
+<li><b>Automatic</b> zeichnet ebenfalls, wenn sich etwas ändert. Solange aber <b>Power Mode Effects</b> oder <b>Pixel Cats</b> eingeschaltet sind, zeichnet es 60-mal pro Sekunde, damit sie sich gleichmäßig bewegen. Nach fünf Minuten ohne Tastendruck oder Maus zeichnet es wieder nur Änderungen.</li>
+<li><b>Always constant 60 (Performance)</b> zeichnet 60-mal pro Sekunde.</li>
+<li><b>Always constant Unlimited (Power Drain)</b> zeichnet so oft, wie der Computer kann.</li>
+<li><b>Always constant (Customizable)</b> zeichnet so oft, wie der Schieberegler <b>Customizable rate</b> angibt, von 5 bis 300-mal pro Sekunde oder unbegrenzt.</li>
+</ul>
+<p>Die Einrichtung beim ersten Start bietet die variable Rate, konstant 60 und die anpassbare an, mit denselben zwei Schiebereglern.</p>
+<p>Ihre Eingaben warten nicht auf den nächsten dieser Frames: Jede Taste wird sofort angezeigt. Wenn Sie Power Mode Effects oder Pixel Cats zum ersten Mal einschalten, sagt Ihnen NotepadEX, dass sie mehr Strom verbrauchen können.</p>
+<p><b>In the background</b> ist das Höchste, was NotepadEX zeichnet, während ein anderes Programm im Vordergrund ist, zum Beispiel wenn ein Terminal darin viel ausgibt. <b>Show FPS counter on editor</b> zeigt oben rechts im Text, wie viele Frames es in der letzten Sekunde gab.</p>
+
 <h2 id="animations">Animationen ausschalten</h2>
-<p>Aktivieren Sie <b>Disable all animations</b> auf der Seite <b>Diverses</b>, und in NotepadEX bewegt sich nichts mehr von selbst: Das Mausrad scrollt sofort, Menüs und Dialoge erscheinen und verschwinden ohne Überblendung, die Schreibmarke blinkt nicht (unabhängig von <b>Blink rate</b>), und beim Warten erscheinen drei ruhende Punkte statt eines drehenden Rings.</p>
+<p><b>Disable all animations</b> auf der Seite <b>Diverses</b> ist standardmäßig angehakt. Solange das so ist, bewegt sich in NotepadEX nichts von selbst: Das Rad scrollt sofort, Menüs und Dialoge erscheinen und verschwinden ohne Überblenden, der Cursor blinkt nicht (unabhängig von seiner <b>Blinkfrequenz</b>), und Warten zeigt drei ruhende Punkte statt eines drehenden Rings.</p>
 <p>Unter Windows schaltet das auch die Effekte des Systems beim Öffnen, Schließen, Minimieren und Maximieren der Fenster von NotepadEX und der Dialoge zum Öffnen und Speichern aus. Unter macOS und Linux gehören diese zu den Einstellungen des Systems.</p>
+
+<h2 id="menu-bar">Menüleiste und Tastatur</h2>
+<p>Diese stehen auf der Seite <b>Allgemein</b>:</p>
+<ul>
+<li><b>Auto-hide</b>: Die Menüleiste erscheint, während der Mauszeiger auf der Titelleiste von NotepadEX ruht, oder am oberen Fensterrand, wenn das System die Titelleiste zeichnet, und verschwindet, wenn er sie verlässt. Sie liegt über der Symbolleiste, der Text verschiebt sich also nicht. <kbd>Alt</kbd> oder <kbd>F10</kbd> zeigt sie auch.</li>
+<li><b>Ausblenden</b>: Die Menüleiste erscheint erst nach <kbd>Alt</kbd> oder <kbd>F10</kbd>.</li>
+<li><b>Focus on Alt press</b>: Drücken und lösen Sie <kbd>Alt</kbd>, um die Tastatur auf die Menüleiste zu bewegen. <kbd>←</kbd> und <kbd>→</kbd> wechseln zwischen Menüs, <kbd>↓</kbd>, <kbd>Enter</kbd> oder ein unterstrichener Buchstabe öffnet eines, und <kbd>Esc</kbd> oder <kbd>Alt</kbd> führt zum Text zurück.</li>
+<li><b>Return to the editor when nothing is focused</b>, standardmäßig angehakt: Nach einem Klick auf die Statusleiste oder eine Schaltfläche geht das Getippte weiter ins Dokument.</li>
+</ul>
 
 <h2 id="scrolling">Scrollen</h2>
 <p>Ein Klick mit der mittleren Maustaste in den Text, eine Liste oder einen Bereich setzt dort eine Marke: Bewegen Sie die Maus davon weg, und die Ansicht scrollt in diese Richtung, je weiter, desto schneller. Ein weiterer Klick, das Mausrad oder <kbd>Esc</kbd> beendet es. Sie können die Taste auch gedrückt halten und zum Beenden loslassen. Ein Mittelklick auf einen Tab schließt ihn weiterhin. Zum Ausschalten deaktivieren Sie <b>Middle-click scrolling</b> auf der Seite <b>Diverses</b>.</p>
-<p>Aktivieren Sie <b>Disable smooth-scrolling</b> neben <b>Disable all animations</b>, und das Mausrad scrollt sofort, ohne nachzugleiten, während alle anderen Animationen bleiben. Beide Einstellungen sind standardmäßig aktiviert. Deaktivieren Sie sie, wenn Sie Animationen und sanftes Scrollen möchten.</p>
+<p>Der Editor scrollt immer zeilenweise, sodass oben keine Zeile abgeschnitten ist. Wie weit eine Raste des Mausrads geht, bestimmen Sie: Tragen Sie <b>Rows per wheel notch</b> und <b>Columns per notch sideways</b> (mit <kbd>Shift</kbd> oder einem kippbaren Rad) unter <b>Scrolling</b> auf der Seite <b>Diverses</b> ein. Mit <b>0</b> nimmt NotepadEX die Windows-Einstellung, auf anderen Systemen 3. Eine größere Zahl lässt auch ein Touchpad schneller scrollen.</p>
+<p>Um fünfmal so weit zu scrollen, halten Sie die Windows-Taste (<kbd>Super</kbd> unter Linux) oder <kbd>Control</kbd> unter macOS gedrückt und drehen das Rad. Zusätzlich mit <kbd>Shift</kbd> geht es seitwärts. Das funktioniert im Text sowie in Listen und Fenstern. Manche Linux-Desktops behalten <kbd>Super</kbd> und das Rad für sich: GNOME wechselt damit die Arbeitsflächen. <kbd>Ctrl</kbd> und Rad, unter macOS <kbd>Cmd</kbd> und Rad, ändern die Textgröße.</p>
+<p><b>Disable smooth-scrolling</b> auf derselben Seite ist wie <b>Disable all animations</b> standardmäßig angehakt. Damit scrollt das Rad sofort statt zu gleiten, auch wenn die anderen Animationen an sind. Entfernen Sie beide Haken für sanftes Scrollen.</p>
+<p>Mit einer der beiden Optionen springen <kbd>Page Up</kbd>, <kbd>Page Down</kbd> und andere weit bewegende Tasten sofort dorthin. Das tun sie auch, wenn Sie <b>Animation effects</b> in den Windows-Einstellungen unter <b>Accessibility &gt; Visual effects</b> ausschalten.</p>
+
+<h2 id="foreign-code">Code anderer Programme</h2>
+<p>Unter Windows laden manche Programme eine eigene Bibliothek in jedes Fenster, das Sie öffnen. NotepadEX lehnt diese ab. Wenn ein Programm, das in anderen Fenstern arbeitet, etwa ein Fenstermanager, ein Makrorekorder oder ein Wörterbuch, in NotepadEX nichts tut, entfernen Sie den Haken bei <b>Block code of other programs</b> auf der Seite <b>Diverses</b> und starten NotepadEX neu. <b>? &gt; Debug-Info</b> zeigt den Stand hinter <b>Foreign Code</b>.</p>
+<ul>
+<li>Sie werden von selbst zugelassen, während ein Screenreader läuft oder wenn eine Ihrer Tastaturen eine Eingabemethode alter Art ist, weil diese sie brauchen könnten.</li>
+<li>Was auch immer Sie wählen, NotepadEX nimmt keine Bibliotheken aus seinem eigenen Ordner, dem Ordner Ihres Dokuments oder dem <code>PATH</code> anstelle derjenigen von Windows.</li>
+<li><a href="/docs/extensions/notepad-plus-plus-plugins/">Notepad++-Plugins</a> funktionieren weiter, mit den Bibliotheken, die sie mitbringen. Grafiktreiber, was der Explorer zu den Dialogen Öffnen und Speichern hinzufügt, und Virenscanner werden nicht blockiert.</li>
+</ul>
 
 <h2 id="settings-folder">Wo die Einstellungen liegen</h2>
 <p>Die Einstellungen liegen in den Dateien von Notepad++ (<code>config.xml</code>, <code>shortcuts.xml</code>, <code>stylers.xml</code> und weitere) im Einstellungsordner:</p>

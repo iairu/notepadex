@@ -15,6 +15,14 @@ description: NotepadEX funciona con lectores de pantalla (Narrador, NVDA, JAWS, 
 </div><!-- /os -->
 <p>Los botones, las casillas, los campos de edición y los menús se describen a sí mismos. NotepadEX también describe lo que dibuja por sí mismo: el texto y el cursor del editor, las pestañas, los botones de la ventana y los textos de los cuadros de diálogo. La descripción solo se construye cuando un lector de pantalla la pide, así que no cuesta nada cuando no hay ninguno en marcha.</p>
 
+<h2 id="reading">Leer un documento</h2>
+<p>Un lector de pantalla recibe el documento entero, no solo lo que hay en pantalla: sigue leyendo a lo largo del archivo, y por carácter, palabra, línea o párrafo con sus propias teclas.</p>
+<ul>
+<li><kbd>Alt+Page Down</kbd> va al siguiente encabezado o función y <kbd>Alt+Page Up</kbd>, al anterior, y se dicen su nombre y su línea. Funcionan en todo documento que tenga un <a href="/docs/code/outline-and-breadcrumbs/">esquema</a>, con o sin lector de pantalla.</li>
+<li>En la aplicación web, los encabezados y las funciones son también encabezados de la página, para las teclas de encabezados del propio lector de pantalla. Al activar una línea se pone ahí el cursor.</li>
+<li>De un documento muy largo (200 000 líneas; 50 000 en la aplicación web), el lector de pantalla recibe la parte que rodea al cursor, que se mueve con él.</li>
+</ul>
+
 <h2 id="keyboard">Teclado</h2>
 <ul>
 <li>Cada comando de menú, cada ajuste de Preferencias y cada documento abierto se pueden alcanzar desde la <a href="/docs/customize/title-bar-and-palette/">paleta de comandos</a> (<kbd>Ctrl+Shift+P</kbd>).</li>
@@ -25,6 +33,7 @@ description: NotepadEX funciona con lectores de pantalla (Narrador, NVDA, JAWS, 
 <h2 id="seeing">Ver el texto</h2>
 <ul>
 <li>Amplía el texto con <kbd>Ctrl</kbd> y la rueda del ratón, o con <b>Vista &gt; Zoom</b>; <b>Restaurar zoom 100%</b> vuelve al tamaño normal.</li>
+<li>Agranda los menús, pestañas, paneles y cuadros de diálogo con <b>Vista &gt; Interface Zoom</b> (<kbd>Ctrl+Alt+PageUp</kbd>), hasta el 300 %.</li>
 <li>Define una fuente más grande en <b>Configuración &gt; Configurador de estilos</b> (Global Styles, Global override), y una fuente de cuadros de diálogo más grande en la página <b>Generales</b> de Preferencias.</li>
 <li>Haz el cursor más ancho y cambia su velocidad de parpadeo en <b>Preferencias &gt; Edición 1</b>, y resalta la línea actual con un fondo o un marco.</li>
 <li>Elige el modo claro u oscuro, o tus propios colores de alto contraste, en <a href="/docs/customize/dark-mode-and-styles/">Modo oscuro</a>.</li>

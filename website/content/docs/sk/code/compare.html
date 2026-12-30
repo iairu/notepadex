@@ -1,8 +1,8 @@
 <!--
-title: Porovnanie súborov
+title: Porovnanie súborov a priečinkov
 nav: Porovnanie
-seo: Porovnanie dvoch súborov vedľa seba
-description: Porovnajte v NotepadEX dokument s uloženým súborom, iným dokumentom, schránkou, súborom alebo posledným commitom v gite, vedľa seba a po slovách.
+seo: Porovnanie súborov a trojcestné zlúčenie
+description: Porovnávajte súbory a celé priečinky vedľa seba v NotepadEX, kopírujte zmeny oboma smermi a zlučujte tri verzie: základ, obe strany a výsledok.
 -->
 <p><b>Zobraziť &gt; Compare</b> zobrazí dokument vedľa iného textu so zarovnanými riadkami a farebne odlíšenými rozdielmi, tak ako to robia zobrazenia rozdielov v Zede a VS Code. Nepotrebujete na to žiadny doplnok.</p>
 <figure><img src="/docs-img/compare.webp" alt="Dva súbory v Ruste vedľa seba: odstránené riadky červenou vľavo, pridané riadky zelenou vpravo, zvýraznené zmenené slová a pravítko zmien pri pravom okraji"><figcaption>Porovnanie vedľa seba so zmenami po slovách.</figcaption></figure>
@@ -19,37 +19,50 @@ description: Porovnajte v NotepadEX dokument s uloženým súborom, iným dokume
 <tr><td>Compare with Last Commit</td><td>Súbor tak, ako ho git naposledy uložil v commite (desktop)</td></tr>
 </tbody>
 </table>
-<p>Z terminálu otvorí porovnanie hneď príkaz <code>notepadex --diff old.txt new.txt</code>, vďaka čomu môžete NotepadEX používať aj ako nástroj na porovnávanie v gite.</p>
+<p>Z terminálu otvorí <code>notepadex --diff old.txt new.txt</code> porovnanie hneď; dva priečinky sa porovnajú ako priečinky.</p>
 
 <h2>Čítanie a používanie porovnania</h2>
 <ul>
 <li>Druhý text je vľavo a váš dokument vpravo; <b>Swap Sides</b> ich vymení.</li>
 <li>Odstránené riadky sú červené, pridané zelené, zmenené riadky sú na oboch stranách so zvýraznenými zmenenými slovami a šrafované medzery sú tam, kde jedna strana riadok nemá.</li>
+<li>Blok, ktorý len zmenil miesto, je na oboch stranách fialový namiesto červeného a zeleného a má štítok, napríklad <b>Moved to line 27</b>. Kliknutím na štítok prejdete na jeho druhé miesto.</li>
 <li><b>Next Change</b> (<kbd>Alt+Down</kbd>) a <b>Previous Change</b> (<kbd>Alt+Up</kbd>) prechádzajú zmenami; pravítko vpravo ukazuje všetky.</li>
-<li>Kliknutím na šípku medzi stĺpcami skopírujete zmenu z druhej strany do svojho dokumentu.</li>
+<li>Kliknutím na šípku medzi stĺpcami skopírujete zmenu na stranu, na ktorú ukazuje. Keď je druhou stranou súbor, otvorí sa so zmenou v karte, kde ho môžete uložiť alebo vrátiť späť.</li>
 <li><b>Ignore Whitespace</b> a <b>Ignore Case</b> menia, čo sa považuje za zmenu.</li>
-<li>Porovnanie ukončíte klávesom <kbd>Esc</kbd> alebo príkazom <b>Close Compare</b>.</li>
+<li>Porovnanie ukončíte klávesom <kbd>Esc</kbd> alebo voľbou <b>Close Compare</b>.</li>
 </ul>
 
 <h2>Úpravy v porovnaní</h2>
-<p>Obe strany sú editory: kliknite do jednej a píšte, rozdiely sa priebežne aktualizujú. Späť, schránka aj <b>Save</b> pôsobia na stranu, v ktorej práve ste. Súbor, ktorý nie je otvorený, sa s vašou prvou zmenou otvorí na karte. Uložený súbor, posledný commit, schránku a verzie z lokálnej histórie nemožno meniť, len vyberať a kopírovať.</p>
+<p>Obe strany sú editory: kliknite do jednej a píšte a rozdiely sa prispôsobia. Výber, schránka, Späť a Znova fungujú ako mimo porovnania a spolu s príkazmi ponuky Úpravy a <b>Uložiť</b> platia pre stranu, na ktorej ste. Hviezdička za názvom znamená, že na tej strane sú neuložené zmeny.</p>
+<ul>
+<li>Keď je druhou stranou otvorený dokument, upravujete tento dokument.</li>
+<li>Keď je to súbor, ktorý nie je otvorený, po prvej zmene sa otvorí v karte za porovnaním.</li>
+<li>Uložený súbor, posledný commit a schránku meniť nemožno. Text tam môžete vybrať a kopírovať.</li>
+</ul>
 
 <h2>Porovnanie priečinkov</h2>
-<p><b>Zobraziť &gt; Compare &gt; Compare Folders…</b> zobrazí dva priečinky vedľa seba ako jeden strom (desktop). Odlišné súbory sú modré, súbory iba vľavo červené a iba vpravo zelené; zhodné súbory sú spočiatku skryté.</p>
+<p><b>Zobraziť &gt; Compare &gt; Compare Folders…</b> zobrazí dva priečinky ako jeden strom vedľa seba (desktop). V paneli Explorer kliknite pravým tlačidlom na priečinok alebo súbor a zvoľte <b>Select for Compare</b>, potom kliknite pravým na iný a zvoľte <b>Compare with Selected</b>.</p>
 <ul>
-<li>Dvojitým kliknutím na súbor porovnáte jeho dve verzie.</li>
-<li><b>Copy to Left</b> (<kbd>Ctrl+Left</kbd>) a <b>Copy to Right</b> (<kbd>Ctrl+Right</kbd>) po potvrdení skopírujú vybrané súbory a priečinky; nahradené súbory zostanú v <a href="/docs/files/local-history/">lokálnej histórii</a>.</li>
+<li>Odlišné súbory sú modré, súbory len vľavo červené a súbory len vpravo zelené. Tlačidlá hore zobrazujú alebo skrývajú jednotlivé druhy; rovnaké súbory sú spočiatku skryté.</li>
+<li>Dvojitým kliknutím na súbor (alebo klávesom <kbd>Enter</kbd>) porovnáte jeho dve verzie a tam môžete kopírovať jednotlivé zmeny oboma smermi.</li>
+<li><b>Copy to Left</b> (<kbd>Ctrl+Left</kbd>) a <b>Copy to Right</b> (<kbd>Ctrl+Right</kbd>) kopírujú vybrané súbory a priečinky. Najprv sa vás to opýta a nahradené súbory idú do Koša. Súbory, ktoré sú len na druhej strane, zostanú.</li>
+<li>Pravým tlačidlom vyvoláte <b>Delete Left</b> a <b>Delete Right</b>, ktoré presúvajú súbory do Koša.</li>
+<li><b>Leave out</b> uvádza súbory a priečinky na preskočenie, so znakmi <code>*</code> a <code>?</code>, oddelené znakom <code>;</code>. <b>Ignore Line Endings</b> považuje za rovnaké texty, ktoré sa líšia len koncami riadkov Windows a Unix.</li>
 </ul>
 
-<h2>Trojcestné zlučovanie</h2>
-<p>Editor zlučovania ukazuje vedľa seba aktuálnu verziu, spoločný základ a prichádzajúcu verziu a pod nimi výsledok v bežnom editore. Otvoríte ho cez <b>Zobraziť &gt; Compare &gt; Three-Way Merge…</b> alebo tlačidlom <b>Merge</b> v <a href="/docs/code/git/">paneli Git</a>.</p>
+<h2>Trojcestné zlúčenie</h2>
+<p>Editor zlúčenia ukazuje vedľa seba aktuálnu verziu, spoločný základ a prichádzajúcu verziu a pod nimi výsledok v bežnom editore. Otvoríte ho cez <b>Zobraziť &gt; Compare &gt; Three-Way Merge…</b>, alebo pre súbor s konfliktmi git cez <b>Merge</b> v <a href="/docs/code/git/">paneli Git</a>.</p>
 <ul>
-<li>Zmeny, ktoré urobila iba jedna strana, sú už vo výsledku. Pri konflikte zaškrtnite <b>Current</b>, <b>Incoming</b> alebo <b>Base</b>; zaškrtnutím oboch strán ponecháte obe.</li>
-<li>Do výsledku môžete aj písať. <b>Complete Merge</b> ho uloží, keď nezostáva žiadny konflikt, a súbor v gite označí ako vyriešený.</li>
+<li>Zmeny, ktoré urobila len jedna strana, už sú vo výsledku; zrušením zaškrtnutia niektorú vynecháte.</li>
+<li>Pri konflikte zaškrtnite <b>Current</b>, <b>Incoming</b> alebo <b>Base</b>. Ak zaškrtnete obe strany, zostanú obe v poradí, v akom ste ich zaškrtli. <b>Combine</b> sa objaví, keď obe strany zmenili rôzne slová v tých istých riadkoch.</li>
+<li>Do výsledku môžete aj písať a Späť funguje na všetko.</li>
+<li><kbd>Alt+Down</kbd> a <kbd>Alt+Up</kbd> prechádzajú na ďalší a predchádzajúci konflikt. <b>More</b> prijme jednu stranu pre všetky otvorené konflikty, skryje základ alebo začne odznova.</li>
+<li><b>Complete Merge</b> uloží výsledok, keď už nezostáva konflikt, a súbor v gite označí ako vyriešený.</li>
 </ul>
+<p>Z terminálu: <code>notepadex --merge current.txt incoming.txt base.txt result.txt</code>. Základ a výsledok možno vynechať.</p>
 
 <h2>Použitie z gitu</h2>
-<p><b>Zobraziť &gt; Git &gt; Use NotepadEX as Git's Merge Tool…</b> nastaví git tak, že <code>git mergetool</code> otvára editor zlučovania a <code>git difftool</code> porovnáva súbory a priečinky.</p>
+<p><b>Zobraziť &gt; Git &gt; Use NotepadEX as Git's Merge Tool…</b> ukáže nastavenia, ktoré pridá do globálnej konfigurácie gitu, a nastaví ich. Potom <code>git mergetool</code> otvorí každý súbor s konfliktmi v editore zlúčenia, <code>git difftool</code> porovnáva súbory a <code>git difftool --dir-diff</code> priečinky. Každý sa otvorí v samostatnom okne; ak ho zatvoríte bez dokončenia zlúčenia, git sa dozvie, že súbor nie je vyriešený.</p>
 
 <h2>Porovnanie so staršou verziou</h2>
-<p><a href="/docs/files/local-history/">Lokálna história</a> uchováva staršie uloženia každého súboru. <b>Súbor &gt; Local History &gt; Compare with Previous Version</b> porovná dokument s uložením pred tým posledným.</p>
+<p>Ak chcete porovnávať so staršími verziami, uchovávajte súbory <a href="/docs/files/local-history/">v gite</a>.</p>

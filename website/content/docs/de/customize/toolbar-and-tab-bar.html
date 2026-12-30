@@ -13,12 +13,24 @@ description: Symbole und Farben der Symbolleiste wählen, Tabs vertikal oder meh
 <li><b>Farben</b>: <b>Vollständig</b> oder <b>Teilweise</b>, in einer Farbe Ihrer Wahl: Rot, Grün, Blau, Violett, Cyan, Oliv, Gelb, die Standardfarbe, die Akzentfarbe Ihres Systems oder eine eigene.</li>
 </ul>
 
+<h2 id="customize-toolbar">Die Schaltflächen der Symbolleiste wählen</h2>
+<figure><img src="/docs-img/customize-toolbar.webp" alt="Das Fenster Customize Toolbar mit den Menübefehlen links und den Schaltflächen der Symbolleiste rechts"><figcaption>Einstellungen &gt; Customize Toolbar.</figcaption></figure>
+<p><b>Einstellungen &gt; Customize Toolbar</b> bestimmt, was in der Symbolleiste ist. <b>Customize Buttons</b> auf der Seite Symbolleiste und die rechte Maustaste auf der Symbolleiste öffnen es ebenfalls. Änderungen sind sofort sichtbar.</p>
+<ul>
+<li><b>Menu commands</b> listet jeden Befehl der Menüs auf. Haken Sie einen an, um ihn auf die Symbolleiste zu setzen, und entfernen Sie den Haken, um ihn zu entfernen, auch die Standardschaltflächen von NotepadEX. Das Suchfeld findet einen Befehl nach Namen.</li>
+<li><b>On the toolbar</b> listet die Schaltflächen in ihrer Reihenfolge. Ziehen Sie sie oder verwenden Sie <b>Nach oben schieben</b> und <b>Nach unten schieben</b>. <b>Add Separator</b> setzt eine Linie hinter die gewählte Schaltfläche.</li>
+<li><b>Text on the button</b> zeigt einen Text neben dem Symbol. Ein Befehl ohne Symbol zeigt seine ersten Buchstaben, bis Sie ihm einen Text geben.</li>
+<li><b>Show the buttons of these plugins</b> blendet alle Schaltflächen eines Plugins gemeinsam ein oder aus. Das Plugin selbst bleibt aktiv.</li>
+<li><b>Reset to Default</b> stellt die Symbolleiste wieder her, mit der NotepadEX startet.</li>
+</ul>
+<p>Gespeicherte Makros, Ausführen-Befehle und Lua-Skripte können auch Schaltflächen sein. Zuletzt geöffnete Dateien und offene Dokumente nicht. Schaltflächen, die nicht ins Fenster passen, stehen im Menü <b>»</b> am Ende der Symbolleiste. Die Anordnung gehört zu Ihrem Einstellungsprofil.</p>
+
 <h2 id="tab-bar">Tableiste</h2>
 <figure><img src="/docs-img/prefs-tab-bar.webp" alt="Die Seite Dateireiter (Tabs) der Optionen mit den Optionen für Verhalten und Aussehen"><figcaption>Optionen &gt; Dateireiter (Tabs).</figcaption></figure>
 <p>Unter <b>Verhalten</b>:</p>
 <ul>
 <li><b>Vertikal</b>: Die Tabs stehen in einer Spalte links vom Editor.</li>
-<li><b>Mehrzeilig</b>: Tabs, die nicht hineinpassen, laufen in weitere Zeilen um, statt zu scrollen.</li>
+<li><b>Mehrzeilig</b>: Tabs, die nicht passen, brechen in weitere Zeilen um. Ist es aus, erscheint am Ende der Tableiste ein kleiner Pfeil, wenn sie nicht passen; er listet alle Tabs auf, und die Leiste rückt zum gewählten.</li>
 <li><b>Tabs nicht mit der Maus verschiebbar</b>, <b>Tabs per Doppelklick schließen</b>, <b>Beim Schließen des letzten Tabs beenden</b> und <b>Max. Länge von Tab-Namen</b>.</li>
 </ul>
 <p>Unter <b>Aussehen &amp; Wirkung</b>: <b>Verkleinern</b> (kleinere Tabs), <b>Alternative Symbole</b>, <b>Farbe inaktiver Tabs ändern</b>, <b>Aktiven Tab farbig hervorheben</b>, <b>Schließen-Kreuz anzeigen</b>, <b>Pin-Tab-Funktion aktivieren</b>, <b>Nur angeheftete Pins anzeigen</b> und <b>Schaltflächen auf inaktiven Tabs anzeigen</b>.</p>
@@ -33,4 +45,13 @@ description: Symbole und Farben der Symbolleiste wählen, Tabs vertikal oder meh
 <li><b>Statusleiste: Ausblenden</b> blendet die Statusleiste aus.</li>
 <li><b>Schriftart im Dialogfeld</b> legt Schrift und Größe der Dialoge fest; sie wirkt nach einem Neustart.</li>
 </ul>
+<p>Während Dokumente mit <a href="/docs/sync/dropbox-sync/">Dropbox, Google Drive oder OneDrive</a> synchronisiert werden, zeigt die Statusleiste eine kleine Wolke. Ihr Zeichen sagt, ob alles aktuell ist, gesendet wird, auf das Verschlüsselungspasswort wartet oder fehlgeschlagen ist. Zeigen Sie darauf für Details, und klicken Sie darauf, um das Fenster Cloud Sync zu öffnen.</p>
 <p>Für ein Fenster mit nichts als Text verwenden Sie <b>Ansicht &gt; Ablenkungsfreier Modus</b>, <b>Ansicht &gt; Vollbild</b> (<kbd>F11</kbd>) oder <b>Ansicht &gt; Post-it</b> (<kbd>F12</kbd>).</p>
+
+<h2 id="right-click-menus">Rechtsklickmenüs</h2>
+<p><b>Einstellungen &gt; Popup-Kontextmenü bearbeiten</b> öffnet <code>contextMenu.xml</code>, die festlegt, was das Rechtsklickmenü des Editors enthält. Sie hat das Format von Notepad++, eine Datei von dort funktioniert also auch.</p>
+<ul>
+<li>Einträge können Menübefehle, Befehle von Plugins, gespeicherte Makros und Ausführen-Befehle sein, unter Namen und in Untermenüs Ihrer Wahl.</li>
+<li>Eine <code>tabContextMenu.xml</code> im Einstellungsordner macht dasselbe für das Menü der Tabs.</li>
+<li>Änderungen gelten, sobald Sie die Datei speichern. Hat sie einen Fehler, sagt es die Statusleiste.</li>
+</ul>

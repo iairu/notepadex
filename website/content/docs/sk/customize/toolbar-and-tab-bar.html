@@ -13,12 +13,24 @@ description: Vyberte ikony a farby panela nástrojov, zobrazte karty zvislo aleb
 <li><b>Zafarbenie</b>: <b>Úplné</b> alebo <b>Čiastočné</b>, vo farbe podľa vášho výberu: červená, zelená, modrá, fialová, azúrová, olivová, žltá, predvolená, farba zvýraznenia vášho systému alebo vlastná.</li>
 </ul>
 
+<h2 id="customize-toolbar">Výber tlačidiel panela nástrojov</h2>
+<figure><img src="/docs-img/customize-toolbar.webp" alt="Okno Customize Toolbar s príkazmi ponúk vľavo a tlačidlami panela nástrojov vpravo"><figcaption>Nastavenia &gt; Customize Toolbar.</figcaption></figure>
+<p><b>Nastavenia &gt; Customize Toolbar</b> rozhoduje, čo je na paneli nástrojov. Otvorí ho aj <b>Customize Buttons</b> na stránke Panel nástrojov a pravé tlačidlo myši na paneli nástrojov. Zmeny sa prejavia hneď.</p>
+<ul>
+<li><b>Menu commands</b> vypisuje všetky príkazy ponúk. Zaškrtnutím príkaz pridáte na panel nástrojov a zrušením zaškrtnutia ho odstránite, aj predvolené tlačidlá NotepadEX. Vyhľadávacie pole nájde príkaz podľa názvu.</li>
+<li><b>On the toolbar</b> vypisuje tlačidlá v ich poradí. Presúvajte ich myšou alebo cez <b>Posunúť nahor</b> a <b>Posunúť nadol</b>. <b>Add Separator</b> pridá čiaru za vybrané tlačidlo.</li>
+<li><b>Text on the button</b> zobrazuje text vedľa ikony. Príkaz bez ikony ukazuje prvé písmená, kým mu nedáte text.</li>
+<li><b>Show the buttons of these plugins</b> zobrazí alebo skryje naraz všetky tlačidlá pluginu. Plugin samotný ostáva zapnutý.</li>
+<li><b>Reset to Default</b> vráti panel nástrojov, s ktorým NotepadEX začína.</li>
+</ul>
+<p>Tlačidlami môžu byť aj uložené makrá, príkazy Spustiť a skripty Lua. Posledné súbory a otvorené dokumenty nie. Tlačidlá, ktoré sa do okna nezmestia, sú v ponuke <b>»</b> na konci panela nástrojov. Usporiadanie patrí k vášmu profilu nastavení.</p>
+
 <h2 id="tab-bar">Panel kariet</h2>
 <figure><img src="/docs-img/prefs-tab-bar.webp" alt="Stránka Panel kariet v Predvoľbách s možnosťami Správanie a Vzhľad a správanie"><figcaption>Predvoľby &gt; Panel kariet.</figcaption></figure>
 <p>V časti <b>Správanie</b>:</p>
 <ul>
 <li><b>Vertikálny</b>: karty stoja v stĺpci vľavo od editora.</li>
-<li><b>Viacriadkový</b>: karty, ktoré sa nezmestia, sa zalomia do ďalších riadkov namiesto posúvania.</li>
+<li><b>Viacriadkový</b>: karty, ktoré sa nezmestia, sa zalamujú na ďalšie riadky. Keď je vypnuté, na konci panela kariet sa pri nedostatku miesta objaví malá šípka; vypisuje všetky karty a panel sa posunie na tú, ktorú vyberiete.</li>
 <li><b>Zamknúť (Vypne Drag 'N' Drop)</b>, <b>Dvojklikom zavrieť dokument</b>, <b>Ukončiť pri zatvorení poslednej karty</b> a <b>Max. dĺžka popisu karty</b>.</li>
 </ul>
 <p>V časti <b>Vzhľad a správanie</b>: <b>Zmenšiť</b> (menšie karty), <b>Alternatívne ikony</b>, <b>Zmeniť farbu neaktívnej karty</b>, <b>Farebne zvýrazniť aktívnu kartu</b>, <b>Zobraziť tlačidlo zatvorenia</b>, <b>Povoliť funkciu pripnúť kartu</b>, <b>Zobraziť tlačidlo iba pripnuté</b> a <b>Zobraziť tlačidlá na neaktívnych kartách</b>.</p>
@@ -33,4 +45,13 @@ description: Vyberte ikony a farby panela nástrojov, zobrazte karty zvislo aleb
 <li><b>Stavový riadok: Skryť</b> skryje stavový riadok.</li>
 <li><b>Písmo v dialógovom okne</b> nastavuje písmo a veľkosť dialógov; prejaví sa po reštarte.</li>
 </ul>
+<p>Kým sa dokumenty synchronizujú s <a href="/docs/sync/dropbox-sync/">Dropboxom, Diskom Google alebo OneDrive</a>, stavový riadok ukazuje malý obláčik. Jeho značka hovorí, či je všetko aktuálne, práve sa odosiela, čaká na šifrovacie heslo, alebo zlyhalo. Podrobnosti uvidíte po ukázaní naň a kliknutím otvoríte okno Cloud Sync.</p>
 <p>Ak chcete okno iba s textom, použite <b>Zobraziť &gt; Režim bez vyrušovania</b>, <b>Zobraziť &gt; Prepnúť zobrazenie na celú obrazovku</b> (<kbd>F11</kbd>) alebo <b>Zobraziť &gt; Pripnúť</b> (<kbd>F12</kbd>).</p>
+
+<h2 id="right-click-menus">Ponuky pravého tlačidla</h2>
+<p><b>Nastavenia &gt; Úprava kontextovej ponuky</b> otvorí <code>contextMenu.xml</code>, ktorý určuje, čo obsahuje ponuka pravého tlačidla editora. Má formát Notepad++, takže funguje aj súbor odtiaľ.</p>
+<ul>
+<li>Položkami môžu byť príkazy ponúk, príkazy pluginov, uložené makrá a príkazy Spustiť, pod názvami a v podponukách podľa vášho výberu.</li>
+<li><code>tabContextMenu.xml</code> v priečinku nastavení robí to isté pre ponuku kariet.</li>
+<li>Zmeny sa prejavia hneď po uložení súboru. Ak obsahuje chybu, stavový riadok to povie.</li>
+</ul>

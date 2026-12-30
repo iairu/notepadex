@@ -15,10 +15,35 @@ description: Řešení běžných problémů s NotepadEX: první spuštění, ok
 
 <h2 id="window">Okno se nezobrazí nebo vypadá špatně</h2>
 <ul>
-<li>NotepadEX kreslí pomocí OpenGL. Na počítači nebo virtuálním stroji bez funkčních grafických ovladačů nejprve aktualizujte ovladače.</li>
+<li id="graphics">NotepadEX vykresluje pomocí OpenGL. Ve Windows bez funkčního ovladače OpenGL, například na vzdálené ploše, ve virtuálním počítači nebo se starým ovladačem, použije místo něj DirectX 12, v případě potřeby bez grafické karty. <b>? &gt; Informace k ladění</b> ukazuje, co používá, za <b>Graphics</b>.</li>
+<li>Pokud se okno ve Windows otevře, ale vypadá špatně, zavřete NotepadEX a spusťte ho příkazem <code>notepadex -graphics=directx</code>, nebo <code>notepadex -graphics=software</code>, chcete-li kreslit bez grafické karty, což je pomalejší. Chcete-li vždy kreslit jiným způsobem nebo jinou grafickou kartou, i v Linuxu, zvolte to v <a href="/docs/customize/preferences/#graphics">Volby &gt; Grafika</a>. Pokud NotepadEX s vaší volbou nefunguje, sám se vrátí zpět.</li>
+<li id="rendering-mode">Pokud písmena ve Windows vypadají špatně nebo jsou příliš tenká, zkuste v <b>Volby &gt; Různé</b> jiný <b>režim vykreslování</b>: GDI, DirectWrite, nebo DirectWrite kreslící do GDI DC, který se řídí nastavením ClearType systému Windows pro kontrast. Změní se hned. Režimy kreslí písmena různě; sloupce a ligatury zůstávají stejné.</li>
+<li>Pokud zpráva říká, že okno nelze vykreslit, aktualizujte ovladač grafické karty nebo virtuálního počítače. Zpráva vypisuje, co se zkusilo.</li>
+<li>Pokud kvůli ovladači grafiky NotepadEX při spuštění končí, <a href="#safe-start">spusťte ho bezpečně</a>: ve Windows bezpečné spuštění kreslí pomocí DirectX místo OpenGL.</li>
 <li>Pokud se NotepadEX po změně monitorů otevírá mimo obrazovku, spusťte ho příkazem <code>notepadex -x0 -y0</code>, který ho umístí vlevo nahoru.</li>
 <li>Pokud titulní lišta nesedí k vašemu prostředí, zaškrtněte <b>Use the system's title bar</b> ve <a href="/docs/customize/title-bar-and-palette/">Volby &gt; Title Bar</a>.</li>
 </ul>
+
+<h2 id="safe-start">NotepadEX se hned po spuštění zavře nebo zamrzne</h2>
+<p>Otevřete ho znovu. Pokud NotepadEX během prvních 20 sekund spadl nebo zamrzl, dokud jste ho neukončili, zeptá se, jak spustit tentokrát:</p>
+<ul>
+<li><b>Start Safely</b> vynechá pluginy, startovací skripty, rozšíření Zed a poslední relaci. Nic se nemaže: relace a její neuložený text se otevřou při příštím normálním spuštění. Bezpečné spuštění nemá vlastní relaci, proto to, co tam napíšete, uložte. Ukončí ho <b>Restart Normally</b> v jeho okně <b>Safe Start</b>.</li>
+<li><b>Return to</b> předchozí verze se objeví, když se NotepadEX aktualizoval a nová verze se zatím dobře nespustila. Viz <a href="/docs/getting-started/updating/#return">Aktualizace</a>.</li>
+<li><b>Start Normally</b> to zkusí znovu se vším.</li>
+</ul>
+<p>Ve Windows se tlačítka jmenují <b>Ano</b>, <b>Ne</b>, <b>OK</b> a <b>Storno</b> a text říká, co které dělá. Bezpečně spustíte kdykoli příkazem <code>notepadex -safeStart</code>.</p>
+
+<h2 id="slow-start">NotepadEX se spouští pomalu</h2>
+<p><b>? &gt; Informace k ladění</b> ukazuje, jak dlouho toto spuštění trvalo a jeho tři nejdelší kroky, za <b>Start</b>. Posledních 20 spuštění je v <code>starts.log</code> ve složce nastavení tohoto počítače, takže pomalé můžete vyhledat později. Soubor obsahuje kroky a časy, žádné názvy vašich souborů. Ve Windows je na jeho prvním řádku čas před začátkem vlastního kódu NotepadEX, který připadá na Windows a antivirové programy.</p>
+<p>Když <a href="{{newissue}}">hlásíte pomalé spouštění</a>, přiložte tento soubor.</p>
+
+<h2 id="freeze">NotepadEX zamrzá nebo některá jeho část selhává</h2>
+<p>Když některá část NotepadEX selže nebo okno neodpovídá déle než sekundu, NotepadEX zapíše na vašem počítači hlášení. <b>? &gt; Crash Reports...</b> je vypisuje:</p>
+<ul>
+<li><b>Show Report</b> některé otevře. Hlášení o zamrznutí říká, kde v programu NotepadEX visel, co běželo a jak dlouho. Neobsahuje názvy ani text vašich dokumentů.</li>
+<li><b>Report on GitHub...</b> otevře v prohlížeči nové issue a složku s hlášením, které můžete přiložit. NotepadEX sám žádné hlášení neodesílá.</li>
+</ul>
+<p>Pokud jste museli NotepadEX ukončit, když visel, příští spuštění hlášení ukáže a vaše <a href="/docs/files/sessions-and-backup/#snapshot">neuložené dokumenty</a> se vrátí. Webová aplikace hlášení nezapisuje.</p>
 
 <h2 id="reset">Spuštění s čistým nastavením</h2>
 <p>Chcete-li zjistit, zda problém způsobuje nějaké nastavení, spusťte program jednou s prázdnou složkou nastavení, aniž byste sáhli na své vlastní:</p>
@@ -28,6 +53,7 @@ description: Řešení běžných problémů s NotepadEX: první spuštění, ok
 <h2 id="plugins">Plugin nebo rozšíření se chová špatně</h2>
 <ul>
 <li>Spusťte <code>notepadex -noPlugin</code> a program se spustí bez pluginů pro Notepad++.</li>
+<li>Pokud pluginu Notepad++ něco chybí, nechte ho <a href="/docs/extensions/notepad-plus-plus-plugins/#separate">běžet uvnitř NotepadEX</a>.</li>
 <li>Vypínejte rozšíření jedno po druhém v <b>Zed Extensions &gt; Zed Extensions Manager</b>.</li>
 </ul>
 
@@ -37,7 +63,7 @@ description: Řešení běžných problémů s NotepadEX: první spuštění, ok
 <h2 id="unsaved">Zavřel jsem NotepadEX a můj text je pryč</h2>
 <ul>
 <li>Se zapnutými <a href="/docs/files/sessions-and-backup/#snapshot">body obnovení relace</a> (výchozí stav) se neuložené dokumenty vrátí při dalším spuštění. Spusťte NotepadEX normálně, bez <code>-nosession</code>.</li>
-<li>U uloženého souboru uchovává jeho dřívější uložení <a href="/docs/files/local-history/">Soubor &gt; Local History</a>.</li>
+<li>U uloženého souboru se vraťte k dřívějšímu commitu, pokud je jeho složka <a href="/docs/files/local-history/">v gitu</a>.</li>
 <li>Ve webové aplikaci je text v úložišti prohlížeče pro daný web: musíte použít stejný prohlížeč a profil a data webu nesmí být smazána.</li>
 </ul>
 
@@ -46,7 +72,7 @@ description: Řešení běžných problémů s NotepadEX: první spuštění, ok
 
 <h2 id="sync">Synchronizace přes Dropbox se zastaví</h2>
 <ul>
-<li>Otevřete <b>Nastavení &gt; Dropbox Sync...</b>: ukáže případnou chybu. <b>Sync now</b> to okamžitě zkusí znovu.</li>
+<li>Otevřete <b>Nastavení &gt; Cloud Sync...</b>: ukáže případnou chybu. <b>Sync now</b> to zkusí hned znovu.</li>
 <li>Pokud vám Dropbox nedovolí propojení, <a href="/docs/sync/own-dropbox-app/">použijte vlastní aplikaci Dropbox</a>.</li>
 <li>Karta pojmenovaná <b>(conflicted copy)</b> znamená, že dokument byl upraven na dvou zařízeních najednou; viz <a href="/docs/sync/dropbox-sync/#conflicts">Úpravy na dvou zařízeních</a>.</li>
 </ul>

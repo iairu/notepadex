@@ -1,0 +1,24 @@
+title: NotepadEX na winget a 87 % ve srovnání
+summary: winget install notepadex se posuzuje a po v0.6.0 má NotepadEX vestavěných 87 % ze 72 srovnávaných funkcí, více než VS Code a Zed.
+---
+<p>Dvě novinky tohoto týdne: NotepadEX míří do Windows Package Manageru a <a href="/compare/">srovnání funkcí</a> bylo po v0.5.0 a v0.6.0 znovu zkontrolováno.</p>
+<h2 class="heading">winget install notepadex</h2>
+<p>NotepadEX byl odeslán do katalogu Windows Package Manageru jako <code>iairu.notepadex</code> a podání posuzuje ověřovací proces a moderátoři Microsoftu. Po přijetí bude ve Windows 10 a 11 stačit jen toto:</p>
+<pre><code>winget install notepadex
+winget upgrade notepadex</code></pre>
+<p>Každé nové vydání se pak odesílá samo, takže <code>winget upgrade</code> drží krok se <a href="/downloads/">stránkou ke stažení</a>. Do té doby jsou instalátor .msi a přenosný .zip na stránce ke stažení jako dosud.</p>
+<h2 class="heading">87 % ve srovnání</h2>
+<p>Srovnání hodnotí deset editorů a poznámkových aplikací na 72 funkcích v 8 oblastech a počítá jen to, co je vestavěné. 17. prosince jich NotepadEX měl 53 (74 %). S v0.5.0 a v0.6.0 jich má 62,5 (87 %), více než VS Code (69 %) a Zed (67 %). Funkce, které se posunuly:</p>
+<ul>
+  <li><strong>Úpravy.</strong> Režim Vim a mapy kláves VS Code / Sublime Text a vestavěná kontrola pravopisu se slovníky Hunspell v 70 jazycích.</li>
+  <li><strong>AI.</strong> Doplňování během psaní z místního modelu Ollama.</li>
+  <li><strong>Notes.</strong> Živá úprava Markdown, tabulky CSV a Markdown, <code>[[wiki links]]</code> s panelem Backlinks, denní poznámky a šablony a diagramy matematiky a Mermaid v náhledu Markdown.</li>
+  <li><strong>Files.</strong> Soubory chráněné heslem, nativní dialog tisku a export do PDF a soubory otevírané a ukládané přes SFTP/SSH.</li>
+</ul>
+<p>v0.6.0 také mění Složku jako pracovní plochu na Průzkumníka ve stylu VS Code s otevřenými editory, osnovou a časovou osou a terminál se ptá, který shell otevřít. Co NotepadEX stále chybí, je uvedeno na <a href="/compare/">srovnávací stránce</a>: hostované modely AI, projekty přes SSH a kontejnery, spolupráce v reálném čase a zobrazení grafu, štítky a plátna z poznámkových aplikací.</p>
+<h2 class="heading">Také nově</h2>
+<ul>
+  <li>Menu a kontextová menu vyšší než obrazovka se nyní posouvají.</li>
+  <li>Ikony panelu nástrojů a karet se kreslí ostře při libovolném měřítku zobrazení a je přeložena větší část rozhraní.</li>
+  <li><a href="https://github.com/iairu/notepadex/blob/main/LICENSE">Licence</a> nyní obsahuje podmínky obou projektů, z nichž NotepadEX vychází, Notepad++ a Zed. NotepadEX jako celek je pod GPL-3.0-or-later.</li>
+</ul>

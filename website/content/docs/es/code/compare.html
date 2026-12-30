@@ -1,8 +1,8 @@
 <!--
-title: Comparar archivos
+title: Comparar archivos y carpetas
 nav: Compare
-seo: Compara dos archivos lado a lado en NotepadEX
-description: Compara en NotepadEX un documento con su archivo guardado, otro documento, el portapapeles, un archivo o su último commit, lado a lado y por palabras.
+seo: Comparar archivos y carpetas, fusión a tres
+description: Compara archivos y carpetas enteras lado a lado en NotepadEX, copia cambios en ambos sentidos y fusiona tres versiones con base, ambos lados y resultado.
 -->
 <p><b>Vista &gt; Compare</b> muestra un documento junto a otro texto, con las líneas alineadas y las diferencias en color, como hacen las vistas de diferencias de Zed y VS Code. No hace falta ningún complemento.</p>
 <figure><img src="/docs-img/compare.webp" alt="Dos archivos Rust lado a lado: las líneas eliminadas en rojo a la izquierda, las añadidas en verde a la derecha, las palabras cambiadas destacadas y una regla de cambios en el borde derecho"><figcaption>Una comparación lado a lado con cambios por palabra.</figcaption></figure>
@@ -19,37 +19,50 @@ description: Compara en NotepadEX un documento con su archivo guardado, otro doc
 <tr><td>Compare with Last Commit</td><td>El archivo tal como quedó en el último commit de git (escritorio)</td></tr>
 </tbody>
 </table>
-<p>Desde un terminal, <code>notepadex --diff old.txt new.txt</code> abre directamente una comparación, lo que también te permite usar NotepadEX como herramienta de diferencias de git.</p>
+<p>Desde un terminal, <code>notepadex --diff old.txt new.txt</code> abre una comparación al momento; dos carpetas se comparan como carpetas.</p>
 
 <h2>Leer y usar la comparación</h2>
 <ul>
 <li>El otro texto está a la izquierda y tu documento a la derecha; <b>Swap Sides</b> los intercambia.</li>
 <li>Las líneas eliminadas aparecen en rojo, las añadidas en verde, las cambiadas en ambos lados con las palabras cambiadas destacadas, y unos huecos rayados ocupan el lugar donde un lado no tiene línea.</li>
+<li>Un bloque que solo ha cambiado de sitio aparece en violeta en ambos lados en vez de en rojo y verde, con una etiqueta como <b>Moved to line 27</b>. Haz clic en la etiqueta para ir a su otra ubicación.</li>
 <li><b>Next Change</b> (<kbd>Alt+Down</kbd>) y <b>Previous Change</b> (<kbd>Alt+Up</kbd>) recorren los cambios; la regla de la derecha los muestra todos.</li>
-<li>Haz clic en la flecha entre las columnas para copiar un cambio del otro lado a tu documento.</li>
+<li>Haz clic en una flecha entre las columnas para copiar un cambio al lado al que apunta. Cuando el otro lado es un archivo, se abre en una pestaña con el cambio, para guardarlo o deshacerlo.</li>
 <li><b>Ignore Whitespace</b> e <b>Ignore Case</b> cambian lo que cuenta como cambio.</li>
-<li>Pulse <kbd>Esc</kbd> o elija <b>Close Compare</b> para terminar la comparación.</li>
+<li>Pulsa <kbd>Esc</kbd> o elige <b>Close Compare</b> para terminar la comparación.</li>
 </ul>
 
 <h2>Editar en la comparación</h2>
-<p>Los dos lados son editores: haga clic en uno y escriba, y las diferencias se actualizan. Deshacer, el portapapeles y <b>Save</b> actúan sobre el lado en el que está. Un archivo que no está abierto se abre en una pestaña con su primer cambio. El archivo guardado, el último commit, el portapapeles y las versiones del historial local no se pueden modificar, solo seleccionar y copiar.</p>
+<p>Los dos lados son editores: haz clic en uno y escribe, y las diferencias se actualizan. La selección, el portapapeles, Deshacer y Rehacer funcionan como fuera de la comparación y, junto con los comandos del menú Editar y <b>Guardar</b>, actúan sobre el lado en el que estás. Un asterisco tras un nombre indica que ese lado tiene cambios sin guardar.</p>
+<ul>
+<li>Cuando el otro lado es un documento abierto, editas ese documento.</li>
+<li>Cuando es un archivo que no está abierto, se abre en una pestaña detrás de la comparación con tu primer cambio.</li>
+<li>El archivo guardado, el último commit y el portapapeles no se pueden cambiar. Allí puedes seleccionar y copiar texto.</li>
+</ul>
 
 <h2>Comparar carpetas</h2>
-<p><b>Vista &gt; Compare &gt; Compare Folders…</b> muestra dos carpetas en paralelo como un solo árbol (escritorio). Los archivos distintos aparecen en azul, los que solo están a la izquierda en rojo y los que solo están a la derecha en verde; los idénticos están ocultos al principio.</p>
+<p><b>Vista &gt; Compare &gt; Compare Folders…</b> muestra dos carpetas como un solo árbol, lado a lado (escritorio). En el Explorer, haz clic derecho en una carpeta o un archivo y elige <b>Select for Compare</b>; luego haz clic derecho en otro y elige <b>Compare with Selected</b>.</p>
 <ul>
-<li>Haz doble clic en un archivo para comparar sus dos versiones.</li>
-<li><b>Copy to Left</b> (<kbd>Ctrl+Left</kbd>) y <b>Copy to Right</b> (<kbd>Ctrl+Right</kbd>) copian los archivos y carpetas seleccionados tras pedir confirmación; los archivos reemplazados se conservan en el <a href="/docs/files/local-history/">historial local</a>.</li>
+<li>Los archivos que difieren salen en azul, los que solo están a la izquierda en rojo y los que solo están a la derecha en verde. Los botones de arriba muestran u ocultan cada tipo; al principio los archivos idénticos están ocultos.</li>
+<li>Haz doble clic en un archivo (o pulsa <kbd>Enter</kbd>) para comparar sus dos versiones, y copia ahí cambios sueltos en cualquier sentido.</li>
+<li><b>Copy to Left</b> (<kbd>Ctrl+Left</kbd>) y <b>Copy to Right</b> (<kbd>Ctrl+Right</kbd>) copian los archivos y carpetas seleccionados. Primero se te pregunta, y los archivos sustituidos van a la Papelera de reciclaje o papelera. Los archivos que solo están en el otro lado se quedan.</li>
+<li>Con el clic derecho tienes <b>Delete Left</b> y <b>Delete Right</b>, que mueven archivos a la Papelera de reciclaje o papelera.</li>
+<li><b>Leave out</b> indica los archivos y carpetas que se omiten, con <code>*</code> y <code>?</code>, separados por <code>;</code>. <b>Ignore Line Endings</b> trata como idénticos los textos que solo difieren en los finales de línea de Windows y Unix.</li>
 </ul>
 
 <h2>Fusión a tres bandas</h2>
-<p>El editor de fusión muestra en paralelo la versión actual, la base común y la versión entrante, y debajo el resultado en el editor normal. Ábrelo con <b>Vista &gt; Compare &gt; Three-Way Merge…</b> o con <b>Merge</b> en el <a href="/docs/code/git/">panel de Git</a>.</p>
+<p>El editor de fusión muestra la versión actual, la base común y la versión entrante lado a lado, y debajo el resultado en el editor normal. Ábrelo con <b>Vista &gt; Compare &gt; Three-Way Merge…</b> o, para un archivo con conflictos de git, con <b>Merge</b> en el <a href="/docs/code/git/">panel Git</a>.</p>
 <ul>
-<li>Los cambios hechos en un solo lado ya están en el resultado. En un conflicto, marca <b>Current</b>, <b>Incoming</b> o <b>Base</b>; si marcas ambos lados, se conservan los dos.</li>
-<li>También puedes escribir en el resultado. <b>Complete Merge</b> lo guarda cuando no queda ningún conflicto y marca el archivo de git como resuelto.</li>
+<li>Los cambios que solo ha hecho un lado ya están en el resultado; desmarca uno para dejarlo fuera.</li>
+<li>En un conflicto, marca <b>Current</b>, <b>Incoming</b> o <b>Base</b>. Si marcas los dos lados se conservan ambos, en el orden en que los marcaste. <b>Combine</b> aparece cuando los dos lados han cambiado palabras distintas de las mismas líneas.</li>
+<li>También puedes escribir en el resultado, y Deshacer funciona con todo.</li>
+<li><kbd>Alt+Down</kbd> y <kbd>Alt+Up</kbd> van al conflicto siguiente y anterior. <b>More</b> permite tomar un lado para todos los conflictos abiertos, ocultar la base o empezar de nuevo.</li>
+<li><b>Complete Merge</b> guarda el resultado cuando no queda ningún conflicto y marca un archivo de git como resuelto.</li>
 </ul>
+<p>Desde un terminal: <code>notepadex --merge current.txt incoming.txt base.txt result.txt</code>. La base y el resultado se pueden omitir.</p>
 
 <h2>Usarlo desde git</h2>
-<p><b>Vista &gt; Git &gt; Use NotepadEX as Git's Merge Tool…</b> configura git para que <code>git mergetool</code> abra el editor de fusión y <code>git difftool</code> compare archivos y carpetas.</p>
+<p><b>Vista &gt; Git &gt; Use NotepadEX as Git's Merge Tool…</b> muestra los ajustes que añade a tu configuración global de git y los aplica. A partir de ahí, <code>git mergetool</code> abre cada archivo con conflictos en el editor de fusión, <code>git difftool</code> compara archivos y <code>git difftool --dir-diff</code> compara carpetas. Cada uno se abre en su propia ventana; si la cierras sin completar la fusión, git sabe que el archivo no está resuelto.</p>
 
 <h2>Comparar con una versión anterior</h2>
-<p>El <a href="/docs/files/local-history/">historial local</a> conserva los guardados anteriores de cada archivo. <b>Archivo &gt; Local History &gt; Compare with Previous Version</b> compara el documento con el guardado anterior al último.</p>
+<p>Para comparar con versiones anteriores, guarda tus archivos <a href="/docs/files/local-history/">en git</a>.</p>

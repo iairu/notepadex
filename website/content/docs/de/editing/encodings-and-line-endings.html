@@ -16,6 +16,14 @@ description: Wie NotepadEX UTF-8, UTF-8 mit BOM, UTF-16 und alte Codepages liest
 <p>Neue Dokumente verwenden die Codierung aus <b>Optionen &gt; Neues Dokument</b>, standardmäßig UTF-8. Auf derselben Seite sorgt <b>Auch beim Öffnen von ANSI-Dateien</b> dafür, dass Dateien ohne Sonderzeichen als UTF-8 behandelt werden.</p>
 <div class="callout"><p>NotepadEX erkennt UTF-8, UTF-16 und Dateien mit Byte Order Mark zuverlässig. Zu erraten, welche alte Codepage eine alte Datei verwendet, ist schwieriger; sehen die Zeichen falsch aus, wählen Sie die richtige unter <b>Codierung &gt; Weitere Codepages</b>.</p></div>
 
+<h2 id="lost-characters">Zeichen, die eine Codierung nicht enthalten kann</h2>
+<p>ANSI und die Zeichensätze enthalten nur manche Zeichen: Windows-1252 hat kein <code>ł</code>, <code>→</code> oder <code>日</code>. Hat ein Dokument Zeichen, die seine Codierung nicht enthalten kann, fragt NotepadEX vor dem Speichern:</p>
+<ul>
+<li><b>Save as UTF-8</b> ändert das Dokument auf UTF-8, das jedes Zeichen behält.</li>
+<li><b>Save Anyway</b> behält die Codierung, und jedes dieser Zeichen wird in der Datei zu <code>?</code>. Nach denselben Zeichen fragt NotepadEX nicht erneut, solange das Dokument geöffnet ist.</li>
+<li><b>Show First</b> speichert nicht und markiert das erste dieser Zeichen.</li>
+</ul>
+
 <h2>Zeilenenden</h2>
 <table>
 <thead><tr><th>Name</th><th>Zeichen</th><th>Verwendet von</th></tr></thead>
@@ -32,4 +40,13 @@ description: Wie NotepadEX UTF-8, UTF-8 mit BOM, UTF-16 und alte Codepages liest
 <p>Eine Datei kann mehr als eine Art von Zeilenende enthalten, etwa nachdem Text zwischen Systemen kopiert wurde. <b>Bearbeiten &gt; Format Zeilenende</b> vereinheitlicht sie. Suchen Sie im Modus <b>Erweitert</b> nach <code>\r\n</code> oder <code>\n</code>, um sie zu finden.</p>
 
 <h2>Große Dateien</h2>
-<p><b>Optionen &gt; Leistung</b> legt eine Größe fest, ab der eine Datei als groß gilt: NotepadEX schaltet dann die Funktionen ab, die bei großen Dateien Zeit kosten, etwa automatische Hervorhebung, Klammerabgleich und Zeilenumbruch, sodass sich auch ein Log mit Hunderten Megabyte schnell öffnen und scrollen lässt.</p>
+<p><b>Optionen &gt; Leistung</b> legt eine Größe fest, ab der eine Datei als große Datei gilt: NotepadEX schaltet dann die Funktionen ab, die bei großen Dateien Zeit kosten, etwa intelligente Hervorhebung, Klammerabgleich und Zeilenumbruch, sodass ein Log von Hunderten Megabyte trotzdem schnell öffnet und scrollt.</p>
+<p>Eine Datei ab 512 MB, auch von vielen Gigabyte, wird bei Bedarf geöffnet: NotepadEX liest den Teil, den Sie ansehen, von der Festplatte, statt die ganze Datei in den Arbeitsspeicher zu laden. Ein 5 GB großes Log ist sofort auf dem Bildschirm, während seine Zeilen im Hintergrund gezählt werden. Eine Leiste über dem Text zeigt die Größe der Datei und die Zeilenanzahl.</p>
+<ul>
+<li><b>Go to:</b> Drücken Sie <kbd>Ctrl+G</kbd> und tippen Sie eine Zeile, <code>+100</code> oder <code>-100</code>, um sich von der aktuellen Zeile zu bewegen, oder eine Stelle wie <code>50%</code>.</li>
+<li><b>Suchen und Ersetzen:</b> <kbd>Ctrl+F</kbd> und <kbd>Ctrl+H</kbd> öffnen eine Suchleiste, die die ganze Datei durchsucht, mit Groß-/Kleinschreibung, ganzen Wörtern und regulären Ausdrücken. Eine lange Suche zeigt ihren Fortschritt und lässt sich abbrechen. Ein regulärer Ausdruck findet Treffer von bis zu 64 KB.</li>
+<li><b>Bearbeiten und speichern:</b> Tippen, einfügen, rückgängig machen und wiederholen wie gewohnt. Nur Ihre Änderungen werden im Arbeitsspeicher gehalten. Speichern schreibt eine neue Datei neben die alte und setzt sie dann an ihre Stelle, die Festplatte braucht also Platz für beide.</li>
+<li><b>Überwachung:</b> <b>Ansicht &gt; Überwachen (tail -f)</b> liest nur, was an die Datei angehängt wurde.</li>
+</ul>
+<p>Die Sprache der Datei wird hervorgehoben, ein Block lässt sich mit einem Klick auf sein Zeichen neben der Zeilennummer einklappen (bis zu 16 MB davon), und Makros lassen sich aufzeichnen und abspielen. Funktionen, die den ganzen Text brauchen, etwa Alles einklappen, Zeilen sortieren, mehrere Cursor und Vergleichen, sind in dieser Ansicht aus. <b>Open in Editor</b> lädt eine Datei bis 2 GB ganz, mit allen Funktionen. Um eine kleinere Datei bei Bedarf zu öffnen, wählen Sie <b>Huge File: Open on Demand / in Editor</b> in der Befehlspalette.</p>
+<div class="callout"><p>Die Web-App lädt jede Datei ganz.</p></div>

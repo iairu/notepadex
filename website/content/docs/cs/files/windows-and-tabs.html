@@ -11,19 +11,28 @@ description: Přetáhněte kartu z NotepadEX a otevře se v novém okně nebo se
 <div class="os">
 <div data-os="windows,mac,linux" data-label="Desktop">
 <ul>
-<li>Přetáhněte kartu z lišty karet a pusťte ji mimo jakékoli okno NotepadEX: otevře se v novém okně tam, kde jste ji pustili.</li>
-<li>Pustíte-li ji místo toho na jiné okno NotepadEX, přesune se do něj.</li>
+<li>Přetáhněte kartu levým tlačítkem myši bez podržené klávesy a pusťte ji mimo jakékoli okno NotepadEX: otevře se v novém okně tam, kde jste ji pustili.</li>
+<li>Pro nové okno ji můžete pustit i doprostřed editoru, což funguje i při maximalizovaném okně. Obrys s nápisem <b>New window</b> to ukáže, než ji pustíte. Blízko okraje editoru se místo toho otevře v <a href="/docs/editing/tabs-and-views/">rozděleném zobrazení</a>.</li>
+<li>Pusťte ji na jiné okno NotepadEX a přesune se do něj: mezi dvě karty jeho lišty, do zobrazení, nebo do nového zobrazení u okraje. To okno se rozsvítí, kam karta půjde.</li>
+<li>Dvě okna spojíte přetažením karet z jednoho do druhého. Okno se zavře, když ho opustí poslední karta.</li>
+<li>Stisknutím <kbd>Esc</kbd> během tažení necháte kartu, kde je.</li>
 <li>V obou případech si dokument ponechá neuložené změny: cestou se nic neuloží ani neztratí.</li>
-<li>Klikněte pravým tlačítkem na kartu a zvolte <b>Přesunout dokument Pravým kliknutím na kartu získáte <b>Přesunout do nové instance</b> a <b>Otevřít v nové instanci</b>, stejně jako v Notepad++.gt; Přesunout do nové instance</b> nebo <b>Otevřít v nové instanci</b>, stejně jako v Notepad++.</li>
+<li>Pravým kliknutím na kartu zvolte <b>Move Document &gt; Přesunout do nové instance</b> nebo <b>Otevřít v nové instanci</b>, jako v Notepad++.</li>
 <li>Spuštěním <code>notepadex --new-window</code> (nebo <code>-multiInst</code>) otevřete nové okno z terminálu.</li>
 </ul>
 <p>Každé okno má vlastní karty a vlastní relaci a okna lze <a href="/docs/sync/synced-sessions/">synchronizovat mezi vašimi zařízeními</a>.</p>
 </div><!-- /panel -->
 <div data-os="web" data-label="Webová aplikace">
-<p>Webová aplikace má jediné okno, takže přetažením karty ji jen přesunete na jiné místo v liště karet. Druhé okno získáte otevřením webové aplikace v druhé kartě prohlížeče.</p>
+<p>Webová aplikace má jediné okno, takže přetažení karty ji přesune na jiné místo v liště karet nebo do rozděleného zobrazení. Druhé okno získáte otevřením webové aplikace v druhé kartě prohlížeče.</p>
 </div><!-- /panel -->
 </div><!-- /os -->
-<p>Chcete-li zobrazit dva dokumenty ve stejném okně, použijte místo toho druhý pohled: klikněte pravým tlačítkem na kartu a zvolte <b>Přesunout dokument klikněte pravým tlačítkem na kartu a zvolte <b>Přesunout do druhého pohledu</b> nebo <b>Vytvořit kopii v druhém pohledu</b>gt; Přesunout do druhého pohledu</b> nebo <b>Vytvořit kopii v druhém pohledu</b>. Viz <a href="/docs/editing/tabs-and-views/">Karty a pohledy</a>.</p>
+<p>Chcete-li ukázat dva dokumenty v témže okně, použijte druhé zobrazení: pravým kliknutím na kartu zvolte <b>Move Document &gt; Přesunout do druhého pohledu</b> nebo <b>Vytvořit kopii v druhém pohledu</b>. Viz <a href="/docs/editing/tabs-and-views/">Karty a zobrazení</a>.</p>
+
+<h2 id="sleeping-tabs">Spící karty</h2>
+<p>V desktopové aplikaci karta, která byla 10 minut mimo dohled, usne: její text se v paměti zabalí, takže mnoho velkých otevřených souborů jí zabere méně. Kliknete na kartu a je zpět, s kurzorem, záložkami, sbalením i kroky zpět. Soubor se kvůli tomu znovu nečte.</p>
+<p>Karty usínají dříve, když všechny dohromady zabírají víc než asi 256 MB: nejdřív ta, na kterou jste se dívali nejdávněji. Paměť uvolní i obrázky, PDF, kresby a logy a otevřou se zase tam, kde jste byli.</p>
+<p>Když dochází paměť samotnému počítači, karty usnou po minutě a modely vestavěné AI, diktování a rozpoznávání textu se uvolní, dokud je znovu nepoužijete. Když paměť téměř dojde, usnou hned všechny karty, které nevidíte.</p>
+<p>Karta s neuloženými změnami si text nechává načtený, pokud text není dlouhý a počítači téměř nedochází paměť. Pak se také zabalí a nic se z něj neztratí. Čas či limit změníte nebo vypnete nastavením <code>sleep_tabs_after</code> a <code>tabs_memory_limit</code> v <a href="/docs/customize/settings-json/">settings.json</a>.</p>
 
 <h2 id="panels">Panely</h2>
 <p>Panely z menu Zobrazit (Složka jako Pracovní plocha, Seznam dokumentů, Přehledná mapa dokumentu, Seznam funkcí, panely projektu, Historie Schránky, Panel ke vkládání ASCII znaků) i ty, které přidává NotepadEX (Git, Markdown Preview, terminál, Výsledky vyhledávání), se ukotvují stejně.</p>

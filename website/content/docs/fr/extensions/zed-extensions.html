@@ -12,7 +12,18 @@ description: Installez des extensions Zed avec le Zed Extensions Manager : thèm
 <li>Ouvrez l’onglet <b>Browse</b>, tapez un nom dans <b>Search Zed extensions</b> et appuyez sur <kbd>Enter</kbd>. La liste déroulante à côté (<b>Everything</b>) restreint la liste selon ce que fournit une extension, comme des thèmes ou des serveurs de langage.</li>
 <li>Cliquez sur <b>Install</b>. La ligne d’état indique quand l’installation est terminée.</li>
 </ol>
-<p>L’onglet <b>Installed</b> liste vos extensions, avec ce qu’apporte chacune. <b>Update</b> apparaît quand une version plus récente est sortie, et <b>Disable</b>, <b>Enable</b> et <b>Uninstall</b> font ce qu’ils disent. Le Gestionnaire des modules d’extension du menu Modules d’extension gère les mêmes extensions dans la boîte de dialogue de Notepad++.</p>
+<p>L’onglet <b>Installed</b> liste vos extensions, avec ce qu’apporte chacune. <b>Mettre à jour</b> apparaît sous Browse quand une version plus récente est sortie, et <b>Désactiver</b>, <b>Activer</b> et <b>Uninstall</b> font ce qu’ils disent. Plugins Admin du menu Plugins gère les mêmes extensions dans la boîte de dialogue de Notepad++, marquées <b>Zed Extension</b> dans sa colonne <b>Type</b>.</p>
+
+<h2 id="updates">Examiner une mise à jour, et revenir en arrière</h2>
+<p><b>Mettre à jour</b> télécharge la nouvelle version et montre d’abord ce qu’elle change. Rien n’est remplacé avant que vous cliquiez de nouveau sur <b>Mettre à jour</b> dans cette fenêtre. Elle liste :</p>
+<ul>
+<li>ce qui mérite un second regard : un autre auteur ou dépôt, du code de programme là où il n’y en avait pas, plus de programmes qu’elle déclare exécuter, et des fichiers installés modifiés depuis ;</li>
+<li>les serveurs de langage, commandes, langages et thèmes ajoutés ou retirés ;</li>
+<li>chaque fichier qui change. Cliquez sur un fichier texte pour voir ses lignes.</li>
+</ul>
+<p>La version que vous aviez est conservée. <b>Go Back...</b> dans l’onglet <b>Installed</b> y revient, après avoir montré ce que cela change, et la plus récente est alors gardée à sa place. Une version antérieure est gardée pour chaque extension, jusqu’à sa désinstallation.</p>
+<p><b>Details</b> indique quand et d’où une extension a été installée, donne la somme de contrôle SHA-256 de son téléchargement et vérifie que ses fichiers sont toujours ceux installés.</p>
+<p>Le registre de Zed ne publie pas de sommes de contrôle : une version nouvelle sur votre ordinateur ne peut donc être vérifiée. NotepadEX mémorise la somme de chaque version qu’il installe. Si le registre envoie ensuite un autre fichier sous le même numéro de version, il vous avertit avant de l’installer.</p>
 
 <h2 id="provides">Ce qu’une extension peut apporter</h2>
 <table>
@@ -26,7 +37,7 @@ description: Installez des extensions Zed avec le Zed Extensions Manager : thèm
 <tr><td>Commandes slash</td><td>Lancées depuis la palette de commandes ; voir <a href="/docs/extensions/slash-commands/">Commandes slash</a></td></tr>
 <tr><td>Serveurs de contexte</td><td>Des serveurs MCP démarrés depuis <a href="/docs/integrations/context-servers/">Zed Extensions &gt; Context Servers</a></td></tr>
 <tr><td>Adaptateurs de débogage</td><td>Utilisés par le <a href="/docs/code/debugger/">débogueur</a></td></tr>
-<tr><td>Extraits de code</td><td>Lus et listés dans le Zed Extensions Manager, pas encore utilisés</td></tr>
+<tr><td>Extraits de code</td><td>Insérés avec un mot court et <kbd>Tab</kbd> ; voir <a href="/docs/editing/snippets/">Extraits de code</a></td></tr>
 </tbody>
 </table>
 
@@ -36,12 +47,26 @@ description: Installez des extensions Zed avec le Zed Extensions Manager : thèm
 <li><b>Install Dev Extension...</b> : installer une extension depuis un dossier contenant un <code>extension.toml</code>, pour essayer celle que vous écrivez.</li>
 <li><b>Open Extensions Folder</b> et <b>Reload Extensions</b>.</li>
 <li><b>Extension Settings</b> : ouvre <code>extension-settings.json</code>, où les serveurs de langage et les serveurs de contexte des extensions reçoivent leurs réglages, sous la forme de Zed.</li>
+<li><b>Extension Permissions...</b> ce que les extensions <a href="#permissions">peuvent télécharger, envoyer et exécuter</a>.</li>
 <li><b>Slash Commands...</b>, <b>Context Servers...</b>, <b>Theme</b>, <b>Icon Theme</b> et le sous-menu <b>Debug</b>.</li>
 </ul>
 <div class="os">
 <div data-os="windows" data-label="Windows"><p>Les extensions sont installées dans <code>%APPDATA%\NotepadEX\extensions</code>.</p></div><!-- /panel -->
 <div data-os="mac" data-label="macOS"><p>Les extensions sont installées dans <code>~/Library/Application Support/NotepadEX/extensions</code>.</p></div><!-- /panel -->
 <div data-os="linux" data-label="Linux"><p>Les extensions sont installées dans <code>~/.config/notepadex/extensions</code>.</p></div><!-- /panel -->
-<div data-os="web" data-label="Application web"><p>Les thèmes, thèmes d’icônes et langages des extensions fonctionnent dans le navigateur, qui les conserve pour votre prochaine visite. Les commandes slash fonctionnent aussi, tout comme les serveurs de langage et de contexte qui n’ont besoin que de Node.js, sans que vous ayez à l’installer : ils s’exécutent dans le navigateur. Les autres serveurs et les débogueurs nécessitent le programme de bureau.</p></div><!-- /panel -->
+<div data-os="web" data-label="Application web"><p>Les thèmes, thèmes d’icônes et langages des extensions fonctionnent dans le navigateur, qui les garde pour votre prochaine visite. Les commandes slash aussi, ainsi que les serveurs de langage et de contexte qui ne nécessitent que Node.js, que vous n’avez pas à installer : ils tournent dans le navigateur. Les autres serveurs, les débogueurs et les grammaires qui colorent les langages d’une extension nécessitent le programme de bureau.</p></div><!-- /panel -->
 </div><!-- /os -->
+
+<h2 id="permissions">Ce qu’une extension peut faire</h2>
+<p>NotepadEX, application web comprise, demande <b>Allow this Zed extension?</b> dans le coin de la fenêtre avant qu’une extension :</p>
+<ul>
+<li><b>télécharge</b> quelque chose. La question nomme le site, le dépôt sur GitHub, GitLab ou Codeberg, ou le paquet npm ;</li>
+<li><b>envoie des données</b> à un site ;</li>
+<li><b>exécute un programme</b>, serveurs de langage, serveurs de contexte et débogueurs compris. La question montre toute la ligne de commande.</li>
+</ul>
+<p><b>Allow</b> et <b>Don't Allow</b> sont mémorisés pour ce que nomme la question : ce site, paquet ou programme. Pour un shell, la réponse ne couvre que cette commande. <b>Allow Everything</b> fait cesser les questions pour cette extension. Si vous fermez la question, la réponse est non jusqu’au redémarrage de NotepadEX.</p>
+<p><b>Zed Extensions &gt; Extension Permissions...</b> liste vos réponses et permet de les changer. Elles restent sur cet ordinateur, dans l’application web dans ce navigateur, ne sont pas synchronisées, et disparaissent à la désinstallation de l’extension.</p>
+<p>NotepadEX cherche les numéros de publication et de version sur GitHub et npm pour une extension sans demander. Les serveurs de contexte que vous ajoutez vous-même à <code>extension-settings.json</code> démarrent sans question.</p>
+<p>Une extension qui calcule plus de 10 secondes d’affilée, ou a besoin de plus de 512 Mo de mémoire, est arrêtée. Après trois fois, elle reste désactivée jusqu’à ce que vous choisissiez <b>Zed Extensions &gt; Reload Extensions</b>. Les programmes qu’elle lance n’ont pas ces limites. Dans l’application web, une extension qui ne répond pas pendant 30 secondes est arrêtée, et redémarre quand on en a de nouveau besoin.</p>
 <div class="callout warn"><p>Le code d’une extension s’exécute dans un bac à sable WebAssembly, mais les serveurs de langage, serveurs de contexte et débogueurs qu’elle lance sont des programmes ordinaires sur votre ordinateur. Installez des extensions d’auteurs en qui vous avez confiance, comme vous le feriez dans Zed.</p></div>
+<p>Dans l’application web, les deux s’exécutent dans un bac à sable du navigateur. Elles n’ont accès ni au reste de l’application, ni à ce que garde le navigateur, ni au réseau, sauf par ces questions. Elles peuvent lire les fichiers texte du dossier que vous avez ouvert, sans les modifier.</p>

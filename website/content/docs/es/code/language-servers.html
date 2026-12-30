@@ -3,52 +3,65 @@ title: Servidores de lenguaje
 seo: Servidores de lenguaje (LSP) en NotepadEX
 description: NotepadEX ejecuta e instala servidores de lenguaje para autocompletado, definiciones, referencias, renombrado, acciones de código y diagnósticos.
 -->
-<p>Un servidor de lenguaje es un programa que entiende a fondo un lenguaje: sabe dónde está definida una función, qué tipo tiene una variable y qué líneas tienen errores. NotepadEX inicia el servidor de lenguaje adecuado para el archivo de la pestaña activa, como hacen Zed y VS Code, y lo instala por ti la primera vez. Conoce unos 70 servidores, desde rust-analyzer y clangd hasta Pyright, gopls y el servidor de TypeScript.</p>
+<p>Un servidor de lenguaje es un programa que entiende a fondo un lenguaje: sabe dónde se define una función, qué tipo tiene una variable y qué líneas tienen errores. NotepadEX inicia el servidor de lenguaje adecuado para el archivo de la pestaña activa, como hacen Zed y VS Code, y la primera vez propone instalarlo. Conoce unos 70 servidores, desde rust-analyzer y clangd hasta Pyright, gopls y el servidor de TypeScript.</p>
 <figure><img src="/docs-img/lsp-completion.webp" alt="Un archivo Go con un error subrayado y su mensaje en una información emergente, y la lista de autocompletado de gopls abierta"><figcaption>gopls en un archivo Go: un diagnóstico, su información emergente y las sugerencias de autocompletado.</figcaption></figure>
 
 <h2>Lo que obtienes sin hacer nada</h2>
 <ul>
 <li><b>Diagnósticos:</b> errores y advertencias subrayados con una línea ondulada; deja el ratón encima de uno para leerlo. La barra de estado los cuenta.</li>
 <li><b>Información al pasar el ratón:</b> deja el ratón sobre un nombre para ver su tipo y su documentación.</li>
-<li><b>Autocompletado</b> mientras escribes, o con <kbd>Ctrl+Space</kbd>, y <b>sugerencias de parámetros</b> después de <code>(</code> y <code>,</code>.</li>
+<li><b>Autocompletado</b> mientras escribes, o con <kbd>Ctrl+Space</kbd>, y <b>sugerencias de parámetros</b> tras <code>(</code> y <code>,</code>. La documentación de la entrada seleccionada se muestra junto a la lista, y una entrada de otro archivo o módulo añade también su importación.</li>
+<li><b>Etiquetas vinculadas:</b> cambia el nombre de una etiqueta HTML o JSX y la de cierre lo sigue.</li>
+<li><b>Los colores</b> del texto se subrayan con su propio color, el código sin usar aparece atenuado y los nombres obsoletos, tachados.</li>
+<li><b>Las importaciones siguen a los archivos:</b> renombra o mueve un archivo en el Explorer y se actualizan los archivos que lo importan. Quedan sin guardar, para que puedas revisar el cambio.</li>
 <li><b>Ir a la definición:</b> <kbd>Ctrl</kbd>+clic en un nombre.</li>
 <li>Las demás apariciones del símbolo bajo el cursor se resaltan.</li>
 <li>La <a href="/docs/code/outline-and-breadcrumbs/">Lista de funciones, las Breadcrumbs</a> y el plegado usan la visión del archivo que tiene el servidor.</li>
 </ul>
+<p>38 lenguajes no tienen ningún servidor que se pueda instalar, entre ellos Batch, AutoIt, Visual Basic, Tcl, NSIS, Inno Setup, SAS, PostScript, INI y archivos de registro. Para estos, NotepadEX tiene un motor propio, que aparece como <b>built-in</b> en la barra de estado. Completa y explica los nombres del lenguaje, encuentra definiciones y usos, renombra y marca bloques sin final, cadenas sin cerrar y saltos a etiquetas que no existen. También comprueba las sumas de verificación de archivos HEX, los recuentos de líneas de parches y las horas de las tablas cron. No conoce los tipos. Para desactivarlo, pon <code>"built-in": { "enabled": false }</code> en <code>servers</code> dentro de <code>lsp.json</code>.</p>
 
 <h2>Comandos</h2>
-<p>El resto está en <b>Complementos &gt; Language Server</b>, donde Notepad++ guarda lo que añaden los complementos, y en la paleta de comandos como <b>Language Server: …</b>.</p>
+<p>Lo demás está en <b>Complementos &gt; Language Server</b>, donde Notepad++ coloca lo que añaden los plugins, y en la paleta de comandos como <b>Language Server: …</b>.</p>
 <table>
 <thead><tr><th>Comando</th><th>Qué hace</th></tr></thead>
 <tbody>
 <tr><td>Go to Definition, Declaration, Type Definition, Implementation</td><td>Salta allí; si hay varios lugares, se muestran en el panel de resultados de búsqueda</td></tr>
-<tr><td>Find All References</td><td>Muestra cada uso en el panel de resultados de búsqueda, agrupado por archivo</td></tr>
+<tr><td>Find All References</td><td>Abre todos los usos como fragmentos editables en el panel Search results, agrupados por archivo</td></tr>
 <tr><td>Go to Symbol in Document / in Project</td><td>La paleta con <code>@</code> (el esquema de este archivo) o <code>#</code> (los símbolos de todo el proyecto)</td></tr>
-<tr><td>Show Calls To / From, Show Supertypes / Subtypes</td><td>La jerarquía de llamadas y de tipos</td></tr>
+<tr><td>Show Calls To / From, Show Supertypes / Subtypes</td><td>La jerarquía de llamadas y de tipos, como un árbol en el panel Hierarchy. Abre una rama para seguir más allá las llamadas, y pulsa <kbd>Enter</kbd> o haz doble clic para ir ahí</td></tr>
+<tr><td>Edit Color at Caret</td><td>Un selector de color, con las formas en que el servidor puede escribir el color</td></tr>
 <tr><td>Rename Symbol</td><td>Renombra en todo el proyecto; los archivos que no estaban abiertos se abren sin guardar, para que puedas revisar el cambio y deshacerlo</td></tr>
 <tr><td>Code Actions</td><td>Correcciones rápidas, refactorizaciones y los code lenses de la línea</td></tr>
-<tr><td>Organize Imports, Format Document, Format Selection</td><td>Se aplican como un solo paso de deshacer</td></tr>
+<tr><td>Organize Imports</td><td>Se aplican como un solo paso de deshacer</td></tr>
+<tr><td>Format Document, Format Selection, Format on Save</td><td>Lo mismo que en <b>Editar &gt; Formato</b>: consulta <a href="/docs/code/formatting/">Formato</a></td></tr>
 <tr><td>Show Parameter Info</td><td>La firma, con el parámetro actual en negrita</td></tr>
 <tr><td>Expand Selection, Shrink Selection</td><td>Amplía la selección a la expresión, la instrucción, el bloque… que la rodean</td></tr>
 <tr><td>Open Link at Caret</td><td>Abre un enlace que el servidor ha encontrado en el documento</td></tr>
-<tr><td>Show Problems</td><td>Todos los errores y advertencias del proyecto en el panel de resultados de búsqueda</td></tr>
-<tr><td>Inlay Hints, Semantic Highlighting, Code Lenses, Format on Save</td><td>Interruptores; las sugerencias en línea y los code lenses se dibujan tras el final de su línea</td></tr>
+<tr><td>Show Problems</td><td>Todos los errores y avisos del proyecto como fragmentos editables en el panel Search results, cada mensaje bajo sus líneas</td></tr>
+<tr><td>Inlay Hints, Semantic Highlighting, Code Lenses, Linked Editing, Document Colors</td><td>Interruptores; las sugerencias en línea y los code lenses se dibujan tras el final de su línea</td></tr>
 </tbody>
 </table>
 <figure><img src="/docs-img/lsp-symbols-inlay.webp" alt="Sugerencias en línea tras llamadas a funciones de Rust que muestran los tipos de los parámetros, y la paleta con los símbolos del archivo tras escribir @"><figcaption>Sugerencias en línea y <code>@</code> en la paleta para los símbolos del archivo.</figcaption></figure>
 
 <h2>Cómo se instalan los servidores</h2>
-<p>Cuando abres un archivo cuyo servidor no está en tu ordenador, NotepadEX lo instala una vez, en segundo plano, y lo inicia cuando está listo. La barra de estado muestra el progreso.</p>
+<p>Al abrir un archivo cuyo servidor no está en tu equipo, NotepadEX pregunta antes de instalarlo. La barra de estado muestra, por ejemplo, <b>Install taplo?</b> Haz clic para ver el servidor, su versión y de dónde viene, y elige:</p>
+<ul>
+<li><b>Instalar</b> lo instala en segundo plano y lo inicia cuando está listo. La barra de estado muestra el progreso.</li>
+<li><b>Not Now</b> vuelve a preguntar tras reiniciar NotepadEX.</li>
+<li><b>Don't Ask Again</b> deja fuera este servidor hasta que elijas <b>Language Server: Install for This Language</b> en la paleta.</li>
+</ul>
 <table>
 <thead><tr><th>Tipo</th><th>Cómo</th><th>Ejemplos</th></tr></thead>
 <tbody>
-<tr><td>Descargado</td><td>La última versión para tu sistema, desde las versiones del servidor en GitHub</td><td>rust-analyzer, clangd, lua-language-server, texlab, Eclipse JDT LS</td></tr>
+<tr><td>Descargado</td><td>Una versión para tu sistema, de las publicaciones en GitHub del servidor</td><td>rust-analyzer, clangd, lua-language-server, texlab, Eclipse JDT LS</td></tr>
 <tr><td>npm</td><td>Se instala con npm. Si el ordenador no tiene Node.js, NotepadEX descarga antes su propia copia de Node.js LTS</td><td>Pyright, los servidores de TypeScript, HTML, CSS y JSON, bash-language-server, ESLint, Tailwind CSS</td></tr>
 <tr><td>go, cargo, pip, gem, dotnet</td><td>Lo instala esa cadena de herramientas, si está en tu ordenador</td><td>gopls, ruby-lsp, cmake-language-server, OmniSharp</td></tr>
 <tr><td>A mano</td><td>La barra de estado indica qué instalar</td><td>Haskell (ghcup), OCaml (opam), Swift (viene con la cadena de herramientas)</td></tr>
 </tbody>
 </table>
-<p>Los servidores se guardan en <code>lsp-servers</code>, en la carpeta de configuración. Un servidor que ya está en tu <code>PATH</code> siempre tiene prioridad sobre uno descargado, así que se usa la versión que hayas instalado tú. Para instalar solo cuando lo pidas, pon <code>"auto_install": false</code> (ver más abajo) y usa <b>Language Server: Install for This Language</b> en la paleta.</p>
+<p>En una carpeta de proyecto, NotepadEX pregunta primero si <a href="/docs/files/workspace-and-projects/#trust">confías en la carpeta</a>, ya que un servidor ejecuta lo que le indiquen los archivos del proyecto. En Linux y macOS, un servidor abre <a href="/docs/files/workspace-and-projects/#program-access">el proyecto y sus propios archivos</a>, no el resto de tu carpeta personal.</p>
+<p>Los servidores se guardan en <code>lsp-servers</code>, en la carpeta de ajustes. Un servidor que ya esté en tu <code>PATH</code> siempre tiene prioridad sobre uno descargado, así que se usa la versión que hayas instalado tú. Para instalar servidores sin que se te pregunte, pon <code>"auto_install": true</code> en <code>lsp.json</code> (más abajo). Con <code>false</code> nunca se te pregunta, y <b>Language Server: Install for This Language</b> en la paleta instala uno.</p>
+<p>Cada NotepadEX instala versiones fijas de los servidores, no la más nueva de ese día. En las descargas, los paquetes de npm y Python, Node.js y Java comprueba además que los archivos sean exactamente los esperados, y no ejecuta un archivo que se haya modificado. Las versiones más nuevas de los servidores llegan con versiones más nuevas de NotepadEX. Dos herramientas no están fijadas: el servidor de lenguaje de GitHub Copilot, que GitHub exige que sea reciente, y lo que descargan las extensiones de Zed.</p>
 <p>Algunos servidores funcionan junto al principal: ESLint, Tailwind CSS y Biome junto al servidor de TypeScript, y Ruff junto a Pyright. ESLint, Tailwind CSS y Biome solo se inician en proyectos que tienen su archivo de configuración.</p>
 
 <h2>Ajustes: lsp.json</h2>
@@ -58,7 +71,10 @@ description: NotepadEX ejecuta e instala servidores de lenguaje para autocomplet
   "inlay_hints": true,
   "semantic_tokens": false,
   "code_lens": false,
-  "auto_install": true,
+  "linked_edits": true,
+  "document_colors": true,
+  "update_imports_on_rename": true,
+  "auto_install": false,
   "servers": {
     "pyright": { "enabled": false },
     "rust-analyzer": { "settings": { "rust-analyzer": { "checkOnSave": true } } },
@@ -74,6 +90,36 @@ description: NotepadEX ejecuta e instala servidores de lenguaje para autocomplet
 </ul>
 <p>Las extensiones de Zed también pueden aportar servidores de lenguaje; consulta <a href="/docs/extensions/zed-extensions/">Extensiones de Zed</a>.</p>
 
+<h2 id="python">Elegir el entorno de Python</h2>
+<p>En un archivo Python, la barra de estado muestra el entorno que usa su proyecto, por ejemplo <b>Python 3.12 (.venv)</b>. Haz clic en él para elegir otro. La lista contiene los entornos virtuales de venv, uv y Poetry y los entornos de conda encontrados para el proyecto, y <b>System Python (PATH)</b>. La elección se guarda para cada proyecto.</p>
+<p>Hasta que elijas uno, está en <b>Automatic</b>: primero va un entorno virtual del proyecto, con <code>.venv</code> y <code>venv</code> por delante de otros. Se busca en la carpeta del archivo o en una carpeta superior, hasta la carpeta abierta o el repositorio (o hasta tres carpetas por encima de un archivo que no esté en ninguno), también cuando lo creas con el proyecto abierto.</p>
+<p>Para un entorno que esté en otro sitio, elige <b>Link Environment Folder...</b>, o <b>Link Interpreter...</b> para un programa Python. Aparece entonces en la lista de todos los proyectos, hasta que pulses <b>Unlink</b>. <b>New Environment or Packages...</b> crea uno <a href="/docs/code/notebooks-and-repl/#packages">a partir de una plantilla</a>.</p>
+<p>Los servidores de lenguaje, las tareas, las pruebas, el depurador, los terminales nuevos y los <a href="/docs/code/notebooks-and-repl/#python-environment">notebooks</a> usan el entorno.</p>
+<p>Pyright, basedpyright, pylsp y Ruff se inician con ese entorno, y las <a href="/docs/code/tasks/">tareas</a> y los <a href="/docs/code/terminal/">terminales</a> nuevos se ejecutan con él activado. Esto solo ocurre en la aplicación de escritorio.</p>
+
+<h2 id="toolchains">Elegir la versión de Node.js, Rust, Go o Java</h2>
+<p>En un archivo JavaScript, TypeScript, Rust, Go, Java, Kotlin, Groovy o Scala, la barra de estado muestra la versión que usa su proyecto, por ejemplo <b>Node.js 22.13</b>. Haz clic en ella para elegir otra de las versiones instaladas en tu equipo. La elección se guarda para cada proyecto; los paquetes de un mismo workspace la comparten.</p>
+<table>
+<thead><tr><th>Lenguajes</th><th>Versiones que encuentra</th><th>Archivos que piden una versión</th></tr></thead>
+<tbody>
+<tr><td>Node.js</td><td>nvm, fnm, Volta, nodenv, n, asdf, mise, Homebrew y la de <code>PATH</code></td><td><code>.nvmrc</code>, <code>.node-version</code>, la de Volta en <code>package.json</code></td></tr>
+<tr><td>Rust</td><td>Las toolchains de rustup</td><td><code>rust-toolchain.toml</code>, que rustup lee por sí mismo</td></tr>
+<tr><td>Go</td><td><code>go install golang.org/dl/...</code>, las que ha descargado el comando go, goenv, gvm, asdf, mise, Homebrew y las del sistema</td><td><code>.go-version</code> y <code>go.mod</code>, que el comando go lee por sí mismo</td></tr>
+<tr><td>Java</td><td>JDK de SDKMAN!, IntelliJ IDEA, Gradle, asdf, mise, Homebrew, las carpetas del sistema y <code>JAVA_HOME</code></td><td><code>.java-version</code>, <code>.sdkmanrc</code></td></tr>
+</tbody>
+</table>
+<p>Con <b>Automatic</b>, un proyecto recibe la versión que pida uno de esos archivos, también <code>.tool-versions</code> o <code>mise.toml</code>, y si no, la del sistema. Si esa versión no está instalada, la lista lo indica; NotepadEX no la instala. Después de instalar una versión o cambiar uno de esos archivos, elige <b>Refresh Versions</b> en la lista.</p>
+<p>Las <a href="/docs/code/tasks/">tareas</a>, las <a href="/docs/code/test-explorer/">pruebas</a>, el <a href="/docs/code/debugger/">depurador</a>, los formateadores y los <a href="/docs/code/terminal/">terminales</a> nuevos del proyecto usan la versión. También rust-analyzer y gopls, y Eclipse JDT LS comprueba tu código con ese JDK. Los servidores de JavaScript y TypeScript siguen ejecutándose sobre su propio Node.js. Un terminal ya abierto conserva su versión, y los archivos de inicio de tu shell aún pueden cambiarla.</p>
+<p>Esto vale para archivos de este equipo, en la aplicación de escritorio. En WSL, por SSH y en dev containers se usa la versión instalada allí.</p>
+
+<h2 id="resting">Los servidores que no usas descansan</h2>
+<p>Un servidor de lenguaje que no has usado en 30 minutos se detiene, para no ocupar memoria. Es lo que ocurre cuando ninguno de sus archivos ha estado en pantalla, o cuando no has hecho nada en NotepadEX. La barra de estado lo muestra entonces como <b>resting</b>, y los errores que encontró se quedan donde están.</p>
+<p>Vuelve a iniciarse solo cuando regresas a uno de sus archivos y lee de nuevo tu proyecto, como cuando abriste el archivo por primera vez. Para cambiar el tiempo, pon <code>"rest_after"</code> en <code>lsp.json</code> a otro número de minutos, o a <code>0</code> para mantener los servidores en ejecución.</p>
+
+<h2 id="memory">Cuando un servidor usa demasiada memoria</h2>
+<p>NotepadEX detiene un servidor que use más de la mitad de la memoria de tu equipo, antes de que ralentice todo lo demás, y te avisa. El servidor se vuelve a iniciar solo una vez. Si ocurre lo mismo antes de una hora, se queda detenido hasta que elijas <b>Language Server: Restart</b>.</p>
+<p><b>Archivo &gt; Helper Programs</b> muestra cuánta memoria y tiempo de procesador usa cada servidor de lenguaje, agente y servidor MCP. Ahí puedes detenerlos o reiniciarlos, y elegir otro límite o ninguno. Los agentes pueden usar más que el límite, por las compilaciones que ejecutan, pero cuando el equipo está casi sin memoria y <a href="/docs/files/windows-and-tabs/#sleeping-tabs">lo que NotepadEX libera por sí mismo</a> no basta, se detiene el programa más grande, también los agentes. Los servidores de otro equipo, de un contenedor o de WSL no se miden.</p>
+
 <h2>Notas por plataforma</h2>
 <div class="os">
 <div data-os="windows">
@@ -83,8 +129,9 @@ description: NotepadEX ejecuta e instala servidores de lenguaje para autocomplet
 <p>Primero se usa un servidor que esté en tu <code>PATH</code>. Las aplicaciones iniciadas desde el Dock o desde el menú de aplicaciones pueden recibir un <code>PATH</code> más corto que tu terminal; si no se encuentra un servidor que instalaste en <code>~/.cargo/bin</code>, <code>~/go/bin</code> o con nvm, indica su ruta completa como <code>command</code> en <code>lsp.json</code>, o inicia NotepadEX desde un terminal.</p>
 </div><!-- /panel -->
 <div data-os="web">
-<p>La aplicación web tiene servidores de lenguaje para <b>JSON</b>, <b>CSS</b> (SCSS, Less), <b>HTML</b>, <b>JavaScript</b> y <b>TypeScript</b>, <b>TOML</b> y <b>YAML</b>. Forman parte de la aplicación y se ejecutan en el navegador, así que no hay nada que instalar y su texto no se envía a ningún sitio. Cada servidor se descarga la primera vez que abre un archivo de su lenguaje y después funciona sin conexión. Para archivos como <code>package.json</code> y <code>Cargo.toml</code>, el servidor también descarga el esquema del archivo de <code>schemastore.org</code>.</p>
-<p>Si abre la carpeta del proyecto como espacio de trabajo, los servidores también miran en sus otros archivos: las definiciones, las referencias y el cambio de nombre pasan de un archivo a otro, y TypeScript lee los tipos de los paquetes de <code>node_modules</code>. Un archivo abierto por separado se trata por sí solo. También tienen servidor Python, los scripts de shell, Vue, Svelte, Astro, Markdown, XML, GraphQL, Dockerfile, Prisma y Elm. C, C++, C#, Java, Go, Rust y unos 50 lenguajes más se leen por nombres, sin tipos: sus propios servidores necesitan el programa de escritorio, porque un navegador no puede iniciar programas.</p>
+<p>La aplicación web tiene servidores de lenguaje para <b>JSON</b>, <b>CSS</b> (con SCSS y Less), <b>HTML</b>, <b>JavaScript</b> y <b>TypeScript</b>, <b>TOML</b> y <b>YAML</b>, <b>Python</b> (basedpyright y Ruff), <b>scripts de shell</b>, <b>Vue</b>, <b>Svelte</b> y <b>Astro</b>, <b>Markdown</b>, <b>XML</b>, <b>GraphQL</b>, <b>Dockerfile</b>, <b>Prisma</b> y <b>Elm</b>. El motor integrado para Batch, AutoIt y los demás lenguajes sin servidor también funciona ahí. Todos forman parte de la aplicación y se ejecutan dentro del navegador, así que no hay nada que instalar y tu texto no se envía a ninguna parte. Un servidor se descarga la primera vez que abres un archivo de su lenguaje, y después funciona sin conexión. Para archivos como <code>package.json</code> y <code>Cargo.toml</code>, el servidor descarga además el esquema del archivo de <code>schemastore.org</code>, para completar las claves y comprobar los valores. Para Elm descarga de GitHub los paquetes que nombra <code>elm.json</code>.</p>
+<p>Abre el proyecto con <b>Archivo &gt; Abrir carpeta como espacio de trabajo</b> y los servidores mirarán también sus demás archivos: las definiciones, las referencias y los cambios de nombre van de un archivo a otro, las clases de HTML llevan a sus hojas de estilo y TypeScript lee los tipos de los paquetes de <code>node_modules</code>. Un archivo abierto por sí solo va por su cuenta. <code>lsp.json</code> también funciona y se guarda en el navegador.</p>
+<p><b>C</b>, <b>C++</b>, <b>C#</b>, <b>Java</b>, <b>Ir</b>, <b>Rust</b>, <b>PHP</b>, <b>Ruby</b>, <b>Kotlin</b>, <b>Swift</b> y unos 50 lenguajes más comparten un servidor, que lee qué está definido y dónde. Ofrece el esquema, los símbolos del proyecto, definiciones, referencias, información al pasar el ratón, sugerencias de parámetros y autocompletado. Se guía por los nombres y no conoce los tipos, así que cuando dos cosas se llaman igual ves ambas, y solo se pueden renombrar nombres dentro de una función. PHP, Ruby, Lua y Go muestran además los primeros errores de sintaxis, y el código Go se puede formatear. Una <a href="/docs/extensions/zed-extensions/">extensión de Zed</a> puede aportar el servidor hecho para un lenguaje, como hace la extensión de PHP, si solo necesita Node.js; en ese caso sustituye al compartido. Los servidores que son programas, como clangd o rust-analyzer, necesitan el programa de escritorio, porque un navegador no puede iniciar programas.</p>
 </div><!-- /panel -->
 </div><!-- /os -->
 

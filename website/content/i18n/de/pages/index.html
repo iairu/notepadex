@@ -1,8 +1,8 @@
 title: NotepadEX
 url: /
-summary: NotepadEX ist der Editor, neu gebaut in Rust: vertraute Menüs und Tastenkürzel, Syntaxhervorhebung, Umbruch, Befehlspalette, Zed-Designs. Frei, GPL-3.0.
+summary: NotepadEX ist Notepad neu in Rust: vertraute Menüs und Kürzel, Werkzeuge für Code, Notizen und Teams, für Windows, macOS, Linux und Web. Frei, GPL-3.0.
 seotitle: NotepadEX: der Editor, neu gebaut in Rust, kostenlos und quelloffen
-updated: 2026-12-10
+updated: 2026-12-30
 ---
 <section class="hero">
   <p class="label">Der Editor, neu gebaut in Rust</p>
@@ -20,57 +20,58 @@ updated: 2026-12-10
 </figure>
 
 <h2 class="heading">Was ist NotepadEX</h2>
-<p>NotepadEX ist ein kostenloser Quelltext-Editor und Ersatz für den Windows-Editor: in Rust geschrieben, mit jeder Funktion eines klassischen Editors. Er steht unter der GNU General Public License, Version 3, und läuft unter Windows, macOS, Linux und im Browser.</p>
-<p>Das erste Ziel ist ein vollständiger klassischer Editor. In Dateien suchen, Miniaturansicht, Funktionsliste, Makros, Sitzungen, Optionen: Jede Funktion behält ihren Namen, ihren Platz und ihr Verhalten. EX steht für extended und extensible, also erweitert und erweiterbar. Ist das geschafft, kommen neue Funktionen und neue Plattformen darauf.</p>
+<p>NotepadEX ist ein freier Quellcode-Editor und Notepad-Ersatz, in Rust geschrieben, mit allen Funktionen klassischer Editoren. Er steht unter der GNU General Public License, Version 3 oder neuer. Er läuft unter Windows, macOS, Linux und im Browser.</p>
+<p>Er begann als vollständige Portierung von Notepad++: In Dateien suchen, Miniaturansicht, Funktionsliste, Makro, Sitzung und Optionen behalten ihre Namen, ihre Plätze und ihr Verhalten. EX steht für erweitert und erweiterbar, und darauf bauen die Werkzeuge für Code, Notizen und Teams auf.</p>
 
 <div class="notice">
-  <p class="label">Stand: frühe Entwicklung</p>
-  <p>Die erste öffentliche Version, <a href="{{latest}}">v{{version}}</a>, ist für Windows, macOS und Linux erschienen. Sie können NotepadEX auch in der <a href="/app/">Web-App</a> ausführen oder <a href="/downloads/#build-from-source">aus dem Quellcode bauen</a>. Die Portierung entsteht gerade, und diese Website führt jeden Teil auf, sobald er fertig ist. Eine Funktion, die noch nicht portiert ist, heißt „noch nicht portiert“.</p>
+  <p class="label">Aktuelle Version: {{version}}</p>
+  <p>NotepadEX gibt es für <a href="{{latest}}">Windows, macOS und Linux</a>, und es läuft im Browser als <a href="/app/">Web-App</a>. Es ist jung, und an den meisten Tagen erscheint eine neue Version: <a href="/docs/help/whats-new/">Neuerungen</a> listet die Änderungen auf, und der <a href="/compare/">Vergleich</a> sagt, wo andere Editoren noch vorn liegen.</p>
 </div>
 
-<h2 class="heading" id="features">Was heute schon funktioniert</h2>
+<h2 class="heading" id="features">Was er tut</h2>
 <div class="features">
   <section>
     <h3 class="heading sub">Der klassische Aufbau</h3>
-    <p>Die vollständige Menüleiste, Symbolleiste, Tabs und Statusleiste, mit jeder Beschriftung und jedem Tastenkürzel an seinem Platz. Alle 70 Dialoge und die Optionen mit jedem Bedienelement an seiner Stelle.</p>
+    <p>Menüs, Symbolleiste, Tabs, Dialoge und Kürzel von Notepad++, jedes an seinem Platz. Beim ersten Start können Sie stattdessen die Tasten von VS Code, Zed, Sublime Text, JetBrains, Emacs oder Vim wählen.</p>
   </section>
   <section>
     <h3 class="heading sub">Befehlspalette</h3>
-    <p>In der Mitte der Titelleiste sitzt eine Palette im Stil von VS Code. <kbd>Ctrl+Shift+P</kbd> durchsucht jeden Menübefehl, jeden Kontextmenüeintrag und jede Einstellung der Optionen, wechselt zwischen Dokumenten, und <code>:</code> springt zu einer Zeile.</p>
+    <p><kbd>Ctrl+Shift+P</kbd> durchsucht jeden Menübefehl, Kontextmenüeintrag und jede Einstellung der Optionen. Die Palette wechselt auch zwischen Dokumenten und springt zu Zeile oder Symbol.</p>
   </section>
   <section>
-    <h3 class="heading sub">Syntaxhervorhebung</h3>
-    <p>tree-sitter-Grammatiken für 54 Sprachen, mit Sprachen in Sprachen: Skripte und Stile in HTML, Codeblöcke in Markdown. Die Farben kommen aus dem Stil-Konfigurator und seinen 22 Designs oder aus einem Extension-Design.</p>
+    <h3 class="heading sub">Code-Werkzeuge</h3>
+    <p><a href="/docs/code/language-servers/">Language Server</a> mit Vervollständigung, Fehlern und Umbenennen, ein <a href="/docs/code/debugger/">Debugger</a>, ein <a href="/docs/code/terminal/">Terminal</a>, <a href="/docs/code/git/">Git</a>, Tests, Notebooks und Datenbanken. Die Hervorhebung deckt über 120 Sprachen ab.</p>
   </section>
   <section>
-    <h3 class="heading sub">Zeilenumbruch</h3>
-    <p>Ansicht &gt; Automatischer Zeilenumbruch bricht lange Zeilen am Fensterrand nach einem Leerzeichen um. Pfeil nach oben, Pfeil nach unten und die Bildtasten bewegen sich um sichtbare Reihen, und die Zeilennummer steht in der ersten Reihe einer Zeile.</p>
+    <h3 class="heading sub">Notizen</h3>
+    <p><a href="/docs/notes/live-markdown/">Live-Markdown-Bearbeitung</a>, <code>[[links]]</code> zwischen Notizen mit Graph, Tagesnotizen, Canvas, Handschrift und Aufgaben auf einem Kanban-Board.</p>
   </section>
   <section>
-    <h3 class="heading sub">Zed-Designs und -Extensions</h3>
-    <p>Das Menü Zed Extensions installiert Designs, Sprachen und Snippets aus der Zed-Extension-Registry, etwa Catppuccin. Ein Design färbt das ganze Fenster, die Titelleiste eingeschlossen. Plugins sind davon getrennt und noch nicht portiert.</p>
+    <h3 class="heading sub">Tabellen, PDFs und Diagramme</h3>
+    <p><a href="/docs/files/csv-tables/">CSV- und Excel-Dateien</a> als Tabellenblatt mit Formeln und Diagrammen, ein PDF-Betrachter mit Bearbeitung sowie draw.io-, Excalidraw- und UMLet-Dateien in eigenen Editoren.</p>
   </section>
   <section>
-    <h3 class="heading sub">Mehrere Cursor und Spaltenbearbeitung</h3>
-    <p><kbd>Ctrl</kbd>+Klick fügt Cursor hinzu, <kbd>Alt</kbd>+Ziehen wählt eine Spalte aus, und Mehrfachauswahl Nächstes wählt den nächsten Treffer aus. Der Block-Editor fügt Text und Zahlenfolgen ein.</p>
+    <h3 class="heading sub">KI, wenn Sie wollen</h3>
+    <p>Ein <a href="/docs/ai/agent-panel/">Agent</a>, Inline-Änderungen und Vervollständigungen, mit lokalen Ollama-Modellen oder mit eigenem Schlüssel für ein gehostetes. Nichts wird gesendet, bevor Sie ein Modell einrichten.</p>
   </section>
   <section>
-    <h3 class="heading sub">Language Server</h3>
-    <p>Fehler werden beim Tippen unterstrichen, dazu Hilfe beim Überfahren mit der Maus, Vervollständigung und Ctrl+Klick zum Springen zu einer Definition, vom Language Server der jeweiligen Sprache. Fehlt ein Server, bietet NotepadEX an, ihn zu installieren.</p>
+    <h3 class="heading sub">Plugins und Designs</h3>
+    <p><a href="/docs/extensions/notepad-plus-plus-plugins/">Notepad++-Plugins</a> unter Windows, <a href="/docs/extensions/zed-extensions/">Zed-Extensions</a>, Plugins in einer Sandbox und Lua-Skripte. Designs färben das ganze Fenster.</p>
   </section>
   <section>
-    <h3 class="heading sub">Seitenfenster</h3>
-    <p>Ordner als Arbeitsbereich, Dokumentenliste, Miniaturansicht und Funktionsliste, an den Seiten des Fensters angedockt.</p>
+    <h3 class="heading sub">Nichts geht verloren</h3>
+    <p>Jedes Fenster öffnet sich mit seinen Dokumenten wieder, ungespeicherter Text eingeschlossen, und Rückgängig funktioniert nach einem Neustart weiter. <a href="/docs/files/sessions-and-backup/">Automatische Sicherungen</a> können jeden Tag erstellt werden.</p>
   </section>
   <section>
-    <h3 class="heading sub">Sitzungen und Dropbox-Synchronisierung</h3>
-    <p>Jedes Fenster öffnet sich wieder mit seinen Dokumenten, ungespeicherter Text eingeschlossen. Verknüpfen Sie Dropbox, und die geöffneten Dateien folgen Ihnen auf Ihre anderen Computer und in die Web-App. Schließen Sie eine Datei, verlässt sie die Cloud.</p>
+    <h3 class="heading sub">Synchronisation und Zusammenarbeit</h3>
+    <p>Offene Dokumente und ganze Ordner synchronisieren sich über Ihr eigenes <a href="/docs/sync/">Dropbox, Google Drive oder OneDrive</a>, auf Wunsch verschlüsselt. Mehrere Personen können gemeinsam bearbeiten, mit Sprachanrufen und Bildschirmfreigabe.</p>
   </section>
   <section>
-    <h3 class="heading sub">Tabs, Fenster und Makros</h3>
-    <p>Ziehen Sie einen Tab in ein anderes Fenster oder hinaus in ein neues. Zeichnen Sie Makros auf, speichern Sie sie, spielen Sie sie ab und führen Sie eines mehrfach aus. Überwachen folgt einer Logdatei, während sie wächst.</p>
+    <h3 class="heading sub">Große Dateien</h3>
+    <p>Dateien bis 512 MB öffnen sich zum normalen Bearbeiten, und Logs von vielen Gigabyte öffnen sich sofort und werden beim Lesen von der Festplatte geholt.</p>
   </section>
 </div>
+<p>Die <a href="/docs/">Dokumentation</a> erklärt jede davon.</p>
 
 <figure class="shot">
   <picture>
@@ -83,29 +84,29 @@ updated: 2026-12-10
 <h2 class="heading">Ziele</h2>
 <ol>
   <li><strong>Ein vollständiger klassischer Editor.</strong> Jede Funktion, jeder Dialog und jeder Menüeintrag, bis hin zur Position jedes Bedienelements im Fenster Optionen.</li>
-  <li><strong>Erweitert.</strong> Danach neue Funktionen obendrauf. Plugins, Designs und Portierungen sind vollwertige Bestandteile.</li>
-  <li><strong>Überall.</strong> Zuerst Windows. Weitere Plattformen folgen.</li>
+  <li><strong>Erweitert.</strong> Neue Funktionen obendrauf, die kein Plugin brauchen, und Plugins, Designs und Skripte für den Rest.</li>
+  <li><strong>Everywhere.</strong> Derselbe Editor unter Windows, macOS, Linux und im Browser.</li>
 </ol>
 
 <h2 class="heading" id="faq">Fragen und Antworten</h2>
 
 <h3 class="heading sub faq-q">Ist NotepadEX kostenlos?</h3>
-<p>Ja. NotepadEX ist freie Software unter der GNU General Public License, Version 3. Sie dürfen es zu Hause und bei der Arbeit verwenden, auch kommerziell, und Sie dürfen seinen Quellcode lesen und ändern.</p>
+<p>Ja. NotepadEX ist freie Software unter der GNU General Public License, Version 3 oder neuer. Sie dürfen es zu Hause und bei der Arbeit nutzen, auch kommerziell, und seinen Quellcode lesen und ändern.</p>
 
 <h3 class="heading sub faq-q">Kann ich NotepadEX heute herunterladen?</h3>
-<p>Ja. Version {{version}} gibt es als Installationsprogramm (.msi) und portables Zip für 64-Bit-Windows 10 oder neuer, als macOS-App für Apple Silicon und Intel und als .deb-Paket und portables Archiv für 64-Bit-Linux, auf der <a href="/downloads/">Download-Seite</a>. Es ist eine frühe Version und noch nicht codesigniert.</p>
+<p>Ja. Version {{version}} hat einen Installer (.msi) und ein portables ZIP für 64-Bit-Windows 10 oder neuer, eine macOS-App für Apple Silicon und Intel sowie ein .deb-Paket, ein AppImage und ein portables Archiv für 64-Bit-Linux, auf der <a href="/downloads/">Download-Seite</a>. Die Pakete sind noch nicht code-signiert, deshalb fragen Windows und macOS einmal vor dem Öffnen.</p>
 
 <h3 class="heading sub faq-q">Läuft NotepadEX im Browser?</h3>
-<p>Ja. Die <a href="/app/">Web-App</a> ist dasselbe Programm, nach WebAssembly kompiliert. Sie hat die 30 meistgenutzten Grammatiken statt 54 und lässt sich auf dem Startbildschirm eines Smartphones oder Tablets ablegen. Language Server brauchen das Desktop-Programm.</p>
+<p>Ja. Die <a href="/app/">Web-App</a> ist dasselbe Programm, nach WebAssembly kompiliert, und lässt sich auf den Startbildschirm eines Telefons oder Tablets legen. Sie hat kein Terminal, keinen Debugger und kein Git, weil ein Browser keine Programme starten kann. Die <a href="/docs/getting-started/web-app/">Dokumentation</a> listet die Unterschiede auf.</p>
 
 <h3 class="heading sub faq-q">Funktionieren meine Plugins, Designs und Einstellungen?</h3>
-<p>Designs ja: 22 Designs des Stil-Konfigurators sind eingebaut, und eine Design-Datei im Einstellungsordner wird erkannt. Plugins, benutzerdefinierte Sprachen und Übersetzungen sind noch nicht portiert. Die <a href="/resources/">Ressourcen-Seite</a> zeigt den Stand jedes Teils.</p>
+<p>Größtenteils. Notepad++-Plugins laufen unter Windows, allerdings nicht jedes, und Designs, benutzerdefinierte Sprachen, Makros, Sitzungen und Kürzel von Notepad++ werden unverändert gelesen. <a href="/docs/getting-started/coming-from-notepad-plus-plus/">Von Notepad++ kommend</a> sagt, wie man sie mitnimmt.</p>
 
 <h3 class="heading sub faq-q">Läuft NotepadEX unter macOS oder Linux?</h3>
-<p>Ja. Windows ist die erste Plattform, und Version {{version}} gibt es auch als macOS-App und als Linux-Pakete. Die Web-App läuft in jedem aktuellen Browser.</p>
+<p>Ja. Version {{version}} gibt es auch als macOS-App und als Linux-Pakete, und die Web-App läuft in jedem aktuellen Browser. Nur Notepad++-Plugins brauchen Windows.</p>
 
 <h3 class="heading sub faq-q">Was bedeutet EX?</h3>
-<p>EX steht für extended und extensible, also erweitert und erweiterbar. NotepadEX vervollständigt zuerst den klassischen Editor, Funktion für Funktion, und fügt dann neue Funktionen und Plattformen hinzu.</p>
+<p>EX steht für erweitert und erweiterbar: zuerst ein vollständiger klassischer Editor und darauf neue Funktionen und Plattformen.</p>
 
 <h3 class="heading sub faq-q">Warum Rust?</h3>
 <p>Klassische Editoren sind oft in C++ gegen die Win32-API geschrieben, was sie an Windows bindet. Eine einzige native Rust-Codebasis behält dieselbe Oberfläche und erreicht trotzdem andere Plattformen und neue Funktionen.</p>
