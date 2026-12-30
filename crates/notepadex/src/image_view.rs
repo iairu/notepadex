@@ -8,10 +8,17 @@
 //! Notepad++ does; View > Image Viewer turns the viewer off altogether.
 //! Ctrl+C (Edit > Copy) copies the picture, whole and in its own size.
 //! "Copy Text" reads the text in the picture (crate::ocr).
+//!
+//! "Crop" puts a frame over the picture (crate::crop). What is in it is
+//! written in the format that the file has (crate::apart), and takes the place
+//! of the document's text: an edit like any other, saved with Ctrl+S and
+//! undone with Ctrl+Z.
+//!
 //! The web app opens PNG, BMP and ICO files.
 
-use crate::apart::{How, Scale};
+use crate::apart::{How, Part, Scale};
 use crate::app::App;
+use crate::crop::{Frame, Pressed};
 use crate::wrap_bar::Bar;
 use egui::{pos2, vec2, Color32, Rect, Sense, Stroke, Ui};
 use std::collections::{HashMap, HashSet};
@@ -24,9 +31,10 @@ pub const CMD_IMAGE_ZOOM_OUT: i32 = 900_803;
 pub const CMD_IMAGE_FIT: i32 = 900_804;
 pub const CMD_IMAGE_ACTUAL: i32 = 900_805;
 pub const CMD_IMAGE_COPY: i32 = 900_806;
+pub const CMD_IMAGE_CROP: i32 = 900_807;
 
 pub fn handles(id: i32) -> bool {
-    (CMD_IMAGE_VIEWER..=CMD_IMAGE_COPY).contains(&id)
+    (CMD_IMAGE_VIEWER..=CMD_IMAGE_CROP).contains(&id)
 }
 
 pub fn palette_entries() -> impl Iterator<Item = (String, i32)> {
@@ -38,6 +46,7 @@ pub fn palette_entries() -> impl Iterator<Item = (String, i32)> {
         ("Image: Fit to Window", CMD_IMAGE_FIT),
         ("Image: Actual Size", CMD_IMAGE_ACTUAL),
         ("Image: Copy as Picture", CMD_IMAGE_COPY),
+        ("Image: Crop", CMD_IMAGE_CROP),
     ]
     .into_iter()
     .map(|(t, id)| (t.to_string(), id))
@@ -61,6 +70,11 @@ pub fn format_of(path: &Path) -> Option<&'static str> {
     Some(f)
 }
 
+/// Whether `path` is, by its name, a picture of pixels: its bytes are no text.
+pub fn is_raster(path: &Path) -> bool {
+    format_of(path).is_some_and(|f| f != "SVG")
+}
+
 /// The viewer of one tab.
 struct View {
     /// The document revision the picture was made from.
@@ -72,6 +86,10 @@ struct View {
     offset: egui::Vec2,
     /// The zoom that fitted it last frame.
     fit: f32,
+    /// The frame to crop it with, in its own size.
+    crop: Option<Frame>,
+    /// It is being cropped.
+    busy: bool,
 }
 
 /// What reading a picture gave: its pixels, how many bytes the file has, and
@@ -89,6 +107,8 @@ struct Picture {
     /// Pixels.
     width: u32,
     height: u32,
+    /// The size it says it has. An SVG is drawn larger than that.
+    own: egui::Vec2,
     format: &'static str,
     bytes: usize,
     /// More than one frame (an animated GIF): only the first shows.
@@ -108,6 +128,9 @@ pub struct Images {
     /// when their tab is shown.
     freed: HashMap<u64, Place>,
     seen: crate::textures::Seen,
+    /// The tabs with an SVG that was cropped: it shows although the file on
+    /// the disk is another one.
+    cropped: HashSet<u64>,
 }
 
 /// How a picture is looked at.
@@ -154,6 +177,7 @@ impl Default for Images {
             coming: HashMap::new(),
             freed: HashMap::new(),
             seen: Default::default(),
+            cropped: HashSet::new(),
         }
     }
 }
@@ -163,8 +187,11 @@ pub fn shows(app: &App, index: usize) -> bool {
     let tab = &app.tabs[index];
     app.images.enabled
         && !app.images.as_text.contains(&tab.id)
-        // (without a file there is no older picture that it differs from)
-        && (tab.doc.path.is_none() || !tab.doc.is_dirty())
+        // (an SVG that is being written shows as text)
+        && (tab.doc.path.is_none()
+            || !tab.doc.is_dirty()
+            || app.images.cropped.contains(&tab.id)
+            || is_raster(tab.kind_path()))
         && format_of(tab.kind_path()).is_some()
 }
 
@@ -176,6 +203,14 @@ pub fn active(app: &App) -> bool {
     let tab = app.active.min(app.tabs.len() - 1);
     !app.compares.contains_key(&app.tabs[tab].id)
         && shows(app, crate::views::document_index(app, tab))
+}
+
+/// Whether the active tab shows a picture whose bytes are no text to edit.
+pub fn guarded(app: &App) -> bool {
+    active(app) && {
+        let doc = crate::views::document_index(app, app.active.min(app.tabs.len() - 1));
+        is_raster(app.tabs[doc].kind_path())
+    }
 }
 
 /// Edit > Copy copies the picture while one shows.
@@ -201,13 +236,14 @@ pub fn decode(bytes: &[u8], format: &str) -> Result<(egui::ColorImage, bool), St
 }
 
 /// The file's bytes: from disk on the desktop, from the document in the
-/// web app. Read on any thread, as the file can be on a slow drive.
+/// web app and when it was changed. Read on any thread, as the file can be on a slow drive.
 pub fn source(
     app: &App,
     index: usize,
 ) -> impl FnOnce() -> Result<Vec<u8>, String> + Send + 'static {
     let doc = &app.tabs[index].doc;
-    let (path, text, encoding) = (doc.path.clone(), doc.frozen_text(), doc.encoding);
+    let (text, encoding) = (doc.frozen_text(), doc.encoding);
+    let path = doc.path.clone().filter(|_| !doc.is_dirty());
     move || {
         #[cfg(test)]
         path.iter().for_each(|p| crate::opening::tests::be_slow(p));
@@ -228,11 +264,25 @@ pub fn pixels(
     Some(move || decode(&bytes()?, format).map(|(image, _)| image))
 }
 
-/// Puts the picture of tab `index` on the clipboard.
+/// Puts the picture of tab `index` on the clipboard, or what is in the frame
+/// to crop it with.
 fn copy(app: &mut App, ctx: &egui::Context, index: usize) {
     let Some(read) = pixels(app, index) else {
         app.notify(ctx, "The document is not a picture the viewer opens");
         return;
+    };
+    let view = app.images.views.get(&app.tabs[index].id);
+    let part = view.and_then(|v| {
+        let own = v.picture.as_ref().ok()?.own;
+        let frame = v.crop.as_ref().filter(|f| !f.is_whole())?;
+        Some((frame.rect, own))
+    });
+    let read = move || {
+        let image = read()?;
+        Ok::<_, String>(match part {
+            Some((rect, own)) => cut_out(&image, rect, own),
+            None => image,
+        })
     };
     let ctx = ctx.clone();
     crate::opening::aside(app, read, move |app, picture| match picture {
@@ -242,6 +292,139 @@ fn copy(app: &mut App, ctx: &egui::Context, index: usize) {
         }
         Err(e) => app.notify(&ctx, format!("The picture could not be read: {e}")),
     });
+}
+
+/// What is at `rect` of `image`, which has the size `own` itself.
+fn cut_out(image: &egui::ColorImage, rect: Rect, own: egui::Vec2) -> egui::ColorImage {
+    let [w, h] = image.resolution();
+    let k = vec2(w as f32, h as f32) / own;
+    let place = |v: f32, most: usize| (v.round().max(0.0) as usize).min(most);
+    let (x0, x1) = (place(rect.left() * k.x, w), place(rect.right() * k.x, w));
+    let (y0, y1) = (place(rect.top() * k.y, h), place(rect.bottom() * k.y, h));
+    let rows = image.pixels().chunks(w.max(1)).take(y1).skip(y0);
+    let pixels = rows.flat_map(|r| r[x0..x1].iter().copied()).collect();
+    egui::ColorImage::new([x1 - x0, y1 - y0], pixels)
+}
+
+/// Puts the frame around what is in the picture of tab `index`: without the
+/// edges of one colour.
+fn fit_frame(app: &mut App, ctx: &egui::Context, index: usize) {
+    let id = app.tabs[index].id;
+    let Some(read) = pixels(app, index) else {
+        return;
+    };
+    let find = move || {
+        let image = read()?;
+        let [w, h] = image.resolution();
+        Ok::<_, String>((crate::crop::content(&image), vec2(w as f32, h as f32)))
+    };
+    let ctx = ctx.clone();
+    crate::opening::aside(app, find, move |app, found| {
+        let view = app.images.views.get_mut(&id);
+        let Some((Some(frame), Ok(p))) = view.map(|v| (v.crop.as_mut(), v.picture.as_ref())) else {
+            return;
+        };
+        match found {
+            Ok((Some(r), size)) => {
+                let k = p.own / size;
+                let at = |v: egui::Pos2| (v.to_vec2() * k).to_pos2();
+                frame.set(Rect::from_min_max(at(r.min), at(r.max)));
+            }
+            Ok((None, _)) => app.notify(&ctx, "The picture has one colour only"),
+            Err(e) => app.notify(&ctx, format!("The picture could not be read: {e}")),
+        }
+    });
+}
+
+/// Crops the picture of tab `index` to its frame.
+fn crop(app: &mut App, ctx: &egui::Context, index: usize) {
+    let bytes = source(app, index);
+    let tab = &app.tabs[index];
+    let (id, revision) = (tab.id, tab.doc.revision());
+    let hindrance = if tab.view.read_only {
+        Some("the document is read-only")
+    } else if tab.doc.is_outside() {
+        Some("the file is too large")
+    } else {
+        None
+    };
+    let Some(view) = app.images.views.get_mut(&id).filter(|v| !v.busy) else {
+        return;
+    };
+    let (Some(frame), Ok(p)) = (&view.crop, &view.picture) else {
+        return;
+    };
+    if frame.is_whole() {
+        view.crop = None;
+        return;
+    }
+    if let Some(why) = hindrance {
+        app.notify(ctx, format!("The picture was not cropped: {why}"));
+        return;
+    }
+    let r = frame.rect;
+    let part = Part {
+        at: [r.left(), r.top(), r.width(), r.height()],
+        svg: p.format == "SVG",
+        tga: p.format == "TGA",
+    };
+    view.busy = true;
+    let work = move || {
+        let old = bytes()?;
+        let new = crate::apart::crop(&old, part)?;
+        Ok::<_, String>((old, new))
+    };
+    let ctx = ctx.clone();
+    crate::opening::aside(app, work, move |app, made| {
+        if let Some(view) = app.images.views.get_mut(&id) {
+            view.busy = false;
+        }
+        let Some(tab) = app.tabs.iter_mut().find(|t| t.id == id) else {
+            return;
+        };
+        let put = made.and_then(|(old, new)| {
+            if tab.doc.revision() != revision || tab.view.read_only {
+                return Err("the document was changed meanwhile".into());
+            }
+            replace(&mut tab.doc, &old, &new)
+        });
+        match put {
+            Ok(()) => {
+                app.images.cropped.insert(id);
+                if let Some(view) = app.images.views.get_mut(&id) {
+                    view.crop = None;
+                    view.offset = egui::Vec2::ZERO;
+                }
+            }
+            Err(e) => app.notify(&ctx, format!("The picture was not cropped: {e}")),
+        }
+    });
+}
+
+/// Makes the text of `doc`, which holds the file `old`, hold `new`, as one
+/// undo step.
+fn replace(doc: &mut nex_core::Document, old: &[u8], new: &[u8]) -> Result<(), String> {
+    crate::pdf_view::holds(doc, old)?;
+    for again in [false, true] {
+        if again {
+            // (an encoding that cannot have any byte anywhere)
+            if doc.is_dirty() {
+                break;
+            }
+            let latin = nex_core::Encoding::CodePage(1252);
+            let mut other = nex_core::Document::from_bytes_as(old, Some(latin));
+            other.path = doc.path.clone();
+            other.goes_on_from(doc);
+            *doc = other;
+        }
+        let text = nex_core::Document::from_bytes_as(new, Some(doc.encoding)).text();
+        doc.set_text(&text);
+        if doc.to_bytes() == new {
+            return Ok(());
+        }
+        doc.undo();
+    }
+    Err("its text cannot hold it".into())
 }
 
 /// How long the window waits for a picture before it says that it is being
@@ -306,6 +489,10 @@ fn ensure(app: &mut App, ctx: &egui::Context, index: usize) {
     let most = ctx.input(|i| i.max_texture_side);
     let picture = read.and_then(|(image, bytes, animated)| {
         let [w, h] = image.resolution();
+        let own = match format {
+            "SVG" => image.source_size(),
+            _ => vec2(w as f32, h as f32),
+        };
         if w > most || h > most {
             return Err(format!(
                 "{w} × {h} pixels are too many for the graphics card"
@@ -319,6 +506,7 @@ fn ensure(app: &mut App, ctx: &egui::Context, index: usize) {
             ),
             width: w as u32,
             height: h as u32,
+            own,
             format,
             bytes,
             animated,
@@ -334,6 +522,8 @@ fn ensure(app: &mut App, ctx: &egui::Context, index: usize) {
             zoom: old.and_then(|p| p.zoom),
             offset: old.map(|p| p.offset).unwrap_or_default(),
             fit: old.map(|p| p.fit).unwrap_or(1.0),
+            crop: None,
+            busy: false,
         },
     );
 }
@@ -411,6 +601,22 @@ pub fn run(app: &mut App, ctx: &egui::Context, id: i32) {
             v.offset = egui::Vec2::ZERO;
         }
         CMD_IMAGE_COPY => copy(app, ctx, crate::views::document_index(app, index)),
+        CMD_IMAGE_CROP => {
+            let shown = crate::views::document_index(app, index);
+            let on = shows(app, shown);
+            let view = app.images.views.get_mut(&app.tabs[shown].id);
+            let view = view.filter(|v| on && !v.busy);
+            let known = view.and_then(|v| Some((v.picture.as_ref().ok()?, &mut v.crop)));
+            match known {
+                Some((p, crop)) => {
+                    *crop = match crop {
+                        Some(_) => None,
+                        None => Some(Frame::new(p.own, p.format != "SVG")),
+                    }
+                }
+                None => app.notify(ctx, "Open a picture to crop it"),
+            }
+        }
         _ => {}
     }
 }
@@ -429,7 +635,12 @@ pub fn checked(app: &App, id: i32) -> bool {
 /// Forgets the pictures of closed tabs.
 pub fn frame(app: &mut App) {
     let i = &app.images;
-    if i.views.is_empty() && i.coming.is_empty() && i.freed.is_empty() && i.as_text.is_empty() {
+    if i.views.is_empty()
+        && i.coming.is_empty()
+        && i.freed.is_empty()
+        && i.as_text.is_empty()
+        && i.cropped.is_empty()
+    {
         return;
     }
     let ids: HashSet<u64> = app.tabs.iter().map(|t| t.id).collect();
@@ -437,6 +648,15 @@ pub fn frame(app: &mut App) {
     app.images.coming.retain(|id, _| ids.contains(id));
     app.images.freed.retain(|id, _| ids.contains(id));
     app.images.as_text.retain(|id| ids.contains(id));
+    app.images.cropped.retain(|id| ids.contains(id));
+}
+
+/// What was asked for with the bar of the frame.
+#[derive(Clone, Copy)]
+enum Asked {
+    Fit,
+    Apply,
+    Cancel,
 }
 
 /// Draws tab `index`'s picture in place of its editor.
@@ -455,8 +675,9 @@ pub fn show(app: &mut App, ui: &mut Ui, index: usize) {
         [header.left_bottom(), header.right_bottom()],
         Stroke::new(1.0, t.line),
     );
-    let area = Rect::from_min_max(pos2(full.left(), header.bottom()), full.max);
+    let mut area = Rect::from_min_max(pos2(full.left(), header.bottom()), full.max);
     let mut command = None;
+    let mut asked = None;
     let focused = index == app.active && !app.palette.open;
     let ocr_busy = app.ocr.busy();
     let coming = app.images.coming.contains_key(&tab_id);
@@ -472,6 +693,13 @@ pub fn show(app: &mut App, ui: &mut Ui, index: usize) {
         );
         return;
     };
+    let tools = view.crop.is_some().then(|| {
+        let min = pos2(full.left(), header.bottom() + 1.0);
+        Bar::new(ui, "image_crop", min, full.width(), 32.0, 3.0)
+    });
+    if let Some(tools) = &tools {
+        area.min.y = tools.rect.bottom();
+    }
     let fit = match &view.picture {
         Ok(p) => fit_zoom(p.width, p.height, area.size() - vec2(32.0, 32.0)),
         Err(_) => 1.0,
@@ -520,6 +748,14 @@ pub fn show(app: &mut App, ui: &mut Ui, index: usize) {
                     }
                 });
             }
+            if view.picture.is_ok()
+                && ui
+                    .selectable_label(view.crop.is_some(), "Crop")
+                    .on_hover_text("Choose the part of the picture to keep")
+                    .clicked()
+            {
+                command = Some(CMD_IMAGE_CROP);
+            }
             ui.separator();
             if ui
                 .selectable_label(view.zoom.is_none(), "Fit")
@@ -554,6 +790,38 @@ pub fn show(app: &mut App, ui: &mut Ui, index: usize) {
         bar.done(ui);
     }
 
+    if let (Some(tools), Some(frame)) = (tools, &mut view.crop) {
+        let row = tools.rect;
+        painter.rect_filled(row, 0.0, t.bg);
+        painter.hline(row.x_range(), row.bottom(), Stroke::new(1.0, t.line));
+        let busy = view.busy;
+        crate::wrap_bar::single(tools, ui, |ui| {
+            frame.tools(ui, "");
+            if ui
+                .button("Fit to Content")
+                .on_hover_text("Leave out the edges that have one colour")
+                .clicked()
+            {
+                asked = Some(Asked::Fit);
+            }
+            ui.separator();
+            let apply = ui
+                .add_enabled(!busy, egui::Button::new("Apply Crop"))
+                .on_hover_text("Keep what is in the frame (Enter). Ctrl+S saves the file.")
+                .on_disabled_hover_text("Cropping the picture…");
+            if apply.clicked() {
+                asked = Some(Asked::Apply);
+            }
+            if ui
+                .button("Cancel")
+                .on_hover_text("Leave the picture as it is (Esc)")
+                .clicked()
+            {
+                asked = Some(Asked::Cancel);
+            }
+        });
+    }
+
     // the keyboard goes to the picture where it would go to the editor
     let take_focus = is_active && std::mem::take(&mut app.tabs[active].view.focus);
     let mut picture_id = None;
@@ -582,11 +850,11 @@ pub fn show(app: &mut App, ui: &mut Ui, index: usize) {
                 resp.request_focus();
             }
             // drag to move a picture larger than the tab
-            if resp.dragged() {
+            if resp.dragged() && view.crop.is_none() {
                 view.offset += resp.drag_delta();
             }
             // Ctrl+wheel zooms about the pointer
-            if resp.hovered() {
+            if resp.contains_pointer() || resp.hovered() {
                 // (which is a pinch to egui)
                 let (scroll, factor, pointer) =
                     ui.input(|i| (i.smooth_scroll_delta, i.zoom_delta(), i.pointer.hover_pos()));
@@ -620,14 +888,25 @@ pub fn show(app: &mut App, ui: &mut Ui, index: usize) {
                 Stroke::new(1.0, t.line),
                 egui::StrokeKind::Outside,
             );
-            if resp.double_clicked() {
+            if let Some(frame) = &mut view.crop {
+                let mut over = ui.new_child(egui::UiBuilder::new().max_rect(area));
+                over.set_clip_rect(area.intersect(ui.clip_rect()));
+                let id = resp.id.with("crop");
+                let body = frame.show(&mut over, id, rect);
+                // (what has the keyboard is the picture, with the frame on it)
+                if body.has_focus() {
+                    picture_id = Some(id);
+                }
+            } else if resp.double_clicked() {
                 command = Some(if view.zoom.is_none() {
                     CMD_IMAGE_ACTUAL
                 } else {
                     CMD_IMAGE_FIT
                 });
             }
-            if resp.dragged() {
+            if view.crop.is_some() {
+                // (the frame has its own)
+            } else if resp.dragged() {
                 ui.ctx().set_cursor_icon(egui::CursorIcon::Grabbing);
             } else if resp.hovered() && size.x.max(size.y) > area.width().min(area.height()) {
                 ui.ctx().set_cursor_icon(egui::CursorIcon::Grab);
@@ -649,6 +928,28 @@ pub fn show(app: &mut App, ui: &mut Ui, index: usize) {
             }
         });
     }
+    if is_active && !app.palette.open && command.is_none() && keys_free && picture_id.is_some() {
+        let frame = app.images.views.get_mut(&tab_id);
+        if let Some(frame) = frame.and_then(|v| v.crop.as_mut()) {
+            match ui.input_mut(|i| frame.keys(i)) {
+                Some(Pressed::Apply) => asked = Some(Asked::Apply),
+                Some(Pressed::Cancel) => asked = Some(Asked::Cancel),
+                None => {}
+            }
+        }
+        // the crop itself, as the editor's edits are undone
+        ui.input_mut(|i| {
+            use crate::resources::cmd::{IDM_EDIT_REDO, IDM_EDIT_UNDO};
+            use egui::{Key, Modifiers};
+            if i.consume_key(Modifiers::COMMAND | Modifiers::SHIFT, Key::Z)
+                || i.consume_key(Modifiers::COMMAND, Key::Y)
+            {
+                command = Some(IDM_EDIT_REDO);
+            } else if i.consume_key(Modifiers::COMMAND, Key::Z) {
+                command = Some(IDM_EDIT_UNDO);
+            }
+        });
+    }
     if focused && command.is_none() {
         ui.input_mut(|i| {
             use egui::{Key, Modifiers};
@@ -664,6 +965,19 @@ pub fn show(app: &mut App, ui: &mut Ui, index: usize) {
                 command = Some(CMD_IMAGE_ACTUAL);
             }
         });
+    }
+    match asked {
+        Some(Asked::Fit) => fit_frame(app, ui.ctx(), index),
+        Some(Asked::Apply) => crop(app, ui.ctx(), index),
+        Some(Asked::Cancel) => {
+            if let Some(view) = app.images.views.get_mut(&tab_id) {
+                view.crop = None;
+            }
+        }
+        None => {}
+    }
+    if asked.is_some() {
+        ui.ctx().request_repaint();
     }
     if let Some(id) = command {
         if index != app.active && !is_active {

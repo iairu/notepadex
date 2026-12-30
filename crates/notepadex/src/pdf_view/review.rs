@@ -39,6 +39,8 @@ pub enum Tool {
     Change,
     /// Draws a shape, or puts a text box.
     Draw(Shape),
+    /// Puts a frame around what is kept of a page.
+    Crop,
 }
 
 /// Pieces of text (as shown) on the pages they are on.
@@ -59,6 +61,9 @@ pub enum Edit {
     Draw(usize, Option<ObjectIdentifier>, Box<Drawing>),
     Stamp(usize, Rect, Box<Picture>),
     Turn(Vec<usize>, i32),
+    /// What is cut off the pages: left, top, right, bottom.
+    Crop(Vec<usize>, [f32; 4]),
+    Uncrop(Vec<usize>),
     /// The new order, and the page to show.
     Order(Order, usize),
 }
@@ -129,7 +134,7 @@ pub fn overlay(ui: &mut Ui, v: &mut View, i: usize, page: Rect, zoom: f32, did: 
     };
     let clip = ui.clip_rect();
     // while something is drawn or the page is changed, it is not used
-    let used = !matches!(v.tool, Tool::Draw(_) | Tool::Change);
+    let used = !matches!(v.tool, Tool::Draw(_) | Tool::Change | Tool::Crop);
     for (n, link) in extras.links.iter().enumerate().filter(|_| used) {
         for (k, r) in link.rects.iter().enumerate() {
             let r = screen(page, zoom, *r);
@@ -232,7 +237,7 @@ fn note(ui: &mut Ui, v: &mut View, n: &Note, page: Rect, zoom: f32, did: &mut Di
         return;
     };
     // the tools take care of it (super::edit)
-    if matches!(v.tool, Tool::Draw(_)) || (v.edit.on && n.drawing.is_some()) {
+    if matches!(v.tool, Tool::Draw(_) | Tool::Crop) || (v.edit.on && n.drawing.is_some()) {
         return;
     }
     let open = v.card.as_ref().and_then(|c| c.note()) == Some(id);
@@ -846,6 +851,8 @@ fn try_apply(app: &mut App, index: usize, edit: Edit) -> Result<(), String> {
             picture: (**picture).clone(),
         },
         Edit::Turn(pages, by) => Change::Turn(pages.clone(), *by),
+        Edit::Crop(pages, margins) => Change::Crop(pages.clone(), *margins),
+        Edit::Uncrop(pages) => Change::Uncrop(pages.clone()),
         Edit::Order(new, _) => Change::Order(new.clone()),
     };
     let added = doc.change(change, &by)?;
@@ -871,7 +878,7 @@ fn try_apply(app: &mut App, index: usize, edit: Edit) -> Result<(), String> {
         // (a field may be on more than one page)
         Edit::Fill(page, ..) => Reach::Fields(*page),
         Edit::Line(page, ..) | Edit::Picture(page, ..) => Reach::Text(*page),
-        Edit::Turn(..) => Reach::Pages(None),
+        Edit::Turn(..) | Edit::Crop(..) | Edit::Uncrop(_) => Reach::Pages(None),
         Edit::Order(new, here) => {
             let from = |p: &From| match p {
                 From::Here(i) => Some(*i),

@@ -20,6 +20,7 @@
 //! NotepadEX's own drawings are not read this way: diagrams that it lays out
 //! itself, its icons, and those of installed extensions.
 
+mod cut;
 #[cfg(not(target_arch = "wasm32"))]
 mod link;
 pub mod office;
@@ -27,6 +28,7 @@ mod picture;
 #[cfg(all(test, not(target_arch = "wasm32")))]
 mod tests;
 
+pub use cut::Part;
 #[cfg(all(test, not(target_arch = "wasm32")))]
 pub use link::{refuse_for_tests, Apart};
 #[cfg(not(target_arch = "wasm32"))]
@@ -49,6 +51,8 @@ pub enum Ask {
     SvgSize,
     /// The picture as PNG.
     Png,
+    /// The file with only that part of the picture.
+    Crop(Part),
     /// To keep the PDF that comes with it as `version`. `base`: what comes
     /// is only the end of it, after that version.
     Open {
@@ -72,6 +76,7 @@ pub enum Answer {
     Picture(picture::Shape),
     Size(f32, f32),
     Png,
+    Cropped,
     Opened(pdf::About),
     Closed,
     Pdf(pdf::Answer),
@@ -112,6 +117,7 @@ fn answer(shelf: &Shelf, ask: Ask, bytes: Vec<u8>) -> (Answer, Vec<u8>) {
                 (Answer::Size(size.width(), size.height()), Vec::new())
             }
             Ask::Png => (Answer::Png, picture::to_png(&bytes)?),
+            Ask::Crop(part) => (Answer::Cropped, cut::crop(&bytes, &part)?),
             Ask::Open {
                 version,
                 base,
@@ -195,6 +201,15 @@ pub fn svg_size(bytes: &[u8]) -> Result<egui::Vec2, String> {
 pub fn to_png(bytes: &[u8]) -> Result<Vec<u8>, String> {
     match about_picture(Ask::Png, bytes)? {
         (Answer::Png, png) if png.starts_with(b"\x89PNG") => Ok(png),
+        _ => odd(),
+    }
+}
+
+/// The picture in the file `bytes` cropped to `part`, as a file of the same
+/// format.
+pub fn crop(bytes: &[u8], part: Part) -> Result<Vec<u8>, String> {
+    match about_picture(Ask::Crop(part), bytes)? {
+        (Answer::Cropped, new) if !new.is_empty() => Ok(new),
         _ => odd(),
     }
 }

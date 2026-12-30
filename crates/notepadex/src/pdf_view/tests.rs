@@ -968,6 +968,42 @@ fn pages_are_turned_and_put_in_order() {
 }
 
 #[test]
+fn pages_are_cropped_as_they_are_shown() {
+    // the last page is turned
+    let d = Doc::open(report()).unwrap();
+    let all = vec![0, 1, 2];
+    let margins = [50.0, 60.0, 100.0, 200.0];
+    let cropped = after(&d, d.change(Change::Crop(all.clone(), margins), &by()));
+    for page in 0..3 {
+        let (old, new) = (d.sizes[page], cropped.sizes[page]);
+        let left = (old.0 - new.0 - 150.0, old.1 - new.1 - 260.0);
+        assert!(left.0.abs() < 0.1 && left.1.abs() < 0.1, "{page}: {new:?}");
+        // the text is where it was, less what was cut off beside it
+        let (a, b) = (d.text(page), cropped.text(page));
+        let (a, b) = (&a.glyphs[0], &b.glyphs[0]);
+        assert_eq!(a.text, b.text);
+        let by = a.rect.min - b.rect.min;
+        assert!((by - vec2(50.0, 60.0)).length() < 0.1, "{page}: {by:?}");
+    }
+    // once more, and only one page
+    let twice = Change::Crop(vec![1], [0.0, 10.0, 0.0, 0.0]);
+    let twice = after(&cropped, cropped.change(twice, &by()));
+    assert!((cropped.sizes[1].1 - twice.sizes[1].1 - 10.0).abs() < 0.1);
+    assert_eq!(cropped.sizes[0], twice.sizes[0]);
+    // what is left would be too small
+    let much = Change::Crop(all.clone(), [600.0, 0.0, 600.0, 0.0]);
+    assert!(twice.change(much, &by()).is_err());
+    // all is still there
+    let back = after(&twice, twice.change(Change::Uncrop(all.clone()), &by()));
+    assert_eq!(back.sizes, d.sizes);
+    for page in 0..3 {
+        assert_eq!(words(&back, page), words(&d, page));
+        assert!(!differs(&d, &back, page).is_positive());
+    }
+    assert!(d.change(Change::Uncrop(all), &by()).is_err());
+}
+
+#[test]
 fn pages_with_a_file_of_their_own() {
     let d = Doc::open(report()).unwrap();
     let old = "Sales went up in every region this quarter.";
