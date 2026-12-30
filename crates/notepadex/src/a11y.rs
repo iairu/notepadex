@@ -70,12 +70,22 @@ pub fn button(resp: &Response, label: &str) {
 
 /// A document tab, or the tab of a dialog.
 pub fn tab(resp: &Response, label: &str, selected: bool) {
-    resp.widget_info(|| WidgetInfo::selected(Role::Tab, resp.enabled(), selected, label));
+    selectable(resp, Role::Tab, label, selected);
 }
 
 /// A row of a painted list (the panels, the completion list).
 pub fn item(resp: &Response, label: &str, selected: bool) {
-    resp.widget_info(|| WidgetInfo::selected(Role::ListItem, resp.enabled(), selected, label));
+    selectable(resp, Role::ListItem, label, selected);
+}
+
+/// One of several, of which some are selected. egui gives all that can be
+/// on or off as a check box is, and Orca said "Open File, checked".
+fn selectable(resp: &Response, role: Role, label: &str, selected: bool) {
+    resp.widget_info(|| WidgetInfo::selected(role, resp.enabled(), selected, label));
+    resp.ctx.accesskit_node_builder(resp.id, |node| {
+        node.clear_toggled();
+        node.set_selected(selected);
+    });
 }
 
 /// The row of a list that has the keyboard while the focus stays in a field
@@ -85,6 +95,26 @@ pub fn active_item(ctx: &Context, field: Id, item: Id) {
     ctx.accesskit_node_builder(field, |node| {
         node.set_active_descendant(item.accesskit_id());
     });
+}
+
+/// Says the chosen row of the completion list, `at` of `of`, when the list
+/// opens and when another one is chosen. Not with [`active_item`], as the
+/// keyboard is in the text: when the list closes, NVDA would take the
+/// editor for a new place and read the window and the line in the middle
+/// of what is typed.
+pub fn suggestion(ctx: &Context, name: &str, at: usize, of: usize) {
+    let id = Id::unique("notepadex-a11y-suggestion");
+    let now = ctx.cumulative_frame_nr();
+    let text = format!("{name}, suggestion {at} of {of}");
+    let before = ctx.data_mut(|d| {
+        let before = d.get_temp::<(String, u64)>(id);
+        d.insert_temp(id, (text.clone(), now));
+        before
+    });
+    // drawn in the frame before: the list was open, with this row
+    if !before.is_some_and(|(said, then)| said == text && now.saturating_sub(then) <= 1) {
+        announce(ctx, text);
+    }
 }
 
 /// Announces `text` when it differs from the last one announced for `key`
@@ -145,6 +175,58 @@ pub fn dialog(ui: &egui::Ui, title: &str, modal: bool) {
     });
 }
 
+/// A question over the window (`egui::Modal`), with the keyboard in its
+/// first control unless `content` puts it elsewhere. Its first text is its
+/// name for a screen reader and the others what it asks ([`name_questions`]):
+/// "Save, dialog, Save file "a.txt"?".
+pub fn modal<T>(
+    ctx: &Context,
+    id: Id,
+    content: impl FnOnce(&mut egui::Ui) -> T,
+) -> egui::ModalResponse<T> {
+    // frames shown since it opened
+    let now = ctx.cumulative_frame_nr();
+    let frames = ctx.data_mut(|d| {
+        let seen = d.get_temp_mut_or_default::<(u64, u32)>(id.with("a11y-frames"));
+        let still = now.saturating_sub(seen.0) <= 1;
+        *seen = (now, if still { seen.1.saturating_add(1) } else { 1 });
+        seen.1
+    });
+    egui::Modal::new(id).show(ctx, |ui| {
+        dialog(ui, "", true);
+        let answer = content(ui);
+        // (the editor keeps the keyboard in the first one)
+        if frames <= 4 && !ui.is_sizing_pass() && ctx.memory(|m| m.focused().is_none()) {
+            ctx.memory_mut(|m| m.move_focus(egui::FocusDirection::Next));
+        }
+        answer
+    })
+}
+
+/// The buttons that answer a question, at the right as in a message box and
+/// in the order that Tab takes. The first has the keyboard. Returns the one
+/// that was chosen.
+pub fn answers(ui: &mut egui::Ui, names: &[&str]) -> Option<usize> {
+    let size = egui::vec2(75.0, 22.0);
+    let gap = ui.spacing().item_spacing.x;
+    let width = names.len() as f32 * (size.x + gap) - gap;
+    ui.horizontal(|ui| {
+        ui.add_space((ui.available_width() - width).max(0.0));
+        ui.spacing_mut().item_spacing.x = gap;
+        let clicked = |ui: &mut egui::Ui, name: &str| {
+            ui.add_sized(size, egui::Button::new(name)).clicked()
+        };
+        let mut chosen = None;
+        for (i, name) in names.iter().enumerate() {
+            if clicked(ui, name) {
+                chosen = Some(i);
+            }
+        }
+        chosen
+    })
+    .inner
+}
+
 /// The text a dialog says (a message box's message): read with the
 /// dialog's name as it opens. `ui` is the dialog's contents; in a window
 /// of its own (`native`) the window is the dialog.
@@ -157,6 +239,16 @@ pub fn describe_dialog(ui: &egui::Ui, text: &str, native: bool) {
     ui.ctx().accesskit_node_builder(id, |node| {
         node.set_description(text);
     });
+}
+
+/// A line of a document to announce: one of a minified file would be read
+/// for hours.
+pub fn shortened(line: &str) -> String {
+    let line = line.trim();
+    match line.char_indices().nth(300) {
+        Some((end, _)) => format!("{}...", &line[..end]),
+        None => line.to_string(),
+    }
 }
 
 /// How long an announcement stays in the tree, for a screen reader's
@@ -630,6 +722,7 @@ impl egui::Plugin for Outputs {
     fn output_hook(&mut self, ctx: &Context, output: &mut egui::FullOutput) {
         if let Some(update) = &mut output.platform_output.accesskit_update {
             name_fields(&mut update.nodes);
+            name_questions(&mut update.nodes);
         }
         let _given = crate::a11y_text::deliver(ctx, self.viewport, output);
         #[cfg(target_arch = "wasm32")]
@@ -640,6 +733,50 @@ impl egui::Plugin for Outputs {
 }
 
 type Nodes = [(egui::accesskit::NodeId, egui::accesskit::Node)];
+
+/// Names the questions of [`modal`], which have no name yet: the first text
+/// in it is its title, and the others describe it.
+fn name_questions(nodes: &mut Nodes) {
+    use egui::accesskit::NodeId;
+    use std::collections::HashMap;
+
+    let unnamed: Vec<usize> = (0..nodes.len())
+        .filter(|&i| {
+            let node = &nodes[i].1;
+            node.role() == Role::Dialog && node.label().is_none_or(str::is_empty)
+        })
+        .collect();
+    if unnamed.is_empty() {
+        return;
+    }
+    let places: HashMap<NodeId, usize> =
+        nodes.iter().enumerate().map(|(i, n)| (n.0, i)).collect();
+    for question in unnamed {
+        let mut texts = Vec::new();
+        let mut rest: Vec<NodeId> = nodes[question].1.children().to_vec();
+        rest.reverse();
+        while let Some(id) = rest.pop() {
+            let Some(&i) = places.get(&id) else { continue };
+            let node = &nodes[i].1;
+            if node.role() == Role::Label {
+                let text = node.label().or(node.value()).unwrap_or("").trim();
+                if !text.is_empty() {
+                    texts.push(text.to_string());
+                }
+            }
+            rest.extend(node.children().iter().rev());
+        }
+        if texts.is_empty() {
+            continue;
+        }
+        let title = texts.remove(0);
+        let node = &mut nodes[question].1;
+        node.set_label(title);
+        if !texts.is_empty() {
+            node.set_description(texts.join(" "));
+        }
+    }
+}
 
 /// Names the fields of dialogs for screen readers. The text beside a field
 /// ("Server:") is a label of its own to egui, so a reader said "edit" and

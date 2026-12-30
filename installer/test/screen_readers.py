@@ -49,6 +49,7 @@ class Orca:
 
     def __init__(self, tmp: Path, out: Path, _nvda):
         self.log = out / "orca.log"
+        self.log.unlink(missing_ok=True)
         home = tmp / "home"
         own = home / ".local/share/orca"
         own.mkdir(parents=True)
@@ -214,7 +215,8 @@ class Nvda:
 
     def type(self, text: str) -> None:
         for c in text:
-            self.press("space" if c == " " else c)
+            shift = "shift+" if self.user32.VkKeyScanW(ord(c)) & 0x100 else ""
+            self.press("space" if c == " " else shift + c)
             time.sleep(0.06)
 
     def say_all(self) -> None:
@@ -296,8 +298,12 @@ def use(t: Test, files: dict[str, Path]) -> None:
     app = t.app
     line = r"^{}\W*$".format
 
+    def name(file: str) -> str:
+        """NVDA says the point of a file name."""
+        return re.escape(file).replace(r"\.", r"( dot |\.)")
+
     # opening
-    t.step("Start with a file", lambda: started(t, files["notes"]), r"notes\.txt", "first line of notes")
+    t.step("Start with a file", lambda: started(t, files["notes"]), name("notes.txt"), "first line of notes")
     t.press("To the start", "ctrl+home")
 
     # reading
@@ -323,12 +329,12 @@ def use(t: Test, files: dict[str, Path]) -> None:
     t.press("Open Find", "ctrl+f", r"\bFind\b.*dialog", r"Find what")
     t.type("Type what to find", "fourth")
     t.press("Find it", "enter", "fourth", never=("can't find",))
-    t.press("Leave Find", "esc", r"notes\.txt", "fourth")
+    t.press("Leave Find", "esc", name("notes.txt"), "fourth")
     t.press("Open Find", "ctrl+f", "Find what")
     t.type("Type what is not there", "zebra")
-    t.press("Do not find it", "enter", """can.t find the text "?zebra""")
+    t.press("Do not find it", "enter", """can.t find the text "?zebra"")
     t.press("Next field of Find", "tab", "Backward direction.*check ?box|check ?box.*Backward direction")
-    t.press("Leave Find", "esc", r"notes\.txt")
+    t.press("Leave Find", "esc", name("notes.txt"))
 
     # saving
     t.press("Save", "ctrl+s", r"\bsaved\b")
@@ -339,17 +345,17 @@ def use(t: Test, files: dict[str, Path]) -> None:
     if WINDOWS:
         t.press("Open a file", "ctrl+o", "Open", "File name")
         t.type("Its path", str(files["other"]))
-        t.press("Open it", "enter", r"other\.txt", "other file text")
+        t.press("Open it", "enter", name("other.txt"), "other file text")
     else:
-        t.step("Open a file", lambda: app.launch(files["other"]), r"other\.txt", "other file text")
+        t.step("Open a file", lambda: app.launch(files["other"]), name("other.txt"), "other file text")
     t.press("Next line", "down", "and more of it")
     t.type("Change it", "x")
-    t.press("Close it", "ctrl+w", r"Save.*dialog|dialog.*Save", r"Save file .*other\.txt", r"\bYes\b")
+    t.press("Close it", "ctrl+w", r"Save.*dialog|dialog.*Save", "Save file .*" + name("other.txt"), r"\bYes\b")
     t.press("Next button", "tab", r"\bNo\b.*button")
-    t.press("Cancel", "esc", r"other\.txt")
+    t.press("Cancel", "esc", name("other.txt"))
 
     # headings, and reading on
-    t.step("Open a Markdown file", lambda: app.launch(files["headings"]), r"headings\.md", "Top heading")
+    t.step("Open a Markdown file", lambda: app.launch(files["headings"]), name("headings.md"), "Top heading")
     t.press("Next heading", "alt+pagedown", "Sub heading")
     t.press("To the start", "ctrl+home", "Top heading")
     t.step("Read on to the end", t.reader.say_all, "introduction", "Sub heading", "last words", rest=1.5)

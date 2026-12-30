@@ -201,7 +201,7 @@ pub fn dialog_ui(app: &mut App, ctx: &egui::Context) {
     let asks_name = !matches!(edit.action, Action::Delete(_));
     let mut done = false;
     let mut cancel = false;
-    egui::Modal::new(egui::Id::unique("folder_op")).show(ctx, |ui| {
+    crate::a11y::modal(ctx, egui::Id::unique("folder_op"), |ui| {
         ui.set_min_width(crate::narrow::width(ui.ctx(), 360.0));
         ui.heading(title);
         ui.add_space(8.0);

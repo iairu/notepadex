@@ -687,7 +687,8 @@ pub fn completion_popup(
                         let selected = i == list.selected;
                         crate::a11y::item(&resp, &e.label, selected);
                         if selected {
-                            crate::a11y::active_item(ui.ctx(), owner, resp.id);
+                            let all = list.entries.len();
+                            crate::a11y::suggestion(ui.ctx(), &e.label, i + 1, all);
                         }
                         if selected {
                             ui.painter()
