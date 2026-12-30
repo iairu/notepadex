@@ -144,7 +144,8 @@ fn sub_menu<'a, R>(
     crate::menu_bar::sub_menu_button(&button);
     ui.visuals_mut().widgets.inactive = inactive;
     let shown = SubMenu::new().show(ui, &anchor(ui, &button), |ui| {
-        crate::menu_bar::in_sub_menu(|| scroll(ui, false, add_contents))
+        let layer = ui.layer_id();
+        crate::menu_bar::in_sub_menu(layer, button.id, || scroll(ui, false, add_contents))
     });
     InnerResponse::new(shown.map(|s| s.inner), button)
 }
@@ -181,7 +182,10 @@ impl UiExt for Ui {
         if menu::is_in_menu(self) {
             return sub_menu(self, atoms, add_contents);
         }
-        let shown = self.menu_button(atoms, |ui| scroll(ui, true, add_contents));
+        let shown = self.menu_button(atoms, |ui| {
+            crate::menu_bar::in_menu(ui.layer_id());
+            scroll(ui, true, add_contents)
+        });
         crate::menu_bar::drawn(self, &shown.response, shown.inner.is_some());
         shown
     }

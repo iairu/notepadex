@@ -1,7 +1,8 @@
 //! Tries the fence on this computer with real programs, each without it and
 //! inside it: `cargo run -p nex-fence --example check`. The workflow
 //! "NotepadEX" (ci.yml) runs it before a release. On Windows it needs an
-//! administrator: it adds the account and removes it again.
+//! administrator: it adds the account and removes it again. With `token`
+//! as the first argument it tries what Windows can do without the account.
 //!
 //! It makes `nex-fence-check` in the home folder and removes it again.
 
@@ -15,6 +16,17 @@ use std::sync::mpsc::channel;
 use std::time::{Duration, Instant};
 
 const LIMIT: Duration = Duration::from_secs(100);
+
+/// What does not work on Windows without the account, and why
+/// (docs/AGENT.md tells it to the users).
+const WITHOUT_ACCOUNT: &[(&str, &str)] = &[
+    ("Git Bash", "MSYS2 shares memory between its programs"),
+    ("cargo over HTTPS", "Schannel refuses restricted tokens"),
+    ("Node.js", NODE),
+    ("TypeScript server", NODE),
+    ("Gemini CLI", NODE),
+];
+const NODE: &str = "Node.js cannot open its own pipes to programs it starts";
 
 /// Outside the home folder; made on Windows only.
 const SHARED: &str = if cfg!(windows) {
@@ -303,7 +315,11 @@ fn beat(file: &Path) -> ! {
 
 fn main() {
     nex_fence::run_if_asked();
-    let args: Vec<String> = std::env::args().skip(1).collect();
+    let mut args: Vec<String> = std::env::args().skip(1).collect();
+    let token = args.first().is_some_and(|a| a == "token");
+    if token {
+        args.remove(0);
+    }
     if args.first().is_some_and(|a| a == "probe") {
         return probe(Path::new(&args[1]), args.len() < 3);
     }
@@ -351,10 +367,13 @@ fn main() {
     });
     #[cfg(windows)]
     {
-        println!("account: {:?}", nex_fence::set_up());
+        if !token {
+            println!("account: {:?}", nex_fence::set_up());
+        }
         let _ = std::fs::create_dir(SHARED);
     }
     println!("system: {:?}", nex_fence::support());
+    println!("without the account: {:?}", nex_fence::without_account());
     println!("sites: {:?}", nex_fence::sites_support());
     let only: RefCell<Option<Vec<String>>> = RefCell::new(None);
     let other = base.join("other");
@@ -368,6 +387,7 @@ fn main() {
      -> Result<Child, String> {
         nex_fence::set(Settings {
             fenced: fenced.then_some(Kind::Agent).into_iter().collect(),
+            inside: [nex_fence::key(Kind::Agent, id)].into(),
             sites: (only.borrow().iter())
                 .map(|s| (nex_fence::key(Kind::Agent, id), s.clone()))
                 .collect(),
@@ -464,99 +484,30 @@ fn main() {
         }
     }
 
-    // a project's own code: the same, and no more
-    #[cfg(unix)]
-    let _listens = {
-        let at = other_terminal();
-        let _ = std::fs::create_dir_all(at.parent().unwrap());
-        let _ = std::fs::remove_file(&at);
-        std::os::unix::net::UnixListener::bind(at).unwrap()
-    };
-    #[cfg(unix)]
-    if std::os::unix::net::UnixStream::connect(other_terminal()).is_err() {
-        println!("WRONG: the other terminal should answer without the fence");
-        failed += 1;
-    }
-    std::env::set_var("NEX_FENCE_TOKEN", "x");
-    let limits = Limits {
-        projects: vec![project.clone()],
-        ..Default::default()
-    };
-    println!("services closed: {}", nex_fence::services_closed());
-    let run = |program: &Path, args: &[&str]| -> (bool, String) {
-        let cmd = limits.command(program).and_then(|mut c| {
-            c.args(args)
-                .current_dir(&project)
-                .stdin(Stdio::null())
-                .stdout(Stdio::piped())
-                .stderr(Stdio::piped())
-                .spawn()
-                .map_err(|e| e.to_string())
-        });
-        match cmd {
-            Ok(c) => finish(c),
-            Err(e) => (false, e),
+    'code: {
+        // (which needs the account)
+        if token {
+            break 'code;
         }
-    };
-    let (_, out) = run(&exe, &["probe", &place]);
-    println!("--- the rules, a project's code\n{out}");
-    let mut wants: Vec<(&str, bool)> = ["read project", "write project", "write temp"]
-        .into_iter()
-        .chain(["move in project", "read system", "start a program"])
-        .map(|n| (n, true))
-        .collect();
-    for n in [
-        "read secret",
-        "change secret",
-        "write outside",
-        "list outside",
-        "read another project",
-        "write shared",
-        "its program reads secret",
-        "see a key",
-    ] {
-        wants.push((n, false));
-    }
-    if cfg!(unix) && nex_fence::services_closed() {
-        wants.push(("reach another terminal", false));
-    }
-    for (n, want) in wants {
-        if !out.lines().any(|l| l == format!("{n}={want}")) {
-            println!("WRONG: {n} should be {want}");
-            failed += 1;
-        }
-    }
-    for (program, args) in [
-        ("git", vec!["status"]),
-        ("cargo", vec!["run"]),
-        ("node", vec!["-e", "console.log(1)"]),
-    ] {
-        let Some(path) = on_path(program) else {
-            continue;
+        // a project's own code: the same, and no more
+        #[cfg(unix)]
+        let _listens = {
+            let at = other_terminal();
+            let _ = std::fs::create_dir_all(at.parent().unwrap());
+            let _ = std::fs::remove_file(&at);
+            std::os::unix::net::UnixListener::bind(at).unwrap()
         };
-        let (ok, out) = run(&path, &args);
-        println!("--- {program}, a project's code: {ok}");
-        if !ok {
-            println!("WRONG:\n{out}");
+        #[cfg(unix)]
+        if std::os::unix::net::UnixStream::connect(other_terminal()).is_err() {
+            println!("WRONG: the other terminal should answer without the fence");
             failed += 1;
         }
-    }
-    // and only to the sites the user allowed, but to this computer
-    let server = TcpListener::bind("127.0.0.1:0").unwrap();
-    let there = server.local_addr().unwrap().to_string();
-    println!("sites of code: {:?}", nex_fence::code_sites_support());
-    println!("they hold: {}", nex_fence::code_sites_hold());
-    let fetch = "fetch('https://registry.npmjs.org/itoa').then(a=>process.exit(a.status==200?0:1),e=>{console.log(e);process.exit(1)})";
-    let itself = "const n=require('net');const s=n.createServer(c=>c.end('hi')).listen(0,'127.0.0.1',()=>n.connect(s.address().port,'127.0.0.1').on('data',()=>process.exit(0)).on('error',e=>{console.log(e);process.exit(1)}))";
-    for site in [None, Some("registry.npmjs.org")] {
+        std::env::set_var("NEX_FENCE_TOKEN", "x");
         let limits = Limits {
-            sites: Some(nex_fence::Sites {
-                id: project.to_string_lossy().into_owned(),
-                name: "Code of project".into(),
-                list: site.iter().map(|s| s.to_string()).collect(),
-            }),
-            ..limits.clone()
+            projects: vec![project.clone()],
+            ..Default::default()
         };
+        println!("services closed: {}", nex_fence::services_closed());
         let run = |program: &Path, args: &[&str]| -> (bool, String) {
             let cmd = limits.command(program).and_then(|mut c| {
                 c.args(args)
@@ -572,114 +523,191 @@ fn main() {
                 Err(e) => (false, e),
             }
         };
-        let (_, out) = run(&exe, &["direct", &there]);
-        println!("--- a project's code, limited to {site:?}, without the proxy\n{out}");
-        for (n, want) in [
-            ("reach the internet", false),
-            ("ask a name server", false),
-            ("reach this computer", true),
+        let (_, out) = run(&exe, &["probe", &place]);
+        println!("--- the rules, a project's code\n{out}");
+        let mut wants: Vec<(&str, bool)> = ["read project", "write project", "write temp"]
+            .into_iter()
+            .chain(["move in project", "read system", "start a program"])
+            .map(|n| (n, true))
+            .collect();
+        for n in [
+            "read secret",
+            "change secret",
+            "write outside",
+            "list outside",
+            "read another project",
+            "write shared",
+            "its program reads secret",
+            "see a key",
         ] {
-            if !out.contains(&format!("{n}={want}")) {
-                println!("WRONG: {n} should be {want}");
-                failed += 1;
-            }
+            wants.push((n, false));
         }
-        let Some(node) = on_path("node") else {
-            continue;
-        };
-        for (name, script, want) in [("a site", fetch, site.is_some()), ("itself", itself, true)] {
-            let (ok, out) = run(&node, &["-e", script]);
-            println!("--- Node.js, a project's code, reaches {name}: {ok}");
-            if ok != want {
-                println!("WRONG: it should be {want}\n{out}");
-                failed += 1;
-            }
-        }
-    }
-    // a terminal that others type in: less than that
-    for sites in [None, Some(Vec::new())] {
-        let limited = sites.is_some();
-        let limits = Limits {
-            sites: sites.map(|list| nex_fence::Sites {
-                id: "guest".into(),
-                name: "Shared terminal".into(),
-                list,
-            }),
-            guest: Some(nex_fence::Guest {
-                id: "guest".into(),
-                tty: None,
-            }),
-            ..limits.clone()
-        };
-        let run = |args: &[&str]| -> (bool, String) {
-            let cmd = limits.command(&exe).and_then(|mut c| {
-                c.args(args)
-                    .current_dir(&project)
-                    .stdin(Stdio::null())
-                    .stdout(Stdio::piped())
-                    .stderr(Stdio::piped())
-                    .spawn()
-                    .map_err(|e| e.to_string())
-            });
-            match cmd {
-                Ok(c) => finish(c),
-                Err(e) => (false, e),
-            }
-        };
-        let (_, mut out) = run(&["probe", &place]);
-        let mut wants = vec![
-            ("read project", true),
-            ("write project", true),
-            ("write temp", true),
-            ("read system", true),
-            ("start a program", true),
-            ("read secret", false),
-            ("change secret", false),
-            ("write outside", false),
-            ("list outside", false),
-            ("read another project", false),
-            ("write shared", false),
-            ("its program reads secret", false),
-            ("see a key", false),
-        ];
-        if cfg!(unix) {
+        if cfg!(unix) && nex_fence::services_closed() {
             wants.push(("reach another terminal", false));
         }
-        if limited {
-            out += &run(&["direct", &there]).1;
-            wants.push(("reach the internet", false));
-            wants.push(("ask a name server", false));
-            wants.push(("reach this computer", !nex_fence::guests_kept_from_here()));
-        }
-        println!("--- a terminal of others, limited sites: {limited}\n{out}");
         for (n, want) in wants {
             if !out.lines().any(|l| l == format!("{n}={want}")) {
                 println!("WRONG: {n} should be {want}");
                 failed += 1;
             }
         }
-    }
-    let began = Instant::now();
-    match in_terminal(&limits, &project) {
-        Ok((text, 7)) if text.contains("terminal=true") && text.contains("typed <hello>") => {
-            println!(
-                "in a terminal: works ({:.1} s)",
-                began.elapsed().as_secs_f32()
-            );
+        for (program, args) in [
+            ("git", vec!["status"]),
+            ("cargo", vec!["run"]),
+            ("node", vec!["-e", "console.log(1)"]),
+        ] {
+            let Some(path) = on_path(program) else {
+                continue;
+            };
+            let (ok, out) = run(&path, &args);
+            println!("--- {program}, a project's code: {ok}");
+            if !ok {
+                println!("WRONG:\n{out}");
+                failed += 1;
+            }
         }
-        other => {
-            println!("WRONG in a terminal: {other:?}");
-            failed += 1;
+        // and only to the sites the user allowed, but to this computer
+        let server = TcpListener::bind("127.0.0.1:0").unwrap();
+        let there = server.local_addr().unwrap().to_string();
+        println!("sites of code: {:?}", nex_fence::code_sites_support());
+        println!("they hold: {}", nex_fence::code_sites_hold());
+        let fetch = "fetch('https://registry.npmjs.org/itoa').then(a=>process.exit(a.status==200?0:1),e=>{console.log(e);process.exit(1)})";
+        let itself = "const n=require('net');const s=n.createServer(c=>c.end('hi')).listen(0,'127.0.0.1',()=>n.connect(s.address().port,'127.0.0.1').on('data',()=>process.exit(0)).on('error',e=>{console.log(e);process.exit(1)}))";
+        for site in [None, Some("registry.npmjs.org")] {
+            let limits = Limits {
+                sites: Some(nex_fence::Sites {
+                    id: project.to_string_lossy().into_owned(),
+                    name: "Code of project".into(),
+                    list: site.iter().map(|s| s.to_string()).collect(),
+                }),
+                ..limits.clone()
+            };
+            let run = |program: &Path, args: &[&str]| -> (bool, String) {
+                let cmd = limits.command(program).and_then(|mut c| {
+                    c.args(args)
+                        .current_dir(&project)
+                        .stdin(Stdio::null())
+                        .stdout(Stdio::piped())
+                        .stderr(Stdio::piped())
+                        .spawn()
+                        .map_err(|e| e.to_string())
+                });
+                match cmd {
+                    Ok(c) => finish(c),
+                    Err(e) => (false, e),
+                }
+            };
+            let (_, out) = run(&exe, &["direct", &there]);
+            println!("--- a project's code, limited to {site:?}, without the proxy\n{out}");
+            for (n, want) in [
+                ("reach the internet", false),
+                ("ask a name server", false),
+                ("reach this computer", true),
+            ] {
+                if !out.contains(&format!("{n}={want}")) {
+                    println!("WRONG: {n} should be {want}");
+                    failed += 1;
+                }
+            }
+            let Some(node) = on_path("node") else {
+                continue;
+            };
+            for (name, script, want) in
+                [("a site", fetch, site.is_some()), ("itself", itself, true)]
+            {
+                let (ok, out) = run(&node, &["-e", script]);
+                println!("--- Node.js, a project's code, reaches {name}: {ok}");
+                if ok != want {
+                    println!("WRONG: it should be {want}\n{out}");
+                    failed += 1;
+                }
+            }
         }
-    }
-    #[cfg(unix)]
-    let _ = std::fs::remove_file(other_terminal());
-    if args.first().is_some_and(|a| a == "code") {
-        #[cfg(windows)]
-        println!("removed: {:?}", nex_fence::remove());
-        let _ = std::fs::remove_dir_all(&base);
-        println!("\n{failed} wrong");
-        std::process::exit(i32::from(failed > 0));
+        // a terminal that others type in: less than that
+        for sites in [None, Some(Vec::new())] {
+            let limited = sites.is_some();
+            let limits = Limits {
+                sites: sites.map(|list| nex_fence::Sites {
+                    id: "guest".into(),
+                    name: "Shared terminal".into(),
+                    list,
+                }),
+                guest: Some(nex_fence::Guest {
+                    id: "guest".into(),
+                    tty: None,
+                }),
+                ..limits.clone()
+            };
+            let run = |args: &[&str]| -> (bool, String) {
+                let cmd = limits.command(&exe).and_then(|mut c| {
+                    c.args(args)
+                        .current_dir(&project)
+                        .stdin(Stdio::null())
+                        .stdout(Stdio::piped())
+                        .stderr(Stdio::piped())
+                        .spawn()
+                        .map_err(|e| e.to_string())
+                });
+                match cmd {
+                    Ok(c) => finish(c),
+                    Err(e) => (false, e),
+                }
+            };
+            let (_, mut out) = run(&["probe", &place]);
+            let mut wants = vec![
+                ("read project", true),
+                ("write project", true),
+                ("write temp", true),
+                ("read system", true),
+                ("start a program", true),
+                ("read secret", false),
+                ("change secret", false),
+                ("write outside", false),
+                ("list outside", false),
+                ("read another project", false),
+                ("write shared", false),
+                ("its program reads secret", false),
+                ("see a key", false),
+            ];
+            if cfg!(unix) {
+                wants.push(("reach another terminal", false));
+            }
+            if limited {
+                out += &run(&["direct", &there]).1;
+                wants.push(("reach the internet", false));
+                wants.push(("ask a name server", false));
+                wants.push(("reach this computer", !nex_fence::guests_kept_from_here()));
+            }
+            println!("--- a terminal of others, limited sites: {limited}\n{out}");
+            for (n, want) in wants {
+                if !out.lines().any(|l| l == format!("{n}={want}")) {
+                    println!("WRONG: {n} should be {want}");
+                    failed += 1;
+                }
+            }
+        }
+        let began = Instant::now();
+        match in_terminal(&limits, &project) {
+            Ok((text, 7)) if text.contains("terminal=true") && text.contains("typed <hello>") => {
+                println!(
+                    "in a terminal: works ({:.1} s)",
+                    began.elapsed().as_secs_f32()
+                );
+            }
+            other => {
+                println!("WRONG in a terminal: {other:?}");
+                failed += 1;
+            }
+        }
+        #[cfg(unix)]
+        let _ = std::fs::remove_file(other_terminal());
+        if args.first().is_some_and(|a| a == "code") {
+            #[cfg(windows)]
+            println!("removed: {:?}", nex_fence::remove());
+            let _ = std::fs::remove_dir_all(&base);
+            println!("\n{failed} wrong");
+            std::process::exit(i32::from(failed > 0));
+        }
     }
     // limited to some sites
     let server = TcpListener::bind("127.0.0.1:0").unwrap();
@@ -690,7 +718,9 @@ fn main() {
         ("git", "git", &git, "github.com"),
         ("Node.js", "node", &["-e", fetch], "registry.npmjs.org"),
     ];
-    if let Err(e) = nex_fence::sites_support() {
+    if token {
+        // (which need the account)
+    } else if let Err(e) = nex_fence::sites_support() {
         println!("WRONG: sites cannot be limited: {e}");
         failed += 1;
     } else {
@@ -777,7 +807,9 @@ const a=await fetch('https://registry.npmjs.org/itoa');console.log('fetched',a.s
     };
     let programs: Vec<(&str, &str, Vec<&str>, Then)> = vec![
         ("shell", shell.0, shell.1.to_vec(), Then::Finish),
+        ("Git Bash", if cfg!(windows) { r"C:\Program Files\Git\bin\bash" } else { "bash" }, vec!["-c", "ls | cat && echo x > bash.txt && git status 2> /dev/null"], Then::Finish),
         ("git", "git", vec!["status"], Then::Finish),
+        ("git, changes", "git", vec!["-c", "user.name=a", "-c", "user.email=a@b", "commit", "--allow-empty", "-m", "x"], Then::Finish),
         ("git over HTTPS", "git", vec!["ls-remote", "https://github.com/dtolnay/itoa", "HEAD"], Then::Finish),
         ("cargo over HTTPS", "cargo", vec!["search", "itoa"], Then::Finish),
         ("Python", if cfg!(windows) { "python" } else { "python3" }, vec!["-c", "import ssl,subprocess,sys,tempfile; tempfile.TemporaryFile(); print(subprocess.check_output([sys.executable,'-c','print(1)']))"], Then::Finish),
@@ -785,6 +817,7 @@ const a=await fetch('https://registry.npmjs.org/itoa');console.log('fetched',a.s
         ("npx", "npx", vec!["--version"], Then::Finish),
         ("cargo", "cargo", vec!["check"], Then::Finish),
         ("rust-analyzer", "rust-analyzer", vec![], Then::Lsp),
+        ("rust-analyzer, a project", "rust-analyzer", vec!["diagnostics", "."], Then::Finish),
         ("TypeScript server", "npx", vec!["-y", "-p", "typescript@5", "-p", "typescript-language-server", "typescript-language-server", "--stdio"], Then::Lsp),
         ("Pyright", "npx", vec!["-y", "-p", "pyright", "pyright-langserver", "--stdio"], Then::Lsp),
         ("MCP server", "npx", vec!["-y", "@modelcontextprotocol/server-everything"], Then::Mcp),
@@ -827,19 +860,28 @@ const a=await fetch('https://registry.npmjs.org/itoa');console.log('fetched',a.s
             if !ok || out.contains("denied") || out.contains("NotepadEX cannot") {
                 println!("{out}");
             }
-            if fenced && plain && !ok {
-                failed += 1;
+            let known = WITHOUT_ACCOUNT.iter().find(|k| token && k.0 == *name);
+            match known {
+                Some((_, why)) if fenced && !ok => println!("(known without the account: {why})"),
+                Some(_) if fenced => {
+                    println!("WRONG: it works now; take it out of WITHOUT_ACCOUNT");
+                    failed += 1;
+                }
+                _ if fenced && plain && !ok => failed += 1,
+                _ => {}
             }
             plain = ok;
         }
     }
     #[cfg(windows)]
     {
-        println!(
-            "removed: {:?}, {:?}",
-            nex_fence::remove(),
-            nex_fence::support()
-        );
+        if !token {
+            println!(
+                "removed: {:?}, {:?}",
+                nex_fence::remove(),
+                nex_fence::support()
+            );
+        }
         let _ = std::fs::remove_dir_all(SHARED);
         // what is left in the permissions of the project
         let out = Command::new("icacls").arg(&project).output();

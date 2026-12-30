@@ -62,6 +62,12 @@ fn proxy() -> String {
     }
 }
 
+/// For requests to NotepadEX's own servers, through the updater's proxy.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn agent() -> Result<ureq::Agent, String> {
+    desktop::agent(&proxy())
+}
+
 /// ? > Update NotepadEX.
 pub fn check(app: &mut App, ctx: &egui::Context) {
     #[cfg(target_arch = "wasm32")]

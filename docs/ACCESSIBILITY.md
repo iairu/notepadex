@@ -28,6 +28,9 @@ reader asks for it, so it costs nothing otherwise.
   **breadcrumbs**, the panels (Document List, Function List, Explorer,
   Outline, Timeline, the dock buttons) and the **title bar's** buttons are
   named controls.
+- **The panels by keyboard**: F6 goes from the text to each panel and back,
+  Ctrl+F6 moves and resizes the one that has the keyboard, and its name is
+  announced. An orange line over its caption shows it. (`panel_keys.rs`)
 - **The status bar**'s fields (position, selection, encoding, line ending,
   language) are texts, and its messages ("Find: Can't find the text ...",
   "Saved", the results of commands that show nothing else) are announced as

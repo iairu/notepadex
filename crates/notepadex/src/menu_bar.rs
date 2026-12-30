@@ -3,15 +3,20 @@
 //! Focus on the same page, which brings the keyboard back to the editor.
 //!
 //! egui moves within an open menu with the arrow keys. This module moves
-//! along the bar, opens its menus and leaves them.
+//! along the bar, opens its menus and leaves them, and has the letters: each
+//! entry of an open menu has one, underlined, that chooses it
+//! ([`crate::menu_letters`]).
 
 use crate::app::App;
+use crate::menu_letters::{self as letters, Menu, Press};
 use crate::window_prefs::General;
+use egui::containers::menu::MenuState;
 use egui::{
-    Context, Event, FocusDirection, Id, Key, Modifiers, Popup, Rect, Response, Stroke, TextStyle,
-    Ui,
+    Context, Event, FocusDirection, Id, Key, LayerId, Modifiers, Popup, Rect, Response, Stroke,
+    TextStyle, Ui,
 };
 use std::cell::RefCell;
+use std::collections::{HashMap, VecDeque};
 
 /// How long the pointer rests at the top before the bar shows.
 const SHOW_AFTER: f64 = 0.2;
@@ -43,6 +48,14 @@ struct Drawing {
     sub_menu: bool,
     /// The keyboard is on an entry that opens a sub-menu, so deep.
     on_sub_menu: Option<usize>,
+    /// The open menus: how deep, where they are drawn, and the entry that
+    /// opened them.
+    menus: Vec<(usize, LayerId, Option<Id>)>,
+    /// The entries that open sub-menus.
+    sub_menus: Vec<Id>,
+    /// Which character of an entry's text is the letter that chooses it, for
+    /// those that have one of their own.
+    marks: HashMap<String, usize>,
 }
 
 thread_local! {
@@ -54,6 +67,27 @@ pub fn name_next(name: &str) {
     DRAWING.with_borrow_mut(|d| {
         if d.entries.is_some() && d.depth == 0 {
             d.name = Some(name.to_string());
+        }
+    });
+}
+
+/// An entry with the text `text` ("Save &As...") is drawn next.
+pub fn entry(text: &str) {
+    DRAWING.with_borrow_mut(|d| {
+        if d.entries.is_none() || d.menus.is_empty() {
+            return;
+        }
+        if let Some((label, at)) = letters::mark(text) {
+            d.marks.insert(label, at);
+        }
+    });
+}
+
+/// The entries of a menu that opened from a button in no menu are drawn next.
+pub fn in_menu(layer: LayerId) {
+    DRAWING.with_borrow_mut(|d| {
+        if d.entries.is_some() && d.depth == 0 {
+            d.menus.push((0, layer, None));
         }
     });
 }
@@ -104,11 +138,12 @@ fn underline(ui: &Ui, button: &Response, name: &str) {
     );
 }
 
-/// Draws the entries of a sub-menu.
-pub fn in_sub_menu<R>(add: impl FnOnce() -> R) -> R {
+/// Draws the entries of the sub-menu that `button` opened.
+pub fn in_sub_menu<R>(layer: LayerId, button: Id, add: impl FnOnce() -> R) -> R {
     DRAWING.with_borrow_mut(|d| {
         d.depth += 1;
         d.sub_menu = true;
+        d.menus.push((d.depth, layer, Some(button)));
     });
     let out = add();
     DRAWING.with_borrow_mut(|d| d.depth -= 1);
@@ -117,9 +152,14 @@ pub fn in_sub_menu<R>(add: impl FnOnce() -> R) -> R {
 
 /// An entry that opens a sub-menu was drawn.
 pub fn sub_menu_button(button: &Response) {
-    if button.has_focus() {
-        DRAWING.with_borrow_mut(|d| d.on_sub_menu = Some(d.depth));
-    }
+    DRAWING.with_borrow_mut(|d| {
+        if d.entries.is_some() {
+            d.sub_menus.push(button.id);
+        }
+        if button.has_focus() {
+            d.on_sub_menu = Some(d.depth);
+        }
+    });
 }
 
 #[derive(Default)]
@@ -148,6 +188,18 @@ pub struct State {
     window: Option<egui::LayerId>,
     /// Frames without anything that has the keyboard.
     unfocused: u8,
+    /// The open menus, the deepest one last.
+    menus: Vec<Menu>,
+    /// What had the keyboard when the bar was drawn last.
+    focused: Option<Id>,
+    /// The letters of the bar, also while it is hidden.
+    known: Vec<char>,
+    /// Letters typed that wait for the menu they are meant for.
+    typed: VecDeque<Press>,
+    /// The entry whose sub-menu gets the keyboard, and frames to wait for it.
+    entering: Option<(Id, u8)>,
+    /// The widget of a panel that had the keyboard before the bar.
+    back: Option<Id>,
 }
 
 impl State {
@@ -155,6 +207,38 @@ impl State {
     #[cfg(test)]
     pub fn has_button(&self, id: Option<Id>) -> bool {
         self.entries.iter().any(|e| Some(e.button) == id)
+    }
+
+    /// The letters and the texts of the entries of the open menus.
+    #[cfg(test)]
+    pub fn letters(&self) -> Vec<Vec<(String, Option<char>)>> {
+        let of = |m: &Menu| {
+            let entry = |e: &letters::Entry| (e.label.clone(), e.letter);
+            m.entries.iter().map(entry).collect()
+        };
+        self.menus.iter().map(of).collect()
+    }
+
+    /// The letters of the menus in the bar.
+    #[cfg(test)]
+    pub fn bar_letters(&self) -> Vec<Option<char>> {
+        self.entries.iter().map(|e| e.letter).collect()
+    }
+
+    /// The keyboard is not in the bar any more.
+    fn stop(&mut self) {
+        self.keys = false;
+        self.want = None;
+        self.enter = None;
+        self.entering = None;
+        self.typed.clear();
+    }
+
+    /// The keyboard goes into the bar.
+    fn start(&mut self, ctx: &Context) {
+        self.stop();
+        self.keys = true;
+        self.back = crate::panel_keys::in_panel(ctx);
     }
 
     fn open(&self) -> Option<usize> {
@@ -172,14 +256,26 @@ pub fn has_keys(app: &App) -> bool {
     app.menu_bar_state.keys
 }
 
-/// Leaves the bar; the keyboard goes back to the document.
-fn leave(app: &mut App) {
-    let s = &mut app.menu_bar_state;
-    s.keys = false;
-    s.peek = false;
-    s.want = None;
-    s.enter = None;
+/// The keyboard goes from what has it to the document.
+pub fn to_document(app: &mut App, ctx: &Context) {
+    ctx.memory_mut(|m| {
+        if let Some(id) = m.focused() {
+            m.surrender_focus(id);
+        }
+    });
     app.tab().view.focus = true;
+}
+
+/// Leaves the bar; the keyboard goes back to the panel or the document.
+fn leave(app: &mut App, ctx: &Context) {
+    let s = &mut app.menu_bar_state;
+    s.stop();
+    s.peek = false;
+    let back = s.back.take();
+    match back.filter(|id| ctx.viewport(|v| v.prev_pass.widgets.contains(*id))) {
+        Some(id) => ctx.memory_mut(|m| m.request_focus(id)),
+        None => to_document(app, ctx),
+    }
 }
 
 /// Before anything else looks at the keys: those of the menu bar, while the
@@ -188,33 +284,50 @@ pub fn take_keys(app: &mut App, ctx: &Context) {
     let blocked = app.palette.open || modal_open(ctx);
     let s = &mut app.menu_bar_state;
     if !s.keys {
-        return;
+        // a menu opened with the mouse takes the keys as well
+        if blocked || s.open().is_none() || !menu_key(ctx) {
+            return;
+        }
+        s.start(ctx);
     }
     let (front, pressed) = ctx.input(|i| (i.focused, i.pointer.any_pressed()));
     let open = s.open();
     if blocked || pressed || !front {
         // the pointer goes on, or another window
-        s.keys = false;
-        s.want = None;
-        s.enter = None;
+        s.stop();
         if !front {
             Popup::close_all(ctx);
-            leave(app);
+            leave(app, ctx);
         }
         return;
     }
+    let typed = take_letters(ctx);
+    s.typed.extend(typed);
     if s.want.is_some() {
         return; // not drawn yet
     }
     let key = |key| ctx.input_mut(|i| i.consume_key(Modifiers::NONE, key));
     if key(Key::Escape) {
+        s.typed.clear();
+        s.entering = None;
+        // a sub-menu: back to the entry it opened from
+        let was = s.focused;
+        let deep = s.menus.iter().rposition(|m| m.has(was)).unwrap_or(0);
+        if let (Some(menu), Some(button)) = (
+            deep.checked_sub(1).map(|i| &s.menus[i]),
+            s.menus.get(deep).and_then(|m| m.button),
+        ) {
+            MenuState::from_id(ctx, menu.layer.id, |m| m.open_item = None);
+            ctx.memory_mut(|m| m.request_focus(button));
+            return;
+        }
         match open {
             Some(at) => {
                 Popup::close_all(ctx);
                 s.want = Some(at);
                 s.enter = None;
             }
-            None => leave(app),
+            None => leave(app, ctx),
         }
         return;
     }
@@ -222,7 +335,7 @@ pub fn take_keys(app: &mut App, ctx: &Context) {
     let button = s.entries.iter().position(|e| Some(e.button) == focused);
     let Some(at) = button.or(open) else {
         // something else took the keyboard
-        s.keys = false;
+        s.stop();
         s.peek = false;
         return;
     };
@@ -269,21 +382,33 @@ pub fn take_keys(app: &mut App, ctx: &Context) {
             chosen = Some(at);
         }
     }
-    // the letters open menus and are typed nowhere
-    let typed = ctx.input_mut(|i| {
-        let mut typed = None;
-        i.events.retain(|e| match e {
-            Event::Text(t) => {
-                typed = t.chars().next().or(typed);
-                false
-            }
-            _ => true,
-        });
-        typed
-    });
-    if let Some(c) = typed.filter(|_| open.is_none()) {
-        let c = c.to_lowercase().next();
-        chosen = s.entries.iter().position(|e| e.letter == c).or(chosen);
+    if open.is_some() {
+        // the first and the last entry; from the text, which has the keyboard
+        // still, also the arrow keys
+        let ends = [Key::Home, Key::End].map(key);
+        let outside = button.is_none() && !s.menus.iter().any(|m| m.has(focused));
+        let arrows = [Key::ArrowDown, Key::ArrowUp].map(|k| outside && key(k));
+        let menu = s.menus.iter().rfind(|m| m.has(focused)).or(s.menus.last());
+        let entries = menu.map(|m| m.entries.as_slice()).unwrap_or_default();
+        let to = if ends[0] || arrows[0] {
+            entries.first()
+        } else if ends[1] || arrows[1] {
+            entries.last()
+        } else {
+            None
+        };
+        if let Some(e) = to {
+            stay();
+            s.enter = None;
+            ctx.memory_mut(|m| m.request_focus(e.id));
+        }
+        choose(s, ctx, focused);
+    } else if let Some(c) = s.typed.pop_front() {
+        let at = s.entries.iter().position(|e| e.letter == Some(c.letter));
+        chosen = at.or(chosen);
+        if at.is_none() {
+            s.typed.clear();
+        }
     }
     if let Some(at) = chosen {
         if open != Some(at) {
@@ -292,6 +417,154 @@ pub fn take_keys(app: &mut App, ctx: &Context) {
         s.want = Some(at);
         s.enter = Some(2);
     }
+}
+
+/// Whether a key for an open menu was pressed: a letter, or one that moves in
+/// it.
+fn menu_key(ctx: &Context) -> bool {
+    use Key::*;
+    ctx.input(|i| {
+        i.events.iter().any(|e| match e {
+            Event::Text(_) => true,
+            Event::Key {
+                key,
+                pressed: true,
+                modifiers,
+                ..
+            } => {
+                let moves = [ArrowDown, ArrowUp, ArrowLeft, ArrowRight, Home, End];
+                modifiers.is_none() && moves.contains(key)
+            }
+            _ => false,
+        })
+    })
+}
+
+/// Takes the letters that were typed out of the events: they choose entries
+/// and are typed nowhere. With Alt held down they are no text.
+fn take_letters(ctx: &Context) -> Vec<Press> {
+    ctx.input_mut(|i| {
+        let shift = i.modifiers.shift;
+        let text = i.events.iter().any(|e| matches!(e, Event::Text(_)));
+        let mut typed = Vec::new();
+        i.events.retain(|e| match e {
+            Event::Text(t) => {
+                // (a space is a key of its own, which chooses)
+                let c = t.chars().next().filter(|c| !c.is_whitespace());
+                typed.extend(c.map(|c| Press::new(c, shift)));
+                false
+            }
+            Event::Key {
+                key,
+                pressed: true,
+                modifiers,
+                ..
+            } if !text && modifiers.alt && !modifiers.ctrl && !modifiers.command => {
+                let c = letters::of_key(*key);
+                typed.extend(c.map(|c| Press::new(c, false)));
+                c.is_none()
+            }
+            _ => true,
+        });
+        typed
+    })
+}
+
+/// The next letter that was typed chooses an entry of the menu that has the
+/// keyboard: the entry runs, or its sub-menu opens.
+fn choose(s: &mut State, ctx: &Context, focused: Option<Id>) {
+    if s.typed.is_empty() {
+        return;
+    }
+    if let Some((button, left)) = &mut s.entering {
+        // its sub-menu does not have the keyboard yet
+        if focused == Some(*button) && *left > 0 {
+            *left -= 1;
+            ctx.request_repaint();
+            return;
+        }
+        s.entering = None;
+    }
+    let menu = s.menus.iter().rfind(|m| m.has(focused));
+    let Some(menu) = menu.or(s.menus.last()).filter(|m| m.is_ready()) else {
+        ctx.request_repaint();
+        return; // not drawn yet
+    };
+    let Some(press) = s.typed.pop_front() else {
+        return;
+    };
+    let Some((entry, run)) = letters::find(&menu.entries, focused, press) else {
+        s.typed.clear();
+        return;
+    };
+    s.enter = None;
+    ctx.memory_mut(|m| {
+        m.move_focus(FocusDirection::None);
+        m.request_focus(entry.id);
+    });
+    if run {
+        s.entering = entry.sub_menu.then_some((entry.id, 6));
+        ctx.input_mut(|i| {
+            i.events.push(Event::Key {
+                key: Key::Enter,
+                physical_key: None,
+                pressed: true,
+                repeat: false,
+                modifiers: Modifiers::NONE,
+            })
+        });
+    }
+    ctx.request_repaint();
+}
+
+/// Alt with the letter of a menu opens it, unless a shortcut or what has the
+/// keyboard took the key.
+fn alt_letter(app: &mut App, ctx: &Context, hidden: bool) {
+    // (Option types characters)
+    if crate::shortcuts::mac::on() || app.menu_bar_state.keys || crate::terminal::has_focus(ctx) {
+        return;
+    }
+    let pressed = ctx.input(|i| {
+        i.events.iter().find_map(|e| match e {
+            Event::Key {
+                key,
+                pressed: true,
+                repeat: false,
+                modifiers,
+                ..
+            } if modifiers.alt && !modifiers.ctrl && !modifiers.command && !modifiers.shift => {
+                letters::of_key(*key)
+            }
+            _ => None,
+        })
+    });
+    let Some(letter) = pressed else {
+        return;
+    };
+    let s = &mut app.menu_bar_state;
+    if s.known.is_empty() {
+        // hidden since the start
+        let menu = crate::resources::menu("IDR_M30_MENU");
+        s.known.extend(menu.items.iter().filter_map(|i| match i {
+            nex_rc::MenuItem::Popup { text, .. } => {
+                nex_rc::mnemonic(&crate::native_lang::popup(text))
+            }
+            _ => None,
+        }));
+    }
+    if !s.known.contains(&letter) {
+        return;
+    }
+    s.start(ctx);
+    s.peek = hidden;
+    s.want = Some(0);
+    s.typed.push_back(Press::new(letter, false));
+    ctx.input_mut(|i| {
+        i.events.retain(|e| {
+            !matches!(e, Event::Text(_))
+                && !matches!(e, Event::Key { key, .. } if letters::of_key(*key) == Some(letter))
+        })
+    });
 }
 
 /// Alt pressed and released alone, and F10.
@@ -331,10 +604,12 @@ fn toggle(app: &mut App, ctx: &Context, general: &General) {
             i.modifiers.alt,
             at_once,
             other,
-            i.key_pressed(Key::F10),
+            i.key_pressed(Key::F10) && i.modifiers.is_none(),
             i.key_pressed(Key::Escape),
         )
     });
+    // (the shell's, in the terminal)
+    let f10 = f10 && !crate::terminal::has_focus(ctx);
     let mut tapped = false;
     if alt {
         // (only the frame Alt goes down in starts it)
@@ -344,14 +619,13 @@ fn toggle(app: &mut App, ctx: &Context, general: &General) {
         s.alt_down = false;
         tapped = (std::mem::take(&mut s.alt_alone) || at_once) && !other;
     }
-    if tapped && s.keys {
+    if (tapped || f10) && s.keys {
         Popup::close_all(ctx);
-        leave(app);
-    } else if tapped && general.alt_focuses_menu {
-        s.keys = true;
+        leave(app, ctx);
+    } else if tapped && general.alt_focuses_menu || f10 && !(hidden && s.peek) {
+        s.start(ctx);
         s.peek = hidden;
         s.want = Some(0);
-        s.enter = None;
     } else if hidden && (tapped || f10) {
         s.peek = !s.peek;
     } else if escape && !s.keys {
@@ -413,6 +687,7 @@ pub fn show(app: &mut App, ui: &mut Ui, top: Rect, panel: egui::Frame, commands:
         app.menu_bar_state.alt_alone = false;
     } else {
         toggle(app, &ctx, &general);
+        alt_letter(app, &ctx, general.menu_hidden());
     }
     if !general.menu_hidden() {
         app.menu_bar_state.peek = false;
@@ -427,6 +702,7 @@ pub fn show(app: &mut App, ui: &mut Ui, top: Rect, panel: egui::Frame, commands:
     }
     if !shown {
         app.menu_bar_state.entries.clear();
+        app.menu_bar_state.menus.clear();
         return;
     }
     let frame = panel.inner_margin(egui::Margin::symmetric(2, 1));
@@ -460,7 +736,9 @@ pub fn show(app: &mut App, ui: &mut Ui, top: Rect, panel: egui::Frame, commands:
         s.peek = false;
         s.pointed = false;
         s.since = None;
-        if std::mem::take(&mut s.keys) {
+        if s.keys {
+            s.stop();
+            s.back = None;
             // the command finds the keyboard in the document, and may give
             // it to what it opens; the key that chose it is not typed there
             Popup::close_all(&ctx);
@@ -485,6 +763,19 @@ fn draw(app: &mut App, ui: &mut Ui, right_shortcuts: bool) -> Option<i32> {
     let drawing = DRAWING.replace(before);
     let s = &mut app.menu_bar_state;
     s.entries = drawing.entries.unwrap_or_default();
+    s.known.clear();
+    s.known.extend(s.entries.iter().filter_map(|e| e.letter));
+    let mut menus = drawing.menus;
+    menus.sort_by_key(|(depth, ..)| *depth);
+    s.menus.clear();
+    for (_, layer, button) in menus {
+        let menu = Menu::drawn(ui.ctx(), layer, button, &drawing.marks, &drawing.sub_menus);
+        if s.keys {
+            menu.underline(ui.ctx());
+        }
+        s.menus.push(menu);
+    }
+    s.focused = ui.memory(|m| m.focused());
     s.sub_menu = drawing.sub_menu;
     s.on_sub_menu = drawing.on_sub_menu;
     if let Some(e) = s.want.take().and_then(|at| s.entries.get(at)) {

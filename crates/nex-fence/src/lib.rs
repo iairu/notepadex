@@ -37,6 +37,9 @@
 //! decides about each of its connections (`linux/connects.rs`). On servers,
 //! in WSL and in dev containers it is kept inside the same fence ([`there`]).
 //!
+//! Language servers and agents that run there are fenced in by the same
+//! program, as they are here ([`there::Helper`]).
+//!
 //! Narrower still is that of a terminal in which others type ([`Guest`]).
 
 mod guest;
@@ -90,6 +93,10 @@ pub enum Kind {
 }
 
 impl Kind {
+    fn of(key: &str) -> Option<Kind> {
+        Self::ALL.into_iter().find(|k| k.key() == key)
+    }
+
     /// Those of the settings.
     pub const ALL: [Kind; 4] = [Kind::Agent, Kind::Mcp, Kind::Server, Kind::Plugin];
 
@@ -124,6 +131,9 @@ pub struct Settings {
     pub fenced: BTreeSet<Kind>,
     /// Programs that run without the fence ([`key`]).
     pub outside: BTreeSet<String>,
+    /// Programs ([`key`]) that are fenced on Windows without the account too
+    /// ([`works_without_account`]).
+    pub inside: BTreeSet<String>,
     pub folders: Vec<Folder>,
     /// The programs ([`key`]) that may only connect to these sites, each as
     /// [`site`] gives it. It counts for those that are fenced.
@@ -138,6 +148,7 @@ impl Settings {
         Settings {
             fenced: BTreeSet::new(),
             outside: BTreeSet::new(),
+            inside: BTreeSet::new(),
             folders: Vec::new(),
             sites: BTreeMap::new(),
             log: true,
@@ -147,6 +158,13 @@ impl Settings {
     /// Whether the user wants the program fenced.
     pub fn fences(&self, kind: Kind, id: &str) -> bool {
         self.fenced.contains(&kind) && !self.outside.contains(&key(kind, id))
+    }
+
+    /// Whether that also holds where Windows has no account for it.
+    pub fn fences_without_account(&self, kind: Kind, id: &str) -> bool {
+        self.fences(kind, id)
+            && !matches!(kind, Kind::Plugin | Kind::Code)
+            && (self.inside.contains(&key(kind, id)) || works_without_account(kind, id))
     }
 
     /// The sites that program `key` is limited to.
@@ -180,7 +198,7 @@ pub struct Setup {
 }
 
 /// What one program needs besides what every one gets.
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Needs {
     /// The project.
     pub write: Vec<PathBuf>,
@@ -269,6 +287,61 @@ pub fn support() -> Result<(), String> {
     };
     #[cfg(not(any(target_os = "linux", target_os = "macos", windows)))]
     Err("NotepadEX can do this on Linux, macOS and Windows only.".into())
+}
+
+/// The language servers that were tried on Windows without the account
+/// (`cargo run -p nex-lsp --example check -- --limits`) and do all they do
+/// without limits. The limits are on for them from the start. Others have
+/// trouble with what `windows/token.rs` says does not work, or passed but
+/// may miss it in a real project: gleam, serve-d, taplo, tinymist and tombi
+/// may download with the TLS of Windows, and of those on Node.js,
+/// bash-language-server starts ShellCheck, Pyright and basedpyright ask
+/// Python where its packages are, and Svelte's preprocessors start esbuild.
+pub const WITHOUT_ACCOUNT: &[&str] = &[
+    "ada_language_server",
+    "asm-lsp",
+    "autotools-language-server",
+    "clangd",
+    "coffeesense",
+    "dockerfile-language-server",
+    "elp",
+    "forth-lsp",
+    "graphql",
+    "intelephense",
+    "jdtls",
+    "kotlin-language-server",
+    "lemminx",
+    "marksman",
+    "neocmakelsp",
+    "powershell-editor-services",
+    "pylsp",
+    "ruby-lsp",
+    "ruff",
+    "sqls",
+    "tailwindcss-language-server",
+    "terraform-ls",
+    "texlab",
+    "verible",
+    "vhdl_ls",
+    "vscode-css-language-server",
+    "vscode-html-language-server",
+    "vscode-json-language-server",
+    "vue-language-server",
+    "yaml-language-server",
+    "zls",
+];
+
+/// Whether a program is known to work with the limits that Windows keeps
+/// without the account.
+pub fn works_without_account(kind: Kind, id: &str) -> bool {
+    kind == Kind::Server && WITHOUT_ACCOUNT.contains(&id)
+}
+
+/// Whether programs are fenced in here without the account that Windows
+/// would need for all of it: only some ([`Settings::fences_without_account`]),
+/// and none is limited to sites.
+pub fn without_account() -> bool {
+    cfg!(windows) && support().is_err()
 }
 
 type Known = Option<(Instant, Result<(), String>)>;
@@ -387,7 +460,12 @@ pub fn code_sites_hold() -> bool {
 /// an administrator, so this takes as long as the user does.
 #[cfg(windows)]
 pub fn set_up() -> Result<(), String> {
-    let result = windows::set_up(&data().ok_or("not configured")?);
+    let data = data().ok_or("not configured")?;
+    let result = windows::set_up(&data);
+    if result.is_ok() {
+        // the programs run in the account from now on
+        windows::token::close_all(&data);
+    }
     *KNOWN.lock().unwrap_or_else(|e| e.into_inner()) = None;
     result
 }
@@ -407,11 +485,16 @@ pub fn run_if_asked() {
 
 /// Whether program `id` is fenced in when it starts now.
 pub fn is_fenced(kind: Kind, id: &str) -> bool {
-    let wanted = {
-        let s = state();
-        s.setup.is_some() && s.settings.fences(kind, id)
-    };
-    wanted && support().is_ok()
+    let s = state();
+    if s.setup.is_none() || !s.settings.fences(kind, id) {
+        return false;
+    }
+    let light = s.settings.fences_without_account(kind, id);
+    drop(s);
+    match without_account() {
+        true => light,
+        false => support().is_ok(),
+    }
 }
 
 /// A command that runs `program`, inside the fence when [`is_fenced`].
@@ -423,19 +506,34 @@ pub fn command(
     program: &Path,
     needs: &Needs,
 ) -> Result<Command, String> {
-    {
-        let mut s = state();
-        let new = Seen {
-            kind,
-            id: id.to_string(),
-            name: name.to_string(),
-        };
-        if !s.seen.contains(&new) {
-            s.seen.push(new);
-            s.seen
-                .sort_by_cached_key(|s| (s.kind, s.name.to_lowercase()));
-        }
+    command_by(kind, id, name, program, program, needs)
+}
+
+/// Lists a program among those that were started ([`seen`]).
+pub fn saw(kind: Kind, id: &str, name: &str) {
+    let mut s = state();
+    let new = Seen {
+        kind,
+        id: id.to_string(),
+        name: name.to_string(),
+    };
+    if !s.seen.contains(&new) {
+        s.seen.push(new);
+        s.seen
+            .sort_by_cached_key(|s| (s.kind, s.name.to_lowercase()));
     }
+}
+
+/// [`command`] that starts `by`, such as a shell, which starts `program`.
+fn command_by(
+    kind: Kind,
+    id: &str,
+    name: &str,
+    program: &Path,
+    by: &Path,
+    needs: &Needs,
+) -> Result<Command, String> {
+    saw(kind, id, name);
     let key = key(kind, id);
     let limited = state().setup.is_some() && allowed_sites(&key).is_some();
     if limited {
@@ -457,7 +555,7 @@ pub fn command(
         cmd
     };
     if !is_fenced(kind, id) {
-        return Ok(give(Command::new(program)));
+        return Ok(give(Command::new(by)));
     }
     let (setup, folders) = {
         let s = state();
@@ -469,7 +567,12 @@ pub fn command(
     let _ = std::fs::create_dir_all(&setup.data);
     let rules = places::rules(kind, id, program, needs, &setup, &folders);
     let only = door.as_ref().filter(|_| limited);
-    fence(program, &rules, only, &setup.data, Held::Program).map(give)
+    #[cfg(windows)]
+    if without_account() {
+        let cmd = windows::token::command(&key, by, &rules, &setup.data)?;
+        return Ok(give(cmd));
+    }
+    fence(by, &rules, only, &setup.data, Held::Program).map(give)
 }
 
 /// The proxy for a program; `None` when its connections are its own affair.
