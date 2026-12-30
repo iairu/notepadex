@@ -145,6 +145,10 @@ pub trait Places {
     /// Another value when the line is at another place.
     fn spot(&self, line: usize) -> Spot;
     fn place(&self, line: usize, text: &str) -> Placed;
+    /// What is underlined on the lines.
+    fn marks(&self) -> Option<&Marks> {
+        None
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -359,6 +363,10 @@ pub struct Placed {
 }
 
 impl Places for Place<'_> {
+    fn marks(&self) -> Option<&Marks> {
+        self.marks
+    }
+
     fn shows(&self, line: usize) -> bool {
         self.lay.row_count(line) > 0
     }
@@ -825,7 +833,7 @@ impl Model {
                 break;
             }
             let marks = place
-                .marks
+                .marks()
                 .and_then(|m| Some((m.lines.get(&number)?.as_slice(), m.split)));
             let len = || doc.line_end(number) - doc.line_start(number);
             let given = || len().min(MAX_LINE) + usize::from(breaks(number));
