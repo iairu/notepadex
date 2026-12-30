@@ -1,0 +1,126 @@
+<!--
+title: Lua-skript
+seo: Automatisera NotepadEX med Lua-skript
+description: Skriv Lua-skript som redigerar dokument, kör menykommandon och reagerar på händelser i NotepadEX, prova dem i konsolen och ge dem kortkommandon.
+-->
+<p>NotepadEX har skriptspråket Lua 5.4 inbyggt, för redigeringar som är för stora för ett <a href="/docs/editing/macros/">makro</a> eller en sökning och ersättning. Ett skript läser och ändrar dokument, kör vilket menykommando som helst, frågar dig saker och kan reagera när en fil öppnas, ändras eller sparas. Det gör det som insticksprogrammen PythonScript och LuaScript gör för Notepad++, i Windows, macOS och Linux, utan något att installera.</p>
+<figure><img src="/docs-img/lua-scripts.webp" alt="Ett Lua-skript som sorterar rader efter längd öppet i redigeraren, ovanför skriptkonsolen med utdata, en inskriven rad och ett fel"><figcaption>Ett skript och skriptkonsolen.</figcaption></figure>
+<div class="callout"><p>Skript kräver skrivbordsprogrammet. De körs med dina rättigheter och kan läsa och ändra dina filer, som vilket program som helst: kör bara skript du litar på.</p></div>
+
+<h2>Skriv och kör ett skript</h2>
+<ol class="steps" data-howto="Skriv ett Lua-skript i NotepadEX">
+<li>Välj <b>Insticksprogram &gt; Lua Scripts &gt; New Script...</b> och ge det ett namn. Det öppnas med ett litet skript som gör den markerade texten versal.</li>
+<li>Ändra det och välj <b>Run Current Document as Script</b> i samma meny för att prova det. Alla öppna dokument kan köras så, sparade eller inte.</li>
+<li>Spara det. Nu finns det i <b>Insticksprogram &gt; Lua Scripts</b> och i <a href="/docs/customize/title-bar-and-palette/">kommandopaletten</a> (<kbd>Ctrl+Shift+P</kbd>).</li>
+</ol>
+<p>Allt ett skript ändrar i ett dokument är ett steg: <kbd>Ctrl+Z</kbd> tar tillbaka alltihop. <b>Add Example Scripts</b> lägger några skript att lära av i menyn.</p>
+<p>Skript är <code>.lua</code>-filer i mappen <code>scripts</code> i inställningsmappen; <b>Open Scripts Folder</b> öppnar den. En mapp i den blir en undermeny. Filer i <code>scripts/lib</code> listas inte: de är moduler som skript läser in med <code>require</code>.</p>
+
+<h2>Ge ett skript ett kortkommando</h2>
+<p>Välj <b>Insticksprogram &gt; Lua Scripts &gt; Modify Shortcut...</b>, eller fliken <b>Kommandon från insticksprogram</b> under <b>Inställningar &gt; Kortkommandon</b>, och dubbelklicka på skriptet. Läs mer i <a href="/docs/customize/keyboard-shortcuts/">Kortkommandon</a>.</p>
+
+<h2>Skriptkonsolen</h2>
+<p><b>Insticksprogram &gt; Lua Scripts &gt; Show Script Console</b> visar det som skript <code>print</code> och deras fel: klicka på ett fel för att gå till dess rad. Skriv Lua på raden längst ner och tryck på <kbd>Enter</kbd> för att köra den; värdet av ett uttryck skrivs ut, och <kbd>Up</kbd> hämtar tillbaka rader du skrivit tidigare. <b>Stop</b> stoppar ett skript som tar för lång tid.</p>
+
+<h2>Gör om ett makro till ett skript</h2>
+<p><b>Makro &gt; Convert Macro to Script</b> listar det inspelade makrot och de sparade, och öppnar det du väljer som skript. Stegen blir rader som dessa, att ändra som du vill:</p>
+<pre><code>local function macro()
+  editor:type("- ")
+  editor:key("Down")
+  editor:key("Home")
+end
+
+npp.until_end(macro)</code></pre>
+
+<h2>Reagera på händelser</h2>
+<p>Skriptet <code>startup.lua</code> körs när NotepadEX startar: välj <b>Edit Startup Script</b> för att skapa det. Det är platsen för funktioner som körs när något händer. Det här tar bort blanktecken i radsluten varje gång en Python-fil sparas:</p>
+<pre><code>npp.on("beforesave", function(doc)
+  if doc:name():match("%.py$") then
+    doc:replace("[ \\t]+$", "", { regex = true })
+  end
+end)</code></pre>
+<p>Funktionerna förblir registrerade när skriptet är slut. Körs skriptet igen ersätts de, <b>Remove Event Handlers and Timers</b> tar bort alla, och en som misslyckas tas bort och dess fel visas i konsolen. Startar du NotepadEX med <code>-noPlugin</code> hoppas <code>startup.lua</code> över.</p>
+<table>
+<thead><tr><th>Händelse</th><th>När</th><th>Funktionen får</th></tr></thead>
+<tbody>
+<tr><td><code>open</code>, <code>new</code></td><td>En fil öppnades, ett nytt dokument skapades</td><td>dokumentet</td></tr>
+<tr><td><code>close</code></td><td>Ett dokument stängdes</td><td>dess namn</td></tr>
+<tr><td><code>activate</code></td><td>En annan flik kom längst fram</td><td>dokumentet</td></tr>
+<tr><td><code>change</code></td><td>Du ändrade det aktiva dokumentet</td><td>dokumentet</td></tr>
+<tr><td><code>select</code></td><td>Markören eller markeringen flyttades</td><td>dokumentet, start, slut</td></tr>
+<tr><td><code>char</code></td><td>Ett tecken skrevs</td><td>dokumentet, tecknet</td></tr>
+<tr><td><code>beforesave</code></td><td>Precis innan ett dokument sparas. Dess ändringar sparas också; den kan inte visa dialogrutor</td><td>dokumentet</td></tr>
+<tr><td><code>save</code></td><td>Ett dokument sparades</td><td>dokumentet</td></tr>
+<tr><td><code>shutdown</code></td><td>NotepadEX stängs</td><td>ingenting</td></tr>
+</tbody>
+</table>
+
+<h2>Referens: <code>npp</code></h2>
+<p><code>npp</code> är NotepadEX. Dess funktioner anropas med punkt.</p>
+<table>
+<thead><tr><th>Funktion</th><th>Vad det gör</th></tr></thead>
+<tbody>
+<tr><td><code>npp.command(name)</code></td><td>Kör ett menykommando efter dess sökväg (<code>"Edit &gt; Convert Case to &gt; UPPERCASE"</code>), dess Notepad++-namn (<code>"IDM_EDIT_UPPERCASE"</code>) eller nummer. <code>false</code> när det är nedtonat</td></tr>
+<tr><td><code>npp.search(button, options)</code></td><td>Trycker på en knapp i sökdialogen, till exempel <code>npp.search("replace_all", { find = "a", replace = "b", case = true })</code>, och lämnar dialogen som den är. <code>false</code> när <code>find</code> eller <code>replace</code> inte hittar något</td></tr>
+<tr><td><code>npp.commands(filter)</code></td><td>Sökvägarna för kommandon som innehåller en text</td></tr>
+<tr><td><code>npp.current()</code>, <code>npp.documents()</code></td><td>Det aktiva dokumentet; en lista över alla</td></tr>
+<tr><td><code>npp.open(path)</code>, <code>npp.new(text)</code></td><td>Öppnar en fil eller ett nytt dokument och returnerar det</td></tr>
+<tr><td><code>npp.save_all()</code></td><td>Sparar alla dokument</td></tr>
+<tr><td><code>npp.message(text, title)</code></td><td>Visar ett meddelande</td></tr>
+<tr><td><code>npp.confirm(question, title)</code></td><td>Frågar ja eller nej: <code>true</code> eller <code>false</code></td></tr>
+<tr><td><code>npp.prompt(question, value, title)</code></td><td>Frågar efter en text; <code>nil</code> vid avbrott</td></tr>
+<tr><td><code>npp.choose(list, title)</code></td><td>Låter dig välja ur en lista: dess nummer, eller <code>nil</code></td></tr>
+<tr><td><code>npp.status(text)</code></td><td>Visar en text i statusfältet</td></tr>
+<tr><td><code>npp.clipboard()</code>, <code>npp.set_clipboard(text)</code></td><td>Texten i urklipp</td></tr>
+<tr><td><code>npp.run(command_line)</code></td><td>Startar ett program, som <b>Kör &gt; Kör</b> gör</td></tr>
+<tr><td><code>npp.until_end(f)</code></td><td>Kör en funktion tills markören är i slutet av dokumentet</td></tr>
+<tr><td><code>npp.sleep(ms)</code></td><td>Väntar; NotepadEX går att använda under tiden</td></tr>
+<tr><td><code>npp.on(event, f)</code></td><td>Kör en funktion vid en händelse</td></tr>
+<tr><td><code>npp.after(ms, f)</code>, <code>npp.every(ms, f)</code></td><td>Kör en funktion en gång senare, eller om och om igen</td></tr>
+<tr><td><code>npp.off(handler)</code></td><td>Tar bort det som <code>on</code>, <code>after</code> eller <code>every</code> returnerade</td></tr>
+<tr><td><code>npp.languages()</code>, <code>npp.workspace_folders()</code>, <code>npp.config_dir()</code></td><td>Språkens namn, mapparna i Mapp som arbetsyta, inställningsmappen</td></tr>
+<tr><td><code>npp.version</code>, <code>npp.scripts_dir</code></td><td>Versionen och skriptmappen, som texter</td></tr>
+</tbody>
+</table>
+
+<h2>Referens: dokument</h2>
+<p><code>editor</code> är det aktiva dokumentet, vilket det nu är för tillfället. <code>npp.current()</code>, <code>npp.open()</code> och händelserna ger dig ett bestämt dokument. Funktionerna anropas med kolon och är desamma för båda.</p>
+<p>Positioner räknar tecknen från 0, så <code>editor:slice(0, 3)</code> är de tre första. Rader och kolumner räknas från 1, som i statusfältet. Skriv <code>\n</code> för ny rad: det blir dokumentets eget radslut.</p>
+<table>
+<thead><tr><th>Funktion</th><th>Vad det gör</th></tr></thead>
+<tbody>
+<tr><td><code>text()</code>, <code>set_text(text)</code></td><td>Hela texten</td></tr>
+<tr><td><code>length()</code>, <code>line_count()</code></td><td>Hur många tecken och rader</td></tr>
+<tr><td><code>line(n)</code>, <code>set_line(n, text)</code>, <code>delete_line(n)</code></td><td>En rad, utan radslut</td></tr>
+<tr><td><code>lines(first, last)</code>, <code>set_lines(first, last, list)</code></td><td>Rader som en lista; alla om inga nummer anges</td></tr>
+<tr><td><code>map_lines(f)</code></td><td>Anropar <code>f(text, number)</code> för varje markerad rad, eller varje rad när inget är markerat. Den returnerar den nya texten, <code>false</code> för att ta bort raden eller <code>nil</code> för att låta den vara</td></tr>
+<tr><td><code>change_lines(f)</code></td><td>Ger <code>f</code> listan över de raderna för att sortera, filtrera eller ersätta</td></tr>
+<tr><td><code>map_selections(f)</code></td><td>Anropar <code>f(text)</code> för varje markering, eller för hela texten när inget är markerat, och sätter in det den returnerar där</td></tr>
+<tr><td><code>line_range()</code></td><td>Första och sista markerade raden</td></tr>
+<tr><td><code>slice(start, stop)</code></td><td>Texten mellan två positioner</td></tr>
+<tr><td><code>insert(text)</code>, <code>append(text)</code>, <code>insert_at(pos, text)</code></td><td>Infogar vid varje markör (i stället för markeringen), i slutet eller vid en position</td></tr>
+<tr><td><code>replace_range(start, stop, text)</code>, <code>delete_range(start, stop)</code></td><td>Ändrar en del av texten</td></tr>
+<tr><td><code>type(text)</code>, <code>key("Ctrl+Right")</code></td><td>Skriver en text eller trycker på en tangent, som du skulle göra</td></tr>
+<tr><td><code>cut()</code>, <code>copy()</code></td><td>Klipper ut eller kopierar markeringen</td></tr>
+<tr><td><code>caret()</code>, <code>goto_pos(pos)</code>, <code>goto_line(line, column)</code></td><td>Var markören är, och flyttar den</td></tr>
+<tr><td><code>selected_text()</code>, <code>selection()</code>, <code>select(start, stop)</code>, <code>select_all()</code></td><td>Markeringen: dess text, start och slut</td></tr>
+<tr><td><code>selections()</code>, <code>set_selections(list)</code></td><td>Alla markeringar, som en lista med <code>{start, stop}</code></td></tr>
+<tr><td><code>line_of(pos)</code>, <code>column_of(pos)</code>, <code>line_start(n)</code>, <code>line_end(n)</code></td><td>Gör om positioner till rader och tillbaka</td></tr>
+<tr><td><code>word_at(pos)</code></td><td>Start och slut för ordet där</td></tr>
+<tr><td><code>find(what, options)</code></td><td>Start och slut för första träffen, sedan dess grupper; <code>nil</code> när det inte finns någon</td></tr>
+<tr><td><code>matches(what, options)</code></td><td>Alla träffar: <code>for start, stop, group in editor:matches(...) do</code></td></tr>
+<tr><td><code>replace(what, with, options)</code></td><td>Ersätter alla träffar och returnerar antalet. <code>with</code> är en text (<code>$1</code> är den första gruppen) eller en funktion som får träffen och dess grupper</td></tr>
+<tr><td><code>bookmarks()</code>, <code>set_bookmark(line, on)</code>, <code>clear_bookmarks()</code></td><td>De bokmärkta raderna</td></tr>
+<tr><td><code>undo()</code>, <code>redo()</code></td><td>Ett steg bakåt eller framåt</td></tr>
+<tr><td><code>name()</code>, <code>path()</code>, <code>is_dirty()</code></td><td>Flikens namn, filen (<code>nil</code> utan en) och om den har osparade ändringar</td></tr>
+<tr><td><code>language()</code>, <code>eol()</code>, <code>encoding()</code>, <code>is_read_only()</code></td><td>Det statusfältet visar; <code>set_language</code>, <code>set_eol("crlf")</code>, <code>set_encoding("utf-8")</code> och <code>set_read_only(true)</code> ändrar det</td></tr>
+<tr><td><code>activate()</code>, <code>save()</code>, <code>save_as(path)</code>, <code>close(discard)</code></td><td>Tar fliken längst fram, sparar den, stänger den. <code>close()</code> frågar om osparade ändringar, <code>close(true)</code> kastar dem</td></tr>
+</tbody>
+</table>
+<p>Knapparna i <code>npp.search</code> är <code>find</code>, <code>count</code>, <code>find_all</code>, <code>find_all_open</code>, <code>replace</code>, <code>replace_all</code>, <code>replace_all_open</code>, <code>find_in_files</code>, <code>replace_in_files</code>, <code>find_in_projects</code>, <code>replace_in_projects</code>, <code>mark_all</code> och <code>clear_marks</code>. Alternativen är texterna <code>find</code>, <code>replace</code>, <code>folder</code> och <code>filters</code>, och, satta till <code>true</code>, <code>regex</code>, <code>extended</code>, <code>case</code>, <code>word</code>, <code>dotall</code>, <code>wrap</code>, <code>up</code>, <code>selection</code>, <code>purge</code>, <code>bookmark</code>, <code>subfolders</code>, <code>hidden</code> och <code>project1</code> till <code>project3</code>, för de knappar som har dem. Ersättning i filer listar ändringarna först, och ersättning i alla öppna dokument frågar, som dialogen gör.</p>
+<p>Alternativen för <code>find</code>, <code>matches</code> och <code>replace</code> är en tabell: <code>regex</code>, <code>case</code> (matcha skiftläge), <code>word</code> (hela ord), <code>dotall</code> (<code>.</code> matchar radbrytningar) samt <code>from</code> och <code>to</code>, positionerna att söka mellan.</p>
+<pre><code>-- prices with a tenth more
+editor:replace([[\$(\d+)]], function(all, price)
+  return "$" .. math.floor(price * 1.1 + 0.5)
+end, { regex = true })</code></pre>
+<p>Luas egna bibliotek (<code>string</code>, <code>table</code>, <code>math</code>, <code>io</code>, <code>os</code>, <code>utf8</code>) finns också. De beskrivs i <a href="https://www.lua.org/manual/5.4/">Lua-manualen</a>.</p>

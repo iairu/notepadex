@@ -1,0 +1,85 @@
+<!--
+title: Excalidraw és draw.io
+seo: Excalidraw- és draw.io-fájlok szerkesztése
+description: Készítsen, nyisson meg és szerkesszen .excalidraw rajzokat és .drawio diagramokat a NotepadEX lapján, alakzattárakkal; export SVG, PNG vagy PDF.
+-->
+<p>A NotepadEX az <a href="https://excalidraw.com">Excalidraw</a> és a <a href="https://www.drawio.com">draw.io</a> fájljait rajzként nyitja meg egy lapon, és úgy menti, hogy azok a programok újra meg tudják nyitni. A szerkesztők a NotepadEX részei: nem kell böngésző és fiók, és offline is működnek.</p>
+<p>A(z) <b>Fájl</b> menü <b>New Excalidraw Drawing</b> és <b>New draw.io Diagram</b> parancsa indít egyet. A két formátumnak külön szerkesztője van, ugyanazokkal az eszközökkel és billentyűkkel.</p>
+<figure><img src="/docs-img/excalidraw-drawing.webp" alt="Kézzel rajzolt hatású diagram a NotepadEX Excalidraw-szerkesztőjében, jobb oldalon a kijelölt alakzat tulajdonságaival" width="1400" height="860" loading="lazy"><figcaption>Excalidraw-rajz egy kijelölt alakzattal.</figcaption></figure>
+
+<h2>Fájlok</h2>
+<table>
+<thead><tr><th>Formátum</th><th>Fájlok</th></tr></thead>
+<tbody>
+<tr><td>Excalidraw</td><td><code>.excalidraw</code>, <code>.excalidraw.json</code></td></tr>
+<tr><td>draw.io</td><td><code>.drawio</code>, <code>.dio</code>, <code>.drawio.xml</code>, tömörített oldalakkal is</td></tr>
+</tbody>
+</table>
+<p>A módosítás csak a rá vonatkozó fájlrészt írja ki, így a diagram a Gitben kis különbségeket mutat. A diagram fölötti <b>Open as Text</b> a JSON-t vagy XML-t mutatja, a visszavonás és mentés pedig ugyanúgy működik, mint bármely más fájlnál.</p>
+
+<h2>Rajzolás</h2>
+<table>
+<thead><tr><th>Billentyű</th><th>Eszköz</th></tr></thead>
+<tbody>
+<tr><td><kbd>V</kbd> vagy <kbd>1</kbd></td><td>Kijelölés és mozgatás</td></tr>
+<tr><td><kbd>R</kbd>, <kbd>D</kbd>, <kbd>O</kbd> vagy <kbd>2</kbd>, <kbd>3</kbd>, <kbd>4</kbd></td><td>Téglalap, rombusz, ellipszis</td></tr>
+<tr><td><kbd>A</kbd>, <kbd>L</kbd> vagy <kbd>5</kbd>, <kbd>6</kbd></td><td>Nyíl és vonal: húzza, vagy kattintson pontonként, és fejezze be az <kbd>Escape</kbd> billentyűvel</td></tr>
+<tr><td><kbd>P</kbd> vagy <kbd>7</kbd></td><td>Rajzolás tollal</td></tr>
+<tr><td><kbd>T</kbd> vagy <kbd>8</kbd></td><td>Szöveg</td></tr>
+<tr><td><kbd>E</kbd> vagy <kbd>0</kbd></td><td>Radír</td></tr>
+<tr><td><kbd>F</kbd></td><td>Keret, a draw.io-ban konténer</td></tr>
+<tr><td><kbd>H</kbd>, vagy lenyomva tartott <kbd>Space</kbd></td><td>Mozgás a vásznon</td></tr>
+<tr><td><kbd>Q</kbd></td><td>Az eszköz megtartása rajzolás után</td></tr>
+</tbody>
+</table>
+<table>
+<thead><tr><th>Ezt tegye</th><th>Mire való</th></tr></thead>
+<tbody>
+<tr><td>Kattintson duplán egy alakzatra vagy vonalra, vagy jelölje ki, és nyomja meg az <kbd>Enter</kbd> billentyűt</td><td>A szöveg beírása; az <kbd>Escape</kbd> befejezi</td></tr>
+<tr><td>Húzza egy nyíl végét egy alakzatra</td><td>Rögzíti: a nyíl követi az alakzat mozgását</td></tr>
+<tr><td>Húzza egy könyöknyíl egyik szakaszának közepét</td><td>Áthelyezi azt a szakaszt, amely az alakzatok mozgásakor is ott marad; az Excalidraw-fájlokban a rá való dupla kattintás visszaadja a nyíl saját útját</td></tr>
+<tr><td>Kattintson egy kijelölt alakzat melletti nyílra, vagy húzza egy másik alakzatra</td><td>Összekötött másolat hozzáadása, vagy a kettő összekötése</td></tr>
+<tr><td><kbd>Ctrl+G</kbd>, <kbd>Ctrl+Shift+G</kbd></td><td>Csoportosítás és csoportbontás</td></tr>
+<tr><td><kbd>Ctrl+D</kbd></td><td>Megkettőzés</td></tr>
+<tr><td><kbd>Ctrl+]</kbd>, <kbd>Ctrl+[</kbd></td><td>Előrébb hozás, hátrébb küldés; a(z) <kbd>Shift</kbd> billentyűvel a legelőre vagy leghátra</td></tr>
+<tr><td>Nyílbillentyűk</td><td>A kijelölés finom mozgatása</td></tr>
+<tr><td><kbd>Ctrl</kbd> és a görgő, <kbd>Ctrl+0</kbd>, <kbd>Ctrl+1</kbd></td><td>Nagyítás, a diagram beillesztése, tényleges méret</td></tr>
+<tr><td><kbd>Ctrl+F</kbd></td><td>Szöveg keresése a diagramban</td></tr>
+</tbody>
+</table>
+<p>A jobb oldali panelen a kijelölés színei, vonalai, kitöltései, betűtípusai, mérete és hivatkozásai, valamint sorrend- és igazítási gombok vannak. A jobb kattintás többet kínál, például zárolást. Illesszen be képet a hozzáadásához, vagy válassza a(z) <b>Dátum beillesztése &gt; Picture</b> parancsot.</p>
+
+<h2>Alakzattárak</h2>
+<p>A bal oldali panel kattintható vagy a diagramba húzható alakzatokat tartalmaz, keresőmezővel. A draw.io-hoz az általános, folyamatábra-, UML-, BPMN- és nyílalakzatok, valamint összekötők vannak benne. Az Excalidrawnál akkor jelenik meg, ha megnyit egy könyvtárat, vagy saját kijelölést tárol.</p>
+<p>A(z) <b>Dátum beillesztése &gt; Shape Library</b> az <a href="https://libraries.excalidraw.com">Excalidraw-könyvtárak</a> <code>.excalidrawlib</code> fájljait és a draw.io könyvtárfájljait nyitja meg. A panelen maradnak; a webalkalmazás a böngészőben tárolja őket. A jobb gombos menü <b>Add to My Library</b> parancsa a kijelölést az azonos formátum más diagramjaihoz is megtartja.</p>
+
+<h2>A draw.io-fájlok oldalai</h2>
+<p>A draw.io-diagram alatti fülek az oldalai. A <b>+</b> ad egyet, a rá való jobb kattintás pedig a látható oldalt másolja. Egy oldalra jobb gombbal kattintva átnevezheti, mozgathatja vagy törölheti.</p>
+<h2 id="layers">A draw.io-fájlok rétegei</h2>
+<p>A jobb oldali panel alján lévő <b>Layers</b> az oldal rétegeit sorolja fel, a legfelsővel kezdve. Az új alakzatok arra a rétegre kerülnek, amelyre kattint. A szem elrejti, a lakat zárolja a réteget; a <b>+</b> ad egyet, a dupla kattintás átnevezi. Jobb kattintásra feljebb vagy lejjebb mozgathatja, ráteheti a kijelölést, vagy törölheti az alakzataival. Az alakzat jobb gombos menüjének <b>Move to Layer</b> parancsa ugyanezt teszi a diagramból.</p>
+
+<h2 id="line-jumps">Vonalugrások a draw.io-fájlokban</h2>
+<p>A draw.io-összekötő átugorhatja az általa keresztezett összekötőket. Jelölje ki, és válassza jobb oldalt a <b>Line jumps</b> alatt az <b>Arc</b>, <b>Gap</b>, <b>Sharp</b> vagy <b>Sor</b> lehetőséget; a <b>Jump size</b> az ugrás szélességét állítja. Két keresztező közül az elöl lévő ugrik.</p>
+<figure><img src="/docs-img/drawio-diagram.webp" alt="Folyamatábra a NotepadEX draw.io-szerkesztőjében, bal oldalon az alakzatok, jobb oldalon a tulajdonságok, alul az oldalak" width="1400" height="860" loading="lazy"><figcaption>draw.io-diagram sötét témában.</figcaption></figure>
+
+<h2>Exportálás és nyomtatás</h2>
+<p>A diagram fölötti <b>Exportálás</b> SVG, PNG vagy PDF formátumban menti, illetve képként vagy SVG-ként másolja. A(z) <b>Fájl &gt; Nyomtatás</b> kinyomtatja.</p>
+
+<h2 id="convert">Átalakítás másik formátumra</h2>
+<p>A diagram fölötti <b>Convert</b> Excalidraw-rajzot, draw.io-diagramot, <a href="/docs/files/umlet-diagrams/">UMLet-diagramot</a> vagy <a href="/docs/notes/canvas/">vásznat</a> készít belőle, és a négy bármelyikéről bármelyik másikra működik. Az eredmény egy még nem mentett új lapon nyílik meg, a kiindulási fájl pedig változatlan marad.</p>
+<p>Az alakzatok, szövegek, színek, csoportok és a feliratos nyilak átkerülnek, a nyilak pedig rögzítve maradnak. A formátumok nem ugyanazokat tárolják, ezért valami megváltozik:</p>
+<ul>
+<li>A másik formátumban nem létező alakzatból hasonló lesz, vagy rá hasonlító vonalak.</li>
+<li>A vásznon csak kártyák, csoportok és köztük nyilak vannak. Minden szöveges alakzatból kártya lesz, a nem két alakzatot összekötő vonalak kimaradnak.</li>
+<li>Az UMLetben egy elem vonalainak és szövegének egy színe van, nincsenek képek és hivatkozások, és csak a dobozokat, ellipsziseket és saját alakzatait tölti ki.</li>
+<li>A draw.io-fájlból a látható oldal kerül átalakításra.</li>
+</ul>
+<p>Az állapotsor megnevezi, mi maradt ki.</p>
+
+<h2>Jó tudni</h2>
+<ul>
+<li>A diagram a témája színeivel, a többi fájlja hátterén látható, és vele együtt változik. A fájl megtartja a saját színeit: más programokban, exportálva és nyomtatva ugyanúgy néz ki, mint mindig. A diagram fölötti <b>Original</b> ezeket mutatja.</li>
+<li>A draw.io ikonkönyvtárai, például felhőszolgáltatókéi és hálózatokéi, nincsenek benne. Az ikonjaik az ikon nevét viselő dobozként jelennek meg, és a fájlban változatlanok maradnak.</li>
+<li>A draw.io-fájlban a webről hivatkozott képek a diagram megjelenítésekor letöltődnek, és az exportáltak részei lesznek. A fájl a hivatkozást őrzi meg. Helyőrző látszik, ha nincs kapcsolat, vagy a webhely nem engedi a webalkalmazásnak a képei olvasását.</li>
+</ul>
+<p>A NotepadEX nem áll kapcsolatban az Excalidraw-val vagy a draw.io-val. A köszönetnyilvánítás itt található: <b>? &gt; About Excalidraw and draw.io</b>.</p>

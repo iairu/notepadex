@@ -5,6 +5,7 @@ seo: Condividi codice come GitHub Gist o su Slack
 description: Condividi la selezione o il documento come gist di GitHub, oppure pubblicalo su Slack, Discord, Mattermost, Google Chat o qualsiasi webhook JSON, da NotepadEX.
 -->
 <p>Due integrazioni inviano testo fuori da NotepadEX in un solo passaggio: <b>Share as GitHub Gist</b> e <b>Send to Chat Webhook</b>, entrambe in <b>Strumenti &gt; Integrations</b> e nella palette dei comandi. Ognuna invia la selezione, o l'intero documento se non c'è alcuna selezione.</p>
+<p>Se il testo sembra contenere una password o una chiave, NotepadEX chiede prima: <b>Hide and Share</b> mette <code>********</code> al suo posto, <b>Share Anyway</b> invia il testo così com'è.</p>
 <figure><img src="/docs-img/prefs-integrations.webp" alt="La pagina Integrations delle Preferenze con un token GitHub inserito e l'URL di un webhook Slack"><figcaption>Le sezioni GitHub Gist e Chat Webhook di Preferenze &gt; Integrations.</figcaption></figure>
 
 <h2 id="gist">Condividere come GitHub Gist</h2>
@@ -24,5 +25,5 @@ description: Condividi la selezione o il documento come gist di GitHub, oppure p
 <li>Seleziona del testo, o niente per l'intero documento, e scegli <b>Strumenti &gt; Integrations &gt; Send to Chat Webhook</b>.</li>
 </ol>
 <p>Slack, Discord, Mattermost e Google Chat ricevono il testo come blocco di codice sotto il nome del documento, tagliato a quanto può contenere un messaggio. <b>Other (JSON)</b> invia <code>{"source": "NotepadEX", "name": ..., "text": ...}</code> a qualsiasi URL, per le tue automazioni.</p>
-<div class="callout warn"><p>Il token e l'URL del webhook sono conservati nella cartella delle impostazioni. Chiunque li abbia può creare gist a tuo nome o pubblicare nel tuo canale, quindi trattali come password.</p></div>
+<div class="callout warn"><p>I token e l'URL del webhook sono conservati cifrati su questo computer, con una chiave nell'archivio delle credenziali del sistema, e la Sincronizzazione impostazioni non li invia agli altri tuoi dispositivi. Su un sistema senza archivio delle credenziali sono in un file che solo tu puoi leggere. Chi li possiede può creare gist a tuo nome o pubblicare nel tuo canale, quindi trattali come password.</p></div>
 <div class="callout"><p>Entrambe sono disponibili solo nel programma desktop: i browser non permettono a una pagina web di inviare dati ai webhook o di conservare un token GitHub per l'API.</p></div>

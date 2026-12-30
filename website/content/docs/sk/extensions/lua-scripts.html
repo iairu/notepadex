@@ -1,0 +1,126 @@
+<!--
+title: Skripty Lua
+seo: Automatizácia NotepadEX skriptmi Lua
+description: Píšte skripty Lua, ktoré upravujú dokumenty, spúšťajú príkazy ponúk a reagujú na udalosti v NotepadEX, skúšajte ich v konzole a dajte na skratky.
+-->
+<p>NotepadEX má vstavaný skriptovací jazyk Lua 5.4 pre úpravy, na ktoré <a href="/docs/editing/macros/">makro</a> ani hľadanie a nahradenie nestačí. Skript číta a mení dokumenty, spúšťa ktorýkoľvek príkaz ponuky, pýta sa vás a vie reagovať na otvorenie, zmenu či uloženie súboru. Robí to, čo pluginy PythonScript a LuaScript pre Notepad++, na Windowse, macOS a Linuxe bez akejkoľvek inštalácie.</p>
+<figure><img src="/docs-img/lua-scripts.webp" alt="Skript Lua, ktorý zoraďuje riadky podľa dĺžky, otvorený v editore nad konzolou Script Console s výstupom, napísaným riadkom a chybou"><figcaption>Skript a Script Console.</figcaption></figure>
+<div class="callout"><p>Skripty potrebujú desktopový program. Bežia s vašimi právami a môžu čítať a meniť vaše súbory, ako každý program: spúšťajte len skripty, ktorým dôverujete.</p></div>
+
+<h2>Napísanie a spustenie skriptu</h2>
+<ol class="steps" data-howto="Napíšte skript Lua v NotepadEX">
+<li>Zvoľte <b>Doplnky &gt; Lua Scripts &gt; New Script...</b> a dajte mu názov. Otvorí sa s malým skriptom, ktorý mení vybraný text na veľké písmená.</li>
+<li>Upravte ho a v tej istej ponuke zvoľte <b>Run Current Document as Script</b>, aby ste ho vyskúšali. Takto sa dá spustiť každý otvorený dokument, uložený alebo nie.</li>
+<li>Uložte ho. Teraz je v <b>Doplnky &gt; Lua Scripts</b> a v <a href="/docs/customize/title-bar-and-palette/">palete príkazov</a> (<kbd>Ctrl+Shift+P</kbd>).</li>
+</ol>
+<p>Všetko, čo skript v dokumente zmení, je jeden krok: <kbd>Ctrl+Z</kbd> to celé vráti. <b>Add Example Scripts</b> pridá do ponuky niekoľko skriptov na učenie.</p>
+<p>Skripty sú súbory <code>.lua</code> v priečinku <code>scripts</code> v priečinku nastavení; <b>Open Scripts Folder</b> ho otvorí. Priečinok v ňom sa stane podponukou. Súbory v <code>scripts/lib</code> sa nevypisujú: sú to moduly, ktoré skripty načítavajú cez <code>require</code>.</p>
+
+<h2>Priradenie skratky skriptu</h2>
+<p>Zvoľte <b>Doplnky &gt; Lua Scripts &gt; Modify Shortcut...</b>, alebo kartu <b>Príkazy doplnkov</b> v <b>Nastavenia &gt; Nastavenie klávesových skratiek</b>, a dvakrát kliknite na skript. Viac nájdete v <a href="/docs/customize/keyboard-shortcuts/">Klávesových skratkách</a>.</p>
+
+<h2>Konzola skriptov</h2>
+<p><b>Doplnky &gt; Lua Scripts &gt; Show Script Console</b> ukazuje, čo skripty vypisujú cez <code>print</code>, a ich chyby: kliknutím na chybu prejdete na jej riadok. Do riadka dole píšte Lua a stlačte <kbd>Enter</kbd>, aby sa vykonalo; hodnota výrazu sa vypíše a <kbd>Up</kbd> vráti riadky napísané predtým. <b>Stop</b> ukončí skript, ktorý trvá príliš dlho.</p>
+
+<h2>Zmena makra na skript</h2>
+<p><b>Makro &gt; Convert Macro to Script</b> vypisuje nahrané makro a uložené makrá a vybrané otvorí ako skript. Jeho kroky sa stanú riadkami ako tieto, ktoré môžete ľubovoľne meniť:</p>
+<pre><code>local function macro()
+  editor:type("- ")
+  editor:key("Down")
+  editor:key("Home")
+end
+
+npp.until_end(macro)</code></pre>
+
+<h2>Reakcie na udalosti</h2>
+<p>Skript <code>startup.lua</code> sa spustí pri štarte NotepadEX: vytvoríte ho cez <b>Edit Startup Script</b>. Je to miesto pre funkcie, ktoré sa spúšťajú, keď sa niečo stane. Táto odstraňuje medzery na koncoch riadkov pri každom uložení súboru Pythonu:</p>
+<pre><code>npp.on("beforesave", function(doc)
+  if doc:name():match("%.py$") then
+    doc:replace("[ \\t]+$", "", { regex = true })
+  end
+end)</code></pre>
+<p>Funkcie ostávajú zaregistrované aj po skončení skriptu. Opätovné spustenie skriptu ich nahradí, <b>Remove Event Handlers and Timers</b> ich všetky odstráni a tá, ktorá zlyhá, sa odstráni a jej chyba sa zobrazí v konzole. Spustenie NotepadEX s <code>-noPlugin</code> preskočí <code>startup.lua</code>.</p>
+<table>
+<thead><tr><th>Udalosť</th><th>Kedy</th><th>Funkcia dostane</th></tr></thead>
+<tbody>
+<tr><td><code>open</code>, <code>new</code></td><td>Otvoril sa súbor alebo vznikol nový dokument</td><td>dokument</td></tr>
+<tr><td><code>close</code></td><td>Zatvoril sa dokument</td><td>jeho názov</td></tr>
+<tr><td><code>activate</code></td><td>Do popredia sa dostala iná karta</td><td>dokument</td></tr>
+<tr><td><code>change</code></td><td>Zmenili ste aktívny dokument</td><td>dokument</td></tr>
+<tr><td><code>select</code></td><td>Pohol sa kurzor alebo výber</td><td>dokument, začiatok, koniec</td></tr>
+<tr><td><code>char</code></td><td>Napísal sa znak</td><td>dokument, znak</td></tr>
+<tr><td><code>beforesave</code></td><td>Tesne pred uložením dokumentu. Jeho zmeny sa tiež uložia; nemôže zobrazovať dialógy</td><td>dokument</td></tr>
+<tr><td><code>save</code></td><td>Dokument sa uložil</td><td>dokument</td></tr>
+<tr><td><code>shutdown</code></td><td>NotepadEX sa zatvára</td><td>nič</td></tr>
+</tbody>
+</table>
+
+<h2>Referencia: <code>npp</code></h2>
+<p><code>npp</code> je NotepadEX. Jeho funkcie sa volajú s bodkou.</p>
+<table>
+<thead><tr><th>Funkcia</th><th>Čo robí</th></tr></thead>
+<tbody>
+<tr><td><code>npp.command(name)</code></td><td>Spustí príkaz ponuky podľa cesty (<code>"Edit &gt; Convert Case to &gt; UPPERCASE"</code>), názvu v Notepad++ (<code>"IDM_EDIT_UPPERCASE"</code>) alebo čísla. <code>false</code>, keď je sivý</td></tr>
+<tr><td><code>npp.search(button, options)</code></td><td>Stlačí tlačidlo dialógu Hľadať, napríklad <code>npp.search("replace_all", { find = "a", replace = "b", case = true })</code>, a dialóg nechá, ako je. <code>false</code>, keď <code>find</code> alebo <code>replace</code> nič nenájde</td></tr>
+<tr><td><code>npp.commands(filter)</code></td><td>Cesty príkazov, ktoré obsahujú text</td></tr>
+<tr><td><code>npp.current()</code>, <code>npp.documents()</code></td><td>Aktívny dokument; zoznam všetkých</td></tr>
+<tr><td><code>npp.open(path)</code>, <code>npp.new(text)</code></td><td>Otvorí súbor alebo nový dokument a vráti ho</td></tr>
+<tr><td><code>npp.save_all()</code></td><td>Uloží všetky dokumenty</td></tr>
+<tr><td><code>npp.message(text, title)</code></td><td>Zobrazí správu</td></tr>
+<tr><td><code>npp.confirm(question, title)</code></td><td>Pýta sa áno/nie: <code>true</code> alebo <code>false</code></td></tr>
+<tr><td><code>npp.prompt(question, value, title)</code></td><td>Vypýta si text; <code>nil</code> pri zrušení</td></tr>
+<tr><td><code>npp.choose(list, title)</code></td><td>Umožní vybrať zo zoznamu: jeho číslo alebo <code>nil</code></td></tr>
+<tr><td><code>npp.status(text)</code></td><td>Zobrazí text v stavovom riadku</td></tr>
+<tr><td><code>npp.clipboard()</code>, <code>npp.set_clipboard(text)</code></td><td>Text v schránke</td></tr>
+<tr><td><code>npp.run(command_line)</code></td><td>Spustí program ako <b>Spustiť &gt; Spustiť</b></td></tr>
+<tr><td><code>npp.until_end(f)</code></td><td>Spúšťa funkciu, kým kurzor nie je na konci dokumentu</td></tr>
+<tr><td><code>npp.sleep(ms)</code></td><td>Čaká; NotepadEX sa dá ďalej používať</td></tr>
+<tr><td><code>npp.on(event, f)</code></td><td>Spustí funkciu pri udalosti</td></tr>
+<tr><td><code>npp.after(ms, f)</code>, <code>npp.every(ms, f)</code></td><td>Spustí funkciu raz neskôr alebo opakovane</td></tr>
+<tr><td><code>npp.off(handler)</code></td><td>Odstráni to, čo vrátilo <code>on</code>, <code>after</code> alebo <code>every</code></td></tr>
+<tr><td><code>npp.languages()</code>, <code>npp.workspace_folders()</code>, <code>npp.config_dir()</code></td><td>Názvy jazykov, priečinky z Folder as Workspace, priečinok nastavení</td></tr>
+<tr><td><code>npp.version</code>, <code>npp.scripts_dir</code></td><td>Verzia a priečinok skriptov ako texty</td></tr>
+</tbody>
+</table>
+
+<h2>Referencia: dokumenty</h2>
+<p><code>editor</code> je aktívny dokument, ktorýkoľvek práve je. <code>npp.current()</code>, <code>npp.open()</code> a udalosti vám dajú jeden konkrétny dokument. Funkcie sa volajú s dvojbodkou a pre oba sú rovnaké.</p>
+<p>Pozície počítajú znaky od 0, takže <code>editor:slice(0, 3)</code> sú prvé tri. Riadky a stĺpce sa počítajú od 1 ako v stavovom riadku. Pre nový riadok píšte <code>\n</code>: stane sa koncom riadka, aký má dokument.</p>
+<table>
+<thead><tr><th>Funkcia</th><th>Čo robí</th></tr></thead>
+<tbody>
+<tr><td><code>text()</code>, <code>set_text(text)</code></td><td>Celý text</td></tr>
+<tr><td><code>length()</code>, <code>line_count()</code></td><td>Koľko znakov a riadkov</td></tr>
+<tr><td><code>line(n)</code>, <code>set_line(n, text)</code>, <code>delete_line(n)</code></td><td>Jeden riadok bez konca riadka</td></tr>
+<tr><td><code>lines(first, last)</code>, <code>set_lines(first, last, list)</code></td><td>Riadky ako zoznam; bez čísel všetky</td></tr>
+<tr><td><code>map_lines(f)</code></td><td>Zavolá <code>f(text, number)</code> pre každý vybraný riadok, alebo pre každý, keď nič nie je vybrané. Vráti nový text, <code>false</code> na zmazanie riadka alebo <code>nil</code>, aby ostal</td></tr>
+<tr><td><code>change_lines(f)</code></td><td>Odovzdá <code>f</code> zoznam týchto riadkov na zoradenie, filtrovanie alebo nahradenie</td></tr>
+<tr><td><code>map_selections(f)</code></td><td>Zavolá <code>f(text)</code> pre každý výber, alebo pre celý text, keď nič nie je vybrané, a vloží tam, čo vráti</td></tr>
+<tr><td><code>line_range()</code></td><td>Prvý a posledný vybraný riadok</td></tr>
+<tr><td><code>slice(start, stop)</code></td><td>Text medzi dvoma pozíciami</td></tr>
+<tr><td><code>insert(text)</code>, <code>append(text)</code>, <code>insert_at(pos, text)</code></td><td>Vloží pri každom kurzore (namiesto výberu), na koniec alebo na pozíciu</td></tr>
+<tr><td><code>replace_range(start, stop, text)</code>, <code>delete_range(start, stop)</code></td><td>Zmení časť textu</td></tr>
+<tr><td><code>type(text)</code>, <code>key("Ctrl+Right")</code></td><td>Napíše text alebo stlačí kláves, ako by ste to urobili vy</td></tr>
+<tr><td><code>cut()</code>, <code>copy()</code></td><td>Vystrihne alebo skopíruje výber</td></tr>
+<tr><td><code>caret()</code>, <code>goto_pos(pos)</code>, <code>goto_line(line, column)</code></td><td>Kde je kurzor a jeho presunutie</td></tr>
+<tr><td><code>selected_text()</code>, <code>selection()</code>, <code>select(start, stop)</code>, <code>select_all()</code></td><td>Výber: jeho text, začiatok a koniec</td></tr>
+<tr><td><code>selections()</code>, <code>set_selections(list)</code></td><td>Všetky výbery ako zoznam <code>{start, stop}</code></td></tr>
+<tr><td><code>line_of(pos)</code>, <code>column_of(pos)</code>, <code>line_start(n)</code>, <code>line_end(n)</code></td><td>Prevádza pozície na riadky a späť</td></tr>
+<tr><td><code>word_at(pos)</code></td><td>Začiatok a koniec slova na tom mieste</td></tr>
+<tr><td><code>find(what, options)</code></td><td>Začiatok a koniec prvej zhody a jej skupiny; <code>nil</code>, keď žiadna nie je</td></tr>
+<tr><td><code>matches(what, options)</code></td><td>Všetky zhody: <code>for start, stop, group in editor:matches(...) do</code></td></tr>
+<tr><td><code>replace(what, with, options)</code></td><td>Nahradí všetky zhody a vráti ich počet. <code>with</code> je text (<code>$1</code> je prvá skupina) alebo funkcia, ktorá dostane zhodu a jej skupiny</td></tr>
+<tr><td><code>bookmarks()</code>, <code>set_bookmark(line, on)</code>, <code>clear_bookmarks()</code></td><td>Riadky so záložkami</td></tr>
+<tr><td><code>undo()</code>, <code>redo()</code></td><td>O krok späť alebo dopredu</td></tr>
+<tr><td><code>name()</code>, <code>path()</code>, <code>is_dirty()</code></td><td>Názov karty, súbor (<code>nil</code> bez neho) a či má neuložené zmeny</td></tr>
+<tr><td><code>language()</code>, <code>eol()</code>, <code>encoding()</code>, <code>is_read_only()</code></td><td>To, čo ukazuje stavový riadok; menia to <code>set_language</code>, <code>set_eol("crlf")</code>, <code>set_encoding("utf-8")</code> a <code>set_read_only(true)</code></td></tr>
+<tr><td><code>activate()</code>, <code>save()</code>, <code>save_as(path)</code>, <code>close(discard)</code></td><td>Prenesie kartu do popredia, uloží ju, zatvorí. <code>close()</code> sa pýta na neuložené zmeny, <code>close(true)</code> ich zahodí</td></tr>
+</tbody>
+</table>
+<p>Tlačidlá <code>npp.search</code> sú <code>find</code>, <code>count</code>, <code>find_all</code>, <code>find_all_open</code>, <code>replace</code>, <code>replace_all</code>, <code>replace_all_open</code>, <code>find_in_files</code>, <code>replace_in_files</code>, <code>find_in_projects</code>, <code>replace_in_projects</code>, <code>mark_all</code> a <code>clear_marks</code>. Jeho voľbami sú texty <code>find</code>, <code>replace</code>, <code>folder</code> a <code>filters</code> a po nastavení na <code>true</code> aj <code>regex</code>, <code>extended</code>, <code>case</code>, <code>word</code>, <code>dotall</code>, <code>wrap</code>, <code>up</code>, <code>selection</code>, <code>purge</code>, <code>bookmark</code>, <code>subfolders</code>, <code>hidden</code> a <code>project1</code> až <code>project3</code> pre tlačidlá, ktoré ich majú. Nahradenie v súboroch najprv vypíše zmeny a nahradenie vo všetkých otvorených dokumentoch sa pýta, rovnako ako dialóg.</p>
+<p>Voľby <code>find</code>, <code>matches</code> a <code>replace</code> sú tabuľka: <code>regex</code>, <code>case</code> (rozlišovať veľkosť písmen), <code>word</code> (celé slová), <code>dotall</code> (<code>.</code> zodpovedá zalomeniam riadkov) a <code>from</code> a <code>to</code>, pozície, medzi ktorými sa hľadá.</p>
+<pre><code>-- prices with a tenth more
+editor:replace([[\$(\d+)]], function(all, price)
+  return "$" .. math.floor(price * 1.1 + 0.5)
+end, { regex = true })</code></pre>
+<p>K dispozícii sú aj knižnice samotného Lua (<code>string</code>, <code>table</code>, <code>math</code>, <code>io</code>, <code>os</code>, <code>utf8</code>). Ich opis je v <a href="https://www.lua.org/manual/5.4/">manuáli Lua</a>.</p>

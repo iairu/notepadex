@@ -11,8 +11,11 @@ description: Húzzon ki egy fület, hogy új ablakban nyíljon meg vagy másik a
 <div class="os">
 <div data-os="windows,mac,linux" data-label="Asztali">
 <ul>
-<li>Húzzon ki egy fület a fülsávból, és engedje el bármely NotepadEX-ablakon kívül: új ablakban nyílik meg ott, ahol elengedte.</li>
-<li>Ha egy másik NotepadEX-ablakon engedi el, abba az ablakba kerül át.</li>
+<li>Húzzon egy lapot a bal egérgombbal, billentyű lenyomása nélkül, és ejtse le bármely NotepadEX-ablakon kívül: ott, ahol leejtette, új ablakban nyílik meg.</li>
+<li>A szerkesztő közepére ejtve is új ablak nyílik, akkor is, ha az ablak teljes méretű. Egy <b>New window</b> feliratú körvonal mutatja elengedés előtt. A szerkesztő széle közelében ehelyett <a href="/docs/editing/tabs-and-views/">osztott nézetben</a> nyílik meg.</li>
+<li>Ejtse egy másik NotepadEX-ablakra, és átkerül abba: a fülsávja két füle közé, egy nézetbe, vagy egy szélnél új nézetbe. Az az ablak kigyullad, ahová a fül kerül.</li>
+<li>Két ablak egyesítéséhez húzza az egyik füleit a másikba. Az ablak bezárul, amikor az utolsó füle elhagyja.</li>
+<li>Húzás közben nyomja meg az <kbd>Esc</kbd> billentyűt, hogy a lap a helyén maradjon.</li>
 <li>A dokumentum mindkét esetben megtartja a mentetlen módosításait: útközben semmi sem mentődik és semmi sem vész el.</li>
 <li>Kattintson jobb gombbal egy fülre, és válassza a <b>Dokumentum áthelyezése &gt; Áthelyezés egy új alkalmazáspéldányba</b> vagy a <b>Megnyitás egy új alkalmazáspéldányban is</b> parancsot, ahogy a Notepad++-ban.</li>
 <li>Terminálból a <code>notepadex --new-window</code> (vagy <code>-multiInst</code>) paranccsal nyithat új ablakot.</li>
@@ -20,10 +23,16 @@ description: Húzzon ki egy fület, hogy új ablakban nyíljon meg vagy másik a
 <p>Minden ablaknak saját fülei és saját munkamenete van, és az ablakok <a href="/docs/sync/synced-sessions/">szinkronizálhatók az eszközei között</a>.</p>
 </div><!-- /panel -->
 <div data-os="web" data-label="Webalkalmazás">
-<p>A webalkalmazásnak egyetlen ablaka van, így egy fül húzása csak a fülsávon belül helyezi át. Második ablakhoz nyissa meg a webalkalmazást egy második böngészőlapon.</p>
+<p>A webalkalmazásnak egyetlen ablaka van, ezért a lap húzása a fülsáv másik helyére vagy osztott nézetbe viszi. Második ablakhoz nyissa meg a webalkalmazást egy második böngészőfülön.</p>
 </div><!-- /panel -->
 </div><!-- /os -->
 <p>Ha két dokumentumot ugyanabban az ablakban szeretne látni, használja inkább a második nézetet: kattintson jobb gombbal egy fülre, és válassza a <b>Dokumentum áthelyezése &gt; Áthelyezés másik nézetbe</b> vagy a <b>Megnyitás másik nézetben is</b> parancsot. Lásd: <a href="/docs/editing/tabs-and-views/">Fülek és nézetek</a>.</p>
+
+<h2 id="sleeping-tabs">Alvó lapok</h2>
+<p>Az asztali alkalmazásban a 10 perce nem látott lap elalszik: a szövege tömörítve van a memóriában, így a sok nagy nyitott fájl kevesebbet foglal. Kattintson a lapra, és visszatér a kurzorral, könyvjelzőkkel, összecsukásokkal és visszavonási lépésekkel együtt. A fájlt ezért nem olvassa újra.</p>
+<p>A lapok hamarabb elalszanak, ha együtt körülbelül 256 MB-nál többet foglalnak: először a legrégebben látott. A képek, PDF-ek, rajzok és naplók is felszabadítják a memóriát, és ott nyílnak újra, ahol volt.</p>
+<p>Ha maga a gép fogy ki a memóriából, a lapok egy perc után elalszanak, a beépített MI, a diktálás és a szövegfelismerés modelljei pedig kiürülnek, amíg újra nem használja őket. Amikor a memória majdnem elfogy, minden nem látott lap azonnal elalszik.</p>
+<p>A mentetlen módosításokat tartalmazó lap betöltve tartja a szövegét, hacsak a szöveg nem hosszú, és a gép memóriája majdnem elfogyott. Ekkor az is tömörítődik, és semmi nem vész el belőle. Az idő vagy a korlát módosításához, illetve kikapcsolásához állítsa be a(z) <code>sleep_tabs_after</code> és <code>tabs_memory_limit</code> értéket a <a href="/docs/customize/settings-json/">settings.json</a> fájlban.</p>
 
 <h2 id="panels">Panelek</h2>
 <p>A Nézet menü paneljei (Mappa munkaterületként, Dokumentumlista, Dokumentumtérkép, Függvénylista, a projektpanelek, Vágólap-előzmények, ASCII-karakterek beillesztése) és a NotepadEX saját paneljei (Git, Markdown Preview, a terminál, a keresési eredmények) mind ugyanúgy dokkolhatók.</p>
@@ -42,3 +51,17 @@ description: Húzzon ki egy fület, hogy új ablakban nyíljon meg vagy másik a
 <p>A leválasztott panel saját ablakban lebeg a szerkesztő felett, amelyet mozgathat és átméretezhet. A ▾ menüjéből vagy egy szélhez húzva ismét dokkolhatja.</p>
 <figure><img src="/docs-img/panels-floating.webp" alt="A Git panel és a terminál a szerkesztő felett lebegve"><figcaption>Lebegő panelek.</figcaption></figure>
 <p>Az ugyanarra az oldalra dokkolt panelek osztoznak rajta, alul mindegyiknek egy füllel. A program megjegyzi, hol volt az egyes panel, és a következő indításkor ugyanott jeleníti meg.</p>
+<h3 id="panels-by-keyboard">Panelek billentyűzetről</h3>
+<p>Azon a panelen, amelyen a billentyűzet van, narancssárga vonal látszik a címsor fölött, mint az aktív fülön. A fül vonala közben halvány.</p>
+<table>
+<thead><tr><th>Billentyűk</th><th>Hatásuk</th></tr></thead>
+<tbody>
+<tr><td><kbd>F6</kbd>, <kbd>Shift+F6</kbd></td><td>Ugrás a következő vagy az előző panelre és a szöveghez</td></tr>
+<tr><td><kbd>Ctrl+Shift+F6</kbd></td><td>Ugrás az egy oldalon osztozó panelek következő fülére</td></tr>
+<tr><td><kbd>Tab</kbd>, nyílbillentyűk</td><td>Lépkedés a panel gombjain, mezőin és sorain</td></tr>
+<tr><td><kbd>Esc</kbd></td><td>Vissza a szöveghez</td></tr>
+<tr><td><kbd>Ctrl+F6</kbd></td><td>A panel mozgatása vagy átméretezése</td></tr>
+</tbody>
+</table>
+<p>A <kbd>Ctrl+F6</kbd> után a nyílbillentyűk az adott oldalra dokkolják a panelt, a <kbd>Shift</kbd> nyílbillentyűvel átméretezi, a <kbd data-fixed="">Space</kbd> lebegővé teszi, a <kbd>Ctrl</kbd> nyílbillentyűvel mozgatja a lebegő panelt, az <kbd>Tab</kbd> pedig az oldalán lévő többi mellé teszi. Az <kbd>Enter</kbd> megtartja az új helyet, az <kbd>Esc</kbd> mindent visszaállít. A billentyűk közben a képernyőn látszanak.</p>
+<p>Ugyanezek a lépések a <b>Nézet &gt; Panels</b> menüben és a parancspalettán is megvannak, és mindegyikhez billentyű rendelhető a <a href="/docs/customize/keyboard-shortcuts/">Shortcut Mapper</a> ablakban.</p>

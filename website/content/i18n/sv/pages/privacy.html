@@ -1,0 +1,45 @@
+title: Integritetspolicy
+summary: Vad NotepadEX och notepadex.com skickar över internet, när och till vem. Det finns inget konto, ingen telemetri och ingen reklam.
+seotitle: NotepadEX integritetspolicy
+updated: 2026-12-30
+---
+<h1 class="title">Integritetspolicy</h1>
+<p>NotepadEX samlar inte in uppgifter om dig. Det har inget konto, ingen telemetri och ingen reklam, och projektet driver ingen server som tar emot dina dokument. Dina filer, inställningar och kraschrapporter stannar på din dator om du inte använder en funktion som skickar dem någonstans.</p>
+
+<h2 class="heading" id="by-itself">Vad programmet gör av sig självt</h2>
+<p><b>Det letar efter uppdateringar.</b> Skrivbordsprogrammet frågar GitHub efter den nyaste versionen när det startar och var sjätte timme så länge det är öppet, och hämtar en nyare (en kopia som winget har installerat talar bara om det för dig). Förfrågan anger att den kommer från NotepadEX uppdaterare. En ny version går tidigare till vissa datorer än till andra; varje dator avgör det själv, med ett slumptal som den inte skickar. Liksom alla servrar du ansluter till ser GitHub även din IP-adress. Vill du stänga av det här, ställ in <b>Inställningar &gt; Övrigt &gt; Uppdatera automatiskt</b> på <b>Inaktivera</b>.</p>
+
+<h2 class="heading" id="on-request">Vad det skickar när du använder en funktion</h2>
+<p>Dessa funktioner går ut på nätet för att du startar dem, ställer in dem eller tillåter dem. Tjänsten du ansluter till tar emot det funktionen behöver, och dess egen integritetspolicy gäller.</p>
+<ul>
+  <li><b>AI.</b> Agenten, inline-redigeringar, kompletteringar och sökning efter betydelse skickar dina prompter och den text de behöver, som kan innehålla delar av dina filer, till den modell du väljer. Med Ollama på din egen dator stannar den texten där. Med en molnbaserad modell, till exempel från <a href="https://www.anthropic.com/legal/privacy">Anthropic</a>, <a href="https://openai.com/policies/privacy-policy/">OpenAI</a> eller <a href="https://openrouter.ai/privacy">OpenRouter</a>, går den till den leverantören. Ingenting skickas innan du har ställt in en modell.</li>
+  <li><b>Molnsynkronisering.</b> Det du väljer att synkronisera går till din egen <a href="https://www.dropbox.com/privacy">Dropbox</a>, <a href="https://policies.google.com/privacy">Google Drive</a> eller <a href="https://privacy.microsoft.com/privacystatement">OneDrive</a>.</li>
+  <li><b>Samarbete.</b> Dokument, röst, skärmar och terminaler som du delar går till de personer du bjuder in, krypterade från ände till ände. Om du använder ett relä skickar det uppgifterna vidare och kan inte läsa dem.</li>
+  <li><b>Sök på internet</b> öppnar din webbläsare med den text du har markerat, i den sökmotor du har valt.</li>
+  <li><b>Git, GitHub, GitLab, databaser, SSH, HTTP-klienten och webhooks</b> ansluter till de servrar du anger.</li>
+  <li><b>Nedladdningar.</b> Språkservrar, tillägg, insticksprogram, stavningsordlistor och modellerna för diktering, för att läsa text i bilder och för den inbyggda AI:n kommer från sina utgivare, till exempel GitHub, npm, Zed, jsDelivr eller Hugging Face.</li>
+  <li><b>Bilder från webben</b> i dina anteckningar läses in först när du har tillåtit det.</li>
+</ul>
+<p>Språkservrar, tillägg, insticksprogram och AI-agenter är andras program. När du väl har installerat ett kan det gå ut på nätet av sig självt. Till exempel hämtar språkservern för JSON beskrivningar av vanliga filformat från schemastore.org. Deras egna policyer gäller.</p>
+
+<h2 class="heading" id="crashes">Kraschrapporter</h2>
+<p>När en del av NotepadEX går fel eller dess fönster hänger sig skriver det en rapport till inställningsmappen på din dator. Den skickas aldrig av sig själv. Du kan titta på den och själv bifoga den till ett GitHub-ärende.</p>
+<p>Fönstret Crash Reports har också en knapp, <b>Count This Crash</b>. Varje tryck skickar en rad till notepadex.com, som fönstret visar för dig före: versionen av NotepadEX, systemet (till exempel ”windows x86_64”) och funktionen som misslyckades. Webbplatsen sparar den raden och tiden då den kom hos <a href="https://vercel.com/legal/privacy-policy">Vercel</a>, och inte din IP-adress eller något annat om dig. Om du inte trycker på den skickas ingenting.</p>
+
+<h2 class="heading" id="community">När du deltar i projektet</h2>
+<p>NotepadEX utvecklas öppet på GitHub. Du behöver inget konto för att använda programmet, men du behöver ett där för att rapportera ett fel eller skicka en ändring. <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHubs integritetsmeddelande</a> gäller.</p>
+<ul>
+  <li><b>Ärenden, diskussioner och pull requests</b> är offentliga, med ditt GitHub-namn och allt du bifogar. Gå först igenom kraschrapporter, felsökningsinformation, skärmbilder och exempelfiler: de kan innehålla mappnamn, ditt användarnamn eller privat text.</li>
+  <li><b>Commits</b> bär det namn och den e-postadress som är inställda i din Git. När en ändring har slagits ihop finns de kvar i den offentliga historiken och i alla kopior av den, och kan egentligen inte tas tillbaka. För att hålla din adress privat använder du den <a href="https://docs.github.com/en/account-and-profile/how-tos/email-preferences/setting-your-commit-email-address">no-reply-adress</a> som GitHub ger dig.</li>
+  <li><b>Säkerhetsrapporter</b> som skickas enligt <a href="{{repo}}/security/policy">säkerhetspolicyn</a> är privata mellan dig och underhållaren. Ett publicerat säkerhetsmeddelande tackar dig vid namn, om du inte hellre vill slippa bli namngiven.</li>
+</ul>
+<p>Projektet använder detta endast för att arbeta med NotepadEX, och säljer det inte och bygger inga profiler av det. Du kan redigera eller ta bort dina egna kommentarer på GitHub, eller be att ett ärende tas bort. <a href="/terms/#contribute">Användarvillkoren</a> säger vilken licens ditt bidrag får.</p>
+
+<h2 class="heading" id="website">Den här webbplatsen och webbappen</h2>
+<p>notepadex.com har ingen webbanalys och ingen reklam. Den sätter inga kakor. Den kommer ihåg vilket dag- eller nattema du väljer, och i dokumentationen ditt system, endast i din webbläsare. Webbplatsen ligger hos <a href="https://vercel.com/legal/privacy-policy">Vercel</a>, som behandlar tekniska uppgifter som IP-adresser för att leverera den. Webbappen körs i din webbläsare och förvarar dina dokument och inställningar i webbläsarens lagring.</p>
+
+<h2 class="heading" id="remove">Ta bort dina uppgifter</h2>
+<p>Avinstallera NotepadEX och ta sedan bort dess inställningsmapp. <a href="/docs/getting-started/install/">Install NotepadEX</a> säger hur, och var mappen finns på varje system. För uppgifter i en tjänst som du har anslutit använder du den tjänsten.</p>
+
+<h2 class="heading" id="contact">Frågor och ändringar</h2>
+<p>NotepadEX underhålls av <a href="https://github.com/iairu">iairu</a>. För allt som rör dina personuppgifter skriver du till <a href="mailto:hello@iairu.com">hello@iairu.com</a>. Andra frågor kan gå till <a href="{{repo}}/issues">ärendehanteraren</a>, där alla kan läsa dem. Ändringar på den här sidan dokumenteras i <a href="{{repo}}/commits/develop/website/content/pages/privacy.html">filens historik</a>.</p>

@@ -1,0 +1,30 @@
+<!--
+title: Go to File
+seo: Go to File, thư mục gần đây bằng Ctrl+P
+description: Mở mọi tệp trong workspace bằng cách gõ một phần tên, chuyển giữa tài liệu đang mở, nhảy đến dòng và mở lại thư mục gần đây.
+-->
+<p>Nhấn <kbd>Ctrl+P</kbd>, hoặc chọn <b>Tệp &gt; Go to File...</b>, rồi gõ một phần tên tệp. Bảng lệnh liệt kê tài liệu đang mở và tệp của các thư mục trong <a href="/docs/files/workspace-and-projects/">Explorer</a>, khớp nhất trước; khi khớp như nhau, cái bạn dùng gần đây đứng trước. Trước khi bạn gõ, tài liệu bạn ở trước đó đứng đầu, nên <kbd>Ctrl+P</kbd> <kbd>Enter</kbd> quay lại nó. <kbd>Enter</kbd> mở cái đang chọn.</p>
+<figure><img src="/docs-img/go-to-file.webp" alt="Bảng lệnh với chữ geo đã gõ và tìm thấy tệp geometry.rs"><figcaption>Go to File tìm tệp theo một phần tên.</figcaption></figure>
+<ul>
+<li>Gõ chữ ở bất kỳ đâu trong tên, hoặc một phần đường dẫn, như <code>src/main</code>.</li>
+<li>Thư mục <code>.git</code>, <code>node_modules</code> và <code>target</code>, cùng thư mục ẩn, được bỏ qua.</li>
+<li>Liệt kê tối đa 500.000 tệp, và 50.000 trong ứng dụng web.</li>
+</ul>
+
+<h2>Ký tự đầu tiên làm gì</h2>
+<table>
+<thead><tr><th>Gõ</th><th>Để</th></tr></thead>
+<tbody>
+<tr><td>một tên</td><td>mở tệp hoặc chuyển sang tài liệu đang mở</td></tr>
+<tr><td><code>&gt;</code></td><td>chạy lệnh hoặc tìm thiết đặt, giống <kbd>Ctrl+Shift+P</kbd></td></tr>
+<tr><td><code>:</code></td><td>đi đến dòng</td></tr>
+<tr><td><code>~</code></td><td>mở thư mục gần đây</td></tr>
+<tr><td><code>?</code></td><td>xem tất cả</td></tr>
+</tbody>
+</table>
+
+<h2>Thư mục gần đây</h2>
+<p>NotepadEX nhớ 15 thư mục bạn mở làm workspace gần nhất. <b>Tệp &gt; Recent Folders</b> mở lại một cái thay cho các thư mục hiện tại.</p>
+
+<h2>In bằng Ctrl+P</h2>
+<p>Trong Notepad++, <kbd>Ctrl+P</kbd> là in. Ở đây cũng vậy khi tắt bảng lệnh, trong <b>Sở thích &gt; Title Bar &gt; Command Palette &gt; Tắt</b>. Bạn cũng gán được phím khác cho Print trong <a href="/docs/customize/keyboard-shortcuts/">Ánh xạ phím tắt</a>.</p>

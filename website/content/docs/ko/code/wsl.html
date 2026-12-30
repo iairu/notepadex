@@ -19,6 +19,9 @@ description: Windows의 NotepadEX에서 WSL 안의 파일을 다룹니다. Linux
 <h2>언어 서버</h2>
 <p>배포판 안의 파일에는 <i>그 배포판에</i> 설치된 언어 서버가 쓰이며, 로그인 셸의 <code>PATH</code>로 그 안에서 시작되므로 <code>~/.cargo/bin</code>, <code>~/go/bin</code>, nvm의 Node도 찾습니다. 파일 경로는 양방향으로 변환됩니다. 서버가 없으면 배포판에 무엇을 설치해야 하는지 상태 표시줄에 알려 줍니다. NotepadEX가 직접 내려받는 서버는 Windows 프로그램이므로 배포판에서는 쓰이지 않습니다.</p>
 
+<h2>디버깅과 테스트</h2>
+<p>배포판 안의 프로젝트는 <a href="/docs/code/debugger/#elsewhere">디버거</a>와 프로그램이 배포판에서 실행되고, <a href="/docs/code/test-explorer/">Test Explorer</a>가 그곳의 도구로 프로젝트의 테스트를 실행하고 디버깅합니다.</p>
+
 <h2>터미널</h2>
 <ul>
 <li><b>보기 &gt; Terminal &gt; New WSL Terminal</b>은 현재 폴더에서 기본 배포판의 셸을 엽니다. 명령 팔레트에는 설치된 배포판마다 <b>New WSL Terminal (&lt;distro&gt;)</b>가 있습니다.</li>

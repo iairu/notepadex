@@ -19,6 +19,9 @@ description: Używaj NotepadEX w Windows z plikami w WSL: otwieraj je z powłoki
 <h2>Serwery języków</h2>
 <p>Plik wewnątrz dystrybucji dostaje serwery języków zainstalowane <i>w tej dystrybucji</i>, uruchamiane tam ze zmienną <code>PATH</code> Twojej powłoki logowania, więc <code>~/.cargo/bin</code>, <code>~/go/bin</code> i Node z nvm zostaną znalezione. Ścieżki plików są tłumaczone w obie strony. Gdy brakuje serwera, pasek stanu informuje, co zainstalować w dystrybucji; pliki pobierane przez NotepadEX to programy dla Windows, więc nie są tam używane.</p>
 
+<h2>Debugowanie i testy</h2>
+<p>W projekcie wewnątrz dystrybucji <a href="/docs/code/debugger/#elsewhere">debuger</a> i twój program działają w dystrybucji, a <a href="/docs/code/test-explorer/">Eksplorator testów</a> uruchamia i debuguje testy projektu narzędziami tam zainstalowanymi.</p>
+
 <h2>Terminal</h2>
 <ul>
 <li><b>Widok &gt; Terminal &gt; New WSL Terminal</b> otwiera powłokę domyślnej dystrybucji w bieżącym folderze; paleta poleceń ma <b>New WSL Terminal (&lt;distro&gt;)</b> dla każdej zainstalowanej dystrybucji.</li>

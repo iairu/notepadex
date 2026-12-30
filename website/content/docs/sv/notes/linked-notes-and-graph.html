@@ -1,0 +1,54 @@
+<!--
+title: Länkar, taggar och grafen
+seo: Wikilänkar, taggar och grafvy
+description: Länka Markdown-anteckningar med [[wikilänkar]], se vad som länkar till en anteckning, hitta efter tagg och utforska alla som graf med grupper.
+-->
+<p>Anteckningar kan länka till varandra, som i Obsidian. NotepadEX listar länkarna till och från en anteckning och ritar alla anteckningar och deras länkar som en <b>graf</b>. Filerna förblir ren Markdown.</p>
+<figure><img src="/docs-img/graph-view.webp" alt="Grafvyn förstorad, med anteckningar som punkter, pilar för länkarna, två färggrupper och alternativen öppna till höger"><figcaption>Grafvyn, förstorad, med två grupper och pilar.</figcaption></figure>
+
+<h2 id="links">Länka anteckningar</h2>
+<ul>
+<li><code>[[Name]]</code> länkar till anteckningen <code>Name.md</code>, var den än finns i mapparna som är öppna i <a href="/docs/files/workspace-and-projects/">utforskaren</a>. <code>[[folder/Name]]</code> väljer en av flera, <code>[[Name#Heading]]</code> går till en rubrik och <code>[[Name|text]]</code> visar annan text.</li>
+<li>Markdown-länkar till filer, till exempel <code>[text](folder/Name.md)</code>, räknas också som länkar mellan anteckningar. Länkar inuti kod gör det inte.</li>
+<li>Dubbelklicka på en <code>[[link]]</code> för att öppna dess anteckning. En anteckning som inte finns än skapas. <b>Notes: Follow Link at Caret</b> i kommandopaletten gör detsamma från tangentbordet.</li>
+<li><code>[[diagram.png]]</code> länkar till en fil som inte är en anteckning.</li>
+<li><b>Visa &gt; Backlinks</b> listar anteckningarna som länkar till den aktuella, med raden för varje länk, och länkarna som går ut från den.</li>
+</ul>
+
+<h2 id="rename">Byt namn på eller flytta en anteckning</h2>
+<p>När du byter namn på eller flyttar en fil eller mapp i utforskaren, eller med <b>Arkiv &gt; Byt namn</b>, letar NotepadEX i de öppna mapparnas anteckningar efter länkar som inte längre skulle leda dit. Finns det några listar <b>Update Links</b> var och en, med raden före och efter. Ingenting är ändrat än.</p>
+<ul>
+<li>Avmarkera en länks ruta för att lämna den som den är och klicka sedan på <b>Uppdatera</b>. <b>Leave Links</b> ändrar ingen.</li>
+<li><code>[[links]]</code>, Markdown-länkar, bilder och anteckningarna på en <a href="/docs/notes/canvas/">canvas</a> uppdateras, liksom de relativa länkarna i en anteckning du har flyttat. Rubriker och visad text blir kvar.</li>
+<li>Anteckningar öppna i en flik ändras där och sparas inte. Övriga sparas direkt.</li>
+<li><b>Ångra</b> tar tillbaka länkarna och namnbytet tillsammans. Senare väljer du <b>Sök &gt; Undo Rename and Its Links</b>.</li>
+</ul>
+<p>Länkar i fjärrmappar uppdateras inte.</p>
+
+<h2 id="tags">Tagga anteckningar</h2>
+<p>Skriv <code>#tag</code> i en anteckningstext, eller <code>tags: [a, b]</code> i dess front matter. Taggar med snedstreck, till exempel <code>#work/ideas</code>, är nästlade. <b>Visa &gt; Tags</b> listar alla taggar och egenskaper och hur många anteckningar som har var och en. Klicka på en för att se anteckningarna, eller skriv en sökning som <code>#work status:open</code>.</p>
+
+<h2 id="graph">Öppna grafen</h2>
+<p>Välj <b>Visa &gt; Graph View</b>, eller kör <b>View: Graph View</b> från <a href="/docs/customize/title-bar-and-palette/">kommandopaletten</a>. Varje anteckning är en punkt, större ju fler länkar den har, och den aktuella har en ring. Knappen med två pilar, eller <b>Visa &gt; Graph Options &gt; Large Graph</b>, förstorar panelen över fönstret och sätter tillbaka den.</p>
+<table>
+<tr><th>För att</th><th>Gör så här</th></tr>
+<tr><td>Öppna en anteckning</td><td>Klicka på dess punkt. En ihålig punkt är en anteckning som inte finns än: ett klick skapar den.</td></tr>
+<tr><td>Se vad en anteckning är länkad till</td><td>Peka på dess punkt.</td></tr>
+<tr><td>Flytta runt</td><td>Dra i bakgrunden och vrid på hjulet. Efter ett klick på bakgrunden flyttar piltangenterna grafen, och <kbd>+</kbd> och <kbd>-</kbd> zoomar.</td></tr>
+<tr><td>Flytta en punkt</td><td>Dra den.</td></tr>
+<tr><td>Kopiera en länk, öppna mappen med mera</td><td>Högerklicka på en punkt eller på bakgrunden.</td></tr>
+</table>
+<p><b>Visa &gt; Local Graph</b> visar bara anteckningarna nära den aktuella och följer dig från anteckning till anteckning. Under <b>Options</b> anger du hur många länkar bort den går och om den följer inkommande länkar, utgående eller båda.</p>
+
+<h2 id="options">Filtrera, färglägg och ordna den</h2>
+<p>Fältet överst tar samma sökningar som panelen Tags, till exempel <code>#book</code>, <code>status:draft</code>, <code>path:Travel</code> eller <code>-#done</code>. <b>Options</b> öppnar resten:</p>
+<ul>
+<li><b>Filter:</b> visar eller döljer taggar som egna punkter, bilagor, anteckningar som inte skapats än och anteckningar utan länkar.</li>
+<li><b>Groups</b> ger anteckningarna som en sökning hittar en färg. Den första gruppen som matchar vinner; övriga färgas efter sin första tagg.</li>
+<li><b>Visa</b> har pilar, när namn visas, punkternas och länkarnas storlek och <b>Play timelapse</b>, som visar anteckningarna i den ordning de skapades.</li>
+<li><b>Forces</b> anger hur starkt anteckningar dras mot mitten, trycks isär och hålls ihop av sina länkar.</li>
+</ul>
+<p>Alternativen sparas till nästa gång. De mest använda finns även under <b>Visa &gt; Graph Options</b> och i kommandopaletten som <b>Graph: ...</b>, tillsammans med <b>Save Graph as SVG</b>.</p>
+
+<h2 id="limits">Bra att veta</h2>
+<p>Grafen omfattar de öppna mapparna och öppna dokumenten och fångar upp ändringar på disken inom ungefär tio sekunder. Den ritar upp till 3 000 anteckningar och utelämnar de minst länkade därutöver. Tidslapsen spelas inte medan animationer är avstängda i <b>Inställningar &gt; Övrigt</b>. I webbappen öppnar du en mapp för att länka dess anteckningar; utan mapp fungerar länkar mellan de öppna dokumenten.</p>

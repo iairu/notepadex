@@ -1,0 +1,55 @@
+<!--
+title: Dikte dan transkripsi audio
+seo: Dikte suara offline dan transkripsi audio
+description: Dikte teks di karet dan ubah rekaman menjadi dokumen atau subtitle di NotepadEX, dengan model suara Whisper yang berjalan di komputer Anda.
+-->
+<p>NotepadEX menulis apa yang Anda ucapkan di karet, dan mengubah berkas audio menjadi dokumen atau subtitle. Model suara Whisper mengerjakannya <b>di komputer Anda sendiri</b>: tidak ada suara atau teks yang dikirim ke mana pun, dan berfungsi tanpa internet setelah model diunduh. Dikte adalah bagian dari aplikasi desktop. Aplikasi web tidak memilikinya.</p>
+<figure><img src="/docs-img/dictation.webp" alt="Mendikte ke dalam dokumen di NotepadEX, dengan bilah dikte di bagian bawah jendela"><figcaption>Bilah di bawah menunjukkan bahwa mikrofon aktif.</figcaption></figure>
+
+<h2 id="set-up">Menyiapkan dikte</h2>
+<ol class="steps" data-howto="Menyiapkan dikte di NotepadEX">
+<li>Pilih <b>Edit &gt; Dictation &gt; Dictation Settings</b>.</li>
+<li>Klik <b>Download</b> di samping model suara. <b>Base</b> adalah awal yang bagus.</li>
+<li>Pilih <b>Bahasa</b> yang Anda ucapkan. NotepadEX bisa mengenalinya sendiri, tetapi memilihnya lebih cepat dan lebih akurat.</li>
+</ol>
+<figure><img src="/docs-img/dictation-settings.webp" alt="Jendela Dictation Settings NotepadEX dengan empat model suara"><figcaption>Tidak ada yang diunduh sebelum Anda mengklik Download.</figcaption></figure>
+<table>
+<thead><tr><th>Model</th><th>Unduhan</th><th>Cocok untuk</th></tr></thead>
+<tbody>
+<tr><td>Tiny</td><td>43 MB</td><td>Komputer lambat, terutama dalam bahasa Inggris.</td></tr>
+<tr><td>Base</td><td>79 MB</td><td>Bahasa Inggris dan bahasa lain yang banyak dipakai.</td></tr>
+<tr><td>Small</td><td>252 MB</td><td>Sebagian besar bahasa. Sekitar tiga kali lebih lambat daripada Base.</td></tr>
+<tr><td>Large v3 Turbo</td><td>1,1 GB</td><td>Akurasi terbaik di setiap bahasa, untuk berkas audio. Lambat, dan memerlukan memori 2 GB.</td></tr>
+</tbody>
+</table>
+<p>Model-model ini mengenal sekitar 100 bahasa. Untuk bahasa yang lebih kecil, seperti Slowakia atau Ceko, pakai Small atau Large v3 Turbo.</p>
+
+<h2 id="dictate">Mendikte</h2>
+<p>Taruh karet di tempat teks akan masuk lalu tekan <kbd>Ctrl+F9</kbd>, atau pilih <b>Edit &gt; Dictation &gt; Dictate at the Caret</b>. Bicaralah, lalu berhenti sebentar: teks ditulis setelah tiap jeda. Tekan <kbd>Ctrl+F9</kbd> lagi untuk berhenti. Dikte juga berhenti sendiri setelah satu menit hening, yang bisa Anda ubah di pengaturan.</p>
+<p>Model menulis tanda baca sendiri. Anda juga bisa mengucapkannya, dalam 19 bahasa:</p>
+<table>
+<thead><tr><th>Ucapkan</th><th>Hasilnya</th></tr></thead>
+<tbody>
+<tr><td>koma, titik, tanda tanya, titik dua</td><td><code>,</code> <code>.</code> <code>?</code> <code>:</code></td></tr>
+<tr><td>buka kutip, tutup kutip, buka kurung, tutup kurung</td><td><code>“</code> <code>”</code> <code>(</code> <code>)</code></td></tr>
+<tr><td>baris baru, paragraf baru</td><td>Ganti baris, baris kosong</td></tr>
+<tr><td>koma secara harfiah</td><td>Kata “comma” (dalam bahasa Inggris)</td></tr>
+<tr><td>urungkan itu</td><td>Membatalkan yang terakhir ditulis</td></tr>
+<tr><td>hentikan dikte</td><td>Mengakhiri dikte</td></tr>
+</tbody>
+</table>
+<p>Ucapkan <b>undo that</b> dan <b>stop dictation</b> tersendiri, dengan jeda sebelum dan sesudahnya. <b>What you can say</b> di pengaturan mendaftar kata-kata bahasa Anda. Di bawah <b>Punctuation</b> Anda bisa memilih hanya mendapat tanda yang Anda ucapkan, atau hanya yang ditulis model.</p>
+<p>Tambahkan nama dan kata langka ke <b>Names and words</b> agar model mengejanya dengan benar.</p>
+
+<h2 id="audio-files">Mengubah berkas audio menjadi teks</h2>
+<ol class="steps" data-howto="Mentranskripsikan berkas audio di NotepadEX">
+<li>Pilih <b>Edit &gt; Dictation &gt; Transcribe Audio File</b> lalu pilih rekaman atau video.</li>
+<li>Pilih bahasanya, dan apa yang ditulis: teks, teks dengan waktu, atau subtitle (SRT atau WebVTT).</li>
+<li>Klik <b>Transcribe</b>. Teks muncul di dokumen baru sambil ditulis.</li>
+</ol>
+<p>NotepadEX membaca berkas MP3, M4A, WAV, FLAC, Ogg, Opus, AIFF, dan CAF, serta suara video MP4, MOV, MKV, dan WebM. <b>Translate into English</b> menulis dalam bahasa Inggris apa pun yang diucapkan, dengan semua model kecuali Large v3 Turbo.</p>
+
+<p>Untuk menyimpan rekaman di catatan, dengan transkrip yang bisa Anda klik untuk mendengar suatu bagian lagi, lihat <a href="/docs/notes/handwriting-and-recordings/">Tulisan tangan dan rekaman</a>.</p>
+
+<h2 id="problems">Bila ia tidak mendengar Anda</h2>
+<p>Di Windows, izinkan aplikasi desktop memakai mikrofon di <b>Pengaturan &gt; Privacy &amp; security &gt; Microphone</b>. Di macOS, izinkan NotepadEX di <b>System Settings &gt; Privacy &amp; Security &gt; Microphone</b>. Di Linux, NotepadEX merekam dengan <code>parec</code>, <code>pw-record</code>, atau <code>arecord</code>, dan salah satunya harus terpasang. Bila Anda punya lebih dari satu mikrofon, pilih yang tepat di pengaturan dikte.</p>

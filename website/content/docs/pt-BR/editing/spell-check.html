@@ -1,0 +1,33 @@
+<!--
+title: Verificação ortográfica
+seo: Verificação ortográfica como no DSpellCheck
+description: Verifique a ortografia de textos, comentários e strings no NotepadEX em vários idiomas, e a gramática e o estilo de textos em inglês, offline.
+-->
+<p>O NotepadEX tem embutido o corretor ortográfico que vem com o Notepad++, o DSpellCheck. Palavras erradas recebem um sublinhado ondulado vermelho. Ele usa dicionários Hunspell, como o LibreOffice e o Firefox.</p>
+<figure><img src="/docs-img/spell-check.webp" alt="Uma carta com sublinhados ondulados vermelhos sob as palavras erradas"><figcaption>Palavras erradas recebem um sublinhado ondulado vermelho.</figcaption></figure>
+
+<h2>Ativar</h2>
+<p><b>Plugins &gt; DSpellCheck &gt; Spell check document automatically</b> liga e desliga os sublinhados. O inglês (Estados Unidos) vem com o programa.</p>
+<ul>
+<li>Clique com o botão direito em uma palavra sublinhada para ver correções, ignorar a palavra ou adicioná-la ao seu dicionário.</li>
+<li>No código, só comentários e strings são verificados. Em texto simples, Markdown, LaTeX e HTML tudo é verificado, exceto código, links e tags. As configurações podem desativar isso.</li>
+</ul>
+
+<h2>Linguagens</h2>
+<p><b>Plugins &gt; DSpellCheck &gt; Change Current Language</b> escolhe o idioma, e <b>More Languages...</b> abre a lista de dicionários para baixar. Marque vários para verificar com todos de uma vez: uma palavra está certa quando qualquer um deles a tem.</p>
+<p>O programa para desktop também encontra os dicionários Hunspell que já estão no computador, os do Notepad++, do LibreOffice ou do sistema. O aplicativo web baixa os dicionários de novo a cada visita, a menos que o navegador ainda os tenha.</p>
+
+<h2>Suas próprias palavras</h2>
+<p>A janela de configurações do DSpellCheck tem uma página <b>User Dictionary</b> com as palavras que você adicionou, uma por linha. <b>Clear Ignored Words</b> esquece as palavras que você escolheu ignorar.</p>
+
+<h2 id="grammar">Gramática e estilo</h2>
+<p><b>Plugins &gt; DSpellCheck &gt; Check Grammar and Style</b> também verifica as frases de textos em inglês. Erros, como <i>an car</i>, <i>should of</i> ou uma palavra escrita duas vezes, recebem um sublinhado ondulado azul. Questões de estilo, como <i>in order to</i>, <i>free gift</i> e frases muito longas, recebem um roxo. Fica desativado até você ativar, porque as regras levam cerca de um segundo para carregar e uns 150 MB de memória.</p>
+<p>Tudo é verificado no seu computador. Funciona sem internet, e seu texto não é enviado a lugar nenhum. O aplicativo web verifica dentro do navegador da mesma forma.</p>
+<figure><img src="/docs-img/grammar.webp" alt="Uma nota com sublinhados ondulados azuis e roxos e uma dica sobre uma expressão redundante"><figcaption>Erros são azuis, e questões de estilo são roxas.</figcaption></figure>
+<ul>
+<li>Pare o mouse sobre um sublinhado para ler o que está errado. Clique com o botão direito para escolher uma correção, ignorá-la até o NotepadEX fechar ou desativar a regra que a encontrou.</li>
+<li><b>Next Grammar or Style Issue</b> e <b>Previous Grammar or Style Issue</b> no mesmo menu percorrem o documento inteiro, e a barra de status diz o que está errado em cada parada.</li>
+<li>Em Markdown, HTML e LaTeX, os parágrafos são verificados sem a marcação, o código e as fórmulas. No código, os comentários são verificados.</li>
+<li>Parágrafos em outros idiomas são deixados de lado. A ortografia continua sendo verificada pelos dicionários acima.</li>
+</ul>
+<p><b>Grammar and Style Settings...</b> ativa e desativa separadamente os erros, o estilo e os comentários do código, e escolhe inglês americano, britânico, canadense, australiano ou indiano. Por padrão, é o inglês do seu dicionário ortográfico. A lista abaixo tem todas as regras, mais de 900. Algumas começam desativadas porque são questão de gosto, como <b>Oxford Comma</b>. A voz passiva é outra. A maioria das regras é do <a href="https://writewithharper.com">Harper</a>, um verificador gramatical de código aberto.</p>

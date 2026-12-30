@@ -9,7 +9,7 @@ description: La boîte de dialogue Rechercher et ses options, les modes Normal e
 <ol class="steps" data-howto="Rechercher du texte dans NotepadEX">
 <li>Appuyez sur <kbd>Ctrl+F</kbd>.</li>
 <li>Tapez ce que vous cherchez dans <b>Recherche :</b>. Les recherches précédentes sont dans sa liste.</li>
-<li>Cliquez sur <b>Suivant</b> ou appuyez sur <kbd>Enter</kbd>. Chaque appui passe au résultat suivant.</li>
+<li>Cliquez sur <b>Rechercher le suivant</b> ou appuyez sur <kbd>Enter</kbd>. Chaque appui va à la correspondance suivante, et <kbd>Ctrl+Enter</kbd> à la précédente.</li>
 <li>Fermez la boîte de dialogue avec <kbd>Esc</kbd>, puis continuez avec <kbd>F3</kbd> (suivant) et <kbd>Shift+F3</kbd> (précédent).</li>
 </ol>
 <p>Autres boutons de l’onglet Rechercher :</p>
@@ -27,6 +27,7 @@ description: La boîte de dialogue Rechercher et ses options, les modes Normal e
 <tr><td>Respecter la casse</td><td>Distingue les majuscules des minuscules</td></tr>
 <tr><td>Boucler</td><td>Reprend depuis l’autre extrémité du document</td></tr>
 <tr><td>Dans la sélection</td><td>Cherche et remplace uniquement dans la sélection</td></tr>
+<tr><td>Surligner toutes les correspondances</td><td>Marque chaque correspondance dans le texte, pendant la saisie, tant que l’onglet Find ou Replace est ouvert. Activé par défaut</td></tr>
 <tr><td>Transparence</td><td>Rend la boîte de dialogue transparente, toujours ou quand elle perd le focus</td></tr>
 </tbody>
 </table>
@@ -47,6 +48,21 @@ description: La boîte de dialogue Rechercher et ses options, les modes Normal e
 <p><b>Remplacer dans tous les documents ouverts</b> fait de même dans chaque onglet. Chaque Remplacer tout correspond à une seule étape d’annulation : <kbd>Ctrl+Z</kbd> défait tout.</p>
 <figure><img src="/docs-img/replace-dialog.webp" alt="La boîte de dialogue Remplacer cherchant Hello pour le remplacer, avec les boutons Remplacer, Remplacer tout et Remplacer dans tous les documents ouverts" loading="lazy"><figcaption>Remplacer, avec les options et les modes de recherche en bas.</figcaption></figure>
 
+<h2 id="inline">Rechercher et remplacer dans le texte</h2>
+<p>Cochez <b>Préférences &gt; Recherche &gt; Find and Replace inline</b> pour avoir une petite barre en haut à droite du texte au lieu de la boîte de dialogue, comme dans VS Code. <kbd>Ctrl+F</kbd> l’ouvre pour chercher, <kbd>Ctrl+H</kbd> pour remplacer, et la flèche à sa gauche affiche ou masque le champ de remplacement. Elle va à la première correspondance pendant la saisie et indique où vous en êtes, par exemple <b>2 of 17</b>. Le texte défile pour sortir de sous la barre quand une correspondance serait cachée.</p>
+<table>
+<thead><tr><th>Touches dans la barre</th><th>Ce qu’elles font</th></tr></thead>
+<tbody>
+<tr><td><kbd>Enter</kbd> / <kbd>Ctrl+Enter</kbd> ou <kbd>Shift+Enter</kbd></td><td>Correspondance suivante / précédente. Dans le champ de remplacement, <kbd>Enter</kbd> remplace la correspondance et passe à la suivante</td></tr>
+<tr><td><kbd>Ctrl+Alt+Enter</kbd></td><td>Tout remplacer</td></tr>
+<tr><td><kbd>Alt+Enter</kbd></td><td>Sélectionne toutes les correspondances, pour les modifier ensemble</td></tr>
+<tr><td><kbd>Alt+C</kbd>, <kbd>Alt+W</kbd>, <kbd>Alt+R</kbd>, <kbd>Alt+X</kbd></td><td>Respect de la casse, mot entier, expression régulière, mode Extended</td></tr>
+<tr><td><kbd>Alt+L</kbd></td><td>Cherche et remplace uniquement dans le texte actuellement sélectionné, jusqu’à un nouvel appui</td></tr>
+<tr><td><kbd>Esc</kbd></td><td>Ferme la barre</td></tr>
+</tbody>
+</table>
+<p>Le bouton <b>…</b> ouvre la boîte Find, pour Count, Find All et les autres boutons. Find in Files et Mark utilisent toujours la boîte.</p>
+
 <h2>Recherches rapides sans la boîte de dialogue</h2>
 <table>
 <thead><tr><th>Commande (menu Recherche)</th><th>Touches</th><th>Ce qu’elle fait</th></tr></thead>
@@ -62,4 +78,4 @@ description: La boîte de dialogue Rechercher et ses options, les modes Normal e
 <p>Dans la <a href="/docs/customize/title-bar-and-palette/">palette de commandes</a>, <code>:</code> suivi d’un nombre va aussi à cette ligne.</p>
 
 <h2>Réglages de la recherche</h2>
-<p><b>Préférences &gt; Recherche</b> règle le comportement de la boîte de dialogue : si elle remplit <b>Recherche :</b> avec la sélection et jusqu’à combien de caractères, si une grande sélection coche d’elle-même <b>Dans la sélection</b>, si elle reste ouverte après Suivant, si Remplacer s’arrête après le dernier résultat, et comment la fenêtre des résultats de recherche liste les correspondances.</p>
+<p><b>Préférences &gt; Recherche</b> règle le comportement de la boîte : si elle remplit <b>Recherche</b> avec la sélection et jusqu’à combien de caractères, si une grande sélection coche <b>Dans la sélection</b> d’elle-même, si toutes les correspondances sont surlignées, si Find et Replace s’ouvrent <a href="#inline">dans le texte</a>, si elle reste ouverte après Find Next, si Replace s’arrête après la dernière correspondance, et comment la fenêtre Search results liste les correspondances.</p>

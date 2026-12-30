@@ -6,6 +6,8 @@ description: Okno Predvoľby v NotepadEX: každá stránka Notepad++ plus Title 
 <p><b>Nastavenia &gt; Predvoľby...</b> obsahuje rovnaké stránky a nastavenia ako v Notepad++, v rovnakom poradí, a k tomu stránky pre to, čo pridáva NotepadEX. Vyhľadávacie pole nájde nastavenie podľa názvu a paleta príkazov na neho dokáže rovno skočiť.</p>
 <figure><img src="/docs-img/prefs-general.webp" alt="Okno Predvoľby: pole na vyhľadávanie nastavení a zoznam stránok vľavo, stránka Všeobecné s jazykom, stavovým riadkom, ponukou a písmom dialógov vpravo"><figcaption>Okno Predvoľby.</figcaption></figure>
 
+<p>Nastavenia môžu byť v sadách. Profil v <b>Nastavenia &gt; Profiles</b> má vlastné predvoľby, skratky, motív, rozšírenia a rozloženie panelov, alebo ktorékoľvek z nich zdieľa s profilom Default. Prepínajte z ponuky, stavového riadka alebo palety príkazov, priviažte profil k priečinku, exportujte ho ako jeden súbor alebo ho vytvorte z nastavení VS Code či nainštalovaného Notepad++ cez <b>Import</b>.</p>
+
 <h2 id="find">Vyhľadanie nastavenia</h2>
 <ul>
 <li>Píšte do poľa <b>Search settings</b> (<kbd>Ctrl+F</kbd>) vľavo hore. V zozname zostanú iba stránky s nastavením, ktorého popis obsahuje váš text.</li>
@@ -15,11 +17,21 @@ description: Okno Predvoľby v NotepadEX: každá stránka Notepad++ plus Title 
 <p>Vyberte tam nastavenie a Predvoľby sa otvoria na jeho stránke s označeným ovládacím prvkom:</p>
 <figure><img src="/docs-img/palette-setting-jump.webp" alt="Stránka Úprava 1 v Predvoľbách s posuvníkom rýchlosti blikania orámovaným červenou"><figcaption>Vybrané nastavenie, orámované.</figcaption></figure>
 
+<h2 id="styles">Skratky a Predvoľby ako v inom editore</h2>
+<p>Pri prvom spustení sa NotepadEX opýta, ktorého editora skratky chcete, ktorého editora nastavenia majú Predvoľby pripomínať, <a href="#graphics">čím má NotepadEX kresliť</a> a <a href="#frame-rate">ako často</a>. Kým si nevyberiete iný, je zvolený Notepad++. To isté okno otvoríte neskôr cez <b>Nastavenia &gt; Setup...</b>.</p>
+<ul>
+<li><b>Hotkeys</b>: Notepad++, Zed, VS Code, Sublime Text, JetBrains, Emacs alebo Vim. Nová voľba nahradí klávesy, ktoré ste príkazom priradili sami.</li>
+<li><b>Vim</b> zapne v editore <a href="/docs/editing/vim-and-helix/">režim Vim</a> a ponuky majú klávesy Notepad++. Iná voľba ho zasa vypne.</li>
+<li><b>Predvoľby ako v Zed</b>: stránky a sekcie vľavo, pri každom nastavení popis a jeho ovládací prvok vpravo. Šípka vedľa zmeneného nastavenia vráti predvolenú hodnotu.</li>
+<li><b>Predvoľby ako vo VS Code</b>: jeden zoznam všetkých nastavení zoradený podľa ID. Zmenené nastavenia majú modrý pruh, <code>@modified</code> vo vyhľadávaní ich vypíše a ozubené koliesko vedľa nastavenia ho obnoví alebo skopíruje ako JSON.</li>
+</ul>
+<p>Samotné nastavenia sú vo všetkých troch rovnaké, s názvami, poradím a popismi, aké poznáte z daného editora. Štýly Zed a VS Code majú ako tlačidlá aj zvyšok ponuky <b>Nastavenia</b>, napríklad Nastavenie štýlov, Profiles a Cloud Sync.</p>
+
 <h2 id="pages">Stránky</h2>
 <table>
 <thead><tr><th>Stránka</th><th>Čo nastavuje</th></tr></thead>
 <tbody>
-<tr><td>Všeobecné</td><td>Jazyk rozhrania, panel ponúk, stavový riadok a písmo dialógov</td></tr>
+<tr><td>Všeobecné</td><td>Jazyk rozhrania, <a href="#menu-bar">panel ponúk</a>, fokus klávesnice, stavový riadok a písmo dialógov</td></tr>
 <tr><td>Panel nástrojov</td><td>Skrytý alebo zobrazený, sada a veľkosť ikon, farba</td></tr>
 <tr><td>Panel kariet</td><td>Zvislé alebo viacriadkové karty, tlačidlá zatvorenia a pripnutia, správanie</td></tr>
 <tr><td>Title Bar</td><td>Vlastné záhlavie NotepadEX alebo systémové a paleta príkazov (NotepadEX)</td></tr>
@@ -32,31 +44,103 @@ description: Okno Predvoľby v NotepadEX: každá stránka Notepad++ plus Title 
 <tr><td>Asociácia súborov</td><td>Ktoré typy súborov sa otvárajú v NotepadEX (Windows)</td></tr>
 <tr><td>Jazyk</td><td>Ponuka Jazyk, nastavenia tabulátorov pre jednotlivé jazyky</td></tr>
 <tr><td>Odsadenie</td><td>Veľkosť tabulátora, tabulátory alebo medzery, automatické odsadenie, pre každý jazyk</td></tr>
-<tr><td>Zvýrazňovanie</td><td>Inteligentné zvýrazňovanie a párové značky</td></tr>
+<tr><td>Zvýrazňovanie</td><td>Inteligentné zvýrazňovanie, párové značky a nesprávna syntax</td></tr>
 <tr><td>Tlač</td><td>Čísla riadkov, farby, okraje, hlavička a päta (pozrite si <a href="/docs/files/printing/">Tlač</a>)</td></tr>
 <tr><td>Vyhľadávanie</td><td>Správanie dialógu Hľadať a výsledky hľadania</td></tr>
 <tr><td>Zálohovanie</td><td>Relácia, bod obnovenia a zálohy (pozrite si <a href="/docs/files/sessions-and-backup/">Relácie a zálohy</a>)</td></tr>
 <tr><td>Automatické dokončovanie</td><td>Dokončovanie slov a funkcií, automatické vkladanie zátvoriek a úvodzoviek</td></tr>
 <tr><td>Viac inštancií a dátum</td><td>Jedno okno alebo viac a vlastný formát dátumu</td></tr>
 <tr><td>Oddeľovací znak</td><td>Znaky slov a oddeľovače pre výber</td></tr>
-<tr><td>Výkon</td><td>Obmedzenia pre veľké súbory</td></tr>
-<tr><td>Odkaz na cloud</td><td>Nastavenia v cloude a klikateľné odkazy</td></tr>
+<tr><td>Výkon</td><td>Obmedzenia pre veľké súbory a koľko pamäte smie zabrať história krokov späť dokumentu (NotepadEX)</td></tr>
+<tr><td>Odkaz na cloud</td><td>Nastavenia v cloude, klikateľné odkazy a obrázky z webu</td></tr>
 <tr><td>Vyhľadávač</td><td>Ktorý vyhľadávač používa <b>Hľadať na Internete</b></td></tr>
 <tr><td>MCP Server</td><td>Server pre Claude a ďalších AI asistentov (NotepadEX; pozrite si <a href="/docs/integrations/claude-mcp/">Claude</a>)</td></tr>
 <tr><td>Integrations</td><td>AI asistenti, GitHub Gist, chatové webhooky a Dropbox na jednom mieste (NotepadEX; pozrite si <a href="/docs/integrations/">Integrácie</a>)</td></tr>
-<tr><td>Rôzne</td><td>Zisťovanie zmien súborov, prepínanie dokumentov, Mapa dokumentu a ďalšie</td></tr>
+<tr><td>Keymap</td><td>Režimy Vim a Helix a skratky iných editorov (NotepadEX; pozrite <a href="/docs/editing/vim-and-helix/">režimy Vim a Helix</a>)</td></tr>
+<tr><td>Písma</td><td>Písmo editora, ligatúry, funkcie OpenType, záložné písma a emoji (NotepadEX; pozrite <a href="/docs/customize/fonts/">Písma</a>)</td></tr>
+<tr><td>Rôzne</td><td>Zisťovanie zmien súborov, Document Switcher, Mapa dokumentu, zvuky, aktualizácie, <a href="#animations">animácie</a>, <a href="#scrolling">posúvanie</a>, <a href="#foreign-code">kód iných programov</a> a ďalšie</td></tr>
 </tbody>
 </table>
-<p>Väčšina nastavení sa prejaví hneď, ako ich zmeníte.</p>
+<p>Väčšina nastavení sa prejaví hneď po zmene. <a href="/docs/reference/settings/">Referencia</a> vypisuje všetky nastavenia každej stránky.</p>
 <figure><img src="/docs-img/prefs-editing-1.webp" alt="Stránka Úprava 1 v Predvoľbách s indikátorom aktuálneho riadka, nastavením kurzora, zalomením riadku a možnosťami editora"><figcaption>Predvoľby &gt; Úprava 1.</figcaption></figure>
 
+<h2 id="background-image">Obrázok za textom</h2>
+<p><b>Predvoľby &gt; Background Image</b> zobrazí za textom editora obrázok, napríklad PNG s priehľadným pozadím v pravom dolnom rohu. <b>Browse...</b> ho vyberie a <b>Vymazať</b> ho odstráni.</p>
+<ul>
+<li><b>Opacity</b> určuje, koľko z obrázka je vidieť: spočiatku 15 %.</li>
+<li><b>Position</b> je jeden zo štyroch rohov alebo stred textovej oblasti. Obrázok tam zostane aj pri posúvaní.</li>
+<li><b>Veľkosť</b> je percento vlastnej veľkosti obrázka. Nikdy sa nekreslí väčší než textová oblasť.</li>
+</ul>
+<p><b>Behind the Text of the Terminal</b> je druhý obrázok s rovnakými nastaveniami pre panel terminálu. Text na farebnom pozadí ho prekrýva.</p>
+<p>Fungujú súbory PNG, SVG, WebP, JPEG, GIF (prvá snímka), BMP a ICO. Voľba obrázka ostáva na tomto počítači: Settings Sync ju neposiela.</p>
+
+<h2 id="graphics">Výber grafickej karty a vykresľovania</h2>
+<p><b>Predvoľby &gt; Graphics</b> vypisuje spôsoby, ako môže NotepadEX na vašom počítači kresliť okno. Rovnaký zoznam má nastavenie pri prvom spustení. <b>Automatic</b> je správne pre väčšinu počítačov.</p>
+<ul>
+<li><b>Windows:</b> OpenGL, DirectX 12 s každou vašou grafickou kartou a DirectX 12 bez grafickej karty. Pri OpenGL kartu vyberá Windows. To, čo kreslí písmená, GDI alebo DirectWrite, sa vyberá pod zoznamom.</li>
+<li><b>Linux:</b> OpenGL s každou vašou grafickou kartou alebo bez nej.</li>
+<li><b>macOS:</b> OpenGL na grafickej karte, ktorú vyberie macOS. Iné na výber nie je.</li>
+</ul>
+<p>Každý spôsob ukazuje, koľko milisekúnd mu v teste trvalo nakresliť to isté okno plné textu, takže ich môžete porovnať. Pri používanom vidíte aj to, ako dlho trvá snímka NotepadEX <b>teraz</b>, bez času čakania na obrazovku, a koľko snímok je za sekundu.</p>
+<p>Nefunkčný spôsob si vybrať nemôžete:</p>
+<ul>
+<li>Každý sa najprv otestuje na pozadí: NotepadEX ním nakreslí obrázok, ktorý nikto nevidí, a porovná ho so správnym. Taký, ktorý spadne, zamrzne, kreslí zle alebo použije inú kartu, je sivý. Ukázaním naň zistíte prečo.</li>
+<li><b>Restart and Try It</b> reštartuje NotepadEX a opýta sa, či ho ponechať. Ak do 15 sekúnd nikto neodpovie, NotepadEX sa vráti na Automatic.</li>
+<li>Ak s ním NotepadEX spadne alebo zamrzne, ďalší štart je opäť Automatic a daný spôsob ostáva sivý, kým sa neaktualizuje ovládač alebo NotepadEX. Ten, ktorý ste už predtým používali, musí len znova prejsť testom.</li>
+<li>Po aktualizácii grafického ovládača sa vaša voľba pred otvorením okna otestuje znova.</li>
+</ul>
+<p>Voľba ostáva na tomto počítači. Nie je v <code>settings.json</code> a Settings Sync ju neposiela.</p>
+
+<h2 id="frame-rate">Nastavenie snímkovej frekvencie</h2>
+<p><b>Predvoľby &gt; Graphics &gt; Frame Rate</b> určuje, ako často sa okno kreslí, kým je NotepadEX vpredu:</p>
+<ul>
+<li><b>Always variable (Power Saving)</b>, predvolené, kreslí len pri zmene, čo spotrebúva najmenej energie.</li>
+<li><b>Automatic</b> tiež kreslí pri zmene. Kým sú však zapnuté <b>Power Mode Effects</b> alebo <b>Pixel Cats</b>, kreslí 60-krát za sekundu, aby sa pohybovali plynulo. Po piatich minútach bez klávesu či myši sa vráti ku kresleniu len zmien.</li>
+<li><b>Always constant 60 (Performance)</b> kreslí 60-krát za sekundu.</li>
+<li><b>Always constant Unlimited (Power Drain)</b> kreslí tak často, ako počítač dokáže.</li>
+<li><b>Always constant (Customizable)</b> kreslí tak často, ako určuje posuvník <b>Customizable rate</b>, od 5 do 300-krát za sekundu alebo neobmedzene.</li>
+</ul>
+<p>Nastavenie pri prvom spustení ponúka premenlivú frekvenciu, stálych 60 a vlastnú, s tými istými dvoma posuvníkmi.</p>
+<p>To, čo píšete, nečaká na ďalšiu z týchto snímok: každý stlačený kláves sa zobrazí hneď. Pri prvom zapnutí Power Mode Effects alebo Pixel Cats vás NotepadEX upozorní, že môžu spotrebúvať viac energie.</p>
+<p><b>In the background</b> je najviac, koľko NotepadEX kreslí, kým je vpredu iný program, napríklad keď terminál v ňom veľa vypisuje. <b>Show FPS counter on editor</b> zobrazuje v pravom hornom rohu textu, koľko snímok bolo v poslednej sekunde.</p>
+
 <h2 id="animations">Vypnutie animácií</h2>
-<p>Začiarknite <b>Disable all animations</b> na stránke <b>Rôzne</b> a v NotepadEX sa už nič nehýbe samo: koliesko myši posúva text okamžite, ponuky a dialógy sa zobrazujú a miznú bez prelínania, kurzor nebliká (bez ohľadu na <b>Blink rate</b>) a pri čakaní sa namiesto otáčajúceho sa krúžku ukážu tri nehybné bodky.</p>
+<p><b>Disable all animations</b> na stránke <b>Rôzne</b> je predvolene zaškrtnuté. Kým je, nič v NotepadEX sa nehýbe samo: koliesko posúva okamžite, ponuky a dialógy sa zobrazujú a skrývajú bez prelínania, kurzor nebliká (nech je <b>Rýchlosť blikania</b> akékoľvek) a čakanie ukazuje tri nehybné bodky namiesto otáčajúceho sa krúžku.</p>
 <p>Vo Windows sa tým vypnú aj systémové efekty pri otváraní, zatváraní, minimalizovaní a maximalizovaní okien NotepadEX a dialógov na otvorenie a uloženie súboru. V macOS a Linuxe ich riadia nastavenia systému.</p>
+<p>Aj keď to nie je začiarknuté, NotepadEX sa nehýbe, keď váš systém žiada menej pohybu. Ak chcete animácie aj tak, zrušte pod tým začiarknutie <b>Follow the system's reduced motion setting</b>. Pozrite <a href="/docs/customize/accessibility/#system">čo NotepadEX preberá z vášho systému</a>, kde je aj veľkosť textu.</p>
+
+<h2 id="menu-bar">Panel ponúk a klávesnica</h2>
+<p>Tieto sú na stránke <b>Všeobecné</b>:</p>
+<ul>
+<li><b>Auto-hide</b>: panel ponúk sa zobrazí, kým je ukazovateľ myši na záhlaví NotepadEX, alebo na hornom okraji okna, keď záhlavie kreslí systém, a po odchode ukazovateľa sa zasa skryje. Leží cez panel nástrojov, takže text sa nepohne. Zobrazí ho aj <kbd>Alt</kbd> alebo <kbd>F10</kbd>.</li>
+<li><b>Skryť</b>: panel ponúk sa zobrazí len po stlačení <kbd>Alt</kbd> alebo <kbd>F10</kbd>.</li>
+<li><b>Focus on Alt press</b>: stlačením a pustením klávesu <kbd>Alt</kbd> presuniete klávesnicu na panel ponúk. <kbd>←</kbd> a <kbd>→</kbd> prechádzajú z ponuky na ponuku, <kbd>↓</kbd>, <kbd>Enter</kbd> alebo podčiarknuté písmeno niektorú otvorí a <kbd>Esc</kbd> alebo <kbd>Alt</kbd> vás vráti tam, kde ste boli.</li>
+<li><b>Return to the editor when nothing is focused</b>, predvolene zaškrtnuté: po kliknutí na stavový riadok alebo tlačidlo písanie stále ide do dokumentu.</li>
+</ul>
+<h3 id="menu-keys">Ponuky z klávesnice</h3>
+<p>Toto funguje bez ohľadu na to, čo je zaškrtnuté vyššie:</p>
+<ul>
+<li><kbd>F10</kbd> presunie klávesnicu na panel ponúk a <kbd>Alt</kbd> s písmenom ponuky túto ponuku otvorí, napríklad <kbd data-fixed="">Alt+F</kbd> ponuku File. Skratka s rovnakými klávesmi má prednosť. V termináli patria oba klávesy shellu a na macOS píše <kbd>Option</kbd> s písmenom znak.</li>
+<li>V otvorenej ponuke podčiarknuté písmeno vyberie svoju položku alebo otvorí jej podponuku. Písmená majú aj položky, ktoré pridáva NotepadEX, nedávne súbory a doplnky, pokiaľ nejaké zostávajú voľné. Keď majú dve položky rovnaké písmeno, každé stlačenie prejde na ďalšiu a <kbd>Enter</kbd> ju vyberie.</li>
+<li><kbd>Shift</kbd> a písmeno prejde na ďalšiu položku, ktorej názov sa ním začína.</li>
+<li><kbd>↑</kbd> a <kbd>↓</kbd> prechádzajú položkami, <kbd>Home</kbd> a <kbd>End</kbd> na prvú a poslednú. <kbd>→</kbd> otvorí podponuku a <kbd>←</kbd> alebo <kbd>Esc</kbd> ju opustí.</li>
+<li>To všetko funguje aj v ponuke, ktorú ste otvorili myšou.</li>
+</ul>
 
 <h2 id="scrolling">Posúvanie</h2>
 <p>Kliknutie stredným tlačidlom do textu, zoznamu alebo panela tam umiestni značku: pohnite myšou smerom od nej a obsah sa posúva tým smerom, čím ďalej, tým rýchlejšie. Zastavíte ho ďalším kliknutím, kolieskom alebo klávesom <kbd>Esc</kbd>. Tlačidlo môžete aj držať a posúvanie skončí, keď ho pustíte. Kliknutie stredným tlačidlom na kartu ju naďalej zatvára. Vypnete to zrušením voľby <b>Middle-click scrolling</b> na stránke <b>Rôzne</b>.</p>
-<p>Začiarknite <b>Disable smooth-scrolling</b> vedľa <b>Disable all animations</b> a koliesko posúva text okamžite, bez dobiehania, zatiaľ čo ostatné animácie zostanú. Obe nastavenia sú predvolene začiarknuté. Ak chcete animácie a plynulé posúvanie, zrušte ich začiarknutie.</p>
+<p>Editor posúva vždy po celých riadkoch, takže žiadny nie je hore orezaný. Ako ďaleko posunie jeden zub kolieska myši, je na vás: zadajte <b>Rows per wheel notch</b> a <b>Columns per notch sideways</b> (so <kbd>Shift</kbd> alebo naklápacím kolieskom) v časti <b>Scrolling</b> na stránke <b>Rôzne</b>. Pri <b>0</b> NotepadEX berie nastavenie Windowsu a na iných systémoch 3. Väčšie číslo zrýchli aj posúvanie touchpadom.</p>
+<p>Ak chcete posúvať päťkrát ďalej, podržte kláves Windows (na Linuxe <kbd>Super</kbd>), alebo na macOS <kbd>Control</kbd>, a otáčajte kolieskom. So <kbd>Shift</kbd> navyše posúvate do strany. Funguje to v texte aj v zoznamoch a paneloch. Niektoré prostredia Linuxu si <kbd>Super</kbd> s kolieskom nechávajú pre seba: GNOME ním prepína pracovné plochy. <kbd>Ctrl</kbd> s kolieskom, na macOS <kbd>Cmd</kbd> s kolieskom, mení veľkosť textu.</p>
+<p><b>Disable smooth-scrolling</b> na tej istej stránke je predvolene zaškrtnuté, rovnako ako <b>Disable all animations</b>. Koliesko potom posúva okamžite namiesto plynulého kĺzania, aj keď sú ostatné animácie zapnuté. Pre plynulé posúvanie zrušte zaškrtnutie oboch.</p>
+<p>S ktoroukoľvek z nich <kbd>Page Up</kbd>, <kbd>Page Down</kbd> a ďalšie klávesy, ktoré sa presúvajú ďaleko, skočia na miesto ihneď. Robia to aj vtedy, keď váš systém žiada menej pohybu.</p>
+
+<h2 id="foreign-code">Kód iných programov</h2>
+<p>Na Windowse niektoré programy nahrávajú vlastnú knižnicu do každého otvoreného okna. NotepadEX ich odmieta. Ak program, ktorý pracuje vnútri cudzích okien, napríklad správca okien, záznamník makier alebo slovník, v NotepadEX nič nerobí, zrušte zaškrtnutie <b>Block code of other programs</b> na stránke <b>Rôzne</b> a spustite NotepadEX znova. <b>? &gt; Informácie o ladení</b> ukazuje stav za <b>Foreign Code</b>.</p>
+<ul>
+<li>Sami sa vpustia, keď beží čítačka obrazovky alebo keď je niektorá z vašich klávesníc vstupnou metódou starého typu, pretože tie ich môžu potrebovať.</li>
+<li>Nech zvolíte čokoľvek, NotepadEX neberie knižnice z vlastného priečinka, z priečinka vášho dokumentu ani z <code>PATH</code> namiesto knižníc Windowsu.</li>
+<li><a href="/docs/extensions/notepad-plus-plus-plugins/">Pluginy Notepad++</a> fungujú ďalej aj s knižnicami, ktoré prinášajú. Ovládače grafiky, to, čo Explorer pridáva do dialógov Otvoriť a Uložiť, ani antivírusy nie sú blokované.</li>
+</ul>
 
 <h2 id="settings-folder">Kde sa nastavenia uchovávajú</h2>
 <p>Nastavenia sa uchovávajú v súboroch Notepad++ (<code>config.xml</code>, <code>shortcuts.xml</code>, <code>stylers.xml</code> a ďalších) v priečinku nastavení:</p>

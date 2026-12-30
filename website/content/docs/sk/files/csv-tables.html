@@ -1,0 +1,87 @@
+<!--
+title: Tabuľky CSV a Markdown
+seo: CSV ako tabuľkový hárok a tabuľky Markdown
+description: Upravujte CSV, TSV a Excel ako tabuľkový hárok so vzorcami, filtrami, grafmi a kontingenčnými tabuľkami a formátujte tabuľky Markdown pri písaní.
+-->
+<h2>Súbory CSV ako tabuľka</h2>
+<p><b>Zobraziť &gt; CSV Table View</b> zobrazí aktívny súbor CSV alebo TSV ako tabuľkový hárok v karte samotného súboru. Každá karta si voľbu pamätá, aj po reštarte. <b>Open as Text</b> alebo ten istý príkaz znova vráti text s kurzorom v bunke, ktorú ste mali vybranú. Zmena v tabuľke je jeden krok späť v dokumente. Zapisujú sa len polia, ktoré zmeníte; zvyšok súboru ostáva tak.</p>
+<figure><img src="/docs-img/csv-table.webp" alt="CSV Table View so zoznamom výletov v karte súboru, vybraným blokom buniek a ich súčtom a priemerom pod ním"><figcaption>Súbor CSV ako tabuľkový hárok vo vlastnej karte.</figcaption></figure>
+<ul>
+<li>Šípkové tlačidlá vedľa písmena stĺpca podľa neho zoradia: vzostupne, zostupne a späť ako v súbore. Súbor si zachová poradie, kým nekliknete na <b>Apply Sort to File</b>.</li>
+<li><b>Filter</b> zobrazí len riadky obsahujúce napísaný text. <a href="#filters">Jeden stĺpec</a> filtrujete lievikom vedľa jeho písmena.</li>
+<li><b>Oddeľovací znak</b> sa zistí sám. Keď odhad nesedí, zvoľte čiarku, bodkočiarku, tabulátor alebo zvislú čiaru a zaškrtnite <b>First row is header</b>, ak je prvý riadok hlavička: tá potom ostáva na očiach.</li>
+<li>Šírku stĺpca nastavíte ťahaním okraja jeho písmena alebo dvojitým kliknutím ho prispôsobíte textu.</li>
+<li>Posuvníkmi vpravo a dole sa dostanete na ktorýkoľvek riadok a stĺpec. Písmená stĺpcov, hlavička a čísla riadkov ostávajú na očiach.</li>
+<li><b>Hľadať &gt; Hľadať</b> prehľadá súbor a vyberie bunku s nájdeným.</li>
+<li>Ak chcete vidieť text aj tabuľku vedľa seba, kliknite pravým tlačidlom na kartu a zvoľte <b>Klonovať do druhého zobrazenia</b>: jeden z dvoch môže ukazovať tabuľku a druhý text.</li>
+</ul>
+
+<h3 id="cells">Výber a písanie</h3>
+<ul>
+<li>Ťahaním cez bunky alebo podržaním <kbd>Shift</kbd> s kliknutím či šípkou vyberiete blok. Číslo riadka a písmeno stĺpca ho vyberú celý.</li>
+<li>Písaním nahradíte bunku. <kbd>F2</kbd> alebo dvojité kliknutie upravuje jej text, rovnako ako pole nad tabuľkou. <kbd>Enter</kbd> ide nadol, <kbd>Tab</kbd> doprava a <kbd>Esc</kbd> nechá bunku, ako bola.</li>
+<li><kbd>Ctrl</kbd> so šípkou skočí na koniec vyplnených buniek. <kbd>Home</kbd>, <kbd>End</kbd>, <kbd>Page Up</kbd> a <kbd>Page Down</kbd> fungujú ako v iných tabuľkových hárkoch a <kbd>Ctrl+Space</kbd> a <kbd>Shift+Space</kbd> vyberajú stĺpce a riadky.</li>
+<li>Riadok a stĺpec označený <b>+</b> sú prázdne: píšte doň a pridáte nový.</li>
+</ul>
+
+<h3 id="blocks">Kopírovanie, vkladanie a vypĺňanie</h3>
+<ul>
+<li>Vystrihujte, kopírujte a vkladajte bloky buniek, aj z Excelu, LibreOffice a Tabuliek Google a do nich. Tabuľka sa zväčší, keď blok potrebuje viac miesta.</li>
+<li>Vložením jednej hodnoty do väčšieho výberu ho vyplníte celý. <kbd>Ctrl+D</kbd> zopakuje prvý vybraný riadok v riadkoch pod ním a <kbd>Del</kbd> bunky vyprázdni.</li>
+</ul>
+
+<h3 id="rows-and-columns">Riadky a stĺpce</h3>
+<p>Tlačidlá <b>Prilepiť</b> a <b>Odstrániť</b> a ponuka pravého kliknutia pridávajú a mažú toľko riadkov či stĺpcov, koľko ich je vybraných. Vzorce sledujú bunky, na ktoré sa odkazujú.</p>
+
+<h3 id="formulas">Súčty a vzorce</h3>
+<p>Riadok pod tabuľkou ukazuje súčet, priemer, najmenšiu, najväčšiu hodnotu a počet vybraných buniek. <b>Σ Sum</b> zapíše takýto súčet pod vybrané bunky, alebo pod celý stĺpec, keď je vybraná jedna bunka.</p>
+<p>Bunka začínajúca <code>=</code> je vzorec: <code>=B2*C2</code>, <code>=SUM(D2:D20)</code>, <code>=IF(C2&gt;10,"many","few")</code>. Súbor si vzorec ponechá, Excel a LibreOffice ho po otvorení tiež vypočítajú a tabuľka ukáže výsledok. Pri písaní vzorca do neho bunky vložíte kliknutím alebo ťahaním cez ne. <code>$</code> drží odkaz na mieste pri kopírovaní vzorca, ako v <code>$B$1</code>.</p>
+<ul>
+<li>Čísla: <code>SUM</code>, <code>AVERAGE</code>, <code>MIN</code>, <code>MAX</code>, <code>MEDIAN</code>, <code>PRODUCT</code>, <code>COUNT</code>, <code>COUNTA</code>, <code>COUNTBLANK</code>, <code>SUMIF</code>, <code>COUNTIF</code>, <code>AVERAGEIF</code>, <code>ROUND</code>, <code>ROUNDUP</code>, <code>ROUNDDOWN</code>, <code>TRUNC</code>, <code>INT</code>, <code>ABS</code>, <code>SQRT</code>, <code>POWER</code>, <code>MOD</code></li>
+<li>Podmienky: <code>IF</code>, <code>IFERROR</code>, <code>AND</code>, <code>OR</code>, <code>NOT</code></li>
+<li>Text: <code>CONCAT</code>, <code>LEFT</code>, <code>RIGHT</code>, <code>MID</code>, <code>LEN</code>, <code>UPPER</code>, <code>LOWER</code>, <code>TRIM</code> a <code>&amp;</code> na spájanie textov</li>
+</ul>
+<p>V súbore, ktorého čísla majú desatinnú čiarku, napríklad <code>2,5</code>, ju používajú aj vzorce s bodkočiarkami medzi argumentmi: <code>=ROUND(A2*1,2;1)</code>.</p>
+<p>Pre program, ktorý vzorce nevie čítať, vyberte bunky a v ponuke pravého kliknutia zvoľte <b>Replace Formulas with Results</b>.</p>
+
+<h2 id="filters">Filtrovanie podľa stĺpca</h2>
+<p>Lievik vedľa písmena stĺpca otvorí filter tohto stĺpca. Zvoľte podmienku, napríklad <b>Contains</b>, <b>Is more than</b> alebo <b>Is between</b>, alebo zrušte zaškrtnutie hodnôt, ktoré nechcete vidieť. Vyhľadávanie nájde hodnotu v dlhom zozname a číslo vedľa každej hovorí, koľko riadkov ju má.</p>
+<figure><img src="/docs-img/csv-filter.webp" alt="Filter stĺpca Region so zrušeným zaškrtnutím hodnoty East a zaškrtnutými ostatnými tromi regiónmi"><figcaption>Riadky regiónu East sú skryté.</figcaption></figure>
+<p>Riadok sa zobrazí, keď prejde filtrami všetkých stĺpcov. Farebný lievik znamená zapnutý filter a <b>Clear Filters</b> ich všetky zruší. Filtre skrývajú riadky len v tabuľke: súbor si ponechá každý riadok.</p>
+
+<h2 id="pivot-tables">Kontingenčné tabuľky</h2>
+<p><b>Pivot Table</b> hore v tabuľke zoskupí riadky podľa hodnôt stĺpca a sčíta iný. Zvoľte, čo tvorí <b>Rows</b>, čo <b>Columns</b>, ak nejaké chcete, a čo vypočítať v <b>Values</b>: súčet, počet, priemer, najmenšiu, najväčšiu hodnotu alebo počet rôznych hodnôt. Dátumy ako <code>2026-12-24</code> možno zoskupiť podľa mesiaca, štvrťroka alebo roka.</p>
+<figure><img src="/docs-img/csv-pivot.webp" alt="Kontingenčná tabuľka s počtom predaných kusov v každom regióne, stĺpcom pre každý produkt a súčtami"><figcaption>Predané kusy podľa regiónu a produktu.</figcaption></figure>
+<p>Počíta len riadky, ktoré prepustia filtre, a sleduje každú zmenu tabuľky. <b>Kopírovať</b> ju dá do schránky, <b>Open as CSV</b> ju otvorí v novej karte a <b>Chart It</b> ju nakreslí.</p>
+
+<h2 id="charts">Grafy</h2>
+<p><b>Chart</b> nakreslí zobrazené riadky ako stĺpcový, pruhový, čiarový, plošný, koláčový alebo bodový graf. Vyberte stĺpec, ktorý pomenúva skupiny, a jeden či viac stĺpcov s hodnotami. Keď majú viaceré riadky rovnaký názov, <b>Same name</b> ich sčíta, spočíta alebo vezme priemer. Ukázaním na časť grafu prečítate jeho čísla.</p>
+<figure><img src="/docs-img/csv-chart.webp" alt="Graf so skladaným stĺpcom pre každý región, farbou pre každý produkt a číslami jedného regiónu pri ukazovateli"><figcaption>Graf kontingenčnej tabuľky.</figcaption></figure>
+<p><b>Copy Picture</b>, <b>Save as PNG</b> a <b>Save as SVG</b> vám dajú graf na bielom pozadí do dokumentu alebo prezentácie. NotepadEX si pamätá graf a kontingenčnú tabuľku každého súboru.</p>
+
+<h2 id="excel">Súbory Excel</h2>
+<p>Zošit <code>.xlsx</code> alebo <code>.xlsm</code> otvorte ako každý iný súbor. Jeho karta ukazuje jeden z hárkov ako tabuľku a <b>Sheet</b> prejde na ostatné. Meňte bunky, riadky a stĺpce ako v súbore CSV a uložte cez <kbd>Ctrl+S</kbd>. Do zošita sa zapíšu len zmenené bunky: formátovanie, grafy, makrá a ostatné hárky ostávajú.</p>
+<figure><img src="/docs-img/excel.webp" alt="Zošit s rozpočtom: hárok ako tabuľka s dátumami, sumami a percentami"><figcaption>Hárok zošita Excel.</figcaption></figure>
+<ul>
+<li><b>Open as Text</b> zobrazí hárok ako CSV so vzorcami, aké sú v Exceli.</li>
+<li>Sivý výsledok pochádza z Excelu: NotepadEX tento vzorec nevie vypočítať a ukazuje to, čo mal Excel pri uložení súboru. Excel po otvorení zošita všetky vzorce vypočíta znova.</li>
+<li><b>Save as Excel</b> uloží kópiu súboru CSV ako zošit a <b>Save as CSV</b> uloží to, čo ukazuje hárok. <b>Súbor &gt; Uložiť ako</b> s príponou <code>.xlsx</code> alebo <code>.csv</code> urobí to isté a pokračuje s novým súborom.</li>
+</ul>
+<p>Niečo, čo treba vedieť pred zmenou zošita:</p>
+<ul>
+<li>Vloženie či zmazanie riadkov a stĺpcov presunie bunky, ale nie ich formátovanie, a vzorce na iných hárkoch to nesledujú.</li>
+<li>Grafy a kontingenčné tabuľky, ktoré tu vytvoríte, sa do zošita nezapisujú.</li>
+<li>Staré súbory <code>.xls</code> a zošity s heslom sa otvoriť nedajú.</li>
+<li>Vo webovej aplikácii pred prechodom na iný hárok uložte.</li>
+</ul>
+<p>Desktopová aplikácia číta a mení zošity v <a href="/docs/files/image-and-pdf-viewers/#protection">uzamknutom procese</a>, takže škodlivý zošit sa k vašim ostatným súborom nedostane.</p>
+
+<h2>Tabuľky Markdown</h2>
+<p>S kurzorom v tabuľke Markdown sú príkazy na prácu s ňou v <b>Úpravy &gt; Markdown Table</b>:</p>
+<ul>
+<li><b>Format Table</b> zarovná stĺpce.</li>
+<li>Vkladajte a mažte riadky a stĺpce a presúvajte stĺpec doľava či doprava.</li>
+<li>Zarovnajte stĺpec doľava, na stred alebo doprava.</li>
+<li>Zoraďte riadky podľa stĺpca kurzora, vzostupne či zostupne.</li>
+</ul>
+<p><kbd>Tab</kbd> a <kbd>Shift+Tab</kbd> sa pohybujú medzi bunkami. <b>Insert Table</b> začne novú tabuľku a <b>Convert CSV/TSV Selection to Table</b> ju urobí z vybraných riadkov.</p>

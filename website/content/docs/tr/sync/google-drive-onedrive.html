@@ -1,0 +1,44 @@
+<!--
+title: Google Drive ya da OneDrive ile eşitleme
+nav: Google Drive ve OneDrive
+seo: Google Drive veya OneDrive'a belge eşitleyin
+description: NotepadEX'te açık belgeleri Dropbox yerine Google Drive ya da OneDrive'da tutun; derlemenizde uygulama yoksa kendi uygulamanızla.
+-->
+<p>Eşitleme üç hizmetle çalışır: Dropbox, Google Drive ve OneDrive. Hangisini seçerseniz aynı davranır: açık belgeleriniz hesabınızda yalnızca NotepadEX'e ait bir klasörde tutulur, aynı hesaba bağlı her cihazda açılır ve birini kapatmak onu buluttan ve diğer cihazlardan kaldırır. <a href="/docs/sync/synced-sessions/">Eşitlenen oturumlar</a> üçünde de çalışır.</p>
+<figure><img src="/docs-img/cloud-services.webp" alt="Hizmet listesi açık Cloud Sync penceresi: Dropbox, Google Drive ve OneDrive"><figcaption>Hizmeti Cloud Sync'te seçin.</figcaption></figure>
+
+<h2 id="turn-on">Google Drive ya da OneDrive bağlama</h2>
+<ol class="steps" data-howto="NotepadEX'i Google Drive ya da OneDrive ile eşitleyin">
+<li><b>Ayarlar &gt; Cloud Sync...</b> seçin. Bir hizmet bağlıysa önce <b>Unlink</b> düğmesine tıklayın: hizmet yalnızca hiçbir şey bağlı değilken değiştirilebilir.</li>
+<li><b>Service</b> altında <b>Google Drive</b> ya da <b>OneDrive</b> seçin.</li>
+<li>Pencere bu derlemede hizmet için uygulama olmadığını söylüyorsa aşağıda anlatıldığı gibi kendi uygulamanızı kaydedin.</li>
+<li><b>Link Google Drive...</b> ya da <b>Link OneDrive...</b> düğmesine tıklayın ve tarayıcınızda açılan sayfada NotepadEX'e izin verin.</li>
+<li>Diğer cihazlarınızda aynısını aynı hesap ve aynı uygulamayla yapın.</li>
+</ol>
+
+<h2>Belgeler nereye gider</h2>
+<ul>
+<li><b>Google Drive</b>: Drive'ınızın gizli uygulama verisi klasörü. Drive'da görmezsiniz ve başka uygulama okuyamaz. NotepadEX yalnızca o klasöre erişim ister, Drive'ınızın geri kalanına değil.</li>
+<li><b>OneDrive</b>: Dropbox'taki gibi her açık belge için bir klasörle <code>Apps/NotepadEX</code> (ya da <code>Apps/&lt;your app's name&gt;</code>). NotepadEX yalnızca o klasöre erişim ister.</li>
+</ul>
+<p>Bir hizmetten diğerine geçmek belgeleri taşımaz: yeni hizmeti bağlayın; açık belgeleriniz ona gönderilir.</p>
+
+<h2 id="google">Kendi Google uygulamanız</h2>
+<ol class="steps" data-howto="NotepadEX eşitlemesi için Google uygulaması kaydedin">
+<li><a href="https://console.cloud.google.com/apis/library/drive.googleapis.com" rel="noopener">Google Cloud konsolunda</a> bir proje oluşturup <b>Google Drive API</b>'yi etkinleştirin.</li>
+<li><a href="https://console.cloud.google.com/auth/overview" rel="noopener">Google Auth Platform</a> içinde <b>External</b> kullanıcılar için kurun, <b>Data Access</b> altında <code>.../auth/drive.appdata</code> kapsamını ekleyin ve Google hesabınızı <b>Audience &gt; Test users</b> altına ekleyin.</li>
+<li><b>Clients</b> altında bir istemci oluşturun. Masaüstü programı için <b>Desktop app</b> seçin: Google o zaman tarayıcıyı ayar gerekmeden <code>http://127.0.0.1:48735/</code> adresine geri gönderir. Web uygulaması için <b>Web application</b> seçin; yetkili JavaScript kaynağı <code>https://www.notepadex.com</code>, yetkili yönlendirme URI'si <code>https://www.notepadex.com/app/</code> olsun.</li>
+<li><b>Client ID</b> ve <b>client secret</b> değerlerini <b>Your own Google app</b> alanına yapıştırıp <b>Use this app</b> düğmesine tıklayın. (Google masaüstü istemcilerine gizli saymadığı bir “secret” verir; NotepadEX onu yalnızca Google'a gönderir.)</li>
+</ol>
+
+<h2 id="onedrive">Kendi Microsoft uygulamanız</h2>
+<ol class="steps" data-howto="NotepadEX eşitlemesi için Microsoft uygulaması kaydedin">
+<li>Microsoft Entra'da <a href="https://entra.microsoft.com/#view/Microsoft_AAD_RegisteredApps/ApplicationsListBlade" rel="noopener">App registrations</a> açıp <b>New registration</b> düğmesine tıklayın. Desteklenen hesap türlerinde <b>Accounts in any organizational directory and personal Microsoft accounts</b> seçin.</li>
+<li><b>Authentication</b> altında platform ekleyin: masaüstü programı için <code>http://127.0.0.1:48735/</code> yönlendirme URI'siyle <b>Mobile and desktop applications</b>, web uygulaması için <code>https://www.notepadex.com/app/</code> ile <b>Single-page application</b>.</li>
+<li><b>API permissions</b> altında Microsoft Graph temsilci izinleri <code>Files.ReadWrite.AppFolder</code> ve <code>offline_access</code> ekleyin. Client secret gerekmez.</li>
+<li><b>Application (client) ID</b> değerini <b>Your own Microsoft app</b> alanına yapıştırıp <b>Use this app</b> düğmesine tıklayın.</li>
+</ol>
+<p>Microsoft tarayıcıda yapılan bağlantıyı bir gün kullanılmazsa sınırlar: web uygulaması daha uzun süre açılmadıysa OneDrive'ı yeniden bağlayın. Masaüstü programı bağlı kalır.</p>
+
+<h2>Her cihaz aynı uygulamayı gerektirir</h2>
+<p>Her uygulamanın kendi klasörü vardır; bu yüzden belge paylaşacak her cihaz aynı client ID'yi gerektirir. Masaüstünde <code>NOTEPADEX_GOOGLE_CLIENT_ID</code>, <code>NOTEPADEX_GOOGLE_CLIENT_SECRET</code> ve <code>NOTEPADEX_ONEDRIVE_CLIENT_ID</code> değişkenleri de uygulamayı ayarlar ve pencereden önceliklidir.</p>

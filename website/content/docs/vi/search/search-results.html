@@ -27,14 +27,22 @@ description: Dùng bảng kết quả tìm kiếm của NotepadEX: nhảy giữa
 <tr><td>Mở tất cả (các) tên đường dẫn được chọn</td><td>Mở các tệp của những kết quả được chọn</td></tr>
 <tr><td>Tự ngắt chữ ở các dòng dài</td><td>Ngắt các dòng kết quả dài</td></tr>
 <tr><td>Tẩy sạch cho mỗi lần tìm kiếm</td><td>Thay kết quả cũ bằng mỗi lần tìm mới thay vì cộng thêm vào</td></tr>
+<tr><td>Sửa kết quả tìm kiếm (<kbd>Ctrl+E</kbd>)</td><td>Biến tìm kiếm thành các đoạn trích sửa được của tệp; xem bên dưới</td></tr>
 </tbody>
 </table>
 
-<h2>Sửa kết quả ngay tại chỗ</h2>
-<p><b>Edit search results</b> (<kbd>Ctrl+E</kbd> trong bảng) hiển thị lượt tìm của dòng đã chọn thành các đoạn trích từ tệp: mỗi kết quả kèm hai dòng phía trên và phía dưới. Gõ vào bất kỳ đoạn trích nào rồi nhấn <b>Save all</b> hoặc <kbd>Ctrl+S</kbd>: tệp đang mở nhận thay đổi thành một bước hoàn tác và được lưu; tệp chưa mở được sửa trên đĩa, giữ nguyên mã hóa và kiểu xuống dòng. <b>Discard edits</b> khôi phục các đoạn trích, <b>Back to results</b> quay lại danh sách.</p>
+<h2>Sửa kết quả tại chỗ</h2>
+<p><b>Edit search results</b> (<kbd>Ctrl+E</kbd> trong bảng) hiển thị tìm kiếm của dòng đang chọn thành các đoạn trích: mỗi kết quả kèm hai dòng trên và dưới, dưới đường dẫn tệp. Gõ vào bất kỳ đoạn nào để đổi các dòng đó, qua bao nhiêu tệp tùy ý, rồi nhấn <b>Save all</b> hoặc <kbd>Ctrl+S</kbd>:</p>
+<ul>
+<li>Tệp đang mở trong thẻ nhận chỉnh sửa thành một bước hoàn tác và được lưu.</li>
+<li>Tệp không mở được đổi trên đĩa, giữ biên mã và ký tự xuống dòng.</li>
+<li>Nếu sau khi tìm có dòng được thêm hoặc bớt phía trên đoạn trích, chỉnh sửa vẫn vào đúng dòng. Nếu chính các dòng của đoạn trích đã đổi, tệp đó được để yên và chỉnh sửa vẫn trong bảng.</li>
+</ul>
+<p>Nhấp đường dẫn tệp để mở ở kết quả đầu. <b>Discard edits</b> đưa đoạn trích về như cũ, và <b>Back to results</b> quay lại danh sách.</p>
 
 <h2>Máy chủ ngôn ngữ cũng dùng bảng này</h2>
-<p>Các lệnh như <b>Find All References</b>, <b>Go to Implementation</b> và <b>Show Problems</b> của <a href="/docs/code/language-servers/">máy chủ ngôn ngữ</a> liệt kê kết quả trong cùng bảng này, nên các phím và menu trên đều dùng được cho chúng.</p>
+<p>Các lệnh như <b>Find All References</b>, <b>Go to Implementation</b> và <b>Show Problems</b> của <a href="/docs/code/language-servers/">máy chủ ngôn ngữ</a> liệt kê kết quả trong cùng bảng, nên cùng phím và menu dùng được.</p>
+<p><b>Find All References</b> và <b>Show Problems</b> mở thẳng thành đoạn trích sửa được, như Zed: mỗi chỗ kèm hai dòng xung quanh, sẵn để sửa và lưu như trên. Số dòng của mỗi vấn đề mang màu của nó, phạm vi được gạch chân, và thông báo hiện dưới đoạn trích; nhấp thông báo để đến đó. <b>Back to results</b> hiện danh sách thường. Nếu kết quả khác đang được sửa mà chưa lưu, chúng vẫn ở phía trước và danh sách mới chỉ được thêm vào bảng.</p>
 
 <h2>Thiết đặt và neo bảng</h2>
 <p><b>Sở thích &gt; Tìm kiếm</b> có thể hiển thị một mục cho mỗi dòng ngay cả khi dòng có nhiều kết quả khớp. Như các bảng khác, bảng kết quả tìm kiếm có thể được kéo sang cạnh khác của cửa sổ hoặc thả nổi; xem <a href="/docs/files/workspace-and-projects/">Không gian làm việc và dự án</a>.</p>

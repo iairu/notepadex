@@ -9,7 +9,7 @@ description: Hľadanie a nahrádzanie v NotepadEX: dialóg Hľadať a jeho možn
 <ol class="steps" data-howto="Vyhľadajte text v NotepadEX">
 <li>Stlačte <kbd>Ctrl+F</kbd>.</li>
 <li>Do poľa <b>Hľadať</b> napíšte, čo sa má nájsť. Predchádzajúce hľadania sú v jeho zozname.</li>
-<li>Kliknite na <b>Hľadať ďalší</b> alebo stlačte <kbd>Enter</kbd>. Každé stlačenie prejde na ďalšiu zhodu.</li>
+<li>Kliknite na <b>Hľadať ďalší</b> alebo stlačte <kbd>Enter</kbd>. Každé stlačenie prejde na ďalšiu zhodu a <kbd>Ctrl+Enter</kbd> na predchádzajúcu.</li>
 <li>Zatvorte dialóg klávesom <kbd>Esc</kbd> a pokračujte klávesmi <kbd>F3</kbd> (ďalšia) a <kbd>Shift+F3</kbd> (predchádzajúca).</li>
 </ol>
 <p>Ďalšie tlačidlá na karte Hľadať:</p>
@@ -27,6 +27,7 @@ description: Hľadanie a nahrádzanie v NotepadEX: dialóg Hľadať a jeho možn
 <tr><td>Rozlišovať malé/VEĽKÉ písmená</td><td>Rozlišuje veľké a malé písmená</td></tr>
 <tr><td>Cyklicky</td><td>Pokračuje od druhého konca dokumentu</td></tr>
 <tr><td>Vo výbere</td><td>Hľadá a nahrádza iba vnútri výberu</td></tr>
+<tr><td>Zvýrazniť všetky zhody</td><td>Pri písaní označí každú zhodu v texte, kým je otvorená karta Hľadať alebo Nahradiť. Predvolene zapnuté</td></tr>
 <tr><td>Priehľadnosť</td><td>Spraví dialóg priehľadným, vždy alebo pri strate fokusu</td></tr>
 </tbody>
 </table>
@@ -47,6 +48,21 @@ description: Hľadanie a nahrádzanie v NotepadEX: dialóg Hľadať a jeho možn
 <p><b>Nahradiť všetko vo všetkých otvorených dok.</b> urobí to isté v každej karte. Každé Nahradiť všetko je jeden krok späť: <kbd>Ctrl+Z</kbd> ho celé vráti.</p>
 <figure><img src="/docs-img/replace-dialog.webp" alt="Dialóg Nahradiť, ktorý hľadá a nahrádza Hello, s tlačidlami Nahradiť, Nahradiť všetko a Nahradiť všetko vo všetkých otvorených dokumentoch" loading="lazy"><figcaption>Nahradiť s možnosťami a režimami vyhľadávania v dolnej časti.</figcaption></figure>
 
+<h2 id="inline">Hľadanie a nahradenie v riadku</h2>
+<p>Zaškrtnite <b>Predvoľby &gt; Vyhľadávanie &gt; Find and Replace inline</b> a namiesto dialógu dostanete malú lištu v pravom hornom rohu textu ako vo VS Code. <kbd>Ctrl+F</kbd> ju otvorí na hľadanie, <kbd>Ctrl+H</kbd> na nahradenie a šípka vľavo zobrazí či skryje pole náhrady. Pri písaní prejde na prvú zhodu a povie, na ktorej ste, napríklad <b>2 of 17</b>. Text sa odsunie spod lišty, keď by bola zhoda za ňou.</p>
+<table>
+<thead><tr><th>Klávesy v lište</th><th>Čo robia</th></tr></thead>
+<tbody>
+<tr><td><kbd>Enter</kbd> / <kbd>Ctrl+Enter</kbd> alebo <kbd>Shift+Enter</kbd></td><td>Ďalšia / predchádzajúca zhoda. V poli náhrady <kbd>Enter</kbd> nahradí zhodu a prejde na ďalšiu</td></tr>
+<tr><td><kbd>Ctrl+Alt+Enter</kbd></td><td>Nahradiť všetky</td></tr>
+<tr><td><kbd>Alt+Enter</kbd></td><td>Vyberie všetky zhody na spoločnú úpravu</td></tr>
+<tr><td><kbd>Alt+C</kbd>, <kbd>Alt+W</kbd>, <kbd>Alt+R</kbd>, <kbd>Alt+X</kbd></td><td>Rozlišovať veľkosť písmen, celé slovo, regulárny výraz, rozšírený režim</td></tr>
+<tr><td><kbd>Alt+L</kbd></td><td>Hľadá a nahrádza len v práve vybranom texte, kým to znova nestlačíte</td></tr>
+<tr><td><kbd>Esc</kbd></td><td>Zatvorí lištu</td></tr>
+</tbody>
+</table>
+<p>Tlačidlo <b>…</b> otvorí dialóg Hľadať pre Spočítať, Nájsť všetky a ostatné tlačidlá. Hľadať v súboroch a Označiť vždy používajú dialóg.</p>
+
 <h2>Rýchle hľadanie bez dialógu</h2>
 <table>
 <thead><tr><th>Príkaz (ponuka Hľadať)</th><th>Klávesy</th><th>Čo robí</th></tr></thead>
@@ -62,4 +78,4 @@ description: Hľadanie a nahrádzanie v NotepadEX: dialóg Hľadať a jeho možn
 <p>V <a href="/docs/customize/title-bar-and-palette/">palete príkazov</a> prejde na riadok aj <code>:</code> nasledovaná číslom.</p>
 
 <h2>Nastavenia hľadania</h2>
-<p><b>Predvoľby &gt; Vyhľadávanie</b> určuje správanie dialógu: či vyplní <b>Hľadať</b> z výberu a do koľkých znakov, či veľký výber sám zaškrtne <b>Vo výbere</b>, či zostane otvorený po Hľadať ďalší, či sa nahrádzanie zastaví po poslednej zhode a ako okno s výsledkami hľadania vypisuje zhody.</p>
+<p><b>Predvoľby &gt; Vyhľadávanie</b> určuje správanie dialógu: či vyplní <b>Hľadať</b> z výberu a do koľkých znakov, či veľký výber sám zaškrtne <b>Vo výbere</b>, či sa zvýrazňujú všetky zhody, či sa Hľadať a nahradiť otvára <a href="#inline">v riadku</a>, či ostane otvorený po Hľadať ďalší, či sa Nahradiť zastaví po poslednej zhode a ako okno výsledkov hľadania vypisuje zhody.</p>

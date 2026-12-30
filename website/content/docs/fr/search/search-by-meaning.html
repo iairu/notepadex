@@ -1,0 +1,30 @@
+<!--
+title: Recherche par le sens
+nav: Recherche par le sens
+seo: Trouver code et notes par le sens, en local
+description: Posez une question avec vos mots et trouvez le code ou les notes qui y répondent, avec un modèle d’embedding sur votre propre ordinateur.
+-->
+<p><b>Recherche &gt; Search by Meaning</b> trouve du code et des notes à partir d’une question en langage courant, comme « où les mots de passe sont-ils vérifiés » ou « qu’avons-nous décidé pour le prix ». Elle trouve aussi des passages qui emploient d’autres mots que votre question. Elle fouille les dossiers ouverts dans Folder as Workspace et votre dossier de notes, et fait partie du programme de bureau.</p>
+<figure><img src="/docs-img/search-by-meaning.webp" alt="Le panneau Search by Meaning avec la question &quot;how far apart are two points&quot; et les passages trouvés"><figcaption>Une question en mots simples, et les passages qui y répondent.</figcaption></figure>
+
+<h2>L’installer</h2>
+<ol>
+<li>Choisissez <b>Recherche &gt; Search by Meaning</b>.</li>
+<li>Appuyez sur <b>Download</b> pour obtenir le modèle intégré (123 Mo, nombreuses langues). Il tourne dans NotepadEX et n’a ensuite pas besoin d’internet. Si vous avez <a href="https://ollama.com/download">Ollama</a>, vous pouvez utiliser l’un de ses modèles d’embedding. Rien n’est téléchargé tant que vous n’appuyez pas sur un bouton.</li>
+<li>Appuyez sur <b>Build Index</b> pour chaque dossier à fouiller. La première fois prend un moment, plus long sans carte graphique. Vous pouvez chercher entre-temps dans ce qui est prêt.</li>
+</ol>
+
+<h2>Recherche</h2>
+<p>Tapez une question et appuyez sur <kbd>Enter</kbd>. Chaque résultat montre le fichier, la ligne, le titre ou la fonction dont il dépend et ses premières lignes. Cliquez sur un résultat pour ouvrir le fichier à cet endroit. Les noms fonctionnent aussi : un passage qui contient les mots exacts de votre question remonte.</p>
+<p>L’index suit vos fichiers. Avant chaque recherche, NotepadEX lit les fichiers enregistrés depuis la précédente ; le texte pas encore enregistré n’est pas fouillé.</p>
+
+<h2>Ce qui est lu, et où cela va</h2>
+<ul>
+<li>Avec le modèle intégré, ou un modèle d’Ollama sur cet ordinateur, rien ne le quitte. L’index est conservé dans le dossier des réglages de cet ordinateur et ne contient pas le texte de vos fichiers.</li>
+<li>Si votre serveur Ollama est un autre ordinateur, ou si vous choisissez un modèle hébergé d’OpenAI ou d’OpenRouter dans le menu <b>☰</b>, le panneau indique où irait le texte et n’envoie rien tant que vous n’appuyez pas sur le bouton de ce dossier. Un modèle hébergé a besoin de sa clé dans les réglages de l’Agent Panel, et son fournisseur le facture.</li>
+<li>Les fichiers cachés, les fichiers nommés dans <code>.gitignore</code>, <code>node_modules</code> et dossiers similaires, les fichiers de clés et de certificats, les images, les archives et les fichiers de plus de 512 Ko sont laissés de côté. De même pour les dossiers ouverts depuis un serveur.</li>
+<li><b>☰ &gt; Delete the Index</b> supprime l’index d’un dossier.</li>
+</ul>
+
+<h2>Dans l’Agent Panel</h2>
+<p>Une fois un dossier indexé, l’agent dispose de la même recherche avec son outil <code>semantic_search</code>. Les passages trouvés vont au modèle avec lequel vous discutez, comme les fichiers qu’il lit ; si c’est un modèle hébergé, ils vont à son fournisseur. Pour priver l’agent de l’outil, désactivez <b>Let the agent search by meaning</b> dans le menu <b>☰</b>.</p>

@@ -27,14 +27,22 @@ description: Panelen Sökresultat i NotepadEX: hoppa mellan träffar med F4, sö
 <tr><td>Öppna markerad(e) sökväg(ar)</td><td>Öppnar filerna för de markerade resultaten</td></tr>
 <tr><td>Radbryt långa rader</td><td>Bryter långa resultatrader</td></tr>
 <tr><td>Rensa efter varje sökning</td><td>Ersätter de gamla resultaten vid varje ny sökning i stället för att lägga till</td></tr>
+<tr><td>Redigera sökresultat (<kbd>Ctrl+E</kbd>)</td><td>Gör om sökningen till redigerbara utdrag ur filerna; se nedan</td></tr>
 </tbody>
 </table>
 
 <h2>Redigera resultaten på plats</h2>
-<p><b>Edit search results</b> (<kbd>Ctrl+E</kbd> i panelen) visar sökningen på den valda raden som utdrag ur filerna: varje träff med två rader ovanför och under. Skriv i valfritt utdrag och tryck sedan på <b>Save all</b> eller <kbd>Ctrl+S</kbd>: öppna filer får ändringarna som ett ångrasteg och sparas, filer som inte är öppna ändras på disken med bibehållen kodning och radslut. <b>Discard edits</b> återställer utdragen och <b>Back to results</b> går tillbaka till listan.</p>
+<p><b>Edit search results</b> (<kbd>Ctrl+E</kbd> i panelen) visar sökningen på den markerade raden som utdrag ur filerna: varje träff med två rader ovanför och under, under filens sökväg. Skriv i valfritt utdrag för att ändra de raderna, i hur många filer du vill, och tryck sedan på <b>Save all</b> eller <kbd>Ctrl+S</kbd>:</p>
+<ul>
+<li>Filer öppna i en flik får ändringarna som ett ångrasteg och sparas.</li>
+<li>Filer som inte är öppna ändras på disken och behåller kodning och radslut.</li>
+<li>Om rader har lagts till eller tagits bort ovanför ett utdrag efter sökningen hamnar ändringen ändå på rätt rader. Om utdragets egna rader har ändrats lämnas filen orörd och dess ändringar stannar i panelen.</li>
+</ul>
+<p>Klicka på en fils sökväg för att öppna den vid första träffen. <b>Discard edits</b> återställer utdragen och <b>Back to results</b> går tillbaka till listan.</p>
 
 <h2>Språkservrar använder den också</h2>
 <p>Kommandon som <b>Find All References</b>, <b>Go to Implementation</b> och <b>Show Problems</b> från <a href="/docs/code/language-servers/">språkservrarna</a> listar sina resultat i samma panel, så samma tangenter och meny fungerar för dem.</p>
+<p><b>Find All References</b> och <b>Show Problems</b> öppnas direkt som redigerbara utdrag, som Zed visar dem: varje ställe med två rader runt, klart att redigera och spara som ovan. Varje problems radnummer får dess färg, området understryks och meddelandet visas under utdraget; klicka på meddelandet för att gå dit. <b>Back to results</b> visar den vanliga listan. Om andra resultat redigeras med osparade ändringar stannar de längst fram och den nya listan läggs bara till i panelen.</p>
 
 <h2>Inställningar och dockning</h2>
 <p><b>Inställningar &gt; Sökning</b> kan visa en post per rad även när en rad har flera träffar. Som andra paneler kan panelen Sökresultat dras till en annan sida av fönstret eller flyta; se <a href="/docs/files/workspace-and-projects/">Arbetsyta och projekt</a>.</p>

@@ -4,14 +4,15 @@ nav: Automatisk komplettering
 seo: Automatisk komplettering och parametertips
 description: Slå på ord- och funktionskomplettering i NotepadEX, se parametertips, komplettera sökvägar, stäng parenteser och citattecken och använd språkservrar.
 -->
-<p>NotepadEX erbjuder två sorters komplettering. Den klassiska kompletterar ord i dokumentet och funktioner från språkets API-fil, som i Notepad++. När en <a href="/docs/code/language-servers/">språkserver</a> körs för filen kommer dess kompletteringar, med typer och dokumentation, också med i listan.</p>
+<p>NotepadEX erbjuder två slags komplettering. Den klassiska kompletterar ord i dokumentet och funktionerna i språkets API-fil, som i Notepad++. När en <a href="/docs/code/language-servers/">språkserver</a> körs för filen läggs dess förslag, med typer och dokumentation, till i listan. Språk utan server, till exempel Batch och AutoIt, får sina från en motor inbyggd i NotepadEX.</p>
 <figure><img src="/docs-img/lsp-completion.webp" alt="En Go-fil med kompletteringslistan öppen efter fmt.Pr, som listar Print, Printf, Println med flera och deras signaturer, och en diagnostisk understrykning ovanför"><figcaption>Komplettering från språkservern för Go, med varje funktions signatur.</figcaption></figure>
 
 <figure><img src="/docs-img/prefs-auto-completion.webp" alt="Sidan Automatisk komplettering i Inställningar med komplettering vid varje inmatning, funktions- och ordkomplettering, från vilket tecken listan visas, tangenter för att infoga valet och par som infogas automatiskt"><figcaption>Inställningar &gt; Automatisk komplettering.</figcaption></figure>
 
 <h2>Komplettera medan du skriver</h2>
 <p>I <b>Inställningar &gt; Automatisk komplettering</b> kryssar du i <b>Aktivera vid varje inmatning</b> och väljer <b>Funktionskomplettering</b>, <b>Ordkomplettering</b> eller <b>Funktion- och ordkomplettering</b>, samt från vilket tecken listan visas. <b>Ignorera siffror</b> håller tal utanför ordlistan.</p>
-<p>I listan infogar <kbd>Enter</kbd> eller <kbd>Tab</kbd> det valda objektet (sidan bestämmer vilka tangenter som gör det), och <kbd>Esc</kbd> stänger den.</p>
+<p><b>Funktionskomplettering</b> erbjuder språkets funktioner och nyckelord, från listorna som Notepad++ levererar för 34 språk, däribland C, C++, C#, Java, PHP, Python, Lua, Perl, SQL och PowerShell. För ett eget språk lägger du en lista i Notepad++:s format i mappen <code>autoCompletion</code> i inställningsmappen, med språkets namn (<code>My language.xml</code>); en fil med samma namn som en medföljande (<code>python.xml</code>) ersätter den. NotepadEX läser dem en gång, så starta om efter en ändring.</p>
+<p>I listan infogar <kbd>Enter</kbd> eller <kbd>Tab</kbd> den markerade posten (sidan anger vilka tangenter som gör det) och <kbd>Esc</kbd> stänger den. <a href="/docs/editing/snippets/">Kodavsnitt</a> finns också i listan.</p>
 
 <h2>Komplettera på begäran</h2>
 <table>
@@ -24,6 +25,7 @@ description: Slå på ord- och funktionskomplettering i NotepadEX, se parametert
 <tr><td>Sökvägskomplettering</td><td><kbd>Ctrl+Alt+Space</kbd></td></tr>
 </tbody>
 </table>
+<p>Parametertipset visar hur en funktion anropas, för de funktioner i språkets lista som har parametrar där och för dem som definieras i dokumentet. Det markerar parametern som markören står i, går vidare när du skriver <code>,</code> och visar den omgivande funktionen när du lämnar ett nästlat anrop.</p>
 <p>Med en språkserver visar <kbd>Ctrl+Space</kbd> serverns kompletteringar, och parametertipset öppnas av sig självt när du skriver <code>(</code> eller <code>,</code>, med den aktuella parametern i fetstil.</p>
 
 <h2>Par och taggar</h2>

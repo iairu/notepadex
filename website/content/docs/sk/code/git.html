@@ -1,7 +1,7 @@
 <!--
 title: Git
-seo: Git: zmeny, stage, commit, push, blame
-description: Používajte git v NotepadEX: zmenené riadky na okraji, vetva v stavovom riadku, panel Git na stage, commit, pull a push a k tomu diff a blame.
+seo: Git: blame, graf commitov, rebase a worktrees
+description: Git v NotepadEX: blame v riadku, staging úsekov, vetvy, graf commitov, interaktívny rebase, značky, worktrees, undo, stash a konflikty zlúčenia.
 -->
 <p>Keď je súbor v repozitári gitu, NotepadEX ukáže, čo sa zmenilo, a umožní vám urobiť commit bez opustenia editora. Spúšťa program <code>git</code> nainštalovaný vo vašom počítači na pozadí, takže editor naň nikdy nečaká.</p>
 <figure><img src="/docs-img/git-panel.webp" alt="Panel Git vľavo s vetvou main, tlačidlami Pull, Push a Fetch, poľom na správu commitu a zoznamami pripravených a zmenených súborov a značkami zmien na okraji editora"><figcaption>Panel Git a značky zmien na okraji.</figcaption></figure>
@@ -11,7 +11,7 @@ description: Používajte git v NotepadEX: zmenené riadky na okraji, vetva v st
 <li>Riadky pridané od posledného commitu sú na okraji označené zelenou, zmenené riadky modrou a červená značka ukazuje, kde boli riadky zmazané.</li>
 <li><b>Git &gt; Next Change</b> a <b>Previous Change</b> medzi nimi preskakujú.</li>
 <li>Stavový riadok ukazuje vetvu.</li>
-<li><b>Inline blame</b>: za koncom riadka s kurzorom slabou farbou, kto ho naposledy zmenil, pred akým časom a zhrnutie commitu („Ada, 3 days ago • Fix the parser“). Po prejdení myšou sa ukáže ID commitu, e-mail autora a dátum. Riadky, ktoré ste zmenili a ešte necommitli, hovoria „You, uncommitted changes“. Vypína sa v <b>Zobraziť &gt; Git &gt; Inline Blame</b>.</li>
+<li><b>Blame v riadku</b>: za koncom riadka s kurzorom bledou farbou ukazuje, kto ho naposledy zmenil, pred koľkými dňami a súhrn commitu („Ada, 3 days ago • Fix the parser“). Po ukázaní myšou uvidíte identifikátor commitu, e-mail autora a dátum. Riadky, ktoré ste zmenili a necommitovali, hlásia „You, uncommitted changes“. Vypnete to cez <b>Zobraziť &gt; Git &gt; Inline Blame</b> alebo voľbou <b>Show who last changed the current line (Git blame)</b> v <b>Predvoľby &gt; Úprava 1</b>.</li>
 <li>V paneli Priečinok ako pracovný priestor sú súbory zafarbené podľa svojho stavu v gite.</li>
 </ul>
 
@@ -24,27 +24,60 @@ description: Používajte git v NotepadEX: zmenené riadky na okraji, vetva v st
 <li>Šípka pred súborom ukáže jeho zmeny jednu po druhej (hunky). <b>+ Stage</b> pridá len túto zmenu a v Staged Changes ju <b>− Unstage</b> zase vráti, takže commit môže obsahovať len časť zmien súboru. Kliknutím na čísla riadkov zmeny na ňu prejdete.</li>
 <li>Napíšte správu a kliknite na <b>Commit</b>, ak chcete uložiť pripravené zmeny, alebo na <b>Commit All</b>, ak chcete pripraviť každú zmenu vrátane nových súborov a urobiť commit.</li>
 </ul>
+<p>Pod tlačidlami prepínajú <b>Changes</b>, <b>History</b>, <b>Stashes</b>, <b>Tags</b> a <b>Worktrees</b> to, čo panel zobrazuje.</p>
+<p>Panel zobrazuje repozitár aktívneho súboru. Ak súbor v žiadnom nie je, malá poznámka hore to povie a panel zobrazí repozitár priečinka otvoreného v paneli Explorer. Ak nie je v repozitári ani jeden, panel ponúkne pre priečinok inicializáciu. Pre súbor mimo tohto priečinka vás upozorní a ponúkne aj jeho vlastný priečinok.</p>
 
-<h2>História, odložené zmeny a trvalé odkazy</h2>
-<p><b>History</b> v paneli Git (<b>Zobraziť &gt; Git &gt; Commit Graph</b>) zobrazuje commity všetkých vetiev ako graf s názvami vetiev a značiek; kliknutím commit otvoríte, pravým tlačidlom skopírujete jeho hash alebo odkaz, prepnete sa naň, urobíte cherry-pick alebo revert. <b>Stashes</b> odloží zmeny so správou (aj nové súbory, alebo len pripravené zmeny) a ponúka <b>Apply</b>, <b>Pop</b> a vymazanie. <b>Copy Permalink to Line</b> skopíruje odkaz na riadok s kurzorom alebo vybrané riadky na GitHube, GitLabe či Bitbuckete v aktuálnom commite; <b>Open Line on Remote</b> ho otvorí v prehliadači.</p>
+<h2>História, stash a trvalé odkazy</h2>
+<p><b>História.</b> <b>History</b> v paneli Git alebo <b>Zobraziť &gt; Git &gt; Commit Graph</b> vypisuje commity všetkých vetiev od najnovších s grafom vetvenia a zlučovania. Vetvy a značky sú zobrazené ako štítky pred súhrnom commitu, práve checkoutnutý commit má bodku v krúžku a merge commit dutú bodku. Zaškrtnutím <b>Current branch only</b> vynecháte ostatné vetvy.</p>
+<ul>
+<li>Kliknutím na commit ho otvoríte so súbormi a zmenami v novej karte. Po ukázaní myšou uvidíte celý identifikátor, autora a dátum.</li>
+<li>Pravým kliknutím na commit nájdete <b>Copy Commit Hash</b>, <b>Copy Commit Permalink</b>, <b>Check Out (Detached)</b>, <b>Cherry-Pick</b> a <b>Revert</b> a nižšie opísané príkazy rebase, reset, vetvy, značky a worktree.</li>
+<li>Klikaním s Ctrl alebo kliknutím so Shift na rozsah vyberiete viac commitov na cherry-pick alebo revert naraz. Cherry-pick postupuje od najstaršieho, revert od najnovšieho.</li>
+</ul>
+
+<p><b>Stashes.</b> <b>Stashes</b> v paneli Git alebo <b>Zobraziť &gt; Git &gt; Stashes</b> odloží zmeny nabok, aby ste mohli pracovať na niečom inom, a neskôr ich vráti.</p>
+<ul>
+<li>Ak chcete, napíšte správu a kliknite na <b>Stash</b>: zmeny sa odložia a súbory sa vrátia na posledný commit. <b>New files too</b> odloží aj súbory, ktoré git ešte nesleduje. <b>Stash Staged</b> odloží iba zmeny v stage.</li>
+<li>Každý stash ukazuje svoju správu, vetvu, na ktorej vznikol, a ako dávno. Kliknutím zobrazíte jeho zmeny v novej karte.</li>
+<li><b>Použiť</b> vráti zmeny a stash ponechá, <b>Pop</b> ich vráti a stash vymaže a <b>🗑</b> po dvojitom kliknutí ho vymaže.</li>
+<li><b>Zobraziť &gt; Git &gt; Stash Changes</b> a <b>Pop Latest Stash</b> robia to isté bez panela.</li>
+</ul>
+
+<p><b>Trvalé odkazy.</b> <b>Zobraziť &gt; Git &gt; Copy Permalink to Line</b> skopíruje odkaz na riadok s kurzorom alebo na vybrané riadky na GitHube, GitLabe alebo Bitbuckete na aktuálnom commite, takže odkaz ukazuje na ten istý text aj po zmene súboru. <b>Open Line on Remote</b> ho namiesto toho otvorí v prehliadači. Odkaz používa remote, ktorý vetva sleduje, inak <code>origin</code>. Vlastné servery GitHub Enterprise, GitLab a Bitbucket fungujú, keď ich adresa prezrádza (napríklad <code>gitlab.example.com</code>). NotepadEX vás upozorní, keď commit ešte nie je pushnutý alebo keď má súbor necommitované zmeny, lebo riadky na remote sa potom môžu líšiť.</p>
+<p>Oba príkazy sú v palete ako <b>Git: …</b>, možno im priradiť skratky alebo ich pridať do kontextovej ponuky editora.</p>
 
 <h2>Vetvy</h2>
 <p>Kliknite na názov vetvy hore v paneli Git alebo použite <b>Zobraziť &gt; Git &gt; Switch Branch…</b> a otvorí sa výber vetvy. Ukazuje miestne vetvy, naposledy zmenené prvé, a potom vzdialené. Písaním zoznam filtrujete, kliknutím na vetvu (alebo Enterom) na ňu prepnete; vzdialená vetva sa vytvorí ako miestna vetva, ktorá ju sleduje. Novú vetvu vytvoríte tak, že napíšete jej názov a kliknete na <b>Create branch</b>: začne od aktuálneho commitu a prepne sa na ňu. Ak by prepnutie prepísalo vaše zmeny, git ho odmietne a panel ukáže prečo.</p>
 
 <h2>Prepisovanie histórie</h2>
-<p>Kliknite pravým tlačidlom na commit v <b>History</b> a vyberte <b>Interactive Rebase from Here…</b>. Commity môžete presunúť ťahaním alebo pomocou <b>Alt+Up</b>/<b>Alt+Down</b> a pri každom zvoliť <b>Pick</b>, <b>Reword</b>, <b>Edit</b>, <b>Squash</b>, <b>Fixup</b>, <b>Drop</b>: ponechať, zmeniť správu, zastaviť sa pri ňom, spojiť s predchádzajúcim (so správou alebo bez nej), alebo vynechať.</p>
-<p><b>Reset … to Here…</b> presunie vetvu na commit: <b>Soft</b> ponechá zmeny pripravené, <b>Mixed</b> ich ponechá v súboroch a <b>Hard</b> ich zahodí. Okno vopred povie, čo sa stratí.</p>
-<p><b>Undo…</b> v paneli Git vráti poslednú akciu vykonanú v NotepadEX, napríklad commit, rebase alebo reset. Nezapísané zmeny zostanú. <b>Force Push…</b> po prepísaní histórie nahradí vetvu na vzdialenom serveri.</p>
+<p><b>Interaktívny rebase.</b> Kliknite pravým tlačidlom na commit v <b>History</b> a zvoľte <b>Interactive Rebase from Here…</b>, ak chcete zmeniť tento commit a tie po ňom. <b>Zobraziť &gt; Git &gt; Interactive Rebase…</b> vezme commity, ktoré ste ešte nepushli, alebo posledných desať. Commity sú vypísané od najstaršieho. Presuniete ich ťahaním za <b>☰</b> alebo klávesmi <b>Alt+Up</b> a <b>Alt+Down</b> a zvolíte, čo sa s každým stane:</p>
+<table>
+<thead><tr><th>Voľba</th><th>Kláves</th><th>Čo robí</th></tr></thead>
+<tbody>
+<tr><td>Pick</td><td>P</td><td>Commit ponechá</td></tr>
+<tr><td>Reword</td><td>R</td><td>Ponechá ho s novou správou napísanou pod zoznamom</td></tr>
+<tr><td>Edit</td><td>E</td><td>Zastaví sa po ňom. Pridajte zmeny do stage a kliknite na <b>Continue</b></td></tr>
+<tr><td>Squash</td><td>S</td><td>Spojí ho s commitom nad ním a spojí aj správy, ktoré môžete upraviť</td></tr>
+<tr><td>Fixup</td><td>F</td><td>Spojí ho s commitom nad ním a ponechá len jeho správu</td></tr>
+<tr><td>Drop</td><td>D</td><td>Commit vynechá</td></tr>
+</tbody>
+</table>
+<p>Necommitované zmeny možno počas rebase odložiť. Okno vás upozorní, keď sú niektoré commity už pushnuté, keď sa commity zahadzujú a keď sa vynechajú merge commity. <b>Rebase … onto This…</b> v ponuke commitu položí vlastné commity aktuálnej vetvy na tento commit.</p>
+<p><b>Reset.</b> <b>Reset … to Here…</b> presunie vetvu na commit. <b>Soft</b> ponechá zmeny v stage, <b>Mixed</b> ich ponechá v súboroch a <b>Hard</b> ich zahodí. Okno povie, koľko commitov opustí vetvu a koľko súborov stratí necommitované zmeny.</p>
+<p><b>Späť.</b> <b>Späť…</b> hore v paneli Git alebo <b>Zobraziť &gt; Git &gt; Undo Last Git Action…</b> vráti poslednú akciu vykonanú v NotepadEX: commit, rebase, cherry-pick, revert, reset, pull alebo prepnutie vetvy, novú alebo zmazanú značku, novú vetvu, stash alebo worktree. Najprv povie, čo urobí. Ďalším kliknutím vrátite akciu pred ňou. Necommitované zmeny zostanú a zmeny zahodené tvrdým resetom sa vrátia. Odmietne, ak repozitár medzitým zmenil iný program. Zoznam začína prázdny pri každom spustení NotepadEX a push vrátiť nemožno.</p>
+<p><b>Force Push…</b> v <b>Zobraziť &gt; Git</b> nahradí vetvu na remote po zmene jej histórie. Git odmietne, ak niekto iný pushol commity, ktoré ste si nestiahli.</p>
 
-<h2>Značky a worktree</h2>
-<p><b>Tags</b> vypíše značky, ktoré môžete vytvoriť, odoslať alebo zmazať. <b>Worktrees</b> vypíše priečinky, v ktorých je repozitár rozbalený. <b>New Worktree…</b> otvorí vetvu vo vlastnom priečinku, <b>Remove…</b> priečinok zmaže a vetvu ponechá.</p>
+<h2>Značky a worktrees</h2>
+<p><b>Tags</b> vypisuje značky od najnovších. Kliknutím značku zobrazíte, <b>Push</b> ju pošle na remote a <b>🗑</b> ju tu zmaže. <b>New Tag…</b> označí práve checkoutnutý commit a <b>New Tag Here…</b> v ponuke commitu označí ten. So správou vznikne anotovaná značka.</p>
+<p><b>Worktrees</b> vypisuje priečinky, do ktorých je repozitár checkoutnutý, takže môžete pracovať na dvoch vetvách naraz. <b>New Worktree…</b> checkoutne novú vetvu, existujúcu vetvu alebo jeden commit do priečinka vedľa repozitára a otvorí ho vo Folder as Workspace. <b>Odstrániť…</b> priečinok zmaže a vetvu ponechá; ak sú tam necommitované súbory, najprv upozorní. <b>Lock</b> zabráni odstráneniu worktree a <b>Prune</b> zabudne na tie, ktorých priečinky zmizli.</p>
 
 <h2>Konflikty zlúčenia</h2>
-<p>Keď sa merge, rebase, cherry-pick alebo revert zastaví pre konflikty, panel Git to oznámi, vypíše súbory pod <b>Merge Conflicts</b> a ponúkne <b>Continue</b> a <b>Abort</b>. Konflikt vyriešite v otvorenom súbore:</p>
+<p>Keď sa merge, rebase, cherry-pick alebo revert zastaví pre konflikty, panel Git to povie, súbory vypíše pod <b>Merge Conflicts</b> a ponúkne <b>Continue</b>, <b>Preskočiť…</b> (tento commit vynechať) a <b>Abort…</b>. Otvorte súbor a konflikt vyriešte:</p>
 <ul>
 <li>Každý konflikt je zafarbený: vaša aktuálna zmena nazeleno, prichádzajúca zmena namodro a spoločný základ (so štýlom konfliktov diff3) nasivo.</li>
 <li>Za riadkom <code>&lt;&lt;&lt;&lt;&lt;&lt;&lt;</code> kliknite na <b>Accept Current</b>, <b>Accept Incoming</b>, <b>Accept Both</b> alebo <b>Accept Neither</b>. Späť konflikt vráti.</li>
 <li><b>Zobraziť &gt; Git</b> má aj <b>Next Conflict</b>, <b>Previous Conflict</b> a tri príkazy Accept pre konflikt pri kurzore, ktorým môžete priradiť skratky.</li>
+<li>Pre pohľad so spoločným základom a oboma stranami kliknite na <b>Merge</b> vedľa súboru v paneli alebo použite <b>Open in Merge Editor</b>; pozrite <a href="/docs/code/compare/#merge-three-ways">Trojcestné zlúčenie</a>.</li>
 <li>Uložte súbor a kliknite na <b>✓</b> vedľa neho v paneli (alebo na <b>Mark File as Resolved</b>), čím ho pridáte. Keď nezostanú žiadne konflikty, <b>Continue</b> zlúčenie dokončí.</li>
 </ul>
 
@@ -64,6 +97,7 @@ description: Používajte git v NotepadEX: zmenené riadky na okraji, vetva v st
 <p>Zmeny vedľa seba zobrazíte cez <b>Zobraziť &gt; Compare &gt; Compare with Last Commit</b>; pozrite si <a href="/docs/code/compare/">Porovnanie</a>.</p>
 
 <h2>Čo potrebujete</h2>
+<p>V priečinku, ktorému ste <a href="/docs/files/workspace-and-projects/#trust">nedôverovali</a>, git iba číta: hooky a nastavenia repozitára vedia spúšťať programy.</p>
 <div class="os">
 <div data-os="windows">
 <p>Nainštalujte <a href="https://git-scm.com/download/win">Git for Windows</a>. Pre repozitáre vnútri distribúcie WSL používa NotepadEX vlastný git danej distribúcie; pozrite si <a href="/docs/code/wsl/">WSL</a>.</p>

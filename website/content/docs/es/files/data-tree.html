@@ -1,0 +1,56 @@
+<!--
+title: Data Tree para JSON, YAML, TOML y XML
+nav: Data Tree
+seo: Editar JSON, YAML, TOML y XML como árbol
+description: Edita JSON, YAML, TOML y XML como árbol junto al texto: JSONPath y XPath, formatear, minificar, ordenar, convertir y validar con JSON Schema.
+-->
+<p>Data Tree muestra un documento JSON, YAML, TOML o XML como un árbol junto a su texto. Los dos van juntos: haz clic en un valor del árbol y el cursor va a él, mueve el cursor y el árbol lo sigue, cambia uno y cambia el otro.</p>
+<figure><img src="/docs-img/data-tree.webp" alt="Un archivo JSON con su Data Tree a la derecha y los resultados de una consulta JSONPath debajo"><figcaption>Un archivo JSON, su árbol y los resultados de una consulta.</figcaption></figure>
+
+<h2>Abrir el árbol</h2>
+<ol class="steps" data-howto="Abrir Data Tree en NotepadEX">
+<li>Abre un archivo JSON, YAML, TOML o XML.</li>
+<li>Elige <b>Vista &gt; Data Tree</b>.</li>
+<li>Si el archivo tiene otra extensión, elige su formato arriba a la izquierda del panel.</li>
+</ol>
+
+<h2>Editar en el árbol</h2>
+<table>
+<thead><tr><th>Para</th><th>Haz esto</th></tr></thead>
+<tbody>
+<tr><td>Cambiar un valor</td><td>Haz doble clic en él o pulsa <kbd>Enter</kbd></td></tr>
+<tr><td>Renombrar una clave</td><td>Haz doble clic en ella o pulsa <kbd>F2</kbd></td></tr>
+<tr><td>Borrar</td><td><kbd>Delete</kbd></td></tr>
+<tr><td>Subir o bajar</td><td><kbd>Alt</kbd>+<kbd>↑</kbd> o <kbd>Alt</kbd>+<kbd>↓</kbd></td></tr>
+<tr><td>Deshacer</td><td><kbd>Ctrl</kbd>+<kbd>Z</kbd></td></tr>
+<tr><td>Añadir, duplicar, cambiar el tipo, ordenar, copiar la ruta</td><td>Clic derecho</td></tr>
+</tbody>
+</table>
+<p>Una edición solo cambia su propio lugar en el texto. Los comentarios, los espacios y el orden de todo lo demás se quedan como están. Cuando una edición no se puede hacer con seguridad, como en un archivo YAML con anclas poco habituales, el panel lo indica y deja el texto como está.</p>
+
+<h2>Buscar valores con una consulta</h2>
+<p>Escribe una consulta en el campo sobre el árbol: JSONPath para JSON, YAML y TOML, y XPath 1.0 para XML. Los resultados se listan debajo y se marcan en el árbol. <kbd>Enter</kbd> va al primero, y <b>Copiar</b> copia los valores.</p>
+<table>
+<thead><tr><th>Consulta</th><th>Encuentra</th></tr></thead>
+<tbody>
+<tr><td><code>$.books[0].title</code></td><td>El título del primer libro</td></tr>
+<tr><td><code>$..price</code></td><td>Todos los precios, a cualquier profundidad</td></tr>
+<tr><td><code>$.books[?@.price &lt; 10].title</code></td><td>Los títulos de los libros de menos de 10</td></tr>
+<tr><td><code>//book[@id='1']/title</code></td><td>En XML, el título del libro con ese id</td></tr>
+<tr><td><code>count(//book)</code></td><td>En XML, cuántos libros hay</td></tr>
+</tbody>
+</table>
+
+<h2>Formatear, minificar, ordenar y convertir</h2>
+<p>Son botones del panel y comandos de <b>Editar &gt; Structured Data</b>, que funcionan sin él. Con JSON o XML seleccionado en cualquier documento, como una línea de un registro, los comandos del menú actúan sobre la selección.</p>
+<ul>
+<li><b>Formato</b> dispone el documento con la sangría de su lenguaje. Los comentarios se conservan.</li>
+<li><b>Minify</b> lo deja lo más pequeño posible y elimina los comentarios.</li>
+<li><b>Ordenar</b> pone todas las claves en orden. Para ordenar una lista por un valor o por uno de sus campos, haz clic derecho en la lista.</li>
+<li><b>Convert</b> abre el documento como JSON, YAML, TOML o XML en una pestaña nueva. Un mensaje indica aquello para lo que el otro formato no tiene sitio, como null en TOML.</li>
+</ul>
+
+<h2>Validar con un esquema</h2>
+<p><b>Schema</b> comprueba JSON, YAML y TOML con un JSON Schema: el que nombre el documento, un archivo o un documento abierto. Los problemas se listan bajo el árbol, y la comprobación se repite a medida que editas.</p>
+<p>Un <a href="/docs/code/language-servers/">servidor de lenguaje</a> que se ejecute para el documento ya comprueba el esquema que nombra el documento y marca los problemas en el texto. Para XML, usa el servidor de lenguaje de XML, que conoce XSD y DTD.</p>
+<div class="callout"><p>En la aplicación web, el esquema tiene que estar abierto en otra pestaña o en una dirección web cuyo sitio lo permita.</p></div>

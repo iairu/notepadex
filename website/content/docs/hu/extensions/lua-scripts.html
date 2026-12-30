@@ -1,0 +1,126 @@
+<!--
+title: Lua-szkriptek
+seo: A NotepadEX automatizálása Lua-szkriptekkel
+description: Írjon Lua-szkripteket, amelyek dokumentumot szerkesztenek, menüparancsot futtatnak és eseményekre reagálnak a NotepadEX-ben; tegye billentyűkre.
+-->
+<p>A NotepadEX beépítve tartalmazza a Lua 5.4 szkriptnyelvet azokhoz a szerkesztésekhez, amelyek túl nagyok egy <a href="/docs/editing/macros/">makrónak</a> vagy egy keresés-cserének. A szkript olvassa és módosítja a dokumentumokat, bármely menüparancsot futtat, kérdez Öntől, és reagálhat fájl megnyitására, módosítására vagy mentésére. Azt teszi, amit a PythonScript és LuaScript bővítmény a Notepad++-ban, Windowson, macOS-en és Linuxon, telepítés nélkül.</p>
+<figure><img src="/docs-img/lua-scripts.webp" alt="Sorokat hossz szerint rendező Lua-szkript a szerkesztőben, fölötte a Script Console kimenettel, egy beírt sorral és egy hibával"><figcaption>Egy szkript és a Script Console.</figcaption></figure>
+<div class="callout"><p>A szkriptekhez az asztali program kell. Az Ön jogosultságaival futnak, és olvashatják, módosíthatják a fájljait, mint bármely program: csak megbízható szkripteket futtasson.</p></div>
+
+<h2>Szkript írása és futtatása</h2>
+<ol class="steps" data-howto="Lua-szkript írása a NotepadEX-ben">
+<li>Válassza a(z) <b>Bővítmények &gt; Lua Scripts &gt; New Script...</b> parancsot, és adjon nevet. Egy kis szkripttel nyílik meg, amely nagybetűssé alakítja a kijelölt szöveget.</li>
+<li>Módosítsa, és válassza ugyanabban a menüben a(z) <b>Run Current Document as Script</b> parancsot a kipróbáláshoz. Bármely megnyitott dokumentum így futtatható, akár mentve van, akár nem.</li>
+<li>Mentse el. Ezután szerepel a(z) <b>Bővítmények &gt; Lua Scripts</b> menüben és a <a href="/docs/customize/title-bar-and-palette/">parancspalettán</a> (<kbd>Ctrl+Shift+P</kbd>).</li>
+</ol>
+<p>Amit egy szkript egy dokumentumban módosít, az egyetlen lépés: a(z) <kbd>Ctrl+Z</kbd> mindet visszaveszi. A(z) <b>Add Example Scripts</b> néhány tanulságos szkriptet tesz a menübe.</p>
+<p>A szkriptek <code>.lua</code> fájlok a beállítások mappájának <code>scripts</code> mappájában; a(z) <b>Open Scripts Folder</b> megnyitja. Egy benne lévő mappa almenü lesz. A(z) <code>scripts/lib</code> mappa fájljai nem szerepelnek a listán: ezek modulok, amelyeket a szkriptek a(z) <code>require</code> hívással töltenek be.</p>
+
+<h2>Szkript billentyűparancsra</h2>
+<p>Válassza a(z) <b>Bővítmények &gt; Lua Scripts &gt; Modify Shortcut...</b> parancsot, vagy a(z) <b>Beállítások &gt; Billentyűparancs-összerendelések</b> ablak <b>Bővítményparancsok</b> fülét, és kattintson duplán a szkriptre. Bővebben: <a href="/docs/customize/keyboard-shortcuts/">billentyűparancsok</a>.</p>
+
+<h2>A szkriptkonzol</h2>
+<p>A(z) <b>Bővítmények &gt; Lua Scripts &gt; Show Script Console</b> megmutatja, mit ír ki a(z) <code>print</code>, és a szkriptek hibáit: kattintson egy hibára, hogy a sorára ugorjon. Írjon Lua-kódot az alsó sorba, és nyomja meg az <kbd>Enter</kbd> billentyűt a futtatáshoz; a kifejezés értéke kiíródik, a(z) <kbd>Up</kbd> pedig visszahozza a korábban beírt sorokat. A(z) <b>Stop</b> leállítja a túl sokáig futó szkriptet.</p>
+
+<h2>Makró átalakítása szkriptté</h2>
+<p>A(z) <b>Makró &gt; Convert Macro to Script</b> felsorolja a rögzített és a mentett makrókat, és a kiválasztottat szkriptként nyitja meg. A lépései ilyen sorok lesznek, tetszés szerint módosíthatók:</p>
+<pre><code>local function macro()
+  editor:type("- ")
+  editor:key("Down")
+  editor:key("Home")
+end
+
+npp.until_end(macro)</code></pre>
+
+<h2>Reagálás eseményekre</h2>
+<p>A(z) <code>startup.lua</code> szkript a NotepadEX indításakor fut le: a(z) <b>Edit Startup Script</b> paranccsal készítheti el. Ide valók azok a függvények, amelyek akkor futnak, ha történik valami. Ez minden Python-fájl mentésekor eltávolítja a sorvégi szóközöket:</p>
+<pre><code>npp.on("beforesave", function(doc)
+  if doc:name():match("%.py$") then
+    doc:replace("[ \\t]+$", "", { regex = true })
+  end
+end)</code></pre>
+<p>A függvények a szkript befejezése után is regisztrálva maradnak. A szkript újbóli futtatása lecseréli őket, a(z) <b>Remove Event Handlers and Timers</b> mindet eltávolítja, a sikertelent eltávolítja, és a hibáját a konzolon mutatja. A NotepadEX <code>-noPlugin</code> kapcsolóval indítása kihagyja a(z) <code>startup.lua</code> fájlt.</p>
+<table>
+<thead><tr><th>Esemény</th><th>Mikor</th><th>A függvény ezt kapja</th></tr></thead>
+<tbody>
+<tr><td><code>open</code>, <code>new</code></td><td>Fájl megnyílt, új dokumentum készült</td><td>a dokumentum</td></tr>
+<tr><td><code>close</code></td><td>Dokumentum bezárult</td><td>a neve</td></tr>
+<tr><td><code>activate</code></td><td>Másik lap került előre</td><td>a dokumentum</td></tr>
+<tr><td><code>change</code></td><td>Módosította az aktív dokumentumot</td><td>a dokumentum</td></tr>
+<tr><td><code>select</code></td><td>A kurzor vagy a kijelölés elmozdult</td><td>a dokumentum, kezdet, vég</td></tr>
+<tr><td><code>char</code></td><td>Karakter lett beírva</td><td>a dokumentum, a karakter</td></tr>
+<tr><td><code>beforesave</code></td><td>Közvetlenül a dokumentum mentése előtt. A módosításai is mentődnek; párbeszédablakot nem mutathat</td><td>a dokumentum</td></tr>
+<tr><td><code>save</code></td><td>Dokumentum mentve</td><td>a dokumentum</td></tr>
+<tr><td><code>shutdown</code></td><td>A NotepadEX bezárul</td><td>semmi</td></tr>
+</tbody>
+</table>
+
+<h2>Referencia: <code>npp</code></h2>
+<p>Az <code>npp</code> a NotepadEX. Függvényeit ponttal hívja.</p>
+<table>
+<thead><tr><th>Függvény</th><th>Mit csinál</th></tr></thead>
+<tbody>
+<tr><td><code>npp.command(name)</code></td><td>Menüparancsot futtat az útvonala (<code>"Edit &gt; Convert Case to &gt; UPPERCASE"</code>), a Notepad++-beli neve (<code>"IDM_EDIT_UPPERCASE"</code>) vagy a száma alapján. <code>false</code>, ha szürkén van</td></tr>
+<tr><td><code>npp.search(button, options)</code></td><td>A Keresés párbeszédablak egy gombját nyomja meg, például <code>npp.search("replace_all", { find = "a", replace = "b", case = true })</code>, és az ablakot úgy hagyja, ahogy van. <code>false</code>, ha a(z) <code>find</code> vagy a(z) <code>replace</code> semmit sem talál</td></tr>
+<tr><td><code>npp.commands(filter)</code></td><td>A szöveget tartalmazó parancsok útvonalai</td></tr>
+<tr><td><code>npp.current()</code>, <code>npp.documents()</code></td><td>Az aktív dokumentum; az összes listája</td></tr>
+<tr><td><code>npp.open(path)</code>, <code>npp.new(text)</code></td><td>Fájlt vagy új dokumentumot nyit meg, és visszaadja</td></tr>
+<tr><td><code>npp.save_all()</code></td><td>Minden dokumentumot ment</td></tr>
+<tr><td><code>npp.message(text, title)</code></td><td>Üzenetet mutat</td></tr>
+<tr><td><code>npp.confirm(question, title)</code></td><td>Igent vagy nemet kérdez: <code>true</code> vagy <code>false</code></td></tr>
+<tr><td><code>npp.prompt(question, value, title)</code></td><td>Szöveget kér; <code>nil</code>, ha megszakítják</td></tr>
+<tr><td><code>npp.choose(list, title)</code></td><td>Listából választhat: a száma, vagy <code>nil</code></td></tr>
+<tr><td><code>npp.status(text)</code></td><td>Szöveget mutat az állapotsoron</td></tr>
+<tr><td><code>npp.clipboard()</code>, <code>npp.set_clipboard(text)</code></td><td>A vágólapon lévő szöveg</td></tr>
+<tr><td><code>npp.run(command_line)</code></td><td>Programot indít, mint a(z) <b>Futtatás &gt; Futtatás</b></td></tr>
+<tr><td><code>npp.until_end(f)</code></td><td>Függvényt futtat, amíg a kurzor a dokumentum végére nem ér</td></tr>
+<tr><td><code>npp.sleep(ms)</code></td><td>Vár; a NotepadEX használható marad</td></tr>
+<tr><td><code>npp.on(event, f)</code></td><td>Eseménykor futtat egy függvényt</td></tr>
+<tr><td><code>npp.after(ms, f)</code>, <code>npp.every(ms, f)</code></td><td>Függvényt futtat egyszer később, vagy újra és újra</td></tr>
+<tr><td><code>npp.off(handler)</code></td><td>Eltávolítja, amit a(z) <code>on</code>, <code>after</code> vagy <code>every</code> visszaadott</td></tr>
+<tr><td><code>npp.languages()</code>, <code>npp.workspace_folders()</code>, <code>npp.config_dir()</code></td><td>A nyelvek nevei, a Folder as Workspace mappái, a beállítások mappája</td></tr>
+<tr><td><code>npp.version</code>, <code>npp.scripts_dir</code></td><td>A verzió és a szkriptek mappája szövegként</td></tr>
+</tbody>
+</table>
+
+<h2>Referencia: dokumentumok</h2>
+<p>Az <code>editor</code> az aktív dokumentum, bármelyik is az éppen. A(z) <code>npp.current()</code>, a(z) <code>npp.open()</code> és az események egy meghatározott dokumentumot adnak. A függvényeket kettősponttal hívja, és mindkettőnél ugyanazok.</p>
+<p>A pozíciók 0-tól számolják a karaktereket, így a(z) <code>editor:slice(0, 3)</code> az első három. A sorok és oszlopok 1-től számolnak, mint az állapotsoron. Új sorhoz írjon <code>\n</code> jelet: a dokumentum saját sorvégződése lesz.</p>
+<table>
+<thead><tr><th>Függvény</th><th>Mit csinál</th></tr></thead>
+<tbody>
+<tr><td><code>text()</code>, <code>set_text(text)</code></td><td>A teljes szöveg</td></tr>
+<tr><td><code>length()</code>, <code>line_count()</code></td><td>Hány karakter és sor</td></tr>
+<tr><td><code>line(n)</code>, <code>set_line(n, text)</code>, <code>delete_line(n)</code></td><td>Egy sor a sorvégződés nélkül</td></tr>
+<tr><td><code>lines(first, last)</code>, <code>set_lines(first, last, list)</code></td><td>A sorok listaként; számok nélkül mindegyik</td></tr>
+<tr><td><code>map_lines(f)</code></td><td>A(z) <code>f(text, number)</code> hívása minden kijelölt sorra, vagy kijelölés nélkül minden sorra. Az új szöveget adja vissza, <code>false</code> a sor törléséhez, <code>nil</code> a változatlanul hagyáshoz</td></tr>
+<tr><td><code>change_lines(f)</code></td><td>A(z) <code>f</code> megkapja azoknak a soroknak a listáját rendezéshez, szűréshez vagy cseréhez</td></tr>
+<tr><td><code>map_selections(f)</code></td><td>A(z) <code>f(text)</code> hívása minden kijelölésre, vagy kijelölés nélkül a teljes szövegre, és a visszaadottat oda teszi</td></tr>
+<tr><td><code>line_range()</code></td><td>Az első és utolsó kijelölt sor</td></tr>
+<tr><td><code>slice(start, stop)</code></td><td>A két pozíció közötti szöveg</td></tr>
+<tr><td><code>insert(text)</code>, <code>append(text)</code>, <code>insert_at(pos, text)</code></td><td>Beszúr minden kurzornál (a kijelölés helyére), a végén vagy egy pozíción</td></tr>
+<tr><td><code>replace_range(start, stop, text)</code>, <code>delete_range(start, stop)</code></td><td>A szöveg egy részét módosítja</td></tr>
+<tr><td><code>type(text)</code>, <code>key("Ctrl+Right")</code></td><td>Szöveget gépel vagy billentyűt nyom, ahogy Ön tenné</td></tr>
+<tr><td><code>cut()</code>, <code>copy()</code></td><td>Kivágja vagy másolja a kijelölést</td></tr>
+<tr><td><code>caret()</code>, <code>goto_pos(pos)</code>, <code>goto_line(line, column)</code></td><td>Hol van a kurzor, és elmozdítja</td></tr>
+<tr><td><code>selected_text()</code>, <code>selection()</code>, <code>select(start, stop)</code>, <code>select_all()</code></td><td>A kijelölés: a szövege, eleje és vége</td></tr>
+<tr><td><code>selections()</code>, <code>set_selections(list)</code></td><td>Az összes kijelölés <code>{start, stop}</code> elemek listájaként</td></tr>
+<tr><td><code>line_of(pos)</code>, <code>column_of(pos)</code>, <code>line_start(n)</code>, <code>line_end(n)</code></td><td>Pozíciókat sorokká alakít és vissza</td></tr>
+<tr><td><code>word_at(pos)</code></td><td>Az ottani szó eleje és vége</td></tr>
+<tr><td><code>find(what, options)</code></td><td>Az első találat eleje és vége, majd a csoportjai; <code>nil</code>, ha nincs</td></tr>
+<tr><td><code>matches(what, options)</code></td><td>Minden találat: <code>for start, stop, group in editor:matches(...) do</code></td></tr>
+<tr><td><code>replace(what, with, options)</code></td><td>Minden találatot lecserél, és a számukat adja vissza. A(z) <code>with</code> egy szöveg (<code>$1</code> az első csoport) vagy egy függvény, amely megkapja a találatot és a csoportjait</td></tr>
+<tr><td><code>bookmarks()</code>, <code>set_bookmark(line, on)</code>, <code>clear_bookmarks()</code></td><td>A könyvjelzős sorok</td></tr>
+<tr><td><code>undo()</code>, <code>redo()</code></td><td>Egy lépés vissza vagy előre</td></tr>
+<tr><td><code>name()</code>, <code>path()</code>, <code>is_dirty()</code></td><td>A lap neve, a fájl (<code>nil</code>, ha nincs), és hogy vannak-e mentetlen módosítások</td></tr>
+<tr><td><code>language()</code>, <code>eol()</code>, <code>encoding()</code>, <code>is_read_only()</code></td><td>Amit az állapotsor mutat; a(z) <code>set_language</code>, <code>set_eol("crlf")</code>, <code>set_encoding("utf-8")</code> és <code>set_read_only(true)</code> módosítja</td></tr>
+<tr><td><code>activate()</code>, <code>save()</code>, <code>save_as(path)</code>, <code>close(discard)</code></td><td>Előre hozza, menti, bezárja a lapot. A(z) <code>close()</code> rákérdez a mentetlen módosításokra, a(z) <code>close(true)</code> eldobja őket</td></tr>
+</tbody>
+</table>
+<p>A(z) <code>npp.search</code> gombjai: <code>find</code>, <code>count</code>, <code>find_all</code>, <code>find_all_open</code>, <code>replace</code>, <code>replace_all</code>, <code>replace_all_open</code>, <code>find_in_files</code>, <code>replace_in_files</code>, <code>find_in_projects</code>, <code>replace_in_projects</code>, <code>mark_all</code> és <code>clear_marks</code>. Beállításai a(z) <code>find</code>, <code>replace</code>, <code>folder</code> és <code>filters</code> szövegek, valamint <code>true</code> értékre állítva: <code>regex</code>, <code>extended</code>, <code>case</code>, <code>word</code>, <code>dotall</code>, <code>wrap</code>, <code>up</code>, <code>selection</code>, <code>purge</code>, <code>bookmark</code>, <code>subfolders</code>, <code>hidden</code> és <code>project1</code>–<code>project3</code>, azoknál a gomboknál, amelyeknek van ilyen. A fájlokban cserélés előbb felsorolja a módosításokat, az összes megnyitott dokumentumban cserélés pedig rákérdez, ahogy a párbeszédablak is.</p>
+<p>A(z) <code>find</code>, <code>matches</code> és <code>replace</code> beállításai egy táblázat: <code>regex</code>, <code>case</code> (kis- és nagybetű egyezése), <code>word</code> (egész szavak), <code>dotall</code> (a(z) <code>.</code> a sortörésekre is illeszkedik), valamint <code>from</code> és <code>to</code>, a keresés közötti pozíciók.</p>
+<pre><code>-- prices with a tenth more
+editor:replace([[\$(\d+)]], function(all, price)
+  return "$" .. math.floor(price * 1.1 + 0.5)
+end, { regex = true })</code></pre>
+<p>A Lua saját könyvtárai (<code>string</code>, <code>table</code>, <code>math</code>, <code>io</code>, <code>os</code>, <code>utf8</code>) is megvannak. Leírásuk a <a href="https://www.lua.org/manual/5.4/">Lua-kézikönyvben</a> található.</p>

@@ -1,0 +1,32 @@
+<!--
+title: Beállításprofilok
+seo: Beállításprofilok és importálás VS Code-ból
+description: Váltson beállítás-, billentyű-, téma- és panelkészletek között a NotepadEX-ben, kössön egyet mappához, importáljon VS Code-ból vagy Notepad++-ból.
+-->
+<p>A profil beállítások elnevezett készlete: beállítások, billentyűparancsok, téma, bővítmények és panelelrendezés. A váltás mindet egyszerre módosítja, újraindítás nélkül. Minden itt található: <b>Beállítások &gt; Profiles</b>, a második profiltól kezdve az állapotsoron is.</p>
+<figure><img src="/docs-img/settings-profiles.webp" alt="A Profiles ablak a Default profillal és a New Profile, Import, Add Folder, Duplicate és Export gombokkal"><figcaption>A Profiles ablak.</figcaption></figure>
+
+<h2>Profil készítése</h2>
+<p>A(z) <b>New Profile...</b> egy másik profil másolatából, a NotepadEX alapértékeiből vagy sablonból indul: Writing, Presentation vagy Code Review. A(z) <b>Alapértelmezett</b> a megszokott beállítások.</p>
+<p>Minden résznél eldönti, hogy a profilnak saját legyen, vagy a Default profilét használja:</p>
+<table>
+<thead><tr><th>Rész</th><th>Mi ez</th></tr></thead>
+<tbody>
+<tr><td>Gépház</td><td>A Gépház ablak, a Nézet menü és a(z) <code>settings.json</code></td></tr>
+<tr><td>Billentyűparancsok</td><td>A billentyűparancs-összerendelések, a keymap, a makrók és a Futtatás-parancsok</td></tr>
+<tr><td>Téma</td><td>Világos vagy sötét, a téma és a stílusbeállítások</td></tr>
+<tr><td>Zed-bővítmények</td><td>Mely telepített bővítmények vannak bekapcsolva</td></tr>
+<tr><td>Panelelrendezés</td><td>Mely panelek vannak nyitva, és hol</td></tr>
+</tbody>
+</table>
+
+<h2>Profil egy mappához</h2>
+<p>Kössön egy mappát egy profilhoz itt: <b>Beállítások &gt; Profiles</b>, és a mappát megnyitó ablak azt a profilt használja, amíg el nem hagyja. A(z) <code>notepadex -profile="Name"</code> egy profillal indít.</p>
+
+<h2>Exportálás és importálás</h2>
+<p>A(z) <b>Export Profile...</b> egy <code>.nexprofile</code> fájlt ír a bejelölt részekkel. A tokenek, fiókok és ennek a gépnek a mappái kimaradnak. A(z) <b>Import Profile...</b> előbb megmutatja, mi van a fájlban, és mindig új profilt hoz létre.</p>
+<ul>
+<li>A(z) <b>Import from VS Code...</b> magától megtalálja a VS Code-ot, a VSCodiumot, a Cursort és a Windsurfot, és átveszi a szerkesztő beállításait, a betűtípust, a témát, ha itt is megvan ugyanaz, és a módosított billentyűparancsait. Amit nem lehet átvenni, felsorolja.</li>
+<li>A(z) <b>Import from Notepad++...</b> átveszi a beállításokat, billentyűparancsokat, makrókat, stílusokat, témákat és felhasználói nyelveket.</li>
+</ul>
+<p>Ha minden eszközön szeretné a profiljait, jelölje be a <a href="/docs/sync/settings-sync/">beállításszinkronizálásban</a> a(z) <b>Profiles</b> lehetőséget.</p>

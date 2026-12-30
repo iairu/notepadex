@@ -15,11 +15,40 @@ description: Suchen und ersetzen Sie über einen Ordner und seine Unterordner: F
 <li>Setzen Sie ein Häkchen bei <b>Unterverzeichnisse</b>, um auch darunter zu suchen, und bei <b>Versteckte Ordner</b>, um Ordner wie <code>.git</code> einzubeziehen.</li>
 <li>Klicken Sie auf <b>Alle suchen</b>.</li>
 </ol>
+<p>Treffer erscheinen im Fenster, sobald sie gefunden werden, während die Suche weiterläuft. Eine Zeile darüber zählt die durchsuchten Dateien. Um eine Suche früher zu beenden, klicken Sie dort oder im Dialog auf <b>Stop</b>, wo es die Stelle von <b>Alle suchen</b> einnimmt: Die bisher gefundenen Treffer bleiben.</p>
 <p>Groß-/Kleinschreibung, ganze Wörter und der Suchmodus, einschließlich <a href="/docs/search/regular-expressions/">regulärer Ausdrücke</a>, funktionieren wie in einem einzelnen Dokument.</p>
 
 <h2>In Dateien ersetzen</h2>
-<p>Füllen Sie <b>Ersetzen durch</b> aus und klicken Sie auf <b>Ersetzen in Dateien</b>. NotepadEX fragt nach einer Bestätigung und ändert und speichert dann jede passende Datei, auch Dateien, die nicht geöffnet sind.</p>
-<div class="callout warn"><p><b>Ersetzen in Dateien lässt sich nicht rückgängig machen</b> für Dateien, die nicht geöffnet waren, weil sie sofort gespeichert werden. Prüfen Sie die Treffer zuerst mit <b>Alle suchen</b>, und arbeiten Sie in einem Ordner unter Git, wo <a href="/docs/code/git/">Git</a> Änderungen anzeigt und zurücknimmt.</p></div>
+<p>Füllen Sie <b>Ersetzen durch</b> aus und klicken Sie auf <b>Ersetzen in Dateien</b>. NotepadEX sucht im Hintergrund und listet zuerst jede Änderung auf, mit der Zeile davor und danach. Noch wird nichts geändert.</p>
+<ol class="steps">
+<li>Entfernen Sie den Haken bei unerwünschten Änderungen oder einer ganzen Datei. Klicken Sie auf eine Zeile, um sie im Editor zu sehen.</li>
+<li>Klicken Sie auf <b>Replace … matches in … files</b>. <b>Stop</b> beendet es früher, und das bisher Geänderte lässt sich rückgängig machen.</li>
+<li>Um es zurückzunehmen, klicken Sie auf <b>Rückgängig</b> oder wählen später <b>Suchen &gt; Undo Replace in Files</b>. Das stellt alle Dateien auf einmal wieder her. Wählen Sie es erneut für die Ersetzung davor.</li>
+</ol>
+<p>Geöffnete Dokumente werden im Editor geändert und nicht gespeichert. Andere Dateien werden sofort gespeichert.</p>
+<p>Eine Datei wird ausgelassen, und das Fenster sagt warum, wenn sie nach der Suche geändert wurde, schreibgeschützt ist oder ihre Codierung den neuen Text nicht aufnehmen kann.</p>
+
+<p>In einem <a href="/docs/files/sftp/">Remote-Ordner</a> werden die Dateien auf dem Server nach denselben Regeln geändert. Der ganze neue Text wird gesendet, bevor die erste Datei geändert wird, eine verlorene Verbindung hinterlässt also keine halb geschriebene Datei.</p>
+
+<h2 id="undo">Eine Ersetzung nach einem Neustart rückgängig machen</h2>
+<p>Sie können eine Ersetzung 30 Tage lang rückgängig machen, auch nachdem Sie NotepadEX geschlossen haben oder es abgestürzt ist. Bei einer von vor einem Neustart sagt NotepadEX zuerst, was in wie vielen Dateien und wann ersetzt wurde, und macht sie rückgängig, wenn Sie auf <b>Rückgängig</b> klicken. Wurde NotepadEX mitten in einer Ersetzung geschlossen, sagt es Ihnen das beim nächsten Start.</p>
+<ul>
+<li>Die letzten 20 Ersetzungen werden behalten. Dateien, die Sie nach der Ersetzung geändert haben, werden ausgelassen.</li>
+<li>Zum Rückgängigmachen gehört auch der ersetzte Text. Er wird <a href="/docs/files/sessions-and-backup/#encryption">wie ungespeicherter Text verschlüsselt</a>.</li>
+<li>Änderungen an offenen <a href="/docs/files/password-protected-files/">passwortgeschützten Dokumenten</a> lassen sich nur bis zum Schließen von NotepadEX rückgängig machen.</li>
+<li>In der Web-App funktioniert Rückgängig, bis Sie die Seite schließen.</li>
+</ul>
+
+<h2 id="big-projects">Große Projekte</h2>
+<p>NotepadEX führt einen Index der Ordner im <a href="/docs/files/workspace-and-projects/">Explorer</a>, damit eine Suche nur die Dateien öffnet, die einen Treffer enthalten können. Es gibt nichts einzurichten: Der Index entsteht im Hintergrund beim Öffnen eines Ordners, und jeder andere Ordner bekommt einen, sobald Sie ihn in derselben Sitzung zweimal durchsucht haben.</p>
+<ul>
+<li>Die Ergebnisse sind dieselben wie ohne Index. Jede Suche prüft Größe und Zeiten jeder Datei und liest die geänderten.</li>
+<li>Seltene Wörter gewinnen am meisten. Suchen nach ein oder zwei Zeichen oder nach etwas, das die meisten Dateien enthalten, lesen weiterhin die Dateien.</li>
+<li>Eine Suche mit Millionen Treffern listet alle auf, und das Fenster scrollt weiterhin flüssig, auch mit <b>Zeilenumbruch bei langen Zeilen</b>. Von einer sehr langen Zeile, wie in einer minifizierten Datei, zeigt das Fenster die ersten 2.048 Zeichen, wie Notepad++. Kopieren liefert die ganze Zeile.</li>
+<li>Der Index liegt in <code>search-index</code> im Einstellungsordner dieses Computers und wird nicht synchronisiert. Er enthält die Namen der Dateien und welche Gruppen von drei Zeichen darin vorkommen, nicht ihren Text. Sie können ihn jederzeit löschen.</li>
+<li>Dateien, die OneDrive oder iCloud Drive nur online hält, werden für den Index nicht heruntergeladen.</li>
+<li>Remote-Ordner werden auf ihrem Server durchsucht, ohne Index. Die Web-App hat auch keinen.</li>
+</ul>
 
 <h2>In Projekten suchen</h2>
 <p>Der Reiter <b>In Projekten suchen</b> durchsucht statt eines Ordners die Dateien der <a href="/docs/files/workspace-and-projects/">Projektfenster</a>. Setzen Sie ein Häkchen bei Projektfenster 1, 2 oder 3 und klicken Sie dann auf <b>Alle suchen</b> oder <b>Ersetzen in Projekten</b>.</p>

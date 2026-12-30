@@ -1,0 +1,56 @@
+<!--
+title: JSON、YAML、TOML、XML のデータツリー
+nav: データツリー
+seo: JSON、YAML、TOML、XML をツリーで編集する
+description: JSON、YAML、TOML、XML をテキストの横のツリーで編集できます。JSONPath と XPath、整形、圧縮、並べ替え、変換、JSON Schema による検査に対応しています。
+-->
+<p>データツリーは、JSON、YAML、TOML、XML の文書をテキストの横にツリーで表示します。両者は連動します。ツリーの値をクリックするとキャレットが移動し、キャレットを動かすとツリーが追従し、一方を変えると他方も変わります。</p>
+<figure><img src="/docs-img/data-tree.webp" alt="右側にデータツリーを表示した JSON ファイルと、その下の JSONPath クエリの結果"><figcaption>JSON ファイルとそのツリー、クエリの結果。</figcaption></figure>
+
+<h2>ツリーを開く</h2>
+<ol class="steps" data-howto="NotepadEX でデータツリーを開く">
+<li>JSON、YAML、TOML、XML のファイルを開きます。</li>
+<li><b>表示 &gt; Data Tree</b> を選びます。</li>
+<li>ファイルの拡張子が異なる場合は、パネル左上で形式を選びます。</li>
+</ol>
+
+<h2>ツリーで編集する</h2>
+<table>
+<thead><tr><th>動作</th><th>操作</th></tr></thead>
+<tbody>
+<tr><td>値を変更する</td><td>ダブルクリックするか、<kbd>Enter</kbd> を押す</td></tr>
+<tr><td>キーの名前変更</td><td>ダブルクリックするか、<kbd>F2</kbd> を押す</td></tr>
+<tr><td>削除</td><td><kbd>Delete</kbd></td></tr>
+<tr><td>上下に移動</td><td><kbd>Alt</kbd>+<kbd>↑</kbd> または <kbd>Alt</kbd>+<kbd>↓</kbd></td></tr>
+<tr><td>元に戻す</td><td><kbd>Ctrl</kbd>+<kbd>Z</kbd></td></tr>
+<tr><td>追加、複製、型の変更、並べ替え、パスのコピー</td><td>右クリック</td></tr>
+</tbody>
+</table>
+<p>編集はテキストの該当箇所だけを変えます。コメント、空白、その他の順序はそのままです。特殊なアンカーを持つ YAML ファイルなど、安全に編集できない場合は、パネルがその旨を示し、テキストを変更しません。</p>
+
+<h2>クエリで値を探す</h2>
+<p>ツリー上の欄にクエリを入力します。JSON、YAML、TOML には JSONPath、XML には XPath 1.0 を使います。結果は下に一覧表示され、ツリーに印が付きます。<kbd>Enter</kbd> で最初の結果に移動し、<b>コピー</b> で値をコピーします。</p>
+<table>
+<thead><tr><th>クエリ</th><th>見つかるもの</th></tr></thead>
+<tbody>
+<tr><td><code>$.books[0].title</code></td><td>最初の本のタイトル</td></tr>
+<tr><td><code>$..price</code></td><td>すべての階層の価格</td></tr>
+<tr><td><code>$.books[?@.price &lt; 10].title</code></td><td>10 未満の本のタイトル</td></tr>
+<tr><td><code>//book[@id='1']/title</code></td><td>XML で、その id を持つ本のタイトル</td></tr>
+<tr><td><code>count(//book)</code></td><td>XML で、本の冊数</td></tr>
+</tbody>
+</table>
+
+<h2>整形、圧縮、並べ替え、変換</h2>
+<p>これらはパネルのボタンで、パネルがなくても使える <b>編集 &gt; Structured Data</b> のコマンドでもあります。ログの 1 行など、任意の文書で JSON や XML を選択すると、メニューのコマンドは選択範囲に適用されます。</p>
+<ul>
+<li><b>フォーマット</b> は、言語のインデントで文書を整えます。コメントは残ります。</li>
+<li><b>Minify</b> は、できるだけ小さくし、コメントを除きます。</li>
+<li><b>ソート</b> は、すべてのキーを順に並べます。リストを値やフィールドで並べ替えるには、リストを右クリックします。</li>
+<li><b>Convert</b> は、文書を JSON、YAML、TOML、XML として新しいタブで開きます。TOML の null のように変換先にないものは、メッセージで知らせます。</li>
+</ul>
+
+<h2>スキーマで検査する</h2>
+<p><b>Schema</b> は、JSON、YAML、TOML を JSON Schema（文書が指定するもの、ファイル、開いている文書）で検査します。問題はツリーの下に一覧表示され、編集すると再検査します。</p>
+<p>文書で動作中の<a href="/docs/code/language-servers/">言語サーバー</a>は、文書が指定するスキーマをすでに検査し、テキストに問題の印を付けます。XML には、XSD と DTD に対応する XML 言語サーバーを使ってください。</p>
+<div class="callout"><p>Web アプリでは、スキーマは別のタブで開いているか、サイトが許可している Web アドレスにある必要があります。</p></div>

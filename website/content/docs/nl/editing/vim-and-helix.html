@@ -1,0 +1,60 @@
+<!--
+title: Vim- en Helix-modi
+seo: Vim-modus, Helix-modus en keymapvoorinstellingen
+description: Bewerk met de toetsen van Vim of Helix, zie welke toetsen na een prefix kunnen volgen, of gebruik de sneltoetsen van VS Code, Zed of Emacs.
+-->
+<p>NotepadEX begint met de toetsen van Notepad++. <b>Instellingen &gt; Voorkeuren &gt; Keymap</b> heeft de andere: modaal bewerken zoals in Vim of Helix, en de sneltoetsen van andere editors. Ze werken hetzelfde op Windows, macOS, Linux en in de web-app.</p>
+<figure><img src="/docs-img/vim-mode.webp" alt="Vim-modus na de toets g: de statusbalk zegt NORMAL, en een kader onderaan somt de toetsen op die kunnen volgen"><figcaption>Vim-modus. Na een toets zoals g somt een kader op wat kan volgen.</figcaption></figure>
+
+<h2>Vim-modus</h2>
+<p>Zet hem aan in <b>Voorkeuren &gt; Keymap</b>, of met de opdracht Vim van het <a href="/docs/customize/title-bar-and-palette/">opdrachtenpalet</a>. De statusbalk toont de modus, en <kbd>Esc</kbd> of <kbd>Ctrl+[</kbd> gaat terug naar de Normale modus. Hij heeft:</p>
+<ul>
+<li>Normal-, Insert-, Replace-, Visual-, Visual Line- en Visual Block-modi, met aantallen (<code>3dd</code>) en <code>.</code> om de laatste wijziging te herhalen.</li>
+<li>Operatoren met bewegingen en tekstobjecten: <code>dw</code>, <code>ci"</code>, <code>yap</code>, <code>gUiw</code>, <code>=</code>, <code>&lt;</code> en <code>&gt;</code>.</li>
+<li>Registers (<code>"a</code> tot <code>"z</code>, <code>"0</code>, <code>"+</code> voor het klembord, <code>"_</code>), markeringen (<code>ma</code>, <code>'a</code>) en macro's (<code>qa</code>, <code>@a</code>, <code>@@</code>).</li>
+<li><code>/</code> en <code>?</code> om te zoeken, <code>*</code> en <code>#</code> voor het woord bij de cursor, en vouwen met <code>zo</code>, <code>zc</code>, <code>za</code>, <code>zR</code> en <code>zM</code>.</li>
+</ul>
+<p>Toetsen die Vim niet gebruikt, zoals <kbd>Ctrl+S</kbd>, <kbd>F3</kbd> en <kbd>Alt</kbd> met een letter, blijven doen wat ze in NotepadEX doen.</p>
+
+<h3>De opdrachtregel</h3>
+<table>
+<thead><tr><th>Opdracht</th><th>Wat het doet</th></tr></thead>
+<tbody>
+<tr><td><code>:w</code>, <code>:wa</code>, <code>:sav</code></td><td>Slaat het document op, alle documenten, of onder een andere naam</td></tr>
+<tr><td><code>:q</code>, <code>:wq</code>, <code>:x</code>, <code>:qa</code></td><td>Sluit het tabblad, slaat op en sluit, of sluit af</td></tr>
+<tr><td><code>:e file</code>, <code>:enew</code></td><td>Opent een bestand of een nieuw document</td></tr>
+<tr><td><code>:sp</code>, <code>:vs</code></td><td>Toont het document ook in een tweede weergave</td></tr>
+<tr><td><code>:bn</code>, <code>:bp</code></td><td>Het volgende en vorige tabblad</td></tr>
+<tr><td><code>:s/old/new/g</code>, <code>:%s/old/new/g</code></td><td>Vervangt in de regel of in het document</td></tr>
+<tr><td><code>:g/text/d</code>, <code>:v/text/d</code></td><td>Voert een opdracht uit op de regels die overeenkomen, of die niet overeenkomen</td></tr>
+<tr><td><code>:norm</code>, <code>:sort</code>, <code>:d</code>, <code>:m</code>, <code>:t</code>, <code>:j</code></td><td>Voert toetsen van de Normale modus uit, sorteert, verwijdert, verplaatst, kopieert en voegt regels samen</td></tr>
+<tr><td><code>:set wrap</code>, <code>:set list</code>, <code>:set ic</code>, <code>:set scs</code></td><td>Regelterugloop, symbolen, hoofdletters negeren en smart case; met <code>no</code> voor de naam zet je er een uit</td></tr>
+<tr><td><code>:noh</code>, <code>:reg</code></td><td>Haalt de zoekmarkeringen weg, somt de registers op</td></tr>
+</tbody>
+</table>
+
+<h2>Helix-modus</h2>
+<p>Vink <b>Enable Helix mode</b> aan. In Helix selecteer je eerst en handel je daarna: <code>w</code> selecteert het volgende woord en <code>x</code> de regel, dan verwijdert <code>d</code>, wijzigt <code>c</code>, kopieert <code>y</code> en plakt <code>p</code>. Meerdere selecties zijn meerdere cursors: <code>C</code> voegt er een toe op de regel eronder, en <code>s</code> selecteert binnen de selecties wat met een patroon overeenkomt.</p>
+<p>Vier toetsen openen een menu met meer toetsen:</p>
+<table>
+<thead><tr><th>Toets</th><th>Menu</th><th>Voorbeelden</th></tr></thead>
+<tbody>
+<tr><td><kbd>Space</kbd></td><td>Opdrachten van de editor</td><td><code>f</code> naar bestand, <code>b</code> geopende tabbladen, <code>s</code> symbolen, <code>r</code> hernoemen, <code>a</code> codeacties, <code>/</code> zoeken in bestanden, <code>g</code> Git, <code>t</code> terminal, <code>?</code> opdrachtenpalet</td></tr>
+<tr><td><kbd>g</kbd></td><td>Ga naar</td><td><code>g</code> eerste regel, <code>e</code> laatste regel, <code>d</code> definitie, <code>r</code> verwijzingen, <code>n</code> en <code>p</code> volgend en vorig tabblad</td></tr>
+<tr><td><kbd>m</kbd></td><td>Match</td><td><code>m</code> bijpassend haakje, <code>i</code> en <code>a</code> binnen en eromheen, <code>s</code>, <code>r</code> en <code>d</code> het omringende paar toevoegen, vervangen en verwijderen</td></tr>
+<tr><td><kbd>z</kbd></td><td>View</td><td><code>z</code> centreert de regel, <code>t</code> en <code>b</code> zetten die bovenaan of onderaan</td></tr>
+</tbody>
+</table>
+
+<h2>Toetsen die een prefix volgen</h2>
+<p>Met <b>Show the keys that can follow a prefix</b> aangevinkt somt een kader rechtsonder op wat kan volgen als een toets op een andere wacht: <code>g</code>, <code>z</code> en <code>d</code> van Vim, de menu's van Helix, of <kbd>Ctrl+X</kbd> van de Emacs-keymap.</p>
+
+<h2>Andere instellingen</h2>
+<ul>
+<li><b>Let Vim and Helix use Ctrl keys</b> geeft hun <kbd>Ctrl+D</kbd>, <kbd>Ctrl+U</kbd>, <kbd>Ctrl+F</kbd>, <kbd>Ctrl+B</kbd> en de andere. Zonder deze instelling behouden die hun betekenis in NotepadEX.</li>
+<li><b>Yank and put use the system clipboard</b> laat <code>y</code> en <code>p</code> het klembord delen met andere programma's.</li>
+</ul>
+
+<h2>Keymapvoorinstellingen</h2>
+<p>Kies onder <b>Keymap Preset</b> <b>VS Code</b>, <b>Zed</b>, <b>Sublime Text</b>, <b>JetBrains</b> of <b>Emacs</b> om de opdrachten de toetsen te geven die je kent. <b>Notepad++ (default)</b> zet de toetsen daarvan terug. Je macro's en Run-opdrachten behouden hun toetsen. Elke toets kan nog een voor een worden gewijzigd in de <a href="/docs/customize/keyboard-shortcuts/">Sneltoetsen-mapper</a>.</p>
+<figure><img src="/docs-img/prefs-keymap.webp" alt="De pagina Keymap van Preferences, met de opties voor de Vim- en Helix-modus en de lijst met keymapvoorinstellingen"><figcaption>Settings &gt; Preferences &gt; Keymap.</figcaption></figure>

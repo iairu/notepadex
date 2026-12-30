@@ -1,0 +1,126 @@
+<!--
+title: Lua-scripts
+seo: NotepadEX automatiseren met Lua-scripts
+description: Schrijf Lua-scripts die documenten bewerken, menuopdrachten uitvoeren en op gebeurtenissen reageren, probeer ze in de console en geef ze toetsen.
+-->
+<p>NotepadEX heeft de scripttaal Lua 5.4 ingebouwd, voor bewerkingen die te veel zijn voor een <a href="/docs/editing/macros/">macro</a> of zoeken en vervangen. Een script leest en wijzigt documenten, voert elke menuopdracht uit, vraagt je dingen en kan reageren als een bestand wordt geopend, gewijzigd of opgeslagen. Het doet wat de plug-ins PythonScript en LuaScript voor Notepad++ doen, op Windows, macOS en Linux, zonder iets te installeren.</p>
+<figure><img src="/docs-img/lua-scripts.webp" alt="Een Lua-script dat regels op lengte sorteert, geopend in de editor, boven de Script Console met uitvoer, een getypte regel en een fout"><figcaption>Een script en de Script Console.</figcaption></figure>
+<div class="callout"><p>Scripts vereisen het desktopprogramma. Ze draaien met jouw rechten en kunnen je bestanden lezen en wijzigen, zoals elk programma: voer alleen scripts uit die je vertrouwt.</p></div>
+
+<h2>Een script schrijven en uitvoeren</h2>
+<ol class="steps" data-howto="Een Lua-script schrijven in NotepadEX">
+<li>Kies <b>Plugins &gt; Lua Scripts &gt; New Script...</b> en geef het een naam. Het opent met een klein script dat de geselecteerde tekst in hoofdletters zet.</li>
+<li>Wijzig het en kies <b>Run Current Document as Script</b> in hetzelfde menu om het te proberen. Elk geopend document kan zo worden uitgevoerd, opgeslagen of niet.</li>
+<li>Sla het op. Het staat nu in <b>Plugins &gt; Lua Scripts</b> en in het <a href="/docs/customize/title-bar-and-palette/">opdrachtenpalet</a> (<kbd>Ctrl+Shift+P</kbd>).</li>
+</ol>
+<p>Alles wat een script in een document wijzigt, is één stap: <kbd>Ctrl+Z</kbd> neemt het allemaal terug. <b>Add Example Scripts</b> zet een paar leerzame scripts in het menu.</p>
+<p>Scripts zijn <code>.lua</code>-bestanden in de map <code>scripts</code> van de instellingenmap; <b>Open Scripts Folder</b> opent die. Een map erin wordt een submenu. Bestanden in <code>scripts/lib</code> worden niet getoond: dat zijn modules die scripts laden met <code>require</code>.</p>
+
+<h2>Een script aan een sneltoets koppelen</h2>
+<p>Kies <b>Plugins &gt; Lua Scripts &gt; Modify Shortcut...</b>, of het tabblad <b>Plugin-opdrachten</b> van <b>Instellingen &gt; Sneltoetsen</b>, en dubbelklik op het script. Lees meer in <a href="/docs/customize/keyboard-shortcuts/">Sneltoetsen</a>.</p>
+
+<h2>De scriptconsole</h2>
+<p><b>Plugins &gt; Lua Scripts &gt; Show Script Console</b> toont wat scripts met <code>print</code> schrijven, en hun fouten: klik op een fout om naar de regel te gaan. Typ Lua in de regel onderaan en druk op <kbd>Enter</kbd> om het uit te voeren; de waarde van een expressie wordt afgedrukt, en <kbd>Up</kbd> haalt eerder getypte regels terug. <b>Stop</b> beëindigt een script dat te lang duurt.</p>
+
+<h2>Een macro in een script veranderen</h2>
+<p><b>Macro &gt; Convert Macro to Script</b> toont de opgenomen macro en de opgeslagen macro's, en opent de gekozen als script. De stappen worden regels zoals deze, om naar wens te wijzigen:</p>
+<pre><code>local function macro()
+  editor:type("- ")
+  editor:key("Down")
+  editor:key("Home")
+end
+
+npp.until_end(macro)</code></pre>
+
+<h2>Op gebeurtenissen reageren</h2>
+<p>Het script <code>startup.lua</code> draait als NotepadEX start: kies <b>Edit Startup Script</b> om het te maken. Het is de plek voor functies die draaien als er iets gebeurt. Dit voorbeeld verwijdert de spaties aan het eind van regels elke keer dat een Python-bestand wordt opgeslagen:</p>
+<pre><code>npp.on("beforesave", function(doc)
+  if doc:name():match("%.py$") then
+    doc:replace("[ \\t]+$", "", { regex = true })
+  end
+end)</code></pre>
+<p>Functies blijven geregistreerd nadat het script is beëindigd. Het script opnieuw uitvoeren vervangt ze, <b>Remove Event Handlers and Timers</b> verwijdert ze allemaal, en een functie die mislukt wordt verwijderd en haar fout verschijnt in de console. NotepadEX starten met <code>-noPlugin</code> slaat <code>startup.lua</code> over.</p>
+<table>
+<thead><tr><th>Gebeurtenis</th><th>Wanneer</th><th>De functie krijgt</th></tr></thead>
+<tbody>
+<tr><td><code>open</code>, <code>new</code></td><td>Een bestand is geopend, een nieuw document is gemaakt</td><td>het document</td></tr>
+<tr><td><code>close</code></td><td>Een document is gesloten</td><td>de naam</td></tr>
+<tr><td><code>activate</code></td><td>Een ander tabblad is naar voren gekomen</td><td>het document</td></tr>
+<tr><td><code>change</code></td><td>Je hebt het actieve document gewijzigd</td><td>het document</td></tr>
+<tr><td><code>select</code></td><td>De cursor of selectie is verplaatst</td><td>het document, begin, einde</td></tr>
+<tr><td><code>char</code></td><td>Er is een teken getypt</td><td>het document, het teken</td></tr>
+<tr><td><code>beforesave</code></td><td>Vlak voordat een document wordt opgeslagen. De wijzigingen ervan worden ook opgeslagen; kan geen dialoogvensters tonen</td><td>het document</td></tr>
+<tr><td><code>save</code></td><td>Een document is opgeslagen</td><td>het document</td></tr>
+<tr><td><code>shutdown</code></td><td>NotepadEX sluit</td><td>niets</td></tr>
+</tbody>
+</table>
+
+<h2>Referentie: <code>npp</code></h2>
+<p><code>npp</code> is NotepadEX. De functies ervan roep je aan met een punt.</p>
+<table>
+<thead><tr><th>Functie</th><th>Wat het doet</th></tr></thead>
+<tbody>
+<tr><td><code>npp.command(name)</code></td><td>Voert een menuopdracht uit, op pad (<code>"Edit &gt; Convert Case to &gt; UPPERCASE"</code>), Notepad++-naam (<code>"IDM_EDIT_UPPERCASE"</code>) of nummer. <code>false</code> als ze grijs is</td></tr>
+<tr><td><code>npp.search(button, options)</code></td><td>Drukt op een knop van het zoekvenster, zoals <code>npp.search("replace_all", { find = "a", replace = "b", case = true })</code>, en laat het venster zoals het is. <code>false</code> als <code>find</code> of <code>replace</code> niets vindt</td></tr>
+<tr><td><code>npp.commands(filter)</code></td><td>De paden van de opdrachten die een tekst bevatten</td></tr>
+<tr><td><code>npp.current()</code>, <code>npp.documents()</code></td><td>Het actieve document; een lijst van allemaal</td></tr>
+<tr><td><code>npp.open(path)</code>, <code>npp.new(text)</code></td><td>Opent een bestand of nieuw document en geeft het terug</td></tr>
+<tr><td><code>npp.save_all()</code></td><td>Slaat elk document op</td></tr>
+<tr><td><code>npp.message(text, title)</code></td><td>Toont een melding</td></tr>
+<tr><td><code>npp.confirm(question, title)</code></td><td>Vraagt ja of nee: <code>true</code> of <code>false</code></td></tr>
+<tr><td><code>npp.prompt(question, value, title)</code></td><td>Vraagt om een tekst; <code>nil</code> bij annuleren</td></tr>
+<tr><td><code>npp.choose(list, title)</code></td><td>Laat je kiezen uit een lijst: het nummer, of <code>nil</code></td></tr>
+<tr><td><code>npp.status(text)</code></td><td>Toont een tekst in de statusbalk</td></tr>
+<tr><td><code>npp.clipboard()</code>, <code>npp.set_clipboard(text)</code></td><td>De tekst op het klembord</td></tr>
+<tr><td><code>npp.run(command_line)</code></td><td>Start een programma, zoals <b>Uitvoeren &gt; Uitvoeren</b></td></tr>
+<tr><td><code>npp.until_end(f)</code></td><td>Voert een functie uit tot de cursor aan het eind van het document is</td></tr>
+<tr><td><code>npp.sleep(ms)</code></td><td>Wacht; NotepadEX blijft bruikbaar</td></tr>
+<tr><td><code>npp.on(event, f)</code></td><td>Voert een functie uit bij een gebeurtenis</td></tr>
+<tr><td><code>npp.after(ms, f)</code>, <code>npp.every(ms, f)</code></td><td>Voert een functie later één keer uit, of steeds opnieuw</td></tr>
+<tr><td><code>npp.off(handler)</code></td><td>Verwijdert wat <code>on</code>, <code>after</code> of <code>every</code> teruggaf</td></tr>
+<tr><td><code>npp.languages()</code>, <code>npp.workspace_folders()</code>, <code>npp.config_dir()</code></td><td>De namen van de talen, de mappen van Map als Werkruimte, de instellingenmap</td></tr>
+<tr><td><code>npp.version</code>, <code>npp.scripts_dir</code></td><td>De versie en de scriptmap, als tekst</td></tr>
+</tbody>
+</table>
+
+<h2>Referentie: documenten</h2>
+<p><code>editor</code> is het actieve document, welk dat op dat moment ook is. <code>npp.current()</code>, <code>npp.open()</code> en de gebeurtenissen geven je één bepaald document. De functies roep je aan met een dubbele punt en zijn voor beide hetzelfde.</p>
+<p>Posities tellen de tekens vanaf 0, dus <code>editor:slice(0, 3)</code> is de eerste drie. Regels en kolommen tellen vanaf 1, zoals in de statusbalk. Schrijf <code>\n</code> voor een nieuwe regel: het wordt het eigen regeleinde van het document.</p>
+<table>
+<thead><tr><th>Functie</th><th>Wat het doet</th></tr></thead>
+<tbody>
+<tr><td><code>text()</code>, <code>set_text(text)</code></td><td>De hele tekst</td></tr>
+<tr><td><code>length()</code>, <code>line_count()</code></td><td>Hoeveel tekens en regels</td></tr>
+<tr><td><code>line(n)</code>, <code>set_line(n, text)</code>, <code>delete_line(n)</code></td><td>Eén regel, zonder regeleinde</td></tr>
+<tr><td><code>lines(first, last)</code>, <code>set_lines(first, last, list)</code></td><td>Regels als lijst; allemaal zonder nummers</td></tr>
+<tr><td><code>map_lines(f)</code></td><td>Roept <code>f(text, number)</code> aan voor elke geselecteerde regel, of elke regel als niets is geselecteerd. Ze geeft de nieuwe tekst terug, <code>false</code> om de regel te verwijderen of <code>nil</code> om hem te laten staan</td></tr>
+<tr><td><code>change_lines(f)</code></td><td>Geeft <code>f</code> de lijst van die regels om te sorteren, filteren of vervangen</td></tr>
+<tr><td><code>map_selections(f)</code></td><td>Roept <code>f(text)</code> aan voor elke selectie, of voor de hele tekst als niets is geselecteerd, en zet daar wat ze teruggeeft</td></tr>
+<tr><td><code>line_range()</code></td><td>De eerste en laatste geselecteerde regel</td></tr>
+<tr><td><code>slice(start, stop)</code></td><td>De tekst tussen twee posities</td></tr>
+<tr><td><code>insert(text)</code>, <code>append(text)</code>, <code>insert_at(pos, text)</code></td><td>Voegt in bij elke cursor (in plaats van de selectie), aan het eind of op een positie</td></tr>
+<tr><td><code>replace_range(start, stop, text)</code>, <code>delete_range(start, stop)</code></td><td>Wijzigt een deel van de tekst</td></tr>
+<tr><td><code>type(text)</code>, <code>key("Ctrl+Right")</code></td><td>Typt een tekst of drukt op een toets, zoals jij zou doen</td></tr>
+<tr><td><code>cut()</code>, <code>copy()</code></td><td>Knipt of kopieert de selectie</td></tr>
+<tr><td><code>caret()</code>, <code>goto_pos(pos)</code>, <code>goto_line(line, column)</code></td><td>Waar de cursor is, en verplaatst hem</td></tr>
+<tr><td><code>selected_text()</code>, <code>selection()</code>, <code>select(start, stop)</code>, <code>select_all()</code></td><td>De selectie: de tekst, het begin en het einde</td></tr>
+<tr><td><code>selections()</code>, <code>set_selections(list)</code></td><td>Alle selecties, als lijst van <code>{start, stop}</code></td></tr>
+<tr><td><code>line_of(pos)</code>, <code>column_of(pos)</code>, <code>line_start(n)</code>, <code>line_end(n)</code></td><td>Zet posities om in regels en terug</td></tr>
+<tr><td><code>word_at(pos)</code></td><td>Begin en einde van het woord daar</td></tr>
+<tr><td><code>find(what, options)</code></td><td>Begin en einde van de eerste overeenkomst, daarna de groepen; <code>nil</code> als er geen is</td></tr>
+<tr><td><code>matches(what, options)</code></td><td>Alle overeenkomsten: <code>for start, stop, group in editor:matches(...) do</code></td></tr>
+<tr><td><code>replace(what, with, options)</code></td><td>Vervangt alle overeenkomsten en geeft het aantal terug. <code>with</code> is een tekst (<code>$1</code> is de eerste groep) of een functie die de overeenkomst en haar groepen krijgt</td></tr>
+<tr><td><code>bookmarks()</code>, <code>set_bookmark(line, on)</code>, <code>clear_bookmarks()</code></td><td>De regels met bladwijzer</td></tr>
+<tr><td><code>undo()</code>, <code>redo()</code></td><td>Eén stap terug of vooruit</td></tr>
+<tr><td><code>name()</code>, <code>path()</code>, <code>is_dirty()</code></td><td>De naam van het tabblad, het bestand (<code>nil</code> zonder), en of het niet-opgeslagen wijzigingen heeft</td></tr>
+<tr><td><code>language()</code>, <code>eol()</code>, <code>encoding()</code>, <code>is_read_only()</code></td><td>Wat de statusbalk toont; <code>set_language</code>, <code>set_eol("crlf")</code>, <code>set_encoding("utf-8")</code> en <code>set_read_only(true)</code> wijzigen het</td></tr>
+<tr><td><code>activate()</code>, <code>save()</code>, <code>save_as(path)</code>, <code>close(discard)</code></td><td>Haalt het tabblad naar voren, slaat het op, sluit het. <code>close()</code> vraagt over niet-opgeslagen wijzigingen, <code>close(true)</code> gooit ze weg</td></tr>
+</tbody>
+</table>
+<p>De knoppen van <code>npp.search</code> zijn <code>find</code>, <code>count</code>, <code>find_all</code>, <code>find_all_open</code>, <code>replace</code>, <code>replace_all</code>, <code>replace_all_open</code>, <code>find_in_files</code>, <code>replace_in_files</code>, <code>find_in_projects</code>, <code>replace_in_projects</code>, <code>mark_all</code> en <code>clear_marks</code>. De opties zijn de teksten <code>find</code>, <code>replace</code>, <code>folder</code> en <code>filters</code>, en, ingesteld op <code>true</code>, <code>regex</code>, <code>extended</code>, <code>case</code>, <code>word</code>, <code>dotall</code>, <code>wrap</code>, <code>up</code>, <code>selection</code>, <code>purge</code>, <code>bookmark</code>, <code>subfolders</code>, <code>hidden</code> en <code>project1</code> tot <code>project3</code>, voor de knoppen die ze hebben. Vervangen in bestanden toont eerst de wijzigingen, en vervangen in alle geopende documenten vraagt bevestiging, zoals het venster doet.</p>
+<p>De opties van <code>find</code>, <code>matches</code> en <code>replace</code> zijn een tabel: <code>regex</code>, <code>case</code> (hoofdlettergevoelig), <code>word</code> (hele woorden), <code>dotall</code> (<code>.</code> komt overeen met regeleinden), en <code>from</code> en <code>to</code>, de posities waartussen wordt gezocht.</p>
+<pre><code>-- prices with a tenth more
+editor:replace([[\$(\d+)]], function(all, price)
+  return "$" .. math.floor(price * 1.1 + 0.5)
+end, { regex = true })</code></pre>
+<p>De eigen bibliotheken van Lua (<code>string</code>, <code>table</code>, <code>math</code>, <code>io</code>, <code>os</code>, <code>utf8</code>) zijn er ook. Ze worden beschreven in de <a href="https://www.lua.org/manual/5.4/">Lua-handleiding</a>.</p>

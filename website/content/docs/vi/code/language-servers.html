@@ -3,52 +3,65 @@ title: Máy chủ ngôn ngữ
 seo: Máy chủ ngôn ngữ (LSP): hoàn thành, đổi tên
 description: NotepadEX chạy máy chủ ngôn ngữ cho hoàn thành, di chuột, định nghĩa, tham chiếu, đổi tên, code action, gợi ý nội tuyến và chẩn đoán, và tự cài đặt chúng.
 -->
-<p>Máy chủ ngôn ngữ là một chương trình hiểu sâu một ngôn ngữ: nó biết một hàm được định nghĩa ở đâu, một biến có kiểu gì và dòng nào có lỗi. NotepadEX khởi động đúng máy chủ ngôn ngữ cho tệp trong thẻ đang hoạt động, giống như Zed và VS Code, và tự cài đặt nó cho bạn ở lần đầu tiên. Nó biết khoảng 70 máy chủ, từ rust-analyzer và clangd đến Pyright, gopls và máy chủ TypeScript.</p>
+<p>Máy chủ ngôn ngữ là chương trình hiểu sâu một ngôn ngữ: nó biết hàm được định nghĩa ở đâu, biến có kiểu gì và dòng nào có lỗi. NotepadEX khởi chạy đúng máy chủ ngôn ngữ cho tệp trong thẻ đang mở, như Zed và VS Code, và đề nghị cài giúp bạn ở lần đầu. Nó biết khoảng 70 máy chủ, từ rust-analyzer và clangd đến Pyright, gopls và máy chủ TypeScript.</p>
 <figure><img src="/docs-img/lsp-completion.webp" alt="Một tệp Go có một lỗi được gạch chân với thông báo trong chú giải, và danh sách hoàn thành của gopls đang mở"><figcaption>gopls trong một tệp Go: một chẩn đoán, chú giải của nó và các gợi ý hoàn thành.</figcaption></figure>
 
 <h2>Những gì bạn có mà không cần làm gì</h2>
 <ul>
 <li><b>Chẩn đoán:</b> lỗi và cảnh báo được gạch chân bằng đường lượn sóng; đặt chuột lên một chỗ để đọc. Thanh trạng thái đếm số lượng.</li>
 <li><b>Di chuột:</b> đặt chuột lên một tên để xem kiểu và tài liệu của nó.</li>
-<li><b>Hoàn thành</b> khi bạn gõ, hoặc bằng <kbd>Ctrl+Space</kbd>, và <b>gợi ý tham số</b> sau <code>(</code> và <code>,</code>.</li>
+<li><b>Hoàn thành</b> khi bạn gõ, hoặc bằng <kbd>Ctrl+Space</kbd>, và <b>gợi ý tham số</b> sau <code>(</code> và <code>,</code>. Tài liệu của mục đang chọn hiện bên cạnh danh sách, và mục đến từ tệp hay module khác cũng thêm lệnh import của nó.</li>
+<li><b>Thẻ liên kết:</b> đổi tên một thẻ HTML hoặc JSX, thẻ đóng của nó đổi theo.</li>
+<li><b>Màu</b> trong văn bản được gạch chân bằng chính màu đó, mã không dùng được làm mờ và tên đã lỗi thời bị gạch ngang.</li>
+<li><b>Import đi theo tệp:</b> đổi tên hoặc di chuyển tệp trong Explorer, các tệp import nó được cập nhật. Chúng được để chưa lưu, để bạn xem lại thay đổi.</li>
 <li><b>Đi đến định nghĩa:</b> <kbd>Ctrl</kbd>+nhấp vào một tên.</li>
 <li>Các lần xuất hiện khác của ký hiệu dưới con trỏ được tô sáng.</li>
 <li><a href="/docs/code/outline-and-breadcrumbs/">Danh sách hàm, breadcrumbs</a> và việc thu gọn dùng cách nhìn tệp của máy chủ.</li>
 </ul>
+<p>38 ngôn ngữ không có máy chủ nào cài được, trong đó có Batch, AutoIt, Visual Basic, Tcl, NSIS, Inno Setup, SAS, PostScript, INI và tệp registry. Với các ngôn ngữ này NotepadEX có bộ máy riêng, hiện là <b>built-in</b> trên thanh trạng thái. Nó hoàn thành và giải thích các tên của ngôn ngữ, tìm định nghĩa và nơi dùng, đổi tên, và đánh dấu khối thiếu kết thúc, chuỗi chưa đóng và lệnh nhảy đến nhãn không tồn tại. Nó cũng kiểm tra checksum của tệp HEX, số dòng của bản vá và thời gian của bảng cron. Nó không biết về kiểu. Để tắt, đặt <code>"built-in": { "enabled": false }</code> dưới <code>servers</code> trong <code>lsp.json</code>.</p>
 
 <h2>Các lệnh</h2>
-<p>Phần còn lại nằm trong <b>Trình cắm &gt; Language Server</b>, nơi Notepad++ đặt những gì trình cắm thêm vào, và trong bảng lệnh dưới dạng <b>Language Server: …</b>.</p>
+<p>Phần còn lại ở <b>Trình cắm &gt; Language Server</b>, nơi Notepad++ giữ những gì plugin thêm vào, và trong bảng lệnh dưới dạng <b>Language Server: …</b>.</p>
 <table>
 <thead><tr><th>Lệnh</th><th>Chức năng</th></tr></thead>
 <tbody>
 <tr><td>Go to Definition, Declaration, Type Definition, Implementation</td><td>Nhảy đến đó; nếu có nhiều vị trí, chúng được liệt kê trong bảng kết quả tìm kiếm</td></tr>
-<tr><td>Find All References</td><td>Liệt kê mọi chỗ sử dụng trong bảng kết quả tìm kiếm, nhóm theo tệp</td></tr>
+<tr><td>Find All References</td><td>Mở mọi nơi sử dụng thành các đoạn trích sửa được trong bảng Search results, nhóm theo tệp</td></tr>
 <tr><td>Go to Symbol in Document / in Project</td><td>Bảng lệnh với <code>@</code> (dàn ý của tệp này) hoặc <code>#</code> (ký hiệu của cả dự án)</td></tr>
-<tr><td>Show Calls To / From, Show Supertypes / Subtypes</td><td>Phân cấp lời gọi và phân cấp kiểu</td></tr>
+<tr><td>Show Calls To / From, Show Supertypes / Subtypes</td><td>Phân cấp lời gọi và phân cấp kiểu, dạng cây trong bảng Hierarchy. Mở một nhánh để lần theo lời gọi xa hơn, và nhấn <kbd>Enter</kbd> hoặc nhấp đúp để đến đó</td></tr>
+<tr><td>Edit Color at Caret</td><td>Bộ chọn màu, với các cách máy chủ có thể viết màu</td></tr>
 <tr><td>Rename Symbol</td><td>Đổi tên trong toàn dự án; các tệp chưa mở sẽ được mở ở trạng thái chưa lưu, để bạn xem lại thay đổi và hoàn tác nó</td></tr>
 <tr><td>Code Actions</td><td>Sửa nhanh, tái cấu trúc và code lens của dòng</td></tr>
-<tr><td>Organize Imports, Format Document, Format Selection</td><td>Được áp dụng thành một bước hoàn tác</td></tr>
+<tr><td>Organize Imports</td><td>Được áp dụng thành một bước hoàn tác</td></tr>
+<tr><td>Format Document, Format Selection, Format on Save</td><td>Giống như trong <b>Sửa &gt; Định dạng</b>: xem <a href="/docs/code/formatting/">Định dạng</a></td></tr>
 <tr><td>Show Parameter Info</td><td>Chữ ký hàm, với tham số hiện tại in đậm</td></tr>
 <tr><td>Expand Selection, Shrink Selection</td><td>Mở rộng vùng chọn ra biểu thức, câu lệnh, khối… bao quanh</td></tr>
 <tr><td>Open Link at Caret</td><td>Mở một liên kết mà máy chủ tìm thấy trong tài liệu</td></tr>
-<tr><td>Show Problems</td><td>Mọi lỗi và cảnh báo của dự án trong bảng kết quả tìm kiếm</td></tr>
-<tr><td>Inlay Hints, Semantic Highlighting, Code Lenses, Format on Save</td><td>Công tắc bật/tắt; gợi ý và lens được vẽ sau cuối dòng của chúng</td></tr>
+<tr><td>Show Problems</td><td>Mọi lỗi và cảnh báo của dự án thành các đoạn trích sửa được trong bảng Search results, mỗi thông báo nằm dưới các dòng của nó</td></tr>
+<tr><td>Inlay Hints, Semantic Highlighting, Code Lenses, Linked Editing, Document Colors</td><td>Công tắc bật/tắt; gợi ý và lens được vẽ sau cuối dòng của chúng</td></tr>
 </tbody>
 </table>
 <figure><img src="/docs-img/lsp-symbols-inlay.webp" alt="Gợi ý nội tuyến sau các lời gọi hàm Rust hiển thị kiểu tham số, và bảng lệnh liệt kê các ký hiệu của tệp sau khi gõ @"><figcaption>Gợi ý nội tuyến, và <code>@</code> trong bảng lệnh để xem các ký hiệu của tệp.</figcaption></figure>
 
 <h2>Cách máy chủ được cài đặt</h2>
-<p>Khi bạn mở một tệp mà máy chủ của nó chưa có trên máy tính, NotepadEX cài nó một lần, ở chế độ nền, và khởi động nó khi đã sẵn sàng. Thanh trạng thái hiển thị tiến độ.</p>
+<p>Khi bạn mở tệp mà máy chủ của nó chưa có trên máy, NotepadEX hỏi trước khi cài. Thanh trạng thái hiển thị, ví dụ, <b>Install taplo?</b> Nhấp vào để xem máy chủ, phiên bản và nguồn gốc, rồi chọn:</p>
+<ul>
+<li><b>Cài đặt</b> cài ngầm và khởi chạy khi sẵn sàng. Thanh trạng thái hiển thị tiến độ.</li>
+<li><b>Not Now</b> hỏi lại sau khi bạn khởi động lại NotepadEX.</li>
+<li><b>Don't Ask Again</b> bỏ qua máy chủ này, cho đến khi bạn chọn <b>Language Server: Install for This Language</b> trong bảng lệnh.</li>
+</ul>
 <table>
 <thead><tr><th>Loại</th><th>Cách thức</th><th>Ví dụ</th></tr></thead>
 <tbody>
-<tr><td>Tải về</td><td>Bản phát hành mới nhất cho hệ thống của bạn, từ trang GitHub releases của máy chủ</td><td>rust-analyzer, clangd, lua-language-server, texlab, Eclipse JDT LS</td></tr>
+<tr><td>Tải về</td><td>Bản phát hành cho hệ thống của bạn, từ GitHub releases của máy chủ</td><td>rust-analyzer, clangd, lua-language-server, texlab, Eclipse JDT LS</td></tr>
 <tr><td>npm</td><td>Cài bằng npm. Nếu máy tính không có Node.js, NotepadEX trước tiên tải về bản Node.js LTS riêng của nó</td><td>Pyright, các máy chủ TypeScript, HTML, CSS và JSON, bash-language-server, ESLint, Tailwind CSS</td></tr>
 <tr><td>go, cargo, pip, gem, dotnet</td><td>Bộ công cụ đó cài máy chủ, nếu nó có trên máy tính của bạn</td><td>gopls, ruby-lsp, cmake-language-server, OmniSharp</td></tr>
 <tr><td>Thủ công</td><td>Thanh trạng thái cho biết cần cài gì</td><td>Haskell (ghcup), OCaml (opam), Swift (đi kèm bộ công cụ)</td></tr>
 </tbody>
 </table>
-<p>Các máy chủ được lưu trong <code>lsp-servers</code> trong thư mục thiết đặt. Một máy chủ đã có trong <code>PATH</code> của bạn luôn được ưu tiên hơn bản tải về, nên phiên bản bạn tự cài sẽ được dùng. Để chỉ cài khi bạn yêu cầu, hãy đặt <code>"auto_install": false</code> (xem bên dưới) và dùng <b>Language Server: Install for This Language</b> trong bảng lệnh.</p>
+<p>Trong thư mục dự án, NotepadEX trước hết hỏi bạn có <a href="/docs/files/workspace-and-projects/#trust">tin cậy thư mục</a> không, vì máy chủ chạy những gì tệp dự án bảo nó. Trên Linux và macOS, máy chủ chỉ mở được <a href="/docs/files/workspace-and-projects/#program-access">dự án và tệp của chính nó</a>, không phải phần còn lại của thư mục home.</p>
+<p>Máy chủ được giữ trong <code>lsp-servers</code> ở thư mục thiết đặt. Máy chủ đã có trên <code>PATH</code> luôn được ưu tiên hơn bản tải về, nên phiên bản bạn tự cài sẽ được dùng. Để cài máy chủ mà không cần hỏi, đặt <code>"auto_install": true</code> trong <code>lsp.json</code> (bên dưới). Với <code>false</code> bạn không bao giờ được hỏi, và <b>Language Server: Install for This Language</b> trong bảng lệnh cài một máy chủ.</p>
+<p>Mỗi bản NotepadEX cài phiên bản cố định của các máy chủ, không phải bản mới nhất hôm đó. Với bản tải về, gói npm và Python, Node.js và Java, nó còn kiểm tra tệp đúng như mong đợi, và không chạy tệp đã bị sửa. Phiên bản máy chủ mới đi kèm phiên bản NotepadEX mới. Hai công cụ không cố định: máy chủ ngôn ngữ của GitHub Copilot, mà GitHub yêu cầu phải mới, và những gì tiện ích Zed tải về.</p>
 <p>Một số máy chủ chạy song song với máy chủ chính: ESLint, Tailwind CSS và Biome bên cạnh máy chủ TypeScript, Ruff bên cạnh Pyright. ESLint, Tailwind CSS và Biome chỉ khởi động trong những dự án có tệp cấu hình của chúng.</p>
 
 <h2>Thiết đặt: lsp.json</h2>
@@ -58,7 +71,10 @@ description: NotepadEX chạy máy chủ ngôn ngữ cho hoàn thành, di chuộ
   "inlay_hints": true,
   "semantic_tokens": false,
   "code_lens": false,
-  "auto_install": true,
+  "linked_edits": true,
+  "document_colors": true,
+  "update_imports_on_rename": true,
+  "auto_install": false,
   "servers": {
     "pyright": { "enabled": false },
     "rust-analyzer": { "settings": { "rust-analyzer": { "checkOnSave": true } } },
@@ -74,6 +90,36 @@ description: NotepadEX chạy máy chủ ngôn ngữ cho hoàn thành, di chuộ
 </ul>
 <p>Tiện ích Zed cũng có thể mang theo máy chủ ngôn ngữ; xem <a href="/docs/extensions/zed-extensions/">Tiện ích Zed</a>.</p>
 
+<h2 id="python">Chọn môi trường Python</h2>
+<p>Với tệp Python, thanh trạng thái hiển thị môi trường mà dự án dùng, ví dụ <b>Python 3.12 (.venv)</b>. Nhấp vào để chọn môi trường khác. Danh sách có các môi trường ảo của venv, uv, Poetry và các môi trường conda tìm thấy cho dự án, cùng <b>System Python (PATH)</b>. Lựa chọn được giữ cho từng dự án.</p>
+<p>Cho đến khi bạn chọn, nó là <b>Automatic</b>: môi trường ảo trong dự án được ưu tiên, <code>.venv</code> và <code>venv</code> trước các tên khác. Nó được tìm trong thư mục của tệp hoặc thư mục phía trên, lên đến thư mục đã mở hoặc gốc kho (hoặc tối đa ba cấp phía trên một tệp không thuộc cả hai), kể cả khi bạn tạo nó lúc dự án đang mở.</p>
+<p>Với môi trường ở nơi khác, chọn <b>Link Environment Folder...</b>, hoặc <b>Link Interpreter...</b> cho một chương trình Python. Khi đó nó có trong danh sách của mọi dự án, cho đến khi bạn nhấn <b>Unlink</b>. <b>New Environment or Packages...</b> tạo một môi trường <a href="/docs/code/notebooks-and-repl/#packages">từ mẫu</a>.</p>
+<p>Máy chủ ngôn ngữ, tác vụ, kiểm thử, trình gỡ lỗi, terminal mới và <a href="/docs/code/notebooks-and-repl/#python-environment">notebook</a> dùng môi trường này.</p>
+<p>Pyright, basedpyright, pylsp và Ruff khởi động với môi trường đó, và <a href="/docs/code/tasks/">tác vụ</a> cùng <a href="/docs/code/terminal/">terminal</a> mới chạy với nó được kích hoạt. Điều này chỉ có trong ứng dụng máy tính.</p>
+
+<h2 id="toolchains">Chọn phiên bản Node.js, Rust, Go hoặc Java</h2>
+<p>Với tệp JavaScript, TypeScript, Rust, Go, Java, Kotlin, Groovy hoặc Scala, thanh trạng thái hiển thị phiên bản mà dự án dùng, ví dụ <b>Node.js 22.13</b>. Nhấp vào để chọn phiên bản khác trong số đã cài trên máy. Lựa chọn được giữ cho từng dự án; các gói trong một workspace dùng chung.</p>
+<table>
+<thead><tr><th>Ngôn ngữ</th><th>Phiên bản tìm thấy</th><th>Tệp yêu cầu phiên bản</th></tr></thead>
+<tbody>
+<tr><td>Node.js</td><td>nvm, fnm, Volta, nodenv, n, asdf, mise, Homebrew và bản trên <code>PATH</code></td><td><code>.nvmrc</code>, <code>.node-version</code>, của Volta trong <code>package.json</code></td></tr>
+<tr><td>Rust</td><td>Các toolchain của rustup</td><td><code>rust-toolchain.toml</code>, rustup tự đọc</td></tr>
+<tr><td>Go</td><td><code>go install golang.org/dl/...</code>, các bản lệnh go đã tải, goenv, gvm, asdf, mise, Homebrew và của hệ thống</td><td><code>.go-version</code>, và <code>go.mod</code> mà lệnh go tự đọc</td></tr>
+<tr><td>Java</td><td>Các JDK của SDKMAN!, IntelliJ IDEA, Gradle, asdf, mise, Homebrew, thư mục của hệ thống và <code>JAVA_HOME</code></td><td><code>.java-version</code>, <code>.sdkmanrc</code></td></tr>
+</tbody>
+</table>
+<p>Với <b>Automatic</b>, dự án nhận phiên bản mà tệp như vậy yêu cầu, cũng từ <code>.tool-versions</code> hoặc <code>mise.toml</code>, nếu không thì bản của hệ thống. Khi phiên bản đó chưa cài, danh sách cho biết; NotepadEX không cài giúp. Sau khi cài phiên bản hoặc đổi tệp như vậy, chọn <b>Refresh Versions</b> trong danh sách.</p>
+<p><a href="/docs/code/tasks/">Tác vụ</a>, <a href="/docs/code/test-explorer/">kiểm thử</a>, <a href="/docs/code/debugger/">trình gỡ lỗi</a>, trình định dạng và <a href="/docs/code/terminal/">terminal</a> mới của dự án dùng phiên bản đó. rust-analyzer và gopls cũng vậy, và Eclipse JDT LS kiểm tra mã của bạn theo JDK đó. Máy chủ JavaScript và TypeScript vẫn chạy trên Node.js riêng. Terminal đang mở giữ phiên bản của nó, và tệp khởi động shell của bạn vẫn có thể thay đổi nó.</p>
+<p>Điều này áp dụng cho tệp trên máy này, trong ứng dụng máy tính. Trong WSL, qua SSH và trong dev container, phiên bản cài ở đó được dùng.</p>
+
+<h2 id="resting">Máy chủ không dùng sẽ nghỉ</h2>
+<p>Máy chủ ngôn ngữ bạn không dùng trong 30 phút sẽ dừng, để không chiếm bộ nhớ. Đó là khi không tệp nào của nó hiện trên màn hình, hoặc khi bạn không làm gì trong NotepadEX. Thanh trạng thái khi đó hiển thị <b>resting</b>, và các lỗi nó đã tìm vẫn nằm yên.</p>
+<p>Nó tự khởi động lại khi bạn quay lại một trong các tệp của nó, và đọc lại dự án, như khi bạn mở tệp lần đầu. Để đổi thời gian, đặt <code>"rest_after"</code> trong <code>lsp.json</code> thành số phút khác, hoặc <code>0</code> để giữ máy chủ luôn chạy.</p>
+
+<h2 id="memory">Khi máy chủ dùng quá nhiều bộ nhớ</h2>
+<p>NotepadEX dừng máy chủ dùng hơn nửa bộ nhớ máy tính, trước khi nó làm chậm mọi thứ khác, và báo cho bạn. Máy chủ tự khởi động lại một lần. Nếu việc đó xảy ra lần nữa trong vòng một giờ, nó ở trạng thái dừng cho đến khi bạn chọn <b>Language Server: Restart</b>.</p>
+<p><b>Tệp &gt; Helper Programs</b> cho biết mỗi máy chủ ngôn ngữ, tác tử và máy chủ MCP dùng bao nhiêu bộ nhớ và thời gian bộ xử lý. Bạn có thể dừng hoặc khởi động lại chúng ở đó, và chọn giới hạn khác hoặc không giới hạn. Tác tử có thể dùng quá giới hạn vì các bản build chúng chạy, nhưng khi máy gần hết bộ nhớ và <a href="/docs/files/windows-and-tabs/#sleeping-tabs">những gì NotepadEX tự giải phóng</a> không đủ, chương trình lớn nhất sẽ bị dừng, kể cả tác tử. Máy chủ trên máy khác, trong container hoặc trong WSL không được đo.</p>
+
 <h2>Ghi chú theo nền tảng</h2>
 <div class="os">
 <div data-os="windows">
@@ -83,8 +129,9 @@ description: NotepadEX chạy máy chủ ngôn ngữ cho hoàn thành, di chuộ
 <p>Máy chủ có trong <code>PATH</code> của bạn được dùng trước. Ứng dụng khởi động từ Dock hoặc menu ứng dụng có thể nhận <code>PATH</code> ngắn hơn so với terminal; nếu không tìm thấy một máy chủ bạn đã cài trong <code>~/.cargo/bin</code>, <code>~/go/bin</code> hoặc bằng nvm, hãy ghi đường dẫn đầy đủ của nó làm <code>command</code> trong <code>lsp.json</code>, hoặc khởi động NotepadEX từ terminal.</p>
 </div><!-- /panel -->
 <div data-os="web">
-<p>Ứng dụng web có máy chủ ngôn ngữ cho <b>JSON</b>, <b>CSS</b> (SCSS, Less), <b>HTML</b>, <b>JavaScript</b> và <b>TypeScript</b>, <b>TOML</b> và <b>YAML</b>. Chúng là một phần của ứng dụng và chạy ngay trong trình duyệt, nên không cần cài đặt gì và văn bản của bạn không được gửi đi đâu. Một máy chủ được tải về khi bạn lần đầu mở tệp thuộc ngôn ngữ của nó, sau đó hoạt động cả khi ngoại tuyến. Với các tệp như <code>package.json</code> và <code>Cargo.toml</code>, máy chủ còn tải lược đồ của tệp từ <code>schemastore.org</code>.</p>
-<p>Nếu bạn mở thư mục dự án làm không gian làm việc, các máy chủ cũng xem các tệp khác trong đó: định nghĩa, tham chiếu và đổi tên hoạt động giữa các tệp, và TypeScript đọc kiểu của các gói trong <code>node_modules</code>. Tệp được mở riêng lẻ thì được xử lý riêng. Python, tập lệnh shell, Vue, Svelte, Astro, Markdown, XML, GraphQL, Dockerfile, Prisma và Elm cũng có máy chủ. C, C++, C#, Java, Go, Rust và khoảng 50 ngôn ngữ khác được đọc theo tên, không có kiểu: máy chủ riêng của chúng cần chương trình máy tính, vì trình duyệt không thể khởi động chương trình.</p>
+<p>Ứng dụng web có máy chủ ngôn ngữ cho <b>JSON</b>, <b>CSS</b> (kèm SCSS và Less), <b>HTML</b>, <b>JavaScript</b> và <b>TypeScript</b>, <b>TOML</b> và <b>YAML</b>, <b>Python</b> (basedpyright và Ruff), <b>script shell</b>, <b>Vue</b>, <b>Svelte</b> và <b>Astro</b>, <b>Markdown</b>, <b>XML</b>, <b>GraphQL</b>, <b>Dockerfile</b>, <b>Prisma</b> và <b>Elm</b>. Bộ máy tích hợp cho Batch, AutoIt và các ngôn ngữ không có máy chủ cũng chạy ở đó. Tất cả là một phần của ứng dụng và chạy trong trình duyệt, nên không cần cài gì và văn bản của bạn không được gửi đi đâu. Máy chủ được tải ở lần đầu bạn mở tệp thuộc ngôn ngữ của nó, và sau đó chạy ngoại tuyến. Với các tệp như <code>package.json</code> và <code>Cargo.toml</code>, máy chủ còn tải schema của tệp từ <code>schemastore.org</code>, để hoàn thành khóa và kiểm tra giá trị. Với Elm, nó tải từ GitHub các gói mà <code>elm.json</code> nêu tên.</p>
+<p>Mở dự án bằng <b>Tệp &gt; Mở thư mục như là không gian làm việc</b>, và các máy chủ cũng tìm trong các tệp khác của dự án: định nghĩa, tham chiếu và đổi tên đi từ tệp này sang tệp khác, class trong HTML dẫn đến bảng kiểu của chúng, và TypeScript đọc kiểu của các gói trong <code>node_modules</code>. Tệp mở riêng lẻ thì đứng một mình. <code>lsp.json</code> cũng hoạt động và được giữ trong trình duyệt.</p>
+<p><b>C</b>, <b>C++</b>, <b>C#</b>, <b>Java</b>, <b>Đi</b>, <b>Rust</b>, <b>PHP</b>, <b>Ruby</b>, <b>Kotlin</b>, <b>Swift</b> và khoảng 50 ngôn ngữ khác dùng chung một máy chủ, đọc xem cái gì được định nghĩa ở đâu. Nó có dàn ý, ký hiệu của dự án, định nghĩa, tham chiếu, thông tin khi rê chuột, gợi ý tham số và hoàn thành. Nó dựa vào tên và không biết kiểu, nên khi hai thứ trùng tên bạn thấy cả hai, và chỉ đổi tên được các tên bên trong một hàm. PHP, Ruby, Lua và Go cũng hiện các lỗi cú pháp đầu tiên, và mã Go định dạng được. Một <a href="/docs/extensions/zed-extensions/">tiện ích Zed</a> có thể mang theo máy chủ làm riêng cho một ngôn ngữ, như tiện ích PHP, nếu nó chỉ cần Node.js; khi đó nó thay máy chủ dùng chung. Máy chủ là chương trình, như clangd hay rust-analyzer, cần chương trình trên máy tính, vì trình duyệt không khởi chạy được chương trình.</p>
 </div><!-- /panel -->
 </div><!-- /os -->
 

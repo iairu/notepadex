@@ -1,0 +1,26 @@
+<!--
+title: Synchronizácia nastavení
+seo: Synchronizácia nastavení a skratiek
+description: Majte rovnaké Predvoľby, klávesové skratky, makrá, témy a vlastné jazyky na každom zariadení cez Dropbox, Google Drive alebo OneDrive.
+-->
+<p>Cloud Sync uchováva otvorené dokumenty na každom zariadení. <b>Settings Sync</b> robí to isté s nastavením NotepadEX: Predvoľby, klávesové skratky, témy a vlastné jazyky putujú cez ten istý účet Dropbox, Google Drive alebo OneDrive a zmena na jednom zariadení sa k ostatným dostane za niekoľko sekúnd, bez reštartu.</p>
+<figure><img src="/docs-img/settings-sync.webp" alt="Okno Cloud Sync na prepojenom zariadení so zaškrtávacími políčkami pod Settings Sync pre to, čo putuje na ostatné zariadenia"><figcaption>Settings Sync v spodnej časti okna Cloud Sync.</figcaption></figure>
+
+<h2 id="turn-on">Zapnutie Settings Sync</h2>
+<ol class="steps" data-howto="Synchronizácia nastavení NotepadEX medzi zariadeniami">
+<li>Prepojte službu v <b>Nastavenia &gt; Cloud Sync...</b>, ako opisuje <a href="/docs/sync/dropbox-sync/">Synchronizácia cez Dropbox</a> alebo <a href="/docs/sync/google-drive-onedrive/">Google Drive a OneDrive</a>.</li>
+<li>Pod <b>Settings Sync</b> v tom istom okne zaškrtnite, čo má byť na každom zariadení rovnaké.</li>
+<li>To isté urobte na ostatných zariadeniach prepojených s tým istým účtom.</li>
+</ol>
+<p>Keď sa niečo zapne prvýkrát, kópia, ktorá už v cloude je, nahradí tú na tomto zariadení. Preto to najprv zapnite na zariadení, ktorého nastavenia chcete zachovať: nahrá ich a každé zariadenie, ktoré to zapne potom, ich prevezme. Odvtedy vyhráva najnovšia zmena.</p>
+
+<h2 id="what">Čo sa dá synchronizovať</h2>
+<ul>
+<li><b>Preferences and View settings</b>: <code>config.xml</code>, všetko, čo si pamätá dialóg Predvoľby a ponuka Zobraziť. Priečinok nastavení vybraný v <b>Predvoľby &gt; Odkaz na cloud</b> patrí každému zariadeniu a ostáva mimo.</li>
+<li><b>Keyboard shortcuts, macros, Run commands and snippets</b>: <code>shortcuts.xml</code>, ako ho zapisuje nastavenie klávesových skratiek, a <code>snippets.json</code>.</li>
+<li><b>Themes and Style Configurator changes</b>: <code>stylers.xml</code> a súbory priečinka <code>themes</code>.</li>
+<li><b>User-defined languages</b>: <code>userDefineLang.xml</code> a priečinok <code>userDefineLangs</code>.</li>
+<li><b>Profiles</b>: profily nastavení, ktoré ste vytvorili v <b>Nastavenia &gt; Profiles</b>, každý s vlastnými nastaveniami. Políčka vyššie sa týkajú predvoleného profilu. To, ktorý profil zariadenie používa, a priečinky naň naviazané ostávajú na zariadení.</li>
+<li><b>Open documents and sessions</b>: predvolene zapnuté, ako to Cloud Sync vždy robil. Zrušte zaškrtnutie, ak chcete na tomto zariadení synchronizovať len nastavenia: jeho dokumenty ostanú len jemu a dokumenty ostatných zariadení sa tu neotvoria.</li>
+</ul>
+<p>Nastavenia sa nachádzajú v priečinku <code>settings</code> vedľa dokumentov, v priečinku vášho účtu, ktorý patrí NotepadEX. Vypnutie niečoho zastaví, aby to toto zariadenie posielalo a preberalo; kópia v cloude ostane pre ostatné zariadenia. Rovnako téma alebo jazyk zmazaný na jednom zariadení ostane na ostatných a na prvé sa vráti len vtedy, ak ho iné zariadenie zmení.</p>

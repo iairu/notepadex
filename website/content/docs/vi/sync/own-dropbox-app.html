@@ -9,7 +9,7 @@ description: Đăng ký ứng dụng Dropbox miễn phí của riêng bạn và 
 
 <h2>Đăng ký ứng dụng của bạn</h2>
 <ol class="steps" data-howto="Dùng ứng dụng Dropbox của riêng bạn để đồng bộ NotepadEX">
-<li>Trong NotepadEX, chọn <b>Thiết đặt &gt; Dropbox Sync...</b> và mở <b>Your own Dropbox app</b>. Nếu Dropbox đang được liên kết, hãy <b>Unlink</b> trước: chỉ có thể đổi ứng dụng khi chưa liên kết.</li>
+<li>Trong NotepadEX, chọn <b>Settings &gt; Cloud Sync...</b> rồi mở <b>Your own Dropbox app</b>. Nếu đã liên kết Dropbox, <b>Unlink</b> trước: chỉ đổi ứng dụng được khi đã hủy liên kết.</li>
 <li>Mở <a href="https://www.dropbox.com/developers/apps/create" rel="noopener">Dropbox App Console</a> và tạo một ứng dụng với <b>Scoped access</b>, <b>App folder</b>, và một tên không chứa "Dropbox", chẳng hạn <code>NotepadEX sync Alex</code>.</li>
 <li>Trên thẻ <b>Permissions</b>, đánh dấu <code>files.metadata.read</code>, <code>files.content.read</code> và <code>files.content.write</code>, rồi nhấp <b>Submit</b>.</li>
 <li>Trên thẻ <b>Settings</b>, trong <b>OAuth 2 &gt; Redirect URIs</b>, thêm cả hai địa chỉ đúng như NotepadEX hiển thị (dùng các nút <b>Copy</b>): <code>http://127.0.0.1:48735/</code> và <code>https://www.notepadex.com/app/</code>. Để nguyên <b>Allow public clients (Implicit Grant &amp; PKCE)</b> ở trạng thái cho phép. Không cần app secret.</li>

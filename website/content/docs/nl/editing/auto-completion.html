@@ -4,14 +4,15 @@ nav: Automatisch aanvullen
 seo: Automatisch aanvullen en parameterhints
 description: Zet woord- en functieaanvulling aan in NotepadEX, bekijk parameterhints, vul paden aan, sluit haakjes en aanhalingstekens vanzelf en gebruik language servers.
 -->
-<p>NotepadEX biedt twee soorten aanvulling. De klassieke vult woorden uit het document aan en de functies uit het API-bestand van de taal, zoals in Notepad++. Draait er een <a href="/docs/code/language-servers/">language server</a> voor het bestand, dan komen de aanvullingen daarvan, met typen en documentatie, in dezelfde lijst.</p>
+<p>NotepadEX biedt twee soorten aanvulling. De klassieke vult woorden van het document en de functies uit het API-bestand van de taal aan, zoals in Notepad++. Draait er een <a href="/docs/code/language-servers/">taalserver</a> voor het bestand, dan komen diens aanvullingen, met typen en documentatie, in de lijst. Talen zonder server, zoals Batch en AutoIt, krijgen de hunne van een in NotepadEX ingebouwde engine.</p>
 <figure><img src="/docs-img/lsp-completion.webp" alt="Een Go-bestand met de aanvullijst geopend na fmt.Pr, met Print, Printf, Println en andere met hun signaturen, en een onderstreepte diagnose erboven"><figcaption>Aanvulling van de Go-language server, met de signatuur van elke functie.</figcaption></figure>
 
 <figure><img src="/docs-img/prefs-auto-completion.webp" alt="De pagina Automatisch aanvullen van Voorkeuren met aanvullen bij elke invoer, functie- en woordaanvulling, het teken vanaf waar de lijst verschijnt, de toetsen voor Selectie invoegen en de paren voor Automatisch invoegen"><figcaption>Voorkeuren &gt; Automatisch aanvullen.</figcaption></figure>
 
 <h2>Aanvullen terwijl je typt</h2>
 <p>Vink in <b>Voorkeuren &gt; Automatisch aanvullen</b> het vakje <b>Inschakelen</b> (automatisch aanvullen bij elke invoer) aan en kies <b>Functies aanvullen</b>, <b>Woorden aanvullen</b> of <b>Functies en woorden aanvullen</b>, en vanaf welk teken de lijst verschijnt. <b>Nummers negeren</b> houdt getallen uit de woordenlijst.</p>
-<p>In de lijst voegt <kbd>Enter</kbd> of <kbd>Tab</kbd> het geselecteerde item in (de pagina bepaalt welke toetsen dat doen), en <kbd>Esc</kbd> sluit hem.</p>
+<p><b>Functies aanvullen</b> biedt de functies en sleutelwoorden van de taal, uit de lijsten die Notepad++ voor 34 talen meelevert, onder andere C, C++, C#, Java, PHP, Python, Lua, Perl, SQL en PowerShell. Voor een eigen taal zet je een lijst in het formaat van Notepad++ in de map <code>autoCompletion</code> van de instellingenmap, genoemd naar de taal (<code>My language.xml</code>); een bestand met dezelfde naam als een meegeleverd bestand (<code>python.xml</code>) vervangt dat. NotepadEX leest ze één keer, dus herstart na een wijziging.</p>
+<p>In de lijst voegt <kbd>Enter</kbd> of <kbd>Tab</kbd> het geselecteerde item in (de pagina stelt in welke toetsen dat doen), en <kbd>Esc</kbd> sluit haar. <a href="/docs/editing/snippets/">Fragmenten</a> staan ook in de lijst.</p>
 
 <h2>Aanvullen op verzoek</h2>
 <table>
@@ -24,6 +25,7 @@ description: Zet woord- en functieaanvulling aan in NotepadEX, bekijk parameterh
 <tr><td>Bestandspad aanvullen</td><td><kbd>Ctrl+Alt+Space</kbd></td></tr>
 </tbody>
 </table>
+<p>De parameterhint toont hoe een functie wordt aangeroepen, voor de functies in de lijst van de taal die daar parameters hebben en voor die in het document zijn gedefinieerd. Ze markeert de parameter waarin de cursor staat, gaat verder als je <code>,</code> typt en toont de omliggende functie als je een geneste aanroep verlaat.</p>
 <p>Met een language server toont <kbd>Ctrl+Space</kbd> de aanvullingen van de server, en de parameterhint opent vanzelf als je <code>(</code> of <code>,</code> typt, met de huidige parameter vetgedrukt.</p>
 
 <h2>Paren en tags</h2>

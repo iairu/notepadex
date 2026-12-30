@@ -1,11 +1,255 @@
 <!--
-title: Nieuw in NotepadEX
+title: Wat is er nieuw in NotepadEX
 nav: Wat is er nieuw
 seo: Wat is er nieuw in NotepadEX
-description: De nieuwste wijzigingen in NotepadEX: v0.2.9 brengt deze documentatie, Integrations en Submit Feedback; v0.2.8 taken, formatters, lokale geschiedenis en pdf's.
+description: De nieuwste wijzigingen per versie: benoemde werkruimtes, PDF bewerken, scherpere tekst, automatische back-ups, ongedaan maken na herstart.
 -->
 <p>NotepadEX gaat snel: bijna elke dag verschijnt er een nieuwe versie. De volledige release notes van elke versie staan op de <a href="{{repo}}/releases">Releases-pagina</a> op GitHub, en de grotere stappen op de <a href="/news/">nieuwspagina</a>.</p>
 <p>NotepadEX meldt in de statusbalk wanneer er een nieuwe versie is; zie <a href="/docs/getting-started/updating/">Bijwerken</a>.</p>
+
+<h2 id="v0-6-19">Versie 0.6.19</h2>
+<ul>
+<li><a href="/docs/files/workspace-and-projects/#saved-workspaces">Werkruimtes met een naam</a>: <b>Bestand &gt; Workspaces</b> slaat de geopende bestanden, weergaven, panelen en mappen op en brengt ze terug. Er is geen map voor nodig.</li>
+<li><a href="/docs/editing/bookmarks-and-highlighting/#partial-opacity">Gecommitte of opgeslagen tekst vervaagd tonen</a>, zodat opvalt wat je hebt gewijzigd.</li>
+<li><a href="/docs/customize/toolbar-and-tab-bar/#menu-status">Een wolkje in de statusbalk</a> zegt hoe de cloudsynchronisatie gaat.</li>
+<li><a href="/docs/files/markdown-preview/">Markdown Preview</a> en afdrukken tonen callouts, markeringen, tags en notitiekoppelingen zoals Live Markdown-bewerken, en tabellen hebben lijnen.</li>
+<li>Het <a href="/docs/code/git/">Git-paneel</a> toont de repository van de geopende map, ook als het bestand vooraan in geen repository zit, en biedt aan er een te maken.</li>
+<li><kbd>Ctrl+C</kbd> in de <a href="/docs/files/image-and-pdf-viewers/#images">afbeeldingsweergave</a> kopieert de afbeelding.</li>
+<li>macOS: de titelbalk heeft de vensterknoppen van het systeem. Linux: <b>Voorkeuren &gt; Overig</b> installeert de opdrachten <code>notepadex</code> en <code>nex</code>.</li>
+</ul>
+
+<h2 id="v0-6-18">Versie 0.6.18</h2>
+<ul>
+<li>Windows: tekst en pictogrammen zijn scherp op elke schaal, en <a href="/docs/customize/fonts/">Smooth font</a> kiest hoe letters worden verzacht.</li>
+<li>Tabbalk: een pijltje toont alle tabbladen als ze niet op één regel passen.</li>
+<li>Terminal: <kbd>Ctrl</kbd> en het wiel wijzigen de grootte van de tekst.</li>
+<li>Linux: <a href="/docs/getting-started/install/">Settings &gt; Add to Applications Menu</a> voegt de AppImage of het uitgepakte programma toe.</li>
+<li>Cloud Sync toont een voortgangsbalk terwijl je aanmeldt, en stopt niet meer vóór de eerste synchronisatie.</li>
+<li>Een tijdens het downloaden afgebroken update gaat bij de volgende start verder.</li>
+</ul>
+
+<h2 id="v0-6-17">Versie 0.6.17</h2>
+<ul>
+<li><a href="/docs/files/image-and-pdf-viewers/#pdf-edit">PDF's bewerken</a>: tekst, afbeeldingen en pagina's wijzigen, en tekenen.</li>
+<li>Zoeken en vervangen markeert alle overeenkomsten terwijl je typt, en kan <a href="/docs/search/find-and-replace/#inline">een balkje boven de tekst</a> zijn.</li>
+<li><a href="/docs/ai/inline-assist-and-completions/">Inline Assist</a> toont zijn wijziging in het document voordat je ze accepteert, en kan een externe agent gebruiken.</li>
+<li><a href="/docs/editing/wrap-folding-and-symbols/">Center Wrapped Text</a> zet een document met regelterugloop in het midden van het venster.</li>
+<li><a href="/docs/notes/live-markdown/#font">Een lettertype voor elk Markdown-document</a>, en <a href="/docs/customize/preferences/#frame-rate">een keuze in beeldsnelheden</a>.</li>
+</ul>
+
+<h2 id="v0-6-16">Versie 0.6.16</h2>
+<ul>
+<li>Afbeeldingen, handschrift, opnames en andere bestanden in een notitie <a href="/docs/sync/dropbox-sync/">worden mee gesynchroniseerd</a>, tot 50 MB elk.</li>
+<li>macOS: sneltoetsen <a href="/docs/customize/keyboard-shortcuts/#mac">gebruiken Cmd</a>.</li>
+<li>De menubalk kan zich vanzelf verbergen, en <a href="/docs/customize/preferences/#menu-bar">Alt kan het toetsenbord ernaartoe verplaatsen</a>.</li>
+<li>Het venster opent waar het was en zo groot als het was.</li>
+</ul>
+
+<h2 id="v0-6-15">Versies 0.6.14 en 0.6.15</h2>
+<ul>
+<li><a href="/docs/customize/accessibility/#seeing">Interface Zoom</a> maakt menu's, tabbladen, panelen en dialoogvensters groter of kleiner, van 50% tot 300%.</li>
+<li>Video's in Markdown spelen af, in MP4 en WebM.</li>
+<li>Power Mode Effects: vonken, vuurwerk en meer terwijl je typt, standaard uit.</li>
+<li>Regelterugloop, cloudsynchronisatie, trage schijven en Notepad++-plug-ins leggen het venster niet meer stil, en grote JSON-, HTML-, PHP- en XML-bestanden kosten veel minder geheugen.</li>
+</ul>
+
+<h2 id="v0-6-13">Versie 0.6.13</h2>
+<ul>
+<li><a href="/docs/files/printing/">Een afdrukvenster met voorbeeld</a>, dat ook elk soort bestand als PDF opslaat.</li>
+<li><a href="/docs/files/sessions-and-backup/#automatic-backups">Automatische versleutelde back-ups</a> elke dag of week.</li>
+<li><a href="/docs/files/password-protected-files/#hide">Wachtwoorden en sleutels verbergen</a> op het scherm, en markeringen bij onzichtbare, omgekeerde en gelijkende tekens in code.</li>
+<li><a href="/docs/sync/collaboration/#screen">Scherm delen</a>, en spraakgesprekken en gedeelde projectmappen in de web-app.</li>
+<li><a href="/docs/customize/preferences/#graphics">De grafische kaart kiezen</a> en hoe het venster wordt getekend.</li>
+<li><a href="/docs/customize/keyboard-shortcuts/#condition">Sneltoetsen die op een voorwaarde werken</a>, zoals in maar één taal.</li>
+<li><a href="/docs/code/notebooks-and-repl/#packages">Ontbrekende Python-pakketten</a> installeer je met één klik.</li>
+<li>Animaties en vloeiend scrollen staan standaard uit.</li>
+</ul>
+
+<h2 id="v0-6-12">Versie 0.6.12</h2>
+<ul>
+<li><a href="/docs/files/sessions-and-backup/#undo-after-restart">Ongedaan maken gaat door na een herstart</a>. De stappen worden versleuteld opgeslagen.</li>
+<li><a href="/docs/customize/preferences/#styles">Een instellingswizard bij de eerste start</a>: de toetsen en Preferences van de editor die je kent.</li>
+<li><a href="/docs/customize/preferences/#background-image">Een afbeelding achter de tekst</a> van de editor.</li>
+<li>Na een harde crash start NotepadEX vanzelf weer met je bestanden, en niet-opgeslagen wijzigingen in met een wachtwoord beveiligde bestanden blijven bewaard.</li>
+<li>Updates downloaden alleen wat is veranderd, ongeveer 19 MB in plaats van 82 MB voor het Windows-installatieprogramma.</li>
+</ul>
+
+<h2 id="v0-6-11">Versie 0.6.11</h2>
+<ul>
+<li><a href="/docs/code/terminal/#programs-that-keep-running">Programma's in de terminal draaien door</a> terwijl NotepadEX wordt bijgewerkt, herstart of is vastgelopen.</li>
+<li><a href="/docs/files/sessions-and-backup/#lock">NotepadEX vergrendelen</a> met <kbd>Ctrl+Shift+F12</kbd>, of vanzelf als je weg bent.</li>
+<li>Het Material Icon Theme is ingebouwd.</li>
+<li>Typen in bestanden met heel lange regels is ongeveer drie keer sneller, en de web-app start na 5 MB in plaats van 24 MB.</li>
+</ul>
+
+<h2 id="v0-6-10">Versie 0.6.10</h2>
+<ul>
+<li><a href="/docs/editing/snippets/">Eigen fragmenten</a>: typ een kort woord en druk op <kbd>Tab</kbd> om een tekstblok met invulplekken in te voegen. Fragmenten van VS Code en Zed kunnen worden geïmporteerd, en die van Zed-extensies werken ook.</li>
+<li><a href="/docs/files/sessions-and-backup/#automatic-saving">Automatisch opslaan</a>: bestanden slaan zichzelf op na een pauze en als je wegschakelt, in alle mappen of alleen in de gekozen. Het staat uit totdat je het aanzet, en vraagt voordat het de wijziging van een ander programma overschrijft.</li>
+<li><a href="/docs/files/live-preview/">Live voorbeeld van webpagina's</a>: een HTML-pagina in je browser werkt bij terwijl je typt, met CSS en JavaScript, en opent op je telefoon als je dat toestaat.</li>
+<li><a href="/docs/files/tasks-and-kanban/#reminders">Herinneringen voor taken</a>: geef een taak een tijd en krijg een melding met <b>Done</b> en <b>Snooze</b>. Wat vandaag aan de beurt is, wordt getoond als NotepadEX start.</li>
+<li><a href="/docs/notes/daily-notes-and-templates/#quick-note">Snelle notitie</a>: <kbd data-fixed="">Ctrl+Alt+Shift+M</kbd> in elk programma opent een klein venster, en wat je typt gaat naar de dagnotitie van vandaag, het Scratchpad of je taken.</li>
+<li><a href="/docs/editing/wrap-folding-and-symbols/#window-modes">Zen Mode en Typewriter Mode</a>: vul het scherm met alleen de tekst, en houd de regel die je typt in het midden van het venster.</li>
+<li><a href="/docs/customize/fonts/">Kies lettertypen op hun uiterlijk</a>: elk lettertype staat in zijn eigen letters, met zoeken, filters en een voorbeeld. Het lettertype van de editor zit nu in <b>Voorkeuren &gt; Fonts</b>.</li>
+<li><a href="/docs/files/excalidraw-and-drawio/">Diagrammen hebben de kleuren van je thema</a>, in draw.io-, Excalidraw- en <a href="/docs/files/umlet-diagrams/">UMLet</a>-bestanden. De bestanden behouden hun eigen kleuren.</li>
+<li><a href="/docs/extensions/themes-and-icon-themes/">Pictogramthema's van Zed</a> kleuren elk pictogram: de werkbalk, de tabbladen, de Verkenner en de Functielijst. Thema's die voor veel bestandstypen lege pagina's toonden, tonen nu hun pictogrammen.</li>
+<li><a href="/docs/files/csv-tables/">CSV Table View opent in het eigen tabblad van het bestand</a>, in plaats van de tekst, met schuifbalken die altijd in beeld zijn. Excel-werkmappen openen op dezelfde manier.</li>
+<li><a href="/docs/files/image-and-pdf-viewers/#pdf-review">Paginaminiaturen in de PDF-weergave</a>: kleine afbeeldingen van de pagina's in het paneel links, naast Contents en Comments.</li>
+<li>De <a href="/docs/files/workspace-and-projects/#restricted-mode">Beperkte modus</a> geldt ook voor terminals en notebooks, en de code van het project verbindt met geen enkele site totdat je dat toestaat.</li>
+<li><a href="/docs/extensions/notepad-plus-plus-plugins/#limits">Beperk wat een Notepad++-plug-in kan openen</a>, en met welke sites ze verbindt.</li>
+<li><a href="/docs/extensions/zed-extensions/#updates">Zie wat een update van een Zed-extensie wijzigt</a> voordat ze wordt geïnstalleerd, en ga terug naar de versie ervoor.</li>
+<li><a href="/docs/files/image-and-pdf-viewers/#protection">Word-, EPUB-, HTML- en Excel-bestanden</a> worden gelezen in het afgeschermde proces dat al afbeeldingen en PDF's leest.</li>
+<li><a href="/docs/search/find-in-files/#big-projects">Zoeken in bestanden</a> is ongeveer vijf keer sneller voor woorden die in de meeste bestanden staan, en lijsten met miljoenen overeenkomsten scrollen soepel.</li>
+<li><a href="/docs/files/windows-and-tabs/#sleeping-tabs">Veel open tabbladen kosten minder geheugen</a>: alle tabbladen delen één limiet, en die waar je het langst geleden naar keek, maken eerst plaats.</li>
+<li>Opslaan, vergelijken en ongedaan maken in grote documenten, en van tabblad wisselen, laten het venster niet meer even stilstaan.</li>
+<li><a href="/docs/code/language-servers/">Taalservers en Prettier</a> worden aangeboden in de statusbalk, niet in een venster over je document.</li>
+<li>Het venster opent meteen, ook als een lang document nog wordt gelezen, en is direct weg als je het sluit. Wat nog moet gebeuren, zoals een laatste cloudsynchronisatie, gaat op de achtergrond door, en je kunt NotepadEX intussen weer openen.</li>
+<li><a href="/docs/help/troubleshooting/#freeze">Vastloperrapporten</a> zeggen waar NotepadEX bleef hangen. Ze blijven op je computer.</li>
+<li>Een stroomstoring direct na het opslaan of tijdens Replace in Files kost geen tekst meer.</li>
+<li>Opgelost: wijzigingen in een Zed-thema in de Style Configurator worden opgeslagen, submenu's bedekken niet meer het menu waar ze bij horen, en in Live Markdown-bewerken blijft een regel op zijn plaats als de cursor erop komt.</li>
+</ul>
+
+<h2 id="v0-6-9">Versie 0.6.9</h2>
+<ul>
+<li><a href="/docs/ai/inline-assist-and-completions/#built-in">AI-aanvullingen</a> en <a href="/docs/search/search-by-meaning/">Zoeken op betekenis</a> zonder Ollama: een klein model draait in NotepadEX en werkt offline. Het wordt alleen gedownload als je erom vraagt.</li>
+<li><a href="/docs/search/find-in-files/#big-projects">Sneller zoeken in grote projecten</a>: Zoeken in bestanden opent alleen de bestanden die een overeenkomst kunnen bevatten, en Ga naar bestand toont tot 500.000 bestanden.</li>
+<li><a href="/docs/files/workspace-and-projects/#restricted-mode">Beperkte modus</a>: taken, tests en debuggen in een map die je niet vertrouwt, draaien zonder toegang tot je andere bestanden. <b>Uitvoeren &gt; Restricted Mode</b> zet haar aan voor elk project.</li>
+<li><a href="/docs/files/workspace-and-projects/#program-access">Programma's zijn beperkt tot het project</a>: AI-agents, MCP-servers en taalservers openen de rest van je bestanden niet meer. File &gt; Program Access staat meer toe. Op Windows stel je het daar eerst in.</li>
+<li><a href="/docs/files/image-and-pdf-viewers/#protection">Schadelijke afbeeldingen en PDF's zitten opgesloten</a>: de desktop-app leest ze in een apart proces dat je bestanden niet kan openen en het internet niet kan gebruiken.</li>
+<li><a href="/docs/files/workspace-and-projects/#program-sites">Kies waar AI-agents mee verbinden</a>: beperk een agent, MCP-server of taalserver tot de sites die je opsomt, en zie de verbindingen in <b>Bestand &gt; Program Connections</b>.</li>
+<li><a href="/docs/code/language-servers/#memory">Een taalserver kan je geheugen niet meer opgebruiken</a>: een die te ver gaat, wordt gestopt, en <b>Bestand &gt; Helper Programs</b> toont wat elk gebruikt.</li>
+<li>Wachtwoorden en sleutels in gewone bestanden blijven bij jou: AI-modellen <a href="/docs/ai/agent-panel/#hidden-secrets">krijgen tijdelijke aanduidingen</a>, en NotepadEX vraagt het voordat er een in <a href="/docs/integrations/gist-and-webhooks/">een gist, een chat</a> of <a href="/docs/sync/collaboration/#secrets">een gedeelde sessie</a> gaat.</li>
+<li><a href="/docs/editing/encodings-and-line-endings/#lost-characters">NotepadEX vraagt het voordat een opslag tekens verliest</a>: tekst die een oudere tekenset zoals ANSI niet kan bevatten, wordt niet meer stilzwijgend als <code>?</code> opgeslagen, en met één klik wordt het bestand als UTF-8 opgeslagen.</li>
+<li><a href="/docs/code/terminal/#paste">Veiliger plakken in de terminal</a>: NotepadEX toont de tekst en vraagt eerst als die meteen zou worden uitgevoerd of verborgen tekens heeft.</li>
+<li><a href="/docs/code/databases/#dangerous">NotepadEX vraagt het vóór gevaarlijke SQL</a>: <code>DROP</code>, <code>TRUNCATE</code> en <code>DELETE</code> of <code>UPDATE</code> zonder <code>WHERE</code>. Op een verbinding die je als productie markeert, vraagt het voor elke wijziging.</li>
+<li><a href="/docs/files/workspace-and-projects/#trust">NotepadEX vraagt het voordat het een map vertrouwt</a>: totdat je ja zegt, kan een gedownload project geen formatters, taalservers of programma's uit zijn git-instellingen starten.</li>
+<li><a href="/docs/help/troubleshooting/#window">Werkt zonder goede grafische ondersteuning</a>: op Windows extern bureaublad, virtuele machines en oude stuurprogramma's zonder OpenGL tekent NotepadEX met DirectX in plaats van zonder melding te sluiten.</li>
+<li><a href="/docs/extensions/zed-extensions/#permissions">Zed-extensies vragen eerst</a>: voordat er een iets downloadt, gegevens verstuurt of een programma start, toont NotepadEX wat het is en wacht op je antwoord.</li>
+<li><a href="/docs/code/profiler/">Een profiler</a>: voer een programma of test uit en zie de trage regels in de editor, met een vlamgrafiek van waar de tijd naartoe gaat.</li>
+<li>Een veiligere web-app: AI-sleutels en de aanmelding van Cloud Sync zijn <a href="/docs/ai/">versleuteld in de browser</a>, beschadigde instellingen komen terug uit een kopie, en de pagina voert geen andere scripts uit dan haar eigen.</li>
+<li>Veiligere notities: afbeeldingen <a href="/docs/files/markdown-preview/#web-pictures">van het web en van netwerkservers</a> worden alleen geladen als jij dat zegt. Eerder kon een afbeelding in een document een site vertellen dat je het had geopend, of Windows je aanmeldgegevens naar een server laten sturen.</li>
+<li><a href="/docs/notes/publish-as-website/">Notities als website publiceren</a>: een map met notities wordt een website met werkende koppelingen, zoeken, een graaf en diagrammen, als gewone bestanden voor elke webhost.</li>
+<li><a href="/docs/sync/collaboration/#let-in">Er wordt gevraagd voordat iemand aan je sessie</a> of <a href="/docs/sync/collaboration/#channels">kanaal</a> deelneemt, en uitnodigingen verlopen.</li>
+<li><a href="/docs/sync/encryption/">End-to-endversleuteling</a> van alles wat Cloud Sync opslaat, met een wachtwoord dat alleen jij kent. Het staat uit totdat je het aanzet. NotepadEX <a href="/docs/sync/encryption/#old-files">waarschuwt als de cloud oude bestanden teruggeeft</a> of er weglaat.</li>
+<li>AI-assistenten hebben <a href="/docs/integrations/claude-mcp/#key">een sleutel</a> nodig om met de MCP-server van NotepadEX te verbinden, zodat andere programma's je documenten er niet via kunnen lezen. Is er al een assistent verbonden, kopieer de instellingen ervan dan opnieuw.</li>
+<li><a href="/docs/files/sftp/#shared-connection">Sneller werken op servers</a>: git- en bestandsopdrachten in een externe map delen één verbinding, die vanzelf terugkomt, en bestanden die andere programma's daar wijzigen, verschijnen vanzelf.</li>
+<li><a href="/docs/files/sessions-and-backup/#closed-without-saving">Zonder opslaan gesloten documenten</a> kunnen 7 dagen lang terugkomen, met <kbd>Ctrl+Shift+T</kbd> of via het menu File.</li>
+<li><a href="/docs/files/sessions-and-backup/#undo-after-restart">Ongedaan maken gaat door na een herstart</a> of crash, in niet-opgeslagen documenten en opgeslagen bestanden.</li>
+<li><a href="/docs/files/sessions-and-backup/#encryption">Niet-opgeslagen tekst is versleuteld</a> op de schijf, en de sleutels van je <a href="/docs/sync/collaboration/#channels">kanalen</a> ook.</li>
+<li><a href="/docs/files/sessions-and-backup/#master-password">Hoofdwachtwoord</a>: versleutelt niet-opgeslagen tekst en opgeslagen wachtwoorden ook op computers zonder sleutelbos en in draagbare instellingenmappen.</li>
+<li><a href="/docs/search/structural-search/">Structureel vervangen</a> kan ongedaan worden gemaakt, in alle bestanden tegelijk en ook in de niet-geopende.</li>
+<li><a href="/docs/search/find-in-files/#undo">Vervangen in bestanden kan na een herstart ongedaan worden gemaakt</a> of na een crash, 30 dagen lang.</li>
+<li><a href="/docs/files/sessions-and-backup/#move">Maak een back-up van alles</a> in één bestand met een wachtwoord en zet het op een andere computer terug: instellingen, sessies, niet-opgeslagen tekst, plug-ins, extensies en wachtwoorden.</li>
+<li><a href="/docs/help/troubleshooting/#safe-start">Veilig starten na een mislukte start</a>, of terug naar de versie ervoor.</li>
+</ul>
+
+<h2 id="v0-6-8">Versie 0.6.8</h2>
+<ul>
+<li>Local History is verdwenen: eerdere versies van bestanden zijn het werk van git. <a href="/docs/files/local-history/">Initialize Git Repository</a> in het menu File richt een map in en zegt waarom.</li>
+<li><a href="/docs/code/github/">Pull requests mergen, sluiten en labelen</a> zonder de editor te verlaten, en werk met de merge requests en issues van GitLab in hetzelfde paneel.</li>
+<li><a href="/docs/code/language-servers/#toolchains">Kies de versie van Node.js, Rust, Go of Java</a> van elk project in de statusbalk.</li>
+<li><a href="/docs/code/notebooks-and-repl/">Notebooks</a> tonen tabellen, voeren <a href="/docs/code/notebooks-and-repl/#widgets">interactieve widgets</a> uit, laten code <a href="/docs/code/notebooks-and-repl/#input">om invoer vragen</a> en draaien <a href="/docs/code/notebooks-and-repl/#servers">op servers, in containers en op een Jupyter-server</a>.</li>
+<li><a href="/docs/code/debugger/#elsewhere">Debuggen op servers, in devcontainers en in WSL</a>, ook losse tests. De <a href="/docs/code/test-explorer/">Test Explorer</a> werkt ook in WSL.</li>
+<li>Low-level debuggen: <a href="/docs/code/debugger/#value-changes">pauzeren als een waarde verandert</a>, en <a href="/docs/code/debugger/#memory">geheugen</a> en <a href="/docs/code/debugger/#disassembly">machinecode</a> bekijken en wijzigen.</li>
+<li><a href="/docs/code/dev-containers/#ssh">Devcontainers op SSH-servers</a>: open een map van een server in haar container, die daar wordt gebouwd en draait.</li>
+<li><a href="/docs/notes/handwriting-and-recordings/">Handschrift en opnames in notities</a>: schrijf met een pen in een Markdown-notitie, neem op terwijl je typt, en klik op het transcript om een stuk opnieuw te horen.</li>
+<li>De <a href="/docs/code/http-client/">HTTP-client</a> spreekt <a href="/docs/code/http-client/#http2">HTTP/2</a>, <a href="/docs/code/http-client/#websocket">WebSocket</a> en <a href="/docs/code/http-client/#grpc">gRPC</a>, en <a href="/docs/code/http-client/#scripts">scripts controleren de antwoorden</a>.</li>
+<li>Het <a href="/docs/code/databases/">databasepaneel</a> vult <a href="/docs/code/databases/#names">tabel- en kolomnamen</a> aan in SQL-documenten, toont <a href="/docs/code/databases/#plans">queryplannen</a> en verbindt <a href="/docs/code/databases/#ssh">via SSH</a>.</li>
+<li><a href="/docs/code/databases/#design">Ontwerp databases</a> zonder SQL: maak en wijzig tabellen in een venster, zie <a href="/docs/code/databases/#diagram">een diagram van hoe ze gekoppeld zijn</a> en verbind met <a href="/docs/code/databases/#sql-server">SQL Server</a>.</li>
+<li><a href="/docs/sync/collaboration/#project-folder">Deel een projectmap</a>: de mensen met wie je werkt bladeren erin, openen, doorzoeken en slaan de bestanden op, en maken, hernoemen en verwijderen ze.</li>
+<li><a href="/docs/sync/collaboration/#terminal">Deel een terminal</a>: anderen kijken mee, of typen erin zolang jij dat toestaat.</li>
+<li><a href="/docs/sync/collaboration/#web">Deel documenten vanuit de web-app</a> via je eigen relay.</li>
+<li><a href="/docs/sync/voice-calls/">Spraakgesprekken</a> met de mensen met wie je deelt, en <a href="/docs/sync/collaboration/#channels">kanalen</a>: plekken waar dezelfde mensen weer samenkomen om te praten en notities te schrijven, zonder server.</li>
+<li><a href="/docs/ai/inline-assist-and-completions/#next-edit">Je volgende bewerking wordt voorspeld</a>: na een wijziging biedt het model aan wat er elders in het bestand nog meer nodig is, en <kbd>Tab</kbd> gaat erheen en voert het uit. Aanvullingen lezen ook verwante delen van andere bestanden.</li>
+<li><a href="/docs/sync/synced-folders/">Gesynchroniseerde mappen</a>: houd hele mappen op elke computer gelijk, open of niet, met samenvoegen en oudere versies.</li>
+<li><a href="/docs/files/csv-tables/">CSV Table View</a> is een spreadsheet: selecteer en plak blokken cellen, voeg rijen en kolommen toe en verwijder ze, beweeg met het toetsenbord en gebruik sommen en formules. Het heeft <a href="/docs/files/csv-tables/#filters">filters per kolom</a>, <a href="/docs/files/csv-tables/#charts">grafieken</a> en <a href="/docs/files/csv-tables/#pivot-tables">draaitabellen</a>.</li>
+<li><a href="/docs/files/csv-tables/#excel">Excel-bestanden openen als tabel</a>: wijzig de cellen van elk blad en sla op, en de werkmap behoudt opmaak, grafieken en macro's.</li>
+<li><a href="/docs/notes/linked-notes-and-graph/#rename">Koppelingen volgen een hernoemde of verplaatste notitie</a>: zie welke koppelingen in alle notities veranderen, en maak ze samen met het hernoemen ongedaan.</li>
+<li><a href="/docs/customize/accessibility/#reading">Schermlezers krijgen het hele document</a>, ook in de web-app, en <kbd>Alt+Page Down</kbd> en <kbd>Alt+Page Up</kbd> gaan van kop naar kop en van functie naar functie.</li>
+<li><a href="/docs/customize/preferences/#scrolling">Scrollen met de middelste muisknop</a>, zoals in webbrowsers, met een instelling om het uit te zetten.</li>
+<li><a href="/docs/editing/spell-check/#grammar">Grammatica- en stijlcontrole</a> voor Engelse teksten, naast de spellingcontrole. Ze werkt offline, en niets wat je schrijft, wordt verstuurd.</li>
+<li><a href="/docs/customize/settings-json/#all">Elke instelling in <code>settings.json</code></a>: Preferences, het menu View en vensters zoals Spell Check, met een lijst van allemaal.</li>
+<li><a href="/docs/customize/keyboard-shortcuts/#place">Sneltoetsen voor één plek</a>, zoals een toets die alleen in de terminal werkt.</li>
+<li><a href="/docs/customize/preferences/#scrolling">Vloeiend scrollen uitschakelen</a> in Preferences, los van <b>Disable all animations</b>.</li>
+<li>De opdrachten <code>notepadex</code> en <code>nex</code> zijn <a href="/docs/getting-started/command-line/">optioneel</a>: een vinkje in het Windows-installatieprogramma, of een instelling in Preferences. Heb je ze, dan behouden updates ze.</li>
+<li>De PDF-weergave is <a href="/docs/files/image-and-pdf-viewers/#pdf-review">goed om te beoordelen</a>: inhoudsopgave, koppelingen, markeringen, opmerkingen en formulieren, opgeslagen in de PDF zelf.</li>
+<li>Typen verschijnt sneller: NotepadEX tekent alleen het deel van het venster dat is veranderd. Op een computer zonder grafische kaart duurt het minder dan half zo lang voordat een letter verschijnt.</li>
+<li>Plugins Admin markeert de <a href="/docs/extensions/notepad-plus-plus-plugins/#built-into-notepadex">Notepad++-plug-ins die NotepadEX vervangt</a> als <b>Built In</b>, en opent de functie in plaats van ze te installeren.</li>
+<li>De <a href="/docs/code/test-explorer/">Test Explorer</a> voert ook de tests van Java, C#, C++, PHP en Ruby uit, en kan <a href="/docs/code/test-explorer/#on-save">de betrokken tests bij elke opslag uitvoeren</a>.</li>
+<li>Notebooks en <code># %%</code>-cellen draaien in de <a href="/docs/code/notebooks-and-repl/#python-environment">Python-omgeving van het project</a>: standaard de map <code>venv</code>, of elke omgeving of interpreter die je koppelt.</li>
+<li>Jupyter-kernels eindigen met NotepadEX, <strong>Interrupt Kernel</strong> werkt op Windows, en een cel die eindeloos afdrukt, vult niet meer het geheugen.</li>
+<li>Automatisch aanvullen valt niet meer stil nadat je de pagina ervan in <a href="/docs/customize/preferences/">Preferences</a> hebt bekeken. Gesloten documenten geven al hun geheugen terug.</li>
+</ul>
+
+<h2 id="v0-6-7">Versie 0.6.7</h2>
+<ul>
+<li><a href="/docs/files/excalidraw-and-drawio/">Excalidraw-tekeningen en draw.io-diagrammen</a>: maak, open en bewerk <code>.excalidraw</code>- en <code>.drawio</code>-bestanden in een tabblad, en exporteer naar SVG, PNG of PDF. draw.io-diagrammen hebben pagina's, <a href="/docs/files/excalidraw-and-drawio/#layers">lagen</a> en <a href="/docs/files/excalidraw-and-drawio/#line-jumps">lijnsprongen</a>.</li>
+<li><a href="/docs/files/umlet-diagrams/">UMLet-diagrammen</a>: teken UML uit paletten en gewone tekst, open en sla <code>.uxf</code>-bestanden op, en exporteer naar SVG, PDF of PNG.</li>
+<li><a href="/docs/files/excalidraw-and-drawio/#convert">Omzetten</a> tussen Excalidraw-tekeningen, draw.io-diagrammen, UMLet-diagrammen en canvassen, met een knop boven elk.</li>
+<li>Het <a href="/docs/help/help-book/">helpboek</a>: deze documentatie in NotepadEX (<kbd>Shift+F1</kbd>), in een venster, paneel of tabblad.</li>
+<li><a href="/docs/notes/live-markdown/">Live Markdown-bewerken</a> toont tabellen, formules en diagrammen op hun plek, en heeft een opmaakbalk.</li>
+<li>De <a href="/docs/notes/linked-notes-and-graph/">graaf van gekoppelde notities</a> heeft groepen, tags, pijlen, een timelapse en export naar SVG.</li>
+<li><a href="/docs/sync/collaboration/">Werk van overal samen</a> via een versleutelde relay, en neem deel vanuit de web-app.</li>
+<li>Bestanden met <a href="/docs/code/syntax-highlighting/">onjuiste syntaxis</a> worden onderstreept terwijl je typt.</li>
+<li><a href="/docs/search/find-in-files/">Zoeken in bestanden</a> zoekt op elke processorkern, toont resultaten zodra ze binnenkomen en kan worden gestopt. Vervangen in bestanden heeft een voorbeeld en ongedaan maken, en werkt in externe mappen.</li>
+<li>De <a href="/docs/code/debugger/">debugger</a> stopt bij uitzonderingen, wijzigt waarden en toont threads.</li>
+<li>Het <a href="/docs/code/databases/">databasepaneel</a> wijzigt rijen in het raster en toont de SQL voordat het commit.</li>
+<li><a href="/docs/code/notebooks-and-repl/">Notebooks</a> tonen grafieken onder hun cellen.</li>
+<li><a href="/docs/code/compare/">Vergelijken</a>: typ aan beide kanten, en verplaatste blokken worden als verplaatst getoond.</li>
+<li><a href="/docs/editing/auto-completion/">Functies aanvullen</a> met parameterhints uit de lijsten van Notepad++, voor 34 talen.</li>
+<li><a href="/docs/editing/macros/">Macro's</a> nemen Zoeken en vervangen op.</li>
+<li><a href="/docs/sync/dropbox-sync/">Cloudsynchronisatie</a> voegt de bewerkingen van twee apparaten samen en merkt wijzigingen direct op.</li>
+<li><code>nex</code> en <code>notepadex</code> <a href="/docs/getting-started/command-line/">openen een map als project</a> vanaf de opdrachtregel.</li>
+<li>Map als Werkruimte opent elke <a href="/docs/files/workspace-and-projects/#new-window">submap in een nieuw venster</a>, en <a href="/docs/files/workspace-and-projects/#parent-folder">breidt uit naar een bovenliggende map</a> of <a href="/docs/files/workspace-and-projects/#narrow">beperkt tot één map</a>, beide met ongedaan maken. <a href="/docs/files/workspace-and-projects/#close">Close This Workspace</a> haalt elke map weg en houdt je geopende bestanden open.</li>
+<li>Grote bestanden blijven snel te bewerken en behouden hun codefuncties.</li>
+<li><a href="/docs/files/windows-and-tabs/#sleeping-tabs">Ongebruikte tabbladen gaan slapen</a> en geven het grootste deel van hun geheugen vrij.</li>
+<li>Bestanden op trage schijven of netwerkschijven bevriezen het venster niet meer: ze worden op de achtergrond geopend, opgeslagen en vergeleken.</li>
+<li>Replace All en Zoeken zijn sneller in grote bestanden.</li>
+<li>Windows: Notepad++-plug-ins <a href="/docs/extensions/notepad-plus-plus-plugins/#separate">draaien in eigen processen</a>, dus een crash van een ervan sluit NotepadEX niet. De weinige die binnen moeten draaien, worden bij de volgende start na een crash weggelaten.</li>
+<li>Ongedaan maken neemt niet meer steeds meer geheugen in, en de limiet ervan staat <a href="/docs/customize/preferences/">in Preferences</a>.</li>
+<li><a href="/docs/customize/toolbar-and-tab-bar/#customize-toolbar">Customize Toolbar</a>: zet elke menuopdracht op de werkbalk, haal elke knop eraf en toon of verberg de knoppen van elke plug-in.</li>
+<li><a href="/docs/customize/preferences/#animations">Alle animaties uitschakelen</a> in Preferences.</li>
+</ul>
+
+<h2 id="v0-6-6">Versie 0.6.6</h2>
+<ul>
+<li><a href="/docs/sync/collaboration/">Samenwerken</a>: deel documenten en bewerk ze samen.</li>
+<li>Nieuwe panelen: <a href="/docs/code/test-explorer/">Test Explorer</a>, <a href="/docs/code/github/">GitHub</a>, <a href="/docs/code/databases/">databases</a>, de <a href="/docs/files/data-tree/">Data Tree</a> voor JSON, YAML, TOML en XML, en <a href="/docs/files/tasks-and-kanban/">takenlijsten en Kanban-borden</a>.</li>
+<li><a href="/docs/search/structural-search/">Structureel zoeken</a> vindt code op haar syntaxis, en <a href="/docs/search/search-by-meaning/">Zoeken op betekenis</a> vanuit een vraag.</li>
+<li>De <a href="/docs/code/http-client/">HTTP-client</a> verstuurt de verzoeken van <code>.http</code>-bestanden.</li>
+<li><a href="/docs/files/huge-files/">Enorme bestanden</a> van vele gigabytes openen direct, en de <a href="/docs/files/log-viewer/">logboekviewer</a> kleurt, filtert en voegt logs samen.</li>
+<li><a href="/docs/code/git/">Git</a>: interactieve rebase, reset, tags, worktrees en de laatste actie ongedaan maken.</li>
+<li><a href="/docs/code/compare/">Vergelijk mappen</a> en voeg drie versies van een bestand samen.</li>
+<li>De <a href="/docs/code/terminal/">terminal</a> heeft gesplitste vensters, zoeken en klikbare paden.</li>
+<li><a href="/docs/code/dev-containers/">Devcontainers</a> van Docker en Podman.</li>
+<li><a href="/docs/editing/dictation/">Dicteren</a> zonder internetverbinding, en tekst uit audiobestanden.</li>
+<li><a href="/docs/files/word-epub-and-html/">Word, EPUB en HTML</a>: exporteer Markdown ernaartoe en importeer ze.</li>
+<li><a href="/docs/files/note-properties-and-queries/">Notitie-eigenschappen</a> als velden, en live tabellen van notities.</li>
+<li><a href="/docs/extensions/notepadex-plugins/">NotepadEX-plug-ins</a> in een sandbox op elk platform, en <a href="/docs/extensions/lua-scripts/">Lua-scripts</a> die met de editor werken.</li>
+<li><a href="/docs/customize/settings-profiles/">Instellingenprofielen</a>, met importeren uit VS Code en Notepad++, en <a href="/docs/customize/fonts/">lettertypen</a> met ligaturen en reservelettertypen.</li>
+<li><a href="/docs/code/outline-and-breadcrumbs/">Sticky scroll en een minimap</a>.</li>
+<li>De <a href="/docs/getting-started/web-app/">web-app</a> opent mappen, slaat bestanden ter plaatse op en draait taalservers.</li>
+<li>Bestanden en niet-opgeslagen tekst blijven veilig na een crash, stroomstoring of volle schijf.</li>
+<li>Updates downloaden op de achtergrond en installeren nadat je afsluit, en Linux heeft een AppImage.</li>
+</ul>
+
+<h2 id="v0-6-1">Versies 0.6.1 tot en met 0.6.5</h2>
+<ul>
+<li><a href="/docs/files/sftp/">Externe mappen</a> via SSH, met de terminal, git en taalservers op de server.</li>
+<li><a href="/docs/code/notebooks-and-repl/">Notebooks en een REPL</a> die in Jupyter-kernels draaien, en een keuze in <a href="/docs/code/language-servers/#python">Python-omgeving</a>.</li>
+<li>Het <a href="/docs/ai/agent-panel/">Agent Panel</a> werkt met Claude-, OpenAI- en OpenRouter-modellen, en met agents zoals Claude Code, Gemini CLI en Codex.</li>
+<li><a href="/docs/notes/canvas/">Canvas</a>-borden, een graaf van notities en een paneel Tags.</li>
+<li>De <a href="/docs/integrations/web-clipper/">Web Clipper</a> voor Chrome en Firefox.</li>
+<li><a href="/docs/editing/vim-and-helix/">Helix-modus</a>, en de sneltoetsen van JetBrains-IDE's en Emacs.</li>
+<li>Een <a href="/docs/files/hex-editor/">hex-editor</a> voor elk document.</li>
+<li>Synchroniseren met <a href="/docs/sync/google-drive-onedrive/">Google Drive en OneDrive</a>, en <a href="/docs/sync/settings-sync/">instellingensynchronisatie</a>.</li>
+<li><a href="/docs/search/search-results/">Zoekresultaten</a> kunnen ter plaatse worden bewerkt.</li>
+<li><a href="/docs/files/image-and-pdf-viewers/">Tekst uit afbeeldingen</a>, ook uit geplakte schermafbeeldingen.</li>
+<li>De <a href="/docs/code/debugger/">debugger</a> heeft voorwaarden, logpoints, een Watch-lijst en meerdere sessies.</li>
+<li><a href="/docs/customize/preferences/">Preferences</a> heeft een zoekfunctie, en <a href="/docs/customize/settings-json/">settings.json</a> stelt elke instelling per taal in.</li>
+<li>Catppuccin is het standaard<a href="/docs/customize/dark-mode-and-styles/">thema</a>, donker en licht.</li>
+<li><a href="/docs/customize/accessibility/">Schermlezers</a>: NVDA, Verteller en VoiceOver.</li>
+</ul>
 
 <h2 id="v0-6-0">Versie 0.6.0</h2>
 <ul>
@@ -19,12 +263,12 @@ description: De nieuwste wijzigingen in NotepadEX: v0.2.9 brengt deze documentat
 <li><a href="/docs/files/sftp/">Bestanden op een server openen en opslaan</a> via SFTP/SSH.</li>
 <li>Ingebouwde spellingcontrole onder <b>Plugins &gt; DSpellCheck</b>, zoals in Notepad++.</li>
 <li>Vim-modus en sneltoetsen van VS Code en Sublime Text in de <a href="/docs/customize/keyboard-shortcuts/">Shortcut Mapper</a>.</li>
-<li>Notities: <code>[[wiki links]]</code> tussen bestanden en een Backlinks-paneel, dagnotities, een kladblok en <b>File &gt; New from Template</b>.</li>
-<li><b>View &gt; Live Markdown Editing</b> toont Markdown opgemaakt terwijl je typt, en het <a href="/docs/files/markdown-preview/">Markdown-voorbeeld</a> toont afbeeldingen, formules en Mermaid-diagrammen.</li>
-<li><b>View &gt; CSV Table View</b> en hulpmiddelen voor Markdown-tabellen in het menu Edit.</li>
+<li>Notities: <code>[[wiki links]]</code> tussen bestanden en een Backlinks-paneel, dagnotities, een kladblok en <b>Bestand &gt; New from Template</b>.</li>
+<li><b>Beeld &gt; Live Markdown Editing</b> <a href="/docs/notes/live-markdown/">geeft Markdown ter plekke weer</a> terwijl je typt, met een opmaakbalk, en de <a href="/docs/files/markdown-preview/">Markdown Preview</a> toont afbeeldingen, wiskunde en Mermaid-diagrammen.</li>
+<li><b>Beeld &gt; CSV Table View</b> en hulpmiddelen voor Markdown-tabellen in het menu Edit.</li>
 <li><a href="/docs/files/printing/">Afdrukken</a> via het afdrukvenster van het systeem, Print Now en Export to PDF.</li>
 <li>Met een wachtwoord beveiligde bestanden, versleuteld met <code>age</code>.</li>
-<li><b>View &gt; Word Wrap Column</b> laat regels teruglopen bij kolom 72, 80, 100, 120 of elke andere, met een liniaal, en volgt <code>max_line_length</code> in <code>.editorconfig</code>.</li>
+<li><b>Beeld &gt; Word Wrap Column</b> laat regels teruglopen bij kolom 72, 80, 100, 120 of elke andere, met een liniaal, en volgt <code>max_line_length</code> in <code>.editorconfig</code>.</li>
 <li>Regenboog-haakjes en de eigen automatische paren van elke taal.</li>
 <li>Arabische, Hebreeuwse en Indiase tekst wordt gevormd en in leesvolgorde getoond.</li>
 <li>Oudere tekensets worden bij het openen herkend, en stuurtekens krijgen hun eigen breedte.</li>
@@ -35,7 +279,7 @@ description: De nieuwste wijzigingen in NotepadEX: v0.2.9 brengt deze documentat
 <li><a href="/docs/editing/tabs-and-views/">Gesplitste weergaven</a> in elke vorm: sleep een tabblad naar de rand van een weergave om die daar te splitsen, naast of boven elkaar.</li>
 <li>Elk dialoogvenster opent in een eigen venster, modaal of niet zoals in Notepad++.</li>
 <li>Sessies bewaren bladwijzers, vouwen, de taal, selecties, de schuifpositie, weergaven en klonen, en Load Session / Save Session lezen en schrijven de <code>session.xml</code> van Notepad++.</li>
-<li>Go to File (<b>Ctrl+P</b>) over de bestanden van de werkruimte, en recente mappen.</li>
+<li>Ga naar bestand (<b>Ctrl+P</b>) over de bestanden van de werkruimte, en <b>Bestand &gt; Recent Folders</b>.</li>
 <li><a href="/docs/code/git/">Git</a>: inline blame, een branchkiezer, losse hunks stagen en een oplosser voor mergeconflicten.</li>
 <li>Map als werkruimte volgt wijzigingen van andere programma’s, en bestanden verplaats of kopieer je door te slepen.</li>
 <li><code>.editorconfig</code>-bestanden gelden voor de bestanden die ze dekken.</li>
@@ -60,7 +304,6 @@ description: De nieuwste wijzigingen in NotepadEX: v0.2.9 brengt deze documentat
 <li><a href="/docs/sync/synced-sessions/">Synced Sessions</a>: een sessiebeheerder, ook als koppelbaar paneel, en een maximale grootte per gesynchroniseerd bestand.</li>
 <li><a href="/docs/code/formatting/">Formatters</a>: Prettier, je eigen formatteropdrachten, en opmaken bij opslaan.</li>
 <li>Elke <a href="/docs/getting-started/command-line/">opdrachtregeloptie</a> van Notepad++, en de vervangnotaties van Boost.</li>
-<li><a href="/docs/files/local-history/">Lokale geschiedenis</a> van elke opslag.</li>
 <li><a href="/docs/sync/own-dropbox-app/">Je eigen Dropbox-app</a> voor synchronisatie.</li>
 <li>De <a href="/docs/files/image-and-pdf-viewers/#pdf">pdf-viewer</a>.</li>
 </ul>

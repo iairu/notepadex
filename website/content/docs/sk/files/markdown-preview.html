@@ -12,7 +12,17 @@ description: Zapnite v NotepadEX Zobraziť > Markdown Preview a uvidíte vykresl
 <li>Zvoľte <b>Zobraziť &gt; Markdown Preview</b>, alebo spustite <b>View: Markdown Preview</b> z <a href="/docs/customize/title-bar-and-palette/">palety príkazov</a> (<kbd>Ctrl+Shift+P</kbd>).</li>
 <li>Náhľad sleduje práve aktívny dokument v Markdowne. Zatvoríte ho tým istým príkazom.</li>
 </ol>
-<p>Náhľad vykresľuje nadpisy, zoznamy, tabuľky, zoznamy úloh, bloky kódu, citácie a odkazy. Súbor sa považuje za Markdown podľa prípony alebo keď mu nastavíte jazyk Markdown.</p>
+<p>Náhľad vykresľuje nadpisy, zoznamy, tabuľky, zoznamy úloh, bloky kódu, citácie a odkazy. Zobrazuje aj to, čo robí <a href="/docs/notes/live-markdown/">živá úprava Markdownu</a>: zvýraznené bloky (callouts) ako <code>&gt; [!warning] Title</code> vo svojej farbe, text <code>==highlighted==</code>, <code>&lt;u&gt;</code>, <code>&lt;sup&gt;</code>, <code>&lt;sub&gt;</code> a <code>&lt;kbd&gt;</code>, <code>#tags</code> a <code>[[note links]]</code>, ktoré po kliknutí otvoria poznámku. Súbor sa považuje za Markdown podľa prípony, alebo keď mu nastavíte jazyk Markdown.</p>
+
+<h2 id="web-pictures">Obrázky z webu a zo sieťových serverov</h2>
+<p>Obrázok na webe prezradí svojej stránke, že ste dokument otvorili. Obrázok na sieťovom serveri (<code>\\server\share</code>) môže prinútiť Windows poslať serveru vaše prihlasovacie údaje. Preto sa ani jeden nenačíta sám. Lišta v spodnej časti okna namiesto toho menuje stránky a servery:</p>
+<ul>
+<li><b>Show</b> načíta webové obrázky týchto stránok do zatvorenia NotepadEX.</li>
+<li><b>Always Show</b> odteraz načítava všetky webové obrázky. Späť to zmeníte vypnutím <b>Show web pictures without asking</b> v <b>Predvoľby &gt; Odkaz na cloud</b>.</li>
+<li><b>Show...</b> pri sieťovom serveri sa najprv opýta cez <a href="/docs/files/sessions-and-backup/#network-paths">upozornenie na sieťovú cestu</a>.</li>
+<li><b>Not Now</b> skryje lištu pre tieto stránky či servery do zatvorenia NotepadEX.</li>
+</ul>
+<p>Obrázky v súboroch na vašom počítači sa zobrazujú ako predtým, rovnako ako obrázky na serveri, z ktorého ste dokument otvorili. To isté platí pre <a href="/docs/notes/live-markdown/">živú úpravu Markdownu</a>, nahrávky v poznámkach, canvasy, diagramy, pull requesty a issues a odpovede AI. Export vynechá to, čo nebolo povolené, a vypíše to.</p>
 
 <h2>Odškrtávanie úloh v náhľade</h2>
 <p>Políčka zoznamu úloh (<code>- [ ] item</code>) môžete odškrtnúť priamo v náhľade a dokument sa prispôsobí: <code>[ ]</code> sa v texte zmení na <code>[x]</code> ako jeden krok, ktorý sa dá vrátiť.</p>

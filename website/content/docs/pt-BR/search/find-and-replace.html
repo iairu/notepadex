@@ -9,7 +9,7 @@ description: Localizar e substituir no NotepadEX: a caixa de diálogo e suas op�
 <ol class="steps" data-howto="Localizar texto no NotepadEX">
 <li>Pressione <kbd>Ctrl+F</kbd>.</li>
 <li>Digite o que procurar em <b>Localizar</b>. As pesquisas anteriores ficam na lista do campo.</li>
-<li>Clique em <b>Localizar próximo</b> ou pressione <kbd>Enter</kbd>. Cada vez leva à ocorrência seguinte.</li>
+<li>Clique em <b>Localizar próximo</b> ou pressione <kbd>Enter</kbd>. Cada pressionamento vai para a próxima ocorrência, e <kbd>Ctrl+Enter</kbd> vai para a anterior.</li>
 <li>Feche a caixa de diálogo com <kbd>Esc</kbd> e continue com <kbd>F3</kbd> (próxima) e <kbd>Shift+F3</kbd> (anterior).</li>
 </ol>
 <p>Outros botões da aba Localizar:</p>
@@ -27,6 +27,7 @@ description: Localizar e substituir no NotepadEX: a caixa de diálogo e suas op�
 <tr><td>Diferenciar maiúsculas/minúsculas</td><td>Distingue letras maiúsculas de minúsculas</td></tr>
 <tr><td>Pesquisa circular</td><td>Continua a partir da outra ponta do documento</td></tr>
 <tr><td>Na seleção</td><td>Pesquisa e substitui apenas dentro da seleção</td></tr>
+<tr><td>Realçar todas as ocorrências</td><td>Marca todas as ocorrências no texto, enquanto você digita, com a aba Localizar ou Substituir aberta. Ativado por padrão</td></tr>
 <tr><td>Transparência</td><td>Deixa a caixa de diálogo transparente, sempre ou quando perde o foco</td></tr>
 </tbody>
 </table>
@@ -47,6 +48,21 @@ description: Localizar e substituir no NotepadEX: a caixa de diálogo e suas op�
 <p><b>Substituir em todos os documentos abertos</b> faz o mesmo em todas as abas. Cada Substituir todos é um único passo de desfazer: <kbd>Ctrl+Z</kbd> desfaz tudo.</p>
 <figure><img src="/docs-img/replace-dialog.webp" alt="A caixa de diálogo Substituir localizando Hello e substituindo-o, com os botões Substituir, Substituir todos e Substituir em todos os documentos abertos" loading="lazy"><figcaption>Substituir, com as opções e os modos de pesquisa embaixo.</figcaption></figure>
 
+<h2 id="inline">Localizar e substituir inline</h2>
+<p>Marque <b>Preferências &gt; Pesquisa &gt; Find and Replace inline</b> para ter uma barra pequena sobre o canto superior direito do texto em vez da caixa de diálogo, como no VS Code. <kbd>Ctrl+F</kbd> a abre para localizar, <kbd>Ctrl+H</kbd> para substituir, e a seta à esquerda mostra ou oculta o campo de substituição. Ela vai para a primeira ocorrência enquanto você digita e diz em qual você está, como <b>2 of 17</b>. O texto rola para fora de baixo da barra quando uma ocorrência ficaria atrás dela.</p>
+<table>
+<thead><tr><th>Teclas na barra</th><th>O que fazem</th></tr></thead>
+<tbody>
+<tr><td><kbd>Enter</kbd> / <kbd>Ctrl+Enter</kbd> ou <kbd>Shift+Enter</kbd></td><td>Ocorrência seguinte / anterior. No campo de substituição, <kbd>Enter</kbd> substitui a ocorrência e vai para a próxima</td></tr>
+<tr><td><kbd>Ctrl+Alt+Enter</kbd></td><td>Replace All</td></tr>
+<tr><td><kbd>Alt+Enter</kbd></td><td>Seleciona todas as ocorrências, para editá-las juntas</td></tr>
+<tr><td><kbd>Alt+C</kbd>, <kbd>Alt+W</kbd>, <kbd>Alt+R</kbd>, <kbd>Alt+X</kbd></td><td>Diferenciar maiúsculas, palavra inteira, expressão regular, modo Extended</td></tr>
+<tr><td><kbd>Alt+L</kbd></td><td>Pesquisa e substitui só dentro do texto selecionado agora, até ser pressionado de novo</td></tr>
+<tr><td><kbd>Esc</kbd></td><td>Fecha a barra</td></tr>
+</tbody>
+</table>
+<p>O botão <b>…</b> abre a caixa de diálogo Localizar, para Count, Find All e os outros botões. Find in Files e Mark sempre usam a caixa de diálogo.</p>
+
 <h2>Pesquisas rápidas sem a caixa de diálogo</h2>
 <table>
 <thead><tr><th>Comando (menu Localizar)</th><th>Teclas</th><th>O que faz</th></tr></thead>
@@ -62,4 +78,4 @@ description: Localizar e substituir no NotepadEX: a caixa de diálogo e suas op�
 <p>Na <a href="/docs/customize/title-bar-and-palette/">paleta de comandos</a>, <code>:</code> seguido de um número também vai para aquela linha.</p>
 
 <h2>Configurações de pesquisa</h2>
-<p><b>Preferências &gt; Pesquisa</b> define como a caixa de diálogo se comporta: se ela preenche <b>Localizar</b> com a seleção e até quantos caracteres, se uma seleção grande marca <b>Na seleção</b> sozinha, se ela continua aberta depois de Localizar próximo, se Substituir para depois da última ocorrência e como a janela de resultados da pesquisa lista as ocorrências.</p>
+<p><b>Preferências &gt; Pesquisa</b> define como a caixa de diálogo se comporta: se preenche <b>Localizar</b> com a seleção e até quantos caracteres, se uma seleção grande marca <b>Na seleção</b> sozinha, se todas as ocorrências são realçadas, se Localizar e Substituir abrem <a href="#inline">inline</a>, se ela continua aberta após Find Next, se Replace para depois da última ocorrência e como a janela de resultados da pesquisa lista as ocorrências.</p>

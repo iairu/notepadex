@@ -1,7 +1,7 @@
 <!--
 title: Szintaxiskiemelés és nyelvek
 nav: Szintaxiskiemelés
-seo: Szintaxiskiemelés több mint 90 nyelvhez
+seo: Szintaxiskiemelés több mint 120 nyelvhez
 description: Kódkiemelés tree-sitterrel a Notepad++ összes nyelvéhez és a bővítmények nyelvtanaihoz, a nyelv beállítása és a színek módosítása.
 -->
 <p>A NotepadEX tree-sitter nyelvtanokkal, a Zed által is használt elemzőkkel emeli ki a kódot, szinte minden nyelvhez, amelyet a Notepad++ ismer, és a Zed-bővítmények további nyelveihez. Az elemző érti a kód szerkezetét, így egy függvénynév, egy típus és egy kulcsszó mind saját színt kap, a más kódba ágyazott kód pedig, például egy HTML-oldal JavaScriptje és CSS-e vagy a Markdown kódblokkjai, a saját nyelvén kerül kiemelésre.</p>
@@ -10,7 +10,7 @@ description: Kódkiemelés tree-sitterrel a Notepad++ összes nyelvéhez és a b
 <h2>A dokumentum nyelve</h2>
 <p>A NotepadEX a fájlnév kiterjesztése vagy olyan jól ismert nevek alapján választja ki a nyelvet, mint a <code>Makefile</code>, a <code>CMakeLists.txt</code> és a <code>Gemfile</code>. Az állapotsor bal oldalon mutatja.</p>
 <ul>
-<li>A módosításához válasszon egyet a <b>Nyelv</b> menüben, amely kezdőbetű szerint van rendezve.</li>
+<li>A módosításához válasszon egyet a(z) <b>Nyelv</b> menüben (kezdőbetű szerint rendezve), vagy írja be a nevét a parancspalettán (<kbd>Ctrl+Shift+P</kbd>).</li>
 <li>Ha egy nyelvet olyan kiterjesztéshez szeretne használni, amelyet nem ismer, adja hozzá a kiterjesztést a nyelv <b>Egyéni kiterjesztés</b> mezőjéhez a <b>Beállítások &gt; Stílusbeállítások</b> ablakban.</li>
 <li>A <b>Gépház &gt; Nyelv</b> oldalon elrejtheti a menüből a soha nem használt nyelveket, egyetlen lapos listává alakíthatja a menüt, és nyelvenként beállíthatja a tabulátorméretet, valamint a tabulátor vagy szóköz használatát.</li>
 <li>A parancssorban a <code>-l&lt;language&gt;</code> egy adott nyelven nyit meg egy fájlt.</li>
@@ -25,7 +25,7 @@ description: Kódkiemelés tree-sitterrel a Notepad++ összes nyelvéhez és a b
 <figure><img src="/docs-img/highlight-rust.webp" alt="Rust-kód sötét témában, a makrók, attribútumok, élettartamok, típusok és karakterláncok külön színekkel"><figcaption>Rust sötét témában.</figcaption></figure>
 
 <h2>További nyelvek bővítményekből</h2>
-<p>Telepítsen egy nyelvet hozó Zed-bővítményt, például Kotlin, Zig, Elixir vagy Svelte nyelvhez, az <b>Zed Extensions &gt; Zed Extensions Manager</b> ablakból. A nyelvtana az adott nyelvű fájl első megnyitásakor lefordul, és a nyelv megjelenik a Nyelv menüben.</p>
+<p>A Notepad++ nyelvein kívül a NotepadEX beépítve tartalmazza a Markdown, Kotlin, Zig, Elixir, Dart, Scala, Svelte, Vue, Astro, SCSS, Terraform, Dockerfile, GraphQL és más nyelveket. Másikhoz telepítsen egy azt hozó Zed-bővítményt, például a Rochoz vagy a Rackethez, innen: <b>Zed Extensions &gt; Zed Extensions Manager</b>. A nyelvtana az első ilyen nyelvű fájl megnyitásakor fordul le, és a nyelv megjelenik a Nyelv menüben.</p>
 <figure><img src="/docs-img/highlight-kotlin-extension.webp" alt="Egy Kotlin-fájl a zedex kotlin bővítmény nyelvtanával kiemelve"><figcaption>Kotlin, egy bővítmény nyelvtanával kiemelve.</figcaption></figure>
 
 <h2>Saját nyelv</h2>
@@ -33,7 +33,17 @@ description: Kódkiemelés tree-sitterrel a Notepad++ összes nyelvéhez és a b
 
 <h2>Hibás szintaxis</h2>
 <p>A NotepadEX gépelés közben piros hullámvonallal húzza alá a hibás szintaxist, például a soha be nem zárt zárójelet, és a görgetősávon is pirossal jelöli. Vigye fölé az egeret, és kiderül, mi a baj. A legtöbb nyelvben nyelvi kiszolgáló nélkül működik, többek között ezekben: JavaScript, TypeScript, Python, Java, C#, PHP, Go, Rust, Ruby, HTML, CSS, JSON, XML és YAML. C, C++, SQL, Pascal, PowerShell és a bővítmények nyelvei esetén csak a pár nélküli zárójeleket és idézőjeleket jelöli, C-ben és C++-ban néhány hiányzó pontosvesszőt is.</p>
-<p>Kikapcsolásához törölje a jelölést itt: <b>Gépház &gt; Highlighting &gt; Underline incorrect syntax while typing</b>, vagy egy nyelvhez adja meg a <code>"syntax_errors": false</code> beállítást a <a href="/docs/customize/settings-json/">settings.json</a> fájlban. A 16 MB-nál nagyobb fájlokat nem ellenőrzi.</p>
+<p>Kikapcsolásához törölje a jelölést itt: <b>Gépház &gt; Kiemelések &gt; Underline incorrect syntax while typing</b>, vagy egy nyelvhez adja meg a <code>"syntax_errors": false</code> beállítást a <a href="/docs/customize/settings-json/">settings.json</a> fájlban. A 16 MB-nál nagyobb fájlokat nem ellenőrzi.</p>
+
+<h2>Megtévesztő karakterek</h2>
+<p>Egyes karakterek miatt a kód másnak látszik, mint ami. A NotepadEX minden dokumentumban megjelöli őket, az ablak alján lévő sáv pedig jelzi, hány van:</p>
+<ul>
+<li><b>A szöveg sorrendjét megváltoztató rejtett karakterek</b> piros sávot kapnak a helyükön. A NotepadEX a körülöttük lévő kódot az írás sorrendjében mutatja, hacsak a sorban nincs arab vagy héber szöveg.</li>
+<li><b>A láthatatlan karakterek</b> is piros sávot kapnak. Ha szöveget rejtenek, az eszköztipp megmutatja.</li>
+<li><b>Csak latinnak látszó betűk</b>, például egy névben a cirill „а”, keretet kapnak.</li>
+</ul>
+<p>Vigye az egeret egy jelölésre, hogy lássa, mi van ott, vagy kattintson rá jobb gombbal a karakter törléséhez vagy latin betűre cseréléséhez. A sávon a(z) <b>Show Next</b> egyikről a másikra ugrik, a(z) <b>Fix All</b> egyetlen lépésben mindet rendbe teszi, amit a(z) <b>Visszavonás</b> visszavon, a(z) <b>Not Now</b> pedig bezárja a sávot. A más nyelvű rendes szöveg és az emoji nincs megjelölve.</p>
+<p>A kikapcsolásához törölje a(z) <b>Gépház &gt; Kiemelések &gt; Mark hidden and look-alike characters</b> jelölését, vagy egy nyelvre állítsa be a(z) <code>"deceptive_characters": false</code> értéket a <a href="/docs/customize/settings-json/">settings.json</a> fájlban. A(z) <b>Gépház &gt; Teljesítmény</b> beállított méretnél (200 MB) nagyobb fájlokat nem ellenőrzi, a webalkalmazásban pedig a 4 MB-nál nagyobbakat sem.</p>
 
 <h2>Kikapcsolás</h2>
 <p>A <b>Nézet &gt; Syntax Highlighting</b> minden dokumentumban ki- és bekapcsolja a kiemelést. A nagy fájlok is kiemelve jelennek meg: 16 MB fölött csak a képernyőn látható sorok körüli rész kerül beolvasásra, hogy gyorsak maradjanak.</p>

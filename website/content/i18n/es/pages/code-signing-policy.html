@@ -1,0 +1,53 @@
+title: Política de firma de código
+summary: Cómo se compilan, aprueban y firman las versiones de NotepadEX, quién puede hacerlo y cómo comprobar que una descarga es auténtica.
+seotitle: Política de firma de código de NotepadEX
+updated: 2026-12-25
+---
+<h1 class="title">Política de firma de código</h1>
+<p>Esta página dice quién puede publicar versiones de NotepadEX, cómo se compilan y firman los paquetes y cómo puedes comprobar una descarga.</p>
+
+<div class="notice">
+  <p class="label">Estado: solicitando</p>
+  <p>NotepadEX está solicitando a SignPath Foundation la firma de sus paquetes de Windows. Hasta que se acepte, esos paquetes no tienen firma de Windows, y Windows avisa de un editor desconocido. La firma de las actualizaciones, descrita más abajo, no depende de ello.</p>
+</div>
+
+<h2 class="heading" id="windows">Firma de los paquetes de Windows</h2>
+<p>Para los paquetes firmados: firma de código gratuita proporcionada por <a href="https://signpath.io/">SignPath.io</a>, certificado de <a href="https://signpath.org/">SignPath Foundation</a>. Windows muestra entonces SignPath Foundation como editor.</p>
+<ul>
+  <li>Se firman el instalador (<code>.msi</code>), <code>notepadex.exe</code> en el instalador y en el <code>.zip</code> portátil, y <code>notepadex_shell.dll</code>, la entrada del menú del Explorador.</li>
+  <li>Solo se firman los archivos que GitHub Actions compiló a partir del código fuente del <a href="{{repo}}">repositorio público</a>. El <a href="{{repo}}/blob/develop/.github/workflows/release.yml">flujo de trabajo de publicación</a> forma parte de ese repositorio.</li>
+  <li>Cada versión se aprueba manualmente antes de firmarse.</li>
+  <li>NotepadEX firma solo sus propios programas, no los de otros proyectos.</li>
+</ul>
+
+<h2 class="heading" id="roles">Funciones del equipo</h2>
+<ul>
+  <li>Autores de cambios y revisores: <a href="https://github.com/iairu">iairu</a>. Los cambios propuestos por cualquier otra persona se revisan antes de fusionarse.</li>
+  <li>Aprobadores: <a href="https://github.com/iairu">iairu</a></li>
+</ul>
+<p>Todas las personas con alguna de estas funciones deben usar autenticación multifactor en GitHub y en SignPath.</p>
+
+<h2 class="heading" id="source">Cómo se vigila el código fuente</h2>
+<p>Las versiones se compilan desde el repositorio público, así que los problemas deberían encontrarse primero allí. Esto está activado:</p>
+<ul>
+  <li><b>Análisis de código.</b> CodeQL busca errores de seguridad en el código del programa, la aplicación web, este sitio web y los flujos de publicación, en cada envío a <code>main</code>.</li>
+  <li><b>Alertas de dependencias.</b> Dependabot informa de una vulnerabilidad conocida en un paquete que usa NotepadEX. Cada versión además se comprueba contra las listas de vulnerabilidades conocidas, y no se publica si la comprobación falla.</li>
+  <li><b>Análisis de secretos.</b> GitHub busca contraseñas y claves en el repositorio y detiene un envío que contenga alguna que reconozca.</li>
+  <li><b>Informes privados.</b> Cualquiera puede <a href="{{repo}}/security/advisories/new">informar de una vulnerabilidad en privado</a>. La <a href="{{repo}}/security/policy">política de seguridad</a> dice qué ocurre entonces, y los problemas corregidos se publican como <a href="{{repo}}/security/advisories">avisos de seguridad</a>.</li>
+</ul>
+
+<h2 class="heading" id="updates">Firma de las actualizaciones</h2>
+<p>La suma de comprobación de cada paquete también se firma con una clave aparte, para Windows, macOS y Linux. La clave está en el ordenador de la persona que mantiene el proyecto y no en GitHub, así que alguien que se apoderara de la cuenta de GitHub no podría firmar con ella. Las versiones posteriores a la 0.6.8 comprueban esta firma antes de instalar una actualización.</p>
+
+<h2 class="heading" id="check">Comprobar una descarga</h2>
+<p>Cada paquete tiene al lado un archivo <code>.sha256</code>, y ese archivo tiene una firma que termina en <code>.minisig</code>. Con <a href="https://jedisct1.github.io/minisign/">minisign</a>, comprueba primero la firma:</p>
+<pre><code>minisign -Vm NotepadEX-&lt;version&gt;-windows-x64.msi.sha256 -P RWSJJGLBWtgQ3107W/uXwVUZ1sirJ/nlj/pmID5oI1Xfp+JXYRWLt/iJ</code></pre>
+<p>Después compara la suma de comprobación del paquete con la del archivo. En PowerShell:</p>
+<pre><code>Get-FileHash .\NotepadEX-&lt;version&gt;-windows-x64.msi -Algorithm SHA256</code></pre>
+<p>Estas firmas empiezan con la versión 0.6.8.</p>
+
+<h2 class="heading" id="privacy">Privacidad</h2>
+<p>NotepadEX no tiene cuenta, publicidad ni telemetría. La <a href="/privacy/">política de privacidad</a> detalla qué envía y cuándo.</p>
+
+<h2 class="heading" id="report">Informar de un problema</h2>
+<p>Si un archivo dice ser NotepadEX y su firma no coincide, no lo ejecutes y <a href="{{repo}}/issues/new/choose">abre una incidencia</a>. Para informar de un uso indebido de un certificado de SignPath Foundation, escribe a SignPath a <a href="mailto:support@signpath.io">support@signpath.io</a>.</p>

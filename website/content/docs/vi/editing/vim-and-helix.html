@@ -1,0 +1,60 @@
+<!--
+title: Chế độ Vim và Helix
+seo: Chế độ Vim, Helix và bộ phím tắt có sẵn
+description: Soạn thảo bằng phím Vim hay Helix trong NotepadEX, xem phím theo sau tiền tố, hoặc dùng phím tắt của VS Code, Zed, Sublime, JetBrains, Emacs.
+-->
+<p>NotepadEX bắt đầu với phím của Notepad++. <b>Thiết đặt &gt; Sở thích &gt; Keymap</b> có các lựa chọn khác: soạn thảo theo chế độ như Vim hoặc Helix, và phím tắt của trình soạn thảo khác. Chúng hoạt động như nhau trên Windows, macOS, Linux và trong ứng dụng web.</p>
+<figure><img src="/docs-img/vim-mode.webp" alt="Chế độ Vim sau phím g: thanh trạng thái ghi NORMAL, và một hộp ở dưới liệt kê các phím có thể theo sau"><figcaption>Chế độ Vim. Sau một phím như g, một hộp liệt kê những gì có thể theo sau.</figcaption></figure>
+
+<h2>Chế độ Vim</h2>
+<p>Bật trong <b>Sở thích &gt; Keymap</b>, hoặc bằng lệnh Vim trong <a href="/docs/customize/title-bar-and-palette/">bảng lệnh</a>. Thanh trạng thái hiển thị chế độ, và <kbd>Esc</kbd> hoặc <kbd>Ctrl+[</kbd> đưa về chế độ Normal. Nó có:</p>
+<ul>
+<li>Các chế độ Normal, Insert, Replace, Visual, Visual Line và Visual Block, kèm số đếm (<code>3dd</code>) và <code>.</code> để lặp lại thay đổi cuối.</li>
+<li>Toán tử với chuyển động và đối tượng văn bản: <code>dw</code>, <code>ci"</code>, <code>yap</code>, <code>gUiw</code>, <code>=</code>, <code>&lt;</code> và <code>&gt;</code>.</li>
+<li>Thanh ghi (<code>"a</code> đến <code>"z</code>, <code>"0</code>, <code>"+</code> cho bảng tạm, <code>"_</code>), dấu (<code>ma</code>, <code>'a</code>) và macro (<code>qa</code>, <code>@a</code>, <code>@@</code>).</li>
+<li><code>/</code> và <code>?</code> để tìm, <code>*</code> và <code>#</code> cho từ tại con trỏ, và gập bằng <code>zo</code>, <code>zc</code>, <code>za</code>, <code>zR</code> và <code>zM</code>.</li>
+</ul>
+<p>Các phím Vim không dùng, như <kbd>Ctrl+S</kbd>, <kbd>F3</kbd> và <kbd>Alt</kbd> kèm chữ cái, vẫn làm việc của chúng trong NotepadEX.</p>
+
+<h3>Dòng lệnh</h3>
+<table>
+<thead><tr><th>Lệnh</th><th>Chức năng</th></tr></thead>
+<tbody>
+<tr><td><code>:w</code>, <code>:wa</code>, <code>:sav</code></td><td>Lưu tài liệu, tất cả tài liệu, hoặc lưu dưới tên khác</td></tr>
+<tr><td><code>:q</code>, <code>:wq</code>, <code>:x</code>, <code>:qa</code></td><td>Đóng thẻ, lưu rồi đóng, hoặc thoát</td></tr>
+<tr><td><code>:e file</code>, <code>:enew</code></td><td>Mở tệp, hoặc tài liệu mới</td></tr>
+<tr><td><code>:sp</code>, <code>:vs</code></td><td>Hiển thị tài liệu cả trong khung thứ hai</td></tr>
+<tr><td><code>:bn</code>, <code>:bp</code></td><td>Thẻ tiếp theo và thẻ trước</td></tr>
+<tr><td><code>:s/old/new/g</code>, <code>:%s/old/new/g</code></td><td>Thay thế trong dòng, hoặc trong tài liệu</td></tr>
+<tr><td><code>:g/text/d</code>, <code>:v/text/d</code></td><td>Chạy lệnh trên các dòng khớp, hoặc không khớp</td></tr>
+<tr><td><code>:norm</code>, <code>:sort</code>, <code>:d</code>, <code>:m</code>, <code>:t</code>, <code>:j</code></td><td>Chạy phím của chế độ Normal, sắp xếp, xóa, di chuyển, sao chép và nối dòng</td></tr>
+<tr><td><code>:set wrap</code>, <code>:set list</code>, <code>:set ic</code>, <code>:set scs</code></td><td>Xuống dòng tự động, ký hiệu, bỏ qua hoa thường và smart case; thêm <code>no</code> trước tên để tắt</td></tr>
+<tr><td><code>:noh</code>, <code>:reg</code></td><td>Bỏ dấu tìm kiếm, liệt kê các thanh ghi</td></tr>
+</tbody>
+</table>
+
+<h2>Chế độ Helix</h2>
+<p>Đánh dấu <b>Enable Helix mode</b>. Trong Helix bạn chọn trước rồi mới thao tác: <code>w</code> chọn từ tiếp theo và <code>x</code> chọn dòng, rồi <code>d</code> xóa, <code>c</code> thay đổi, <code>y</code> sao chép và <code>p</code> dán. Nhiều vùng chọn là nhiều con trỏ: <code>C</code> thêm một con trỏ ở dòng dưới, và <code>s</code> chọn những gì khớp mẫu bên trong vùng chọn.</p>
+<p>Bốn phím mở menu gồm nhiều phím nữa:</p>
+<table>
+<thead><tr><th>Phím</th><th>Menu</th><th>Ví dụ</th></tr></thead>
+<tbody>
+<tr><td><kbd>Space</kbd></td><td>Lệnh của trình soạn thảo</td><td><code>f</code> đi đến tệp, <code>b</code> thẻ đang mở, <code>s</code> ký hiệu, <code>r</code> đổi tên, <code>a</code> hành động mã, <code>/</code> tìm trong tệp, <code>g</code> Git, <code>t</code> terminal, <code>?</code> bảng lệnh</td></tr>
+<tr><td><kbd>g</kbd></td><td>Đi tới</td><td><code>g</code> dòng đầu, <code>e</code> dòng cuối, <code>d</code> định nghĩa, <code>r</code> tham chiếu, <code>n</code> và <code>p</code> thẻ tiếp và thẻ trước</td></tr>
+<tr><td><kbd>m</kbd></td><td>Khớp</td><td><code>m</code> ngoặc khớp, <code>i</code> và <code>a</code> bên trong và xung quanh, <code>s</code>, <code>r</code> và <code>d</code> thêm, thay và xóa cặp bao quanh</td></tr>
+<tr><td><kbd>z</kbd></td><td>Xem</td><td><code>z</code> đưa dòng vào giữa, <code>t</code> và <code>b</code> đưa nó lên đầu hoặc xuống cuối</td></tr>
+</tbody>
+</table>
+
+<h2>Phím theo sau tiền tố</h2>
+<p>Khi đánh dấu <b>Show the keys that can follow a prefix</b>, một hộp ở góc dưới bên phải liệt kê những gì có thể theo sau khi một phím chờ phím khác: <code>g</code>, <code>z</code> và <code>d</code> của Vim, menu của Helix, hoặc <kbd>Ctrl+X</kbd> của keymap Emacs.</p>
+
+<h2>Thiết đặt khác</h2>
+<ul>
+<li><b>Let Vim and Helix use Ctrl keys</b> giao cho chúng <kbd>Ctrl+D</kbd>, <kbd>Ctrl+U</kbd>, <kbd>Ctrl+F</kbd>, <kbd>Ctrl+B</kbd> và các phím khác. Không bật thì các phím này giữ ý nghĩa của NotepadEX.</li>
+<li><b>Yank and put use the system clipboard</b> làm cho <code>y</code> và <code>p</code> dùng chung bảng tạm với chương trình khác.</li>
+</ul>
+
+<h2>Bộ keymap có sẵn</h2>
+<p>Trong <b>Keymap Preset</b>, chọn <b>VS Code</b>, <b>Zed</b>, <b>Sublime Text</b>, <b>JetBrains</b> hoặc <b>Emacs</b> để gán cho lệnh các phím bạn quen. <b>Notepad++ (default)</b> đưa phím của nó trở lại. Macro và lệnh Run của bạn giữ nguyên phím. Mọi phím vẫn đổi được từng cái một trong <a href="/docs/customize/keyboard-shortcuts/">Ánh xạ phím tắt</a>.</p>
+<figure><img src="/docs-img/prefs-keymap.webp" alt="Trang Keymap của Sở thích, với tùy chọn chế độ Vim, Helix và danh sách bộ keymap"><figcaption>Thiết đặt &gt; Sở thích &gt; Keymap.</figcaption></figure>
