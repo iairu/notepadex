@@ -1167,6 +1167,132 @@ done
     });
 }
 
+/// An agent goes on running after Inline Assist, with a session opened
+/// ahead, also when another one is picked in between. It ends once nothing
+/// has used it for as long as the settings say, counted from the last use.
+#[cfg(unix)]
+#[test]
+fn agents_are_kept_for_inline_assist() {
+    const AGENT: &str = r#"
+echo started >> "$1"
+say() { printf '{"jsonrpc":"2.0",%s}\n' "$1"; }
+while read -r line; do
+  id=$(printf '%s' "$line" | sed -n 's/.*"id":\([0-9]*\).*/\1/p')
+  sid=$(printf '%s' "$line" | sed -n 's/.*"sessionId":"\([^"]*\)".*/\1/p')
+  echo "$line" >> "$1"
+  case "$line" in
+    *'"initialize"'*) say "\"id\":$id,\"result\":{\"protocolVersion\":1,\"agentCapabilities\":{\"sessionCapabilities\":{\"close\":{}}}}" ;;
+    *'"session/new"'*) say "\"id\":$id,\"result\":{\"sessionId\":\"s$id\"}" ;;
+    *'"session/close"'*) say "\"id\":$id,\"result\":{}" ;;
+    *'"session/prompt"'*)
+      say "\"method\":\"session/update\",\"params\":{\"sessionId\":\"$sid\",\"update\":{\"sessionUpdate\":\"agent_message_chunk\",\"content\":{\"type\":\"text\",\"text\":\"\`\`\`\\nnew\\n\`\`\`\"}}}"
+      say "\"id\":$id,\"result\":{\"stopReason\":\"end_turn\"}" ;;
+  esac
+done
+echo ended >> "$1"
+"#;
+    super::isolated("agent::agents_are_kept_for_inline_assist", || {
+        let work = super::work_dir().join("app");
+        std::fs::create_dir_all(&work).unwrap();
+        let work = nex_core::fs::canonicalize(&work).unwrap();
+        let (one, two) = (work.join("one.txt"), work.join("two.txt"));
+        let (script, file) = (work.join("agent.sh"), work.join("a.txt"));
+        std::fs::write(&file, "one\ntwo\nthree\n").unwrap();
+        std::fs::write(&script, AGENT).unwrap();
+        std::fs::create_dir_all(crate::app::config_dir()).unwrap();
+        let settings = json!({
+            "externalAgents": [
+                { "name": "First", "command": "sh", "args": [script, one] },
+                { "name": "Second", "command": "sh", "args": [script, two] },
+            ],
+            "externalAgent": "custom:First",
+            "keepAgentMinutes": 1,
+            "ollamaUrl": "http://127.0.0.1:9",
+        });
+        let kept = crate::app::config_dir().join("agent.json");
+        std::fs::write(kept, settings.to_string()).unwrap();
+        let files = std::slice::from_ref(&file);
+        let mut ui = Ui::sized(false, files, egui::vec2(1200.0, 900.0));
+        ui.app().panels.folders = vec![work];
+        let count = |log: &std::path::Path, what: &str| {
+            let log = std::fs::read_to_string(log).unwrap_or_default();
+            log.matches(what).count()
+        };
+        #[track_caller]
+        fn until(ui: &mut Ui, what: &str, done: impl Fn() -> bool) {
+            let started = Instant::now();
+            while !done() {
+                assert!(started.elapsed() < Duration::from_secs(20), "never: {what}");
+                std::thread::sleep(Duration::from_millis(20));
+                ui.frame();
+            }
+        }
+        let open = |ui: &mut Ui| {
+            ui.app().tab().doc.select(4, 7);
+            let ctx = ui.h.ctx.clone();
+            agent::run(ui.app(), &ctx, agent::CMD_INLINE_ASSIST);
+            ui.settle();
+        };
+        let ask = |ui: &mut Ui| {
+            open(ui);
+            ui.type_text("Another word");
+            ui.settle();
+            press(ui, "Generate");
+            wait(ui, "Accept");
+        };
+        let close = |ui: &mut Ui| {
+            ui.key(egui::Modifiers::NONE, egui::Key::Escape);
+            ui.settle();
+            assert!(!shows(ui, "Accept"));
+        };
+        // (a frame is a quarter of a second)
+        let seconds = |ui: &mut Ui, n: usize| (0..4 * n).for_each(|_| ui.frame());
+
+        ask(&mut ui);
+        // the session for the next one is opened before it is asked for
+        until(&mut ui, "a session ahead", || {
+            count(&one, "session/new") == 2
+        });
+        close(&mut ui);
+        // each use starts the time again
+        for _ in 0..3 {
+            seconds(&mut ui, 40);
+            ask(&mut ui);
+            close(&mut ui);
+        }
+        assert_eq!(
+            (count(&one, "started"), count(&one, "session/prompt")),
+            (1, 4)
+        );
+
+        // another one is picked, and the first one again
+        open(&mut ui);
+        pick(&mut ui, "First", "Second");
+        until(&mut ui, "the second one", || {
+            count(&two, "session/new") == 1
+        });
+        pick(&mut ui, "Second", "First");
+        close(&mut ui);
+        ask(&mut ui);
+        close(&mut ui);
+        assert_eq!((count(&one, "started"), count(&two, "started")), (1, 1));
+
+        // nobody uses them
+        seconds(&mut ui, 70);
+        ask(&mut ui);
+        close(&mut ui);
+        assert_eq!((count(&one, "started"), count(&two, "started")), (2, 1));
+
+        let page = crate::dialogs::PREFERENCE_PAGES;
+        let page = page.iter().position(|p| p.0 == agent::PAGE).unwrap();
+        let now = ui.h.ctx.input(|i| i.time);
+        ui.app().dialogs.open_preference(page, None, now);
+        ui.settle();
+        assert!(shows(&ui, "Keep running for"));
+        ui.shot("preferences-keep-agents");
+    });
+}
+
 /// The panel is as wide as the user makes it, whatever the names of the
 /// agent and its model, and the button to send stays in it.
 #[cfg(unix)]

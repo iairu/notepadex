@@ -546,6 +546,12 @@ impl Dialogs {
         self.message.is_some()
     }
 
+    /// The message, which is then shown no longer.
+    #[cfg(test)]
+    pub fn take_message(&mut self) -> Option<(String, String)> {
+        self.message.take()
+    }
+
     /// The same, below what a message of this title says already.
     #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
     pub fn message_more(&mut self, title: &str, text: String) {

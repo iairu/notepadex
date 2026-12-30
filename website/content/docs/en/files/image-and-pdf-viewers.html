@@ -1,7 +1,7 @@
 <!--
 title: Image and PDF viewers
 seo: View images and PDF files in NotepadEX
-description: NotepadEX shows images and PDFs in their tab instead of as bytes: zoom, fit, copy the text of pictures and PDFs, or open them as text as Notepad++ does.
+description: NotepadEX shows images and PDFs in their tab instead of as bytes: zoom, crop, copy the text of pictures and PDFs, or open them as text as Notepad++ does.
 new: 0.6.8
 -->
 <p>Open a picture or a PDF in Notepad++ and you get a screen of binary characters. NotepadEX shows it as it is meant to be seen, as Zed does, and still lets you open the bytes as text when that is what you want.</p>
@@ -13,9 +13,20 @@ new: 0.6.8
 <li>Zoom with <kbd>Ctrl</kbd> and the mouse wheel, <kbd>Ctrl+Plus</kbd> and <kbd>Ctrl+Minus</kbd>, or the buttons. <b>Fit</b> fits the picture to the tab and <b>100%</b> shows it at its real size.</li>
 <li>Drag the picture to move it when it is larger than the tab.</li>
 <li><kbd>Ctrl+C</kbd> or <b>Edit &gt; Copy</b> copies the whole picture as an image, in its own size, to paste into another program.</li>
+<li><b>Crop</b> puts a frame over the picture, see <a href="#crop-images">Crop a picture</a>.</li>
 <li><b>Open as Text</b>, or <b>View &gt; Show Image as Text</b>, shows the file's bytes in the editor.</li>
 <li><b>Copy Text</b> reads the text in the picture and copies it to the clipboard. Right-click it for <b>Open Text from Picture in New Tab</b>.</li>
 </ul>
+<h3 id="crop-images">Crop a picture</h3>
+<ol>
+<li>Press <b>Crop</b> in the header and drag over the part to keep. Drag the frame to move it, or its sides and corners to resize it. The arrow keys move it by a pixel, with <kbd>Shift</kbd> by ten.</li>
+<li><b>Shape</b> keeps the frame in proportion, such as 1:1 or 16:9. The two numbers are its width and height in pixels: drag them, or click one to type. <b>Fit to Content</b> leaves out edges that have one colour.</li>
+<li>Press <kbd>Enter</kbd> or <b>Apply Crop</b>. <kbd>Esc</kbd> leaves the picture as it is.</li>
+</ol>
+<p><kbd>Ctrl+Z</kbd> undoes it, and the file changes only when you save it with <kbd>Ctrl+S</kbd>. The picture keeps its format, its colour profile and the date and place in a photo. Animated GIFs keep all their frames. While the frame is open, <kbd>Ctrl+C</kbd> copies only what is in it.</p>
+<p>JPEG pictures are compressed again, at a high quality. WebP pictures are written without loss, so the file can get larger. Animated PNG and WebP pictures, TIFF files with several pages, cursors, and icons of several sizes cannot be cropped.</p>
+
+<h3 id="text-in-pictures">Text in pictures</h3>
 <p>Pictures of text become text in documents too. Paste a screenshot with <kbd>Ctrl+V</kbd> into a document and its text is pasted at the caret, or use <b>Edit &gt; Paste Text from Picture (OCR)</b>. The text is read on your computer by a built-in OCR engine that reads the Latin alphabet. Its models (12 MB) are downloaded the first time you use it.</p>
 <div class="os">
 <div data-os="windows,mac,linux" data-label="Desktop"><p>All the formats above open in the viewer, and the text of pictures can be copied.</p></div><!-- /panel -->
@@ -55,8 +66,13 @@ new: 0.6.8
 <li><b>Text</b>: click a line and type over it. <kbd>Enter</kbd> keeps the change and <kbd>Esc</kbd> drops it. Drag a line, or press the arrow keys, to move it (with <kbd>Shift</kbd> in larger steps). The bar has its size and colour, and <kbd>Del</kbd> deletes it. Each line stands on its own: the lines below it do not move.</li>
 <li><b>Pictures</b>: drag a picture to move it, or its corners to resize it. <b>Picture&hellip;</b> puts one of your own on the page.</li>
 <li><b>Text boxes and drawings</b>: <b>Text Box</b>, <b>Pen</b>, lines, arrows, rectangles and ellipses, with a colour, a fill, a line width and an opacity. Hold <kbd>Shift</kbd> for a level line, a square or a circle.</li>
-<li><b>Pages</b>: the <b>Page</b> menu rotates, duplicates, deletes and extracts pages, and inserts blank ones or those of another PDF. Under <b>Thumbnails</b>, select several pages with <kbd>Ctrl</kbd> or <kbd>Shift</kbd>, drag them into a new order, or right-click them.</li>
+<li><b>Pages</b>: the <b>Page</b> menu rotates, crops, duplicates, deletes and extracts pages, and inserts blank ones or those of another PDF. Under <b>Thumbnails</b>, select several pages with <kbd>Ctrl</kbd> or <kbd>Shift</kbd>, drag them into a new order, or right-click them.</li>
 </ul>
+<h3 id="pdf-crop">Crop pages</h3>
+<p>Press <b>Crop</b> in the header and drag over the part of the page to show. <b>Fit to Content</b> leaves out the empty edges. Choose <b>This Page</b>, or <b>All Pages</b> to cut as much off each of them, and press <kbd>Enter</kbd> or <b>Apply Crop</b>. To crop some of the pages, select them under <b>Thumbnails</b>, right-click them and choose <b>Crop Pages&hellip;</b></p>
+<p>Cropping hides what is outside of the frame, it does not delete it: <b>Remove Crop</b> in the <b>Page</b> menu shows it again, and so can anyone who has the file, also in a clean copy.</p>
+
+<h3 id="pdf-edits">What an edit leaves in the file</h3>
 <p>An edit is added to the end of the PDF, so that it is quick and other programs show the same pages. The file therefore still contains what you deleted. To give a PDF away without it, choose <b>Page &gt; Save Clean Copy&hellip;</b>, which writes a new file with only what the pages show now.</p>
 
 <h2 id="protection">Protection from harmful files</h2>

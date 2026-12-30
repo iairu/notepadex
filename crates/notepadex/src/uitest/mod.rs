@@ -44,6 +44,7 @@
 //! - `idle_disk` lets the window draw while nothing it does by itself may ask
 //!   a disk or work for long.
 //! - `install_offer` answers whether to install a language server.
+//! - `languages` looks for English texts that have a translation.
 //! - `leaks` does things again and again, and looks at what is left behind.
 //! - `live_markdown` types, formats and clicks in a note shown rendered.
 //! - `long_lines` compares a very long line with a shorter one.
@@ -68,6 +69,8 @@
 //! - `power_mode` types with the effects on, one by one and all of them.
 //! - `prefs_styles` sets things up on the first start, and changes settings in
 //!   Preferences as Zed and VS Code show them.
+//! - `profiles` imports from VS Code and Notepad++, and switches between
+//!   profiles.
 //! - `project` opens folders and files as the command line and a second
 //!   launch do.
 //! - `proportional` clicks, scrolls and wraps in fonts that are not
@@ -139,6 +142,7 @@ mod conceal;
 mod connections;
 mod context_menu;
 mod copilot;
+mod cropping;
 mod csv_table;
 mod database;
 #[cfg(all(target_os = "linux", target_env = "gnu"))]
@@ -176,6 +180,7 @@ mod install_offer;
 mod integrations;
 mod interface_zoom;
 mod kanban;
+mod languages;
 mod large;
 #[cfg(all(target_os = "linux", target_env = "gnu"))]
 mod leaks;
@@ -207,6 +212,7 @@ mod power_mode;
 mod prefs_styles;
 mod printing;
 mod profiler;
+mod profiles;
 mod project;
 mod proportional;
 mod python_env;

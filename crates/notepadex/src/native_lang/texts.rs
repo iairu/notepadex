@@ -387,6 +387,17 @@ pub fn exact(text: &str) -> Option<Arc<str>> {
     own()?.exact(text).cloned()
 }
 
+/// Whether a drawn text is a translation, or a part of one.
+#[cfg(test)]
+pub fn is_translation(text: &str) -> bool {
+    own().is_some_and(|own| {
+        own.texts.values().any(|t| t.contains(text))
+            || own.templates.iter().any(|t| {
+                t.out.iter().any(|(part, _)| letters(part) > 3 && text.contains(part.trim()))
+            })
+    })
+}
+
 /// What to draw for a text of a widget; None as it is.
 pub fn shown(text: &str) -> Option<Arc<str>> {
     let own = own()?;

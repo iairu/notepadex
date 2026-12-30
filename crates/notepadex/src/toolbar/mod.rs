@@ -18,6 +18,7 @@ use crate::palette::Action;
 use crate::scroll_menu::UiExt as _;
 use egui::{vec2, FontId, Rect, RichText, Sense, Stroke, TextureHandle, Ui};
 use std::collections::HashMap;
+use std::ops::Range;
 
 /// Settings > Customize Toolbar...
 pub const CMD_CUSTOMIZE: i32 = 970_000;
@@ -422,6 +423,8 @@ fn face(app: &App, bar: &Bar, p: &Place, enabled: bool) -> Face {
     }
 }
 
+/// The room before the first button.
+const LEFT: f32 = 2.0;
 const SEPARATOR_W: f32 = 8.0;
 const PAD: f32 = 3.0;
 
@@ -531,13 +534,12 @@ fn take(app: &mut App) -> Bar {
     bar
 }
 
-/// Draws the toolbar with icons of `icon` points; returns the command that
-/// was clicked.
-pub fn show(app: &mut App, ui: &mut Ui, icon: f32) -> Option<i32> {
+/// Draws the toolbar; returns the command that was clicked.
+pub fn show(app: &mut App, ui: &mut Ui, look: &crate::window_prefs::Toolbar) -> Option<i32> {
     let mut bar = take(app);
     bar.sync(app, ui.input(|i| i.time));
     let mut acts = Vec::new();
-    let clicked = draw(app, &mut bar, ui, icon, &mut acts);
+    let clicked = draw(app, &mut bar, ui, look, &mut acts);
     for a in acts {
         bar.act(a);
         ui.ctx().request_repaint();
@@ -556,8 +558,40 @@ pub fn show(app: &mut App, ui: &mut Ui, icon: f32) -> Option<i32> {
     clicked
 }
 
+/// The lines of a toolbar that wraps, for buttons and separators
+/// (`true`) of these widths. No line begins or ends with a separator.
+fn lines(widths: &[(bool, f32)], room: f32) -> Vec<Range<usize>> {
+    let mut out = Vec::new();
+    let mut line: Option<Range<usize>> = None;
+    let mut x = 0.0;
+    for (i, (separator, w)) in widths.iter().enumerate() {
+        // (the separators between two buttons count once the second is there)
+        x += w;
+        if *separator {
+            continue;
+        }
+        line = Some(match line.take() {
+            Some(l) if x <= room => l.start..i + 1,
+            before => {
+                out.extend(before);
+                x = LEFT + w;
+                i..i + 1
+            }
+        });
+    }
+    out.extend(line);
+    out
+}
+
 /// Returns the place that was clicked.
-fn draw(app: &App, bar: &mut Bar, ui: &mut Ui, icon: f32, acts: &mut Vec<Act>) -> Option<usize> {
+fn draw(
+    app: &App,
+    bar: &mut Bar,
+    ui: &mut Ui,
+    look: &crate::window_prefs::Toolbar,
+    acts: &mut Vec<Act>,
+) -> Option<usize> {
+    let icon = look.set.size() as f32;
     let mut clicked = None;
     // what is drawn: the places, a separator before the plugins' buttons,
     // and no separators where hidden buttons leave them side by side
@@ -583,12 +617,13 @@ fn draw(app: &App, bar: &mut Bar, ui: &mut Ui, icon: f32, acts: &mut Vec<Act>) -
     let mut rects = Vec::new();
 
     // On the desktop what does not fit is in a menu at the end, as in
-    // Notepad++; in the web app the toolbar scrolls sideways.
-    let total: f32 = 2.0 + shown.iter().map(|s| s.2).sum::<f32>();
+    // Notepad++; in the web app the toolbar scrolls sideways. Either wraps
+    // if Preferences > Toolbar says so.
+    let total: f32 = LEFT + shown.iter().map(|s| s.2).sum::<f32>();
     let mut fits = shown.len();
-    if !crate::platform::IS_WEB && total > room {
+    if !look.wrap && !crate::platform::IS_WEB && total > room {
         let room = room - 22.0;
-        let mut x = 2.0;
+        let mut x = LEFT;
         fits = shown
             .iter()
             .take_while(|s| {
@@ -597,14 +632,14 @@ fn draw(app: &App, bar: &mut Bar, ui: &mut Ui, icon: f32, acts: &mut Vec<Act>) -
             })
             .count();
     }
-    let mut row = |ui: &mut Ui| {
+    let mut row = |ui: &mut Ui, line: Range<usize>| {
         ui.spacing_mut().item_spacing.x = 0.0;
         ui.set_min_width(room);
         if app.theme.is_dark() {
             dark_buttons(ui.visuals_mut(), &app.theme);
         }
-        ui.add_space(2.0);
-        for (i, f, w) in &shown[..fits] {
+        ui.add_space(LEFT);
+        for (i, f, w) in &shown[line] {
             let (Some(i), Some(f)) = (*i, f) else {
                 separator(app, ui, icon);
                 continue;
@@ -654,15 +689,24 @@ fn draw(app: &App, bar: &mut Bar, ui: &mut Ui, icon: f32, acts: &mut Vec<Act>) -
             crate::a11y::rename(&more.response, "More toolbar buttons");
         }
     };
-    let whole = if crate::platform::IS_WEB {
+    let whole = if look.wrap {
+        let widths: Vec<_> = shown.iter().map(|s| (s.1.is_none(), s.2)).collect();
+        ui.vertical(|ui| {
+            ui.spacing_mut().item_spacing.y = 0.0;
+            for line in lines(&widths, room) {
+                ui.horizontal(|ui| row(ui, line));
+            }
+        })
+        .response
+    } else if crate::platform::IS_WEB {
         egui::ScrollArea::horizontal()
             .id_salt("tool_bar_scroll")
             .scroll_source(crate::app::bar_scroll_source())
             .scroll_bar_visibility(egui::scroll_area::ScrollBarVisibility::AlwaysHidden)
-            .show(ui, |ui| ui.horizontal(|ui| row(ui)).response)
+            .show(ui, |ui| ui.horizontal(|ui| row(ui, 0..fits)).response)
             .inner
     } else {
-        ui.horizontal(|ui| row(ui)).response
+        ui.horizontal(|ui| row(ui, 0..fits)).response
     };
 
     // the right mouse button, on a button (greyed out or not) or beside them
@@ -728,6 +772,20 @@ mod tests {
         assert_eq!(initials("UTF-8-BOM"), "U8");
         assert_eq!(initials("検索"), "検索");
         assert_eq!(initials("..."), "?");
+    }
+
+    #[test]
+    fn lines_of_a_toolbar_that_wraps() {
+        let (b, s) = ((false, 20.0), (true, 8.0));
+        let bar = [b, b, s, b, b, s, b];
+        assert_eq!(lines(&bar, 200.0), std::slice::from_ref(&(0..7)));
+        // the separator is where the line ends: on neither
+        assert_eq!(lines(&bar, 50.0), [0..2, 3..5, 6..7]);
+        assert_eq!(lines(&bar, 70.0), [0..4, 4..7]);
+        // however narrow, a button on each
+        assert_eq!(lines(&bar, 5.0).len(), 5);
+        assert_eq!(lines(&[s, b, s], 200.0), std::slice::from_ref(&(1..2)));
+        assert!(lines(&[], 200.0).is_empty());
     }
 
     #[test]

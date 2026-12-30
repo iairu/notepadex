@@ -1,0 +1,131 @@
+//! The interface in another language: a text that has a translation is not
+//! shown in English.
+//!
+//! Everything is opened in English, and the language changed then, as in
+//! Preferences. `NOTEPADEX_UNTRANSLATED=file` also writes down the texts that
+//! are in no translation, to look for forgotten ones among names and files.
+
+use super::driver::Ui;
+use super::menus::{entries_of, open_entry, open_entry_sized, plain};
+use super::{isolated, Problems};
+use egui::accesskit::Role;
+use egui::epaint::Shape;
+use std::collections::BTreeSet;
+
+fn drawn(shape: &Shape, out: &mut BTreeSet<String>) {
+    match shape {
+        Shape::Text(t) => {
+            out.insert(t.galley.text().trim().to_string());
+        }
+        Shape::Vec(all) => all.iter().for_each(|s| drawn(s, out)),
+        _ => {}
+    }
+}
+
+/// The texts on the screen, but not those of the user: the names of files,
+/// the text of a document.
+fn on_screen(ui: &Ui) -> BTreeSet<String> {
+    let mut out = BTreeSet::new();
+    for s in &ui.h.output().shapes {
+        drawn(&s.shape, &mut out);
+    }
+    out.retain(|t| t.chars().any(char::is_alphabetic));
+    out
+}
+
+/// Looks at the screen in German.
+fn check(ui: &mut Ui, what: &str, problems: &mut Problems, unknown: &mut BTreeSet<String>) {
+    crate::native_lang::set(Some("german.xml"));
+    ui.settle();
+    for t in on_screen(ui) {
+        let translation = crate::native_lang::texts::exact(&t);
+        match translation {
+            Some(german) => problems.check(*german == *t || german.contains(&t), || {
+                format!("{what}: {t:?} is not {german:?}")
+            }),
+            None if !crate::native_lang::texts::is_translation(&t) => {
+                unknown.insert(format!("{what}: {t:?}"));
+            }
+            None => {}
+        }
+    }
+    crate::native_lang::set(None);
+    ui.settle();
+}
+
+fn finish(problems: Problems, unknown: BTreeSet<String>) {
+    if let Some(file) = std::env::var_os("NOTEPADEX_UNTRANSLATED") {
+        use std::io::Write as _;
+        let mut f = std::fs::OpenOptions::new()
+            .append(true)
+            .create(true)
+            .open(file)
+            .unwrap();
+        for u in unknown {
+            writeln!(f, "{u}").unwrap();
+        }
+    }
+    problems.finish();
+}
+
+/// The window, and what each entry of the menu `title` opens.
+fn try_menu(title: &str) {
+    let (mut problems, mut unknown) = (Problems::default(), BTreeSet::new());
+    for e in entries_of(title) {
+        if let Some(mut ui) = open_entry(&e, false) {
+            check(&mut ui, &plain(&e), &mut problems, &mut unknown);
+        }
+    }
+    finish(problems, unknown);
+}
+
+macro_rules! menus {
+    ($($test:ident $title:literal,)*) => {
+        $(#[test]
+        #[ignore = "takes minutes: cargo test -p notepadex uitest:: -- --include-ignored"]
+        fn $test() {
+            isolated(concat!("languages::", stringify!($test)), || try_menu($title));
+        })*
+    };
+}
+
+menus! {
+    file "File",
+    edit "Edit",
+    search "Search",
+    view "View",
+    settings "Settings",
+    tools "Tools",
+    macros "Macro",
+    run "Run",
+    plugins "Plugins",
+    extensions "Zed Extensions",
+    agents "Agents",
+    window "Window",
+    help "?",
+}
+
+/// Every page of Preferences.
+#[test]
+fn preferences() {
+    isolated("languages::preferences", || {
+        let (mut problems, mut unknown) = (Problems::default(), BTreeSet::new());
+        let settings = entries_of("Settings");
+        let entry = settings
+            .iter()
+            .find(|e| plain(e).ends_with("Preferences..."))
+            .expect("Settings > Preferences...");
+        let mut ui = open_entry_sized(entry, false, egui::vec2(1100.0, 1600.0)).unwrap();
+        let pages: Vec<_> = ui
+            .seen()
+            .into_iter()
+            .filter(|s| s.dialog.is_some() && s.role == Role::ListItem)
+            .collect();
+        assert!(pages.len() > 20, "{} pages", pages.len());
+        for p in &pages {
+            ui.click_at(p.rect.center());
+            check(&mut ui, &p.label, &mut problems, &mut unknown);
+        }
+        finish(problems, unknown);
+    });
+}

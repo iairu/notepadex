@@ -4225,6 +4225,9 @@ fn show_editor(
         let ws = Stroke::new(1.0, k.whitespace);
         // rows that start a line: they get its number and bookmark
         let mut numbered: Vec<(f32, usize)> = Vec::new();
+        // the lines on screen, each with where its rows are: the margin's
+        // bars run along all of them, also when the first is scrolled away
+        let mut barred: Vec<(egui::Rangef, usize)> = Vec::new();
         // Change History: changed lines, true once saved
         let changed = doc.changed_lines_in(view.visible_lines.0..view.visible_lines.1);
         let history_colour = |saved: bool| {
@@ -4369,6 +4372,10 @@ fn show_editor(
             let (line, first_seg) = lay.line_of_row(row);
             let line_row = lay.row_of_line(line);
             let segs = lay.row_count(line);
+            // (a large heading takes a row more)
+            let tall = live_blocks.as_ref().is_some_and(|b| b.is_tall(line)) as usize;
+            let bar = [line_row, line_row + segs + tall].map(|r| origin.y + r as f32 * row_h);
+            barred.push((egui::Rangef::new(bar[0], bar[1]), line));
             let start = doc.line_start(line);
             // Of a very long line only the piece that is drawn is read, for
             // each row (`piece` below); `text` and `chars` stay empty.
@@ -4587,7 +4594,7 @@ fn show_editor(
                         origin,
                         x: origin.x + text_left,
                         y: origin.y + line_row as f32 * row_h,
-                        rows: segs + live_blocks.as_ref().is_some_and(|b| b.is_tall(line)) as usize,
+                        rows: segs + tall,
                         row: line_row,
                         row_h,
                         lead: match (live, &face) {
@@ -6573,6 +6580,30 @@ fn show_editor(
                 }
             }
         }
+        // the bars, along all rows of a wrapped line
+        use crate::git::LineMark;
+        let git_x = gx + number_w + mark_w + history_w;
+        let git_mark = |line: usize| git_marks.as_ref().and_then(|m| m.get(&line)).copied();
+        for (rows, line) in barred {
+            let bar = |x: f32, w: f32, colour: Color32| {
+                let r = Rect::from_x_y_ranges(x..=x + w - 1.0, rows);
+                painter.rect_filled(r, 0.0, colour);
+            };
+            // Change History: orange until saved, then green
+            if let Some(saved) = changed.get(&line).filter(|_| history_w > 0.0) {
+                bar(gx + number_w + mark_w, history_w, history_colour(*saved));
+            }
+            // Git: green added, blue modified
+            match git_mark(line) {
+                Some(LineMark::Added) => bar(git_x, git_w, Color32::from_rgb(0x2E, 0xA0, 0x43)),
+                Some(LineMark::Modified) => bar(git_x, git_w, Color32::from_rgb(0x3B, 0x82, 0xD6)),
+                Some(LineMark::Deleted) | None => {}
+            }
+            // Coverage: green ran, red did not, yellow in part
+            if let Some(c) = coverage.as_ref().and_then(|m| m.get(&line)) {
+                bar(gx + cover_left, cover_w, c.colour());
+            }
+        }
         for (y, line) in numbered {
             // View > Hide Lines: arrows on the lines around hidden ones
             for &(a, b) in &hidden_ranges {
@@ -6602,51 +6633,17 @@ fn show_editor(
                     ));
                 }
             }
-            // Change History: orange until saved, then green
-            if history_w > 0.0 {
-                if let Some(saved) = changed.get(&line) {
-                    painter.rect_filled(
-                        Rect::from_min_size(
-                            pos2(gx + number_w + mark_w, y),
-                            vec2(history_w - 1.0, row_h),
-                        ),
-                        0.0,
-                        history_colour(*saved),
-                    );
-                }
-            }
-            // Git: green added, blue modified, a red wedge where lines went
-            if let Some(mark) = git_marks.as_ref().and_then(|m| m.get(&line)) {
-                let x = gx + number_w + mark_w + history_w;
-                match mark {
-                    crate::git::LineMark::Added | crate::git::LineMark::Modified => {
-                        let colour = if *mark == crate::git::LineMark::Added {
-                            Color32::from_rgb(0x2E, 0xA0, 0x43)
-                        } else {
-                            Color32::from_rgb(0x3B, 0x82, 0xD6)
-                        };
-                        painter.rect_filled(
-                            Rect::from_min_size(pos2(x, y), vec2(git_w - 1.0, row_h)),
-                            0.0,
-                            colour,
-                        );
-                    }
-                    crate::git::LineMark::Deleted => {
-                        painter.add(egui::Shape::convex_polygon(
-                            vec![pos2(x, y - 3.0), pos2(x + git_w + 1.0, y), pos2(x, y + 3.0)],
-                            Color32::from_rgb(0xD0, 0x40, 0x40),
-                            Stroke::NONE,
-                        ));
-                    }
-                }
-            }
-            // Coverage: green ran, red did not, yellow in part
-            if let Some(c) = coverage.as_ref().and_then(|m| m.get(&line)) {
-                painter.rect_filled(
-                    Rect::from_min_size(pos2(gx + cover_left, y), vec2(cover_w - 1.0, row_h)),
-                    0.0,
-                    c.colour(),
-                );
+            // Git: a red wedge where lines went
+            if git_mark(line) == Some(LineMark::Deleted) {
+                painter.add(egui::Shape::convex_polygon(
+                    vec![
+                        pos2(git_x, y - 3.0),
+                        pos2(git_x + git_w + 1.0, y),
+                        pos2(git_x, y + 3.0),
+                    ],
+                    Color32::from_rgb(0xD0, 0x40, 0x40),
+                    Stroke::NONE,
+                ));
             }
             let test = test_marks
                 .as_ref()

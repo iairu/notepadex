@@ -1847,7 +1847,10 @@ impl App {
         let workspace = false;
         // a folder in a new window leaves the folders of the others alone
         #[cfg(not(target_arch = "wasm32"))]
-        if launch.new_window && launch.files.iter().any(|f| nex_core::fs::is_dir(f)) {
+        // (also one whose drive does not say what it is)
+        if launch.new_window
+            && (launch.files.iter()).any(|f| crate::drives::is_dir(f) != Some(false))
+        {
             crate::session::keep_own_folders(&mut app);
         }
         crate::cmdline::startup(&mut app, ctx, &launch.cmdline, &launch.files, workspace);
@@ -5464,7 +5467,7 @@ impl App {
             egui::Panel::top("tool_bar")
                 .frame(panel.inner_margin(egui::Margin::symmetric(0, 2)))
                 .show(ui, |ui| {
-                    commands.extend(crate::toolbar::show(self, ui, toolbar.set.size() as f32));
+                    commands.extend(crate::toolbar::show(self, ui, &toolbar));
                 });
         }
         if !general.hide_status {

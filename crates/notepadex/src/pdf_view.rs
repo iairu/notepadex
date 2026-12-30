@@ -18,7 +18,7 @@
 //!
 //! "Edit PDF" ([`edit`]) changes the pages themselves: their lines of text
 //! and pictures ([`retext`]), text boxes and drawings ([`draw`]), and which
-//! pages there are ([`pages`]). What was deleted stays in the file, before
+//! pages there are ([`pages`]). "Crop" shows less of them ([`cut`]). What was deleted stays in the file, before
 //! the change, until a clean copy is saved.
 //!
 //! The pages are drawn on threads of their own ([`paint`]), at a high zoom
@@ -27,6 +27,7 @@
 pub mod arrange;
 mod change;
 mod content;
+mod cut;
 mod draw;
 mod edit;
 mod embed;
@@ -107,10 +108,12 @@ pub const CMD_PDF_COVER: i32 = 933_128;
 pub const CMD_PDF_PAPER_ORIGINAL: i32 = 933_129;
 pub const CMD_PDF_PAPER_SEPIA: i32 = 933_130;
 pub const CMD_PDF_PAPER_DARK: i32 = 933_131;
+pub const CMD_PDF_CROP: i32 = 933_132;
+pub const CMD_PDF_UNCROP: i32 = 933_133;
 
 pub fn handles(id: i32) -> bool {
     (CMD_PDF_VIEWER..=CMD_PDF_SELECT_ALL).contains(&id)
-        || (CMD_PDF_CONTENTS..=CMD_PDF_PAPER_DARK).contains(&id)
+        || (CMD_PDF_CONTENTS..=CMD_PDF_UNCROP).contains(&id)
 }
 
 pub fn palette_entries() -> impl Iterator<Item = (String, i32)> {
@@ -151,6 +154,8 @@ pub fn palette_entries() -> impl Iterator<Item = (String, i32)> {
         ("PDF: Insert Picture...", CMD_PDF_PICTURE),
         ("PDF: Rotate Page Right", CMD_PDF_ROTATE_RIGHT),
         ("PDF: Rotate Page Left", CMD_PDF_ROTATE_LEFT),
+        ("PDF: Crop Pages", CMD_PDF_CROP),
+        ("PDF: Remove Crop of All Pages", CMD_PDF_UNCROP),
         ("PDF: Delete Page", CMD_PDF_DELETE_PAGE),
         ("PDF: Duplicate Page", CMD_PDF_DUPLICATE_PAGE),
         ("PDF: Insert Blank Page", CMD_PDF_BLANK_PAGE),
@@ -455,6 +460,8 @@ struct View {
     spread: Spread,
     /// The tools that change the pages.
     edit: edit::Editing,
+    /// The frame to crop pages with.
+    crop: Option<cut::Crop>,
     /// Pages that could not be drawn.
     unreadable: HashSet<usize>,
     #[cfg(not(target_arch = "wasm32"))]
@@ -678,6 +685,7 @@ fn ensure(app: &mut App, index: usize) {
             paper: app.pdfs.paper,
             spread: app.pdfs.spread,
             edit: Default::default(),
+            crop: None,
             unreadable: HashSet::new(),
             #[cfg(not(target_arch = "wasm32"))]
             done: std::sync::mpsc::channel(),
@@ -785,6 +793,7 @@ impl View {
             && self.typing.is_none()
             && self.selection.is_none()
             && self.edit.rests()
+            && self.crop.is_none()
     }
 
     #[cfg(not(target_arch = "wasm32"))]
@@ -1331,7 +1340,13 @@ pub fn run(app: &mut App, ctx: &egui::Context, id: i32) {
                 app.notify(ctx, "Click where the comment goes. Esc stops.");
             }
         }
-        CMD_PDF_EDIT => v.show_tools(!v.edit.on),
+        // (while pages are cropped, on to the other tools)
+        CMD_PDF_EDIT => v.show_tools(!v.edit.on || v.tool == Tool::Crop),
+        CMD_PDF_CROP if v.tool == Tool::Crop => cut::stop(v),
+        CMD_PDF_CROP => cut::start(v, &[v.current]),
+        CMD_PDF_UNCROP => {
+            review::apply(app, ctx, shown, Edit::Uncrop((0..n).collect()));
+        }
         _ if shape.is_some() => v.take_up(Tool::Draw(shape.unwrap())),
         CMD_PDF_NEXT_COMMENT => v.next_note(true),
         CMD_PDF_PREV_COMMENT => v.next_note(false),
@@ -1364,6 +1379,27 @@ pub fn run(app: &mut App, ctx: &egui::Context, id: i32) {
     }
 }
 
+/// Sees to it that `doc`, which holds a file as text, gives its `bytes` back:
+/// not in every encoding are that the same bytes again. True when it had to
+/// be read anew for that.
+pub fn holds(doc: &mut nex_core::Document, bytes: &[u8]) -> Result<bool, String> {
+    if doc.to_bytes() == bytes {
+        return Ok(false);
+    }
+    if doc.is_dirty() {
+        return Err("its text cannot hold it".into());
+    }
+    let latin = nex_core::Encoding::CodePage(1252);
+    let mut new = nex_core::Document::from_bytes_as(bytes, Some(latin));
+    if new.to_bytes() != bytes {
+        return Err("its text cannot hold it".into());
+    }
+    new.path = doc.path.clone();
+    new.goes_on_from(doc);
+    *doc = new;
+    Ok(true)
+}
+
 /// Gets the document of tab `index` ready for a change of its PDF, or says
 /// why there can be none.
 fn ready(app: &mut App, index: usize) -> Result<(), String> {
@@ -1383,21 +1419,7 @@ fn ready(app: &mut App, index: usize) -> Result<(), String> {
     if v.exact {
         return Ok(());
     }
-    // the document holds the file as text: not in every encoding are that
-    // the same bytes again
-    let bytes = &file[..];
-    if tab.doc.to_bytes() != bytes {
-        if tab.doc.is_dirty() {
-            return Err("its text cannot hold it".into());
-        }
-        let mut doc =
-            nex_core::Document::from_bytes_as(bytes, Some(nex_core::Encoding::CodePage(1252)));
-        if doc.to_bytes() != bytes {
-            return Err("its text cannot hold it".into());
-        }
-        doc.path = tab.doc.path.clone();
-        doc.goes_on_from(&tab.doc);
-        tab.doc = doc;
+    if holds(&mut tab.doc, &file)? {
         v.revision = tab.doc.revision();
     }
     v.exact = true;
@@ -1438,8 +1460,8 @@ fn append(app: &mut App, index: usize, added: &str, reach: Reach) -> Result<(), 
     Ok(())
 }
 
-/// A command changed the text behind the pages of tab `id`: that would
-/// damage the PDF, so it is taken back. `before` is from [`guard`].
+/// A command changed the text behind the pages or the picture of tab `id`:
+/// that would damage the file, so it is taken back. `before` is from [`guard`].
 pub fn keep(app: &mut App, ctx: &egui::Context, before: Guard) {
     let Some(tab) = app.tabs.iter_mut().find(|t| t.id == before.tab) else {
         return;
@@ -1456,7 +1478,13 @@ pub fn keep(app: &mut App, ctx: &egui::Context, before: Guard) {
             }
         }
     }
-    app.notify(ctx, "To edit the bytes of the PDF, choose Open as Text");
+    app.notify(
+        ctx,
+        format!(
+            "To edit the bytes of the {}, choose Open as Text",
+            before.what
+        ),
+    );
 }
 
 /// Puts what is being typed in a form field into the document: a command
@@ -1487,21 +1515,29 @@ pub fn typed(app: &mut App, ctx: &egui::Context) {
 
 /// The document of the active tab as it was before a command.
 pub struct Guard {
+    /// What the tab shows.
+    what: &'static str,
     tab: u64,
     revision: u64,
     encoding: nex_core::Encoding,
     text: nex_core::FrozenText,
 }
 
-/// What [`keep`] needs, when the active tab shows a PDF and `id` is not a
-/// command that may change it.
+/// What [`keep`] needs, when the active tab shows a PDF or a picture and `id`
+/// is not a command that may change it.
 pub fn guard(app: &App, id: i32) -> Option<Guard> {
     use crate::resources::cmd::*;
-    if !active(app) || matches!(id, IDM_EDIT_UNDO | IDM_EDIT_REDO | IDM_FILE_RELOAD) {
+    if matches!(id, IDM_EDIT_UNDO | IDM_EDIT_REDO | IDM_FILE_RELOAD) {
         return None;
     }
+    let what = match active(app) {
+        true => "PDF",
+        false if crate::image_view::guarded(app) => "picture",
+        false => return None,
+    };
     let tab = &app.tabs[app.active.min(app.tabs.len() - 1)];
     Some(Guard {
+        what,
         tab: tab.id,
         revision: tab.doc.revision(),
         encoding: tab.doc.encoding,
@@ -1809,11 +1845,18 @@ fn review_tools(ui: &mut Ui, v: &mut View, colour: &mut usize, command: &mut Opt
         *command = Some(CMD_PDF_COMMENT);
     }
     if ui
-        .selectable_label(v.edit.on, "Edit PDF")
+        .selectable_label(v.edit.on && v.tool != Tool::Crop, "Edit PDF")
         .on_hover_text("Change the text, pictures and pages, and draw on them")
         .clicked()
     {
         *command = Some(CMD_PDF_EDIT);
+    }
+    if ui
+        .selectable_label(v.tool == Tool::Crop, "Crop")
+        .on_hover_text("Choose the part of the pages to show")
+        .clicked()
+    {
+        *command = Some(CMD_PDF_CROP);
     }
     picked
 }
@@ -2305,6 +2348,8 @@ pub fn show(app: &mut App, ui: &mut Ui, index: usize) {
     let mut clicked_off = false;
     let mut word_at: Option<Spot> = None;
     let mut page_id = None;
+    let mut crop_id = None;
+    cut::check(v);
     let mut pages_at: HashMap<usize, Rect> = HashMap::new();
     let mut released = false;
     let mut placed = None;
@@ -2476,8 +2521,17 @@ pub fn show(app: &mut App, ui: &mut Ui, index: usize) {
         // dragging selects the text below
         for (i, page_rect) in &visible {
             if page_rect.intersects(ui.clip_rect()) {
+                // (what was cropped off the page is not shown beside it)
+                let clip = ui.clip_rect();
+                ui.set_clip_rect(clip.intersect(*page_rect));
                 review::overlay(ui, v, *i, *page_rect, zoom, &mut did);
-                if v.edit.on {
+                ui.set_clip_rect(clip);
+                if v.tool == Tool::Crop {
+                    let body = cut::overlay(ui, v, *i, *page_rect);
+                    if body.has_focus() {
+                        crop_id = Some(body.id);
+                    }
+                } else if v.edit.on {
                     edit::overlay(ui, v, *i, *page_rect, zoom, &app.pdfs.ink, &mut did);
                 }
             }
@@ -2673,7 +2727,10 @@ pub fn show(app: &mut App, ui: &mut Ui, index: usize) {
         ctx.request_repaint();
     }
 
-    let keys_free = ctx.memory(|m| m.focused().is_none_or(|f| Some(f) == page_id));
+    let keys_free = ctx.memory(|m| {
+        m.focused()
+            .is_none_or(|f| Some(f) == page_id || Some(f) == crop_id)
+    });
     if focused && command.is_none() && !ctx.text_edit_focused() {
         use crate::resources::cmd::{IDM_EDIT_REDO, IDM_EDIT_UNDO};
         use egui::{Key, Modifiers};
@@ -2691,6 +2748,9 @@ pub fn show(app: &mut App, ui: &mut Ui, index: usize) {
         ui.input_mut(|i| {
             use egui::{Key, Modifiers};
             edit::keys(i, v, &mut did);
+            if let Some(a) = cut::keys(i, v) {
+                asked = Some(edit::Asked::Crop(a));
+            }
             let copy = i.events.iter().any(|e| matches!(e, egui::Event::Copy));
             if copy {
                 i.events.retain(|e| !matches!(e, egui::Event::Copy));
@@ -2772,6 +2832,7 @@ pub fn show(app: &mut App, ui: &mut Ui, index: usize) {
         Some(edit::Asked::Pages(action)) => edit::act(app, &ctx, index, action),
         Some(edit::Asked::Picture) => edit::pick_picture(app, &ctx, index),
         Some(edit::Asked::Copy) => edit::save_as(app, &ctx, index, None),
+        Some(edit::Asked::Crop(a)) => cut::act(app, &ctx, index, a),
         Some(edit::Asked::Close) => command = Some(CMD_PDF_EDIT),
         None => {}
     }

@@ -52,6 +52,7 @@ mod config;
 mod context_menu;
 mod convert_ui;
 mod crash;
+mod crop;
 mod csv_view;
 #[cfg(test)]
 mod damaged;
