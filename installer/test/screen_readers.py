@@ -77,8 +77,9 @@ class Orca:
         if not self.log.exists():
             return []
         log = self.log.read_text(encoding="utf-8", errors="replace")
-        # (Orca cuts nothing: a text can have quotation marks in it)
-        return re.findall(r"SPEECH OUTPUT: '(.*?)'(?: \{.*\}| None)?$", log, re.MULTILINE)
+        # a text can have quotation marks in it, and lines
+        texts = re.findall(r"SPEECH OUTPUT: '(.*?)'(?: \{.*?\}+| None)?$", log, re.MULTILINE | re.DOTALL)
+        return [text for t in texts if (text := " ".join(t.split()))]
 
     def press(self, keys: str) -> None:
         *held, key = keys.split("+")
@@ -325,7 +326,7 @@ def use(t: Test, files: dict[str, Path]) -> None:
 
     # editing
     t.type("Type a word", "pears ", never=(CHECKED,))
-    t.press("Delete a character", "backspace", r"space|^\s*$")
+    t.press("Delete a character", "backspace", "space", never=("window|frame",))
     t.type("Type a space", " ")
     t.press("Read the changed line", "up", "first line")
     t.press("Read the changed line", "down", "pears second line has apples")
@@ -333,7 +334,7 @@ def use(t: Test, files: dict[str, Path]) -> None:
     # finding
     t.press("Open Find", "ctrl+f", r"\bFind\b.*dialog", r"Find what")
     t.type("Type what to find", "fourth")
-    t.press("Find it", "enter", "fourth", never=("can't find",))
+    t.press("Find it", "enter", "line 4: fourth line", never=("can't find", "dialog"))
     t.press("Leave Find", "esc", name("notes.txt"), "fourth")
     t.press("Open Find", "ctrl+f", "Find what")
     t.type("Type what is not there", "zebra")
