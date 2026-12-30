@@ -2619,7 +2619,7 @@ pub fn show(app: &mut App, ui: &mut Ui, index: usize, commands: &mut Vec<i32>) {
                 continue;
             };
             let margin = Margin {
-                area: view.text_area.clone().filter(|_| !view.rtl),
+                area: view.text_area.filter(|_| !view.rtl),
                 col,
                 font: &font,
                 dark: t.is_dark(),
@@ -3076,7 +3076,7 @@ fn old_lines(
     let Some((_, view)) = side_of(app, index, right) else {
         return;
     };
-    let (Some(area), Some(on)) = (view.text_area.clone(), view.screen_rect) else {
+    let (Some(area), Some(on)) = (view.text_area, view.screen_rect) else {
         return;
     };
     let tab_id = app.tabs[index].id;
@@ -3152,7 +3152,7 @@ fn old_lines(
             .map(|run| crate::syntax::Run {
                 start: place_of(run.start),
                 end: place_of(run.end),
-                ..run.clone()
+                ..*run
             })
             .collect();
         let galley = painter.layout_job(line_job(&drawn, Some(&runs), &font, ink));
