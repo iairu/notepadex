@@ -192,14 +192,18 @@ pub fn modal<T>(
         *seen = (now, if still { seen.1.saturating_add(1) } else { 1 });
         seen.1
     });
+    if frames < 6 {
+        ctx.request_repaint();
+    }
     egui::Modal::new(id).show(ctx, |ui| {
         dialog(ui, "", true);
-        let answer = content(ui);
-        // (the editor keeps the keyboard in the first one)
-        if frames <= 4 && !ui.is_sizing_pass() && ctx.memory(|m| m.focused().is_none()) {
+        // The first ones measure it and take the keyboard from what is
+        // behind, and `content` can choose. Before its controls, as the next
+        // one drawn gets it.
+        if (4..6).contains(&frames) && ctx.memory(|m| m.focused().is_none()) {
             ctx.memory_mut(|m| m.move_focus(egui::FocusDirection::Next));
         }
-        answer
+        content(ui)
     })
 }
 
@@ -652,6 +656,84 @@ mod tests {
             field.active_descendant(),
             Some(Id::unique("a11y-row").accesskit_id())
         );
+    }
+
+    #[test]
+    fn a_question_is_named_and_has_the_keyboard_in_its_first_answer() {
+        let ctx = Context::default();
+        ctx.enable_accesskit();
+        let editor = Id::unique("a11y-question-editor");
+        let draw = |ui: &mut egui::Ui, asks: bool| {
+            ui.interact(
+                Rect::from_min_size(Pos2::ZERO, egui::vec2(100.0, 20.0)),
+                editor,
+                egui::Sense::click(),
+            );
+            if asks {
+                modal(ui.ctx(), Id::unique("a11y-question"), |ui| {
+                    ui.heading("Save");
+                    ui.label("Save file \"a.txt\" ?");
+                    answers(ui, &["Yes", "No", "Cancel"]);
+                });
+            }
+        };
+        ctx.memory_mut(|m| m.request_focus(editor));
+        frame(&ctx, vec![], |ui| draw(ui, false));
+        for _ in 0..5 {
+            frame(&ctx, vec![], |ui| draw(ui, true));
+        }
+        let update = frame(&ctx, vec![], |ui| draw(ui, true));
+        let node = |role: Role| update.nodes.iter().find(move |(_, n)| n.role() == role);
+        let (_, question) = node(Role::Dialog).expect("the question");
+        assert_eq!(question.label(), Some("Save"));
+        assert_eq!(question.description(), Some("Save file \"a.txt\" ?"));
+        assert!(question.is_modal());
+        let (_, focused) = update
+            .nodes
+            .iter()
+            .find(|(id, _)| *id == update.focus)
+            .expect("the focus");
+        assert_eq!(focused.label(), Some("Yes"));
+    }
+
+    #[test]
+    fn a_suggestion_is_said_once_until_the_list_closes() {
+        let ctx = Context::default();
+        ctx.enable_accesskit();
+        let count = || ctx.data(|d| d.get_temp::<Announcement>(live_id()).map(|a| a.count));
+        let shows = |name: Option<&str>| {
+            frame(&ctx, vec![], |ui| {
+                if let Some(name) = name {
+                    suggestion(ui.ctx(), name, 1, 2);
+                }
+            });
+        };
+        shows(Some("pears"));
+        shows(Some("pears"));
+        assert_eq!(count(), Some(0));
+        shows(Some("peaches"));
+        assert_eq!(count(), Some(1));
+        shows(None);
+        shows(None);
+        shows(Some("peaches"));
+        assert_eq!(count(), Some(2));
+    }
+
+    #[test]
+    fn rows_and_tabs_are_selected_and_not_checked() {
+        let ctx = Context::default();
+        ctx.enable_accesskit();
+        let update = frame(&ctx, vec![], |ui| {
+            let rect = Rect::from_min_size(Pos2::ZERO, egui::vec2(100.0, 20.0));
+            let row = ui.interact(rect, Id::unique("a11y-one"), egui::Sense::click());
+            item(&row, "Open File", true);
+        });
+        let (_, row) = update
+            .nodes
+            .iter()
+            .find(|(_, n)| n.role() == Role::ListItem)
+            .expect("the row");
+        assert_eq!((row.is_selected(), row.toggled()), (Some(true), None));
     }
 
     #[test]

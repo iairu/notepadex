@@ -211,7 +211,10 @@ class Nvda:
                     code = self.user32.VkKeyScanW(ord(name)) & 0xFF
                 flags = (0x1 if name in self.EXTENDED else 0) | (0 if down else 0x2)
                 self.user32.keybd_event(code, self.user32.MapVirtualKeyW(code, 0), flags, 0)
-                time.sleep(0.03)
+                # Ctrl draws the window anew. Without a graphics card, as on
+                # GitHub, that takes longer than the 0.1 s that NVDA waits
+                # for the caret after the next key.
+                time.sleep(0.4 if down and name != names[-1] else 0.03)
 
     def type(self, text: str) -> None:
         for c in text:
@@ -249,7 +252,7 @@ class Test:
         """Does `does`, and looks whether the reader then says each of
         `expected` and nothing of `never` (patterns; capitals do not matter)."""
         does()
-        end = time.monotonic() + 8
+        end = time.monotonic() + 6
         quiet, count = time.monotonic(), self.heard
         while True:
             said = self.reader.said()
@@ -304,7 +307,9 @@ def use(t: Test, files: dict[str, Path]) -> None:
 
     # opening
     t.step("Start with a file", lambda: started(t, files["notes"]), name("notes.txt"), "first line of notes")
-    t.press("To the start", "ctrl+home")
+    # (Orca says nothing when the caret is there already)
+    nvda = t.reader.name == "NVDA"
+    t.press("To the start", "ctrl+home", *["first line of notes"] * nvda)
 
     # reading
     t.press("Next line", "down", line("second line has apples"))
@@ -313,7 +318,7 @@ def use(t: Test, files: dict[str, Path]) -> None:
     t.press("Line before", "up", line("blank"))
     t.press("Line before", "up", line("second line has apples"))
     t.press("Next character", "right", line("e"))
-    t.press("Next word", "ctrl+right", "second|line")
+    t.press("Next word", "ctrl+right", line("line" if nvda else "second"))
     t.press("Start of the line", "home", line("s"))
     t.press("Select a character", "shift+right", r"\bs\b.*selected|^selected")
     t.press("Unselect", "left", "unselected")
@@ -332,7 +337,7 @@ def use(t: Test, files: dict[str, Path]) -> None:
     t.press("Leave Find", "esc", name("notes.txt"), "fourth")
     t.press("Open Find", "ctrl+f", "Find what")
     t.type("Type what is not there", "zebra")
-    t.press("Do not find it", "enter", """can.t find the text "?zebra"")
+    t.press("Do not find it", "enter", "can.t find the text .?zebra")
     t.press("Next field of Find", "tab", "Backward direction.*check ?box|check ?box.*Backward direction")
     t.press("Leave Find", "esc", name("notes.txt"))
 

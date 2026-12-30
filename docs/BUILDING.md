@@ -60,6 +60,10 @@ The [Damaged files workflow](../.github/workflows/damaged-files.yml) does the sa
 
 `cargo test` also lets a robot use the program at random, kill it and look for lost text, for some seconds. [ROBOT.md](ROBOT.md) says how to let it run for hours and how to repeat what it finds.
 
+## Screen readers
+
+NVDA and Orca use the program too, and what they say is compared: [SCREEN-READER-TESTS.md](SCREEN-READER-TESTS.md).
+
 ## The real app
 
 The tests above run parts of the program, or the program without a window. [`installer/test/real_app.py`](../installer/test/real_app.py) takes the finished packages, as a user gets them:

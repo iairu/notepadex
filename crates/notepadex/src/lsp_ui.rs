@@ -613,14 +613,11 @@ const DETAIL_GAP: f32 = 12.0;
 const ROW_END: f32 = 6.0;
 
 /// The completion list under the caret. Returns the entry clicked.
-/// `owner` is the editor: a screen reader reads the selected entry as the
-/// editor's focused row.
 pub fn completion_popup(
     ui: &Ui,
     list: &CompletionList,
     at: Pos2,
     font: &FontId,
-    owner: egui::Id,
 ) -> Option<usize> {
     if list.entries.is_empty() {
         return None;
