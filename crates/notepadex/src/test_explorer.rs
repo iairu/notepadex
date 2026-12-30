@@ -26,6 +26,7 @@
 //! Desktop only: the web app runs no programs.
 
 use crate::app::App;
+use crate::roles::roles;
 
 pub const TITLE: &str = "Test Explorer";
 
@@ -108,16 +109,12 @@ pub type TestMarks = std::collections::BTreeMap<usize, Status>;
 /// The coverage of a document, by line.
 pub type CoverageMarks = std::collections::BTreeMap<usize, LineCoverage>;
 
-pub const GREEN: egui::Color32 = egui::Color32::from_rgb(0x2E, 0xA0, 0x43);
-pub const RED: egui::Color32 = egui::Color32::from_rgb(0xD6, 0x3A, 0x3A);
-pub const YELLOW: egui::Color32 = egui::Color32::from_rgb(0xD9, 0xA4, 0x1B);
-
 impl LineCoverage {
     pub fn colour(self) -> egui::Color32 {
         match (self.hits, self.partial) {
-            (0, _) => RED,
-            (_, true) => YELLOW,
-            _ => GREEN,
+            (0, _) => roles().bad,
+            (_, true) => roles().warn,
+            _ => roles().good,
         }
     }
 
@@ -148,18 +145,18 @@ pub fn paint_status(p: &egui::Painter, c: egui::Pos2, r: f32, status: Status, di
         }
         Status::Running => {
             for x in [-0.7, 0.0, 0.7] {
-                p.circle_filled(c + vec2(x * r, 0.0), r * 0.22, YELLOW);
+                p.circle_filled(c + vec2(x * r, 0.0), r * 0.22, roles().warn);
             }
         }
         Status::Passed => {
             let at = |x: f32, y: f32| c + vec2(x * r, y * r);
-            p.line_segment([at(-0.8, 0.05), at(-0.25, 0.6)], line(GREEN));
-            p.line_segment([at(-0.25, 0.6), at(0.8, -0.6)], line(GREEN));
+            p.line_segment([at(-0.8, 0.05), at(-0.25, 0.6)], line(roles().good));
+            p.line_segment([at(-0.25, 0.6), at(0.8, -0.6)], line(roles().good));
         }
         Status::Failed => {
             let d = r * 0.6;
-            p.line_segment([c - vec2(d, d), c + vec2(d, d)], line(RED));
-            p.line_segment([c + vec2(-d, d), c + vec2(d, -d)], line(RED));
+            p.line_segment([c - vec2(d, d), c + vec2(d, d)], line(roles().bad));
+            p.line_segment([c + vec2(-d, d), c + vec2(d, -d)], line(roles().bad));
         }
         Status::Skipped => {
             p.line_segment([c - vec2(r * 0.7, 0.0), c + vec2(r * 0.7, 0.0)], line(dim));

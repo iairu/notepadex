@@ -1,0 +1,134 @@
+<!--
+title: HTTP-klient
+seo: HTTP-klient för .http-filer
+description: Skriv HTTP-anrop i en .http-fil, skicka dem från redigeraren och läs svaret bredvid, med WebSocket, gRPC, testskript, variabler och cURL.
+-->
+<p>Skriv HTTP-anrop i en <code>.http</code>- eller <code>.rest</code>-fil, skicka dem från redigeraren och läs svaret bredvid. Formatet är det som VS Code-tillägget REST Client och HTTP Client i JetBrains IDE:er använder, så de flesta av deras filer fungerar som de är.</p>
+<figure><img src="/docs-img/http-client.webp" alt="En .http-fil med tre anrop, en grön pil bredvid varje, och JSON-svaret på ett av dem i panelen HTTP Response"><figcaption>Anrop i en .http-fil, med svaret bredvid.</figcaption></figure>
+<pre><code>@page = 2
+
+### Log in
+# @name login
+POST {{host}}/login
+Content-Type: application/json
+
+{"user": "me", "password": "{{password}}"}
+
+### The items, with the token of the response above
+GET {{host}}/items?page={{page}}
+Authorization: Bearer {{login.response.body.$.token}}</code></pre>
+<p>Klicka på ▶ i marginalen, eller tryck på <kbd>Ctrl+Shift+Enter</kbd> med markören i ett anrop. <b>Kör &gt; HTTP Client</b> har resten. <b>New HTTP Request</b> öppnar ett exempel att utgå från.</p>
+
+<h2>Anrop</h2>
+<ul>
+<li><code>###</code> står mellan anropen. Texten efter är en rubrik.</li>
+<li>Ett anrop är metoden och adressen, sedan rubrikerna (headers), en tom rad och innehållet. Utan metod är det en <code>GET</code>.</li>
+<li><code>#</code> och <code>//</code> inleder kommentarer före innehållet.</li>
+<li><code>&lt; ./file.json</code> som en rad i innehållet skickar den filen, och <code>&lt;@ ./file.json</code> fyller först i dess variabler.</li>
+<li><code>Authorization: Basic user:password</code> kodas åt dig.</li>
+<li><code>GRAPHQL address</code> skickar en GraphQL-fråga: frågan, en tom rad och variablerna som JSON.</li>
+<li>Ett <code>curl</code>-kommando i stället för ett anrop skickas som det är.</li>
+</ul>
+<table>
+<thead><tr><th>Kommentar</th><th>Vad det gör</th></tr></thead>
+<tbody>
+<tr><td><code># @name login</code></td><td>Namnger anropet, så att andra kan använda dess svar</td></tr>
+<tr><td><code># @no-redirect</code></td><td>Visar en omdirigering i stället för att följa den</td></tr>
+<tr><td><code># @timeout 5</code></td><td>Antal sekunder att vänta, 120 utan den</td></tr>
+<tr><td><code># @no-cookie-jar</code></td><td>Skickar och sparar inga kakor</td></tr>
+<tr><td><code># @proto ./api.proto</code></td><td>Beskriver en gRPC-tjänst</td></tr>
+<tr><td><code># @import-path ./protos</code></td><td>Var den filens importer söks</td></tr>
+</tbody>
+</table>
+
+<h2 id="http2">HTTP/2</h2>
+<p>En <code>https</code>-server som har HTTP/2 tilltalas med det, andra med HTTP/1.1. Skriv <code>HTTP/1.1</code> eller <code>HTTP/2</code> efter adressen för att välja, som i <code>GET https://example.com/ HTTP/2</code>. Panelen visar vilken som användes.</p>
+
+<h2 id="websocket">WebSocket</h2>
+<pre><code>### Chat
+WEBSOCKET ws://localhost:3000/chat
+
+{"join": "room"}
+=== wait-for-server
+{"say": "Hello"}</code></pre>
+<p><code>===</code> på en rad står mellan meddelanden, och <code>=== wait-for-server</code> väntar på ett svar före nästa. Panelen visar båda sidors meddelanden efter hand. Anslutningen förblir öppen: skriv fler meddelanden i rutan nedanför, skicka dem med <kbd>Ctrl+Enter</kbd> och tryck på <b>Disconnect</b> när du är klar. <b>Send All Requests in File</b> stänger den efter sista meddelandet.</p>
+
+<h2 id="grpc">gRPC</h2>
+<pre><code>### One item
+# @proto ./shop.proto
+GRPC localhost:50051/shop.Items/Get
+
+{"id": 7}</code></pre>
+<p>Adressen slutar med tjänsten och metoden, rubrikerna är metadata och meddelandet är JSON. Utan <code># @proto</code> ombeds servern beskriva sig själv (server reflection). Skriv <code>grpcs://</code> före adressen för en krypterad anslutning. Metoder med strömmar fungerar också: flera meddelanden står mellan <code>===</code>, och svaren visas efter hand.</p>
+
+<h2 id="scripts">Skript som kontrollerar svaren</h2>
+<p>JavaScript i <code>&gt; {% ... %}</code> efter ett anrop får dess svar. I <code>&lt; {% ... %}</code> före anropet körs det innan anropet skickas. <code>&gt; ./check.js</code> kör en fil.</p>
+<pre><code>POST {{host}}/login
+Content-Type: application/json
+
+{"user": "me"}
+
+&gt; {%
+  client.test("Logged in", () =&gt; {
+    client.assert(response.status === 200, "The status is " + response.status);
+  });
+  client.global.set("token", response.body.token);
+%}</code></pre>
+<p>Panelens sida <b>Tests</b> visar vilka test som gick igenom, vad skripten loggade och variablerna de angav. Antalet godkända står även efter anropsraden.</p>
+<table>
+<thead><tr><th>I ett skript</th><th>Vad det gör</th></tr></thead>
+<tbody>
+<tr><td><code>client.test(name, function)</code></td><td>Ett test, som misslyckas när funktionen kastar ett fel</td></tr>
+<tr><td><code>client.assert(condition, message)</code></td><td>Kastar ett fel när villkoret är falskt</td></tr>
+<tr><td><code>client.log(...)</code></td><td>Skriver till sidan <b>Tests</b></td></tr>
+<tr><td><code>client.global.set(name, value)</code></td><td>Anger en variabel för alla senare anrop, tills NotepadEX stängs</td></tr>
+<tr><td><code>request.variables.set(name, value)</code></td><td>Anger en variabel bara för det här anropet</td></tr>
+<tr><td><code>response.status</code>, <code>response.body</code></td><td>Svaret; innehållet är ett objekt när det är JSON</td></tr>
+<tr><td><code>response.headers.valueOf(name)</code></td><td>En av dess rubriker</td></tr>
+<tr><td><code>response.messages</code></td><td>Meddelandena för en WebSocket</td></tr>
+<tr><td><code>response.grpc.status</code></td><td>Hur ett gRPC-anrop slutade, till exempel <code>NOT_FOUND</code></td></tr>
+</tbody>
+</table>
+<p>Skript kommer inte åt filer eller nätverk och stoppas efter 10 sekunder.</p>
+
+<h2>Variabler</h2>
+<p>Ett namn inom dubbla klammerparenteser slås upp i filen (<code>@name = value</code>) och sedan i den valda miljön. En variabel utan värde är ett fel, inte en tom text.</p>
+<table>
+<thead><tr><th>Variabel</th><th>Värde</th></tr></thead>
+<tbody>
+<tr><td><code>$uuid</code></td><td>Ett slumpmässigt UUID</td></tr>
+<tr><td><code>$randomInt 1 100</code></td><td>Ett tal från 1 till 99</td></tr>
+<tr><td><code>$timestamp</code>, <code>$timestamp -1 d</code></td><td>Unix-tid, förskjuten om du vill</td></tr>
+<tr><td><code>$isoTimestamp</code>, <code>$datetime "YYYY-MM-DD"</code></td><td>Datumet i UTC; <code>$localDatetime</code> i lokal tid</td></tr>
+<tr><td><code>$processEnv NAME</code>, <code>$dotenv NAME</code></td><td>En miljövariabel i systemet, eller från närmaste <code>.env</code>-fil</td></tr>
+<tr><td><code>login.response.body.$.items[0].id</code></td><td>Från svaret på anropet med namnet <code>login</code></td></tr>
+<tr><td><code>login.response.headers.Location</code></td><td>En av dess rubriker</td></tr>
+</tbody>
+</table>
+
+<h2>Miljöer</h2>
+<p><code>http-client.env.json</code>, i dokumentets mapp eller en ovanför, innehåller variablerna för varje miljö. <code>$shared</code> gäller alla. Välj miljö överst i svarspanelen.</p>
+<pre><code>{
+  "$shared": { "version": "v1" },
+  "dev": { "host": "http://localhost:3000" },
+  "production": { "host": "https://api.example.com" }
+}</code></pre>
+<div class="callout"><p>Hemligheter läggs i <code>http-client.private.env.json</code>, som har samma form. Dess värden går före de andra. Håll filen utanför git.</p></div>
+
+<h2>Svaret</h2>
+<p>Panelen visar status, tid och storlek, och innehållet med färger, eller bilden. JSON och XML får indrag; <b>Raw</b> visar dem som de kom. <b>Headers</b> har även omdirigeringarna, <b>Request</b> visar vad som skickades och <b>Spara…</b> skriver innehållet till en fil.</p>
+<p><b>History</b> har de senaste 200 anropen. Mellan körningarna sparas bara tid, adress, fil och hur det gick, aldrig rubriker, innehåll eller hemligheter.</p>
+
+<h2>cURL</h2>
+<ul>
+<li><b>Copy Request as cURL</b> kopierar anropet vid markören för ett skal, med variablernas värden, inklusive hemligheter.</li>
+<li><b>Paste cURL as HTTP Request</b> gör om ett kommando i urklipp, till exempel det som en webbläsares <b>Copy as cURL</b> ger, till ett anrop.</li>
+</ul>
+
+<h2>Begränsningar</h2>
+<ul>
+<li>Certifikaten måste vara giltiga, och HTTP/3 finns inte.</li>
+<li>Upp till 50 MB av ett innehåll behålls.</li>
+<li>Rader från JetBrains-klienten som skriver svaret till en fil (<code>&gt;&gt; file</code>) utelämnas, och panelen säger det.</li>
+<li>I webbappen skickar webbläsaren anropen, så de når bara servrar som tillåter det (CORS). En webbläsare kan inte skicka gRPC eller rubriker med en WebSocket.</li>
+</ul>

@@ -1,0 +1,53 @@
+title: Chính sách ký mã
+summary: Cách các bản phát hành NotepadEX được dựng, phê duyệt và ký, ai được làm, và cách kiểm tra một bản tải về là thật.
+seotitle: Chính sách ký mã của NotepadEX
+updated: 2026-12-25
+---
+<h1 class="title">Chính sách ký mã</h1>
+<p>Trang này nói ai được phát hành NotepadEX, các gói được dựng và ký thế nào, và cách bạn kiểm tra một bản tải về.</p>
+
+<div class="notice">
+  <p class="label">Tình trạng: đang đăng ký</p>
+  <p>NotepadEX đang đăng ký với SignPath Foundation để được ký các gói Windows. Cho đến khi được chấp nhận, các gói đó không có chữ ký Windows, và Windows cảnh báo nhà phát hành không xác định. Chữ ký cho bản cập nhật, mô tả bên dưới, không phụ thuộc vào việc này.</p>
+</div>
+
+<h2 class="heading" id="windows">Chữ ký trên các gói Windows</h2>
+<p>Với các gói được ký: ký mã miễn phí do <a href="https://signpath.io/">SignPath.io</a> cung cấp, chứng chỉ của <a href="https://signpath.org/">SignPath Foundation</a>. Khi đó Windows hiện SignPath Foundation là nhà phát hành.</p>
+<ul>
+  <li>Được ký gồm trình cài đặt (<code>.msi</code>), <code>notepadex.exe</code> trong trình cài đặt và trong bản <code>.zip</code> di động, và <code>notepadex_shell.dll</code>, mục trong menu Explorer.</li>
+  <li>Chỉ những tệp do GitHub Actions dựng từ mã nguồn trong <a href="{{repo}}">kho mã công khai</a> mới được ký. <a href="{{repo}}/blob/develop/.github/workflows/release.yml">Quy trình phát hành</a> là một phần của kho đó.</li>
+  <li>Mỗi bản phát hành được phê duyệt thủ công trước khi ký.</li>
+  <li>NotepadEX chỉ ký chương trình của chính mình, không ký của dự án khác.</li>
+</ul>
+
+<h2 class="heading" id="roles">Vai trò trong nhóm</h2>
+<ul>
+  <li>Người commit và người duyệt mã: <a href="https://github.com/iairu">iairu</a>. Thay đổi do bất kỳ ai khác đề xuất được xem xét trước khi gộp.</li>
+  <li>Người phê duyệt: <a href="https://github.com/iairu">iairu</a></li>
+</ul>
+<p>Ai giữ một trong các vai trò này đều phải dùng xác thực đa yếu tố cho GitHub và SignPath.</p>
+
+<h2 class="heading" id="source">Cách mã nguồn được giám sát</h2>
+<p>Các bản phát hành được dựng từ kho mã công khai, nên vấn đề cần được phát hiện ở đó trước. Những mục sau đang bật:</p>
+<ul>
+  <li><b>Quét mã.</b> CodeQL tìm lỗi bảo mật trong mã của chương trình, ứng dụng web, trang web này và các quy trình phát hành, ở mỗi lần đẩy lên <code>main</code>.</li>
+  <li><b>Cảnh báo phụ thuộc.</b> Dependabot báo lỗ hổng đã biết trong gói NotepadEX dùng. Mỗi bản phát hành cũng được đối chiếu với danh sách lỗ hổng đã biết, và không được công bố khi kiểm tra không đạt.</li>
+  <li><b>Quét bí mật.</b> GitHub tìm mật khẩu và khóa trong kho mã, và chặn lần đẩy chứa thứ nó nhận ra.</li>
+  <li><b>Báo cáo riêng.</b> Ai cũng có thể <a href="{{repo}}/security/advisories/new">báo cáo lỗ hổng một cách riêng tư</a>. <a href="{{repo}}/security/policy">Chính sách bảo mật</a> nói điều gì xảy ra sau đó, và các vấn đề đã sửa được công bố thành <a href="{{repo}}/security/advisories">khuyến cáo bảo mật</a>.</li>
+</ul>
+
+<h2 class="heading" id="updates">Chữ ký trên bản cập nhật</h2>
+<p>Mã kiểm tra của mỗi gói cũng được ký bằng một khóa riêng, cho Windows, macOS và Linux. Khóa nằm trên máy của chính người bảo trì chứ không trên GitHub, nên ai chiếm được tài khoản GitHub cũng không ký được bằng nó. Các bản sau 0.6.8 kiểm tra chữ ký này trước khi cài bản cập nhật.</p>
+
+<h2 class="heading" id="check">Kiểm tra bản tải về</h2>
+<p>Mỗi gói có một tệp <code>.sha256</code> bên cạnh, và tệp đó có chữ ký kết thúc bằng <code>.minisig</code>. Với <a href="https://jedisct1.github.io/minisign/">minisign</a>, kiểm tra chữ ký trước:</p>
+<pre><code>minisign -Vm NotepadEX-&lt;version&gt;-windows-x64.msi.sha256 -P RWSJJGLBWtgQ3107W/uXwVUZ1sirJ/nlj/pmID5oI1Xfp+JXYRWLt/iJ</code></pre>
+<p>Sau đó so mã kiểm tra của gói với mã trong tệp. Trong PowerShell:</p>
+<pre><code>Get-FileHash .\NotepadEX-&lt;version&gt;-windows-x64.msi -Algorithm SHA256</code></pre>
+<p>Các chữ ký này bắt đầu từ phiên bản 0.6.8.</p>
+
+<h2 class="heading" id="privacy">Quyền riêng tư</h2>
+<p>NotepadEX không có tài khoản, không quảng cáo và không đo đạc từ xa. <a href="/privacy/">Chính sách quyền riêng tư</a> liệt kê những gì nó gửi, và khi nào.</p>
+
+<h2 class="heading" id="report">Báo cáo vấn đề</h2>
+<p>Nếu một tệp tự nhận là NotepadEX mà chữ ký không khớp, đừng chạy nó, và hãy <a href="{{repo}}/issues/new/choose">mở một issue</a>. Để báo cáo việc lạm dụng chứng chỉ SignPath Foundation, viết cho SignPath tại <a href="mailto:support@signpath.io">support@signpath.io</a>.</p>

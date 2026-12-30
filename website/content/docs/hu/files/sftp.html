@@ -1,0 +1,50 @@
+<!--
+title: Fájlok szerveren (SFTP/SSH)
+nav: SFTP / SSH
+seo: Szerverfájlok szerkesztése SFTP-n és SSH-n
+description: Böngésszen szervert SSH-n, nyissa meg a fájljait, és mentse vissza őket a helyükre SSH-kulcsaival, az ügynökkel és a ~/.ssh/config fájllal.
+-->
+<p>A NotepadEX fájlokat nyit meg és ment bármely SSH-n elérhető szerveren, ahogy az NppFTP a Notepad++-ban. Windowson, macOS-en és Linuxon működik.</p>
+<figure><img src="/docs-img/sftp-open.webp" alt="Az Open from Server (SFTP) párbeszédablak szerver- és jelszómezővel"><figcaption>Open from Server (SFTP).</figcaption></figure>
+
+<h2>Fájl megnyitása</h2>
+<ol>
+<li>Válassza a(z) <b>Fájl &gt; Open from Server (SFTP)...</b> parancsot (vagy a parancspalettán a <b>File: Open from Server</b> parancsot).</li>
+<li>Írja be a szervert: <code>user@host</code>, <code>user@host:port</code>, vagy egy <code>Host</code> neve a(z) <code>~/.ssh/config</code> fájlból. Kattintson a(z) <b>Connect</b> gombra.</li>
+<li>Böngéssze a mappákat (dupla kattintás a belépéshez, ⬆ a feljebb lépéshez, vagy írjon be útvonalat), és kattintson duplán egy fájlra a megnyitásához.</li>
+</ol>
+<p>A parancssor URL-eket is fogad: <code>notepadex sftp://me@example.com/etc/nginx/nginx.conf</code>. A(z) <code>sftp://host/~/notes.txt</code> egy fájl a saját mappájában.</p>
+<p>A lap címsora a fájl <code>sftp://</code> címét mutatja. A használt szerverek és mindegyik utolsó mappája a(z) <b>Recent</b> alatt szerepelnek.</p>
+
+<h2>Mentés</h2>
+<ul>
+<li>A(z) <b>Mentés</b> (Ctrl+S) visszaírja a fájlt a szerverre. A fájl megtartja a tulajdonosát és jogosultságait.</li>
+<li>Ha valaki a megnyitás óta módosította a fájlt a szerveren, a NotepadEX felülírás előtt rákérdez.</li>
+<li>Ha a szerver nem érhető el, üzenetet kap, és a dokumentum módosított marad: mentse újra az újrapróbáláshoz.</li>
+<li>A(z) <b>Fájl &gt; Save to Server (SFTP)...</b> az aktuális dokumentumot (az újat is) egy szerver mappájába menti.</li>
+</ul>
+
+<h2>Bejelentkezés</h2>
+<p>A NotepadEX a rendszer <code>ssh</code> programját (OpenSSH, amely a Windows 10-zel és újabbal, a macOS-szel és a Linuxszal együtt érkezik) használja, így a kulcsai, az SSH-ügynök, a(z) <code>~/.ssh/config</code> (gazdagép-álnevek, felhasználók, portok, ugrógépek) és a(z) <code>known_hosts</code> ugyanúgy működnek, mint terminálban.</p>
+<ul>
+<li><b>Előbb a kulcsokat és az ügynököt</b> próbálja. Ha jelszó vagy az ügynökben nem lévő kulcs jelmondata kell, írja be a(z) <b>Password</b> mezőbe, és csatlakozzon újra. A NotepadEX kilépéséig a memóriában marad, lemezen soha. A jelszavakhoz OpenSSH 8.4 vagy újabb kell (Windows 11, a jelenlegi macOS és Linux); régebbinél használjon kulcsot.</li>
+<li id="host-key"><b>A NotepadEX megkérdezi, mielőtt megbízna egy új szerverben.</b> Az első kapcsolódáskor megmutatja a szerver gazdagépkulcsának ujjlenyomatát. Vesse össze a szolgáltatótól vagy rendszergazdától kapottal, majd kattintson a(z) <b>Trust and Connect</b> gombra, amely a kulcsot a(z) <code>known_hosts</code> fájlhoz adja, vagy a(z) <b>Don't Connect</b> gombra. A jelszava nem küldődik el, amíg nem válaszol. A távoli mappák, a git, a fejlesztői konténerek és az SSH-n elért adatbázisok ugyanígy kérdeznek, a terminál pedig a terminálban.</li>
+<li>Ha egy szerver kulcsa később megváltozik, a NotepadEX megtagadja a csatlakozást, ahogy a(z) <code>ssh</code> is.</li>
+<li>A kérdéshez OpenSSH 8.4 vagy újabb kell. Régebbinél egyszer csatlakozzon a(z) <code>ssh</code> programmal terminálban a kulcs elfogadásához.</li>
+<li>Windowson, ha nincs <code>ssh</code>, telepítse a Beállítások &gt; Rendszer &gt; Választható szolgáltatások &gt; OpenSSH-ügyfél útvonalon.</li>
+</ul>
+
+<h2>Hogyan működik</h2>
+<p>A megnyitott fájl egy másolat a gépén, a NotepadEX gyorsítótármappájában (Windowson <code>%LOCALAPPDATA%\NotepadEX\sftp</code>, macOS-en <code>~/Library/Caches/NotepadEX/sftp</code>, Linuxon <code>~/.cache/notepadex/sftp</code>). Minden működik rajta, ami fájlokon: munkamenetek, legutóbbi fájlok, szintaxiskiemelés. A mentés kiírja a másolatot, majd elküldi a szerverre. Ha a gyorsítótár törlődött, az előző munkamenet fájlját újra lekéri a szerverről. Bármilyen méretű fájl megnyitható: nagy fájl érkezése közben a folyamat látszik egy Cancel gombbal, és nem kéri le újra, amíg a szerveren meg nem változik.</p>
+
+<h2 id="shared-connection">Munka egy szerveren lévő mappában</h2>
+<p>A git és a(z) <b>Fájl &gt; Open Remote Folder (SSH)</b> paranccsal megnyitott mappa fájlparancsai egy kapcsolaton osztoznak, így nem jelentkeznek be minden alkalommal a szerverre. Minél távolabb van a szerver, annál több időt takarít meg.</p>
+<ul>
+<li><b>A szerveren történt változások maguktól megjelennek.</b> Ha egy másik program ott fájlokat hoz létre, módosít vagy töröl, az Explorer és a Git panel néhány másodperc múlva követi. Nagyon nagy mappáknál tovább tart. A(z) <code>node_modules</code> mappán belüli, a mappába csatolt más lemezeken lévő és a fejlesztői konténerekben történő változások lassabban látszanak.</li>
+<li><b>A megszakadt kapcsolat újra felépül</b>, például miután a laptop aludt. Ha valaminek a szerveren módosítása közben szakadt meg, például commit közben, a NotepadEX jelzi, és nem ismétli meg: nézze meg, megtörtént-e.</li>
+<li><b>A szerverre semmi nem települ.</b> A NotepadEX egy kis shellszkriptet küld a kapcsolaton. A szkript a(z) <code>/tmp</code> egy saját mappájában tartja a fájljait, amelyet a kapcsolat végén eltávolít. Olyan szerveren, ahol a szkript nem futhat, minden parancs maga jelentkezik be.</li>
+</ul>
+<p>A terminálok, nyelvi szerverek és a fájlátvitel saját kapcsolatot használnak.</p>
+
+<h2>A webalkalmazásban</h2>
+<p>A böngésző nem tud SSH-kapcsolatot nyitni, ezért a webalkalmazás mutatja ezeket a parancsokat, de nem éri el a szervereket: a szerveren lévő fájlokhoz használja az asztali alkalmazást.</p>

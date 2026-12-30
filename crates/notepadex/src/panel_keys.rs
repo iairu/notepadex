@@ -18,7 +18,8 @@ use crate::app::App;
 use crate::dock::{Docking, Place};
 use crate::native_lang::ui as tr;
 use crate::panels::Panel;
-use egui::{vec2, Align2, Color32, Context, Event, FocusDirection, FontId, Id, Key};
+use crate::roles::roles;
+use egui::{vec2, Align2, Context, Event, FocusDirection, FontId, Id, Key};
 use egui::{KeyboardShortcut, LayerId, Modifiers, Popup, Rect, Stroke, StrokeKind};
 use std::collections::HashMap;
 
@@ -53,9 +54,8 @@ pub const MENU: [(i32, &str); 13] = [
     (CMD_CLOSE, "Close Panel"),
 ];
 
-/// The line of the active tab, and of the panel that has the keyboard.
-pub const ORANGE: Color32 = Color32::from_rgb(0xFA, 0xAA, 0x3C);
-/// How high it is.
+/// How high the line of the active tab, and of the panel that has the
+/// keyboard, is.
 pub const LINE: f32 = 3.0;
 
 /// How far a key moves or resizes a panel.
@@ -128,7 +128,7 @@ pub struct State {
 }
 
 /// Whether control `id` is in the `Ui` `root`.
-fn is_in(widgets: &egui::WidgetRects, id: Id, root: Id) -> bool {
+pub fn is_in(widgets: &egui::WidgetRects, id: Id, root: Id) -> bool {
     let mut at = id;
     // (nothing is nested as deep)
     for _ in 0..200 {
@@ -251,6 +251,35 @@ fn noted_id() -> Id {
     Id::unique("panel_keys_focused")
 }
 
+fn roots_id() -> Id {
+    Id::unique("panel_keys_roots")
+}
+
+/// The panels that were drawn: their layers and their `Ui`s.
+type Roots = Vec<(LayerId, Id)>;
+
+/// The layers of the panels.
+pub fn layers(ctx: &Context) -> Vec<LayerId> {
+    let roots: Option<std::sync::Arc<Roots>> = ctx.data(|d| d.get_temp(roots_id()));
+    let all = roots.iter().flat_map(|r| r.iter());
+    all.map(|(l, _)| *l).collect()
+}
+
+/// The `Ui` of the panel that control `id` is in.
+pub fn panel_of(ctx: &Context, id: Id) -> Option<Id> {
+    if ctx.viewport_id() != egui::ViewportId::ROOT {
+        return None;
+    }
+    let roots: std::sync::Arc<Roots> = ctx.data(|d| d.get_temp(roots_id()))?;
+    ctx.viewport(|v| {
+        let mut all = roots.iter().map(|(_, r)| *r);
+        all.find(|r| {
+            let has = |w: &egui::WidgetRects| w.contains(id) && is_in(w, id, *r);
+            has(&v.this_pass.widgets) || has(&v.prev_pass.widgets)
+        })
+    })
+}
+
 /// The control of a panel that has the keyboard.
 pub fn in_panel(ctx: &Context) -> Option<Id> {
     let noted: Option<Id> = ctx.data(|d| d.get_temp(noted_id()))?;
@@ -340,6 +369,8 @@ pub fn frame(app: &mut App, ctx: &Context) {
         p.rect = floats(app, p).unwrap_or(p.rect);
     }
     app.panels.dock.focus.close = None;
+    let roots: Roots = panes.iter().map(|p| (p.layer, p.root)).collect();
+    ctx.data_mut(|d| d.insert_temp(roots_id(), std::sync::Arc::new(roots)));
     let away = app.palette.open || crate::menu_bar::has_keys(app) || Popup::is_any_open(ctx);
     let had = app.panels.dock.focus.focused.clone();
     let id = ctx.memory(|m| m.focused());
@@ -463,7 +494,7 @@ fn paint(app: &App, ctx: &Context) {
     let top = LayerId::new(egui::Order::Tooltip, Id::unique("panel_keys_hint"));
     let painter = ctx.layer_painter(top);
     if let Some(p) = state.pane(&moving.key) {
-        let line = Stroke::new(2.0, ORANGE);
+        let line = Stroke::new(2.0, roles().focus);
         painter.rect_stroke(p.rect, 0.0, line, StrokeKind::Inside);
     }
     let lines = [

@@ -1,13 +1,13 @@
 title: डाउनलोड
 summary: Windows, macOS और Linux के लिए NotepadEX डाउनलोड करें: इंस्टॉलर, पोर्टेबल पैकेज और SHA-256 डाइजेस्ट, या वेब ऐप को अपने ब्राउज़र में चलाएँ।
 seotitle: Windows, macOS और Linux के लिए NotepadEX डाउनलोड करें | NotepadEX
-updated: 2026-12-10
+updated: 2026-12-30
 ---
 <h1 class="title">डाउनलोड</h1>
 <div class="notice">
   <p class="label">मौजूदा संस्करण: {{version}}</p>
   <p class="actions">{{buttons}}</p>
-  <p class="small">पोर्टेबल पैकेज, वेब ऐप पैकेज और SHA-256 डाइजेस्ट <a href="{{latest}}">v{{version}} रिलीज़ पेज</a> पर हैं। पहला बिल्ड अभी कोड-साइन या notarized नहीं है, इसलिए Windows और macOS इसे खोलने से पहले एक बार पूछते हैं।</p>
+  <p class="small">Portable package, वेब ऐप package और SHA-256 digest <a href="{{latest}}">v{{version}} release पेज</a> पर हैं। package अभी code-signed या notarized नहीं, इसलिए Windows और macOS खोलने से पहले एक बार पूछते हैं।</p>
 </div>
 
 <h2 class="heading">सभी रिलीज़</h2>
@@ -24,12 +24,18 @@ updated: 2026-12-10
     <tr><td><code>NotepadEX-&lt;version&gt;-macos-universal.dmg</code>, <code>.zip</code></td><td>Apple silicon और Intel Mac के लिए macOS ऐप। इसे Applications में खींचें।</td></tr>
     <tr><td><code>notepadex_&lt;version&gt;_amd64.deb</code></td><td>64-बिट Debian, Ubuntu और उनसे बने सिस्टम के लिए पैकेज।</td></tr>
     <tr><td><code>NotepadEX-&lt;version&gt;-linux-x64.tar.gz</code></td><td>GTK 3 वाले 64-बिट Linux के लिए पोर्टेबल पैकेज।</td></tr>
+    <tr><td><code>NotepadEX-&lt;version&gt;-linux-x64.AppImage</code></td><td>एक फ़ाइल जो ज़्यादातर 64-bit Linux सिस्टम पर बिना कुछ इंस्टॉल किए चलती है।</td></tr>
     <tr><td><code>NotepadEX-&lt;version&gt;-web.zip</code></td><td>स्टैटिक फ़ाइलों के रूप में वेब ऐप, आपके अपने सर्वर पर होस्ट करने के लिए।</td></tr>
     <tr><td><code>*.sha256</code></td><td>ऊपर की हर फ़ाइल का SHA-256 डाइजेस्ट, डाउनलोड जाँचने के लिए।</td></tr>
+    <tr><td><code>*.sha256.minisig</code></td><td>हर digest का signature। <a href="/code-signing-policy/#check">डाउनलोड जाँचें</a> देखें।</td></tr>
+    <tr><td><code>*.patch</code></td><td>पुराने संस्करण के बाद क्या बदला। NotepadEX अपडेट के लिए इसे खुद डाउनलोड करता है।</td></tr>
     <tr><td>सोर्स कोड</td><td>टैग किया गया सोर्स, zip और tar.gz के रूप में, GitHub से।</td></tr>
   </tbody>
 </table>
 </div>
+<h2 class="heading" id="code-signing-policy">कोड साइनिंग नीति</h2>
+<p>NotepadEX अपने Windows package sign करवाने के लिए SignPath Foundation में आवेदन कर रहा है: मुफ़्त कोड साइनिंग <a href="https://signpath.io/">SignPath.io</a> द्वारा, certificate <a href="https://signpath.org/">SignPath Foundation</a> द्वारा। तब तक वे sign नहीं हैं। <a href="/code-signing-policy/">कोड साइनिंग नीति</a> बताती है कि release कौन मंज़ूर करता है और डाउनलोड कैसे जाँचें, और <a href="/privacy/">गोपनीयता नीति</a> बताती है कि NotepadEX इंटरनेट पर क्या भेजता है।</p>
+
 <p class="muted small">32-बिट x86 और ARM64 बिल्ड अभी उपलब्ध नहीं हैं।</p>
 
 <h2 class="heading" id="web-app">वेब ऐप</h2>

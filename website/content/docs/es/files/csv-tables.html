@@ -1,0 +1,87 @@
+<!--
+title: Tablas CSV y Markdown
+seo: Editar CSV como hoja de cálculo, tablas Markdown
+description: Edita archivos CSV, TSV y Excel como hoja de cálculo, con fórmulas, filtros, gráficos y tablas dinámicas, y da formato y ordena tablas Markdown.
+-->
+<h2>Archivos CSV como tabla</h2>
+<p><b>Vista &gt; CSV Table View</b> muestra el archivo CSV o TSV activo como hoja de cálculo, en la propia pestaña del archivo. Cada pestaña conserva su elección, también tras un reinicio. <b>Open as Text</b>, o el mismo comando otra vez, vuelve al texto, con el cursor en la celda que tenías seleccionada. Un cambio en la tabla es un paso de deshacer del documento. Solo se escriben los campos que cambias; el resto del archivo se queda como está.</p>
+<figure><img src="/docs-img/csv-table.webp" alt="La vista de tabla CSV con una lista de viajes en la pestaña del archivo, un bloque de celdas seleccionado y su suma y promedio debajo"><figcaption>Un archivo CSV como hoja de cálculo, en su propia pestaña.</figcaption></figure>
+<ul>
+<li>Los botones de flecha junto a la letra de una columna ordenan por ella: ascendente, descendente y como en el archivo. El archivo conserva su orden hasta que hagas clic en <b>Apply Sort to File</b>.</li>
+<li><b>Filter</b> muestra solo las filas que contienen el texto que escribas. Para filtrar <a href="#filters">una columna</a>, usa el embudo junto a su letra.</li>
+<li>El <b>Delimitador</b> se detecta solo. Elige coma, punto y coma, tabulación o barra vertical cuando la suposición sea errónea, y marca <b>First row is header</b> si es así: la cabecera se mantiene entonces a la vista.</li>
+<li>Arrastra el borde de la letra de una columna para ajustar su tamaño, o haz doble clic para ajustarla al texto.</li>
+<li>Arrastra las barras de desplazamiento de la derecha y de abajo para ir a cualquier fila y columna. Las letras de columna, la cabecera y los números de fila se mantienen a la vista.</li>
+<li><b>Buscar &gt; Buscar</b> busca en el archivo y selecciona la celda con lo que ha encontrado.</li>
+<li>Para ver el texto y la tabla a la vez, haz clic derecho en la pestaña y elige <b>Clonar en otra vista</b>: una de las dos puede mostrar la tabla y la otra, el texto.</li>
+</ul>
+
+<h3 id="cells">Seleccionar y escribir</h3>
+<ul>
+<li>Arrastra sobre las celdas, o mantén pulsado <kbd>Shift</kbd> con un clic o una tecla de flecha, para seleccionar un bloque. El número de una fila y la letra de una columna la seleccionan entera.</li>
+<li>Escribe para reemplazar una celda. <kbd>F2</kbd> o un doble clic editan su texto, igual que el campo sobre la tabla. <kbd>Enter</kbd> baja, <kbd>Tab</kbd> va a la derecha y <kbd>Esc</kbd> deja la celda como estaba.</li>
+<li><kbd>Ctrl</kbd> con una tecla de flecha salta al final de las celdas rellenas. <kbd>Home</kbd>, <kbd>End</kbd>, <kbd>Page Up</kbd> y <kbd>Page Down</kbd> funcionan como en otras hojas de cálculo, y <kbd>Ctrl+Space</kbd> y <kbd>Shift+Space</kbd> seleccionan columnas y filas.</li>
+<li>La fila y la columna marcadas con <b>+</b> están vacías: escribe ahí para añadir una.</li>
+</ul>
+
+<h3 id="blocks">Copiar, pegar y rellenar</h3>
+<ul>
+<li>Corta, copia y pega bloques de celdas, también desde y hacia Excel, LibreOffice y Google Sheets. La tabla crece cuando un bloque necesita más sitio.</li>
+<li>Pega un valor en una selección mayor para rellenarla entera. <kbd>Ctrl+D</kbd> repite la primera fila seleccionada en las de abajo, y <kbd>Del</kbd> vacía las celdas.</li>
+</ul>
+
+<h3 id="rows-and-columns">Filas y columnas</h3>
+<p>Los botones <b>Insertar</b> y <b>Borrar</b>, y el menú del clic derecho, añaden y borran tantas filas o columnas como haya seleccionadas. Las fórmulas siguen a las celdas a las que hacen referencia.</p>
+
+<h3 id="formulas">Sumas y fórmulas</h3>
+<p>La línea bajo la tabla muestra la suma, el promedio, el mínimo, el máximo y el recuento de las celdas seleccionadas. <b>Σ Sum</b> escribe esa suma bajo las celdas seleccionadas, o bajo toda la columna cuando hay una sola celda seleccionada.</p>
+<p>Una celda que empieza por <code>=</code> es una fórmula: <code>=B2*C2</code>, <code>=SUM(D2:D20)</code>, <code>=IF(C2&gt;10,"many","few")</code>. El archivo conserva la fórmula, que Excel y LibreOffice también calculan al abrirlo, y la tabla muestra el resultado. Mientras escribes una fórmula, haz clic o arrastra sobre celdas para incluirlas. <code>$</code> mantiene fija una referencia cuando se copia la fórmula, como en <code>$B$1</code>.</p>
+<ul>
+<li>Números: <code>SUM</code>, <code>AVERAGE</code>, <code>MIN</code>, <code>MAX</code>, <code>MEDIAN</code>, <code>PRODUCT</code>, <code>COUNT</code>, <code>COUNTA</code>, <code>COUNTBLANK</code>, <code>SUMIF</code>, <code>COUNTIF</code>, <code>AVERAGEIF</code>, <code>ROUND</code>, <code>ROUNDUP</code>, <code>ROUNDDOWN</code>, <code>TRUNC</code>, <code>INT</code>, <code>ABS</code>, <code>SQRT</code>, <code>POWER</code>, <code>MOD</code></li>
+<li>Condiciones: <code>IF</code>, <code>IFERROR</code>, <code>AND</code>, <code>OR</code>, <code>NOT</code></li>
+<li>Texto: <code>CONCAT</code>, <code>LEFT</code>, <code>RIGHT</code>, <code>MID</code>, <code>LEN</code>, <code>UPPER</code>, <code>LOWER</code>, <code>TRIM</code> y <code>&amp;</code> para unir textos</li>
+</ul>
+<p>En un archivo cuyos números usan coma decimal, como <code>2,5</code>, las fórmulas también la usan, con punto y coma entre los argumentos: <code>=ROUND(A2*1,2;1)</code>.</p>
+<p>Para un programa que no sepa leer fórmulas, selecciona las celdas y elige <b>Replace Formulas with Results</b> en el menú del clic derecho.</p>
+
+<h2 id="filters">Filtrar por columna</h2>
+<p>El embudo junto a la letra de una columna abre el filtro de esa columna. Elige una condición, como <b>Contains</b>, <b>Is more than</b> o <b>Is between</b>, o desmarca los valores que no quieras ver. Una búsqueda encuentra un valor en una lista larga, y el número junto a cada uno indica cuántas filas lo tienen.</p>
+<figure><img src="/docs-img/csv-filter.webp" alt="El filtro de la columna Region, con el valor East desmarcado y las otras tres regiones marcadas"><figcaption>Las filas de la región East están ocultas.</figcaption></figure>
+<p>Una fila se muestra cuando pasa los filtros de todas las columnas. Un embudo en color es un filtro activo, y <b>Clear Filters</b> los quita todos. Los filtros solo ocultan filas en la tabla: el archivo conserva todas.</p>
+
+<h2 id="pivot-tables">Tablas dinámicas</h2>
+<p><b>Pivot Table</b>, en la parte superior de la tabla, agrupa las filas por los valores de una columna y suma otra. Elige qué forma las <b>Rows</b>, qué forma las <b>Columns</b> si quieres alguna, y qué calcular en <b>Values</b>: una suma, un recuento, un promedio, el mínimo, el máximo o cuántos valores distintos hay. Las fechas como <code>2026-12-24</code> se pueden agrupar por mes, trimestre o año.</p>
+<figure><img src="/docs-img/csv-pivot.webp" alt="Una tabla dinámica con las unidades vendidas en cada región, una columna por producto, y los totales"><figcaption>Unidades vendidas, por región y producto.</figcaption></figure>
+<p>Solo cuenta las filas que dejan pasar los filtros, y sigue cada cambio de la tabla. <b>Copiar</b> la pone en el portapapeles, <b>Open as CSV</b> la abre en una pestaña nueva y <b>Chart It</b> la dibuja.</p>
+
+<h2 id="charts">Gráficos</h2>
+<p><b>Chart</b> dibuja las filas que se muestran como columnas, barras, líneas, un área, un gráfico circular o uno de dispersión. Elige la columna que nombra los grupos y una o varias columnas con los valores. Cuando varias filas tienen el mismo nombre, <b>Same name</b> las suma, las cuenta o calcula su promedio. Señala una parte del gráfico para leer sus cifras.</p>
+<figure><img src="/docs-img/csv-chart.webp" alt="Un gráfico con una columna apilada por región, un color por producto y las cifras de una región junto al puntero"><figcaption>Un gráfico de la tabla dinámica.</figcaption></figure>
+<p><b>Copy Picture</b>, <b>Save as PNG</b> y <b>Save as SVG</b> te dan el gráfico sobre fondo blanco, para un documento o una diapositiva. NotepadEX recuerda el gráfico y la tabla dinámica de cada archivo.</p>
+
+<h2 id="excel">Archivos de Excel</h2>
+<p>Abre un libro <code>.xlsx</code> o <code>.xlsm</code> como cualquier otro archivo. Su pestaña muestra una de las hojas como tabla, y <b>Sheet</b> va a las demás. Cambia celdas, filas y columnas como en un archivo CSV y guarda con <kbd>Ctrl+S</kbd>. En el libro solo se escriben las celdas que has cambiado: su formato, sus gráficos, sus macros y sus otras hojas se conservan.</p>
+<figure><img src="/docs-img/excel.webp" alt="Un libro con un presupuesto: la hoja como tabla con fechas, importes y porcentajes"><figcaption>Una hoja de un libro de Excel.</figcaption></figure>
+<ul>
+<li><b>Open as Text</b> muestra la hoja como CSV, con las fórmulas tal como están en Excel.</li>
+<li>Un resultado en gris viene de Excel: NotepadEX no puede calcular esa fórmula y muestra lo que Excel tenía cuando guardó el archivo. Excel vuelve a calcular todas las fórmulas al abrir el libro.</li>
+<li><b>Save as Excel</b> guarda una copia de un archivo CSV como libro, y <b>Save as CSV</b> guarda lo que muestra una hoja. <b>Archivo &gt; Guardar como</b> con la extensión <code>.xlsx</code> o <code>.csv</code> hace lo mismo y sigue con el archivo nuevo.</li>
+</ul>
+<p>Algunas cosas que conviene saber antes de cambiar un libro:</p>
+<ul>
+<li>Insertar o borrar filas y columnas mueve las celdas pero no su formato, y las fórmulas de otras hojas no las siguen.</li>
+<li>Los gráficos y tablas dinámicas que creas aquí no se escriben en el libro.</li>
+<li>Los archivos <code>.xls</code> antiguos y los libros con contraseña no se pueden abrir.</li>
+<li>En la aplicación web, guarda antes de pasar a otra hoja.</li>
+</ul>
+<p>La aplicación de escritorio lee y cambia los libros en un <a href="/docs/files/image-and-pdf-viewers/#protection">proceso restringido</a>, así que uno dañino no puede acceder a tus otros archivos.</p>
+
+<h2>Tablas Markdown</h2>
+<p>Con el cursor en una tabla Markdown, <b>Editar &gt; Markdown Table</b> tiene los comandos para trabajar con ella:</p>
+<ul>
+<li><b>Format Table</b> alinea las columnas.</li>
+<li>Inserta y borra filas y columnas, y mueve una columna a la izquierda o a la derecha.</li>
+<li>Alinea una columna a la izquierda, al centro o a la derecha.</li>
+<li>Ordena las filas por la columna del cursor, en orden ascendente o descendente.</li>
+</ul>
+<p><kbd>Tab</kbd> y <kbd>Shift+Tab</kbd> pasan de una celda a otra. <b>Insert Table</b> empieza una nueva, y <b>Convert CSV/TSV Selection to Table</b> crea una a partir de las líneas seleccionadas.</p>

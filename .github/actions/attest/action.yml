@@ -1,0 +1,90 @@
+name: Prove what packages were built from
+description: >-
+  Has GitHub sign, for each package in a folder, which workflow made it and
+  from which commit, and the list of the packages of others in it
+  (docs/RELEASING.md, "What a release was built from"). Use it in a job of its
+  own that compiles nothing, with the permissions attestations: write and
+  id-token: write. What runs while NotepadEX is compiled, such as the build
+  scripts of a thousand packages, must not have them: it could sign anything.
+
+# It adds the lists of parts (.sbom.json) to the folder with the packages.
+inputs:
+  packages:
+    description: The folder with the packages
+    required: true
+  parts:
+    description: The folder with the build-info-* artifacts
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - id: statement
+      shell: bash
+      env:
+        PARTS: ${{ inputs.parts }}
+      run: |
+        python3 -I .github/scripts/provenance.py statement "$PARTS/build-info" > "$RUNNER_TEMP/statement.json"
+        jq . "$RUNNER_TEMP/statement.json"
+    # Everything that tools/sign-release.ps1 signs, and the parts lists.
+    - id: files
+      shell: bash
+      env:
+        PACKAGES: ${{ inputs.packages }}
+        PARTS: ${{ inputs.parts }}
+      run: |
+        cp "$PARTS"/dist/*.sbom.json "$PACKAGES/"
+        find "$PACKAGES" -type f ! -name '*.sha256' ! -name '*.patch' -printf '%p\n' | sort > "$RUNNER_TEMP/files"
+        cat "$RUNNER_TEMP/files"
+        test -s "$RUNNER_TEMP/files"
+        cd "$RUNNER_TEMP"
+        { echo "all<<END"; cat files; echo END; } >> "$GITHUB_OUTPUT"
+        for system in linux-x64 windows-x64 macos-universal web; do
+          sbom=$(grep -- "-$system\.sbom\.json$" files || true)
+          if [ -z "$sbom" ]; then continue; fi
+          case "$system" in
+            linux-x64) of='(-linux-x64\.(tar\.gz|AppImage)|\.deb)$' ;;
+            macos-universal) of='-macos-universal\.(dmg|zip)$' ;;
+            windows-x64) of='-windows-x64\.(msi|zip)$' ;;
+            web) of='-web\.zip$' ;;
+          esac
+          {
+            echo "$system<<END"
+            grep -E -- "$of" files
+            echo END
+            echo "$system-sbom=$sbom"
+          } >> "$GITHUB_OUTPUT"
+        done
+    # GitHub's own statement: this workflow, at this commit, made these files.
+    - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+      with:
+        subject-path: ${{ steps.files.outputs.all }}
+    # The commit in GitHub's statement is the one that the workflow runs on.
+    # For a release that is the newest of develop, and in a pull request a
+    # merge that is on no branch. So this one names the files that were
+    # compiled (the git tree), and what with.
+    - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+      with:
+        subject-path: ${{ steps.files.outputs.all }}
+        predicate-type: https://www.notepadex.com/attestation/build/v1
+        predicate-path: ${{ runner.temp }}/statement.json
+    - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+      if: steps.files.outputs.linux-x64 != ''
+      with:
+        subject-path: ${{ steps.files.outputs.linux-x64 }}
+        sbom-path: ${{ steps.files.outputs.linux-x64-sbom }}
+    - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+      if: steps.files.outputs.windows-x64 != ''
+      with:
+        subject-path: ${{ steps.files.outputs.windows-x64 }}
+        sbom-path: ${{ steps.files.outputs.windows-x64-sbom }}
+    - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+      if: steps.files.outputs.macos-universal != ''
+      with:
+        subject-path: ${{ steps.files.outputs.macos-universal }}
+        sbom-path: ${{ steps.files.outputs.macos-universal-sbom }}
+    - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+      if: steps.files.outputs.web != ''
+      with:
+        subject-path: ${{ steps.files.outputs.web }}
+        sbom-path: ${{ steps.files.outputs.web-sbom }}

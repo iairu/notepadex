@@ -527,6 +527,9 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
 /// The colour of time: `share` of it from 0 to 1, on `dark` or light.
 pub fn heat(share: f32, dark: bool) -> Color32 {
     let (cool, hot) = match dark {
+        // text has 7:1 on all of them
+        true if crate::roles::high() => ([0x20, 0x16, 0x10], [0x80, 0x30, 0x10]),
+        false if crate::roles::high() => ([0xFF, 0xF4, 0xEC], [0xF0, 0x94, 0x68]),
         true => ([0x46, 0x30, 0x24], [0xB8, 0x4A, 0x1C]),
         false => ([0xFB, 0xE6, 0xD8], [0xF0, 0x84, 0x52]),
     };

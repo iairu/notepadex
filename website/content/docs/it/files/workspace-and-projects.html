@@ -13,7 +13,7 @@ description: Apri una cartella come area di lavoro per sfogliare, creare, rinomi
 <ol class="steps" data-howto="Aprire una cartella come area di lavoro in NotepadEX">
 <li>Scegli <b>File &gt; Apri cartella come Area di Lavoro...</b>, oppure trascina una cartella sulla finestra.</li>
 <li>Scegli la cartella. Il pannello <b>Cartella come Area di Lavoro</b> si apre con il suo albero.</li>
-<li>Fai doppio clic su un file per aprirlo. Apri altre cartelle allo stesso modo: ognuna diventa un'altra radice dell'albero.</li>
+<li>Fai doppio clic su un file per aprirlo, o trascinalo sull'editor. Una cartella trascinata lì apre tutti i file al suo interno e nelle sottocartelle; se sono più di 200, NotepadEX ti dice quanti sono e chiede prima. Apri altre cartelle allo stesso modo: ognuna diventa un'altra radice dell'albero.</li>
 </ol>
 <p>Da un terminale, <code>notepadex -openFoldersAsWorkspace ~/src/app</code> fa la stessa cosa. Fai clic destro su una scheda e scegli <b>Apri in &gt; Apri la cartella come Area di Lavoro</b> per aggiungere la cartella di quel file.</p>
 </div><!-- /panel -->
@@ -21,18 +21,97 @@ description: Apri una cartella come area di lavoro per sfogliare, creare, rinomi
 <p>In Chrome, Edge e negli altri browser Chromium su computer, <b>File &gt; Apri cartella come Area di Lavoro...</b> apre una cartella e <b>File &gt; Salva</b> scrive direttamente nei file. Alla visita successiva, fai clic su <b>Allow Access</b> in Esplora risorse per continuare. Gli altri browser aprono una copia della cartella in sola lettura, e il salvataggio scarica il file.</p>
 </div><!-- /panel -->
 </div><!-- /os -->
-<p>Se una cartella trascinata sulla finestra si apre come area di lavoro o apre tutti i suoi file si imposta in <b>Configurazione &gt; Preferenze &gt; Cartella predefinita</b>.</p>
+<p>Se una cartella trascinata sulla finestra si apre come area di lavoro o apre tutti i suoi file si imposta in <b>Configurazione &gt; Preferenze &gt; Cartella predefinita</b>. Anche lì viene chiesta conferma per più di 200 file.</p>
 
 <h2>Creare, rinominare ed eliminare file</h2>
 <p>Il pannello di Notepad++ permette solo di sfogliare. In NotepadEX, fai clic destro su una cartella o un file dell'albero per:</p>
 <ul>
 <li><b>New File...</b> e <b>New Folder...</b>, creati dentro la cartella su cui hai fatto clic;</li>
-<li><b>Rinomina...</b> ed <b>Elimina</b> (un file aperto in una scheda viene rinominato insieme a essa);</li>
+<li><b>Rinomina...</b> e <b>Elimina</b> (un file aperto in una scheda viene rinominato con esso, e i <a href="/docs/notes/linked-notes-and-graph/#rename">link nelle note</a> possono seguirlo);</li>
 <li><b>Copia percorso</b> e <b>Copia nome file</b>;</li>
 <li><b>Open Terminal Here</b>, che apre il <a href="/docs/code/terminal/">terminale</a> in quella cartella;</li>
 <li><b>Reveal in File Manager</b>, che lo mostra in Esplora file, nel Finder o nel tuo file manager.</li>
 </ul>
 <p>In un repository git i nomi sono colorati in base al loro <a href="/docs/code/git/">stato git</a>, come in Zed e VS Code. I collegamenti simbolici vengono seguiti solo se <b>Preferenze &gt; Varie</b> lo consente.</p>
+
+<h2 id="trust">Considerare attendibile una cartella</h2>
+<p>I file di un progetto possono avviare programmi: le sue impostazioni indicano un formattatore, i suoi file di build vengono eseguiti quando un language server li carica, e le impostazioni git possono contenere comandi. NotepadEX chiede quindi <b>Do you trust this folder?</b> la prima volta che uno di questi si avvierebbe. Puoi leggere, cercare e modificare tutto prima di rispondere.</p>
+<p>Finché non consideri attendibile la cartella:</p>
+<ul>
+<li><a href="/docs/code/formatting/">Prettier e gli altri programmi di formattazione</a> non vengono eseguiti, e il salvataggio salva il file così com'è.</li>
+<li>I <a href="/docs/code/language-servers/">language server</a> non vengono né avviati né scaricati per essa. Il completamento e i controlli propri di NotepadEX funzionano comunque.</li>
+<li><a href="/docs/code/git/">Git</a> mostra il ramo e le tue modifiche, ma non esegue hook, e chiede conferma prima di stage, commit, pull o push. Quando le impostazioni del repository potrebbero avviare un programma, git aspetta del tutto.</li>
+<li>I test non vengono eseguiti a ogni salvataggio, l'ambiente Python del progetto non è usato nei nuovi terminali e notebook, i dev container non si avviano e l'agente non crea copie del progetto.</li>
+</ul>
+<p>Task, test, debug, celle di notebook e terminali che avvii tu girano in <a href="#restricted-mode">modalità limitata</a>, senza gli altri tuoi file e senza internet.</p>
+<p><b>Trust Folder</b> vale anche per tutte le cartelle al suo interno, e <b>Trust Everything in</b> della cartella superiore è per il posto dove tieni i tuoi progetti. Anche <b>Don't Trust</b> viene ricordato: la barra di stato dice allora <b>Not trusted</b>, e un clic lo richiede di nuovo. Se chiudi la domanda, NotepadEX la ripete al prossimo avvio. <b>File &gt; Trusted Folders...</b> elenca le tue risposte e le modifica. Restano su questo computer e non vengono sincronizzate.</p>
+<p>Un file aperto da solo, fuori da una cartella, ottiene la maggior parte dei language server senza domande, perché non vedono il progetto attorno.</p>
+
+<h2 id="program-access">Cosa possono aprire i programmi</h2>
+<p>Agenti IA come Claude Code, server MCP e language server sono programmi a sé. Su Linux e macOS, NotepadEX li limita al progetto, ai loro file e agli strumenti installati sul computer. I tuoi documenti, altri progetti, chiavi SSH, password salvate e browser restano chiusi per loro e per ogni programma che avviano.</p>
+<p><b>File &gt; Program Access...</b> cambia questo comportamento:</p>
+<ul>
+<li>Deseleziona una casella in alto per smettere di limitare agenti, server MCP o language server.</li>
+<li>Deseleziona la casella di un programma sotto <b>Programs</b> quando ha bisogno di tutti i tuoi file. I programmi sono elencati dopo essere stati eseguiti.</li>
+<li><b>Allow a Folder...</b> apre a tutti un'altra cartella, per esempio una libreria accanto al progetto. Spunta <b>May change it</b> se possono anche scriverci.</li>
+</ul>
+<p>I programmi si riavviano con la nuova scelta. Resta su questo computer e non viene sincronizzata.</p>
+<p>Un agente non può usare le tue chiavi SSH, quindi fai il push via SSH da NotepadEX o da un terminale. Se i comandi eseguiti da Codex falliscono, lascia fuori Codex: ha un limite proprio. Attività, test, terminali e notebook hanno <a href="#restricted-mode">limiti propri</a>. Su Linux serve la versione 5.13 o successiva. Gli agenti e i language server che girano su un server SSH, in WSL o in un dev container sono limitati anche lì, se vi gira Linux 5.13 o successivo su un processore x64 o ARM64.</p>
+<p>Su Windows, i language server che risultano funzionare con questi limiti li hanno fin dall'inizio. Puoi spuntare la casella di un altro programma per provarlo, ma in tal caso gli agenti IA che girano su Node.js non possono avviare comandi. Per limitare tutti i programmi, premi <b>Set Up...</b> in quella finestra. NotepadEX aggiunge allora un utente Windows con cui vengono eseguiti, e Windows chiede una volta un amministratore. Fino ad allora, un programma senza spunta può aprire tutti i tuoi file. In seguito i programmi possono ancora leggere, ma non modificare, le cartelle fuori dalla tua cartella utente che ogni utente del computer può leggere. Il primo avvio in un progetto grande richiede più tempo. I programmi del Microsoft Store non vengono eseguiti in questo modo. <b>Rimuovi...</b> elimina di nuovo l'utente.</p>
+
+<h2 id="program-sites">Dove possono collegarsi i programmi</h2>
+<p>In <b>File &gt; Program Access...</b>, scegli <b>Only these sites</b> accanto a un programma e scrivi un sito per riga: <code>api.example.com</code>, <code>*.example.com</code> per tutti i suoi sottodomini, o <code>localhost:3000</code> per qualcosa sul tuo computer. L'elenco parte con i siti che il programma ha usato finora. Quando ne richiede un altro, NotepadEX lo blocca e propone di autorizzarlo.</p>
+<p><b>File &gt; Program Connections...</b> mostra quale programma si è collegato a quale sito, quando, quanto ha inviato e cosa è stato bloccato. Vengono conservati solo i nomi dei siti, su questo computer. Un programma che può collegarsi a qualsiasi sito può collegarsi anche in modi che non sono elencati.</p>
+<p>Un programma limitato che non sa usare un proxy, come uno scritto in Java, non può collegarsi affatto. Su Windows, Windows Firewall deve essere attivo, e se hai configurato Program Access con una versione precedente, premi una volta <b>Set Up Sites...</b>.</p>
+<p>Su Windows, l'elenco contiene anche i plugin di Notepad++. Vedi <a href="/docs/extensions/notepad-plus-plus-plugins/#limits">cosa può aprire un plugin limitato</a>.</p>
+
+<h2 id="restricted-mode">Modalità limitata: eseguire il codice di un progetto senza gli altri file</h2>
+<p>In una cartella che non <a href="#trust">consideri attendibile</a>, o su cui non hai ancora risposto, i task del progetto, i suoi test, i programmi in debug, i terminali e i notebook girano in modalità limitata. Aprono il progetto, il sistema e gli strumenti installati sul computer. I tuoi documenti, altri progetti, chiavi SSH, password salvate e browser restano chiusi, e non ricevono le chiavi e le password nelle tue variabili d'ambiente, come <code>GITHUB_TOKEN</code>. Il terminale dice <b>(restricted)</b> accanto al nome del task, e <b>Restricted</b> sopra un terminale.</p>
+<p>Il codice non si collega a nessun sito finché non lo autorizzi. Quando ci prova, NotepadEX indica il sito e propone di autorizzarlo. Ciò che gira sul tuo computer, come un server di sviluppo o un database, resta raggiungibile.</p>
+<p><b>Esegui &gt; Restricted Mode...</b> cambia questo comportamento:</p>
+<ul>
+<li>Sotto <b>Use Restricted Mode</b>, scegli le cartelle che non consideri attendibili, tutte le cartelle o solo quelle che scegli. In una cartella attendibile vale anche per i formattatori.</li>
+<li>Deseleziona <b>For terminals and notebooks too</b> per eseguirli senza limiti.</li>
+<li><b>Run this project's code in Restricted Mode</b> attiva o disattiva la modalità per il progetto del file aperto.</li>
+<li><b>Allow a Folder...</b> apre un'altra cartella al codice di questo progetto, per esempio una libreria accanto. Spunta <b>May change it</b> se può anche scriverci.</li>
+<li><b>It may connect to</b> elenca i siti che il codice di questo progetto può usare, uno per riga, come per gli <a href="#program-sites">altri programmi</a>. <b>Any site</b> toglie il limite.</li>
+</ul>
+<p>Cosa non fa:</p>
+<ul>
+<li>Il codice può modificare il progetto stesso e le cache di download di strumenti come cargo e npm. Ciò che vi lascia può essere eseguito in seguito senza limiti.</li>
+<li>Vale anche sui server SSH, in WSL e nei dev container, se vi gira Linux 5.13 o successivo su un processore x64 o ARM64. Su un altro server, ad esempio un Mac, il codice delle cartelle di cui non ti fidi viene eseguito senza limiti. In un dev container, un codice malintenzionato può aggirare il limite sui siti. I language server e gli agenti che vi girano hanno <a href="#program-access">limiti propri</a>.</li>
+<li>Un terminale limitato non usa i tuoi file di avvio e la tua cronologia, e <code>sudo</code> e le chiavi SSH non vi funzionano. Un terminale già aperto mantiene i suoi limiti: aprine uno nuovo dopo aver considerato attendibile la cartella.</li>
+<li>Un programma che non sa usare un proxy, come uno scritto in Java, non raggiunge alcun sito, nemmeno uno autorizzato.</li>
+<li>Su Windows, un notebook limitato si può riavviare ma non interrompere.</li>
+<li>Su Linux, i programmi con finestre richiedono Wayland e Docker è chiuso. Alcuni sistemi, come le versioni recenti di Ubuntu, non permettono a NotepadEX di chiudere i servizi del desktop, che possono avviare programmi senza limiti. La finestra in tal caso lo dice.</li>
+<li>Il debugger non può collegarsi a un programma eseguito al di fuori di esso.</li>
+</ul>
+<p>Richiede le stesse cose di <a href="#program-access">Program Access</a>: Linux 5.13 o successivo, macOS, o su Windows l'utente configurato da <b>File &gt; Program Access...</b>. Senza, il codice delle cartelle che non consideri attendibili viene eseguito senza limiti, e il codice dei progetti per cui hai scelto la modalità limitata non viene eseguito.</p>
+
+<h2 id="new-window">Aprire una sottocartella in una nuova finestra</h2>
+<p>Fai clic destro su una cartella nell'albero e scegli <b>Open in New Window</b>. Si apre una seconda finestra di NotepadEX con quella cartella come area di lavoro, e la prima resta com'è. Ogni finestra ricorda le proprie cartelle. Richiede l'app desktop.</p>
+
+<h2 id="parent-folder">Estendere l'area di lavoro a una cartella superiore</h2>
+<p>Quando hai aperto una cartella troppo in profondità, fai clic destro sul suo nome in cima all'albero, o sullo spazio vuoto sotto di esso, e scegli <b>Expand Workspace to Parent Folder</b>. Scegli una delle cartelle superiori: prende il posto della cartella nella stessa finestra, e l'albero resta aperto dov'eri. Il menu <b>&#8943;</b> del pannello ha la stessa voce.</p>
+<p><b>Undo Expand Workspace</b> negli stessi menu torna indietro, un passo alla volta, finché non esci o non modifichi le cartelle in altro modo.</p>
+
+<h2 id="narrow">Restringere l'area di lavoro a una cartella</h2>
+<p>Fai clic destro su una cartella nell'albero e scegli <b>Narrow Workspace to This Folder</b>. Diventa l'unica cartella dell'area di lavoro nella stessa finestra, e i file aperti restano aperti. <b>Undo Narrow Workspace</b>, nel menu del nome della cartella in cima all'albero, ripristina le cartelle precedenti.</p>
+
+<h2 id="close">Chiudere l'area di lavoro</h2>
+<p>Fai clic destro sul nome della cartella in cima all'albero, o sullo spazio vuoto sotto di esso, e scegli <b>Close This Workspace</b>, accanto a <b>Expand Workspace to Parent Folder</b>. Tutte le cartelle escono dal pannello, e i file aperti restano aperti, con le modifiche non salvate. Il menu <b>&#8943;</b> del pannello ha la stessa voce. Per togliere solo una di più cartelle, fai clic destro su di essa e scegli <b>Remove Folder from Workspace</b>.</p>
+
+<h2 id="saved-workspaces">Salvare un'area di lavoro e tornarci</h2>
+<p><b>File &gt; Workspaces &gt; Save Workspace...</b> dà un nome a ciò che hai aperto. Non serve una cartella: bastano alcuni file con una disposizione che ti piace. Un'area di lavoro salvata contiene:</p>
+<ul>
+<li>i file aperti, con schede, cursori e segnalibri;</li>
+<li>le viste divise e le loro dimensioni;</li>
+<li>i pannelli, compresi il terminale e l'Agent Panel, con posizione e dimensione;</li>
+<li>le cartelle dell'Explorer, se ce ne sono.</li>
+</ul>
+<p>Per aprirne una, scegli il suo nome in <b>File &gt; Workspaces</b>, o digitalo nella palette dei comandi. Prende il posto di ciò che è aperto. I documenti con modifiche non salvate e quelli senza file restano aperti, così non si perde nulla, ma non fanno parte di un'area di lavoro finché non li salvi in un file.</p>
+<p>Mentre un'area di lavoro è aperta, NotepadEX la tiene aggiornata: sposta un pannello o apri un file, e la volta dopo è lì. Torna anche quando avvii NotepadEX. <b>Close This Workspace</b> la lascia com'è, e così anche l'apertura di una cartella recente. Un file mancante, per esempio su un'unità non collegata, resta nell'area di lavoro e si riapre quando torna. Per togliere i file mancanti, salva di nuovo l'area di lavoro con lo stesso nome.</p>
+<p><b>Rename Workspace...</b> e <b>Delete Workspace</b> si trovano nello stesso menu. Eliminando un'area di lavoro non si eliminano i suoi file. Le aree di lavoro sono conservate sul tuo computer e non vengono sincronizzate; i <a href="/docs/files/sessions-and-backup/#move">backup</a> le includono.</p>
 
 <h2>Pannelli Progetti</h2>
 <p><b>Visualizza &gt; Progetto &gt; Pannello 1</b> (2 e 3 funzionano allo stesso modo) apre un pannello che contiene un file di area di lavoro nel formato di Notepad++, quindi le aree di lavoro create in Notepad++ si aprono così come sono.</p>

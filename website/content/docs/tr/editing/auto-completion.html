@@ -4,14 +4,15 @@ nav: Otomatik tamamlama
 seo: NotepadEX'te otomatik tamamlama ve parametre ipuçları
 description: NotepadEX'te sözcük ve fonksiyon tamamlamayı açın, parametre ipuçlarını görün, yolları tamamlayın, ayraçları ve tırnakları otomatik kapatın ve dil sunucularını kullanın.
 -->
-<p>NotepadEX iki tür tamamlama sunar. Klasik olanı, Notepad++'taki gibi belgedeki sözcükleri ve dilin API dosyasındaki fonksiyonları tamamlar. Dosya için bir <a href="/docs/code/language-servers/">dil sunucusu</a> çalıştığında onun türler ve belgelerle gelen tamamlamaları da listeye katılır.</p>
+<p>NotepadEX iki tür tamamlama sunar. Klasik olanı, Notepad++'taki gibi belgedeki sözcükleri ve dilin API dosyasındaki fonksiyonları tamamlar. Dosya için bir <a href="/docs/code/language-servers/">dil sunucusu</a> çalışıyorsa onun tür ve belge bilgili tamamlamaları listeye katılır. Batch ve AutoIt gibi sunucusu olmayan diller kendi tamamlamalarını NotepadEX'e yerleşik bir motordan alır.</p>
 <figure><img src="/docs-img/lsp-completion.webp" alt="fmt.Pr sonrasında tamamlama listesi açık bir Go dosyası; Print, Printf, Println ve diğerleri imzalarıyla listeleniyor, üstte bir tanılama alt çizgisi"><figcaption>Her fonksiyonun imzasıyla birlikte Go dil sunucusundan tamamlama.</figcaption></figure>
 
 <figure><img src="/docs-img/prefs-auto-completion.webp" alt="Tercihler'in Otomatik Tamamlama sayfası: yazarken otomatik tamamlama, fonksiyon ve sözcük tamamlama, başlanacak karakter, Seçimi Ekle tuşları ve Otomatik Olarak Ekle çiftleri"><figcaption>Tercihler &gt; Otomatik Tamamlama.</figcaption></figure>
 
 <h2>Yazarken tamamlama</h2>
 <p><b>Tercihler &gt; Otomatik Tamamlama</b> içinde <b>Yazarken otomatik tamamlamayı etkinleştir</b> kutusunu işaretleyin ve <b>Fonksiyonu Tamamla</b>, <b>Sözcüğü Tamamla</b> ya da <b>Fonksiyonu ve sözcüğü tamamla</b> seçeneğini ve listenin kaçıncı karakterden itibaren görüneceğini seçin. <b>Sayıları atla</b>, sayıları sözcük listesinin dışında tutar.</p>
-<p>Listede <kbd>Enter</kbd> ya da <kbd>Tab</kbd> seçili öğeyi ekler (hangi tuşların ekleyeceğini sayfa belirler), <kbd>Esc</kbd> ise listeyi kapatır.</p>
+<p><b>Fonksiyon tamamlama</b>, Notepad++'ın 34 dil için getirdiği listelerden dilin fonksiyonlarını ve anahtar sözcüklerini sunar; aralarında C, C++, C#, Java, PHP, Python, Lua, Perl, SQL ve PowerShell vardır. Kendi diliniz için Notepad++ biçiminde bir listeyi, dilin adıyla (<code>My language.xml</code>) ayarlar klasörünün <code>autoCompletion</code> dizinine koyun; gelenle aynı adlı bir dosya (<code>python.xml</code>) onun yerini alır. NotepadEX bunları bir kez okur; değişiklikten sonra yeniden başlatın.</p>
+<p>Listede <kbd>Enter</kbd> ya da <kbd>Tab</kbd> seçili öğeyi ekler (hangi tuşların ekleyeceğini sayfa belirler), <kbd>Esc</kbd> listeyi kapatır. <a href="/docs/editing/snippets/">Parçalar</a> da listededir.</p>
 
 <h2>İstek üzerine tamamlama</h2>
 <table>
@@ -24,6 +25,7 @@ description: NotepadEX'te sözcük ve fonksiyon tamamlamayı açın, parametre i
 <tr><td>Yol Tamamlama</td><td><kbd>Ctrl+Alt+Space</kbd></td></tr>
 </tbody>
 </table>
+<p>Parametre ipucu, dilin listesinde parametreleri olan fonksiyonlar ile belgede tanımlananlar için bir fonksiyonun nasıl çağrıldığını gösterir. İmlecin bulunduğu parametreyi işaretler, <code>,</code> yazdıkça ilerler ve iç içe bir çağrıdan çıkınca onu çevreleyen fonksiyonu gösterir.</p>
 <p>Bir dil sunucusuyla <kbd>Ctrl+Space</kbd> sunucunun tamamlamalarını gösterir; parametre ipucu da <code>(</code> ya da <code>,</code> yazdığınızda kendiliğinden, geçerli parametre kalın olarak açılır.</p>
 
 <h2>Çiftler ve etiketler</h2>

@@ -1,0 +1,30 @@
+<!--
+title: AI
+seo: AI 代理、内联助手和代码补全
+description: 在 NotepadEX 中使用本机模型或自己的 API 密钥调用 AI：处理你文件的代理、内联修改和代码补全。NotepadEX 本身不提供 AI 服务，未经你设置不会向任何地方发送任何内容。
+-->
+<p>NotepadEX 本身没有 AI 服务，在你设置之前不会向任何地方发送任何内容。模型在哪里运行由你决定：在本机上用 <a href="https://ollama.com">Ollama</a>，在 <a href="/docs/ai/inline-assist-and-completions/#built-in">NotepadEX 内部</a>运行用于补全和搜索的模型，或者用自己的 API 密钥调用 Anthropic、OpenAI 或 OpenRouter。</p>
+<figure><img src="/docs-img/agent-panel.webp" alt="Rust 文件旁的 Agent Panel：代理已读取该文件，正在询问是否可以编辑，带有 Allow、Always Allow 和 Deny 按钮"><figcaption>Agent Panel 在修改文件前会先询问。</figcaption></figure>
+<div class="cards">
+<a class="card" href="/docs/ai/agent-panel/"><b>Agent Panel</b><span>就你的项目提问，或让它创建和编辑文件，每处更改都需经你批准。</span></a> <a class="card" href="/docs/ai/inline-assist-and-completions/"><b>内联助手和代码补全</b><span>按你的描述改写选中内容，并在输入时看到补全建议。</span></a> <a class="card" href="/docs/search/search-by-meaning/"><b>按语义搜索</b><span>按内容含义查找段落。</span></a> <a class="card" href="/docs/integrations/claude-mcp/"><b>Connect Claude</b><span>让 NotepadEX 之外的 AI 助手读取和编辑打开的文档。</span></a> <a class="card" href="/docs/editing/dictation/"><b>Dictation</b><span>用本机上的模型，说话代替打字。</span></a>
+</div>
+
+<h2>安装 Ollama</h2>
+<ol class="steps">
+<li>从 <a href="https://ollama.com/download">ollama.com/download</a> 安装 Ollama 并启动它。</li>
+<li>下载一个模型。在代理中，支持调用工具的模型效果最好，例如 <code>ollama pull qwen3</code>。</li>
+<li>打开 <b>视图 &gt; Agent Panel</b>。它会找到本机上的 Ollama 并列出其中的模型。若要使用另一台电脑上的 Ollama，请在面板设置中填写 <b>API URL</b>。</li>
+</ol>
+
+<h2>使用 API 密钥</h2>
+<p>打开 Agent Panel 的 <b>⚙ Settings</b>，将密钥粘贴到 <b>Hosted models</b> 下方，然后按 <b>保存</b>。模型选择器随后会在 Ollama 的模型旁列出该服务商的模型。服务商按你的使用量向你收费。</p>
+<table>
+<thead><tr><th>服务商</th><th>获取密钥</th><th>或设置环境变量</th></tr></thead>
+<tbody>
+<tr><td>Anthropic（Claude）</td><td><a href="https://platform.claude.com/settings/keys">platform.claude.com</a></td><td><code>ANTHROPIC_API_KEY</code></td></tr>
+<tr><td>OpenAI</td><td><a href="https://platform.openai.com/api-keys">platform.openai.com</a></td><td><code>OPENAI_API_KEY</code></td></tr>
+<tr><td>OpenRouter</td><td><a href="https://openrouter.ai/settings/keys">openrouter.ai</a></td><td><code>OPENROUTER_API_KEY</code></td></tr>
+</tbody>
+</table>
+<p>密钥保存在系统的凭据存储中：Windows 凭据管理器、macOS 钥匙串，或 Linux 上的 Secret Service。没有凭据存储的 Linux 系统会将密钥保存在设置文件夹中只有你能读取的文件里。网页版将密钥加密后保存在浏览器中。加密需要 <code>https</code>，而某些隐私窗口不支持。这种情况下，密钥只在页面关闭前有效。<b>移除</b> 会删除已保存的密钥。</p>
+<p>在网页版中，Ollama 必须允许该页面访问：用 <code>OLLAMA_ORIGINS=https://www.notepadex.com ollama serve</code> 启动它。</p>

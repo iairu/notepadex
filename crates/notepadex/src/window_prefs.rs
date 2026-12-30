@@ -158,7 +158,7 @@ const TONES: [&str; 8] = [
 
 /// Greys out the controls that Notepad++ disables, for the values the page
 /// has now (`EnableWindow` in `preferenceDlg.cpp`). `dark` says whether
-/// dark mode is on.
+/// dark mode is on, in the usual contrast.
 pub fn sync_enabled(page: &str, d: &mut DialogState, dark: bool) {
     match page {
         GENERAL => {
@@ -378,6 +378,9 @@ impl Toolbar {
     pub fn recolour(&self, dark: bool) -> Option<(bool, Color32)> {
         if self.set == IconSet::Standard {
             return None;
+        }
+        if crate::roles::high() {
+            return Some((true, if dark { Color32::WHITE } else { Color32::BLACK }));
         }
         // NppConstants.h: g_cDefaultMain* and g_cDefaultSecondary*
         let main = if dark {

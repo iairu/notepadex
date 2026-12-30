@@ -27,6 +27,7 @@
 //! History and the dirty marker work as for any file. Fields this version
 //! does not know are kept as they were. "Open as Text" shows the JSON.
 
+use crate::a11y_board::Surface;
 use crate::app::App;
 use crate::wrap_bar::Bar;
 use egui::{pos2, vec2, Color32, FontId, Pos2, Rect, Sense, Stroke, Ui, Vec2};
@@ -1004,6 +1005,40 @@ pub fn is_canvas(app: &App, index: usize) -> bool {
 /// Whether tab `index` shows its board rather than its text.
 pub fn shows(app: &App, index: usize) -> bool {
     is_canvas(app, index) && !app.canvas.as_text.contains(&app.tabs[index].id)
+}
+
+/// How tab `index` shows its board, for a screen reader.
+pub fn surface(app: &App, index: usize) -> Option<Surface> {
+    let view = app.canvas.views.get(&app.tabs[index].id)?;
+    let cards = view.selected.iter().map(|id| (id.clone(), Some(false)));
+    let arrow = view.edge.iter().map(|id| (id.clone(), Some(true)));
+    Some(Surface {
+        area: view.area,
+        origin: view.area.min + view.pan,
+        zoom: view.zoom,
+        chosen: cards.chain(arrow).collect(),
+    })
+}
+
+/// Selects the first of `ids` that is a card (or an arrow, `line`), and
+/// moves the board by `by`.
+pub fn choose(app: &mut App, index: usize, ids: &[String], line: bool, by: Vec2) {
+    let Some(view) = app.canvas.views.get_mut(&app.tabs[index].id) else {
+        return;
+    };
+    let Ok(board) = &view.board else { return };
+    let known = |id: &&String| match line {
+        true => board.edges.iter().any(|e| e.id == **id),
+        false => board.nodes.iter().any(|n| n.id == **id),
+    };
+    let found = ids.iter().find(known).cloned();
+    view.selected.clear();
+    view.edge = None;
+    view.pan += by;
+    match found {
+        Some(id) if line => view.edge = Some(id),
+        found => view.selected.extend(found),
+    }
 }
 
 /// Whether the active tab shows a board.

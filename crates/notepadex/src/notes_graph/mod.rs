@@ -591,6 +591,10 @@ pub fn tag_hue(tag: &str) -> u64 {
 
 /// The colour of a tag: a hue from its name.
 fn tag_colour(tag: &str, dark: bool) -> Color32 {
+    if crate::roles::high() {
+        let lanes = &crate::roles::roles_on(dark).lanes;
+        return lanes[(hash(tag) % lanes.len() as u64) as usize];
+    }
     let hue = tag_hue(tag) as f32 / 360.0;
     let (s, v) = if dark { (0.55, 0.9) } else { (0.65, 0.75) };
     egui::ecolor::Hsva::new(hue, s, v, 1.0).into()

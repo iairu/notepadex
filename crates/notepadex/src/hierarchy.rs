@@ -5,6 +5,7 @@
 use crate::app::App;
 use crate::lsp_features::{go_to, Pending};
 use crate::panels::Panel;
+use crate::roles::roles;
 use crate::scroll_menu::ResponseExt as _;
 use egui::{pos2, vec2, Align2, Color32, FontId, Key, Modifiers, Rect, Sense, Ui};
 use nex_lsp::{HierarchyItem, Position, Query, Range, Way};
@@ -284,9 +285,9 @@ enum Act {
 fn kind_color(kind: u32, t: &crate::theme::Theme) -> Color32 {
     match kind {
         // classes, enums, interfaces and structs
-        5 | 10 | 11 | 23 => Color32::from_rgb(0xD0, 0x90, 0x00),
+        5 | 10 | 11 | 23 => roles().warn,
         // functions, methods and constructors
-        6 | 9 | 12 => Color32::from_rgb(0x9A, 0x5C, 0xD0),
+        6 | 9 | 12 => roles().special,
         _ => t.dim_text,
     }
 }

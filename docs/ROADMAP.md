@@ -23,8 +23,8 @@ Pure Rust and cross-platform from the start (Windows, Linux, macOS).
 | `nex-foreign` | Keeps code of other programs out of NotepadEX on Windows: where libraries are loaded from, and the hooks of other programs | none: beyond Notepad++ |
 | `nex-letters` | The letters as Windows draws them, with GDI or DirectWrite (Preferences > MISC. > rendering mode) | the rendering modes of Scintilla |
 | `nex-profile` | The profiler: records Python, Node.js, Ruby and Java from the inside and compiled programs from the outside, reads the profiles of other tools, and works out the time of functions and lines | none: beyond Notepad++ |
-| `nex-db` | Databases: SQLite, PostgreSQL, MySQL and SQL Server connections on a worker thread, a splitter of SQL scripts, designs of tables, export of results | none: beyond Notepad++ |
-| `nex-cell` | A process that shuts itself in, without files, network or other programs. The desktop app reads pictures, PDFs, and Word, EPUB, HTML and Excel files in it (`notepadex/src/apart`) | none: beyond Notepad++ |
+| `nex-db` | Databases: SQLite, PostgreSQL, MySQL and SQL Server connections on a worker thread, a splitter of SQL scripts, designs of tables, export of results. SQLite runs in a `nex-cell` that has only the files of its database (`nex-db/src/apart`) | none: beyond Notepad++ |
+| `nex-cell` | A process that shuts itself in, without files, network or other programs. The desktop app reads pictures, PDFs, and Word, EPUB, HTML and Excel files in it (`notepadex/src/apart`), and SQLite databases (`nex-db/src/apart`) | none: beyond Notepad++ |
 | `nex-video` | The pictures of videos in Markdown documents, by the decoders the system has: Media Foundation (in a `nex-cell`), AVFoundation or the program `ffmpeg` | none: beyond Notepad++ |
 | `nex-ext`, `nex-ext-host` | Zed (zedex) extensions: installing them, and running their WebAssembly code in wasmtime, and in the web app in the browser | none: beyond Notepad++ |
 | `nex-plugin-api`, `nex-plugin` | NotepadEX's own plugins: what they and the application say to each other, and the SDK to write them with ([PLUGIN_SDK.md](PLUGIN_SDK.md)) | none: beyond Notepad++ |
@@ -106,6 +106,11 @@ Principles:
   signs of waiting and, on Windows, the system's window effects. Disable smooth-scrolling
   next to it does only the scrolling. Both are checked by default. Where the system asks for
   less motion they are off too, unless Follow the system's reduced motion setting is unchecked.
+- Preferences > Dark Mode > High Contrast: follows the system, or is on or off
+  (`crates/notepadex/src/contrast.rs`). Two themes with a contrast of at least 7:1 take the
+  place of the chosen one, and what no theme names has its colour from
+  `crates/notepadex/src/roles.rs`. The tests in `crates/notepadex/src/uitest/contrast.rs`
+  list every text below that, and below 4.5:1 otherwise.
 - Preferences > MISC. > Follow the system's text size: the interface and the text of the
   documents, on Windows, GNOME (Wayland) and in the web app
   (`crates/notepadex/src/system_prefs.rs`).

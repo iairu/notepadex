@@ -487,7 +487,7 @@ fn task_row(ui: &mut Ui, r: Rect, e: &Entry, today: Day, t: &Theme, action: &mut
             p.rect(
                 b,
                 3.0,
-                c.gamma_multiply(0.14),
+                egui::Color32::TRANSPARENT,
                 Stroke::new(1.0, c.gamma_multiply(0.6)),
                 egui::StrokeKind::Inside,
             );
@@ -528,14 +528,11 @@ fn task_row(ui: &mut Ui, r: Rect, e: &Entry, today: Day, t: &Theme, action: &mut
     }
     if x < r.right() - 20.0 {
         let place = format!("{}:{}", e.source.rel, item.line + 1);
-        let mut job = egui::text::LayoutJob::simple_singleline(
-            place,
-            FontId::proportional(11.0),
-            t.disabled_text,
-        );
+        let mut job =
+            egui::text::LayoutJob::simple_singleline(place, FontId::proportional(11.0), t.dim_text);
         job.wrap = egui::text::TextWrapping::truncate_at_width(r.right() - x - 4.0);
         let g = p.layout_job(job);
-        p.galley(pos2(x, y), g, t.disabled_text);
+        p.galley(pos2(x, y), g, t.dim_text);
     }
 
     respond(ui, &resp, e, today, t, action);

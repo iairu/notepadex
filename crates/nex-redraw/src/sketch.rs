@@ -668,7 +668,7 @@ impl Sketch {
     }
 
     /// The innermost frame around each thing: its place in `things`.
-    pub(crate) fn frames(&self) -> Vec<Option<usize>> {
+    pub fn frames(&self) -> Vec<Option<usize>> {
         let frames: Vec<(usize, R)> = self
             .things
             .iter()

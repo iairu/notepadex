@@ -15,9 +15,10 @@ pub mod scan;
 use crate::app::App;
 use crate::compare as cmp;
 use crate::motion::UiExt as _;
+use crate::roles::roles;
 use crate::scroll_menu::ResponseExt as _;
 use crate::wrap_bar::{self, Bar};
-use egui::{pos2, vec2, Align2, Color32, FontId, Pos2, Rect, Sense, Stroke, Ui};
+use egui::{pos2, vec2, Align2, FontId, Pos2, Rect, Sense, Stroke, Ui};
 use scan::{Entry, Kind, Meta, Options, Progress, Status};
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
@@ -946,9 +947,9 @@ fn row_ui(
     let painter = ui.painter();
     let (colour, sign) = match e.status {
         Status::Same => (t.dim_text, "="),
-        Status::Different => (Color32::from_rgb(0x3B, 0x82, 0xD6), "≠"),
-        Status::LeftOnly => (Color32::from_rgb(0xD8, 0x4A, 0x4A), "−"),
-        Status::RightOnly => (Color32::from_rgb(0x2E, 0xA0, 0x43), "+"),
+        Status::Different => (roles().changed, "≠"),
+        Status::LeftOnly => (roles().bad, "−"),
+        Status::RightOnly => (roles().good, "+"),
         Status::Error => (t.error, "!"),
     };
     if e.status != Status::Same && !e.is_folder() {
@@ -1224,7 +1225,7 @@ fn question_ui(app: &mut App, ctx: &egui::Context, id: u64) {
         }
     };
     let (mut yes, mut no) = (false, false);
-    let modal = egui::Modal::new(egui::Id::unique("folder_compare_ask")).show(ctx, |ui| {
+    let modal = crate::a11y::modal(ctx, egui::Id::unique("folder_compare_ask"), |ui| {
         ui.set_width(crate::narrow::width(ui.ctx(), 420.0));
         ui.heading(title);
         ui.add_space(8.0);

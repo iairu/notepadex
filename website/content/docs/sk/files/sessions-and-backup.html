@@ -13,6 +13,14 @@ description: Ako NotepadEX znova otvorí vaše súbory a uchová neuložené zme
 <p><b>Zapamätať si nedostupné súbory z poslednej relácie</b> ponechá kartu pre súbor, ktorý pri spustení chýba, napríklad na nepripojenom disku, namiesto toho, aby ju zahodil.</p>
 <p>Ak chcete jedenkrát spustiť program bez poslednej relácie, spustite <code>notepadex -nosession</code>.</p>
 
+<h2 id="layout-and-views">Rozdelené rozloženie a pohľady dokumentov</h2>
+<p>Rozdelené pohľady sa vrátia tam, kde boli, vedľa seba alebo nad sebou, v takej veľkosti, ako ste ich nechali, každý so svojimi kartami. Ak sú všetky súbory pohľadu preč, jeho miesto zaberie susedný.</p>
+<p>Každý dokument sa tiež vráti tak, ako ste ho videli naposledy: log v <a href="/docs/files/log-viewer/">prehliadači záznamov</a> alebo ako text, poznámka so <a href="/docs/notes/live-markdown/">živou úpravou Markdownu</a> zapnutou či vypnutou, súbor v hex zobrazení a kresba, nástenka, obrázok či PDF ako sám sebou alebo ako text.</p>
+
+<h2 id="panels">Panely každého pracovného priestoru</h2>
+<p>NotepadEX si pamätá, ktoré panely sú otvorené pre každý <a href="/docs/files/workspace-and-projects/">pracovný priestor</a>, vrátane terminálu, panela Agent Panel, konzoly skriptov, Debuggera a Search results, s ich miestom a veľkosťou. Vrátia sa pri štarte NotepadEX a pri opätovnom otvorení priečinka. Práca bez priečinka sa počíta ako vlastný priestor. Priečinok otvorený prvýkrát si ponechá panely, ktoré máte v tej chvíli otvorené. Ak chcete uchovať viac rozložení, aj bez priečinka, <a href="/docs/files/workspace-and-projects/#saved-workspaces">uložte pracovný priestor</a>.</p>
+<p>Toto sa uchováva len na vašom počítači a nesynchronizuje sa. V režime viacerých inštancií a s <code>-nosession</code> sa pri štarte vrátia len panely zaškrtnuté v <b>Predvoľby &gt; Viac inštancií a dátum &gt; Panel State</b>. Panely pluginov Notepad++ sú v každom priestore rovnaké.</p>
+
 <h2 id="snapshot">Bod obnovenia relácie a periodické zálohovanie</h2>
 <p>So zapnutým <b>Povoliť bod obnovenia a periodické zálohovanie</b> (predvolene) uchováva NotepadEX každých niekoľko sekúnd (predvolene 7, nastavíte vedľa začiarkavacieho políčka) aj vaše neuložené zmeny a dokumenty, ktoré neboli nikdy uložené. Pri ukončení sa potom nepýta, či uložiť: všetko sa vráti tak, ako to bolo, stále neuložené, aj po páde alebo výpadku prúdu.</p>
 <div class="os">
@@ -22,6 +30,108 @@ description: Ako NotepadEX znova otvorí vaše súbory a uchová neuložené zme
 <div data-os="web" data-label="Webová aplikácia"><p>Webová aplikácia funguje vždy takto: vaše karty a neuložený text sa uchovávajú v úložisku prehliadača pre túto stránku. Vymazaním údajov stránky v prehliadači sa odstránia.</p></div><!-- /panel -->
 </div><!-- /os -->
 <p>Ak bod obnovenia vypnete, NotepadEX sa bude znova správať ako klasický editor: pri zatváraní sa opýta na každý neuložený dokument.</p>
+
+<h2 id="automatic-saving">Automatické ukladanie</h2>
+<p>Snímka uchováva vaše zmeny, ale súbory ostávajú, ako boli, kým ich neuložíte. Ak chcete, aby NotepadEX ukladal aj súbory, otvorte na desktope <b>Súbor &gt; Automatic Saving...</b>. Je vypnuté, kým ho tam nezapnete.</p>
+<ul>
+<li><b>Save files automatically in all folders</b> ho zapne pre každý súbor, okrem priečinkov, ktoré majú vlastnú voľbu.</li>
+<li><b>After a pause of</b> uloží, keď toľko času nič nepíšete (predvolene 1 sekundu).</li>
+<li><b>When I switch to another tab or program</b> uloží dokument, ktorý opúšťate, alebo všetky, keď prejdete do iného programu. Pri ktorejkoľvek voľbe zatvorenie karty uloží bez pýtania.</li>
+<li><b>Folders</b> môžu mať vlastnú voľbu: <b>Saves itself</b> alebo <b>Saved by hand</b>. Platí pre všetko v priečinku a najbližší priečinok vyhráva.</li>
+</ul>
+<p>Čo o tom vedieť:</p>
+<ul>
+<li>Ak súbor zmenil iný program, NotepadEX sa pred prepísaním tejto zmeny opýta. Ak stlačíte <b>Zrušiť</b>, súbor sa sám neukladá, kým ho neuložíte vy. Zmazaný súbor sa znova nevytvorí.</li>
+<li>Ak sa súbor nedá uložiť alebo by sa v jeho kódovaní stratili znaky, stavový riadok to povie. Uložte súbor sami a pokračujte.</li>
+<li>Súbory sa pri samočinnom ukladaní neformátujú a po pauze si riadok, ktorý píšete, ponechá koncové medzery.</li>
+<li><b>Záloha pri uložení</b> kopíruje verziu spred prvého automatického uloženia, nie každú.</li>
+<li>Súbory na serveri sa odosielajú, keď prepnete preč, nie po každej pauze, pokiaľ pauza nie je jedinou zaškrtnutou voľbou.</li>
+<li>Dokumenty bez súboru, zošity, súbory PDF a súbory priveľké na načítanie sa ukladajú ručne.</li>
+</ul>
+
+<h2 id="undo-after-restart">Späť po reštarte</h2>
+<p>Na desktope <kbd>Ctrl+Z</kbd> vráti aj to, čo ste urobili pred zatvorením NotepadEX alebo pred jeho pádom. Funguje to v neuložených dokumentoch aj v uložených súboroch, ktoré boli otvorené.</p>
+<ul>
+<li>Kroky späť obsahujú zmazaný text, preto sa uchovávajú len zašifrované. Bez úložiska kľúčov alebo v priečinku nastavení zvolenom cez <code>-settingsDir</code> nastavte <a href="#master-password">hlavné heslo</a>, aby ste ich mali po reštarte.</li>
+<li>Ak iný program zmenil súbor, kým bol NotepadEX zatvorený, súbor sa otvorí bez svojich krokov späť.</li>
+<li><a href="/docs/files/password-protected-files/">Dokument chránený heslom</a> dostane kroky späť po odomknutí svojich neuložených zmien. Bez neuložených zmien začína bez nich.</li>
+<li>Dokumenty, ktoré upravovali spolu s vami iní, začínajú bez krokov späť.</li>
+<li>Zatvorenie karty zabudne jej kroky späť.</li>
+</ul>
+<p>Vypnete to zrušením <b>Predvoľby &gt; Zálohovanie &gt; Keep the undo history of open documents after a restart, encrypted</b>. Uchované údaje sa vymažú.</p>
+
+<h2 id="closed-without-saving">Dokumenty zatvorené bez uloženia</h2>
+<p>Ak zatvoríte dokument a na otázku NotepadEX, či ho uložiť, odpoviete <b>Nie</b>, text môžete ešte 7 dní získať späť:</p>
+<ul>
+<li><b>Súbor &gt; Obnoviť naposledy zatvorený súbor</b> (<kbd>Ctrl+Shift+T</kbd>) vráti to, čo ste zatvorili naposledy, aj so zmenami, ktoré ste neuložili.</li>
+<li><b>Súbor &gt; Closed Without Saving</b> vypisuje všetky tieto dokumenty s časom zatvorenia. <b>Delete All</b> na konci ich natrvalo vymaže.</li>
+</ul>
+<p>Text a názvy sa na tomto počítači uchovávajú zašifrované. Kde ich NotepadEX zašifrovať nevie, napríklad bez úložiska kľúčov na Linuxe a bez <a href="#master-password">hlavného hesla</a>, nič sa na disk nezapisuje a dokumenty sa dajú vrátiť len do zatvorenia okna. Vo webovej aplikácii sa dajú vrátiť, kým stránku neopustíte. <a href="/docs/files/password-protected-files/">Dokumenty chránené heslom</a> a súbory priveľké na načítanie sa neuchovávajú.</p>
+<p>Vypnete to zrušením <b>Predvoľby &gt; Zálohovanie &gt; Keep documents closed without saving for 7 days, encrypted</b>. Predtým uchované dokumenty ostanú, kým neuplynie ich čas alebo ich nevymažete.</p>
+
+<h2 id="encryption">Neuložený text je zašifrovaný</h2>
+<p>Na desktope je text v snímke zašifrovaný. Kľúč je v Správcovi poverení Windows, v Kľúčenke macOS alebo v úložisku kľúčov Linuxu. Iní používatelia počítača, zálohy a programy, ktoré prezerajú vaše súbory, nevidia nič čitateľné. Program bežiaci pod vaším účtom si o kľúč stále môže vypýtať, ako to robí NotepadEX.</p>
+<ul>
+<li>To, čo NotepadEX uchováva na <a href="/docs/search/find-in-files/#undo">vrátenie Nahradiť v súboroch po reštarte</a>, je zašifrované rovnako.</li>
+<li>Text uložený staršou verziou sa otvorí ako predtým a zašifruje sa, keď ho NotepadEX uloží znova.</li>
+<li>Ak sa kľúč pri štarte NotepadEX nedá prečítať, napríklad keď je úložisko kľúčov zamknuté, NotepadEX to povie a text nechá, kde je. Otvorí sa pri ďalšom štarte, keď sa kľúč dá prečítať.</li>
+<li>Názvy vašich súborov a to, čo do súborov ukladáte sami, sa nešifrujú. Na to sú <a href="/docs/files/password-protected-files/">súbory chránené heslom</a>.</li>
+<li>Bez úložiska kľúčov (na Linuxe: <code>secret-tool</code> a bežiace úložisko kľúčov) a v priečinku nastavení zvolenom cez <code>-settingsDir</code>, ktorý sa môže presúvať medzi počítačmi, sa text nešifruje, pokiaľ nenastavíte <a href="#master-password">hlavné heslo</a>.</li>
+</ul>
+<p>Zašifrovaný text sa otvorí len na počítači, ktorý ho uložil. Ak ho chcete vziať na nový počítač alebo uchovať pri preinštalovaní systému, <a href="#move">urobte zálohu</a>.</p>
+
+<h2 id="move">Presun na nový počítač</h2>
+<p><b>Nastavenia &gt; Back Up NotepadEX...</b> zapíše všetko, čo pre vás NotepadEX uchováva, do jedného súboru zašifrovaného heslom, ktoré si zvolíte. Vyberiete, čo doň pôjde:</p>
+<ul>
+<li><b>Nastavenia:</b> predvoľby, skratky, makrá, motívy, jazyky, profily, skripty, rozhovory s agentom a kanály.</li>
+<li><b>Relácie, neuložený text a poznámky:</b> vaše okná a karty, text, ktorý ste nikdy neuložili, a poznámky v priečinku nastavení.</li>
+<li><b>Plugins and extensions</b> s ich nastaveniami.</li>
+<li><b>Passwords and API keys</b> AI modelov, databáz, GitHubu, GitLabu, Jupytera a serverov MCP.</li>
+</ul>
+<p>Na novom počítači nainštalujte NotepadEX, zvoľte <b>Nastavenia &gt; Restore a Backup...</b> a reštartujte. Relácie sa pridajú k tým, ktoré tam už sú. Nastavenia sa nahradia a staré sa uchovajú v <code>before-restore</code> v priečinku nastavení.</p>
+<ul>
+<li>Vaše vlastné súbory v zálohe nie sú, iba to, ktoré boli otvorené. Skopírujte ich sami na to isté miesto v domovskom priečinku pred reštartom.</li>
+<li>Bez hesla zálohu nikto neotvorí.</li>
+<li>Na novom počítači sa znova prihláste do <a href="/docs/sync/dropbox-sync/">Cloud Sync</a>. Jazykové servery a modely reči sa stiahnu znova, rovnako ako modely vstavanej AI, keď zvolíte Download.</li>
+<li>Obnovujte len zálohy, ktoré ste vytvorili sami: prinášajú skripty a pluginy, ktoré sa spúšťajú.</li>
+</ul>
+<p>Webová aplikácia zálohu nemá.</p>
+
+<h2 id="automatic-backups">Automatické zálohy</h2>
+<p><b>Nastavenia &gt; Automatic Backups...</b> vytvára takúto zálohu každý deň alebo každý týždeň na pozadí:</p>
+<ol>
+<li>Zvoľte <b>Every day</b> alebo <b>Every week</b> a priečinok. Najlepší je na inom disku alebo taký, ktorý sa synchronizuje s cloudom.</li>
+<li>Zvoľte, koľko záloh uchovávať. Staršie sa mažú, ale len tie, ktoré vznikli týmto spôsobom.</li>
+<li>Napíšte heslo dvakrát a stlačte <b>Uložiť</b>. Prvá záloha sa vytvorí hneď.</li>
+</ol>
+<p>Ak NotepadEX v čase zálohy nebeží, vytvorí ju po ďalšom štarte. Ak disk nie je pripojený, skúša to každú hodinu a povie vám to. Na obnovenie zálohy potrebujete heslo: NotepadEX ho neukladá a nikto ho neobnoví.</p>
+
+<h2 id="master-password">Hlavné heslo</h2>
+<p>S hlavným heslom NotepadEX šifruje to, čo pre vás uchováva, na akomkoľvek počítači, aj na Linuxe bez úložiska kľúčov a v prenosnom priečinku nastavení (<code>-settingsDir</code>), ktorý nosíte na USB kľúči. Týka sa neuloženého textu, dokumentov zatvorených bez uloženia, API kľúčov a ďalších hesiel uložených v nastaveniach.</p>
+<ol>
+<li>Otvorte <b>Predvoľby &gt; Zálohovanie</b> a stlačte <b>Master Password...</b></li>
+<li>Napíšte heslo dvakrát a stlačte <b>Set Password</b>. To, čo bolo uložené nezašifrované, sa teraz zašifruje.</li>
+</ol>
+<p>Odvtedy si NotepadEX pri štarte vypýta heslo. <b>Continue Without It</b> otvorí NotepadEX bez poslednej relácie a neuložený text sa neuchová, kým pri neskoršom štarte nezadáte heslo. To isté tlačidlo v Predvoľbách heslo mení alebo odstraňuje.</p>
+<p><b>Zabudnuté heslo nikto neobnoví.</b> <b>Forgot the password?</b> umožní začať odznova: vašich súborov sa to netýka, ale neuložený text a heslá zašifrované týmto heslom už otvoriť nepôjde.</p>
+<p>Webová aplikácia hlavné heslo nemá.</p>
+
+<h2 id="lock">Zamknutie NotepadEX, keď ste preč</h2>
+<p>S hlavným heslom sa NotepadEX zamkne po 10 minútach bez klávesu či myši, alebo hneď cez <b>Súbor &gt; Lock NotepadEX</b> (<kbd>Ctrl+Shift+F12</kbd>). Skryje vaše súbory, ich názvy a všetky okná, kým nezadáte heslo. Všetky okná NotepadEX sa zamykajú a odomykajú spolu.</p>
+<p>Čas zmeníte alebo zámok vypnete cez <b>Predvoľby &gt; Zálohovanie &gt; Master Password...</b>. Ak ešte hlavné heslo nemáte, <b>Lock NotepadEX</b> vás požiada o jeho nastavenie.</p>
+<p>Nič z napísaného sa nestratí a práca za zámkom pokračuje: AI agenti, úlohy, synchronizácia a zdieľané dokumenty. Kým je zamknutý:</p>
+<ul>
+<li><a href="/docs/notes/daily-notes-and-templates/#quick-note">Rýchla poznámka</a> sa neotvorí. To, čo ste do nej napísali, tam po odomknutí bude.</li>
+<li><a href="/docs/files/tasks-and-kanban/#reminders">Pripomienky</a> stále chodia, ale len hovoria, koľko úloh je splatných.</li>
+<li><a href="/docs/files/live-preview/">Živý náhľad</a> sa pozastaví a sám pokračuje. Stránka otvorená v prehliadači ostáva na obrazovke a telefóny treba znova vpustiť.</li>
+<li>Súbory s <a href="#automatic-saving">automatickým ukladaním</a> sa pri zamknutí uložia.</li>
+<li>AI asistenti pripojení cez <a href="/docs/integrations/claude-mcp/">server MCP</a> vaše dokumenty nemôžu čítať.</li>
+<li>Program môžete ukončiť. Ak sú neuložené zmeny, ktoré sa nedajú uchovať na ďalší štart, NotepadEX ostane otvorený a povie to.</li>
+</ul>
+<p>Zámok je pre ľudí, ktorí prechádzajú okolo vášho počítača. Vaše súbory pred inými programami nechráni, preto pri odchode zamknite aj Windows, macOS alebo Linux.</p>
+
+<h2 id="background-save">Ukladanie na pozadí</h2>
+<p>Pri ukladaní NotepadEX vezme text, aký v tej chvíli je, a zapíše ho, kým píšete ďalej, takže veľký súbor či pomalý sieťový disk vás nezdržuje. Karta ostáva označená ako zmenená, kým sa súbor nezapíše. Ak medzitým zatvoríte kartu alebo okno, zatvorí sa po uložení súboru; ak uloženie zlyhá, ostane otvorená a povie prečo.</p>
 
 <h2 id="session-files">Ukladanie a načítavanie súborov relácií</h2>
 <p>Súbor relácie obsahuje zoznam otvorených súborov, takže môžete prepínať medzi celými projektmi. <b>Súbor &gt; Uložiť reláciu...</b> zapíše otvorené karty do súboru a <b>Súbor &gt; Načítať reláciu...</b> otvorí súbory z neho. Formát je ten z Notepad++, takže sa načítajú aj relácie z Notepad++.</p>
@@ -37,9 +147,9 @@ description: Ako NotepadEX znova otvorí vaše súbory a uchová neuložené zme
 <tr><td>Záloha s hlásením</td><td><code>nppBackup/name.YYYY-MM-DD_HHMMSS.bak</code> vedľa súboru, nová pri každom uložení</td></tr>
 </tbody>
 </table>
-<p>Zaškrtnite <b>Voliteľný priečinok zálohy</b> a vyberte priečinok, ak chcete kópie uchovávať tam. Na históriu uložení, ktorú môžete prezerať a porovnávať, je zvyčajne pohodlnejšia <a href="/docs/files/local-history/">lokálna história</a>.</p>
+<p>Zaškrtnite <b>Voliteľný priečinok zálohy</b> a vyberte priečinok, aby sa kópie ukladali tam. Ak chcete históriu, v ktorej sa dá listovať a porovnávať, uchovávajte súbory <a href="/docs/files/local-history/">v gite</a>.</p>
 
 <h2 id="network-paths">Sieťové cesty</h2>
-<p>Na Windowse otvorenie súboru na sieťovom zdieľanom priečinku (<code>\\server\share\...</code>) spôsobí, že sa Windows na daný server prihlási vaším účtom, čím by mohol prezradiť vaše prihlasovacie údaje serveru, ktorému nedôverujete. Preto sa NotepadEX, rovnako ako Notepad++, opýta cez <b>Upozornenie na sieťovú cestu</b> predtým, ako taký súbor otvorí sám: z poslednej relácie pri spustení, cez <b>Súbor &gt; Načítať reláciu</b>, z pracovného priestoru panela projektu alebo z odkazu <code>file://</code>. Súbory, ktoré otvoríte sami cez <b>Súbor &gt; Otvoriť</b> alebo z príkazového riadka, sa otvoria bez opýtania.</p>
+<p>Na Windowse otvorenie súboru na sieťovom zdieľaní (<code>\\server\share\...</code>) prinúti Windows prihlásiť sa k tomuto serveru vaším účtom, čo by mohlo prezradiť vaše údaje serveru, ktorému nedôverujete. Preto sa NotepadEX rovnako ako Notepad++ pred otvorením takého súboru opýta cez <b>upozornenie na sieťovú cestu</b>: z poslednej relácie pri štarte, z <b>Súbor &gt; Načítať reláciu</b>, z pracovného priestoru Project Panel alebo z odkazu <code>file://</code>. Súbory, ktoré otvoríte sami cez <b>Súbor &gt; Začiatok</b> alebo z príkazového riadka, sa otvoria bez otázky. Obrázky, ktoré dokument na takom serveri menuje, <a href="/docs/files/markdown-preview/#web-pictures">sa vynechajú, kým o ne nepožiadate</a>.</p>
 <figure><img src="/docs-img/network-path-warning.webp" alt="Dialóg Upozornenie na sieťovú cestu, ktorý sa pýta, či načítať súbor zo sieťového zdieľaného priečinka"><figcaption>Upozornenie na sieťovú cestu.</figcaption></figure>
 <p>Vaše odpovede vrátane serverov, ktoré povoľujete vždy, sa uchovávajú v <code>serverWhiteList.xml</code> v priečinku nastavení.</p>

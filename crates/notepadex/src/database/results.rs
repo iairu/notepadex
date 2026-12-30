@@ -593,6 +593,8 @@ pub fn grid(ui: &mut Ui, tab: &mut Tab, t: &crate::theme::Theme, editable: bool)
                                 if std::mem::take(&mut e.focus) {
                                     resp.request_focus();
                                 }
+                                // (Tab goes to the next cell)
+                                crate::tab_order::leave(ui.ctx());
                                 let key = |k| ui.input(|i| i.key_pressed(k));
                                 if key(egui::Key::Escape) {
                                     todo = Some(Do::Cancel);

@@ -1,5 +1,5 @@
-//! The colours of a long document, made on another thread: typing never
-//! waits for them. Until those of the text as it is are there, the ones
+//! The colours of a long document, made on another thread, or in a worker
+//! in the web app: typing never waits for them. Until those of the text as it is are there, the ones
 //! from before the last keys are drawn, moved along with the text.
 //!
 //! Only a part of the document that was not shown lately (it was scrolled
@@ -140,7 +140,7 @@ impl Painted {
             }
         }
         // without a tree there is nothing better to come
-        let can = self.making.is_none() && syntax.tree().is_some();
+        let can = self.making.is_none() && syntax.has_tree();
         if !index.is_some_and(|i| ready(&self.parts[i])) && can {
             let around = range.len().max(AROUND);
             let (first, end) = window.map_or((0, doc.len_bytes()), |w| (w.start, w.end));
@@ -151,7 +151,7 @@ impl Painted {
                 at: doc.text_state(),
                 of,
                 window: window.cloned(),
-                done: syntax.highlights_behind(inside(window, &range), keep()),
+                done: syntax.highlights_behind(registry, inside(window, &range), keep()),
                 came: None,
             });
         }
@@ -191,7 +191,7 @@ impl Painted {
         };
         let mut made = m.came.take().expect("just seen");
         let current = doc.is_state(&m.at);
-        syntax.took(&mut made, current);
+        syntax.took(registry, &mut made, current);
         // the same tree can be quick in one place and slow in the next
         if made.quick && self.slow != Some(syntax.trees()) {
             self.slow = None;

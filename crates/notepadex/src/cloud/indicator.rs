@@ -2,7 +2,7 @@
 //! beside it. It is there only while cloud sync is on.
 
 use super::icons::{self, Icon};
-use super::{ago, encryption, progress, Cloud};
+use super::{ago, encryption, pause, progress, Cloud};
 use crate::app::App;
 use egui::{pos2, vec2, Rect, Sense, Stroke};
 use nex_sync::Step;
@@ -32,6 +32,9 @@ fn state(icon: Icon, tone: Tone, text: impl Into<String>) -> State {
 /// How things are with a linked service, for the Cloud Sync window too.
 pub(super) fn linked(cloud: &Cloud) -> State {
     let status = &cloud.status;
+    if cloud.pause.on {
+        return state(Icon::Pause, Tone::Warning, pause::TEXT);
+    }
     if let Some(e) = &status.last_error {
         return state(Icon::Warning, Tone::Error, e.as_str());
     }
@@ -64,7 +67,8 @@ pub(super) fn shown(cloud: &Cloud, now: f64) -> Option<State> {
     if cloud.status.linked {
         // A look at the cloud every few seconds is no news; a round that
         // takes a while is.
-        if let Some(text) = progress::later(cloud, now) {
+        let round = progress::later(cloud, now).filter(|_| !cloud.pause.on);
+        if let Some(text) = round {
             return Some(state(Icon::Sync, Tone::Weak, text));
         }
         let mut state = linked(cloud);
@@ -125,6 +129,9 @@ pub fn field(app: &mut App, ui: &mut egui::Ui) {
             ui.label(crate::said!("Last synced: {}", ago(ms)));
         }
     });
+    if cloud.status.linked {
+        resp.context_menu(|ui| pause::menu(ui, &mut app.cloud));
+    }
     if resp.clicked() {
         app.pending_commands.push(super::CMD_CLOUD_SYNC);
     }
@@ -170,6 +177,14 @@ mod tests {
         cloud.status.last_error = Some("no connection".into());
         let wrong = Some((Icon::Warning, Tone::Error));
         assert_eq!(look(&cloud, 0.0), wrong);
+
+        // paused, whatever was before
+        cloud.pause.on = true;
+        progress::arrived(&mut cloud, Progress::new(Step::Listing, 0, 0), 20.0);
+        let paused = Some((Icon::Pause, Tone::Warning));
+        assert_eq!(look(&cloud, 30.0), paused);
+        cloud.pause.on = false;
+        cloud.working = None;
 
         // the service ended the link
         cloud.status = Default::default();

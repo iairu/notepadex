@@ -7096,7 +7096,9 @@ version = "0.6.0"
 dependencies = [
  "futures-util",
  "mysql",
+ "nex-cell",
  "nex-core",
+ "postcard",
  "roxmltree",
  "rusqlite",
  "rustls",
@@ -7204,6 +7206,7 @@ name = "nex-helpers"
 version = "0.6.0"
 dependencies = [
  "libc",
+ "serde",
  "windows-sys 0.101.0",
 ]
 
@@ -7292,7 +7295,9 @@ dependencies = [
  "nex-core",
  "nex-fence",
  "nex-helpers",
+ "nex-share",
  "regex",
+ "serde",
  "serde_json",
  "sha2 0.11.3",
  "tar",
@@ -7425,6 +7430,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "nex-share"
+version = "0.6.0"
+dependencies = [
+ "getrandom 0.4.4",
+ "libc",
+ "serde",
+ "serde_json",
+ "sha2 0.11.3",
+ "tempfile",
+]
+
+[[package]]
 name = "nex-shell"
 version = "0.6.0"
 dependencies = [
@@ -7499,7 +7516,9 @@ dependencies = [
  "js-sys",
  "nex-core",
  "nex-tables",
+ "postcard",
  "roxmltree",
+ "serde",
  "serde_json",
  "streaming-iterator",
  "tree-sitter",
@@ -7596,14 +7615,13 @@ dependencies = [
 name = "nex-terminal"
 version = "0.6.0"
 dependencies = [
- "getrandom 0.4.4",
  "libc",
  "nex-fence",
  "nex-foreign",
+ "nex-share",
  "portable-pty",
  "serde",
  "serde_json",
- "sha2 0.11.3",
  "tempfile",
  "vt100",
  "windows-sys 0.101.0",
@@ -7776,6 +7794,7 @@ dependencies = [
  "nex-redraw",
  "nex-screen",
  "nex-session",
+ "nex-share",
  "nex-speech",
  "nex-spell",
  "nex-sync",
@@ -7863,6 +7882,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "cbd044e85df3d939d8e32a1c35a3b737c7d0a4eeb7acd737bd207644e00f4e5f"
 dependencies = [
  "bitflags 2.13.2",
+ "serde",
 ]
 
 [[package]]

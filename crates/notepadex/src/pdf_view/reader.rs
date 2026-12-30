@@ -311,7 +311,7 @@ impl Doc {
     /// The text of page `index`, with where each character is.
     pub fn text(&self, index: usize) -> PageText {
         match self.ask(Ask::Text(index), Vec::new(), READING) {
-            Ok((Answer::Text(all), _)) => PageText::new(
+            Ok((Answer::Text(all), _)) => PageText::new(super::order::in_reading_order(
                 all.into_iter()
                     .filter(|(_, rect, _)| near(rect))
                     .map(|(text, rect, before)| Glyph {
@@ -320,7 +320,7 @@ impl Doc {
                         before: BETWEEN.get(usize::from(before)).copied().unwrap_or(""),
                     })
                     .collect(),
-            ),
+            )),
             _ => PageText::default(),
         }
     }

@@ -6,6 +6,8 @@ description: NotepadEX 的偏好設定視窗：包含 Notepad++ 的所有頁面�
 <p><b>設定 &gt; 偏好設定...</b> 包含和 Notepad++ 相同的頁面與設定，順序也相同，另外還有 NotepadEX 新增功能的頁面。搜尋欄位可以依名稱找到設定，命令選擇區也能直接跳到某一項設定。</p>
 <figure><img src="/docs-img/prefs-general.webp" alt="偏好設定視窗：左側是 Search settings 欄位和頁面清單，右側是一般頁面，包含語言、狀態列、選單和對話方塊字型"><figcaption>偏好設定視窗。</figcaption></figure>
 
+<p>設定可以分成多組。<b>設定 &gt; Profiles</b> 中的設定檔有自己的偏好設定、快速鍵、佈景主題、擴充功能和面板配置，也可以與 Default 共用其中任一項。可從選單、狀態列或命令選擇區切換，將設定檔綁定到資料夾、匯出成單一檔案，或用 <b>匯入</b> 從 VS Code 或已安裝的 Notepad++ 設定建立。</p>
+
 <h2 id="find">尋找設定</h2>
 <ul>
 <li>在左上角的 <b>Search settings</b> (<kbd>Ctrl+F</kbd>) 中輸入文字。清單只會保留含有標籤符合該文字之設定的頁面。</li>
@@ -15,11 +17,21 @@ description: NotepadEX 的偏好設定視窗：包含 Notepad++ 的所有頁面�
 <p>在那裡選擇一項設定，偏好設定就會開啟到它所在的頁面，並標示出該控制項：</p>
 <figure><img src="/docs-img/palette-setting-jump.webp" alt="偏好設定的編輯一頁面，閃爍頻率滑桿以紅框標示"><figcaption>你所選的設定會以外框標示。</figcaption></figure>
 
+<h2 id="styles">沿用其他編輯器的快速鍵與偏好設定樣式</h2>
+<p>NotepadEX 第一次啟動時，會詢問你想要哪個編輯器的快速鍵、偏好設定要像哪個編輯器、<a href="#graphics">NotepadEX 要用什麼繪製</a>，以及<a href="#frame-rate">多常繪製</a>。在你改選之前預設為 Notepad++。之後可用 <b>設定 &gt; Setup...</b> 開啟同一個視窗。</p>
+<ul>
+<li><b>Hotkeys</b>：Notepad++、Zed、VS Code、Sublime Text、JetBrains、Emacs 或 Vim。新的選擇會取代你自行指定給命令的按鍵。</li>
+<li><b>Vim</b> 在編輯器中開啟<a href="/docs/editing/vim-and-helix/">Vim 模式</a>，選單則使用 Notepad++ 的按鍵。改選其他項目會再次關閉。</li>
+<li><b>Zed 樣式的偏好設定</b>：左側是頁面和區段，右側是每項設定及其說明與控制項。已變更設定旁的箭頭可還原預設值。</li>
+<li><b>VS Code 樣式的偏好設定</b>：所有設定依 ID 排序的單一清單。已變更的設定有藍色色條，在搜尋中輸入 <code>@modified</code> 可列出它們，設定旁的齒輪可重設或複製為 JSON。</li>
+</ul>
+<p>三種樣式中的設定本身相同，名稱、順序和說明沿用你熟悉的該編輯器。Zed 和 VS Code 樣式也以按鈕提供 <b>設定</b> 選單的其餘項目，例如樣式設定、設定檔和雲端同步。</p>
+
 <h2 id="pages">各個頁面</h2>
 <table>
 <thead><tr><th>頁面</th><th>設定內容</th></tr></thead>
 <tbody>
-<tr><td>一般</td><td>介面語言、選單列、狀態列和對話方塊字型</td></tr>
+<tr><td>一般</td><td>介面語言、<a href="#menu-bar">選單列</a>、鍵盤焦點、狀態列和對話方塊字型</td></tr>
 <tr><td>工具列</td><td>隱藏或顯示、圖示組與大小、色彩</td></tr>
 <tr><td>頁籤列</td><td>直式或多行頁籤、關閉與固定按鈕、操作方式</td></tr>
 <tr><td>Title Bar</td><td>使用 NotepadEX 自己的標題列或系統的標題列，以及命令選擇區（NotepadEX）</td></tr>
@@ -32,31 +44,103 @@ description: NotepadEX 的偏好設定視窗：包含 Notepad++ 的所有頁面�
 <tr><td>副檔名連結設定</td><td>哪些檔案類型以 NotepadEX 開啟（Windows）</td></tr>
 <tr><td>程式語言</td><td>程式語言選單、各程式語言的定位點設定</td></tr>
 <tr><td>縮排</td><td>定位點大小、使用定位字元或空格、自動縮排，可依程式語言設定</td></tr>
-<tr><td>醒目提示</td><td>智慧醒目提示與對應標籤</td></tr>
+<tr><td>醒目提示</td><td>智慧醒目提示、對應標籤和語法錯誤</td></tr>
 <tr><td>列印</td><td>行號、色彩、邊界、頁首與頁尾（請參閱<a href="/docs/files/printing/">列印</a>）</td></tr>
 <tr><td>尋找</td><td>尋找對話方塊的行為與搜尋結果</td></tr>
 <tr><td>備份</td><td>工作階段、快照與備份（請參閱<a href="/docs/files/sessions-and-backup/">工作階段與備份</a>）</td></tr>
 <tr><td>自動完成</td><td>字詞與函式自動完成，以及自動插入括號和引號</td></tr>
 <tr><td>多個執行個體與日期時間</td><td>單一視窗或多個視窗，以及自訂日期格式</td></tr>
 <tr><td>分隔字元</td><td>選取時使用的字詞字元與分隔字元</td></tr>
-<tr><td>效能</td><td>大型檔案的限制</td></tr>
-<tr><td>雲端與連結</td><td>雲端設定，以及可點選的連結</td></tr>
+<tr><td>效能</td><td>大型檔案的限制，以及文件復原歷程可佔用的記憶體（NotepadEX）</td></tr>
+<tr><td>雲端與連結</td><td>雲端設定、可點選的連結和網路圖片</td></tr>
 <tr><td>搜尋引擎</td><td><b>網路搜尋</b> 使用哪一個搜尋引擎</td></tr>
 <tr><td>MCP Server</td><td>供 Claude 和其他 AI 助理使用的伺服器（NotepadEX；請參閱 <a href="/docs/integrations/claude-mcp/">Claude</a>）</td></tr>
 <tr><td>Integrations</td><td>AI 助理、GitHub Gist、聊天 webhook 和 Dropbox 集中在一處（NotepadEX；請參閱<a href="/docs/integrations/">整合</a>）</td></tr>
-<tr><td>其他</td><td>檔案變更偵測、文件切換器、文件導覽等</td></tr>
+<tr><td>Keymap</td><td>Vim 和 Helix 模式，以及其他編輯器的快速鍵（NotepadEX；參見<a href="/docs/editing/vim-and-helix/">Vim 和 Helix 模式</a>）</td></tr>
+<tr><td>字型</td><td>編輯器字型、連字、OpenType 功能、備用字型和表情符號（NotepadEX；參見<a href="/docs/customize/fonts/">字型</a>）</td></tr>
+<tr><td>其他</td><td>檔案變更偵測、Document Switcher、文件導覽、音效、更新、<a href="#animations">動畫</a>、<a href="#scrolling">捲動</a>、<a href="#foreign-code">其他程式的程式碼</a>等</td></tr>
 </tbody>
 </table>
-<p>大多數設定在你變更後就會立即生效。</p>
+<p>大多數設定在變更後立即生效。<a href="/docs/reference/settings/">參考頁面</a>列出每個頁面的所有設定。</p>
 <figure><img src="/docs-img/prefs-editing-1.webp" alt="偏好設定的編輯一頁面，包含目前行標示、游標設定、自動換行設定和編輯器選項"><figcaption>偏好設定 &gt; 編輯一。</figcaption></figure>
 
+<h2 id="background-image">文字後方的圖片</h2>
+<p><b>偏好設定 &gt; Background Image</b> 在編輯器文字後方顯示圖片，例如右下角的透明背景 PNG。<b>Browse...</b> 用於選擇圖片，<b>清除</b> 移除圖片。</p>
+<ul>
+<li><b>Opacity</b> 決定圖片顯示多少：預設 15%。</li>
+<li><b>Position</b> 是文字區域的四角之一或中央。捲動時圖片固定在那裡。</li>
+<li><b>大小：</b> 是圖片本身大小的百分比。繪製時絕不超過文字區域。</li>
+</ul>
+<p><b>Behind the Text of the Terminal</b> 是具有相同設定的第二張圖片，用於終端機面板。有背景色的文字會蓋住它。</p>
+<p>支援 PNG、SVG、WebP、JPEG、GIF（第一格）、BMP 和 ICO 檔案。圖片的選擇只保存在本機：Settings Sync 不會傳送它。</p>
+
+<h2 id="graphics">選擇顯示卡與繪製方式</h2>
+<p><b>偏好設定 &gt; Graphics</b> 列出 NotepadEX 在你電腦上繪製視窗的各種方式。首次啟動的設定畫面有同樣的清單。<b>Automatic</b> 適合大多數電腦。</p>
+<ul>
+<li><b>Windows:</b> OpenGL、搭配各顯示卡的 DirectX 12，以及不用顯示卡的 DirectX 12。使用 OpenGL 時由 Windows 選擇顯示卡。繪製字母的方式（GDI 或 DirectWrite）在清單下方選擇。</li>
+<li><b>Linux:</b> 搭配各顯示卡的 OpenGL，或不用顯示卡。</li>
+<li><b>macOS：</b>OpenGL，使用 macOS 選擇的顯示卡。沒有其他可選。</li>
+</ul>
+<p>每一項顯示它在測試中繪製同一個滿是文字的視窗花了多少毫秒，方便比較。使用中的項目旁還會顯示 NotepadEX <b>目前</b>一幀花費的時間（不含等待螢幕的時間），以及每秒幀數。</p>
+<p>無法運作的項目不能選取：</p>
+<ul>
+<li>每一項都先在背景測試：NotepadEX 用它繪製一張沒人看見的圖，並與正確的圖比較。當機、停住、畫錯或使用其他顯示卡的項目會變灰。將游標指向它可看原因。</li>
+<li><b>Restart and Try It</b> 重新啟動 NotepadEX 並詢問是否保留。若 15 秒內無人回應，NotepadEX 回到 Automatic。</li>
+<li>若 NotepadEX 使用它時當機或停住，下次啟動會回到 Automatic，該項目保持灰色，直到驅動程式或 NotepadEX 更新。你之前保留過的項目只需重新通過測試。</li>
+<li>顯示卡驅動程式更新後，你的選擇會在視窗開啟前重新測試。</li>
+</ul>
+<p>此選擇保存在本機。它不在 <code>settings.json</code> 中，Settings Sync 不會傳送它。</p>
+
+<h2 id="frame-rate">設定畫面更新率</h2>
+<p><b>偏好設定 &gt; Graphics &gt; Frame Rate</b> 設定 NotepadEX 在最前方時多常繪製視窗：</p>
+<ul>
+<li><b>Always variable (Power Saving)</b>（預設）只在有變化時繪製，耗電最少。</li>
+<li><b>Automatic</b> 同樣在有變化時繪製。但當 <b>Power Mode Effects</b> 或 <b>Pixel Cats</b> 開啟時，每秒繪製 60 次，使它們平順移動。五分鐘沒有按鍵或滑鼠操作後，回到只繪製變化的部分。</li>
+<li><b>Always constant 60 (Performance)</b> 每秒繪製 60 次。</li>
+<li><b>Always constant Unlimited (Power Drain)</b> 以電腦能達到的最高頻率繪製。</li>
+<li><b>Always constant (Customizable)</b> 依滑桿 <b>Customizable rate</b> 的設定繪製，每秒 5 到 300 次，或不限。</li>
+</ul>
+<p>首次啟動的設定畫面提供可變更新率、固定 60 和自訂三個選項，以及同樣的兩個滑桿。</p>
+<p>你輸入的內容不會等待這些幀中的下一幀：每個按鍵立即顯示。第一次開啟 Power Mode Effects 或 Pixel Cats 時，NotepadEX 會告訴你它們可能更耗電。</p>
+<p><b>In the background</b> 是其他程式在最前方時 NotepadEX 最多繪製的次數，例如其中的終端機大量輸出時。<b>Show FPS counter on editor</b> 在文字右上角顯示上一秒的幀數。</p>
+
 <h2 id="animations">關閉動畫</h2>
-<p>在<b>其他</b>頁面勾選 <b>Disable all animations</b>，NotepadEX 中就不再有任何自行移動的內容：滑鼠滾輪會立即捲動，選單和對話方塊顯示與隱藏時不再淡入淡出，游標不再閃爍（無論 <b>Blink rate</b> 如何設定），等待時顯示三個靜止的點，而不是旋轉的圓環。</p>
+<p><b>其他</b> 頁面上的 <b>Disable all animations</b> 預設為勾選。勾選時 NotepadEX 中沒有任何東西自行移動：滾輪立即捲動，選單和對話方塊顯示和隱藏時不淡入淡出，游標不閃爍（不論其 <b>閃爍頻率：</b>），等待時顯示三個靜止的點而非旋轉的圓環。</p>
 <p>在 Windows 上，它也會關閉 NotepadEX 視窗以及開啟和儲存對話方塊在開啟、關閉、最小化和最大化時的系統效果。在 macOS 和 Linux 上，這些效果由系統設定決定。</p>
+<p>即使未勾選，當系統要求減少動態效果時，NotepadEX 仍保持靜止。若仍想要動畫，請取消勾選下方的 <b>Follow the system's reduced motion setting</b>。參見<a href="/docs/customize/accessibility/#system">NotepadEX 沿用系統的哪些設定</a>，其中也說明了文字大小。</p>
+
+<h2 id="menu-bar">選單列與鍵盤</h2>
+<p>這些位於 <b>一般</b> 頁面：</p>
+<ul>
+<li><b>Auto-hide</b>：當滑鼠游標停在 NotepadEX 標題列上，或由系統繪製標題列時停在視窗上緣，選單列就會顯示；游標移開後再次隱藏。它覆蓋在工具列之上，因此文字不會移動。<kbd>Alt</kbd> 或 <kbd>F10</kbd> 也能顯示它。</li>
+<li><b>隱藏</b>：只有按 <kbd>Alt</kbd> 或 <kbd>F10</kbd> 後才顯示選單列。</li>
+<li><b>Focus on Alt press</b>：按下並放開 <kbd>Alt</kbd>，即可將鍵盤焦點移到選單列。<kbd>←</kbd> 和 <kbd>→</kbd> 在選單之間移動，<kbd>↓</kbd>、<kbd>Enter</kbd> 或加底線的字母開啟選單，<kbd>Esc</kbd> 或 <kbd>Alt</kbd> 回到原處。</li>
+<li><b>Return to the editor when nothing is focused</b> 預設勾選：按過狀態列或按鈕後，你輸入的內容仍進入文件。</li>
+</ul>
+<h3 id="menu-keys">用鍵盤操作選單</h3>
+<p>無論上方勾選什麼，以下操作都有效：</p>
+<ul>
+<li><kbd>F10</kbd> 將鍵盤焦點移到選單列，<kbd>Alt</kbd> 加選單字母開啟該選單，例如 <kbd data-fixed="">Alt+F</kbd> 開啟 File。使用相同按鍵的快速鍵優先。在終端機中兩者歸殼層使用，在 macOS 上 <kbd>Option</kbd> 加字母則輸入字元。</li>
+<li>在開啟的選單中，加底線的字母可選取其項目或開啟子選單。NotepadEX 新增的項目、最近使用的檔案和外掛程式也有字母，直到字母用完為止。兩個項目共用字母時，每按一次移到下一個，<kbd>Enter</kbd> 選取它。</li>
+<li><kbd>Shift</kbd> 加字母移到下一個名稱以該字母開頭的項目。</li>
+<li><kbd>↑</kbd> 和 <kbd>↓</kbd> 在項目間移動，<kbd>Home</kbd> 和 <kbd>End</kbd> 到第一個和最後一個。<kbd>→</kbd> 開啟子選單，<kbd>←</kbd> 或 <kbd>Esc</kbd> 離開子選單。</li>
+<li>用滑鼠開啟的選單也適用以上所有操作。</li>
+</ul>
 
 <h2 id="scrolling">捲動</h2>
 <p>在文字、清單或面板中按一下滑鼠中鍵，會在該處放置一個標記：將滑鼠移離標記，檢視就會朝該方向捲動，離得越遠捲動越快。再按一下、轉動滾輪或按 <kbd>Esc</kbd> 即可停止。也可以按住中鍵，放開時停止。在分頁上按中鍵仍會關閉該分頁。若要關閉此功能，請在<b>其他</b>頁面取消勾選 <b>Middle-click scrolling</b>。</p>
-<p>勾選 <b>Disable all animations</b> 旁的 <b>Disable smooth-scrolling</b>，滾輪就會立即捲動而不再滑行，其他動畫則維持不變。這兩項預設都已勾選。如需動畫和平滑捲動，請取消勾選。</p>
+<p>編輯器一律整行捲動，因此頂端不會切掉半行。滑鼠滾輪一格移動多遠由你決定：在 <b>其他</b> 頁面的 <b>Scrolling</b> 底下輸入 <b>Rows per wheel notch</b> 和 <b>Columns per notch sideways</b>（搭配 <kbd>Shift</kbd> 或可傾斜的滾輪）。設為 <b>0</b> 時，NotepadEX 採用 Windows 的設定，其他系統為 3。數值越大，觸控板捲動也越快。</p>
+<p>要捲動五倍距離，按住 Windows 鍵（Linux 上為 <kbd>Super</kbd>），或 macOS 上的 <kbd>Control</kbd>，再轉滾輪。同時按住 <kbd>Shift</kbd> 則左右捲動。這適用於文字、清單和面板。某些 Linux 桌面保留 <kbd>Super</kbd> 加滾輪：GNOME 用它切換工作區。<kbd>Ctrl</kbd> 加滾輪，或 macOS 上 <kbd>Cmd</kbd> 加滾輪，可變更文字大小。</p>
+<p>同一頁面上的 <b>Disable smooth-scrolling</b> 和 <b>Disable all animations</b> 一樣預設勾選。它讓滾輪立即捲動而非滑動，即使其他動畫開啟也一樣。兩者都取消勾選才有平滑捲動。</p>
+<p>使用任一項時，<kbd>Page Up</kbd>、<kbd>Page Down</kbd> 和其他遠距離移動的按鍵會立即跳到目的地。當系統要求減少動態效果時也是如此。</p>
+
+<h2 id="foreign-code">其他程式的程式碼</h2>
+<p>在 Windows 上，有些程式會把自己的函式庫載入到你開啟的每個視窗中。NotepadEX 會拒絕這些函式庫。若某個在其他視窗內運作的程式（例如視窗管理工具、巨集錄製器或字典）在 NotepadEX 中沒有反應，請在 <b>其他</b> 頁面取消勾選 <b>Block code of other programs</b>，然後重新啟動 NotepadEX。<b>? &gt; 偵錯資訊</b> 在 <b>Foreign Code</b> 後顯示狀態。</p>
+<ul>
+<li>當螢幕閱讀器執行中，或你的某個鍵盤是舊式輸入法時，它們會自動放行，因為這些可能需要它。</li>
+<li>無論你如何選擇，NotepadEX 都不會以自身資料夾、你的文件資料夾或 <code>PATH</code> 中的函式庫取代 Windows 的函式庫。</li>
+<li><a href="/docs/extensions/notepad-plus-plus-plugins/">Notepad++ 外掛程式</a>和它們附帶的函式庫仍可運作。顯示卡驅動程式、檔案總管加到開啟和儲存對話方塊的元件，以及防毒軟體不會被封鎖。</li>
+</ul>
 
 <h2 id="settings-folder">設定的存放位置</h2>
 <p>設定以 Notepad++ 的檔案格式（<code>config.xml</code>、<code>shortcuts.xml</code>、<code>stylers.xml</code> 等）存放在設定資料夾中：</p>

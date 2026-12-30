@@ -12,7 +12,18 @@ description: 在 NotepadEX 中用 Zed Extensions Manager 瀏覽並安裝 Zed 擴
 <li>開啟 <b>Browse</b> 頁籤，在 <b>Search Zed extensions</b> 中輸入名稱，然後按 <kbd>Enter</kbd>。旁邊的下拉式選單（<b>Everything</b>）可以依擴充功能提供的內容篩選清單，例如主題或語言伺服器。</li>
 <li>按一下 <b>Install</b>。安裝完成時，狀態列會顯示提示。</li>
 </ol>
-<p><b>Installed</b> 頁籤會列出你的擴充功能，以及每個擴充功能提供的內容。有新版本時會出現 <b>Update</b>，<b>Disable</b>、<b>Enable</b> 和 <b>Uninstall</b> 則分別用來停用、啟用和解除安裝。外掛選單中的外掛管理，也能在 Notepad++ 的對話方塊中管理同樣的擴充功能。</p>
+<p><b>Installed</b> 頁籤列出你的擴充功能及各自帶來的內容。有較新版本時，Browse 底下會出現 <b>更新</b>，<b>停用</b>、<b>啟用智慧醒目提示</b> 和 <b>Uninstall</b> 的作用如其名。外掛程式選單的 Plugins Admin 在 Notepad++ 的對話方塊中管理同樣的擴充功能，在 <b>類型</b> 欄標示為 <b>Zed Extension</b>。</p>
+
+<h2 id="updates">檢視更新內容與復原</h2>
+<p><b>更新</b> 下載新版本，並先顯示它變更了什麼。在你於該視窗再按一次 <b>更新</b> 之前，不會取代任何內容。它列出：</p>
+<ul>
+<li>值得再看一眼的項目：不同的作者或存放庫、原本沒有的程式碼、它宣告要執行的更多程式，以及安裝後被變更過的檔案；</li>
+<li>新增或移除的語言伺服器、命令、語言和佈景主題；</li>
+<li>每個會變更的檔案。按一下文字檔可看其中各行。</li>
+</ul>
+<p>你原本的版本會保留。<b>Installed</b> 頁籤上的 <b>Go Back...</b> 在顯示將變更的內容後回到該版本，此時改為保留較新的版本。每個擴充功能保留一個較早版本，直到你解除安裝。</p>
+<p><b>Details</b> 說明擴充功能何時、從何處安裝，提供其下載檔的 SHA-256 總和檢查碼，並檢查檔案是否仍是安裝時的那些。</p>
+<p>Zed 的登錄庫不公布總和檢查碼，因此你電腦上沒有過的版本無法比對。NotepadEX 會記住每個安裝版本的總和檢查碼。若登錄庫之後在同一版本號下送出不同檔案，它會在安裝前警告你。</p>
 
 <h2 id="provides">擴充功能可以提供的內容</h2>
 <table>
@@ -26,7 +37,7 @@ description: 在 NotepadEX 中用 Zed Extensions Manager 瀏覽並安裝 Zed 擴
 <tr><td>斜線命令</td><td>從命令選擇區執行；請參閱<a href="/docs/extensions/slash-commands/">斜線命令</a></td></tr>
 <tr><td>情境伺服器</td><td>從 <a href="/docs/integrations/context-servers/">Zed Extensions &gt; Context Servers</a> 啟動的 MCP 伺服器</td></tr>
 <tr><td>偵錯配接器</td><td>供<a href="/docs/code/debugger/">偵錯工具</a>使用</td></tr>
-<tr><td>程式碼片段</td><td>會被讀取並列在 Zed Extensions Manager 中，但目前尚未使用</td></tr>
+<tr><td>程式碼片段</td><td>用短詞和 <kbd>Tab</kbd> 插入；參見<a href="/docs/editing/snippets/">程式碼片段</a></td></tr>
 </tbody>
 </table>
 
@@ -36,12 +47,26 @@ description: 在 NotepadEX 中用 Zed Extensions Manager 瀏覽並安裝 Zed 擴
 <li><b>Install Dev Extension...</b>：從含有 <code>extension.toml</code> 的資料夾安裝擴充功能，方便試用你正在開發的擴充功能。</li>
 <li><b>Open Extensions Folder</b> 和 <b>Reload Extensions</b>。</li>
 <li><b>Extension Settings</b>：開啟 <code>extension-settings.json</code>，擴充功能的語言伺服器和情境伺服器會以 Zed 的格式從這裡取得設定。</li>
+<li><b>Extension Permissions...</b>：擴充功能<a href="#permissions">可下載、傳送和執行什麼</a>。</li>
 <li><b>Slash Commands...</b>、<b>Context Servers...</b>、<b>Theme</b>、<b>Icon Theme</b> 和 <b>Debug</b> 子選單。</li>
 </ul>
 <div class="os">
 <div data-os="windows" data-label="Windows"><p>擴充功能安裝在 <code>%APPDATA%\NotepadEX\extensions</code>。</p></div><!-- /panel -->
 <div data-os="mac" data-label="macOS"><p>擴充功能安裝在 <code>~/Library/Application Support/NotepadEX/extensions</code>。</p></div><!-- /panel -->
 <div data-os="linux" data-label="Linux"><p>擴充功能安裝在 <code>~/.config/notepadex/extensions</code>。</p></div><!-- /panel -->
-<div data-os="web" data-label="網頁版"><p>擴充功能中的主題、圖示主題和語言可以在瀏覽器中使用，瀏覽器會將其保留到下次造訪。斜線命令也可以使用，只需要 Node.js 的語言伺服器和情境伺服器同樣可以使用：它們在瀏覽器中執行，不必安裝 Node.js。其他伺服器和偵錯工具需要桌面程式。</p></div><!-- /panel -->
+<div data-os="web" data-label="網頁版"><p>擴充功能的佈景主題、圖示主題和語言在瀏覽器中可用，瀏覽器會保留到你下次造訪。斜線命令也可用，只需要 Node.js 的語言伺服器和內容伺服器也可以，你不必安裝 Node.js：它們在瀏覽器內執行。其他伺服器、偵錯工具，以及為擴充功能語言上色的文法需要桌面版程式。</p></div><!-- /panel -->
 </div><!-- /os -->
+
+<h2 id="permissions">擴充功能可以做什麼</h2>
+<p>NotepadEX（含網頁版）在擴充功能做以下事情之前，會在視窗角落詢問 <b>Allow this Zed extension?</b></p>
+<ul>
+<li><b>下載</b>某物。詢問中列出網站、GitHub、GitLab 或 Codeberg 上的存放庫，或 npm 套件；</li>
+<li><b>傳送資料</b>到某網站；</li>
+<li><b>執行程式</b>，包括語言伺服器、內容伺服器和偵錯工具。詢問中顯示完整的命令列。</li>
+</ul>
+<p><b>Allow</b> 和 <b>Don't Allow</b> 依詢問中指名的對象記住：該網站、套件或程式。對於殼層，回覆僅涵蓋該命令。<b>Allow Everything</b> 讓該擴充功能不再詢問。若你關閉詢問，在 NotepadEX 重新啟動前答案為否。</p>
+<p><b>Zed Extensions &gt; Extension Permissions...</b> 列出並變更你的回覆。它們保存在本機（網頁版則在此瀏覽器），不同步，解除安裝擴充功能時一併刪除。</p>
+<p>NotepadEX 會替擴充功能在 GitHub 和 npm 上查詢版本號，不會詢問。你自己加到 <code>extension-settings.json</code> 的內容伺服器啟動時不詢問。</p>
+<p>一次運算超過 10 秒或需要超過 512 MB 記憶體的擴充功能會被停止。三次之後它保持停用，直到你選擇 <b>Zed Extensions &gt; Reload Extensions</b>。它啟動的程式沒有這類限制。在網頁版中，30 秒沒有回應的擴充功能會被停止，下次需要時再啟動。</p>
 <div class="callout warn"><p>擴充功能的程式碼在 WebAssembly 沙箱中執行，但它所啟動的語言伺服器、情境伺服器和偵錯工具都是你電腦上的一般程式。請和在 Zed 中一樣，只安裝你信任的作者所提供的擴充功能。</p></div>
+<p>在網頁版中，兩者都在瀏覽器的沙箱中執行。除了經由這些詢問之外，它們無法存取應用程式的其他部分、瀏覽器保存的內容或網路。它們可讀取你所開啟資料夾中的文字檔，但不能變更。</p>

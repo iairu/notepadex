@@ -1,0 +1,25 @@
+<!--
+title: Obrovské súbory
+seo: Otváranie súborov s mnohými gigabajtmi
+description: Otvárajte záznamy a výpisy s mnohými gigabajtmi ihneď v NotepadEX, hľadajte v nich, upravujte a ukladajte ich bez načítania do pamäte.
+-->
+<p>Súbor s veľkosťou 512 MB alebo viac sa otvorí hneď a ostáva na disku. NotepadEX číta len riadky na obrazovke a v pamäti drží len vaše zmeny. Lišta nad textom hlási <b>Huge file</b>.</p>
+<figure><img src="/docs-img/huge-file.webp" alt="Súbor CSV s tromi miliónmi riadkov s lištou Huge file nad ním, ktorá má pole na prechod na riadok a tlačidlá Find a Open in Editor"><figcaption>Obrovský súbor s lištou nad textom.</figcaption></figure>
+
+<h2>Čo funguje</h2>
+<ul>
+<li>Posúvanie kamkoľvek, čísla riadkov, zalamovanie slov, zvýrazňovanie, zbaľovanie po jednom bloku a <a href="/docs/files/monitoring/">sledovanie</a>.</li>
+<li><b>Hľadať</b> (<kbd>Ctrl+F</kbd>) s rozlišovaním veľkosti písmen, celými slovami a regulárnymi výrazmi a počítaním zhôd.</li>
+<li><b>Nahradiť</b> (<kbd>Ctrl+H</kbd>) a Nahradiť všetky, písanie, vystrihnutie, kopírovanie, vloženie, Späť a Znova.</li>
+<li><b>Ísť na</b> na riadok, <code>+n</code> alebo <code>-n</code> riadkov odtiaľto, alebo miesto ako <code>50%</code>.</li>
+<li>Nahrávanie a prehrávanie makier.</li>
+</ul>
+<p>Hľadanie, Nahradiť všetky a ukladanie bežia na pozadí a môžete ich zrušiť. Uloženie zapíše nový súbor, takže na disku musí byť preň miesto.</p>
+
+<h2 id="after-a-crash">Po páde</h2>
+<p>NotepadEX zaznamenáva každú neuloženú zmenu hneď, šifrovanú ako ostatný <a href="/docs/files/sessions-and-backup/#encryption">neuložený text</a>. Po páde alebo výpadku prúdu ďalší štart vaše zmeny vráti, stále neuložené, a môžete ich vrátiť späť.</p>
+<p>Zmeny sa hodia len k súboru, v ktorom vznikli. Ak iný program súbor pred ďalším štartom zmenil, NotepadEX vás upozorní a otvorí vami vložený text ako nový dokument. Text pridaný na koniec súboru neprekáža.</p>
+<p>Pri zatváraní NotepadEX sa aj tak opýta, či obrovský súbor uložiť.</p>
+
+<h2>Načítanie celého súboru</h2>
+<p>Na to, čo potrebuje celý text, napríklad Zbaliť všetko a pluginy, treba <b>Open in Editor</b>. Načíta súbor do 2 GB do pamäte so všetkými funkciami. Príkaz <b>Huge File: Open on Demand / in Editor</b> v palete príkazov prepína oboma smermi, aj pre menšie súbory.</p>

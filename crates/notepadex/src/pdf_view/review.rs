@@ -337,6 +337,7 @@ fn field(
     // Tab goes from field to field, whatever else is on the page
     let mut tab = None;
     if ui.memory(|m| m.has_focus(id)) {
+        crate::tab_order::leave(ui.ctx());
         ui.input_mut(|i| {
             if i.consume_key(egui::Modifiers::SHIFT, egui::Key::Tab) {
                 tab = Some(true);

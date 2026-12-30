@@ -1,0 +1,26 @@
+<!--
+title: Web Clipper
+seo: Web Clipper：将网页存为 Markdown 笔记
+description: 用 Web Clipper 从 Chrome、Edge 或 Firefox 将网页或你选中的部分保存为电脑文件夹中的 Markdown 笔记。笔记带有网址、日期和标签，且从不覆盖已有笔记。
+-->
+<p>NotepadEX Web Clipper 是适用于 Chrome、Edge、Firefox 和其他 Chromium 浏览器的浏览器扩展。它将网页或你选中的部分保存为电脑文件夹中的 Markdown 笔记。</p>
+<figure><img src="/docs-img/web-clipper.webp" alt="Web Clipper 设置，含端口、剪藏文件夹和配对密钥"><figcaption>NotepadEX 中 Web Clipper 的设置。</figcaption></figure>
+
+<h2>设置步骤</h2>
+<ol class="steps">
+<li>在 NotepadEX 中打开 <b>工具 &gt; Integrations &gt; Web Clipper...</b> 并勾选 <b>Receive clips from the browser extension</b>。</li>
+<li>如果不想用 <code>Documents/NotepadEX/Clippings</code>，请选择一个文件夹。复制配对密钥并点击 <b>保存</b>。</li>
+<li>获取项目中的 <a href="{{repo}}/tree/main/clipper"><code>clipper</code> 文件夹</a>。在 Chrome 或 Edge 中打开 <code>chrome://extensions</code>，开启<b>开发者模式</b>，点击<b>加载已解压的扩展程序</b>并选择该文件夹。在 Firefox 中打开 <code>about:debugging#/runtime/this-firefox</code>，点击<b>临时载入附加组件...</b>并选择其中的 <code>manifest.json</code>。</li>
+<li>打开扩展的选项页，粘贴配对密钥并点击 <b>Test Connection</b>。</li>
+</ol>
+
+<h2>剪藏网页</h2>
+<ul>
+<li>工具栏按钮（<kbd>Alt+Shift+K</kbd>）打开弹出窗口，可更改标题，选择 <b>Article</b>、<b>Whole page</b> 或 <b>Selection</b>，并添加标签。</li>
+<li>右键点击网页或选中内容也有同样的选项。</li>
+<li><kbd>Alt+Shift+J</kbd> 立即剪藏：有选中内容就保存选中内容，否则保存文章正文。笔记保存后按钮显示 ✓。</li>
+</ul>
+<p><b>Article</b> 保留正文，去掉菜单、侧边栏和页脚。每次剪藏生成一个以标题命名的新文件，顶部带网址、日期和标签。绝不覆盖任何笔记。</p>
+
+<h2>安全吗？</h2>
+<p>接收器只在勾选该复选框时运行，且只在你的电脑上：网络中的其他人无法访问，网页也会被拒绝。扩展必须发送配对密钥，<b>New Key</b> 可更换密钥。笔记只写入你选择的文件夹内。</p>

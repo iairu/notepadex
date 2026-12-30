@@ -1186,7 +1186,7 @@ fn start_save(
             return Done::Saved(Err(changed), state, becomes, None);
         }
         let backed_up = match backup.as_ref().and_then(|b| b.place()) {
-            Some(to) => std::fs::copy(&path, to).map(|_| ()).map_err(|e| {
+            Some(to) => nex_core::safe_write::copy(&path, to).map_err(|e| {
                 std::io::Error::other(format!(
                     "The previous version could not be backed up to \"{}\": {e}",
                     to.display()
@@ -1853,6 +1853,7 @@ pub fn show(app: &mut App, ui: &mut Ui, index: usize) {
     let resp = ui.interact(text, focus_id, Sense::click_and_drag());
     crate::a11y::rename(&resp, "Text of a huge file");
     if focused {
+        crate::tab_order::keeps(ui.ctx(), focus_id);
         ui.memory_mut(|m| {
             m.set_focus_lock_filter(
                 focus_id,
@@ -2572,7 +2573,7 @@ fn draw(v: &mut View, ui: &Ui, colors: &crate::theme::EditorColors, look: &Look)
         None => shown.matches = None,
     }
     let matches = shown.matches.as_ref().map_or(&[][..], |(_, m)| m);
-    let match_color = Color32::from_rgba_unmultiplied(255, 200, 0, 90);
+    let match_color = crate::roles::roles().match_tint;
     let sel = d.sel.range();
     let caret = d.sel.caret;
     let margin = ui.painter_at(look.margin);

@@ -191,6 +191,7 @@ fn window(app: &mut App, ctx: &egui::Context) {
     if limit != app.helpers.limit {
         app.helpers.limit = limit;
         nex_helpers::set_limit(limit);
+        nex_lsp::share::choices_changed();
         if let Err(e) = write(limit) {
             app.notify(ctx, format!("{}: {e}", file().display()));
         }

@@ -211,11 +211,13 @@ nex-profile = { path = "../nex-profile" }
 portable-pty = "0.9"
 # And the process it runs in, to go on without NotepadEX.
 nex-terminal = { path = "../nex-terminal" }
+# The process that all windows share.
+nex-share = { path = "../nex-share" }
 # Folder as Workspace > Delete: to the Recycle Bin (the trash elsewhere).
 trash = "5"
 # Folder as Workspace follows files made, renamed and deleted by other
 # programs.
-notify = "9.0.1"
+notify = { version = "9.0.1", features = ["serde"] }
 # The image viewer: TIFF and TGA, on the desktop only (the web app keeps
 # to the common formats, to stay small).
 image = { version = "0.25", default-features = false, features = ["bmp", "ico", "png", "jpeg", "gif", "webp", "tiff", "tga"] }
@@ -282,6 +284,7 @@ windows-sys = { version = "0.101", features = [
     "Win32_System_Registry",
     "Win32_System_Threading",
     "Win32_System_Time",
+    "Win32_UI_Accessibility",
     "Win32_UI_Controls",
     "Win32_UI_Controls_Dialogs",
     "Win32_UI_HiDpi",

@@ -1,0 +1,49 @@
+<!--
+title: Panggilan suara
+seo: Panggilan suara saat menyunting bersama
+description: Bicaralah dengan rekan menyunting Anda di NotepadEX. Cara memulai, bergabung, keluar, membisukan, serta memilih mikrofon dan pengeras suara.
+-->
+<p>Anda bisa berbicara dengan orang yang <a href="/docs/sync/collaboration/">menyunting bersama</a> Anda, tanpa program lain atau akun. Panggilan milik sebuah sesi atau <a href="/docs/sync/collaboration/#channels">kanal</a>, dan semua di dalamnya bisa bergabung. Panggilan hanya berupa suara, tanpa video. Anda bisa <a href="/docs/sync/collaboration/#screen">menampilkan layar</a> di samping panggilan. Aplikasi web juga punya panggilan: browser Anda bertanya apakah boleh memakai mikrofon.</p>
+<figure><img src="/docs-img/voice-call.webp" alt="Jendela Channels dengan Bob dalam panggilan, dan tombol Mute, Sound Off, serta Leave Call di samping Voice call"><figcaption>Panggilan di kanal. Titik hijau terisi saat seseorang berbicara.</figcaption></figure>
+
+<h2 id="start">Memulai panggilan</h2>
+<ol class="steps" data-howto="Memulai panggilan suara di NotepadEX">
+<li><a href="/docs/sync/collaboration/">Bagikan dokumen atau bergabung ke sesi</a> di <b>Berkas &gt; Collaborate</b>, atau masuk ke <a href="/docs/sync/collaboration/#channels">kanal</a>.</li>
+<li>Tekan <b>Start Call</b> di jendela Collaborate atau Channels, atau pilih <b>Berkas &gt; Collaborate &gt; Join or Leave Voice Call</b>.</li>
+</ol>
+<p>Yang lain mendapat pemberitahuan bahwa Anda memulai panggilan. Tidak ada yang dimasukkan ke dalamnya: mereka bergabung saat mau.</p>
+<p>Bila item menunya abu-abu, Anda belum berada di sesi atau kanal mana pun.</p>
+
+<h2 id="join">Bergabung dan keluar</h2>
+<p>Saat ada panggilan, tombolnya bernama <b>Join Call</b>, dan di sampingnya tertera jumlah orang di dalamnya. <b>Leave Call</b> mengeluarkan Anda, dan Anda tetap di sesi atau kanal. Meninggalkan sesi atau kanal juga mengakhiri panggilan bagi Anda.</p>
+<p>Bunyi memberi tahu saat seseorang datang atau pergi. Selama Anda dalam panggilan, bilah status menampilkan <b>☎</b>; klik di sana untuk membuka jendela berisi tombol. Anda hanya bisa ikut satu panggilan sekaligus.</p>
+
+<h2 id="mute">Membisukan diri atau orang lain</h2>
+<table>
+<thead><tr><th>Tombol</th><th>Fungsinya</th></tr></thead>
+<tbody>
+<tr><td><b>Mute</b></td><td>Mematikan mikrofon Anda. Anda tetap mendengar yang lain. <b>Berkas &gt; Collaborate &gt; Mute or Unmute Microphone</b> melakukan hal yang sama.</td></tr>
+<tr><td><b>Sound Off</b></td><td>Anda tidak mendengar siapa pun, dan mikrofon Anda juga mati.</td></tr>
+<tr><td><b>Silence</b></td><td>Anda tidak mendengar orang ini saja, tetapi yang lain tetap mendengarnya. Tombol ini ada di samping tiap orang dalam panggilan, hanya di jendela Channels.</td></tr>
+</tbody>
+</table>
+<p>Yang lain melihat tandanya di samping nama Anda saat Anda dibisukan atau suara Anda dimatikan.</p>
+
+<h2 id="devices">Memilih mikrofon dan pengeras suara</h2>
+<p>Selama dalam panggilan, buka <b>Microphone and loudspeakers</b> di bawah tombol. NotepadEX memakai perangkat yang dipilih sistem sampai Anda memilih yang lain, dan mengingat pilihan Anda.</p>
+<p>Gema Anda dan derau konstan di sekitar Anda dihilangkan sebelum dikirim, dan suara pelan dikeraskan.</p>
+
+<h2 id="privacy">Siapa yang bisa mendengar panggilan</h2>
+<ul>
+<li>Suara dienkripsi dan lewat jalur yang sama dengan suntingan. <a href="/docs/sync/collaboration/#who-can-connect">Relay</a> meneruskannya, tetapi tidak bisa mendengar.</li>
+<li>Komputer orang yang berbagi, atau yang membuka kanal, meneruskan suara kepada yang lain.</li>
+<li>NotepadEX tidak merekam panggilan.</li>
+</ul>
+
+<h2 id="problems">Bila ada yang tidak berfungsi</h2>
+<ul>
+<li><b>Seseorang tidak bisa bergabung:</b> ia memerlukan program desktop versi 0.6.8 atau lebih baru, atau aplikasi web terbaru.</li>
+<li><b>Baris merah soal mikrofon atau pengeras suara:</b> perangkat dicabut atau tidak bisa dipakai. NotepadEX mencobanya lagi tiap beberapa detik. Di aplikasi web, tekan <b>Mute</b> dua kali untuk mencoba lagi. Pilih yang lain di <b>Microphone and loudspeakers</b>, dan periksa apakah sistem Anda mengizinkan NotepadEX memakai mikrofon.</li>
+<li><b>Tidak ada suara di Linux:</b> panggilan memerlukan alat dari sistem suara Anda. Pasang paket <code>pulseaudio-utils</code>, <code>pipewire-bin</code>, atau <code>alsa-utils</code>.</li>
+<li><b>Koneksi lambat:</b> tiap orang yang berbicara memakai sekitar 5 KB per detik, dan keheningan hampir tidak memakai apa pun.</li>
+</ul>

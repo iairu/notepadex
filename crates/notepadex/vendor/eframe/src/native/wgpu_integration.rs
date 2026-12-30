@@ -725,6 +725,7 @@ impl WgpuWinitRunning<'_> {
         self.app.on_exit();
 
         let mut shared = self.shared.borrow_mut();
+        super::draw_wgpu::over();
         shared.painter.destroy();
     }
 
@@ -977,8 +978,6 @@ impl WgpuWinitRunning<'_> {
         egui_winit.handle_platform_output_with_event_loop(window, event_loop, platform_output);
 
         let vsync_secs = if is_visible {
-            let clipped_primitives = egui_ctx.tessellate(shapes, pixels_per_point);
-
             let mut screenshot_commands = vec![];
             viewport.actions_requested.retain(|cmd| {
                 if let ActionRequested::Screenshot(callback) = cmd {
@@ -990,6 +989,16 @@ impl WgpuWinitRunning<'_> {
             });
             let clear_color = app.clear_color(&egui_ctx.global_style().visuals);
             let vsync_secs = paint_or_fail(watch, egui_ctx, || {
+                let shapes = super::draw_wgpu::draw(
+                    painter,
+                    egui_ctx,
+                    viewport_id,
+                    window,
+                    pixels_per_point,
+                    pending_deltas,
+                    shapes,
+                );
+                let clipped_primitives = egui_ctx.tessellate(shapes, pixels_per_point);
                 painter.paint_and_update_textures(
                     viewport_id,
                     pixels_per_point,
@@ -1106,6 +1115,7 @@ impl WgpuWinitRunning<'_> {
                 // DirectX 12 has one device for each graphics card and program:
                 // a new one only comes when nothing holds the old one.
                 self.integration.frame.wgpu_render_state = None;
+                super::draw_wgpu::lost();
                 shared.painter = self.painter_options.painter(&egui_ctx);
             }
             match shared.watch.step(now) {
@@ -1562,8 +1572,6 @@ fn render_immediate_viewport(
         }
     }
 
-    let clipped_primitives = egui_ctx.tessellate(shapes, pixels_per_point);
-
     let mut screenshot_commands = vec![];
     viewport.actions_requested.retain(|cmd| {
         if let ActionRequested::Screenshot(callback) = cmd {
@@ -1574,6 +1582,16 @@ fn render_immediate_viewport(
         }
     });
     let vsync_secs = paint_or_fail(watch, &egui_ctx, || {
+        let shapes = super::draw_wgpu::draw(
+            painter,
+            &egui_ctx,
+            ids.this,
+            window,
+            pixels_per_point,
+            &mut viewport.pending_delta,
+            shapes,
+        );
+        let clipped_primitives = egui_ctx.tessellate(shapes, pixels_per_point);
         painter.paint_and_update_textures(
             ids.this,
             pixels_per_point,
@@ -1609,6 +1627,7 @@ pub(crate) fn remove_viewports_not_in(
     viewports.retain(|id, _| active_viewports_ids.contains(id));
     viewport_from_window.retain(|_, id| active_viewports_ids.contains(id));
     painter.gc_viewports(&active_viewports_ids);
+    super::draw_wgpu::keep(painter, &|id| active_viewports_ids.contains(&id));
 }
 
 /// Add new viewports, and update existing ones:

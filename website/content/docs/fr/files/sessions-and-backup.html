@@ -13,6 +13,14 @@ description: Comment NotepadEX rouvre vos fichiers et garde les modifications no
 <p><b>Mémoriser les fichiers inaccessibles de la session précédente</b> garde un onglet pour un fichier introuvable au démarrage, par exemple sur un disque non branché, au lieu de l’abandonner.</p>
 <p>Pour démarrer une fois sans la dernière session, lancez <code>notepadex -nosession</code>.</p>
 
+<h2 id="layout-and-views">Disposition divisée et vues de documents</h2>
+<p>Les vues divisées reviennent où elles étaient, côte à côte ou l’une au-dessus de l’autre et à la taille que vous leur avez laissée, chacune avec ses onglets. Si tous les fichiers d’une vue ont disparu, sa voisine prend la place.</p>
+<p>Chaque document revient aussi comme vous l’avez vu en dernier : un journal dans la <a href="/docs/files/log-viewer/">visionneuse</a> ou en texte, une note avec <a href="/docs/notes/live-markdown/">Live Markdown Editing</a> activé ou non, un fichier en hexadécimal, et un dessin, un tableau, une image ou un PDF tel quel ou en texte.</p>
+
+<h2 id="panels">Panneaux de chaque espace de travail</h2>
+<p>NotepadEX mémorise quels panneaux sont ouverts pour chaque <a href="/docs/files/workspace-and-projects/">espace de travail</a>, y compris le terminal, l’Agent Panel, la console de script, le Debugger et les Search results, avec leur place et leur taille. Ils reviennent au démarrage de NotepadEX et à la réouverture de ce dossier. Travailler sans dossier compte comme un espace de travail à part. Un dossier ouvert pour la première fois garde les panneaux ouverts à ce moment. Pour conserver plus d’une disposition, même sans dossier, <a href="/docs/files/workspace-and-projects/#saved-workspaces">enregistrez un espace de travail</a>.</p>
+<p>Cela n’est conservé que sur votre ordinateur et n’est pas synchronisé. En mode multi-instance et avec <code>-nosession</code>, seuls les panneaux cochés sous <b>Préférences &gt; Instance multiple &amp; date &gt; Panel State</b> reviennent au démarrage. Les panneaux des plugins Notepad++ sont les mêmes dans chaque espace de travail.</p>
+
 <h2 id="snapshot">Instantané de session et sauvegarde périodique</h2>
 <p>Avec <b>Activer instantané de la session et sauvegarde périodique</b> (activé par défaut), NotepadEX conserve aussi vos modifications non enregistrées, et les documents jamais enregistrés, toutes les quelques secondes (7 par défaut, réglable à côté de la case à cocher). Quitter ne demande alors pas s’il faut enregistrer : tout revient comme avant, toujours non enregistré, même après un plantage ou une coupure de courant.</p>
 <div class="os">
@@ -22,6 +30,108 @@ description: Comment NotepadEX rouvre vos fichiers et garde les modifications no
 <div data-os="web" data-label="Application web"><p>L’application web fonctionne toujours ainsi : vos onglets et votre texte non enregistré sont conservés dans le stockage du navigateur pour ce site. Effacer les données du site dans le navigateur les supprime.</p></div><!-- /panel -->
 </div><!-- /os -->
 <p>Désactivez l’instantané et NotepadEX se comporte à nouveau comme un éditeur classique : il pose la question pour chaque document non enregistré à la fermeture.</p>
+
+<h2 id="automatic-saving">Enregistrement automatique</h2>
+<p>L’instantané conserve vos changements, mais vos fichiers restent tels quels tant que vous ne les enregistrez pas. Pour que NotepadEX enregistre aussi les fichiers, ouvrez <b>Fichier &gt; Automatic Saving...</b> sur ordinateur. C’est désactivé jusqu’à ce que vous l’activiez là.</p>
+<ul>
+<li><b>Save files automatically in all folders</b> l’active pour tous les fichiers, sauf dans les dossiers qui ont leur propre choix.</li>
+<li><b>After a pause of</b> enregistre quand vous n’avez pas tapé depuis ce délai (1 seconde par défaut).</li>
+<li><b>When I switch to another tab or program</b> enregistre le document que vous quittez, ou tous quand vous passez à un autre programme. Avec l’un ou l’autre choix, fermer un onglet l’enregistre sans demander.</li>
+<li>Les <b>Folders</b> peuvent avoir leur propre choix : <b>Saves itself</b> ou <b>Saved by hand</b>. Il vaut pour tout le contenu du dossier, et le dossier le plus proche l’emporte.</li>
+</ul>
+<p>Ce qu’il faut savoir :</p>
+<ul>
+<li>Si un autre programme a modifié le fichier, NotepadEX demande avant d’écraser ce changement. Si vous appuyez sur <b>Annuler</b>, le fichier ne s’enregistre plus tout seul jusqu’à ce que vous l’enregistriez. Un fichier supprimé n’est pas recréé.</li>
+<li>Si un fichier ne peut être enregistré, ou si des caractères seraient perdus dans son encodage, la barre d’état le dit. Enregistrez vous-même le fichier pour continuer.</li>
+<li>Les fichiers ne sont pas mis en forme quand ils s’enregistrent seuls, et après une pause la ligne en cours de saisie garde ses espaces finaux.</li>
+<li><b>Sauvegarde</b> copie la version d’avant le premier enregistrement automatique, pas chacune.</li>
+<li>Les fichiers d’un serveur sont envoyés quand vous changez de fenêtre, pas après chaque pause, sauf si la pause est le seul choix coché.</li>
+<li>Les documents sans fichier, classeurs, fichiers PDF et fichiers trop gros pour être chargés s’enregistrent à la main.</li>
+</ul>
+
+<h2 id="undo-after-restart">Annuler après un redémarrage</h2>
+<p>Sur ordinateur, <kbd>Ctrl+Z</kbd> revient aussi sur ce que vous avez fait avant de fermer NotepadEX, ou avant son plantage. Cela fonctionne pour les documents non enregistrés et les fichiers enregistrés qui étaient ouverts.</p>
+<ul>
+<li>Les étapes d’annulation contiennent du texte supprimé : elles ne sont donc conservées que chiffrées. Sans trousseau, ou dans un dossier de paramètres choisi avec <code>-settingsDir</code>, définissez un <a href="#master-password">mot de passe principal</a> pour les retrouver après un redémarrage.</li>
+<li>Si un autre programme a modifié un fichier pendant que NotepadEX était fermé, ce fichier s’ouvre sans ses étapes d’annulation.</li>
+<li>Un <a href="/docs/files/password-protected-files/">document protégé par mot de passe</a> retrouve ses étapes d’annulation quand vous déverrouillez ses modifications non enregistrées. Sans modifications non enregistrées, il commence sans elles.</li>
+<li>Les documents que d’autres ont modifiés avec vous commencent sans étapes d’annulation.</li>
+<li>Fermer un onglet oublie ses étapes d’annulation.</li>
+</ul>
+<p>Pour désactiver cela, décochez <b>Préférences &gt; Sauvegarde &gt; Keep the undo history of open documents after a restart, encrypted</b>. Ce qui était conservé est supprimé.</p>
+
+<h2 id="closed-without-saving">Documents fermés sans enregistrement</h2>
+<p>Si vous fermez un document et répondez <b>Non</b> quand NotepadEX demande s’il faut l’enregistrer, vous pouvez encore récupérer le texte pendant 7 jours :</p>
+<ul>
+<li><b>Fichier &gt; Ouvrir le dernier fichier fermé</b> (<kbd>Ctrl+Shift+T</kbd>) ramène ce que vous avez fermé en dernier, avec les changements non enregistrés.</li>
+<li><b>Fichier &gt; Closed Without Saving</b> liste tous ces documents avec l’heure de leur fermeture. <b>Delete All</b> à la fin les supprime définitivement.</li>
+</ul>
+<p>Le texte et les noms sont conservés chiffrés sur cet ordinateur. Là où NotepadEX ne peut pas les chiffrer, par exemple sans trousseau sous Linux et sans <a href="#master-password">mot de passe principal</a>, rien n’est écrit sur le disque et les documents ne peuvent revenir que jusqu’à la fermeture de la fenêtre. Dans l’application web, ils peuvent revenir jusqu’à ce que vous quittiez la page. Les <a href="/docs/files/password-protected-files/">documents protégés par mot de passe</a> et les fichiers trop gros pour être chargés ne sont pas conservés.</p>
+<p>Pour désactiver cela, décochez <b>Préférences &gt; Sauvegarde &gt; Keep documents closed without saving for 7 days, encrypted</b>. Les documents conservés auparavant restent jusqu’à la fin de leur délai ou jusqu’à ce que vous les supprimiez.</p>
+
+<h2 id="encryption">Le texte non enregistré est chiffré</h2>
+<p>Sur ordinateur, le texte de l’instantané est chiffré. La clé est dans le Gestionnaire d’identification de Windows, le Trousseau de macOS ou le trousseau Linux. Les autres utilisateurs de l’ordinateur, les sauvegardes et les programmes qui parcourent vos fichiers ne voient rien de lisible. Un programme tournant sous votre propre compte peut encore demander la clé, comme le fait NotepadEX.</p>
+<ul>
+<li>Ce que NotepadEX garde pour <a href="/docs/search/find-in-files/#undo">annuler Replace in Files après un redémarrage</a> est chiffré de la même façon.</li>
+<li>Le texte stocké par une version antérieure s’ouvre comme avant, et est chiffré quand NotepadEX le stocke de nouveau.</li>
+<li>Si la clé ne peut être lue au démarrage de NotepadEX, par exemple parce que le trousseau est verrouillé, NotepadEX le dit et laisse le texte où il est. Il s’ouvre au prochain démarrage où la clé peut être lue.</li>
+<li>Les noms de vos fichiers, et ce que vous enregistrez vous-même dans des fichiers, ne sont pas chiffrés. Pour cela, il y a les <a href="/docs/files/password-protected-files/">fichiers protégés par mot de passe</a>.</li>
+<li>Sans trousseau (sous Linux : <code>secret-tool</code> et un trousseau en marche), et dans un dossier de paramètres choisi avec <code>-settingsDir</code>, qui peut passer d’un ordinateur à l’autre, le texte n’est pas chiffré à moins de définir un <a href="#master-password">mot de passe principal</a>.</li>
+</ul>
+<p>Le texte chiffré ne s’ouvre que sur l’ordinateur qui l’a stocké. Pour le porter sur un nouvel ordinateur, ou le garder en réinstallant le système, <a href="#move">faites une sauvegarde</a>.</p>
+
+<h2 id="move">Passer à un nouvel ordinateur</h2>
+<p><b>Paramètres &gt; Back Up NotepadEX...</b> écrit tout ce que NotepadEX garde pour vous dans un seul fichier, chiffré avec un mot de passe que vous choisissez. Vous choisissez ce qui y va :</p>
+<ul>
+<li><b>Paramètres:</b> préférences, raccourcis, macros, thèmes, langages, profils, scripts, discussions avec l’agent et canaux.</li>
+<li><b>Sessions, texte non enregistré et notes:</b> vos fenêtres et onglets, le texte jamais enregistré et les notes du dossier des paramètres.</li>
+<li><b>Plugins and extensions</b>, avec leurs réglages.</li>
+<li><b>Passwords and API keys</b> des modèles d’IA, bases de données, GitHub, GitLab, Jupyter et serveurs MCP.</li>
+</ul>
+<p>Sur le nouvel ordinateur, installez NotepadEX, choisissez <b>Paramètres &gt; Restore a Backup...</b> et redémarrez. Les sessions s’ajoutent à celles déjà là. Les réglages sont remplacés, et les anciens sont conservés dans <code>before-restore</code> du dossier des paramètres.</p>
+<ul>
+<li>Vos propres fichiers ne sont pas dans la sauvegarde, seulement la liste de ceux qui sont ouverts. Copiez-les vous-même, au même emplacement de votre dossier personnel, avant de redémarrer.</li>
+<li>Sans le mot de passe, personne ne peut ouvrir la sauvegarde.</li>
+<li>Reconnectez-vous à la <a href="/docs/sync/dropbox-sync/">synchronisation cloud</a> sur le nouvel ordinateur. Les serveurs de langage et les modèles vocaux sont retéléchargés, ainsi que les modèles de l’IA intégrée une fois que vous choisissez Download.</li>
+<li>Ne restaurez que des sauvegardes faites par vous : elles apportent des scripts et plugins qui s’exécutent.</li>
+</ul>
+<p>L’application web n’a pas de sauvegarde.</p>
+
+<h2 id="automatic-backups">Sauvegarder automatiquement</h2>
+<p><b>Paramètres &gt; Automatic Backups...</b> fait une telle sauvegarde chaque jour ou chaque semaine, en arrière-plan :</p>
+<ol>
+<li>Choisissez <b>Every day</b> ou <b>Every week</b>, et un dossier. Le mieux est un dossier sur un autre disque, ou synchronisé avec le cloud.</li>
+<li>Choisissez combien de sauvegardes garder. Les plus anciennes sont supprimées, mais seulement celles faites de cette façon.</li>
+<li>Tapez un mot de passe deux fois et appuyez sur <b>Enregistrer</b>. La première sauvegarde est faite aussitôt.</li>
+</ol>
+<p>Si NotepadEX ne tourne pas quand une sauvegarde est due, il la fait après le démarrage suivant. Si le disque n’est pas connecté, il réessaie toutes les heures et vous le dit. Il faut le mot de passe pour restaurer une sauvegarde : NotepadEX ne le stocke pas, et personne ne peut le récupérer.</p>
+
+<h2 id="master-password">Mot de passe principal</h2>
+<p>Avec un mot de passe principal, NotepadEX chiffre ce qu’il garde pour vous sur tout ordinateur, même sous Linux sans trousseau et dans un dossier de paramètres portable (<code>-settingsDir</code>) sur une clé USB. Cela couvre le texte non enregistré, les documents fermés sans enregistrement, les clés API et les autres mots de passe des paramètres.</p>
+<ol>
+<li>Ouvrez <b>Préférences &gt; Sauvegarde</b> et appuyez sur <b>Master Password...</b></li>
+<li>Tapez un mot de passe deux fois et appuyez sur <b>Set Password</b>. Ce qui était stocké en clair est alors chiffré.</li>
+</ol>
+<p>Ensuite, NotepadEX demande le mot de passe au démarrage. <b>Continue Without It</b> ouvre NotepadEX sans votre dernière session, et le texte non enregistré n’est pas stocké tant que vous ne saisissez pas le mot de passe à un démarrage ultérieur. Le même bouton dans les Préférences change ou supprime le mot de passe.</p>
+<p><b>Personne ne peut récupérer un mot de passe oublié.</b> <b>Forgot the password?</b> permet de repartir de zéro : vos fichiers ne sont pas touchés, mais le texte non enregistré et les mots de passe chiffrés avec lui ne peuvent plus être ouverts.</p>
+<p>L’application web n’a pas de mot de passe principal.</p>
+
+<h2 id="lock">Verrouiller NotepadEX en votre absence</h2>
+<p>Avec un mot de passe principal, NotepadEX se verrouille après 10 minutes sans touche ni souris, ou aussitôt avec <b>Fichier &gt; Lock NotepadEX</b> (<kbd>Ctrl+Shift+F12</kbd>). Il masque vos fichiers, leurs noms et toutes ses fenêtres jusqu’à la saisie du mot de passe. Toutes les fenêtres NotepadEX se verrouillent et se déverrouillent ensemble.</p>
+<p>Pour changer le délai ou le désactiver, ouvrez <b>Préférences &gt; Sauvegarde &gt; Master Password...</b>. Si vous n’avez pas encore de mot de passe principal, <b>Lock NotepadEX</b> vous demande d’en définir un.</p>
+<p>Rien de ce que vous avez tapé n’est perdu, et le travail continue derrière le verrou : agents IA, tâches, synchronisation et documents partagés. Tant qu’il est verrouillé :</p>
+<ul>
+<li><a href="/docs/notes/daily-notes-and-templates/#quick-note">Quick Note</a> ne s’ouvre pas. Ce que vous y avez tapé est là après le déverrouillage.</li>
+<li>Les <a href="/docs/files/tasks-and-kanban/#reminders">rappels</a> arrivent toujours, mais disent seulement combien de tâches sont dues.</li>
+<li>L’<a href="/docs/files/live-preview/">aperçu en direct</a> se met en pause et reprend tout seul. Une page ouverte dans le navigateur reste à l’écran, et les téléphones doivent être réadmis.</li>
+<li>Les fichiers à <a href="#automatic-saving">enregistrement automatique</a> sont enregistrés au verrouillage.</li>
+<li>Les assistants IA connectés par le <a href="/docs/integrations/claude-mcp/">serveur MCP</a> ne peuvent pas lire vos documents.</li>
+<li>Vous pouvez quitter. S’il y a des changements non enregistrés qui ne peuvent être gardés pour le prochain démarrage, NotepadEX reste ouvert et le dit.</li>
+</ul>
+<p>Le verrou s’adresse aux personnes qui passent devant votre ordinateur. Il ne protège pas vos fichiers des autres programmes : verrouillez donc aussi Windows, macOS ou Linux en partant.</p>
+
+<h2 id="background-save">Enregistrement en arrière-plan</h2>
+<p>Quand vous enregistrez, NotepadEX prend le texte tel qu’il est à ce moment et l’écrit pendant que vous continuez à taper : un gros fichier ou un lecteur réseau lent ne vous retarde pas. L’onglet reste marqué modifié jusqu’à l’écriture du fichier. Si vous fermez l’onglet ou la fenêtre entre-temps, il se ferme une fois le fichier enregistré ; si l’enregistrement échoue, il reste ouvert et dit pourquoi.</p>
 
 <h2 id="session-files">Enregistrer et charger des fichiers de session</h2>
 <p>Un fichier de session liste un ensemble de fichiers ouverts, pour passer d’un projet entier à un autre. <b>Fichier &gt; Enregistrer la session...</b> écrit les onglets ouverts dans un fichier, et <b>Fichier &gt; Charger une session...</b> ouvre les fichiers de l’un d’eux. Le format est celui de Notepad++ : les sessions de Notepad++ se chargent donc aussi.</p>
@@ -37,9 +147,9 @@ description: Comment NotepadEX rouvre vos fichiers et garde les modifications no
 <tr><td>Détaillée</td><td><code>nppBackup/name.YYYY-MM-DD_HHMMSS.bak</code> à côté du fichier, une nouvelle copie à chaque enregistrement</td></tr>
 </tbody>
 </table>
-<p>Cochez <b>Dossier spécifique</b> et choisissez un dossier pour y conserver plutôt les copies. Pour un historique des enregistrements que vous pouvez parcourir et comparer, l’<a href="/docs/files/local-history/">historique local</a> est généralement plus pratique.</p>
+<p>Cochez <b>Dossier spécifique</b> et choisissez un dossier pour y garder les copies. Pour un historique à parcourir et comparer, gardez vos fichiers <a href="/docs/files/local-history/">dans git</a>.</p>
 
 <h2 id="network-paths">Chemins réseau</h2>
-<p>Sous Windows, ouvrir un fichier sur un partage réseau (<code>\\server\share\...</code>) fait que Windows se connecte à ce serveur avec votre compte, ce qui pourrait livrer vos identifiants à un serveur auquel vous ne faites pas confiance. Aussi, comme Notepad++, NotepadEX demande confirmation avec un <b>Network Path Warning</b> avant d’ouvrir de lui-même un tel fichier : depuis la dernière session au démarrage, depuis <b>Fichier &gt; Charger une session</b>, depuis un espace de travail d’un Panneau de projet ou depuis un lien <code>file://</code>. Les fichiers que vous ouvrez vous-même avec <b>Fichier &gt; Ouvrir</b> ou en ligne de commande s’ouvrent sans question.</p>
+<p>Sous Windows, ouvrir un fichier d’un partage réseau (<code>\\server\share\...</code>) fait que Windows se connecte à ce serveur avec votre compte, ce qui pourrait livrer vos identifiants à un serveur non fiable. Comme Notepad++, NotepadEX demande donc avec un <b>Network Path Warning</b> avant d’ouvrir de lui-même un tel fichier : depuis la dernière session au démarrage, depuis <b>Fichier &gt; Charger une session</b>, depuis un espace de travail du Project Panel ou depuis un lien <code>file://</code>. Les fichiers que vous ouvrez vous-même avec <b>Fichier &gt; Ouvrant</b> ou en ligne de commande s’ouvrent sans demander. Les images qu’un document nomme sur un tel serveur <a href="/docs/files/markdown-preview/#web-pictures">sont omises jusqu’à ce que vous les demandiez</a>.</p>
 <figure><img src="/docs-img/network-path-warning.webp" alt="La boîte de dialogue Network Path Warning demandant s’il faut charger un fichier depuis un partage réseau"><figcaption>L’avertissement de chemin réseau.</figcaption></figure>
 <p>Vos réponses, y compris les serveurs que vous autorisez toujours, sont conservées dans <code>serverWhiteList.xml</code> dans le dossier des paramètres.</p>

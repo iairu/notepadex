@@ -1773,6 +1773,7 @@ fn finish(exe: &Path, look: bool) -> Result<(), String> {
             exe: exe.to_path_buf(),
         });
     });
+    crate::shared::wait_until_gone();
     let r = match sha256_of(&ready.file) {
         _ if trust.withdrawn(&ready.version).is_some() => {
             Err(trust.withdrawn(&ready.version).unwrap_or_default())

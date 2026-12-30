@@ -113,6 +113,9 @@ fn extension_look(def: &nex_ext::ThemeDef) -> Look {
 
 /// The look of the mode the program is not in: its default theme's.
 fn other_look(dark: bool, store: &nex_ext::Store) -> Look {
+    if store.high_contrast {
+        return extension_look(nex_ext::builtin::high_contrast(dark));
+    }
     let name = if dark {
         nex_ext::DEFAULT_DARK_THEME
     } else {
@@ -159,14 +162,14 @@ impl Preview {
         base: Option<f32>,
     ) -> Preview {
         // the themes are files: read again when one changed
-        type Kept = (u64, Mode, Arc<[Look; 2]>);
+        type Kept = ((u64, Mode, bool), Arc<[Look; 2]>);
         let id = egui::Id::unique("font-preview-looks");
-        let key = (syntax.theme_changes(), theme.mode);
+        let key = (syntax.theme_changes(), theme.mode, store.high_contrast);
         let kept = ctx
             .data(|d| d.get_temp::<Kept>(id))
-            .filter(|(n, mode, _)| (*n, *mode) == key);
+            .filter(|(k, _)| *k == key);
         let looks = match kept {
-            Some((_, _, looks)) => looks,
+            Some((_, looks)) => looks,
             None => {
                 let looks = Arc::new([false, true].map(|dark| {
                     if dark != theme.is_dark() {
@@ -183,7 +186,7 @@ impl Preview {
                         paints,
                     }
                 }));
-                ctx.data_mut(|d| d.insert_temp::<Kept>(id, (key.0, key.1, looks.clone())));
+                ctx.data_mut(|d| d.insert_temp::<Kept>(id, (key, looks.clone())));
                 looks
             }
         };

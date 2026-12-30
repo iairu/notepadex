@@ -4,7 +4,7 @@
 
 use super::wake;
 use crate::app::App;
-use egui::{Color32, RichText};
+use egui::RichText;
 use nex_collab::wire::{CallInfo, PersonId};
 use nex_collab::{Session, VoiceLine};
 use nex_voice::{Call, Chime, Device};
@@ -363,11 +363,7 @@ pub fn badge(app: &App, ui: &mut egui::Ui, place: Place, who: PersonId, call: Op
 
 fn light(ui: &mut egui::Ui, on: bool) {
     let (r, _) = ui.allocate_exact_size(egui::vec2(12.0, 16.0), egui::Sense::hover());
-    let green = if ui.visuals().dark_mode {
-        Color32::from_rgb(0xa6, 0xe3, 0xa1)
-    } else {
-        Color32::from_rgb(0x40, 0xa0, 0x2b)
-    };
+    let green = crate::roles::roles().good;
     if on {
         ui.painter().circle_filled(r.center(), 5.0, green);
     } else {

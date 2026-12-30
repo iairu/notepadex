@@ -19,20 +19,54 @@ description: Felsök program i NotepadEX med debug-adaptrarna från Zed-tillägg
 
 <h2>Vad panelen visar</h2>
 <ul>
+<li><b>Threads</b>: alla trådar i programmet och om de är pausade. Klicka på en för att se dess anropsstack och variabler; stegknapparna flyttar sedan den tråden.</li>
 <li><b>Call Stack</b>: funktionerna som ledde till den här raden; klicka på en för att gå dit.</li>
 <li><b>Variables</b>: de lokala variablerna och deras värden, som kan fällas ut till fält och element.</li>
-<li><b>Breakpoints</b>: alla brytpunkter, så att du kan gå till dem eller ta bort dem.</li>
+<li><b>Breakpoints</b>: alla brytpunkter, att gå till, stänga av, redigera eller ta bort.</li>
+<li><b>Stop on Exceptions</b>: de typer av undantag som pausar programmet.</li>
 <li><b>Output</b>: det som programmet och adaptern skriver ut, med ett fält där du kan beräkna ett uttryck i det pausade programmet.</li>
 </ul>
 
 <h2>Stanna vid undantag</h2>
-<p>Under <b>Stop on Exceptions</b> kryssar du för de slags undantag som programmet ska stanna vid; varje adapter har sina egna. Listan visas när adaptern har startats en första gång, och ditt val behålls till nästa session.</p>
+<p>Under <b>Stop on Exceptions</b> bockar du för vilka typer av undantag som ska pausa. Varje felsökningsadapter har sina egna: debugpy erbjuder kastade, ofångade och användarofångade undantag, gdb erbjuder C++-undantag när de kastas, kastas om eller fångas. En del tar ett villkor. Listan visas när adaptern har startats första gången, och ditt val sparas till nästa sessioner.</p>
+<p>När programmet stannar visar panelen undantagets typ och meddelande ovanför trådarna, om adaptern anger dem.</p>
 
 <h2>Ändra ett värde</h2>
-<p>När programmet är pausat dubbelklickar du på ett värde i <b>Variables</b> eller i panelen Watch, skriver det nya och trycker på <kbd>Enter</kbd>; <kbd>Esc</kbd> avbryter.</p>
+<p>Medan programmet är pausat dubbelklickar du på ett värde i <b>Variables</b> eller i panelen <b>Watch</b>, eller klickar på dess penna. Skriv det nya värdet som du skulle skriva det i programmets språk och tryck på <kbd>Enter</kbd>, eller <kbd>Esc</kbd> för att lämna det. Programmet fortsätter med det nya värdet. Om adaptern nekar det talar panelen om varför.</p>
 
 <h2>Villkor, loggpunkter och bevakade uttryck</h2>
 <p><b>Edit Breakpoint</b> ger en brytpunkt ett villkor, ett antal träffar eller ett meddelande som skrivs i stället för att stanna. <b>Zed Extensions &gt; Debug &gt; Watch</b> öppnar en panel med uttryck som beräknas vid varje stopp.</p>
+
+<h2 id="value-changes">Pausa när ett värde ändras</h2>
+<p>Vill du ta reda på vad som ändrar ett värde kan du låta programmet säga till. Medan det är pausat öppnar du <b>…</b>-menyn för en variabel eller ett uttryck i panelen <b>Watch</b> och väljer <b>Pause When It Changes</b>. Tryck på <b>Continue</b>, så pausar programmet vid ändringen, med det gamla och det nya värdet ovanför anropsstacken. Menyn kan också pausa det när värdet läses.</p>
+<p>I redigeraren markerar du ett uttryck och använder <b>Zed Extensions &gt; Debug &gt; Pause When Selection Changes</b>. Dessa brytpunkter finns i listan <b>Breakpoints</b>, där du tar bort dem, och försvinner när sessionen avslutas.</p>
+<p>Felsökningsadaptern måste stödja det: CodeLLDB och GDB gör det, debugpy inte. Processorer kan bara bevaka ett fåtal ställen samtidigt, ofta fyra. Ta bort brytpunkten på en lokal variabel när funktionen har returnerat, eftersom andra värden tar dess plats i minnet.</p>
+
+<h2 id="memory">Visa minnet</h2>
+<p><b>Zed Extensions &gt; Debug &gt; Memory</b> visar bytes i det pausade programmet. Skriv en adress eller ett uttryck, till exempel <code>0x7ffe10</code>, <code>&amp;count</code> eller <code>$sp</code>, eller välj <b>View Memory</b> i <b>…</b>-menyn för en variabel. En pekare visar vad den pekar på.</p>
+<ul>
+<li>Flytta runt med mushjulet, pilknapparna eller tangentbordet.</li>
+<li>Klicka på en byte för att läsa den som heltal och flyttal. Skriv två hexsiffror för att ändra den, om adaptern kan skriva i minnet.</li>
+<li>Efter ett steg är de bytes som ändrats röda. Ett uttryck räknas ut på nytt vid varje stopp.</li>
+<li><code>??</code> är minne som inte kan läsas.</li>
+</ul>
+
+<h2 id="disassembly">Visa maskinkod</h2>
+<p><b>Zed Extensions &gt; Debug &gt; Disassembly</b> visar maskininstruktionerna kring platsen där programmet är pausat, med källkodsraderna de kommer från. Vyn följer programmet och den ram du väljer i anropsstacken. Skriv en adress eller ett funktionsnamn för att titta på något annat.</p>
+<ul>
+<li>Klicka på en instruktion för att sätta eller ta bort en brytpunkt på den.</li>
+<li><b>Step Over Instruction</b> och <b>Step Into Instruction</b> går en instruktion framåt i stället för en rad.</li>
+<li>Registren finns under <b>Variables</b>.</li>
+</ul>
+<p>Minne och maskinkod kräver en adapter för inbyggda program, till exempel CodeLLDB eller GDB.</p>
+
+<h2 id="elsewhere">Felsök på en server, i en container eller i WSL</h2>
+<p>När projektet är en mapp öppnad över SSH, i en <a href="/docs/code/dev-containers/">utvecklingscontainer</a> eller i <a href="/docs/code/wsl/">WSL</a> fungerar felsökaren på samma sätt, och felsökningsadaptern och ditt program körs där. Brytpunkter, anropsstack och utdata gäller filerna du ser i redigeraren.</p>
+<ul>
+<li>Scenarier läses från <code>.zed/debug.json</code> och <code>.vscode/launch.json</code> i mappen där, och deras byggaktiviteter körs där.</li>
+<li>En adapter som NotepadEX laddar ner kopieras första gången till <code>~/.cache/notepadex</code> på servern. Det adaptern behöver, till exempel Python eller Node.js, måste vara installerat där.</li>
+<li>Ingenting behöver öppnas i en brandvägg: allt går genom SSH-anslutningen.</li>
+</ul>
 
 <p>Kommandona finns också i paletten som <b>Debug: …</b> och kan få kortkommandon i Kortkommandon, till exempel <kbd>F9</kbd> för brytpunkter och <kbd>F10</kbd> och <kbd>F11</kbd> för att stega.</p>
 <div class="callout"><p>Felsökaren kräver skrivbordsprogrammet. Det en adapter inte kan, som att ändra ett värde, erbjuds inte.</p></div>

@@ -405,11 +405,7 @@ fn run_button(ui: &Ui, theme: &Theme, r: Rect, clip: Rect, id: egui::Id, stops: 
             theme.error,
         );
     } else {
-        let go = if theme.is_dark() {
-            Color32::from_rgb(0x5C, 0xC8, 0x6A)
-        } else {
-            Color32::from_rgb(0x1E, 0x7E, 0x34)
-        };
+        let go = crate::roles::roles().good;
         painter.add(egui::Shape::convex_polygon(
             vec![
                 c + vec2(-h * 0.8, -h * 1.1),

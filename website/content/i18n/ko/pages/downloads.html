@@ -1,13 +1,13 @@
 title: 다운로드
 summary: Windows, macOS, Linux용 NotepadEX를 내려받으세요. 설치 프로그램, 포터블 패키지, SHA-256 다이제스트를 제공하며, 브라우저에서 웹 앱으로 바로 쓸 수도 있습니다.
 seotitle: Windows, macOS, Linux용 NotepadEX 다운로드 | NotepadEX
-updated: 2026-12-10
+updated: 2026-12-30
 ---
 <h1 class="title">다운로드</h1>
 <div class="notice">
   <p class="label">현재 버전: {{version}}</p>
   <p class="actions">{{buttons}}</p>
-  <p class="small">포터블 패키지, 웹 앱 패키지, SHA-256 다이제스트는 <a href="{{latest}}">v{{version}} 릴리스 페이지</a>에 있습니다. 첫 빌드는 아직 코드 서명이나 공증이 되어 있지 않아, Windows와 macOS가 처음 열 때 한 번 확인을 요청합니다.</p>
+  <p class="small">휴대용 패키지, 웹 앱 패키지, SHA-256 다이제스트는 <a href="{{latest}}">v{{version}} 릴리스 페이지</a>에 있습니다. 패키지는 아직 코드 서명과 공증이 되어 있지 않아, Windows와 macOS는 열기 전에 한 번 묻습니다.</p>
 </div>
 
 <h2 class="heading">모든 릴리스</h2>
@@ -24,12 +24,18 @@ updated: 2026-12-10
     <tr><td><code>NotepadEX-&lt;version&gt;-macos-universal.dmg</code>, <code>.zip</code></td><td>Apple 실리콘과 Intel Mac용 macOS 앱. 응용 프로그램 폴더로 끌어다 놓으세요.</td></tr>
     <tr><td><code>notepadex_&lt;version&gt;_amd64.deb</code></td><td>64비트 Debian, Ubuntu와 그 파생 배포판용 패키지.</td></tr>
     <tr><td><code>NotepadEX-&lt;version&gt;-linux-x64.tar.gz</code></td><td>GTK 3가 있는 64비트 Linux용 포터블 패키지.</td></tr>
+    <tr><td><code>NotepadEX-&lt;version&gt;-linux-x64.AppImage</code></td><td>설치 없이 대부분의 64비트 Linux에서 실행되는 파일 하나.</td></tr>
     <tr><td><code>NotepadEX-&lt;version&gt;-web.zip</code></td><td>직접 운영하는 서버에 올릴 수 있는 정적 파일 형태의 웹 앱.</td></tr>
     <tr><td><code>*.sha256</code></td><td>다운로드를 확인하기 위한, 위 각 파일의 SHA-256 다이제스트.</td></tr>
+    <tr><td><code>*.sha256.minisig</code></td><td>각 다이제스트의 서명. <a href="/code-signing-policy/#check">다운로드 확인</a>을 참고하세요.</td></tr>
+    <tr><td><code>*.patch</code></td><td>이전 버전 이후 바뀐 부분. NotepadEX가 업데이트를 위해 스스로 내려받습니다.</td></tr>
     <tr><td>소스 코드</td><td>GitHub에서 받는 태그된 소스(zip과 tar.gz).</td></tr>
   </tbody>
 </table>
 </div>
+<h2 class="heading" id="code-signing-policy">코드 서명 정책</h2>
+<p>NotepadEX는 Windows 패키지 서명을 위해 SignPath Foundation에 신청 중입니다. <a href="https://signpath.io/">SignPath.io</a>가 무료 코드 서명을 제공하며 인증서는 <a href="https://signpath.org/">SignPath Foundation</a>에서 발급합니다. 그때까지는 서명되어 있지 않습니다. <a href="/code-signing-policy/">코드 서명 정책</a>에는 릴리스를 승인하는 사람과 다운로드 확인 방법이, <a href="/privacy/">개인정보 처리방침</a>에는 NotepadEX가 인터넷으로 전송하는 것이 있습니다.</p>
+
 <p class="muted small">32비트 x86과 ARM64 빌드는 아직 없습니다.</p>
 
 <h2 class="heading" id="web-app">웹 앱</h2>

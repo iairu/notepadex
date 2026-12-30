@@ -100,7 +100,7 @@ pub fn start(
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::null());
-    apart(&mut command);
+    nex_share::apart(&mut command);
     let mut child = command.spawn().map_err(host)?;
     let (stdin, stdout) = (child.stdin.take(), child.stdout.take());
     let (tell, port) = mpsc::channel();
@@ -122,37 +122,6 @@ pub fn start(
     // (it ends before NotepadEX or after it)
     std::thread::spawn(move || child.wait());
     connect(id, port, &secret)
-}
-
-/// The host has nothing of this process: not its terminal, its files or its
-/// job.
-fn apart(command: &mut Command) {
-    #[cfg(unix)]
-    {
-        use std::os::unix::process::CommandExt as _;
-        // SAFETY: between fork and exec only plain system calls are made.
-        unsafe {
-            command.pre_exec(|| {
-                libc::setsid();
-                // what others left open for programs that are started
-                let most = libc::sysconf(libc::_SC_OPEN_MAX).clamp(256, 1 << 16) as i32;
-                for fd in 3..most {
-                    let flags = libc::fcntl(fd, libc::F_GETFD);
-                    if flags >= 0 {
-                        libc::fcntl(fd, libc::F_SETFD, flags | libc::FD_CLOEXEC);
-                    }
-                }
-                Ok(())
-            });
-        }
-    }
-    #[cfg(windows)]
-    {
-        use std::os::windows::process::CommandExt as _;
-        const CREATE_NO_WINDOW: u32 = 0x0800_0000;
-        const CREATE_NEW_PROCESS_GROUP: u32 = 0x0000_0200;
-        command.creation_flags(CREATE_NO_WINDOW | CREATE_NEW_PROCESS_GROUP);
-    }
 }
 
 fn find(dir: &Path, id: &str) -> Option<Record> {

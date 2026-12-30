@@ -111,12 +111,8 @@ fn preview_ui(app: &mut App, ui: &mut Ui) {
                             f.size = size;
                         }
                     }
-                    let dark = ui.visuals().dark_mode;
-                    ui.visuals_mut().widgets.active.fg_stroke.color = if dark {
-                        egui::Color32::WHITE
-                    } else {
-                        egui::Color32::BLACK
-                    };
+                    ui.visuals_mut().widgets.active.fg_stroke.color =
+                        crate::roles::black_or_white(ui.visuals().panel_fill);
                     if let Some(f) = &front {
                         crate::note_props::preview_ui(ui, f);
                     }

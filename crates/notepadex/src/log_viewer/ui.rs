@@ -5,6 +5,7 @@
 //! offsets in points are too coarse for millions of lines.
 
 use super::*;
+use crate::roles::black_or_white;
 use crate::scroll_bar::{scroll_bar, BAR};
 use crate::scroll_menu::UiExt;
 use egui::text::{CCursor, LayoutJob, TextFormat};
@@ -23,17 +24,18 @@ fn is_dark(c: Color32) -> bool {
     299 * c.r() as u32 + 587 * c.g() as u32 + 114 * c.b() as u32 <= 140_000
 }
 
-/// Black or white, whichever is readable on `c`.
-fn text_on(c: Color32) -> Color32 {
-    if is_dark(c) {
-        Color32::WHITE
-    } else {
-        Color32::BLACK
-    }
-}
-
 /// The colour of a level on a dark or a light background.
 fn level_colour(level: Level, dark: bool) -> Color32 {
+    if crate::roles::high() {
+        let r = crate::roles::roles_on(dark);
+        return match level {
+            Level::Fatal | Level::Error => r.bad,
+            Level::Warn => r.warn,
+            Level::Info => r.changed,
+            Level::Debug => r.good,
+            Level::Trace | Level::None => r.neutral,
+        };
+    }
     rgb(match (level, dark) {
         (Level::Fatal, true) => 0xFF7AC6,
         (Level::Fatal, false) => 0xA8006D,
@@ -54,6 +56,10 @@ fn level_colour(level: Level, dark: bool) -> Color32 {
 
 /// The colours that tell merged logs apart.
 fn source_colour(s: usize, dark: bool) -> Color32 {
+    if crate::roles::high() {
+        let lanes = &crate::roles::roles_on(dark).lanes;
+        return lanes[s % lanes.len()];
+    }
     const ON_DARK: [u32; 6] = [0x4FC3F7, 0xFFB74D, 0xAED581, 0xBA9BE8, 0xF48FB1, 0x4DD0C1];
     const ON_LIGHT: [u32; 6] = [0x0277BD, 0xB85C00, 0x4B7F1A, 0x6A3FB5, 0xB0305F, 0x00796B];
     rgb(if dark { ON_DARK } else { ON_LIGHT }[s % 6])
@@ -765,7 +771,7 @@ fn row_job(
     }
     parts.sort_unstable();
     let whole = whole.map(rgb);
-    let fg = whole.map_or(fg, text_on);
+    let fg = whole.map_or(fg, black_or_white);
     let mut job = LayoutJob::default();
     job.wrap.max_width = f32::INFINITY;
     let mut put = |s: &str, c: Color32| {
@@ -779,7 +785,7 @@ fn row_job(
     for (a, b, c) in parts {
         let c = rgb(c);
         put(&text[at..a], fg);
-        put(&text[a..b], text_on(c));
+        put(&text[a..b], black_or_white(c));
         col += text[at..a].chars().count();
         let end = col + text[a..b].chars().count();
         spans.push((col, end, c));
@@ -1092,14 +1098,14 @@ fn rows(
             let label = ui.painter().layout_no_wrap(
                 crate::said!("{}: new file", view.feeds[s].name),
                 FontId::proportional(11.0),
-                text_on(t.accent),
+                black_or_white(t.accent),
             );
             let at = Rect::from_min_size(
                 pos2(area.right() - label.size().x - 12.0, y),
                 label.size() + vec2(8.0, 2.0),
             );
             p.rect_filled(at, 2.0, t.accent);
-            p.galley(at.min + vec2(4.0, 1.0), label, text_on(t.accent));
+            p.galley(at.min + vec2(4.0, 1.0), label, black_or_white(t.accent));
         }
         spoken.push(all[..cut].to_string());
         galleys.push((row, id, galley));
@@ -1192,7 +1198,8 @@ fn rows(
         if ui
             .put(
                 at,
-                egui::Button::new(RichText::new(text).color(text_on(t.accent))).fill(t.accent),
+                egui::Button::new(RichText::new(text).color(black_or_white(t.accent)))
+                    .fill(t.accent),
             )
             .on_hover_text(crate::shortcuts::shown(
                 "Go to the end and stay there (Ctrl+End)",

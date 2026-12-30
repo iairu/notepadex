@@ -1801,7 +1801,7 @@ fn panes_ui(app: &mut App, ui: &mut Ui, body: Rect) {
         for bar in &bars {
             let id = ui.scope_id().with(("terminal_bar", &bar.path));
             let resp = ui
-                .interact(bar.rect, id, Sense::drag())
+                .interact(bar.rect, id, Sense::DRAG)
                 .on_hover_cursor(if bar.beside {
                     egui::CursorIcon::ResizeHorizontal
                 } else {

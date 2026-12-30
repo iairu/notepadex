@@ -19,20 +19,54 @@ description: 在 NotepadEX 中使用 Zed 擴充功能的偵錯配接器偵錯程
 
 <h2>面板顯示的內容</h2>
 <ul>
+<li><b>Threads</b>：程式的每個執行緒，以及它是否已暫停。按一下某個執行緒可檢視其呼叫堆疊和變數；之後逐步執行按鈕會移動該執行緒。</li>
 <li><b>Call Stack</b>：執行到這一行所經過的函式；按一下其中一個即可跳至該處。</li>
 <li><b>Variables</b>：區域變數及其值，可以展開查看欄位和項目。</li>
-<li><b>Breakpoints</b>：所有中斷點，可以跳至該處或移除。</li>
+<li><b>Breakpoints</b>：所有中斷點，可前往、停用、編輯或移除。</li>
+<li><b>Stop on Exceptions</b>：會讓程式暫停的例外類型。</li>
 <li><b>Output</b>：程式和配接器輸出的內容，並有一個欄位可在暫停的程式中計算運算式。</li>
 </ul>
 
-<h2>在例外處停止</h2>
-<p>在 <b>Stop on Exceptions</b> 下勾選要讓程式停下的例外類型；每個配接器提供的類型不同。配接器首次啟動後會顯示該清單，您的選擇會保留到之後的工作階段。</p>
+<h2>遇到例外時停止</h2>
+<p>在 <b>Stop on Exceptions</b> 底下，勾選要暫停的例外類型。每個偵錯配接器各有自己的類型：debugpy 提供引發的、未攔截的和使用者未攔截的例外，gdb 提供擲出、重新擲出或攔截時的 C++ 例外。有些可附加條件。清單在配接器第一次啟動後出現，你的選擇會保留給之後的工作階段。</p>
+<p>程式停止時，若配接器有提供，面板會在執行緒上方顯示例外的類型和訊息。</p>
 
 <h2>變更值</h2>
-<p>程式暫停時，按兩下 <b>Variables</b> 或 Watch 面板中的值，輸入新值並按 <kbd>Enter</kbd>；按 <kbd>Esc</kbd> 取消。</p>
+<p>程式暫停時，按兩下 <b>Variables</b> 或 <b>Watch</b> 面板中的值，或按其鉛筆圖示。用程式語言的寫法輸入新值，再按 <kbd>Enter</kbd>，或按 <kbd>Esc</kbd> 保持原值。程式會以新值繼續執行。若配接器拒絕，面板會說明原因。</p>
 
 <h2>條件、記錄點和監看運算式</h2>
 <p><b>Edit Breakpoint</b> 可為中斷點設定條件、命中次數，或設定一則代替停止而輸出的訊息。<b>Zed Extensions &gt; Debug &gt; Watch</b> 開啟一個面板，其中的運算式會在每次停止時求值。</p>
+
+<h2 id="value-changes">值變更時暫停</h2>
+<p>想找出是什麼改變了某個值，可以讓程式告訴你。在暫停時，開啟 <b>Watch</b> 面板中某個變數或運算式的 <b>…</b> 選單，選擇 <b>Pause When It Changes</b>。按 <b>Continue</b>，程式會在值改變時暫停，並在呼叫堆疊上方顯示舊值和新值。該選單也可以讓程式在讀取該值時暫停。</p>
+<p>在編輯器中選取運算式，使用 <b>Zed Extensions &gt; Debug &gt; Pause When Selection Changes</b>。這些中斷點列在 <b>Breakpoints</b> 清單中，可在那裡移除，並隨工作階段結束。</p>
+<p>偵錯配接器必須支援此功能：CodeLLDB 和 GDB 支援，debugpy 不支援。處理器同時只能監視少數幾處，通常是四處。函式返回後請移除區域變數上的中斷點，因為記憶體中它的位置會被其他值取代。</p>
+
+<h2 id="memory">檢視記憶體</h2>
+<p><b>Zed Extensions &gt; Debug &gt; Memory</b> 顯示已暫停程式的位元組。輸入位址或運算式，例如 <code>0x7ffe10</code>、<code>&amp;count</code> 或 <code>$sp</code>，或在變數的 <b>…</b> 選單中選擇 <b>View Memory</b>。指標會顯示它所指向的內容。</p>
+<ul>
+<li>使用滑鼠滾輪、箭頭按鈕或鍵盤移動。</li>
+<li>按一下某個位元組，可將它讀作整數和浮點數。若配接器能寫入記憶體，輸入兩個十六進位數字即可變更。</li>
+<li>逐步執行後，變更過的位元組會以紅色顯示。運算式在每次停止時重新計算。</li>
+<li><code>??</code> 表示無法讀取的記憶體。</li>
+</ul>
+
+<h2 id="disassembly">檢視機器碼</h2>
+<p><b>Zed Extensions &gt; Debug &gt; Disassembly</b> 顯示程式暫停位置附近的機器指令，以及它們所對應的原始碼行。它會跟隨你在呼叫堆疊中選擇的程式和框架。輸入位址或函式名稱可查看其他位置。</p>
+<ul>
+<li>按一下指令即可在其上設定或移除中斷點。</li>
+<li><b>Step Over Instruction</b> 和 <b>Step Into Instruction</b> 以指令為單位移動，而非以行為單位。</li>
+<li>暫存器列在 <b>Variables</b> 底下。</li>
+</ul>
+<p>記憶體和機器碼需要適用於原生程式的配接器，例如 CodeLLDB 或 GDB。</p>
+
+<h2 id="elsewhere">在伺服器、容器或 WSL 中偵錯</h2>
+<p>當專案是透過 SSH、在<a href="/docs/code/dev-containers/">開發容器</a>或 <a href="/docs/code/wsl/">WSL</a> 中開啟的資料夾時，偵錯工具的運作方式相同，偵錯配接器和你的程式都在那裡執行。中斷點、呼叫堆疊和輸出都對應你在編輯器中看到的檔案。</p>
+<ul>
+<li>偵錯案例從該處資料夾的 <code>.zed/debug.json</code> 和 <code>.vscode/launch.json</code> 讀取，其建置工作也在那裡執行。</li>
+<li>NotepadEX 下載的配接器會在第一次使用時複製到伺服器上的 <code>~/.cache/notepadex</code>。配接器所需的環境（例如 Python 或 Node.js）必須安裝在那裡。</li>
+<li>防火牆不需開放任何連接埠：一切都經由 SSH 連線。</li>
+</ul>
 
 <p>這些命令也以 <b>Debug: …</b> 的形式出現在命令選擇區中，並可在快速鍵對映表中指定按鍵，例如用 <kbd>F9</kbd> 設定中斷點，用 <kbd>F10</kbd> 和 <kbd>F11</kbd> 逐步執行。</p>
 <div class="callout"><p>偵錯工具需要桌面程式。配接器不支援的操作（例如變更值）不會顯示。</p></div>

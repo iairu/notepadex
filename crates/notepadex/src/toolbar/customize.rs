@@ -456,8 +456,8 @@ fn plugins(bar: &Bar, ui: &mut Ui, todo: &mut Vec<Do>) {
                 for (name, count) in all {
                     let mut on = !bar.layout.plugins_off.contains(name);
                     let text = match count {
-                        0 => name.to_string(),
-                        n => format!("{name} ({n})"),
+                        0 => crate::native_lang::name(name).into_owned(),
+                        n => format!("{} ({n})", crate::native_lang::name(name)),
                     };
                     let resp = ui
                         .add_enabled(count > 0 || !on, egui::Checkbox::new(&mut on, text))

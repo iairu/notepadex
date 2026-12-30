@@ -326,6 +326,10 @@ impl Collab {
 /// The colour of a person, on a light or a dark page (the accents of
 /// Catppuccin Latte and Mocha).
 fn colour(id: PersonId, dark: bool) -> Color32 {
+    if crate::roles::high() {
+        let lanes = &crate::roles::roles_on(dark).lanes;
+        return lanes[id as usize % lanes.len()];
+    }
     const LIGHT: [u32; 8] = [
         0x1e66f5, 0xd20f39, 0x40a02b, 0x8839ef, 0xfe640b, 0x179299, 0xea76cb, 0xdf8e1d,
     ];

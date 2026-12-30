@@ -1,0 +1,26 @@
+<!--
+title: Instellingen synchroniseren
+seo: Instellingen en sneltoetsen synchroniseren
+description: Houd je voorkeuren, sneltoetsen, macro's, thema's en eigen syntaxis op elk apparaat gelijk, via Dropbox, Google Drive of OneDrive.
+-->
+<p>Cloud Sync houdt je geopende documenten op elk apparaat bij. <b>Settings Sync</b> doet hetzelfde voor de manier waarop NotepadEX is ingesteld: je voorkeuren, sneltoetsen, thema's en aangepaste syntaxis reizen via hetzelfde Dropbox-, Google Drive- of OneDrive-account, en een wijziging op één apparaat bereikt de andere binnen seconden, zonder herstart.</p>
+<figure><img src="/docs-img/settings-sync.webp" alt="Het venster Cloud Sync van een gekoppeld apparaat, met onder Settings Sync aankruisvakjes voor wat naar de andere apparaten gaat"><figcaption>Settings Sync, onderaan het venster Cloud Sync.</figcaption></figure>
+
+<h2 id="turn-on">Settings Sync aanzetten</h2>
+<ol class="steps" data-howto="NotepadEX-instellingen op apparaten synchroniseren">
+<li>Koppel een dienst in <b>Instellingen &gt; Cloud Sync...</b>, zoals beschreven in <a href="/docs/sync/dropbox-sync/">Dropbox-synchronisatie</a> of <a href="/docs/sync/google-drive-onedrive/">Google Drive en OneDrive</a>.</li>
+<li>Vink in hetzelfde venster onder <b>Settings Sync</b> aan wat op elk apparaat gelijk moet blijven.</li>
+<li>Doe hetzelfde op je andere apparaten, gekoppeld aan hetzelfde account.</li>
+</ol>
+<p>De eerste keer dat iets wordt aangezet, vervangt de kopie die al in de cloud staat die op dit apparaat. Zet het dus eerst aan op het apparaat waarvan je de instellingen wilt behouden: dat uploadt ze, en elk apparaat dat het daarna aanzet, neemt ze over. Vanaf dan wint de laatste wijziging.</p>
+
+<h2 id="what">Wat kan worden gesynchroniseerd</h2>
+<ul>
+<li><b>Preferences and View settings</b>: <code>config.xml</code>, alles wat het venster Preferences en het menu View onthouden. De in <b>Voorkeuren &gt; Online opslag</b> gekozen instellingenmap hoort bij elk apparaat en blijft erbuiten.</li>
+<li><b>Keyboard shortcuts, macros, Run commands and snippets</b>: <code>shortcuts.xml</code>, zoals de Sneltoetsen-mapper het schrijft, en <code>snippets.json</code>.</li>
+<li><b>Themes and Style Configurator changes</b>: <code>stylers.xml</code> en de bestanden van de map <code>themes</code>.</li>
+<li><b>User-defined languages</b>: <code>userDefineLang.xml</code> en de map <code>userDefineLangs</code>.</li>
+<li><b>Profiles</b>: de instellingenprofielen die je in <b>Instellingen &gt; Profiles</b> hebt gemaakt, elk met eigen instellingen. De vakjes hierboven gaan over het profiel Default. Welk profiel een apparaat gebruikt, en de aan een profiel gebonden mappen, blijven op het apparaat.</li>
+<li><b>Open documents and sessions</b>: standaard aan, zoals Cloud Sync altijd deed. Vink het uit om op dit apparaat alleen de instellingen te synchroniseren: zijn documenten blijven bij zichzelf, en de documenten van de andere apparaten openen hier niet.</li>
+</ul>
+<p>De instellingen staan in een map <code>settings</code> naast de documenten, in de map van je account die van NotepadEX is. Iets uitzetten zorgt dat dit apparaat het niet meer verstuurt en overneemt; de kopie in de cloud blijft voor de andere apparaten. Zo blijft ook een op één apparaat verwijderd thema of syntaxis op de andere staan, en komt het alleen op het eerste terug als een ander apparaat het wijzigt.</p>

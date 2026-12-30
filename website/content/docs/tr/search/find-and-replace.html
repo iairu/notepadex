@@ -9,7 +9,7 @@ description: NotepadEX'te bul ve değiştir: Bul iletişim kutusu ve seçenekler
 <ol class="steps" data-howto="NotepadEX'te metin bulun">
 <li><kbd>Ctrl+F</kbd> tuşlarına basın.</li>
 <li>Aradığınız metni <b>Aranan</b> alanına yazın. Önceki aramalar bu alanın listesindedir.</li>
-<li><b>Sonrakini Bul</b>'a tıklayın ya da <kbd>Enter</kbd> tuşuna basın. Her basış bir sonraki eşleşmeye gider.</li>
+<li><b>Sonrakini Bul</b> düğmesine tıklayın ya da <kbd>Enter</kbd> tuşuna basın. Her basış sonraki eşleşmeye, <kbd>Ctrl+Enter</kbd> ise öncekine gider.</li>
 <li>İletişim kutusunu <kbd>Esc</kbd> ile kapatın, sonra <kbd>F3</kbd> (sonraki) ve <kbd>Shift+F3</kbd> (önceki) ile devam edin.</li>
 </ol>
 <p>Bul sekmesindeki diğer düğmeler:</p>
@@ -27,6 +27,7 @@ description: NotepadEX'te bul ve değiştir: Bul iletişim kutusu ve seçenekler
 <tr><td>Büyük/küçük harf eşleştir</td><td>Büyük harfleri küçük harflerden ayırır</td></tr>
 <tr><td>Aramayı sürdür</td><td>Belgenin öbür ucundan devam eder</td></tr>
 <tr><td>Seçildiğinde</td><td>Yalnızca seçimin içinde arar ve değiştirir</td></tr>
+<tr><td>Tüm eşleşmeleri vurgulama</td><td>Find ya da Replace sekmesi açıkken siz yazdıkça metindeki her eşleşmeyi işaretler. Varsayılan olarak açıktır</td></tr>
 <tr><td>Saydamlaştır</td><td>İletişim kutusunu her zaman ya da odağı kaybettiğinde saydam yapar</td></tr>
 </tbody>
 </table>
@@ -47,6 +48,21 @@ description: NotepadEX'te bul ve değiştir: Bul iletişim kutusu ve seçenekler
 <p><b>Tüm Açık Belgelerde Değiştir</b> aynısını her sekmede yapar. Her Tümünü Değiştir işlemi tek bir geri alma adımıdır: <kbd>Ctrl+Z</kbd> hepsini geri alır.</p>
 <figure><img src="/docs-img/replace-dialog.webp" alt="Hello sözcüğünü bulup değiştiren Değiştir iletişim kutusu; Değiştir, Tümünü Değiştir ve Tüm Açık Belgelerde Değiştir düğmeleriyle" loading="lazy"><figcaption>Altta seçenekler ve arama modlarıyla Değiştir.</figcaption></figure>
 
+<h2 id="inline">Satır içi bul ve değiştir</h2>
+<p>İletişim kutusu yerine VS Code'daki gibi metnin sağ üst köşesinde küçük bir çubuk almak için <b>Tercihler &gt; Arama &gt; Find and Replace inline</b> kutusunu işaretleyin. <kbd>Ctrl+F</kbd> onu bulmak, <kbd>Ctrl+H</kbd> değiştirmek için açar; solundaki ok değiştirme alanını gösterir ya da gizler. Siz yazdıkça ilk eşleşmeye gider ve <b>2 of 17</b> gibi kaçıncı eşleşmede olduğunuzu söyler. Bir eşleşme çubuğun arkasında kalacaksa metin altından kayar.</p>
+<table>
+<thead><tr><th>Çubuktaki tuşlar</th><th>Yaptıkları</th></tr></thead>
+<tbody>
+<tr><td><kbd>Enter</kbd> / <kbd>Ctrl+Enter</kbd> ya da <kbd>Shift+Enter</kbd></td><td>Sonraki / önceki eşleşme. Değiştirme alanında <kbd>Enter</kbd> eşleşmeyi değiştirip sonrakine gider</td></tr>
+<tr><td><kbd>Ctrl+Alt+Enter</kbd></td><td>Tümünü Değiştir</td></tr>
+<tr><td><kbd>Alt+Enter</kbd></td><td>Tüm eşleşmeleri birlikte düzenlemek için seçer</td></tr>
+<tr><td><kbd>Alt+C</kbd>, <kbd>Alt+W</kbd>, <kbd>Alt+R</kbd>, <kbd>Alt+X</kbd></td><td>Büyük/küçük harf eşleştir, tam sözcük, düzenli ifade, Extended mode</td></tr>
+<tr><td><kbd>Alt+L</kbd></td><td>Yeniden basılana kadar yalnızca şu anda seçili metnin içinde arar ve değiştirir</td></tr>
+<tr><td><kbd>Esc</kbd></td><td>Çubuğu kapatır</td></tr>
+</tbody>
+</table>
+<p><b>…</b> düğmesi Count, Find All ve diğer düğmeler için Bul iletişim kutusunu açar. Find in Files ve Mark her zaman iletişim kutusunu kullanır.</p>
+
 <h2>İletişim kutusu olmadan hızlı aramalar</h2>
 <table>
 <thead><tr><th>Komut (Ara menüsü)</th><th>Tuşlar</th><th>Ne yapar</th></tr></thead>
@@ -62,4 +78,4 @@ description: NotepadEX'te bul ve değiştir: Bul iletişim kutusu ve seçenekler
 <p><a href="/docs/customize/title-bar-and-palette/">Komut paletinde</a> <code>:</code> ve ardından bir sayı yazmak da o satıra gider.</p>
 
 <h2>Arama ayarları</h2>
-<p><b>Tercihler &gt; Arama</b>, iletişim kutusunun davranışını belirler: <b>Aranan</b> alanını seçimden doldurup doldurmayacağı ve en fazla kaç karaktere kadar, büyük bir seçimin <b>Seçildiğinde</b> kutusunu kendiliğinden işaretleyip işaretlemeyeceği, Sonrakini Bul'dan sonra açık kalıp kalmayacağı, Değiştir'in son eşleşmeden sonra durup durmayacağı ve Arama sonuçları penceresinin eşleşmeleri nasıl listeleyeceği.</p>
+<p><b>Tercihler &gt; Arama</b> iletişim kutusunun davranışını belirler: <b>Aranan</b> alanını seçimden ve kaç karaktere kadar doldurduğu, büyük seçimin <b>Seçildiğinde</b> kutusunu kendiliğinden işaretleyip işaretlemediği, tüm eşleşmelerin vurgulanıp vurgulanmadığı, Bul ve Değiştir'in <a href="#inline">satır içi</a> açılıp açılmadığı, Find Next sonrası açık kalıp kalmadığı, Replace'in son eşleşmeden sonra durup durmadığı ve Search results penceresinin eşleşmeleri nasıl listelediği.</p>

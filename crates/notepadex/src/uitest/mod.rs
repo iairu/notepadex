@@ -24,6 +24,8 @@
 //! - `copilot` signs in to a stand-in for GitHub Copilot and takes completions.
 //! - `collab` shares a folder between two of them.
 //! - `compare` types in both sides of a comparison.
+//! - `contrast` lists every text that is hard to read, in the window, its
+//!   panels, menus and dialogs, and turns high contrast on and off.
 //! - `deceptive` opens files with hidden and look-alike characters.
 //! - `diagram` draws in Excalidraw and draw.io files.
 //! - `dialogs` opens every dialog and every page of Preferences, in light
@@ -48,6 +50,8 @@
 //! - `leaks` does things again and again, and looks at what is left behind.
 //! - `live_markdown` types, formats and clicks in a note shown rendered.
 //! - `long_lines` compares a very long line with a shorter one.
+//! - `lost_drive` saves, stores and starts while a drive is broken, gone or
+//!   full, and looks for damaged and lost text.
 //! - `macros` records searches in the Find dialog and plays them.
 //! - `many` opens many files: git marks, followed and changed files of tabs
 //!   out of sight.
@@ -57,6 +61,8 @@
 //! - `motion` turns the animations off, and looks for any left.
 //! - `notes_media` writes by hand and records audio in a note.
 //! - `next_edit` takes the edits predicted by a stand-in for Ollama.
+//! - `no_memory` types and saves until the memory runs out, and looks for
+//!   damaged and lost text.
 //! - `note_links` renames notes, and their links follow.
 //! - `panel_keys` goes round the panels and moves them with the keyboard.
 //! - `offline` looks that no built-in AI model is downloaded unasked, and
@@ -142,6 +148,7 @@ mod conceal;
 #[cfg(target_os = "linux")]
 mod connections;
 mod context_menu;
+mod contrast;
 mod copilot;
 mod crash_count;
 mod cropping;
@@ -186,9 +193,12 @@ mod languages;
 mod large;
 #[cfg(all(target_os = "linux", target_env = "gnu"))]
 mod leaks;
+mod line_notes;
 mod live_markdown;
 mod live_page;
 mod long_lines;
+#[cfg(all(target_os = "linux", target_env = "gnu"))]
+mod lost_drive;
 mod mac_keys;
 mod macros;
 mod many;
@@ -198,6 +208,8 @@ mod menu_bar;
 mod menus;
 mod motion;
 mod next_edit;
+#[cfg(all(target_os = "linux", target_env = "gnu"))]
+mod no_memory;
 mod note_links;
 mod notes_media;
 mod offline;
@@ -235,6 +247,7 @@ mod scrolling;
 mod search;
 mod session;
 mod settings_json;
+mod shared;
 mod shortcut_keys;
 mod sleep;
 mod slow_files;
@@ -245,6 +258,7 @@ mod styles;
 mod submenus;
 mod synced_media;
 mod syntax_errors;
+mod tab_order;
 mod tabs;
 #[cfg(unix)]
 mod terminals;

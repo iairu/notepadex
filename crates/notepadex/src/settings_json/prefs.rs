@@ -336,6 +336,15 @@ const PREFS: &[(&str, &str, &[Row])] = &[
                 ]),
             ),
             (
+                "high_contrast",
+                crate::contrast::RADIOS,
+                Radio(&[
+                    ("system", crate::contrast::RADIOS),
+                    ("on", crate::contrast::ON),
+                    ("off", crate::contrast::OFF),
+                ]),
+            ),
+            (
                 "tone",
                 "IDC_RADIO_DARKMODE_BLACK",
                 Radio(&[
@@ -1052,6 +1061,11 @@ const PREFS: &[(&str, &str, &[Row])] = &[
                 Choice(&["off", "on_startup", "on_exit"]),
             ),
             ("mute_sounds", "IDC_CHECK_MUTE_SOUNDS", Bool),
+            ("say_errors", "IDC_CHECK_SAYERRORS", Bool),
+            ("say_spelling", "IDC_CHECK_SAYSPELLING", Bool),
+            ("say_changes", "IDC_CHECK_SAYCHANGES", Bool),
+            ("say_breakpoints", "IDC_CHECK_SAYBREAKPOINTS", Bool),
+            ("line_sounds", "IDC_CHECK_LINESOUNDS", Bool),
             ("detect_encoding", "IDC_CHECK_DETECTENCODING", Bool),
             ("short_title", "IDC_CHECK_SHORTTITLE", Bool),
             ("confirm_save_all", "IDC_CHECK_SAVEALLCONFIRM", Bool),
@@ -1301,6 +1315,13 @@ const VIEW: &[ViewRow] = &[
         "NotepadEXView/pdfSpread",
         Choice(&["one", "two", "cover"]),
         "How the pages of a PDF lie: one under another, two side by side, or two after a cover",
+    ),
+    (
+        "view",
+        "pdf_text_cursor",
+        "NotepadEXView/pdfTextCursor",
+        Bool,
+        "The arrow keys move a cursor through the text of a PDF",
     ),
     (
         "view",

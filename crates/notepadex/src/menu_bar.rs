@@ -753,6 +753,17 @@ pub fn show(app: &mut App, ui: &mut Ui, top: Rect, panel: egui::Frame, commands:
     commands.extend(picked);
 }
 
+/// The window has no bars now (Distraction Free Mode). The menu that this was
+/// chosen from is not open any more, or it would take what is typed.
+pub fn gone(app: &mut App) {
+    let s = &mut app.menu_bar_state;
+    s.stop();
+    s.back = None;
+    s.peek = false;
+    s.entries.clear();
+    s.menus.clear();
+}
+
 fn draw(app: &mut App, ui: &mut Ui, right_shortcuts: bool) -> Option<i32> {
     let before = DRAWING.replace(Drawing {
         entries: Some(Vec::new()),

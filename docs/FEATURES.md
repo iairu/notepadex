@@ -12,7 +12,7 @@ NotepadEX covers nearly everything Notepad++ and Sublime Text do. This page list
 - **Limited programs:** on Linux and macOS, and on Windows once you set it up, external agents, MCP servers and language servers open the project and their own files, not the rest of your home folder. See [What programs may open](AGENT.md#what-programs-may-open).
 - **Limited Notepad++ plugins:** on Windows, once you set it up, a plugin opens the workspace and the plugins' folders only, and connects only to the sites you list.
 - **Foreign code stays out:** on Windows, NotepadEX loads no libraries planted beside it or beside a document, and refuses those that other programs hook into every window. Notepad++ plugins are the exception. **Preferences > MISC.** has a switch for the hooks.
-- **The keys of a Mac:** every shortcut with Ctrl is pressed, and shown, with Cmd on macOS and in a browser on a Mac: Cmd+S saves. The few that macOS keeps for itself, such as Cmd+H, stay on Control. A `shortcuts.xml` works on every system.
+- **The keys of a Mac:** every shortcut with Ctrl is pressed, and shown, with Cmd on macOS and in a browser on a Mac: Cmd+S saves. The few that macOS keeps for itself, such as Cmd+H, stay on Control. Option types characters such as `#`, `@` and `~`, so shortcuts of Alt and a digit, such as Alt+1 for the first tab, are pressed with Control: Control+1. A `shortcuts.xml` works on every system.
 - **Quick with every graphics card:** on Windows the window is there before the driver of the graphics card is, which takes NVIDIA most of a second in a laptop, and what you type meanwhile is kept. On laptops with two cards NotepadEX leaves the one that needs more power asleep, on Linux (Wayland) and macOS too, unless you choose it for NotepadEX.
 - **Works without good graphics:** on Windows without a working OpenGL driver (remote desktops, virtual machines, old drivers) the window is drawn with DirectX 12, if need be without a graphics card. **Preferences > MISC. > rendering mode** picks what draws the letters on Windows, GDI or DirectWrite, as in Notepad++, or draws the window with DirectX.
 - **Frame rate of your choice:** the window is drawn only when something changes. **Preferences > Graphics > Frame Rate** can draw it at an even 60 frames a second while Power Mode Effects or Pixel Cats are on, or always at 60, unlimited or at a rate of your own, limit it in the background, and show an FPS counter on the editor. Keys are always shown at once.
@@ -26,6 +26,7 @@ NotepadEX covers nearly everything Notepad++ and Sublime Text do. This page list
 - **Extension updates you can check:** an update of a Zed extension shows what it changes, file by file, before it is installed, and the version before it is kept to go back to.
 - **Code tools:** a command palette, language servers, a terminal with split panes, search, clickable paths, pictures and command results, whose programs keep running while NotepadEX is updated, started again or has crashed, git (which in large repositories looks only at the files that changed) with inline blame, a branch picker, hunk staging, interactive rebase, worktrees, undo of the last git action and a merge-conflict resolver, a compare view for files and folders, a three-way merge editor that git can use as its merge tool, breadcrumbs, sticky scroll, a minimap with search, git and diagnostic marks, a debugger that also works on SSH servers, in dev containers and in WSL, a picker for the Python environment (a project's `venv` folder by default, or any that is linked) and the version of Node.js, Rust, Go or Java of each project, a database panel for SQLite, PostgreSQL, MySQL and SQL Server with completion of table and column names, query plans, connections through SSH, a designer for tables and a diagram of their links, a [test explorer](TESTS.md) for Rust, Python, JavaScript, TypeScript, Go, Java, C#, C++, PHP and Ruby with coverage in the margin, which can run the affected tests on every save, a [profiler](PROFILER.md) that shows the slow lines in the editor and a flame graph, Zed's tasks and runnables, a REPL that runs `# %%` cells and selections in Jupyter kernels with the output under the code, Jupyter notebooks (`.ipynb`) with tables, interactive widgets, input and kernels on servers, in containers and on Jupyter servers, Python packages that are missing underlined and installed with a click (pip, uv, Poetry), new Python environments from templates, and Prettier and formatter commands.
 - **Interface zoom:** menus, toolbar, tabs, panels and dialogs from 50% to 300% (**View > Interface Zoom**), while the text keeps its own zoom, and the terminals theirs (**Ctrl** with the mouse wheel).
+- **High contrast:** light and dark colours with a contrast of at least 7:1 in the whole interface and the code, as soon as the system asks for it (Windows' contrast themes, **Increase contrast** on macOS, GNOME's **High Contrast**, the browser), or turned on or off in **Preferences > Dark Mode**.
 - **The system's text size and reduced motion** are followed while NotepadEX runs, unless **Preferences > MISC.** says otherwise. macOS tells no other program its text size.
 - **Writing:** Zen Mode fills the screen with the text alone, and Typewriter Mode keeps the line you type in the middle of the window; each works alone or with the other.
 - **Keyboard:** every menu works with the arrow keys and its underlined letters (Alt+F, F10), and F6 goes round the panels, which Ctrl+F6 docks, resizes and floats; an orange line shows where the keyboard is.
@@ -66,19 +67,19 @@ NotepadEX covers nearly everything Notepad++ and Sublime Text do. This page list
 
 ## How it compares
 
-NotepadEX compared with nine other editors and note apps, as the share of 72 features in 8 areas that each one has built in (partial counts half; plugins and extensions count nothing), checked on 23 December 2026 on `develop`. The full matrix, with notes on every cell and the list of NotepadEX's open gaps, is with the typing speed measurements on [notepadex.com/compare](https://www.notepadex.com/compare/).
+NotepadEX compared with nine other editors and note apps, as the share of 72 features in 8 areas that each one has built in (partial counts half; plugins and extensions count nothing), checked on 30 December 2026 for v0.6.19. The full matrix, with notes on every cell and the list of NotepadEX's open gaps, is with the typing speed measurements on [notepadex.com/compare](https://www.notepadex.com/compare/).
 
 | Product | All | Platform | Editing | Code tools | AI | Notes | Files and sync | Customizing | Help and integrations |
 |---|--:|--:|--:|--:|--:|--:|--:|--:|--:|
-| **NotepadEX** | **98%** | 94% | 100% | 100% | 100% | 100% | 93% | 93% | 100% |
+| **NotepadEX** | **90%** | 94% | 100% | 91% | 90% | 88% | 79% | 79% | 88% |
 | VS Code | 69% | 72% | 75% | 100% | 100% | 15% | 57% | 86% | 75% |
-| Zed | 67% | 67% | 78% | 100% | 100% | 15% | 64% | 64% | 75% |
+| Zed | 66% | 67% | 78% | 100% | 100% | 15% | 64% | 57% | 63% |
 | Obsidian | 56% | 56% | 56% | 9% | 0% | 92% | 79% | 79% | 50% |
-| OneNote | 48% | 67% | 19% | 0% | 40% | 73% | 100% | 43% | 100% |
+| OneNote | 47% | 67% | 19% | 0% | 30% | 73% | 100% | 43% | 100% |
 | Logseq | 45% | 72% | 31% | 9% | 0% | 77% | 64% | 64% | 25% |
 | Sublime Text | 44% | 61% | 91% | 32% | 0% | 4% | 43% | 57% | 13% |
 | Notepad++ | 42% | 56% | 72% | 23% | 0% | 8% | 29% | 100% | 25% |
 | Typora | 32% | 33% | 28% | 9% | 0% | 46% | 43% | 57% | 38% |
-| Notepad | 23% | 33% | 16% | 0% | 30% | 27% | 14% | 36% | 63% |
+| Notepad | 22% | 33% | 16% | 0% | 30% | 23% | 14% | 36% | 63% |
 
-NotepadEX has 70.5 of the 72 features, up from 62.5 (87%) on 20 December. VS Code has 49.5 and Zed 48.5. It is still behind on three: a phone and tablet app of its own, syncing more than the open documents between devices (synced folders came after this count, for the desktop), and giving screen readers the whole document (they get it since this count, in the web app too).
+NotepadEX has 65 of the 72 points. An earlier count gave it 71; since 29 December a feature that is there but clearly behind the best one in its row counts half. VS Code has 49.5 and Zed 47.5. NotepadEX covers more areas than the others, but Zed and VS Code are ahead in code tools and AI, Obsidian in notes, OneNote in files and sync, and Notepad++ in customizing.

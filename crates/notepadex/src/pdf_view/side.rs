@@ -343,7 +343,7 @@ pub fn place(ui: &mut Ui, pdfs_width: &mut f32, area: Rect, tab_id: u64) -> (Rec
     let resp = ui.interact(
         grip,
         ui.scope_id().with(("pdf_side_edge", tab_id)),
-        Sense::drag(),
+        Sense::DRAG,
     );
     if resp.hovered() || resp.dragged() {
         ui.ctx().set_cursor_icon(egui::CursorIcon::ResizeHorizontal);

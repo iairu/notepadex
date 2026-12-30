@@ -1,0 +1,53 @@
+title: Beleid voor codeondertekening
+summary: Hoe NotepadEX-releases worden gebouwd, goedgekeurd en ondertekend, wie dat mag en hoe je controleert of een download echt is.
+seotitle: Beleid voor codeondertekening van NotepadEX
+updated: 2026-12-25
+---
+<h1 class="title">Beleid voor codeondertekening</h1>
+<p>Deze pagina zegt wie NotepadEX mag uitbrengen, hoe de pakketten worden gebouwd en ondertekend, en hoe je een download kunt controleren.</p>
+
+<div class="notice">
+  <p class="label">Status: aangevraagd</p>
+  <p>NotepadEX vraagt bij SignPath Foundation de handtekening voor zijn Windows-pakketten aan. Totdat het is geaccepteerd, hebben die pakketten geen Windows-handtekening en waarschuwt Windows voor een onbekende uitgever. De handtekening voor updates, hieronder beschreven, hangt er niet van af.</p>
+</div>
+
+<h2 class="heading" id="windows">Handtekening op de Windows-pakketten</h2>
+<p>Voor ondertekende pakketten: gratis codeondertekening geleverd door <a href="https://signpath.io/">SignPath.io</a>, certificaat van <a href="https://signpath.org/">SignPath Foundation</a>. Windows toont dan SignPath Foundation als uitgever.</p>
+<ul>
+  <li>Ondertekend worden het installatieprogramma (<code>.msi</code>), <code>notepadex.exe</code> in het installatieprogramma en in de portable <code>.zip</code>, en <code>notepadex_shell.dll</code>, het item in het menu van de Verkenner.</li>
+  <li>Alleen bestanden die GitHub Actions uit de broncode in de <a href="{{repo}}">openbare repository</a> heeft gebouwd, worden ondertekend. De <a href="{{repo}}/blob/develop/.github/workflows/release.yml">releaseworkflow</a> maakt deel uit van die repository.</li>
+  <li>Elke release wordt met de hand goedgekeurd voordat ze wordt ondertekend.</li>
+  <li>NotepadEX ondertekent alleen zijn eigen programma's, niet die van andere projecten.</li>
+</ul>
+
+<h2 class="heading" id="roles">Teamrollen</h2>
+<ul>
+  <li>Committers en reviewers: <a href="https://github.com/iairu">iairu</a>. Door anderen voorgestelde wijzigingen worden beoordeeld voordat ze worden samengevoegd.</li>
+  <li>Goedkeurders: <a href="https://github.com/iairu">iairu</a></li>
+</ul>
+<p>Iedereen met een van deze rollen moet voor GitHub en SignPath meerfactorauthenticatie gebruiken.</p>
+
+<h2 class="heading" id="source">Hoe de broncode wordt bewaakt</h2>
+<p>De releases worden uit de openbare repository gebouwd, dus problemen moeten daar als eerste worden gevonden. Dit staat aan:</p>
+<ul>
+  <li><b>Codescans.</b> CodeQL zoekt beveiligingsfouten in de code van het programma, de web-app, deze website en de releaseworkflows, bij elke push naar <code>main</code>.</li>
+  <li><b>Meldingen over afhankelijkheden.</b> Dependabot meldt een bekende kwetsbaarheid in een pakket dat NotepadEX gebruikt. Elke release wordt ook gecontroleerd tegen de lijsten met bekende kwetsbaarheden en wordt niet gepubliceerd als de controle mislukt.</li>
+  <li><b>Scannen op geheimen.</b> GitHub zoekt naar wachtwoorden en sleutels in de repository en stopt een push die er een bevat die het herkent.</li>
+  <li><b>Privémeldingen.</b> Iedereen kan <a href="{{repo}}/security/advisories/new">privé een kwetsbaarheid melden</a>. Het <a href="{{repo}}/security/policy">beveiligingsbeleid</a> zegt wat er dan gebeurt, en verholpen problemen worden gepubliceerd als <a href="{{repo}}/security/advisories">beveiligingsadviezen</a>.</li>
+</ul>
+
+<h2 class="heading" id="updates">Handtekening op updates</h2>
+<p>De controlesom van elk pakket wordt ook met een aparte sleutel ondertekend, voor Windows, macOS en Linux. De sleutel staat op de eigen computer van de beheerder en niet op GitHub, dus wie het GitHub-account zou overnemen, kon er niet mee ondertekenen. Versies na 0.6.8 controleren deze handtekening voordat ze een update installeren.</p>
+
+<h2 class="heading" id="check">Een download controleren</h2>
+<p>Bij elk pakket staat een bestand <code>.sha256</code>, en dat bestand heeft een handtekening die eindigt op <code>.minisig</code>. Controleer met <a href="https://jedisct1.github.io/minisign/">minisign</a> eerst de handtekening:</p>
+<pre><code>minisign -Vm NotepadEX-&lt;version&gt;-windows-x64.msi.sha256 -P RWSJJGLBWtgQ3107W/uXwVUZ1sirJ/nlj/pmID5oI1Xfp+JXYRWLt/iJ</code></pre>
+<p>Vergelijk daarna de controlesom van het pakket met die in het bestand. In PowerShell:</p>
+<pre><code>Get-FileHash .\NotepadEX-&lt;version&gt;-windows-x64.msi -Algorithm SHA256</code></pre>
+<p>Deze handtekeningen beginnen bij versie 0.6.8.</p>
+
+<h2 class="heading" id="privacy">Privacy</h2>
+<p>NotepadEX heeft geen account, geen reclame en geen telemetrie. Het <a href="/privacy/">privacybeleid</a> noemt wat het verstuurt, en wanneer.</p>
+
+<h2 class="heading" id="report">Een probleem melden</h2>
+<p>Beweert een bestand NotepadEX te zijn en klopt de handtekening niet, voer het dan niet uit en <a href="{{repo}}/issues/new/choose">open een issue</a>. Om misbruik van een certificaat van SignPath Foundation te melden, schrijf je SignPath op <a href="mailto:support@signpath.io">support@signpath.io</a>.</p>

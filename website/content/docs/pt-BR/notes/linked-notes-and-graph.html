@@ -1,0 +1,54 @@
+<!--
+title: Links, tags e o grafo
+seo: Wiki links, tags e visão de grafo
+description: Ligue notas Markdown com [[wiki links]], veja o que aponta para uma nota, encontre notas por tag e explore tudo em um grafo com grupos e filtros.
+-->
+<p>As notas podem se ligar entre si, como no Obsidian. O NotepadEX lista os links para uma nota e a partir dela e desenha todas as notas e seus links como um <b>grafo</b>. Os arquivos continuam sendo Markdown simples.</p>
+<figure><img src="/docs-img/graph-view.webp" alt="O Graph View ampliado, com notas como pontos, setas para os links, dois grupos de cores e as opções abertas à direita"><figcaption>O Graph View, ampliado, com dois grupos e setas.</figcaption></figure>
+
+<h2 id="links">Ligar notas</h2>
+<ul>
+<li><code>[[Name]]</code> liga para a nota <code>Name.md</code>, onde quer que ela esteja nas pastas abertas no <a href="/docs/files/workspace-and-projects/">Explorador</a>. <code>[[folder/Name]]</code> escolhe uma entre várias, <code>[[Name#Heading]]</code> vai para um título, e <code>[[Name|text]]</code> mostra outro texto.</li>
+<li>Links Markdown para arquivos, como <code>[text](folder/Name.md)</code>, também contam como links entre notas. Links dentro de código não contam.</li>
+<li>Dê um clique duplo em um <code>[[link]]</code> para abrir a nota. Uma nota que ainda não existe é criada. <b>Notes: Follow Link at Caret</b> na paleta de comandos faz o mesmo pelo teclado.</li>
+<li><code>[[diagram.png]]</code> liga para um arquivo que não é uma nota.</li>
+<li><b>Visualizar &gt; Backlinks</b> lista as notas que apontam para a atual, com a linha de cada link, e os links que saem dela.</li>
+</ul>
+
+<h2 id="rename">Renomear ou mover uma nota</h2>
+<p>Quando você renomeia ou move um arquivo ou pasta no Explorador, ou com <b>Arquivo &gt; Renomear</b>, o NotepadEX procura nas notas das pastas abertas links que deixariam de levar a ele. Se houver algum, <b>Update Links</b> lista cada um, com a linha antes e depois. Nada é alterado ainda.</p>
+<ul>
+<li>Desmarque a caixa de um link para deixá-lo como está e clique em <b>Atualizar</b>. <b>Leave Links</b> não altera nenhum.</li>
+<li><code>[[links]]</code>, links Markdown, imagens e as notas em um <a href="/docs/notes/canvas/">canvas</a> são atualizados, assim como os links relativos de uma nota que você moveu. Títulos e texto exibido ficam.</li>
+<li>Notas abertas em uma aba são alteradas ali e não são salvas. Outras notas são salvas na hora.</li>
+<li><b>Desfazer</b> desfaz os links e a renomeação juntos. Depois, escolha <b>Localizar &gt; Undo Rename and Its Links</b>.</li>
+</ul>
+<p>Links em pastas remotas não são atualizados.</p>
+
+<h2 id="tags">Marcar notas com tags</h2>
+<p>Escreva <code>#tag</code> no texto de uma nota, ou <code>tags: [a, b]</code> no front matter. Tags com barra, como <code>#work/ideas</code>, são aninhadas. <b>Visualizar &gt; Tags</b> lista todas as tags e propriedades e quantas notas têm cada uma. Clique em uma para ver as notas, ou digite uma pesquisa como <code>#work status:open</code>.</p>
+
+<h2 id="graph">Abrir o grafo</h2>
+<p>Escolha <b>Visualizar &gt; Graph View</b> ou execute <b>View: Graph View</b> pela <a href="/docs/customize/title-bar-and-palette/">paleta de comandos</a>. Cada nota é um ponto, maior quanto mais links tem, e a nota atual tem um anel. O botão com duas setas, ou <b>Visualizar &gt; Graph Options &gt; Large Graph</b>, amplia o painel sobre a janela e o devolve.</p>
+<table>
+<tr><th>Para</th><th>Faça isto</th></tr>
+<tr><td>Abrir uma nota</td><td>Clique no ponto dela. Um ponto vazado é uma nota que ainda não existe: um clique a cria.</td></tr>
+<tr><td>Ver a que uma nota está ligada</td><td>Aponte para o ponto dela.</td></tr>
+<tr><td>Deslocar-se</td><td>Arraste o fundo e gire a roda. Depois de um clique no fundo, as setas movem o grafo e <kbd>+</kbd> e <kbd>-</kbd> dão zoom.</td></tr>
+<tr><td>Mover um ponto</td><td>Arraste-o.</td></tr>
+<tr><td>Copiar um link, abrir a pasta e mais</td><td>Clique com o botão direito em um ponto ou no fundo.</td></tr>
+</table>
+<p><b>Visualizar &gt; Local Graph</b> mostra só as notas próximas da atual e acompanha você de nota em nota. Em <b>Options</b>, defina a quantos links de distância vai e se segue links de entrada, de saída ou ambos.</p>
+
+<h2 id="options">Filtrar, colorir e organizar</h2>
+<p>O campo no topo aceita as mesmas pesquisas do painel Tags, como <code>#book</code>, <code>status:draft</code>, <code>path:Travel</code> ou <code>-#done</code>. <b>Options</b> abre o restante:</p>
+<ul>
+<li><b>Filtros</b> mostram ou ocultam tags como pontos próprios, anexos, notas ainda não criadas e notas sem links.</li>
+<li><b>Groups</b> dão uma cor às notas que uma pesquisa encontra. O primeiro grupo que corresponde vence; as demais são coloridas pela primeira tag.</li>
+<li><b>Exibir</b> tem setas, quando os nomes aparecem, o tamanho dos pontos e links e <b>Play timelapse</b>, que mostra as notas na ordem em que foram criadas.</li>
+<li><b>Forces</b> definem com que força as notas são puxadas para o meio, afastadas e mantidas juntas pelos links.</li>
+</ul>
+<p>As opções são mantidas para a próxima vez. As mais usadas também estão em <b>Visualizar &gt; Graph Options</b> e na paleta de comandos como <b>Graph: ...</b>, junto com <b>Save Graph as SVG</b>.</p>
+
+<h2 id="limits">Bom saber</h2>
+<p>O grafo abrange as pastas e os documentos abertos e percebe mudanças no disco em cerca de dez segundos. Ele desenha até 3.000 notas e deixa de fora as menos ligadas além disso. O timelapse não roda enquanto as animações estão desativadas em <b>Preferências &gt; Diversos</b> No aplicativo web, abra uma pasta para ligar as notas dela; sem isso, os links funcionam entre os documentos abertos.</p>

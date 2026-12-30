@@ -1,0 +1,101 @@
+<!--
+title: Agent Panel
+seo: Agent Panel: projeniz için yapay zekâ ajanı
+description: NotepadEX'te bir yapay zekâ ajanı proje dosyalarını okusun, yazsın ve arasın; her değişikliği onaylayın, geri alın ya da Claude Code veya Codex kullanın.
+-->
+<p><b>Görünüm &gt; Agent Panel</b> komutu, projenizin dosyalarını okuyup değiştirebilen bir ajanla sohbet açar: Explorer'daki klasörler, onlar yoksa açık dosyaların klasörleri. Ajan, kaydedilmemiş olanlar dahil açık belgelerle de çalışır. Önce bir model kurun, bkz. <a href="/docs/ai/">AI</a>.</p>
+<div class="callout"><p>Panel, Ollama, Claude, OpenAI, OpenRouter ve Gemini modelleriyle <a href="/docs/getting-started/web-app/">web uygulamasında</a> da çalışır. Harici ajanlar, MCP sunucuları ve projenin kopyaları için masaüstü programı gerekir.</p></div>
+<figure><img src="/docs-img/agent-panel.webp" alt="Agent Panel'de bir konuşma: daire ekleme isteği, ajanın okuduğu dosya, yanıtı ve Allow ya da Deny bekleyen bir düzenleme"><figcaption>Ajan dosyayı okumuş ve düzenlemeden önce yanıtınızı bekliyor.</figcaption></figure>
+
+<h2>Değişiklikleri onaylama</h2>
+<p>Bir şeyi değiştiren araç, değişikliği diff olarak gösteren bir kartta bekler:</p>
+<ul>
+<li><b>Allow</b> aracı bir kez çalıştırır.</li>
+<li><b>Always Allow</b> o aracı artık sormadan çalıştırır; proje dışında ve <a href="#what-it-reads">gizli bilgi içeren dosyalarda</a> ise yine sorar. Ayarlar bu araçları listeler ve izinlerini geri alabilirsiniz.</li>
+<li><b>Deny</b> modele isteğin reddedildiğini bildirir.</li>
+</ul>
+<p>Modelin yanındaki profil, ajanın neleri kullanabileceğini belirler:</p>
+<table>
+<thead><tr><th>Profil</th><th>Araçlar</th></tr></thead>
+<tbody>
+<tr><td>Write</td><td>Hepsi</td></tr>
+<tr><td>Ask</td><td>Yalnızca okuyan ve arayanlar</td></tr>
+<tr><td>Minimal</td><td>Hiçbiri: düz sohbet</td></tr>
+</tbody>
+</table>
+<p>Araç kullanamayan bir model de yanıt verir ve her kod bloğunda <b>New File</b>, <b>Yerleştir</b> ve <b>Kopyala</b> bulunur.</p>
+<p>Boş bir ileti kutusunda <kbd>↑</kbd> ve <kbd>↓</kbd> daha önce gönderdiğiniz iletiler arasında gezinir. Inline Assist kutusu da aynısını yapar.</p>
+
+<h2 id="what-it-reads">Neleri okuyabilir</h2>
+<p>Ajan, proje dosyalarını ve açık belgeleri sormadan okur. Barındırılan bir modelde okudukları o sağlayıcıya gönderilir. Bu yüzden aşağıdakileri açmadan önce, her profilde sorar:</p>
+<ul>
+<li><b>proje dışındaki bir dosya ya da klasör</b>, projedeki bir bağlantı oraya götürdüğünde de;</li>
+<li>projede ya da bir sekmede açık olan, <b>parola veya anahtar içerebilecek bir dosya</b>: <code>.env</code>, <code>*.pem</code>, <code>id_rsa</code>, <code>credentials.json</code>, <code>.ssh</code> içindeki her şey ve benzerleri. Aramalar bu dosyaları atlar.</li>
+</ul>
+<p>Kart, dosyanın gerçekte nerede olduğunu gösterir. <b>Allow</b> bir kereliktir, <b>Allow in This Thread</b> ise aynı konuşmadaki sonraki seferler için de geçerlidir. <b>Always Allow</b> bu dosyaları kapsamaz, dolayısıyla bunlardan birini değiştirmek için de sorulur. Ajanın başka bir klasörü serbestçe kullanması için klasörü çalışma alanına ekleyin.</p>
+<h3 id="hidden-secrets">Gizlenen parolalar ve anahtarlar</h3>
+<p><b>Sıradan dosyaların içindeki parolalar ve anahtarlar gizlenir.</b> Ajanda, Inline Assist'te ve tamamlamalarda model onların yerine <code>&lt;HIDDEN_SECRET_1a2b3c4d&gt;</code> gibi bir yer tutucu alır. Ajan dosyayı düzenlediğinde gizli değer yerine geri konur. Panel ayarlarındaki <b>Hide passwords and keys in the text that models get</b> seçeneği bunu kapatır.</p>
+<div class="callout"><p>Her gizli bilgi tanınamaz; bu yüzden onları olabildiğince kaynak dosyaların dışında tutun. Harici ajanlar ve MCP sunucuları okumadan önce sormaz. Linux ve macOS'ta yalnızca <a href="/docs/files/workspace-and-projects/#program-access">projeyi ve kendi dosyalarını</a> açarlar. Harici ajanlardan hiçbir şey gizlenmez.</p></div>
+<p>Çalışma alanı yoksa, doğrudan ana klasörünüzde ya da bir sürücünün en üstünde açılan bir dosya o klasörün tamamını proje yapmaz. Ajan bu durumda yalnızca açık dosyayla çalışır.</p>
+
+<h2>İletiye dosya ekleme</h2>
+<p>İletiye projedeki bir dosyayı koymak için <code>@</code> ve adın bir bölümünü, seçili metin için <code>@selection</code>, açık belgeler için <code>@open</code> yazın. Parola veya anahtar içerebilecek bir dosya bu yolla eklenmez.</p>
+<p><code>/</code> ile komutlar gelir: <code>/compact</code> konuşmayı özetleyip kısaltır, <code>/clear</code> yeni bir konuşma başlatır, <code>/rules</code> kullanılan kuralları gösterir, <code>/skills</code> ise becerileri listeler. Beceri, projenin <code>skills</code> klasöründe ya da NotepadEX ayarlarının yanındaki <code>skills</code> klasöründe bulunan ve <code>SKILL.md</code> dosyası içeren bir klasördür.</p>
+
+<h2>Yaptığını geri alma</h2>
+<p>Ajan bir belgeyi değiştirdikten sonra belgenin üstündeki çubuk kaç satırın eklendiğini ve silindiğini gösterir. <b>Accept</b> değişikliği tutar, <b>Reject</b> geri alır. Belgeyi kendiniz düzenlediğiniz anda çubuk kaybolur.</p>
+<p>Bir değişikliğe yol açan her iletinizin altında <b>Restore Checkpoint</b> düğmesi, tüm dosya ve belgeleri o iletiden önceki hâline döndürür. NotepadEX başlatıldıktan sonra gönderilen iletilerde bulunur.</p>
+
+<h2>Uzun işler</h2>
+<ul>
+<li>200 araç turundan sonra ya da kendini tekrar ettiğinde ajan, siz <b>Continue</b> düğmesine basana kadar durur. Bu sayı Settings'te ayarlanır.</li>
+<li>Bir sohbet modelin okuyabileceği sınıra yaklaştığında eski bölümü özetlenir. <b>Condense</b> bunu hemen yapar.</li>
+<li><b>New Thread</b> yeni bir konuşma başlatır, <b>History</b> ise son 100 konuşmaya döner. Konuşmalar yalnızca bu bilgisayarda saklanır ve ayarlardan bu kapatılabilir.</li>
+</ul>
+
+<h2 id="several-jobs">Aynı anda birkaç iş</h2>
+<p>Siz başka bir konuşma başlattığınızda ya da açtığınızda önceki konuşma işine devam eder. Panelin üstündeki liste hangi konuşmaların çalıştığını, yanıtınızı beklediğini ya da incelenecek değişiklikleri olduğunu gösterir.</p>
+<p>Başka bir konuşma çalışırken başlatılan konuşma, projenin kendine ait bir kopyasını, bir git worktree'yi alır. İleti kutusunun altındaki <b>In the project</b> ya da <b>In its own copy</b> seçimi, her yeni konuşma için buna karar verir. Ajan kendi kopyasında sormadan düzenler ve sonunda her şeyi siz incelersiniz:</p>
+<ul>
+<li><b>Apply to Project</b> işaretli dosyaları, bu arada sizin yaptığınız değişikliklerle birleştirir. İkiniz de aynı satırları değiştirdiyseniz seçimi düzenleyicide yaparsınız.</li>
+<li><b>Discard</b> değişiklikleri atar.</li>
+<li><b>Geri Al</b> ikisinden birini geri alır.</li>
+</ul>
+<p>Proje bu bilgisayardaki bir git deposunda olmalıdır. git'in yok saydığı dosyalar kopyada bulunmaz.</p>
+
+<h2>Ayarlar</h2>
+<p><b>Ayarlar &gt; Tercihler &gt; AI Agent</b> sayfasında sağlayıcı, anahtarı, model ve panelin görünümü bulunur: <b>Group with panels</b> paneli diğer panellerin arasında bir sekme yapar. <b>OpenAI-compatible</b> sağlayıcısı, LM Studio gibi kendi sunucunuz içindir.</p>
+
+<h2 id="unsafe-options">Güvenli olmayan seçenekler</h2>
+<p>Aynı sayfadaki <b>Unsafe Options...</b> bölümünde kapalı olan dört seçenek vardır. Her biri neyin ters gidebileceğini söyler ve yalnızca cümlesi elle yazılarak açılır:</p>
+<ul>
+<li><b>Allow every request of external agents</b>: komutları sormadan çalıştırır ve dosyaları sormadan değiştirirler.</li>
+<li><b>Keep API keys as plain text</b>: anahtarlar sistemin kimlik bilgisi deposu yerine ayarlar klasöründeki <code>apiKeys.json</code> dosyasında tutulur.</li>
+<li><b>Let agents overwrite my edits</b>: ajanın değiştirdiği dosya, kaydedilmemiş düzenlemeler dahil açık belgenin yerini alır ve <b>Reject</b> ajandan sonra yazdıklarınızı da geri alır.</li>
+<li><b>Let @ attach files with passwords</b>: bu dosyalar modellere olduğu gibi gider; proje dışındaki dosyalar da öyle.</li>
+</ul>
+<p>Panel kaç tanesinin açık olduğunu gösterir. Bu seçenekler yalnızca bu bilgisayar içindir, <code>settings.json</code> ya da <code>agent.json</code> içinde değil API anahtarlarının tutulduğu yerde saklanır ve <b>Turn Off</b> için bir şey yazmak gerekmez.</p>
+
+<h2>Kurallar</h2>
+<p>Ajan, bir proje klasörünün en üstünde ilk bulduğu kural dosyasına uyar; örneğin <code>.rules</code>, <code>.cursorrules</code>, <code>AGENTS.md</code> ya da <code>CLAUDE.md</code>. <b>Ayarlar &gt; Rules &gt; Edit My Rules</b> bölümünde tüm projeler için kendi kurallarınız bulunur.</p>
+
+<h2>Bir model kullanılamadığında</h2>
+<p>Bir model ya da harici ajan seçtiğinizde panel çalışıp çalışmadığına bakar. Çalışmıyorsa konuşma nedenini söyler: sunucuya ulaşılamıyor, model yüklü değil, API anahtarı reddedildi ya da ajanın programı eksik. Sorunu giderip <b>Check Again</b> düğmesine basın ya da başka birini seçin. Ona gönderilen bir ileti de nedeniyle yanıtlanır.</p>
+
+<h2>Harici ajanlar</h2>
+<p>Model listesinin en üstünde <b>External Agents</b> bulunur. Bunlar kendi modelleri, oturum açma ve faturalandırmalarıyla çalışır; planlarını, yanıtlarını ve her araç çağrısı için bir kartı burada gösterir.</p>
+<table>
+<thead><tr><th>Ajan</th><th>Gereken</th></tr></thead>
+<tbody>
+<tr><td>Claude Code</td><td>Node.js 22</td></tr>
+<tr><td>Gemini CLI</td><td><code>npm install -g @google/gemini-cli</code></td></tr>
+<tr><td>Codex</td><td>Node.js</td></tr>
+<tr><td>OpenCode</td><td><code>opencode</code> programı</td></tr>
+<tr><td>Antigravity</td><td><code>agy</code> programı</td></tr>
+</tbody>
+</table>
+<p><b>Ayarlar &gt; External agents</b>, <a href="https://agentclientprotocol.com">Agent Client Protocol</a> konuşan başka herhangi bir ajanı komut satırıyla ekler.</p>
+<p>Ajanın yanındaki listede <b>ajanın kendi modelleri</b> bulunur. Seçiminiz bir sonraki iletiden itibaren ve yeni konuşmalarda kullanılır.</p>
+
+<h2>MCP sunucularından daha fazla araç</h2>
+<p><b>Ayarlar &gt; MCP servers</b> bölümünde Model Context Protocol sunucuları bir ad ve komut satırıyla eklenir. Araçları ajanın kendi araçlarına katılır. Yalnızca okuyanlar hemen çalışır, diğerlerinin hepsi önce sorar. Ayrıca bkz. <a href="/docs/integrations/context-servers/">bağlam sunucuları</a>.</p>

@@ -84,6 +84,8 @@ pub struct Registry {
     /// Called from the background thread when a grammar is ready.
     #[cfg(not(target_arch = "wasm32"))]
     pub(crate) wake: Option<Arc<dyn Fn() + Send + Sync>>,
+    /// The way to a worker that parses long texts ([`crate::far`]).
+    pub(crate) far: Option<crate::far::Line>,
 }
 
 type Compiled = (
@@ -160,7 +162,19 @@ impl Registry {
             pending: HashMap::new(),
             #[cfg(not(target_arch = "wasm32"))]
             wake: None,
+            far: None,
         }
+    }
+
+    /// Long texts are parsed where `line` leads from now on.
+    pub fn set_far(&mut self, line: crate::far::Line) {
+        self.far = Some(line);
+    }
+
+    /// Whether `config` is of a built-in grammar.
+    pub(crate) fn is_builtin(&self, config: &Arc<HighlightConfig>) -> bool {
+        let known = self.configs.get(&config.name);
+        known.is_some_and(|c| c.as_ref().is_some_and(|c| Arc::ptr_eq(c, config)))
     }
 
     /// What is called (from another thread) when a grammar that

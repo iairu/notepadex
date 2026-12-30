@@ -230,6 +230,7 @@ impl Extensions {
 pub fn sync_theme(app: &mut App, ctx: &egui::Context, mode: Mode) {
     // which default theme: Catppuccin Frappé in dark mode, Latte in light
     app.extensions.store.dark = mode != Mode::Light;
+    app.extensions.store.high_contrast = app.dialogs.high_contrast();
     // a Notepad++ theme picked before the default themes came keeps its
     // place, with the colours of Preferences > Dark Mode
     if app.syntax.npp_theme.is_some() && app.extensions.store.is_default_theme() {
@@ -327,7 +328,12 @@ pub fn menu(app: &App, ui: &mut Ui, clicked: &mut Option<i32>) {
         crate::debugger::menu(app, ui, clicked);
         ui.separator();
         ui.scroll_menu_button(crate::native_lang::ui("Theme").as_ref(), |ui| {
-            let current = ext.store.theme().map(|t| t.name.as_str());
+            if ext.store.high_contrast {
+                // they show again without it
+                ui.weak(crate::native_lang::ui("High Contrast (Preferences > Dark Mode)"));
+                ui.separator();
+            }
+            let current = ext.store.chosen_theme().map(|t| t.name.as_str());
             let mark = |on: bool, text: &str| {
                 if on {
                     format!("✔ {text}")
@@ -943,7 +949,7 @@ fn installed_page(app: &mut App, ui: &mut Ui) {
     let mut back = None;
     let mut details = None;
     let mut theme = None;
-    let current_theme = ext.store.theme().map(|t| t.name.clone());
+    let current_theme = ext.store.chosen_theme().map(|t| t.name.clone());
     let mut icon_theme = None;
     let current_icons = ext.store.icon_theme().map(|t| t.name.clone());
     let shown: Vec<usize> = (0..ext.store.extensions.len())

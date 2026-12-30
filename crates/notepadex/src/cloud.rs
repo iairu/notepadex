@@ -30,6 +30,7 @@ mod sessions;
 #[cfg(not(target_arch = "wasm32"))]
 pub use sessions::device_name;
 pub(crate) use sessions::{ago, now_ms};
+mod pause;
 mod progress;
 mod settings;
 use crate::workers::{Making, SMALL};
@@ -405,6 +406,8 @@ pub struct Cloud {
     restart: bool,
     syncing: bool,
     next_sync: f64,
+    /// Syncing is paused on this device.
+    pause: pause::Pause,
     /// True once the first answer of the engine arrived.
     ready: bool,
     /// The session of this window; none while the user picks one.
@@ -548,6 +551,7 @@ impl Cloud {
         let host = Host::with_client(client, credential_store(), wake);
         sessions::start(self, &host);
         settings::start(self, &host);
+        pause::start(self, &host);
         #[cfg(not(target_arch = "wasm32"))]
         self.folders.reset();
         self.max_mb = load_max_mb();
@@ -823,6 +827,8 @@ pub fn poll(app: &mut App, ctx: &egui::Context) {
                 cloud.auth_url = None;
                 cloud.code.clear();
                 cloud.link_error = None;
+                // (a new link is not paused)
+                pause::set(&mut cloud, false);
                 // The host goes on with the first sync by itself.
                 cloud.syncing = true;
             }
@@ -935,6 +941,7 @@ pub fn poll(app: &mut App, ctx: &egui::Context) {
         }
     }
     settings::notify(app, &mut cloud, ctx);
+    pause::look(&mut cloud);
 
     if !app.is_exiting() {
         // A tab the session brought back that was closed before it was
@@ -982,7 +989,8 @@ pub fn poll(app: &mut App, ctx: &egui::Context) {
         cloud.save_links(ctx);
         // (A round before a tab is known again would open its document a
         // second time.)
-        if !cloud.syncing && now >= cloud.next_sync && cloud.hashing.is_empty() {
+        let due = now >= cloud.next_sync && !cloud.pause.on;
+        if !cloud.syncing && due && cloud.hashing.is_empty() {
             cloud.send(Command::Sync);
             cloud.syncing = true;
             cloud.unsynced_close = false;
@@ -990,6 +998,9 @@ pub fn poll(app: &mut App, ctx: &egui::Context) {
         // Keep the clock running while nobody touches the window.
         let wait = if cloud.tracked.values().any(|t| t.changed.is_some()) {
             QUIET / 2.0
+        } else if cloud.pause.on {
+            // (another window may go on)
+            POLL
         } else {
             (cloud.next_sync - now).clamp(0.1, POLL)
         };
@@ -1441,7 +1452,8 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
         let ready = cloud.ready_for_provider();
         #[cfg_attr(target_arch = "wasm32", allow(unused_assignments, unused_variables))]
         let unlink = icons::card(ui, |ui| account_ui(ui, ctx, cloud, ready));
-        if ready && cloud.status.linked {
+        // (paused, it is not known how it is in the cloud)
+        if ready && cloud.status.linked && !cloud.pause.on {
             encryption::ui(ui, cloud);
         }
         if ready {
@@ -1516,9 +1528,7 @@ fn account_ui(ui: &mut egui::Ui, ctx: &egui::Context, cloud: &mut Cloud, ready: 
                     cloud.unlinking = true;
                     unlink = true;
                 }
-                if ui.add(icons::button(Icon::Sync, "Sync now")).clicked() {
-                    cloud.next_sync = 0.0;
-                }
+                pause::buttons(ui, cloud);
             } else if !busy {
                 let text = crate::said!("Link {provider}...");
                 if ui.add(icons::button(Icon::Link, &text)).clicked() {
@@ -1528,6 +1538,9 @@ fn account_ui(ui: &mut egui::Ui, ctx: &egui::Context, cloud: &mut Cloud, ready: 
             }
         });
     });
+    if unlink {
+        pause::set(cloud, false);
+    }
     let provider = cloud.provider;
     let error = ui.visuals().error_fg_color;
     let weak = ui.visuals().weak_text_color();
@@ -1654,7 +1667,7 @@ fn documents_ui(ui: &mut egui::Ui, cloud: &mut Cloud) {
         ui.label("The documents of this device are not synced.");
     } else {
         let count = match cloud.tracked.len() {
-            _ if !linked => String::new(),
+            _ if !linked || cloud.pause.on => String::new(),
             1 => crate::native_lang::ui("1 document is synced. ").into_owned(),
             n => format!("{n} documents are synced. "),
         };

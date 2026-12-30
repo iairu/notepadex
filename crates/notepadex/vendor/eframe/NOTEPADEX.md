@@ -37,6 +37,10 @@ while the pointer and the wheel wait for the next one (`WinitAppWrapper` in
 frames are not made to wait for the screen, so that none queue up in the driver
 (`sync_swap_interval`, and the present mode in `wgpu_integration.rs`).
 
+`draw_wgpu_with` lets the program draw the frames of every window with wgpu by
+itself, before they are painted: `crates/notepadex/src/repaint/directx.rs` draws
+only what changed (`src/native/draw_wgpu.rs`).
+
 `NOTEPADEX_FRAME_LOG` writes down when each frame began and was shown, for
 `bench/latency.py` (`src/native/frame_log.rs`).
 

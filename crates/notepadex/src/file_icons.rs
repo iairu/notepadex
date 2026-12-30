@@ -242,7 +242,7 @@ pub fn badge(
     if monitoring {
         // (wider than the others: it must not touch the name)
         let c = c - vec2(1.5, 0.0);
-        let ink = colour(Hue::Blue, Color32::from_rgb(0x2B, 0x88, 0xD8));
+        let ink = colour(Hue::Blue, crate::roles::roles().changed);
         let eye = |x: f32, y: f32| Shape::ellipse_filled(c, vec2(x, y), behind);
         p.add(eye(6.5, 5.0));
         p.add(Shape::ellipse_stroke(
@@ -252,7 +252,7 @@ pub fn badge(
         ));
         p.circle_filled(c, 1.5, ink);
     } else if read_only {
-        let ink = colour(Hue::Orange, Color32::from_rgb(0xD8, 0x8A, 0x10));
+        let ink = colour(Hue::Orange, crate::roles::roles().warn);
         let body = Rect::from_min_max(c + vec2(-3.5, -0.5), c + vec2(3.5, 4.5));
         p.rect_filled(body.expand(1.2), 2.0, behind);
         p.circle_filled(c + vec2(0.0, -1.5), 4.0, behind);
@@ -260,7 +260,7 @@ pub fn badge(
         p.rect_filled(body, 1.0, ink);
     } else if dirty {
         p.circle_filled(c + vec2(1.0, 1.0), 4.2, behind);
-        let ink = colour(Hue::Red, Color32::from_rgb(0xD0, 0x30, 0x30));
+        let ink = colour(Hue::Red, crate::roles::roles().bad);
         p.circle_filled(c + vec2(1.0, 1.0), 3.2, ink);
     }
 }

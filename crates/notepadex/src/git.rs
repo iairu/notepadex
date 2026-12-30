@@ -31,6 +31,7 @@ mod watch_tests;
 
 use crate::app::App;
 use crate::motion::UiExt as _;
+use crate::roles::roles;
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -149,13 +150,19 @@ pub fn palette_entries() -> impl Iterator<Item = (String, i32)> {
 /// The background of line `line` when it is part of a merge conflict:
 /// the current side green, the incoming side blue, the markers stronger.
 pub fn conflict_colour(list: &[conflicts::Conflict], line: usize) -> Option<egui::Color32> {
-    use egui::Color32;
     let c = list.iter().find(|c| (c.start..=c.end).contains(&line))?;
-    let (green, blue, grey) = (
-        Color32::from_rgb(0x2E, 0xA0, 0x43),
-        Color32::from_rgb(0x3B, 0x82, 0xD6),
-        Color32::from_rgb(0x80, 0x80, 0x80),
-    );
+    let r = roles();
+    if crate::roles::high() {
+        // the markers stand out by their own signs
+        return Some(if line < c.base.unwrap_or(c.mid) {
+            r.added
+        } else if line <= c.mid {
+            r.faint
+        } else {
+            r.search_row
+        });
+    }
+    let (green, blue, grey) = (r.good, r.changed, r.neutral);
     let ours_end = c.base.unwrap_or(c.mid);
     let (colour, alpha) = if line == c.start {
         (green, 0.38)
@@ -2582,7 +2589,7 @@ fn no_repository_ui(app: &mut App, ui: &mut egui::Ui) {
     if let (Some(d), Some(f), Some(dir)) = (folder.filter(|d| !is_in(d)), &file, dir) {
         ui.add_space(8.0);
         egui::Frame::group(ui.style())
-            .fill(egui::Color32::from_rgb(0xE0, 0x90, 0x10).gamma_multiply(0.15))
+            .fill(roles().caution)
             .show(ui, |ui| {
                 ui.set_width(ui.available_width());
                 let warning = format!(
@@ -2750,11 +2757,7 @@ fn output_ui(app: &mut App, ui: &mut egui::Ui, errors: bool) {
     if errors && !*error {
         return;
     }
-    let colour = if *error {
-        egui::Color32::from_rgb(0xD0, 0x30, 0x30)
-    } else {
-        app.theme.text
-    };
+    let colour = if *error { roles().bad } else { app.theme.text };
     // git's hints name commands that the panel has buttons for
     let short = text
         .lines()
@@ -2776,7 +2779,7 @@ fn operation_ui(ui: &mut egui::Ui, status: Option<&Status>, act: &mut PanelActs)
     let conflicted = s.files.iter().filter(|f| f.conflicted()).count();
     ui.add_space(2.0);
     egui::Frame::group(ui.style())
-        .fill(egui::Color32::from_rgb(0xE0, 0x90, 0x10).gamma_multiply(0.15))
+        .fill(roles().caution)
         .show(ui, |ui| {
             ui.set_width(ui.available_width());
             let what = match op {
@@ -2919,7 +2922,7 @@ fn changes_ui(
                             egui::RichText::new("!")
                                 .monospace()
                                 .strong()
-                                .color(egui::Color32::from_rgb(0xE0, 0x60, 0x00)),
+                                .color(roles().unsaved),
                         );
                         let file = f.path.rsplit('/').next().unwrap_or(&f.path);
                         let resp = ui
@@ -3094,17 +3097,8 @@ fn panel_acts(
 
 /// The colour of lane `lane` of the commit graph.
 fn lane_colour(lane: usize) -> egui::Color32 {
-    const COLOURS: [egui::Color32; 8] = [
-        egui::Color32::from_rgb(0x3B, 0x82, 0xD6),
-        egui::Color32::from_rgb(0x2E, 0xA0, 0x43),
-        egui::Color32::from_rgb(0xD0, 0x7A, 0x10),
-        egui::Color32::from_rgb(0xA0, 0x4C, 0xD0),
-        egui::Color32::from_rgb(0xD0, 0x40, 0x60),
-        egui::Color32::from_rgb(0x10, 0xA0, 0xA8),
-        egui::Color32::from_rgb(0x90, 0x90, 0x20),
-        egui::Color32::from_rgb(0x70, 0x70, 0xE0),
-    ];
-    COLOURS[lane % COLOURS.len()]
+    let lanes = &roles().lanes;
+    lanes[lane % lanes.len()]
 }
 
 /// The Git Panel's History: the commits of every branch (or the current
@@ -3219,16 +3213,13 @@ fn history_ui(app: &mut App, ui: &mut egui::Ui, root: &Path, act: &mut PanelActs
                 };
                 for r in &c.refs {
                     let (label, fill) = if let Some(t) = r.strip_prefix("tag: ") {
-                        (format!("🏷 {t}"), egui::Color32::from_rgb(0xD0, 0x90, 0x10))
+                        (format!("🏷 {t}"), roles().warn)
                     } else if let Some(b) = r.strip_prefix("HEAD -> ") {
-                        (b.to_string(), egui::Color32::from_rgb(0x2E, 0xA0, 0x43))
+                        (b.to_string(), roles().good)
                     } else if r == "HEAD" {
-                        (
-                            "HEAD".to_string(),
-                            egui::Color32::from_rgb(0x2E, 0xA0, 0x43),
-                        )
+                        ("HEAD".to_string(), roles().good)
                     } else if r.contains('/') {
-                        (r.clone(), egui::Color32::from_rgb(0x80, 0x80, 0x80))
+                        (r.clone(), roles().neutral)
                     } else {
                         (r.clone(), colour)
                     };
@@ -3439,10 +3430,8 @@ fn stashes_ui(
 fn stash_buttons(app: &mut App, ui: &mut egui::Ui, s: &stash::Stash, act: &mut PanelActs) {
     let armed = app.git.drop_armed.as_deref() == Some(s.name.as_str());
     let drop = if armed {
-        ui.small_button(
-            egui::RichText::new("Drop?").color(egui::Color32::from_rgb(0xD0, 0x30, 0x30)),
-        )
-        .on_hover_text("Click again to delete the stash for good")
+        ui.small_button(egui::RichText::new("Drop?").color(roles().bad))
+            .on_hover_text("Click again to delete the stash for good")
     } else {
         ui.small_button("🗑")
             .on_hover_text("Drop (delete) the stash")
@@ -3544,13 +3533,10 @@ fn file_section(
     for f in list {
         let code = if staged { f.index } else { f.worktree };
         let (letter, colour) = match code {
-            'A' | '?' => (
-                if code == '?' { "U" } else { "A" },
-                egui::Color32::from_rgb(0x2E, 0xA0, 0x43),
-            ),
-            'D' => ("D", egui::Color32::from_rgb(0xD0, 0x40, 0x40)),
-            'R' => ("R", egui::Color32::from_rgb(0x40, 0x80, 0xE0)),
-            _ => ("M", egui::Color32::from_rgb(0xD0, 0x90, 0x10)),
+            'A' | '?' => (if code == '?' { "U" } else { "A" }, roles().good),
+            'D' => ("D", roles().bad),
+            'R' => ("R", roles().changed),
+            _ => ("M", roles().warn),
         };
         let key = (f.path.clone(), staged);
         let expanded = app.git.expanded.contains(&key);
@@ -3669,8 +3655,8 @@ fn hunks_ui(
         });
         return;
     }
-    let green = egui::Color32::from_rgb(0x2E, 0xA0, 0x43);
-    let red = egui::Color32::from_rgb(0xD0, 0x40, 0x40);
+    let green = roles().good;
+    let red = roles().bad;
     for (i, h) in diff.hunks.iter().enumerate() {
         ui.horizontal(|ui| {
             ui.add_space(indent);

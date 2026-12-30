@@ -5,6 +5,7 @@ seo: Partajează cod ca GitHub Gist sau pe Slack
 description: Partajează selecția sau documentul ca gist GitHub ori trimite-l pe Slack, Discord, Mattermost, Google Chat sau la orice webhook JSON, direct din NotepadEX.
 -->
 <p>Două integrări trimit text din NotepadEX într-un singur pas: <b>Share as GitHub Gist</b> și <b>Send to Chat Webhook</b>, ambele în <b>Unelte &gt; Integrations</b> și în paleta de comenzi. Fiecare trimite selecția sau tot documentul când nu este nimic selectat.</p>
+<p>Dacă textul pare să conțină o parolă sau cheie, NotepadEX întreabă mai întâi: <b>Hide and Share</b> pune <code>********</code> în locul ei, <b>Share Anyway</b> trimite textul cum e.</p>
 <figure><img src="/docs-img/prefs-integrations.webp" alt="Pagina Integrations din Preferințe, cu un token GitHub introdus și un URL de webhook Slack"><figcaption>Secțiunile GitHub Gist și Chat Webhook din Preferințe &gt; Integrations.</figcaption></figure>
 
 <h2 id="gist">Partajare ca GitHub Gist</h2>
@@ -24,5 +25,5 @@ description: Partajează selecția sau documentul ca gist GitHub ori trimite-l p
 <li>Selectează un text sau nimic pentru tot documentul și alege <b>Unelte &gt; Integrations &gt; Send to Chat Webhook</b>.</li>
 </ol>
 <p>Slack, Discord, Mattermost și Google Chat primesc textul ca bloc de cod sub numele documentului, tăiat la cât poate cuprinde un mesaj. <b>Other (JSON)</b> trimite <code>{"source": "NotepadEX", "name": ..., "text": ...}</code> la orice URL, pentru propriile automatizări.</p>
-<div class="callout warn"><p>Tokenul și URL-ul webhook-ului sunt păstrate în folderul de setări. Oricine le are poate crea gist-uri în numele tău sau poate posta pe canalul tău, așa că tratează-le ca pe niște parole.</p></div>
+<div class="callout warn"><p>Tokenurile și URL-ul webhook sunt stocate criptat pe acest calculator, cu o cheie din depozitul de acreditări al sistemului, iar Settings Sync nu le trimite pe celelalte dispozitive. Pe un sistem fără depozit de acreditări sunt într-un fișier pe care doar tu îl poți citi. Oricine le are poate crea gisturi în numele tău sau posta pe canalul tău, deci tratează-le ca pe parole.</p></div>
 <div class="callout"><p>Ambele există doar în programul desktop: browserele nu permit unei pagini web să trimită la webhook-uri și nici să păstreze un token GitHub pentru API.</p></div>

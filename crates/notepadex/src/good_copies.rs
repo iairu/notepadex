@@ -233,9 +233,12 @@ mod imp {
 
         /// The copies of a file, newest first: day and path.
         fn copies(&self, name: &str) -> Vec<(String, PathBuf)> {
-            let mut out: Vec<(String, PathBuf)> = std::fs::read_dir(self.copies.join(name))
-                .into_iter()
-                .flatten()
+            self.find_copies(name).unwrap_or_default()
+        }
+
+        /// The same. An error when their folder cannot be read.
+        fn find_copies(&self, name: &str) -> io::Result<Vec<(String, PathBuf)>> {
+            let mut out: Vec<(String, PathBuf)> = std::fs::read_dir(self.copies.join(name))?
                 .flatten()
                 .filter_map(|e| {
                     let path = e.path();
@@ -245,7 +248,7 @@ mod imp {
                 .collect();
             out.sort();
             out.reverse();
-            out
+            Ok(out)
         }
 
         /// The newest copy that can be read: its day and text.
@@ -256,6 +259,29 @@ mod imp {
                     Found::Good(text) => Some((day, text)),
                     _ => None,
                 })
+        }
+
+        /// The same. An error when a copy may be there that cannot be read now.
+        /// `made`: their folder is there.
+        fn find_newest(
+            &self,
+            name: &str,
+            kind: Kind,
+            made: bool,
+        ) -> io::Result<Option<(String, String)>> {
+            let copies = match self.find_copies(name) {
+                Err(e) if e.kind() == io::ErrorKind::NotFound && !made => Vec::new(),
+                copies => copies?,
+            };
+            for (day, path) in copies {
+                match look(&path, kind) {
+                    Found::Good(text) => return Ok(Some((day, text))),
+                    Found::Damaged(..) => {}
+                    Found::Missing => return Err(io::ErrorKind::NotFound.into()),
+                    Found::Unreadable(e) => return Err(e),
+                }
+            }
+            Ok(None)
         }
 
         /// A copy of the good `text` of a file, as the one of today.
@@ -333,12 +359,22 @@ mod imp {
             bytes: &[u8],
             why: &str,
         ) -> io::Result<Option<String>> {
-            let copy = self.newest(name, kind);
             if ONLY_READ.load(Ordering::Relaxed) {
-                return Ok(copy.map(|(_, text)| text));
+                return Ok(self.newest(name, kind).map(|(_, text)| text));
             }
             let path = self.settings.join(name);
             let aside = self.put_aside(name, bytes)?;
+            // a drive that fails for a moment: not the defaults, nor an older
+            // copy, for that
+            let mut tries = TRIES;
+            let copy = loop {
+                tries -= 1;
+                match self.find_newest(name, kind, aside.is_some()) {
+                    Ok(copy) => break copy,
+                    Err(_) if tries > 0 => std::thread::sleep(WAIT),
+                    Err(_) => break self.newest(name, kind),
+                }
+            };
             let mut said = crate::said!("{name} was damaged ({why}).\n");
             match &copy {
                 Some((day, text)) => {

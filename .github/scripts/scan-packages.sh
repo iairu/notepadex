@@ -3,6 +3,11 @@
 #
 #   .github/scripts/scan-packages.sh rust   needs cargo-audit
 #   .github/scripts/scan-packages.sh npm    needs npm
+#   .github/scripts/scan-packages.sh reviews
+#
+# The last one looks whether every Rust package was reviewed or is listed as
+# not reviewed (docs/PACKAGES.md). It downloads cargo-vet on Linux x64 when it
+# is not installed.
 #
 # On your own computer: cargo install cargo-audit --locked. The advisories in
 # .cargo/audit.toml are left out, with the reasons.
@@ -46,13 +51,32 @@ case "${1:-}" in
       fetch=(--no-fetch)
     done < <(git ls-files 'Cargo.lock' '**/Cargo.lock')
     ;;
+  reviews)
+    if ! command -v cargo-vet >/dev/null; then
+      version=0.10.5
+      name=cargo-vet-x86_64-unknown-linux-gnu
+      dir=$(mktemp -d)
+      curl -fsSL --retry 5 -o "$dir/vet.txz" \
+        "https://github.com/mozilla/cargo-vet/releases/download/v$version/$name.tar.xz" &&
+        echo "b4f365ae6acf5f4600e3d4f39102e1ea01228e8b91690ca928324a0aadc267ae  $dir/vet.txz" | sha256sum -c &&
+        tar -xJf "$dir/vet.txz" -C "$dir" --strip-components=1 "$name/cargo-vet" || exit 1
+      PATH="$dir:$PATH"
+    fi
+    # --locked: with the reviews of others as they are in imports.lock
+    if ! cargo vet --locked --no-minimize-exemptions 2>&1 | tee /tmp/vet.log; then
+      echo "::error::A package is new or has another version, and nobody reviewed it. docs/PACKAGES.md says what to do."
+      { echo '### Packages that nobody reviewed'; echo '```'; tail -c 50000 /tmp/vet.log; echo '```'; } >> "$summary"
+      exit 1
+    fi
+    echo "- $(tail -n 1 /tmp/vet.log)" >> "$summary"
+    ;;
   npm)
     while read -r lock; do
       scan "$lock" npm audit --package-lock-only --prefix "$(dirname "$lock")"
     done < <(git ls-files 'package-lock.json' '**/package-lock.json')
     ;;
   *)
-    echo "usage: $0 rust|npm" >&2
+    echo "usage: $0 rust|npm|reviews" >&2
     exit 2
     ;;
 esac

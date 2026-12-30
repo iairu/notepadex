@@ -333,6 +333,7 @@ pub(super) fn ui(ui: &mut egui::Ui, cloud: &mut Cloud) {
          are open or not. Closing a file changes nothing there."
     ));
     ui.add_space(4.0);
+    let paused = cloud.pause.on;
     let folders = &mut cloud.folders;
     egui::ScrollArea::vertical()
         .id_salt("synced-folders")
@@ -341,7 +342,7 @@ pub(super) fn ui(ui: &mut egui::Ui, cloud: &mut Cloud) {
             for info in &folders.infos {
                 let confirm = folders.confirm.as_deref();
                 let asked = ui.push_id(&info.id, |ui| {
-                    icons::card(ui, |ui| folder_ui(ui, info, confirm))
+                    icons::card(ui, |ui| folder_ui(ui, info, confirm, paused))
                 });
                 intent = asked.inner.or(intent.take());
             }
@@ -380,7 +381,12 @@ pub(super) fn pose(cloud: &mut Cloud, roots: &[PathBuf]) {
     cloud.folders.infos = roots.iter().enumerate().map(info).collect();
 }
 
-fn folder_ui(ui: &mut egui::Ui, info: &FolderInfo, confirm: Option<&str>) -> Option<Intent> {
+fn folder_ui(
+    ui: &mut egui::Ui,
+    info: &FolderInfo,
+    confirm: Option<&str>,
+    paused: bool,
+) -> Option<Intent> {
     let mut intent = None;
     let id = || info.id.clone();
     let weak = ui.visuals().weak_text_color();
@@ -397,6 +403,10 @@ fn folder_ui(ui: &mut egui::Ui, info: &FolderInfo, confirm: Option<&str>) -> Opt
         }
     });
     match &info.here {
+        Some(_) if paused => {
+            let warn = ui.visuals().warn_fg_color;
+            icons::line(ui, Icon::Pause, warn, "Paused with the rest of the sync.");
+        }
         Some(here) => {
             let text = egui::RichText::new(state_text(&here.state, info));
             let red = ui.visuals().error_fg_color;

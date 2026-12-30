@@ -1,0 +1,46 @@
+<!--
+title: Mã hóa đầu cuối
+seo: Mã hóa tệp đồng bộ trên đám mây
+description: Mã hóa tài liệu, thiết đặt, thư mục NotepadEX đồng bộ bằng mật khẩu chỉ bạn biết, để Dropbox, Google hay Microsoft không đọc được.
+-->
+<p>Không mã hóa thì tệp NotepadEX đồng bộ đọc được bởi dịch vụ lưu trữ, và bởi ai vào được tài khoản của bạn ở đó. Với <b>End-to-End Encryption</b>, thiết bị của bạn mã hóa trước khi gửi, và chỉ thiết bị của bạn đọc được. Nó bao gồm mọi thứ Cloud Sync lưu: tài liệu đang mở, phiên, thiết đặt và thư mục đồng bộ, kể cả tên. Tắt cho đến khi bạn bật.</p>
+<div class="note warn"><p>Nếu mất mật khẩu và không còn thiết bị nào đồng bộ, <b>mọi thứ trên đám mây sẽ mất</b>. Không ai đặt lại được mật khẩu. Tệp trên thiết bị vẫn như cũ.</p></div>
+
+<h2 id="turn-on">Bật tính năng</h2>
+<ol class="steps" data-howto="Mã hóa tệp đồng bộ với NotepadEX">
+<li>Cập nhật NotepadEX trên mọi thiết bị. <a href="#older">Bản cũ</a> không đọc được tệp mã hóa.</li>
+<li>Mở <b>Thiết đặt &gt; Cloud Sync...</b> trên thiết bị đã liên kết, rồi nhấp <b>Turn On...</b> dưới <b>End-to-End Encryption</b>.</li>
+<li>Chọn mật khẩu ít nhất 10 ký tự. Vài từ ngẫu nhiên là tốt. Cất nơi an toàn, như trình quản lý mật khẩu.</li>
+<li>Nhấp <b>Turn On</b>. Những gì đã có trên đám mây giờ được mã hóa. Cửa sổ cho biết còn bao nhiêu tệp.</li>
+</ol>
+<p>Tệp đọc được chỉ bị xóa sau khi tất cả đã mã hóa và bản sao được kiểm tra. Đồng bộ tạm dừng cho đến lúc đó. Bạn làm việc tiếp được, và đóng NotepadEX: nó tiếp tục ở lần khởi động sau.</p>
+<p>Dropbox và OneDrive giữ tệp đã xóa một thời gian. Xóa hẳn chúng trên trang của dịch vụ: trong <b>Deleted files</b> của Dropbox, trong <b>Recycle bin</b> của OneDrive.</p>
+
+<h2 id="devices">Các thiết bị khác</h2>
+<p>Mỗi thiết bị ngừng đồng bộ và hỏi mật khẩu một lần, ở <b>Thiết đặt &gt; Cloud Sync...</b>. Chương trình máy tính giữ khóa trong kho thông tin đăng nhập của hệ thống, hoặc trong tệp chỉ bạn đọc được nếu không có. Ứng dụng web giữ trong trình duyệt. <b>Unlink</b> xóa nó.</p>
+
+<h2 id="password">Đổi mật khẩu</h2>
+<p>Nhấp <b>Change Password...</b> trên thiết bị đang đồng bộ. Nó không hỏi mật khẩu cũ, nên dùng được cả khi bạn quên. Thiết bị đang đồng bộ không bị hỏi lại.</p>
+<p>Mật khẩu mới không đổi khóa. Nếu ai đó biết mật khẩu cũ và có thể đã chép tệp của bạn, hãy tắt rồi bật lại mã hóa.</p>
+
+<h2 id="older">Thiết bị dùng bản cũ</h2>
+<p>Với bản trước 0.6.8, tệp mã hóa trông như đã mất. Nó đóng các thẻ đồng bộ không có văn bản chưa lưu, và ngừng đồng bộ thư mục, tệp của thư mục vẫn còn. Những gì bạn đổi ở đó sau này lên đám mây ở dạng đọc được. Cửa sổ trên thiết bị khác khi đó cho biết bao nhiêu tệp vẫn đọc được: cập nhật thiết bị cũ rồi nhấp <b>Encrypt Them</b>.</p>
+
+<h2 id="visible">Dịch vụ vẫn thấy gì</h2>
+<ul>
+<li>Có bao nhiêu tài liệu, phiên và thư mục, tệp lớn cỡ nào, hai tệp có giống nhau không, và khi nào chúng đổi.</li>
+<li>Tệp bạn tự đặt vào thư mục NotepadEX trên đám mây, trong thư mục con của thư mục khác.</li>
+</ul>
+<p>Nó xóa được tệp hoặc đưa lại bản cũ, nhưng không đổi được nội dung, và NotepadEX <a href="#old-files">nhận ra điều đó</a>. Tệp trên thiết bị của bạn không được mã hóa bởi tính năng này. Với tệp đơn lẻ, dùng <b>Tệp &gt; Password Protection</b>.</p>
+
+<h2 id="old-files">Khi đám mây trả về tệp cũ</h2>
+<p>Mỗi thiết bị nhớ phiên bản mới nhất của mọi tệp nó đã thấy, và các thiết bị giữ bản ghi mã hóa về thay đổi của chúng trên đám mây. Nếu một tệp bị thiếu ở đó, hoặc có bản cũ, và không thiết bị nào ghi nhận thay đổi như vậy, NotepadEX để nguyên tệp của bạn: không đóng thẻ, không xóa hay thay gì. Sau hai phút nó báo cho bạn, và liệt kê tệp trong <b>Thiết đặt &gt; Cloud Sync...</b>:</p>
+<ul>
+<li><b>Keep This Device's Files</b> gửi lại những gì thiết bị này có lên đám mây. Dùng khi bạn không biết vì sao tệp đổi.</li>
+<li><b>Use What Is in the Cloud</b> nhận thay đổi về mọi thiết bị của bạn. Dùng khi chính bạn khôi phục hoặc xóa tệp, ví dụ trên trang của dịch vụ.</li>
+</ul>
+<p>Thiết bị dùng bản NotepadEX không giữ bản ghi này gây cảnh báo tương tự khi nó đóng hoặc xóa thứ gì: hãy cập nhật nó. Nếu không tìm ra lý do, đổi mật khẩu tài khoản ở dịch vụ và kiểm tra ai truy cập được.</p>
+<p>NotepadEX không nhận ra thay đổi mà dịch vụ giấu hoàn toàn khỏi một thiết bị, cùng bản ghi của nó. Tệp mới trong thư mục đồng bộ chỉ được ghi khi nó đổi, nên tệp không bao giờ đến thiết bị thứ hai không được báo ở đó.</p>
+
+<h2 id="turn-off">Tắt tô sáng</h2>
+<p>Nhấp <b>Turn Off...</b>. Mọi thứ trên đám mây được giải mã. Các thiết bị khác dừng và hỏi trước khi đồng bộ không mã hóa. Nếu bạn không tự tắt, đừng đồng ý: có thể ai đó đã xóa khóa để làm tệp của bạn đọc được.</p>

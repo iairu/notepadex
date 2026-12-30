@@ -5,6 +5,7 @@ seo: Compartilhe código como GitHub Gist ou no Slack
 description: Compartilhe a seleção ou o documento como gist do GitHub, ou publique no Slack, Discord, Mattermost, Google Chat ou em um webhook JSON.
 -->
 <p>Duas integrações enviam texto para fora do NotepadEX em um passo: <b>Share as GitHub Gist</b> e <b>Send to Chat Webhook</b>, ambas em <b>Ferramentas &gt; Integrations</b> e na paleta de comandos. Cada uma envia a seleção, ou o documento inteiro quando nada está selecionado.</p>
+<p>Se o texto parece conter uma senha ou chave, o NotepadEX pergunta antes: <b>Hide and Share</b> coloca <code>********</code> no lugar, <b>Share Anyway</b> envia o texto como está.</p>
 <figure><img src="/docs-img/prefs-integrations.webp" alt="A página Integrations das Preferências com um token do GitHub preenchido e uma URL de webhook do Slack"><figcaption>As seções GitHub Gist e Chat Webhook de Preferências &gt; Integrations.</figcaption></figure>
 
 <h2 id="gist">Compartilhar como GitHub Gist</h2>
@@ -24,5 +25,5 @@ description: Compartilhe a seleção ou o documento como gist do GitHub, ou publ
 <li>Selecione um texto, ou nada para o documento inteiro, e escolha <b>Ferramentas &gt; Integrations &gt; Send to Chat Webhook</b>.</li>
 </ol>
 <p>Slack, Discord, Mattermost e Google Chat recebem o texto como um bloco de código sob o nome do documento, cortado ao que cabe em uma mensagem. <b>Other (JSON)</b> envia <code>{"source": "NotepadEX", "name": ..., "text": ...}</code> para qualquer URL, para as suas próprias automações.</p>
-<div class="callout warn"><p>O token e a URL do webhook ficam na sua pasta de configurações. Quem os tiver pode criar gists em seu nome ou publicar no seu canal, então trate-os como senhas.</p></div>
+<div class="callout warn"><p>Os tokens e a URL do webhook são armazenados criptografados neste computador, com uma chave no repositório de credenciais do sistema, e o Settings Sync não os envia aos seus outros dispositivos. Em um sistema sem repositório de credenciais, ficam em um arquivo que só você pode ler. Quem os tiver pode criar gists em seu nome ou publicar no seu canal, então trate-os como senhas.</p></div>
 <div class="callout"><p>Os dois existem apenas no programa para desktop: os navegadores não deixam uma página web publicar em webhooks nem guardar um token do GitHub para a API.</p></div>

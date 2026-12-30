@@ -1,0 +1,60 @@
+<!--
+title: Vim- och Helix-lägen
+seo: Vim-läge, Helix-läge och tangentuppsättningar
+description: Redigera med Vim- eller Helix-tangenter i NotepadEX, se tangenterna efter ett prefix eller använd VS Codes, Zeds, JetBrains eller Emacs kortkommandon.
+-->
+<p>NotepadEX startar med Notepad++:s tangenter. <b>Inställningar &gt; Inställningar &gt; Keymap</b> har de övriga: modal redigering som i Vim eller Helix och andra redigerares kortkommandon. De fungerar likadant i Windows, macOS, Linux och webbappen.</p>
+<figure><img src="/docs-img/vim-mode.webp" alt="Vim-läge efter tangenten g: statusfältet visar NORMAL, och en ruta längst ner listar tangenterna som kan följa"><figcaption>Vim-läge. Efter en tangent som g listar en ruta vad som kan följa.</figcaption></figure>
+
+<h2>Vim-läge</h2>
+<p>Slå på det i <b>Inställningar &gt; Keymap</b> eller med Vim-kommandot i <a href="/docs/customize/title-bar-and-palette/">kommandopaletten</a>. Statusfältet visar läget, och <kbd>Esc</kbd> eller <kbd>Ctrl+[</kbd> går tillbaka till normalläget. Det har:</p>
+<ul>
+<li>Lägena Normal, Insert, Replace, Visual, Visual Line och Visual Block, med antal (<code>3dd</code>) och <code>.</code> för att upprepa senaste ändringen.</li>
+<li>Operatorer med förflyttningar och textobjekt: <code>dw</code>, <code>ci"</code>, <code>yap</code>, <code>gUiw</code>, <code>=</code>, <code>&lt;</code> och <code>&gt;</code>.</li>
+<li>Register (<code>"a</code> till <code>"z</code>, <code>"0</code>, <code>"+</code> för urklipp, <code>"_</code>), märken (<code>ma</code>, <code>'a</code>) och makron (<code>qa</code>, <code>@a</code>, <code>@@</code>).</li>
+<li><code>/</code> och <code>?</code> för att söka, <code>*</code> och <code>#</code> för ordet vid markören och vikning med <code>zo</code>, <code>zc</code>, <code>za</code>, <code>zR</code> och <code>zM</code>.</li>
+</ul>
+<p>Tangenter som Vim inte använder, till exempel <kbd>Ctrl+S</kbd>, <kbd>F3</kbd> och <kbd>Alt</kbd> med en bokstav, gör det de gör i NotepadEX.</p>
+
+<h3>Kommandoraden</h3>
+<table>
+<thead><tr><th>Kommando</th><th>Vad det gör</th></tr></thead>
+<tbody>
+<tr><td><code>:w</code>, <code>:wa</code>, <code>:sav</code></td><td>Sparar dokumentet, alla dokument eller under ett annat namn</td></tr>
+<tr><td><code>:q</code>, <code>:wq</code>, <code>:x</code>, <code>:qa</code></td><td>Stänger fliken, sparar och stänger den, eller avslutar</td></tr>
+<tr><td><code>:e file</code>, <code>:enew</code></td><td>Öppnar en fil eller ett nytt dokument</td></tr>
+<tr><td><code>:sp</code>, <code>:vs</code></td><td>Visar dokumentet även i en andra vy</td></tr>
+<tr><td><code>:bn</code>, <code>:bp</code></td><td>Nästa och föregående flik</td></tr>
+<tr><td><code>:s/old/new/g</code>, <code>:%s/old/new/g</code></td><td>Ersätter i raden eller i dokumentet</td></tr>
+<tr><td><code>:g/text/d</code>, <code>:v/text/d</code></td><td>Kör ett kommando på raderna som matchar, eller som inte matchar</td></tr>
+<tr><td><code>:norm</code>, <code>:sort</code>, <code>:d</code>, <code>:m</code>, <code>:t</code>, <code>:j</code></td><td>Kör tangenter i normalläget, sorterar, tar bort, flyttar, kopierar och slår ihop rader</td></tr>
+<tr><td><code>:set wrap</code>, <code>:set list</code>, <code>:set ic</code>, <code>:set scs</code></td><td>Radbrytning, symboler, bortse från skiftläge och smart skiftläge; med <code>no</code> före namnet för att stänga av</td></tr>
+<tr><td><code>:noh</code>, <code>:reg</code></td><td>Tar bort sökmarkeringarna, listar registren</td></tr>
+</tbody>
+</table>
+
+<h2>Helix-läge</h2>
+<p>Bocka för <b>Enable Helix mode</b>. I Helix markerar du först och agerar sedan: <code>w</code> markerar nästa ord och <code>x</code> raden, sedan tar <code>d</code> bort, <code>c</code> ändrar, <code>y</code> kopierar och <code>p</code> klistrar in. Flera markeringar är flera markörer: <code>C</code> lägger till en på raden under, och <code>s</code> markerar det som matchar ett mönster inom markeringarna.</p>
+<p>Fyra tangenter öppnar en meny med fler tangenter:</p>
+<table>
+<thead><tr><th>Tangent</th><th>Meny</th><th>Exempel</th></tr></thead>
+<tbody>
+<tr><td><kbd>Space</kbd></td><td>Redigerarens kommandon</td><td><code>f</code> gå till fil, <code>b</code> öppna flikar, <code>s</code> symboler, <code>r</code> byt namn, <code>a</code> kodåtgärder, <code>/</code> sök i filer, <code>g</code> Git, <code>t</code> terminal, <code>?</code> kommandopaletten</td></tr>
+<tr><td><kbd>g</kbd></td><td>Gå till rad</td><td><code>g</code> första raden, <code>e</code> sista raden, <code>d</code> definition, <code>r</code> referenser, <code>n</code> och <code>p</code> nästa och föregående flik</td></tr>
+<tr><td><kbd>m</kbd></td><td>Matchning</td><td><code>m</code> matchande parentes, <code>i</code> och <code>a</code> inuti och runt, <code>s</code>, <code>r</code> och <code>d</code> lägger till, ersätter och tar bort det omgivande paret</td></tr>
+<tr><td><kbd>z</kbd></td><td>Visa</td><td><code>z</code> centrerar raden, <code>t</code> och <code>b</code> lägger den överst eller nederst</td></tr>
+</tbody>
+</table>
+
+<h2>Tangenter efter ett prefix</h2>
+<p>Med <b>Show the keys that can follow a prefix</b> förbockad listar en ruta nere till höger vad som kan komma härnäst när en tangent väntar på en till: Vims <code>g</code>, <code>z</code> och <code>d</code>, Helix menyer eller <kbd>Ctrl+X</kbd> i Emacs-uppsättningen.</p>
+
+<h2>Övriga inställningar</h2>
+<ul>
+<li><b>Let Vim and Helix use Ctrl keys</b> ger dem <kbd>Ctrl+D</kbd>, <kbd>Ctrl+U</kbd>, <kbd>Ctrl+F</kbd>, <kbd>Ctrl+B</kbd> och de andra. Utan det behåller dessa sin betydelse i NotepadEX.</li>
+<li><b>Yank and put use the system clipboard</b> får <code>y</code> och <code>p</code> att dela urklipp med andra program.</li>
+</ul>
+
+<h2>Tangentuppsättningar</h2>
+<p>Under <b>Keymap Preset</b> väljer du <b>VS Code</b>, <b>Zed</b>, <b>Sublime Text</b>, <b>JetBrains</b> eller <b>Emacs</b> för att ge kommandona tangenterna du känner. <b>Notepad++ (default)</b> återställer dess tangenter. Dina makron och Kör-kommandon behåller sina tangenter. Varje tangent kan fortfarande ändras en och en i <a href="/docs/customize/keyboard-shortcuts/">fönstret Kortkommandon</a>.</p>
+<figure><img src="/docs-img/prefs-keymap.webp" alt="Sidan Keymap i Inställningar, med alternativen för Vim- och Helix-läge och listan över tangentuppsättningar"><figcaption>Inställningar &gt; Inställningar &gt; Keymap.</figcaption></figure>

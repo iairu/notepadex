@@ -12,7 +12,17 @@ description: Aktifkan Tampilan > Markdown Preview di NotepadEX untuk melihat Mar
 <li>Pilih <b>Tampilan &gt; Markdown Preview</b>, atau jalankan <b>View: Markdown Preview</b> dari <a href="/docs/customize/title-bar-and-palette/">palet perintah</a> (<kbd>Ctrl+Shift+P</kbd>).</li>
 <li>Pratinjau mengikuti dokumen Markdown mana pun yang aktif. Pilih perintah itu lagi untuk menutupnya.</li>
 </ol>
-<p>Pratinjau merender judul, daftar, tabel, daftar tugas, blok kode, kutipan, dan tautan. Sebuah berkas dianggap Markdown berdasarkan ekstensinya, atau bila Anda mengatur bahasanya ke Markdown.</p>
+<p>Pratinjau merender judul, daftar, tabel, daftar tugas, blok kode, kutipan, dan tautan. Ia juga menampilkan apa yang dilakukan <a href="/docs/notes/live-markdown/">Penyuntingan Markdown Langsung</a>: callout seperti <code>&gt; [!warning] Title</code> dengan warnanya, teks <code>==highlighted==</code>, <code>&lt;u&gt;</code>, <code>&lt;sup&gt;</code>, <code>&lt;sub&gt;</code>, dan <code>&lt;kbd&gt;</code>, <code>#tags</code>, serta <code>[[note links]]</code>, yang membuka catatan saat Anda mengkliknya. Sebuah berkas dianggap Markdown dari ekstensinya, atau saat Anda menetapkan bahasanya Markdown.</p>
+
+<h2 id="web-pictures">Gambar dari web dan dari server jaringan</h2>
+<p>Gambar di web memberi tahu situsnya bahwa Anda membuka dokumen. Gambar di server jaringan (<code>\\server\share</code>) bisa membuat Windows mengirim detail login Anda ke server itu. Jadi keduanya tidak dimuat sendiri. Sebuah bilah di bawah jendela menyebutkan situs dan servernya:</p>
+<ul>
+<li><b>Show</b> memuat gambar web situs-situs ini sampai Anda menutup NotepadEX.</li>
+<li><b>Always Show</b> memuat semua gambar web mulai sekarang. Untuk mengembalikannya, matikan <b>Show web pictures without asking</b> di <b>Preferensi &gt; Awan &amp; Tautan</b>.</li>
+<li><b>Show...</b> untuk server jaringan lebih dulu bertanya dengan <a href="/docs/files/sessions-and-backup/#network-paths">Peringatan Jalur Jaringan</a>.</li>
+<li><b>Not Now</b> menyembunyikan bilah untuk situs atau server ini sampai Anda menutup NotepadEX.</li>
+</ul>
+<p>Gambar dalam berkas di komputer Anda tampil seperti biasa, begitu juga yang di server tempat Anda membuka dokumen. Hal yang sama berlaku untuk <a href="/docs/notes/live-markdown/">Penyuntingan Markdown Langsung</a>, rekaman di catatan, canvas, diagram, pull request dan issue, serta jawaban AI. Ekspor tidak menyertakan yang belum diizinkan dan mendaftarnya.</p>
 
 <h2>Mencentang daftar tugas di pratinjau</h2>
 <p>Kotak-kotak daftar tugas (<code>- [ ] item</code>) bisa dicentang di pratinjau, dan dokumennya ikut berubah: <code>[ ]</code> menjadi <code>[x]</code> di teks, sebagai satu langkah yang bisa diurungkan.</p>

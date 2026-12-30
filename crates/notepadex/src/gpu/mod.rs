@@ -179,6 +179,11 @@ fn row(
         Some(Status::Bad(_)) => crate::native_lang::ui("does not work here").into_owned(),
     };
     let live = live.map(|l| crate::said!("now {l}"));
+    let (name, what) = (
+        crate::native_lang::name(name),
+        crate::native_lang::name(what),
+    );
+    let (name, what) = (name.as_ref(), what.as_ref());
     let size = vec2(ui.available_width(), 24.0);
     let sense = if good { Sense::click() } else { Sense::hover() };
     let (r, _) = ui.allocate_exact_size(size, Sense::hover());

@@ -169,7 +169,7 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
     let encoding = encoding_name(q.lost.encoding);
     let first = q.lost.chars.first().copied();
     let mut answer = None;
-    let modal = egui::Modal::new(egui::Id::unique("lossy_save")).show(ctx, |ui| {
+    let modal = crate::a11y::modal(ctx, egui::Id::unique("lossy_save"), |ui| {
         ui.set_width(crate::narrow::width(ui.ctx(), 440.0));
         ui.heading("Some characters would be lost");
         ui.add_space(8.0);

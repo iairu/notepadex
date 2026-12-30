@@ -99,6 +99,83 @@ fn cmd_is_shown() {
     });
 }
 
+/// `#`, `@` and `~` are typed with Option and a digit's key, which are no
+/// shortcuts then: those of Alt and a digit are Control's.
+#[test]
+fn symbols_do_not_switch_tabs() {
+    isolated("mac_keys::symbols_do_not_switch_tabs", || {
+        mac::set(true);
+        let mut wrong = Problems::default();
+        let files: Vec<_> = (1..=3)
+            .map(|n| work_dir().join(format!("{n}.txt")))
+            .collect();
+        for f in &files {
+            std::fs::write(f, "").unwrap();
+        }
+        let mut ui = Ui::sized(false, &files, vec2(1000.0, 700.0));
+        // as a Mac's Slovak keyboard tells them
+        let press = |ui: &mut Ui, key, place, m, text: Option<&str>| {
+            for pressed in [true, false] {
+                ui.h.event(Event::Key {
+                    key,
+                    physical_key: Some(place),
+                    pressed,
+                    repeat: false,
+                    modifiers: m,
+                });
+                if let Some(t) = text.filter(|_| pressed) {
+                    ui.h.event(Event::Text(t.into()));
+                }
+            }
+            ui.settle();
+        };
+        for (preset, has_tabs) in [
+            (crate::keymap::CMD_KEYMAP_VSCODE, true),
+            (crate::keymap::CMD_KEYMAP_SUBLIME, true),
+            (crate::keymap::CMD_KEYMAP_ZED, true),
+            (crate::keymap::CMD_KEYMAP_JETBRAINS, false),
+            (crate::keymap::CMD_KEYMAP_NPP, false),
+        ] {
+            let ctx = ui.h.ctx.clone();
+            ui.app().run_command(&ctx, preset);
+            ui.settle();
+            ui.app().activate(2);
+            ui.app().tab().view.focus = true;
+            ui.settle();
+            let before = ui.text();
+            for (key, text) in [(Key::Num1, "~"), (Key::Num2, "@"), (Key::Num3, "#")] {
+                press(&mut ui, key, key, Modifiers::ALT, Some(text));
+            }
+            let (now, text) = (ui.app().active, ui.text());
+            wrong.check(now == 2, || format!("{preset}: a symbol went to tab {now}"));
+            wrong.check(
+                text.len() == before.len() + 3 && text.contains("~@#"),
+                || format!("{preset}: {before:?} became {text:?}"),
+            );
+            if !has_tabs {
+                continue;
+            }
+            for (key, place, tab) in [
+                (Key::Plus, Key::Num1, 0),
+                (Key::Num2, Key::Num2, 1),
+                (Key::Num3, Key::Num3, 2),
+            ] {
+                press(&mut ui, key, place, CONTROL, None);
+                let now = ui.app().active;
+                wrong.check(now == tab, || {
+                    format!("{preset}: Control+{place:?} went to tab {now}, not {tab}")
+                });
+            }
+            let id = crate::resources::command_id("IDM_VIEW_TAB1").unwrap();
+            let shown = ui.app().shortcut_text.get(&id).cloned();
+            wrong.check(shown.as_deref() == Some("Control+1"), || {
+                format!("{preset}: shown as {shown:?}")
+            });
+        }
+        wrong.finish();
+    });
+}
+
 /// The Help Book says the keys of this computer, but for those that are
 /// Control's on a Mac too.
 #[test]

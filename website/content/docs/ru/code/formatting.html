@@ -4,19 +4,19 @@ nav: Форматирование
 seo: Форматирование кода с Prettier и другими
 description: Форматируйте код в NotepadEX через Prettier, языковой сервер или форматировщик (rustfmt, gofmt, black, clang-format) по запросу или при сохранении.
 -->
-<p><b>Правка &gt; Format &gt; Format Document</b> форматирует весь файл, а <b>Format Selection</b> — только выделение. <b>Format on Save</b> форматирует при каждом сохранении. NotepadEX сам находит форматировщик, как это делает Zed.</p>
+<p><b>Правка &gt; Формат &gt; Format Document</b> форматирует весь файл, а <b>Format Selection</b> — только выделение. <b>Format on Save</b> форматирует при каждом сохранении. NotepadEX сам находит форматировщик, как это делает Zed.</p>
 <figure><img src="/docs-img/format-prettier.webp" alt="Файл JavaScript с объектом и функцией в одной строке перед форматированием с помощью Prettier"><figcaption>Файл JavaScript до форматирования Prettier.</figcaption></figure>
 
 <h2>Какой форматировщик запускается</h2>
 <p>По умолчанию (<code>"formatter": "auto"</code>) NotepadEX пробует по порядку:</p>
 <ol>
-<li><b>Prettier</b> для языков, которые он форматирует: JavaScript, TypeScript, JSON, CSS, SCSS, HTML, Markdown, YAML, GraphQL и других. Используется Prettier самого проекта (<code>node_modules/.bin/prettier</code>), тот, что есть в вашем <code>PATH</code>, или при первом запуске он устанавливается через npm. Файл конфигурации Prettier в проекте учитывается.</li>
+<li><b>Prettier</b> для поддерживаемых им языков: JavaScript, TypeScript, JSON, CSS, SCSS, HTML, Markdown, YAML, GraphQL и других. Используется Prettier самого проекта (<code>node_modules/.bin/prettier</code>), тот, что есть в <code>PATH</code>, или предлагается установить его через npm: щёлкните <b>Install Prettier?</b> в строке состояния. Вопрос появляется сам, когда вы форматируете документ вручную. Файл настроек Prettier в проекте учитывается.</li>
 <li><b>Языковой сервер</b> файла, если он умеет форматировать.</li>
 <li><b>Программа-форматировщик</b>, найденная на компьютере, например rustfmt, gofmt, ruff или black, clang-format, shfmt, stylua или taplo.</li>
 </ol>
 
 <h2>Выбор форматировщика: settings.json</h2>
-<p>Форматирование использует формат <code>settings.json</code> из Zed, поэтому проект, настроенный для Zed, работает без изменений. <b>Правка &gt; Format &gt; Edit Project Settings</b> открывает <code>.zed/settings.json</code> проекта, а <b>Edit Global Settings</b> — <code>settings.json</code> в папке настроек. Файл проекта имеет приоритет.</p>
+<p>Форматирование использует формат <code>settings.json</code> из Zed, поэтому проект, настроенный для Zed, работает без изменений. <b>Правка &gt; Формат &gt; Edit Project Settings</b> открывает <code>.zed/settings.json</code> проекта, а <b>Edit Global Settings</b> — <code>settings.json</code> в папке настроек. Файл проекта имеет приоритет.</p>
 <pre><code>{
   "format_on_save": "on",
   "formatter": "auto",
@@ -27,5 +27,6 @@ description: Форматируйте код в NotepadEX через Prettier, �
   }
 }</code></pre>
 <p><code>"formatter"</code> может быть <code>"auto"</code>, <code>"language_server"</code>, <code>"prettier"</code>, внешней командой (она получает текст на стандартный ввод, а <code>{buffer_path}</code> в её аргументах — это путь к файлу) или списком из них, которые запускаются один за другим.</p>
+<p>В папке, которой вы не <a href="/docs/files/workspace-and-projects/#trust">доверяете</a>, ни один форматировщик не запускается, что бы ни говорили настройки проекта.</p>
 <p>Форматирование — это один шаг отмены: <kbd>Ctrl+Z</kbd> отменяет его.</p>
-<div class="callout"><p>Веб-приложение форматирует с помощью встроенных <a href="/docs/code/language-servers/">языковых серверов</a>: JSON, CSS, HTML, JavaScript, TypeScript и YAML. Для Prettier и других программ форматирования нужна настольная программа.</p></div>
+<div class="callout"><p>Веб-приложение форматирует встроенными <a href="/docs/code/language-servers/">языковыми серверами</a>: JSON, CSS, HTML, JavaScript, TypeScript, YAML, Python, Go и Dockerfile. Prettier и другим программам форматирования нужна настольная версия.</p></div>

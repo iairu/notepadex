@@ -2,7 +2,7 @@
 title: Sözcük kaydırma, katlama ve görüntü
 nav: Kaydırma, katlama ve simgeler
 seo: Sözcük kaydırma, kod katlama ve simge gösterme
-description: NotepadEX'te uzun satırları kaydırın, kod bloklarını ve düzeylerini katlayın, boşlukları, sekmeleri ve satır sonlarını gösterin, yakınlaştırın, tam ekran ve diğer kipleri kullanın.
+description: NotepadEX'te uzun satırları kaydırın, kod bloklarını katlayın, boşluk ve satır sonlarını gösterin, yakınlaştırın, tam ekran, zen kiplerini kullanın.
 -->
 <p>Bu ayarlar bir belgenin metnini değil, nasıl gösterildiğini değiştirir: uzun satırları kaydırmak, blokları katlayarak gözden kaldırmak, görünmez karakterleri göstermek ve pencereyi işe uydurmak.</p>
 
@@ -12,6 +12,7 @@ description: NotepadEX'te uzun satırları kaydırın, kod bloklarını ve düze
 <li><b>Tercihler &gt; Düzenleme 1 &gt; Satır Kaydırma</b>, kaydırılan sıraların nerede başlayacağını ayarlar: sol kenarda (<b>Varsayılan</b>), metnin başlangıcının altında (<b>Hizalanmış</b>) ya da bir girinti daha içeride (<b>Satır Girintisi</b>).</li>
 <li><b>Görünüm &gt; Simge Göster &gt; Sözcük Kaydırma Simgesini Göster</b>, bir satırın devamı olan sıraları işaretler.</li>
 <li><b>Tercihler &gt; Düzenleme 1 &gt; Enable word wrap by default for each document</b>, kaydırmayı her yeni sekme için açar.</li>
+<li><b>Görünüm &gt; Word Wrap Column</b> satırları pencere kenarı yerine seçtiğiniz bir sütunda böler. Oradaki <b>Center Wrapped Text</b> metni pencerenin ortasına koyar: satırlar uzunluğunu korur, satır numaraları solda kalır.</li>
 </ul>
 <p>Satırları dosyanın kendisinde bölmek için onları seçip <b>Düzen &gt; Satır İşlemleri &gt; Satırları Böl</b> (<kbd>Ctrl+I</kbd>) komutunu kullanın.</p>
 <figure><img src="/docs-img/word-wrap.webp" alt="Uzun paragrafı ve uzun fonksiyon çağrısı pencere kenarında kaydırılmış, kaydırılan sıraları girintili bir belge"><figcaption>Satır Girintisi ayarıyla sözcük kaydırma.</figcaption></figure>
@@ -39,22 +40,29 @@ description: NotepadEX'te uzun satırları kaydırın, kod bloklarını ve düze
 <tr><td>1'den 8'e Kadar Düzeyi Aç</td><td><kbd>Alt+Shift+1</kbd> ile <kbd>Alt+Shift+8</kbd> arası</td></tr>
 </tbody>
 </table>
-<p>Katlamalar C benzeri dillerde ayraçlardan, HTML ve XML'de etiketlerden, bir <a href="/docs/code/user-defined-languages/">Kullanıcı Tanımlı Dil</a>'in katlama anahtar sözcüklerinden, Python ve YAML'da girintiden ve çalışıyorsa dil sunucusundan gelir. <b>Tercihler &gt; Boşluk/Sınır/Köşe &gt; Anahat Katlama Stili</b>, kutuların görünümünü seçer: basit, ok, daire ağacı ya da kutu ağacı.</p>
+<p>Her dil kendi bloklarına göre katlanır: C benzeri dillerde ve JSON'da süslü ayraçlar; Pascal, Ruby, Lua, SQL, Ada, VHDL, Verilog, MATLAB, kabuk betikleri ve CMake'te <code>begin</code>/<code>end</code> ve benzerleri; Visual Basic, AutoIt ve diğer BASIC'lerde ve Fortran'da <code>Sub</code>/<code>End Sub</code>, <code>If</code>/<code>End If</code> ve benzerleri; HTML ve XML'de etiketler (betik ve stillerinin ayraçlarıyla); INI, TOML, kayıt defteri ve diff dosyalarında bölümler; Python, YAML ve Nim'de girinti; bir de <a href="/docs/code/user-defined-languages/">Kullanıcı Tanımlı Dil</a>in katlama anahtar sözcükleri. Bir dil sunucusu çalışırken onun katlama aralıkları devreye girer.</p>
+<p>Her dilde birkaç satıra yayılan yorumlar, iki ya da daha çok yorum satırı dizileri, önişlemci blokları (<code>#if</code> ... <code>#endif</code>) ve yorumlarda işaretlenen bölgeler katlanır: <code>#region</code> ... <code>#endregion</code>, <code>// region</code> ... <code>// endregion</code>, <code>{$REGION}</code> ... <code>{$ENDREGION}</code> ya da <code>&lt;!-- #region --&gt;</code> ... <code>&lt;!-- #endregion --&gt;</code>.</p>
+<p><b>Tercihler &gt; Boşluk/Sınır/Köşe &gt; Anahat Katlama Stili</b> kenarın görünümünü seçer: basit, ok, daire ağacı ya da kutu ağacı. Ağaç stilleri her açık bloğun altına, bittiği yerde köşesi olan bir çizgi çeker. İmlecin bulunduğu bloğun işaretçileri Stil Yapılandırıcı'nın <b>Fold active</b> rengini, diğerleri <b>Fold</b> renklerini alır.</p>
 
 <h2>Yakınlaştırma</h2>
-<p>Fare tekerleğiyle birlikte <kbd>Ctrl</kbd>, <kbd>Ctrl+Plus</kbd> ve <kbd>Ctrl+Minus</kbd> metni yakınlaştırır ve uzaklaştırır; <kbd>Ctrl+0</kbd> (<b>Görünüm &gt; Yakınlaştır &gt; Varsayılan Uzaklığa Geri Dön</b>) eski hâline getirir. <b>Synchronize Across Views</b>, iki görünümü birlikte yakınlaştırır. Metnin temel boyutu, <a href="/docs/customize/dark-mode-and-styles/">Stil Yapılandırıcı</a> içindeki <b>Varsayılan Stil</b>'in yazı tipi boyutudur.</p>
+<p><kbd>Ctrl</kbd> + fare tekerleği, <kbd>Ctrl+Plus</kbd> ve <kbd>Ctrl+Minus</kbd> metni yakınlaştırıp uzaklaştırır; <kbd>Ctrl+0</kbd> (<b>Görünüm &gt; Yakınlaştır &gt; Varsayılan Uzaklığa Geri Dön</b>) eski boyuta döner. macOS'ta her birinde <kbd>Cmd</kbd> kullanılır. <b>Synchronize Across Views</b> iki görünümü birlikte yakınlaştırır. Metnin temel boyutu <a href="/docs/customize/dark-mode-and-styles/">Stil Yapılandırıcı</a>'daki <b>Default Style</b> yazı tipi boyutudur.</p>
+<p><b>Görünüm &gt; Interface Zoom</b> diğer her şeyi büyütür ya da küçültür: menüler, araç çubuğu, sekmeler, paneller, iletişim kutuları ve durum çubuğu, %50 ile %300 arasında. Metin boyutunu korur. Tuşlar <kbd>Ctrl+Alt+PageUp</kbd>, <kbd>Ctrl+Alt+PageDown</kbd> ve %100'e dönmek için <kbd>Ctrl+Alt+Home</kbd>. İki yakınlaştırma da hatırlanır.</p>
 
-<h2>Pencere kipleri</h2>
+<h2 id="window-modes">Pencere kipleri</h2>
 <table>
 <thead><tr><th>Kip</th><th>Tuşlar</th><th>Ne yapar</th></tr></thead>
 <tbody>
 <tr><td>Tam Ekran Modunu Aç/Kapat</td><td><kbd>F11</kbd></td><td>Ekranı doldurur ve başlık çubuğunu gizler</td></tr>
 <tr><td>Pencereyi Ekrana Tuttur</td><td><kbd>F12</kbd></td><td>Başlık çubuğunu, menüyü, araç çubuğunu, sekme çubuğunu ve durum çubuğunu gizler: yapışkan not gibi yalnızca metin kalır</td></tr>
 <tr><td>Dikkat Dağınıklığı Önleyici Mod</td><td></td><td>Metin ortada bir sütunda olacak şekilde tam ekran; genişlik <b>Tercihler &gt; Boşluk/Sınır/Köşe &gt; Boşluk</b> içinde ayarlanır</td></tr>
+<tr><td>Zen Mode</td><td><kbd>Shift+F11</kbd></td><td>Aynı sütunda metinden başka hiçbir şey olmayan tam ekran: çubuk, panel, satır numarası, diğer kenar boşlukları ya da kaydırma çubuğu yok</td></tr>
+<tr><td>Typewriter Mode</td><td><kbd>Ctrl+Shift+F11</kbd></td><td>Yazdığınız satırı pencerenin ortasında tutar ve bunun yerine metni hareket ettirir</td></tr>
 <tr><td>Her Zaman Üstte</td><td></td><td>NotepadEX'i diğer pencerelerin üstünde tutar</td></tr>
 </tbody>
 </table>
-<p>Geri dönmek için aynı tuşa ya da dikkat dağınıklığı önleyici modda <kbd>Esc</kbd> tuşuna basın.</p>
+<p>Geri dönmek için aynı tuşa basın. İki kez basılan <kbd>Esc</kbd> de Zen Mode'dan çıkar; onu kendisi kullanan Vim ya da Helix tuşları hariç.</p>
+<figure><img src="/docs-img/zen-mode.webp" alt="Ortası dışında boş bir pencerede sütun halinde kısa bir öykü; çubuk, satır numarası ve panel yok"><figcaption>Zen Mode ve Typewriter Mode birlikte.</figcaption></figure>
+<p>Zen Mode ve Typewriter Mode tek tek ya da birlikte çalışır. Açık olan paneller Zen Mode'dan çıkınca geri gelir ve menüler gizliyken <a href="/docs/customize/title-bar-and-palette/">komut paleti</a> (<kbd>Ctrl+Shift+P</kbd>) her komutu çalıştırır. Typewriter Mode'da tıkladığınız satır hemen ortaya gelir. Tekerlek ondan uzaklaşır; sonraki tuş ya da tıklama geri getirir.</p>
 
 <h2>Belge Haritası ve Özet</h2>
 <p><b>Görünüm &gt; Belge Haritası</b>, tüm belgeyi metnin yanında, görünür kısmı çerçeveli olarak küçük boyutta gösterir; kaydırmak için içine tıklayın ya da sürükleyin. <b>Görünüm &gt; Özet</b>, belgenin ve seçimin karakterlerini, sözcüklerini, satırlarını ve baytlarını sayar.</p>

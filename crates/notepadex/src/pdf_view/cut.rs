@@ -164,7 +164,7 @@ pub fn overlay(ui: &mut Ui, v: &mut View, i: usize, at: Rect) -> egui::Response 
         if c.page == i {
             return c.frame.show(ui, id, at);
         }
-        let body = ui.interact(at.intersect(ui.clip_rect()), id, Sense::drag());
+        let body = ui.interact(at.intersect(ui.clip_rect()), id, Sense::DRAG);
         if body.hovered() {
             ui.ctx().set_cursor_icon(egui::CursorIcon::Crosshair);
         }

@@ -1568,7 +1568,7 @@ impl crate::app::App {
     }
 
     pub(crate) fn function_list_ui(&mut self, ui: &mut egui::Ui) {
-        use egui::{vec2, Color32, Sense};
+        use egui::{vec2, Sense};
         let t = self.theme;
         let index = self.active.min(self.tabs.len() - 1);
         let tab = self.tabs[index].id;
@@ -1675,9 +1675,7 @@ impl crate::app::App {
                 .id_salt("funclist-search");
             if no_match {
                 // Notepad++ makes the field red when nothing matches
-                edit = edit
-                    .background_color(Color32::from_rgb(255, 102, 102))
-                    .text_color(Color32::WHITE);
+                edit = edit.background_color(crate::roles::roles().not_found);
             }
             let r = ui.add(edit);
             if r.has_focus() && ui.input(|i| i.key_pressed(egui::Key::Escape)) {

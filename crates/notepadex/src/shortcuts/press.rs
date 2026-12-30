@@ -269,9 +269,14 @@ fn take(events: &mut Vec<Event>, held: Modifiers, memory: &mut Memory) -> Taken 
 
 /// The names of the keys, as they are drawn.
 fn caps(m: Modifiers, key: Option<Key>) -> Vec<&'static str> {
+    let alt = if super::mac::on_control(m, key) {
+        "Control"
+    } else {
+        "Alt"
+    };
     let held = [
         (m.ctrl || m.command, super::mac::ctrl_name(m, key)),
-        (m.alt, "Alt"),
+        (m.alt, alt),
         (m.shift, "Shift"),
     ];
     let held = held.iter().filter(|(on, _)| *on).map(|(_, n)| *n);

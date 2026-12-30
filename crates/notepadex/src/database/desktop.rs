@@ -308,6 +308,8 @@ impl Database {
         };
         let repaint = ctx.clone();
         nex_core::ssh_key::ask_again();
+        #[cfg(test)]
+        start_process();
         let conn = Connection::open(s.config, password, move || repaint.request_repaint());
         conn.load_schema();
         conn.load_columns();
@@ -2098,7 +2100,7 @@ pub fn panel_ui(app: &mut App, ui: &mut Ui) {
         results_ui(db, ui, &t, &mut acts);
     });
     let id = ui.scope_id().with("db_split");
-    let resp = ui.interact(line.expand(3.0), id, Sense::drag());
+    let resp = ui.interact(line.expand(3.0), id, Sense::DRAG);
     let hot = resp.hovered() || resp.dragged();
     if hot {
         ctx.set_cursor_icon(if wide {
@@ -2296,7 +2298,13 @@ enum What {
     Extra,
     Note,
     Error,
+    /// Reads the file without the locked-down process.
+    Unprotected,
 }
+
+/// What that does.
+const UNPROTECTED: &str = "Reads database files inside NotepadEX itself until you close it. Do \
+                           this only for files you trust.";
 
 /// The rows of the tree; tables that are open have their columns asked for.
 fn tree_rows(db: &mut Database) -> Vec<Row> {
@@ -2344,6 +2352,11 @@ fn tree_rows(db: &mut Database) -> Vec<Row> {
         let Some(o) = db.open.get_mut(&id) else {
             if let Some(e) = failed {
                 out.push(line(1, one_line(&e, 200), What::Error));
+                if s.config.kind == Kind::Sqlite && nex_db::refused() {
+                    let mut row = line(1, "Open Without Protection".into(), What::Unprotected);
+                    row.key = vec![id.clone(), String::new()];
+                    out.push(row);
+                }
             }
             continue;
         };
@@ -2520,6 +2533,7 @@ fn tree_row(
         What::Error | What::Extra | What::Column { .. } => {
             resp.on_hover_text(format!("{} {}", row.text, row.note))
         }
+        What::Unprotected => resp.on_hover_text(UNPROTECTED),
         _ => resp,
     };
     if row.key.is_empty() {
@@ -2532,6 +2546,13 @@ fn tree_row(
         .is_some_and(|p| p.x < x + 13.0 && row.expanded.is_some());
     if resp.clicked() || resp.secondary_clicked() {
         db.selected = Some(row.key.clone());
+    }
+    if row.what == What::Unprotected {
+        if resp.clicked() {
+            nex_db::without_protection();
+            acts.push(Act::Connect(id.clone()));
+        }
+        return;
     }
     // a click opens a connection or schema, a double click a table
     if resp.clicked() && (on_chevron || matches!(row.what, What::Connection | What::Schema)) {
@@ -2911,9 +2932,23 @@ fn messages(db: &Database, ui: &mut Ui, t: &crate::theme::Theme, acts: &mut Vec<
         });
 }
 
+/// Has the test below read database files.
+#[cfg(test)]
+pub fn start_process() {
+    let test = "database::desktop::tests::process";
+    nex_db::start_with(&[test, "--exact", "--ignored", "--nocapture"]);
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Not a test: this program as the process that reads database files.
+    #[test]
+    #[ignore = "the process that the others start"]
+    fn process() {
+        std::process::exit(nex_db::serve());
+    }
 
     #[test]
     fn runs_the_selection_or_the_statement_at_the_caret() {

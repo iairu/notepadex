@@ -20,6 +20,8 @@ use nex_core::{Document, TextState};
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::ops::Range;
 
+mod spoken;
+
 /// The row numbers at the left.
 const GUTTER: f32 = 48.0;
 /// The empty column at the right, where a new one starts.
@@ -1750,6 +1752,12 @@ fn table(app: &mut App, ui: &mut Ui, pane: usize) {
             &theme,
             &mut acts,
         );
+        if crate::a11y::enabled(&ctx) {
+            let name = app.tabs[index].name();
+            ctx.accesskit_node_builder(app.table_view.grid_id(), |node| {
+                node.set_label(format!("{name}, table"));
+            });
+        }
     }
     stats_line(&mut app.table_view, ui, stats, &theme);
     // a click put a reference into the formula: the typing goes on
@@ -2189,8 +2197,27 @@ fn cells(
     // ----- where it is scrolled to -----
     // the rows below the header, and the empty one for a new record
     let high = (rows - header + 1) as f64 * row_h as f64;
-    let (caret_r, caret_c) = tv.sel.caret;
+    // where a screen reader goes on its own
+    let mut goal = None;
+    let first = (tv.offset.1 / row_h as f64) as usize + header;
+    let on_screen = first.min(rows)..(first + (body.height() / row_h) as usize + 2).min(rows + 1);
+    let from = xs[..=cols].partition_point(|l| *l <= tv.offset.0);
+    let to = xs[..cols].partition_point(|l| *l < tv.offset.0 + body.width());
+    let seen_cols = from.saturating_sub(1).min(to)..to;
+    for wish in spoken::wishes(tv, &ctx, on_screen, seen_cols) {
+        if let Some(sel) = wish.selection() {
+            if tv.editing.is_some() {
+                acts.push(Act::Commit(0, 0));
+            }
+            acts.push(Act::Select(sel));
+        } else if let spoken::Wish::Show(r, c) = wish {
+            goal = Some((r, c));
+        }
+    }
     if std::mem::take(&mut tv.reveal) {
+        goal = Some(tv.sel.caret);
+    }
+    if let Some((caret_r, caret_c)) = goal {
         let into = |offset: f64, view: f32, a: f64, b: f64| {
             let view = view as f64;
             if a < offset || b - a > view {
@@ -2344,7 +2371,6 @@ fn cells(
 
     // ----- the cells -----
     let grid_line = Stroke::new(1.0, t.line.gamma_multiply(0.7));
-    let a11y = crate::a11y::enabled(&ctx);
     let sheet = Rect::from_min_max(area.min, body.max);
     ui_painter.rect_filled(sheet, 0.0, t.ctrl_bg);
     let body_painter = ui.painter_at(body);
@@ -2374,13 +2400,6 @@ fn cells(
                 _ => cache.shown(record, c),
             };
             let result = cache.result(record, c);
-            if a11y && r < rows && c < cols {
-                let id = tv.id(("csv_cell", record, c));
-                let seen = rect.intersect(p.clip_rect());
-                if seen.is_positive() {
-                    crate::a11y::label(ui, id, seen, shown);
-                }
-            }
             if shown.is_empty() {
                 continue;
             }
@@ -2465,16 +2484,27 @@ fn cells(
             small.clone(),
             t.dim_text,
         );
-        let seen = rect.intersect(p.clip_rect());
-        if a11y && seen.is_positive() {
-            let id = tv.id(("csv_row", r));
-            let label = if r < rows {
-                crate::said!("Row {name}")
+    }
+    if crate::a11y::enabled(&ctx) {
+        // the frozen header, else the rows below it
+        let within = |r: usize, rect: Rect| {
+            let clip = if r < header {
+                Rect::from_min_max(area.min, frozen.max)
             } else {
-                crate::native_lang::ui("New Row").into_owned()
+                Rect::from_min_max(pos2(area.left(), body.top()), body.max)
             };
-            crate::a11y::label(ui, id, seen, &label);
-        }
+            Some(rect.intersect(clip)).filter(|r| r.is_positive())
+        };
+        let cell = |r, c| {
+            let right = Rect::from_min_max(pos2(body.left(), area.top()), body.max);
+            within(r, cell_rect(r, c).intersect(right))
+        };
+        let number = |r| {
+            let at = pos2(gutter.left(), row_y(r));
+            within(r, Rect::from_min_size(at, vec2(GUTTER, row_h)))
+        };
+        let cols = first_col..(last_col + 1).min(cols);
+        spoken::describe(tv, &ctx, first_row..last_row + 1, cols, cell, number);
     }
     let last = (rows.saturating_sub(1), cols.saturating_sub(1));
     if let Some(p) = gutter_resp.interact_pointer_pos() {

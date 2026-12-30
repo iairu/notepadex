@@ -628,28 +628,16 @@ struct Colours {
 }
 
 fn colours(dark: bool) -> Colours {
-    if dark {
-        Colours {
-            weak: Color32::from_gray(140),
-            ok: Color32::from_rgb(0x6A, 0xC9, 0x6A),
-            error: Color32::from_rgb(0xF4, 0x6A, 0x6A),
-            stdout: Color32::from_gray(215),
-            stderr: Color32::from_rgb(0xE5, 0xA5, 0x0A),
-            result: Color32::from_rgb(0x9C, 0xDC, 0xFE),
-            media: Color32::from_rgb(0xC5, 0x86, 0xC0),
-            link: Color32::from_rgb(0x6C, 0xB2, 0xF5),
-        }
-    } else {
-        Colours {
-            weak: Color32::from_gray(110),
-            ok: Color32::from_rgb(0x2E, 0x7D, 0x32),
-            error: Color32::from_rgb(0xC6, 0x28, 0x28),
-            stdout: Color32::from_gray(35),
-            stderr: Color32::from_rgb(0xA8, 0x5F, 0x00),
-            result: Color32::from_rgb(0x00, 0x55, 0xAA),
-            media: Color32::from_rgb(0x88, 0x2E, 0x88),
-            link: Color32::from_rgb(0x0B, 0x5C, 0xC4),
-        }
+    let r = crate::roles::roles_on(dark);
+    Colours {
+        weak: r.neutral,
+        ok: r.good,
+        error: r.bad,
+        stdout: r.plain,
+        stderr: r.warn,
+        result: r.key,
+        media: r.special,
+        link: r.changed,
     }
 }
 

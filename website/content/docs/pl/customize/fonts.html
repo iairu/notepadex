@@ -1,0 +1,27 @@
+<!--
+title: Czcionki
+seo: Czcionki, ligatury i czcionki zapasowe
+description: Wybierz czcionkę edytora w NotepadEX, włącz ligatury i funkcje OpenType, ustaw czcionki zapasowe dla innych pism i pokazuj emoji w kolorze.
+-->
+<p><b>Ustawienia &gt; Ustawienia &gt; Fonts</b> ustawia czcionkę edytora, z podglądem w trybie jasnym i ciemnym obok. W aplikacji webowej czcionki wybiera przeglądarka.</p>
+<figure><img src="/docs-img/prefs-fonts.webp" alt="Strona Fonts w ustawieniach: czcionka edytora, ligatury i funkcje OpenType, czcionki zapasowe i sposób rysowania tekstu"><figcaption>Ustawienia &gt; Ustawienia &gt; Fonts.</figcaption></figure>
+
+<h2>Czcionka edytora</h2>
+<p>Motyw ma własną czcionkę, ustawianą w <b>Ustawienia &gt; Konfigurator stylów</b> jak w Notepad++; patrz <a href="/docs/customize/dark-mode-and-styles/">Tryb ciemny i style</a>. Strona pokazuje tę czcionkę, dopóki nie zmienisz tu czcionki, rozmiaru, pogrubienia, kursywy lub podkreślenia: zaznacza to <b>Use this font with every theme</b>. Odznacz, aby wrócić do czcionki motywu. Grubość, wysokość linii i odstępy między literami liczą się zawsze.</p>
+
+<h2>Wybór czcionki</h2>
+<p>Lista pokazuje każdą zainstalowaną czcionkę jej własnymi literami. Pisz, aby szukać po nazwie, albo kliknij <b>Sans Serif</b>, <b>Serif</b>, <b>Monospace</b> lub inny rodzaj, aby zobaczyć tylko takie. Czcionka pod wskaźnikiem lub klawiszami strzałek ma podgląd pod listą, w tekście, który możesz zmienić; Enter lub kliknięcie ją wybiera. Czcionki zainstalowane przy otwartym NotepadEX pojawią się przy następnym otwarciu listy. Inne listy czcionek, takie jak <b>Ogólne &gt; Dialog Font</b> i te w Konfiguratorze stylów, działają tak samo.</p>
+
+<h2>Ligatury i funkcje OpenType</h2>
+<ul>
+<li><b>Draw ligatures</b> łączy znaki takie jak <code>=&gt;</code> i <code>!=</code>, gdy czcionka je ma, jak Fira Code i Cascadia Code. <b>Show the single characters while the caret is on a ligature</b> rozdziela ligaturę, gdy ją edytujesz.</li>
+<li><b>Features</b> przyjmuje nazwy funkcji OpenType, takie jak <code>ss01</code>, <code>zero</code>, <code>cv05=2</code> lub <code>-calt</code>. To czcionka decyduje, które istnieją.</li>
+</ul>
+
+<h2>Czcionki zapasowe</h2>
+<p>Znaki, których brakuje czcionce edytora, pochodzą z pierwszej czcionki na tej liście, która je ma. Rozdzielaj nazwy przecinkami, na przykład <code>Noto Sans JP, Noto Sans Arabic</code>. <b>Installed</b> wyświetla czcionki na tym komputerze.</p>
+
+<h2>Renderowanie</h2>
+<p>Emoji mogą być pokazywane w kolorze, a tekst może być rysowany ostrzej: jego litery i kolumny leżą wtedy na całych pikselach ekranu.</p>
+<p><b>Ustawienia &gt; Edycja 1 &gt; Smooth font</b> określa, jak rysowane są krawędzie liter w edytorze. <b>Enabled</b> używa odcieni między kolorem tekstu a tłem (wygładzanie). <b>Disabled</b> nie używa żadnych: każdy piksel jest włączony albo wyłączony. <b>Default (System)</b> działa zgodnie z ustawieniem Windows, a w innych systemach jest tym samym co <b>Enabled</b>. W <code>settings.json</code> to <code>smooth_font</code>: <code>system</code>, <code>disabled</code> lub <code>enabled</code>.</p>
+<p>Te same ustawienia to <code>buffer_font_features</code> i <code>buffer_font_fallbacks</code> w <a href="/docs/customize/settings-json/">settings.json</a>.</p>

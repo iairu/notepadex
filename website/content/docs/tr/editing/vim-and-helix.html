@@ -1,0 +1,60 @@
+<!--
+title: Vim ve Helix kipleri
+seo: Vim kipi, Helix kipi ve keymap ön ayarları
+description: NotepadEX'te Vim ya da Helix tuşlarıyla düzenleyin, bir önekten sonraki tuşları görün veya VS Code, Zed, Sublime Text, JetBrains, Emacs tuşlarını kullanın.
+-->
+<p>NotepadEX Notepad++ tuşlarıyla başlar. <b>Ayarlar &gt; Tercihler &gt; Keymap</b> diğerlerini içerir: Vim ya da Helix'teki gibi kipli düzenleme ve diğer düzenleyicilerin kısayolları. Windows, macOS, Linux ve web uygulamasında aynı çalışır.</p>
+<figure><img src="/docs-img/vim-mode.webp" alt="g tuşundan sonra Vim kipi: durum çubuğu NORMAL yazıyor ve alttaki bir kutu sırada gelebilecek tuşları listeliyor"><figcaption>Vim kipi. g gibi bir tuştan sonra bir kutu nelerin gelebileceğini listeler.</figcaption></figure>
+
+<h2>Vim kipi</h2>
+<p><b>Tercihler &gt; Keymap</b> içinden ya da <a href="/docs/customize/title-bar-and-palette/">komut paletinin</a> Vim komutuyla açın. Durum çubuğu kipi gösterir; <kbd>Esc</kbd> ya da <kbd>Ctrl+[</kbd> Normal kipe döner. Şunları içerir:</p>
+<ul>
+<li>Sayılarla (<code>3dd</code>) Normal, Insert, Replace, Visual, Visual Line ve Visual Block kipleri ve son değişikliği yinelemek için <code>.</code>.</li>
+<li>Hareketler ve metin nesneleriyle işleçler: <code>dw</code>, <code>ci"</code>, <code>yap</code>, <code>gUiw</code>, <code>=</code>, <code>&lt;</code> ve <code>&gt;</code>.</li>
+<li>Yazmaçlar (<code>"a</code>-<code>"z</code>, <code>"0</code>, pano için <code>"+</code>, <code>"_</code>), işaretler (<code>ma</code>, <code>'a</code>) ve makrolar (<code>qa</code>, <code>@a</code>, <code>@@</code>).</li>
+<li>Aramak için <code>/</code> ve <code>?</code>, imleçteki sözcük için <code>*</code> ve <code>#</code>, katlama için <code>zo</code>, <code>zc</code>, <code>za</code>, <code>zR</code> ve <code>zM</code>.</li>
+</ul>
+<p><kbd>Ctrl+S</kbd>, <kbd>F3</kbd> ve <kbd>Alt</kbd> + harf gibi Vim'in kullanmadığı tuşlar NotepadEX'te ne yapıyorsa onu yapmaya devam eder.</p>
+
+<h3>Komut satırı</h3>
+<table>
+<thead><tr><th>Komut</th><th>Ne yapar</th></tr></thead>
+<tbody>
+<tr><td><code>:w</code>, <code>:wa</code>, <code>:sav</code></td><td>Belgeyi, tüm belgeleri ya da başka bir adla kaydeder</td></tr>
+<tr><td><code>:q</code>, <code>:wq</code>, <code>:x</code>, <code>:qa</code></td><td>Sekmeyi kapatır, kaydedip kapatır ya da çıkar</td></tr>
+<tr><td><code>:e file</code>, <code>:enew</code></td><td>Bir dosya ya da yeni belge açar</td></tr>
+<tr><td><code>:sp</code>, <code>:vs</code></td><td>Belgeyi ikinci bir görünümde de gösterir</td></tr>
+<tr><td><code>:bn</code>, <code>:bp</code></td><td>Sonraki ve önceki sekme</td></tr>
+<tr><td><code>:s/old/new/g</code>, <code>:%s/old/new/g</code></td><td>Satırda ya da belgede değiştirir</td></tr>
+<tr><td><code>:g/text/d</code>, <code>:v/text/d</code></td><td>Eşleşen ya da eşleşmeyen satırlarda komut çalıştırır</td></tr>
+<tr><td><code>:norm</code>, <code>:sort</code>, <code>:d</code>, <code>:m</code>, <code>:t</code>, <code>:j</code></td><td>Normal kip tuşlarını çalıştırır; satırları sıralar, siler, taşır, kopyalar ve birleştirir</td></tr>
+<tr><td><code>:set wrap</code>, <code>:set list</code>, <code>:set ic</code>, <code>:set scs</code></td><td>Sözcük kaydırma, semboller, büyük/küçük harf yok sayma ve akıllı harf; kapatmak için adın önüne <code>no</code> koyun</td></tr>
+<tr><td><code>:noh</code>, <code>:reg</code></td><td>Arama işaretlerini kaldırır, yazmaçları listeler</td></tr>
+</tbody>
+</table>
+
+<h2>Helix kipi</h2>
+<p><b>Enable Helix mode</b> kutusunu işaretleyin. Helix'te önce seçer, sonra işlem yaparsınız: <code>w</code> sonraki sözcüğü, <code>x</code> satırı seçer; ardından <code>d</code> siler, <code>c</code> değiştirir, <code>y</code> kopyalar, <code>p</code> yapıştırır. Birkaç seçim birkaç imleçtir: <code>C</code> alttaki satıra bir tane ekler, <code>s</code> seçimlerin içinde bir desenle eşleşeni seçer.</p>
+<p>Dört tuş daha fazla tuş içeren bir menü açar:</p>
+<table>
+<thead><tr><th>Tuş</th><th>Menü</th><th>Örnekler</th></tr></thead>
+<tbody>
+<tr><td><kbd>Space</kbd></td><td>Düzenleyici komutları</td><td><code>f</code> dosyaya git, <code>b</code> açık sekmeler, <code>s</code> semboller, <code>r</code> yeniden adlandır, <code>a</code> kod eylemleri, <code>/</code> dosyalarda bul, <code>g</code> Git, <code>t</code> terminal, <code>?</code> komut paleti</td></tr>
+<tr><td><kbd>g</kbd></td><td>Git</td><td><code>g</code> ilk satır, <code>e</code> son satır, <code>d</code> tanım, <code>r</code> başvurular, <code>n</code> ve <code>p</code> sonraki ve önceki sekme</td></tr>
+<tr><td><kbd>m</kbd></td><td>Eşleştirme</td><td><code>m</code> eşleşen ayraç, <code>i</code> ve <code>a</code> içi ve çevresi, <code>s</code>, <code>r</code> ve <code>d</code> çevreleyen çifti ekle, değiştir, sil</td></tr>
+<tr><td><kbd>z</kbd></td><td>Görünüm</td><td><code>z</code> satırı ortalar, <code>t</code> ve <code>b</code> en üste ya da en alta koyar</td></tr>
+</tbody>
+</table>
+
+<h2>Bir önekten sonraki tuşlar</h2>
+<p><b>Show the keys that can follow a prefix</b> işaretliyken, bir tuş diğerini beklediğinde sağ alttaki kutu sıradakini listeler: Vim'in <code>g</code>, <code>z</code> ve <code>d</code> tuşları, Helix menüleri ya da Emacs keymap'inin <kbd>Ctrl+X</kbd> tuşu.</p>
+
+<h2>Diğer ayarlar</h2>
+<ul>
+<li><b>Let Vim and Helix use Ctrl keys</b> onlara <kbd>Ctrl+D</kbd>, <kbd>Ctrl+U</kbd>, <kbd>Ctrl+F</kbd>, <kbd>Ctrl+B</kbd> ve diğerlerini verir. Bu olmadan bunlar NotepadEX'teki anlamlarını korur.</li>
+<li><b>Yank and put use the system clipboard</b> <code>y</code> ve <code>p</code> tuşlarının panoyu diğer programlarla paylaşmasını sağlar.</li>
+</ul>
+
+<h2>Keymap ön ayarları</h2>
+<p>Komutlara bildiğiniz tuşları vermek için <b>Keymap Preset</b> altında <b>VS Code</b>, <b>Zed</b>, <b>Sublime Text</b>, <b>JetBrains</b> ya da <b>Emacs</b> seçin. <b>Notepad++ (default)</b> kendi tuşlarını geri getirir. Makrolarınız ve Run komutlarınız tuşlarını korur. Her tuş yine <a href="/docs/customize/keyboard-shortcuts/">Kısayol Eşleyici</a> içinde tek tek değiştirilebilir.</p>
+<figure><img src="/docs-img/prefs-keymap.webp" alt="Tercihler'in Keymap sayfası: Vim ve Helix kipi seçenekleri ve keymap ön ayarları listesi"><figcaption>Settings &gt; Preferences &gt; Keymap.</figcaption></figure>

@@ -1,0 +1,89 @@
+<!--
+title: नोटबुक और REPL
+seo: Jupyter नोटबुक और cell में कोड चलाना
+description: NotepadEX में Jupyter नोटबुक खोलें और Jupyter kernel (Python या Node.js) में cell-दर-cell कोड चलाएँ, आउटपुट और ग्राफ़ कोड के नीचे।
+-->
+<p>कोड का कोई टुकड़ा चलाएँ और एडिटर में उसके नीचे आउटपुट देखें। कोड ऐसे kernel में चलता है जो अलग-अलग बार के बीच चालू रहता है, इसलिए बाद के cell पहले वालों के वेरिएबल देखते हैं।</p>
+<figure><img src="/docs-img/notebook.webp" alt="एक टेक्स्ट cell और तीन कोड cell वाली नोटबुक, एक का छपा नतीजा और दूसरे के नीचे एक बार चार्ट"><figcaption>एक Jupyter नोटबुक, हर cell के नीचे आउटपुट के साथ।</figcaption></figure>
+
+<h2>कोड चलाएँ</h2>
+<p><b>चलाये &gt; Run Cell or Selection</b> (<kbd>Ctrl+Shift+Enter</kbd>) चलाता है:</p>
+<ul>
+<li>चयन, अगर कोई हो,</li>
+<li>वरना कर्सर वाला cell, जब स्क्रिप्ट <code># %%</code> से शुरू होने वाली पंक्तियों से cell में बँटी हो,</li>
+<li>वरना कर्सर वाली पंक्ति।</li>
+</ul>
+<p>फिर कर्सर अगले cell या पंक्ति पर जाता है, ताकि आप आगे बढ़ने के लिए की दोबारा दबा सकें। <b>Run All Cells</b> पूरा दस्तावेज़ चलाता है।</p>
+<pre><code># %% Load
+import math
+values = [math.sin(x / 10) for x in range(100)]
+
+# %% Look
+max(values)</code></pre>
+
+<h2 id="cells" data-en>नोटबुक के cell</h2>
+<p>नोटबुक (<code>.ipynb</code>) में हर cell अपना रन बटन वाला एक फ़ील्ड है। फिर भी यह एक ही दस्तावेज़ है: कहीं भी टाइप करें, और cell के आर-पार खोजें, undo करें और चुनें।</p>
+<ul>
+<li>cell चलाने के लिए उसके पास <b>&#9654;</b> पर क्लिक करें। चलते समय वही बटन kernel को interrupt करता है।</li>
+<li>पंक्तियाँ जोड़ने के लिए <kbd>Enter</kbd> दबाएँ: फ़ील्ड अपने टेक्स्ट के साथ बड़ा होता है।</li>
+<li>किसी cell के नीचे नया cell जोड़ने के लिए उस पर पॉइंटर ले जाएँ और उसके फ़ील्ड के ऊपर <b>+ Code</b> या <b>+ Text</b> पर क्लिक करें। टेक्स्ट cell Markdown होते हैं।</li>
+<li>cell को बाँटने के लिए अपनी अलग पंक्ति पर <code># %%</code> टाइप करें। cell जोड़ने या मिटाने के लिए तीर की से फ़ील्ड के ऊपर वाली पंक्ति पर जाएँ: उसका <code># %%</code> वहाँ दिखता है, और आप उसे संपादित या मिटा सकते हैं।</li>
+</ul>
+<p>नोटबुक में कोड के नीचे रेखा का मतलब असली समस्या है, जैसे कोई न मौजूद नाम या <a href="#packages">ऐसा पैकेज जो इंस्टॉल नहीं है</a>। cell में जो सामान्य है उस पर कोई रेखा नहीं होती: <code>%matplotlib inline</code> और <code>!pip install</code> जैसे कमांड, आखिरी पंक्ति का मान, और import का क्रम। टेक्स्ट cell और टिप्पणियों में वर्तनी जाँची जाती है।</p>
+
+<h2>Kernel</h2>
+<p>दस्तावेज़ की भाषा का Jupyter kernel इंस्टॉल हो तो NotepadEX उसे इस्तेमाल करता है: ipykernel, IJulia, IRkernel, evcxr और दूसरे। Jupyter के बिना भी Python और Node.js अंदरूनी REPL से काम करते हैं। <b>चलाये &gt; Select Kernel…</b> दूसरा चुनता है, और हर दस्तावेज़ का अपना kernel होता है।</p>
+<p>SSH सर्वर, डेव कंटेनर या WSL की फ़ाइल का kernel वहीं चलता है; <a href="#servers">सर्वर और कंटेनर</a> देखें।</p>
+<p><b>Interrupt Kernel</b> बहुत समय लेने वाला कोड रोकता है, <b>Restart Kernel</b> खाली वेरिएबल के साथ शुरू करता है, और <b>Shut Down Kernel</b> उसे खत्म करता है।</p>
+<p>जिस फ़ोल्डर पर आपने भरोसा नहीं किया, वहाँ kernel <a href="/docs/files/workspace-and-projects/#restricted-mode">Restricted Mode</a> में चलता है: आपकी दूसरी फ़ाइलों के बिना, और जब तक आप किसी साइट को अनुमति न दें, इंटरनेट के बिना।</p>
+
+<h2 id="python-environment">प्रोजेक्ट का Python environment</h2>
+<p>नोटबुक और Python cell उस environment में चलते हैं जो स्टेटस बार दिखाता है: प्रोजेक्ट का <code>.venv</code> या <code>venv</code> फ़ोल्डर अगर हो, या <a href="/docs/code/language-servers/#python">आपका चुना या लिंक किया कोई दूसरा</a>। उसमें ipykernel इंस्टॉल हो तो वह Jupyter kernel होता है। न हो तो अंदरूनी REPL, environment के पैकेज के साथ, जो ग्राफ़ और टेबल भी दिखाता है। widget के लिए, और <code>%timeit</code> जैसे magic के लिए, <a href="#packages">Run &gt; Python Packages…</a> से ipykernel इंस्टॉल करें और kernel दोबारा शुरू करें।</p>
+<p>दूसरा environment चुनने पर kernel रुक जाता है, और अगला cell चलाने पर नए environment में शुरू होता है। <code>python3</code> के अलावा अपना kernel नाम देने वाली नोटबुक को, इंस्टॉल होने पर, वही मिलता है। <b>चलाये &gt; Select Kernel…</b> सभी सूचीबद्ध करता है।</p>
+
+<h2 id="packages">नोटबुक को चाहिए पैकेज इंस्टॉल करें</h2>
+<p>जिस import का पैकेज इंस्टॉल नहीं है, वह नोटबुक और Python फ़ाइलों में रेखांकित होता है, बिना लैंग्वेज सर्वर के भी। पैकेज इंस्टॉल करने के लिए उस पर क्लिक करें:</p>
+<ul>
+<li><b>Install to .venv</b> उसे प्रोजेक्ट के environment में, pip, <code>uv add</code>, <code>uv pip</code> या <code>poetry add</code> से इंस्टॉल करता है, जैसे environment बना था। बॉक्स पहले कमांड दिखाता है, और कमांड टर्मिनल में चलता है।</li>
+<li><b>Install All</b> फ़ाइल के दूसरे गायब पैकेज भी इंस्टॉल करता है जिन्हें NotepadEX जानता है।</li>
+<li>environment न हो तो <b>Install to a New Environment</b> पहले प्रोजेक्ट में <code>.venv</code> फ़ोल्डर बनाता है, uv हो तो उससे, वरना Python के अपने venv से।</li>
+<li>आप किसी दूसरे environment में भी इंस्टॉल कर सकते हैं, जिसे तब प्रोजेक्ट इस्तेमाल करता है।</li>
+<li><b>Never Underline This</b> उन मॉड्यूल के लिए है जो ऐसी जगह से आते हैं जहाँ NotepadEX नहीं देखता।</li>
+</ul>
+<p>पैकेज का नाम उसके मॉड्यूल से अलग हो सकता है: <code>cv2</code>, <code>opencv-python</code> से आता है। NotepadEX कई सौ लोकप्रिय पैकेज के नाम जानता है। बाकी के लिए वह बताता है कि नाम अंदाज़ा है; जाँचने के लिए PyPI पर उसका पेज खोलें, क्योंकि कोई भी खाली नाम से पैकेज प्रकाशित कर सकता है।</p>
+<h3>टेम्पलेट से शुरू करें</h3>
+<p><b>चलाये &gt; Python Packages…</b> किसी तरह के काम के पैकेज वाला environment बनाता है: नोटबुक, डेटा विश्लेषण, चार्ट, सांख्यिकी और विज्ञान, मशीन लर्निंग, डीप लर्निंग, या वेब से डेटा। यह खुली फ़ाइल के import, या प्रोजेक्ट की <code>requirements.txt</code> भी ले सकता है। पैकेज की सूची जैसे चाहें बदलें, और <b>Create</b> दबाएँ। अपने मौजूदा environment में पैकेज जोड़ने के लिए उसे <b>Install to</b> के नीचे चुनें।</p>
+<p>जिस फ़ोल्डर पर आपने <a href="/docs/files/workspace-and-projects/#trust">भरोसा</a> नहीं किया, उसमें, या सिस्टम के अपने Python में, कुछ इंस्टॉल नहीं होता। यह इसी कंप्यूटर की फ़ाइलों के लिए काम करता है, सर्वर, कंटेनर या WSL पर नहीं।</p>
+
+<h2>आउटपुट</h2>
+<ul>
+<li><a href="https://matplotlib.org/">Matplotlib</a>, seaborn और pandas के ग्राफ़ और दूसरी तस्वीरें cell के नीचे दिखती हैं, <code>plt.show()</code> हो या न हो। सिर्फ़ लाइब्रेरी <a href="#packages">इंस्टॉल</a> होनी चाहिए। <b>चलाये &gt; Open Pictures of Cell</b> उन्हें इमेज व्यूअर में खोलता है।</li>
+<li>टेबल, जैसे pandas DataFrame, टेबल के रूप में दिखती हैं। सॉर्ट करने के लिए कॉलम के नाम पर क्लिक करें, और टेबल पर अपने टैब में काम करने के लिए <b>Open as CSV</b>।</li>
+<li>Markdown, HTML टेक्स्ट और LaTeX सूत्र फ़ॉर्मैट होकर दिखते हैं।</li>
+<li>इंटरैक्टिव वेब पेज, जैसे Plotly और Bokeh चार्ट, में उन्हें ब्राउज़र में खोलने का बटन होता है। इससे उनकी स्क्रिप्ट चलती हैं, इसलिए इसे सिर्फ़ भरोसेमंद नोटबुक के लिए इस्तेमाल करें।</li>
+<li>लंबा आउटपुट अपनी पहली पंक्तियाँ दिखाता है। पूरा देखने के लिए उस पंक्ति पर क्लिक करें जो बताती है कि और कितनी हैं। बिना अंत के छापते cell के पहले 20 MB रखे जाते हैं।</li>
+<li><b>Clear Outputs</b> आउटपुट हटा देता है।</li>
+</ul>
+
+<h2 id="input">इनपुट माँगने वाला कोड</h2>
+<p>जब कोड <code>input()</code> या <code>getpass()</code> बुलाता है, तो cell के नीचे एक फ़ील्ड दिखता है। जवाब टाइप करके <kbd>Enter</kbd> दबाएँ; फिर कोड आगे चलता है। यह Jupyter kernel और अंदरूनी Python REPL में काम करता है।</p>
+
+<h2 id="widgets">इंटरैक्टिव widget</h2>
+<p><a href="https://ipywidgets.readthedocs.io/">ipywidgets</a> के widget cell के नीचे काम करते हैं: slider, टेक्स्ट फ़ील्ड, सूची, बटन, तारीख और रंग पिकर, फ़ाइल अपलोड, प्रगति पट्टी (tqdm भी), टैब और बॉक्स, और <code>interact</code>।</p>
+<pre><code># %%
+from ipywidgets import interact
+interact(lambda x: x * x, x=(0, 20))</code></pre>
+<p>widget को ipywidgets वाला Jupyter kernel चाहिए। नोटबुक सेव करने से उनका रूप बना रहता है; इस्तेमाल के लिए उनका cell दोबारा चलाएँ। अपना JavaScript लाने वाले widget, जैसे ipympl और anywidget, को ब्राउज़र में Jupyter चाहिए।</p>
+
+<h2 id="servers">सर्वर और कंटेनर</h2>
+<p><a href="/docs/files/sftp/">SSH सर्वर</a> पर, <a href="/docs/code/dev-containers/">डेव कंटेनर</a> में या <a href="/docs/code/wsl/">WSL</a> में फ़ाइल या फ़ोल्डर खोलें, और उसका कोड वहीं, फ़ाइल के फ़ोल्डर में, चलता है। प्रोजेक्ट का virtual environment पहले आता है, फिर वहाँ के Jupyter के kernel। सर्वर को Python 3 चाहिए।</p>
+<p>पहले से चल रहा Jupyter सर्वर (JupyterLab, Notebook या JupyterHub) इस्तेमाल करने के लिए:</p>
+<ol>
+<li><b>चलाये &gt; Select Kernel…</b> चुनें।</li>
+<li><b>Use a running Jupyter server</b> के नीचे Jupyter का छापा पता, टोकन के साथ, पेस्ट करें और <b>Connect</b> दबाएँ।</li>
+<li>उसका कोई एक kernel चुनें।</li>
+</ol>
+<p>फिर कोड उस सर्वर पर, उसके फ़ोल्डर में चलता है, दस्तावेज़ के फ़ोल्डर में नहीं। NotepadEX पता याद रखता है, और टोकन सिस्टम के क्रेडेंशियल स्टोर में रखता है। पासवर्ड माँगने वाले और बिना टोकन वाले सर्वर समर्थित नहीं हैं।</p>
+
+<h2>Jupyter नोटबुक</h2>
+<p>नोटबुक (<code>.ipynb</code>) cell की स्क्रिप्ट के रूप में खुलती है, आउटपुट उनके नीचे। सेव करने पर फिर नोटबुक लिखी जाती है, आपके चलाए cell के आउटपुट के साथ। वेब ऐप नोटबुक को आउटपुट के साथ खोलता है, पर कोई kernel नहीं चलाता।</p>

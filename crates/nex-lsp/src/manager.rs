@@ -7,6 +7,8 @@ use crate::process::Tree;
 use crate::rpc::{Connection, Inbound};
 use crate::scope::{self, Folders, RustLoad, RustProject, Scope};
 use crate::servers::{self, Install};
+#[cfg(not(target_arch = "wasm32"))]
+use crate::share;
 use crate::toolchain::{self, Lang};
 use crate::uri::{path_from_uri, path_to_uri};
 use nex_core::Language;
@@ -639,9 +641,12 @@ struct Server {
     /// are opened after that: it would go on ignoring one that is in a
     /// folder it was not to read before.
     reload: bool,
-    conn: Connection,
+    conn: Arc<Connection>,
     #[cfg(not(target_arch = "wasm32"))]
     child: Option<Tree>,
+    /// It runs in the process that windows share.
+    #[cfg(not(target_arch = "wasm32"))]
+    link: Option<share::Link>,
     phase: Phase,
     started: Instant,
     /// It is a program, which can rest when nobody uses it.
@@ -682,6 +687,14 @@ impl Server {
 
     fn key(&self) -> Key {
         (self.id.clone(), self.root.clone(), self.single)
+    }
+
+    /// Whether other windows may use it too.
+    fn is_shared(&self) -> bool {
+        #[cfg(not(target_arch = "wasm32"))]
+        return self.link.is_some();
+        #[cfg(target_arch = "wasm32")]
+        false
     }
 }
 
@@ -740,6 +753,9 @@ struct Stopping {
     /// The id of the `shutdown` request.
     request: i64,
     answered: Sender<()>,
+    /// How a shared one ended.
+    #[cfg(not(target_arch = "wasm32"))]
+    exited: Sender<Exit>,
 }
 
 struct Worker {
@@ -1038,7 +1054,7 @@ fn watched_names(options: &Value) -> Vec<globset::GlobMatcher> {
 }
 
 /// `settings` at a dotted `section` ("python.analysis").
-fn section(settings: &Value, section: &str) -> Value {
+pub(crate) fn section(settings: &Value, section: &str) -> Value {
     if section.is_empty() {
         return settings.clone();
     }
@@ -1641,6 +1657,10 @@ impl Worker {
                 for conn in conns {
                     if let Some(s) = self.servers.get(&conn) {
                         docs.extend(s.docs.iter().copied());
+                        #[cfg(not(target_arch = "wasm32"))]
+                        if let Some(link) = &s.link {
+                            link.restart();
+                        }
                     }
                     self.stop_server(conn);
                 }
@@ -2443,6 +2463,7 @@ impl Worker {
                     wsl.as_ref(),
                     ssh.as_ref().map(|(s, _)| s),
                     scope.single.then_some(path.as_path()),
+                    rust.as_ref(),
                 ) {
                     Ok(c) => {
                         self.servers.get_mut(&c).expect("started").rust = rust;
@@ -2810,7 +2831,8 @@ impl Worker {
             );
         }
         s.settings = Some(settings);
-        s.reload = true;
+        // (the shared process sees to that itself)
+        s.reload = !s.is_shared();
     }
 
     /// Opens the documents that waited for server `conn` to be ready.
@@ -3069,6 +3091,7 @@ impl Worker {
     }
 
     /// Runs server `r` (or reaches it over TCP) as connection `id`.
+    /// The last of what it returns: it is shared with other windows.
     #[cfg(not(target_arch = "wasm32"))]
     #[allow(clippy::too_many_arguments)]
     fn connect(
@@ -3076,11 +3099,13 @@ impl Worker {
         id: u64,
         r: &Resolved,
         root: &Path,
+        single: bool,
+        rust: Option<&RustLoad>,
         vars: &crate::config::Vars,
         wsl: Option<&nex_core::wsl::Distro>,
         ssh: Option<&nex_core::ssh::Server>,
         beside: Option<&Path>,
-    ) -> Result<(Connection, Option<Tree>), String> {
+    ) -> Result<(Connection, Option<Tree>, bool), String> {
         // the built-in engine runs here and names files as NotepadEX does
         let here = r.launch == Launch::BuiltIn;
         let map = match (wsl, ssh) {
@@ -3124,6 +3149,23 @@ impl Worker {
                         .map_err(|e| format!("cannot make {}: {e}", dir.display()))?;
                 }
                 let args: &Vec<String> = &args.iter().map(|a| vars.fill_str(a)).collect();
+                let needs = || self.needs(r, root, vars, beside);
+                // (each window excludes other folders for its loose files)
+                let shares = wsl.is_none() && ssh.is_none() && !(single && r.id == scope::RUST);
+                if shares && nex_share::is_available() {
+                    let join = share_join(r, program, args, root, single, rust, needs(), vars);
+                    let stream = match share::join(&join) {
+                        Ok(s) => Some(s),
+                        Err(None) => None,
+                        Err(Some(why)) => return Err(why),
+                    };
+                    if let Some(stream) = stream {
+                        let read = stream.try_clone().map_err(|e| e.to_string())?;
+                        let write = Box::new(share::Socket::buffered(stream));
+                        let conn = Connection::new(id, Box::new(read), write, inbound, None);
+                        return Ok((conn, None, true));
+                    }
+                }
                 // cd <root> && exec env K=V program args
                 let line = |program: &str, args: &[String]| {
                     let mut line = String::from("exec env");
@@ -3195,7 +3237,7 @@ impl Worker {
                             &r.id,
                             &r.id,
                             program,
-                            &self.needs(r, root, vars, beside),
+                            &needs(),
                         )?;
                         cmd.args(args).current_dir(root);
                         for (k, v) in &r.env {
@@ -3230,6 +3272,7 @@ impl Worker {
                 (
                     Connection::new(id, Box::new(stdout), Box::new(stdin), inbound, map),
                     Some(tree),
+                    false,
                 )
             }
             Launch::Tcp(port) => {
@@ -3240,14 +3283,21 @@ impl Worker {
                 .map_err(|e| format!("nothing listens on port {port}: {e}"))?;
                 let read = stream.try_clone().map_err(|e| e.to_string())?;
                 (
-                    Connection::new(id, Box::new(read), Box::new(Socket(stream)), inbound, None),
+                    Connection::new(
+                        id,
+                        Box::new(read),
+                        Box::new(share::Socket::buffered(stream)),
+                        inbound,
+                        None,
+                    ),
                     None,
+                    false,
                 )
             }
             Launch::BuiltIn => {
                 let keywords = self.config.keywords.as_ref().map(|k| k.0.clone());
                 let (read, write) = crate::builtin::start(keywords).map_err(|e| e.to_string())?;
-                (Connection::new(id, read, write, inbound, None), None)
+                (Connection::new(id, read, write, inbound, None), None, false)
             }
             Launch::Extension { .. } => {
                 return Err(format!("{} has not been asked how to start", r.id));
@@ -3265,6 +3315,7 @@ impl Worker {
         wsl: Option<&nex_core::wsl::Distro>,
         ssh: Option<&nex_core::ssh::Server>,
         beside: Option<&Path>,
+        rust: Option<&RustLoad>,
     ) -> Result<u64, String> {
         let root = scope.root.as_path();
         let id = self.next_conn;
@@ -3273,12 +3324,14 @@ impl Worker {
         let vars =
             crate::config::Vars::new(self.config.install_dir.as_deref(), &r.id, &root_uri, root);
         #[cfg(not(target_arch = "wasm32"))]
-        let (conn, child) = self.connect(id, r, root, &vars, wsl, ssh, beside)?;
+        let (conn, child, shared) =
+            self.connect(id, r, root, scope.single, rust, &vars, wsl, ssh, beside)?;
         #[cfg(target_arch = "wasm32")]
         let conn = {
-            let _ = (wsl, ssh, beside);
+            let _ = (wsl, ssh, beside, rust);
             self.connect(id, r, scope)?
         };
+        let conn = Arc::new(conn);
         let name = vars.fill_str("${rootName}");
         let mut capabilities = features::client_capabilities();
         if r.id == scope::RUST {
@@ -3325,6 +3378,8 @@ impl Worker {
                 single: scope.single,
                 rust: None,
                 reload: false,
+                #[cfg(not(target_arch = "wasm32"))]
+                link: shared.then(|| share::Link::new(&conn, &r.id, root)),
                 conn,
                 #[cfg(not(target_arch = "wasm32"))]
                 child,
@@ -3428,18 +3483,21 @@ impl Worker {
         // save their caches in between. One that is still starting, or that
         // already closed its output, has nothing to save.
         let running = s.phase == Phase::Running;
-        let link = Arc::new(s.conn);
+        let link = s.conn;
+        let shared = s.link.is_some();
         let request = match link.request("shutdown", Value::Null) {
             Ok(id) if running => Some(id),
             _ => None,
         };
         let (answered, answer) = channel();
+        let (exited, how) = channel();
         self.stopping.insert(
             conn,
             Stopping {
                 conn: link.clone(),
                 request: request.unwrap_or(-1),
                 answered,
+                exited,
             },
         );
         let (tx, quit, server) = (self.tx.clone(), self.quit.clone(), s.id);
@@ -3467,9 +3525,19 @@ impl Worker {
                     left || answer.try_recv().is_ok()
                 });
             let _ = link.notify("exit", Value::Null);
+            let mut exit = Exit::Clean(None);
+            if shared {
+                // (ending what does not end is up to the other side)
+                let gone = until(EXIT_TIMEOUT + DEAF_EXIT_TIMEOUT, &mut || {
+                    how.try_recv().map(|e| exit = e).is_ok()
+                });
+                if !gone {
+                    exit = Exit::Killed;
+                }
+            }
             link.close();
             let exit = match &mut tree {
-                None => Exit::Clean(None),
+                None => exit,
                 Some(tree) => {
                     let limit = if clean {
                         EXIT_TIMEOUT
@@ -3666,6 +3734,19 @@ impl Worker {
                     return;
                 }
             }
+            #[cfg(not(target_arch = "wasm32"))]
+            Inbound::Notification {
+                conn,
+                method,
+                params,
+            } => {
+                if let Some(s) = self.stopping.get(conn) {
+                    if let Some(exit) = share::exited(method, params) {
+                        let _ = s.exited.send(exit);
+                    }
+                    return;
+                }
+            }
             _ => {}
         }
         match m {
@@ -3694,8 +3775,24 @@ impl Worker {
                     return;
                 };
                 #[cfg(not(target_arch = "wasm32"))]
-                if let Some(why) = s.child.as_ref().and_then(Tree::ending) {
-                    return self.was_ended(conn, why);
+                {
+                    let mut ending = s.child.as_ref().and_then(Tree::ending);
+                    if let Some(link) = &s.link {
+                        match &link.ended {
+                            Some(e) if e.restart => {
+                                return self.gone(conn, "it starts again".into(), true);
+                            }
+                            Some(e) => ending = e.ending.clone(),
+                            // not the server crashed, but what it ran in
+                            None => {
+                                nex_share::failed();
+                                return self.gone(conn, "the server stopped".into(), true);
+                            }
+                        }
+                    }
+                    if let Some(why) = ending {
+                        return self.was_ended(conn, why);
+                    }
                 }
                 let error = match last_words(s.stderr.iter()) {
                     w if w.is_empty() => "the server stopped".to_string(),
@@ -4151,6 +4248,25 @@ impl Worker {
         }
     }
 
+    /// What the process that windows share says about server `conn`.
+    #[cfg(not(target_arch = "wasm32"))]
+    fn of_shared(&mut self, conn: u64, method: &str, params: Value) {
+        let Some(s) = self.servers.get_mut(&conn) else {
+            return;
+        };
+        let Some(link) = &mut s.link else { return };
+        match link.heard(method, params) {
+            share::News::None => {}
+            share::News::Stderr(line) => self.inbound(Inbound::Stderr { conn, line }),
+            share::News::Refresh => {
+                for doc in &s.docs {
+                    self.later.pull(*doc);
+                }
+                self.later.refresh();
+            }
+        }
+    }
+
     fn note_reported(&mut self, conn: u64, path: &Path, items: &[Diagnostic]) {
         if let Some(s) = self.servers.get_mut(&conn) {
             if items.is_empty() {
@@ -4166,6 +4282,10 @@ impl Worker {
             return;
         };
         let server = s.id.clone();
+        #[cfg(not(target_arch = "wasm32"))]
+        if method.starts_with(share::OWN) {
+            return self.of_shared(conn, method, params);
+        }
         match method {
             "textDocument/publishDiagnostics" => {
                 let uri = params["uri"].as_str().unwrap_or_default();
@@ -4251,30 +4371,37 @@ impl Worker {
     }
 }
 
-/// The writing half of a connection over TCP: dropping it hangs up, which
-/// the other clone of the stream alone would not do.
+/// What the server is asked for with in the process windows share.
 #[cfg(not(target_arch = "wasm32"))]
-struct Socket(std::net::TcpStream);
-
-#[cfg(not(target_arch = "wasm32"))]
-impl std::io::Write for Socket {
-    fn write(&mut self, buf: &[u8]) -> std::io::Result<usize> {
-        self.0.write(buf)
-    }
-    fn flush(&mut self) -> std::io::Result<()> {
-        self.0.flush()
-    }
-}
-
-#[cfg(not(target_arch = "wasm32"))]
-impl Drop for Socket {
-    fn drop(&mut self) {
-        let _ = self.0.shutdown(std::net::Shutdown::Both);
-    }
+#[allow(clippy::too_many_arguments)]
+fn share_join(
+    r: &Resolved,
+    program: &Path,
+    args: &[String],
+    root: &Path,
+    single: bool,
+    rust: Option<&RustLoad>,
+    needs: nex_fence::Needs,
+    vars: &crate::config::Vars,
+) -> share::Join {
+    let merges = rust.is_some();
+    let options = r.initialization_options.as_ref().map(|v| vars.fill(v));
+    let settings = r.settings.as_ref().map(|v| vars.fill(v));
+    // (each window adds the projects of its files to those)
+    let own = rust.is_none().then_some((&options, &settings));
+    let about = (single, own, rust.map(RustLoad::base));
+    let server = share::ServerToRun {
+        id: &r.id,
+        program,
+        args,
+        env: &r.env,
+        root,
+    };
+    share::Join::new(server, needs, merges, settings.clone(), &about)
 }
 
 /// `TextDocumentSyncKind`: 0 none, 1 full, 2 incremental.
-fn sync_kind(caps: &Value) -> u64 {
+pub(crate) fn sync_kind(caps: &Value) -> u64 {
     let s = &caps["textDocumentSync"];
     s.as_u64()
         .or_else(|| s["change"].as_u64())

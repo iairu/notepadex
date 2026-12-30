@@ -130,7 +130,7 @@ impl Progress {
 
 /// Puts what comes in any order back in order: files are searched side by
 /// side, and the results must not move under the reader's eyes.
-#[derive(Default)]
+#[derive(Debug, Default)]
 pub struct InOrder {
     next: usize,
     waiting: BTreeMap<usize, Option<FileHits>>,

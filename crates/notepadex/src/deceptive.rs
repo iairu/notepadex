@@ -82,7 +82,7 @@ impl DeceptiveView {
 }
 
 pub fn colour(kind: Kind) -> Color32 {
-    crate::lsp_ui::severity_color(match kind {
+    crate::lsp_ui::severity_line(match kind {
         Kind::Order | Kind::Invisible => 1,
         Kind::LookAlike => 2,
     })

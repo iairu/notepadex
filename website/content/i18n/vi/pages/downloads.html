@@ -1,13 +1,13 @@
 title: Tải về
 summary: Tải NotepadEX cho Windows, macOS và Linux: trình cài đặt, gói di động và mã băm SHA-256, hoặc chạy ứng dụng web ngay trong trình duyệt của bạn.
 seotitle: Tải NotepadEX cho Windows, macOS và Linux | NotepadEX
-updated: 2026-12-10
+updated: 2026-12-30
 ---
 <h1 class="title">Tải về</h1>
 <div class="notice">
   <p class="label">Phiên bản hiện tại: {{version}}</p>
   <p class="actions">{{buttons}}</p>
-  <p class="small">Các gói di động, gói ứng dụng web và mã băm SHA-256 có trên <a href="{{latest}}">trang phát hành v{{version}}</a>. Bản dựng đầu tiên chưa được ký mã hoặc công chứng, nên Windows và macOS sẽ hỏi một lần trước khi mở.</p>
+  <p class="small">Các gói di động, gói ứng dụng web và mã SHA-256 có trên <a href="{{latest}}">trang phát hành v{{version}}</a>. Các gói chưa được ký mã hay công chứng, nên Windows và macOS hỏi một lần trước khi mở.</p>
 </div>
 
 <h2 class="heading">Tất cả các bản phát hành</h2>
@@ -24,18 +24,24 @@ updated: 2026-12-10
     <tr><td><code>NotepadEX-&lt;version&gt;-macos-universal.dmg</code>, <code>.zip</code></td><td>Ứng dụng macOS cho máy Mac Apple silicon và Intel. Kéo nó vào Applications.</td></tr>
     <tr><td><code>notepadex_&lt;version&gt;_amd64.deb</code></td><td>Gói cho Debian, Ubuntu 64-bit và các bản phái sinh.</td></tr>
     <tr><td><code>NotepadEX-&lt;version&gt;-linux-x64.tar.gz</code></td><td>Gói di động cho Linux 64-bit có GTK 3.</td></tr>
+    <tr><td><code>NotepadEX-&lt;version&gt;-linux-x64.AppImage</code></td><td>Một tệp chạy trên hầu hết hệ Linux 64-bit, không cần cài gì.</td></tr>
     <tr><td><code>NotepadEX-&lt;version&gt;-web.zip</code></td><td>Ứng dụng web dưới dạng tệp tĩnh, để lưu trữ trên máy chủ của riêng bạn.</td></tr>
     <tr><td><code>*.sha256</code></td><td>Mã băm SHA-256 của từng tệp ở trên, để kiểm tra tệp tải về.</td></tr>
+    <tr><td><code>*.sha256.minisig</code></td><td>Chữ ký của từng mã kiểm tra. Xem <a href="/code-signing-policy/#check">Kiểm tra bản tải về</a>.</td></tr>
+    <tr><td><code>*.patch</code></td><td>Những gì đã đổi từ phiên bản trước. NotepadEX tự tải nó để cập nhật.</td></tr>
     <tr><td>Mã nguồn</td><td>Mã nguồn theo thẻ, dạng zip và tar.gz, từ GitHub.</td></tr>
   </tbody>
 </table>
 </div>
+<h2 class="heading" id="code-signing-policy">Chính sách ký mã</h2>
+<p>NotepadEX đang đăng ký với SignPath Foundation để được ký các gói Windows: ký mã miễn phí do <a href="https://signpath.io/">SignPath.io</a> cung cấp, chứng chỉ của <a href="https://signpath.org/">SignPath Foundation</a>. Cho đến lúc đó chúng chưa được ký. <a href="/code-signing-policy/">Chính sách ký mã</a> nói ai phê duyệt bản phát hành và cách kiểm tra bản tải về, còn <a href="/privacy/">chính sách quyền riêng tư</a> nói NotepadEX gửi gì qua internet.</p>
+
 <p class="muted small">Bản dựng x86 32-bit và ARM64 chưa có.</p>
 
 <h2 class="heading" id="web-app">Ứng dụng web</h2>
 <p><a href="/app/">Ứng dụng web NotepadEX</a> chạy cùng chương trình đó trong trình duyệt của bạn, không cần cài đặt gì. Trên điện thoại hoặc máy tính bảng, hãy thêm nó vào màn hình chính để mở như một ứng dụng.</p>
 
-<h2 class="heading" id="build-from-source">Dựng từ mã nguồn</h2>
+<h2 class="heading" id="build-from-source">Biên dịch từ mã nguồn</h2>
 <p>Bạn cần bộ công cụ <a href="https://rustup.rs/">Rust</a> bản ổn định. Trên Windows, cần thêm bộ công cụ dựng MSVC mà <code>rustup</code> đề nghị cài.</p>
 <pre><code>git clone https://github.com/iairu/notepadex
 cd notepadex

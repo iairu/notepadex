@@ -1,15 +1,15 @@
 title: Ressources
-summary: Ressources NotepadEX : licence GPL-3.0, code source, vérification des versions, charte de marque, état des modules, traductions et fichiers UDL.
+summary: Ressources NotepadEX : licence GPL-3.0, code source, vérification des versions, charte graphique, plugins, traductions et fichiers UDL.
 seotitle: Ressources NotepadEX : licence, code source, modules
-updated: 2026-12-08
+updated: 2026-12-30
 ---
 <h1 class="title">Ressources</h1>
 
 <h2 class="heading sub">Autorisation d’utiliser NotepadEX</h2>
-<p>Vous n’avez besoin d’aucune autorisation pour utiliser NotepadEX. Installez-le sur autant d’ordinateurs que vous le souhaitez, à la maison ou au travail, y compris pour un usage commercial. NotepadEX est un logiciel libre sous la <a href="{{repo}}/blob/main/LICENSE">licence publique générale GNU, version 3</a>, la même licence que Notepad++, dont il dérive.</p>
+<p>Vous n’avez besoin d’aucune autorisation pour utiliser NotepadEX. Installez-le sur autant d’ordinateurs que vous voulez, chez vous ou au travail, y compris à des fins commerciales. NotepadEX est un logiciel libre sous la <a href="{{repo}}/blob/main/LICENSE">licence publique générale GNU, version 3 ou ultérieure</a>. Il dérive de Notepad++ (GPL version 3) et de Zed via le fork zedex (GPL version 3 ou ultérieure, avec quelques bibliothèques sous Apache License 2.0, compatibles avec la GPL), et en utilise du code. Le fichier de licence reprend les conditions des deux projets. Les <a href="/terms/">conditions d’utilisation</a> expliquent en mots simples ce que cela signifie pour vous et pour vos contributions.</p>
 
 <h2 class="heading sub">Accès au dépôt du code source</h2>
-<p>Le code source est sur GitHub : <a href="{{repo}}">iairu/notepadex</a>. Les pull requests sont vérifiées automatiquement : mise en forme, Clippy avec les avertissements traités comme des erreurs, les tests et une compilation de version pour Windows. Le <a href="{{repo}}#contributing">README</a> explique comment lancer les mêmes vérifications avant d’envoyer une modification.</p>
+<p>Le code source est sur GitHub : <a href="{{repo}}">iairu/notepadex</a>. Chacun peut proposer un changement : <a href="{{repo}}/blob/develop/CONTRIBUTING.md">CONTRIBUTING.md</a> explique comment, et quelles vérifications lancer d’abord.</p>
 
 <h2 class="heading sub">Anciennes versions</h2>
 <p>La version actuelle est la <a href="{{latest}}">{{version}}</a>. Chaque version reste disponible sur la <a href="{{repo}}/releases">page des versions GitHub</a> et dans la <a href="/downloads/">liste des téléchargements</a>.</p>
@@ -17,19 +17,19 @@ updated: 2026-12-08
 <h2 class="heading sub">Vérification des versions</h2>
 <p>Chaque fichier de version, le programme d’installation et le zip, est accompagné d’un fichier <code>.sha256</code>. Après avoir téléchargé les deux, comparez l’empreinte dans PowerShell :</p>
 <pre><code>Get-FileHash .\NotepadEX-&lt;version&gt;-windows-x64.zip -Algorithm SHA256</code></pre>
-<p>Le résultat doit correspondre au contenu du fichier <code>.sha256</code>. Les versions ne sont pas encore signées, et il n’y a pas encore de clé GPG de publication.</p>
+<p>Le résultat doit correspondre au contenu du fichier <code>.sha256</code>. Ce fichier est lui aussi signé : la <a href="/code-signing-policy/#check">politique de signature du code</a> explique comment le vérifier. Les paquets eux-mêmes ne sont pas encore signés.</p>
 
 <h2 class="heading sub">Traductions binaires</h2>
-<p>Pas encore portées. NotepadEX lira le format classique des fichiers de localisation : une traduction existante continuera donc de fonctionner.</p>
+<p>Les menus, boîtes de dialogue et messages existent en environ 90 langues, issus des traductions de Notepad++. <a href="/docs/customize/interface-language/">Langue de l’interface</a> explique comment la changer.</p>
 
-<h2 class="heading sub">Modules d’extension</h2>
-<p>Les modules d’extension ne sont pas encore portés. Leur prise en charge fait partie du portage. Par ailleurs, le menu Zed Extensions installe des extensions depuis le registre d’extensions de Zed : thèmes, langages et extraits de code.</p>
+<h2 class="heading sub">Plugins</h2>
+<p>NotepadEX exécute les <a href="/docs/extensions/notepad-plus-plus-plugins/">plugins Notepad++</a> sous Windows, les <a href="/docs/extensions/zed-extensions/">extensions Zed</a> sur chaque système et <a href="/docs/extensions/notepadex-plugins/">ses propres plugins</a>, tenus à l’écart de vos fichiers. Les petites tâches peuvent être des <a href="/docs/extensions/lua-scripts/">scripts Lua</a>.</p>
 
 <h2 class="heading sub">Fichiers de langage utilisateur</h2>
-<p>Pas encore portés. NotepadEX lira tels quels les fichiers de langage utilisateur existants. Voir l’<a href="/online-help/">Aide en ligne</a> pour la documentation.</p>
+<p>NotepadEX lit les <a href="/docs/code/user-defined-languages/">fichiers User Defined Language</a> existants tels quels, et enregistre les siens au même format.</p>
 
 <h2 class="heading sub">Remplacement du Bloc-notes</h2>
-<p>Pas encore disponible. Le programme d’installation peut faire ouvrir les fichiers .md et .txt par NotepadEX. Le remplacement du Bloc-notes de Windows lui-même sera documenté avec la première version.</p>
+<p>L’installateur peut faire ouvrir les fichiers .md et .txt par NotepadEX, et <strong>Préférences &gt; Extensions de fichier</strong> ajoute d’autres types. Il ne remplace pas le Bloc-notes de Windows lui-même.</p>
 
 <h2 class="heading sub">Charte de marque et logo</h2>
 <p>Le logo, la palette de NotepadEX et leurs règles d’utilisation se trouvent dans la <a href="/brand/">charte de marque</a>. Téléchargez le logo en SVG, PNG et ICO depuis la page des <a href="/brand/downloads/">fichiers du logo</a>. Utilisez le logo complet partout où le projet apparaît par son nom.</p>

@@ -347,6 +347,40 @@ export function beep() {
   }
 }
 
+// Tones one after the other: hertz (0 is silence) and milliseconds in turn.
+let toneGain = null;
+export function tones(list) {
+  try {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return;
+    beepContext = beepContext || new Ctx();
+    const ctx = beepContext;
+    // those still heard end
+    toneGain?.disconnect();
+    toneGain = ctx.createGain();
+    toneGain.connect(ctx.destination);
+    let at = ctx.currentTime + 0.01;
+    for (let i = 0; i + 1 < list.length; i += 2) {
+      const end = at + list[i + 1] / 1000;
+      if (list[i] > 0) {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.frequency.value = list[i];
+        gain.gain.setValueAtTime(0, at);
+        gain.gain.linearRampToValueAtTime(0.25, at + 0.008);
+        gain.gain.setValueAtTime(0.25, Math.max(at + 0.008, end - 0.008));
+        gain.gain.linearRampToValueAtTime(0, end);
+        osc.connect(gain).connect(toneGain);
+        osc.start(at);
+        osc.stop(end);
+      }
+      at = end;
+    }
+  } catch (_) {
+    // no sound in this browser
+  }
+}
+
 // ----- NotepadEX plugins (crate::nexplugins) ---------------------------------
 //
 // A plugin is a WebAssembly module of its own, with its own memory. Its one

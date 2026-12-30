@@ -540,6 +540,7 @@ pub(super) fn keys(app: &App, a: &mut Agent, roots: &[PathBuf], ui: &mut Ui) -> 
     if p.closed || p.items.is_empty() {
         return false;
     }
+    crate::tab_order::leave(ui.ctx());
     use egui::{Key, Modifiers};
     let pressed = |key| ui.input_mut(|i| i.consume_key(Modifiers::NONE, key));
     let n = p.items.len();
