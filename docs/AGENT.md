@@ -234,6 +234,8 @@ The prompt stays under the change, or at the edge of the window when the change 
 
 The lists beside the prompt are those of the Agent Panel: every model, the external agents (desktop only), and the models of the agent picked. The choice is one for both, so changing it here changes it in the panel too. An external agent answers in a session of its own, which is not in History. It may read the project's files, but NotepadEX refuses what it asks permission for, does not write files for it, and has it use its read-only or asking mode when it has one. When it wants you to sign in, its sign-in methods are buttons under the prompt.
 
+The program of an external agent (`npx`, `opencode` and so on) goes on running in the background after an answer, with a session opened ahead for the next one, also when you pick another agent or model in between. It ends once nothing has used it for 30 minutes. Each use of Inline Assist starts that time again, and a thread of the panel with an open session keeps its agent running. **Preferences > AI Agent > Keep running for** sets another time in minutes (`agent.keep_agent_minutes` in `settings.json`); 0 ends the program as soon as nothing uses it. An agent still starts again when you open a folder that the one running may not open (see File > Program Access).
+
 The Shortcut Mapper can give Inline Assist another key; Zed's Ctrl+Enter is Notepad++'s word completion.
 
 The settings are kept in `agent.json` in the NotepadEX settings folder (`externalAgents`, `contextServers`, `useRules`, `maxToolRounds`, `keepThreads`, `ownCopy` and `hideSecrets` among them).

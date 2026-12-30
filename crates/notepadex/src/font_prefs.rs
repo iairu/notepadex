@@ -18,10 +18,10 @@ use crate::window_prefs::BUILT_IN_FONT;
 use std::borrow::Cow;
 
 pub const PAGE: &str = "Fonts";
-const LIGATURES: &str = "IDC_CHECK_FONTS_LIGATURES";
+pub const LIGATURES: &str = "IDC_CHECK_FONTS_LIGATURES";
 const SPLIT: &str = "IDC_CHECK_FONTS_SPLIT";
 const FEATURES: &str = "IDC_FONTS_FEATURES_EDIT";
-const FALLBACKS: &str = "IDC_FONTS_FALLBACK_EDIT";
+pub const FALLBACKS: &str = "IDC_FONTS_FALLBACK_EDIT";
 pub const INSTALLED: &str = "IDC_FONTS_FALLBACK_COMBO";
 /// The font of this page is the editor's, not the theme's.
 pub const OWN: &str = "IDC_CHECK_FONTS_OWN";

@@ -44,7 +44,8 @@ Thank you to @name for what they did (#12). <the thanks to every contributor>
   pull request when its title does not tell. Claim nothing that is not there.
 - Under Thank you, name first the people from outside who wrote a pull request
   in the release or reported an issue it fixed, and for what. Then keep the
-  thanks to all contributors that the release came with. It is one line and
+  thanks to all contributors that the release came with (it also names those
+  who helped without a commit, listed in `release-notes.sh`). It is one line and
   starts with `Thank you to`. Never name @iairu, Claude,
   dependabot or another bot. Without anyone to name, leave the section out.
 - Leave notes alone that somebody already wrote or edited on GitHub.
