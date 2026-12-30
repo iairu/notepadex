@@ -51,7 +51,7 @@ pub const MEMORY: u64 = 4 << 30;
 
 /// The variables a process gets: those that say where fonts and libraries
 /// are. Others may hold secrets.
-const VARIABLES: [&str; 20] = [
+const VARIABLES: [&str; 22] = [
     "FONTCONFIG_FILE",
     "FONTCONFIG_PATH",
     "FONTCONFIG_SYSROOT",
@@ -67,6 +67,8 @@ const VARIABLES: [&str; 20] = [
     "SYSTEMROOT",
     "TEMP",
     "TMP",
+    "TZ",
+    "TZDIR",
     "USERPROFILE",
     "WINDIR",
     "XDG_CONFIG_HOME",
