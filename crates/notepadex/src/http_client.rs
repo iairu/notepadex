@@ -1394,6 +1394,13 @@ fn edit_environments(app: &mut App, ctx: &egui::Context, private: bool) {
         return;
     };
     let path = dir.join(name);
+    let keep_out = format!("Keep {PRIVATE} out of git: it is for secrets");
+    if crate::sftp::open_or_make(app, &path, example) {
+        if private {
+            app.notify(ctx, keep_out);
+        }
+        return;
+    }
     if !path.exists() {
         if let Err(e) = nex_core::safe_write::write(&path, example) {
             app.dialogs
@@ -1401,7 +1408,7 @@ fn edit_environments(app: &mut App, ctx: &egui::Context, private: bool) {
             return;
         }
         if private {
-            app.notify(ctx, format!("Keep {PRIVATE} out of git: it is for secrets"));
+            app.notify(ctx, keep_out);
         }
     }
     app.open_path(&path);

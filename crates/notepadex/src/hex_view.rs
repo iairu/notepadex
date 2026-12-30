@@ -817,7 +817,7 @@ fn compare(app: &mut App, ctx: &egui::Context, index: usize) {
         .find_map(|v| crate::views::shown_in(app, v))
         .map(|i| crate::views::document_index(app, i))
         .filter(|&i| i != index)
-        .or_else(|| (app.tabs.len() == 2).then_some(1 - index));
+        .or_else(|| (app.tabs.len() == 2).then(|| 1 - index));
     let Some(other) = other else {
         app.notify(
             ctx,

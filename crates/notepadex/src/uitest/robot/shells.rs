@@ -222,7 +222,8 @@ pub fn back(ui: &mut Ui, left: &[String]) -> Result<(), String> {
                 ui.frame();
                 std::thread::sleep(Duration::from_millis(5));
             }
-            term::type_into(ui.app(), host, &format!(": > {quoted}\r"));
+            // (`: >` is what a restricted shell, rbash, refuses to do)
+            term::type_into(ui.app(), host, &format!("touch {quoted}\r"));
             let again = Instant::now() + Duration::from_secs(1);
             while !heard.exists() && Instant::now() < again {
                 ui.frame();
