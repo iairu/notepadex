@@ -252,6 +252,8 @@ fn watch(reader: &Reader, args: &[&str], folder: &Path) -> (String, Vec<String>)
         let why = said
             .lines()
             .find(|l| l.contains("overflow") || l.contains("allocation") || l.contains("hangs"))
+            // (a panic during a panic, for example)
+            .or_else(|| said.lines().rfind(|l| !l.trim().is_empty()))
             .unwrap_or("");
         failures.insert(format!(
             "{}: the process ended ({}) {why} [{file}]",
