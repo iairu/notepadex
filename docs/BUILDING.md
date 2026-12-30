@@ -105,6 +105,11 @@ These run every night on `develop`, and can be started by hand under Actions:
 
 Each night has another seed. When one fails, it opens an issue "Nightly test failed: ..." with what was wrong, the seed and how to repeat it. While that is open, it gets a comment only for a failure that is not in it yet. Close it when the failures are repaired. Nothing waits for these workflows: neither a pull request nor a release.
 
+## Screen readers
+
+NVDA and Orca use the program too, and what they say is compared: [SCREEN-READER-TESTS.md](SCREEN-READER-TESTS.md).
+
+
 ## The real app
 
 The tests above run parts of the program, or the program without a window. [`installer/test/real_app.py`](../installer/test/real_app.py) takes the finished packages, as a user gets them:
