@@ -284,8 +284,8 @@ impl SyncEngine {
                 large.path_display
             ));
         }
-        let mut master = [0u8; 32];
-        platform.random_bytes(&mut master);
+        let mut master = nex_core::secret::Key::zero();
+        platform.random_bytes(&mut *master);
         let keys = Keys::new(master);
         let file = KeyFile::new(&keys, password)?;
         // Everything depends on this password opening it.

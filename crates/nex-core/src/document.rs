@@ -14,8 +14,8 @@
 //!   is held with `\n` inside and written back with `\r`.
 
 use crate::asleep::{Bed, Bedding, Cell, Packed, Packer};
-use crate::secret::{Secret, Wiped};
 use crate::encoding::{decode, encode, Encoding, Eol};
+use crate::secret::{Secret, Wiped};
 use std::collections::{BTreeSet, HashMap, HashSet};
 use std::io;
 use std::path::{Path, PathBuf};
@@ -3609,7 +3609,13 @@ mod tests {
             assert!(doc.sleep(bed).is_some());
             let of = |d: &Document| {
                 let is = (d.is_dirty(), d.can_undo(), d.can_redo(), d.is_encrypted());
-                (d.len_chars(), d.len_bytes(), d.len_lines(), d.revision(), is)
+                (
+                    d.len_chars(),
+                    d.len_bytes(),
+                    d.len_lines(),
+                    d.revision(),
+                    is,
+                )
             };
             let before = of(doc);
             assert_ne!(doc.settled.step_texts(), "");
@@ -3639,7 +3645,10 @@ mod tests {
             doc.undo();
             assert_eq!(doc.text(), text);
             assert!(!doc.is_dirty() || n == 1);
-            assert_eq!(doc.encryption().map(|e| e.password()), (n == 1).then_some("a password"));
+            assert_eq!(
+                doc.encryption().map(|e| e.password()),
+                (n == 1).then_some("a password")
+            );
         }
     }
 

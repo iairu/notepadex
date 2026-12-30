@@ -4,8 +4,9 @@
 use super::driver::Ui;
 use super::{isolated, take_outside, work_dir};
 use crate::away::{self, CMD_LOCK};
-use crate::vault;
+use crate::vault::{self, Master, Ring};
 use egui::{vec2, Key, Modifiers, ViewportId};
+use nex_core::seal::Key as Key32;
 use std::path::PathBuf;
 use std::sync::atomic::Ordering;
 use std::time::{Duration, Instant};
@@ -113,7 +114,7 @@ fn nothing_is_seen_and_nothing_is_lost() {
         for name in ["master-password", "master-password.copy"] {
             std::fs::remove_file(keys.join(name)).unwrap();
         }
-        let theirs = nex_core::master::Ring(vec![([7; 8], [7; 32])]);
+        let theirs = Ring(vec![([7; 8], Key32::take(&mut [7; 32]))]);
         let theirs = theirs.lock("theirs").unwrap();
         std::fs::write(keys.join("master-password"), theirs).unwrap();
         enter(&mut ui, "theirs");
@@ -324,18 +325,201 @@ fn windows_lock_together() {
             std::io::BufReader::new(s).read_line(&mut answer).unwrap();
             assert_eq!(answer, "ok\n");
         };
+        let ring = vault::ring().unwrap();
         tell(serde_json::json!({ "kind": "lock" }));
         until(&mut ui, "locked", |ui| ui.app().is_locked());
         // only one that has the keys can unlock it
         tell(serde_json::json!({ "kind": "unlock", "word": "" }));
-        let other = vault::check().unwrap().word("another token");
-        tell(serde_json::json!({ "kind": "unlock", "word": other }));
+        // (what an earlier version says: it brings no keys)
+        let word = vault::word(&ring, &token);
+        tell(serde_json::json!({ "kind": "unlock", "word": word }));
+        let theirs = Ring(vec![([7; 8], Key32::take(&mut [7; 32]))]);
+        let refused = [
+            vault::hand(&ring, "another token"),
+            vault::hand(&theirs, &token),
+            Some("AAAA".into()),
+        ];
+        for keys in refused {
+            tell(serde_json::json!({ "kind": "unlock", "word": word, "keys": keys }));
+        }
         for _ in 0..20 {
             ui.frame();
         }
         assert!(ui.app().is_locked());
-        let word = vault::check().unwrap().word(&token);
-        tell(serde_json::json!({ "kind": "unlock", "word": word }));
+        assert_eq!(vault::keys_in_memory(), 1);
+        let keys = vault::hand(&ring, &token);
+        tell(serde_json::json!({ "kind": "unlock", "word": word, "keys": keys }));
         until(&mut ui, "unlocked", |ui| !ui.app().is_locked());
+        assert!(vault::ring() == Some(ring));
+    });
+}
+
+/// With a session, which is stored.
+fn launch() -> Ui {
+    let args = vec!["-multiInst".into()];
+    Ui::launched(false, args, vec2(1000.0, 700.0), 0.25)
+}
+
+fn all_sealed(ui: &mut Ui) -> bool {
+    ui.app().tabs.iter().all(|t| t.doc.is_sealed())
+}
+
+#[test]
+fn the_keys_and_the_text_are_gone() {
+    isolated("away::the_keys_and_the_text_are_gone", || {
+        use crate::agent::tools;
+        vault::install();
+        vault::set_master(PASSWORD).unwrap();
+        let words = "words of a file\n".repeat(40_000);
+        let saved = file("project/saved.txt", &words);
+        let changed = file("other/changed.md", "# Title\n");
+        let mut ui = launch();
+        ui.type_text("one two ");
+        ui.app().doc().insert(SECRET);
+        ui.app().doc().undo();
+        for path in [&saved, &changed] {
+            ui.app().open_path(path);
+            ui.settle();
+        }
+        ui.app().doc().insert("new ");
+        let password = nex_core::Encryption::new("of the document", false);
+        ui.app().doc().set_encryption(Some(password));
+        assert!(crate::passwords::put(
+            "chat-webhook",
+            "https://example.org/FAKESECRET"
+        ));
+        crate::integrations::read_passwords(ui.app());
+        let texts = |ui: &mut Ui| -> Vec<String> {
+            let tabs = &ui.app().tabs;
+            tabs.iter().map(|t| t.doc.text()).collect()
+        };
+        let before = texts(&mut ui);
+        assert_eq!(before.len(), 3);
+
+        for round in 0..2 {
+            run(&mut ui, CMD_LOCK);
+            // everything that goes on has many turns, with nothing to read
+            until(&mut ui, "encrypted", all_sealed);
+            for _ in 0..200 {
+                ui.frame();
+            }
+            assert!(all_sealed(&mut ui), "{round}");
+            // only the one for what is stored meanwhile
+            assert_eq!(vault::keys_in_memory(), 1);
+            assert_eq!(vault::master(), Master::Locked);
+            assert!(vault::ring().is_none());
+            let app = ui.app();
+            let page = app.dialogs.preference_page("Integrations");
+            assert_eq!(page.text(crate::integrations::PASSWORDS[1].0), "");
+            assert_eq!(app.tabs[2].doc.encryption().unwrap().password(), "");
+            // an agent that starts now: the file, or nothing
+            assert_eq!(tools::read_text(app, &saved).unwrap(), words);
+            assert!(tools::read_text(app, &changed).is_err());
+            let i = tools::tab_of(app, &saved).unwrap();
+            assert!(tools::locked_away(app, i).is_err());
+
+            unlock(&mut ui);
+            assert_eq!(texts(&mut ui), before, "{round}");
+            assert_eq!(vault::master(), Master::Open);
+            let app = ui.app();
+            let doc = &mut app.tabs[0].doc;
+            assert!(doc.redo() && doc.text().contains(SECRET) && doc.undo());
+            let password = app.tabs[2].doc.encryption().unwrap().password();
+            assert_eq!(password, "of the document");
+            let page = app.dialogs.preference_page("Integrations");
+            let address = page.text(crate::integrations::PASSWORDS[1].0);
+            assert!(address.ends_with("FAKESECRET"), "{address}");
+        }
+    });
+}
+
+#[test]
+fn what_is_stored_while_locked_opens_again() {
+    isolated("away::what_is_stored_while_locked_opens_again", || {
+        vault::install();
+        vault::set_master(PASSWORD).unwrap();
+        let mut ui = launch();
+        ui.type_text("before ");
+        run(&mut ui, CMD_LOCK);
+        until(&mut ui, "encrypted", all_sealed);
+        // something that works without the user makes a document
+        ui.app().new_document();
+        ui.app().doc().insert(SECRET);
+        assert!(!ui.app().doc().is_sealed(), "it is nowhere else");
+        until(&mut ui, "stored, and encrypted", all_sealed);
+        close(&mut ui);
+        assert!(crate::leaving::gone(ui.app()));
+        eframe::App::on_exit(ui.app(), None);
+        drop(ui);
+
+        vault::forget();
+        let store = nex_session::store::Store::open_default().unwrap();
+        assert_eq!(store.locked().len(), 1);
+        vault::unlock(PASSWORD).unwrap();
+        let tabs = store.previous().unwrap().tabs;
+        let texts: Vec<_> = tabs.iter().filter_map(|t| t.text.as_deref()).collect();
+        assert_eq!(texts, ["before ", SECRET]);
+    });
+}
+
+/// How often `what` is in the memory of this process.
+#[cfg(target_os = "linux")]
+fn in_memory(what: &[u8]) -> usize {
+    use std::os::unix::fs::FileExt;
+    let finder = memchr::memmem::Finder::new(what);
+    let maps = std::fs::read_to_string("/proc/self/maps").unwrap();
+    let memory = std::fs::File::open("/proc/self/mem").unwrap();
+    // (what is looked for, and what was read, are no finds)
+    let mut buffer = vec![0u8; 1 << 20];
+    let own = [what.as_ptr_range(), buffer.as_ptr_range()];
+    let mut found = 0;
+    for line in maps.lines() {
+        let mut fields = line.split_whitespace();
+        let (place, rights) = (fields.next().unwrap(), fields.next().unwrap());
+        if !rights.starts_with("rw") {
+            continue;
+        }
+        let (from, to) = place.split_once('-').unwrap();
+        let at = |hex| usize::from_str_radix(hex, 16).unwrap();
+        let (mut from, to) = (at(from), at(to));
+        while from < to {
+            let count = buffer.len().min(to - from);
+            let Ok(count) = memory.read_at(&mut buffer[..count], from as u64) else {
+                break;
+            };
+            if count == 0 {
+                break;
+            }
+            let finds = finder.find_iter(&buffer[..count]).map(|i| from + i);
+            found += finds
+                .filter(|i| !own.iter().any(|r| r.contains(&(*i as *const u8))))
+                .count();
+            // (one may be across the end)
+            from += match count == buffer.len() {
+                true => count - what.len(),
+                false => count,
+            };
+        }
+    }
+    found
+}
+
+#[test]
+#[cfg(target_os = "linux")]
+fn no_key_is_found_in_memory() {
+    isolated("away::no_key_is_found_in_memory", || {
+        let mut ui = start(&[]);
+        // (the bytes the other way round: they are no find themselves)
+        let turned = |bytes: &[u8]| -> Vec<u8> { bytes.iter().rev().copied().collect() };
+        let key = turned(&*vault::ring().unwrap().0[0].1);
+        let hex = turned(vault::hex(&turned(&key)).as_bytes());
+        let find = |bytes: &[u8]| in_memory(&nex_core::secret::Wiped(turned(bytes)));
+        assert!(find(&key) > 0);
+        run(&mut ui, CMD_LOCK);
+        ui.settle();
+        eprintln!("as text: {}", find(&hex));
+        assert_eq!(find(&key), 0);
+        unlock(&mut ui);
+        assert!(find(&key) > 0);
     });
 }

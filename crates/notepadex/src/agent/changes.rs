@@ -104,7 +104,7 @@ pub(super) fn before(app: &App, name: &str, args: &Value) -> Option<Before> {
 
 fn before_tab(app: &App, i: usize) -> Option<Before> {
     let tab = app.tabs.get(i)?;
-    if tab.doc.len_bytes() > MAX_TEXT {
+    if tab.doc.len_bytes() > MAX_TEXT || tab.doc.is_sealed() {
         return None;
     }
     let text = tab.doc.text();
@@ -213,6 +213,9 @@ pub(super) fn frame(app: &mut App) {
             return c.path.is_some();
         };
         c.tab = Some(tab.id);
+        if tab.doc.is_sealed() {
+            return true;
+        }
         let now = Some((tab.id, tab.doc.revision()));
         if c.seen == now {
             return true;

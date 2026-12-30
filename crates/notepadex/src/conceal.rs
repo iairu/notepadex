@@ -135,6 +135,10 @@ fn shares_screen(app: &App) -> bool {
 
 /// Every frame, before anything is drawn.
 pub fn frame(app: &mut App) {
+    if app.is_locked() {
+        // nothing is shown, and it is not to know the secrets
+        return STATE.with_borrow_mut(|s| *s = Default::default());
+    }
     let shared = shares_screen(app);
     let hide = app.hide_secrets || shared;
     ON.store(hide, Ordering::Relaxed);

@@ -486,6 +486,8 @@ fn look_aside(
 fn looks_at(app: &App, i: usize) -> bool {
     let tab = &app.tabs[i];
     !(tab.view.monitoring || tab.split.shadow || app.logs.is_on(tab.id))
+        // (NotepadEX is locked: the change is seen when it is unlocked)
+        && !tab.doc.is_sealed()
         && !crate::saving::of_tab(app, i)
 }
 

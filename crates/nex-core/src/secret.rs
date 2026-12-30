@@ -260,9 +260,7 @@ mod room {
     #[cfg(windows)]
     fn lock(start: NonNull<u8>, size: usize) -> bool {
         // SAFETY: the pages are ours, and whole
-        unsafe {
-            windows_sys::Win32::System::Memory::VirtualLock(start.as_ptr().cast(), size) != 0
-        }
+        unsafe { windows_sys::Win32::System::Memory::VirtualLock(start.as_ptr().cast(), size) != 0 }
     }
 
     pub struct Room {
@@ -285,7 +283,8 @@ mod room {
         pub fn new(len: usize) -> Room {
             let count = slots_of(len);
             let mut pages = pages();
-            let found = (pages.iter().enumerate()).find_map(|(p, page)| Some((p, page.free(count)?)));
+            let found =
+                (pages.iter().enumerate()).find_map(|(p, page)| Some((p, page.free(count)?)));
             let (p, first) = found.unwrap_or_else(|| {
                 pages.push(Page::new(count));
                 (pages.len() - 1, 0)
@@ -425,7 +424,12 @@ mod tests {
         let secret = Secret::from("FAKE SECRET");
         let status = std::fs::read_to_string("/proc/self/status").unwrap();
         let locked = status.lines().find_map(|l| l.strip_prefix("VmLck:"));
-        let kb: usize = locked.unwrap().trim_end_matches("kB").trim().parse().unwrap();
+        let kb: usize = locked
+            .unwrap()
+            .trim_end_matches("kB")
+            .trim()
+            .parse()
+            .unwrap();
         assert_eq!(secret.is_kept_in_memory(), kb > 0);
     }
 }

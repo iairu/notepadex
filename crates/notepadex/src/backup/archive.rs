@@ -216,10 +216,14 @@ fn write_new(
     for id in std::mem::take(&mut out.keys) {
         match vault::export_key(id) {
             Some(key) => {
-                keys.insert(vault::hex(&id), vault::hex(&key));
+                keys.insert(vault::hex(&id), vault::hex(&*key));
             }
             None => report.no_key += 1,
         }
+    }
+    if vault::locked() {
+        // NotepadEX was locked meanwhile: the keys are not in it
+        return Err(LOCKED.into());
     }
     let mut passwords = BTreeMap::new();
     if parts.contains(&Part::Passwords) {

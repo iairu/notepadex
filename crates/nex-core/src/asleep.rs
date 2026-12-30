@@ -26,9 +26,9 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, OnceLock};
 use text::{Buffer, BufferSnapshot, Rope};
 
+use crate::document::{large::rope_of, new_buffer};
 use crate::seal::{self, Key};
 use crate::secret::{wipe, Wiped};
-use crate::document::{large::rope_of, new_buffer};
 
 /// The text is packed in blocks of about this many bytes.
 const BLOCK: usize = 1 << 20;

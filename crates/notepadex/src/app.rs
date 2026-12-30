@@ -4906,6 +4906,11 @@ impl eframe::App for App {
         let viewport = ctx.viewport_id();
         crate::freeze::frame(self, &ctx);
         let whole = crate::crash::part("window", || self.ui_frame(ui, frame)).is_some();
+        #[cfg(not(target_arch = "wasm32"))]
+        if !whole && self.is_locked() {
+            // whatever failed, the user can enter the password
+            crate::crash::part("lock window", || crate::away::frame(self, ui, false));
+        }
         crate::crash::after_frame(self, &ctx, whole, viewport);
         #[cfg(target_os = "macos")]
         {

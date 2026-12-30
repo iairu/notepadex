@@ -350,6 +350,32 @@ pub fn is_stored(app: &App) -> bool {
             .is_some_and(|(old, _)| *old == print(app))
 }
 
+/// The tabs that are in the stored session as they are now, with their unsaved
+/// text and undo steps; None: nothing is stored of this window's documents.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn stored_tabs(app: &App) -> Option<std::collections::HashSet<u64>> {
+    let state = &app.session;
+    if !state.persist || !crate::file_prefs::snapshot_mode(app) {
+        return None;
+    }
+    let Some((stored, _)) = state.stored.as_ref().filter(|_| !state.underway) else {
+        return Some(Default::default());
+    };
+    let same = |(now, then): (&Print, &Print)| {
+        let kept = !state.failed || (!now.meta.dirty && now.meta.path.is_some());
+        (kept && now == then).then_some(now.id)
+    };
+    let now = print(app);
+    let then = |p: &Print| stored.iter().find(|s| s.id == p.id);
+    Some(now.iter().filter_map(|p| same((p, then(p)?))).collect())
+}
+
+/// Stores what was typed last without waiting for a pause.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn hurry(app: &mut App) {
+    app.session.changed_at = Some(f64::NEG_INFINITY);
+}
+
 /// The open tabs as a session's, with the index in `app.tabs` of each, and
 /// the session index of the focused tab. Caret and anchor are char indices.
 /// `text_of` gives what is kept as the text of a document.

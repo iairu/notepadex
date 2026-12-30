@@ -35,9 +35,7 @@ pub mod window;
 mod words;
 pub mod wsl;
 
-pub use asleep::{
-    wipe_dropped_texts, Bed, Bedding, Packer, TextIsSealed, TextKeys, TextKeysAgain,
-};
+pub use asleep::{wipe_dropped_texts, Bed, Bedding, Packer, TextIsSealed, TextKeys, TextKeysAgain};
 pub use clock;
 pub use document::{
     set_undo_limit, undo_limit, Change, Document, Edit, Encryption, FileContent, FileFormat,

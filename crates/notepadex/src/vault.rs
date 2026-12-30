@@ -24,6 +24,12 @@
 //! While a master password is set and not entered, nothing may be stored
 //! readable instead: [`seal`] gives nothing and [`locked`] is true.
 //!
+//! While NotepadEX is locked ([`crate::away`]) none of these keys is in
+//! memory ([`go_away`]). What is stored meanwhile is sealed with one key that
+//! is only for that ([`Away`]): its file is sealed with the master password's,
+//! so everything opens again, now or in the next run. What was sealed before
+//! does not open until the password is entered.
+//!
 //! This keeps the text from other users, from backups and copies of the
 //! disk, and from programs that look through files. A program that runs as
 //! the user can still ask the credential store, like NotepadEX does.
@@ -32,9 +38,12 @@ use crate::agent::secrets;
 use base64::engine::general_purpose::STANDARD;
 use base64::Engine;
 use nex_core::age;
+pub use nex_core::master::Ring;
 pub use nex_core::master::{from_hex, hex};
-use nex_core::master::{Locked, Ring};
+use nex_core::master::{key_from_hex, Locked};
 use nex_core::seal::{self, Key, KeyId};
+use nex_core::secret::Wiped;
+use nex_core::{TextKeys, TextKeysAgain};
 use std::collections::HashMap;
 use std::io::{Read, Write};
 use std::path::PathBuf;
@@ -95,8 +104,8 @@ pub fn read_secret(account: &str) -> Option<String> {
 
 /// True when the credential store has it: it was read back.
 pub fn store_secret(account: &str, secret: &str, label: &'static str) -> bool {
-    let (account, secret) = (account.to_owned(), secret.to_owned());
-    in_time(move || secrets::store_password(&account, &secret, label).is_ok()) == Some(true)
+    let (account, secret) = (account.to_owned(), Wiped::text(secret.to_owned()));
+    in_time(move || secrets::store_password(&account, secret.as_str(), label).is_ok()) == Some(true)
 }
 
 /// A subfolder: the files of the settings folder itself are copied into a
@@ -160,6 +169,41 @@ struct Keys {
     /// The one of the credential store that new content is sealed with, once
     /// it was looked for. None when there is none in this run.
     current: Option<Option<KeyId>>,
+    /// Set while NotepadEX is locked: there is no other key then.
+    away: Option<Away>,
+    /// The key of the last [`Away`], for the next one of this run.
+    narrow: Option<KeyId>,
+}
+
+/// What is stored while NotepadEX is locked is sealed with this.
+struct Away {
+    id: KeyId,
+    key: Key,
+    /// What its file has to be: the key, sealed with the master password's.
+    file: String,
+    /// The master password's keys, by which that opens.
+    masters: Vec<KeyId>,
+    written: bool,
+}
+
+impl Away {
+    /// Its key, once it is certain that it can be had again.
+    fn current(&mut self) -> Current {
+        if !self.written {
+            self.written = match held() {
+                Held::Is(m) if m.ids == self.masters => {
+                    write_checked(&account(&self.id), &self.file)
+                }
+                // the master password was removed in another window
+                Held::Nothing => keep_open(&self.id, &self.key),
+                _ => false,
+            };
+        }
+        match self.written {
+            true => Current::Key(self.id, self.key.clone()),
+            false => Current::Locked,
+        }
+    }
 }
 
 static KEYS: Mutex<Option<Keys>> = Mutex::new(None);
@@ -210,42 +254,51 @@ fn key_files() -> Vec<(KeyId, String)> {
 
 impl Keys {
     fn get(&mut self, id: KeyId) -> Option<Key> {
+        if let Some(away) = &self.away {
+            return (away.id == id).then(|| away.key.clone());
+        }
         if let Some(key) = self.known.get(&id) {
-            return *key;
+            return key.clone();
         }
         let key = match read_note(&account(&id)) {
             Some(file) => self.of_file(&file),
             None => match held() {
                 // the credential store does not have it
                 Held::Is(m) if m.ids.contains(&id) => return None,
-                _ => from_hex(&read_secret(&account(&id)).unwrap_or_default()),
+                _ => {
+                    let text = Wiped::text(read_secret(&account(&id)).unwrap_or_default());
+                    key_from_hex(text.as_str())
+                }
             },
         };
-        self.known.insert(id, key);
+        self.known.insert(id, key.clone());
         key
     }
 
     /// The key in the content of a key's file.
     fn of_file(&mut self, file: &str) -> Option<Key> {
         let Some(sealed) = file.strip_prefix(SEALED) else {
-            return from_hex(file);
+            return key_from_hex(file);
         };
         let sealed = STANDARD.decode(sealed.trim()).ok()?;
         // sealed with one of the master password's
-        let key = (*self.known.get(&seal::key_id(&sealed)?)?)?;
-        seal::open(&key, &sealed)?.try_into().ok()
+        let key = self.known.get(&seal::key_id(&sealed)?)?.as_ref()?;
+        Key::from_slice(&Wiped(seal::open(key, &sealed)?))
     }
 
     /// Keeps a key of another computer under its id for the next runs: true
     /// once it is there.
     fn keep(&mut self, id: KeyId, key: Key) -> bool {
-        let known = self.known.get(&id).copied().flatten() == Some(key);
+        if self.away.is_some() {
+            return false;
+        }
+        let known = matches!(self.known.get(&id), Some(Some(k)) if *k == key);
         if known && self.is_master(&id) {
             return true;
         }
         // what is only known may be gone after this run
         let had = self.known.remove(&id);
-        if self.get(id) == Some(key) {
+        if self.get(id).as_ref() == Some(&key) {
             return true;
         }
         if let Some(had) = had {
@@ -254,10 +307,10 @@ impl Keys {
         let file = match self.current() {
             Current::Locked => return false,
             Current::Key(master, with) if self.is_master(&master) => {
-                let Some(sealed) = seal::seal(&master, &with, &key) else {
+                let Some(file) = sealed_file(&master, &with, &key) else {
                     return false;
                 };
-                Some(format!("{SEALED}{}", STANDARD.encode(sealed)))
+                Some(file)
             }
             _ => None,
         };
@@ -276,12 +329,15 @@ impl Keys {
     }
 
     fn current(&mut self) -> Current {
+        if let Some(away) = &mut self.away {
+            return away.current();
+        }
         match held() {
             Held::Nothing => {}
             Held::Damaged => return Current::Locked,
             Held::Is(m) => {
                 return match self.known.get(&m.current()) {
-                    Some(Some(key)) => Current::Key(m.current(), *key),
+                    Some(Some(key)) => Current::Key(m.current(), key.clone()),
                     _ => Current::Locked,
                 }
             }
@@ -308,8 +364,9 @@ impl Keys {
 
     /// A new key, once the credential store has it.
     fn make(&mut self) -> Option<KeyId> {
-        let (id, key): (KeyId, Key) = (random()?, random()?);
-        if !store_secret(&account(&id), &hex(&key), KEY_LABEL) {
+        let (id, key): (KeyId, Key) = (random()?, Key::random()?);
+        let text = Wiped::text(hex(&*key));
+        if !store_secret(&account(&id), text.as_str(), KEY_LABEL) {
             return None;
         }
         write_note(TEXT_KEY, &hex(&id)).ok()?;
@@ -319,6 +376,10 @@ impl Keys {
 
     /// The master password was entered.
     fn take(&mut self, ring: Ring) {
+        if let Some(away) = self.away.take() {
+            self.narrow = Some(away.id);
+            self.known.insert(away.id, Some(away.key));
+        }
         // those that could not be had may be there now
         self.known.retain(|_, key| key.is_some());
         for (id, key) in ring.0 {
@@ -330,10 +391,53 @@ impl Keys {
 
     /// The keys of the master password, when it was entered.
     fn ring(&self) -> Option<Ring> {
+        if self.away.is_some() {
+            return None;
+        }
         let Held::Is(m) = held() else { return None };
-        let key = |id: &KeyId| Some((*id, (*self.known.get(id)?)?));
+        let key = |id: &KeyId| Some((*id, self.known.get(id)?.clone()?));
         m.ids.iter().map(key).collect::<Option<_>>().map(Ring)
     }
+
+    /// Lets go of every key.
+    fn go_away(&mut self) -> Option<(Check, TextKeys)> {
+        let Held::Is(file) = held() else { return None };
+        let ring = self.ring()?;
+        let (master, with) = &ring.0[0];
+        let used = self
+            .narrow
+            .and_then(|id| Some((id, self.known.get(&id)?.clone()?)));
+        let (id, key) = match used {
+            Some(used) => used,
+            None => (random()?, Key::random()?),
+        };
+        let start = Key::random()?;
+        let away = Away {
+            id,
+            file: sealed_file(master, with, &key)?,
+            key,
+            masters: file.ids.clone(),
+            written: false,
+        };
+        let check = Check {
+            proof: ring.proof(),
+            file,
+            start: seal::seal(master, with, &*start)?,
+        };
+        // (nothing below can fail: the keys are gone, or all are there)
+        check.texts(&ring)?;
+        *self = Keys {
+            away: Some(away),
+            ..Keys::default()
+        };
+        Some((check, TextKeys::new(start)))
+    }
+}
+
+/// What is in the file of `key`, which `with` opens.
+fn sealed_file(master: &KeyId, with: &Key, key: &Key) -> Option<String> {
+    let sealed = seal::seal(master, with, &**key)?;
+    Some(format!("{SEALED}{}", STANDARD.encode(sealed)))
 }
 
 const KEY_LABEL: &str = "NotepadEX unsaved text";
@@ -341,12 +445,12 @@ const KEY_LABEL: &str = "NotepadEX unsaved text";
 /// Keeps a key where no master password protects it: in the credential
 /// store, or in a file that only the user can read.
 fn keep_open(id: &KeyId, key: &Key) -> bool {
-    let (account, key) = (account(id), hex(key));
-    if !cfg!(test) && !is_chosen_dir() && store_secret(&account, &key, KEY_LABEL) {
+    let (account, key) = (account(id), Wiped::text(hex(&**key)));
+    if !cfg!(test) && !is_chosen_dir() && store_secret(&account, key.as_str(), KEY_LABEL) {
         // one of a time without a store
         return remove_note(&account);
     }
-    write_checked(&account, &key)
+    write_checked(&account, key.as_str())
 }
 
 /// Writes a file, and looks whether it is there.
@@ -446,11 +550,11 @@ pub fn set_master(password: &str) -> Result<(), String> {
     if !matches!(held(), Held::Nothing) {
         return Err("Another window of NotepadEX has set a master password.".into());
     }
-    let new = || Some((random()?, random()?));
+    let new = || Some((random()?, Key::random()?));
     let mut ring = Ring(vec![new().ok_or_else(|| age::Error::Random.to_string())?]);
     // keys that lie open in files, from a time after a master password
     let files = key_files();
-    let open = |(id, file): &(KeyId, String)| Some((*id, from_hex(file)?));
+    let open = |(id, file): &(KeyId, String)| Some((*id, key_from_hex(file)?));
     ring.0.extend(files.iter().filter_map(open));
     if let Err(e) = write_master(&ring, password) {
         // else the next start would ask for a password that nobody was told
@@ -479,25 +583,35 @@ pub fn entered() -> bool {
     ENTERED.load(Relaxed)
 }
 
-/// What asks for the master password again in a run that has the keys
-/// ([`crate::away`]). It holds what it needs: a file that is deleted or put
-/// in the place of the right one while NotepadEX is locked opens nothing.
+/// What asks for the master password again while NotepadEX is locked
+/// ([`crate::away`]). It has no key, and knows those that are right when it
+/// sees them: a file that is deleted or put in the place of the right one
+/// meanwhile opens nothing.
 #[derive(Clone)]
 pub struct Check {
-    ring: Ring,
+    /// [`Ring::proof`] of the keys that were there.
+    proof: Key,
     file: Locked,
+    /// The start of the [`TextKeys`], sealed with the master password's key.
+    start: Vec<u8>,
 }
 
-/// None when no master password is set, or it was not entered.
-pub fn check() -> Option<Check> {
-    let Held::Is(file) = held() else { return None };
-    let ring = keys(|k| k.ring())?;
-    Some(Check { ring, file })
+/// NotepadEX locks: lets go of all keys, until [`come_back`]. None, and
+/// nothing changes, when no master password is set, or it was not entered.
+/// Also gives the keys that texts in memory are to be encrypted with.
+pub fn go_away() -> Option<(Check, TextKeys)> {
+    keys(|k| k.go_away())
+}
+
+/// The keys are there again.
+pub fn come_back(ring: Ring) {
+    keys(|k| k.take(ring));
 }
 
 impl Check {
-    /// Takes seconds: not in the thread of the window.
-    pub fn passes(&self, password: &str) -> Result<(), String> {
+    /// The keys, when it is the right password. Takes seconds: not in the
+    /// thread of the window.
+    pub fn passes(&self, password: &str) -> Result<Ring, String> {
         let file = match held() {
             // it may have been changed in another window
             Held::Is(now) if now.ids == self.file.ids => now,
@@ -505,16 +619,48 @@ impl Check {
             _ => self.file.clone(),
         };
         let ring = file.open(password).map_err(|e| e.to_string())?;
-        (ring == self.ring).then_some(()).ok_or(DAMAGED.into())
+        self.is_right(ring).ok_or(DAMAGED.into())
     }
 
-    /// Only a window that has the same keys can say it to the window with
-    /// the secret `token`.
-    pub fn word(&self, token: &str) -> String {
-        use sha2::Digest;
-        let text = format!("notepadex unlock\n{token}\n{}", self.ring.to_text());
-        hex(&sha2::Sha256::digest(text.as_bytes()))
+    fn is_right(&self, ring: Ring) -> Option<Ring> {
+        (ring.proof() == self.proof).then_some(ring)
     }
+
+    /// What opens the texts that were encrypted since.
+    pub fn texts(&self, ring: &Ring) -> Option<TextKeysAgain> {
+        let start = Wiped(seal::open(&ring.0[0].1, &self.start)?);
+        Key::from_slice(&start).map(TextKeysAgain::new)
+    }
+
+    /// The keys from the message of another window ([`hand`]) to this one,
+    /// which has the secret `token`.
+    pub fn handed(&self, token: &str, sealed: &str) -> Option<Ring> {
+        let sealed = STANDARD.decode(sealed).ok()?;
+        let text = Wiped(seal::open(&between_windows(&self.proof, token), &sealed)?);
+        self.is_right(Ring::parse(text.as_str())?)
+    }
+}
+
+fn between_windows(proof: &Key, token: &str) -> Key {
+    proof.derive(format!("unlock {token}").as_bytes())
+}
+
+/// The keys for the window with the secret `token`, which is locked: only one
+/// that had them when it was locked can open this.
+pub fn hand(ring: &Ring, token: &str) -> Option<String> {
+    const TO_WINDOW: KeyId = *b"a window";
+    let key = between_windows(&ring.proof(), token);
+    seal::seal(&TO_WINDOW, &key, &ring.to_text()).map(|s| STANDARD.encode(s))
+}
+
+/// The same for a window of an earlier version, which still has the keys and
+/// only wants to hear that another one has them, too.
+pub fn word(ring: &Ring, token: &str) -> String {
+    use sha2::Digest;
+    let mut digest = sha2::Sha256::new();
+    digest.update(format!("notepadex unlock\n{token}\n"));
+    digest.update(&*ring.to_text());
+    hex(&digest.finalize())
 }
 
 /// Another password on the same keys.
@@ -596,9 +742,26 @@ pub fn start_window(command: &mut std::process::Command) -> std::io::Result<std:
     let mut child = command.spawn()?;
     if let Some(mut stdin) = child.stdin.take() {
         // without them it asks
-        let _ = stdin.write_all(ring.to_text().as_bytes());
+        let _ = stdin.write_all(&ring.to_text());
     }
     Ok(child)
+}
+
+/// The keys of the master password, as another window has them.
+#[cfg(test)]
+pub fn ring() -> Option<Ring> {
+    keys(|k| k.ring())
+}
+
+/// Whether NotepadEX is locked and has none of its keys.
+pub fn is_away() -> bool {
+    keys(|k| k.away.is_some())
+}
+
+/// How many keys are in memory.
+#[cfg(test)]
+pub fn keys_in_memory() -> usize {
+    keys(|k| k.known.len() + usize::from(k.away.is_some()))
 }
 
 /// As in a new run.
@@ -611,8 +774,8 @@ pub fn forget() {
 /// A key of another computer, and what it has sealed.
 #[cfg(test)]
 pub fn keep_other(content: &[u8]) -> Option<Vec<u8>> {
-    let (id, key) = (random()?, random()?);
-    import_key(id, key).then(|| seal::seal(&id, &key, content))?
+    let (id, key) = (random()?, Key::random()?);
+    import_key(id, key.clone()).then(|| seal::seal(&id, &key, content))?
 }
 
 /// Whether the window that opened this one gives it the keys.
@@ -628,9 +791,10 @@ fn take_handed() {
     }
     // programs started from here have another standard input
     std::env::remove_var(HANDED);
-    let mut text = String::new();
-    let read = std::io::stdin().take(64 << 10).read_to_string(&mut text);
-    if let (Ok(_), Some(ring)) = (read, Ring::parse(&text)) {
+    // (room for all of it: no copy stays behind when it grows)
+    let mut text = Wiped(Vec::with_capacity(64 << 10));
+    let read = std::io::stdin().take(64 << 10).read_to_end(&mut text.0);
+    if let (Ok(_), Some(ring)) = (read, Ring::parse(text.as_str())) {
         keys(|k| k.take(ring));
     }
 }
@@ -669,7 +833,7 @@ pub fn seal(content: &[u8]) -> Option<Vec<u8>> {
     };
     let sealed = seal::seal(&id, &key, content)?;
     // nothing is replaced by what could not be opened again
-    (seal::open(&key, &sealed)? == content).then_some(sealed)
+    (*Wiped(seal::open(&key, &sealed)?) == *content).then_some(sealed)
 }
 
 /// What [`seal`] gives, or an error when nothing may be stored instead.

@@ -739,6 +739,10 @@ pub(crate) fn search_in(
     let mut count = 0;
     'tabs: for i in which {
         let t = &tabs[i];
+        if t.doc.is_sealed() {
+            // NotepadEX is locked
+            continue;
+        }
         let name = t.full_name();
         // (once something is found)
         let mut hidden: Option<Option<Hidden>> = None;

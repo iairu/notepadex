@@ -24,6 +24,7 @@ use chacha20poly1305::aead::{Aead, KeyInit, Payload};
 use chacha20poly1305::ChaCha20Poly1305;
 use hkdf::Hkdf;
 use hmac::{Hmac, Mac};
+use nex_core::secret::{Key, Wiped};
 use serde::{Deserialize, Serialize};
 use sha2::Sha256;
 use unicode_normalization::UnicodeNormalization as _;
@@ -77,17 +78,19 @@ fn mac_bytes(key: &[u8; 32], parts: &[&[u8]]) -> [u8; 32] {
     mac(key, parts).finalize().into_bytes().into()
 }
 
-/// The keys of an encrypted cloud folder.
+/// The keys of an encrypted cloud folder. They stay in memory while NotepadEX
+/// is locked, because syncing goes on: they open the files in the cloud
+/// folder, and nothing else.
 #[derive(Clone)]
 pub(crate) struct Keys {
-    master: [u8; 32],
+    master: Key,
     /// Names the key, without telling anything about it.
     id: String,
-    content_mac: [u8; 32],
-    content_key: [u8; 32],
-    name_mac: [u8; 32],
-    name_key: [u8; 32],
-    state_mac: [u8; 32],
+    content_mac: Key,
+    content_key: Key,
+    name_mac: Key,
+    name_key: Key,
+    state_mac: Key,
 }
 
 impl std::fmt::Debug for Keys {
@@ -97,11 +100,11 @@ impl std::fmt::Debug for Keys {
 }
 
 impl Keys {
-    pub fn new(master: [u8; 32]) -> Keys {
-        let hkdf = Hkdf::<Sha256>::new(Some(b"notepadex cloud sync v1"), &master);
+    pub fn new(master: Key) -> Keys {
+        let hkdf = Hkdf::<Sha256>::new(Some(b"notepadex cloud sync v1"), &*master);
         let derive = |what: &str| {
-            let mut out = [0u8; 32];
-            hkdf.expand(what.as_bytes(), &mut out)
+            let mut out = Key::zero();
+            hkdf.expand(what.as_bytes(), &mut *out)
                 .expect("32 bytes can be derived");
             out
         };
@@ -121,17 +124,17 @@ impl Keys {
     }
 
     pub fn to_text(&self) -> String {
-        STANDARD.encode(self.master)
+        STANDARD.encode(*self.master)
     }
 
     pub fn from_text(text: &str) -> Option<Keys> {
-        let master = STANDARD.decode(text).ok()?.try_into().ok()?;
-        Some(Keys::new(master))
+        let master = Wiped(STANDARD.decode(text).ok()?);
+        Key::from_slice(&master).map(Keys::new)
     }
 
     /// The master key locked with a password.
     fn lock(&self, password: &str) -> Result<String, String> {
-        let bytes = nex_core::age::encrypt(self.to_text().as_bytes(), password, true)
+        let bytes = nex_core::age::encrypt(&Wiped::text(self.to_text()), password, true)
             .map_err(|e| e.to_string())?;
         String::from_utf8(bytes).map_err(|e| e.to_string())
     }
@@ -429,9 +432,7 @@ impl KeyFile {
             nex_core::age::Error::WrongPassword => e.to_string(),
             _ => format!("The encryption key in the cloud cannot be read. {e}"),
         })?;
-        std::str::from_utf8(&text)
-            .ok()
-            .and_then(Keys::from_text)
+        Keys::from_text(Wiped(text).as_str())
             .filter(|keys| self.is_of(keys))
             .ok_or_else(|| "The encryption key in the cloud is damaged.".to_owned())
     }
