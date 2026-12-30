@@ -6,7 +6,7 @@ The pages and the menu follow a classic editor website layout: Home, Download, N
 
 ## Build
 
-You need Node 20 or later. There are no dependencies to install.
+You need Node 20 or later. The build has no dependencies to install.
 
 ```sh
 cd website
@@ -45,6 +45,14 @@ summary: The first Windows release.
   <li>Fix: ...</li>
 </ol>
 ```
+
+## The crash counter
+
+`api/crash.js` is the only part of the site that runs on Vercel's servers. It counts the crashes for which somebody pressed **Count This Crash** in NotepadEX (`crates/notepadex/src/crash/count.rs`), in the private Blob store `notepadex-crash-counts` of the project. It needs the package `@vercel/blob`, which Vercel installs from `package-lock.json`; building the pages still needs none.
+
+The counts are at <https://notepadex-ondrej-spaniks-projects.vercel.app/api/crash/>, for members of the Vercel team only: Vercel asks for the login on every address of the project but notepadex.com, where that page does not exist. Keep Settings > Deployment Protection on.
+
+To test it: `npm ci && node --test test/crash.test.mjs`.
 
 ## The brand book
 

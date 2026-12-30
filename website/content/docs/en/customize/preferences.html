@@ -114,8 +114,17 @@ new: 0.6.8
 <ul>
 <li><b>Auto-hide</b>: the menu bar shows while the mouse pointer rests on NotepadEX's title bar, or at the top edge of the window when the system draws the title bar, and hides again when the pointer leaves it. It lies over the toolbar, so the text does not move. <kbd>Alt</kbd> or <kbd>F10</kbd> shows it too.</li>
 <li><b>Hide</b>: the menu bar shows only after <kbd>Alt</kbd> or <kbd>F10</kbd>.</li>
-<li><b>Focus on Alt press</b>: press and release <kbd>Alt</kbd> to move the keyboard to the menu bar. <kbd>←</kbd> and <kbd>→</kbd> go from menu to menu, <kbd>↓</kbd>, <kbd>Enter</kbd> or an underlined letter opens one, and <kbd>Esc</kbd> or <kbd>Alt</kbd> goes back to the text.</li>
+<li><b>Focus on Alt press</b>: press and release <kbd>Alt</kbd> to move the keyboard to the menu bar. <kbd>←</kbd> and <kbd>→</kbd> go from menu to menu, <kbd>↓</kbd>, <kbd>Enter</kbd> or an underlined letter opens one, and <kbd>Esc</kbd> or <kbd>Alt</kbd> goes back to where you were.</li>
 <li><b>Return to the editor when nothing is focused</b>, checked by default: after a click on the status bar or a button, what you type still goes to the document.</li>
+</ul>
+<h3 id="menu-keys">Menus by keyboard</h3>
+<p>These work whatever is checked above:</p>
+<ul>
+<li><kbd>F10</kbd> moves the keyboard to the menu bar, and <kbd>Alt</kbd> with a menu's letter opens that menu, such as <kbd data-fixed="">Alt+F</kbd> for File. A shortcut with the same keys goes first. In the terminal both belong to the shell, and on macOS <kbd>Option</kbd> with a letter types a character.</li>
+<li>In an open menu the underlined letter chooses its entry, or opens its sub-menu. Entries NotepadEX adds, recent files and plugins have letters too, as long as any are left. Where two entries share a letter, each press goes to the next one, and <kbd>Enter</kbd> chooses it.</li>
+<li><kbd>Shift</kbd> and a letter goes to the next entry whose name begins with it.</li>
+<li><kbd>↑</kbd> and <kbd>↓</kbd> go through the entries, <kbd>Home</kbd> and <kbd>End</kbd> to the first and the last one. <kbd>→</kbd> opens a sub-menu, and <kbd>←</kbd> or <kbd>Esc</kbd> leaves it.</li>
+<li>All of this also works in a menu you opened with the mouse.</li>
 </ul>
 
 <h2 id="scrolling">Scrolling</h2>

@@ -371,8 +371,13 @@ impl Panels {
             .or_else(|| self.open.iter().copied().find(|p| here(*p)))
     }
 
+    /// The open panel that the docking manager knows as `key`.
+    pub fn with_key(&self, key: &str) -> Option<Panel> {
+        self.open.iter().copied().find(|p| p.key() == key)
+    }
+
     /// The open panels in half `second` of `side`, in the order opened.
-    fn docked_in(&self, side: Place, second: bool) -> Vec<Panel> {
+    pub fn docked_in(&self, side: Place, second: bool) -> Vec<Panel> {
         self.open
             .iter()
             .copied()

@@ -146,13 +146,22 @@ impl Peer {
                 "Cannot start {program}: it was not found in any folder of the PATH that a new terminal has"
             ));
         }
-        let mut cmd = nex_fence::command(
-            who.kind,
-            who.id,
-            who.name,
-            std::path::Path::new(&found),
-            &who.needs,
-        )?;
+        // one in WSL is limited there, by Linux
+        #[cfg(not(target_arch = "wasm32"))]
+        let in_wsl = super::wsl::limited(who, program, args)?;
+        #[cfg(target_arch = "wasm32")]
+        let in_wsl: Option<Vec<String>> = None;
+        let mut cmd = match in_wsl {
+            Some(_) => std::process::Command::new(&found),
+            None => nex_fence::command(
+                who.kind,
+                who.id,
+                who.name,
+                std::path::Path::new(&found),
+                &who.needs,
+            )?,
+        };
+        let args = in_wsl.as_deref().unwrap_or(args);
         // a script's interpreter (npx's node) is beside it: put its folder
         // on PATH for a program started from the desktop, which lacks it
         if let Some(dir) = std::path::Path::new(&found)

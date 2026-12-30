@@ -8,16 +8,20 @@
 //! runs the script. `linux/there.rs` is what it does. It answers for the
 //! sites too: the proxy of such code runs on the server.
 //!
+//! A [`Helper`] is a language server or an agent there: it gets what it
+//! would get on this computer, by the settings of this one.
+//!
 //! NotepadEX copies the program while the script waits for it, and stays in
 //! touch with it ([`changed`], [`take_in`]): the user may allow a site to
 //! what runs already, and hears of those that were refused.
 
 use crate::log::{self, Outcome};
-use crate::{Folder, Guest, Kind, Limits, Sites};
+use crate::{Folder, Guest, Kind, Limits, Needs, Sites};
 use base64::Engine;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use std::path::{Path, PathBuf};
+use std::sync::atomic::AtomicBool;
 use std::sync::OnceLock;
 
 /// Where the program and what it writes are, in the home folder there. The
@@ -26,6 +30,9 @@ pub(crate) const FOLDER: &str = ".local/share/notepadex/fence";
 
 /// How long a script waits for the program to arrive, in seconds.
 const WAIT: u32 = 60;
+
+/// Whether this process is the program on the server.
+pub(crate) static HERE: AtomicBool = AtomicBool::new(false);
 
 /// Said on the server when it runs without limits.
 #[cfg_attr(not(target_os = "linux"), allow(dead_code))]
@@ -40,6 +47,46 @@ pub struct OnServer {
     /// Whether it runs without limits when the project is the home folder
     /// or one around it (terminals and notebooks).
     pub not_at_home: bool,
+}
+
+/// A language server, an agent or an MCP server on a server. The paths are
+/// those there.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Helper {
+    pub kind: Kind,
+    pub id: String,
+    /// What the user is told that it is called.
+    pub name: String,
+    /// Its path, or its name on the `PATH`.
+    pub program: PathBuf,
+    pub needs: Needs,
+    /// What the user opened to every program.
+    pub folders: Vec<Folder>,
+    /// The sites it may connect to; any without. It does not start where
+    /// that cannot be kept up, and runs without limits where only the files
+    /// cannot be closed, as on this computer.
+    pub sites: Option<Vec<String>>,
+}
+
+impl Helper {
+    /// Its name in the log and for [`changed`].
+    pub fn key(&self) -> String {
+        crate::key(self.kind, &self.id)
+    }
+
+    /// A script that runs `script`, which starts the program, inside the
+    /// fence on the server: as [`Limits::there`].
+    pub fn there(&self, script: &str) -> String {
+        start(
+            &Request {
+                what: What::Helper(self.clone()),
+                own: own().into(),
+                script: script.into(),
+            },
+            self.sites.is_some(),
+            true,
+        )
+    }
 }
 
 /// What a server can do.
@@ -237,14 +284,14 @@ pub fn follow() -> String {
     format!("{}exec \"$f\" follow {}", find(), own())
 }
 
-/// Says to a server which sites the code of project `id` may connect to
-/// now, `None` for any.
+/// Says to a server which sites the code of project `id`, or the
+/// [`Helper`] with this key, may connect to now, `None` for any.
 pub fn changed(id: &str, sites: Option<&[String]>) -> String {
     format!("{}\n", json!({ "id": id, "sites": sites }))
 }
 
-/// Takes in what a server says about a connection of the code of project
-/// `known`: into the log, and to the user when it was refused.
+/// Takes in what a server says about a connection of the code of a project
+/// or of a [`Helper`] (by its key) that is `known`: into the log, and to the user when it was refused.
 pub fn take_in(line: &str, known: impl Fn(&str) -> bool) {
     let Ok(mut v) = serde_json::from_str::<Value>(line) else {
         return;
@@ -256,10 +303,12 @@ pub fn take_in(line: &str, known: impl Fn(&str) -> bool) {
     // the end of one has no program
     if v.get("program").is_some() {
         let program = v["program"].as_str().unwrap_or_default();
-        let project = program
-            .strip_prefix(Kind::Code.key())
-            .and_then(|p| p.strip_prefix(':'));
-        if !project.is_some_and(known) {
+        let (kind, id) = program.split_once(':').unwrap_or_default();
+        let of = match kind == Kind::Code.key() {
+            true => id,
+            false => program,
+        };
+        if !known(of) {
             return;
         }
         let Some(c) = log::parse(&v) else { return };
@@ -274,10 +323,17 @@ pub fn take_in(line: &str, known: impl Fn(&str) -> bool) {
 
 // ----- a start -------------------------------------------------------------------
 
+/// Whom the fence is for.
+#[derive(Debug, Clone, PartialEq)]
+pub(crate) enum What {
+    Code(Limits),
+    Helper(Helper),
+}
+
 /// What the program is asked to run.
 #[derive(Debug, Clone, PartialEq)]
 pub(crate) struct Request {
-    pub limits: Limits,
+    pub what: What,
     /// [`own`]
     pub own: String,
     pub script: String,
@@ -285,7 +341,10 @@ pub(crate) struct Request {
 
 impl Request {
     fn to_text(&self) -> String {
-        let l = &self.limits;
+        let l = match &self.what {
+            What::Code(l) => l,
+            What::Helper(h) => return self.helper_to_text(h),
+        };
         let on = l.server.clone().unwrap_or_default();
         let text = |p: &PathBuf| p.to_string_lossy().into_owned();
         json!({
@@ -299,6 +358,31 @@ impl Request {
             "must": on.must,
             "notAtHome": on.not_at_home,
             "guest": l.guest.as_ref().map(|g| &g.id),
+            "own": self.own,
+            "script": self.script,
+        })
+        .to_string()
+    }
+
+    fn helper_to_text(&self, h: &Helper) -> String {
+        let texts = |l: &[PathBuf]| -> Vec<String> {
+            l.iter().map(|p| p.to_string_lossy().into_owned()).collect()
+        };
+        json!({
+            "helper": {
+                "kind": h.kind.key(),
+                "id": h.id,
+                "name": h.name,
+                "program": h.program.to_string_lossy(),
+                "write": texts(&h.needs.write),
+                "read": texts(&h.needs.read),
+                "tools": h.needs.tools,
+                "named": h.needs.named,
+                "folders": (h.folders.iter())
+                    .map(|f| json!({ "path": f.path.to_string_lossy(), "write": f.write }))
+                    .collect::<Vec<_>>(),
+                "sites": h.sites,
+            },
             "own": self.own,
             "script": self.script,
         })
@@ -322,6 +406,36 @@ impl Request {
             })
         };
         let tool = |t: &Value| Some((t[0].as_str()?.to_string(), t[1].as_str()?.to_string()));
+        let (own, script) = (v["own"].as_str()?.into(), v["script"].as_str()?.into());
+        let h = &v["helper"];
+        if h.is_object() {
+            let paths = |v: &Value| -> Option<Vec<PathBuf>> {
+                Some(texts(v)?.into_iter().map(Into::into).collect())
+            };
+            let helper = Helper {
+                kind: Kind::of(h["kind"].as_str()?)?,
+                id: h["id"].as_str()?.into(),
+                name: h["name"].as_str()?.into(),
+                program: h["program"].as_str()?.into(),
+                needs: Needs {
+                    write: paths(&h["write"])?,
+                    read: paths(&h["read"])?,
+                    tools: (h["tools"].as_array()?.iter())
+                        .map(tool)
+                        .collect::<Option<_>>()?,
+                    named: texts(&h["named"])?,
+                },
+                folders: (h["folders"].as_array()?.iter())
+                    .map(folder)
+                    .collect::<Option<_>>()?,
+                sites: match &h["sites"] {
+                    Value::Null => None,
+                    s => Some(texts(s)?),
+                },
+            };
+            let what = What::Helper(helper);
+            return Some(Request { what, own, script });
+        }
         let sites = match &v["sites"] {
             Value::Null => None,
             s => Some(Sites {
@@ -331,7 +445,7 @@ impl Request {
             }),
         };
         Some(Request {
-            limits: Limits {
+            what: What::Code(Limits {
                 projects: texts(&v["projects"])?.into_iter().map(Into::into).collect(),
                 folders: (v["folders"].as_array()?.iter())
                     .map(folder)
@@ -351,9 +465,9 @@ impl Request {
                         tty: None,
                     }),
                 },
-            },
-            own: v["own"].as_str()?.into(),
-            script: v["script"].as_str()?.into(),
+            }),
+            own,
+            script,
         })
     }
 }
@@ -365,33 +479,62 @@ impl Limits {
     /// around this.
     pub fn there(&self, script: &str) -> String {
         let request = Request {
-            limits: self.clone(),
+            what: What::Code(self.clone()),
             own: own().into(),
             script: script.into(),
         };
-        let must = self.server.as_ref().is_some_and(|s| s.must);
-        // a system the program is not for
-        let other = if must {
-            "echo 'NotepadEX: Restricted Mode does not work on this system, only on Linux with an x64 or ARM64 processor. See Run > Restricted Mode.' >&2; exit 126"
-                .to_string()
-        } else {
-            format!(
-                "echo '{FREE}, which only Linux with an x64 or ARM64 processor can keep up.' >&2; \
-                 s=$(printf %s {0} | base64 -d 2>/dev/null || printf %s {0} | base64 -D) && \
-                 [ -n \"$s\" ] || exit 126; exec /bin/sh -c \"$s\"",
-                encode(script)
-            )
-        };
-        format!(
-            "{}if [ -z \"$k\" ]; then {other}; fi; i=0; \
-             while [ -n \"$f\" ] && ! [ -x \"$f\" ] && [ $i -lt {WAIT} ]; do sleep 1; i=$((i+1)); done; \
-             if [ -z \"$f\" ] || ! [ -x \"$f\" ]; then \
-             echo 'NotepadEX: the program that keeps up Restricted Mode is not on this system, and could not be copied to it.' >&2; exit 126; fi; \
-             exec \"$f\" run {}",
-            find(),
-            encode(&request.to_text())
+        start(
+            &request,
+            self.server.as_ref().is_some_and(|s| s.must),
+            false,
         )
     }
+}
+
+/// A script that has the program run `request`. Unless it `must` have
+/// limits, it runs without them on a system that the program is not for,
+/// and a `helper` also where the program could not be copied to.
+fn start(request: &Request, must: bool, helper: bool) -> String {
+    let free = |why: &str| {
+        format!(
+            "echo '{FREE}{why}' >&2; \
+             s=$(printf %s {0} | base64 -d 2>/dev/null || printf %s {0} | base64 -D) && \
+             [ -n \"$s\" ] || exit 126; exec /bin/sh -c \"$s\"",
+            encode(&request.script)
+        )
+    };
+    let see = if helper {
+        "File > Program Access"
+    } else {
+        "Run > Restricted Mode"
+    };
+    let what = if helper {
+        "The limits for programs do"
+    } else {
+        "Restricted Mode does"
+    };
+    // a system the program is not for
+    let other = if must {
+        format!("echo 'NotepadEX: {what} not work on this system, only on Linux with an x64 or ARM64 processor. See {see}.' >&2; exit 126")
+    } else {
+        free(", which only Linux with an x64 or ARM64 processor can keep up.")
+    };
+    let missing = if helper && !must {
+        free(": the program that keeps them up could not be copied to this system.")
+    } else {
+        format!(
+            "echo 'NotepadEX: the program that keeps up {} is not on this system, and could not be copied to it.' >&2; exit 126",
+            if helper { "the limits" } else { "Restricted Mode" }
+        )
+    };
+    format!(
+        "{}if [ -z \"$k\" ]; then {other}; fi; i=0; \
+         while [ -n \"$f\" ] && ! [ -x \"$f\" ] && [ $i -lt {WAIT} ]; do sleep 1; i=$((i+1)); done; \
+         if [ -z \"$f\" ] || ! [ -x \"$f\" ]; then {missing}; fi; \
+         exec \"$f\" run {}",
+        find(),
+        encode(&request.to_text())
+    )
 }
 
 #[cfg(test)]
@@ -435,18 +578,37 @@ mod tests {
     #[test]
     fn requests_arrive_whole() {
         let r = Request {
-            limits: limits(),
+            what: What::Code(limits()),
             own: "me".into(),
             script: "echo 'a b' \"$HOME\"\n".into(),
         };
         assert_eq!(Request::parse(&encode(&r.to_text())), Some(r.clone()));
-        let mut any = r;
-        any.limits.sites = None;
-        any.limits.guest = Some(Guest {
+        let mut l = limits();
+        l.sites = None;
+        l.guest = Some(Guest {
             id: "/srv/it's".into(),
             tty: None,
         });
-        assert_eq!(Request::parse(&encode(&any.to_text())), Some(any));
+        let mut any = r;
+        any.what = What::Code(l);
+        assert_eq!(Request::parse(&encode(&any.to_text())), Some(any.clone()));
+        for sites in [None, Some(vec!["example.com".to_string()])] {
+            any.what = What::Helper(Helper {
+                kind: Kind::Server,
+                id: "rust-analyzer".into(),
+                name: "rust-analyzer".into(),
+                program: "/usr/bin/rust-analyzer".into(),
+                needs: Needs {
+                    write: vec!["/srv/it's".into()],
+                    read: vec!["/srv/lib".into()],
+                    tools: vec![("JAVA_HOME".into(), "/opt/java".into())],
+                    named: vec!["--x=/y".into()],
+                },
+                folders: limits().folders,
+                sites,
+            });
+            assert_eq!(Request::parse(&encode(&any.to_text())), Some(any.clone()));
+        }
         assert_eq!(Request::parse("e30="), None);
     }
 
