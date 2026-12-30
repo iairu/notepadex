@@ -321,7 +321,6 @@ mod styler;
 mod switcher;
 mod symbol_fonts;
 mod syntax;
-#[cfg(not(target_arch = "wasm32"))]
 mod syntax_behind;
 mod syntax_errors;
 #[cfg(not(target_arch = "wasm32"))]

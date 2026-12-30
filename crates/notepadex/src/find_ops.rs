@@ -6,9 +6,9 @@
 use crate::app::App;
 use crate::dialog::{DialogEvents, DialogState};
 use crate::file_search::{Matcher, Progress};
-use crate::find::{replacement_at, to_byte, Query};
+use crate::find::{replacement_at, Query};
 use crate::find_macro::{Button, FindStep};
-use crate::hits::{hits_at, FileHits, Hit};
+use crate::hits::{FileHits, Hit};
 use crate::macros::{Step, Times};
 use crate::motion::UiExt as _;
 use crate::multibuffer::Multibuffer;
@@ -1010,7 +1010,7 @@ fn replace_all_in(
     let doc = &mut app.tabs[index].doc;
     let (lo, hi) = (doc.char_to_offset(lo), doc.char_to_offset(hi));
     let text = SearchText::new(doc);
-    let edits = finder.replacements(q, with, &text, lo, hi, &Stop::default())?;
+    let edits = finder.replacements(q, with, &text, lo, hi, &quick_find::Stop::default())?;
     drop(text);
     doc.replace_many(&edits);
     Ok(edits.len())
@@ -1515,10 +1515,9 @@ fn find_in_files(app: &mut App, ctx: &egui::Context, projects: bool) {
     {
         if !projects {
             let ctx2 = ctx.clone();
-            let needle = q.text.clone();
             if with_folder(app, move |app| {
                 let files = target_files(app, false);
-                search_in_browser(app, &ctx2, needle, matcher, files);
+                search_in_browser(app, &ctx2, q, matcher, files);
             }) {
                 app.notify(ctx, "Find in Files: searching...");
                 return;
@@ -3006,7 +3005,6 @@ fn find_in_finder(
 /// Replace All in All Opened Documents.
 pub fn frame(app: &mut App, ctx: &egui::Context) {
     receive_searches(app, ctx);
-    #[cfg(not(target_arch = "wasm32"))]
     receive(app, ctx);
     if let Some(confirm) = app.find_results.confirm.front().cloned() {
         let mut answer = None;

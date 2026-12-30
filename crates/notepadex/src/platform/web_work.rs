@@ -178,7 +178,7 @@ pub fn serve() {
     let take = Closure::<dyn FnMut(u8, Vec<u8>, Option<Vec<u8>>)>::new(
         |kind: u8, head: Vec<u8>, text: Option<Vec<u8>>| match kind {
             PARSE => {
-                with_trees(|host| host.take(&head));
+                with_trees(|host| host.take(head));
                 // when a grammar has to be fetched the answer comes later
                 answer_trees();
             }

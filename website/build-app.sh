@@ -277,7 +277,7 @@ cd "$out"
 build="$(find . -type f ! -name sw.js ! -name index.html -print0 | sort -z | xargs -0 cat | cat - index.html sw.js | sum | cut -c1-12)"
 
 assets='["./", "manifest.webmanifest"'
-assets="$assets, \"notepadex.js?v=$build\", \"notepadex_bg.wasm?v=$build\", \"task-worker.js?v=$build\", \"plugin-worker.js?v=$build\", \"call.js?v=$build\""
+assets="$assets, \"notepadex.js?v=$build\", \"notepadex_bg.wasm?v=$build\", \"task-worker.js?v=$build\", \"plugin-worker.js?v=$build\", \"work.js?v=$build\", \"call.js?v=$build\""
 while IFS= read -r f; do
   assets="$assets, \"${f#./}\""
 done < <(find ./snippets ./icons ./parts -type f 2>/dev/null | sort)

@@ -2,6 +2,7 @@
 //! and the highlights of any part of it.
 
 use crate::errors::SyntaxError;
+use crate::far::{is_long, Far, Line, Parse, Spans};
 use crate::registry::{HighlightConfig, Registry};
 use crate::Parser;
 use std::collections::HashMap;
@@ -21,7 +22,7 @@ const MAX_INJECTED: usize = 2000;
 
 /// A run of text and the style key it is drawn with
 /// ([`Registry::key`]).
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct Span {
     pub start: usize,
     pub end: usize,
@@ -30,7 +31,6 @@ pub struct Span {
 
 /// Edits of texts of fewer bytes are parsed, and highlighted, at once;
 /// those of longer ones in the background.
-#[cfg(not(target_arch = "wasm32"))]
 pub const SHORT: usize = 32 << 10;
 
 /// Of the injections of a long text (the formatting of each paragraph of
@@ -66,7 +66,6 @@ pub(crate) const WIDE: usize = 128 << 10;
 
 /// The tree of a long text is moved along with more edits than this in the
 /// background. It takes about 4 µs for each.
-#[cfg(not(target_arch = "wasm32"))]
 const MANY: usize = 500;
 
 /// A tree is moved along with edits for this long, the rest is done in the
@@ -169,6 +168,13 @@ pub struct DocSyntax {
     /// Called when a parse in the background is done.
     #[cfg(not(target_arch = "wasm32"))]
     wake: Option<Arc<dyn Fn() + Send + Sync>>,
+    /// The way to the worker that a long text is parsed in, where there is
+    /// one, and that text there.
+    line: Option<Line>,
+    far: Option<Far>,
+    /// `tree` is not the text's: with `far` it is only made when there is no
+    /// time to wait for the worker, and moves along with the text then.
+    old: bool,
 }
 
 /// What [`DocSyntax::items_behind`] makes.
@@ -179,7 +185,7 @@ pub struct Items {
 }
 
 /// What [`DocSyntax::highlights_behind`] makes.
-#[cfg(not(target_arch = "wasm32"))]
+#[derive(Default)]
 pub struct Highlights {
     pub spans: Vec<Span>,
     /// Trees of injections that were made for it.
@@ -189,6 +195,8 @@ pub struct Highlights {
     /// They took so short that [`DocSyntax::highlights_in_time`] should
     /// make some too.
     pub quick: bool,
+    /// Those of a worker, for [`DocSyntax::took`] to make spans of.
+    far: Option<Spans>,
 }
 
 /// A parse in the background.
@@ -218,8 +226,8 @@ struct Injecting {
 
 impl DocSyntax {
     pub fn new(registry: &mut Registry, config: Arc<HighlightConfig>) -> DocSyntax {
-        #[cfg(target_arch = "wasm32")]
-        let _ = registry;
+        // (the worker knows no grammars of extensions)
+        let line = registry.far.clone().filter(|_| registry.is_builtin(&config));
         DocSyntax {
             config,
             tree: None,
@@ -235,7 +243,83 @@ impl DocSyntax {
             injecting: Vec::new(),
             #[cfg(not(target_arch = "wasm32"))]
             wake: registry.wake.clone(),
+            line,
+            far: None,
+            old: false,
         }
+    }
+
+    /// The text is parsed here from now on, however long it is, and not in a
+    /// worker ([`crate::far`]).
+    pub fn stay_here(&mut self) {
+        self.line = None;
+        if self.far.take().is_some() {
+            self.parse_now();
+        }
+    }
+
+    /// Whether what takes long is made in the background, by a thread or a
+    /// worker.
+    pub fn has_background(&self) -> bool {
+        cfg!(not(target_arch = "wasm32")) || self.far.is_some()
+    }
+
+    #[cfg(test)]
+    pub(crate) fn far_is_none(&self) -> bool {
+        self.far.is_none()
+    }
+
+    /// Whether there is a tree, of the text or of the one before the last
+    /// edits, wherever it is.
+    pub fn has_tree(&self) -> bool {
+        self.far.as_ref().map_or(self.tree.is_some(), |f| f.has_tree)
+    }
+
+    /// Whether the worker is to parse the text.
+    fn goes_far(&self) -> bool {
+        let is = self.far.is_some();
+        is_long(self.text.len(), is) && self.line.as_ref().is_some_and(Line::can)
+    }
+
+    /// With the tree in a worker: makes one here too, to go on with at once.
+    fn parse_here(&mut self) {
+        if self.far.is_some() && (self.tree.is_none() || self.old) {
+            self.make_tree();
+        }
+    }
+
+    /// The worker's part of the text here is its again.
+    fn send(&mut self) {
+        if let Some(far) = &mut self.far {
+            far.send(&self.config.name, &self.text);
+        }
+    }
+
+    /// The languages of parts of the text that are not known.
+    pub(crate) fn unknown_languages(&self) -> impl Iterator<Item = String> + '_ {
+        let unknown = self.languages.iter().filter(|(_, c)| c.is_none());
+        unknown.map(|(name, _)| name.clone())
+    }
+
+    /// Makes `edits` one after the other, and parses the text once. False
+    /// when one does not fit.
+    pub(crate) fn edit_all<'a>(
+        &mut self,
+        edits: impl Iterator<Item = (InputEdit, &'a str)>,
+    ) -> bool {
+        for (edit, inserted) in edits {
+            let range = edit.start_byte..edit.old_end_byte;
+            if self.text.get(range.clone()).is_none()
+                || edit.new_end_byte != edit.start_byte + inserted.len()
+            {
+                return false;
+            }
+            Arc::make_mut(&mut self.text).replace_range(range, inserted);
+            self.edited(&[edit]);
+        }
+        self.parse();
+        self.finish();
+        true
     }
 
     /// From now on edits are parsed in the background, however short the
@@ -273,9 +357,10 @@ impl DocSyntax {
     /// moved along with the text, until [`poll`](Self::poll) finds it done.
     pub fn pending(&self) -> bool {
         #[cfg(not(target_arch = "wasm32"))]
-        return self.job.is_some();
-        #[cfg(target_arch = "wasm32")]
-        false
+        if self.job.is_some() {
+            return true;
+        }
+        self.far.as_ref().is_some_and(Far::pending)
     }
 
     /// A number that changes with every tree that was parsed.
@@ -285,6 +370,16 @@ impl DocSyntax {
 
     /// Takes the trees parses in the background made, when they are done.
     pub fn poll(&mut self) {
+        match self.far.as_mut().map_or(Parse::Nothing, Far::poll) {
+            Parse::Nothing => {}
+            Parse::Done => {
+                self.trees += 1;
+                // the edits made meanwhile
+                self.send();
+            }
+            // it is done here then
+            Parse::Failed => self.stay_here(),
+        }
         #[cfg(not(target_arch = "wasm32"))]
         {
             use std::sync::mpsc::TryRecvError;
@@ -353,6 +448,12 @@ impl DocSyntax {
 
     /// Waits for the parse in the background, if there is one.
     pub fn finish(&mut self) {
+        if self.far.is_some() {
+            // a worker cannot be waited for
+            self.poll();
+            self.parse_here();
+            return;
+        }
         while self.pending() {
             self.poll();
             std::thread::yield_now();
@@ -378,9 +479,23 @@ impl DocSyntax {
     }
 
     /// The [`outline`](Self::outline) and the [`runnables`](Self::runnables)
-    /// made in the background, for a text too long to wait for them.
+    /// made in the background, for a text too long to wait for them. (Only
+    /// with [`has_background`](Self::has_background).)
+    pub fn items_behind(&mut self) -> std::sync::mpsc::Receiver<Items> {
+        self.send();
+        if let Some(far) = &self.far {
+            return far.items();
+        }
+        self.items_on_thread()
+    }
+
+    #[cfg(target_arch = "wasm32")]
+    fn items_on_thread(&self) -> std::sync::mpsc::Receiver<Items> {
+        std::sync::mpsc::channel().1
+    }
+
     #[cfg(not(target_arch = "wasm32"))]
-    pub fn items_behind(&self) -> std::sync::mpsc::Receiver<Items> {
+    fn items_on_thread(&self) -> std::sync::mpsc::Receiver<Items> {
         let (send, done) = std::sync::mpsc::channel();
         let config = self.config.clone();
         let (text, tree) = (self.text.clone(), self.tree.clone());
@@ -453,9 +568,23 @@ impl DocSyntax {
     }
 
     /// The [`errors`](Self::errors) found in the background, for a text too
-    /// long to wait for them.
+    /// long to wait for them. (Only with
+    /// [`has_background`](Self::has_background).)
+    pub fn errors_behind(&mut self) -> std::sync::mpsc::Receiver<Vec<SyntaxError>> {
+        self.send();
+        if let Some(far) = &self.far {
+            return far.errors();
+        }
+        self.errors_on_thread()
+    }
+
+    #[cfg(target_arch = "wasm32")]
+    fn errors_on_thread(&self) -> std::sync::mpsc::Receiver<Vec<SyntaxError>> {
+        std::sync::mpsc::channel().1
+    }
+
     #[cfg(not(target_arch = "wasm32"))]
-    pub fn errors_behind(&self) -> std::sync::mpsc::Receiver<Vec<SyntaxError>> {
+    fn errors_on_thread(&self) -> std::sync::mpsc::Receiver<Vec<SyntaxError>> {
         let (send, done) = std::sync::mpsc::channel();
         let config = self.config.clone();
         let (text, tree) = (self.text.clone(), self.tree.clone());
@@ -476,6 +605,8 @@ impl DocSyntax {
     /// once.
     pub fn set_text(&mut self, text: String) {
         self.finish();
+        // (with its tree of the text before)
+        self.far = None;
         if self.tree.is_some() && text == *self.text {
             return;
         }
@@ -493,9 +624,12 @@ impl DocSyntax {
     /// with [`edits_behind`](Self::edits_behind).
     pub fn begin(&mut self, text: String) {
         #[cfg(not(target_arch = "wasm32"))]
-        if text.len() >= LONG || (self.edits_behind && self.tree.is_some()) {
+        let behind = text.len() >= LONG || (self.edits_behind && self.tree.is_some());
+        #[cfg(target_arch = "wasm32")]
+        let behind = text.len() >= LONG && self.line.as_ref().is_some_and(Line::can);
+        if behind || self.far.is_some() {
             self.poll();
-            if self.tree.is_some() || self.pending() {
+            if self.has_tree() || self.pending() {
                 if text != *self.text {
                     let edit = diff(&self.text, &text);
                     self.text = Arc::new(text);
@@ -514,7 +648,7 @@ impl DocSyntax {
     /// Whether the first tree is still being made: there are no highlights
     /// until then.
     pub fn beginning(&self) -> bool {
-        self.tree.is_none() && self.pending()
+        !self.has_tree() && (self.tree.is_none() || self.old) && self.pending()
     }
 
     /// Makes one edit of the text, found by the caller: `inserted` takes
@@ -529,7 +663,7 @@ impl DocSyntax {
         let range = edit.start_byte..edit.old_end_byte;
         let fits = self.text.get(range.clone()).is_some()
             && edit.new_end_byte == edit.start_byte + inserted.len();
-        if !fits || (self.tree.is_none() && !self.pending()) {
+        if !fits || (!self.has_tree() && !self.pending()) {
             return false;
         }
         Arc::make_mut(&mut self.text).replace_range(range, inserted);
@@ -544,7 +678,7 @@ impl DocSyntax {
     /// are better parsed anew; nothing is changed then.
     pub fn edit_many(&mut self, edits: &[(Range<usize>, Range<usize>)], text: String) -> bool {
         self.poll();
-        if self.tree.is_none() && !self.pending() {
+        if !self.has_tree() && !self.pending() {
             return false;
         }
         let Some(edits) = input_edits(&self.text, &text, edits) else {
@@ -556,7 +690,7 @@ impl DocSyntax {
         }
         self.text = Arc::new(text);
         #[cfg(not(target_arch = "wasm32"))]
-        if edits.len() > MANY && self.text.len() >= LONG {
+        if edits.len() > MANY && self.text.len() >= LONG && self.far.is_none() {
             let tree = self.tree.take();
             self.move_injected(&edits);
             match &mut self.job {
@@ -586,6 +720,13 @@ impl DocSyntax {
         #[cfg(not(target_arch = "wasm32"))]
         if edits.iter().any(|e| self.is_wide(e)) {
             drop_behind(self.tree.take());
+        }
+        if let Some(far) = &mut self.far {
+            far.edited(edits, &self.text);
+            self.old = true;
+            if edits.len() > MANY {
+                self.tree = None;
+            }
         }
         if let Some(tree) = &mut self.tree {
             edits.iter().for_each(|e| tree.edit(e));
@@ -666,6 +807,22 @@ impl DocSyntax {
             // the edits are made up for when it is done
             return;
         }
+        if self.goes_far() {
+            if self.far.is_none() {
+                self.far = self.line.clone().map(Far::new);
+                // (one that just grew long keeps its colours)
+                self.old = true;
+                if self.tree.is_some() && self.text.len() < 2 * LONG {
+                    self.parse_here();
+                    self.trees += 1;
+                    self.far.iter_mut().for_each(|f| f.has_tree = true);
+                }
+            }
+            self.send();
+            return;
+        }
+        // it is not as long any more
+        self.far = None;
         #[cfg(not(target_arch = "wasm32"))]
         if self.text.len() >= LONG
             || ((self.text.len() >= SHORT || self.edits_behind) && self.tree.is_some())
@@ -678,10 +835,15 @@ impl DocSyntax {
 
     /// Parses the text, however long it takes.
     fn parse_now(&mut self) {
+        self.make_tree();
+        self.trees += 1;
+    }
+
+    fn make_tree(&mut self) {
         let mut parser = Parser::new();
         let _ = parser.set_language(&self.config.language);
         self.tree = parser.parse(&*self.text, self.tree.as_ref());
-        self.trees += 1;
+        self.old = false;
     }
 
     /// Parses the text in the background, starting from `tree`, which is
@@ -744,15 +906,21 @@ impl DocSyntax {
 
     /// [`highlights_soon`](Self::highlights_soon), for a caller that can
     /// have them made in the background: `None` when that is needed, as
-    /// they take longer than [`PATIENCE`].
-    #[cfg(not(target_arch = "wasm32"))]
+    /// they take longer than 30 ms, or the tree is in a worker.
     pub fn highlights_in_time(
         &mut self,
         registry: &mut Registry,
         range: Range<usize>,
         keep: &dyn Fn(u32) -> bool,
     ) -> Option<Vec<Span>> {
+        self.poll();
+        if self.far.is_some() && (self.tree.is_none() || self.old) {
+            return None;
+        }
+        #[cfg(not(target_arch = "wasm32"))]
         let time = Time::short();
+        #[cfg(target_arch = "wasm32")]
+        let time = Time::unlimited();
         let (spans, _) = self.highlights_or_wait(registry, range, keep, false, &time);
         (!time.is_up()).then_some(spans)
     }
@@ -770,6 +938,7 @@ impl DocSyntax {
         if range.is_empty() {
             return (Vec::new(), true);
         }
+        self.parse_here();
         let Some(tree) = self.tree.clone() else {
             return (Vec::new(), !self.pending());
         };
@@ -859,14 +1028,45 @@ impl DocSyntax {
 
     /// The [`highlights`](Self::highlights) of `range` made in the
     /// background. `keep` tells by key what is drawn; so are the keys
-    /// after its end. [`took`](Self::took) wants to see what comes.
-    #[cfg(not(target_arch = "wasm32"))]
+    /// after its end. [`took`](Self::took) wants to see what comes. (Only
+    /// with [`has_background`](Self::has_background).)
     pub fn highlights_behind(
         &mut self,
+        registry: &Registry,
         range: Range<usize>,
         keep: Vec<bool>,
     ) -> std::sync::mpsc::Receiver<Highlights> {
         self.poll();
+        self.send();
+        if let Some(far) = &mut self.far {
+            let range = range.start.min(self.text.len())..range.end.min(self.text.len());
+            let hidden = (0..).zip(&keep).filter(|(_, keep)| !**keep);
+            let hidden = hidden
+                .filter_map(|(k, _)| registry.key(k))
+                .map(|(lexer, capture)| (lexer.to_string(), capture.to_string()));
+            return far.highlights(range, hidden.collect(), |spans| Highlights {
+                far: Some(spans),
+                ..Highlights::default()
+            });
+        }
+        self.highlights_on_thread(range, keep)
+    }
+
+    #[cfg(target_arch = "wasm32")]
+    fn highlights_on_thread(
+        &mut self,
+        _range: Range<usize>,
+        _keep: Vec<bool>,
+    ) -> std::sync::mpsc::Receiver<Highlights> {
+        std::sync::mpsc::channel().1
+    }
+
+    #[cfg(not(target_arch = "wasm32"))]
+    fn highlights_on_thread(
+        &mut self,
+        range: Range<usize>,
+        keep: Vec<bool>,
+    ) -> std::sync::mpsc::Receiver<Highlights> {
         let (send, done) = std::sync::mpsc::channel();
         let range = range.start.min(self.text.len())..range.end.min(self.text.len());
         let (config, text, tree) = (self.config.clone(), self.text.clone(), self.tree.clone());
@@ -923,6 +1123,7 @@ impl DocSyntax {
                 injected: made.into_iter().collect(),
                 missing,
                 quick: began.elapsed() < PATIENCE / 2,
+                far: None,
             });
             if let Some(wake) = wake {
                 wake();
@@ -934,10 +1135,22 @@ impl DocSyntax {
     /// Loads the languages that `h` lacks. Whether there is one now, so that
     /// it can be made in the background again, with all there is. (For the
     /// others there is nothing to do until a grammar has loaded, see
-    /// [`Registry::loaded`].)
-    #[cfg(not(target_arch = "wasm32"))]
+    /// [`Registry::loaded`].) A worker loads them itself, and tells when it
+    /// is there.
     pub fn load_missing(&mut self, registry: &mut Registry, h: &Highlights) -> bool {
         let mut loaded = false;
+        if let (Some(spans), true) = (&h.far, self.far.is_some()) {
+            let known = |name: &String| matches!(registry.injected(name, false), Ok(Some(_)));
+            if spans.unknown.iter().any(known) {
+                // one of an extension
+                self.stay_here();
+                return true;
+            }
+            if let Some(far) = &mut self.far {
+                far.wait = !spans.whole;
+            }
+            return !spans.whole;
+        }
         for name in &h.missing {
             // `Err` while its grammar is being loaded
             if let Ok(config) = registry.injected(name, false) {
@@ -949,9 +1162,11 @@ impl DocSyntax {
     }
 
     /// Keeps the trees made along with `h`, when the text is `current`: still
-    /// the one it was made of.
-    #[cfg(not(target_arch = "wasm32"))]
-    pub fn took(&mut self, h: &mut Highlights, current: bool) {
+    /// the one it was made of. Its spans are there after this.
+    pub fn took(&mut self, registry: &mut Registry, h: &mut Highlights, current: bool) {
+        if let Some(far) = &mut h.far {
+            h.spans = far.keyed(registry);
+        }
         let made = std::mem::take(&mut h.injected);
         let mut gone = Vec::new();
         for (place, tree) in made {
@@ -961,6 +1176,7 @@ impl DocSyntax {
                 self.injected.insert(place, tree);
             }
         }
+        #[cfg(not(target_arch = "wasm32"))]
         if !gone.is_empty() {
             drop_behind(gone);
         }

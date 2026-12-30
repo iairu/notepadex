@@ -23,14 +23,14 @@ const MAX_NODES: usize = 2_000_000;
 const QUOTED: usize = 30;
 
 /// A mistake in the syntax.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct SyntaxError {
     /// The bytes to underline; never empty in a text that is not.
     pub range: Range<usize>,
     pub kind: ErrorKind,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum ErrorKind {
     /// This text does not belong here.
     Unexpected(String),
