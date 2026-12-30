@@ -605,14 +605,21 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - name: Windows
+          # without a graphics card Windows takes twice as long: in two parts
+          - name: Windows 1
             os: windows-latest
             package: windows-x64.zip
+            part: 1/2
+          - name: Windows 2
+            os: windows-latest
+            package: windows-x64.zip
+            part: 2/2
           - name: Linux
             os: ubuntu-22.04
             package: linux-x64.tar.gz
+            part: 1/1
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 90
+    timeout-minutes: 75
     permissions:
       # for the packages of the CI run
       actions: read
@@ -674,9 +681,10 @@ jobs:
       - name: Compare
         env:
           VERSION: ${{ needs.plan.outputs.version }}
+          PART: ${{ matrix.part }}
         run: |
           if [ "$RUNNER_OS" = Windows ]; then python=python; else python=python3; fi
-          "$python" bench/run.py --exe "$new" --against "$old" --release "$VERSION"
+          "$python" bench/run.py --exe "$new" --against "$old" --release "$VERSION" --part "$PART"
 
   # The patches that let installed versions download only what changed. The
   # release does not depend on them: without, updates are only bigger.

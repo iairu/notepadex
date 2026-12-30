@@ -590,6 +590,9 @@ def main() -> None:
     parser.add_argument(
         "--release", help="with --against: the version of --exe, for bench/slower-releases.txt"
     )
+    parser.add_argument(
+        "--part", default="1/1", help="with --against: 1/2 is every second case, 2/2 the others"
+    )
     args = parser.parse_args()
     exe = args.exe.resolve()
     if not exe.is_file():
@@ -606,7 +609,8 @@ def main() -> None:
                 sys.exit(f"no case {name}: there are {', '.join(cases)}")
         if args.against:
             old = args.against.resolve()
-            chosen = {case: cases[case] for case in args.case or AGAINST}
+            part, parts = map(int, args.part.split("/"))
+            chosen = {case: cases[case] for case in args.case or AGAINST[part - 1 :: parts]}
             before, after, slow = against(old, exe, chosen, args.runs, folder, args)
             result |= after
             show(result, {"size": size_of(old)} | before)
