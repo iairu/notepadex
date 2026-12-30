@@ -34,11 +34,43 @@ description: NotepadEX에는 Notepad++의 단축키가 그대로 있습니다. �
 </tbody>
 </table>
 
+<p><a href="/docs/reference/shortcuts/">참조 문서</a>에 전체 목록이 있습니다.</p>
+
 <h2 id="mapper">단축키 바꾸기</h2>
 <ol class="steps" data-howto="NotepadEX에서 단축키 바꾸기">
 <li><b>설정 &gt; 단축키 설정...</b>을 고릅니다.</li>
 <li>탭을 고릅니다. <b>주 메뉴</b>, <b>매크로</b>, <b>실행할 명령어</b>, <b>플러그인 명령어</b>, <b>Scintilla 명령어</b>(편집기 자체의 키) 중 하나입니다. <b>필터</b>에 입력하면 명령을 찾을 수 있습니다.</li>
-<li>명령을 더블 클릭하거나, 선택하고 <b>변경</b>을 클릭합니다. 필요한 만큼 <b>Ctrl</b>, <b>Alt</b>, <b>Shift</b>를 체크하고, 키를 고른 다음 <b>확인</b>을 클릭합니다.</li>
+<li>두 번 클릭하거나, 선택하고 <b>변경</b> 버튼을 누릅니다. 단축키를 함께 누른 뒤 <kbd>Enter</kbd> 키를 누르거나 <b>확인</b> 버튼을 클릭합니다.</li>
 </ol>
-<p>다른 명령이 이미 쓰는 단축키는 창 아래쪽에 충돌로 표시됩니다. <b>지우기</b>는 단축키를 없애고, <b>삭제</b>는 매크로나 실행 명령을 없앱니다.</p>
+<p>다른 명령이 이미 쓰는 단축키는 창 아래에 그 명령 이름과 함께 충돌로 표시됩니다. <b>전체 삭제</b> 버튼은 단축키를 지우고, <b>삭제</b> 버튼은 매크로나 실행 명령을 삭제합니다.</p>
+
+<h2 id="press">키 누르기</h2>
+<p>3단계의 창이 열리면 단축키 입력란이 바로 대기합니다. <kbd>Ctrl</kbd>, <kbd>Alt</kbd>, <kbd>Shift</kbd> 키를 누른 채 키를 누르면 입력란에 표시되며 NotepadEX의 다른 것은 반응하지 않습니다. 다른 키를 누르면 바뀌고, 입력란의 × 표시를 클릭하면 단축키가 없어집니다.</p>
+<p><kbd>Tab</kbd>, <kbd>Enter</kbd>, <kbd>Esc</kbd> 키를 단독으로 누르면 창을 조작합니다. 이 키나 시스템·브라우저가 가져가는 키를 단축키로 쓰려면 확인란을 선택하고 입력란 아래 목록에서 키를 고릅니다.</p>
+
+<h2 id="place">한 곳에서만 쓰는 단축키</h2>
+<p>한 키가 터미널에서는 한 가지 일을, 다른 곳에서는 다른 일을 할 수 있습니다. 3단계 창의 <b>Works in</b> 항목에서 <b>Editor</b>, <b>Terminal</b>, <b>탐색기</b>, <b>찾기 결과들</b>, <b>Agent Panel</b> 중 위치를 고릅니다. 그러면 키보드가 그곳에 있을 때만 명령이 실행되며, 그 위치의 원래 동작보다 우선합니다. 예를 들어 터미널에서 <b>파일 &gt; 새 파일</b> 명령에 <kbd>Ctrl+T</kbd> 키를 지정하면 셸이 더 이상 받지 않고, 편집기에서 <kbd>Ctrl+T</kbd> 키는 원래대로 동작합니다.</p>
+<p>한 명령은 모든 곳에서 쓰는 키와 위치별 키를 가질 수 있습니다. 서로 다른 위치의 같은 키는 충돌이 아닙니다.</p>
+
+<h2 id="condition">언어별 단축키</h2>
+<p>키는 조건에 따라 동작할 수도 있습니다: 특정 언어, 텍스트 선택 중, Vim의 특정 모드. 같은 창의 <b>Works in</b> 항목에서 <b>On a condition...</b> 항목을 고르고 <b>Condition</b> 항목을 입력하거나 <b>추가</b> 항목에서 고릅니다. 앞에 있는 문서가 목록 맨 위에 옵니다.</p>
+<figure><img src="/docs-img/shortcut-condition.webp" alt="Ctrl+Alt+U, Works in이 On a condition, 조건이 Editor와 언어 Python인 Shortcut 창"><figcaption>Python 파일용 단축키.</figcaption></figure>
+<p>조건은 Zed <code>keymap.json</code> 파일의 <code>context</code> 항목처럼 씁니다.</p>
+<table>
+<thead><tr><th>조건</th><th>키가 동작하는 경우</th></tr></thead>
+<tbody>
+<tr><td><code>language == Python</code></td><td>Python 문서. 공백이 있는 이름은 따옴표로 묶습니다: <code>language == "Shell Script"</code></td></tr>
+<tr><td><code>extension == md</code></td><td>.md로 끝나는 파일</td></tr>
+<tr><td><code>selection</code>, <code>multiple_selections</code></td><td>텍스트를 선택했거나 캐럿이 여러 개일 때</td></tr>
+<tr><td><code>read_only</code>, <code>showing_completions</code>, <code>in_snippet</code></td><td>읽기 전용 문서, 자동 완성 목록이 열린 동안, 스니펫을 채우는 동안</td></tr>
+<tr><td><code>vim_mode == normal</code></td><td>Vim이나 Helix의 모드: <code>normal</code>, <code>insert</code>, <code>replace</code>, <code>visual</code>, <code>helix_normal</code>, <code>helix_select</code>, <code>waiting</code>(명령을 절반 입력한 상태), <code>command</code>(명령줄)</td></tr>
+<tr><td><code>Editor</code>, <code>Terminal</code>, <code>Explorer</code>, <code>SearchResults</code>, <code>AgentPanel</code></td><td>키보드가 그곳에 있을 때</td></tr>
+<tr><td><code>debugger_running</code></td><td>프로그램을 디버깅하는 동안</td></tr>
+<tr><td><code>os == windows</code></td><td>특정 시스템: <code>windows</code>, <code>macos</code>, <code>linux</code>, <code>web</code></td></tr>
+</tbody>
+</table>
+<p><code>&amp;&amp;</code>(그리고), <code>||</code>(또는), <code>!</code>(아님), <code>!=</code> 기호와 괄호로 조합합니다: <code>language == Python &amp;&amp; !selection</code>. 문서를 묻는 조건은 키보드가 그 텍스트에 있을 때만 성립합니다. 여러 단축키가 같은 키를 쓰면 더 많이 묻는 조건, 위치, 모든 곳에서 쓰는 키 순으로 우선합니다.</p>
+<p>VS Code에서 가져온 프로필은 <code>editorLangId == python</code> 같은 조건도 함께 가져옵니다.</p>
+
+<h2 id="file">단축키 파일</h2>
 <p>단축키는 설정 폴더의 <code>shortcuts.xml</code>에 Notepad++ 형식으로 저장되므로 Notepad++에서 쓰던 파일을 그대로 복사해 올 수 있습니다. 파일을 직접 편집한 뒤에는 <b>실행 &gt; shortcuts.xml을 검증</b>으로 파일을 확인하세요.</p>

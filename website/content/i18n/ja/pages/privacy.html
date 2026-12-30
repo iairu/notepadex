@@ -1,0 +1,44 @@
+title: プライバシーポリシー
+summary: NotepadEX と notepadex.com が、インターネットで何を、いつ、誰に送るかを説明します。アカウント、テレメトリ、広告はありません。サービスを使う場合の送信先も記載しています。
+seotitle: NotepadEX プライバシーポリシー
+updated: 2026-12-25
+---
+<h1 class="title">プライバシーポリシー</h1>
+<p>NotepadEX は、あなたに関するデータを収集しません。アカウント、テレメトリ、広告はなく、プロジェクトは文書を受け取るサーバーを運用していません。ファイル、設定、クラッシュレポートは、どこかに送る機能を使わない限り、コンピューターに残ります。</p>
+
+<h2 class="heading" id="by-itself">プログラムが自動で行うこと</h2>
+<p><b>更新を確認します。</b>デスクトップ版は、起動時と、開いている間は 6 時間ごとに、GitHub に最新リリースを問い合わせ、新しいものがあればダウンロードします（winget でインストールしたコピーは通知するだけです）。このリクエストは、NotepadEX の更新プログラムからのものであることを示します。接続するすべてのサーバーと同様に、GitHub にもあなたの IP アドレスが見えます。これをオフにするには、<b>環境設定 &gt; その他 &gt; 自動アップデート</b> を <b>無効</b> に設定します。</p>
+
+<h2 class="heading" id="on-request">機能を使うときに送るもの</h2>
+<p>次の機能は、あなたが開始、設定、または許可したためにオンラインに接続します。接続先のサービスは機能に必要なものを受け取り、そのサービス自身のプライバシーポリシーが適用されます。</p>
+<ul>
+  <li><b>AI。</b>エージェント、インライン編集、補完、意味で検索は、プロンプトと必要なテキスト（ファイルの一部が含まれることがあります）を、選んだモデルに送ります。自分のコンピューター上の Ollama の場合、テキストはそこに留まります。<a href="https://www.anthropic.com/legal/privacy">Anthropic</a>、<a href="https://openai.com/policies/privacy-policy/">OpenAI</a>、<a href="https://openrouter.ai/privacy">OpenRouter</a> などのホスト型モデルの場合は、その提供元に送られます。モデルを設定するまで何も送りません。</li>
+  <li><b>Cloud sync.</b> 同期を選んだものは、あなた自身の <a href="https://www.dropbox.com/privacy">Dropbox</a>、<a href="https://policies.google.com/privacy">Google Drive</a>、<a href="https://privacy.microsoft.com/privacystatement">OneDrive</a> に送られます。</li>
+  <li><b>共同作業。</b>共有する文書、音声、画面、ターミナルは、招待した人にエンドツーエンドで暗号化して送ります。リレーを使う場合、リレーはデータを中継するだけで、読むことはできません。</li>
+  <li><b>インターネットで検索する</b> は、選択したテキストを、選んだ検索エンジンでブラウザーに開きます。</li>
+  <li><b>Git、GitHub、GitLab、データベース、SSH、HTTP クライアント、Webhook</b> は、指定したサーバーに接続します。</li>
+  <li><b>ダウンロード。</b>言語サーバー、拡張機能、プラグイン、スペル辞書、そして音声入力、画像内のテキストの読み取り、内蔵 AI 用のモデルは、GitHub、npm、Zed、jsDelivr、Hugging Face などの公開元から取得します。</li>
+  <li>ノート内の<b>Web の画像</b>は、許可した後にだけ読み込みます。</li>
+</ul>
+<p>言語サーバー、拡張機能、プラグイン、AI エージェントは他者のプログラムです。一度インストールすると、それ自体がオンラインに接続することがあります。たとえば JSON 言語サーバーは、一般的なファイル形式の説明を schemastore.org から取得します。それぞれのポリシーが適用されます。</p>
+
+<h2 class="heading" id="crashes">クラッシュレポート</h2>
+<p>NotepadEX の一部が失敗したりウィンドウが応答しなくなったりすると、コンピューターの設定フォルダーにレポートを書き出します。送信は一切しません。内容を確認し、自分で GitHub の Issue に添付できます。</p>
+
+<h2 class="heading" id="community">プロジェクトに参加するとき</h2>
+<p>NotepadEX は GitHub 上で公開で開発しています。プログラムの使用にアカウントは不要ですが、不具合の報告や変更の送付には GitHub のアカウントが必要です。<a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub のプライバシーステートメント</a>が適用されます。</p>
+<ul>
+  <li><b>Issue、ディスカッション、プルリクエスト</b>は、GitHub の名前と添付したすべてとともに公開されます。クラッシュレポート、デバッグ情報、スクリーンショット、サンプルファイルは、先に確認してください。フォルダー名、ユーザー名、個人的なテキストが含まれていることがあります。</li>
+  <li><b>コミット</b>には、Git に設定した名前とメールアドレスが含まれます。変更がマージされると、公開の履歴とそのすべてのコピーに残り、実質的に取り消せません。アドレスを非公開にするには、GitHub が提供する <a href="https://docs.github.com/en/account-and-profile/how-tos/email-preferences/setting-your-commit-email-address">no-reply アドレス</a>を使ってください。</li>
+  <li><a href="{{repo}}/security/policy">セキュリティポリシー</a>を通して送る<b>セキュリティの報告</b>は、あなたとメンテナーの間の非公開のものです。公開するアドバイザリでは、名前を出さないことを望まない限り、名前を挙げて感謝を記します。</li>
+</ul>
+<p>プロジェクトはこれを NotepadEX の作業にのみ使い、販売せず、プロフィールも作成しません。GitHub 上の自分のコメントは編集や削除ができ、Issue の削除を依頼することもできます。貢献にどのライセンスが適用されるかは、<a href="/terms/#contribute">利用規約</a>に書かれています。</p>
+
+<h2 class="heading" id="website">このウェブサイトと Web アプリ</h2>
+<p>notepadex.com には、アクセス解析も広告もありません。Cookie も設定しません。選んだ昼/夜のテーマと、ドキュメントでのシステムの選択を、ブラウザー内にのみ記憶します。サイトは <a href="https://vercel.com/legal/privacy-policy">Vercel</a> がホスティングしており、配信のために IP アドレスなどの技術データを処理します。Web アプリはブラウザーで動き、文書と設定をブラウザーのストレージに保存します。</p>
+
+<h2 class="heading" id="remove">データを削除する</h2>
+<p>NotepadEX をアンインストールしてから、設定フォルダーを削除してください。方法と、各システムでのフォルダーの場所は、<a href="/docs/getting-started/install/">NotepadEX のインストール</a>に書かれています。接続したサービス内のデータは、そのサービスで扱ってください。</p>
+
+<h2 class="heading" id="contact">質問と変更</h2>
+<p>NotepadEX は <a href="https://github.com/iairu">iairu</a> が保守しています。個人データに関することは、<a href="mailto:hello@iairu.com">hello@iairu.com</a> にご連絡ください。その他の質問は、誰でも読める<a href="{{repo}}/issues">Issue トラッカー</a>にも投稿できます。このページの変更は、<a href="{{repo}}/commits/develop/website/content/pages/privacy.html">ファイルの履歴</a>に記録されます。</p>

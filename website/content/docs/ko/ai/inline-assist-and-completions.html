@@ -1,0 +1,86 @@
+<!--
+title: Inline Assist와 자동 완성
+seo: Inline Assist와 입력 중 AI 자동 완성
+description: 변경할 내용을 설명해 선택한 텍스트를 다시 쓰고, 입력하는 동안 캐럿 위치에 회색으로 뜨는 AI 자동 완성과 다음 편집 예측을 NotepadEX에서 받아 보세요.
+-->
+<h2>Inline Assist</h2>
+<p>Inline Assist는 선택한 텍스트를 바꾸거나 캐럿 위치에 새 텍스트를 씁니다. <a href="/docs/ai/agent-panel/">Agent Panel</a>에서 고른 모델이나 에이전트를 사용하며, 입력란에서 다른 것을 고를 수도 있습니다.</p>
+<figure><img src="/docs-img/inline-assist.webp" alt="편집기의 함수에서 없어질 줄은 빨간색, 새 줄은 그 아래 초록색으로 표시되고, 아래의 Inline Assist 입력란에 지시문, 모델, Accept, Reject, Regenerate 버튼이 있습니다"><figcaption>Inline Assist는 적용하기 전에 문서에서 변경 내용을 보여 줍니다.</figcaption></figure>
+<ol class="steps">
+<li>텍스트를 선택하거나, 새 텍스트가 들어갈 곳에 캐럿을 놓습니다.</li>
+<li><kbd>Ctrl+Shift+I</kbd> 키를 누르거나 <b>편집 &gt; Inline Assist...</b> 메뉴를 선택합니다.</li>
+<li>원하는 내용을 입력하고 <kbd>Enter</kbd> 키를 누릅니다. 변경 내용이 문서 안에 바로 표시됩니다. 없어질 줄은 빨간색, 새 줄은 초록색입니다.</li>
+<li><b>Accept</b> 버튼(<kbd>Ctrl+Enter</kbd>)은 실행 취소 한 번으로 되돌릴 수 있게 적용하고, <b>Reject</b> 버튼(<kbd>Esc</kbd>)은 텍스트를 그대로 두며, <b>Regenerate</b> 버튼은 다시 요청합니다.</li>
+</ol>
+<p>적용하기 전에는 문서가 바뀌지 않습니다. 변경 범위가 창보다 길어도 입력란은 계속 보이며, <b>&#9650;</b> 버튼과 <b>&#9660;</b> 버튼으로 이전과 다음 변경 위치로 이동합니다.</p>
+<h3 id="inline-agents">모델이나 에이전트 고르기</h3>
+<p>지시문 옆 목록에는 Agent Panel의 모든 모델이 있고, 데스크톱에서는 Claude Code, Gemini CLI, Codex 같은 <b>External Agents</b> 항목도 있습니다. 에이전트를 고르면 두 번째 목록에 그 에이전트가 제공하는 모델이 나옵니다. 여기서 고른 것은 Agent Panel에도 적용됩니다.</p>
+<p>에이전트도 모델처럼 diff로 답합니다. 프로젝트의 다른 파일을 읽을 수는 있습니다. 파일 변경처럼 허가를 요청하는 일은 NotepadEX가 모두 거부하므로, 그런 작업은 Agent Panel에 맡기세요.</p>
+
+<h2>입력 중 자동 완성</h2>
+<p><b>편집 &gt; AI Completion &gt; Completions as You Type</b> 설정을 켜면 입력을 잠시 멈췄을 때 캐럿 위치에 다음 내용에 대한 모델의 추측이 회색으로 표시됩니다.</p>
+<figure><img src="/docs-img/ai-completion-settings.webp" alt="AI 자동 완성 설정. 입력 중 자동 완성 표시 확인란, Ollama 서버, 모델, 요청 전 대기 시간, 최대 줄 수"><figcaption>AI 자동 완성 설정.</figcaption></figure>
+<table>
+<thead><tr><th>키</th><th>하는 일</th></tr></thead>
+<tbody>
+<tr><td><kbd>Tab</kbd></td><td>자동 완성 전체를 받아들입니다</td></tr>
+<tr><td><kbd>Ctrl+Right</kbd></td><td>다음 단어 하나를 받아들입니다</td></tr>
+<tr><td><kbd>Esc</kbd></td><td>버립니다</td></tr>
+<tr><td><kbd>Alt+\</kbd></td><td>설정이 꺼져 있어도 지금 바로 요청합니다</td></tr>
+</tbody>
+</table>
+<p><b>AI Completion Settings...</b> 메뉴에서 서버, 모델, 대기 시간, 자동 완성의 최대 줄 수를 정합니다. 코드 채우기용 소형 모델이 가장 빠르게 답합니다. 예:</p>
+<pre><code>ollama pull qwen2.5-coder:1.5b</code></pre>
+
+<h2 id="built-in">Ollama 없이 자동 완성</h2>
+<p>데스크톱에서는 NotepadEX가 소형 모델을 직접 실행할 수 있습니다. 요청하기 전에는 아무것도 내려받지 않으며, 다른 기능은 모델 없이도 모두 동작합니다.</p>
+<ol class="steps">
+<li><b>편집 &gt; AI Completion &gt; AI Completion Settings...</b> 메뉴를 선택하고 <b>Built in, offline</b> 항목을 고릅니다.</li>
+<li>모델 옆의 <b>Download</b> 버튼을 누릅니다. <b>Qwen2.5-Coder 0.5B</b>(874 MB)는 빠르고 줄을 마무리하는 데 좋습니다. <b>Qwen2.5-Coder 1.5B</b>(1.9 GB)는 더 나은 코드를 쓰지만 2~3배 느립니다.</li>
+<li><b>Show completions as you type</b> 설정을 켭니다.</li>
+</ol>
+<p>이후에는 인터넷 없이 동작하며, 텍스트는 내 컴퓨터를 벗어나지 않습니다. 모델은 사용 중에 1~2.2 GB의 메모리가 필요합니다. 다음 편집은 예측하지 않습니다. <b>삭제</b> 버튼으로 모델을 다시 삭제합니다.</p>
+
+<h2 id="next-edit">다음 편집</h2>
+<p>편집하고 나면 다른 곳도 바꿔야 할 때가 많습니다. 이름을 바꾼 변수가 예전 이름으로 남아 있거나, 새 필드나 인수가 필요한 곳에 빠져 있는 식입니다. <b>편집 &gt; AI Completion &gt; Predict the Next Edit</b> 설정은 그 변경을 해당 위치에 제안하며, 예전 텍스트는 빨간색, 새 줄은 초록색 상자로 표시합니다. 입력 중 자동 완성이 켜져 있으면 함께 켜집니다.</p>
+<table>
+<thead><tr><th>키</th><th>하는 일</th></tr></thead>
+<tbody>
+<tr><td><kbd>Tab</kbd></td><td>편집 위치로 이동합니다. 캐럿이 이미 그 줄에 있으면 실행 취소 한 번으로 되돌릴 수 있게 적용하고, 다음 편집을 제안합니다</td></tr>
+<tr><td><kbd>Esc</kbd></td><td>제안을 버립니다. 입력하거나 캐럿을 옮겨도 사라집니다</td></tr>
+<tr><td><kbd>Alt+F9</kbd></td><td><b>Predict the Next Edit</b> 설정이 꺼져 있어도 지금 바로 요청합니다. 최근 편집을 보관하는 것은 입력 중 자동 완성이므로 그 설정은 켜져 있어야 합니다</td></tr>
+</tbody>
+</table>
+<p>편집할 곳이 화면 밖이면 텍스트 가장자리의 라벨이 몇 번째 줄인지 알려 줍니다. 한 파일의 편집이 다른 파일로 이어지기도 합니다. 바꾼 것을 사용하는 파일로 전환하면 그곳에서 변경을 제안합니다.</p>
+<p>채팅 모델이나 코드 모델은 모두 동작하지만, 중간 채우기만 하는 모델은 안 됩니다. 약 30억 개 매개변수의 모델은 더 작은 모델보다 확실히 많이 찾아내며, 설정 창의 <b>Model for edits</b> 항목으로 자동 완성과 다른 모델을 쓸 수 있습니다.</p>
+<pre><code>ollama pull qwen2.5-coder:3b</code></pre>
+
+<h3 id="other-files">다른 파일에서 전송되는 내용</h3>
+<p>모델은 최근 편집 내용을 diff로 받고, 캐럿 주변 텍스트와 이름을 공유하는 다른 파일의 일부도 받습니다. 대상은 열려 있는 문서와, import처럼 텍스트에 이름이 나오는 같은 폴더의 파일입니다. 이름으로 보아 비밀 값이 있는 파일(<code>.env</code>, 키, 비밀번호)과 암호화된 문서는 제외되며, <a href="/docs/ai/agent-panel/#hidden-secrets">다른 파일의 비밀번호와 키는 가려집니다</a>. 설정 창의 <b>Send related parts of other files</b> 항목으로 이 기능을 끌 수 있습니다. 호스팅 모델은 <b>Also to hosted models</b> 항목도 선택해야 다른 파일의 내용을 받습니다.</p>
+
+<h3 id="copilot">GitHub Copilot</h3>
+<p>데스크톱에서는 모델 대신 GitHub Copilot이 자동 완성을 제공할 수 있습니다. Copilot 요금제가 있는 GitHub 계정이 필요하며, 무료 요금제도 있습니다.</p>
+<ol class="steps">
+<li><b>편집 &gt; AI Completion &gt; AI Completion Settings...</b> 메뉴를 선택하고 <b>GitHub Copilot</b> 항목을 고릅니다.</li>
+<li><b>Install and Sign In</b> 버튼을 누릅니다. 처음에는 GitHub의 Copilot 언어 서버(약 150 MB)를 내려받습니다.</li>
+<li><b>Copy Code and Open GitHub</b> 버튼을 누르고, 열리는 페이지에 코드를 붙여 넣은 뒤 액세스를 허용합니다.</li>
+<li><b>Show completions as you type</b> 설정을 켭니다.</li>
+</ol>
+<p>키는 동일하며 <b>Predict the Next Edit</b> 기능도 동작합니다. GitHub Enterprise 서버의 Copilot을 쓰려면 <b>GitHub address</b> 항목에 서버 주소를 입력합니다.</p>
+<p>자동 완성을 받는 문서는 GitHub로 전송됩니다. 단, 이름으로 보아 비밀 값이 있는 파일, NotepadEX가 비밀번호나 키를 발견한 문서, 암호화된 문서는 제외됩니다. 열린 다른 파일과 프로젝트 폴더는 <b>Let Copilot use other open files and the project's folders</b> 항목을 선택해야만 Copilot에 알려집니다.</p>
+
+<h3 id="zeta">Zed의 Zeta</h3>
+<p>Zeta 2.1은 Zed 편집기의 편집 예측 모델입니다. Zed가 Apache 2.0 라이선스로 공개했으며, NotepadEX는 내 Ollama에서 이 모델을 사용할 수 있습니다. 줄 중간에서도 자동 완성과 다음 편집을 제공합니다. Zed에는 아무것도 전송되지 않고 Zed 계정도 필요 없습니다. 모델은 NotepadEX에 포함되어 있지 않습니다.</p>
+<ol class="steps">
+<li><a href="https://ollama.com/download">Ollama</a>를 설치하고 실행합니다.</li>
+<li><b>편집 &gt; AI Completion &gt; AI Completion Settings...</b> 메뉴를 선택하고 <b>Zed's Zeta</b> 항목을 고릅니다.</li>
+<li><b>Download</b> 버튼을 누릅니다. Ollama가 huggingface.co에서 모델(5.1 GB)을 한 번 내려받습니다. <b>삭제</b> 버튼으로 다시 삭제합니다.</li>
+<li><b>Show completions as you type</b> 설정을 켭니다.</li>
+</ol>
+<p>약 6 GB의 메모리가 필요하며 그래픽 카드가 없으면 느립니다. 내려받는 파일은 Zed가 만든 것이 아닌 <a href="https://huggingface.co/mradermacher/zeta-2.1-GGUF">Ollama용 변환본</a>입니다. NotepadEX는 알려진 체크섬으로 확인하고, 다른 파일이면 삭제합니다.</p>
+<p>Ollama에 Zeta 2나 2.1이 이미 있다면(다른 크기 포함) <b>An AI model</b> 항목을 선택하고 거기서 고르세요. 이 방법은 웹 앱에서도 됩니다.</p>
+
+<h3>웹 앱에서</h3>
+<p>페이지가 브라우저에서 Ollama와 통신하므로 Ollama가 페이지를 허용해야 합니다. 설정 창에 정확한 명령이 표시되며, 다음과 같은 형태입니다.</p>
+<pre><code>OLLAMA_ORIGINS=https://www.notepadex.com ollama serve</code></pre>
+<p>Safari는 웹 페이지가 내 컴퓨터의 서버에 접속하는 것을 허용하지 않습니다. Chrome, Edge, Firefox를 사용하세요.</p>

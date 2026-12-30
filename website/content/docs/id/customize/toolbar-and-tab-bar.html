@@ -6,19 +6,31 @@ description: Pilih ikon dan warna bilah alat, tampilkan tab vertikal atau dalam 
 -->
 <p>Jendela NotepadEX diatur seperti Notepad++, di halaman <b>Umum</b>, <b>Toolbar</b>, dan <b>Tab Bar</b> pada <b>Pengaturan &gt; Preferensi</b>.</p>
 
-<h2 id="toolbar">Bilah alat</h2>
+<h2 id="toolbar">Toolbar</h2>
 <figure><img src="/docs-img/prefs-toolbar.webp" alt="Halaman Toolbar di Preferensi dengan set ikon, Colorization, dan pilihan warna"><figcaption>Preferensi &gt; Toolbar.</figcaption></figure>
 <ul>
 <li><b>Hide</b> untuk menyembunyikan bilah alat, atau pilih ikonnya: <b>Fluent UI</b> atau <b>Filled Fluent UI</b>, kecil atau besar, atau <b>Standard icons</b> milik Notepad++.</li>
 <li><b>Colorization</b>: <b>Complete</b> atau <b>Partial</b>, dalam warna pilihan Anda: merah, hijau, biru, ungu, sian, zaitun, kuning, warna bawaan, warna aksen sistem Anda, atau warna kustom.</li>
 </ul>
 
+<h2 id="customize-toolbar">Memilih tombol bilah alat</h2>
+<figure><img src="/docs-img/customize-toolbar.webp" alt="Jendela Customize Toolbar dengan perintah menu di kiri dan tombol bilah alat di kanan"><figcaption>Pengaturan &gt; Customize Toolbar.</figcaption></figure>
+<p><b>Pengaturan &gt; Customize Toolbar</b> menentukan apa yang ada di bilah alat. <b>Customize Buttons</b> di halaman Toolbar dan klik kanan bilah alat juga membukanya. Perubahan langsung terlihat.</p>
+<ul>
+<li><b>Menu commands</b> mendaftar setiap perintah menu. Centang satu untuk menaruhnya di bilah alat, dan hapus centang untuk melepasnya, termasuk tombol bawaan NotepadEX. Kolom pencarian menemukan perintah menurut namanya.</li>
+<li><b>On the toolbar</b> mendaftar tombol sesuai urutannya. Seret, atau pakai <b>Pindahkan ke Atas</b> dan <b>Pindahkan ke Bawah</b>. <b>Add Separator</b> menaruh garis setelah tombol yang dipilih.</li>
+<li><b>Text on the button</b> menampilkan teks di samping ikon. Perintah tanpa ikon menampilkan huruf-huruf pertamanya sampai Anda memberinya teks.</li>
+<li><b>Show the buttons of these plugins</b> menampilkan atau menyembunyikan semua tombol sebuah plugin sekaligus. Pluginnya sendiri tetap aktif.</li>
+<li><b>Reset to Default</b> mengembalikan bilah alat bawaan NotepadEX.</li>
+</ul>
+<p>Makro tersimpan, perintah Jalankan, dan skrip Lua juga bisa menjadi tombol. Berkas terbaru dan dokumen terbuka tidak bisa. Tombol yang tidak muat di jendela ada di menu <b>»</b> di ujung bilah alat. Susunannya milik profil pengaturan Anda.</p>
+
 <h2 id="tab-bar">Bilah tab</h2>
 <figure><img src="/docs-img/prefs-tab-bar.webp" alt="Halaman Tab Bar di Preferensi dengan opsi Behavior dan Look and feel"><figcaption>Preferensi &gt; Tab Bar.</figcaption></figure>
 <p>Di bagian <b>Behavior</b>:</p>
 <ul>
 <li><b>Vertical</b>: tab berdiri dalam satu kolom di sebelah kiri editor.</li>
-<li><b>Multi-line</b>: tab yang tidak muat berpindah ke baris berikutnya alih-alih digulir.</li>
+<li><b>Multi-line</b>: tab yang tidak muat dibungkus ke baris tambahan. Bila mati, panah kecil muncul di ujung bilah tab saat tab tidak muat; ia mendaftar semua tab, dan bilah bergeser ke tab yang Anda pilih.</li>
 <li><b>Lock (no drag and drop)</b>, <b>Double click to close document</b>, <b>Exit on close the last tab</b>, dan <b>Max. tab label length</b>.</li>
 </ul>
 <p>Di bagian <b>Look &amp; feel</b>: <b>Reduce</b> (tab lebih kecil), <b>Alternate icons</b>, <b>Change inactive tab color</b>, <b>Draw a coloured bar on active tab</b>, <b>Show close button</b>, <b>Enable pin tab feature</b>, <b>Show only pinned button</b>, dan <b>Show buttons on inactive tabs</b>.</p>
@@ -33,4 +45,13 @@ description: Pilih ikon dan warna bilah alat, tampilkan tab vertikal atau dalam 
 <li><b>Status Bar: Hide</b> menyembunyikan bilah status.</li>
 <li><b>Dialog Font</b> mengatur fon dan ukuran dialog; berlaku setelah program dijalankan ulang.</li>
 </ul>
+<p>Selama dokumen disinkronkan dengan <a href="/docs/sync/dropbox-sync/">Dropbox, Google Drive, atau OneDrive</a>, bilah status menampilkan awan kecil. Tandanya menunjukkan apakah semuanya mutakhir, sedang dikirim, menunggu kata sandi enkripsi, atau gagal. Arahkan penunjuk untuk rinciannya, dan klik untuk membuka jendela Cloud Sync.</p>
 <p>Untuk jendela yang hanya berisi teks, gunakan <b>Tampilan &gt; Mode Bebas Distraksi</b>, <b>Tampilan &gt; Sakelar Mode Layar Penuh</b> (<kbd>F11</kbd>), atau <b>Tampilan &gt; Bersih</b> (<kbd>F12</kbd>).</p>
+
+<h2 id="right-click-menus">Menu klik kanan</h2>
+<p><b>Pengaturan &gt; Edit Menu Konteks Munculan</b> membuka <code>contextMenu.xml</code>, yang menentukan isi menu klik kanan editor. Formatnya sama dengan Notepad++, jadi berkas dari sana juga berfungsi.</p>
+<ul>
+<li>Entri bisa berupa perintah menu, perintah plugin, makro tersimpan, dan perintah Jalankan, dengan nama dan submenu pilihan Anda.</li>
+<li><code>tabContextMenu.xml</code> di folder pengaturan melakukan hal yang sama untuk menu tab.</li>
+<li>Perubahan berlaku begitu Anda menyimpan berkas. Bila ada kesalahan, bilah status memberitahukannya.</li>
+</ul>

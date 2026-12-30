@@ -6,6 +6,8 @@ description: NotepadEX の環境設定ウィンドウ: Notepad++ のすべての
 <p><b>設定 &gt; 環境設定...</b> には、Notepad++ と同じページと設定が同じ順序で並び、さらに NotepadEX が追加した機能のページがあります。検索欄で設定を名前から探せ、コマンドパレットから特定の設定に直接移動することもできます。</p>
 <figure><img src="/docs-img/prefs-general.webp" alt="環境設定ウィンドウ。左に Search settings 欄とページの一覧、右に言語、ステータスバー、メニュー、ダイアログのフォントがある全般設定ページ"><figcaption>環境設定ウィンドウ。</figcaption></figure>
 
+<p>設定はセットにできます。<b>設定 &gt; Profiles</b> のプロファイルは、独自の設定、ショートカット、テーマ、拡張機能、パネル配置を持つか、そのいずれかを Default と共有します。メニュー、ステータスバー、コマンドパレットで切り替え、プロファイルをフォルダーに紐づけ、1 つのファイルにエクスポートし、<b>インポート</b> で VS Code やインストール済みの Notepad++ の設定から作成できます。</p>
+
 <h2 id="find">設定を探す</h2>
 <ul>
 <li>左上の <b>Search settings</b> (<kbd>Ctrl+F</kbd>) に入力します。ラベルに入力した文字列を含む設定があるページだけが一覧に残ります。</li>
@@ -15,11 +17,21 @@ description: NotepadEX の環境設定ウィンドウ: Notepad++ のすべての
 <p>そこで設定を選ぶと、環境設定がそのページで開き、項目に印が付きます。</p>
 <figure><img src="/docs-img/palette-setting-jump.webp" alt="環境設定の編集画面 1 ページ。点滅の速さのスライダーが赤枠で囲まれている"><figcaption>選んだ設定が枠で示されます。</figcaption></figure>
 
-<h2 id="pages">ページ</h2>
+<h2 id="styles">別のエディターのようなホットキーと環境設定</h2>
+<p>NotepadEX の初回起動時には、どのエディターのホットキーを使うか、環境設定をどのエディター風にするか、<a href="#graphics">描画方法</a>と<a href="#frame-rate">描画の頻度</a>を尋ねます。ほかを選ぶまでは Notepad++ が選ばれています。同じウィンドウは後で <b>設定 &gt; Setup...</b> から開けます。</p>
+<ul>
+<li><b>Hotkeys</b>: Notepad++、Zed、VS Code、Sublime Text、JetBrains、Emacs、Vim。新しく選ぶと、自分でコマンドに割り当てたキーは置き換えられます。</li>
+<li><b>Vim</b> を選ぶと、エディターで <a href="/docs/editing/vim-and-helix/">Vim モード</a>がオンになり、メニューは Notepad++ のキーになります。ほかを選ぶと再びオフになります。</li>
+<li><b>Zed 風の環境設定</b>: 左にページとセクション、右に各設定の説明と操作部品があります。変更した設定の横の矢印で既定値に戻せます。</li>
+<li><b>VS Code 風の環境設定</b>: すべての設定が ID 順の 1 つの一覧になります。変更した設定には青いバーが付き、検索欄の <code>@modified</code> で一覧表示でき、設定の横の歯車でリセットや JSON でのコピーができます。</li>
+</ul>
+<p>設定自体は 3 つとも同じで、それぞれのエディターでおなじみの名前、順序、説明を使います。Zed と VS Code のスタイルでは、スタイル設定、プロファイル、クラウド同期など、<b>設定</b> メニューの他の項目もボタンとして並びます。</p>
+
+<h2 id="pages">ページ一覧</h2>
 <table>
 <thead><tr><th>ページ</th><th>設定する内容</th></tr></thead>
 <tbody>
-<tr><td>全般設定</td><td>表示言語、メニューバー、ステータスバー、ダイアログのフォント</td></tr>
+<tr><td>全般設定</td><td>表示言語、<a href="#menu-bar">メニューバー</a>、キーボードフォーカス、ステータスバー、ダイアログのフォント</td></tr>
 <tr><td>ツールバー</td><td>表示・非表示、アイコンセットとサイズ、色</td></tr>
 <tr><td>タブバー</td><td>縦表示や多段表示のタブ、閉じるボタンとピンボタン、挙動</td></tr>
 <tr><td>Title Bar</td><td>NotepadEX 独自のタイトルバーかシステムのタイトルバーか、そしてコマンドパレット（NotepadEX）</td></tr>
@@ -32,31 +44,93 @@ description: NotepadEX の環境設定ウィンドウ: Notepad++ のすべての
 <tr><td>ファイルの関連付け</td><td>NotepadEX で開くファイルの種類（Windows）</td></tr>
 <tr><td>言語メニュー</td><td>言語メニュー、言語ごとのタブの設定</td></tr>
 <tr><td>インデント</td><td>タブ幅、タブかスペースか、自動インデント（言語ごと）</td></tr>
-<tr><td>強調表示</td><td>スマート強調表示と対応するタグ</td></tr>
+<tr><td>強調表示</td><td>スマート強調表示、対応するタグ、誤った構文</td></tr>
 <tr><td>印刷</td><td>行番号、色、余白、ヘッダーとフッター（<a href="/docs/files/printing/">印刷</a>を参照）</td></tr>
 <tr><td>検索</td><td>検索ダイアログの動作と検索結果</td></tr>
 <tr><td>自動バックアップ</td><td>セッション、スナップショット、バックアップ（<a href="/docs/files/sessions-and-backup/">セッションとバックアップ</a>を参照）</td></tr>
 <tr><td>自動補完</td><td>単語と関数の補完、括弧と引用符の自動挿入</td></tr>
 <tr><td>複数起動、日時書式</td><td>ウィンドウを 1 つにするか複数にするか、カスタムの日付形式</td></tr>
 <tr><td>区切り記号</td><td>選択に使う単語構成文字と区切り記号</td></tr>
-<tr><td>パフォーマンス</td><td>大きなファイルでの機能制限</td></tr>
-<tr><td>クラウド、ハイパーリンク</td><td>クラウド上の設定と、クリックできるリンク</td></tr>
+<tr><td>パフォーマンス</td><td>大きなファイルでの機能制限と、文書の元に戻す履歴が使えるメモリ量（NotepadEX）</td></tr>
+<tr><td>クラウド、ハイパーリンク</td><td>クラウド上の設定、クリックできるリンク、Web の画像</td></tr>
 <tr><td>検索エンジン</td><td><b>インターネットで検索する</b> で使うエンジン</td></tr>
 <tr><td>MCP Server</td><td>Claude やその他の AI アシスタント用のサーバー（NotepadEX。<a href="/docs/integrations/claude-mcp/">Claude</a> を参照）</td></tr>
 <tr><td>Integrations</td><td>AI アシスタント、GitHub Gist、チャットの Webhook、Dropbox を 1 か所に（NotepadEX。<a href="/docs/integrations/">Integrations</a> を参照）</td></tr>
-<tr><td>その他</td><td>ファイル変更の検出、ビューの切り替え、文書マップなど</td></tr>
+<tr><td>キーマップ</td><td>Vim と Helix のモード、他のエディターのショートカット（NotepadEX。<a href="/docs/editing/vim-and-helix/">Vim と Helix のモード</a>を参照）</td></tr>
+<tr><td>フォント</td><td>エディターのフォント、合字、OpenType 機能、代替フォント、絵文字（NotepadEX。<a href="/docs/customize/fonts/">フォント</a>を参照）</td></tr>
+<tr><td>その他</td><td>ファイル変更の検出、文書切り替え、文書マップ、サウンド、アップデート、<a href="#animations">アニメーション</a>、<a href="#scrolling">スクロール</a>、<a href="#foreign-code">他のプログラムのコード</a>など</td></tr>
 </tbody>
 </table>
-<p>ほとんどの設定は、変更するとすぐに反映されます。</p>
+<p>ほとんどの設定は、変更するとすぐに反映されます。<a href="/docs/reference/settings/">リファレンス</a>に全ページの全設定があります。</p>
 <figure><img src="/docs-img/prefs-editing-1.webp" alt="環境設定の編集画面 1 ページ。現在行の表示、キャレットの設定、行折り返し、エディターのオプションがある"><figcaption>環境設定 &gt; 編集画面 1。</figcaption></figure>
 
+<h2 id="background-image">テキストの背景の画像</h2>
+<p><b>環境設定 &gt; Background Image</b> は、エディターのテキストの背後に画像を表示します。たとえば右下に置く透過背景の PNG です。<b>Browse...</b> で選び、<b>解除</b> で削除します。</p>
+<ul>
+<li><b>Opacity</b> は画像の見え具合で、初期値は 15% です。</li>
+<li><b>Position</b> は、テキスト領域の四隅か中央です。スクロールしても画像は動きません。</li>
+<li><b>サイズ</b> は画像本来の大きさに対する割合です。テキスト領域より大きくは描画されません。</li>
+</ul>
+<p><b>Behind the Text of the Terminal</b> は、同じ設定を持つ、ターミナルパネル用の 2 枚目の画像です。背景色の付いたテキストは画像を覆います。</p>
+<p>PNG、SVG、WebP、JPEG、GIF（先頭フレーム）、BMP、ICO ファイルに対応します。画像の選択はこのコンピューターにだけ保存され、設定の同期では送られません。</p>
+
+<h2 id="graphics">グラフィックスカードと描画方法を選ぶ</h2>
+<p><b>環境設定 &gt; Graphics</b> には、NotepadEX がこのコンピューターでウィンドウを描画できる方法が一覧表示されます。初回起動の設定にも同じ一覧があります。ほとんどのコンピューターでは <b>Automatic</b> が適切です。</p>
+<ul>
+<li><b>Windows:</b> OpenGL、各グラフィックスカードによる DirectX 12、グラフィックスカードを使わない DirectX 12。OpenGL では Windows がカードを選びます。文字の描画に GDI と DirectWrite のどちらを使うかは、一覧の下で選びます。</li>
+<li><b>Linux:</b> 各グラフィックスカードによる OpenGL、またはカードなし。</li>
+<li><b>macOS:</b> macOS が選ぶグラフィックスカードでの OpenGL。ほかに選ぶものはありません。</li>
+</ul>
+<p>各項目には、テストで同じ文字だらけのウィンドウを描画するのにかかったミリ秒が表示され、比較できます。使用中の項目の横には、画面の待ち時間を除いた NotepadEX の<b>現在の</b> 1 フレームの時間と、1 秒あたりのフレーム数も表示されます。</p>
+<p>動作しないものは選べません。</p>
+<ul>
+<li>各項目は、まずバックグラウンドでテストされます。NotepadEX はそれで誰にも見えない画像を描き、正しい画像と比較します。クラッシュする、固まる、誤って描画する、別のカードを使うものはグレー表示になります。ポインターを合わせると理由が読めます。</li>
+<li><b>Restart and Try It</b> は NotepadEX を再起動し、そのまま使うか尋ねます。15 秒以内に応答がないと、自動に戻ります。</li>
+<li>その方法で NotepadEX がクラッシュしたり固まったりした場合、次の起動は自動に戻り、ドライバーか NotepadEX が更新されるまでグレー表示になります。一度「そのまま使う」を選んだものは、テストに再び合格するだけで使えます。</li>
+<li>グラフィックスドライバーの更新後は、ウィンドウを開く前に選択した方法が再テストされます。</li>
+</ul>
+<p>選択はこのコンピューターに保存されます。<code>settings.json</code> には含まれず、設定の同期でも送られません。</p>
+
+<h2 id="frame-rate">フレームレートを設定する</h2>
+<p><b>環境設定 &gt; Graphics &gt; Frame Rate</b> は、NotepadEX が手前にあるときにウィンドウを描画する頻度を設定します。</p>
+<ul>
+<li><b>Always variable (Power Saving)</b>（既定）は、何かが変化したときだけ描画し、消費電力が最小です。</li>
+<li><b>Automatic</b> も変化したときに描画します。ただし、<b>Power Mode Effects</b> や <b>Pixel Cats</b> がオンの間は、滑らかに動くように毎秒 60 回描画します。5 分間キーやマウスの操作がないと、変化した部分だけの描画に戻ります。</li>
+<li><b>Always constant 60 (Performance)</b> は毎秒 60 回描画します。</li>
+<li><b>Always constant Unlimited (Power Drain)</b> は、コンピューターが可能な限り描画します。</li>
+<li><b>Always constant (Customizable)</b> は、スライダー <b>Customizable rate</b> で指定した頻度（毎秒 5～300 回、または無制限）で描画します。</li>
+</ul>
+<p>初回起動の設定では、可変、常に 60、カスタマイズの 3 種類を、同じ 2 つのスライダーとともに選べます。</p>
+<p>入力は次のフレームを待たず、各キーはすぐに表示されます。Power Mode Effects や Pixel Cats を初めてオンにすると、消費電力が増える可能性があると NotepadEX が知らせます。</p>
+<p><b>In the background</b> は、他のプログラムが手前にある間の、NotepadEX の描画の上限です（NotepadEX 内のターミナルが大量に出力する場合など）。<b>Show FPS counter on editor</b> は、テキストの右上に直近 1 秒間のフレーム数を表示します。</p>
+
 <h2 id="animations">アニメーションをオフにする</h2>
-<p><b>その他</b>ページの<b>Disable all animations</b>にチェックを入れると、NotepadEX の中でひとりでに動くものがなくなります。マウスホイールは即座にスクロールし、メニューとダイアログはフェードせずに表示・非表示になり、キャレットは（<b>Blink rate</b> の値にかかわらず）点滅せず、待機中は回転するリングの代わりに静止した 3 つの点が表示されます。</p>
+<p><b>その他</b> ページの <b>Disable all animations</b> は、既定でオンです。オンの間、NotepadEX では何も勝手に動きません。ホイールは即座にスクロールし、メニューやダイアログはフェードせずに表示・非表示になり、キャレットは（<b>点滅速度</b> の設定にかかわらず）点滅せず、待機中は回る輪の代わりに静止した 3 つの点が表示されます。</p>
 <p>Windows では、NotepadEX のウィンドウやファイルを開く・保存するダイアログを開く、閉じる、最小化する、最大化するときのシステムの効果もオフになります。macOS と Linux では、これらはシステムの設定に従います。</p>
+
+<h2 id="menu-bar">メニューバーとキーボード</h2>
+<p>以下は <b>全般設定</b> ページにあります。</p>
+<ul>
+<li><b>Auto-hide</b>: マウスポインターが NotepadEX のタイトルバー（タイトルバーをシステムが描く場合はウィンドウ上端）にある間、メニューバーを表示し、ポインターが離れると隠します。ツールバーに重なるため、テキストは動きません。<kbd>Alt</kbd> か <kbd>F10</kbd> でも表示されます。</li>
+<li><b>隠す</b>: メニューバーは <kbd>Alt</kbd> か <kbd>F10</kbd> を押したときだけ表示されます。</li>
+<li><b>Focus on Alt press</b>: <kbd>Alt</kbd> を押して離すと、キーボードの操作先がメニューバーに移ります。<kbd>←</kbd> と <kbd>→</kbd> でメニュー間を移動し、<kbd>↓</kbd>、<kbd>Enter</kbd>、下線の付いた文字で開き、<kbd>Esc</kbd> か <kbd>Alt</kbd> でテキストに戻ります。</li>
+<li><b>Return to the editor when nothing is focused</b>（既定でオン）: ステータスバーやボタンをクリックした後も、入力は文書に入ります。</li>
+</ul>
 
 <h2 id="scrolling">スクロール</h2>
 <p>テキスト、一覧、パネルの中で中ボタンをクリックすると、そこに印が付きます。マウスを印から離すとその方向にスクロールし、離れるほど速くなります。もう一度クリックするか、ホイールを回すか、<kbd>Esc</kbd> を押すと止まります。ボタンを押したままにして、離して止めることもできます。タブの中クリックは今までどおりタブを閉じます。オフにするには、<b>その他</b>ページの<b>Middle-click scrolling</b>のチェックを外します。</p>
-<p><b>Disable all animations</b>の隣にある<b>Disable smooth-scrolling</b>にチェックを入れると、ほかのアニメーションはそのままで、ホイールが滑らずに即座にスクロールします。どちらも既定でチェックが入っています。アニメーションとスムーズスクロールを使うには、チェックを外してください。</p>
+<p>エディターは常に行単位でスクロールするため、上端で行が欠けることはありません。マウスホイールの 1 目盛りで進む量は自由に設定できます。<b>その他</b> ページの <b>Scrolling</b> で、<b>Rows per wheel notch</b> と <b>Columns per notch sideways</b>（<kbd>Shift</kbd> を使うか、左右に傾くホイール）を入力します。<b>0</b> の場合、Windows の設定値を使い、他のシステムでは 3 です。数を大きくすると、タッチパッドのスクロールも速くなります。</p>
+<p>5 倍の距離をスクロールするには、Windows キー（Linux では <kbd>Super</kbd>、macOS では <kbd>Control</kbd>）を押しながらホイールを回します。<kbd>Shift</kbd> も押すと横にスクロールします。テキスト、一覧、パネルで使えます。一部の Linux デスクトップは <kbd>Super</kbd> とホイールを独自に使います。GNOME はワークスペースの切り替えに使います。<kbd>Ctrl</kbd> とホイール、macOS では <kbd>Cmd</kbd> とホイールで、文字の大きさが変わります。</p>
+<p>同じページの <b>Disable smooth-scrolling</b> は、<b>Disable all animations</b> と同じく既定でオンです。他のアニメーションがオンでも、ホイールは滑らかに動かず即座にスクロールします。滑らかなスクロールには両方のチェックを外してください。</p>
+<p>どちらかがオンの場合、<kbd>Page Up</kbd>、<kbd>Page Down</kbd> など大きく移動するキーは、その位置にすぐジャンプします。Windows の設定の <b>Accessibility &gt; Visual effects</b> で<b>アニメーション効果</b>をオフにした場合も同じです。</p>
+
+<h2 id="foreign-code">他のプログラムのコード</h2>
+<p>Windows では、一部のプログラムが独自のライブラリを開いたすべてのウィンドウに読み込ませます。NotepadEX はそれを拒否します。ウィンドウ管理ツール、マクロレコーダー、辞書など、他のウィンドウ内で動作するプログラムが NotepadEX で何もしない場合は、<b>その他</b> ページの <b>Block code of other programs</b> のチェックを外し、NotepadEX を再起動してください。<b>? &gt; デバッグ情報</b> の <b>Foreign Code</b> に状態が表示されます。</p>
+<ul>
+<li>スクリーンリーダーの実行中や、キーボードの 1 つが旧式の入力方式の場合は、それらが必要とする可能性があるため、自動的に許可されます。</li>
+<li>どの設定でも、NotepadEX は Windows のライブラリの代わりに、NotepadEX 自身のフォルダー、文書のフォルダー、<code>PATH</code> からライブラリを読み込むことはありません。</li>
+<li><a href="/docs/extensions/notepad-plus-plus-plugins/">Notepad++ プラグイン</a>は、同梱のライブラリとともに引き続き動作します。グラフィックスドライバー、「開く」や「保存」ダイアログへのエクスプローラーの追加機能、ウイルス対策ソフトはブロックされません。</li>
+</ul>
 
 <h2 id="settings-folder">設定の保存場所</h2>
 <p>設定は、設定フォルダー内の Notepad++ のファイル（<code>config.xml</code>、<code>shortcuts.xml</code>、<code>stylers.xml</code> など）に保存されます。</p>

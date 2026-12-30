@@ -6,6 +6,8 @@ description: Cửa sổ Sở thích của NotepadEX: mọi trang của Notepad++
 <p><b>Thiết đặt &gt; Sở thích...</b> chứa các trang và thiết đặt giống như trong Notepad++, theo cùng thứ tự, cùng các trang dành cho những gì NotepadEX bổ sung. Một ô tìm kiếm giúp tìm thiết đặt theo tên, và bảng lệnh có thể nhảy thẳng đến một thiết đặt.</p>
 <figure><img src="/docs-img/prefs-general.webp" alt="Cửa sổ Sở thích: ô Search settings và danh sách các trang ở bên trái, trang Tổng quát với Địa phương hoá, Thanh trạng thái, Bảng chọn và phông chữ hộp thoại ở bên phải"><figcaption>Cửa sổ Sở thích.</figcaption></figure>
 
+<p>Thiết đặt có thể đi theo bộ. Một hồ sơ trong <b>Thiết đặt &gt; Profiles</b> có sở thích, phím tắt, chủ đề, tiện ích và bố cục bảng riêng, hoặc dùng chung bất kỳ thứ nào với Default. Chuyển hồ sơ từ menu, thanh trạng thái hoặc bảng lệnh, gắn hồ sơ với thư mục, xuất thành một tệp, hoặc tạo từ thiết đặt của VS Code hay Notepad++ đã cài bằng <b>Nhập</b>.</p>
+
 <h2 id="find">Tìm một thiết đặt</h2>
 <ul>
 <li>Gõ vào <b>Search settings</b> (<kbd>Ctrl+F</kbd>) ở góc trên bên trái. Danh sách chỉ giữ lại những trang có thiết đặt mà nhãn chứa đoạn văn bản bạn gõ.</li>
@@ -15,11 +17,21 @@ description: Cửa sổ Sở thích của NotepadEX: mọi trang của Notepad++
 <p>Chọn một thiết đặt ở đó và Sở thích sẽ mở ra ở trang của nó, với điều khiển được đánh dấu:</p>
 <figure><img src="/docs-img/palette-setting-jump.webp" alt="Trang Chỉnh sửa 1 của Sở thích với thanh trượt tốc độ nhấp nháy được viền đỏ"><figcaption>Thiết đặt bạn đã chọn, được viền lại.</figcaption></figure>
 
+<h2 id="styles">Phím tắt và Sở thích như ở trình soạn thảo khác</h2>
+<p>Lần đầu NotepadEX khởi động, nó hỏi bạn muốn phím tắt của trình soạn thảo nào, Sở thích nên giống thiết đặt của trình soạn thảo nào, <a href="#graphics">NotepadEX nên vẽ bằng gì</a> và <a href="#frame-rate">tần suất bao nhiêu</a>. Notepad++ được chọn cho đến khi bạn chọn cái khác. Mở lại cửa sổ này sau bằng <b>Thiết đặt &gt; Setup...</b>.</p>
+<ul>
+<li><b>Hotkeys</b> Notepad++, Zed, VS Code, Sublime Text, JetBrains, Emacs hoặc Vim. Lựa chọn mới thay thế các phím bạn tự gán cho lệnh.</li>
+<li><b>Vim</b> bật <a href="/docs/editing/vim-and-helix/">chế độ Vim</a> trong trình soạn thảo, còn menu có phím của Notepad++. Lựa chọn khác sẽ tắt nó.</li>
+<li><b>Sở thích kiểu Zed</b>: trang và mục ở bên trái, mỗi thiết đặt có mô tả và điều khiển ở bên phải. Mũi tên bên cạnh thiết đặt đã đổi đưa về mặc định.</li>
+<li><b>Sở thích kiểu VS Code</b>: một danh sách mọi thiết đặt, sắp theo ID. Thiết đặt đã đổi có vạch xanh dương, <code>@modified</code> trong ô tìm kiếm liệt kê chúng, và bánh răng bên cạnh thiết đặt đặt lại nó hoặc sao chép dưới dạng JSON.</li>
+</ul>
+<p>Bản thân các thiết đặt giống nhau ở cả ba, với tên, thứ tự và mô tả quen thuộc từ trình soạn thảo đó. Kiểu Zed và VS Code cũng có phần còn lại của menu <b>Thiết đặt</b> dưới dạng nút, như Cấu hình kiểu dáng, Profiles và Cloud Sync.</p>
+
 <h2 id="pages">Các trang</h2>
 <table>
 <thead><tr><th>Trang</th><th>Nội dung thiết đặt</th></tr></thead>
 <tbody>
-<tr><td>Tổng quát</td><td>Ngôn ngữ giao diện, thanh menu, thanh trạng thái và phông chữ hộp thoại</td></tr>
+<tr><td>Tổng quát</td><td>Ngôn ngữ giao diện, <a href="#menu-bar">thanh menu</a>, focus bàn phím, thanh trạng thái và phông hộp thoại</td></tr>
 <tr><td>Thanh công cụ</td><td>Ẩn hay hiện, bộ biểu tượng và kích thước, màu sắc</td></tr>
 <tr><td>Thanh Tab</td><td>Thẻ dọc hoặc nhiều dòng, nút đóng và nút ghim, hành vi</td></tr>
 <tr><td>Title Bar</td><td>Thanh tiêu đề riêng của NotepadEX hay của hệ thống, và bảng lệnh (NotepadEX)</td></tr>
@@ -32,31 +44,93 @@ description: Cửa sổ Sở thích của NotepadEX: mọi trang của Notepad++
 <tr><td>Liên kết tệp</td><td>Những loại tệp nào mở bằng NotepadEX (Windows)</td></tr>
 <tr><td>Ngôn ngữ</td><td>Menu Ngôn ngữ, thiết đặt tab cho từng ngôn ngữ</td></tr>
 <tr><td>Thụt lề</td><td>Kích thước tab, tab hay dấu cách, tự động thụt lề, cho từng ngôn ngữ</td></tr>
-<tr><td>Tô sáng</td><td>Tô sáng thông minh và tô sáng thẻ khớp nhau</td></tr>
+<tr><td>Tô sáng</td><td>Tô sáng thông minh, thẻ khớp nhau và cú pháp sai</td></tr>
 <tr><td>In</td><td>Số dòng, màu sắc, lề, đầu trang và chân trang (xem <a href="/docs/files/printing/">In ấn</a>)</td></tr>
 <tr><td>Tìm kiếm</td><td>Hành vi của hộp thoại Tìm và kết quả tìm kiếm</td></tr>
 <tr><td>Sao lưu</td><td>Phiên làm việc, bản chụp và bản sao lưu (xem <a href="/docs/files/sessions-and-backup/">Phiên làm việc và sao lưu</a>)</td></tr>
 <tr><td>Tự động hoàn thành</td><td>Hoàn thành từ và hàm, tự động chèn dấu ngoặc và dấu nháy</td></tr>
 <tr><td>Đa-hiện-thể &amp; Ngày giờ</td><td>Một cửa sổ hay nhiều cửa sổ, và định dạng ngày tùy chỉnh</td></tr>
 <tr><td>Dấu ngăn cách</td><td>Ký tự từ và dấu phân cách dùng khi chọn</td></tr>
-<tr><td>Hiệu năng</td><td>Giới hạn đối với tệp lớn</td></tr>
-<tr><td>Đám mây &amp; liên kết</td><td>Thiết đặt trên đám mây, và liên kết có thể nhấp</td></tr>
+<tr><td>Hiệu năng</td><td>Giới hạn đối với tệp lớn, và lịch sử hoàn tác của một tài liệu được dùng bao nhiêu bộ nhớ (NotepadEX)</td></tr>
+<tr><td>Đám mây &amp; liên kết</td><td>Thiết đặt trên đám mây, liên kết nhấp được, và hình ảnh từ web</td></tr>
 <tr><td>Máy tìm kiếm</td><td>Công cụ nào được <b>Tìm kiếm trên Internet</b> sử dụng</td></tr>
 <tr><td>MCP Server</td><td>Máy chủ cho Claude và các trợ lý AI khác (NotepadEX; xem <a href="/docs/integrations/claude-mcp/">Claude</a>)</td></tr>
 <tr><td>Integrations</td><td>Trợ lý AI, GitHub Gist, webhook trò chuyện và Dropbox ở cùng một nơi (NotepadEX; xem <a href="/docs/integrations/">Tích hợp</a>)</td></tr>
-<tr><td>KHÁC</td><td>Phát hiện thay đổi tệp, Khung chuyển tài liệu, Bản đồ tài liệu và nhiều hơn nữa</td></tr>
+<tr><td>Keymap</td><td>Chế độ Vim và Helix, và phím tắt của trình soạn thảo khác (NotepadEX; xem <a href="/docs/editing/vim-and-helix/">chế độ Vim và Helix</a>)</td></tr>
+<tr><td>Phông chữ</td><td>Phông của trình soạn thảo, chữ ghép, tính năng OpenType, phông dự phòng và emoji (NotepadEX; xem <a href="/docs/customize/fonts/">Phông chữ</a>)</td></tr>
+<tr><td>KHÁC</td><td>Phát hiện thay đổi tệp, Document Switcher, Document Map, âm thanh, cập nhật, <a href="#animations">hiệu ứng động</a>, <a href="#scrolling">cuộn</a>, <a href="#foreign-code">mã của chương trình khác</a> và hơn nữa</td></tr>
 </tbody>
 </table>
-<p>Hầu hết thiết đặt có hiệu lực ngay khi bạn thay đổi.</p>
+<p>Phần lớn thiết đặt có hiệu lực ngay khi bạn đổi. <a href="/docs/reference/settings/">Phần tham khảo</a> liệt kê mọi thiết đặt của mọi trang.</p>
 <figure><img src="/docs-img/prefs-editing-1.webp" alt="Trang Chỉnh sửa 1 của Sở thích với chỉ báo dòng hiện tại, thiết đặt con trỏ, ngắt dòng và các tùy chọn trình soạn thảo"><figcaption>Sở thích &gt; Chỉnh sửa 1.</figcaption></figure>
 
+<h2 id="background-image">Hình ảnh phía sau văn bản</h2>
+<p><b>Sở thích &gt; Background Image</b> hiển thị một hình phía sau văn bản của trình soạn thảo, như PNG nền trong suốt ở góc dưới bên phải. <b>Browse...</b> chọn hình, và <b>Xoá sạch</b> bỏ hình.</p>
+<ul>
+<li><b>Opacity</b> là mức hiển thị của hình: lúc đầu 15%.</li>
+<li><b>Position</b> là một trong bốn góc hoặc tâm vùng văn bản. Hình đứng yên đó khi bạn cuộn.</li>
+<li><b>Cỡ</b> là phần trăm kích thước gốc của hình. Nó không bao giờ được vẽ lớn hơn vùng văn bản.</li>
+</ul>
+<p><b>Behind the Text of the Terminal</b> là hình thứ hai với cùng các thiết đặt, cho bảng terminal. Văn bản có nền màu che lên nó.</p>
+<p>Tệp PNG, SVG, WebP, JPEG, GIF (khung đầu tiên), BMP và ICO dùng được. Lựa chọn hình ở lại trên máy này: Settings Sync không gửi đi.</p>
+
+<h2 id="graphics">Chọn card đồ họa và cách vẽ</h2>
+<p><b>Sở thích &gt; Graphics</b> liệt kê các cách NotepadEX có thể vẽ cửa sổ trên máy bạn. Phần thiết lập ở lần khởi động đầu có cùng danh sách. <b>Automatic</b> phù hợp với đa số máy.</p>
+<ul>
+<li><b>Windows:</b> OpenGL, DirectX 12 với từng card đồ họa, và DirectX 12 không cần card đồ họa. Với OpenGL, Windows chọn card. Thứ vẽ chữ, GDI hay DirectWrite, được chọn bên dưới danh sách.</li>
+<li><b>Linux:</b> OpenGL với từng card đồ họa, hoặc không dùng card.</li>
+<li><b>macOS:</b> OpenGL, trên card đồ họa do macOS chọn. Không có gì khác để chọn.</li>
+</ul>
+<p>Mỗi mục cho biết mất bao nhiêu mili giây để vẽ cùng một cửa sổ đầy văn bản trong bài thử, để bạn so sánh. Bên cạnh mục đang dùng, bạn còn thấy một khung hình của NotepadEX mất bao lâu <b>lúc này</b>, không tính thời gian chờ màn hình, và có bao nhiêu khung hình mỗi giây.</p>
+<p>Bạn không chọn được mục không hoạt động:</p>
+<ul>
+<li>Mỗi mục được thử ngầm trước: NotepadEX dùng nó vẽ một hình không ai thấy, rồi so với hình đúng. Mục bị sập, treo, vẽ sai hoặc dùng card khác sẽ bị làm mờ. Trỏ vào để đọc lý do.</li>
+<li><b>Restart and Try It</b> khởi động lại NotepadEX và hỏi có giữ không. Nếu không ai trả lời trong 15 giây, NotepadEX trở về Automatic.</li>
+<li>Nếu NotepadEX sập hoặc treo với mục đó, lần khởi động sau lại là Automatic, và mục đó bị làm mờ cho đến khi driver hoặc NotepadEX được cập nhật. Mục bạn từng giữ chỉ cần vượt qua bài thử lần nữa.</li>
+<li>Sau khi cập nhật driver đồ họa, lựa chọn của bạn được thử lại trước khi cửa sổ mở.</li>
+</ul>
+<p>Lựa chọn ở lại trên máy này. Nó không nằm trong <code>settings.json</code>, và Settings Sync không gửi đi.</p>
+
+<h2 id="frame-rate">Đặt tốc độ khung hình</h2>
+<p><b>Sở thích &gt; Graphics &gt; Frame Rate</b> đặt tần suất vẽ cửa sổ khi NotepadEX ở phía trước:</p>
+<ul>
+<li><b>Always variable (Power Saving)</b>, mặc định, chỉ vẽ khi có gì thay đổi, tốn ít điện nhất.</li>
+<li><b>Automatic</b> cũng vẽ khi có thay đổi. Nhưng khi <b>Power Mode Effects</b> hoặc <b>Pixel Cats</b> đang bật, nó vẽ 60 lần mỗi giây để chúng chuyển động đều. Sau năm phút không dùng phím hay chuột, nó trở lại chỉ vẽ khi có thay đổi.</li>
+<li><b>Always constant 60 (Performance)</b> vẽ 60 lần mỗi giây.</li>
+<li><b>Always constant Unlimited (Power Drain)</b> vẽ thường xuyên hết mức máy làm được.</li>
+<li><b>Always constant (Customizable)</b> vẽ theo thanh trượt <b>Customizable rate</b>, từ 5 đến 300 lần mỗi giây hoặc không giới hạn.</li>
+</ul>
+<p>Phần thiết lập ở lần khởi động đầu đưa ra tốc độ thay đổi, cố định 60 và tùy chỉnh, với cùng hai thanh trượt.</p>
+<p>Những gì bạn gõ không phải chờ khung hình tiếp theo: mỗi phím hiện ngay. Lần đầu bạn bật Power Mode Effects hoặc Pixel Cats, NotepadEX báo rằng chúng có thể tốn điện hơn.</p>
+<p><b>In the background</b> là mức vẽ nhiều nhất của NotepadEX khi chương trình khác ở phía trước, ví dụ khi terminal trong đó in rất nhiều. <b>Show FPS counter on editor</b> hiển thị ở góc trên bên phải văn bản số khung hình trong giây vừa qua.</p>
+
 <h2 id="animations">Tắt hiệu ứng động</h2>
-<p>Đánh dấu <b>Disable all animations</b> trên trang <b>KHÁC</b>, và trong NotepadEX không còn gì tự chuyển động nữa: con lăn chuột cuộn ngay lập tức, menu và hộp thoại hiện ra và biến mất mà không mờ dần, con trỏ không nhấp nháy (bất kể <b>Blink rate</b>), và khi chờ sẽ hiện ba chấm đứng yên thay cho vòng xoay.</p>
+<p><b>Disable all animations</b> trên trang <b>KHÁC</b> được đánh dấu mặc định. Khi đó, không gì trong NotepadEX tự chuyển động: con lăn cuộn ngay, menu và hộp thoại hiện ẩn không mờ dần, con trỏ không nhấp nháy (bất kể <b>Tốc độ nhấp nháy</b>), và khi chờ hiện ba chấm đứng yên thay vì vòng xoay.</p>
 <p>Trên Windows, tùy chọn này cũng tắt hiệu ứng của hệ thống khi cửa sổ NotepadEX và các hộp thoại mở và lưu tệp được mở, đóng, thu nhỏ và phóng to. Trên macOS và Linux, các hiệu ứng đó thuộc về cài đặt của hệ thống.</p>
+
+<h2 id="menu-bar">Thanh menu và bàn phím</h2>
+<p>Những mục này nằm trên trang <b>Tổng quát</b>:</p>
+<ul>
+<li><b>Auto-hide</b>: thanh menu hiện khi con trỏ chuột dừng trên thanh tiêu đề của NotepadEX, hoặc ở mép trên cửa sổ khi hệ thống vẽ thanh tiêu đề, và ẩn lại khi con trỏ rời đi. Nó nằm đè lên thanh công cụ, nên văn bản không dịch chuyển. <kbd>Alt</kbd> hoặc <kbd>F10</kbd> cũng hiện nó.</li>
+<li><b>Ẩn</b>: thanh menu chỉ hiện sau <kbd>Alt</kbd> hoặc <kbd>F10</kbd>.</li>
+<li><b>Focus on Alt press</b>: nhấn rồi thả <kbd>Alt</kbd> để chuyển bàn phím đến thanh menu. <kbd>←</kbd> và <kbd>→</kbd> đi giữa các menu, <kbd>↓</kbd>, <kbd>Enter</kbd> hoặc chữ cái gạch chân mở một menu, còn <kbd>Esc</kbd> hoặc <kbd>Alt</kbd> quay lại văn bản.</li>
+<li><b>Return to the editor when nothing is focused</b>, được đánh dấu mặc định: sau khi nhấp vào thanh trạng thái hay một nút, những gì bạn gõ vẫn vào tài liệu.</li>
+</ul>
 
 <h2 id="scrolling">Cuộn</h2>
 <p>Nhấp nút giữa vào văn bản, danh sách hoặc bảng sẽ đặt một dấu tại đó: di chuột ra xa dấu và khung nhìn cuộn theo hướng ấy, càng xa càng nhanh. Để dừng, hãy nhấp lần nữa, xoay con lăn hoặc nhấn <kbd>Esc</kbd>. Bạn cũng có thể giữ nút và thả ra để dừng. Nhấp nút giữa vào thẻ vẫn đóng thẻ đó. Để tắt, bỏ đánh dấu <b>Middle-click scrolling</b> trên trang <b>KHÁC</b>.</p>
-<p>Đánh dấu <b>Disable smooth-scrolling</b>, bên cạnh <b>Disable all animations</b>, và con lăn cuộn ngay lập tức, không trượt, còn các hiệu ứng động khác vẫn giữ nguyên. Cả hai đều được đánh dấu theo mặc định. Hãy bỏ đánh dấu nếu bạn muốn có hoạt ảnh và cuộn mượt.</p>
+<p>Trình soạn thảo luôn cuộn theo cả hàng, nên không hàng nào bị cắt ở trên. Một nấc con lăn đi bao xa tùy bạn: nhập <b>Rows per wheel notch</b> và <b>Columns per notch sideways</b> (với <kbd>Shift</kbd>, hoặc con lăn nghiêng) trong mục <b>Scrolling</b> trên trang <b>KHÁC</b>. Với <b>0</b>, NotepadEX lấy thiết đặt của Windows, và 3 trên các hệ khác. Số lớn hơn cũng làm touchpad cuộn nhanh hơn.</p>
+<p>Để cuộn xa gấp năm lần, giữ phím Windows (<kbd>Super</kbd> trên Linux), hoặc <kbd>Control</kbd> trên macOS, rồi lăn con lăn. Kèm <kbd>Shift</kbd> thì cuộn ngang. Điều này áp dụng cho văn bản, danh sách và bảng. Một số desktop Linux giữ <kbd>Super</kbd> và con lăn cho riêng chúng: GNOME dùng để chuyển workspace. <kbd>Ctrl</kbd> và con lăn, hoặc <kbd>Cmd</kbd> và con lăn trên macOS, đổi cỡ chữ.</p>
+<p><b>Disable smooth-scrolling</b> trên cùng trang được đánh dấu mặc định, giống <b>Disable all animations</b>. Nó làm con lăn cuộn ngay thay vì trượt, kể cả khi các hiệu ứng khác đang bật. Bỏ đánh dấu cả hai để cuộn mượt.</p>
+<p>Với một trong hai, <kbd>Page Up</kbd>, <kbd>Page Down</kbd> và các phím di chuyển xa nhảy đến ngay. Điều này cũng xảy ra khi bạn tắt <b>Animation effects</b> trong thiết đặt Windows, ở <b>Accessibility &gt; Visual effects</b>.</p>
+
+<h2 id="foreign-code">Mã của chương trình khác</h2>
+<p>Trên Windows, một số chương trình nạp thư viện riêng vào mọi cửa sổ bạn mở. NotepadEX từ chối chúng. Nếu một chương trình làm việc bên trong cửa sổ khác, như trình quản lý cửa sổ, trình ghi macro hay từ điển, không làm gì trong NotepadEX, hãy bỏ đánh dấu <b>Block code of other programs</b> trên trang <b>KHÁC</b> rồi khởi động lại NotepadEX. <b>? &gt; Thông tin gỡ lỗi</b> cho thấy trạng thái sau <b>Foreign Code</b>.</p>
+<ul>
+<li>Chúng được tự cho vào khi trình đọc màn hình đang chạy, hoặc khi một trong các bàn phím của bạn là bộ gõ kiểu cũ, vì những thứ đó có thể cần chúng.</li>
+<li>Dù bạn chọn gì, NotepadEX không lấy thư viện từ thư mục của nó, thư mục tài liệu hoặc <code>PATH</code> để thay cho thư viện của Windows.</li>
+<li><a href="/docs/extensions/notepad-plus-plus-plugins/">Plugin Notepad++</a> vẫn hoạt động, cùng các thư viện đi kèm. Driver đồ họa, những gì Explorer thêm vào hộp thoại Mở và Lưu, và phần mềm diệt virus không bị chặn.</li>
+</ul>
 
 <h2 id="settings-folder">Thiết đặt được lưu ở đâu</h2>
 <p>Thiết đặt được lưu trong các tệp của Notepad++ (<code>config.xml</code>, <code>shortcuts.xml</code>, <code>stylers.xml</code> và các tệp khác) trong thư mục thiết đặt:</p>

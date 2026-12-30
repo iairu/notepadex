@@ -1,0 +1,24 @@
+title: NotepadEX が winget に、比較表で 87%
+summary: winget install notepadex は審査中で、v0.6.0 後の NotepadEX は比較した 72 機能の 87% を内蔵し、VS Code と Zed を上回っています。
+---
+<p>今週のニュースは 2 つです。NotepadEX が Windows パッケージマネージャーに登録される見込みになったこと、そして v0.5.0 と v0.6.0 の後に<a href="/compare/">機能比較</a>を見直したことです。</p>
+<h2 class="heading">winget install notepadex</h2>
+<p>NotepadEX は <code>iairu.notepadex</code> として Windows パッケージマネージャーのカタログに提出され、Microsoft の検証パイプラインとモデレーターによる審査中です。承認されると、Windows 10 と 11 では次の操作だけになります。</p>
+<pre><code>winget install notepadex
+winget upgrade notepadex</code></pre>
+<p>新しいリリースはそのつど自動で提出されるため、<code>winget upgrade</code> で<a href="/downloads/">ダウンロードページ</a>と同じ最新版になります。それまでは、従来どおりダウンロードページに .msi インストーラーとポータブル版の .zip があります。</p>
+<h2 class="heading">比較表で 87%</h2>
+<p>比較表は、10 種のエディターとノートアプリを、8 分野の 72 機能で、内蔵のものだけを数えて採点します。12 月 17 日の時点で NotepadEX は 53 個（74%）でした。v0.5.0 と v0.6.0 で 62.5 個（87%）になり、VS Code（69%）と Zed（67%）を上回りました。変わった機能は次のとおりです。</p>
+<ul>
+  <li><strong>編集。</strong>Vim モードと VS Code / Sublime Text のキーマップ、70 言語の Hunspell 辞書を使う内蔵スペルチェック。</li>
+  <li><strong>AI。</strong>ローカルの Ollama モデルによる入力中の補完。</li>
+  <li><strong>Notes.</strong> Markdown ライブ編集、CSV と Markdown の表、バックリンクパネル付きの <code>[[wiki links]]</code>、デイリーノートとテンプレート、Markdown プレビューの数式と Mermaid 図。</li>
+  <li><strong>Files.</strong> パスワード保護されたファイル、ネイティブの印刷ダイアログと PDF 書き出し、SFTP/SSH でのファイルの開閉と保存。</li>
+</ul>
+<p>v0.6.0 では、ワークスペースとしてのフォルダーが、Open Editors、Outline、Timeline を備えた VS Code 風のエクスプローラーになり、ターミナルはどのシェルを開くか尋ねるようになりました。NotepadEX にまだないものは<a href="/compare/">比較ページ</a>に掲載しています。クラウドの AI モデル、SSH プロジェクトとコンテナー、リアルタイム共同作業、ノートアプリのグラフビュー、タグ、キャンバスです。</p>
+<h2 class="heading">その他の新機能</h2>
+<ul>
+  <li>画面より高いメニューとコンテキストメニューがスクロールできるようになりました。</li>
+  <li>ツールバーとタブのアイコンがどの表示倍率でもくっきり描かれ、翻訳されたインターフェースが増えました。</li>
+  <li><a href="https://github.com/iairu/notepadex/blob/main/LICENSE">ライセンス</a>に、NotepadEX の派生元である Notepad++ と Zed の両プロジェクトの条項を記載しました。NotepadEX 全体は GPL-3.0-or-later です。</li>
+</ul>

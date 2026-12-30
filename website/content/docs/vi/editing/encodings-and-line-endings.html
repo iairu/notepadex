@@ -16,6 +16,14 @@ description: Cách NotepadEX đọc và ghi UTF-8, UTF-8 có BOM, UTF-16 và cá
 <p>Tài liệu mới dùng biên mã được đặt trong <b>Sở thích &gt; Tài liệu mới</b>, mặc định là UTF-8. Trên cùng trang đó, <b>Áp dụng cho các tệp ANSI đã mở</b> coi các tệp không có ký tự đặc biệt là UTF-8.</p>
 <div class="callout"><p>NotepadEX nhận biết đáng tin cậy UTF-8, UTF-16 và các tệp có dấu thứ tự byte (BOM). Đoán xem một tệp cũ dùng bảng mã nào thì khó hơn; nếu ký tự trông không đúng, hãy chọn bảng mã đúng trong <b>Biên mã &gt; Tập ký tự</b>.</p></div>
 
+<h2 id="lost-characters">Ký tự mà biên mã không chứa được</h2>
+<p>ANSI và các bộ ký tự chỉ chứa một số ký tự: Windows-1252 không có <code>ł</code>, <code>→</code> hay <code>日</code>. Nếu tài liệu có ký tự mà biên mã của nó không chứa được, NotepadEX hỏi trước khi lưu:</p>
+<ul>
+<li><b>Save as UTF-8</b> chuyển tài liệu sang UTF-8, giữ được mọi ký tự.</li>
+<li><b>Save Anyway</b> giữ biên mã, và mỗi ký tự như vậy thành <code>?</code> trong tệp. NotepadEX không hỏi lại về cùng ký tự khi tài liệu còn mở.</li>
+<li><b>Show First</b> không lưu, và chọn ký tự đầu tiên trong số đó.</li>
+</ul>
+
 <h2>Kết thúc dòng</h2>
 <table>
 <thead><tr><th>Tên</th><th>Ký tự</th><th>Được dùng bởi</th></tr></thead>
@@ -32,4 +40,13 @@ description: Cách NotepadEX đọc và ghi UTF-8, UTF-8 có BOM, UTF-16 và cá
 <p>Một tệp có thể chứa nhiều kiểu kết thúc dòng, chẳng hạn sau khi chép văn bản giữa các hệ thống. <b>Sửa &gt; Chuyển đổi EOL</b> đưa tất cả về cùng một kiểu. Tìm <code>\r\n</code> hoặc <code>\n</code> ở chế độ <b>Mở rộng</b> để tìm ra chúng.</p>
 
 <h2>Tệp lớn</h2>
-<p><b>Sở thích &gt; Hiệu năng</b> đặt kích thước mà vượt quá đó một tệp được coi là tệp lớn: khi đó NotepadEX tắt các tính năng tốn thời gian trên tệp lớn, như tô sáng thông minh, khớp dấu ngoặc và tự ngắt chữ, để một tệp nhật ký hàng trăm megabyte vẫn mở và cuộn nhanh.</p>
+<p><b>Sở thích &gt; Hiệu năng</b> đặt một kích thước mà trên đó tệp được coi là tệp lớn: NotepadEX khi đó tắt các tính năng tốn thời gian với tệp lớn, như tô sáng thông minh, khớp ngoặc và xuống dòng tự động, để một tệp nhật ký hàng trăm megabyte vẫn mở và cuộn nhanh.</p>
+<p>Tệp từ 512 MB trở lên, kể cả nhiều gigabyte, mở theo nhu cầu: NotepadEX đọc phần bạn đang xem từ đĩa thay vì nạp cả tệp vào bộ nhớ. Tệp nhật ký 5 GB hiện ngay trên màn hình, trong khi số dòng được đếm ở nền. Thanh phía trên văn bản cho biết kích thước tệp và số dòng.</p>
+<ul>
+<li><b>Go to:</b> nhấn <kbd>Ctrl+G</kbd> rồi gõ một dòng, <code>+100</code> hoặc <code>-100</code> để di chuyển từ dòng hiện tại, hoặc một vị trí như <code>50%</code>.</li>
+<li><b>Tìm và Thay thế:</b> <kbd>Ctrl+F</kbd> và <kbd>Ctrl+H</kbd> mở thanh tìm kiếm cả tệp, có phân biệt hoa thường, nguyên từ và biểu thức chính quy. Tìm kiếm lâu hiển thị tiến độ và hủy được. Biểu thức chính quy tìm được chỗ khớp tối đa 64 KB.</li>
+<li><b>Sửa và lưu:</b> gõ, dán, hoàn tác và làm lại như thường. Chỉ các thay đổi của bạn được giữ trong bộ nhớ. Lưu ghi một tệp mới bên cạnh tệp cũ rồi thay chỗ nó, nên đĩa cần đủ chỗ cho cả hai.</li>
+<li><b>Theo dõi:</b> <b>Xem &gt; Giám sát (tail -f)</b> chỉ đọc những gì được thêm vào tệp.</li>
+</ul>
+<p>Ngôn ngữ của tệp được tô sáng, một khối gập được bằng một cú nhấp vào dấu bên cạnh số dòng (tối đa 16 MB của khối), và macro ghi và phát được. Các tính năng cần toàn bộ văn bản, như Gập tất cả, sắp xếp dòng, nhiều con trỏ và so sánh, bị tắt ở chế độ này. <b>Open in Editor</b> nạp toàn bộ tệp tối đa 2 GB, với mọi tính năng. Để mở tệp nhỏ hơn theo nhu cầu, chọn <b>Huge File: Open on Demand / in Editor</b> trong bảng lệnh.</p>
+<div class="callout"><p>Ứng dụng web nạp toàn bộ mọi tệp.</p></div>

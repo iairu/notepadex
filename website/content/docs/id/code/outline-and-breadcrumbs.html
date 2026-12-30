@@ -14,19 +14,27 @@ description: Jelajahi kode dengan panel Daftar Fungsi, breadcrumb di atas editor
 <p>Bilah di atas setiap tampilan menunjukkan posisi kursor: jalur berkas, dimulai dari folder ruang kerjanya bila berkas berada di salah satunya, diikuti butir-butir di sekitar kursor, seperti <code>impl Display for Point › fn fmt</code>. Klik sebuah butir untuk menuju ke sana, atau klik jalurnya untuk membuka kerangka berkas di palet perintah. <b>Tampilan &gt; Breadcrumbs</b> menampilkan atau menyembunyikan bilah itu.</p>
 <figure><img src="/docs-img/breadcrumbs.webp" alt="Bilah breadcrumb di atas berkas Rust yang menampilkan jalur berkas, impl fmt::Display for Point, dan metode fmt, dengan tooltip pada salah satu butir"><figcaption>Breadcrumb di atas editor.</figcaption></figure>
 
-<h2>Baris yang tetap terlihat</h2>
-<p>Saat Anda menggulir fungsi yang panjang, baris pembuka blok di sekitarnya tetap terlihat di bagian atas editor, paling banyak lima. Klik salah satunya untuk menuju ke sana. Atur dengan <b>Sticky Scroll</b> di menu Tampilan.</p>
+<h2>Sticky scroll</h2>
+<p>Saat Anda menggulir fungsi panjang, baris pembuka blok tempat Anda berada, seperti <code>impl</code>, fungsi, dan perulangan, tetap menempel di atas editor, sampai lima baris. Klik baris yang menempel untuk menuju ke sana. Ini berfungsi di setiap bahasa yang bisa dilipat. Awalnya mati: <b>Tampilan &gt; Sticky Scroll</b> menyalakan atau mematikannya, dan <b>Preferensi &gt; Pengeditan &gt; Enable sticky scroll by default for each document</b> menyalakannya untuk setiap tab baru.</p>
 
-<h2>Minimap dan tanda di bilah gulir</h2>
-<p>Minimap di kanan menampilkan dokumen dalam ukuran kecil; klik atau seret di dalamnya untuk menggulir. Tanda di bilah gulir menunjukkan perubahan sejak commit terakhir di kiri, hasil pencarian di tengah, serta kesalahan dan peringatan di kanan. Atur dengan <b>Minimap</b> dan <b>Scroll Bar Marks</b> di menu Tampilan.</p>
+<h2>Minimap dan tanda bilah gulir</h2>
+<p>Minimap di kanan editor menampilkan dokumen dalam bentuk kecil, dengan warna teksnya. Klik di dalamnya untuk menuju ke sana, atau seret bagian berbayang untuk menggulir. Ia tersembunyi di editor yang sempit dan saat Peta Dokumen terbuka.</p>
+<p>Tanda di sepanjang bilah gulir, dan di minimap, menunjukkan letak berbagai hal di seluruh dokumen:</p>
+<ul>
+<li><b>Left:</b> baris yang ditambahkan, diubah, atau dihapus sejak commit git terakhir.</li>
+<li><b>Middle:</b> hasil pencarian: temuan dialog Temukan saat terbuka atau saat salah satunya dipilih, tempat lain dari kata yang dipilih, dan teks yang ditandai.</li>
+<li><b>Right:</b> kesalahan, peringatan, dan catatan dari <a href="/docs/code/language-servers/">server bahasa</a>.</li>
+</ul>
+<p><b>Tampilan &gt; Minimap</b> dan <b>Tampilan &gt; Scroll Bar Marks</b> menyalakan atau mematikannya, begitu pula klik kanan di minimap.</p>
 
 <h2>Kerangka di palet</h2>
 <p>Tekan <kbd>Ctrl+Shift+P</kbd> lalu ketik <code>@</code> untuk mencantumkan simbol-simbol dokumen; terus ketik untuk menyaring, lalu tekan <kbd>Enter</kbd> untuk menuju ke sana. Ketik <code>#</code> untuk mencari simbol di seluruh proyek, yang memerlukan <a href="/docs/code/language-servers/">server bahasa</a>.</p>
+<p><kbd>Alt+Page Down</kbd> menuju judul atau fungsi berikutnya di dokumen, dan <kbd>Alt+Page Up</kbd> ke yang sebelumnya.</p>
 <figure><img src="/docs-img/outline-palette.webp" alt="Palet perintah setelah mengetik @, mencantumkan pub struct Point, field-nya, impl Display for Point, fn fmt, mod geometry, dan fn main beserta nomor barisnya"><figcaption><code>@</code> mencantumkan kerangka beserta nomor baris.</figcaption></figure>
 
 <h2>Daftar Dokumen dan Peta Dokumen</h2>
 <ul>
 <li><b>Tampilan &gt; Daftar Dokumen</b> mencantumkan dokumen yang terbuka di sebuah panel, beserta ekstensinya; klik salah satunya untuk beralih ke sana.</li>
-<li><b>Tampilan &gt; Peta Dokumen</b> menampilkan miniatur seluruh dokumen; klik atau seret di dalamnya untuk menggulir.</li>
+<li><b>Tampilan &gt; Peta Dokumen</b> menampilkan miniatur dokumen di panel, dengan tanda yang sama seperti minimap; klik atau seret di dalamnya untuk menggulir.</li>
 </ul>
 <figure><img src="/docs-img/panel-document-list.webp" alt="Panel Daftar Dokumen di kiri yang mencantumkan tiga berkas terbuka, dan Peta Dokumen di kanan yang menampilkan miniatur kode"><figcaption>Daftar Dokumen di kiri, Peta Dokumen di kanan.</figcaption></figure>

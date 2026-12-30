@@ -1,0 +1,24 @@
+title: winget의 NotepadEX, 비교표 87%
+summary: winget install notepadex가 검토 중이며, v0.6.0 이후 NotepadEX는 비교한 72개 기능 중 87%를 내장해 VS Code와 Zed를 앞섭니다.
+---
+<p>이번 주 소식 두 가지입니다. NotepadEX가 Windows 패키지 관리자에 등록되는 중이며, v0.5.0과 v0.6.0 이후 <a href="/compare/">기능 비교</a>를 다시 확인했습니다.</p>
+<h2 class="heading">winget install notepadex</h2>
+<p>NotepadEX를 Windows 패키지 관리자 카탈로그에 <code>iairu.notepadex</code> 이름으로 제출했으며, Microsoft의 검증 파이프라인과 운영자가 검토 중입니다. 승인되면 Windows 10과 11에서 다음만 하면 됩니다.</p>
+<pre><code>winget install notepadex
+winget upgrade notepadex</code></pre>
+<p>그 뒤 새 릴리스는 각각 따로 제출하므로 <code>winget upgrade</code> 명령이 <a href="/downloads/">다운로드 페이지</a>를 따라갑니다. 그때까지는 이전처럼 .msi 설치 프로그램과 휴대용 .zip이 다운로드 페이지에 있습니다.</p>
+<h2 class="heading">비교표 87%</h2>
+<p>비교표는 8개 분야 72개 기능으로 편집기와 노트 앱 10개를 평가하며 내장된 것만 셉니다. 12월 17일에 NotepadEX는 53개(74%)였습니다. v0.5.0과 v0.6.0으로 62.5개(87%)가 되어 VS Code(69%)와 Zed(67%)를 앞섭니다. 바뀐 기능은 다음과 같습니다.</p>
+<ul>
+  <li><strong>편집.</strong> Vim 모드와 VS Code / Sublime Text 키맵, 70개 언어 Hunspell 사전을 쓰는 내장 맞춤법 검사.</li>
+  <li><strong>AI.</strong> 로컬 Ollama 모델의 입력 중 자동 완성.</li>
+  <li><strong>Notes.</strong> Live Markdown 편집, CSV와 Markdown 표, Backlinks 패널이 있는 <code>[[wiki links]]</code>, 데일리 노트와 템플릿, Markdown 미리 보기의 수식과 Mermaid 다이어그램.</li>
+  <li><strong>Files.</strong> 비밀번호로 보호하는 파일, 네이티브 인쇄 대화 상자와 PDF로 내보내기, SFTP/SSH로 열고 저장하는 파일.</li>
+</ul>
+<p>v0.6.0은 Folder as Workspace를 Open Editors, Outline, Timeline이 있는 VS Code식 Explorer로 바꾸며, 터미널은 열 셸을 묻습니다. NotepadEX에 아직 없는 것은 <a href="/compare/">비교 페이지</a>에 있습니다: 호스팅 AI 모델, SSH 프로젝트와 컨테이너, 실시간 공동 작업, 노트 앱의 그래프 보기, 태그, 캔버스.</p>
+<h2 class="heading">그 밖의 새로운 점</h2>
+<ul>
+  <li>화면보다 긴 메뉴와 컨텍스트 메뉴가 이제 스크롤됩니다.</li>
+  <li>도구 모음과 탭 아이콘을 어떤 화면 배율에서도 선명하게 그리며, 번역된 인터페이스가 늘었습니다.</li>
+  <li><a href="https://github.com/iairu/notepadex/blob/main/LICENSE">라이선스</a>에는 이제 NotepadEX의 바탕인 두 프로젝트 Notepad++와 Zed의 조건이 모두 담겨 있습니다. NotepadEX 전체는 GPL-3.0-or-later입니다.</li>
+</ul>

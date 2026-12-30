@@ -1,8 +1,8 @@
 title: NotepadEX
 url: /
-summary: NotepadEX adalah Notepad yang dibangun ulang dengan Rust: menu dan pintasan familier, penyorotan sintaks, kemas kata, palet perintah, tema Zed. Gratis, GPL-3.0.
+summary: NotepadEX adalah Notepad yang dibangun ulang dengan Rust: menu dan pintasan akrab, alat untuk kode, catatan, dan tim, di Windows, macOS, Linux, web.
 seotitle: NotepadEX: Notepad dibangun ulang dengan Rust, gratis dan open source
-updated: 2026-12-10
+updated: 2026-12-30
 ---
 <section class="hero">
   <p class="label">Notepad, dibangun ulang dengan Rust</p>
@@ -20,57 +20,58 @@ updated: 2026-12-10
 </figure>
 
 <h2 class="heading">Apa itu NotepadEX</h2>
-<p>NotepadEX adalah editor kode sumber gratis dan pengganti Notepad: ditulis dengan Rust, dengan setiap fitur editor klasik. Dirilis di bawah GNU General Public License, versi 3. NotepadEX berjalan di Windows, macOS, Linux, dan di peramban.</p>
-<p>Tujuan pertamanya adalah editor klasik yang lengkap. Temukan dalam Berkas, Peta Dokumen, Daftar Fungsi, Makro, Sesi, Preferensi: masing-masing mempertahankan nama, tempat, dan perilakunya. EX berarti extended dan extensible, diperluas dan bisa diperluas. Setelah itu lengkap, fitur-fitur baru dan platform-platform baru dibangun di atasnya.</p>
+<p>NotepadEX adalah editor kode sumber gratis dan pengganti Notepad, ditulis dalam Rust, dengan semua fitur editor klasik. Dirilis di bawah GNU General Public License, versi 3 atau lebih baru. Berjalan di Windows, macOS, Linux, dan di browser.</p>
+<p>Ia berawal sebagai port lengkap dari Notepad++: Temukan dalam Berkas, Peta Dokumen, Daftar Fungsi, Macro, Session, dan Preferensi tetap dengan nama, tempat, dan perilakunya. EX berarti extended dan extensible, dan alat untuk kode, catatan, dan tim dibangun di atasnya.</p>
 
 <div class="notice">
-  <p class="label">Status: tahap awal pengembangan</p>
-  <p>Build publik pertama, <a href="{{latest}}">v{{version}}</a>, sudah tersedia untuk Windows, macOS, dan Linux. Anda juga bisa menjalankan NotepadEX di <a href="/app/">aplikasi web</a>, atau <a href="/downloads/#build-from-source">membangunnya dari kode sumber</a>. Porting-nya sedang ditulis, dan situs ini mencantumkan setiap bagian begitu selesai. Fitur yang belum di-porting disebut "belum di-porting".</p>
+  <p class="label">Versi saat ini: {{version}}</p>
+  <p>NotepadEX tersedia untuk <a href="{{latest}}">Windows, macOS, dan Linux</a>, dan berjalan di browser Anda sebagai <a href="/app/">aplikasi web</a>. Ia masih muda, dan versi baru keluar hampir setiap hari: <a href="/docs/help/whats-new/">Yang baru</a> mendaftar perubahannya, dan <a href="/compare/">perbandingan</a> menyebut di mana editor lain masih unggul.</p>
 </div>
 
-<h2 class="heading" id="features">Yang sudah berfungsi saat ini</h2>
+<h2 class="heading" id="features">Fungsinya</h2>
 <div class="features">
   <section>
     <h3 class="heading sub">Tata letak klasik</h3>
-    <p>Bilah menu, bilah alat, tab, dan bilah status yang lengkap, dengan setiap label dan pintasan di tempatnya. Ke-70 dialog, dan Preferensi dengan setiap kontrol di tempatnya.</p>
+    <p>Menu, bilah alat, tab, dialog, dan pintasan Notepad++, masing-masing di tempatnya. Pada peluncuran pertama Anda bisa memilih tombol VS Code, Zed, Sublime Text, JetBrains, Emacs, atau Vim sebagai gantinya.</p>
   </section>
   <section>
     <h3 class="heading sub">Palet perintah</h3>
-    <p>Bagian tengah bilah judul adalah palet bergaya VS Code. <kbd>Ctrl+Shift+P</kbd> mencari setiap perintah menu, entri menu konteks, dan pengaturan Preferensi, berpindah antardokumen, dan <code>:</code> menuju ke sebuah baris.</p>
+    <p><kbd>Ctrl+Shift+P</kbd> mencari setiap perintah menu, entri menu konteks, dan pengaturan Preferensi. Palet ini juga berpindah antardokumen dan menuju ke baris atau simbol.</p>
   </section>
   <section>
-    <h3 class="heading sub">Penyorotan sintaks</h3>
-    <p>Grammar tree-sitter untuk 54 bahasa, dengan bahasa di dalam bahasa: skrip dan gaya di HTML, blok kode di Markdown. Warnanya berasal dari Konfigurator Gaya dan 22 temanya, atau dari tema ekstensi.</p>
+    <h3 class="heading sub">Alat kode</h3>
+    <p><a href="/docs/code/language-servers/">Server bahasa</a> dengan pelengkapan, galat, dan ganti nama, <a href="/docs/code/debugger/">debugger</a>, <a href="/docs/code/terminal/">terminal</a>, <a href="/docs/code/git/">git</a>, pengujian, notebook, dan basis data. Penyorotan mencakup lebih dari 120 bahasa.</p>
   </section>
   <section>
-    <h3 class="heading sub">Kemas kata</h3>
-    <p>Tampilan &gt; Kemas kata memecah baris panjang di tepi jendela setelah spasi. Tombol Up, Down, dan Page bergerak per baris tampilan, dan nomor baris tetap berada di baris tampilan pertama sebuah baris.</p>
+    <h3 class="heading sub">Catatan</h3>
+    <p><a href="/docs/notes/live-markdown/">Penyuntingan Markdown langsung</a>, <code>[[links]]</code> antar catatan dengan graf, catatan harian, kanvas, tulisan tangan, dan tugas di papan Kanban.</p>
   </section>
   <section>
-    <h3 class="heading sub">Tema dan ekstensi Zed</h3>
-    <p>Menu Zed Extensions memasang tema, bahasa, dan snippet dari registri ekstensi Zed, seperti Catppuccin. Sebuah tema mewarnai seluruh jendela, termasuk bilah judul. Plugin terpisah dan belum di-porting.</p>
+    <h3 class="heading sub">Tabel, PDF, dan diagram</h3>
+    <p><a href="/docs/files/csv-tables/">Berkas CSV dan Excel</a> sebagai lembar kerja dengan rumus dan grafik, penampil PDF yang bisa menyunting, serta berkas draw.io, Excalidraw, dan UMLet di editor masing-masing.</p>
   </section>
   <section>
-    <h3 class="heading sub">Banyak kursor dan penyuntingan kolom</h3>
-    <p><kbd>Ctrl</kbd>+klik menambahkan kursor, <kbd>Alt</kbd>+seret memilih kolom, dan Multi-select Next memilih temuan berikutnya. Editor Kolom menyisipkan teks dan deret angka.</p>
+    <h3 class="heading sub">AI, jika Anda mau</h3>
+    <p><a href="/docs/ai/agent-panel/">Agen</a>, suntingan di baris, dan pelengkapan, pada model Ollama lokal atau dengan key Anda sendiri untuk yang di-hosting. Tidak ada yang dikirim sebelum Anda menyiapkan model.</p>
   </section>
   <section>
-    <h3 class="heading sub">Server bahasa</h3>
-    <p>Kesalahan digarisbawahi saat Anda mengetik, bantuan hover, pelengkapan, dan Ctrl+klik untuk menuju definisi, dari server bahasa masing-masing bahasa. NotepadEX menawarkan untuk memasang server yang belum ada.</p>
+    <h3 class="heading sub">Plugin dan tema</h3>
+    <p><a href="/docs/extensions/notepad-plus-plus-plugins/">Plugin Notepad++</a> di Windows, <a href="/docs/extensions/zed-extensions/">ekstensi Zed</a>, plugin dalam sandbox, dan skrip Lua. Tema mewarnai seluruh jendela.</p>
   </section>
   <section>
-    <h3 class="heading sub">Panel</h3>
-    <p>Folder sebagai Ruang Kerja, Daftar Dokumen, Peta Dokumen, dan Daftar Fungsi, ditambatkan di sisi-sisi jendela.</p>
+    <h3 class="heading sub">Tidak ada yang hilang</h3>
+    <p>Setiap jendela terbuka kembali dengan dokumennya, termasuk teks yang belum disimpan, dan Urungkan berlanjut setelah memulai ulang. <a href="/docs/files/sessions-and-backup/">Pencadangan otomatis</a> bisa dibuat setiap hari.</p>
   </section>
   <section>
-    <h3 class="heading sub">Sesi dan sinkronisasi Dropbox</h3>
-    <p>Setiap jendela terbuka kembali dengan dokumen-dokumennya, termasuk teks yang belum disimpan. Tautkan Dropbox dan berkas yang Anda buka akan mengikuti Anda ke komputer lain dan aplikasi web. Tutup sebuah berkas dan berkas itu meninggalkan awan.</p>
+    <h3 class="heading sub">Sinkronisasi dan kolaborasi</h3>
+    <p>Dokumen terbuka dan seluruh folder disinkronkan lewat <a href="/docs/sync/">Dropbox, Google Drive, atau OneDrive</a> Anda sendiri, terenkripsi bila mau. Beberapa orang bisa menyunting bersama, dengan panggilan suara dan berbagi layar.</p>
   </section>
   <section>
-    <h3 class="heading sub">Tab, jendela, dan makro</h3>
-    <p>Seret tab ke jendela lain atau keluar menjadi jendela baru. Rekam, simpan, dan putar ulang makro, dan jalankan satu makro berkali-kali. Pemantauan mengikuti berkas log saat berkas itu bertambah.</p>
+    <h3 class="heading sub">Berkas besar</h3>
+    <p>Berkas hingga 512 MB terbuka untuk penyuntingan biasa, dan log berukuran banyak gigabyte terbuka seketika, dibaca dari disk seiring Anda berjalan.</p>
   </section>
 </div>
+<p><a href="/docs/">Dokumentasi</a> menjelaskan masing-masing.</p>
 
 <figure class="shot">
   <picture>
@@ -83,29 +84,29 @@ updated: 2026-12-10
 <h2 class="heading">Tujuan</h2>
 <ol>
   <li><strong>Editor klasik yang lengkap.</strong> Setiap fitur, setiap dialog, dan setiap entri menu, hingga letak setiap kontrol di jendela Preferensi.</li>
-  <li><strong>Diperluas.</strong> Setelah itu, fitur-fitur baru di atasnya. Plugin, tema, dan porting adalah warga kelas satu.</li>
-  <li><strong>Di mana saja.</strong> Windows lebih dulu. Platform lain menyusul.</li>
+  <li><strong>Diperluas.</strong> Fitur baru di atasnya yang tidak perlu plugin, serta plugin, tema, dan skrip untuk sisanya.</li>
+  <li><strong>Everywhere.</strong> Editor yang sama di Windows, macOS, Linux, dan di browser.</li>
 </ol>
 
 <h2 class="heading" id="faq">Tanya jawab</h2>
 
 <h3 class="heading sub faq-q">Apakah NotepadEX gratis?</h3>
-<p>Ya. NotepadEX adalah perangkat lunak bebas di bawah GNU General Public License, versi 3. Anda boleh memakainya di rumah dan di tempat kerja, termasuk untuk keperluan komersial, dan Anda boleh membaca serta mengubah kode sumbernya.</p>
+<p>Ya. NotepadEX adalah perangkat lunak bebas di bawah GNU General Public License, versi 3 atau lebih baru. Anda boleh memakainya di rumah dan di tempat kerja, termasuk untuk keperluan komersial, serta boleh membaca dan mengubah kode sumbernya.</p>
 
 <h3 class="heading sub faq-q">Bisakah saya mengunduh NotepadEX sekarang?</h3>
-<p>Bisa. Versi {{version}} tersedia sebagai penginstal (.msi) dan zip portabel untuk Windows 10 64-bit atau yang lebih baru, aplikasi macOS untuk Apple silicon dan Intel, serta paket .deb dan arsip portabel untuk Linux 64-bit, di <a href="/downloads/">halaman unduhan</a>. Ini build awal dan belum ditandatangani secara digital.</p>
+<p>Ya. Versi {{version}} punya penginstal (.msi) dan zip portabel untuk Windows 10 64-bit atau lebih baru, aplikasi macOS untuk Apple silicon dan Intel, serta paket .deb, AppImage, dan arsip portabel untuk Linux 64-bit, di <a href="/downloads/">halaman unduhan</a>. Paket belum ditandatangani, sehingga Windows dan macOS bertanya sekali sebelum membukanya.</p>
 
 <h3 class="heading sub faq-q">Apakah NotepadEX berjalan di peramban?</h3>
-<p>Ya. <a href="/app/">Aplikasi web</a> adalah program yang sama yang dikompilasi ke WebAssembly. Aplikasi ini punya 30 grammar yang paling sering dipakai alih-alih 54, dan bisa ditambahkan ke layar utama ponsel atau tablet. Server bahasa memerlukan program desktop.</p>
+<p>Ya. <a href="/app/">Aplikasi web</a> adalah program yang sama yang dikompilasi ke WebAssembly, dan bisa ditambahkan ke layar utama ponsel atau tablet. Ia tidak punya terminal, debugger, atau git, karena browser tidak bisa menjalankan program. <a href="/docs/getting-started/web-app/">Dokumentasi</a> mendaftar apa yang berbeda.</p>
 
 <h3 class="heading sub faq-q">Apakah plugin, tema, dan pengaturan saya akan berfungsi?</h3>
-<p>Tema berfungsi: 22 tema Konfigurator Gaya sudah terpasang, dan berkas tema di folder pengaturan akan dikenali. Plugin, User Defined Language, dan terjemahan belum di-porting. <a href="/resources/">Halaman sumber daya</a> menunjukkan status masing-masing.</p>
+<p>Sebagian besar ya. Plugin Notepad++ berjalan di Windows, meski tidak semuanya, dan tema, User Defined Language, makro, sesi, serta pintasan Notepad++ dibaca apa adanya. <a href="/docs/getting-started/coming-from-notepad-plus-plus/">Pindah dari Notepad++</a> menjelaskan cara membawanya.</p>
 
 <h3 class="heading sub faq-q">Apakah NotepadEX berjalan di macOS atau Linux?</h3>
-<p>Ya. Windows adalah platform pertama, dan versi {{version}} juga tersedia sebagai aplikasi macOS dan paket Linux. Aplikasi web berjalan di peramban terbaru mana pun.</p>
+<p>Ya. Versi {{version}} juga tersedia sebagai aplikasi macOS dan paket Linux, dan aplikasi web berjalan di browser terkini mana pun. Hanya plugin Notepad++ yang memerlukan Windows.</p>
 
 <h3 class="heading sub faq-q">Apa arti EX?</h3>
-<p>EX berarti extended dan extensible, diperluas dan bisa diperluas. NotepadEX terlebih dahulu melengkapi editor klasik, fitur demi fitur, lalu menambahkan fitur dan platform baru.</p>
+<p>EX berarti extended dan extensible: pertama editor klasik yang lengkap, lalu fitur dan platform baru di atasnya.</p>
 
 <h3 class="heading sub faq-q">Mengapa Rust?</h3>
 <p>Editor klasik sering ditulis dengan C++ di atas Win32 API, yang mengikatnya ke Windows. Satu basis kode Rust native mempertahankan antarmuka yang sama sekaligus menjangkau platform lain dan menumbuhkan fitur baru.</p>

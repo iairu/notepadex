@@ -6,11 +6,30 @@ description: Cara NotepadEX memberi tahu versi baru dan cara memperbaruinya di W
 -->
 <p>Rilis baru NotepadEX diterbitkan setiap kali pekerjaan yang terkumpul sudah cukup, sering kali beberapa kali seminggu. Setiap rilis memiliki catatannya di <a href="/downloads/">halaman unduhan</a>, di <a href="/news/">berita</a>, dan di <a href="{{repo}}/releases">rilis GitHub</a>.</p>
 
-<h2>Bagaimana Anda mengetahuinya</h2>
-<p>Saat NotepadEX dimulai, ia menanyakan rilis terbaru ke GitHub. Jika lebih baru daripada versi Anda, rilis itu diunduh di latar belakang (bilah status menampilkan kemajuannya) dan dipasang setelah Anda keluar dari NotepadEX. <b>? &gt; Perbarui NotepadEX</b> memeriksa kapan saja dan menawarkan unduhannya.</p>
-<p>Pemeriksaan saat memulai diatur di <b>Preferensi &gt; Lain-lain &gt; Auto-updater</b>. Jika Anda berada di balik proksi, masukkan proksinya di <b>? &gt; Atur Proksi Pembaru</b>.</p>
+<h2>Pembaruan memasang sendiri</h2>
+<p>Saat NotepadEX dimulai, ia menanyakan rilis terbaru ke GitHub. Bila lebih baru daripada milik Anda, rilis diunduh di latar belakang saat Anda bekerja. Bilah status menunjukkan sejauh mana unduhan; klik di sana untuk membatalkan atau membaca apa yang baru.</p>
+<p>Bila unduhan terputus, karena koneksi gagal atau Anda menutup NotepadEX atau mematikan komputer, ia berlanjut dari posisi terakhir pada peluncuran berikutnya. Pemasangan yang terputus dicoba sekali lagi tanpa mengunduh pembaruan lagi.</p>
+<p>Pembaruan dipasang setelah Anda keluar dari NotepadEX, berapa pun lamanya. AppImage diganti di tempat dan mempertahankan nama berkasnya. Ia tidak pernah menutup NotepadEX, dan menunggu jendela terakhir. Agar langsung mendapatkannya, klik <b>Update ready</b> di bilah status lalu pilih <b>Restart Now</b>: sesi Anda kembali. Dengan penginstal Windows dan paket .deb, sistem meminta izin sebelum memasang apa pun. Bila Anda menolak, versi itu tidak dicoba lagi sampai Anda memintanya.</p>
+<p>Setiap pembaruan ditandatangani pengembang, dengan key yang tidak disimpan di GitHub. NotepadEX memeriksa tanda tangan sebelum memasang apa pun, dan menolak pembaruan tanpa tanda tangan. Rilis yang baru terbit bisa perlu waktu untuk ditandatangani; NotepadEX menawarkannya setelah itu.</p>
+<p>Paket macOS suatu rilis bisa datang beberapa waktu setelah yang lain. <a href="/downloads/">Halaman unduhan</a> dan aplikasi web tetap di versi sebelumnya sampai paket itu ada.</p>
+<p><b>Preferensi &gt; Lain-lain &gt; Auto-updater</b> punya tiga pilihan:</p>
+<ul>
+<li><b>Enable on NotepadEX startup</b> bekerja seperti dijelaskan di atas.</li>
+<li><b>Enable on NotepadEX exit</b> mencari pembaruan, mengunduh, dan memasangnya hanya setelah Anda keluar. Unduhan yang terputus berlanjut saat Anda keluar berikutnya.</li>
+<li><b>Nonaktifkan</b> menyerahkannya kepada Anda: <b>? &gt; Update NotepadEX</b> memeriksa kapan saja.</li>
+</ul>
+<p>Penginstal Windows juga menanyakan ini, dengan <b>Perbarui NotepadEX secara otomatis</b> di halaman terakhirnya. Centangnya sesuai pilihan Anda sebelumnya, dan pembaruan yang dipasang NotepadEX sendiri tidak bertanya lagi.</p>
+<p>Di balik proxy, masukkan di <b>? &gt; Atur Proksi Pembaru</b>. Salinan yang datang dari pengelola paket selain winget, atau di folder yang tidak bisa Anda tulisi, tidak memperbarui diri; bilah status hanya memberi tahu versi baru.</p>
 
-<h2>Memasang pembaruan</h2>
+<h2 id="winget">Dipasang dengan winget</h2>
+<p>NotepadEX tidak memperbarui diri bila winget yang memasangnya. Ia hanya memberi tahu versi baru. Untuk memperbarui, keluar dari NotepadEX dan jalankan ini di terminal:</p>
+<pre><code>winget upgrade iairu.notepadex</code></pre>
+<p>Versi baru bisa perlu waktu untuk masuk winget. Bila Anda memasang dengan winget sebelum NotepadEX punya aturan ini, salinan itu masih memperbarui diri. Untuk mengembalikannya ke winget, copot lalu pasang lagi dengan winget; pengaturan Anda tetap.</p>
+
+<h2 id="return">Kembali ke versi sebelumnya</h2>
+<p>Bila versi baru crash atau macet dalam 20 detik pertama, buka NotepadEX lagi: ia menawarkan kembali ke versi sebelumnya. Build portabel Windows, aplikasi macOS, AppImage, dan .tar.gz menyimpan versi itu sampai yang baru berjalan baik, sehingga langsung kembali. Dengan penginstal Windows dan paket .deb, NotepadEX <a href="/docs/help/troubleshooting/#safe-start">dimulai dengan aman</a>, mengunduh versi sebelumnya, dan memasangnya setelah Anda keluar; ini berfungsi mulai versi kedua yang punya fitur ini. Versi yang Anda tinggalkan tidak dipasang sendiri lagi.</p>
+
+<h2>Memasang pembaruan secara manual</h2>
 <div class="os">
 <div data-os="windows">
 <p>Unduh <b>.msi</b> yang baru dan jalankan. Penginstal itu mengganti versi yang terpasang dalam satu langkah serta mempertahankan pengaturan dan sesi Anda. Untuk versi portabel, ekstrak versi baru di atas folder lama.</p>
@@ -19,7 +38,7 @@ description: Cara NotepadEX memberi tahu versi baru dan cara memperbaruinya di W
 <p>Unduh <b>.dmg</b> yang baru, seret NotepadEX ke Aplikasi, dan pilih <b>Ganti</b>. Keluar dari NotepadEX terlebih dahulu.</p>
 </div><!-- /panel -->
 <div data-os="linux">
-<p>Untuk .deb, unduh paket baru dan jalankan lagi <code>sudo apt install ./notepadex_*_amd64.deb</code>. Untuk .tar.gz, ekstrak versi baru di atas folder lama.</p>
+<p>Untuk .deb, unduh paket baru lalu jalankan <code>sudo apt install ./notepadex_*_amd64.deb</code> lagi. Untuk .tar.gz, ekstrak versi baru di atas folder lama. Untuk AppImage, ganti berkasnya dengan yang baru.</p>
 </div><!-- /panel -->
 <div data-os="web">
 <p>Aplikasi web memperbarui dirinya sendiri: muat ulang halaman, atau tutup lalu buka lagi aplikasi yang terpasang. Dokumen yang terbuka tetap ada.</p>

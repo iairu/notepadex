@@ -34,11 +34,43 @@ description: NotepadEX có các phím tắt của Notepad++. Thay đổi bất k
 </tbody>
 </table>
 
+<p><a href="/docs/reference/shortcuts/">Phần tham khảo</a> liệt kê tất cả.</p>
+
 <h2 id="mapper">Thay đổi một phím tắt</h2>
 <ol class="steps" data-howto="Thay đổi một phím tắt trong NotepadEX">
 <li>Chọn <b>Thiết đặt &gt; Ánh xạ phím tắt...</b>.</li>
 <li>Chọn thẻ: <b>Bảng chọn chính</b>, <b>Vĩ lệnh</b>, <b>Lệnh chạy</b>, <b>Lệnh của trình cắm</b> hoặc <b>Lệnh Scintilla</b> (các phím riêng của trình soạn thảo). Gõ vào <b>Bộ lọc</b> để tìm một lệnh.</li>
-<li>Nhấp đúp vào lệnh, hoặc chọn nó rồi nhấp <b>Sửa</b>. Đánh dấu <b>Ctrl</b>, <b>Alt</b> và <b>Shift</b> khi cần, chọn phím và nhấp <b>OK</b>.</li>
+<li>Nhấp đúp vào nó, hoặc chọn rồi nhấp <b>Sửa</b>. Nhấn các phím của tổ hợp cùng lúc, rồi nhấn <kbd>Enter</kbd> hoặc nhấp <b>OK</b>.</li>
 </ol>
-<p>Phím tắt đã được một lệnh khác dùng sẽ được báo là xung đột ở cuối cửa sổ. <b>Xoá sạch</b> gỡ bỏ một phím tắt, và <b>Xóa</b> gỡ bỏ một vĩ lệnh hoặc lệnh Chạy.</p>
+<p>Phím tắt đã được lệnh khác dùng sẽ được báo là xung đột ở cuối cửa sổ, kèm tên lệnh đó. <b>Xoá sạch</b> gỡ phím tắt, và <b>Xóa</b> xóa macro hoặc lệnh Run.</p>
+
+<h2 id="press">Nhấn các phím</h2>
+<p>Trường phím tắt bắt đầu lắng nghe ngay khi cửa sổ ở bước 3 mở ra. Giữ <kbd>Ctrl</kbd>, <kbd>Alt</kbd> hoặc <kbd>Shift</kbd> rồi nhấn phím: trường hiển thị những gì bạn nhấn, và không gì khác trong NotepadEX phản ứng. Nhấn phím khác để đổi, hoặc nhấp × trong trường để không có phím tắt.</p>
+<p><kbd>Tab</kbd>, <kbd>Enter</kbd> và <kbd>Esc</kbd> khi đứng một mình điều khiển cửa sổ. Để dùng một trong số chúng làm phím tắt, hoặc các phím mà hệ thống hay trình duyệt giữ cho riêng nó, hãy đánh dấu các ô và chọn phím trong danh sách bên dưới trường.</p>
+
+<h2 id="place">Phím tắt cho một nơi</h2>
+<p>Một phím có thể làm một việc trong terminal và việc khác ở mọi nơi khác. Trong cửa sổ ở bước 3, chọn nơi trong <b>Works in</b>: <b>Editor</b>, <b>Terminal</b>, <b>Explorer</b>, <b>Kết quả tìm kiếm</b> hoặc <b>Agent Panel</b>. Khi đó phím chỉ chạy lệnh khi bàn phím đang ở đó, và được ưu tiên hơn việc nơi đó làm với phím. Ví dụ, gán cho <b>Tệp &gt; Mới</b> phím <kbd>Ctrl+T</kbd> trong terminal: shell không nhận phím đó nữa, còn trong trình soạn thảo <kbd>Ctrl+T</kbd> vẫn làm như trước.</p>
+<p>Một lệnh có thể có một phím ở mọi nơi và phím khác ở từng nơi. Cùng một phím ở hai nơi không phải là xung đột.</p>
+
+<h2 id="condition">Phím tắt cho một ngôn ngữ</h2>
+<p>Phím cũng có thể hoạt động theo điều kiện: trong một ngôn ngữ, khi đang chọn văn bản, trong một chế độ của Vim. Trong cùng cửa sổ, chọn <b>On a condition...</b> trong <b>Works in</b> rồi gõ <b>Condition</b>, hoặc chọn điều kiện muốn hỏi trong <b>Thêm</b>. Tài liệu đang ở phía trước đứng đầu danh sách đó.</p>
+<figure><img src="/docs-img/shortcut-condition.webp" alt="Cửa sổ Shortcut với Ctrl+Alt+U, Works in đặt là On a condition, và điều kiện Editor and language is Python"><figcaption>Một phím tắt cho tệp Python.</figcaption></figure>
+<p>Điều kiện được viết như trong <code>context</code> của <code>keymap.json</code> của Zed:</p>
+<table>
+<thead><tr><th>Điều kiện</th><th>Phím hoạt động</th></tr></thead>
+<tbody>
+<tr><td><code>language == Python</code></td><td>trong tài liệu Python. Đặt tên có dấu cách trong dấu ngoặc kép: <code>language == "Shell Script"</code></td></tr>
+<tr><td><code>extension == md</code></td><td>trong tệp kết thúc bằng .md</td></tr>
+<tr><td><code>selection</code>, <code>multiple_selections</code></td><td>khi đang chọn văn bản, hoặc có nhiều con trỏ</td></tr>
+<tr><td><code>read_only</code>, <code>showing_completions</code>, <code>in_snippet</code></td><td>trong tài liệu chỉ đọc, khi danh sách hoàn thành đang mở, khi bạn đang điền snippet</td></tr>
+<tr><td><code>vim_mode == normal</code></td><td>trong một chế độ của Vim hoặc Helix: <code>normal</code>, <code>insert</code>, <code>replace</code>, <code>visual</code>, <code>helix_normal</code>, <code>helix_select</code>, <code>waiting</code> (lệnh đang gõ dở) hoặc <code>command</code> (dòng lệnh)</td></tr>
+<tr><td><code>Editor</code>, <code>Terminal</code>, <code>Explorer</code>, <code>SearchResults</code>, <code>AgentPanel</code></td><td>khi bàn phím đang ở đó</td></tr>
+<tr><td><code>debugger_running</code></td><td>khi đang gỡ lỗi một chương trình</td></tr>
+<tr><td><code>os == windows</code></td><td>trên một hệ: <code>windows</code>, <code>macos</code>, <code>linux</code> hoặc <code>web</code></td></tr>
+</tbody>
+</table>
+<p>Nối chúng bằng <code>&amp;&amp;</code> (và), <code>||</code> (hoặc), <code>!</code> (không), <code>!=</code> và ngoặc đơn: <code>language == Python &amp;&amp; !selection</code>. Điều kiện hỏi về tài liệu chỉ đúng khi bàn phím ở trong văn bản của nó. Khi nhiều phím tắt có cùng phím, điều kiện hỏi nhiều hơn được ưu tiên, rồi đến nơi, rồi đến phím hoạt động mọi nơi.</p>
+<p>Hồ sơ nhập từ VS Code mang theo các điều kiện này, chẳng hạn <code>editorLangId == python</code>.</p>
+
+<h2 id="file">Tệp phím tắt</h2>
 <p>Phím tắt được lưu trong <code>shortcuts.xml</code> của thư mục thiết đặt, theo định dạng của Notepad++, nên bạn có thể chép tệp của mình từ Notepad++ sang. <b>Chạy &gt; Validate shortcuts.xml</b> kiểm tra tệp sau khi bạn sửa nó bằng tay.</p>

@@ -1,7 +1,7 @@
 <!--
 title: 画像ビューアーと PDF ビューアー
 seo: NotepadEX で画像と PDF ファイルを表示する
-description: NotepadEX は画像と PDF ファイルをバイト列ではなくタブ内に表示します。ズーム、フィット、PDF テキストの検索とコピーができ、Notepad++ のようにテキストとして開くこともできます。
+description: NotepadEX は画像や PDF をバイトではなくタブに表示します。ズーム、画面に合わせる、画像や PDF のテキストのコピー、Notepad++ のようにテキストとして開くことができます。
 -->
 <p>Notepad++ で画像や PDF を開くと、画面いっぱいにバイナリ文字が表示されます。NotepadEX は Zed と同じように本来の見た目で表示し、それでもバイト列をテキストとして開きたいときはそうすることもできます。</p>
 
@@ -11,11 +11,14 @@ description: NotepadEX は画像と PDF ファイルをバイト列ではなく�
 <ul>
 <li><kbd>Ctrl</kbd> とマウスホイール、<kbd>Ctrl+Plus</kbd> と <kbd>Ctrl+Minus</kbd>、またはボタンでズームします。<b>Fit</b> で画像をタブに合わせ、<b>100%</b> で実際のサイズで表示します。</li>
 <li>画像がタブより大きいときは、ドラッグして移動できます。</li>
+<li><kbd>Ctrl+C</kbd> または <b>編集 &gt; コピー</b> で、画像全体を元のサイズのままコピーし、他のプログラムに貼り付けられます。</li>
 <li><b>Open as Text</b> または <b>表示 &gt; Show Image as Text</b> で、ファイルのバイト列をエディターに表示します。</li>
+<li><b>Copy Text</b> は画像内のテキストを読み取り、クリップボードにコピーします。右クリックすると <b>Open Text from Picture in New Tab</b> が使えます。</li>
 </ul>
+<p>テキストの画像は、文書でもテキストになります。スクリーンショットを <kbd>Ctrl+V</kbd> で文書に貼り付けると、テキストがキャレット位置に貼り付けられます。<b>編集 &gt; Paste Text from Picture (OCR)</b> も使えます。テキストは、ラテン文字を読み取る内蔵の OCR エンジンがコンピューター上で読みます。モデル（12 MB）は初回使用時にダウンロードされます。</p>
 <div class="os">
-<div data-os="windows,mac,linux" data-label="デスクトップ"><p>上記のすべての形式がビューアーで開きます。</p></div><!-- /panel -->
-<div data-os="web" data-label="Web アプリ"><p>Web アプリでビューアーに表示されるのは PNG、BMP、ICO ファイルです。その他の画像はテキストとして開きます。</p></div><!-- /panel -->
+<div data-os="windows,mac,linux" data-label="デスクトップ"><p>上記の形式はすべてビューアーで開き、画像のテキストをコピーできます。</p></div><!-- /panel -->
+<div data-os="web" data-label="Web アプリ"><p>Web アプリは PNG、BMP、ICO をビューアーで表示し、他の画像はテキストとして開きます。画像のテキスト読み取りはデスクトップ版のみです。</p></div><!-- /panel -->
 </div><!-- /os -->
 
 <h2 id="pdf">PDF ファイル</h2>
@@ -25,20 +28,40 @@ description: NotepadEX は画像と PDF ファイルをバイト列ではなく�
 <li><b>Page</b>: 表示中のページです。番号を入力するとそのページに移動します。</li>
 <li><b>Zoom</b>: <b>Automatic</b>、<b>Fit Width</b>、<b>Fit Page</b>、または &minus; と + のボタン。<kbd>Ctrl</kbd> とマウスホイール、<kbd>Ctrl+Plus</kbd>、<kbd>Ctrl+Minus</kbd>、<kbd>Ctrl+0</kbd> も使えます。</li>
 <li><b>Search</b>: <kbd>Ctrl+F</kbd> を押して入力し、<kbd>Enter</kbd> と <kbd>Shift+Enter</kbd> で次と前の一致箇所に移動します。</li>
+<li><b>表示</b> 1 ページずつ、見開き、または表紙付きの見開き。用紙の色は、元のまま、セピア、ダークから選べます。ダークな用紙でも画像の色は保たれます。NotepadEX は両方の選択を記憶します。</li>
 <li>テキストの上をドラッグすると選択できます。<kbd>Ctrl+C</kbd> でコピーし、<kbd>Ctrl+A</kbd> ですべて選択します。</li>
 </ul>
+<p>パスワードで保護された PDF は、開くときにパスワードを尋ねます。</p>
 <figure><img src="/docs-img/pdf-search.webp" alt="PDF 内で見つかった単語。ページ上で一致箇所が強調されている"><figcaption>Ctrl+F で PDF を検索する。</figcaption></figure>
 <figure><img src="/docs-img/pdf-selection.webp" alt="マウスで選択され、コピーできる状態の PDF の段落"><figcaption>コピーするためにテキストを選択する。</figcaption></figure>
 
-<h3 id="pdf-review">PDF へのコメントと入力</h3>
+<figure><img src="/docs-img/pdf-thumbnails.webp" alt="左のパネルにページの縮小画像があり、現在のページに印が付いた PDF"><figcaption>ページのサムネイル。</figcaption></figure>
+
+<h3 id="pdf-review">PDF を確認して記入する</h3>
+<figure><img src="/docs-img/pdf-review.webp" alt="テキストをハイライトした PDF、左のコメント一覧、入力中のコメント"><figcaption>ハイライトとコメント。</figcaption></figure>
 <ul>
-<li><b>Contents</b>: 左のパネルに PDF の目次が表示され、その隣の <b>Comments</b> にはすべてのコメントの一覧が表示されます。項目をクリックするとその場所に移動します。</li>
-<li><b>リンク</b>: クリックするとそのページに移動するか、Web アドレスが開きます。ヘッダーの ⏴ で元の場所に戻ります。</li>
-<li><b>Highlight</b>: テキストを選択して <b>Highlight</b> を押すか、先に押してからテキスト上をドラッグします。隣の丸には色、<b>Underline</b>(下線)、<b>Strikethrough</b>(取り消し線)があります。</li>
-<li><b>Comment</b>: 選択したテキスト、または次にクリックした場所にコメントを付けます。コメントやハイライトをクリックすると、変更、返信、削除ができます。</li>
-<li><b>フォーム</b>: フィールドをクリックして入力、チェック、選択をします。<kbd>Tab</kbd> で次のフィールドに移動します。</li>
+<li><b>Contents</b> PDF の目次、<b>Comments</b>（全コメントの一覧）、<b>Thumbnails</b>（ページの縮小画像）を左のパネルに開きます。項目や画像をクリックすると移動します。パネルの端をドラッグすると、横に並ぶサムネイル数が変わります。NotepadEX は最後に使ったものを記憶します。</li>
+<li><b>Links</b>: クリックするとそのページに移動するか、Web アドレスを開きます。見出しの ⏴ で戻ります。</li>
+<li><b>Highlight</b> テキストを選択して <b>Highlight</b> を押すか、先に押してからテキスト上をドラッグします。横の点には色、<b>下線</b>、<b>Strikethrough</b> があります。</li>
+<li><b>コメント</b> 選択テキスト、または次にクリックする場所にコメントします。コメントやハイライトをクリックして、変更、返信、削除ができます。</li>
+<li><b>Forms</b>: 欄をクリックして入力、チェック、選択します。<kbd>Tab</kbd> で次の欄に移ります。</li>
 </ul>
-<p>変更は PDF の一部になるので、ほかの PDF ソフトでも表示されます。<kbd>Ctrl+S</kbd> で保存し、<kbd>Ctrl+Z</kbd> で元に戻します。暗号化された PDF は読めますが変更できません。フォーム内のスクリプトは実行されません。</p>
+<p>変更は PDF の一部になるため、他の PDF プログラムでも表示されます。<kbd>Ctrl+S</kbd> で保存し、<kbd>Ctrl+Z</kbd> で元に戻します。暗号化された PDF は読めますが変更できず、フォームのスクリプトは実行されません。</p>
+
+<h3 id="pdf-edit">PDF を編集する</h3>
+<p>見出しの <b>Edit PDF</b> を押します。ツールバーが表示され、ポインターを合わせるとページのテキスト行と画像に枠が付きます。</p>
+<ul>
+<li><b>文字</b> 行をクリックして上書き入力します。<kbd>Enter</kbd> で確定し、<kbd>Esc</kbd> で破棄します。行はドラッグか矢印キー（<kbd>Shift</kbd> で大きく）で移動します。バーにサイズと色があり、<kbd>Del</kbd> で削除します。各行は独立していて、下の行は動きません。</li>
+<li><b>Pictures</b> 画像はドラッグで移動し、角でサイズを変更します。<b>Picture&hellip;</b> で自分の画像を追加します。</li>
+<li><b>Text boxes and drawings</b>: <b>Text Box</b>、<b>Pen</b>、線、矢印、四角形、楕円を、色、塗り、線幅、不透明度とともに使えます。<kbd>Shift</kbd> を押しながら描くと、水平線、正方形、円になります。</li>
+<li><b>Pages</b> <b>Page</b> メニューで、ページの回転、複製、削除、抽出、空白ページや別の PDF のページの挿入ができます。<b>Thumbnails</b> で <kbd>Ctrl</kbd> や <kbd>Shift</kbd> を使って複数ページを選び、ドラッグして並べ替えるか、右クリックします。</li>
+</ul>
+<p>編集は PDF の末尾に追加されるため高速で、他のプログラムでも同じページが表示されます。そのため、削除した内容はファイルに残ります。残さずに PDF を配布するには、<b>Page &gt; Save Clean Copy&hellip;</b> を選んで、現在ページに表示される内容だけの新しいファイルを書き出してください。</p>
+
+<h2 id="protection">有害なファイルからの保護</h2>
+<p>知らない人からの画像や PDF は、それを開くプログラムを攻撃するように作られている可能性があります。そのためデスクトップ版では、NotepadEX は画像と PDF を、ファイルを開くことも、インターネットの使用も、他のプログラムの起動もできない、隔離された別プロセスで読み込みます。有害なファイルでそれがクラッシュしても、開けないのはそのファイルだけで、NotepadEX と文書は動き続けます。</p>
+<p>インポートする Word、EPUB、Excel ファイルと Web ページも同じように、それぞれ専用のプロセスで読み込みます。</p>
+<p>システムが隔離されたプロセスの起動を許さない場合、NotepadEX はその旨を知らせ、ファイルを読み込みません。<b>Open Without Protection</b>、Office ファイルでは <b>Continue Without Protection</b> を選ぶと、NotepadEX を閉じるまで保護なしで読み込みます。信頼できるファイルにだけ使ってください。</p>
 
 <h2 id="turn-off">ビューアーをオフにする</h2>
 <p>Notepad++ のように画像や PDF ファイルを常にテキストとして開くには、<b>表示 &gt; Image Viewer</b> または <b>表示 &gt; PDF Viewer</b> のチェックを外します。1 つのファイルだけなら、ビューアーのヘッダーにある <b>Open as Text</b> を使います。</p>

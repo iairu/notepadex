@@ -14,19 +14,27 @@ description: Di chuyển trong mã bằng bảng Danh sách hàm, thanh breadcru
 <p>Thanh phía trên mỗi khung nhìn cho biết con trỏ đang ở đâu: đường dẫn của tệp, tính từ thư mục không gian làm việc nếu tệp nằm trong đó, tiếp theo là các mục bao quanh con trỏ, chẳng hạn <code>impl Display for Point › fn fmt</code>. Nhấp vào một mục để đi đến đó, hoặc nhấp vào đường dẫn để mở dàn ý của tệp trong bảng lệnh. <b>Xem &gt; Breadcrumbs</b> hiện hoặc ẩn thanh này.</p>
 <figure><img src="/docs-img/breadcrumbs.webp" alt="Thanh breadcrumbs phía trên một tệp Rust hiển thị đường dẫn tệp, impl fmt::Display for Point và phương thức fmt, với chú giải trên một mục"><figcaption>Breadcrumbs phía trên trình soạn thảo.</figcaption></figure>
 
-<h2>Dòng được ghim</h2>
-<p>Khi bạn cuộn qua một hàm dài, các dòng mở những khối bao quanh được giữ ở đầu trình soạn thảo, tối đa năm dòng. Nhấp vào một dòng để đến đó. Bật hoặc tắt bằng <b>Sticky Scroll</b> trong menu Xem.</p>
+<h2>Cuộn dính</h2>
+<p>Khi bạn cuộn qua một hàm dài, các dòng mở những khối bạn đang ở trong, như <code>impl</code>, hàm và vòng lặp, được ghim ở đầu trình soạn thảo, tối đa năm dòng. Nhấp một dòng ghim để đến đó. Tính năng hoạt động với mọi ngôn ngữ gập được. Ban đầu nó tắt: <b>Xem &gt; Sticky Scroll</b> bật hoặc tắt, còn <b>Sở thích &gt; Chỉnh sửa 1 &gt; Enable sticky scroll by default for each document</b> bật nó cho mọi thẻ mới.</p>
 
 <h2>Bản đồ thu nhỏ và dấu trên thanh cuộn</h2>
-<p>Bản đồ thu nhỏ bên phải hiển thị tài liệu ở kích thước nhỏ; nhấp hoặc kéo trong đó để cuộn. Các dấu trên thanh cuộn cho thấy thay đổi từ commit gần nhất ở bên trái, kết quả tìm kiếm ở giữa, lỗi và cảnh báo ở bên phải. Bật hoặc tắt bằng <b>Minimap</b> và <b>Scroll Bar Marks</b> trong menu Xem.</p>
+<p>Bản đồ thu nhỏ bên phải trình soạn thảo hiển thị tài liệu ở dạng thu nhỏ, với màu của văn bản. Nhấp vào đó để đến chỗ ấy, hoặc kéo phần tô đậm để cuộn. Nó ẩn khi trình soạn thảo hẹp và khi Document Map đang mở.</p>
+<p>Các dấu dọc thanh cuộn, và trong bản đồ thu nhỏ, cho biết mọi thứ nằm ở đâu trong toàn tài liệu:</p>
+<ul>
+<li><b>Left:</b> dòng được thêm, sửa hoặc xóa kể từ commit git gần nhất.</li>
+<li><b>Middle:</b> kết quả tìm kiếm: các chỗ khớp của hộp thoại Tìm khi nó mở hoặc khi một chỗ khớp đang được chọn, các vị trí khác của từ đang chọn, và văn bản được đánh dấu.</li>
+<li><b>Right:</b> lỗi, cảnh báo và ghi chú của <a href="/docs/code/language-servers/">máy chủ ngôn ngữ</a>.</li>
+</ul>
+<p><b>Xem &gt; Minimap</b> và <b>Xem &gt; Scroll Bar Marks</b> bật hoặc tắt chúng, nhấp chuột phải vào bản đồ thu nhỏ cũng vậy.</p>
 
 <h2>Dàn ý trong bảng lệnh</h2>
 <p>Nhấn <kbd>Ctrl+Shift+P</kbd> và gõ <code>@</code> để liệt kê các ký hiệu của tài liệu; gõ tiếp để lọc, và nhấn <kbd>Enter</kbd> để đi đến đó. Thay vào đó, gõ <code>#</code> để tìm ký hiệu trong cả dự án, việc này cần một <a href="/docs/code/language-servers/">máy chủ ngôn ngữ</a>.</p>
+<p><kbd>Alt+Page Down</kbd> đi đến tiêu đề hoặc hàm tiếp theo của tài liệu, và <kbd>Alt+Page Up</kbd> đến cái trước.</p>
 <figure><img src="/docs-img/outline-palette.webp" alt="Bảng lệnh sau khi gõ @, liệt kê pub struct Point, các trường của nó, impl Display for Point, fn fmt, mod geometry và fn main cùng số dòng"><figcaption><code>@</code> liệt kê dàn ý kèm số dòng.</figcaption></figure>
 
 <h2>Danh sách tài liệu và Bản đồ tài liệu</h2>
 <ul>
 <li><b>Xem &gt; Danh sách tài liệu</b> liệt kê các tài liệu đang mở trong một bảng, kèm phần mở rộng; nhấp vào một tài liệu để chuyển sang nó.</li>
-<li><b>Xem &gt; Bản đồ tài liệu</b> hiển thị hình thu nhỏ của toàn bộ tài liệu; nhấp hoặc kéo trong đó để cuộn.</li>
+<li><b>Xem &gt; Bản đồ tài liệu</b> hiển thị bản thu nhỏ của tài liệu trong một bảng, với cùng các dấu như bản đồ thu nhỏ; nhấp hoặc kéo trong đó để cuộn.</li>
 </ul>
 <figure><img src="/docs-img/panel-document-list.webp" alt="Bảng Danh sách tài liệu ở bên trái liệt kê ba tệp đang mở, và Bản đồ tài liệu ở bên phải hiển thị hình thu nhỏ của mã"><figcaption>Danh sách tài liệu bên trái, Bản đồ tài liệu bên phải.</figcaption></figure>

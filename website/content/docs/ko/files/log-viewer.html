@@ -1,0 +1,50 @@
+<!--
+title: 로그 뷰어
+nav: 로그 뷰어
+seo: 로그 뷰어: 레벨, 필터, 로그 병합
+description: NotepadEX에서 로그 파일을 따라 읽으세요. 레벨별 색상, 필터, 강조 규칙, 시각 이동, 타임스탬프로 여러 로그 병합, 회전된 파일을 지원합니다.
+-->
+<p>로그 뷰어는 로그 파일의 레벨을 색으로 보여 주고 기록되는 대로 따라 읽습니다. 필요 없는 줄을 숨기고, 특정 시각으로 이동하며, 여러 로그를 타임스탬프 순으로 합칩니다.</p>
+<figure><img src="/docs-img/log-viewer.webp" alt="로그 뷰어에서 병합한 두 로그. 오류는 빨간색, 경고는 노란색이고 줄 위에 타임라인이 있습니다"><figcaption>시간순으로 병합한 두 로그.</figcaption></figure>
+
+<h2>로그 열기</h2>
+<ol class="steps" data-howto="NotepadEX 로그 뷰어에서 로그 열기">
+<li>로그 파일을 엽니다.</li>
+<li><b>보기 &gt; Log Viewer</b> 메뉴를 선택합니다.</li>
+<li>새 줄은 기록되는 대로 나타납니다. 위로 스크롤하면 보던 위치가 유지되고, <kbd>Ctrl</kbd>+<kbd>End</kbd> 키는 끝으로 돌아갑니다.</li>
+<li><b>Open as Text</b> 항목을 선택하면 선택한 줄의 편집기로 돌아갑니다.</li>
+</ol>
+<p>뷰어는 <a href="/docs/files/monitoring/">모니터링(tail -f)</a>을 사용합니다. <b>Follow</b> 확인란으로 끄고 켭니다. 모든 <code>.log</code> 파일을 이렇게 열려면 <b>Highlight...</b> 아래의 <b>Open .log files in the log viewer</b> 확인란을 선택하세요.</p>
+
+<h2>중요한 것만 보기</h2>
+<ul>
+<li><b>레벨.</b> 위쪽 버튼은 fatal, error, warning, info, debug, trace 항목 수를 셉니다. 클릭하면 그 레벨을 숨기고, <kbd>Ctrl</kbd> 키를 누른 채 클릭하면 그것만 봅니다.</li>
+<li><b>Text.</b> <b>Filter lines</b> 입력란에 입력하면 텍스트나 정규식과 일치하는 줄만 봅니다. <b>Keep</b> 버튼은 필터를 아래 행에 추가하고, <b>숨기기</b> 버튼은 일치하는 줄을 제외합니다. 유지한 필터가 여러 개면 하나라도 일치하는 줄을 표시합니다.</li>
+<li><b>Time.</b> 타임라인을 끌어 그 구간만 보거나, 줄을 마우스 오른쪽 버튼으로 클릭해 <b>Hide Lines Before This Time</b> 또는 <b>Hide Lines After This Time</b> 항목을 선택합니다.</li>
+</ul>
+<p>스택 트레이스는 위의 항목에 속합니다. 색이 같고 필터가 함께 표시하거나 숨깁니다. 단어를 마우스 오른쪽 버튼으로 클릭해 필터링, 강조, 검색을 합니다. <b>Show This Line without Filters</b> 항목은 줄 앞뒤의 상황을 보여 줍니다.</p>
+
+<h2>강조 규칙</h2>
+<p><b>Highlight...</b> 버튼은 모든 로그에서 텍스트나 줄 전체에 색을 칠하는 규칙을 엽니다. 규칙마다 자체 색이 있고 정규식일 수 있습니다. 두 규칙이 같은 텍스트에 맞으면 첫 번째가 이깁니다.</p>
+
+<h2>시각으로 이동</h2>
+<p><kbd>Ctrl</kbd>+<kbd>G</kbd> 키를 누르고 입력합니다.</p>
+<table>
+<thead><tr><th>입력</th><th>이동 대상</th></tr></thead>
+<tbody>
+<tr><td><code>15:30</code></td><td>보고 있는 날짜의 해당 시각</td></tr>
+<tr><td><code>2026-12-22 15:30</code></td><td>날짜와 시각</td></tr>
+<tr><td><code>+5m</code>, <code>-1h30m</code></td><td>선택한 줄보다 이후나 이전</td></tr>
+<tr><td><code>120</code></td><td>줄 번호</td></tr>
+</tbody>
+</table>
+<p>타임라인을 클릭하면 그 시점으로 이동합니다. <b>오류</b> 버튼은 오류를 차례로 이동합니다.</p>
+
+<h2>여러 로그 함께 보기</h2>
+<p><b>Add Log</b> 버튼은 파일이나 열린 문서를 추가합니다. 줄은 타임스탬프로 병합되며 여백에 로그 이름이 붙습니다. 로그 이름을 클릭해 숨기거나 빼거나, 시계가 틀리면 시간을 옮깁니다.</p>
+<p>ISO 8601, syslog, Apache, nginx, JSON 줄, Unix 시간 등 흔한 타임스탬프 형식을 인식합니다. 시간대가 없으면 현지 시간으로 봅니다.</p>
+
+<h2>회전된 로그</h2>
+<p>로그 이름이 바뀌거나 비워지고 새로 시작되면 뷰어는 옛 파일을 끝까지 읽고 새 파일로 이어 갑니다. 그 지점은 한 줄로 표시됩니다. <code>app.log.1</code>, <code>app.log.2.gz</code> 같은 옛 파일의 내용을 보려면 로그 이름을 클릭해 <b>Load Older Files</b> 항목을 선택하세요.</p>
+<p>아주 큰 로그는 마지막 256 MB를 표시합니다.</p>
+<div class="callout"><p>웹 앱은 연 로그의 사본을 보여 줍니다. 디스크의 파일을 따라가거나 옛 파일을 불러올 수 없습니다.</p></div>

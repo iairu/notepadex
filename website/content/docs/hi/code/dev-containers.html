@@ -1,0 +1,76 @@
+<!--
+title: डेव कंटेनर (Docker और Podman)
+nav: डेव कंटेनर
+seo: प्रोजेक्ट को उसके डेव कंटेनर में खोलें
+description: devcontainer.json वाले Docker या Podman कंटेनर में फ़ोल्डर खोलें, जहाँ फ़ाइलें, टर्मिनल, टास्क, git और लैंग्वेज सर्वर अंदर ही चलते हैं।
+-->
+<p>डेव कंटेनर एक Docker या Podman कंटेनर है जिसमें प्रोजेक्ट पर काम करने के लिए सब कुछ है: उसका कंपाइलर, टूल और संस्करण। प्रोजेक्ट इसे <code>devcontainer.json</code> फ़ाइल में बताता है, जो VS Code और GitHub Codespaces वाला ही प्रारूप है। NotepadEX आपके कंप्यूटर पर चलता है और फ़ोल्डर को कंटेनर के <i>अंदर</i> खोलता है: टर्मिनल, टास्क, git और लैंग्वेज सर्वर सब वहीं चलते हैं।</p>
+
+<figure><img src="/docs-img/dev-container.webp" alt="डेव कंटेनर से खुली एक Python फ़ाइल: Explorer में कंटेनर का नाम है, एक प्रकार की त्रुटि रेखांकित है, और नीचे का टर्मिनल फ़ाइल को कंटेनर के अंदर चलाता है"><figcaption>अपने डेव कंटेनर में खुला एक फ़ोल्डर। लैंग्वेज सर्वर और टर्मिनल उसी के अंदर चलते हैं।</figcaption></figure>
+
+<h2>शुरू करने से पहले</h2>
+<p>Docker (Windows और macOS पर Docker Desktop) या Podman इंस्टॉल करें और उसे शुरू करें। दोनों मौजूद और चल रहे हों तो NotepadEX Docker इस्तेमाल करता है। इसे कोई और प्रोग्राम नहीं चाहिए: न VS Code, न <code>devcontainer</code> कमांड।</p>
+
+<h2>फ़ोल्डर को उसके कंटेनर में खोलें</h2>
+<ol>
+<li><b>फाईल &gt; Dev Containers &gt; Open Folder in Dev Container</b> चुनें। आपके वर्कस्पेस का फ़ोल्डर पहले से भरा होता है; <b>Browse</b> से दूसरा चुनें।</li>
+<li>विंडो मिली हुई कॉन्फ़िगरेशन दिखाती है: <code>.devcontainer/devcontainer.json</code>, <code>.devcontainer.json</code> या <code>.devcontainer/&lt;name&gt;/devcontainer.json</code>। कई हों तो एक चुनें। जिस फ़ोल्डर में कोई नहीं है, उसे तैयार इमेज की सूची से मिल सकती है, Python, Node.js, Rust, Go और दूसरी के लिए।</li>
+<li>पढ़ें कि वह क्या माँगती है: आपके कंप्यूटर पर चलने वाले कमांड, mount होने वाले फ़ोल्डर और विशेष अधिकार सूचीबद्ध होते हैं। सिर्फ़ वही प्रोजेक्ट खोलें जिन पर आपको भरोसा हो।</li>
+<li><b>Open in Container</b> पर क्लिक करें। पहली बार इमेज डाउनलोड या build होती है, जिसमें कुछ मिनट लग सकते हैं; लॉग दिखाता है कि कहाँ तक हुआ। इसके बाद सिर्फ़ कंटेनर शुरू होना होता है।</li>
+</ol>
+<p>तब Explorer में फ़ोल्डर पर <b>[Dev Container: name]</b> लिखा होता है, और फ़ोल्डर की खुली फ़ाइलें भी साथ आ जाती हैं। VS Code या <code>devcontainer</code> कमांड का उस फ़ोल्डर के लिए बनाया कंटेनर वैसा ही इस्तेमाल होता है।</p>
+
+<h2>उसमें काम करें</h2>
+<ul>
+<li><b>Files:</b> Explorer, Go to File और Find in Files फ़ोल्डर को वैसा दिखाते हैं जैसा कंटेनर में है। जब कंटेनर का कोई कमांड प्रोजेक्ट की खुली फ़ाइल बदलता है, तो NotepadEX इसे पहचान लेता है, जैसे आपके कंप्यूटर की फ़ाइलों के लिए।</li>
+<li><b>Terminal:</b> नया टर्मिनल कंटेनर का शेल होता है, प्रोजेक्ट के फ़ोल्डर में।</li>
+<li><code>.zed/tasks.json</code> और <code>.vscode/tasks.json</code> के <b>Tasks</b> कंटेनर में चलते हैं।</li>
+<li><b>Git</b> कंटेनर का <code>git</code> होता है। अगर इमेज में यह नहीं है, तो बदलाव के निशान और Git पैनल खाली रहते हैं।</li>
+<li><b>लैंग्वेज सर्वर</b> वही होते हैं जो कंटेनर में इंस्टॉल हैं। कोई न हो तो स्टेटस बार बताता है कि कौन-सा; उसे <code>postCreateCommand</code> या features में जोड़ें, ताकि rebuild के बाद भी वह रहे।</li>
+<li><code>forwardPorts</code> के <b>पोर्ट</b> आपके कंप्यूटर पर <code>localhost</code> से पहुँचे जा सकते हैं। <b>Show Log and Ports</b> उन्हें लिंक के रूप में सूचीबद्ध करता है। कोई नंबर यहाँ पहले से लिया हो तो अगला खाली नंबर इस्तेमाल होता है।</li>
+</ul>
+
+<h2>उसमें डीबग और टेस्ट करें</h2>
+<p><a href="/docs/code/debugger/#elsewhere">डीबगर</a> और <a href="/docs/code/test-explorer/">Test Explorer</a> आपका प्रोग्राम और उसके टेस्ट कंटेनर में चलाते हैं। उन्हें जो चाहिए, जैसे Python के टेस्ट के लिए <code>debugpy</code>, वह <code>postCreateCommand</code> में जोड़ें।</p>
+
+<h2 id="ssh">सर्वर के फ़ोल्डर को उसके कंटेनर में खोलें</h2>
+<p>जब प्रोजेक्ट किसी SSH सर्वर पर हो, तो उसका कंटेनर वहाँ भी चल सकता है। सर्वर को Docker या Podman चाहिए, जिसे वहाँ आपका उपयोगकर्ता इस्तेमाल कर सके; आपके अपने कंप्यूटर को दोनों में से कोई नहीं चाहिए।</p>
+<ol>
+<li><b>फाईल &gt; Open Remote Folder (SSH)</b> से फ़ोल्डर खोलें। अगर उसका डेव कंटेनर है, तो स्टेटस बार यह बताता है।</li>
+<li><b>फाईल &gt; Dev Containers &gt; Open Folder in Dev Container</b> चुनें। फ़ोल्डर <code>sftp://user@server/folder</code> के रूप में भरा होता है; आप ऐसा पता खुद टाइप करके <kbd>Enter</kbd> भी दबा सकते हैं।</li>
+<li><b>Open in Container</b> पर क्लिक करें। इमेज build होती है और कंटेनर सर्वर पर चलता है।</li>
+</ol>
+<p>तब Explorer में <b>[Dev Container: name on user@server]</b> लिखा होता है, और इस पेज की हर बात वैसे ही काम करती है, बस आपके कंप्यूटर की जगह सर्वर होता है:</p>
+<ul>
+<li><code>initializeCommand</code>, <code>mounts</code>, <code>${localWorkspaceFolder}</code> और <code>${localEnv:NAME}</code> सर्वर के बारे में होते हैं।</li>
+<li><code>forwardPorts</code> के पोर्ट अब भी आपके कंप्यूटर पर <code>localhost</code> पर मिलते हैं। <code>appPort</code> वाले पोर्ट सर्वर पर खुलते हैं।</li>
+<li><b>Reopen Folder Locally</b> सर्वर पर फ़ोल्डर को फिर से, कंटेनर के बाहर, खोलता है।</li>
+<li>हर कमांड सर्वर से नए सिरे से कनेक्ट होता है, इसलिए की या SSH एजेंट इस्तेमाल करें। पासवर्ड तब चलता है जब आप उसे <b>Open Remote Folder (SSH)</b> में एक बार टाइप कर चुके हों, और NotepadEX बंद होने तक।</li>
+<li>जब कंटेनर का कोई कमांड आपकी खुली फ़ाइल बदलता है, तो बदलाव देखने के लिए फ़ाइल बंद करके दोबारा खोलें।</li>
+</ul>
+<p>सर्वर पर Linux या macOS होना चाहिए; Windows वाला सर्वर काम नहीं करता।</p>
+
+<h2>रोकें, शुरू करें और rebuild करें</h2>
+<ul>
+<li><b>Reopen Folder Locally</b> आपके कंप्यूटर का फ़ोल्डर फिर खोलता है और कंटेनर को रोकता है।</li>
+<li><b>Rebuild Dev Container</b> कंटेनर को नए सिरे से बनाता है। <code>devcontainer.json</code> बदलने के बाद ऐसा करें; जब वह मेल न खाए तो NotepadEX आपको बताता है। पुराने कंटेनर में हाथ से इंस्टॉल की गई चीज़ें खो जाती हैं, और प्रोजेक्ट के फ़ोल्डर को नहीं छुआ जाता।</li>
+<li><b>Stop</b> और <b>Start Dev Container</b> बस यही करते हैं।</li>
+<li>NotepadEX के शुरू किए कंटेनर उसके बंद होने पर रोक दिए जाते हैं, जब तक <code>"shutdownAction": "none"</code> सेट न हो। अगली बार शुरू होने पर अब भी खुले फ़ोल्डर का कंटेनर शुरू किया जाता है।</li>
+</ul>
+
+<h2>devcontainer.json में से क्या इस्तेमाल होता है</h2>
+<ul>
+<li><b>यह कहाँ से आता है:</b> <code>image</code>, <code>build</code> (Dockerfile, उसके आर्गुमेंट, target और विकल्पों के साथ) और <code>dockerComposeFile</code>, <code>service</code> व <code>runServices</code> के साथ।</li>
+<li><b>Features:</b> <code>ghcr.io</code> जैसी सार्वजनिक रजिस्ट्री से, किसी वेब पते से, या प्रोजेक्ट के किसी फ़ोल्डर से।</li>
+<li><b>Commands:</b> आपके कंप्यूटर पर <code>initializeCommand</code>; कंटेनर में <code>onCreateCommand</code>, <code>updateContentCommand</code>, <code>postCreateCommand</code>, <code>postStartCommand</code> और <code>postAttachCommand</code>।</li>
+<li><b>Settings:</b> उपयोगकर्ता, environment variable, <code>mounts</code>, <code>workspaceMount</code>, <code>runArgs</code>, <code>appPort</code>, <code>forwardPorts</code>, और <code>${localWorkspaceFolder}</code> जैसे variable।</li>
+</ul>
+<p>दूसरे एडिटरों की <code>customizations</code>, जैसे VS Code के एक्सटेंशन, को नहीं छुआ जाता।</p>
+
+<h2>क्या काम नहीं करता</h2>
+<ul>
+<li>आपके git क्रेडेंशियल और SSH की कंटेनर को नहीं दी जातीं। उनसे pull और push करने के लिए कंटेनर के अंदर साइन इन करें, या यह काम फ़ोल्डर को स्थानीय रूप से खोलकर करें।</li>
+<li>इमेज में शेल (<code>/bin/sh</code>) होना चाहिए; सिर्फ़ एक प्रोग्राम वाली इमेज नहीं खोली जा सकतीं।</li>
+<li>निजी रजिस्ट्री के features और इमेज: इमेज <code>docker login</code> के बाद काम करती हैं, features नहीं।</li>
+<li>वेब ऐप कंटेनर नहीं चला सकता।</li>
+</ul>

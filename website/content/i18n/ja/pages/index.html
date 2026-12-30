@@ -1,8 +1,8 @@
 title: NotepadEX
 url: /
-summary: NotepadEX は Rust で作り直したメモ帳です。おなじみのメニューとショートカットに、構文の強調表示、折り返し、コマンドパレット、Zed のテーマを備えています。無料、GPL-3.0。
+summary: NotepadEX は Rust で作り直した Notepad です。おなじみのメニューとショートカットに、コード、ノート、チーム向けのツールを備え、Windows、macOS、Linux、Web で動きます。無料、GPL-3.0。
 seotitle: NotepadEX: Rust で作り直した無料のオープンソースのメモ帳
-updated: 2026-12-10
+updated: 2026-12-30
 ---
 <section class="hero">
   <p class="label">Rust で作り直したメモ帳</p>
@@ -20,57 +20,58 @@ updated: 2026-12-10
 </figure>
 
 <h2 class="heading">NotepadEX とは</h2>
-<p>NotepadEX は、無料のソースコードエディターであり、メモ帳の代わりになるアプリです。Rust で書かれ、従来のエディターの機能をすべて備えています。GNU General Public License バージョン 3 の下で公開されており、Windows、macOS、Linux、ブラウザーで動作します。</p>
-<p>最初の目標は、従来のエディターを完全に再現することです。複数ファイル内を検索、文書マップ、関数リスト、マクロ、セッション、環境設定。どれも名前も、場所も、動作もそのままです。EX は extended（拡張された）と extensible（拡張できる）の意味です。それが完成したら、その上に新しい機能と新しいプラットフォームを築いていきます。</p>
+<p>NotepadEX は、定番エディターの機能をすべて備えた、Rust 製の無料のソースコードエディターで、Notepad の代替です。GNU General Public License バージョン 3 以降で公開しています。Windows、macOS、Linux とブラウザーで動きます。</p>
+<p>Notepad++ の完全な移植として始まりました。複数ファイル内を検索、文書マップ、関数リスト、マクロ、セッション、環境設定は、名前も場所も動作もそのままです。EX は extended（拡張された）と extensible（拡張できる）を意味し、コード、ノート、チーム向けのツールをその上に築いています。</p>
 
 <div class="notice">
-  <p class="label">状況: 開発初期</p>
-  <p>最初の公開ビルド <a href="{{latest}}">v{{version}}</a> が Windows、macOS、Linux 向けに出ています。<a href="/app/">Web アプリ</a>で NotepadEX を動かしたり、<a href="/downloads/#build-from-source">ソースからビルド</a>したりすることもできます。移植は現在進行中で、このサイトでは各部分が完成するたびに紹介しています。まだ移植されていない機能は「未移植」と表記しています。</p>
+  <p class="label">現在のバージョン: {{version}}</p>
+  <p>NotepadEX は <a href="{{latest}}">Windows、macOS、Linux 向け</a>に公開しており、<a href="/app/">Web アプリ</a>としてブラウザーでも動きます。まだ若いソフトで、ほぼ毎日新しいバージョンが出ます。<a href="/docs/help/whats-new/">新着情報</a>に変更点があり、<a href="/compare/">比較</a>には他のエディターがまだ先行している点が書かれています。</p>
 </div>
 
-<h2 class="heading" id="features">今使える機能</h2>
+<h2 class="heading" id="features">動作</h2>
 <div class="features">
   <section>
     <h3 class="heading sub">従来のレイアウト</h3>
-    <p>メニューバー、ツールバー、タブ、ステータスバーがすべてそろい、すべての表記とショートカットもそのままです。70 のダイアログすべてと、すべての項目が元の場所にある環境設定を備えています。</p>
+    <p>Notepad++ のメニュー、ツールバー、タブ、ダイアログ、ショートカットが、それぞれの場所にあります。初回起動時には、代わりに VS Code、Zed、Sublime Text、JetBrains、Emacs、Vim のキーも選べます。</p>
   </section>
   <section>
     <h3 class="heading sub">コマンドパレット</h3>
-    <p>タイトルバーの中央は、VS Code 風のパレットです。<kbd>Ctrl+Shift+P</kbd> で、すべてのメニューコマンド、コンテキストメニューの項目、環境設定の項目を検索し、文書を切り替えられます。<code>:</code> で行に移動します。</p>
+    <p><kbd>Ctrl+Shift+P</kbd> は、すべてのメニューコマンド、コンテキストメニュー項目、環境設定の項目を検索します。パレットは文書の切り替えや、行やシンボルへの移動にも使えます。</p>
   </section>
   <section>
-    <h3 class="heading sub">構文の強調表示</h3>
-    <p>54 の言語に対応した tree-sitter の文法で、HTML のスクリプトとスタイル、Markdown のコードブロックのように、言語の中の言語も強調表示します。色はスタイル設定とその 22 のテーマ、または拡張機能のテーマから選べます。</p>
+    <h3 class="heading sub">コードツール</h3>
+    <p>補完、エラー表示、名前変更に対応する<a href="/docs/code/language-servers/">言語サーバー</a>、<a href="/docs/code/debugger/">デバッガー</a>、<a href="/docs/code/terminal/">ターミナル</a>、<a href="/docs/code/git/">git</a>、テスト、ノートブック、データベース。強調表示は 120 以上の言語に対応します。</p>
   </section>
   <section>
-    <h3 class="heading sub">折り返し</h3>
-    <p>表示 &gt; 画面端で折り返す で、長い行をウィンドウの端でスペースの後ろから折り返します。上下キーと Page キーは表示行単位で移動し、行番号は行の最初の表示行に付きます。</p>
+    <h3 class="heading sub">ノート</h3>
+    <p><a href="/docs/notes/live-markdown/">Markdown ライブ編集</a>、グラフ付きのノート間 <code>[[links]]</code>、デイリーノート、キャンバス、手書き、かんばんボード上のタスク。</p>
   </section>
   <section>
-    <h3 class="heading sub">Zed のテーマと拡張機能</h3>
-    <p>Zed Extensions メニューから、Catppuccin などのテーマ、言語、スニペットを Zed 拡張機能レジストリからインストールできます。テーマはタイトルバーを含むウィンドウ全体に色を付けます。プラグインは別物で、まだ移植されていません。</p>
+    <h3 class="heading sub">表、PDF、図</h3>
+    <p>数式とグラフを備えた表計算としての <a href="/docs/files/csv-tables/">CSV と Excel ファイル</a>、編集できる PDF ビューアー、専用エディターで開く draw.io、Excalidraw、UMLet ファイル。</p>
   </section>
   <section>
-    <h3 class="heading sub">マルチカーソルと矩形編集</h3>
-    <p><kbd>Ctrl</kbd>+クリックでキャレットを追加し、<kbd>Alt</kbd>+ドラッグで矩形を選択し、「次の一致を 選択に追加」で次の一致を選択します。矩形編集ダイアログでテキストや連番を挿入できます。</p>
+    <h3 class="heading sub">使いたい人のための AI</h3>
+    <p><a href="/docs/ai/agent-panel/">エージェント</a>、インライン編集、補完。ローカルの Ollama モデル、またはホスト型なら自分のキーで使います。モデルを設定するまで何も送りません。</p>
   </section>
   <section>
-    <h3 class="heading sub">言語サーバー</h3>
-    <p>各言語の言語サーバーにより、入力中のエラーの下線、ホバーヘルプ、補完、Ctrl+クリックでの定義への移動が使えます。サーバーがなければ、NotepadEX がインストールを提案します。</p>
+    <h3 class="heading sub">プラグインとテーマ</h3>
+    <p>Windows の <a href="/docs/extensions/notepad-plus-plus-plugins/">Notepad++ プラグイン</a>、<a href="/docs/extensions/zed-extensions/">Zed 拡張機能</a>、サンドボックス化されたプラグインと Lua スクリプト。テーマはウィンドウ全体の色を変えます。</p>
   </section>
   <section>
-    <h3 class="heading sub">パネル</h3>
-    <p>ワークスペース フォルダー、文書一覧、文書マップ、関数リストを、ウィンドウの両側にドッキングできます。</p>
+    <h3 class="heading sub">何も失われない</h3>
+    <p>どのウィンドウも、未保存のテキストを含めて文書ごと再び開き、再起動後も元に戻せます。<a href="/docs/files/sessions-and-backup/">自動バックアップ</a>は毎日作成できます。</p>
   </section>
   <section>
-    <h3 class="heading sub">セッションと Dropbox 同期</h3>
-    <p>すべてのウィンドウが、未保存のテキストも含めて文書とともに再び開きます。Dropbox と連携すれば、開いているファイルが他のコンピューターや Web アプリにもついてきます。ファイルを閉じると、クラウドからも削除されます。</p>
+    <h3 class="heading sub">同期と共同作業</h3>
+    <p>開いている文書とフォルダー全体は、自分の <a href="/docs/sync/">Dropbox、Google Drive、OneDrive</a> を通して同期し、希望すれば暗号化できます。複数人で同時に編集でき、音声通話と画面共有もあります。</p>
   </section>
   <section>
-    <h3 class="heading sub">タブ、ウィンドウ、マクロ</h3>
-    <p>タブを別のウィンドウへ、またはウィンドウの外へドラッグして新しいウィンドウにできます。マクロを記録、保存、再生し、何度も繰り返し実行できます。ファイル監視で、増えていくログファイルを追跡できます。</p>
+    <h3 class="heading sub">大きなファイル</h3>
+    <p>最大 512 MB のファイルは通常の編集用に開き、何ギガバイトものログも、読み進めながらディスクから読むのですぐに開きます。</p>
   </section>
 </div>
+<p>これらはそれぞれ<a href="/docs/">ドキュメント</a>で説明しています。</p>
 
 <figure class="shot">
   <picture>
@@ -83,29 +84,29 @@ updated: 2026-12-10
 <h2 class="heading">目標</h2>
 <ol>
   <li><strong>従来のエディターを完全に。</strong>すべての機能、すべてのダイアログ、すべてのメニュー項目を、環境設定ウィンドウの各項目の位置まで再現します。</li>
-  <li><strong>拡張する。</strong>その上に新しい機能を加えます。プラグイン、テーマ、移植版を第一級の存在として扱います。</li>
-  <li><strong>どこでも。</strong>まず Windows、続いて他のプラットフォームへ。</li>
+  <li><strong>拡張された。</strong>プラグインなしで使える新機能を追加し、それ以外はプラグイン、テーマ、スクリプトで対応します。</li>
+  <li><strong>Everywhere.</strong> Windows、macOS、Linux、ブラウザーで同じエディターが使えます。</li>
 </ol>
 
 <h2 class="heading" id="faq">よくある質問</h2>
 
 <h3 class="heading sub faq-q">NotepadEX は無料ですか？</h3>
-<p>はい。NotepadEX は GNU General Public License バージョン 3 のフリーソフトウェアです。商用利用も含めて家庭でも職場でも使え、ソースコードを読んだり変更したりすることもできます。</p>
+<p>はい。NotepadEX は GNU General Public License バージョン 3 以降のフリーソフトウェアです。自宅でも職場でも、商用利用を含めて使え、ソースコードを読み、変更できます。</p>
 
 <h3 class="heading sub faq-q">NotepadEX は今すぐダウンロードできますか？</h3>
-<p>はい。バージョン {{version}} には、64 ビット版 Windows 10 以降向けのインストーラー（.msi）とポータブル版 zip、Apple シリコンと Intel に対応した macOS アプリ、64 ビット版 Linux 向けの .deb パッケージとポータブル版アーカイブがあり、<a href="/downloads/">ダウンロードページ</a>から入手できます。初期のビルドで、まだコード署名されていません。</p>
+<p>はい。バージョン {{version}} には、64 ビット版 Windows 10 以降向けのインストーラー（.msi）とポータブル版 zip、Apple シリコンと Intel 向けの macOS アプリ、64 ビット Linux 向けの .deb パッケージ、AppImage、ポータブルアーカイブがあり、<a href="/downloads/">ダウンロードページ</a>で入手できます。パッケージはまだコード署名されていないため、Windows と macOS は開く前に一度確認します。</p>
 
 <h3 class="heading sub faq-q">NotepadEX はブラウザーで動きますか？</h3>
-<p>はい。<a href="/app/">Web アプリ</a>は、同じプログラムを WebAssembly にコンパイルしたものです。文法は 54 ではなく、よく使われる 30 を備えており、スマートフォンやタブレットのホーム画面に追加することもできます。言語サーバーを使うにはデスクトップ版が必要です。</p>
+<p>はい。<a href="/app/">Web アプリ</a>は同じプログラムを WebAssembly にコンパイルしたもので、スマートフォンやタブレットのホーム画面に追加できます。ブラウザーはプログラムを起動できないため、ターミナル、デバッガー、git はありません。違いは<a href="/docs/getting-started/web-app/">ドキュメント</a>に一覧があります。</p>
 
 <h3 class="heading sub faq-q">手持ちのプラグイン、テーマ、設定は使えますか？</h3>
-<p>テーマは使えます。スタイル設定の 22 のテーマが組み込まれており、設定フォルダーにあるテーマファイルも読み込まれます。プラグイン、ユーザー定義言語、翻訳はまだ移植されていません。それぞれの状況は<a href="/resources/">リソースページ</a>で確認できます。</p>
+<p>ほぼ可能です。Notepad++ プラグインは Windows で動きますが、すべてではありません。Notepad++ のテーマ、ユーザー定義言語、マクロ、セッション、ショートカットはそのまま読み込みます。持ち込み方は<a href="/docs/getting-started/coming-from-notepad-plus-plus/">Notepad++ からの移行</a>で説明しています。</p>
 
 <h3 class="heading sub faq-q">NotepadEX は macOS や Linux で動きますか？</h3>
-<p>はい。最初のプラットフォームは Windows ですが、バージョン {{version}} は macOS アプリと Linux パッケージとしても提供されています。Web アプリは最新のブラウザーならどれでも動作します。</p>
+<p>はい。バージョン {{version}} には macOS アプリと Linux パッケージもあり、Web アプリは最新のブラウザーならどれでも動きます。Windows が必要なのは Notepad++ プラグインだけです。</p>
 
 <h3 class="heading sub faq-q">EX とはどういう意味ですか？</h3>
-<p>EX は extended（拡張された）と extensible（拡張できる）の意味です。NotepadEX はまず従来のエディターを機能ごとに完成させ、その後に新しい機能とプラットフォームを加えていきます。</p>
+<p>EX は extended（拡張された）と extensible（拡張できる）を意味します。まず完全な定番エディターがあり、その上に新しい機能とプラットフォームを加えています。</p>
 
 <h3 class="heading sub faq-q">なぜ Rust なのですか？</h3>
 <p>従来のエディターは C++ で Win32 API を使って書かれていることが多く、そのため Windows に縛られています。ネイティブな Rust のコードベースひとつで、同じインターフェイスを保ちながら他のプラットフォームにも対応し、新しい機能を加えていけます。</p>

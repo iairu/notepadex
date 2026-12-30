@@ -34,11 +34,43 @@ description: NotepadEX में Notepad++ के कीबोर्ड शॉ�
 </tbody>
 </table>
 
+<p><a href="/docs/reference/shortcuts/">संदर्भ</a> इन सबको सूचीबद्ध करता है।</p>
+
 <h2 id="mapper">शॉर्टकट बदलें</h2>
 <ol class="steps" data-howto="NotepadEX में कीबोर्ड शॉर्टकट बदलें">
 <li><b>सेटिंग &gt; शॉर्टकट मेपर...</b> चुनें।</li>
 <li>टैब चुनें: <b>मुख्य मेनू</b>, <b>मैक्रोज</b>, <b>रन कमांडस</b>, <b>प्लगिन कमांडस</b> या <b>स्किनटिला कमांडस</b> (एडिटर की अपनी की)। कोई कमांड ढूँढने के लिए <b>फ़िल्टर</b> में टाइप करें।</li>
-<li>उस पर डबल-क्लिक करें, या उसे चुनकर <b>मॉडिफाई करें</b> पर क्लिक करें। ज़रूरत के हिसाब से <b>Ctrl</b>, <b>Alt</b> और <b>Shift</b> पर टिक करें, की चुनें और <b>ओके</b> पर क्लिक करें।</li>
+<li>उस पर डबल-क्लिक करें, या उसे चुनकर <b>मॉडिफाई करें</b> पर क्लिक करें। शॉर्टकट की की एक साथ दबाएँ, फिर <kbd>Enter</kbd> दबाएँ या <b>ओके</b> पर क्लिक करें।</li>
 </ol>
-<p>किसी दूसरी कमांड में पहले से इस्तेमाल शॉर्टकट को विंडो के नीचे टकराव (conflict) के रूप में बताया जाता है। <b>क्लियर करें</b> शॉर्टकट हटाता है, और <b>डिलीट करें</b> कोई मैक्रो या Run कमांड हटाता है।</p>
+<p>किसी दूसरे कमांड में पहले से इस्तेमाल शॉर्टकट विंडो के नीचे उस कमांड के नाम के साथ टकराव के रूप में बताया जाता है। <b>क्लियर करें</b> शॉर्टकट हटाता है, और <b>मिटायें (Delete)</b> macro या Run कमांड को मिटाता है।</p>
+
+<h2 id="press">की दबाएँ</h2>
+<p>चरण 3 की विंडो खुलते ही शॉर्टकट वाला फ़ील्ड सुनने लगता है। <kbd>Ctrl</kbd>, <kbd>Alt</kbd> या <kbd>Shift</kbd> दबाए रखें और की दबाएँ: फ़ील्ड दिखाता है कि आपने क्या दबाया, और NotepadEX में कुछ और उस पर प्रतिक्रिया नहीं करता। बदलने के लिए दूसरी की दबाएँ, या शॉर्टकट न रखने के लिए फ़ील्ड में × पर क्लिक करें।</p>
+<p>अकेले <kbd>Tab</kbd>, <kbd>Enter</kbd> और <kbd>Esc</kbd> विंडो को चलाते हैं। इनमें से किसी को शॉर्टकट बनाने के लिए, या ऐसी की के लिए जिन्हें आपका सिस्टम या ब्राउज़र अपने लिए रखता है, बॉक्स पर टिक करें और फ़ील्ड के नीचे की सूची से की चुनें।</p>
+
+<h2 id="place">किसी एक जगह के लिए शॉर्टकट</h2>
+<p>एक की टर्मिनल में एक काम और बाकी हर जगह दूसरा कर सकती है। चरण 3 की विंडो में <b>Works in</b> में जगह चुनें: <b>Editor</b>, <b>Terminal</b>, <b>एक्सप्लोरर</b>, <b>Search results</b> या <b>Agent Panel</b>। तब की सिर्फ़ तब कमांड चलाती है जब कीबोर्ड वहाँ हो, और उस जगह के अपने काम से पहले आती है। उदाहरण के लिए, टर्मिनल में <b>फाईल &gt; नया</b> को <kbd>Ctrl+T</kbd> दें: तब शेल को यह नहीं मिलती, और एडिटर में <kbd>Ctrl+T</kbd> पहले जैसा ही करता है।</p>
+<p>किसी कमांड की एक की हर जगह और एक-एक अलग हर जगह में हो सकती है। दो जगहों पर एक ही की टकराव नहीं है।</p>
+
+<h2 id="condition">किसी एक भाषा के लिए शॉर्टकट</h2>
+<p>की किसी शर्त पर भी काम कर सकती है: एक भाषा में, टेक्स्ट चुना होने पर, Vim के एक मोड में। उसी विंडो में <b>Works in</b> में <b>On a condition...</b> चुनें और <b>Condition</b> टाइप करें, या <b>जोड़ें</b> में जो पूछती है वह चुनें। उस सूची में सामने वाला दस्तावेज़ पहले आता है।</p>
+<figure><img src="/docs-img/shortcut-condition.webp" alt="Shortcut विंडो, Ctrl+Alt+U के साथ, Works in On a condition पर, और शर्त Editor and language is Python"><figcaption>Python फ़ाइलों के लिए एक शॉर्टकट।</figcaption></figure>
+<p>शर्तें Zed की <code>keymap.json</code> के <code>context</code> की तरह लिखी जाती हैं:</p>
+<table>
+<thead><tr><th>शर्त</th><th>की कब काम करती है</th></tr></thead>
+<tbody>
+<tr><td><code>language == Python</code></td><td>Python दस्तावेज़ों में। स्पेस वाले नाम को कोट्स में रखें: <code>language == "Shell Script"</code></td></tr>
+<tr><td><code>extension == md</code></td><td>.md से खत्म होने वाली फ़ाइलों में</td></tr>
+<tr><td><code>selection</code>, <code>multiple_selections</code></td><td>जब टेक्स्ट चुना हो, या कई कर्सर हों</td></tr>
+<tr><td><code>read_only</code>, <code>showing_completions</code>, <code>in_snippet</code></td><td>read-only दस्तावेज़ में, कम्प्लीशन सूची खुली होने पर, snippet भरते समय</td></tr>
+<tr><td><code>vim_mode == normal</code></td><td>Vim या Helix के मोड में: <code>normal</code>, <code>insert</code>, <code>replace</code>, <code>visual</code>, <code>helix_normal</code>, <code>helix_select</code>, <code>waiting</code> (कमांड आधा टाइप हुआ है) या <code>command</code> (कमांड लाइन)</td></tr>
+<tr><td><code>Editor</code>, <code>Terminal</code>, <code>Explorer</code>, <code>SearchResults</code>, <code>AgentPanel</code></td><td>जब कीबोर्ड वहाँ हो</td></tr>
+<tr><td><code>debugger_running</code></td><td>प्रोग्राम डीबग होते समय</td></tr>
+<tr><td><code>os == windows</code></td><td>एक सिस्टम पर: <code>windows</code>, <code>macos</code>, <code>linux</code> या <code>web</code></td></tr>
+</tbody>
+</table>
+<p>इन्हें <code>&amp;&amp;</code> (और), <code>||</code> (या), <code>!</code> (नहीं), <code>!=</code> और कोष्ठकों से जोड़ें: <code>language == Python &amp;&amp; !selection</code>। दस्तावेज़ के बारे में पूछने वाली शर्त तभी लागू होती है जब कीबोर्ड उसके टेक्स्ट में हो। कई शॉर्टकट की एक ही की हो, तो ज़्यादा पूछने वाली शर्त पहले आती है, फिर जगह, फिर हर जगह काम करने वाली की।</p>
+<p>VS Code से इम्पोर्ट की प्रोफ़ाइल ये शर्तें साथ लाती है, जैसे <code>editorLangId == python</code>।</p>
+
+<h2 id="file">शॉर्टकट फ़ाइल</h2>
 <p>शॉर्टकट सेटिंग फ़ोल्डर की <code>shortcuts.xml</code> में Notepad++ के फ़ॉर्मैट में रखे जाते हैं, इसलिए आप अपने शॉर्टकट Notepad++ से कॉपी कर सकते हैं। हाथ से बदलने के बाद <b>चलाये &gt; Validate shortcuts.xml</b> फ़ाइल की जाँच करता है।</p>

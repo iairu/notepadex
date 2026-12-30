@@ -13,7 +13,7 @@ description: Buka folder sebagai ruang kerja di NotepadEX untuk menelusuri, memb
 <ol class="steps" data-howto="Membuka folder sebagai ruang kerja di NotepadEX">
 <li>Pilih <b>Berkas &gt; Buka Folder sebagai Ruang Kerja...</b>, atau jatuhkan folder ke jendela.</li>
 <li>Pilih foldernya. Panel <b>Folder sebagai Ruang Kerja</b> terbuka dengan pohonnya.</li>
-<li>Klik ganda sebuah berkas untuk membukanya. Buka folder lain dengan cara yang sama: masing-masing menjadi akar lain di pohon.</li>
+<li>Klik ganda berkas untuk membukanya, atau seret ke editor. Folder yang diseret ke sana membuka setiap berkas di dalamnya dan subfoldernya; bila lebih dari 200, NotepadEX memberi tahu jumlahnya dan bertanya dulu. Buka folder lain dengan cara yang sama: masing-masing menjadi akar pohon lagi.</li>
 </ol>
 <p>Dari terminal, <code>notepadex -openFoldersAsWorkspace ~/src/app</code> melakukan hal yang sama. Klik kanan sebuah tab dan pilih <b>Buka di &gt; Buka Folder Terkait sebagai Ruang kerja</b> untuk menambahkan folder berkas itu.</p>
 </div><!-- /panel -->
@@ -21,18 +21,97 @@ description: Buka folder sebagai ruang kerja di NotepadEX untuk menelusuri, memb
 <p>Di Chrome, Edge, dan peramban Chromium lain di komputer, <b>Berkas &gt; Buka Folder sebagai Ruang Kerja...</b> membuka folder dan <b>Berkas &gt; Simpan</b> menulis langsung ke berkasnya. Pada kunjungan berikutnya, klik <b>Allow Access</b> di Explorer untuk melanjutkan. Peramban lain membuka salinan folder yang hanya bisa dibaca, dan menyimpan akan mengunduh berkas.</p>
 </div><!-- /panel -->
 </div><!-- /os -->
-<p>Apakah folder yang dijatuhkan ke jendela dibuka sebagai ruang kerja atau semua berkasnya dibuka diatur di <b>Pengaturan &gt; Preferensi &gt; Direktori Baku</b>.</p>
+<p>Apakah folder yang dijatuhkan ke jendela terbuka sebagai ruang kerja atau membuka semua berkasnya diatur di <b>Pengaturan &gt; Preferensi &gt; Direktori Baku</b>. Di sana lebih dari 200 berkas juga ditanyakan.</p>
 
 <h2>Membuat, mengganti nama, dan menghapus berkas</h2>
 <p>Panel di Notepad++ hanya untuk menelusuri. Di NotepadEX, klik kanan folder atau berkas di pohon untuk:</p>
 <ul>
 <li><b>New File...</b> dan <b>New Folder...</b>, dibuat di dalam folder yang Anda klik;</li>
-<li><b>Ganti Nama...</b> dan <b>Hapus</b> (berkas yang terbuka di tab ikut berganti nama);</li>
+<li><b>Ganti Nama...</b> dan <b>Hapus</b> (berkas yang terbuka di tab ikut diganti namanya, dan <a href="/docs/notes/linked-notes-and-graph/#rename">tautan di catatan</a> bisa mengikuti);</li>
 <li><b>Salin jalur</b> dan <b>Salin nama berkas</b>;</li>
 <li><b>Open Terminal Here</b>, yang membuka <a href="/docs/code/terminal/">terminal</a> di folder itu;</li>
 <li><b>Reveal in File Manager</b>, yang menampilkannya di Explorer, Finder, atau pengelola berkas Anda.</li>
 </ul>
 <p>Di repositori git, nama-nama diwarnai menurut <a href="/docs/code/git/">status git</a>-nya, seperti di Zed dan VS Code. Tautan simbolik hanya diikuti bila <b>Preferensi &gt; Lain-lain</b> mengizinkannya.</p>
+
+<h2 id="trust">Memercayai folder</h2>
+<p>Berkas milik proyek bisa menjalankan program: pengaturannya menyebut formatter, berkas build-nya berjalan saat server bahasa memuatnya, dan pengaturan git-nya bisa memuat perintah. Karena itu NotepadEX bertanya <b>Do you trust this folder?</b> saat pertama kali salah satu dari ini akan dijalankan. Anda bisa membaca, mencari, dan menyunting semuanya sebelum menjawab.</p>
+<p>Sampai Anda memercayai folder:</p>
+<ul>
+<li><a href="/docs/code/formatting/">Prettier dan program formatter lain</a> tidak berjalan, dan menyimpan akan menyimpan berkas apa adanya.</li>
+<li><a href="/docs/code/language-servers/">Server bahasa</a> tidak dijalankan atau diunduh untuknya. Pelengkapan dan pemeriksaan milik NotepadEX tetap berfungsi.</li>
+<li><a href="/docs/code/git/">Git</a> menampilkan cabang dan perubahan Anda, tetapi tidak menjalankan hook, dan bertanya sebelum stage, commit, pull, atau push. Bila pengaturan repositori mungkin menjalankan program, git menunggu sepenuhnya.</li>
+<li>Tes tidak berjalan setiap penyimpanan, environment Python proyek tidak dipakai di terminal baru dan notebook, dev container tidak dijalankan, dan agen tidak membuat salinan proyek.</li>
+</ul>
+<p>Tugas, tes, debug, sel notebook, dan terminal yang Anda jalankan sendiri berjalan dalam <a href="#restricted-mode">Restricted Mode</a>, tanpa berkas lain Anda dan tanpa internet.</p>
+<p><b>Trust Folder</b> juga berlaku untuk semua folder di dalamnya, dan <b>Trust Everything in</b> folder di atasnya untuk tempat Anda menyimpan proyek sendiri. <b>Don't Trust</b> juga diingat: bilah status lalu bertuliskan <b>Not trusted</b>, dan klik padanya bertanya lagi. Bila Anda menutup pertanyaan, NotepadEX bertanya lagi saat berikutnya dimulai. <b>Berkas &gt; Trusted Folders...</b> mendaftar jawaban Anda dan mengubahnya. Jawaban tetap di komputer ini dan tidak disinkronkan.</p>
+<p>Berkas yang Anda buka sendirian, di luar folder, mendapat sebagian besar server bahasa tanpa pertanyaan, karena server tidak melihat proyek di sekitarnya.</p>
+
+<h2 id="program-access">Apa yang boleh dibuka program</h2>
+<p>Agen AI seperti Claude Code, server MCP, dan server bahasa adalah program tersendiri. Di Linux dan macOS, NotepadEX membatasinya pada proyek, berkasnya sendiri, dan alat yang terpasang di komputer Anda. Dokumen, proyek lain, key SSH, kata sandi tersimpan, dan browser Anda tetap tertutup bagi mereka, dan bagi setiap program yang mereka jalankan.</p>
+<p><b>Berkas &gt; Program Access...</b> mengubah ini:</p>
+<ul>
+<li>Hapus centang kotak di atas untuk berhenti membatasi agen, server MCP, atau server bahasa.</li>
+<li>Hapus centang kotak satu program di bawah <b>Programs</b> bila ia memerlukan semua berkas Anda. Program didaftar setelah pernah berjalan.</li>
+<li><b>Allow a Folder...</b> membuka folder lain untuk semuanya, seperti pustaka di samping proyek Anda. Centang <b>May change it</b> bila mereka juga boleh menulis di sana.</li>
+</ul>
+<p>Program dijalankan lagi dengan pilihan baru. Pilihan tetap di komputer ini dan tidak disinkronkan.</p>
+<p>Agen tidak bisa memakai key SSH Anda, jadi push lewat SSH dari NotepadEX atau terminal. Bila perintah yang dijalankan Codex gagal, keluarkan Codex: ia punya batasannya sendiri. Tugas, tes, terminal, dan notebook punya <a href="#restricted-mode">batasan sendiri</a>. Program di server, di WSL, dan di dev container tidak dibatasi. Di Linux ini memerlukan versi 5.13 atau lebih baru.</p>
+<p>Di Windows, tekan <b>Set Up...</b> di jendela itu dulu. NotepadEX lalu menambah pengguna Windows yang dipakai menjalankan program-program ini, dan Windows meminta administrator satu kali. Sebelum itu mereka bisa membuka semua berkas Anda. Sesudahnya mereka masih bisa membaca, tetapi tidak mengubah, folder di luar folder pengguna Anda yang boleh dibaca setiap pengguna komputer. Peluncuran pertama di proyek besar lebih lama. Program dari Microsoft Store tidak berjalan dengan cara ini. <b>Hapus...</b> menghapus pengguna itu lagi.</p>
+
+<h2 id="program-sites">Ke mana program boleh terhubung</h2>
+<p>Di <b>Berkas &gt; Program Access...</b>, pilih <b>Only these sites</b> di samping sebuah program dan tulis satu situs per baris: <code>api.example.com</code>, <code>*.example.com</code> untuk semua subdomainnya, atau <code>localhost:3000</code> untuk sesuatu di komputer Anda. Daftar dimulai dengan situs yang sudah dipakai program itu. Saat ia meminta yang lain, NotepadEX memblokirnya dan menawarkan untuk mengizinkannya.</p>
+<p><b>Berkas &gt; Program Connections...</b> menunjukkan program mana terhubung ke situs mana, kapan, berapa yang dikirim, dan apa yang diblokir. Hanya nama situs yang disimpan, di komputer ini. Program yang boleh terhubung ke situs mana pun juga bisa terhubung dengan cara yang tidak didaftar.</p>
+<p>Program terbatas yang tidak bisa memakai proxy, seperti yang ditulis dalam Java, sama sekali tidak bisa terhubung. Di Windows, Windows Firewall harus aktif, dan bila Anda menyiapkan Program Access dengan versi sebelumnya, tekan <b>Set Up Sites...</b> sekali.</p>
+<p>Di Windows, daftar juga memuat plugin Notepad++ Anda. Lihat <a href="/docs/extensions/notepad-plus-plus-plugins/#limits">apa yang bisa dibuka plugin terbatas</a>.</p>
+
+<h2 id="restricted-mode">Restricted Mode: menjalankan kode proyek tanpa berkas lain Anda</h2>
+<p>Di folder yang tidak Anda <a href="#trust">percayai</a>, atau belum Anda jawab, tugas proyek, tesnya, program yang Anda debug, terminal, dan notebook berjalan dalam Restricted Mode. Mereka membuka proyek, sistem, dan alat yang terpasang di komputer Anda. Dokumen, proyek lain, key SSH, kata sandi tersimpan, dan browser Anda tetap tertutup bagi mereka, dan mereka tidak mendapat key serta kata sandi di variabel lingkungan Anda, seperti <code>GITHUB_TOKEN</code>. Terminal bertuliskan <b>(restricted)</b> di samping nama tugas, dan <b>Restricted</b> di atas terminal.</p>
+<p>Kode tidak terhubung ke situs mana pun sebelum Anda mengizinkannya. Saat ia mencoba, NotepadEX menyebut situsnya dan menawarkan untuk mengizinkan. Yang berjalan di komputer Anda sendiri, seperti server pengembangan atau basis data, tetap bisa dijangkau.</p>
+<p><b>Jalankan &gt; Restricted Mode...</b> mengubah ini:</p>
+<ul>
+<li>Di bawah <b>Use Restricted Mode</b>, pilih folder yang tidak Anda percayai, semua folder, atau hanya folder yang Anda pilih. Di folder tepercaya, ini juga mencakup formatter.</li>
+<li>Hapus centang <b>For terminals and notebooks too</b> untuk menjalankannya tanpa batasan.</li>
+<li><b>Run this project's code in Restricted Mode</b> menyalakan atau mematikannya untuk proyek berkas yang terbuka.</li>
+<li><b>Allow a Folder...</b> membuka folder lain untuk kode proyek ini, seperti pustaka di sampingnya. Centang <b>May change it</b> bila ia juga boleh menulis di sana.</li>
+<li><b>It may connect to</b> berisi situs yang boleh dipakai kode proyek ini, satu per baris, seperti untuk <a href="#program-sites">program lain</a>. <b>Any site</b> menghapus batasan.</li>
+</ul>
+<p>Yang tidak dilakukannya:</p>
+<ul>
+<li>Kode bisa mengubah proyek itu sendiri dan cache unduhan alat seperti cargo dan npm. Yang ditinggalkannya di sana bisa berjalan kemudian tanpa batasan.</li>
+<li>Di server SSH, di WSL, dan di dev container ini juga berlaku, bila menjalankan Linux 5.13 atau lebih baru pada prosesor x64 atau ARM64. Di server lain, seperti Mac, kode dari folder yang tidak Anda percayai berjalan tanpa batasan. Di dev container, kode yang berniat jahat bisa mengakali batasan situs. Server bahasa dan agen yang berjalan di sana tidak dibatasi.</li>
+<li>Terminal terbatas tidak memakai berkas startup dan riwayat Anda sendiri, dan <code>sudo</code> serta key SSH tidak berfungsi di dalamnya. Terminal yang sudah terbuka mempertahankan batasannya: buka yang baru setelah Anda memercayai folder.</li>
+<li>Program yang tidak bisa memakai proxy, seperti yang ditulis dalam Java, tidak menjangkau situs mana pun, bahkan yang diizinkan.</li>
+<li>Di Windows, notebook terbatas bisa dimulai ulang tetapi tidak diinterupsi.</li>
+<li>Di Linux, program berjendela memerlukan Wayland, dan Docker tertutup. Sebagian sistem, seperti versi Ubuntu terkini, tidak mengizinkan NotepadEX menutup layanan desktop, yang bisa menjalankan program tanpa batasan. Jendela memberitahukannya dalam hal itu.</li>
+<li>Debugger tidak bisa menempel ke program yang berjalan di luarnya.</li>
+</ul>
+<p>Ini memerlukan hal yang sama dengan <a href="#program-access">Program Access</a>: Linux 5.13 atau lebih baru, macOS, atau di Windows pengguna yang dibuat <b>Berkas &gt; Program Access...</b>. Tanpa itu, kode dari folder yang tidak Anda percayai berjalan tanpa batasan, dan kode dari proyek yang Anda pilih untuk Restricted Mode tidak berjalan.</p>
+
+<h2 id="new-window">Membuka subfolder di jendela baru</h2>
+<p>Klik kanan folder di pohon lalu pilih <b>Open in New Window</b>. Jendela NotepadEX kedua terbuka dengan folder itu sebagai ruang kerjanya, dan jendela pertama tetap seperti semula. Tiap jendela mengingat foldernya sendiri. Ini memerlukan aplikasi desktop.</p>
+
+<h2 id="parent-folder">Memperluas ruang kerja ke folder induk</h2>
+<p>Bila Anda membuka folder yang terlalu dalam, klik kanan namanya di atas pohon, atau ruang kosong di bawahnya, lalu pilih <b>Expand Workspace to Parent Folder</b>. Pilih salah satu folder di atasnya: ia menggantikan folder di jendela yang sama, dan pohon tetap terbuka di tempat Anda tadi. Menu <b>&#8943;</b> panel punya entri yang sama.</p>
+<p><b>Undo Expand Workspace</b> di menu yang sama kembali, selangkah demi selangkah, sampai Anda keluar atau mengubah folder dengan cara lain.</p>
+
+<h2 id="narrow">Mempersempit ruang kerja ke satu folder</h2>
+<p>Klik kanan folder di pohon lalu pilih <b>Narrow Workspace to This Folder</b>. Ia menjadi satu-satunya folder ruang kerja di jendela yang sama, dan berkas terbuka Anda tetap terbuka. <b>Undo Narrow Workspace</b>, di menu nama folder di atas pohon, mengembalikan folder sebelumnya.</p>
+
+<h2 id="close">Menutup ruang kerja</h2>
+<p>Klik kanan nama folder di atas pohon, atau ruang kosong di bawahnya, lalu pilih <b>Close This Workspace</b>, di samping <b>Expand Workspace to Parent Folder</b>. Semua folder keluar dari panel, dan berkas terbuka Anda tetap terbuka, beserta perubahan yang belum disimpan. Menu <b>&#8943;</b> panel punya entri yang sama. Untuk mengeluarkan hanya satu dari beberapa folder, klik kanan lalu pilih <b>Remove Folder from Workspace</b>.</p>
+
+<h2 id="saved-workspaces">Menyimpan ruang kerja dan kembali ke sana</h2>
+<p><b>Berkas &gt; Workspaces &gt; Save Workspace...</b> memberi nama pada apa yang sedang Anda buka. Anda tidak perlu folder untuk itu: beberapa berkas dengan tata letak yang Anda sukai sudah cukup. Ruang kerja tersimpan berisi:</p>
+<ul>
+<li>berkas yang terbuka, beserta tab, karet, dan markahnya;</li>
+<li>tampilan terbagi dan ukurannya;</li>
+<li>panel, termasuk terminal dan Panel Agen, beserta tempat dan ukurannya;</li>
+<li>folder di Explorer, bila ada.</li>
+</ul>
+<p>Untuk membukanya, pilih namanya di <b>Berkas &gt; Workspaces</b>, atau ketik di palet perintah. Ia menggantikan apa yang terbuka. Dokumen dengan perubahan belum disimpan dan dokumen tanpa berkas tetap terbuka, sehingga tidak ada yang hilang, tetapi belum menjadi bagian ruang kerja sampai Anda menyimpannya ke berkas.</p>
+<p>Selama ruang kerja terbuka, NotepadEX menjaganya tetap mutakhir: pindahkan panel atau buka berkas, dan itu ada pada kali berikutnya. Ia juga kembali saat Anda menjalankan NotepadEX. <b>Close This Workspace</b> membiarkannya apa adanya, begitu pula membuka folder terbaru. Berkas yang hilang, misalnya di drive yang tidak dicolokkan, tetap di ruang kerja dan terbuka lagi saat kembali. Untuk mengeluarkan berkas yang hilang, simpan ruang kerja lagi dengan nama yang sama.</p>
+<p><b>Rename Workspace...</b> dan <b>Delete Workspace</b> ada di menu yang sama. Menghapus ruang kerja tidak menghapus berkasnya. Ruang kerja disimpan di komputer Anda dan tidak disinkronkan; <a href="/docs/files/sessions-and-backup/#move">cadangan</a> menyertakannya.</p>
 
 <h2>Panel Proyek</h2>
 <p><b>Tampilan &gt; Proyek &gt; Panel Proyek 1</b> (2 dan 3 bekerja dengan cara yang sama) membuka panel yang menampung satu berkas ruang kerja dalam format Notepad++, sehingga ruang kerja yang Anda buat di Notepad++ terbuka apa adanya.</p>

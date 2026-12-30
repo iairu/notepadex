@@ -34,11 +34,43 @@ description: NotepadEX memakai pintasan keyboard Notepad++. Ubah yang mana saja 
 </tbody>
 </table>
 
+<p><a href="/docs/reference/shortcuts/">Referensi</a> mendaftar semuanya.</p>
+
 <h2 id="mapper">Mengubah pintasan</h2>
 <ol class="steps" data-howto="Mengubah pintasan keyboard di NotepadEX">
 <li>Pilih <b>Pengaturan &gt; Peta Pintasan...</b>.</li>
 <li>Pilih tabnya: <b>Menu Utama</b>, <b>Makro</b>, <b>Perintah jalankan</b>, <b>Perintah plugin</b>, atau <b>Perintah Scintilla</b> (tombol milik editor itu sendiri). Ketik di <b>Filter</b> untuk mencari perintah.</li>
-<li>Klik ganda perintahnya, atau pilih lalu klik <b>Ubah</b>. Centang <b>Ctrl</b>, <b>Alt</b>, dan <b>Shift</b> sesuai kebutuhan, pilih tombolnya, lalu klik <b>Oke</b>.</li>
+<li>Klik ganda, atau pilih lalu klik <b>Ubah</b>. Tekan tombol pintasan bersamaan, lalu tekan <kbd>Enter</kbd> atau klik <b>Oke</b>.</li>
 </ol>
-<p>Pintasan yang sudah dipakai perintah lain dilaporkan sebagai konflik di bagian bawah jendela. <b>Bersihkan</b> menghapus sebuah pintasan, dan <b>Hapus</b> menghapus makro atau perintah Jalankan.</p>
+<p>Pintasan yang sudah dipakai perintah lain dilaporkan sebagai konflik di bagian bawah jendela, dengan nama perintah itu. <b>Bersihkan</b> menghapus pintasan, dan <b>Hapus</b> menghapus makro atau perintah Jalankan.</p>
+
+<h2 id="press">Tekan tombolnya</h2>
+<p>Kolom berisi pintasan mendengarkan begitu jendela langkah 3 terbuka. Tahan <kbd>Ctrl</kbd>, <kbd>Alt</kbd>, atau <kbd>Shift</kbd> lalu tekan tombolnya: kolom menampilkan yang Anda tekan, dan tidak ada hal lain di NotepadEX yang bereaksi. Tekan tombol lain untuk mengubahnya, atau klik × di kolom agar tidak ada pintasan.</p>
+<p><kbd>Tab</kbd>, <kbd>Enter</kbd>, dan <kbd>Esc</kbd> sendirian mengoperasikan jendela. Untuk memakai salah satunya sebagai pintasan, atau tombol yang diambil sendiri oleh sistem atau browser Anda, centang kotaknya lalu pilih tombol di daftar di bawah kolom.</p>
+
+<h2 id="place">Pintasan untuk satu tempat</h2>
+<p>Sebuah tombol bisa melakukan satu hal di terminal dan hal lain di tempat lain. Di jendela langkah 3, pilih tempatnya di <b>Works in</b>: <b>Editor</b>, <b>Terminal</b>, <b>Penjelajah</b>, <b>Hasil pencarian</b>, atau <b>Agent Panel</b>. Tombol itu lalu hanya menjalankan perintah selama keyboard ada di sana, dan didahulukan daripada fungsi tombol itu di tempat tersebut. Misalnya, beri <b>Berkas &gt; Baru</b> tombol <kbd>Ctrl+T</kbd> di terminal: shell tidak lagi menerimanya, dan di editor <kbd>Ctrl+T</kbd> melakukan yang biasa.</p>
+<p>Sebuah perintah bisa punya satu tombol di mana saja dan tombol lain di tiap tempat. Tombol yang sama di dua tempat bukan konflik.</p>
+
+<h2 id="condition">Pintasan untuk satu bahasa</h2>
+<p>Tombol juga bisa berfungsi dengan syarat: dalam satu bahasa, saat teks dipilih, dalam satu mode Vim. Di jendela yang sama, pilih <b>On a condition...</b> di <b>Works in</b> lalu ketik <b>Condition</b>, atau pilih apa yang ditanyakannya di <b>Tambah</b>. Dokumen di depan muncul pertama di daftar itu.</p>
+<figure><img src="/docs-img/shortcut-condition.webp" alt="Jendela Shortcut dengan Ctrl+Alt+U, Works in diatur ke On a condition, dan kondisinya Editor and language is Python"><figcaption>Pintasan untuk berkas Python.</figcaption></figure>
+<p>Kondisi ditulis seperti pada <code>context</code> di <code>keymap.json</code> milik Zed:</p>
+<table>
+<thead><tr><th>Kondisi</th><th>Tombol berfungsi</th></tr></thead>
+<tbody>
+<tr><td><code>language == Python</code></td><td>di dokumen Python. Beri tanda kutip pada nama yang berspasi: <code>language == "Shell Script"</code></td></tr>
+<tr><td><code>extension == md</code></td><td>di berkas yang berakhiran .md</td></tr>
+<tr><td><code>selection</code>, <code>multiple_selections</code></td><td>saat teks dipilih, atau ada beberapa karet</td></tr>
+<tr><td><code>read_only</code>, <code>showing_completions</code>, <code>in_snippet</code></td><td>di dokumen hanya-baca, saat daftar pelengkapan terbuka, saat Anda mengisi snippet</td></tr>
+<tr><td><code>vim_mode == normal</code></td><td>dalam mode Vim atau Helix: <code>normal</code>, <code>insert</code>, <code>replace</code>, <code>visual</code>, <code>helix_normal</code>, <code>helix_select</code>, <code>waiting</code> (sebuah perintah baru diketik separuh), atau <code>command</code> (baris perintah)</td></tr>
+<tr><td><code>Editor</code>, <code>Terminal</code>, <code>Explorer</code>, <code>SearchResults</code>, <code>AgentPanel</code></td><td>selama keyboard ada di sana</td></tr>
+<tr><td><code>debugger_running</code></td><td>saat program sedang di-debug</td></tr>
+<tr><td><code>os == windows</code></td><td>di satu sistem: <code>windows</code>, <code>macos</code>, <code>linux</code>, atau <code>web</code></td></tr>
+</tbody>
+</table>
+<p>Gabungkan dengan <code>&amp;&amp;</code> (dan), <code>||</code> (atau), <code>!</code> (bukan), <code>!=</code>, dan tanda kurung: <code>language == Python &amp;&amp; !selection</code>. Yang menanyakan dokumen hanya berlaku selama keyboard ada di teksnya. Bila beberapa pintasan punya tombol yang sama, kondisi yang menuntut lebih banyak didahulukan, lalu tempat, lalu tombol yang berfungsi di mana saja.</p>
+<p>Profil yang diimpor dari VS Code membawa serta kondisi ini, seperti <code>editorLangId == python</code>.</p>
+
+<h2 id="file">Berkas pintasan</h2>
 <p>Pintasan disimpan di <code>shortcuts.xml</code> di folder pengaturan, dalam format Notepad++, sehingga Anda bisa menyalin milik Anda dari Notepad++. <b>Jalankan &gt; Validate shortcuts.xml</b> memeriksa berkas itu setelah Anda menyuntingnya secara manual.</p>

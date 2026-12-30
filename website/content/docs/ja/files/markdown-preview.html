@@ -12,7 +12,17 @@ description: NotepadEX で 表示 > Markdown Preview をオンにすると、入
 <li><b>表示 &gt; Markdown Preview</b> を選ぶか、<a href="/docs/customize/title-bar-and-palette/">コマンドパレット</a>（<kbd>Ctrl+Shift+P</kbd>）から <b>View: Markdown Preview</b> を実行します。</li>
 <li>プレビューは、アクティブな Markdown 文書に追従します。もう一度同じコマンドを選ぶと閉じます。</li>
 </ol>
-<p>プレビューでは、見出し、リスト、表、タスクリスト、コードブロック、引用、リンクが描画されます。拡張子が Markdown のもの、または言語を Markdown に設定したファイルが Markdown として扱われます。</p>
+<p>プレビューは、見出し、一覧、表、タスクリスト、コードブロック、引用、リンクを表示します。<a href="/docs/notes/live-markdown/">Markdown ライブ編集</a>と同じものも表示します。色付きの <code>&gt; [!warning] Title</code> などのコールアウト、<code>==highlighted==</code> のテキスト、<code>&lt;u&gt;</code>、<code>&lt;sup&gt;</code>、<code>&lt;sub&gt;</code>、<code>&lt;kbd&gt;</code>、<code>#tags</code>、クリックするとノートが開く <code>[[note links]]</code> です。拡張子か、言語を Markdown にした場合に Markdown ファイルとみなします。</p>
+
+<h2 id="web-pictures">Web やネットワークサーバーの画像</h2>
+<p>Web 上の画像は、文書を開いたことをそのサイトに伝えます。ネットワークサーバー（<code>\\server\share</code>）上の画像は、Windows にログイン情報を送らせる可能性があります。そのためどちらも自動では読み込みません。代わりに、ウィンドウ下部のバーにサイトとサーバーの名前を表示します。</p>
+<ul>
+<li><b>Show</b> は、NotepadEX を閉じるまで、これらのサイトの Web 画像を読み込みます。</li>
+<li><b>Always Show</b> は、以後すべての Web 画像を読み込みます。元に戻すには、<b>環境設定 &gt; クラウド、ハイパーリンク</b> の <b>Show web pictures without asking</b> をオフにします。</li>
+<li>ネットワークサーバーの <b>Show...</b> は、まず<a href="/docs/files/sessions-and-backup/#network-paths">ネットワークパスの警告</a>を表示します。</li>
+<li><b>Not Now</b> は、NotepadEX を閉じるまで、これらのサイトやサーバーのバーを隠します。</li>
+</ul>
+<p>コンピューター上のファイル内の画像と、文書を開いたサーバー上の画像は、これまでどおり表示されます。<a href="/docs/notes/live-markdown/">Markdown ライブ編集</a>、ノート内の録音、キャンバス、図、プルリクエストとイシュー、AI の回答も同様です。書き出しでは、許可していないものは除かれ、一覧表示されます。</p>
 
 <h2>プレビューでタスクリストにチェックを入れる</h2>
 <p>タスクリスト（<code>- [ ] item</code>）のチェックボックスはプレビュー上でチェックでき、文書もそれに合わせて変わります。テキストの <code>[ ]</code> が <code>[x]</code> になり、この変更は 1 回の操作として元に戻せます。</p>

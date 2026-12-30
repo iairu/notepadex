@@ -1,8 +1,8 @@
 <!--
-title: So sánh tệp
+title: So sánh tệp và thư mục
 nav: So sánh
-seo: So sánh hai tệp cạnh nhau trong NotepadEX
-description: So sánh tài liệu với tệp đã lưu, tài liệu khác, bảng tạm, một tệp bất kỳ hoặc commit git gần nhất trong NotepadEX, đặt cạnh nhau, tới từng từ thay đổi.
+seo: So sánh tệp và thư mục, gộp ba chiều
+description: So sánh tệp và cả thư mục cạnh nhau trong NotepadEX, chép thay đổi theo cả hai chiều, và gộp ba phiên bản gồm gốc, hai phía và kết quả.
 -->
 <p><b>Xem &gt; Compare</b> hiển thị một tài liệu bên cạnh một văn bản khác, với các dòng được căn thẳng hàng và những chỗ khác nhau được tô màu, giống như chế độ xem diff của Zed và VS Code. Không cần trình cắm nào.</p>
 <figure><img src="/docs-img/compare.webp" alt="Hai tệp Rust đặt cạnh nhau: các dòng bị xóa màu đỏ ở bên trái, các dòng được thêm màu xanh lá ở bên phải, các từ thay đổi được làm nổi bật, và một thước thay đổi ở mép phải"><figcaption>So sánh cạnh nhau với các thay đổi ở mức từ.</figcaption></figure>
@@ -19,37 +19,50 @@ description: So sánh tài liệu với tệp đã lưu, tài liệu khác, bả
 <tr><td>Compare with Last Commit</td><td>Tệp ở trạng thái của commit git gần nhất (bản máy tính)</td></tr>
 </tbody>
 </table>
-<p>Từ terminal, <code>notepadex --diff old.txt new.txt</code> mở ngay một phép so sánh, nhờ đó bạn cũng có thể dùng NotepadEX làm công cụ diff cho git.</p>
+<p>Từ terminal, <code>notepadex --diff old.txt new.txt</code> mở ngay một phép so sánh; hai thư mục được so sánh theo kiểu thư mục.</p>
 
 <h2>Đọc và sử dụng kết quả so sánh</h2>
 <ul>
 <li>Văn bản kia nằm bên trái và tài liệu của bạn bên phải; <b>Swap Sides</b> đổi chỗ hai bên.</li>
 <li>Dòng bị xóa có màu đỏ, dòng được thêm màu xanh lá, dòng bị thay đổi xuất hiện ở cả hai bên với các từ thay đổi được làm nổi bật, và các khoảng gạch chéo đánh dấu chỗ một bên không có dòng tương ứng.</li>
+<li>Khối chỉ đổi chỗ được tô màu tím ở cả hai phía thay vì đỏ và xanh lá, kèm nhãn như <b>Moved to line 27</b>. Nhấp nhãn để đến vị trí còn lại.</li>
 <li><b>Next Change</b> (<kbd>Alt+Down</kbd>) và <b>Previous Change</b> (<kbd>Alt+Up</kbd>) đi qua từng thay đổi; thước bên phải hiển thị tất cả các thay đổi.</li>
-<li>Nhấp vào mũi tên giữa hai cột để chép một thay đổi từ bên kia vào tài liệu của bạn.</li>
+<li>Nhấp một mũi tên giữa hai cột để chép thay đổi sang phía nó chỉ. Khi phía kia là một tệp, tệp mở trong một thẻ kèm thay đổi, để bạn lưu hoặc hoàn tác.</li>
 <li><b>Ignore Whitespace</b> và <b>Bỏ qua hoa thường</b> thay đổi những gì được tính là thay đổi.</li>
 <li>Nhấn <kbd>Esc</kbd> hoặc chọn <b>Close Compare</b> để kết thúc so sánh.</li>
 </ul>
 
-<h2>Chỉnh sửa trong phần so sánh</h2>
-<p>Cả hai bên đều là trình soạn thảo: nhấp vào một bên và gõ, các khác biệt sẽ cập nhật theo. Hoàn tác, bảng nhớ tạm và <b>Save</b> áp dụng cho bên bạn đang ở. Tệp chưa mở sẽ mở trong một thẻ cùng thay đổi đầu tiên của bạn. Không thể sửa tệp đã lưu, commit cuối, bảng nhớ tạm và các phiên bản trong lịch sử cục bộ, chỉ có thể chọn và sao chép.</p>
+<h2>Sửa ngay trong phép so sánh</h2>
+<p>Cả hai phía đều là trình soạn thảo: nhấp vào một phía và gõ, phần khác biệt sẽ cập nhật theo. Chọn, bảng tạm, Undo và Redo hoạt động như ngoài phép so sánh, và cùng các lệnh của menu Edit cùng <b>Lưu</b>, chúng áp dụng cho phía bạn đang ở. Dấu sao sau tên nghĩa là phía đó có thay đổi cần lưu.</p>
+<ul>
+<li>Khi phía kia là một tài liệu đang mở, bạn sửa chính tài liệu đó.</li>
+<li>Khi đó là tệp chưa mở, nó mở trong một thẻ phía sau phép so sánh ngay ở thay đổi đầu tiên của bạn.</li>
+<li>Tệp đã lưu, commit gần nhất và bảng tạm không thể thay đổi. Bạn có thể chọn và sao chép văn bản ở đó.</li>
+</ul>
 
 <h2>So sánh thư mục</h2>
-<p><b>Xem &gt; Compare &gt; Compare Folders…</b> hiển thị hai thư mục cạnh nhau trong một cây (bản máy tính). Tệp khác nhau có màu xanh dương, tệp chỉ có bên trái màu đỏ, chỉ có bên phải màu xanh lá; các tệp giống nhau ban đầu được ẩn.</p>
+<p><b>Xem &gt; Compare &gt; Compare Folders…</b> hiển thị hai thư mục thành một cây, cạnh nhau (bản máy tính). Trong Explorer, nhấp chuột phải vào một thư mục hoặc tệp và chọn <b>Select for Compare</b>, rồi nhấp chuột phải vào cái khác và chọn <b>Compare with Selected</b>.</p>
 <ul>
-<li>Nhấp đúp vào một tệp để so sánh hai phiên bản của nó.</li>
-<li><b>Copy to Left</b> (<kbd>Ctrl+Left</kbd>) và <b>Copy to Right</b> (<kbd>Ctrl+Right</kbd>) sao chép các tệp và thư mục đã chọn sau khi bạn xác nhận; các tệp bị thay thế được giữ trong <a href="/docs/files/local-history/">lịch sử cục bộ</a>.</li>
+<li>Tệp khác nhau màu xanh dương, tệp chỉ có bên trái màu đỏ, và tệp chỉ có bên phải màu xanh lá. Các nút phía trên hiện hoặc ẩn từng loại; lúc đầu tệp giống hệt được ẩn.</li>
+<li>Nhấp đúp vào một tệp (hoặc nhấn <kbd>Enter</kbd>) để so sánh hai phiên bản của nó, và chép từng thay đổi theo cả hai chiều ở đó.</li>
+<li><b>Copy to Left</b> (<kbd>Ctrl+Left</kbd>) và <b>Copy to Right</b> (<kbd>Ctrl+Right</kbd>) chép các tệp và thư mục đã chọn. Bạn được hỏi trước, và tệp bị thay thế được chuyển vào Thùng rác. Tệp chỉ có ở phía kia vẫn giữ nguyên.</li>
+<li>Nhấp chuột phải để có <b>Delete Left</b> và <b>Delete Right</b>, chuyển tệp vào Thùng rác.</li>
+<li><b>Leave out</b> nêu tên các tệp và thư mục cần bỏ qua, dùng <code>*</code> và <code>?</code>, cách nhau bằng <code>;</code>. <b>Ignore Line Endings</b> coi các văn bản chỉ khác nhau về ký tự xuống dòng kiểu Windows và Unix là giống hệt.</li>
 </ul>
 
-<h2>Trộn ba chiều</h2>
-<p>Trình trộn hiển thị phiên bản hiện tại, bản gốc chung và phiên bản đến cạnh nhau, còn kết quả nằm bên dưới trong trình soạn thảo thông thường. Mở bằng <b>Xem &gt; Compare &gt; Three-Way Merge…</b> hoặc bằng <b>Merge</b> trong <a href="/docs/code/git/">bảng Git</a>.</p>
+<h2>Gộp ba chiều</h2>
+<p>Trình gộp hiển thị phiên bản hiện tại, bản gốc chung và phiên bản đến cạnh nhau, và kết quả bên dưới trong trình soạn thảo bình thường. Mở bằng <b>Xem &gt; Compare &gt; Three-Way Merge…</b>, hoặc với tệp có xung đột git thì bằng <b>Merge</b> trong <a href="/docs/code/git/">bảng Git</a>.</p>
 <ul>
-<li>Những thay đổi chỉ do một bên thực hiện đã có sẵn trong kết quả. Khi có xung đột, hãy đánh dấu <b>Current</b>, <b>Incoming</b> hoặc <b>Base</b>; đánh dấu cả hai bên sẽ giữ cả hai.</li>
-<li>Bạn cũng có thể gõ trực tiếp vào kết quả. <b>Complete Merge</b> lưu kết quả khi không còn xung đột và đánh dấu tệp git là đã giải quyết.</li>
+<li>Thay đổi chỉ do một phía thực hiện đã có sẵn trong kết quả; bỏ đánh dấu để loại nó ra.</li>
+<li>Ở chỗ xung đột, hãy đánh dấu <b>Current</b>, <b>Incoming</b> hoặc <b>Base</b>. Đánh dấu cả hai phía sẽ giữ cả hai, theo thứ tự bạn đánh dấu. <b>Combine</b> xuất hiện khi hai phía đổi các từ khác nhau trên cùng những dòng.</li>
+<li>Bạn cũng có thể gõ vào kết quả, và Undo dùng được cho mọi thứ.</li>
+<li><kbd>Alt+Down</kbd> và <kbd>Alt+Up</kbd> đi đến xung đột kế tiếp và trước đó. <b>More</b> lấy một phía cho mọi xung đột còn mở, ẩn bản gốc hoặc làm lại từ đầu.</li>
+<li><b>Complete Merge</b> lưu kết quả khi không còn xung đột, và đánh dấu tệp git là đã giải quyết.</li>
 </ul>
+<p>Từ terminal: <code>notepadex --merge current.txt incoming.txt base.txt result.txt</code>. Có thể bỏ bản gốc và tệp kết quả.</p>
 
 <h2>Dùng từ git</h2>
-<p><b>Xem &gt; Git &gt; Use NotepadEX as Git's Merge Tool…</b> thiết lập git để <code>git mergetool</code> mở trình trộn và <code>git difftool</code> so sánh tệp và thư mục.</p>
+<p><b>Xem &gt; Git &gt; Use NotepadEX as Git's Merge Tool…</b> hiển thị các thiết đặt sẽ được thêm vào cấu hình git toàn cục của bạn rồi đặt chúng. Sau đó <code>git mergetool</code> mở từng tệp có xung đột trong trình gộp, <code>git difftool</code> so sánh tệp, và <code>git difftool --dir-diff</code> so sánh thư mục. Mỗi cái mở trong một cửa sổ riêng; đóng cửa sổ mà chưa hoàn tất gộp sẽ báo cho git rằng tệp chưa được giải quyết.</p>
 
 <h2>So sánh với một phiên bản cũ hơn</h2>
-<p><a href="/docs/files/local-history/">Lịch sử cục bộ</a> giữ lại các lần lưu trước đó của mỗi tệp. <b>Tệp &gt; Local History &gt; Compare with Previous Version</b> so sánh tài liệu với lần lưu ngay trước lần lưu gần nhất.</p>
+<p>Để so sánh với các phiên bản trước, hãy giữ tệp của bạn <a href="/docs/files/local-history/">trong git</a>.</p>

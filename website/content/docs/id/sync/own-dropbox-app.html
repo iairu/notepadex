@@ -9,7 +9,7 @@ description: Daftarkan aplikasi Dropbox gratis milik Anda dan berikan kuncinya k
 
 <h2>Mendaftarkan aplikasi Anda</h2>
 <ol class="steps" data-howto="Memakai aplikasi Dropbox Anda sendiri untuk sinkronisasi NotepadEX">
-<li>Di NotepadEX, pilih <b>Pengaturan &gt; Dropbox Sync...</b> lalu buka <b>Your own Dropbox app</b>. Jika Dropbox sudah tertaut, klik <b>Unlink</b> terlebih dahulu: aplikasinya hanya bisa diganti saat tidak tertaut.</li>
+<li>Di NotepadEX, pilih <b>Settings &gt; Cloud Sync...</b> lalu buka <b>Your own Dropbox app</b>. Bila Dropbox tertaut, <b>Unlink</b> dulu: aplikasi hanya bisa diganti selagi tidak tertaut.</li>
 <li>Buka <a href="https://www.dropbox.com/developers/apps/create" rel="noopener">Dropbox App Console</a> dan buat aplikasi dengan <b>Scoped access</b>, <b>App folder</b>, dan nama yang tidak mengandung "Dropbox", misalnya <code>NotepadEX sync Alex</code>.</li>
 <li>Di tab <b>Permissions</b>, centang <code>files.metadata.read</code>, <code>files.content.read</code>, dan <code>files.content.write</code>, lalu klik <b>Submit</b>.</li>
 <li>Di tab <b>Settings</b>, di bawah <b>OAuth 2 &gt; Redirect URIs</b>, tambahkan kedua alamat persis seperti yang ditampilkan NotepadEX (gunakan tombol <b>Copy</b>): <code>http://127.0.0.1:48735/</code> dan <code>https://www.notepadex.com/app/</code>. Biarkan <b>Allow public clients (Implicit Grant &amp; PKCE)</b> diizinkan. Tidak perlu app secret.</li>

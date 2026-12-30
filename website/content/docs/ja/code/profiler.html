@@ -1,0 +1,49 @@
+<!--
+title: プロファイラー
+seo: フレームグラフで遅いコードを見つける
+description: NotepadEX でプログラムやテストを記録し、遅い行をエディターとフレームグラフで確認できます。Python、JavaScript、Ruby、Java、Go、Rust、C、C++ に対応しています。
+-->
+<p><b>実行 &gt; Profiler &gt; Profile Program at Caret</b> は、アクティブなファイルのプログラムを実行し、時間の使われ方を記録します。終了すると、エディターの遅い各行に時間の割合が表示され、プロファイラーパネルにフレームグラフが表示されます。コードを変更する必要はありません。</p>
+<figure><img src="/docs-img/profiler.webp" alt="遅い行がオレンジ色に着色され、時間の割合が表示された Python プログラムと、その下のフレームグラフがあるプロファイラーパネル"><figcaption>コードの横の遅い行と、フレームグラフ。</figcaption></figure>
+<table>
+<thead><tr><th>言語メニュー</th><th>記録方法</th><th>必要なもの</th></tr></thead>
+<tbody>
+<tr><td>Python 3</td><td>プログラム自身（約 2 ミリ秒ごと）</td><td>なし</td></tr>
+<tr><td>JavaScript と TypeScript（Node.js）</td><td>プログラム自身（V8、1 ミリ秒ごと）</td><td>なし</td></tr>
+<tr><td>Ruby</td><td>プログラム自身（10 ミリ秒ごと。Ruby 3.4 より前は 100 ミリ秒ごと）</td><td>なし</td></tr>
+<tr><td>Java とその他の JVM 言語</td><td>プログラム自身（Flight Recorder、10 ミリ秒ごと）</td><td>JDK 11 以降</td></tr>
+<tr><td>Go のテスト</td><td><code>go test -cpuprofile</code></td><td>なし</td></tr>
+<tr><td>Rust、C、C++、Go、その他のコンパイル型プログラム</td><td>Linux: <code>perf</code>。Windows: NotepadEX 自身。macOS: <code>sample</code></td><td>Linux: <code>perf</code> と、その使用権限</td></tr>
+</tbody>
+</table>
+<p>Linux で何かが不足している場合は、パネルが知らせ、ターミナルでコマンドを実行するボタンを表示します。</p>
+
+<h2>記録する対象</h2>
+<ul>
+<li><b>Profile Program at Caret</b> は、キャレット位置の ▶ が実行するもの、またはファイルを実行します。</li>
+<li><b>Profile Task…</b> は、<a href="/docs/code/tasks/"><code>tasks.json</code></a> のものを含め、一覧の任意のタスクを記録します。依存するタスクは先に実行され、記録されません。</li>
+<li><b>Profile Last Program Again</b> は変更後の再記録用です。直近 10 件の記録がパネルに残り、比較できます。</li>
+<li><b>実行 &gt; Tests &gt; Profile Test at Caret</b>、または<a href="/docs/code/test-explorer/">テストエクスプローラー</a>のコンテキストメニューの Profile Test で、テストを記録します。</li>
+<li><b>Open Profile…</b> は、ほかのツールの出力を読み込みます。Node.js や Chrome の <code>.cpuprofile</code>、<code>pprof</code> ファイル、<code>perf script</code> のテキスト、folded stacks に対応します。</li>
+</ul>
+<p><b>Stop</b> は、サーバーのように動き続けるプログラムを Ctrl+C と同様に終了し、それまでの記録を表示します。もう一度クリックすると直ちに終了しますが、その場合、Python と Ruby は何も書き出していないことがあります。</p>
+
+<h2>結果を読む</h2>
+<ul>
+<li><b>エディターで:</b> <code>38% · 1.2 s</code> は、呼び出したライブラリを含め、その行で使われた時間の割合です。<code>100% · 3.1 s in calls</code> は、主にプロジェクトの他の関数を待っていた行です。色が濃いほど、その行自体が遅いことを示します。目印は編集に追従し、変更した行の目印は消えます。<b>Show Slow Lines in Editor</b> で非表示にできます。</li>
+<li><b>Flame Graph:</b> 各バーは関数で、呼び出し元の下に並び、幅は時間を表します。オレンジのバーは自分のコードで、濃いほどその関数自体の時間が長いことを示します。灰色はライブラリです。バーをクリックすると全幅に拡大し、ダブルクリックするとソースに移動し、検索すると一致するものを枠で囲みます。<b>My code</b> は、コードに到達する前にランタイムやテストランナーが行う処理を除外します。</li>
+<li><b>Slow Lines</b> と <b>Slow Functions</b> には同じ時間が一覧表示されます。列の見出しをクリックすると並べ替え、行をクリックするとそこに移動します。</li>
+</ul>
+<p>時間は、プログラムを何度も観測した推定値なので、数ミリ秒しか実行されなかったものは含まれないことがあります。Python と Ruby では、ディスク、ネットワーク、<code>sleep</code> の待ち時間も含まれます。その他では計算時間だけが数えられます。どちらかはパネルに表示されます。</p>
+<p>Rust、C、C++ は最適化なしでは非常に遅くなり、遅い行も異なることがあります。ユーザーが使うものに合わせて <code>cargo run --release</code> を記録してください。NotepadEX は、リリースビルドで行番号を Cargo に保持させます。独自の C や C++ のビルドには <code>-g</code> を追加してください。</p>
+
+<h2>制限</h2>
+<ul>
+<li>.NET と PHP のプログラムは記録できません。</li>
+<li>サーバー、コンテナー、WSL 上のプログラムとテストは、まだ記録できません。</li>
+<li>Python はプロファイラーが特定の場所でしか観測できないため、ループの時間が各行ではなく 1 行にまとめて表示されることがあります。関数の時間は正確です。</li>
+<li>信頼していないフォルダーのコードのように <b>Restricted Mode</b> で実行されるものは、記録できません。プロジェクトを信頼する場合は、<b>実行 &gt; Restricted Mode</b> で許可してください。</li>
+<li>JavaScript では、V8 がどの行から呼び出したかを示さないため、行にはその行自体の時間だけが表示されます。</li>
+<li>Gradle は記録中はデーモンなしで実行されるため、起動に時間がかかります。</li>
+<li>Web アプリはプログラムを起動できないため、プロファイラーはありません。</li>
+</ul>

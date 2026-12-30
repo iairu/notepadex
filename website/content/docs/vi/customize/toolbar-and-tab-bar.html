@@ -13,12 +13,24 @@ description: Chọn biểu tượng và màu của thanh công cụ, hiển th�
 <li><b>Tô màu</b>: <b>Toàn bộ</b> hoặc <b>Một phần</b>, với màu bạn chọn: đỏ, xanh lá, xanh lam, tím, xanh lơ, xanh ôliu, vàng, màu mặc định, màu nhấn của hệ thống, hoặc một màu tùy chỉnh.</li>
 </ul>
 
+<h2 id="customize-toolbar">Chọn các nút của thanh công cụ</h2>
+<figure><img src="/docs-img/customize-toolbar.webp" alt="Cửa sổ Customize Toolbar với các lệnh menu ở bên trái và các nút của thanh công cụ ở bên phải"><figcaption>Thiết đặt &gt; Customize Toolbar.</figcaption></figure>
+<p><b>Thiết đặt &gt; Customize Toolbar</b> quyết định những gì có trên thanh công cụ. <b>Customize Buttons</b> trên trang Toolbar và nút chuột phải trên thanh công cụ cũng mở nó. Thay đổi hiện ngay.</p>
+<ul>
+<li><b>Menu commands</b> liệt kê mọi lệnh của các menu. Đánh dấu để đưa lên thanh công cụ, bỏ đánh dấu để gỡ, kể cả các nút mặc định của NotepadEX. Ô tìm kiếm tìm lệnh theo tên.</li>
+<li><b>On the toolbar</b> liệt kê các nút theo thứ tự. Kéo chúng, hoặc dùng <b>Chuyển lên</b> và <b>Chuyển xuống</b>. <b>Add Separator</b> đặt một vạch sau nút đang chọn.</li>
+<li><b>Text on the button</b> hiển thị chữ bên cạnh biểu tượng. Lệnh không có biểu tượng hiển thị vài chữ cái đầu cho đến khi bạn đặt chữ cho nó.</li>
+<li><b>Show the buttons of these plugins</b> hiện hoặc ẩn cùng lúc mọi nút của một plugin. Bản thân plugin vẫn bật.</li>
+<li><b>Reset to Default</b> đưa về thanh công cụ ban đầu của NotepadEX.</li>
+</ul>
+<p>Macro đã lưu, lệnh Run và script Lua cũng làm nút được. Tệp gần đây và tài liệu đang mở thì không. Nút không vừa cửa sổ nằm trong menu <b>»</b> ở cuối thanh công cụ. Cách sắp xếp thuộc về hồ sơ thiết đặt của bạn.</p>
+
 <h2 id="tab-bar">Thanh thẻ</h2>
 <figure><img src="/docs-img/prefs-tab-bar.webp" alt="Trang Thanh Tab của Sở thích với các tùy chọn Hành vi và Diện mạo &amp; cảm nhận"><figcaption>Sở thích &gt; Thanh Tab.</figcaption></figure>
 <p>Trong <b>Hành vi</b>:</p>
 <ul>
 <li><b>Thẳng đứng</b>: các thẻ xếp thành một cột ở bên trái trình soạn thảo.</li>
-<li><b>Nhiều dòng</b>: các thẻ không vừa sẽ xuống thêm dòng thay vì cuộn.</li>
+<li><b>Nhiều dòng</b>: thẻ không vừa sẽ xuống thêm dòng. Khi tắt, một mũi tên nhỏ hiện ở cuối thanh thẻ khi không vừa; nó liệt kê mọi thẻ, và thanh cuộn đến thẻ bạn chọn.</li>
 <li><b>Khóa (không có kéo và thả)</b>, <b>Nháy đúp để đóng tài liệu</b>, <b>Thoát khi đóng thẻ cuối cùng</b> và <b>Độ dài nhãn tối đa của thẻ</b>.</li>
 </ul>
 <p>Trong <b>Diện mạo &amp; cảm nhận</b>: <b>Giảm</b> (thẻ nhỏ hơn), <b>Biểu tượng thay thế</b>, <b>Làm tối các thẻ không hoạt động</b>, <b>Vẽ một thanh có màu lên thẻ đang hoạt động</b>, <b>Hiện nút đóng</b>, <b>Bật tính năng ghim thẻ</b>, <b>Chỉ hiện nút ghim thẻ</b> và <b>Hiện các nút trên các thẻ không hoạt động</b>.</p>
@@ -33,4 +45,13 @@ description: Chọn biểu tượng và màu của thanh công cụ, hiển th�
 <li><b>Thanh trạng thái: Ẩn</b> ẩn thanh trạng thái.</li>
 <li><b>Dialog Font</b> đặt phông chữ và cỡ chữ của các hộp thoại; thiết đặt có hiệu lực sau khi khởi động lại.</li>
 </ul>
+<p>Khi tài liệu đồng bộ với <a href="/docs/sync/dropbox-sync/">Dropbox, Google Drive hoặc OneDrive</a>, thanh trạng thái hiện một đám mây nhỏ. Dấu trên đó cho biết mọi thứ đã cập nhật, đang gửi, đang chờ mật khẩu mã hóa, hay thất bại. Trỏ vào để xem chi tiết, nhấp để mở cửa sổ Cloud Sync.</p>
 <p>Để có một cửa sổ chỉ toàn văn bản, hãy dùng <b>Xem &gt; Chế độ không gây xao lãng</b>, <b>Xem &gt; Bật tắt chế độ toàn màn hình</b> (<kbd>F11</kbd>) hoặc <b>Xem &gt; Post-It</b> (<kbd>F12</kbd>).</p>
+
+<h2 id="right-click-menus">Menu chuột phải</h2>
+<p><b>Thiết đặt &gt; Chỉnh sửa bảng chọn ngữ cảnh bật lên</b> mở <code>contextMenu.xml</code>, cho biết menu chuột phải của trình soạn thảo chứa gì. Nó theo định dạng của Notepad++, nên tệp lấy từ đó cũng dùng được.</p>
+<ul>
+<li>Mục có thể là lệnh menu, lệnh của plugin, macro đã lưu và lệnh Run, với tên và menu con tùy bạn chọn.</li>
+<li>Tệp <code>tabContextMenu.xml</code> trong thư mục thiết đặt làm tương tự cho menu của các thẻ.</li>
+<li>Thay đổi áp dụng ngay khi bạn lưu tệp. Nếu có lỗi, thanh trạng thái cho biết.</li>
+</ul>

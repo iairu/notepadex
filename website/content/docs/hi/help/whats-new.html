@@ -2,10 +2,254 @@
 title: NotepadEX में नया क्या है
 nav: नया क्या है
 seo: NotepadEX में नया क्या है
-description: NotepadEX के नए बदलाव: v0.2.9 में ये डॉक्स, Integrations और Submit Feedback; v0.2.8 में टास्क, फ़ॉर्मैटर, लोकल हिस्ट्री और PDF।
+description: संस्करण के हिसाब से NotepadEX के ताज़ा बदलाव: नाम वाले वर्कस्पेस, PDF संपादन, तीखा टेक्स्ट, अपने-आप बैकअप, restart के बाद undo और बहुत कुछ।
 -->
 <p>NotepadEX तेज़ी से आगे बढ़ता है: ज़्यादातर दिनों एक नया संस्करण आता है। हर संस्करण के पूरे नोट्स GitHub पर <a href="{{repo}}/releases">Releases पेज</a> पर हैं, और बड़े कदम <a href="/news/">समाचार पेज</a> पर।</p>
 <p>नया संस्करण आने पर NotepadEX स्टेटस बार पर बताता है; <a href="/docs/getting-started/updating/">अपडेट करना</a> देखें।</p>
+
+<h2 id="v0-6-19">संस्करण 0.6.19</h2>
+<ul>
+<li><a href="/docs/files/workspace-and-projects/#saved-workspaces">नाम वाले वर्कस्पेस</a>: <b>फाईल &gt; Workspaces</b> खुली फ़ाइलें, view, पैनल और फ़ोल्डर सेव करता है और लौटाता है। फ़ोल्डर ज़रूरी नहीं।</li>
+<li><a href="/docs/editing/bookmarks-and-highlighting/#partial-opacity">commit या सेव टेक्स्ट को हल्का दिखाएँ</a>, ताकि आपका बदला हुआ उभरे।</li>
+<li><a href="/docs/customize/toolbar-and-tab-bar/#menu-status">स्टेटस बार का छोटा बादल</a> बताता है कि cloud sync कैसा चल रहा है।</li>
+<li><a href="/docs/files/markdown-preview/">Markdown Preview</a> और छपाई callout, हाइलाइट, टैग और नोट लिंक Live Markdown Editing जैसे दिखाते हैं, और टेबल में रेखाएँ हैं।</li>
+<li><a href="/docs/code/git/">Git पैनल</a> खुले फ़ोल्डर की रिपॉज़िटरी तब भी दिखाता है जब सामने की फ़ाइल किसी में न हो, और एक बनाने की पेशकश करता है।</li>
+<li><a href="/docs/files/image-and-pdf-viewers/#images">इमेज व्यूअर</a> में <kbd>Ctrl+C</kbd> तस्वीर कॉपी करता है।</li>
+<li>macOS: टाइटल बार में सिस्टम के विंडो बटन हैं। Linux: <b>पसंदगी (Preferences) &gt; विविध (MISC.)</b> <code>notepadex</code> और <code>nex</code> कमांड इंस्टॉल करता है।</li>
+</ul>
+
+<h2 id="v0-6-18">संस्करण 0.6.18</h2>
+<ul>
+<li>Windows: टेक्स्ट और आइकन हर scale पर तीखे हैं, और <a href="/docs/customize/fonts/">Smooth font</a> चुनता है कि अक्षर कैसे smooth हों।</li>
+<li>टैब बार: टैब एक पंक्ति में न समाएँ तो एक तीर सब सूचीबद्ध करता है।</li>
+<li>टर्मिनल: <kbd>Ctrl</kbd> और व्हील उसके टेक्स्ट का आकार बदलते हैं।</li>
+<li>Linux: <a href="/docs/getting-started/install/">Settings &gt; Add to Applications Menu</a> AppImage या unpack किया प्रोग्राम जोड़ता है।</li>
+<li>Cloud Sync साइन इन करते समय प्रगति पट्टी दिखाता है, और पहली sync से पहले अब नहीं रुकता।</li>
+<li>डाउनलोड के बीच कटा अपडेट अगली शुरुआत पर आगे चलता है।</li>
+</ul>
+
+<h2 id="v0-6-17">संस्करण 0.6.17</h2>
+<ul>
+<li><a href="/docs/files/image-and-pdf-viewers/#pdf-edit">PDF संपादित करें</a>: टेक्स्ट, तस्वीरें और पेज बदलें, और ड्रॉ करें।</li>
+<li>Find and Replace टाइप करते ही सभी मिलान हाइलाइट करते हैं, और <a href="/docs/search/find-and-replace/#inline">टेक्स्ट के ऊपर छोटी पट्टी</a> हो सकते हैं।</li>
+<li><a href="/docs/ai/inline-assist-and-completions/">Inline Assist</a> स्वीकार करने से पहले दस्तावेज़ में अपना बदलाव दिखाता है, और बाहरी एजेंट इस्तेमाल कर सकता है।</li>
+<li><a href="/docs/editing/wrap-folding-and-symbols/">Center Wrapped Text</a> word wrap वाले दस्तावेज़ को विंडो के बीच में रखता है।</li>
+<li><a href="/docs/notes/live-markdown/#font">हर Markdown दस्तावेज़ के लिए फ़ॉन्ट</a>, और <a href="/docs/customize/preferences/#frame-rate">frame rate का चुनाव</a>।</li>
+</ul>
+
+<h2 id="v0-6-16">संस्करण 0.6.16</h2>
+<ul>
+<li>नोट की तस्वीरें, हस्तलेखन, रिकॉर्डिंग और दूसरी फ़ाइलें <a href="/docs/sync/dropbox-sync/">उसके साथ sync होती हैं</a>, हर एक 50 MB तक।</li>
+<li>macOS: शॉर्टकट <a href="/docs/customize/keyboard-shortcuts/#mac">Cmd इस्तेमाल करते हैं</a>।</li>
+<li>मेनू बार खुद छिप सकता है, और <a href="/docs/customize/preferences/#menu-bar">Alt कीबोर्ड को उस पर ले जा सकता है</a>।</li>
+<li>विंडो वहीं और उसी आकार में खुलती है जैसी थी।</li>
+</ul>
+
+<h2 id="v0-6-15">संस्करण 0.6.14 और 0.6.15</h2>
+<ul>
+<li><a href="/docs/customize/accessibility/#seeing">Interface Zoom</a> मेनू, टैब, पैनल और डायलॉग को 50% से 300% तक बड़ा या छोटा करता है।</li>
+<li>Markdown के वीडियो, MP4 और WebM में, चलते हैं।</li>
+<li>Power Mode Effects: टाइप करते समय चिंगारियाँ, आतिशबाज़ी और बहुत कुछ, डिफ़ॉल्ट रूप से बंद।</li>
+<li>Word wrap, cloud sync, धीमी डिस्क और Notepad++ प्लगइन अब विंडो को नहीं रोकते, और बड़ी JSON, HTML, PHP और XML फ़ाइलें कहीं कम मेमोरी लेती हैं।</li>
+</ul>
+
+<h2 id="v0-6-13">संस्करण 0.6.13</h2>
+<ul>
+<li><a href="/docs/files/printing/">preview वाली Print विंडो</a>, जो किसी भी तरह की फ़ाइल PDF में भी सेव करती है।</li>
+<li>हर दिन या हफ़्ते <a href="/docs/files/sessions-and-backup/#automatic-backups">अपने-आप एन्क्रिप्ट बैकअप</a>।</li>
+<li>स्क्रीन पर <a href="/docs/files/password-protected-files/#hide">पासवर्ड और की छिपाएँ</a>, और कोड में अदृश्य, उलटे और मिलते-जुलते कैरेक्टर पर निशान।</li>
+<li><a href="/docs/sync/collaboration/#screen">स्क्रीन साझा करना</a>, और वेब ऐप में voice call और साझा प्रोजेक्ट फ़ोल्डर।</li>
+<li><a href="/docs/customize/preferences/#graphics">ग्राफ़िक्स कार्ड चुनें</a> और विंडो कैसे बने।</li>
+<li><a href="/docs/customize/keyboard-shortcuts/#condition">शर्त पर चलने वाले शॉर्टकट</a>, जैसे सिर्फ़ एक भाषा में।</li>
+<li><a href="/docs/code/notebooks-and-repl/#packages">गायब Python पैकेज</a> एक क्लिक से इंस्टॉल होते हैं।</li>
+<li>एनिमेशन और smooth scrolling डिफ़ॉल्ट रूप से बंद हैं।</li>
+</ul>
+
+<h2 id="v0-6-12">संस्करण 0.6.12</h2>
+<ul>
+<li><a href="/docs/files/sessions-and-backup/#undo-after-restart">restart के बाद भी undo चलता है</a>। स्टेप एन्क्रिप्ट करके रखे जाते हैं।</li>
+<li><a href="/docs/customize/preferences/#styles">पहली शुरुआत पर सेटअप</a>: आपके जाने-पहचाने एडिटर की की और Preferences।</li>
+<li>एडिटर के <a href="/docs/customize/preferences/#background-image">टेक्स्ट के पीछे तस्वीर</a>।</li>
+<li>hard crash के बाद NotepadEX आपकी फ़ाइलों के साथ खुद फिर शुरू होता है, और पासवर्ड से सुरक्षित फ़ाइलों के बिना सेव बदलाव रखे जाते हैं।</li>
+<li>अपडेट सिर्फ़ बदला हुआ डाउनलोड करते हैं, Windows installer के लिए 82 MB की जगह लगभग 19 MB।</li>
+</ul>
+
+<h2 id="v0-6-11">संस्करण 0.6.11</h2>
+<ul>
+<li>NotepadEX के अपडेट, दोबारा शुरू या crash होने के दौरान <a href="/docs/code/terminal/#programs-that-keep-running">टर्मिनल के प्रोग्राम चलते रहते हैं</a>।</li>
+<li><kbd>Ctrl+Shift+F12</kbd> से, या आपके दूर होने पर खुद, <a href="/docs/files/sessions-and-backup/#lock">NotepadEX lock करें</a>।</li>
+<li>Material Icon Theme अंदर ही है।</li>
+<li>बहुत लंबी पंक्तियों वाली फ़ाइलों में टाइप लगभग तीन गुना तेज़ है, और वेब ऐप 24 MB के बजाय 5 MB के बाद शुरू होता है।</li>
+</ul>
+
+<h2 id="v0-6-10">संस्करण 0.6.10</h2>
+<ul>
+<li><a href="/docs/editing/snippets/">आपके अपने snippet</a>: छोटा शब्द टाइप करें और भरने की जगहों वाला टेक्स्ट ब्लॉक डालने के लिए <kbd>Tab</kbd> दबाएँ। VS Code और Zed के snippet इम्पोर्ट होते हैं, और Zed एक्सटेंशन वाले भी काम करते हैं।</li>
+<li><a href="/docs/files/sessions-and-backup/#automatic-saving">अपने-आप सेव</a>: विराम के बाद और कहीं और जाने पर फ़ाइलें खुद सेव होती हैं, सभी फ़ोल्डरों में या सिर्फ़ आपके चुने में। आपके चालू करने तक बंद है, और दूसरे प्रोग्राम के बदलाव के ऊपर लिखने से पहले पूछता है।</li>
+<li><a href="/docs/files/live-preview/">वेब पेजों का लाइव preview</a>: आपके ब्राउज़र का HTML पेज टाइप के साथ, CSS और JavaScript समेत, अपडेट होता है, और आपकी अनुमति से फ़ोन पर खुलता है।</li>
+<li><a href="/docs/files/tasks-and-kanban/#reminders">टास्क के रिमाइंडर</a>: टास्क को समय दें और <b>Done</b> और <b>Snooze</b> वाला notification पाएँ। आज के बाकी टास्क NotepadEX शुरू होने पर सूचीबद्ध होते हैं।</li>
+<li><a href="/docs/notes/daily-notes-and-templates/#quick-note">Quick Note</a>: किसी भी प्रोग्राम में <kbd data-fixed="">Ctrl+Alt+Shift+M</kbd> एक छोटी विंडो खोलता है, और आपका टाइप किया आज के daily note, Scratchpad या आपके टास्क में जाता है।</li>
+<li><a href="/docs/editing/wrap-folding-and-symbols/#window-modes">Zen Mode और Typewriter Mode</a>: स्क्रीन को सिर्फ़ टेक्स्ट से भरें, और टाइप वाली पंक्ति विंडो के बीच रखें।</li>
+<li><a href="/docs/customize/fonts/">फ़ॉन्ट उनके रूप से चुनें</a>: हर फ़ॉन्ट अपने अक्षरों में सूचीबद्ध है, खोज, फ़िल्टर और पूर्वावलोकन के साथ। एडिटर का फ़ॉन्ट अब <b>पसंदगी (Preferences) &gt; Fonts</b> में है।</li>
+<li>draw.io, Excalidraw और <a href="/docs/files/umlet-diagrams/">UMLet</a> फ़ाइलों में <a href="/docs/files/excalidraw-and-drawio/">डायग्राम आपकी थीम के रंगों में हैं</a>। फ़ाइलें अपने रंग रखती हैं।</li>
+<li><a href="/docs/extensions/themes-and-icon-themes/">Zed icon थीम</a> हर आइकन रंगती हैं: टूलबार, टैब, Explorer और Function List। जो थीम कई फ़ाइल प्रकारों के लिए खाली पेज दिखाती थीं, वे अब अपने आइकन दिखाती हैं।</li>
+<li><a href="/docs/files/csv-tables/">CSV Table View फ़ाइल के अपने टैब में खुलता है</a>, टेक्स्ट की जगह, हमेशा दिखने वाली स्क्रॉल बार के साथ। Excel workbook भी इसी तरह खुलती हैं।</li>
+<li><a href="/docs/files/image-and-pdf-viewers/#pdf-review">PDF व्यूअर में पेज thumbnail</a>: बाईं ओर के पैनल में पेजों की छोटी तस्वीरें, Contents और Comments के पास।</li>
+<li><a href="/docs/files/workspace-and-projects/#restricted-mode">Restricted Mode</a> टर्मिनल और नोटबुक पर भी लागू है, और आपके अनुमति देने तक प्रोजेक्ट का कोड किसी साइट से कनेक्ट नहीं करता।</li>
+<li><a href="/docs/extensions/notepad-plus-plus-plugins/#limits">सीमित करें कि Notepad++ प्लगइन क्या खोले</a>, और किन साइटों से जुड़े।</li>
+<li>इंस्टॉल से पहले <a href="/docs/extensions/zed-extensions/#updates">देखें कि Zed एक्सटेंशन का अपडेट क्या बदलता है</a>, और पिछले संस्करण पर लौटें।</li>
+<li><a href="/docs/files/image-and-pdf-viewers/#protection">Word, EPUB, HTML और Excel फ़ाइलें</a> उसी बंद घेरे वाले प्रोसेस में पढ़ी जाती हैं जो पहले से तस्वीरें और PDF पढ़ता है।</li>
+<li><a href="/docs/search/find-in-files/#big-projects">Find in Files</a> ज़्यादातर फ़ाइलों वाले शब्दों के लिए लगभग पाँच गुना तेज़ है, और लाखों मिलान की सूचियाँ आसानी से स्क्रॉल होती हैं।</li>
+<li><a href="/docs/files/windows-and-tabs/#sleeping-tabs">कई खुले टैब कम मेमोरी लेते हैं</a>: सब टैब एक सीमा साझा करते हैं, और सबसे पहले देखे गए पहले जगह छोड़ते हैं।</li>
+<li>बड़े दस्तावेज़ में सेव, तुलना और undo, और टैब बदलना, अब विंडो को पल भर भी नहीं रोकते।</li>
+<li><a href="/docs/code/language-servers/">लैंग्वेज सर्वर और Prettier</a> आपके दस्तावेज़ के ऊपर की विंडो के बजाय स्टेटस बार में पेश किए जाते हैं।</li>
+<li>विंडो तुरंत खुलती है, लंबा दस्तावेज़ अभी पढ़ा जा रहा हो तब भी, और बंद करते ही तुरंत गायब होती है। बचा काम, जैसे आखिरी cloud sync, पृष्ठभूमि में चलता है, और इस बीच आप NotepadEX फिर खोल सकते हैं।</li>
+<li><a href="/docs/help/troubleshooting/#freeze">Freeze report</a> बताती हैं कि NotepadEX कहाँ अटका। वे आपके कंप्यूटर पर रहती हैं।</li>
+<li>सेव के तुरंत बाद या Replace in Files के दौरान बिजली जाने से अब टेक्स्ट नहीं खोता।</li>
+<li>ठीक किया: Style Configurator में Zed थीम के बदलाव सेव होते हैं, उप-मेनू अपने मेनू को नहीं ढकते, और Live Markdown Editing में कर्सर आने पर पंक्ति अपनी जगह रहती है।</li>
+</ul>
+
+<h2 id="v0-6-9">संस्करण 0.6.9</h2>
+<ul>
+<li>Ollama के बिना <a href="/docs/ai/inline-assist-and-completions/#built-in">AI कम्प्लीशन</a> और <a href="/docs/search/search-by-meaning/">अर्थ से खोज</a>: एक छोटा मॉडल NotepadEX के अंदर चलता है और ऑफ़लाइन काम करता है। आपके माँगने पर ही डाउनलोड होता है।</li>
+<li><a href="/docs/search/find-in-files/#big-projects">बड़े प्रोजेक्ट में तेज़ खोज</a>: Find in Files सिर्फ़ वे फ़ाइलें खोलता है जिनमें मिलान हो सकता है, और Go to File 5,00,000 तक फ़ाइलें सूचीबद्ध करता है।</li>
+<li><a href="/docs/files/workspace-and-projects/#restricted-mode">Restricted Mode</a>: भरोसा न किए फ़ोल्डर के टास्क, टेस्ट और डीबग आपकी दूसरी फ़ाइलों तक पहुँच के बिना चलते हैं। <b>चलाये &gt; Restricted Mode</b> इसे किसी भी प्रोजेक्ट के लिए चालू करता है।</li>
+<li><a href="/docs/files/workspace-and-projects/#program-access">प्रोग्राम प्रोजेक्ट तक सीमित हैं</a>: AI एजेंट, MCP सर्वर और लैंग्वेज सर्वर अब आपकी बाकी फ़ाइलें नहीं खोलते। File &gt; Program Access और अनुमति देता है। Windows पर पहले वहाँ सेट अप करें।</li>
+<li><a href="/docs/files/image-and-pdf-viewers/#protection">हानिकारक तस्वीरें और PDF बंद रहती हैं</a>: डेस्कटॉप ऐप उन्हें अलग प्रोसेस में पढ़ता है, जो आपकी फ़ाइलें नहीं खोल सकता या इंटरनेट इस्तेमाल नहीं कर सकता।</li>
+<li><a href="/docs/files/workspace-and-projects/#program-sites">चुनें कि AI एजेंट कहाँ कनेक्ट करें</a>: एजेंट, MCP सर्वर या लैंग्वेज सर्वर को आपकी सूची की साइटों तक सीमित करें, और <b>फाईल &gt; Program Connections</b> में उसके कनेक्शन देखें।</li>
+<li><a href="/docs/code/language-servers/#memory">लैंग्वेज सर्वर अब आपकी मेमोरी खत्म नहीं कर सकता</a>: बहुत आगे जाने वाला रोक दिया जाता है, और <b>फाईल &gt; Helper Programs</b> दिखाता है कि हर एक कितनी लेता है।</li>
+<li>साधारण फ़ाइलों के अंदर के पासवर्ड और की आपके पास रहते हैं: AI मॉडल को <a href="/docs/ai/agent-panel/#hidden-secrets">प्लेसहोल्डर मिलते हैं</a>, और कोई <a href="/docs/integrations/gist-and-webhooks/">gist, चैट</a> या <a href="/docs/sync/collaboration/#secrets">साझा सत्र</a> में जाने से पहले NotepadEX पूछता है।</li>
+<li><a href="/docs/editing/encodings-and-line-endings/#lost-characters">सेव से कैरेक्टर खोने से पहले NotepadEX पूछता है</a>: ANSI जैसी पुरानी एन्कोडिंग में न समाने वाला टेक्स्ट अब चुपचाप <code>?</code> के रूप में सेव नहीं होता, और एक क्लिक फ़ाइल को UTF-8 में सेव करता है।</li>
+<li><a href="/docs/code/terminal/#paste">टर्मिनल में सुरक्षित पेस्ट</a>: टेक्स्ट तुरंत चल जाने वाला हो या उसमें छिपे कैरेक्टर हों, तो NotepadEX पहले दिखाकर पूछता है।</li>
+<li><a href="/docs/code/databases/#dangerous">खतरनाक SQL से पहले NotepadEX पूछता है</a>: <code>DROP</code>, <code>TRUNCATE</code>, और <code>WHERE</code> के बिना <code>DELETE</code> या <code>UPDATE</code>। production चिह्नित कनेक्शन पर हर बदलाव से पहले पूछता है।</li>
+<li><a href="/docs/files/workspace-and-projects/#trust">फ़ोल्डर पर भरोसे से पहले NotepadEX पूछता है</a>: आपके हाँ कहने तक डाउनलोड किया प्रोजेक्ट फ़ॉर्मैटर, लैंग्वेज सर्वर या अपनी git सेटिंग के प्रोग्राम शुरू नहीं कर सकता।</li>
+<li><a href="/docs/help/troubleshooting/#window">अच्छे ग्राफ़िक्स के बिना भी चलता है</a>: Windows remote desktop, virtual machine और बिना OpenGL वाले पुराने driver पर NotepadEX बिना संदेश बंद होने के बजाय DirectX से बनाता है।</li>
+<li><a href="/docs/extensions/zed-extensions/#permissions">Zed एक्सटेंशन पहले पूछते हैं</a>: कुछ डाउनलोड करने, डेटा भेजने या प्रोग्राम शुरू करने से पहले NotepadEX बताता है कि क्या है और आपके जवाब का इंतज़ार करता है।</li>
+<li><a href="/docs/code/profiler/">एक प्रोफ़ाइलर</a>: प्रोग्राम या टेस्ट चलाएँ और एडिटर में धीमी पंक्तियाँ देखें, समय कहाँ जाता है उसके फ्लेम ग्राफ़ के साथ।</li>
+<li>ज़्यादा सुरक्षित वेब ऐप: AI की और Cloud Sync का साइन-इन <a href="/docs/ai/">ब्राउज़र में एन्क्रिप्ट</a> हैं, खराब सेटिंग कॉपी से लौटती हैं, और पेज अपनी स्क्रिप्ट के सिवा कुछ नहीं चलाता।</li>
+<li>ज़्यादा सुरक्षित नोट: <a href="/docs/files/markdown-preview/#web-pictures">वेब और नेटवर्क सर्वर की</a> तस्वीरें आपके कहने पर ही लोड होती हैं। पहले दस्तावेज़ की तस्वीर साइट को बता सकती थी कि आपने उसे खोला, या Windows से किसी सर्वर को आपकी लॉगिन जानकारी भिजवा सकती थी।</li>
+<li><a href="/docs/notes/publish-as-website/">नोट को वेबसाइट के रूप में प्रकाशित करें</a>: नोट का फ़ोल्डर चलते लिंक, खोज, graph और डायग्राम वाली वेबसाइट बनता है, किसी भी web host के लिए सादी फ़ाइलों के रूप में।</li>
+<li>कोई भी आपके <a href="/docs/sync/collaboration/#let-in">सत्र में शामिल होने से पहले आपसे पूछा जाता है</a> या <a href="/docs/sync/collaboration/#channels">channel</a> में, और निमंत्रण की अवधि खत्म होती है।</li>
+<li>Cloud Sync में रखी हर चीज़ का <a href="/docs/sync/encryption/">end-to-end encryption</a>, सिर्फ़ आपके जाने पासवर्ड से। आपके चालू करने तक बंद है। cloud पुरानी फ़ाइलें लौटाए या कुछ छोड़े, तो NotepadEX <a href="/docs/sync/encryption/#old-files">चेतावनी देता है</a>।</li>
+<li>NotepadEX के MCP सर्वर से जुड़ने के लिए AI सहायकों को <a href="/docs/integrations/claude-mcp/#key">एक की</a> चाहिए, ताकि दूसरे प्रोग्राम उसके ज़रिए आपके दस्तावेज़ न पढ़ सकें। सहायक पहले से जुड़ा हो, तो उसका setup फिर कॉपी करें।</li>
+<li><a href="/docs/files/sftp/#shared-connection">सर्वर पर तेज़ काम</a>: रिमोट फ़ोल्डर के git और फ़ाइल कमांड एक कनेक्शन साझा करते हैं, जो खुद लौटता है, और दूसरे प्रोग्राम की बदली फ़ाइलें अपने-आप दिखती हैं।</li>
+<li><a href="/docs/files/sessions-and-backup/#closed-without-saving">बिना सेव बंद किए दस्तावेज़</a> 7 दिन तक, <kbd>Ctrl+Shift+T</kbd> से या File मेनू से, लौट सकते हैं।</li>
+<li>restart या crash के बाद भी, बिना सेव दस्तावेज़ों और सेव फ़ाइलों में, <a href="/docs/files/sessions-and-backup/#undo-after-restart">undo चलता है</a>।</li>
+<li>डिस्क पर <a href="/docs/files/sessions-and-backup/#encryption">बिना सेव टेक्स्ट एन्क्रिप्ट है</a>, और आपके <a href="/docs/sync/collaboration/#channels">channel</a> की की भी।</li>
+<li><a href="/docs/files/sessions-and-backup/#master-password">Master password</a>: बिना keyring वाले कंप्यूटर और portable सेटिंग फ़ोल्डर में भी बिना सेव टेक्स्ट और सेव पासवर्ड एन्क्रिप्ट करता है।</li>
+<li><a href="/docs/search/structural-search/">Structural Replace</a> उसकी सभी फ़ाइलों में एक साथ, न खुली वालों में भी, undo हो सकता है।</li>
+<li><a href="/docs/search/find-in-files/#undo">Replace in Files restart के बाद भी undo</a> हो सकता है, या crash के बाद, 30 दिन तक।</li>
+<li>पासवर्ड वाली एक फ़ाइल में <a href="/docs/files/sessions-and-backup/#move">सब कुछ बैकअप करें</a>, और दूसरे कंप्यूटर पर restore करें: सेटिंग, सत्र, बिना सेव टेक्स्ट, प्लगइन, एक्सटेंशन और पासवर्ड।</li>
+<li><a href="/docs/help/troubleshooting/#safe-start">विफल शुरुआत के बाद सुरक्षित रूप से शुरू करें</a>, या पिछले संस्करण पर लौटें।</li>
+</ul>
+
+<h2 id="v0-6-8">संस्करण 0.6.8</h2>
+<ul>
+<li>Local History हट गया: फ़ाइलों के पुराने संस्करण git का काम हैं। File मेनू में <a href="/docs/files/local-history/">Initialize Git Repository</a> फ़ोल्डर तैयार करता है और कारण बताता है।</li>
+<li>एडिटर छोड़े बिना <a href="/docs/code/github/">pull request मर्ज, बंद और लेबल करें</a>, और उसी पैनल में GitLab के merge request और issue पर काम करें।</li>
+<li>स्टेटस बार पर हर प्रोजेक्ट का <a href="/docs/code/language-servers/#toolchains">Node.js, Rust, Go या Java संस्करण चुनें</a>।</li>
+<li><a href="/docs/code/notebooks-and-repl/">नोटबुक</a> टेबल दिखाती हैं, <a href="/docs/code/notebooks-and-repl/#widgets">इंटरैक्टिव widget</a> चलाती हैं, कोड को <a href="/docs/code/notebooks-and-repl/#input">इनपुट माँगने</a> देती हैं, और <a href="/docs/code/notebooks-and-repl/#servers">सर्वर, कंटेनर और Jupyter सर्वर पर</a> चलती हैं।</li>
+<li><a href="/docs/code/debugger/#elsewhere">सर्वर, डेव कंटेनर और WSL में डीबग करें</a>, अकेले टेस्ट समेत। <a href="/docs/code/test-explorer/">Test Explorer</a> WSL में भी काम करता है।</li>
+<li>निम्न-स्तरीय डीबग: <a href="/docs/code/debugger/#value-changes">मान बदलने पर रुकें</a>, और <a href="/docs/code/debugger/#memory">मेमोरी</a> व <a href="/docs/code/debugger/#disassembly">मशीन कोड</a> देखें-बदलें।</li>
+<li><a href="/docs/code/dev-containers/#ssh">SSH सर्वर पर डेव कंटेनर</a>: सर्वर के फ़ोल्डर को उसके कंटेनर में खोलें, जो वहीं build होता और चलता है।</li>
+<li><a href="/docs/notes/handwriting-and-recordings/">नोट में हस्तलेखन और रिकॉर्डिंग</a>: Markdown नोट के अंदर पेन से लिखें, टाइप करते रिकॉर्ड करें, और वह जगह फिर सुनने के लिए ट्रांसक्रिप्ट पर क्लिक करें।</li>
+<li><a href="/docs/code/http-client/">HTTP क्लाइंट</a> <a href="/docs/code/http-client/#http2">HTTP/2</a>, <a href="/docs/code/http-client/#websocket">WebSocket</a> और <a href="/docs/code/http-client/#grpc">gRPC</a> बोलता है, और <a href="/docs/code/http-client/#scripts">स्क्रिप्ट जवाब जाँचती हैं</a>।</li>
+<li><a href="/docs/code/databases/">डेटाबेस पैनल</a> SQL दस्तावेज़ों में <a href="/docs/code/databases/#names">टेबल और कॉलम के नाम</a> पूरे करता है, <a href="/docs/code/databases/#plans">query plan</a> दिखाता है और <a href="/docs/code/databases/#ssh">SSH के ज़रिए</a> कनेक्ट करता है।</li>
+<li>SQL के बिना <a href="/docs/code/databases/#design">डेटाबेस बनाएँ</a>: विंडो में टेबल बनाएँ-बदलें, <a href="/docs/code/databases/#diagram">उनके जुड़ाव का डायग्राम</a> देखें, और <a href="/docs/code/databases/#sql-server">SQL Server</a> से कनेक्ट करें।</li>
+<li><a href="/docs/sync/collaboration/#project-folder">प्रोजेक्ट फ़ोल्डर साझा करें</a>: आपके साथी उसकी फ़ाइलें देखते, खोलते, खोजते और सेव करते हैं, और बनाते, नाम बदलते और मिटाते हैं।</li>
+<li><a href="/docs/sync/collaboration/#terminal">टर्मिनल साझा करें</a>: दूसरे उसे देखें, या आपकी अनुमति रहते उसमें टाइप करें।</li>
+<li>अपने relay से <a href="/docs/sync/collaboration/#web">वेब ऐप से दस्तावेज़ साझा करें</a>।</li>
+<li>जिनसे साझा करते हैं उनके साथ <a href="/docs/sync/voice-calls/">voice call</a>, और <a href="/docs/sync/collaboration/#channels">channel</a>: ऐसी जगहें जहाँ वही लोग बिना सर्वर के बात करने और नोट लिखने फिर मिलते हैं।</li>
+<li><a href="/docs/ai/inline-assist-and-completions/#next-edit">आपका अगला संपादन अनुमानित होता है</a>: बदलाव के बाद मॉडल बताता है कि फ़ाइल में और कहाँ क्या चाहिए, और <kbd>Tab</kbd> वहाँ जाकर कर देता है। कम्प्लीशन दूसरी फ़ाइलों के संबंधित हिस्से भी पढ़ते हैं।</li>
+<li><a href="/docs/sync/synced-folders/">sync होने वाले फ़ोल्डर</a>: पूरे फ़ोल्डर हर कंप्यूटर पर एक जैसे रखें, खुले हों या नहीं, मर्ज और पुराने संस्करणों के साथ।</li>
+<li><a href="/docs/files/csv-tables/">CSV Table View</a> एक स्प्रेडशीट है: सेल के ब्लॉक चुनें-पेस्ट करें, पंक्तियाँ-कॉलम जोड़ें-मिटाएँ, कीबोर्ड से चलें, और योग व सूत्र इस्तेमाल करें। इसमें <a href="/docs/files/csv-tables/#filters">हर कॉलम के फ़िल्टर</a>, <a href="/docs/files/csv-tables/#charts">चार्ट</a> और <a href="/docs/files/csv-tables/#pivot-tables">pivot टेबल</a> हैं।</li>
+<li><a href="/docs/files/csv-tables/#excel">Excel फ़ाइलें टेबल के रूप में खुलती हैं</a>: हर sheet के सेल बदलें और सेव करें, और workbook अपनी फ़ॉर्मैटिंग, चार्ट और macro रखती है।</li>
+<li><a href="/docs/notes/linked-notes-and-graph/#rename">लिंक नाम बदले या हिले नोट के साथ चलते हैं</a>: देखें कि सब नोट में कौन-से लिंक बदलेंगे, और rename के साथ उन्हें undo करें।</li>
+<li><a href="/docs/customize/accessibility/#reading">स्क्रीन रीडर को पूरा दस्तावेज़ मिलता है</a>, वेब ऐप में भी, और <kbd>Alt+Page Down</kbd> व <kbd>Alt+Page Up</kbd> शीर्षक से शीर्षक और function से function पर जाते हैं।</li>
+<li>वेब ब्राउज़र जैसा <a href="/docs/customize/preferences/#scrolling">Middle-click स्क्रॉल</a>, बंद करने की सेटिंग के साथ।</li>
+<li>वर्तनी जाँचक के साथ अंग्रेज़ी टेक्स्ट की <a href="/docs/editing/spell-check/#grammar">व्याकरण और शैली जाँच</a>। ऑफ़लाइन चलती है, और आपका लिखा कहीं नहीं भेजा जाता।</li>
+<li><a href="/docs/customize/settings-json/#all"><code>settings.json</code> में हर सेटिंग</a>: Preferences, View मेनू और Spell Check जैसी विंडो, उन सबकी सूची के साथ।</li>
+<li><a href="/docs/customize/keyboard-shortcuts/#place">एक जगह के शॉर्टकट</a>, जैसे सिर्फ़ टर्मिनल में चलने वाली की।</li>
+<li>Preferences में <a href="/docs/customize/preferences/#scrolling">smooth-scrolling बंद करें</a>, <b>Disable all animations</b> से अलग।</li>
+<li><code>notepadex</code> और <code>nex</code> कमांड <a href="/docs/getting-started/command-line/">वैकल्पिक</a> हैं: Windows installer में एक टिक, या Preferences में एक सेटिंग। आपके पास हों तो अपडेट उन्हें रखते हैं।</li>
+<li>PDF व्यूअर <a href="/docs/files/image-and-pdf-viewers/#pdf-review">समीक्षा के लिए अच्छा</a> है: विषय-सूची, लिंक, हाइलाइट, टिप्पणियाँ और फ़ॉर्म, PDF में ही सेव।</li>
+<li>टाइप जल्दी दिखता है: NotepadEX विंडो का सिर्फ़ बदला हिस्सा बनाता है। बिना ग्राफ़िक्स कार्ड वाले कंप्यूटर पर अक्षर आधे से कम समय में दिखता है।</li>
+<li>Plugins Admin <a href="/docs/extensions/notepad-plus-plus-plugins/#built-into-notepadex">NotepadEX द्वारा बदले गए Notepad++ प्लगइन</a> को <b>Built In</b> चिह्नित करता है, और इंस्टॉल के बजाय सुविधा खोलता है।</li>
+<li><a href="/docs/code/test-explorer/">Test Explorer</a> Java, C#, C++, PHP और Ruby के टेस्ट भी चलाता है, और <a href="/docs/code/test-explorer/#on-save">हर सेव पर प्रभावित टेस्ट</a> चला सकता है।</li>
+<li>नोटबुक और <code># %%</code> cell <a href="/docs/code/notebooks-and-repl/#python-environment">प्रोजेक्ट के Python environment</a> में चलते हैं: डिफ़ॉल्ट रूप से उसका <code>venv</code> फ़ोल्डर, या आपका लिंक किया कोई environment या interpreter।</li>
+<li>Jupyter kernel NotepadEX के साथ खत्म होते हैं, <strong>Interrupt Kernel</strong> Windows पर चलता है, और बिना अंत के छापता cell अब मेमोरी नहीं भरता।</li>
+<li><a href="/docs/customize/preferences/">Preferences</a> में उसका पेज देखने के बाद स्वतः पूर्ति अब चुप नहीं होती। बंद दस्तावेज़ अपनी सारी मेमोरी लौटाते हैं।</li>
+</ul>
+
+<h2 id="v0-6-7">संस्करण 0.6.7</h2>
+<ul>
+<li><a href="/docs/files/excalidraw-and-drawio/">Excalidraw ड्रॉइंग और draw.io डायग्राम</a>: टैब में <code>.excalidraw</code> और <code>.drawio</code> फ़ाइलें बनाएँ, खोलें और संपादित करें, और SVG, PNG या PDF एक्सपोर्ट करें। draw.io डायग्राम में पेज, <a href="/docs/files/excalidraw-and-drawio/#layers">layer</a> और <a href="/docs/files/excalidraw-and-drawio/#line-jumps">line jump</a> हैं।</li>
+<li><a href="/docs/files/umlet-diagrams/">UMLet डायग्राम</a>: palette और सादे टेक्स्ट से UML बनाएँ, <code>.uxf</code> फ़ाइलें खोलें-सेव करें, और SVG, PDF या PNG एक्सपोर्ट करें।</li>
+<li>Excalidraw ड्रॉइंग, draw.io डायग्राम, UMLet डायग्राम और canvas के बीच <a href="/docs/files/excalidraw-and-drawio/#convert">बदलें</a>, हर एक के ऊपर के बटन से।</li>
+<li><a href="/docs/help/help-book/">Help Book</a>: NotepadEX के अंदर यह दस्तावेज़ीकरण (<kbd>Shift+F1</kbd>), विंडो, पैनल या टैब में।</li>
+<li><a href="/docs/notes/live-markdown/">लाइव Markdown संपादन</a> टेबल, सूत्र और डायग्राम वहीं दिखाता है, और फ़ॉर्मैटिंग पट्टी है।</li>
+<li><a href="/docs/notes/linked-notes-and-graph/">लिंक किए नोट के graph</a> में group, टैग, तीर, timelapse और SVG एक्सपोर्ट हैं।</li>
+<li>एन्क्रिप्टेड relay से <a href="/docs/sync/collaboration/">कहीं से भी साथ काम करें</a>, और वेब ऐप से शामिल हों।</li>
+<li><a href="/docs/code/syntax-highlighting/">गलत सिंटैक्स</a> वाली फ़ाइलें टाइप करते समय रेखांकित होती हैं।</li>
+<li><a href="/docs/search/find-in-files/">Find in Files</a> हर प्रोसेसर core पर खोजता है, नतीजे आते ही दिखाता है और रोका जा सकता है। Replace in Files में preview और undo है, और रिमोट फ़ोल्डर में चलता है।</li>
+<li><a href="/docs/code/debugger/">डीबगर</a> exception पर रुकता है, मान बदलता है और थ्रेड सूचीबद्ध करता है।</li>
+<li><a href="/docs/code/databases/">डेटाबेस पैनल</a> ग्रिड में पंक्तियाँ बदलता है और commit से पहले SQL दिखाता है।</li>
+<li><a href="/docs/code/notebooks-and-repl/">नोटबुक</a> cell के नीचे ग्राफ़ दिखाती हैं।</li>
+<li><a href="/docs/code/compare/">तुलना</a>: दोनों ओर टाइप करें, और हिले ब्लॉक हिले दिखते हैं।</li>
+<li>34 भाषाओं के लिए Notepad++ की सूचियों से पैरामीटर संकेत वाला <a href="/docs/editing/auto-completion/">Function completion</a>।</li>
+<li><a href="/docs/editing/macros/">Macro</a> Find और Replace रिकॉर्ड करते हैं।</li>
+<li><a href="/docs/sync/dropbox-sync/">Cloud sync</a> दो डिवाइसों के संपादन मर्ज करता है और बदलाव तुरंत पकड़ता है।</li>
+<li><code>nex</code> और <code>notepadex</code> कमांड लाइन से <a href="/docs/getting-started/command-line/">फ़ोल्डर को प्रोजेक्ट के रूप में खोलते हैं</a>।</li>
+<li>Folder as Workspace कोई भी <a href="/docs/files/workspace-and-projects/#new-window">उप-फ़ोल्डर नई विंडो में</a> खोलता है, <a href="/docs/files/workspace-and-projects/#parent-folder">ऊपर के फ़ोल्डर तक फैलता है</a> या <a href="/docs/files/workspace-and-projects/#narrow">एक फ़ोल्डर तक सीमित होता है</a>, दोनों undo के साथ। <a href="/docs/files/workspace-and-projects/#close">Close This Workspace</a> हर फ़ोल्डर निकालता है और खुली फ़ाइलें खुली रखता है।</li>
+<li>बड़ी फ़ाइलें संपादन में तेज़ रहती हैं और अपनी कोड सुविधाएँ रखती हैं।</li>
+<li><a href="/docs/files/windows-and-tabs/#sleeping-tabs">इस्तेमाल न हुए टैब सो जाते हैं</a> और ज़्यादातर मेमोरी खाली करते हैं।</li>
+<li>धीमी या नेटवर्क ड्राइव की फ़ाइलें अब विंडो नहीं जमातीं: वे पृष्ठभूमि में खुलती, सेव होती और तुलना होती हैं।</li>
+<li>बड़ी फ़ाइलों में Replace All और Find तेज़ हैं।</li>
+<li>Windows: Notepad++ प्लगइन <a href="/docs/extensions/notepad-plus-plus-plugins/#separate">अपने अलग प्रोसेस में चलते हैं</a>, इसलिए एक का crash NotepadEX बंद नहीं करता। अंदर चलने को मजबूर कुछ प्लगइन crash के बाद अगली शुरुआत पर छोड़ दिए जाते हैं।</li>
+<li>Undo अब बढ़ती मेमोरी नहीं लेता, और उसकी सीमा <a href="/docs/customize/preferences/">Preferences में</a> है।</li>
+<li><a href="/docs/customize/toolbar-and-tab-bar/#customize-toolbar">Customize Toolbar</a>: कोई भी मेनू कमांड टूलबार पर रखें, कोई भी बटन हटाएँ, और हर प्लगइन के बटन दिखाएँ या छिपाएँ।</li>
+<li>Preferences में <a href="/docs/customize/preferences/#animations">सभी एनिमेशन बंद करें</a>।</li>
+</ul>
+
+<h2 id="v0-6-6">संस्करण 0.6.6</h2>
+<ul>
+<li><a href="/docs/sync/collaboration/">सहयोग</a>: दस्तावेज़ साझा करें और साथ संपादित करें।</li>
+<li>नए पैनल: <a href="/docs/code/test-explorer/">Test Explorer</a>, <a href="/docs/code/github/">GitHub</a>, <a href="/docs/code/databases/">डेटाबेस</a>, JSON, YAML, TOML और XML के लिए <a href="/docs/files/data-tree/">Data Tree</a>, और <a href="/docs/files/tasks-and-kanban/">टू-डू सूचियाँ व Kanban board</a>।</li>
+<li><a href="/docs/search/structural-search/">Structural search</a> सिंटैक्स से कोड खोजता है, और <a href="/docs/search/search-by-meaning/">अर्थ से खोज</a> एक सवाल से।</li>
+<li><a href="/docs/code/http-client/">HTTP क्लाइंट</a> <code>.http</code> फ़ाइलों के अनुरोध भेजता है।</li>
+<li>कई गीगाबाइट की <a href="/docs/files/huge-files/">बहुत बड़ी फ़ाइलें</a> तुरंत खुलती हैं, और <a href="/docs/files/log-viewer/">लॉग व्यूअर</a> लॉग रंगता, फ़िल्टर और मर्ज करता है।</li>
+<li><a href="/docs/code/git/">Git</a>: इंटरैक्टिव rebase, reset, टैग, worktree और आखिरी क्रिया का undo।</li>
+<li><a href="/docs/code/compare/">फ़ोल्डरों की तुलना</a>, और फ़ाइल के तीन संस्करणों का मर्ज।</li>
+<li><a href="/docs/code/terminal/">टर्मिनल</a> में बँटे pane, खोज और क्लिक होने वाले पाथ हैं।</li>
+<li>Docker और Podman के <a href="/docs/code/dev-containers/">डेव कंटेनर</a>।</li>
+<li>बिना इंटरनेट <a href="/docs/editing/dictation/">डिक्टेशन</a>, और ऑडियो फ़ाइलों से टेक्स्ट।</li>
+<li><a href="/docs/files/word-epub-and-html/">Word, EPUB और HTML</a>: Markdown उनमें एक्सपोर्ट और उनसे इम्पोर्ट करें।</li>
+<li>फ़ील्ड के रूप में <a href="/docs/files/note-properties-and-queries/">नोट के गुण</a>, और नोट की लाइव टेबल।</li>
+<li>हर प्लेटफ़ॉर्म पर sandbox में <a href="/docs/extensions/notepadex-plugins/">NotepadEX प्लगइन</a>, और एडिटर के साथ काम करने वाली <a href="/docs/extensions/lua-scripts/">Lua स्क्रिप्ट</a>।</li>
+<li>VS Code और Notepad++ से इम्पोर्ट वाली <a href="/docs/customize/settings-profiles/">सेटिंग प्रोफ़ाइल</a>, और ligature व fallback वाले <a href="/docs/customize/fonts/">फ़ॉन्ट</a>।</li>
+<li><a href="/docs/code/outline-and-breadcrumbs/">Sticky scroll और minimap</a>।</li>
+<li><a href="/docs/getting-started/web-app/">वेब ऐप</a> फ़ोल्डर खोलता, फ़ाइलें वहीं सेव करता और लैंग्वेज सर्वर चलाता है।</li>
+<li>crash, बिजली जाने या डिस्क भरने के बाद भी फ़ाइलें और बिना सेव टेक्स्ट सुरक्षित रहते हैं।</li>
+<li>अपडेट पृष्ठभूमि में डाउनलोड होकर बंद करने के बाद इंस्टॉल होते हैं, और Linux के लिए AppImage है।</li>
+</ul>
+
+<h2 id="v0-6-1">संस्करण 0.6.1 से 0.6.5</h2>
+<ul>
+<li>SSH से <a href="/docs/files/sftp/">रिमोट फ़ोल्डर</a>, टर्मिनल, git और लैंग्वेज सर्वर सर्वर पर।</li>
+<li>Jupyter kernel में चलने वाले <a href="/docs/code/notebooks-and-repl/">नोटबुक और REPL</a>, और <a href="/docs/code/language-servers/#python">Python environment</a> का चुनाव।</li>
+<li><a href="/docs/ai/agent-panel/">Agent Panel</a> Claude, OpenAI और OpenRouter मॉडल, और Claude Code, Gemini CLI, Codex जैसे एजेंटों के साथ काम करता है।</li>
+<li><a href="/docs/notes/canvas/">Canvas</a> board, नोट का graph और Tags पैनल।</li>
+<li>Chrome और Firefox के लिए <a href="/docs/integrations/web-clipper/">Web Clipper</a>।</li>
+<li><a href="/docs/editing/vim-and-helix/">Helix मोड</a>, और JetBrains IDE और Emacs के शॉर्टकट।</li>
+<li>किसी भी दस्तावेज़ के लिए <a href="/docs/files/hex-editor/">hex एडिटर</a>।</li>
+<li><a href="/docs/sync/google-drive-onedrive/">Google Drive और OneDrive</a> के साथ sync, और <a href="/docs/sync/settings-sync/">Settings Sync</a>।</li>
+<li><a href="/docs/search/search-results/">खोज नतीजे</a> वहीं संपादित किए जा सकते हैं।</li>
+<li><a href="/docs/files/image-and-pdf-viewers/">तस्वीरों से टेक्स्ट</a>, पेस्ट किए स्क्रीनशॉट से भी।</li>
+<li><a href="/docs/code/debugger/">डीबगर</a> में शर्तें, logpoint, Watch सूची और कई सत्र हैं।</li>
+<li><a href="/docs/customize/preferences/">Preferences</a> में खोज है, और <a href="/docs/customize/settings-json/">settings.json</a> हर भाषा की कोई भी सेटिंग तय करती है।</li>
+<li>Catppuccin डिफ़ॉल्ट <a href="/docs/customize/dark-mode-and-styles/">थीम</a> है, गहरी और हल्की।</li>
+<li><a href="/docs/customize/accessibility/">स्क्रीन रीडर</a>: NVDA, Narrator और VoiceOver।</li>
+</ul>
 
 <h2 id="v0-6-0">वर्शन 0.6.0</h2>
 <ul>
@@ -19,12 +263,12 @@ description: NotepadEX के नए बदलाव: v0.2.9 में ये �
 <li>SFTP/SSH से <a href="/docs/files/sftp/">सर्वर पर फ़ाइलें खोलना और सहेजना</a>।</li>
 <li>Notepad++ की तरह <b>प्लगिन्स &gt; DSpellCheck</b> में बिल्ट-इन वर्तनी जाँच।</li>
 <li>Vim मोड, और <a href="/docs/customize/keyboard-shortcuts/">Shortcut Mapper</a> में VS Code और Sublime Text के कीमैप।</li>
-<li>नोट्स: फ़ाइलों के बीच <code>[[wiki links]]</code> और Backlinks पैनल, दैनिक नोट्स, स्क्रैचपैड और <b>File &gt; New from Template</b>।</li>
-<li><b>View &gt; Live Markdown Editing</b> टाइप करते समय Markdown को वहीं दिखाता है, और <a href="/docs/files/markdown-preview/">Markdown पूर्वावलोकन</a> चित्र, गणित और Mermaid आरेख दिखाता है।</li>
-<li><b>View &gt; CSV Table View</b>, और Edit मेनू में Markdown तालिका टूल।</li>
+<li>नोट्स: फ़ाइलों के बीच <code>[[wiki links]]</code> और Backlinks पैनल, दैनिक नोट्स, स्क्रैचपैड और <b>फाईल &gt; New from Template</b>।</li>
+<li><b>व्यू &gt; Live Markdown Editing</b> टाइप करते समय <a href="/docs/notes/live-markdown/">Markdown को वहीं render करता है</a>, फ़ॉर्मैटिंग पट्टी के साथ, और <a href="/docs/files/markdown-preview/">Markdown Preview</a> तस्वीरें, गणित और Mermaid डायग्राम दिखाता है।</li>
+<li><b>व्यू &gt; CSV Table View</b>, और Edit मेनू में Markdown तालिका टूल।</li>
 <li>सिस्टम के प्रिंट डायलॉग से <a href="/docs/files/printing/">प्रिंटिंग</a>, Print Now और Export to PDF।</li>
 <li>पासवर्ड से सुरक्षित फ़ाइलें, <code>age</code> से एन्क्रिप्ट।</li>
-<li><b>View &gt; Word Wrap Column</b> 72, 80, 100, 120 या किसी भी कॉलम पर, वहाँ रूलर के साथ, रैप करता है और <code>.editorconfig</code> के <code>max_line_length</code> का पालन करता है।</li>
+<li><b>व्यू &gt; Word Wrap Column</b> 72, 80, 100, 120 या किसी भी कॉलम पर, वहाँ रूलर के साथ, रैप करता है और <code>.editorconfig</code> के <code>max_line_length</code> का पालन करता है।</li>
 <li>इंद्रधनुषी कोष्ठक, और हर भाषा के अपने ऑटो-पेयर।</li>
 <li>अरबी, हिब्रू और भारतीय लिपियों का टेक्स्ट सही आकार में और पढ़ने के क्रम में दिखता है।</li>
 <li>फ़ाइल खुलते समय पुराने कैरेक्टर सेट पहचाने जाते हैं, और कंट्रोल कैरेक्टर अपनी चौड़ाई लेते हैं।</li>
@@ -35,7 +279,7 @@ description: NotepadEX के नए बदलाव: v0.2.9 में ये �
 <li>किसी भी आकार में <a href="/docs/editing/tabs-and-views/">बँटे व्यू</a>: किसी टैब को किसी भी व्यू के किनारे पर खींचें और उसे वहीं बाँटें, अगल-बगल या ऊपर-नीचे।</li>
 <li>हर डायलॉग अपनी अलग विंडो में खुलता है, Notepad++ की तरह मोडल या नॉन-मोडल।</li>
 <li>सेशन बुकमार्क, फ़ोल्ड, भाषा, चयन, स्क्रॉल, व्यू और क्लोन याद रखते हैं, और Load Session / Save Session Notepad++ की <code>session.xml</code> पढ़ते और लिखते हैं।</li>
-<li>वर्कस्पेस की फ़ाइलों पर Go to File (<b>Ctrl+P</b>), और हाल के फ़ोल्डर।</li>
+<li>वर्कस्पेस की फ़ाइलों पर Go to File (<b>Ctrl+P</b>), और <b>फाईल &gt; Recent Folders</b>।</li>
 <li><a href="/docs/code/git/">Git</a>: इनलाइन blame, ब्रांच चुनने का विकल्प, अलग-अलग हंक स्टेज करना और मर्ज कॉन्फ़्लिक्ट सुलझाने का टूल।</li>
 <li>वर्कस्पेस फ़ोल्डर दूसरे प्रोग्राम के बदलाव दिखाता है, और फ़ाइलें ड्रैग-एंड-ड्रॉप से खिसकती या कॉपी होती हैं।</li>
 <li><code>.editorconfig</code> फ़ाइलें उन फ़ाइलों पर लागू होती हैं जिन्हें वे कवर करती हैं।</li>
@@ -60,7 +304,6 @@ description: NotepadEX के नए बदलाव: v0.2.9 में ये �
 <li><a href="/docs/sync/synced-sessions/">Synced Sessions</a>: एक सत्र मैनेजर, डॉक करने लायक पैनल के रूप में भी, और हर सिंक की गई फ़ाइल के लिए आकार की सीमा।</li>
 <li><a href="/docs/code/formatting/">फ़ॉर्मैटर</a>: Prettier, आपकी अपनी फ़ॉर्मैटर कमांड, और सेव करने पर फ़ॉर्मैट।</li>
 <li>Notepad++ का हर <a href="/docs/getting-started/command-line/">कमांड-लाइन स्विच</a>, और Boost के replace फ़ॉर्मैट।</li>
-<li>हर सेव की <a href="/docs/files/local-history/">लोकल हिस्ट्री</a>।</li>
 <li>सिंक के लिए <a href="/docs/sync/own-dropbox-app/">आपका अपना Dropbox ऐप</a>।</li>
 <li><a href="/docs/files/image-and-pdf-viewers/#pdf">PDF व्यूअर</a>।</li>
 </ul>

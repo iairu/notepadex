@@ -1,0 +1,24 @@
+title: winget पर NotepadEX, और तुलना में 87%
+summary: winget install notepadex review में है, और v0.6.0 के बाद NotepadEX में तुलना की 72 सुविधाओं में से 87% मौजूद हैं, VS Code और Zed से आगे।
+---
+<p>इस हफ़्ते दो खबरें: NotepadEX Windows Package Manager में आने वाला है, और <a href="/compare/">सुविधा तुलना</a> v0.5.0 और v0.6.0 के बाद फिर जाँची गई है।</p>
+<h2 class="heading">winget install notepadex</h2>
+<p>NotepadEX को <code>iairu.notepadex</code> के रूप में Windows Package Manager catalog में भेजा गया है, और वह Microsoft के validation pipeline और moderators की review में है। स्वीकार होने पर Windows 10 और 11 पर बस इतना चाहिए:</p>
+<pre><code>winget install notepadex
+winget upgrade notepadex</code></pre>
+<p>उसके बाद हर नया release अपने आप भेजा जाता है, इसलिए <code>winget upgrade</code> <a href="/downloads/">downloads पेज</a> के साथ चलता है। तब तक .msi installer और portable .zip पहले की तरह downloads पेज पर हैं।</p>
+<h2 class="heading">तुलना में 87%</h2>
+<p>तुलना में दस एडिटर और नोट ऐप को 8 क्षेत्रों की 72 सुविधाओं पर अंक मिलते हैं, सिर्फ़ साथ आने वाली चीज़ें गिनकर। 17 December को NotepadEX के पास 53 (74%) थीं। v0.5.0 और v0.6.0 के साथ 62.5 (87%) हैं, VS Code (69%) और Zed (67%) से आगे। जो सुविधाएँ आगे बढ़ीं:</p>
+<ul>
+  <li><strong>संपादन।</strong> Vim mode और VS Code / Sublime Text keymap, और 70 भाषाओं के Hunspell शब्दकोश के साथ साथ आने वाली वर्तनी जाँच।</li>
+  <li><strong>AI.</strong> स्थानीय Ollama मॉडल से टाइप करते समय कम्प्लीशन।</li>
+  <li><strong>Notes.</strong> लाइव Markdown संपादन, CSV और Markdown टेबल, Backlinks पैनल वाले <code>[[wiki links]]</code>, daily note और टेम्पलेट, और Markdown preview में गणित व Mermaid डायग्राम।</li>
+  <li><strong>Files.</strong> पासवर्ड-सुरक्षित फ़ाइलें, native print डायलॉग और Export to PDF, और SFTP/SSH से खोली व सेव की फ़ाइलें।</li>
+</ul>
+<p>v0.6.0 में Folder as Workspace भी Open Editors, Outline और Timeline वाला VS Code जैसा Explorer बन गया, और टर्मिनल पूछता है कि कौन-सा shell खोले। NotepadEX में अभी जो कमी है वह <a href="/compare/">तुलना पेज</a> पर लिखी है: hosted AI मॉडल, SSH प्रोजेक्ट और container, real-time सहयोग, और नोट ऐप का graph view, टैग और canvas।</p>
+<h2 class="heading">यह भी नया</h2>
+<ul>
+  <li>स्क्रीन से लंबे मेनू और context menu अब scroll होते हैं।</li>
+  <li>टूलबार और टैब आइकन किसी भी display scaling पर साफ़ बनते हैं, और interface का और हिस्सा अनुवादित है।</li>
+  <li><a href="https://github.com/iairu/notepadex/blob/main/LICENSE">licence</a> में अब उन दोनों प्रोजेक्ट की शर्तें हैं जिनसे NotepadEX बना है, Notepad++ और Zed। पूरा NotepadEX GPL-3.0-or-later है।</li>
+</ul>

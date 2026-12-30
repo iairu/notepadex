@@ -1,0 +1,46 @@
+<!--
+title: Xuất bản ghi chú thành trang web
+nav: Xuất bản thành trang web
+seo: Biến thư mục ghi chú thành trang web
+description: Làm trang web từ ghi chú Markdown trong NotepadEX, có liên kết, tìm kiếm, đồ thị, sơ đồ, là tệp thuần cho mọi máy chủ web. Không cần tài khoản.
+-->
+<p>NotepadEX biến một thư mục ghi chú thành trang web: mỗi ghi chú thành một trang, cùng liên kết, hình, công thức, mã và sơ đồ. Trang web có tìm kiếm, cây ghi chú và đồ thị. Đó là thư mục gồm các tệp thuần, nên máy chủ web nào cũng chứa được, và cũng chạy từ đĩa của bạn.</p>
+<figure><img src="/docs-img/published-notes.webp" alt="Trang web làm từ ghi chú: cây ghi chú bên trái, ghi chú Garden, và kết quả tìm kiếm cho compost"><figcaption>Một ghi chú đã xuất bản, đang tìm “compost”.</figcaption></figure>
+
+<h2>Làm trang web</h2>
+<ol>
+<li>Chọn <b>Tệp &gt; Publish Notes as Website...</b></li>
+<li>Kiểm tra thư mục ghi chú và thư mục cho trang web. Nếu không đổi, trang web của <code>Field notes</code> vào <code>Field notes website</code> bên cạnh.</li>
+<li>Nhấp <b>Publish</b>, rồi <b>Open Website</b> để xem.</li>
+</ol>
+<figure><img src="/docs-img/publish-notes.webp" alt="Cửa sổ Publish Notes as Website với thư mục ghi chú, thư mục trang web, tiêu đề, trang đầu và nút Publish"><figcaption>File &gt; Publish Notes as Website.</figcaption></figure>
+<p>Không có gì được gửi đi. Để đưa trang web lên mạng, tải thư mục lên máy chủ web, ví dụ GitHub Pages, Netlify hoặc máy chủ của bạn.</p>
+<p>Sau khi đổi ghi chú, xuất bản lại vào cùng thư mục. NotepadEX cập nhật các trang và xóa trang của ghi chú đã mất. Nó không bao giờ đổi hay xóa tệp không do nó tạo.</p>
+<p>Trong ứng dụng web, <b>Download</b> lưu trang web thành tệp nén zip.</p>
+
+<h2 id="choose">Chọn những gì được xuất bản</h2>
+<p>Mọi ghi chú trong thư mục được xuất bản, trừ ghi chú có <a href="/docs/files/note-properties-and-queries/">thuộc tính</a> này:</p>
+<pre><code>---
+publish: false
+---</code></pre>
+<p>Để chỉ xuất bản một số ghi chú, bật <b>Only notes with the property publish: true</b> rồi thêm thuộc tính đó cho chúng.</p>
+<p>Những thứ này ở lại với bạn:</p>
+<ul>
+<li>hình và tệp khác, trừ khi ghi chú đã xuất bản liên kết đến</li>
+<li>văn bản giữa <code>%%</code> và <code>%%</code></li>
+<li>thuộc tính của ghi chú, trừ title, date, description, authors và tags</li>
+<li>tệp và thư mục ẩn.</li>
+</ul>
+<p>Liên kết đến ghi chú không được xuất bản thành văn bản thuần, nên tên của nó hoặc chữ của liên kết vẫn đọc được.</p>
+
+<h2 id="contents">Trang web có gì</h2>
+<ul>
+<li><b>Liên kết</b>: <code>[[wiki links]]</code>, liên kết đến tiêu đề và ghi chú nhúng đều hoạt động, và mỗi trang liệt kê ghi chú liên kết đến nó.</li>
+<li><b>Tìm</b> trong văn bản của mọi ghi chú, khi bạn gõ.</li>
+<li><b>Graph</b>: mọi ghi chú và liên kết. Nhấp một ghi chú để mở.</li>
+<li><b>Tags</b>, và danh sách mọi ghi chú.</li>
+<li><b>Sơ đồ</b>: Mermaid trong ghi chú, tệp <a href="/docs/files/excalidraw-and-drawio/">Excalidraw, draw.io</a> và <a href="/docs/files/umlet-diagrams/">UMLet</a>. <a href="/docs/notes/canvas/">Bảng canvas</a> thành trang có liên kết hoạt động.</li>
+</ul>
+<figure><img src="/docs-img/published-graph.webp" alt="Trang Graph của trang web: các chấm màu là ghi chú, nối bằng đường là liên kết"><figcaption>Đồ thị của trang web.</figcaption></figure>
+<p>Trang sáng hay tối theo hệ thống của người đọc, và vừa điện thoại. Trang web không nạp gì từ nơi khác, ngoài hình web mà chính ghi chú của bạn hiển thị.</p>
+<p>Trang đầu là ghi chú bạn chọn ở <b>Front page</b>. <b>Automatic</b> lấy ghi chú tên <code>index</code>, <code>Home</code> hoặc <code>README</code>, nếu không thì hiện danh sách mọi ghi chú.</p>

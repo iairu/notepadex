@@ -1,0 +1,50 @@
+<!--
+title: Penampil log
+nav: Penampil log
+seo: Penampil log: level, saringan, dan log gabungan
+description: Ikuti berkas log di NotepadEX: baris berwarna menurut level, saringan, aturan sorot, lompat ke waktu, log digabung menurut waktu, dan rotasi.
+-->
+<p>Penampil log menampilkan berkas log dengan levelnya berwarna dan mengikutinya saat ditulis. Ia menyembunyikan baris yang tidak Anda perlukan, menuju suatu waktu, dan menyatukan beberapa log sesuai urutan cap waktunya.</p>
+<figure><img src="/docs-img/log-viewer.webp" alt="Dua log digabung di penampil log, dengan kesalahan merah, peringatan kuning, dan linimasa di atas baris"><figcaption>Dua log digabung menurut waktu.</figcaption></figure>
+
+<h2>Membuka log</h2>
+<ol class="steps" data-howto="Membuka log di penampil log NotepadEX">
+<li>Buka berkas log.</li>
+<li>Pilih <b>Tampilan &gt; Log Viewer</b>.</li>
+<li>Baris baru muncul saat ditulis. Gulir ke atas dan tampilan tetap di tempat Anda; <kbd>Ctrl</kbd>+<kbd>End</kbd> kembali ke akhir.</li>
+<li>Pilih <b>Open as Text</b> untuk kembali ke editor, di baris yang Anda pilih.</li>
+</ol>
+<p>Penampil memakai <a href="/docs/files/monitoring/">Pemantauan (tail -f)</a>: kotak <b>Follow</b> mematikan dan menyalakannya. Untuk membuka setiap berkas <code>.log</code> dengan cara ini, centang <b>Open .log files in the log viewer</b> di bawah <b>Highlight...</b>.</p>
+
+<h2>Tampilkan hanya yang penting</h2>
+<ul>
+<li><b>Level.</b> Tombol di atas menghitung entri fatal, error, warning, info, debug, dan trace. Klik salah satu untuk menyembunyikan level itu, atau <kbd>Ctrl</kbd>+klik untuk melihatnya saja.</li>
+<li><b>Text.</b> Ketik di <b>Filter lines</b> untuk hanya melihat baris yang cocok, sebagai teks atau ekspresi reguler. <b>Keep</b> menambahkan saringan ke deretan di bawah, dan <b>Hide</b> menyembunyikan baris yang cocok. Dengan beberapa saringan yang dipertahankan, sebuah baris tampil bila cocok dengan salah satunya.</li>
+<li><b>Time.</b> Seret di atas linimasa untuk hanya melihat bagian itu, atau klik kanan sebuah baris lalu pilih <b>Hide Lines Before This Time</b> atau <b>Hide Lines After This Time</b>.</li>
+</ul>
+<p>Stack trace milik entri di atasnya: warnanya sama, dan saringan menampilkan atau menyembunyikannya bersama. Klik kanan sebuah kata untuk menyaring, menyorot, atau mencarinya. <b>Show This Line without Filters</b> menampilkan apa yang terjadi di sekitar sebuah baris.</p>
+
+<h2>Aturan sorot</h2>
+<p><b>Highlight...</b> membuka aturan yang mewarnai teks, atau seluruh baris, di setiap log. Masing-masing punya warna sendiri, dan boleh berupa ekspresi reguler. Bila dua aturan cocok dengan teks yang sama, yang pertama menang.</p>
+
+<h2>Menuju suatu waktu</h2>
+<p>Tekan <kbd>Ctrl</kbd>+<kbd>G</kbd> lalu ketik:</p>
+<table>
+<thead><tr><th>Ketik</th><th>Untuk menuju</th></tr></thead>
+<tbody>
+<tr><td><code>15:30</code></td><td>Waktu itu pada hari yang sedang Anda lihat</td></tr>
+<tr><td><code>2026-12-22 15:30</code></td><td>Tanggal dan waktu</td></tr>
+<tr><td><code>+5m</code>, <code>-1h30m</code></td><td>Lebih lambat atau lebih awal dari baris terpilih</td></tr>
+<tr><td><code>120</code></td><td>Nomor baris</td></tr>
+</tbody>
+</table>
+<p>Klik di linimasa menuju momen itu. Tombol <b>Galat</b> berpindah dari satu kesalahan ke berikutnya.</p>
+
+<h2>Beberapa log sekaligus</h2>
+<p><b>Add Log</b> menambahkan berkas, atau dokumen yang terbuka. Barisnya digabung menurut cap waktu, masing-masing dengan nama lognya di margin. Klik nama log untuk menyembunyikannya, mengeluarkannya, atau menggeser waktunya bila jamnya salah.</p>
+<p>Bentuk cap waktu yang umum dikenali, di antaranya ISO 8601, syslog, Apache, nginx, JSON lines, dan waktu Unix. Cap tanpa zona waktu dianggap waktu setempat.</p>
+
+<h2>Log yang dirotasi</h2>
+<p>Saat log diganti nama atau dikosongkan lalu dimulai lagi, penampil membaca berkas lama sampai habis dan lanjut dengan yang baru; sebuah garis menandai tempatnya. Untuk melihat isi berkas lama seperti <code>app.log.1</code> atau <code>app.log.2.gz</code>, klik nama log lalu pilih <b>Load Older Files</b>.</p>
+<p>Dari log yang sangat besar, 256 MB terakhir ditampilkan.</p>
+<div class="callout"><p>Aplikasi web menampilkan salinan log yang Anda buka. Ia tidak bisa mengikuti berkas di disk atau memuat berkas lamanya.</p></div>

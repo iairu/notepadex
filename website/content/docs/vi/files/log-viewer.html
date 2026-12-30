@@ -1,0 +1,50 @@
+<!--
+title: Trình xem nhật ký
+nav: Trình xem nhật ký
+seo: Trình xem nhật ký: mức, bộ lọc, gộp log
+description: Theo dõi tệp log trong NotepadEX: tô màu theo mức, bộ lọc, quy tắc tô sáng, đến một thời điểm, gộp nhiều log theo dấu thời gian, log xoay vòng.
+-->
+<p>Trình xem nhật ký hiển thị tệp log với các mức được tô màu và theo dõi khi tệp được ghi. Nó ẩn dòng bạn không cần, đi đến một thời điểm, và ghép nhiều log theo thứ tự dấu thời gian.</p>
+<figure><img src="/docs-img/log-viewer.webp" alt="Hai nhật ký được gộp trong trình xem, lỗi màu đỏ, cảnh báo màu vàng và một dòng thời gian phía trên"><figcaption>Hai nhật ký gộp theo thời gian.</figcaption></figure>
+
+<h2>Mở một nhật ký</h2>
+<ol class="steps" data-howto="Mở một nhật ký trong trình xem của NotepadEX">
+<li>Mở tệp nhật ký.</li>
+<li>Chọn <b>Xem &gt; Log Viewer</b>.</li>
+<li>Dòng mới xuất hiện khi được ghi. Cuộn lên thì khung nhìn đứng nguyên; <kbd>Ctrl</kbd>+<kbd>End</kbd> quay về cuối.</li>
+<li>Chọn <b>Open as Text</b> để quay lại trình soạn thảo, ở dòng bạn đã chọn.</li>
+</ol>
+<p>Trình xem dùng <a href="/docs/files/monitoring/">Monitoring (tail -f)</a>: ô <b>Follow</b> tắt và bật nó. Để mọi tệp <code>.log</code> mở theo cách này, đánh dấu <b>Open .log files in the log viewer</b> trong <b>Highlight...</b>.</p>
+
+<h2>Chỉ hiện những gì quan trọng</h2>
+<ul>
+<li><b>Mức.</b> Các nút ở trên đếm số mục fatal, error, warning, info, debug và trace. Nhấp một nút để ẩn mức đó, hoặc <kbd>Ctrl</kbd>+nhấp để chỉ xem mức đó.</li>
+<li><b>Text.</b> Gõ vào <b>Filter lines</b> để chỉ xem các dòng khớp, dạng văn bản hoặc biểu thức chính quy. <b>Keep</b> thêm bộ lọc vào hàng bên dưới, và <b>Ẩn</b> bỏ các dòng khớp. Với nhiều bộ lọc được giữ, dòng hiện khi khớp bất kỳ bộ nào.</li>
+<li><b>Time.</b> Kéo trên dòng thời gian để chỉ xem phần đó, hoặc nhấp chuột phải vào một dòng và chọn <b>Hide Lines Before This Time</b> hoặc <b>Hide Lines After This Time</b>.</li>
+</ul>
+<p>Stack trace thuộc về mục phía trên nó: cùng màu, và bộ lọc hiện hoặc ẩn chúng cùng nhau. Nhấp chuột phải vào một từ để lọc theo nó, tô sáng hoặc tìm nó. <b>Show This Line without Filters</b> cho thấy những gì xảy ra quanh một dòng.</p>
+
+<h2>Quy tắc tô sáng</h2>
+<p><b>Highlight...</b> mở các quy tắc tô màu văn bản, hoặc cả dòng, trong mọi nhật ký. Mỗi quy tắc có màu riêng, và có thể là biểu thức chính quy. Khi hai quy tắc khớp cùng văn bản, quy tắc đầu thắng.</p>
+
+<h2>Đi đến một thời điểm</h2>
+<p>Nhấn <kbd>Ctrl</kbd>+<kbd>G</kbd> rồi gõ:</p>
+<table>
+<thead><tr><th>Gõ</th><th>Để đi đến</th></tr></thead>
+<tbody>
+<tr><td><code>15:30</code></td><td>Giờ đó trong ngày bạn đang xem</td></tr>
+<tr><td><code>2026-12-22 15:30</code></td><td>Một ngày và giờ</td></tr>
+<tr><td><code>+5m</code>, <code>-1h30m</code></td><td>Sau hoặc trước dòng đang chọn</td></tr>
+<tr><td><code>120</code></td><td>Một số dòng</td></tr>
+</tbody>
+</table>
+<p>Nhấp trên dòng thời gian đi đến thời điểm đó. Các nút <b>Lỗi</b> đi từ lỗi này sang lỗi khác.</p>
+
+<h2>Nhiều nhật ký cùng lúc</h2>
+<p><b>Add Log</b> thêm tệp, hoặc tài liệu đang mở. Các dòng được gộp theo dấu thời gian, mỗi dòng có tên nhật ký ở lề. Nhấp tên một nhật ký để ẩn nó, bỏ nó ra, hoặc dịch thời gian khi đồng hồ của nó sai.</p>
+<p>Các dạng dấu thời gian phổ biến được nhận ra, trong đó có ISO 8601, syslog, Apache, nginx, JSON lines và thời gian Unix. Dấu không có múi giờ được coi là giờ địa phương.</p>
+
+<h2>Nhật ký xoay vòng</h2>
+<p>Khi nhật ký được đổi tên hoặc làm rỗng rồi bắt đầu lại, trình xem đọc tệp cũ đến hết rồi tiếp tục với tệp mới; một dòng đánh dấu chỗ đó. Để xem trong các tệp cũ hơn như <code>app.log.1</code> hoặc <code>app.log.2.gz</code>, nhấp tên nhật ký và chọn <b>Load Older Files</b>.</p>
+<p>Với nhật ký rất lớn, chỉ hiển thị 256 MB cuối.</p>
+<div class="callout"><p>Ứng dụng web hiển thị bản sao nhật ký bạn đã mở. Nó không theo dõi được tệp trên đĩa hay nạp các tệp cũ hơn.</p></div>
