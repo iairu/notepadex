@@ -1,7 +1,8 @@
-//! Whole pages: turned, put in another order, taken out, added (blank ones,
+//! Whole pages: turned, cropped, put in another order, taken out, added (blank ones,
 //! or those of another file), and written to a file of their own.
 
 use super::write::{nums, reference, text, Update, Val};
+use hayro::hayro_interpret::TransformExt as _;
 use hayro::hayro_syntax::object::{Array, Dict, MaybeRef, Object, ObjectIdentifier};
 use hayro::hayro_syntax::page::{Page, Rotation};
 use hayro::hayro_syntax::Pdf;
@@ -50,6 +51,60 @@ pub fn turn(pdf: &Pdf, pages: &[usize], by: i32) -> Result<String, String> {
         u.object(id)?.set("Rotate", Val::raw(now.to_string()));
     }
     Ok(u.finish())
+}
+
+/// The least width and height of a page.
+const LEAST: f32 = 9.0;
+
+/// Shows less of `pages`: `margins` are cut off at the left, the top, the
+/// right and the bottom, as the pages are shown. What was there stays in the
+/// file. Pages that are too small for it stay as they are.
+pub fn crop(pdf: &Pdf, pages: &[usize], margins: [f32; 4]) -> Result<String, String> {
+    let mut u = Update::new(pdf)?;
+    let [left, top, right, bottom] = margins.map(|m| m.max(0.0));
+    let mut any = false;
+    for i in pages {
+        let page = pdf.pages().get(*i).ok_or("the page is gone")?;
+        let (w, h) = page.render_dimensions();
+        let (to_x, to_y) = (w - right, h - bottom);
+        if to_x - left < LEAST.min(w) || to_y - top < LEAST.min(h) {
+            continue;
+        }
+        let id = page.raw().obj_id().ok_or("the page cannot be changed")?;
+        let t = page.initial_transform(true).to_kurbo();
+        let a = super::change::back(t, egui::pos2(left, top));
+        let b = super::change::back(t, egui::pos2(to_x, to_y));
+        let sides = [a.x.min(b.x), a.y.min(b.y), a.x.max(b.x), a.y.max(b.y)];
+        u.object(id)?.set("CropBox", nums(&sides));
+        any = true;
+    }
+    match any {
+        true => Ok(u.finish()),
+        false => Err("too little would be left of the page".into()),
+    }
+}
+
+/// Shows all of `pages` again.
+pub fn uncrop(pdf: &Pdf, pages: &[usize]) -> Result<String, String> {
+    let mut u = Update::new(pdf)?;
+    let mut any = false;
+    for i in pages {
+        let page = pdf.pages().get(*i).ok_or("the page is gone")?;
+        let (m, c) = (page.media_box(), page.intersected_crop_box());
+        let same = [m.x0 - c.x0, m.y0 - c.y0, m.x1 - c.x1, m.y1 - c.y1];
+        if same.iter().all(|d| d.abs() < 0.01) {
+            continue;
+        }
+        let id = page.raw().obj_id().ok_or("the page cannot be changed")?;
+        // (one of its own: the pages above it in the tree can have another)
+        u.object(id)?
+            .set("CropBox", nums(&[m.x0, m.y0, m.x1, m.y1]));
+        any = true;
+    }
+    match any {
+        true => Ok(u.finish()),
+        false => Err("nothing is cropped there".into()),
+    }
 }
 
 const INHERITED: [&str; 4] = ["Resources", "MediaBox", "CropBox", "Rotate"];

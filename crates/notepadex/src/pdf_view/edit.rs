@@ -173,6 +173,7 @@ impl View {
         self.edit.making = None;
         self.edit.ghosts.clear();
         self.tool = if on { Tool::Change } else { Tool::Select };
+        self.crop = None;
         self.selection = None;
     }
 
@@ -181,6 +182,7 @@ impl View {
             self.show_tools(true);
         }
         self.edit.chosen = None;
+        self.crop = None;
         self.tool = tool;
     }
 }
@@ -193,6 +195,8 @@ pub enum Asked {
     Picture,
     Copy,
     Close,
+    /// What the frame is asked to do.
+    Crop(super::cut::Asked),
 }
 
 fn colour_menu(ui: &mut Ui, label: &str, now: Option<Rgb>, none: bool) -> Option<Option<Rgb>> {
@@ -271,6 +275,9 @@ fn number_menu(
 
 /// The second row of buttons.
 pub fn bar(ui: &mut Ui, v: &mut View, ink: &mut Ink, did: &mut Did) -> Option<Asked> {
+    if v.tool == Tool::Crop {
+        return super::cut::bar(ui, v);
+    }
     let mut asked = None;
     let mut tool = None;
     let mut button = |ui: &mut Ui, on: Tool, label: &str, tip: &str| {
@@ -747,7 +754,11 @@ pub fn overlay(
         return;
     }
     let k = POINTS * zoom;
-    let clip = ui.clip_rect();
+    // what was cropped off the page is not shown, unless it is taken there
+    let clip = match v.edit.held {
+        Some(_) => ui.clip_rect(),
+        None => ui.clip_rect().intersect(page),
+    };
     if v.tool == Tool::Change {
         let things = v.things(i).clone();
         for (n, r) in things.pictures.iter().enumerate() {
@@ -1199,6 +1210,9 @@ pub enum PageAction {
     Move(Vec<usize>, usize),
     /// An empty page after that one.
     Blank(usize),
+    /// Puts a frame on the first of them, to crop them all.
+    Crop(Vec<usize>),
+    Uncrop(Vec<usize>),
     /// Those of another file after that one.
     Insert(usize),
     Extract(Vec<usize>),
@@ -1224,6 +1238,12 @@ pub fn page_menu(ui: &mut Ui, pages: Vec<usize>, count: usize) -> Option<PageAct
     });
     item(ui, true, "Rotate Left", &|| {
         PageAction::Turn(pages.clone(), -90)
+    });
+    item(ui, true, &name("Crop Page…", "Crop Pages…"), &|| {
+        PageAction::Crop(pages.clone())
+    });
+    item(ui, true, "Remove Crop", &|| {
+        PageAction::Uncrop(pages.clone())
     });
     ui.separator();
     item(
@@ -1399,6 +1419,14 @@ pub fn act(app: &mut App, ctx: &egui::Context, index: usize, action: PageAction)
     match &action {
         PageAction::Turn(pages, by) => {
             super::review::apply(app, ctx, index, Edit::Turn(pages.clone(), *by));
+        }
+        PageAction::Crop(pages) => {
+            if let Some(v) = app.pdfs.views.get_mut(&id) {
+                super::cut::start(v, pages);
+            }
+        }
+        PageAction::Uncrop(pages) => {
+            super::review::apply(app, ctx, index, Edit::Uncrop(pages.clone()));
         }
         PageAction::Insert(after) => {
             let after = *after;
