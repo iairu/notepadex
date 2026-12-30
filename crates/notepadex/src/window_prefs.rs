@@ -48,6 +48,10 @@ pub const FONT_SIZES: [&str; 11] = [
     "8", "9", "10", "11", "12", "14", "16", "18", "20", "22", "24",
 ];
 
+/// Toolbar > icons that do not fit go onto more lines. Off: they are in the
+/// menu at the end, as in Notepad++.
+pub const WRAP_TOOLBAR: &str = "IDC_CHECK_WRAPTOOLBAR";
+
 /// The Toolbar page's custom colour picker, left of the placeholder text
 /// at 310,127 of the template.
 pub const TOOLBAR_PICKER: &str = "IDC_TOOLBAR_CUSTOMCOLOR";
@@ -318,6 +322,8 @@ pub enum IconColour {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct Toolbar {
     pub hide: bool,
+    /// Onto more lines when the window is too narrow.
+    pub wrap: bool,
     pub set: IconSet,
     /// Colorization: Complete (every pixel) rather than Partial.
     pub complete: bool,
@@ -354,6 +360,7 @@ impl Toolbar {
         };
         Toolbar {
             hide: d.checked("IDC_CHECK_HIDE"),
+            wrap: d.checked(WRAP_TOOLBAR),
             set,
             complete: d.radio("IDC_RADIO_COMPLETE") == "IDC_RADIO_COMPLETE",
             colour,
@@ -404,18 +411,40 @@ fn system_accent() -> Option<Color32> {
 }
 
 /// Recolours a Fluent icon (`IconList::changeFluentIconColor`): every
-/// visible pixel, or only those of the secondary colour (within 3 of it).
+/// visible pixel, or only what is of the secondary colour `from`.
+///
+/// Notepad++ takes the pixels within 3 of that colour. At a scale its icons
+/// have no picture for (110%, 175%...) they are resized, and hardly a pixel
+/// has the very colour any more. So here each pixel changes by as much of
+/// the blue as is in it, and those between the two parts are mixed anew.
 pub fn recolour_icon(img: &mut egui::ColorImage, every: bool, from: Color32, to: Color32) {
+    // the other parts are grey: their red and blue are alike
+    let blueness = |r: u8, b: u8| f32::from(b) - f32::from(r);
+    let whole = blueness(from.r(), from.b()).max(1.0);
     for p in img.pixels_mut().iter_mut() {
         if p.a() == 0 {
             continue;
         }
         // the pixels are premultiplied: compare and write the plain colour
         let [r, g, b, a] = p.to_srgba_unmultiplied();
-        let near = |x: u8, y: u8| (x as i32 - y as i32).abs() <= 3;
-        if every || (near(r, from.r()) && near(g, from.g()) && near(b, from.b())) {
-            *p = Color32::from_rgba_unmultiplied(to.r(), to.g(), to.b(), a);
+        let share = if every { 1.0 } else { blueness(r, b) / whole };
+        // (greys that are not quite grey stay as they are)
+        if share < 0.03 {
+            continue;
         }
+        let c = if share > 0.95 {
+            to
+        } else {
+            let new = |now: u8, from: u8, to: u8| {
+                (f32::from(now) + share * (f32::from(to) - f32::from(from))).round() as u8
+            };
+            Color32::from_rgb(
+                new(r, from.r(), to.r()),
+                new(g, from.g(), to.g()),
+                new(b, from.b(), to.b()),
+            )
+        };
+        *p = Color32::from_rgba_unmultiplied(c.r(), c.g(), c.b(), a);
     }
 }
 
@@ -686,6 +715,16 @@ mod tests {
         let mut img = egui::ColorImage::new([2, 1], vec![blue, Color32::BLACK]);
         recolour_icon(&mut img, false, blue, Color32::RED);
         assert_eq!(img.pixels(), &[Color32::RED, Color32::BLACK]);
+        // half blue, half the grey beside it: half red, half that grey; and
+        // blue that resizing made darker is a darker red
+        let half = Color32::from_rgb(0x10, 0x4C, 0x7A);
+        let darker = Color32::from_rgb(0x00, 0x3C, 0x6A);
+        let mut img = egui::ColorImage::new([2, 1], vec![half, darker]);
+        recolour_icon(&mut img, false, blue, Color32::RED);
+        for (p, r) in img.pixels().iter().zip([0x90u8, 0x80]) {
+            assert!(p.r().abs_diff(r) < 4 && p.g().abs_diff(p.b()) < 4, "{p:?}");
+            assert!(p.g() < 0x14, "{p:?}");
+        }
     }
 
     #[test]
