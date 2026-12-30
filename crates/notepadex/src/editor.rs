@@ -15,8 +15,6 @@ use std::cell::RefCell;
 use std::collections::HashMap;
 use std::sync::Arc;
 
-// Default colours of the Notepad++ "Default (stylers.xml)" theme.
-
 /// Per-document view state.
 /// View > Typewriter Mode: what was drawn last.
 #[derive(Debug, Clone, Copy, Default, PartialEq)]
@@ -726,7 +724,7 @@ impl Default for IndicatorLook {
     fn default() -> Self {
         IndicatorLook {
             kind: IndicatorKind::Squiggle,
-            colour: roles().bad,
+            colour: roles().mistake,
         }
     }
 }
@@ -4244,9 +4242,9 @@ fn show_editor(
         let changed = doc.changed_lines_in(view.visible_lines.0..view.visible_lines.1);
         let history_colour = |saved: bool| {
             if saved {
-                roles().good
+                roles().line_saved
             } else {
-                roles().unsaved
+                roles().line_unsaved
             }
         };
         // the rows of the caret's line, for the Frame indicator
@@ -6643,8 +6641,8 @@ fn show_editor(
             }
             // Git: green added, blue modified
             match git_mark(line) {
-                Some(LineMark::Added) => bar(git_x, git_w, roles().good),
-                Some(LineMark::Modified) => bar(git_x, git_w, roles().changed),
+                Some(LineMark::Added) => bar(git_x, git_w, roles().line_added),
+                Some(LineMark::Modified) => bar(git_x, git_w, roles().line_changed),
                 Some(LineMark::Deleted) | None => {}
             }
             // Coverage: green ran, red did not, yellow in part
@@ -6655,7 +6653,7 @@ fn show_editor(
         for (y, line) in numbered {
             // View > Hide Lines: arrows on the lines around hidden ones
             for &(a, b) in &hidden_ranges {
-                let colour = roles().changed;
+                let colour = roles().hidden_lines;
                 if a > 0 && line == a - 1 {
                     let x = gx + number_w + 2.0;
                     painter.add(egui::Shape::convex_polygon(
@@ -6689,7 +6687,7 @@ fn show_editor(
                         pos2(git_x + git_w + 1.0, y),
                         pos2(git_x, y + 3.0),
                     ],
-                    roles().bad,
+                    roles().line_removed,
                     Stroke::NONE,
                 ));
             }
@@ -6713,7 +6711,7 @@ fn show_editor(
                 let h = (row_h / 2.0 - 2.0).clamp(3.0, 5.0);
                 painter.add(egui::Shape::convex_polygon(
                     vec![pos2(x, mid - h), pos2(x + h * 1.7, mid), pos2(x, mid + h)],
-                    roles().good,
+                    roles().line_added,
                     Stroke::NONE,
                 ));
             }
@@ -6741,9 +6739,13 @@ fn show_editor(
             if mark_w > 0.0 && bookmarks.contains(&line) {
                 let c = pos2(gx + number_w + 8.0, y + row_h / 2.0);
                 let r = (row_h / 2.0 - 2.0).min(6.0);
-                painter.circle_filled(c, r, roles().changed);
-                painter.circle_filled(c + egui::vec2(-r * 0.3, -r * 0.3), r * 0.3, k.margin_bg);
-                painter.circle_stroke(c, r, Stroke::new(1.0, k.margin_fg));
+                painter.circle_filled(c, r, roles().bookmark);
+                painter.circle_filled(
+                    c + egui::vec2(-r * 0.3, -r * 0.3),
+                    r * 0.3,
+                    roles().bookmark_shine,
+                );
+                painter.circle_stroke(c, r, Stroke::new(1.0, roles().bookmark_edge));
             }
         }
         // ---- sticky scroll: the headers of the blocks around the top -----

@@ -2683,7 +2683,7 @@ fn excerpt_job(
         ranges.sort_unstable();
         let mark = match note_severity(notes, first + j) {
             Some(s) => egui::TextFormat {
-                underline: egui::Stroke::new(1.5, crate::lsp_ui::severity_color(s)),
+                underline: egui::Stroke::new(1.5, crate::lsp_ui::severity_line(s)),
                 ..fmt(t.text, Color32::TRANSPARENT)
             },
             None => fmt(roles().on_found, roles().found),

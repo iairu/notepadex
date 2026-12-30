@@ -137,7 +137,7 @@ fn symbol(bp: &Breakpoint, verified: Option<bool>) -> crate::editor::MarginSymbo
     let colour = if bp.disabled {
         roles().neutral
     } else {
-        roles().bad
+        roles().breakpoint
     };
     let shape = if bp.is_logpoint() {
         1 // SC_MARK_ROUNDRECT
@@ -182,8 +182,8 @@ pub fn decorate(app: &App, index: usize, decor: &mut crate::editor::PluginDecor)
             look.background = Some(roles().stopped);
             look.symbol = Some(MarginSymbol {
                 shape: 4, // SC_MARK_SHORTARROW
-                fore: roles().neutral,
-                back: roles().warn,
+                fore: black_or_white(roles().here),
+                back: roles().here,
             });
         }
     }

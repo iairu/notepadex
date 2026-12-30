@@ -27,8 +27,6 @@ pub const ID_NEXT: i32 = 22051;
 pub const ID_PREV: i32 = 22052;
 pub const ID_SETTINGS: i32 = 22053;
 
-/// The colours of the underlines: a mistake, and a matter of style.
-
 const SETTINGS_FILE: &str = "grammar.json";
 /// Seconds without a change after which a text is looked through again.
 const REST: f64 = 0.4;
@@ -749,7 +747,7 @@ pub fn prepare(
 
 /// Underlines the remarks of a view.
 pub fn colours() -> [(bool, egui::Color32); 2] {
-    [(true, roles().special), (false, roles().changed)]
+    [(true, roles().special), (false, roles().line_changed)]
 }
 
 // ---- commands ------------------------------------------------------------------

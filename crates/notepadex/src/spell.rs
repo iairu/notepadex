@@ -38,7 +38,7 @@ pub const ID_LANG_LAST: i32 = 22099;
 
 /// The colour of the underline (DSpellCheck's default: red).
 pub fn squiggle() -> egui::Color32 {
-    crate::roles::roles().bad
+    crate::roles::roles().mistake
 }
 
 const SETTINGS_FILE: &str = "spellcheck.json";

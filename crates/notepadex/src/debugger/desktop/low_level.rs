@@ -319,7 +319,7 @@ pub(super) fn breakpoints_ui(ui: &mut Ui, run: &Run, acts: &mut Vec<Act>) {
     for b in &run.data {
         ui.horizontal(|ui| {
             let dot = if b.verified { "●" } else { "○" };
-            ui.colored_label(roles().bad, dot);
+            ui.colored_label(roles().breakpoint, dot);
             ui.label(RichText::new(&b.name).monospace());
             let what = match b.access {
                 Access::Write => "when it changes",
@@ -339,7 +339,7 @@ pub(super) fn breakpoints_ui(ui: &mut Ui, run: &Run, acts: &mut Vec<Act>) {
     for (a, ok) in &run.code.breakpoints {
         ui.horizontal(|ui| {
             let dot = if *ok == Some(false) { "○" } else { "●" };
-            ui.colored_label(roles().bad, dot);
+            ui.colored_label(roles().breakpoint, dot);
             if ui.link(format!("{a:#x}")).clicked() {
                 acts.push(Act::ShowCode(format!("{a:#x}")));
             }
@@ -913,7 +913,7 @@ fn list_ui(
                             painter.circle_stroke(centre, 4.0, line);
                         }
                         Some(_) => {
-                            painter.circle_filled(centre, 4.5, roles().bad);
+                            painter.circle_filled(centre, 4.5, roles().breakpoint);
                         }
                         None => {}
                     }

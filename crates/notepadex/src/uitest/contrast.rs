@@ -9,6 +9,7 @@ use super::{isolated, work_dir, Problems};
 use crate::contrast::{HIGH, OFF, ON, RADIOS, USUAL};
 use crate::panels::Panel;
 use crate::system_prefs::{pretend_contrast, Contrast};
+use egui::accesskit::Role;
 use egui::epaint::{ClippedShape, Shape, TextShape};
 use egui::{pos2, vec2, Color32, Key, Modifiers, Rect};
 use std::collections::{BTreeMap, BTreeSet};
@@ -263,7 +264,7 @@ fn everything(dark: bool, contrast: Contrast, least: f32) {
         let theme = ui.app().theme.editor;
         let def = ui.app().extensions.store.theme().unwrap();
         let of = |c: &nex_ext::Rgba| Color32::from_rgb(c.r, c.g, c.b);
-        code.extend(def.syntax.iter().map(|(_, c)| of(c)));
+        code.extend(def.syntax.values().map(of));
         code.extend([theme.fg, theme.margin_fg]);
         code.extend(crate::roles::roles().brackets);
         // in Markdown Preview (egui_extras' CodeTheme)
@@ -402,6 +403,20 @@ fn on_and_off() {
         assert_eq!(say(&mut ui, Contrast::Dark, OFF), (false, false));
         assert_eq!(say(&mut ui, Contrast::Usual, ON), (true, false));
         assert_eq!(say(&mut ui, Contrast::Usual, RADIOS), (false, false));
+
+        // with the mouse, where Preferences has it
+        ui.app().dialogs.set_preferences("open=Dark Mode;");
+        ui.settle();
+        let radios: Vec<_> = ui
+            .seen()
+            .into_iter()
+            .filter(|s| s.role == Role::RadioButton)
+            .collect();
+        let on = radios.iter().find(|s| s.label == "On").unwrap();
+        ui.click_at(on.rect.left_center() + vec2(6.0, 0.0));
+        ui.settle();
+        assert!(ui.app().theme.high_contrast);
+        ui.shot("high-contrast-setting");
     });
 }
 

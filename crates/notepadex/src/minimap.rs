@@ -477,9 +477,9 @@ pub struct Mark {
 
 pub fn git_colour(mark: LineMark) -> Color32 {
     match mark {
-        LineMark::Added => roles().good,
-        LineMark::Modified => roles().changed,
-        LineMark::Deleted => roles().bad,
+        LineMark::Added => roles().line_added,
+        LineMark::Modified => roles().line_changed,
+        LineMark::Deleted => roles().line_removed,
     }
 }
 
@@ -513,7 +513,7 @@ fn diagnostic_marks<'a>(
         let mut out: Vec<Mark> = Vec::new();
         // the most severe on top; hints are too many to help
         for severity in (1..=3).rev() {
-            let color = crate::lsp_ui::severity_color(severity);
+            let color = crate::lsp_ui::severity_line(severity);
             let hidden = deceptive
                 .iter()
                 .filter(|m| crate::deceptive::colour(m.kind) == color)
@@ -837,7 +837,7 @@ pub fn prepare(
                 }
                 let sel = (doc.sel.start(), doc.sel.end());
                 if find_open || s.ranges.binary_search(&sel).is_ok() {
-                    state.hits.push((s.lines, roles().unsaved));
+                    state.hits.push((s.lines, roles().hit));
                 }
             }
         }
