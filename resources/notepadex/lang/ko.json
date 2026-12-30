@@ -427,7 +427,6 @@
 "Enable smooth font": "부드러운 폰트 활성화",
 "Enable virtual space": "가상 공간 활성화",
 "Encoding": "인코딩",
-"English": "한국어",
 "Error": "오류",
 "Escape:": "이스케이프:",
 "Example: https://www.google.com/search?q=$(CURRENT_WORD)": "예: https://www.google.com/search?q=$(CURRENT_WORD)",
