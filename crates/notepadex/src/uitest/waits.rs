@@ -86,6 +86,15 @@ pub struct Waiting {
 
 /// The call `what` begins, and is about `of`.
 pub fn waiting(what: &'static str, of: impl FnOnce() -> Option<String>) -> Waiting {
+    // (the message of a panic is written with the lock of the backtraces held,
+    // see `of_a_trace`)
+    if std::thread::panicking() {
+        return Waiting {
+            what,
+            of: String::new(),
+            began: None,
+        };
+    }
     // (one inside of another belongs to it)
     let ours = WINDOW.try_with(|w| w.replace(false)).unwrap_or(false);
     let of = if ours { errno_kept(of) } else { None };
@@ -194,20 +203,21 @@ fn calls(stack: &Backtrace) -> Vec<String> {
     calls
 }
 
-/// Where the types begin that a function is made for: `f::<A<B>>`.
+/// Where the types begin that a function is made for: `f::<A<B>>`, also when
+/// the end is cut off.
 fn made_for(name: &str) -> Option<usize> {
     let mut open = 0;
-    for (i, c) in name.char_indices().rev() {
+    let mut before = ' ';
+    for (i, c) in name.char_indices() {
         match c {
-            '>' => open += 1,
-            '<' => open -= 1,
+            '<' if open == 0 && name[..i].ends_with("::") => return Some(i - 2),
+            '<' => open += 1,
+            // (not the arrow of a function's type)
+            '>' if before != '-' => open -= 1,
             _ => {}
         }
-        if open == 0 {
-            return (c == '<' && name[..i].ends_with("::")).then(|| i - 2);
-        }
+        before = c;
     }
-    // (cut off within them)
     None
 }
 
@@ -261,7 +271,7 @@ pub fn finish(name: &str) {
     let new: Vec<String> = (all
         .iter()
         .filter(|(place, _)| !known.contains(place.as_str())))
-    .map(|(_, (_, _, what, by))| format!("{what}: {by}"))
+    .map(|(place, (_, _, what, by))| format!("{place}\n    {what}: {by}"))
     .collect();
     assert!(
         new.is_empty(),

@@ -4,6 +4,8 @@
 use super::shelf::{self, Make, Section, Shelf};
 use super::*;
 use crate::app::read_config;
+#[cfg(target_arch = "wasm32")]
+use crate::app::write_config;
 use crate::theme::Theme;
 use crate::tint::Tint;
 use egui::{pos2, vec2, Color32, Key, Rect, Sense, Stroke, Ui};

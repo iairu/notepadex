@@ -669,6 +669,7 @@ pub fn make_daily(
         String::new()
     } else {
         let _ = templates(); // the examples, the first time
+        crate::later::finish(crate::later::COMMAND);
         store::read(&templates_dir().join(settings.template.trim())).unwrap_or_default()
     };
     let name = path

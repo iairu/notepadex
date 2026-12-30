@@ -30,7 +30,6 @@ pub const COMMAND: Duration = Duration::from_secs(2);
 
 /// Writes `text` as the file `path`, whose folder is made when it is not
 /// there.
-#[cfg(not(target_arch = "wasm32"))]
 pub fn write(path: &Path, text: String) {
     let to = path.to_path_buf();
     put(path, text, move |text| {
