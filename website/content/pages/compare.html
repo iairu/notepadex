@@ -319,7 +319,7 @@ const R=M.map(([a,f,c,n],i)=>({i,a,f,c:[...c],n}));
 const cats=[...new Set(R.map(r=>r.a))];
 const W={y:1,p:.5,x:0,n:0},GL={y:"Built in",p:"Partial",x:"Plugin or extension",n:"Not available"};
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const slug=s=>"c-"+s.toLowerCase().replace(/\W+/g,"-");
+const slug=s=>"c-"+s.toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu,"-");
 const score=(rs,j)=>rs.reduce((t,r)=>t+W[r.c[j]],0)/rs.length;
 // figures
 const tot=K.map((_,j)=>score(R,j));
