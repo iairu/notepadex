@@ -805,6 +805,12 @@ pub struct Press {
     pub waits: bool,
     /// The word or line it selected, which a drag extends.
     pub unit: (usize, usize),
+    /// Where the text began on screen at the first click of the row.
+    pub origin: egui::Pos2,
+    /// Typewriter Mode: how far the text went to the middle since then. The
+    /// next clicks of the row, and a drag from them, are about the text the
+    /// first one was on, and not about what came under the pointer.
+    pub moved: egui::Vec2,
 }
 
 impl Press {
@@ -3397,7 +3403,9 @@ fn show_editor(
         ));
         // on its way to a row with smooth scrolling, unless a finger or the
         // scroll bar takes it elsewhere
+        let mut to_glide = 0.0;
         if let Some(there) = view.glide {
+            to_glide = viewport.top() - there;
             let held = ui.input(|i| i.pointer.any_down()) && glide.is_none();
             // (it cannot get there when the text became shorter)
             let stuck = glide.is_none() && viewport.top() == view.scroll_top;
@@ -3800,6 +3808,7 @@ fn show_editor(
                 _ if resp.double_clicked() => 2,
                 _ => u8::from(resp.clicked()),
             };
+            let text_origin = origin;
             let link = |doc: &Document, view: &ViewState, pos: usize| {
                 (view.wiki_links && crate::wiki::link_at(doc, pos).is_some())
                     || link_at(doc, pos, pf.links).is_some()
@@ -3817,7 +3826,12 @@ fn show_editor(
                     (o.max_double_click_delay, o.max_click_dist)
                 });
                 let count = Press::count(view.press, at, time, delay, dist).max(clicks);
-                let pos = hit(at, doc);
+                let origin = match view.press {
+                    Some(first) if s.typewriter && count > 1 => first.origin,
+                    _ => text_origin,
+                };
+                let moved = text_origin - origin;
+                let pos = hit(at + moved, doc);
                 // a press in the selection may drag its text (unless
                 // Preferences > Editing 1 disables it), one on a caret may
                 // take it away and a double click on a link opens it
@@ -3837,6 +3851,12 @@ fn show_editor(
                     down: true,
                     waits,
                     unit: (pos, pos),
+                    origin,
+                    // (where the text is once it has come to rest)
+                    moved: match count {
+                        1 => egui::Vec2::ZERO,
+                        _ => moved + vec2(0.0, to_glide),
+                    },
                 });
                 if !waits || !resp.is_pointer_button_down_on() {
                     act = Some((at, count));
@@ -3847,6 +3867,23 @@ fn show_editor(
                     Some(_) => None,
                     None => Some((p, clicks)),
                 };
+                if view.touch {
+                    // (a tap is told here for the first time)
+                    let first = view.press.filter(|_| s.typewriter && clicks > 1);
+                    let origin = first.map_or(text_origin, |f| f.origin);
+                    let moved = text_origin - origin;
+                    let pos = hit(p + moved, doc);
+                    view.press = Some(Press {
+                        time: ui.input(|i| i.time),
+                        at: p,
+                        count: clicks,
+                        down: false,
+                        waits: false,
+                        unit: (pos, pos),
+                        origin,
+                        moved,
+                    });
+                }
             } else if resp.drag_started() && held.is_none_or(|h| h.waits) {
                 // a drag starts where the button went down
                 let at = ui.input(|i| i.pointer.press_origin()).map(flip);
@@ -3857,7 +3894,11 @@ fn show_editor(
                 doc.select(a, b);
                 view.rect = None;
             } else if let Some((at, count)) = act {
-                let pos = hit(at, doc);
+                let pos = match view.press {
+                    // (the text may still be on its way to the middle)
+                    Some(press) if s.typewriter && count > 1 => press.unit.0,
+                    _ => hit(at, doc),
+                };
                 view.desired_col = None;
                 view.lsp.close_completion();
                 let mut unit = (pos, pos);
@@ -3978,12 +4019,13 @@ fn show_editor(
             }
             // a button held down without moving selects nothing
             if resp.dragged() && view.press.is_none_or(|h| !h.down || h.at != p) {
-                let pos = hit(p, doc);
+                let at = p + view.press.map_or(egui::Vec2::ZERO, |h| h.moved);
+                let pos = hit(at, doc);
                 let unit = view.press.map_or((pos, pos), |h| h.unit);
                 let before = doc.sel.caret;
                 match (view.drag, view.rect) {
                     (Some(DragMode::Column), Some(mut r)) => {
-                        r.caret = cell(p, doc);
+                        r.caret = cell(at, doc);
                         view.rect = Some(r);
                         apply_rect(doc, &r, tab);
                     }
@@ -4028,7 +4070,13 @@ fn show_editor(
             }
         }
         if ended && !resp.is_pointer_button_down_on() {
-            view.drag = None;
+            // Typewriter Mode: where the caret was put goes to the middle as
+            // the button comes up (while it is down, the text would run away
+            // under a pointer that selects)
+            if view.drag.take().is_some() && s.typewriter {
+                view.reveal_caret = true;
+                ui.ctx().request_repaint();
+            }
             if let Some(press) = &mut view.press {
                 press.down = false;
             }
@@ -4084,6 +4132,7 @@ fn show_editor(
                 crate::a11y::EditorRequest::Select { anchor, caret } => {
                     view.rect = None;
                     doc.select(anchor, caret);
+                    view.reveal_caret |= s.typewriter;
                     ui.memory_mut(|m| m.request_focus(id));
                 }
                 crate::a11y::EditorRequest::Replace(text) if !view.read_only => {
