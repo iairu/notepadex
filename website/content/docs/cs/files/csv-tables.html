@@ -4,12 +4,12 @@ seo: CSV jako tabulkový procesor a tabulky Markdown
 description: Upravujte soubory CSV, TSV a Excel jako v tabulkovém procesoru, se vzorci, filtry, grafy a kontingenčními tabulkami, a tabulky Markdown při psaní.
 -->
 <h2>Soubory CSV jako tabulka</h2>
-<p><b>Zobrazit &gt; CSV Table View</b> zobrazí aktivní soubor CSV nebo TSV jako tabulkový list v jeho vlastní kartě. Každá karta si volbu pamatuje, i po restartu. <b>Open as Text</b>, nebo tentýž příkaz znovu, se vrátí k textu s kurzorem v buňce, kterou jste měli vybranou. Změna v tabulce je jeden krok zpět dokumentu. Zapisují se jen pole, která změníte; zbytek souboru zůstane, jak je.</p>
+<p><b>Zobrazit &gt; Tabulkové zobrazení CSV</b> zobrazí aktivní soubor CSV nebo TSV jako tabulkový list v jeho vlastní kartě. Každá karta si volbu pamatuje, i po restartu. <b>Otevřít jako text</b>, nebo tentýž příkaz znovu, se vrátí k textu s kurzorem v buňce, kterou jste měli vybranou. Změna v tabulce je jeden krok zpět dokumentu. Zapisují se jen pole, která změníte; zbytek souboru zůstane, jak je.</p>
 <figure><img src="/docs-img/csv-table.webp" alt="CSV Table View se seznamem cest v kartě souboru, vybraný blok buněk a pod ním jejich součet a průměr"><figcaption>Soubor CSV jako tabulkový list ve vlastní kartě.</figcaption></figure>
 <ul>
-<li>Tlačítka se šipkami vedle písmene sloupce podle něj řadí: vzestupně, sestupně a zpět jako v souboru. Soubor si své pořadí ponechá, dokud nekliknete na <b>Apply Sort to File</b>.</li>
-<li><b>Filter</b> zobrazí jen řádky s textem, který napíšete. Chcete-li filtrovat <a href="#filters">jeden sloupec</a>, použijte trychtýř vedle jeho písmene.</li>
-<li><b>Ohraničení</b> se najde sám. Při špatném odhadu zvolte čárku, středník, tabulátor nebo svislítko a zaškrtněte <b>First row is header</b>, pokud jím první řádek je: záhlaví pak zůstane na očích.</li>
+<li>Tlačítka se šipkami vedle písmene sloupce podle něj řadí: vzestupně, sestupně a zpět jako v souboru. Soubor si své pořadí ponechá, dokud nekliknete na <b>Použít řazení na soubor</b>.</li>
+<li><b>Filtr</b> zobrazí jen řádky s textem, který napíšete. Chcete-li filtrovat <a href="#filters">jeden sloupec</a>, použijte trychtýř vedle jeho písmene.</li>
+<li><b>Ohraničení</b> se najde sám. Při špatném odhadu zvolte čárku, středník, tabulátor nebo svislítko a zaškrtněte <b>První řádek je záhlaví</b>, pokud jím první řádek je: záhlaví pak zůstane na očích.</li>
 <li>Tažením okraje písmene sloupce změníte jeho šířku, dvojklikem ji přizpůsobíte textu.</li>
 <li>Tažením posuvníků vpravo a dole se dostanete na libovolný řádek a sloupec. Písmena sloupců, záhlaví a čísla řádků zůstávají na očích.</li>
 <li><b>Najít &gt; Najít</b> prohledá soubor a vybere buňku s nálezem.</li>
@@ -42,30 +42,30 @@ description: Upravujte soubory CSV, TSV a Excel jako v tabulkovém procesoru, se
 <li>Text: <code>CONCAT</code>, <code>LEFT</code>, <code>RIGHT</code>, <code>MID</code>, <code>LEN</code>, <code>UPPER</code>, <code>LOWER</code>, <code>TRIM</code> a <code>&amp;</code> pro spojování textů</li>
 </ul>
 <p>V souboru, jehož čísla mají desetinnou čárku, například <code>2,5</code>, ji používají i vzorce, se středníky mezi argumenty: <code>=ROUND(A2*1,2;1)</code>.</p>
-<p>Pro program, který vzorce neumí číst, vyberte buňky a z nabídky po kliknutí pravým tlačítkem zvolte <b>Replace Formulas with Results</b>.</p>
+<p>Pro program, který vzorce neumí číst, vyberte buňky a z nabídky po kliknutí pravým tlačítkem zvolte <b>Nahradit vzorce výsledky</b>.</p>
 
 <h2 id="filters">Filtrování podle sloupce</h2>
-<p>Trychtýř vedle písmene sloupce otevře filtr daného sloupce. Zvolte podmínku, například <b>Contains</b>, <b>Is more than</b> nebo <b>Is between</b>, nebo zrušte zaškrtnutí hodnot, které nechcete vidět. Hledání najde hodnotu v dlouhém seznamu a číslo vedle každé říká, kolik řádků ji má.</p>
+<p>Trychtýř vedle písmene sloupce otevře filtr daného sloupce. Zvolte podmínku, například <b>Obsahuje</b>, <b>Je větší než</b> nebo <b>Je mezi</b>, nebo zrušte zaškrtnutí hodnot, které nechcete vidět. Hledání najde hodnotu v dlouhém seznamu a číslo vedle každé říká, kolik řádků ji má.</p>
 <figure><img src="/docs-img/csv-filter.webp" alt="Filtr sloupce Region s nezaškrtnutou hodnotou East a zaškrtnutými ostatními třemi regiony"><figcaption>Řádky regionu East jsou skryté.</figcaption></figure>
-<p>Řádek se zobrazí, když projde filtry všech sloupců. Barevný trychtýř je zapnutý filtr a <b>Clear Filters</b> je všechny zruší. Filtry skrývají řádky jen v tabulce: v souboru zůstávají všechny.</p>
+<p>Řádek se zobrazí, když projde filtry všech sloupců. Barevný trychtýř je zapnutý filtr a <b>Vymazat filtry</b> je všechny zruší. Filtry skrývají řádky jen v tabulce: v souboru zůstávají všechny.</p>
 
 <h2 id="pivot-tables">Kontingenční tabulky</h2>
-<p><b>Pivot Table</b> nahoře v tabulce seskupí řádky podle hodnot sloupce a sečte jiný. Zvolte, co tvoří <b>Rows</b>, co tvoří <b>Columns</b>, pokud nějaké chcete, a co vypočítat v <b>Values</b>: součet, počet, průměr, nejmenší, největší nebo počet různých hodnot. Data jako <code>2026-12-24</code> lze seskupit po měsících, čtvrtletích nebo letech.</p>
+<p><b>Kontingenční tabulka</b> nahoře v tabulce seskupí řádky podle hodnot sloupce a sečte jiný. Zvolte, co tvoří <b>Řádky</b>, co tvoří <b>Sloupce</b>, pokud nějaké chcete, a co vypočítat v <b>Hodnoty</b>: součet, počet, průměr, nejmenší, největší nebo počet různých hodnot. Data jako <code>2026-12-24</code> lze seskupit po měsících, čtvrtletích nebo letech.</p>
 <figure><img src="/docs-img/csv-pivot.webp" alt="Kontingenční tabulka s prodanými kusy v každém regionu, jedním sloupcem pro každý produkt a součty"><figcaption>Prodané kusy podle regionu a produktu.</figcaption></figure>
-<p>Počítá jen řádky, které filtry propustí, a sleduje každou změnu tabulky. <b>Kopírovat</b> ji zkopíruje do schránky, <b>Open as CSV</b> ji otevře v nové kartě a <b>Chart It</b> ji vykreslí.</p>
+<p>Počítá jen řádky, které filtry propustí, a sleduje každou změnu tabulky. <b>Kopírovat</b> ji zkopíruje do schránky, <b>Otevřít jako CSV</b> ji otevře v nové kartě a <b>Vytvořit graf</b> ji vykreslí.</p>
 
 <h2 id="charts">Grafy</h2>
-<p><b>Chart</b> vykreslí zobrazené řádky jako sloupcový, pruhový, spojnicový, plošný, koláčový nebo bodový graf. Zvolte sloupec s názvy skupin a jeden či více sloupců s hodnotami. Má-li několik řádků stejný název, <b>Same name</b> je sečte, spočítá nebo vezme jejich průměr. Ukázáním na část grafu si přečtete její čísla.</p>
+<p><b>Graf</b> vykreslí zobrazené řádky jako sloupcový, pruhový, spojnicový, plošný, koláčový nebo bodový graf. Zvolte sloupec s názvy skupin a jeden či více sloupců s hodnotami. Má-li několik řádků stejný název, <b>Stejný název</b> je sečte, spočítá nebo vezme jejich průměr. Ukázáním na část grafu si přečtete její čísla.</p>
 <figure><img src="/docs-img/csv-chart.webp" alt="Graf se skládaným sloupcem pro každý region, barvou pro každý produkt a čísly jednoho regionu u ukazatele"><figcaption>Graf kontingenční tabulky.</figcaption></figure>
-<p><b>Copy Picture</b>, <b>Save as PNG</b> a <b>Save as SVG</b> vám dají graf na bílém pozadí pro dokument nebo snímek prezentace. NotepadEX si graf i kontingenční tabulku každého souboru pamatuje.</p>
+<p><b>Kopírovat obrázek</b>, <b>Uložit jako PNG</b> a <b>Uložit jako SVG</b> vám dají graf na bílém pozadí pro dokument nebo snímek prezentace. NotepadEX si graf i kontingenční tabulku každého souboru pamatuje.</p>
 
 <h2 id="excel">Soubory Excel</h2>
-<p>Sešit <code>.xlsx</code> nebo <code>.xlsm</code> otevřete jako jiný soubor. Jeho karta ukazuje jeden z listů jako tabulku a <b>Sheet</b> přechází na ostatní. Buňky, řádky a sloupce měňte jako v souboru CSV a uložte klávesami <kbd>Ctrl+S</kbd>. Do sešitu se zapíší jen změněné buňky: formátování, grafy, makra a ostatní listy zůstanou.</p>
+<p>Sešit <code>.xlsx</code> nebo <code>.xlsm</code> otevřete jako jiný soubor. Jeho karta ukazuje jeden z listů jako tabulku a <b>Seznam</b> přechází na ostatní. Buňky, řádky a sloupce měňte jako v souboru CSV a uložte klávesami <kbd>Ctrl+S</kbd>. Do sešitu se zapíší jen změněné buňky: formátování, grafy, makra a ostatní listy zůstanou.</p>
 <figure><img src="/docs-img/excel.webp" alt="Sešit s rozpočtem: list jako tabulka s daty, částkami a procenty"><figcaption>List sešitu Excel.</figcaption></figure>
 <ul>
-<li><b>Open as Text</b> ukáže list jako CSV se vzorci tak, jak jsou v Excelu.</li>
+<li><b>Otevřít jako text</b> ukáže list jako CSV se vzorci tak, jak jsou v Excelu.</li>
 <li>Šedý výsledek pochází z Excelu: NotepadEX daný vzorec neumí vypočítat a ukazuje to, co měl Excel při uložení souboru. Excel po otevření sešitu všechny vzorce znovu přepočítá.</li>
-<li><b>Save as Excel</b> uloží kopii souboru CSV jako sešit a <b>Save as CSV</b> uloží to, co ukazuje list. <b>Soubor &gt; Uložit jako</b> s příponou <code>.xlsx</code> nebo <code>.csv</code> udělá totéž a pokračuje s novým souborem.</li>
+<li><b>Uložit jako Excel</b> uloží kopii souboru CSV jako sešit a <b>Uložit jako CSV</b> uloží to, co ukazuje list. <b>Soubor &gt; Uložit jako</b> s příponou <code>.xlsx</code> nebo <code>.csv</code> udělá totéž a pokračuje s novým souborem.</li>
 </ul>
 <p>Než sešit změníte, je dobré vědět:</p>
 <ul>
@@ -77,11 +77,11 @@ description: Upravujte soubory CSV, TSV a Excel jako v tabulkovém procesoru, se
 <p>Desktopová aplikace čte a mění sešity v <a href="/docs/files/image-and-pdf-viewers/#protection">uzamčeném procesu</a>, takže škodlivý se k vašim ostatním souborům nedostane.</p>
 
 <h2>Tabulky Markdown</h2>
-<p>S kurzorem v tabulce Markdown nabízí <b>Úpravy &gt; Markdown Table</b> příkazy pro práci s ní:</p>
+<p>S kurzorem v tabulce Markdown nabízí <b>Úpravy &gt; Tabulka Markdown</b> příkazy pro práci s ní:</p>
 <ul>
-<li><b>Format Table</b> zarovná sloupce.</li>
+<li><b>Formátovat tabulku</b> zarovná sloupce.</li>
 <li>Vkládání a mazání řádků a sloupců a posun sloupce doleva nebo doprava.</li>
 <li>Zarovnání sloupce vlevo, na střed nebo vpravo.</li>
 <li>Řazení řádků podle sloupce s kurzorem, vzestupně nebo sestupně.</li>
 </ul>
-<p><kbd>Tab</kbd> a <kbd>Shift+Tab</kbd> přecházejí mezi buňkami. <b>Insert Table</b> začne novou a <b>Convert CSV/TSV Selection to Table</b> vytvoří tabulku z vybraných řádků.</p>
+<p><kbd>Tab</kbd> a <kbd>Shift+Tab</kbd> přecházejí mezi buňkami. <b>Vložit tabulku</b> začne novou a <b>Převést výběr CSV/TSV na tabulku</b> vytvoří tabulku z vybraných řádků.</p>

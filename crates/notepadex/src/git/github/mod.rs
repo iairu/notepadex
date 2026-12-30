@@ -786,7 +786,7 @@ impl GitHub {
                         }
                         gh.drafts.save();
                         gh.detail(to).conversation.want = true;
-                        app.notify(ctx, format!("{site}: comment added"));
+                        app.notify(ctx, crate::said!("{site}: comment added"));
                     }
                     Err(e) => gh.error = Some(e),
                 }
@@ -1019,7 +1019,7 @@ impl GitHub {
                         gh.view = View::NewPull;
                         app.notify(
                             ctx,
-                            format!("{}: {branch} has no {} yet", forge.name(), forge.pull()),
+                            crate::said!("{}: {branch} has no {} yet", forge.name(), forge.pull()),
                         );
                     }
                     Err(e) => gh.error = Some(e),
@@ -1071,7 +1071,7 @@ fn line_comment_posted(
                 gh.composer = None;
             }
             gh.detail(sent.key).line_comments.want = true;
-            app.notify(ctx, format!("{site}: comment added"));
+            app.notify(ctx, crate::said!("{site}: comment added"));
         }
         Err(e) => gh.error = Some(e),
     }
@@ -1101,7 +1101,7 @@ fn review_sent(
     }
     match done.error {
         Some(e) => gh.error = Some(e),
-        None => app.notify(ctx, format!("{site}: review submitted")),
+        None => app.notify(ctx, crate::said!("{site}: review submitted")),
     }
 }
 
@@ -1158,11 +1158,11 @@ fn check_out(app: &mut App, ctx: &egui::Context, root: &Path, repo: &Repo, n: u6
         });
         Box::new(move |app, ctx| {
             let text = match &result {
-                Ok(done) => format!("Git: {done}"),
+                Ok(done) => crate::said!("Git: {done}"),
                 Err(e) => {
                     app.git.github.error =
                         Some(format!("The {} was not checked out:\n{e}", forge.pull()));
-                    "Check out failed".to_string()
+                    crate::native_lang::ui("Check out failed").into_owned()
                 }
             };
             super::take_reply(
@@ -1170,7 +1170,7 @@ fn check_out(app: &mut App, ctx: &egui::Context, root: &Path, repo: &Repo, n: u6
                 ctx,
                 super::Reply::Done {
                     root,
-                    title: "Check out".into(),
+                    title: crate::native_lang::ui("Check out").into_owned(),
                     result,
                     show: super::Show::Notify,
                     note: Box::new(note),

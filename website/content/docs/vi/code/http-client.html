@@ -17,7 +17,7 @@ Content-Type: application/json
 ### The items, with the token of the response above
 GET {{host}}/items?page={{page}}
 Authorization: Bearer {{login.response.body.$.token}}</code></pre>
-<p>Nhấp ▶ ở lề, hoặc nhấn <kbd>Ctrl+Shift+Enter</kbd> với con trỏ trong một yêu cầu. <b>Chạy &gt; HTTP Client</b> có phần còn lại. <b>New HTTP Request</b> mở một ví dụ để bắt đầu.</p>
+<p>Nhấp ▶ ở lề, hoặc nhấn <kbd>Ctrl+Shift+Enter</kbd> với con trỏ trong một yêu cầu. <b>Chạy &gt; HTTP client</b> có phần còn lại. <b>Yêu cầu HTTP mới</b> mở một ví dụ để bắt đầu.</p>
 
 <h2>Yêu cầu</h2>
 <ul>
@@ -51,7 +51,7 @@ WEBSOCKET ws://localhost:3000/chat
 {"join": "room"}
 === wait-for-server
 {"say": "Hello"}</code></pre>
-<p><code>===</code> trên một dòng ngăn cách các tin nhắn, và <code>=== wait-for-server</code> chờ câu trả lời trước tin tiếp theo. Bảng hiển thị tin nhắn của cả hai phía khi chúng đến. Kết nối vẫn mở: gõ thêm tin trong ô bên dưới, gửi bằng <kbd>Ctrl+Enter</kbd>, và nhấn <b>Disconnect</b> khi xong. <b>Send All Requests in File</b> đóng kết nối sau tin nhắn cuối.</p>
+<p><code>===</code> trên một dòng ngăn cách các tin nhắn, và <code>=== wait-for-server</code> chờ câu trả lời trước tin tiếp theo. Bảng hiển thị tin nhắn của cả hai phía khi chúng đến. Kết nối vẫn mở: gõ thêm tin trong ô bên dưới, gửi bằng <kbd>Ctrl+Enter</kbd>, và nhấn <b>Ngắt kết nối</b> khi xong. <b>Gửi tất cả yêu cầu trong tệp</b> đóng kết nối sau tin nhắn cuối.</p>
 
 <h2 id="grpc">gRPC</h2>
 <pre><code>### One item
@@ -74,13 +74,13 @@ Content-Type: application/json
   });
   client.global.set("token", response.body.token);
 %}</code></pre>
-<p>Trang <b>Tests</b> của bảng cho biết bài kiểm thử nào đạt, script đã ghi log gì và các biến chúng đặt. Số bài đạt cũng hiện sau dòng của yêu cầu.</p>
+<p>Trang <b>Kiểm thử</b> của bảng cho biết bài kiểm thử nào đạt, script đã ghi log gì và các biến chúng đặt. Số bài đạt cũng hiện sau dòng của yêu cầu.</p>
 <table>
 <thead><tr><th>Trong script</th><th>Chức năng</th></tr></thead>
 <tbody>
 <tr><td><code>client.test(name, function)</code></td><td>Một bài kiểm thử, thất bại khi hàm ném lỗi</td></tr>
 <tr><td><code>client.assert(condition, message)</code></td><td>Ném lỗi khi điều kiện sai</td></tr>
-<tr><td><code>client.log(...)</code></td><td>Ghi ra trang <b>Tests</b></td></tr>
+<tr><td><code>client.log(...)</code></td><td>Ghi ra trang <b>Kiểm thử</b></td></tr>
 <tr><td><code>client.global.set(name, value)</code></td><td>Đặt một biến cho mọi yêu cầu sau đó, đến khi đóng NotepadEX</td></tr>
 <tr><td><code>request.variables.set(name, value)</code></td><td>Đặt một biến chỉ cho yêu cầu này</td></tr>
 <tr><td><code>response.status</code>, <code>response.body</code></td><td>Câu trả lời; phần thân là đối tượng khi là JSON</td></tr>
@@ -116,13 +116,13 @@ Content-Type: application/json
 <div class="callout"><p>Thông tin bí mật để trong <code>http-client.private.env.json</code>, có cùng định dạng. Giá trị của nó được ưu tiên hơn. Đừng đưa tệp đó vào git.</p></div>
 
 <h2>Phản hồi</h2>
-<p>Bảng hiển thị trạng thái, thời gian, kích thước, và phần thân có tô màu, hoặc hình ảnh. JSON và XML được thụt lề; <b>Raw</b> hiển thị đúng như khi nhận. <b>Headers</b> có cả các chuyển hướng, <b>Request</b> cho thấy những gì đã gửi, và <b>Lưu…</b> ghi phần thân ra tệp.</p>
-<p><b>History</b> có 200 yêu cầu gần nhất. Giữa các lần chạy chỉ giữ thời gian, địa chỉ, tệp và kết quả, không bao giờ giữ header, phần thân hay bí mật.</p>
+<p>Bảng hiển thị trạng thái, thời gian, kích thước, và phần thân có tô màu, hoặc hình ảnh. JSON và XML được thụt lề; <b>Thô</b> hiển thị đúng như khi nhận. <b>Header</b> có cả các chuyển hướng, <b>Yêu cầu</b> cho thấy những gì đã gửi, và <b>Lưu…</b> ghi phần thân ra tệp.</p>
+<p><b>Lịch sử</b> có 200 yêu cầu gần nhất. Giữa các lần chạy chỉ giữ thời gian, địa chỉ, tệp và kết quả, không bao giờ giữ header, phần thân hay bí mật.</p>
 
 <h2>cURL</h2>
 <ul>
-<li><b>Copy Request as cURL</b> sao chép yêu cầu tại con trỏ cho shell, kèm giá trị các biến, kể cả bí mật.</li>
-<li><b>Paste cURL as HTTP Request</b> biến một lệnh trong bảng tạm, như <b>Copy as cURL</b> của trình duyệt cho ra, thành một yêu cầu.</li>
+<li><b>Sao chép yêu cầu dưới dạng cURL</b> sao chép yêu cầu tại con trỏ cho shell, kèm giá trị các biến, kể cả bí mật.</li>
+<li><b>Dán cURL thành yêu cầu HTTP</b> biến một lệnh trong bảng tạm, như <b>Copy as cURL</b> của trình duyệt cho ra, thành một yêu cầu.</li>
 </ul>
 
 <h2>Giới hạn</h2>

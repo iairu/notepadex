@@ -103,10 +103,10 @@ pub fn relative_time(then: i64, now: i64) -> String {
     for (size, name) in units {
         let n = secs / size;
         if n >= 1 {
-            return format!("{n} {name}{} ago", if n == 1 { "" } else { "s" });
+            return crate::native_lang::ago(n, name);
         }
     }
-    "just now".to_string()
+    crate::native_lang::ui("just now").into_owned()
 }
 
 /// The date of `secs` since 1970 (UTC), as "2026-12-17".
@@ -127,7 +127,7 @@ pub fn date(secs: i64) -> String {
 /// The text shown after the line: "Ondrej, 3 days ago • Fix the parser".
 pub fn inline_text(c: &Commit, now: i64) -> String {
     if c.uncommitted() {
-        return "You, uncommitted changes".to_string();
+        return crate::native_lang::ui("You, uncommitted changes").into_owned();
     }
     let mut summary = c.summary.clone();
     if summary.chars().count() > 60 {
@@ -139,7 +139,7 @@ pub fn inline_text(c: &Commit, now: i64) -> String {
 /// The tooltip of the inline blame: the whole of what is known.
 pub fn tooltip(c: &Commit) -> String {
     if c.uncommitted() {
-        return "Not committed yet".to_string();
+        return crate::native_lang::ui("Not committed yet").into_owned();
     }
     format!(
         "{}\n{} <{}>, {}\n\n{}",

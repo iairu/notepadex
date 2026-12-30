@@ -55,6 +55,23 @@ python tools/test.py --failed
 
 `python tools/test.py -p nex-core` tests one package, and `python tools/test.py -p nex-core -- undo` only the tests with `undo` in their name.
 
+## Waits of the window's thread
+
+A disk or a network that does not answer must not freeze the window. On Linux every interface test (`crates/notepadex/src/uitest`) therefore notes where the window's thread used a disk or a network or waited for a program, and fails when that place is not in [`waits.txt`](../crates/notepadex/src/uitest/waits.txt). The list is what is left from before; it is to get shorter, not longer. What to use instead:
+
+- `drives::ask` and `drives::Look` to look at files and folders,
+- `opening::aside` to read or write a document,
+- `later::write` and `app::store_config` for small settings files, which are written in order on a thread of their own.
+
+To see all places, the longest waits first:
+
+```sh
+NEX_WAITS=/tmp/waits cargo test -p notepadex uitest::
+python tools/waits.py /tmp/waits
+```
+
+`python tools/waits.py --write /tmp/waits` makes the list anew, to take away the places that are gone.
+
 ## Damaged files
 
 The tests also give damaged files to everything that reads files: documents, tables, diagrams, pictures, PDF, notes and settings. A reader may refuse such a file, but it may not crash, run out of memory or hang. With `cargo test` each reader gets 150 files. To run them for longer:
@@ -104,6 +121,18 @@ python3 tools/sanitize.py thread -p nex-lsp                # data races
 
 Both get the compiler they need, a nightly one, with rustup. The reports are in `target/miri-reports` and `target/sanitizer-reports`. New `unsafe` code belongs in a function that a test can call without a window. When it is in another crate than those in `CRATES` of [`tools/miri.py`](../tools/miri.py), add that.
 
+## Drives that fail, and no memory
+
+On Linux the tests also save files, store sessions and write settings on a drive that fails: broken, pulled out, full, read-only, or with no memory left for it. It fails at the first step of the work, then at the second one and so on, for one step, for three or until the end ([`lost_drive.rs`](../crates/notepadex/src/uitest/lost_drive.rs)). A file must have its old content or the new one each time, and what counts as saved must be there.
+
+[`no_memory.rs`](../crates/notepadex/src/uitest/no_memory.rs) takes the memory away from NotepadEX until it ends, and looks at its files and its next start. `NEX_NO_MEMORY_RUNS=50` does that 50 times.
+
+One more test needs root, so it runs only by hand. It makes an ext4 drive in a file, lets a program save on it as fast as it can, and cuts the drive off with what was not on it yet. Then it mounts the drive again and compares:
+
+```sh
+sudo -E env "PATH=$PATH" NEX_REAL_DRIVE_CUTS=200 cargo test -p notepadex --bin notepadex -- --ignored lost_drive::a_real_drive
+```
+
 ## The test robot
 
 `cargo test` also lets a robot use the program at random, kill it and look for lost text, for some seconds. [ROBOT.md](ROBOT.md) says how to let it run for hours and how to repeat what it finds.
@@ -121,6 +150,11 @@ These run every night on `develop`, and can be started by hand under Actions:
 | [Editing speed](../.github/workflows/speed.yml) | [The benchmark](../bench/README.md) with its limits, on Linux and Windows |
 
 Each night has another seed. When one fails, it opens an issue "Nightly test failed: ..." with what was wrong, the seed and how to repeat it. While that is open, it gets a comment only for a failure that is not in it yet. Close it when the failures are repaired. Nothing waits for these workflows: neither a pull request nor a release.
+
+## Screen readers
+
+NVDA and Orca use the program too, and what they say is compared: [SCREEN-READER-TESTS.md](SCREEN-READER-TESTS.md).
+
 
 ## The real app
 

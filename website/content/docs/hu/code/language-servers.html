@@ -18,10 +18,10 @@ description: A NotepadEX nyelvi szervereket futtat kiegészítéshez, definíci�
 <li>A kurzor alatti szimbólum többi előfordulása kiemelődik.</li>
 <li>A <a href="/docs/code/outline-and-breadcrumbs/">Függvénylista, az útvonalsáv</a> és az összecsukás a fájl szerver szerinti szerkezetét használja.</li>
 </ul>
-<p>38 nyelvhez nincs telepíthető szerver, köztük a Batch, AutoIt, Visual Basic, Tcl, NSIS, Inno Setup, SAS, PostScript, INI és a regisztrációs fájlokhoz. Ezekhez a NotepadEX-nek saját motorja van, amelyet az állapotsor <b>built-in</b> néven mutat. Kiegészíti és elmagyarázza a nyelv neveit, megtalálja a definíciókat és használatokat, átnevez, és megjelöli a lezáratlan blokkokat, nyitott sztringeket és nem létező címkékre ugrásokat. A HEX-fájlok ellenőrzőösszegeit, a javítófoltok sorszámait és a cron-táblák időpontjait is ellenőrzi. A típusokat nem ismeri. Kikapcsolásához állítsa be a(z) <code>"built-in": { "enabled": false }</code> értéket a(z) <code>lsp.json</code> fájl <code>servers</code> részében.</p>
+<p>38 nyelvhez nincs telepíthető szerver, köztük a Batch, AutoIt, Visual Basic, Tcl, NSIS, Inno Setup, SAS, PostScript, INI és a regisztrációs fájlokhoz. Ezekhez a NotepadEX-nek saját motorja van, amelyet az állapotsor <b>beépített</b> néven mutat. Kiegészíti és elmagyarázza a nyelv neveit, megtalálja a definíciókat és használatokat, átnevez, és megjelöli a lezáratlan blokkokat, nyitott sztringeket és nem létező címkékre ugrásokat. A HEX-fájlok ellenőrzőösszegeit, a javítófoltok sorszámait és a cron-táblák időpontjait is ellenőrzi. A típusokat nem ismeri. Kikapcsolásához állítsa be a(z) <code>"built-in": { "enabled": false }</code> értéket a(z) <code>lsp.json</code> fájl <code>servers</code> részében.</p>
 
 <h2>Parancsok</h2>
-<p>A többi a(z) <b>Bővítmények &gt; Language Server</b> menüben van, ahol a Notepad++ a bővítmények által hozzáadottakat tartja, valamint a parancspalettán <b>Language Server: …</b> néven.</p>
+<p>A többi a(z) <b>Bővítmények &gt; Nyelvi kiszolgáló</b> menüben van, ahol a Notepad++ a bővítmények által hozzáadottakat tartja, valamint a parancspalettán <b>Language Server: …</b> néven.</p>
 <table>
 <thead><tr><th>Parancs</th><th>Mit csinál</th></tr></thead>
 <tbody>
@@ -47,8 +47,8 @@ description: A NotepadEX nyelvi szervereket futtat kiegészítéshez, definíci�
 <p>Ha olyan fájlt nyit meg, amelynek a szervere nincs meg a gépén, a NotepadEX telepítés előtt megkérdezi. Az állapotsor például ezt mutatja: <b>Install taplo?</b> Kattintson rá a szerver, a verziója és a forrása megtekintéséhez, és válasszon:</p>
 <ul>
 <li>A(z) <b>Telepítés</b> a háttérben telepíti, és elindítja, ha kész. Az állapotsor mutatja az előrehaladást.</li>
-<li>A(z) <b>Not Now</b> a NotepadEX újraindítása után újra kérdez.</li>
-<li>A(z) <b>Don't Ask Again</b> kihagyja ezt a szervert, amíg ki nem választja a palettán a <b>Language Server: Install for This Language</b> parancsot.</li>
+<li>A(z) <b>Most nem</b> a NotepadEX újraindítása után újra kérdez.</li>
+<li>A(z) <b>Ne kérdezze újra</b> kihagyja ezt a szervert, amíg ki nem választja a palettán a <b>Nyelvi kiszolgáló: Telepítés ehhez a nyelvhez</b> parancsot.</li>
 </ul>
 <table>
 <thead><tr><th>Fajta</th><th>Hogyan</th><th>Példák</th></tr></thead>
@@ -60,12 +60,12 @@ description: A NotepadEX nyelvi szervereket futtat kiegészítéshez, definíci�
 </tbody>
 </table>
 <p>Projektmappában a NotepadEX előbb megkérdezi, <a href="/docs/files/workspace-and-projects/#trust">megbízik-e a mappában</a>, mert a szerver azt futtatja, amit a projekt fájljai mondanak. Linuxon és macOS-en a szerver <a href="/docs/files/workspace-and-projects/#program-access">a projektet és a saját fájljait</a> nyitja meg, a saját mappája többi részét nem.</p>
-<p>A szerverek a beállítások mappájában lévő <code>lsp-servers</code> mappában vannak. A(z) <code>PATH</code> útvonalon már meglévő szerver mindig előnyt élvez a letöltöttel szemben, így a saját maga telepített verziót használja. Ha kérdés nélkül szeretne szervereket telepíteni, állítsa be a(z) <code>"auto_install": true</code> értéket a(z) <code>lsp.json</code> fájlban (lent). A(z) <code>false</code> értékkel soha nem kérdez, és a palettán a <b>Language Server: Install for This Language</b> parancs telepít egyet.</p>
+<p>A szerverek a beállítások mappájában lévő <code>lsp-servers</code> mappában vannak. A(z) <code>PATH</code> útvonalon már meglévő szerver mindig előnyt élvez a letöltöttel szemben, így a saját maga telepített verziót használja. Ha kérdés nélkül szeretne szervereket telepíteni, állítsa be a(z) <code>"auto_install": true</code> értéket a(z) <code>lsp.json</code> fájlban (lent). A(z) <code>false</code> értékkel soha nem kérdez, és a palettán a <b>Nyelvi kiszolgáló: Telepítés ehhez a nyelvhez</b> parancs telepít egyet.</p>
 <p>Minden NotepadEX a szerverek rögzített verzióit telepíti, nem az aznapi legújabbat. Letöltéseknél, npm- és Python-csomagoknál, Node.js és Java esetén azt is ellenőrzi, hogy a fájlok pontosan a vártak-e, és nem futtat módosított fájlt. A szerverek újabb verziói a NotepadEX újabb verzióival érkeznek. Két eszköz nincs rögzítve: a GitHub Copilot nyelvi szervere, amelynek a GitHub szerint frissnek kell lennie, és amit a Zed bővítményei töltenek le.</p>
 <p>Egyes szerverek a fő szerver mellett futnak: az ESLint, a Tailwind CSS és a Biome a TypeScript-szerver mellett, a Ruff a Pyright mellett. Az ESLint, a Tailwind CSS és a Biome csak olyan projektekben indul el, amelyekben megvan a konfigurációs fájljuk.</p>
 
 <h2>Beállítások: lsp.json</h2>
-<p>A <b>Bővítmények &gt; Language Server &gt; Settings (lsp.json)</b>, vagy a palettán a <b>Language Server: Settings</b> megnyitja a beállításmappa <code>lsp.json</code> fájlját. Ebben kikapcsolhat szervereket, módosíthatja a parancssorukat, beállításokat adhat át nekik, és más nyelvekhez is felvehet szervereket:</p>
+<p>A <b>Bővítmények &gt; Nyelvi kiszolgáló &gt; Beállítások (lsp.json)</b>, vagy a palettán a <b>Nyelvi kiszolgáló: Beállítások</b> megnyitja a beállításmappa <code>lsp.json</code> fájlját. Ebben kikapcsolhat szervereket, módosíthatja a parancssorukat, beállításokat adhat át nekik, és más nyelvekhez is felvehet szervereket:</p>
 <pre><code>{
   "format_on_save": true,
   "inlay_hints": true,
@@ -91,9 +91,9 @@ description: A NotepadEX nyelvi szervereket futtat kiegészítéshez, definíci�
 <p>A Zed-bővítmények is hozhatnak nyelvi szervereket; lásd: <a href="/docs/extensions/zed-extensions/">Zed-bővítmények</a>.</p>
 
 <h2 id="python">A Python-környezet kiválasztása</h2>
-<p>Python-fájlnál az állapotsor a projekt által használt környezetet mutatja, például <b>Python 3.12 (.venv)</b>. Kattintson rá másik választásához. A lista tartalmazza a projekthez talált venv-, uv- és Poetry-féle virtuális környezeteket és a conda-környezeteket, valamint a(z) <b>System Python (PATH)</b> elemet. A választás projektenként megmarad.</p>
-<p>Amíg nem választ, az érték <b>Automatic</b>: a projektben lévő virtuális környezet az első, a többi előtt a(z) <code>.venv</code> és <code>venv</code>. A fájl mappájában vagy egy fölötte lévőben keresi, a megnyitott mappáig vagy a tárolóig (illetve legfeljebb három mappával feljebb, ha a fájl egyikben sincs benne), akkor is, ha a projekt nyitva tartása közben hozza létre.</p>
-<p>Máshol lévő környezethez válassza a(z) <b>Link Environment Folder...</b>, Python-programhoz a(z) <b>Link Interpreter...</b> parancsot. Ezután minden projekt listájában szerepel, amíg meg nem nyomja a(z) <b>Unlink</b> gombot. A(z) <b>New Environment or Packages...</b> <a href="/docs/code/notebooks-and-repl/#packages">sablonból</a> készít egyet.</p>
+<p>Python-fájlnál az állapotsor a projekt által használt környezetet mutatja, például <b>Python 3.12 (.venv)</b>. Kattintson rá másik választásához. A lista tartalmazza a projekthez talált venv-, uv- és Poetry-féle virtuális környezeteket és a conda-környezeteket, valamint a(z) <b>Rendszer-Python (PATH)</b> elemet. A választás projektenként megmarad.</p>
+<p>Amíg nem választ, az érték <b>Automatikus</b>: a projektben lévő virtuális környezet az első, a többi előtt a(z) <code>.venv</code> és <code>venv</code>. A fájl mappájában vagy egy fölötte lévőben keresi, a megnyitott mappáig vagy a tárolóig (illetve legfeljebb három mappával feljebb, ha a fájl egyikben sincs benne), akkor is, ha a projekt nyitva tartása közben hozza létre.</p>
+<p>Máshol lévő környezethez válassza a(z) <b>Környezetmappa csatolása...</b>, Python-programhoz a(z) <b>Értelmező csatolása...</b> parancsot. Ezután minden projekt listájában szerepel, amíg meg nem nyomja a(z) <b>Leválasztás</b> gombot. A(z) <b>Új környezet vagy csomagok...</b> <a href="/docs/code/notebooks-and-repl/#packages">sablonból</a> készít egyet.</p>
 <p>A nyelvi szerverek, feladatok, tesztek, a hibakereső, az új terminálok és a <a href="/docs/code/notebooks-and-repl/#python-environment">notebookok</a> a környezetet használják.</p>
 <p>A Pyright, a basedpyright, a pylsp és a Ruff ezzel a környezettel indul, a <a href="/docs/code/tasks/">feladatok</a> és az új <a href="/docs/code/terminal/">terminálok</a> pedig aktivált állapotában futnak. Ez csak az asztali alkalmazásban van.</p>
 
@@ -108,7 +108,7 @@ description: A NotepadEX nyelvi szervereket futtat kiegészítéshez, definíci�
 <tr><td>Java</td><td>Az SDKMAN!, az IntelliJ IDEA, a Gradle, az asdf, a mise, a Homebrew, a rendszer mappáinak és a(z) <code>JAVA_HOME</code> JDK-i</td><td><code>.java-version</code>, <code>.sdkmanrc</code></td></tr>
 </tbody>
 </table>
-<p>A(z) <b>Automatic</b> beállítással a projekt azt a verziót kapja, amelyet egy ilyen fájl kér, a(z) <code>.tool-versions</code> vagy a(z) <code>mise.toml</code> fájlból is, különben a rendszerét. Ha az a verzió nincs telepítve, a lista jelzi; a NotepadEX nem telepíti. Verzió telepítése vagy ilyen fájl módosítása után válassza a(z) <b>Refresh Versions</b> parancsot a listában.</p>
+<p>A(z) <b>Automatikus</b> beállítással a projekt azt a verziót kapja, amelyet egy ilyen fájl kér, a(z) <code>.tool-versions</code> vagy a(z) <code>mise.toml</code> fájlból is, különben a rendszerét. Ha az a verzió nincs telepítve, a lista jelzi; a NotepadEX nem telepíti. Verzió telepítése vagy ilyen fájl módosítása után válassza a(z) <b>Verziók frissítése</b> parancsot a listában.</p>
 <p>A projekt <a href="/docs/code/tasks/">feladatai</a>, <a href="/docs/code/test-explorer/">tesztjei</a>, <a href="/docs/code/debugger/">hibakeresője</a>, formázói és új <a href="/docs/code/terminal/">termináljai</a> a verziót használják. Ugyanígy a rust-analyzer és a gopls, az Eclipse JDT LS pedig ezzel a JDK-val ellenőrzi a kódot. A JavaScript- és TypeScript-szerverek továbbra is saját Node.js-en futnak. A már nyitott terminál megtartja a verzióját, és a shell indítófájljai még módosíthatják.</p>
 <p>Ez az asztali alkalmazásban, a gépen lévő fájlokra vonatkozik. WSL-ben, SSH-n és fejlesztői konténerben az ott telepített verziót használja.</p>
 
@@ -117,8 +117,8 @@ description: A NotepadEX nyelvi szervereket futtat kiegészítéshez, definíci�
 <p>Magától újraindul, amikor visszatér valamelyik fájljához, és újra beolvassa a projektet, mint az első megnyitáskor. Az idő módosításához állítsa a(z) <code>lsp.json</code> fájlban a(z) <code>"rest_after"</code> értékét más percszámra, vagy <code>0</code> értékre, hogy a szerverek futva maradjanak.</p>
 
 <h2 id="memory">Ha egy szerver túl sok memóriát használ</h2>
-<p>A NotepadEX leállítja a gép memóriájának felénél többet használó szervert, mielőtt az mindent lelassítana, és jelzi Önnek. A szerver egyszer magától újraindul. Ha egy órán belül ugyanez történik, leállítva marad, amíg ki nem választja a <b>Language Server: Restart</b> parancsot.</p>
-<p>A(z) <b>Fájl &gt; Helper Programs</b> megmutatja, mennyi memóriát és processzoridőt használ minden nyelvi szerver, ügynök és MCP-szerver. Itt leállíthatja vagy újraindíthatja őket, és más korlátot vagy korlát nélkülit választhat. Az ügynökök az általuk futtatott buildek miatt túlléphetik a korlátot, de ha a gép memóriája majdnem elfogy, és <a href="/docs/files/windows-and-tabs/#sleeping-tabs">amit a NotepadEX maga felszabadít</a>, nem elég, a legnagyobb program leáll, az ügynökök is. A más gépen, konténerben vagy WSL-ben futó szervereket nem méri.</p>
+<p>A NotepadEX leállítja a gép memóriájának felénél többet használó szervert, mielőtt az mindent lelassítana, és jelzi Önnek. A szerver egyszer magától újraindul. Ha egy órán belül ugyanez történik, leállítva marad, amíg ki nem választja a <b>Nyelvi kiszolgáló: Újraindítás</b> parancsot.</p>
+<p>A(z) <b>Fájl &gt; Segédprogramok</b> megmutatja, mennyi memóriát és processzoridőt használ minden nyelvi szerver, ügynök és MCP-szerver. Itt leállíthatja vagy újraindíthatja őket, és más korlátot vagy korlát nélkülit választhat. Az ügynökök az általuk futtatott buildek miatt túlléphetik a korlátot, de ha a gép memóriája majdnem elfogy, és <a href="/docs/files/windows-and-tabs/#sleeping-tabs">amit a NotepadEX maga felszabadít</a>, nem elég, a legnagyobb program leáll, az ügynökök is. A más gépen, konténerben vagy WSL-ben futó szervereket nem méri.</p>
 
 <h2>Platformonkénti megjegyzések</h2>
 <div class="os">
@@ -137,7 +137,7 @@ description: A NotepadEX nyelvi szervereket futtat kiegészítéshez, definíci�
 
 <h2>Ha valami nem működik</h2>
 <ul>
-<li>Az állapotsor mutatja a szerver nevét és állapotát. Ha azt írja, hogy egy szerver nincs telepítve, kövesse a tippjét, vagy futtassa a <b>Language Server: Install for This Language</b> parancsot.</li>
+<li>Az állapotsor mutatja a szerver nevét és állapotát. Ha azt írja, hogy egy szerver nincs telepítve, kövesse a tippjét, vagy futtassa a <b>Nyelvi kiszolgáló: Telepítés ehhez a nyelvhez</b> parancsot.</li>
 <li>Sok szervernek a projekt gyökerére van szüksége a jó működéshez: nyissa meg a projektmappát a <b>Fájl &gt; Mappa megnyitása munkaterületként</b> paranccsal, vagy tartsa a fájlt a git-tárolóján belül.</li>
-<li>A palettán a <b>Language Server: Restart</b> újraindítja a fájl szervereit.</li>
+<li>A palettán a <b>Nyelvi kiszolgáló: Újraindítás</b> újraindítja a fájl szervereit.</li>
 </ul>

@@ -9,21 +9,21 @@ description: NotepadEX で文書を編集し、メニューコマンドを実行
 
 <h2>スクリプトを書いて実行する</h2>
 <ol class="steps" data-howto="NotepadEX で Lua スクリプトを書く">
-<li><b>プラグイン &gt; Lua Scripts &gt; New Script...</b> を選び、名前を付けます。選択テキストを大文字にする小さなスクリプトが開きます。</li>
-<li>内容を変更し、同じメニューの <b>Run Current Document as Script</b> を選んで試します。保存の有無にかかわらず、開いている文書はこの方法で実行できます。</li>
-<li>保存します。<b>プラグイン &gt; Lua Scripts</b> と<a href="/docs/customize/title-bar-and-palette/">コマンドパレット</a>（<kbd>Ctrl+Shift+P</kbd>）に表示されます。</li>
+<li><b>プラグイン &gt; Luaスクリプト &gt; 新しいスクリプト...</b> を選び、名前を付けます。選択テキストを大文字にする小さなスクリプトが開きます。</li>
+<li>内容を変更し、同じメニューの <b>現在の文書をスクリプトとして実行</b> を選んで試します。保存の有無にかかわらず、開いている文書はこの方法で実行できます。</li>
+<li>保存します。<b>プラグイン &gt; Luaスクリプト</b> と<a href="/docs/customize/title-bar-and-palette/">コマンドパレット</a>（<kbd>Ctrl+Shift+P</kbd>）に表示されます。</li>
 </ol>
-<p>スクリプトが文書に加えた変更はすべて 1 ステップです。<kbd>Ctrl+Z</kbd> でまとめて取り消せます。<b>Add Example Scripts</b> は、学習用のスクリプトをメニューに追加します。</p>
-<p>スクリプトは、設定フォルダーの <code>scripts</code> フォルダーにある <code>.lua</code> ファイルです。<b>Open Scripts Folder</b> で開きます。中のフォルダーはサブメニューになります。<code>scripts/lib</code> のファイルは一覧に表示されません。これは、スクリプトが <code>require</code> で読み込むモジュールです。</p>
+<p>スクリプトが文書に加えた変更はすべて 1 ステップです。<kbd>Ctrl+Z</kbd> でまとめて取り消せます。<b>サンプルスクリプトを追加</b> は、学習用のスクリプトをメニューに追加します。</p>
+<p>スクリプトは、設定フォルダーの <code>scripts</code> フォルダーにある <code>.lua</code> ファイルです。<b>スクリプトフォルダーを開く</b> で開きます。中のフォルダーはサブメニューになります。<code>scripts/lib</code> のファイルは一覧に表示されません。これは、スクリプトが <code>require</code> で読み込むモジュールです。</p>
 
 <h2>スクリプトをショートカットに割り当てる</h2>
-<p><b>プラグイン &gt; Lua Scripts &gt; Modify Shortcut...</b>、または <b>設定 &gt; ショートカット管理</b> の <b>プラグイン</b> タブを選び、スクリプトをダブルクリックします。詳しくは<a href="/docs/customize/keyboard-shortcuts/">キーボードショートカット</a>をご覧ください。</p>
+<p><b>プラグイン &gt; Luaスクリプト &gt; ショートカットを変更...</b>、または <b>設定 &gt; ショートカット管理</b> の <b>プラグイン</b> タブを選び、スクリプトをダブルクリックします。詳しくは<a href="/docs/customize/keyboard-shortcuts/">キーボードショートカット</a>をご覧ください。</p>
 
 <h2>スクリプトコンソール</h2>
-<p><b>プラグイン &gt; Lua Scripts &gt; Show Script Console</b> には、スクリプトの <code>print</code> の出力とエラーが表示されます。エラーをクリックするとその行に移動します。下の行に Lua を入力して <kbd>Enter</kbd> で実行します。式の値は表示され、<kbd>Up</kbd> で以前入力した行を呼び出せます。<b>Stop</b> は時間のかかりすぎるスクリプトを終了します。</p>
+<p><b>プラグイン &gt; Luaスクリプト &gt; スクリプトコンソールを表示</b> には、スクリプトの <code>print</code> の出力とエラーが表示されます。エラーをクリックするとその行に移動します。下の行に Lua を入力して <kbd>Enter</kbd> で実行します。式の値は表示され、<kbd>Up</kbd> で以前入力した行を呼び出せます。<b>停止</b> は時間のかかりすぎるスクリプトを終了します。</p>
 
 <h2>マクロをスクリプトに変換する</h2>
-<p><b>マクロ &gt; Convert Macro to Script</b> は、記録したマクロと保存したマクロを一覧表示し、選んだものをスクリプトとして開きます。各手順は次のような行になり、自由に変更できます。</p>
+<p><b>マクロ &gt; マクロをスクリプトに変換</b> は、記録したマクロと保存したマクロを一覧表示し、選んだものをスクリプトとして開きます。各手順は次のような行になり、自由に変更できます。</p>
 <pre><code>local function macro()
   editor:type("- ")
   editor:key("Down")
@@ -33,13 +33,13 @@ end
 npp.until_end(macro)</code></pre>
 
 <h2>イベントに反応する</h2>
-<p><code>startup.lua</code> スクリプトは NotepadEX の起動時に実行されます。<b>Edit Startup Script</b> を選んで作成します。何かが起きたときに実行する関数はここに書きます。次の例は、Python ファイルを保存するたびに行末の空白を削除します。</p>
+<p><code>startup.lua</code> スクリプトは NotepadEX の起動時に実行されます。<b>起動スクリプトを編集</b> を選んで作成します。何かが起きたときに実行する関数はここに書きます。次の例は、Python ファイルを保存するたびに行末の空白を削除します。</p>
 <pre><code>npp.on("beforesave", function(doc)
   if doc:name():match("%.py$") then
     doc:replace("[ \\t]+$", "", { regex = true })
   end
 end)</code></pre>
-<p>関数は、スクリプト終了後も登録されたままです。再実行すると置き換わり、<b>Remove Event Handlers and Timers</b> ですべて削除できます。失敗した関数は削除され、エラーがコンソールに表示されます。NotepadEX を <code>-noPlugin</code> で起動すると <code>startup.lua</code> は実行されません。</p>
+<p>関数は、スクリプト終了後も登録されたままです。再実行すると置き換わり、<b>イベントハンドラーとタイマーを削除</b> ですべて削除できます。失敗した関数は削除され、エラーがコンソールに表示されます。NotepadEX を <code>-noPlugin</code> で起動すると <code>startup.lua</code> は実行されません。</p>
 <table>
 <thead><tr><th>イベント</th><th>使う場面</th><th>関数が受け取る値</th></tr></thead>
 <tbody>

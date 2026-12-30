@@ -17,7 +17,7 @@ Content-Type: application/json
 ### The items, with the token of the response above
 GET {{host}}/items?page={{page}}
 Authorization: Bearer {{login.response.body.$.token}}</code></pre>
-<p>मार्जिन में ▶ पर क्लिक करें, या कर्सर अनुरोध में रखकर <kbd>Ctrl+Shift+Enter</kbd> दबाएँ। बाकी <b>चलाये &gt; HTTP Client</b> में है। <b>New HTTP Request</b> शुरुआत के लिए एक उदाहरण खोलता है।</p>
+<p>मार्जिन में ▶ पर क्लिक करें, या कर्सर अनुरोध में रखकर <kbd>Ctrl+Shift+Enter</kbd> दबाएँ। बाकी <b>चलाये &gt; HTTP क्लाइंट</b> में है। <b>नया HTTP रिक्वेस्ट</b> शुरुआत के लिए एक उदाहरण खोलता है।</p>
 
 <h2>अनुरोध</h2>
 <ul>
@@ -51,7 +51,7 @@ WEBSOCKET ws://localhost:3000/chat
 {"join": "room"}
 === wait-for-server
 {"say": "Hello"}</code></pre>
-<p>किसी पंक्ति पर <code>===</code> संदेशों को अलग करता है, और <code>=== wait-for-server</code> अगले से पहले जवाब का इंतज़ार करता है। पैनल दोनों ओर के संदेश आते ही दिखाता है। कनेक्शन खुला रहता है: नीचे के बॉक्स में और संदेश टाइप करें, <kbd>Ctrl+Enter</kbd> से भेजें, और हो जाने पर <b>Disconnect</b> दबाएँ। <b>Send All Requests in File</b> आखिरी संदेश के बाद उसे बंद कर देता है।</p>
+<p>किसी पंक्ति पर <code>===</code> संदेशों को अलग करता है, और <code>=== wait-for-server</code> अगले से पहले जवाब का इंतज़ार करता है। पैनल दोनों ओर के संदेश आते ही दिखाता है। कनेक्शन खुला रहता है: नीचे के बॉक्स में और संदेश टाइप करें, <kbd>Ctrl+Enter</kbd> से भेजें, और हो जाने पर <b>डिस्कनेक्ट करें</b> दबाएँ। <b>फ़ाइल के सभी रिक्वेस्ट भेजें</b> आखिरी संदेश के बाद उसे बंद कर देता है।</p>
 
 <h2 id="grpc">gRPC</h2>
 <pre><code>### One item
@@ -74,13 +74,13 @@ Content-Type: application/json
   });
   client.global.set("token", response.body.token);
 %}</code></pre>
-<p>पैनल का <b>Tests</b> पेज दिखाता है कि कौन-से टेस्ट पास हुए, स्क्रिप्ट ने क्या लॉग किया और कौन-से वेरिएबल सेट किए। कितने पास हुए, यह अनुरोध की पंक्ति के बाद भी लिखा होता है।</p>
+<p>पैनल का <b>टेस्ट</b> पेज दिखाता है कि कौन-से टेस्ट पास हुए, स्क्रिप्ट ने क्या लॉग किया और कौन-से वेरिएबल सेट किए। कितने पास हुए, यह अनुरोध की पंक्ति के बाद भी लिखा होता है।</p>
 <table>
 <thead><tr><th>स्क्रिप्ट में</th><th>यह क्या करता है</th></tr></thead>
 <tbody>
 <tr><td><code>client.test(name, function)</code></td><td>एक टेस्ट, जो function के throw करने पर विफल होता है</td></tr>
 <tr><td><code>client.assert(condition, message)</code></td><td>शर्त झूठी होने पर throw करता है</td></tr>
-<tr><td><code>client.log(...)</code></td><td><b>Tests</b> पेज पर लिखता है</td></tr>
+<tr><td><code>client.log(...)</code></td><td><b>टेस्ट</b> पेज पर लिखता है</td></tr>
 <tr><td><code>client.global.set(name, value)</code></td><td>बाद के सभी अनुरोधों के लिए, NotepadEX बंद होने तक, वेरिएबल सेट करता है</td></tr>
 <tr><td><code>request.variables.set(name, value)</code></td><td>सिर्फ़ इस अनुरोध के लिए वेरिएबल सेट करता है</td></tr>
 <tr><td><code>response.status</code>, <code>response.body</code></td><td>जवाब; JSON होने पर body एक object होती है</td></tr>
@@ -116,13 +116,13 @@ Content-Type: application/json
 <div class="callout"><p>गोपनीय मान <code>http-client.private.env.json</code> में रखें, जिसका रूप वही है। उसके मान बाकी पर भारी पड़ते हैं। वह फ़ाइल git से बाहर रखें।</p></div>
 
 <h2>जवाब</h2>
-<p>पैनल स्थिति, समय और आकार, और रंगों के साथ body, या तस्वीर, दिखाता है। JSON और XML इंडेंट किए जाते हैं; <b>Raw</b> उन्हें जैसे आए वैसे दिखाता है। <b>Headers</b> में redirect भी हैं, <b>Request</b> दिखाता है कि क्या भेजा गया, और <b>सेव करें…</b> body को फ़ाइल में लिखता है।</p>
-<p><b>History</b> में पिछले 200 अनुरोध होते हैं। अलग-अलग बार चलाने के बीच सिर्फ़ समय, पता, फ़ाइल और नतीजा रखा जाता है, header, body या गोपनीय मान कभी नहीं।</p>
+<p>पैनल स्थिति, समय और आकार, और रंगों के साथ body, या तस्वीर, दिखाता है। JSON और XML इंडेंट किए जाते हैं; <b>मूल रूप</b> उन्हें जैसे आए वैसे दिखाता है। <b>हेडर</b> में redirect भी हैं, <b>रिक्वेस्ट</b> दिखाता है कि क्या भेजा गया, और <b>सेव करें…</b> body को फ़ाइल में लिखता है।</p>
+<p><b>इतिहास</b> में पिछले 200 अनुरोध होते हैं। अलग-अलग बार चलाने के बीच सिर्फ़ समय, पता, फ़ाइल और नतीजा रखा जाता है, header, body या गोपनीय मान कभी नहीं।</p>
 
 <h2>cURL</h2>
 <ul>
-<li><b>Copy Request as cURL</b> कर्सर वाले अनुरोध को शेल के लिए कॉपी करता है, उसके वेरिएबल के मानों के साथ, गोपनीय मान समेत।</li>
-<li><b>Paste cURL as HTTP Request</b> क्लिपबोर्ड के कमांड को, जैसा ब्राउज़र का <b>Copy as cURL</b> देता है, अनुरोध में बदल देता है।</li>
+<li><b>रिक्वेस्ट को cURL के रूप में कॉपी करें</b> कर्सर वाले अनुरोध को शेल के लिए कॉपी करता है, उसके वेरिएबल के मानों के साथ, गोपनीय मान समेत।</li>
+<li><b>cURL को HTTP रिक्वेस्ट के रूप में पेस्ट करें</b> क्लिपबोर्ड के कमांड को, जैसा ब्राउज़र का <b>Copy as cURL</b> देता है, अनुरोध में बदल देता है।</li>
 </ul>
 
 <h2>सीमाएँ</h2>

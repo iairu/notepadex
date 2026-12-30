@@ -11,11 +11,11 @@ description: Recorre el código con el panel Lista de funciones, la barra Breadc
 <figure><img src="/docs-img/function-list-lsp.webp" alt="El panel Lista de funciones a la derecha de un archivo Rust, con la estructura Point, sus campos y las funciones add y main"><figcaption>La Lista de funciones de un archivo Rust.</figcaption></figure>
 
 <h2>Breadcrumbs</h2>
-<p>La barra que hay sobre cada vista muestra dónde está el cursor: la ruta del archivo, desde su carpeta del espacio de trabajo cuando está en una, seguida de los elementos que rodean el cursor, como <code>impl Display for Point › fn fmt</code>. Haz clic en un elemento para ir a él, o haz clic en la ruta para abrir el esquema del archivo en la paleta de comandos. <b>Vista &gt; Breadcrumbs</b> muestra u oculta la barra.</p>
+<p>La barra que hay sobre cada vista muestra dónde está el cursor: la ruta del archivo, desde su carpeta del espacio de trabajo cuando está en una, seguida de los elementos que rodean el cursor, como <code>impl Display for Point › fn fmt</code>. Haz clic en un elemento para ir a él, o haz clic en la ruta para abrir el esquema del archivo en la paleta de comandos. <b>Vista &gt; Ruta de navegación</b> muestra u oculta la barra.</p>
 <figure><img src="/docs-img/breadcrumbs.webp" alt="La barra Breadcrumbs sobre un archivo Rust con la ruta del archivo, impl fmt::Display for Point y el método fmt, con una información emergente sobre un elemento"><figcaption>Breadcrumbs sobre el editor.</figcaption></figure>
 
 <h2>Desplazamiento fijo (sticky scroll)</h2>
-<p>Al desplazarte por una función larga, las líneas que abren los bloques en los que estás, como el <code>impl</code>, la función y el bucle, quedan fijadas en la parte superior del editor, hasta cinco. Haz clic en una línea fijada para ir a ella. Funciona en todos los lenguajes que permiten plegar. Al principio está desactivado: <b>Vista &gt; Sticky Scroll</b> lo activa o desactiva, y <b>Preferencias &gt; Edición 1 &gt; Enable sticky scroll by default for each document</b> lo activa en cada pestaña nueva.</p>
+<p>Al desplazarte por una función larga, las líneas que abren los bloques en los que estás, como el <code>impl</code>, la función y el bucle, quedan fijadas en la parte superior del editor, hasta cinco. Haz clic en una línea fijada para ir a ella. Funciona en todos los lenguajes que permiten plegar. Al principio está desactivado: <b>Vista &gt; Desplazamiento fijo</b> lo activa o desactiva, y <b>Preferencias &gt; Edición 1 &gt; Activar el desplazamiento fijo de forma predeterminada en cada documento</b> lo activa en cada pestaña nueva.</p>
 
 <h2>Minimapa y marcas en la barra de desplazamiento</h2>
 <p>El minimapa, a la derecha del editor, muestra el documento en miniatura, con los colores del texto. Haz clic en él para ir allí, o arrastra la parte sombreada para desplazarte. Se oculta en un editor estrecho y mientras está abierto el Mapa del documento.</p>
@@ -25,7 +25,7 @@ description: Recorre el código con el panel Lista de funciones, la barra Breadc
 <li><b>Centro:</b> resultados de búsqueda: las coincidencias del cuadro de diálogo Buscar mientras está abierto o hay una seleccionada, las otras apariciones de la palabra seleccionada y el texto marcado.</li>
 <li><b>Derecha:</b> errores, avisos y notas del <a href="/docs/code/language-servers/">servidor de lenguaje</a>.</li>
 </ul>
-<p><b>Vista &gt; Minimap</b> y <b>Vista &gt; Scroll Bar Marks</b> los activan o desactivan, igual que un clic derecho en el minimapa.</p>
+<p><b>Vista &gt; Minimapa</b> y <b>Vista &gt; Marcas de la barra de desplazamiento</b> los activan o desactivan, igual que un clic derecho en el minimapa.</p>
 
 <h2>Esquema en la paleta</h2>
 <p>Pulsa <kbd>Ctrl+Shift+P</kbd> y escribe <code>@</code> para ver los símbolos del documento; sigue escribiendo para filtrar y pulsa <kbd>Enter</kbd> para ir allí. Escribe <code>#</code> en su lugar para buscar en los símbolos de todo el proyecto, lo que requiere un <a href="/docs/code/language-servers/">servidor de lenguaje</a>.</p>

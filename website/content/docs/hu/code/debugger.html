@@ -3,47 +3,47 @@ title: Hibakereső
 seo: Programok hibakeresése debug adapterekkel
 description: Programok hibakeresése a NotepadEX-ben a Zed-bővítmények debug adaptereivel: töréspontok, lépésenkénti futtatás, a hívási verem és a változók vizsgálata.
 -->
-<p>A NotepadEX a Debug Adapter Protocolt használja, ugyanazt, mint a VS Code és a Zed, és a Zed-bővítmények által hozott debug adaptereket futtatja, például a Pythonhoz (debugpy), a Góhoz (Delve), a Rusthoz és a C-hez (CodeLLDB) vagy a JavaScripthez valókat. Előbb telepítse a nyelvéhez tartozó bővítményt az <b>Zed Extensions &gt; Zed Extensions Manager</b> ablakból.</p>
+<p>A NotepadEX a Debug Adapter Protocolt használja, ugyanazt, mint a VS Code és a Zed, és a Zed-bővítmények által hozott debug adaptereket futtatja, például a Pythonhoz (debugpy), a Góhoz (Delve), a Rusthoz és a C-hez (CodeLLDB) vagy a JavaScripthez valókat. Előbb telepítse a nyelvéhez tartozó bővítményt az <b>Zed-kiterjesztések &gt; Zed-kiterjesztéskezelő</b> ablakból.</p>
 <figure><img src="/docs-img/debugger.webp" alt="Az alulra dokkolt Debugger panel a debug adapter választójával, a Continue, Pause, Step Over, Step Into, Step Out és Stop gombokkal, a hívási veremmel, a változókkal, a töréspontokkal és a kimenettel"><figcaption>A Debugger panel a szerkesztő alá dokkolva.</figcaption></figure>
 
 <h2>Program hibakeresése</h2>
 <ol class="steps" data-howto="Program hibakeresése a NotepadEX-ben">
 <li>Mentse a fájlt: a töréspontok fájlokban vannak.</li>
-<li>Kattintson a sorszámtól balra lévő margóra, vagy használja az <b>Zed Extensions &gt; Debug &gt; Toggle Breakpoint</b> parancsot egy töréspont (piros pont) beállításához.</li>
-<li>Nyissa meg az <b>Zed Extensions &gt; Debug &gt; Debugger</b> panelt. Válassza ki a <b>Debug adapter</b> értékét.</li>
-<li>Ellenőrizze a <b>launch configuration</b> beállítást, az adapter saját JSON-beállításait. A <b>Configuration for Current File</b> kitölt egy olyat, amely az aktuális fájlt futtatja.</li>
-<li>Kattintson a <b>Start</b> (később <b>Continue</b>) gombra. A program a töréspontnál megáll, és a sor kiemelődik.</li>
-<li>Lépkedjen a <b>Step Over</b>, a <b>Step Into</b> és a <b>Step Out</b> gombbal; a <b>Pause</b> és a <b>Stop</b> ott állít meg, ahol szeretné.</li>
+<li>Kattintson a sorszámtól balra lévő margóra, vagy használja az <b>Zed-kiterjesztések &gt; Hibakeresés &gt; Töréspont be/ki</b> parancsot egy töréspont (piros pont) beállításához.</li>
+<li>Nyissa meg az <b>Zed-kiterjesztések &gt; Hibakeresés &gt; Hibakereső</b> panelt. Válassza ki a <b>Hibakeresési adapter</b> értékét.</li>
+<li>Ellenőrizze a <b>launch configuration</b> beállítást, az adapter saját JSON-beállításait. A <b>Konfiguráció az aktuális fájlhoz</b> kitölt egy olyat, amely az aktuális fájlt futtatja.</li>
+<li>Kattintson a <b>Kezdet</b> (később <b>Folytatás</b>) gombra. A program a töréspontnál megáll, és a sor kiemelődik.</li>
+<li>Lépkedjen a <b>Átlépés</b>, a <b>Belépés</b> és a <b>Kilépés</b> gombbal; a <b>Szünet</b> és a <b>Leállítás</b> ott állít meg, ahol szeretné.</li>
 </ol>
 <figure><img src="/docs-img/debugger-extension.webp" alt="Egy töréspontnál megállított Python-fájl egy lebegő Debugger ablakban, amely a hívási vermet, a helyi változókat, a töréspontok listáját és a program kimenetét mutatja"><figcaption>Töréspontnál megállított Python-program.</figcaption></figure>
 
 <h2>Mit mutat a panel</h2>
 <ul>
-<li><b>Threads</b>: a program minden szála, és hogy szünetel-e. Kattintson egyre a hívási verme és a változói megtekintéséhez; a léptetőgombok ekkor azt a szálat mozgatják.</li>
-<li><b>Call Stack</b>: a függvények, amelyek ehhez a sorhoz vezettek; kattintson egyre, hogy odaugorjon.</li>
-<li><b>Variables</b>: a helyi változók és értékeik, mezőkre és elemekre kibontva.</li>
-<li><b>Breakpoints</b>: minden töréspont, odaugráshoz, kikapcsoláshoz, szerkesztéshez vagy eltávolításhoz.</li>
-<li><b>Stop on Exceptions</b>: azok a kivételfajták, amelyek megállítják a programot.</li>
-<li><b>Output</b>: amit a program és az adapter kiír, egy mezővel, amelyben kifejezést értékelhet ki a megállított programban.</li>
+<li><b>Szálak</b>: a program minden szála, és hogy szünetel-e. Kattintson egyre a hívási verme és a változói megtekintéséhez; a léptetőgombok ekkor azt a szálat mozgatják.</li>
+<li><b>Hívási verem</b>: a függvények, amelyek ehhez a sorhoz vezettek; kattintson egyre, hogy odaugorjon.</li>
+<li><b>Változók</b>: a helyi változók és értékeik, mezőkre és elemekre kibontva.</li>
+<li><b>Töréspontok</b>: minden töréspont, odaugráshoz, kikapcsoláshoz, szerkesztéshez vagy eltávolításhoz.</li>
+<li><b>Megállás kivételeknél</b>: azok a kivételfajták, amelyek megállítják a programot.</li>
+<li><b>Kimenet</b>: amit a program és az adapter kiír, egy mezővel, amelyben kifejezést értékelhet ki a megállított programban.</li>
 </ul>
 
 <h2>Megállás kivételeknél</h2>
-<p>A(z) <b>Stop on Exceptions</b> alatt jelölje be, mely kivételfajtáknál álljon meg. Minden hibakereső adapternek sajátjai vannak: a debugpy a kiváltott, az el nem kapott és a felhasználói kódban el nem kapott kivételeket kínálja, a gdb a C++-kivételeket dobáskor, újradobáskor vagy elkapáskor. Némelyik feltételt is fogad. A lista az adapter első indulása után jelenik meg, és a választását a következő munkamenetekre megőrzi.</p>
+<p>A(z) <b>Megállás kivételeknél</b> alatt jelölje be, mely kivételfajtáknál álljon meg. Minden hibakereső adapternek sajátjai vannak: a debugpy a kiváltott, az el nem kapott és a felhasználói kódban el nem kapott kivételeket kínálja, a gdb a C++-kivételeket dobáskor, újradobáskor vagy elkapáskor. Némelyik feltételt is fogad. A lista az adapter első indulása után jelenik meg, és a választását a következő munkamenetekre megőrzi.</p>
 <p>Amikor a program megáll, a panel a szálak fölött megmutatja a kivétel típusát és üzenetét, ha az adapter megadja őket.</p>
 
 <h2>Érték módosítása</h2>
-<p>Amíg a program szünetel, kattintson duplán egy értékre a(z) <b>Variables</b> részben vagy a(z) <b>Watch</b> panelen, vagy kattintson a ceruzájára. Írja be az új értéket a program nyelvén szokásos módon, majd nyomja meg az <kbd>Enter</kbd> billentyűt, vagy az <kbd>Esc</kbd> billentyűvel hagyja el. A program az új értékkel folytatódik. Ha az adapter elutasítja, a panel megmondja, miért.</p>
+<p>Amíg a program szünetel, kattintson duplán egy értékre a(z) <b>Változók</b> részben vagy a(z) <b>Megtekintés</b> panelen, vagy kattintson a ceruzájára. Írja be az új értéket a program nyelvén szokásos módon, majd nyomja meg az <kbd>Enter</kbd> billentyűt, vagy az <kbd>Esc</kbd> billentyűvel hagyja el. A program az új értékkel folytatódik. Ha az adapter elutasítja, a panel megmondja, miért.</p>
 
 <h2>Feltételek, naplópontok és figyelt kifejezések</h2>
-<p>Az <b>Edit Breakpoint</b> feltételt, találatszámot vagy a megállás helyett kiírandó üzenetet ad egy törésponthoz. A <b>Zed Extensions &gt; Debug &gt; Watch</b> olyan kifejezések paneljét nyitja meg, amelyek minden megálláskor kiértékelődnek.</p>
+<p>Az <b>Töréspont szerkesztése</b> feltételt, találatszámot vagy a megállás helyett kiírandó üzenetet ad egy törésponthoz. A <b>Zed-kiterjesztések &gt; Hibakeresés &gt; Megtekintés</b> olyan kifejezések paneljét nyitja meg, amelyek minden megálláskor kiértékelődnek.</p>
 
 <h2 id="value-changes">Megállás, ha egy érték változik</h2>
-<p>Ha ki akarja deríteni, mi módosít egy értéket, hagyja, hogy a program szóljon. Amíg szünetel, nyissa meg egy változó vagy a(z) <b>Watch</b> panel egyik kifejezésének <b>…</b> menüjét, és válassza a(z) <b>Pause When It Changes</b> parancsot. Nyomja meg a(z) <b>Continue</b> gombot, és a program a változásnál megáll, a hívási verem felett a régi és az új értékkel. A menü az érték olvasásakor is meg tudja állítani.</p>
-<p>A szerkesztőben jelöljön ki egy kifejezést, és használja a(z) <b>Zed Extensions &gt; Debug &gt; Pause When Selection Changes</b> parancsot. Ezek a töréspontok a(z) <b>Breakpoints</b> listában vannak, ott távolíthatja el őket, és a munkamenettel megszűnnek.</p>
+<p>Ha ki akarja deríteni, mi módosít egy értéket, hagyja, hogy a program szóljon. Amíg szünetel, nyissa meg egy változó vagy a(z) <b>Megtekintés</b> panel egyik kifejezésének <b>…</b> menüjét, és válassza a(z) <b>Szünet, ha megváltozik</b> parancsot. Nyomja meg a(z) <b>Folytatás</b> gombot, és a program a változásnál megáll, a hívási verem felett a régi és az új értékkel. A menü az érték olvasásakor is meg tudja állítani.</p>
+<p>A szerkesztőben jelöljön ki egy kifejezést, és használja a(z) <b>Zed-kiterjesztések &gt; Hibakeresés &gt; Szünet, ha a kijelölés megváltozik</b> parancsot. Ezek a töréspontok a(z) <b>Töréspontok</b> listában vannak, ott távolíthatja el őket, és a munkamenettel megszűnnek.</p>
 <p>A hibakereső adapternek támogatnia kell: a CodeLLDB és a GDB tudja, a debugpy nem. A processzorok egyszerre csak néhány helyet figyelnek, gyakran négyet. Helyi változón lévő töréspontot a függvénye visszatérése után távolítson el, mert a helyére más értékek kerülnek a memóriában.</p>
 
 <h2 id="memory">Memória megtekintése</h2>
-<p>A(z) <b>Zed Extensions &gt; Debug &gt; Memory</b> a szüneteltetett program bájtjait mutatja. Írjon be címet vagy kifejezést, például <code>0x7ffe10</code>, <code>&amp;count</code> vagy <code>$sp</code>, vagy válassza a(z) <b>View Memory</b> parancsot egy változó <b>…</b> menüjében. A mutató azt mutatja, amire hivatkozik.</p>
+<p>A(z) <b>Zed-kiterjesztések &gt; Hibakeresés &gt; Memória</b> a szüneteltetett program bájtjait mutatja. Írjon be címet vagy kifejezést, például <code>0x7ffe10</code>, <code>&amp;count</code> vagy <code>$sp</code>, vagy válassza a(z) <b>Memória megtekintése</b> parancsot egy változó <b>…</b> menüjében. A mutató azt mutatja, amire hivatkozik.</p>
 <ul>
 <li>Az egérgörgővel, a nyílgombokkal vagy a billentyűzettel mozoghat.</li>
 <li>Kattintson egy bájtra, hogy egész és lebegőpontos számként olvassa. Írjon be két hexadecimális számjegyet a módosításához, ha az adapter tud memóriát írni.</li>
@@ -52,11 +52,11 @@ description: Programok hibakeresése a NotepadEX-ben a Zed-bővítmények debug 
 </ul>
 
 <h2 id="disassembly">Gépi kód megtekintése</h2>
-<p>A(z) <b>Zed Extensions &gt; Debug &gt; Disassembly</b> a program megállási helye körüli gépi utasításokat mutatja azokkal a forrássorokkal, amelyekből származnak. Követi a programot és a hívási veremben kiválasztott keretet. Másutt körülnézni cím vagy függvénynév beírásával lehet.</p>
+<p>A(z) <b>Zed-kiterjesztések &gt; Hibakeresés &gt; Visszafejtett gépi kód</b> a program megállási helye körüli gépi utasításokat mutatja azokkal a forrássorokkal, amelyekből származnak. Követi a programot és a hívási veremben kiválasztott keretet. Másutt körülnézni cím vagy függvénynév beírásával lehet.</p>
 <ul>
 <li>Kattintson egy utasításra töréspont beállításához vagy eltávolításához.</li>
-<li>A(z) <b>Step Over Instruction</b> és a(z) <b>Step Into Instruction</b> sorok helyett utasításonként lép.</li>
-<li>A regiszterek a(z) <b>Variables</b> részben vannak.</li>
+<li>A(z) <b>Utasítás átlépése</b> és a(z) <b>Belépés az utasításba</b> sorok helyett utasításonként lép.</li>
+<li>A regiszterek a(z) <b>Változók</b> részben vannak.</li>
 </ul>
 <p>A memóriához és a gépi kódhoz natív programokhoz való adapter kell, például CodeLLDB vagy GDB.</p>
 

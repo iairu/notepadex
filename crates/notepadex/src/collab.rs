@@ -316,7 +316,7 @@ impl Collab {
             "relay": relay,
             "invitation_minutes": self.minutes,
         });
-        let _ = crate::settings_json::stores::write(
+        crate::settings_json::stores::store(
             CONFIG,
             &serde_json::to_string_pretty(&v).unwrap_or_default(),
         );
@@ -326,6 +326,10 @@ impl Collab {
 /// The colour of a person, on a light or a dark page (the accents of
 /// Catppuccin Latte and Mocha).
 fn colour(id: PersonId, dark: bool) -> Color32 {
+    if crate::roles::high() {
+        let lanes = &crate::roles::roles_on(dark).lanes;
+        return lanes[id as usize % lanes.len()];
+    }
     const LIGHT: [u32; 8] = [
         0x1e66f5, 0xd20f39, 0x40a02b, 0x8839ef, 0xfe640b, 0x179299, 0xea76cb, 0xdf8e1d,
     ];
@@ -345,6 +349,18 @@ fn shared_id(app: &App, index: usize) -> Option<DocId> {
         .iter()
         .find(|(_, o)| ids.contains(&Some(o.tab)))
         .map(|(id, _)| *id)
+}
+
+/// Whether others see or edit the document of tab `index`, or its folder is
+/// shared.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn is_shared(app: &App, index: usize) -> bool {
+    let path = app.tabs[index].doc.path.as_deref();
+    let session = app.collab.session.as_ref();
+    let folder = session.and_then(|s| s.folder()).map(|f| &f.root);
+    shared_id(app, index).is_some()
+        || is_notes(app, index)
+        || path.zip(folder).is_some_and(|(p, dir)| p.starts_with(dir))
 }
 
 /// Whether tab `index` shows the notes of the channel, which are kept with
@@ -483,7 +499,9 @@ fn folder_menu(app: &App, ui: &mut egui::Ui, action: &mut Option<Action>) {
         None => d.display().to_string(),
     };
     let now = offered(app);
-    let title = now.as_deref().map_or("Choose a folder".into(), name);
+    let title = now
+        .as_deref()
+        .map_or(crate::native_lang::ui("Choose a folder").into_owned(), name);
     let list = egui::ComboBox::from_id_salt("collab_folder").selected_text(title);
     let r = list.show_ui(ui, |ui| {
         for d in &app.panels.folders {
@@ -595,7 +613,7 @@ fn share_tab(app: &mut App, ctx: &egui::Context, index: usize) {
     }
     let name = app.tabs[index].name();
     if share_doc(app, index, None).is_some() {
-        app.notify(ctx, format!("\"{name}\" is shared"));
+        app.notify(ctx, crate::said!("\"{name}\" is shared"));
     }
 }
 
@@ -857,8 +875,8 @@ fn poll(app: &mut App, ctx: &egui::Context) {
                     );
                 }
             }
-            Event::Joined(name) => app.notify(ctx, format!("{name} joined")),
-            Event::Left(name) => app.notify(ctx, format!("{name} left")),
+            Event::Joined(name) => app.notify(ctx, crate::said!("{name} joined")),
+            Event::Left(name) => app.notify(ctx, crate::said!("{name} left")),
             Event::Knocked(name) => {
                 app.notify(ctx, format!("{name} wants to join your session"));
                 if !ctx.input(|i| i.focused) {
@@ -1279,8 +1297,8 @@ fn session_status(app: &App) -> Option<(String, String)> {
     let short = format!("+{}", s.people.len());
     let text = match &s.state {
         Link::Connecting if s.is_waiting() => "Waiting to be let in…".into(),
-        Link::Connecting => "Joining…".into(),
-        Link::Reconnecting => "Reconnecting…".into(),
+        Link::Connecting => crate::native_lang::ui("Joining…").into_owned(),
+        Link::Reconnecting => crate::native_lang::ui("Reconnecting…").into_owned(),
         _ if !s.knocks().is_empty() => match s.knocks() {
             [(_, name)] => format!("{name} wants to join"),
             all => format!("{} people want to join", all.len()),
@@ -1289,14 +1307,17 @@ fn session_status(app: &App) -> Option<(String, String)> {
             0 => "Sharing: nobody else yet".into(),
             1..=3 => {
                 let names: Vec<&str> = s.people.values().map(|p| p.info.name.as_str()).collect();
-                format!("With {}", names.join(", "))
+                crate::said!("With {}", names.join(", "))
             }
-            n => format!("With {n} people"),
+            n => crate::said!("With {n} people"),
         },
     };
     #[cfg(not(target_arch = "wasm32"))]
     if app.collab.mine.is_shared() {
-        return Some((format!("{text}, terminal shared"), format!("{short} >_")));
+        return Some((
+            crate::said!("{text}, terminal shared"),
+            format!("{short} >_"),
+        ));
     }
     Some((text, short))
 }
@@ -1502,7 +1523,7 @@ fn outside(app: &mut App, ui: &mut egui::Ui, action: &mut Option<Action>) {
         ui.radio_value(
             &mut app.collab.whole,
             false,
-            format!("This document: \"{doc}\""),
+            crate::said!("This document: \"{doc}\""),
         );
         ui.horizontal(|ui| {
             ui.radio_value(&mut app.collab.whole, true, "A project folder:");
@@ -1604,7 +1625,7 @@ fn outside(app: &mut App, ui: &mut egui::Ui, action: &mut Option<Action>) {
             let doc = if c.whole { folder } else { doc };
             let ready = !doc.is_empty() && !(web && c.relay.trim().is_empty());
             let doc = if !doc.is_empty() { doc } else { "…".into() };
-            let share = egui::Button::new(format!("Share \"{doc}\""));
+            let share = egui::Button::new(crate::said!("Share \"{doc}\""));
             if ui.add_enabled(ready, share).clicked() {
                 *action = Some(Action::Start);
             }
@@ -1640,10 +1661,10 @@ fn outside(app: &mut App, ui: &mut egui::Ui, action: &mut Option<Action>) {
 /// So many minutes, in words.
 fn span(minutes: u64) -> String {
     match minutes {
-        1 => "1 minute".into(),
+        1 => crate::native_lang::ui("1 minute").into_owned(),
         // (rounded up, as the minutes are)
-        n if n > 90 => format!("{} hours", n.div_ceil(60)),
-        n => format!("{n} minutes"),
+        n if n > 90 => crate::said!("{} hours", n.div_ceil(60)),
+        n => crate::said!("{n} minutes"),
     }
 }
 
@@ -1732,13 +1753,13 @@ fn knocks(app: &mut App, ctx: &egui::Context) {
             for a in &all {
                 ui.push_id((a.channel, a.id), |ui| {
                     let to = match a.channel {
-                        true => format!(" the channel \"{place}\""),
+                        true => crate::said!(" the channel \"{place}\""),
                         false => String::new(),
                     };
                     let asks = format!("\"{}\" wants to join{to}", a.name);
                     ui.add(egui::Label::new(RichText::new(asks).strong()).wrap());
                     if let Some(code) = &a.code {
-                        ui.label(format!("Their code: {code}"));
+                        ui.label(crate::said!("Their code: {code}"));
                     }
                     ui.add_enabled_ui(calm <= 0.0, |ui| {
                         ui.horizontal(|ui| {
@@ -1956,7 +1977,7 @@ fn inside(app: &App, ui: &mut egui::Ui, action: &mut Option<Action>) {
                 ui.weak(match f.len() {
                     None => "is being read…".into(),
                     Some(1) => "1 file".into(),
-                    Some(n) => format!("{n} files"),
+                    Some(n) => crate::said!("{n} files"),
                 });
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                     if ui.button("Stop Sharing Folder").clicked() {
@@ -2036,7 +2057,7 @@ fn inside(app: &App, ui: &mut egui::Ui, action: &mut Option<Action>) {
     ui.horizontal(|ui| {
         if s.is_host() && shared_id(app, app.active).is_none() {
             let doc = app.tabs[app.active.min(app.tabs.len() - 1)].name();
-            if ui.button(format!("Share \"{doc}\" Too")).clicked() {
+            if ui.button(crate::said!("Share \"{doc}\" Too")).clicked() {
                 *action = Some(Action::Share);
             }
         }

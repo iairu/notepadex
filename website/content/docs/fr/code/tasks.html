@@ -9,17 +9,17 @@ description: Lancez compilations, tests et scripts comme tâches, avec les tasks
 
 <h2>Lancer une tâche</h2>
 <ul>
-<li><b>Exécution &gt; Run Task</b>, ou <code>!</code> dans la palette de commandes, liste les tâches, la dernière lancée en premier. Choisissez-en une et appuyez sur <kbd>Enter</kbd>.</li>
-<li><b>Exécution &gt; Rerun Last Task</b> relance la dernière.</li>
-<li><b>Exécution &gt; Stop Task</b> arrête celle qui est en cours.</li>
+<li><b>Exécution &gt; Exécuter une tâche</b>, ou <code>!</code> dans la palette de commandes, liste les tâches, la dernière lancée en premier. Choisissez-en une et appuyez sur <kbd>Enter</kbd>.</li>
+<li><b>Exécution &gt; Relancer la dernière tâche</b> relance la dernière.</li>
+<li><b>Exécution &gt; Arrêter la tâche</b> arrête celle qui est en cours.</li>
 </ul>
 <p>La sortie de la tâche apparaît dans le panneau du <a href="/docs/code/terminal/">terminal</a>, marquée ▶ pendant l’exécution, ✓ en cas de réussite et ✗ en cas d’échec. <b>(restricted)</b> à côté de son nom signifie qu’elle s’exécute en <a href="/docs/files/workspace-and-projects/#restricted-mode">Restricted Mode</a>, comme dans un dossier non approuvé.</p>
 
 <h2>Erreurs dans l'éditeur</h2>
-<p>Quand une tâche affiche une erreur avec un fichier et une ligne, NotepadEX la souligne dans ce fichier : en rouge pour les erreurs, en jaune pour les avertissements. Laissez le pointeur dessus pour lire le message. <b>Modules d’extension &gt; Language Server &gt; Show Problems</b> les liste pour tous les fichiers avec ce que signalent les serveurs de langage, et la barre d'état les compte.</p>
+<p>Quand une tâche affiche une erreur avec un fichier et une ligne, NotepadEX la souligne dans ce fichier : en rouge pour les erreurs, en jaune pour les avertissements. Laissez le pointeur dessus pour lire le message. <b>Modules d’extension &gt; Serveur de langage &gt; Afficher les problèmes</b> les liste pour tous les fichiers avec ce que signalent les serveurs de langage, et la barre d'état les compte.</p>
 <ul>
 <li>Les formats des outils courants sont connus : cargo, rustc, gcc, clang, MSVC, MSBuild, CMake, make, tsc, ESLint, esbuild, Node, Python, pytest, Ruff, mypy, Go, javac, Maven, Kotlin, PHP et d’autres.</li>
-<li>Un soulignement suit le texte. Il disparaît quand vous modifiez ce qu'il marque, quand la tâche est relancée ou avec <b>Exécution &gt; Clear Build Errors</b>.</li>
+<li>Un soulignement suit le texte. Il disparaît quand vous modifiez ce qu'il marque, quand la tâche est relancée ou avec <b>Exécution &gt; Effacer les erreurs de compilation</b>.</li>
 <li>Si un serveur de langage signale le même type de problème sur une ligne, c'est le message du serveur qui s'affiche.</li>
 </ul>
 
@@ -32,7 +32,7 @@ description: Lancez compilations, tests et scripts comme tâches, avec les tasks
 </ul>
 
 <h2>Exécutables : le ▶ dans la marge</h2>
-<p>NotepadEX repère dans le code les tests, les fonctions <code>main</code> et les scripts de <code>package.json</code>, et place un ▶ dans la marge à côté. Cliquez dessus, ou utilisez <b>Exécution &gt; Run Runnable at Caret</b>, pour lancer ce test ou ce programme précis.</p>
+<p>NotepadEX repère dans le code les tests, les fonctions <code>main</code> et les scripts de <code>package.json</code>, et place un ▶ dans la marge à côté. Cliquez dessus, ou utilisez <b>Exécution &gt; Exécuter l’élément exécutable au curseur</b>, pour lancer ce test ou ce programme précis.</p>
 <figure><img src="/docs-img/tasks-runnable.webp" alt="Un fichier Rust avec des marques de lecture dans la marge à côté de main et de deux tests, et le terminal en dessous affichant la sortie de cargo test pour un test"><figcaption>Lancer un seul test Rust depuis le ▶ à côté de lui.</figcaption></figure>
 
 <h2>Tâches intégrées</h2>
@@ -78,7 +78,7 @@ description: Lancez compilations, tests et scripts comme tâches, avec les tasks
 <p>Une extension qui ajoute un langage peut apporter des tâches pour celui-ci dans <code>languages/&lt;name&gt;/tasks.json</code>, au format de Zed. Elles sont proposées pour les documents de ce langage tant que l'extension est activée.</p>
 
 <h2>Tâches dans l'application web</h2>
-<p>L’application web exécute JavaScript dans le navigateur, dans un worker en arrière-plan. Une commande ponctuelle s’exécute comme du JavaScript, et une tâche qui lance <code>node</code>, <code>deno</code> ou <code>bun</code> sur un document ouvert exécute ce document. La sortie apparaît dans un onglet à part, et <b>Exécuter &gt; Stop Task</b> l’arrête. Les tâches viennent de documents ouverts nommés <code>tasks.json</code> ; <b>Exécuter &gt; Edit Project Tasks</b> en crée un.</p>
+<p>L’application web exécute JavaScript dans le navigateur, dans un worker en arrière-plan. Une commande ponctuelle s’exécute comme du JavaScript, et une tâche qui lance <code>node</code>, <code>deno</code> ou <code>bun</code> sur un document ouvert exécute ce document. La sortie apparaît dans un onglet à part, et <b>Exécuter &gt; Arrêter la tâche</b> l’arrête. Les tâches viennent de documents ouverts nommés <code>tasks.json</code> ; <b>Exécuter &gt; Edit Project Tasks</b> en crée un.</p>
 
 <h2>Le menu Exécution classique</h2>
 <p><b>Exécution &gt; Exécuter</b> (<kbd>F5</kbd>) est celui de Notepad++ : saisissez une commande avec des variables comme <code>$(FULL_CURRENT_PATH)</code> et lancez-la, ou <b>Enregistrez</b>-la sous un nom et un raccourci en bas du menu Exécution. Ces commandes lancent un programme sans afficher sa sortie ; les tâches, elles, l’affichent.</p>

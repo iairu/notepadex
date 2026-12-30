@@ -10,22 +10,22 @@ description: Kövesse a naplófájlokat a NotepadEX-ben: szint szerint színezet
 <h2>Napló megnyitása</h2>
 <ol class="steps" data-howto="Napló megnyitása a NotepadEX naplónézőjében">
 <li>Nyissa meg a naplófájlt.</li>
-<li>Válassza a(z) <b>Nézet &gt; Log Viewer</b> parancsot.</li>
+<li>Válassza a(z) <b>Nézet &gt; Naplónézegető</b> parancsot.</li>
 <li>Az új sorok írás közben megjelennek. Görgessen fel, és a nézet ott marad; a(z) <kbd>Ctrl</kbd>+<kbd>End</kbd> visszaugrik a végére.</li>
-<li>Válassza a(z) <b>Open as Text</b> parancsot, hogy visszatérjen a szerkesztőbe, a kijelölt sorra.</li>
+<li>Válassza a(z) <b>Megnyitás szövegként</b> parancsot, hogy visszatérjen a szerkesztőbe, a kijelölt sorra.</li>
 </ol>
-<p>A néző a <a href="/docs/files/monitoring/">Figyelést (tail -f)</a> használja: a(z) <b>Follow</b> jelölőnégyzet ki- és bekapcsolja. Ha minden <code>.log</code> fájlt így szeretne megnyitni, jelölje be a(z) <b>Highlight...</b> alatt a(z) <b>Open .log files in the log viewer</b> lehetőséget.</p>
+<p>A néző a <a href="/docs/files/monitoring/">Figyelést (tail -f)</a> használja: a(z) <b>Követés</b> jelölőnégyzet ki- és bekapcsolja. Ha minden <code>.log</code> fájlt így szeretne megnyitni, jelölje be a(z) <b>Kiemelés...</b> alatt a(z) <b>A .log fájlok megnyitása a naplónézegetőben</b> lehetőséget.</p>
 
 <h2>Csak a lényeg megjelenítése</h2>
 <ul>
 <li><b>Szintek.</b> A felső gombok megszámolják a fatal, error, warning, info, debug és trace bejegyzéseket. Kattintson egyre a szint elrejtéséhez, vagy <kbd>Ctrl</kbd>+kattintással csak azt látja.</li>
-<li><b>Szöveg.</b> Írjon a(z) <b>Filter lines</b> mezőbe, hogy csak az egyező sorokat lássa, szövegként vagy reguláris kifejezésként. A(z) <b>Keep</b> a szűrőt az alsó sorba veszi fel, a(z) <b>Elrejtés</b> pedig elhagyja az egyező sorokat. Több megtartott szűrőnél egy sor akkor látszik, ha bármelyiknek megfelel.</li>
-<li><b>Idő.</b> Húzzon az idővonalon, hogy csak azt a részt lássa, vagy kattintson jobb gombbal egy sorra, és válassza a(z) <b>Hide Lines Before This Time</b> vagy <b>Hide Lines After This Time</b> parancsot.</li>
+<li><b>Szöveg.</b> Írjon a(z) <b>Sorok szűrése</b> mezőbe, hogy csak az egyező sorokat lássa, szövegként vagy reguláris kifejezésként. A(z) <b>Megtartás</b> a szűrőt az alsó sorba veszi fel, a(z) <b>Elrejtés</b> pedig elhagyja az egyező sorokat. Több megtartott szűrőnél egy sor akkor látszik, ha bármelyiknek megfelel.</li>
+<li><b>Idő.</b> Húzzon az idővonalon, hogy csak azt a részt lássa, vagy kattintson jobb gombbal egy sorra, és válassza a(z) <b>Az ez előtti sorok elrejtése</b> vagy <b>Az ez utáni sorok elrejtése</b> parancsot.</li>
 </ul>
-<p>A veremkiírás a fölötte lévő bejegyzéshez tartozik: azonos a színe, és a szűrők együtt mutatják vagy rejtik el. Kattintson jobb gombbal egy szóra, hogy szűrjön rá, kiemelje vagy megkeresse. A(z) <b>Show This Line without Filters</b> megmutatja, mi történt egy sor körül.</p>
+<p>A veremkiírás a fölötte lévő bejegyzéshez tartozik: azonos a színe, és a szűrők együtt mutatják vagy rejtik el. Kattintson jobb gombbal egy szóra, hogy szűrjön rá, kiemelje vagy megkeresse. A(z) <b>A sor megjelenítése szűrők nélkül</b> megmutatja, mi történt egy sor körül.</p>
 
 <h2>Kiemelési szabályok</h2>
-<p>A(z) <b>Highlight...</b> megnyitja azokat a szabályokat, amelyek minden naplóban színeznek szöveget vagy teljes sorokat. Mindegyiknek saját színe van, és lehet reguláris kifejezés. Ha két szabály ugyanarra a szövegre illik, az első érvényes.</p>
+<p>A(z) <b>Kiemelés...</b> megnyitja azokat a szabályokat, amelyek minden naplóban színeznek szöveget vagy teljes sorokat. Mindegyiknek saját színe van, és lehet reguláris kifejezés. Ha két szabály ugyanarra a szövegre illik, az első érvényes.</p>
 
 <h2>Ugrás időpontra</h2>
 <p>Nyomja meg a(z) <kbd>Ctrl</kbd>+<kbd>G</kbd> billentyűket, és írja be:</p>
@@ -41,7 +41,7 @@ description: Kövesse a naplófájlokat a NotepadEX-ben: szint szerint színezet
 <p>Az idővonalra kattintva arra a pillanatra ugrik. Az <b>Hiba</b> gombok egyik hibáról a másikra lépnek.</p>
 
 <h2>Több napló együtt</h2>
-<p>A(z) <b>Add Log</b> fájlokat vagy megnyitott dokumentumokat ad hozzá. A soraik időbélyeg szerint egyesülnek, a margón mindegyiknél a naplója nevével. Kattintson egy napló nevére, hogy elrejtse, eltávolítsa, vagy eltolja az időit, ha rossz az órája.</p>
+<p>A(z) <b>Napló hozzáadása</b> fájlokat vagy megnyitott dokumentumokat ad hozzá. A soraik időbélyeg szerint egyesülnek, a margón mindegyiknél a naplója nevével. Kattintson egy napló nevére, hogy elrejtse, eltávolítsa, vagy eltolja az időit, ha rossz az órája.</p>
 <p>A gyakori időbélyeg-formákat felismeri, köztük az ISO 8601, syslog, Apache, nginx, JSON lines és Unix-időt. Az időzóna nélküli bélyeget helyi időnek veszi.</p>
 
 <h2>Forgatott naplók</h2>

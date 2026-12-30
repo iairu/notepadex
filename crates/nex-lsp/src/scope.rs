@@ -258,6 +258,12 @@ impl RustLoad {
         }
     }
 
+    /// The user's own settings.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn base(&self) -> &Value {
+        &self.base
+    }
+
     /// Adds `project`; whether that changed anything. `to` spells a path
     /// for the server; `local` when its files are on this machine's disk.
     pub fn add(

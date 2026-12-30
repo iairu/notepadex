@@ -18,18 +18,15 @@ use std::sync::Arc;
 
 /// A colour as plugins name them: of the theme, or `#rrggbb[aa]`.
 pub fn colour(t: &Theme, name: &str) -> Color32 {
-    let dark = t.is_dark();
+    let r = crate::roles::roles_on(t.is_dark());
     match name {
         "accent" => t.accent,
         "error" => t.error,
-        "warning" if dark => Color32::from_rgb(0xE5, 0xA5, 0x3C),
-        "warning" => Color32::from_rgb(0xB3, 0x6B, 0x00),
-        "info" if dark => Color32::from_rgb(0x6C, 0xB2, 0xF5),
-        "info" => Color32::from_rgb(0x1A, 0x6F, 0xC4),
-        "success" if dark => Color32::from_rgb(0x7F, 0xC8, 0x6E),
-        "success" => Color32::from_rgb(0x2E, 0x7D, 0x32),
+        "warning" => r.warn,
+        "info" => r.changed,
+        "success" => r.good,
         "muted" => t.dim_text,
-        _ => hex(name).unwrap_or(t.text),
+        _ => hex(name).map_or(t.text, |c| crate::roles::readable(c, t.bg)),
     }
 }
 
@@ -261,7 +258,10 @@ pub fn panel_ui(app: &mut App, ui: &mut Ui, panel: Panel) {
     if let Some(why) = p.failed.clone() {
         let mut again = false;
         egui::Frame::new().inner_margin(8).show(ui, |ui| {
-            ui.colored_label(app.theme.error, format!("{} stopped.", p.manifest.name));
+            ui.colored_label(
+                app.theme.error,
+                crate::said!("{} stopped.", p.manifest.name),
+            );
             ui.label(why);
             again = ui.button("Start Again").clicked();
         });
@@ -271,7 +271,7 @@ pub fn panel_ui(app: &mut App, ui: &mut Ui, panel: Panel) {
         return;
     }
     let Some(content) = p.panels[n].content.clone() else {
-        ui.weak(format!("Waiting for {}...", p.manifest.name));
+        ui.weak(crate::said!("Waiting for {}...", p.manifest.name));
         return;
     };
     let mut used = Vec::new();

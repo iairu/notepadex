@@ -7,7 +7,7 @@ description: Upravujte v NotepadEX front matter poznámek Markdown jako pole a z
 <figure><img src="/docs-img/note-queries.webp" alt="Poznámka se seznamem četby v editoru a její náhled s tabulkou knih seskupených podle stavu"><figcaption>Dotaz v poznámce a tabulka, kterou ukazuje v náhledu Markdown.</figcaption></figure>
 
 <h2 id="properties">Úpravy vlastností jako polí</h2>
-<p>Zvolte <b>Zobrazit &gt; Properties</b>. Panel ukazuje front matter aktuální poznámky, blok mezi dvěma řádky <code>---</code> na jejím začátku:</p>
+<p>Zvolte <b>Zobrazit &gt; Vlastnosti</b>. Panel ukazuje front matter aktuální poznámky, blok mezi dvěma řádky <code>---</code> na jejím začátku:</p>
 <pre><code>---
 status: reading
 due: 2026-12-28
@@ -15,14 +15,14 @@ tags: [book, classic]
 author: "[[Jane Austen]]"
 ---</code></pre>
 <ul>
-<li>Napište název pod <b>Add property</b>, nebo vyberte některý, který používají jiné poznámky. Poznámka bez front matter ho dostane.</li>
+<li>Napište název pod <b>Přidat vlastnost</b>, nebo vyberte některý, který používají jiné poznámky. Poznámka bez front matter ho dostane.</li>
 <li>Tlačítko před vlastností mění její typ (text, seznam, číslo, zaškrtávací políčko, datum, datum a čas), přesouvá ji nebo odstraňuje.</li>
 <li>Šipka vedle pole nabízí hodnoty z jiných poznámek, nebo kalendář u data.</li>
 <li>Každá změna je jeden krok, který lze vrátit, a mění se jen řádky dané vlastnosti. Vnořené YAML se zobrazuje, ale upravuje se jen v textu.</li>
 </ul>
 
 <h2 id="queries">Zobrazení poznámek dotazem</h2>
-<p>Vložte do poznámky Markdown blok <code>dataview</code>, nebo spusťte <b>Notes: Insert Query</b> z <a href="/docs/customize/title-bar-and-palette/">palety příkazů</a>, a otevřete <b>Zobrazit &gt; Markdown Preview</b>:</p>
+<p>Vložte do poznámky Markdown blok <code>dataview</code>, nebo spusťte <b>Poznámky: Vložit dotaz</b> z <a href="/docs/customize/title-bar-and-palette/">palety příkazů</a>, a otevřete <b>Zobrazit &gt; Náhled Markdownu</b>:</p>
 <pre><code>```dataview
 TABLE author, pages, due AS "Due"
 FROM #book AND "Books"

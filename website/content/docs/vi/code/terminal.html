@@ -3,7 +3,7 @@ title: Terminal
 seo: Terminal tích hợp trong NotepadEX
 description: Terminal thật trong NotepadEX: PowerShell, bash, zsh hay WSL, có chia khung, tìm kiếm, đường dẫn nhấp được và dấu kết quả cho mỗi lệnh.
 -->
-<p><b>Xem &gt; Terminal &gt; Show Terminal</b> mở shell của bạn trong một bảng bên dưới trình soạn thảo, giống như trong Zed và VS Code. Đây là một terminal thật (ConPTY trên Windows, pseudo-terminal trên macOS và Linux), nên màu sắc, dấu nhắc, <code>vim</code>, <code>htop</code> và các chương trình toàn màn hình khác đều hoạt động, có cả lịch sử cuộn.</p>
+<p><b>Xem &gt; Terminal &gt; Hiện terminal</b> mở shell của bạn trong một bảng bên dưới trình soạn thảo, giống như trong Zed và VS Code. Đây là một terminal thật (ConPTY trên Windows, pseudo-terminal trên macOS và Linux), nên màu sắc, dấu nhắc, <code>vim</code>, <code>htop</code> và các chương trình toàn màn hình khác đều hoạt động, có cả lịch sử cuộn.</p>
 <figure><img src="/docs-img/terminal.webp" alt="Bảng terminal bên dưới trình soạn thảo đang chạy ls với đầu ra có màu trong một thư mục dự án, cùng bảng Git và bản xem trước Markdown bên cạnh trình soạn thảo"><figcaption>Bảng terminal, neo ở dưới cùng.</figcaption></figure>
 
 <h2>Mở một terminal</h2>
@@ -40,20 +40,20 @@ description: Terminal thật trong NotepadEX: PowerShell, bash, zsh hay WSL, có
 </div><!-- /os -->
 
 <h2>Shell mặc định của bạn</h2>
-<p>Khi bạn mở terminal đầu tiên và có nhiều shell, NotepadEX hỏi terminal mới nên khởi động shell nào. Chọn một, hoặc <b>Always ask me</b> để chọn mỗi lần.</p>
-<p>Để đổi sau này, dùng <b>Xem &gt; Terminal &gt; Choose Default Shell...</b>, hoặc <b>Thiết đặt &gt; Sở thích &gt; KHÁC &gt; Terminal</b>. Để mở một terminal với shell khác, nhấp ▾ bên cạnh <b>Mới</b>. Thư mục trong WSL và trên máy chủ mở shell của nơi đó.</p>
+<p>Khi bạn mở terminal đầu tiên và có nhiều shell, NotepadEX hỏi terminal mới nên khởi động shell nào. Chọn một, hoặc <b>Luôn hỏi tôi</b> để chọn mỗi lần.</p>
+<p>Để đổi sau này, dùng <b>Xem &gt; Terminal &gt; Chọn shell mặc định...</b>, hoặc <b>Thiết đặt &gt; Sở thích &gt; KHÁC &gt; Terminal</b>. Để mở một terminal với shell khác, nhấp ▾ bên cạnh <b>Mới</b>. Thư mục trong WSL và trên máy chủ mở shell của nơi đó.</p>
 
 <h2>Khi một shell kết thúc</h2>
 <p>Gõ <code>exit</code>, terminal đóng cùng shell. Bảng đóng cùng terminal cuối trong đó. Shell khởi động thất bại vẫn mở, để bạn đọc lý do, <a href="/docs/code/tasks/">tác vụ</a> đã xong cũng vậy.</p>
 
 <h2>Sử dụng</h2>
 <ul>
-<li>Tiêu đề bảng có <b>Mới</b>, <b>Split</b>, <b>Tìm</b> và <b>Sao chép</b>, cùng một nút cho mỗi thẻ khi có nhiều thẻ. Nhấp chuột phải vào terminal để có phần còn lại.</li>
+<li>Tiêu đề bảng có <b>Mới</b>, <b>Chia đôi</b>, <b>Tìm</b> và <b>Sao chép</b>, cùng một nút cho mỗi thẻ khi có nhiều thẻ. Nhấp chuột phải vào terminal để có phần còn lại.</li>
 <li>Chọn văn bản bằng chuột (nhấp đúp cho một từ hoặc đường dẫn, nhấp ba lần cho một dòng) và sao chép bằng <kbd>Ctrl+C</kbd> hoặc <kbd>Ctrl+Shift+C</kbd>.</li>
 <li>Phím đi vào shell khi terminal đang được focus, nên <kbd data-fixed="">Ctrl+C</kbd> dừng chương trình ở đó khi không có văn bản nào được chọn (trên Mac, dù có chọn hay không: <kbd>Cmd+C</kbd> sao chép). Nhấp vào trình soạn thảo để gõ lại vào tài liệu.</li>
 <li>Bảng có thể neo ở bất kỳ cạnh nào hoặc nổi tự do, như các bảng khác: kéo thanh tiêu đề của nó, hoặc dùng menu ▾ của nó.</li>
 <li><a href="/docs/code/tasks/">Tác vụ</a> chạy trong terminal riêng, bên cạnh các shell của bạn.</li>
-<li><b>Restricted</b> phía trên terminal nghĩa là nó chạy ở <a href="/docs/files/workspace-and-projects/#restricted-mode">chế độ hạn chế</a>, vì bạn chưa tin cậy thư mục hoặc đã bật chế độ đó. Nó mở được dự án, không mở được các tệp khác, và không kết nối đến trang nào cho đến khi bạn cho phép. Nhấp vào để đổi.</li>
+<li><b>Bị hạn chế</b> phía trên terminal nghĩa là nó chạy ở <a href="/docs/files/workspace-and-projects/#restricted-mode">chế độ hạn chế</a>, vì bạn chưa tin cậy thư mục hoặc đã bật chế độ đó. Nó mở được dự án, không mở được các tệp khác, và không kết nối đến trang nào cho đến khi bạn cho phép. Nhấp vào để đổi.</li>
 </ul>
 
 <h2>Phím trong terminal</h2>
@@ -73,7 +73,7 @@ description: Terminal thật trong NotepadEX: PowerShell, bash, zsh hay WSL, có
 <h2 id="paste">Dán an toàn</h2>
 <p>NotepadEX hiển thị văn bản và hỏi trước khi dán trong hai trường hợp:</p>
 <ul>
-<li><b>Lệnh sẽ chạy ngay.</b> Một số chương trình, như PowerShell và Command Prompt, không phân biệt văn bản dán với văn bản gõ, nên mỗi lần xuống dòng có tác dụng như <kbd>Enter</kbd>. Nếu chỉ cuối có xuống dòng, <b>Paste Without Running</b> để lệnh ở dấu nhắc cho bạn kiểm tra.</li>
+<li><b>Lệnh sẽ chạy ngay.</b> Một số chương trình, như PowerShell và Command Prompt, không phân biệt văn bản dán với văn bản gõ, nên mỗi lần xuống dòng có tác dụng như <kbd>Enter</kbd>. Nếu chỉ cuối có xuống dòng, <b>Dán mà không chạy</b> để lệnh ở dấu nhắc cho bạn kiểm tra.</li>
 <li><b>Văn bản có ký tự ẩn</b>, mà trang web có thể dùng để ngụy trang lệnh. Chúng được đánh dấu trong văn bản, và bị bỏ khi bạn dán.</li>
 </ul>
 <p>bash, zsh và fish thường chờ <kbd>Enter</kbd> sau khi dán, nên nhiều dòng được dán ở đó mà không hỏi. Để không bao giờ bị hỏi, đặt <code>"terminal": { "warn_before_paste": false }</code> trong <code>settings.json</code>.</p>

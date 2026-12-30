@@ -153,7 +153,7 @@ pub fn dev_folder_mode(app: &mut App) {
 
 fn list(app: &mut App, server: Server, dir: String) {
     let w = &mut app.sftp.ui;
-    w.set_status(format!("Listing {}...", server.url(&dir)), false);
+    w.set_status(crate::said!("Listing {}...", server.url(&dir)), false);
     w.server = Some(server.clone());
     app.sftp.conns.send(&server, Job::List(dir));
 }

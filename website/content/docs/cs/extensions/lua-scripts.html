@@ -9,21 +9,21 @@ description: Pište skripty Lua, které upravují dokumenty, spouštějí přík
 
 <h2>Napsání a spuštění skriptu</h2>
 <ol class="steps" data-howto="Napsání skriptu Lua v NotepadEX">
-<li>Zvolte <b>Pluginy &gt; Lua Scripts &gt; New Script...</b> a zadejte název. Otevře se s malým skriptem, který převede vybraný text na velká písmena.</li>
-<li>Upravte ho a v témže menu zvolte <b>Run Current Document as Script</b>, abyste ho vyzkoušeli. Takto lze spustit libovolný otevřený dokument, uložený i neuložený.</li>
-<li>Uložte ho. Teď je uvedený v <b>Pluginy &gt; Lua Scripts</b> a v <a href="/docs/customize/title-bar-and-palette/">paletě příkazů</a> (<kbd>Ctrl+Shift+P</kbd>).</li>
+<li>Zvolte <b>Pluginy &gt; Skripty Lua &gt; Nový skript...</b> a zadejte název. Otevře se s malým skriptem, který převede vybraný text na velká písmena.</li>
+<li>Upravte ho a v témže menu zvolte <b>Spustit aktuální dokument jako skript</b>, abyste ho vyzkoušeli. Takto lze spustit libovolný otevřený dokument, uložený i neuložený.</li>
+<li>Uložte ho. Teď je uvedený v <b>Pluginy &gt; Skripty Lua</b> a v <a href="/docs/customize/title-bar-and-palette/">paletě příkazů</a> (<kbd>Ctrl+Shift+P</kbd>).</li>
 </ol>
-<p>Vše, co skript v dokumentu změní, je jeden krok: <kbd>Ctrl+Z</kbd> to celé vrátí. <b>Add Example Scripts</b> přidá do menu několik skriptů na učení.</p>
-<p>Skripty jsou soubory <code>.lua</code> ve složce <code>scripts</code> ve složce nastavení; <b>Open Scripts Folder</b> ji otevře. Složka v ní se stane podnabídkou. Soubory v <code>scripts/lib</code> se nevypisují: jsou to moduly, které skripty načítají pomocí <code>require</code>.</p>
+<p>Vše, co skript v dokumentu změní, je jeden krok: <kbd>Ctrl+Z</kbd> to celé vrátí. <b>Přidat ukázkové skripty</b> přidá do menu několik skriptů na učení.</p>
+<p>Skripty jsou soubory <code>.lua</code> ve složce <code>scripts</code> ve složce nastavení; <b>Otevřít složku skriptů</b> ji otevře. Složka v ní se stane podnabídkou. Soubory v <code>scripts/lib</code> se nevypisují: jsou to moduly, které skripty načítají pomocí <code>require</code>.</p>
 
 <h2>Skript na zkratku</h2>
-<p>Zvolte <b>Pluginy &gt; Lua Scripts &gt; Modify Shortcut...</b>, nebo kartu <b>Pluginové příkazy</b> v <b>Nastavení &gt; Asociace klávesových zkratek</b>, a poklepejte na skript. Více v <a href="/docs/customize/keyboard-shortcuts/">Klávesových zkratkách</a>.</p>
+<p>Zvolte <b>Pluginy &gt; Skripty Lua &gt; Upravit zkratku...</b>, nebo kartu <b>Pluginové příkazy</b> v <b>Nastavení &gt; Asociace klávesových zkratek</b>, a poklepejte na skript. Více v <a href="/docs/customize/keyboard-shortcuts/">Klávesových zkratkách</a>.</p>
 
 <h2>Konzole skriptů</h2>
-<p><b>Pluginy &gt; Lua Scripts &gt; Show Script Console</b> ukazuje, co skripty vypisují pomocí <code>print</code>, a jejich chyby: kliknutím na chybu přejdete na její řádek. Na řádek dole napište Lua a stisknutím <kbd>Enter</kbd> ji spusťte; hodnota výrazu se vypíše a <kbd>Up</kbd> vrátí dříve napsané řádky. <b>Stop</b> ukončí skript, který trvá příliš dlouho.</p>
+<p><b>Pluginy &gt; Skripty Lua &gt; Zobrazit konzoli skriptů</b> ukazuje, co skripty vypisují pomocí <code>print</code>, a jejich chyby: kliknutím na chybu přejdete na její řádek. Na řádek dole napište Lua a stisknutím <kbd>Enter</kbd> ji spusťte; hodnota výrazu se vypíše a <kbd>Up</kbd> vrátí dříve napsané řádky. <b>Zastavit</b> ukončí skript, který trvá příliš dlouho.</p>
 
 <h2>Z makra skript</h2>
-<p><b>Makro &gt; Convert Macro to Script</b> vypíše nahrané makro a uložená makra a to, které vyberete, otevře jako skript. Jeho kroky se změní na řádky jako tyto, které můžete upravit:</p>
+<p><b>Makro &gt; Převést makro na skript</b> vypíše nahrané makro a uložená makra a to, které vyberete, otevře jako skript. Jeho kroky se změní na řádky jako tyto, které můžete upravit:</p>
 <pre><code>local function macro()
   editor:type("- ")
   editor:key("Down")
@@ -33,13 +33,13 @@ end
 npp.until_end(macro)</code></pre>
 
 <h2>Reakce na události</h2>
-<p>Skript <code>startup.lua</code> se spouští při startu NotepadEX: zvolte <b>Edit Startup Script</b>, abyste ho vytvořili. Je to místo pro funkce, které se spustí, když se něco stane. Tato odstraní mezery na koncích řádků pokaždé, když se uloží soubor Python:</p>
+<p>Skript <code>startup.lua</code> se spouští při startu NotepadEX: zvolte <b>Upravit spouštěcí skript</b>, abyste ho vytvořili. Je to místo pro funkce, které se spustí, když se něco stane. Tato odstraní mezery na koncích řádků pokaždé, když se uloží soubor Python:</p>
 <pre><code>npp.on("beforesave", function(doc)
   if doc:name():match("%.py$") then
     doc:replace("[ \\t]+$", "", { regex = true })
   end
 end)</code></pre>
-<p>Funkce zůstávají zaregistrované i po skončení skriptu. Nové spuštění skriptu je nahradí, <b>Remove Event Handlers and Timers</b> je všechny odstraní a ta, která selže, se odstraní a její chyba se ukáže v konzoli. Spuštění NotepadEX s <code>-noPlugin</code> přeskočí <code>startup.lua</code>.</p>
+<p>Funkce zůstávají zaregistrované i po skončení skriptu. Nové spuštění skriptu je nahradí, <b>Odebrat obsluhy událostí a časovače</b> je všechny odstraní a ta, která selže, se odstraní a její chyba se ukáže v konzoli. Spuštění NotepadEX s <code>-noPlugin</code> přeskočí <code>startup.lua</code>.</p>
 <table>
 <thead><tr><th>Událost</th><th>Kdy</th><th>Funkce dostane</th></tr></thead>
 <tbody>

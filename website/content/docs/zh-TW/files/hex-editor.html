@@ -3,7 +3,7 @@ title: 十六進位編輯器
 seo: 以十六進位位元組編輯檔案
 description: 在 NotepadEX 中以十六進位或二進位檢視及修改檔案的位元組、尋找特定位元組、逐位元組比較兩個檔案的差異，還能用重複的位元組樣式填滿指定的範圍。
 -->
-<p>NotepadEX 內建 Notepad++ 的 HEX-Editor 外掛程式。<b>外掛 &gt; HEX-Editor &gt; View in HEX</b>（<kbd>Ctrl+Alt+Shift+H</kbd>）以位元組取代文字顯示文件，再次執行同一命令即可返回。</p>
+<p>NotepadEX 內建 Notepad++ 的 HEX-Editor 外掛程式。<b>外掛 &gt; HEX-Editor &gt; 以 HEX 檢視</b>（<kbd>Ctrl+Alt+Shift+H</kbd>）以位元組取代文字顯示文件，再次執行同一命令即可返回。</p>
 <figure><img src="/docs-img/hex-editor.webp" alt="十六進位編輯器中的 PNG 檔案：左側是偏移量，中間是位元組，右側是字元"><figcaption>PNG 檔案的位元組。</figcaption></figure>
 <p>每一列有位址、十六進位位元組，以及對應的字元。</p>
 
@@ -16,15 +16,15 @@ description: 在 NotepadEX 中以十六進位或二進位檢視及修改檔案�
 <p>這些位元組就是文件以其編碼儲存時的內容。若變更留下該編碼無法容納的位元組，文件會變成可容納所有位元組的 ANSI。</p>
 
 <h2>尋找與前往</h2>
-<p><kbd>Ctrl+F</kbd> 尋找位元組（例如 <code>4D 5A</code>）或文字。<kbd>F3</kbd> 和 <kbd>Shift+F3</kbd> 繼續尋找。<b>Go to Offset...</b> 接受 <code>26</code>、<code>0x1A</code> 或 <code>1Ah</code> 之類的數字。</p>
+<p><kbd>Ctrl+F</kbd> 尋找位元組（例如 <code>4D 5A</code>）或文字。<kbd>F3</kbd> 和 <kbd>Shift+F3</kbd> 繼續尋找。<b>跳至位移...</b> 接受 <code>26</code>、<code>0x1A</code> 或 <code>1Ah</code> 之類的數字。</p>
 
 <h2>更多命令</h2>
 <table>
 <thead><tr><th>命令</th><th>作用</th></tr></thead>
 <tbody>
-<tr><td><b>Compare HEX</b></td><td>標示與另一檢視中檔案不同的位元組</td></tr>
-<tr><td><b>Insert Columns...</b></td><td>在游標處重複插入一段位元組樣式</td></tr>
-<tr><td><b>Pattern Replace</b></td><td>以重複樣式填滿選取的位元組</td></tr>
-<tr><td><b>Options</b></td><td>欄數、8 到 64 位元的分組、二進位、小端序或大端序、大寫字母，以及以十六進位開啟的檔案類型</td></tr>
+<tr><td><b>比較 HEX</b></td><td>標示與另一檢視中檔案不同的位元組</td></tr>
+<tr><td><b>插入欄...</b></td><td>在游標處重複插入一段位元組樣式</td></tr>
+<tr><td><b>模式取代</b></td><td>以重複樣式填滿選取的位元組</td></tr>
+<tr><td><b>選項</b></td><td>欄數、8 到 64 位元的分組、二進位、小端序或大端序、大寫字母，以及以十六進位開啟的檔案類型</td></tr>
 </tbody>
 </table>

@@ -3,7 +3,7 @@ title: 터미널
 seo: NotepadEX의 내장 터미널
 description: NotepadEX 편집기 아래의 진짜 터미널: PowerShell, bash, zsh, WSL, 분할 창, 검색, 클릭할 수 있는 경로, 명령별 결과 표시를 제공합니다.
 -->
-<p><b>보기 &gt; Terminal &gt; Show Terminal</b>은 Zed와 VS Code처럼 편집기 아래 패널에 셸을 엽니다. 진짜 터미널(Windows에서는 ConPTY, macOS와 Linux에서는 의사 터미널)이므로 색상, 프롬프트, <code>vim</code>, <code>htop</code> 같은 전체 화면 프로그램이 스크롤백과 함께 동작합니다.</p>
+<p><b>보기 &gt; 터미널 &gt; 터미널 표시</b>은 Zed와 VS Code처럼 편집기 아래 패널에 셸을 엽니다. 진짜 터미널(Windows에서는 ConPTY, macOS와 Linux에서는 의사 터미널)이므로 색상, 프롬프트, <code>vim</code>, <code>htop</code> 같은 전체 화면 프로그램이 스크롤백과 함께 동작합니다.</p>
 <figure><img src="/docs-img/terminal.webp" alt="편집기 아래의 터미널 패널에서 프로젝트 폴더에 ls를 실행해 색이 입혀진 출력이 보이고, 편집기 옆에는 Git 패널과 Markdown 미리 보기가 있습니다"><figcaption>아래쪽에 도킹된 터미널 패널.</figcaption></figure>
 
 <h2>터미널 열기</h2>
@@ -40,20 +40,20 @@ description: NotepadEX 편집기 아래의 진짜 터미널: PowerShell, bash, z
 </div><!-- /os -->
 
 <h2>기본 셸</h2>
-<p>처음 터미널을 열 때 셸이 여러 개이면 NotepadEX가 새 터미널에 어느 것을 쓸지 묻습니다. 하나를 고르거나, 매번 고르려면 <b>Always ask me</b> 항목을 선택하세요.</p>
-<p>나중에 바꾸려면 <b>보기 &gt; Terminal &gt; Choose Default Shell...</b> 메뉴 또는 <b>설정 &gt; 환경설정 &gt; 기타 &gt; Terminal</b> 설정을 사용합니다. 터미널 하나만 다른 셸로 열려면 <b>새 파일</b> 옆의 ▾를 클릭합니다. WSL과 서버의 폴더는 그곳의 셸을 엽니다.</p>
+<p>처음 터미널을 열 때 셸이 여러 개이면 NotepadEX가 새 터미널에 어느 것을 쓸지 묻습니다. 하나를 고르거나, 매번 고르려면 <b>항상 묻기</b> 항목을 선택하세요.</p>
+<p>나중에 바꾸려면 <b>보기 &gt; 터미널 &gt; 기본 셸 선택...</b> 메뉴 또는 <b>설정 &gt; 환경설정 &gt; 기타 &gt; 터미널</b> 설정을 사용합니다. 터미널 하나만 다른 셸로 열려면 <b>새 파일</b> 옆의 ▾를 클릭합니다. WSL과 서버의 폴더는 그곳의 셸을 엽니다.</p>
 
 <h2>셸이 끝날 때</h2>
 <p><code>exit</code> 명령을 입력하면 터미널이 셸과 함께 닫힙니다. 마지막 터미널이 닫히면 패널도 닫힙니다. 시작에 실패한 셸은 이유를 읽을 수 있게 열려 있으며, 끝난 <a href="/docs/code/tasks/">작업</a>도 마찬가지입니다.</p>
 
 <h2>사용하기</h2>
 <ul>
-<li>패널 머리글에는 <b>새 파일</b>, <b>Split</b>, <b>찾기</b>, <b>복사</b> 버튼과, 여러 개일 때는 탭마다의 버튼이 있습니다. 나머지는 터미널을 마우스 오른쪽 버튼으로 클릭하세요.</li>
+<li>패널 머리글에는 <b>새 파일</b>, <b>나누기</b>, <b>찾기</b>, <b>복사</b> 버튼과, 여러 개일 때는 탭마다의 버튼이 있습니다. 나머지는 터미널을 마우스 오른쪽 버튼으로 클릭하세요.</li>
 <li>마우스로 텍스트를 선택하고(단어나 경로는 두 번 클릭, 줄은 세 번 클릭) <kbd>Ctrl+C</kbd> 또는 <kbd>Ctrl+Shift+C</kbd> 키로 복사합니다.</li>
 <li>터미널에 포커스가 있으면 키가 셸로 가므로, 선택한 텍스트가 없을 때 <kbd data-fixed="">Ctrl+C</kbd> 키는 프로그램을 중지합니다(Mac에서는 선택 여부와 무관하며 <kbd>Cmd+C</kbd> 키가 복사합니다). 문서에 다시 입력하려면 편집기를 클릭하세요.</li>
 <li>패널은 다른 패널처럼 어느 쪽에나 도킹하거나 띄울 수 있습니다. 제목을 끌거나 ▾ 메뉴를 쓰세요.</li>
 <li><a href="/docs/code/tasks/">작업</a>은 셸 옆의 전용 터미널에서 실행됩니다.</li>
-<li>터미널 위의 <b>Restricted</b> 표시는 폴더를 신뢰하지 않았거나 해당 모드를 켜서 <a href="/docs/files/workspace-and-projects/#restricted-mode">Restricted Mode</a>에서 실행된다는 뜻입니다. 프로젝트는 열지만 다른 파일은 열지 못하며, 허용하기 전에는 어떤 사이트에도 접속하지 않습니다. 클릭해 바꿉니다.</li>
+<li>터미널 위의 <b>제한됨</b> 표시는 폴더를 신뢰하지 않았거나 해당 모드를 켜서 <a href="/docs/files/workspace-and-projects/#restricted-mode">Restricted Mode</a>에서 실행된다는 뜻입니다. 프로젝트는 열지만 다른 파일은 열지 못하며, 허용하기 전에는 어떤 사이트에도 접속하지 않습니다. 클릭해 바꿉니다.</li>
 </ul>
 
 <h2>터미널의 키</h2>
@@ -73,7 +73,7 @@ description: NotepadEX 편집기 아래의 진짜 터미널: PowerShell, bash, z
 <h2 id="paste">안전하게 붙여넣기</h2>
 <p>NotepadEX는 다음 두 경우에 텍스트를 보여 주고 붙여 넣기 전에 묻습니다.</p>
 <ul>
-<li><b>명령이 바로 실행되는 경우.</b> PowerShell, 명령 프롬프트 같은 일부 프로그램은 붙여 넣은 텍스트와 입력한 텍스트를 구분하지 못해, 줄 바꿈마다 <kbd>Enter</kbd> 키처럼 동작합니다. 끝에만 줄 바꿈이 있으면 <b>Paste Without Running</b> 버튼이 확인할 수 있게 명령을 프롬프트에 남깁니다.</li>
+<li><b>명령이 바로 실행되는 경우.</b> PowerShell, 명령 프롬프트 같은 일부 프로그램은 붙여 넣은 텍스트와 입력한 텍스트를 구분하지 못해, 줄 바꿈마다 <kbd>Enter</kbd> 키처럼 동작합니다. 끝에만 줄 바꿈이 있으면 <b>실행하지 않고 붙여넣기</b> 버튼이 확인할 수 있게 명령을 프롬프트에 남깁니다.</li>
 <li><b>텍스트에 숨은 문자가 있는 경우.</b> 웹 페이지가 명령을 위장하는 데 쓸 수 있습니다. 텍스트에 표시되며 붙여 넣을 때 제외됩니다.</li>
 </ul>
 <p>bash, zsh, fish는 보통 붙여 넣은 뒤 <kbd>Enter</kbd> 키를 기다리므로 여러 줄도 묻지 않고 붙여 넣습니다. 아예 묻지 않게 하려면 <code>settings.json</code> 파일에 <code>"terminal": { "warn_before_paste": false }</code> 값을 설정하세요.</p>

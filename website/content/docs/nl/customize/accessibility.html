@@ -19,14 +19,28 @@ description: NotepadEX werkt met schermlezers (Verteller, NVDA, JAWS, VoiceOver,
 <p>Een schermlezer krijgt het hele document, niet alleen wat op het scherm staat: hij leest door het bestand heen, en per teken, woord, regel of alinea met zijn eigen toetsen.</p>
 <ul>
 <li><kbd>Alt+Page Down</kbd> gaat naar de volgende kop of functie en <kbd>Alt+Page Up</kbd> naar de vorige, en de naam en regel worden uitgesproken. Ze werken in elk document met een <a href="/docs/code/outline-and-breadcrumbs/">outline</a>, met of zonder schermlezer.</li>
+<li>Als de cursor op een regel blijft staan, worden de fouten, spelfouten, het breekpunt en de bladwijzer genoemd, en ook dat de regel is gewijzigd. Zie <a href="#line">Fouten en wijzigingen</a>.</li>
 <li>In de web-app zijn koppen en functies ook koppen van de pagina, voor de eigen koptoetsen van de schermlezer. Een regel activeren zet de cursor daar.</li>
 <li>Van een heel lang document (200.000 regels; 50.000 in de web-app) krijgt de schermlezer het deel rond de cursor, dat met de cursor meebeweegt.</li>
 </ul>
+
+<h2 id="tables-pdfs-boards">Tabellen, pdf's en borden</h2>
+<ul>
+<li>Een <a href="/docs/files/csv-tables/">tabel</a> is een raster. De cel waar je naartoe gaat, wordt voorgelezen met de kop van de kolom en de plaats: ‘12.50, Price, B3’.</li>
+<li>Een <a href="/docs/files/image-and-pdf-viewers/#pdf">pdf</a> is één tekst om te lezen, pagina voor pagina en kolom voor kolom, met een kop voor elke pagina. <kbd>Ctrl+F7</kbd> zet de tekstcursor aan en uit: de pijltoetsen gaan dan door de tekst van de pagina's en selecteren die met <kbd>Shift</kbd>. Een pagina die alleen een afbeelding is, meldt dat ze geen tekst heeft.</li>
+<li>Een <a href="/docs/notes/canvas/">bord</a>, en ook een diagram van UMLet, draw.io of Excalidraw, is een lijst van de vormen, elk met waar ze naartoe leidt en vandaan komt, en daarna van de verbindingen. <kbd>Alt+Page Down</kbd> en <kbd>Alt+Page Up</kbd> selecteren het volgende en het vorige item en brengen het in beeld, met of zonder schermlezer.</li>
+</ul>
+
+<h2 id="line">Fouten en wijzigingen op een regel</h2>
+<p>Sommige dingen zijn op een regel alleen getekend: de rode lijn onder een fout of een verkeerd gespeld woord, en de tekens in de marge. Je schermlezer noemt ze kort nadat de cursor op de regel komt. Een wijziging over meerdere regels wordt één keer genoemd, waar je haar binnengaat. Verschijnt er een fout op de regel die je typt, dan wordt die genoemd als je even stopt.</p>
+<p>Onder <b>Voorkeuren &gt; Overig &gt; Regel onder de cursor</b> kies je wat er wordt genoemd: <b>Fouten en waarschuwingen</b>, <b>Spelling en grammatica</b>, <b>Gewijzigde regels</b>, <b>Onderbrekingspunten en bladwijzers</b>.</p>
+<p><b>Play a sound for them</b> voegt voor elke soort een kort geluid toe en werkt ook zonder schermlezer: een fout daalt, een breekpunt stijgt, een spelfout is twee snelle tikken en een wijziging één. Het staat uit tot je het aanzet, en is stil zolang <b>Alle geluiden dempen</b> is aangevinkt.</p>
 
 <h2 id="keyboard">Toetsenbord</h2>
 <ul>
 <li>Elke menuopdracht, elke instelling van Voorkeuren en elk geopend document is bereikbaar via het <a href="/docs/customize/title-bar-and-palette/">opdrachtenpalet</a> (<kbd>Ctrl+Shift+P</kbd>).</li>
 <li><kbd>F10</kbd>, of <kbd>Alt</kbd> met de letter van een menu, verplaatst het toetsenbord naar de menubalk. Elk menu werkt met de pijltoetsen en de onderstreepte letters; zie <a href="/docs/customize/preferences/#menu-bar">De menubalk en het toetsenbord</a>.</li>
+<li><kbd>Tab</kbd> en <kbd>Shift</kbd>+<kbd>Tab</kbd> gaan in leesvolgorde door de onderdelen van een dialoogvenster, en een lijn toont welk onderdeel het toetsenbord heeft. Een lijst is één halte: de pijltoetsen gaan door de rijen.</li>
 <li><kbd>F6</kbd> gaat van de tekst achtereenvolgens naar de panelen, en een oranje lijn toont welk paneel het toetsenbord heeft. Panelen kun je zonder muis koppelen, vergroten of verkleinen en sluiten; zie <a href="/docs/files/windows-and-tabs/#panels-by-keyboard">Panelen met het toetsenbord</a>.</li>
 <li>Elke sneltoets kun je wijzigen in de <a href="/docs/customize/keyboard-shortcuts/">Sneltoetsen-mapper</a>.</li>
 </ul>
@@ -34,23 +48,24 @@ description: NotepadEX werkt met schermlezers (Verteller, NVDA, JAWS, VoiceOver,
 <h2 id="seeing">De tekst goed zien</h2>
 <ul>
 <li>Zoom de tekst in met <kbd>Ctrl</kbd> en het muiswiel, of met <b>Beeld &gt; Zoomen</b>; <b>Standaardzoom herstellen</b> zet het terug.</li>
-<li>Maak de menu's, tabbladen, panelen en dialoogvensters groter met <b>Beeld &gt; Interface Zoom</b> (<kbd>Ctrl+Alt+PageUp</kbd>), tot 300%.</li>
-<li>NotepadEX volgt de tekstgrootte en de instelling voor minder beweging van je systeem, zie <a href="#system">hieronder</a>.</li>
+<li>Maak de menu's, tabbladen, panelen en dialoogvensters groter met <b>Beeld &gt; Interfacezoom</b> (<kbd>Ctrl+Alt+PageUp</kbd>), tot 300%.</li>
+<li>NotepadEX volgt het hoge contrast, de tekstgrootte en de instelling voor minder beweging van je systeem, zie <a href="#system">hieronder</a>.</li>
 <li>Stel een groter lettertype in via <b>Instellingen &gt; Stijlconfigurator</b> (Global Styles, Global override), en een groter lettertype voor dialoogvensters op de pagina <b>Algemeen</b> van Voorkeuren.</li>
 <li>Maak de cursor breder en wijzig de knippersnelheid in <b>Voorkeuren &gt; Bewerken 1</b>, en markeer de huidige regel met een achtergrond of een kader.</li>
-<li>Kies lichte of donkere modus, of je eigen kleuren met hoog contrast, in <a href="/docs/customize/dark-mode-and-styles/">Donkere modus</a>.</li>
+<li>Kies lichte of donkere modus, of je eigen kleuren, in <a href="/docs/customize/dark-mode-and-styles/">Donkere modus</a>, en <a href="/docs/customize/dark-mode-and-styles/#high-contrast">Hoog contrast</a> op dezelfde pagina.</li>
 </ul>
 
 <h2 id="system">Waarop je systeem is ingesteld</h2>
-<p>NotepadEX neemt twee instellingen van je systeem over, ook als je ze wijzigt terwijl het draait. Wil je ze alleen voor NotepadEX instellen, vink ze dan uit op de pagina <b>Overig</b> van Voorkeuren.</p>
+<p>NotepadEX neemt drie instellingen van je systeem over, ook als je ze wijzigt terwijl het draait. Wil je ze alleen voor NotepadEX instellen, zet dan <b>Hoog contrast</b> aan of uit op de pagina <b>Donkere modus</b> van Voorkeuren en vink de andere twee uit op de pagina <b>Overig</b>.</p>
 <ul>
-<li><b>Follow the system's text size</b>: menu’s, panelen, dialoogvensters en de tekst van je documenten zijn zoveel groter als het systeem aangeeft. <b>Beeld &gt; Zoomen</b> en <b>Beeld &gt; Interface Zoom</b> komen daar nog bovenop. Had je al ingezoomd voordat NotepadEX het systeem volgde, dan is dit uitgevinkt, zodat niets twee keer groter wordt.</li>
-<li><b>Follow the system's reduced motion setting</b>: als het systeem om minder beweging vraagt, beweegt er niets in NotepadEX uit zichzelf, ook als <a href="/docs/customize/preferences/#animations">Disable all animations</a> is uitgevinkt. Power Mode Effects en Pixel Cats bewegen nog wel als je ze aanzet.</li>
+<li><b>Hoog contrast</b>: als het systeem om meer contrast vraagt, krijgen het hele venster en de code de <a href="/docs/customize/dark-mode-and-styles/#high-contrast">kleuren met hoog contrast</a>.</li>
+<li><b>De tekstgrootte van het systeem volgen</b>: menu’s, panelen, dialoogvensters en de tekst van je documenten zijn zoveel groter als het systeem aangeeft. <b>Beeld &gt; Zoomen</b> en <b>Beeld &gt; Interfacezoom</b> komen daar nog bovenop. Had je al ingezoomd voordat NotepadEX het systeem volgde, dan is dit uitgevinkt, zodat niets twee keer groter wordt.</li>
+<li><b>De systeeminstelling voor minder beweging volgen</b>: als het systeem om minder beweging vraagt, beweegt er niets in NotepadEX uit zichzelf, ook als <a href="/docs/customize/preferences/#animations">Disable all animations</a> is uitgevinkt. Power Mode Effects en Pixel Cats bewegen nog wel als je ze aanzet.</li>
 </ul>
 <div class="os">
-<div data-os="windows" data-label="Windows"><p>De tekstgrootte staat onder <b>Instellingen &gt; Accessibility &gt; Text size</b>, en beweging is <b>Animation effects</b> onder <b>Accessibility &gt; Visual effects</b>.</p></div><!-- /panel -->
-<div data-os="mac" data-label="macOS"><p>Beweging is <b>Reduce motion</b> in de instellingen voor Toegankelijkheid. macOS geeft zijn tekstgrootte niet door aan andere programma’s, gebruik dus in plaats daarvan <b>Beeld &gt; Interface Zoom</b> en <b>Beeld &gt; Zoomen</b>.</p></div><!-- /panel -->
-<div data-os="linux" data-label="Linux"><p>De bewegingsinstelling wordt gevolgd op GNOME, op KDE Plasma en op andere desktops waarvan het instellingenportaal die heeft. De tekstgrootte is de tekstschaling van GNOME (<b>Large Text</b>).</p></div><!-- /panel -->
-<div data-os="web" data-label="Web-app"><p>Beweging is wat je browser van het systeem doorgeeft. De tekstgrootte is de lettergrootte in de instellingen van de browser, en op iPhone en iPad de tekstgrootte van het systeem.</p></div><!-- /panel -->
+<div data-os="windows" data-label="Windows"><p>Contrast staat onder <b>Instellingen &gt; Accessibility &gt; Contrast themes</b>, de tekstgrootte onder <b>Instellingen &gt; Accessibility &gt; Tekstgrootte</b>, en beweging is <b>Animation effects</b> onder <b>Accessibility &gt; Visual effects</b>.</p></div><!-- /panel -->
+<div data-os="mac" data-label="macOS"><p>Contrast is <b>Increase contrast</b> en beweging <b>Reduce motion</b> in de instellingen voor Toegankelijkheid. macOS geeft zijn tekstgrootte niet door aan andere programma’s, gebruik dus in plaats daarvan <b>Beeld &gt; Interfacezoom</b> en <b>Beeld &gt; Zoomen</b>.</p></div><!-- /panel -->
+<div data-os="linux" data-label="Linux"><p>Contrast is <b>Hoog contrast</b> van GNOME, of dat van een andere desktop waarvan het instellingenportaal het heeft. De bewegingsinstelling wordt gevolgd op GNOME, op KDE Plasma en op andere desktops waarvan het instellingenportaal die heeft. De tekstgrootte is de tekstschaling van GNOME (<b>Large Text</b>).</p></div><!-- /panel -->
+<div data-os="web" data-label="Web-app"><p>Contrast en beweging zijn wat je browser van het systeem doorgeeft. De tekstgrootte is de lettergrootte in de instellingen van de browser, en op iPhone en iPad de tekstgrootte van het systeem.</p></div><!-- /panel -->
 </div><!-- /os -->
 <p>Kun je iets niet bereiken of horen? <a href="{{newissue}}">Open een issue</a>: toegankelijkheidsproblemen zijn bugs.</p>

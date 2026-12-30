@@ -3,16 +3,16 @@ title: Yapısal arama ve değiştirme
 seo: Kod için yapısal arama ve değiştirme
 description: NotepadEX'te kodu söz dizimine göre bulup değiştirin: meta değişkenli desenler, her değişikliğin önizlemesi, belge ya da klasör boyunca arama.
 -->
-<p>Yapısal arama kodu metnine değil söz dizimine göre bulur. Bir kod parçası yazın, herhangi bir şeyin olabileceği yere <code>$NAME</code> koyun; NotepadEX boşluk ya da satır bölünmesi nasıl olursa olsun, ona benzer yapıdaki her yeri bulur ve yorum ya da dizede asla bulmaz. <b>Ara &gt; Structural Search and Replace</b> seçin. <a href="/docs/search/find-and-replace/">Bul iletişim kutusu</a> olduğu gibi kalır.</p>
+<p>Yapısal arama kodu metnine değil söz dizimine göre bulur. Bir kod parçası yazın, herhangi bir şeyin olabileceği yere <code>$NAME</code> koyun; NotepadEX boşluk ya da satır bölünmesi nasıl olursa olsun, ona benzer yapıdaki her yeri bulur ve yorum ya da dizede asla bulmaz. <b>Ara &gt; Yapısal Arama ve Değiştirme</b> seçin. <a href="/docs/search/find-and-replace/">Bul iletişim kutusu</a> olduğu gibi kalır.</p>
 <figure><img src="/docs-img/structural-search.webp" alt="console.log ve üç nokta argümanlı desen, değiştirme metni ve üç dosyadaki değişiklik listesiyle Structural Search and Replace penceresi; eski satırlar kırmızı, yeniler yeşil, her biri onay kutulu"><figcaption>Her değişiklik yapılmadan önce gösterilir.</figcaption></figure>
 
 <h2>Kod bulma</h2>
 <ol class="steps" data-howto="NotepadEX'te kodu söz dizimine göre bulun">
-<li><b>Ara &gt; Structural Search and Replace</b> seçin. Seçili kod desen olur.</li>
-<li><b>Find code like</b> alanına bulunacak kodu, değişen bölümler için meta değişkenlerle yazın: <code>console.log($$$ARGS)</code>.</li>
-<li><b>Search in</b> alanında geçerli belgeyi, seçimi, tüm açık belgeleri ya da bir klasörü seçin.</li>
+<li><b>Ara &gt; Yapısal Arama ve Değiştirme</b> seçin. Seçili kod desen olur.</li>
+<li><b>Şuna benzer kodu bul</b> alanına bulunacak kodu, değişen bölümler için meta değişkenlerle yazın: <code>console.log($$$ARGS)</code>.</li>
+<li><b>Aranacak yer</b> alanında geçerli belgeyi, seçimi, tüm açık belgeleri ya da bir klasörü seçin.</li>
 <li>Eşleşmeler siz yazdıkça listelenir. Klasör için <b>Tümünü Bul</b> düğmesine tıklayın ya da <kbd>Ctrl+Enter</kbd> tuşlarına basın.</li>
-<li>Bir eşleşmeye gitmek için tıklayın ya da <a href="/docs/search/search-results/">Search results</a> panelinde <kbd>F4</kbd> ile tek tek gezmek için <b>Show in Search Results</b> düğmesine tıklayın.</li>
+<li>Bir eşleşmeye gitmek için tıklayın ya da <a href="/docs/search/search-results/">Search results</a> panelinde <kbd>F4</kbd> ile tek tek gezmek için <b>Arama Sonuçlarında Göster</b> düğmesine tıklayın.</li>
 </ol>
 
 <h2>Desenler</h2>
@@ -34,12 +34,12 @@ description: NotepadEX'te kodu söz dizimine göre bulup değiştirin: meta değ
 <li><b>Değiştir</b> kutusunu işaretleyip aynı meta değişkenlerle yeni kodu yazın: <code>log.debug($$$ARGS)</code>. Kodu kaldırmak için boş bırakın.</li>
 <li>Değişiklikleri gözden geçirin. Eski satırlar kırmızı, yeniler yeşildir. Bir değişikliği ya da tüm dosyayı atlamak için işaretini kaldırın.</li>
 <li><b>Değiştir</b> düğmesine tıklayın.</li>
-<li>Geri almak için <b>Geri Al</b> düğmesine tıklayın ya da sonradan <b>Ara &gt; Undo Structural Replace</b> seçin. Tüm dosyaları bir kerede geri yükler.</li>
+<li>Geri almak için <b>Geri Al</b> düğmesine tıklayın ya da sonradan <b>Ara &gt; Yapısal Değiştirmeyi Geri Al</b> seçin. Tüm dosyaları bir kerede geri yükler.</li>
 </ol>
 <p>Açık belgeler düzenleyicide değiştirilir ve henüz kaydedilmez; birinde <kbd>Ctrl+Z</kbd> geri alır. Açık olmayan dosyalar hemen kaydedilir. Geri alma, <a href="/docs/search/find-in-files/#undo">yeniden başlatma sonrasında da</a> 30 gün çalışır. Aramadan beri değişen, yazmaya karşı korumalı ya da yeni metni kodlamasında tutamayan dosya atlanır; Geri Al da değiştirmeden sonra değiştirdiğiniz dosyayı atlar.</p>
 
 <h2>Eşleşmeleri daraltma</h2>
-<p><b>Only where</b> bölümünü açıp her satıra bir koşul yazın:</p>
+<p><b>Yalnızca şu koşulla</b> bölümünü açıp her satıra bir koşul yazın:</p>
 <ul>
 <li><code>$A ~ ^get</code>: kod bir <a href="/docs/search/regular-expressions/">düzenli ifadeyle</a> eşleşir.</li>
 <li><code>$A !~ ^get</code>: eşleşmez.</li>
@@ -47,5 +47,5 @@ description: NotepadEX'te kodu söz dizimine göre bulup değiştirin: meta değ
 </ul>
 
 <h2>Diller ve klasörler</h2>
-<p><a href="/docs/code/syntax-highlighting/">tree-sitter dilbilgisi</a> olan her dilde çalışır. Başka birini seçmedikçe desen geçerli belgenin dilinde okunur. Klasörde yalnızca o dilin dosyaları aranır; JavaScript deseni TypeScript ve TSX dosyalarına, C deseni C++'a da bakar. <b>Files</b>, <a href="/docs/search/find-in-files/">Dosyalarda Bul</a>'un süzgeçlerini alır. Gizli klasörler ile <code>node_modules</code> ve <code>target</code> gibi klasörler atlanır. Sunucudaki klasörler aranmaz, yalnızca onlardan açılan belgeler. Web uygulamasında açık belgeleri arayabilirsiniz.</p>
+<p><a href="/docs/code/syntax-highlighting/">tree-sitter dilbilgisi</a> olan her dilde çalışır. Başka birini seçmedikçe desen geçerli belgenin dilinde okunur. Klasörde yalnızca o dilin dosyaları aranır; JavaScript deseni TypeScript ve TSX dosyalarına, C deseni C++'a da bakar. <b>Dosyalar</b>, <a href="/docs/search/find-in-files/">Dosyalarda Bul</a>'un süzgeçlerini alır. Gizli klasörler ile <code>node_modules</code> ve <code>target</code> gibi klasörler atlanır. Sunucudaki klasörler aranmaz, yalnızca onlardan açılan belgeler. Web uygulamasında açık belgeleri arayabilirsiniz.</p>
 <p>Dilbilgisinin kod olarak okumadığı bulunmaz: <code>assert!</code> gibi bir Rust makrosunun argümanlarındaki çağrı onun için yalnızca bir belirteç dizisidir.</p>

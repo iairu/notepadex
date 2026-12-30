@@ -10,22 +10,22 @@ description: Följ loggfiler i NotepadEX: rader färgade efter nivå, filter, ma
 <h2>Öppna en logg</h2>
 <ol class="steps" data-howto="Öppna en logg i NotepadEX:s loggvisare">
 <li>Öppna loggfilen.</li>
-<li>Välj <b>Visa &gt; Log Viewer</b>.</li>
+<li>Välj <b>Visa &gt; Loggvisare</b>.</li>
 <li>Nya rader visas efter hand som de skrivs. Rulla uppåt så stannar vyn där du är; <kbd>Ctrl</kbd>+<kbd>End</kbd> går tillbaka till slutet.</li>
-<li>Välj <b>Open as Text</b> för att gå tillbaka till redigeraren, på raden du hade markerat.</li>
+<li>Välj <b>Öppna som text</b> för att gå tillbaka till redigeraren, på raden du hade markerat.</li>
 </ol>
-<p>Visaren använder <a href="/docs/files/monitoring/">Övervakning (tail -f)</a>: rutan <b>Follow</b> stänger av och på den. För att öppna alla <code>.log</code>-filer så här bockar du för <b>Open .log files in the log viewer</b> under <b>Highlight...</b>.</p>
+<p>Visaren använder <a href="/docs/files/monitoring/">Övervakning (tail -f)</a>: rutan <b>Följ</b> stänger av och på den. För att öppna alla <code>.log</code>-filer så här bockar du för <b>Öppna .log-filer i loggvisaren</b> under <b>Överstrykning...</b>.</p>
 
 <h2>Visa bara det viktiga</h2>
 <ul>
 <li><b>Nivåer.</b> Knapparna överst räknar posterna fatal, error, warning, info, debug och trace. Klicka på en för att dölja den nivån, eller <kbd>Ctrl</kbd>+klicka för att se bara den.</li>
-<li><b>Text.</b> Skriv i <b>Filter lines</b> för att bara se raderna som matchar, som text eller reguljärt uttryck. <b>Keep</b> lägger filtret i raden nedanför och <b>Dölj</b> utelämnar raderna som matchar. Med flera behållna filter visas en rad när den matchar något av dem.</li>
-<li><b>Tid.</b> Dra över tidslinjen för att bara se den delen, eller högerklicka på en rad och välj <b>Hide Lines Before This Time</b> eller <b>Hide Lines After This Time</b>.</li>
+<li><b>Text.</b> Skriv i <b>Filtrera rader</b> för att bara se raderna som matchar, som text eller reguljärt uttryck. <b>Behåll</b> lägger filtret i raden nedanför och <b>Dölj</b> utelämnar raderna som matchar. Med flera behållna filter visas en rad när den matchar något av dem.</li>
+<li><b>Tid.</b> Dra över tidslinjen för att bara se den delen, eller högerklicka på en rad och välj <b>Dölj rader före den här tidpunkten</b> eller <b>Dölj rader efter den här tidpunkten</b>.</li>
 </ul>
-<p>En stackspårning hör till posten ovanför: den har samma färg, och filter visar eller döljer dem tillsammans. Högerklicka på ett ord för att filtrera på det, markera det eller söka efter det. <b>Show This Line without Filters</b> visar vad som hände kring en rad.</p>
+<p>En stackspårning hör till posten ovanför: den har samma färg, och filter visar eller döljer dem tillsammans. Högerklicka på ett ord för att filtrera på det, markera det eller söka efter det. <b>Visa den här raden utan filter</b> visar vad som hände kring en rad.</p>
 
 <h2>Markeringsregler</h2>
-<p><b>Highlight...</b> öppnar reglerna som färgar text eller hela rader i alla loggar. Varje regel har sin färg och kan vara ett reguljärt uttryck. När två regler matchar samma text vinner den första.</p>
+<p><b>Överstrykning...</b> öppnar reglerna som färgar text eller hela rader i alla loggar. Varje regel har sin färg och kan vara ett reguljärt uttryck. När två regler matchar samma text vinner den första.</p>
 
 <h2>Gå till en tid</h2>
 <p>Tryck på <kbd>Ctrl</kbd>+<kbd>G</kbd> och skriv:</p>
@@ -41,7 +41,7 @@ description: Följ loggfiler i NotepadEX: rader färgade efter nivå, filter, ma
 <p>Ett klick på tidslinjen går till den tidpunkten. Knapparna <b>Fel</b> går från ett fel till nästa.</p>
 
 <h2>Flera loggar tillsammans</h2>
-<p><b>Add Log</b> lägger till filer eller öppna dokument. Deras rader slås ihop efter tidsstämpel, var och en med loggens namn i marginalen. Klicka på ett loggnamn för att dölja loggen, ta bort den eller förskjuta dess tider när dess klocka går fel.</p>
+<p><b>Lägg till logg</b> lägger till filer eller öppna dokument. Deras rader slås ihop efter tidsstämpel, var och en med loggens namn i marginalen. Klicka på ett loggnamn för att dölja loggen, ta bort den eller förskjuta dess tider när dess klocka går fel.</p>
 <p>De vanliga formerna av tidsstämplar känns igen, däribland ISO 8601, syslog, Apache, nginx, JSON-rader och Unix-tid. En stämpel utan tidszon tolkas som lokal tid.</p>
 
 <h2>Roterade loggar</h2>

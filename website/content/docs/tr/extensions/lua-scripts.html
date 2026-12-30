@@ -9,21 +9,21 @@ description: NotepadEX'te belge düzenleyen, menü komutu çalıştıran, olayla
 
 <h2>Betik yazma ve çalıştırma</h2>
 <ol class="steps" data-howto="NotepadEX'te bir Lua betiği yazın">
-<li><b>Eklentiler &gt; Lua Scripts &gt; New Script...</b> seçip bir ad verin. Seçili metni büyük harfe çeviren küçük bir betikle açılır.</li>
-<li>Değiştirin ve denemek için aynı menüden <b>Run Current Document as Script</b> seçin. Kaydedilmiş olsun olmasın, açık her belge bu şekilde çalıştırılabilir.</li>
-<li>Kaydedin. Artık <b>Eklentiler &gt; Lua Scripts</b> içinde ve <a href="/docs/customize/title-bar-and-palette/">komut paletinde</a> (<kbd>Ctrl+Shift+P</kbd>) listelenir.</li>
+<li><b>Eklentiler &gt; Lua Betikleri &gt; Yeni Betik...</b> seçip bir ad verin. Seçili metni büyük harfe çeviren küçük bir betikle açılır.</li>
+<li>Değiştirin ve denemek için aynı menüden <b>Şimdiki Belgeyi Betik Olarak Çalıştır</b> seçin. Kaydedilmiş olsun olmasın, açık her belge bu şekilde çalıştırılabilir.</li>
+<li>Kaydedin. Artık <b>Eklentiler &gt; Lua Betikleri</b> içinde ve <a href="/docs/customize/title-bar-and-palette/">komut paletinde</a> (<kbd>Ctrl+Shift+P</kbd>) listelenir.</li>
 </ol>
-<p>Betiğin bir belgede değiştirdiği her şey tek adımdır: <kbd>Ctrl+Z</kbd> hepsini geri alır. <b>Add Example Scripts</b> menüye öğrenmek için birkaç betik koyar.</p>
-<p>Betikler, ayarlar klasörünün <code>scripts</code> dizinindeki <code>.lua</code> dosyalarıdır; <b>Open Scripts Folder</b> onu açar. İçindeki bir klasör alt menü olur. <code>scripts/lib</code> içindeki dosyalar listelenmez: betiklerin <code>require</code> ile yüklediği modüllerdir.</p>
+<p>Betiğin bir belgede değiştirdiği her şey tek adımdır: <kbd>Ctrl+Z</kbd> hepsini geri alır. <b>Örnek Betikleri Ekle</b> menüye öğrenmek için birkaç betik koyar.</p>
+<p>Betikler, ayarlar klasörünün <code>scripts</code> dizinindeki <code>.lua</code> dosyalarıdır; <b>Betikler Klasörünü Aç</b> onu açar. İçindeki bir klasör alt menü olur. <code>scripts/lib</code> içindeki dosyalar listelenmez: betiklerin <code>require</code> ile yüklediği modüllerdir.</p>
 
 <h2>Betiği kısayola atama</h2>
-<p><b>Eklentiler &gt; Lua Scripts &gt; Modify Shortcut...</b> ya da <b>Ayarlar &gt; Kısayol Eşleyici</b> içindeki <b>Eklenti komutları</b> sekmesini seçip betiğe çift tıklayın. Daha fazlası <a href="/docs/customize/keyboard-shortcuts/">Klavye kısayolları</a> sayfasında.</p>
+<p><b>Eklentiler &gt; Lua Betikleri &gt; Kısayolu Değiştir...</b> ya da <b>Ayarlar &gt; Kısayol Eşleyici</b> içindeki <b>Eklenti komutları</b> sekmesini seçip betiğe çift tıklayın. Daha fazlası <a href="/docs/customize/keyboard-shortcuts/">Klavye kısayolları</a> sayfasında.</p>
 
 <h2>Betik konsolu</h2>
-<p><b>Eklentiler &gt; Lua Scripts &gt; Show Script Console</b>, betiklerin <code>print</code> çıktısını ve hatalarını gösterir: satırına gitmek için bir hataya tıklayın. Alttaki satıra Lua yazıp çalıştırmak için <kbd>Enter</kbd> tuşuna basın; bir ifadenin değeri yazdırılır ve <kbd>Up</kbd> önceki yazdığınız satırları getirir. <b>Stop</b> çok uzun süren betiği sonlandırır.</p>
+<p><b>Eklentiler &gt; Lua Betikleri &gt; Betik Konsolunu Göster</b>, betiklerin <code>print</code> çıktısını ve hatalarını gösterir: satırına gitmek için bir hataya tıklayın. Alttaki satıra Lua yazıp çalıştırmak için <kbd>Enter</kbd> tuşuna basın; bir ifadenin değeri yazdırılır ve <kbd>Up</kbd> önceki yazdığınız satırları getirir. <b>Durdur</b> çok uzun süren betiği sonlandırır.</p>
 
 <h2>Makroyu betiğe dönüştürme</h2>
-<p><b>Makrolar &gt; Convert Macro to Script</b> kaydedilen ve kayıtlı makroları listeler ve seçtiğinizi betik olarak açar. Adımları dilediğiniz gibi değiştirebileceğiniz şu tür satırlara dönüşür:</p>
+<p><b>Makrolar &gt; Makroyu Betiğe Dönüştür</b> kaydedilen ve kayıtlı makroları listeler ve seçtiğinizi betik olarak açar. Adımları dilediğiniz gibi değiştirebileceğiniz şu tür satırlara dönüşür:</p>
 <pre><code>local function macro()
   editor:type("- ")
   editor:key("Down")
@@ -33,13 +33,13 @@ end
 npp.until_end(macro)</code></pre>
 
 <h2>Olaylara tepki verme</h2>
-<p><code>startup.lua</code> betiği NotepadEX başladığında çalışır: oluşturmak için <b>Edit Startup Script</b> seçin. Bir şey olduğunda çalışacak fonksiyonların yeridir. Bu örnek, her Python dosyası kaydedildiğinde satır sonlarındaki boşlukları siler:</p>
+<p><code>startup.lua</code> betiği NotepadEX başladığında çalışır: oluşturmak için <b>Başlangıç Betiğini Düzenle</b> seçin. Bir şey olduğunda çalışacak fonksiyonların yeridir. Bu örnek, her Python dosyası kaydedildiğinde satır sonlarındaki boşlukları siler:</p>
 <pre><code>npp.on("beforesave", function(doc)
   if doc:name():match("%.py$") then
     doc:replace("[ \\t]+$", "", { regex = true })
   end
 end)</code></pre>
-<p>Fonksiyonlar betik bittikten sonra da kayıtlı kalır. Betiği yeniden çalıştırmak onları değiştirir, <b>Remove Event Handlers and Timers</b> hepsini kaldırır; başarısız olan biri kaldırılır ve hatası konsolda gösterilir. NotepadEX'i <code>-noPlugin</code> ile başlatmak <code>startup.lua</code> dosyasını atlar.</p>
+<p>Fonksiyonlar betik bittikten sonra da kayıtlı kalır. Betiği yeniden çalıştırmak onları değiştirir, <b>Olay İşleyicilerini ve Zamanlayıcıları Kaldır</b> hepsini kaldırır; başarısız olan biri kaldırılır ve hatası konsolda gösterilir. NotepadEX'i <code>-noPlugin</code> ile başlatmak <code>startup.lua</code> dosyasını atlar.</p>
 <table>
 <thead><tr><th>Olay</th><th>Ne zaman</th><th>Fonksiyonun aldığı</th></tr></thead>
 <tbody>

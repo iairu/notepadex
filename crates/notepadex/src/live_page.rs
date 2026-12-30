@@ -483,7 +483,7 @@ fn content(ui: &mut egui::Ui, live: &mut LivePage) -> Option<Asked> {
                     match preview.viewers().1 {
                         0 => {}
                         1 => drop(ui.weak("1 page open")),
-                        n => drop(ui.weak(format!("{n} pages open"))),
+                        n => drop(ui.weak(crate::said!("{n} pages open"))),
                     }
                 });
                 ui.weak(

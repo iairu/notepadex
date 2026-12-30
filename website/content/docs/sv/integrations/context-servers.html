@@ -9,15 +9,15 @@ description: Starta MCP-servrarna från Zed-tillägg, eller dina egna, från Zed
 
 <h2 id="use">Använd en kontextserver</h2>
 <ol class="steps" data-howto="Anropa ett verktyg i en MCP-kontextserver i NotepadEX">
-<li>Välj <b>Zed Extensions &gt; Context Servers...</b>. Den listar servrarna från dina aktiverade tillägg och från dina inställningar.</li>
-<li>Klicka på <b>Start</b> bredvid en server. När den körs listas dess <b>Tools</b>, <b>Prompts</b> och <b>Resources</b> med hur många den har av varje.</li>
-<li>Välj ett verktyg, fyll i dess <b>Arguments (JSON):</b> och klicka på <b>Call Tool</b>. För en prompt fyller du i dess argument och klickar på <b>Get Prompt</b>; för en resurs klickar du på <b>Read Resource</b>.</li>
-<li>Välj <b>Insert at Caret</b> eller <b>Open in New Tab</b> för resultatet.</li>
+<li>Välj <b>Zed-tillägg &gt; Kontextservrar...</b>. Den listar servrarna från dina aktiverade tillägg och från dina inställningar.</li>
+<li>Klicka på <b>Början</b> bredvid en server. När den körs listas dess <b>Tools</b>, <b>Prompts</b> och <b>Resources</b> med hur många den har av varje.</li>
+<li>Välj ett verktyg, fyll i dess <b>Arguments (JSON):</b> och klicka på <b>Anropa verktyg</b>. För en prompt fyller du i dess argument och klickar på <b>Hämta prompt</b>; för en resurs klickar du på <b>Läs resurs</b>.</li>
+<li>Välj <b>Infoga vid markören</b> eller <b>Öppna i ny flik</b> för resultatet.</li>
 </ol>
-<p><b>Stop</b> avslutar servern. Om en server behöver inställningar, till exempel en API-nyckel, visar fönstret dem under <b>Setting it up</b>.</p>
+<p><b>Stoppa</b> avslutar servern. Om en server behöver inställningar, till exempel en API-nyckel, visar fönstret dem under <b>Konfigurerar den</b>.</p>
 
 <h2 id="settings">Inställningar och egna servrar</h2>
-<p><b>Zed Extensions &gt; Extension Settings</b> öppnar <code>extension-settings.json</code>, i samma form som Zeds inställningar. Dess avsnitt <code>context_servers</code> innehåller inställningarna för tilläggens servrar och kan lägga till egna servrar: vilken MCP-server som helst som körs som ett program.</p>
+<p><b>Zed-tillägg &gt; Tilläggsinställningar</b> öppnar <code>extension-settings.json</code>, i samma form som Zeds inställningar. Dess avsnitt <code>context_servers</code> innehåller inställningarna för tilläggens servrar och kan lägga till egna servrar: vilken MCP-server som helst som körs som ett program.</p>
 <pre><code>{
   "context_servers": {
     // settings for an extension's server

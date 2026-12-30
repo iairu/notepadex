@@ -3,28 +3,28 @@ title: Zadania i tablice Kanban
 seo: Lista zadań i tablice Kanban w Markdown
 description: Trzymaj zadania jako zwykły Markdown w NotepadEX: tablice Kanban z przeciąganiem kart oraz panel To-Do z terminami, przypomnieniami i kalendarzem.
 -->
-<p>Zadania w NotepadEX to linie zwykłego Markdown. <b>Tablica Kanban</b> pokazuje plik Markdown jako kolumny kart, a panel <b>To-Do</b> zbiera zadania ze wszystkich notatek i komentarze <code>TODO</code> z projektu w jedną listę lub kalendarz. Pliki pozostają czytelne w każdym innym edytorze i używają tych samych znaczników co wtyczki Kanban i Tasks z Obsidian.</p>
+<p>Zadania w NotepadEX to linie zwykłego Markdown. <b>Tablica Kanban</b> pokazuje plik Markdown jako kolumny kart, a panel <b>Do zrobienia</b> zbiera zadania ze wszystkich notatek i komentarze <code>TODO</code> z projektu w jedną listę lub kalendarz. Pliki pozostają czytelne w każdym innym edytorze i używają tych samych znaczników co wtyczki Kanban i Tasks z Obsidian.</p>
 <figure><img src="/docs-img/kanban-board.webp" alt="Tablica Kanban w NotepadEX z kolumnami Backlog, In progress, Review i Done"><figcaption>Plik Markdown pokazany jako tablica Kanban.</figcaption></figure>
 
 <h2 id="kanban">Tworzenie tablicy Kanban</h2>
 <ol class="steps" data-howto="Utwórz tablicę Kanban w NotepadEX">
-<li>Wybierz <b>Plik &gt; New Kanban Board</b>.</li>
+<li>Wybierz <b>Plik &gt; Nowa tablica Kanban</b>.</li>
 <li>Kliknij <b>Add a card</b> pod kolumną i pisz. <kbd>Enter</kbd> dodaje kartę i zaczyna następną.</li>
 <li>Przeciągaj karty między kolumnami, a kolumnę przenoś, przeciągając jej tytuł.</li>
 <li>Zapisz tablicę jako plik <code>.md</code>. Od tej pory otwiera się jako tablica.</li>
 </ol>
-<p>Menu <b>⋮</b> kolumny zmienia jej nazwę, ustawia limit kart, sortuje karty i oznacza kolumnę jako ukończoną, tak że upuszczona tam karta jest odhaczana. Kliknij kartę prawym przyciskiem, aby zmienić priorytet, termin lub status albo ją zarchiwizować. <b>Archive Done</b> przenosi wszystkie ukończone karty do archiwum na końcu pliku.</p>
-<p>Każda zmiana to edycja dokumentu, więc można ją cofnąć. <b>Open as Text</b> pokazuje Markdown stojący za tablicą: każda kolumna to nagłówek <code>##</code>, a każda karta to linia <code>- [ ]</code>.</p>
+<p>Menu <b>⋮</b> kolumny zmienia jej nazwę, ustawia limit kart, sortuje karty i oznacza kolumnę jako ukończoną, tak że upuszczona tam karta jest odhaczana. Kliknij kartę prawym przyciskiem, aby zmienić priorytet, termin lub status albo ją zarchiwizować. <b>Archiwizuj ukończone</b> przenosi wszystkie ukończone karty do archiwum na końcu pliku.</p>
+<p>Każda zmiana to edycja dokumentu, więc można ją cofnąć. <b>Otwórz jako tekst</b> pokazuje Markdown stojący za tablicą: każda kolumna to nagłówek <code>##</code>, a każda karta to linia <code>- [ ]</code>.</p>
 
 <h2 id="to-do">Wszystkie twoje zadania</h2>
-<p><b>Widok &gt; To-Do</b> otwiera panel z zadaniami z folderu notatek, otwartego obszaru roboczego i otwartych plików. Znajduje też komentarze takie jak <code>TODO</code> i <code>FIXME</code> w kodzie źródłowym. Odhacz zadanie w panelu, a jego plik zostanie zmieniony, otwarty czy nie. Kliknij zadanie, aby przejść do jego linii.</p>
+<p><b>Widok &gt; Do zrobienia</b> otwiera panel z zadaniami z folderu notatek, otwartego obszaru roboczego i otwartych plików. Znajduje też komentarze takie jak <code>TODO</code> i <code>FIXME</code> w kodzie źródłowym. Odhacz zadanie w panelu, a jego plik zostanie zmieniony, otwarty czy nie. Kliknij zadanie, aby przejść do jego linii.</p>
 <figure><img src="/docs-img/todo-calendar.webp" alt="Panel To-Do w NotepadEX pokazujący zadania na kalendarzu miesięcznym"><figcaption>Kalendarz panelu To-Do.</figcaption></figure>
-<p><b>Calendar</b> pokazuje zadania według terminu. Przeciągnij zadanie na dzień, aby je przenieść. Puste kółka to przyszłe daty zadań powtarzających się.</p>
+<p><b>Kalendarz</b> pokazuje zadania według terminu. Przeciągnij zadanie na dzień, aby je przenieść. Puste kółka to przyszłe daty zadań powtarzających się.</p>
 <p>Wpisz tekst w polu u góry, aby dodać zadanie. NotepadEX odczytuje z słów datę, priorytet i powtarzanie: <code>Send invoices friday !high every month #money</code> albo <code>Call Mia tomorrow 15:00</code>. Nowe zadania trafiają do <code>Documents/NotepadEX/Tasks.md</code>, chyba że wybierzesz inny plik w ustawieniach panelu (menu <b>☰</b>).</p>
 
 <h2 id="reminders">Przypomnienia</h2>
-<p>Zadanie z godziną i datą dostaje w terminie powiadomienie systemowe. <b>Done</b> na powiadomieniu odhacza zadanie, <b>Snooze</b> przywraca je po 10 minutach, a kliknięcie powiadomienia przechodzi do zadania. Jeśli przegapisz powiadomienie lub system żadnego nie pokazuje, przypomnienie czeka w małym oknie wewnątrz NotepadEX.</p>
-<p>Przy starcie NotepadEX i na początku nowego dnia wyświetla to, co ma termin dziś, oraz zwinięte zaległości. Odhacz tam zadanie, kliknij, aby do niego przejść, lub odłóż na później. <b>Hide Until Tomorrow</b> chowa listę na resztę dnia. <b>Due Today</b> w <a href="/docs/customize/title-bar-and-palette/">palecie poleceń</a> pokazuje ją w dowolnej chwili.</p>
+<p>Zadanie z godziną i datą dostaje w terminie powiadomienie systemowe. <b>Gotowe</b> na powiadomieniu odhacza zadanie, <b>Drzemka</b> przywraca je po 10 minutach, a kliknięcie powiadomienia przechodzi do zadania. Jeśli przegapisz powiadomienie lub system żadnego nie pokazuje, przypomnienie czeka w małym oknie wewnątrz NotepadEX.</p>
+<p>Przy starcie NotepadEX i na początku nowego dnia wyświetla to, co ma termin dziś, oraz zwinięte zaległości. Odhacz tam zadanie, kliknij, aby do niego przejść, lub odłóż na później. <b>Ukryj do jutra</b> chowa listę na resztę dnia. <b>Na dziś</b> w <a href="/docs/customize/title-bar-and-palette/">palecie poleceń</a> pokazuje ją w dowolnej chwili.</p>
 <p>NotepadEX musi działać, aby przypominać. Aby działał po zamknięciu okna, wybierz <b>Ustawienia &gt; Ustawienia &gt; Inne &gt; zasobnika systemowego</b>. Przypomnienie, które miało termin przy zamkniętym NotepadEX, przychodzi przy następnym uruchomieniu. Menu <b>☰</b> panelu To-Do, w sekcji <b>Ustawienia</b>, wyłącza listę i powiadomienia oraz zmienia czas oczekiwania Snooze.</p>
 
 <h2 id="marks">Daty, priorytety i powtarzanie</h2>

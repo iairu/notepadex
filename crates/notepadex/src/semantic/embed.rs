@@ -37,6 +37,15 @@ pub enum Host {
 }
 
 impl Host {
+    /// The one that is asked over the network with a key.
+    #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
+    pub fn provider(self) -> Option<Provider> {
+        match self {
+            Host::At(p) => Some(p),
+            _ => None,
+        }
+    }
+
     pub const OLLAMA: Host = Host::At(Provider::Ollama);
 
     /// The name in the settings and of the index.
@@ -229,7 +238,7 @@ fn error(url: &str, e: ureq::Error) -> String {
                 .ok()
                 .and_then(|v| v["error"].as_str().map(str::to_string))
                 .unwrap_or(body);
-            format!("Ollama answered {code}: {}", msg.trim())
+            crate::said!("Ollama answered {code}: {}", msg.trim())
         }
         ureq::Error::Transport(_) => format!(
             "Cannot reach Ollama at {url}. Start it (the Ollama app, or \"ollama serve\"), or set its address in the Agent Panel's settings."

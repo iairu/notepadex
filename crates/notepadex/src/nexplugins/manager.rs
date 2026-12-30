@@ -175,7 +175,7 @@ fn plugin(app: &App, m: &mut Manager, ui: &mut Ui, p: &Plugin, todo: &mut Vec<Do
         return;
     }
     if let Some(why) = &p.failed {
-        ui.colored_label(app.theme.error, format!("Stopped. {why}"));
+        ui.colored_label(app.theme.error, crate::said!("Stopped. {why}"));
     }
     if !p.manifest.permissions.is_empty() {
         ui.collapsing("Permissions", |ui| {
@@ -387,7 +387,7 @@ fn installed(app: &mut App, ctx: &egui::Context, wasm: &[u8], source: Option<Str
         Ok(name) => app
             .nexplugins
             .manager
-            .say(format!("{name} is installed."), false),
+            .say(crate::said!("{name} is installed."), false),
         Err(e) => app.nexplugins.manager.say(e, true),
     }
     app.nexplugins.manager.open = true;

@@ -11,11 +11,11 @@ description: Navigálás a kódban a Függvénylista panellel, a szerkesztő fel
 <figure><img src="/docs-img/function-list-lsp.webp" alt="A Függvénylista panel egy Rust-fájl jobb oldalán, amely a Point struktúrát, a mezőit, valamint az add és a main függvényt sorolja fel"><figcaption>Egy Rust-fájl Függvénylistája.</figcaption></figure>
 
 <h2>Útvonalsáv</h2>
-<p>Az egyes nézetek feletti sáv mutatja, hol áll a kurzor: a fájl elérési útját, a munkaterület mappájától, ha abban van, majd a kurzort körülvevő elemeket, például <code>impl Display for Point › fn fmt</code>. Kattintson egy elemre, hogy odaugorjon, vagy az elérési útra, hogy a fájl vázlatát megnyissa a parancspalettán. A <b>Nézet &gt; Breadcrumbs</b> megjeleníti vagy elrejti a sávot.</p>
+<p>Az egyes nézetek feletti sáv mutatja, hol áll a kurzor: a fájl elérési útját, a munkaterület mappájától, ha abban van, majd a kurzort körülvevő elemeket, például <code>impl Display for Point › fn fmt</code>. Kattintson egy elemre, hogy odaugorjon, vagy az elérési útra, hogy a fájl vázlatát megnyissa a parancspalettán. A <b>Nézet &gt; Navigációs sáv</b> megjeleníti vagy elrejti a sávot.</p>
 <figure><img src="/docs-img/breadcrumbs.webp" alt="Az útvonalsáv egy Rust-fájl felett a fájl elérési útjával, az impl fmt::Display for Point blokkal és az fmt metódussal, egy elemen eszköztippel"><figcaption>Útvonalsáv a szerkesztő felett.</figcaption></figure>
 
 <h2>Ragadós görgetés</h2>
-<p>Egy hosszú függvényben görgetve a blokkok nyitósorai, például az <code>impl</code>, a függvény és a ciklus, a szerkesztő tetején maradnak rögzítve, legfeljebb öt. Kattintson egy rögzített sorra az odaugráshoz. Minden összecsukható nyelvben működik. Alapból ki van kapcsolva: a(z) <b>Nézet &gt; Sticky Scroll</b> be- vagy kikapcsolja, a(z) <b>Gépház &gt; Szerkesztés &gt; Enable sticky scroll by default for each document</b> pedig minden új lapon bekapcsolja.</p>
+<p>Egy hosszú függvényben görgetve a blokkok nyitósorai, például az <code>impl</code>, a függvény és a ciklus, a szerkesztő tetején maradnak rögzítve, legfeljebb öt. Kattintson egy rögzített sorra az odaugráshoz. Minden összecsukható nyelvben működik. Alapból ki van kapcsolva: a(z) <b>Nézet &gt; Rögzített görgetés</b> be- vagy kikapcsolja, a(z) <b>Gépház &gt; Szerkesztés &gt; Rögzített görgetés alapértelmezett engedélyezése minden dokumentumnál</b> pedig minden új lapon bekapcsolja.</p>
 
 <h2>Minitérkép és görgetősávjelölések</h2>
 <p>A szerkesztő jobb oldalán lévő minitérkép kicsinyítve mutatja a dokumentumot a szöveg színeivel. Kattintson bele az odaugráshoz, vagy húzza az árnyékolt részt a görgetéshez. Keskeny szerkesztőben és nyitott Dokumentumtérkép mellett elrejtőzik.</p>
@@ -25,7 +25,7 @@ description: Navigálás a kódban a Függvénylista panellel, a szerkesztő fel
 <li><b>Közép:</b> keresési találatok: a Keresés párbeszédablak egyezései, amíg nyitva van vagy egy közülük ki van jelölve, a kijelölt szó többi helye, és a megjelölt szöveg.</li>
 <li><b>Jobb:</b> a <a href="/docs/code/language-servers/">nyelvi szerver</a> hibái, figyelmeztetései és megjegyzései.</li>
 </ul>
-<p>A(z) <b>Nézet &gt; Minimap</b> és a(z) <b>Nézet &gt; Scroll Bar Marks</b> be- vagy kikapcsolja őket, ahogy a minitérképen történő jobb kattintás is.</p>
+<p>A(z) <b>Nézet &gt; Minitérkép</b> és a(z) <b>Nézet &gt; Görgetősáv jelölései</b> be- vagy kikapcsolja őket, ahogy a minitérképen történő jobb kattintás is.</p>
 
 <h2>Vázlat a palettán</h2>
 <p>Nyomja meg a <kbd>Ctrl+Shift+P</kbd> billentyűket, és írja be a <code>@</code> jelet a dokumentum szimbólumainak listázásához; gépeljen tovább a szűréshez, és az <kbd>Enter</kbd> billentyűvel ugorjon oda. Ha helyette <code>#</code> jelet ír, az egész projekt szimbólumai között kereshet, amihez <a href="/docs/code/language-servers/">nyelvi szerver</a> kell.</p>

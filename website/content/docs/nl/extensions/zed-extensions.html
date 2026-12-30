@@ -8,11 +8,11 @@ description: Installeer Zed-extensies in NotepadEX met de Zed Extensions Manager
 
 <h2 id="install">Een extensie installeren</h2>
 <ol class="steps" data-howto="Een Zed-extensie installeren in NotepadEX">
-<li>Kies <b>Zed Extensions &gt; Zed Extensions Manager...</b>.</li>
-<li>Open het tabblad <b>Browse</b>, typ een naam in <b>Search Zed extensions</b> en druk op <kbd>Enter</kbd>. De keuzelijst ernaast (<b>Everything</b>) beperkt de lijst tot wat een extensie levert, zoals thema's of language servers.</li>
+<li>Kies <b>Zed-extensies &gt; Zed-extensiebeheer...</b>.</li>
+<li>Open het tabblad <b>Bladeren</b>, typ een naam in <b>Zed-extensies zoeken</b> en druk op <kbd>Enter</kbd>. De keuzelijst ernaast (<b>Alles</b>) beperkt de lijst tot wat een extensie levert, zoals thema's of language servers.</li>
 <li>Klik op <b>Install</b>. De statusregel meldt wanneer de extensie is geïnstalleerd.</li>
 </ol>
-<p>Het tabblad <b>Installed</b> toont je extensies, met wat elke meebrengt. <b>Bijwerken</b> verschijnt onder Browse als er een nieuwere versie is, en <b>Uitschakelen</b>, <b>Inschakelen</b> en <b>Uninstall</b> doen wat ze zeggen. De Plugins Admin van het menu Plugins beheert dezelfde extensies in het venster van Notepad++, gemarkeerd als <b>Zed Extension</b> in de kolom <b>Type</b>.</p>
+<p>Het tabblad <b>Geïnstalleerd</b> toont je extensies, met wat elke meebrengt. <b>Bijwerken</b> verschijnt onder Browse als er een nieuwere versie is, en <b>Uitschakelen</b>, <b>Inschakelen</b> en <b>Verwijderen</b> doen wat ze zeggen. De Plugins Admin van het menu Plugins beheert dezelfde extensies in het venster van Notepad++, gemarkeerd als <b>Zed-extensie</b> in de kolom <b>Type</b>.</p>
 
 <h2 id="updates">Een update bekijken, en teruggaan</h2>
 <p><b>Bijwerken</b> downloadt de nieuwe versie en toont eerst wat ze wijzigt. Er wordt niets vervangen totdat je in dat venster nogmaals op <b>Bijwerken</b> klikt. Het somt op:</p>
@@ -21,7 +21,7 @@ description: Installeer Zed-extensies in NotepadEX met de Zed Extensions Manager
 <li>taalservers, opdrachten, talen en thema's die bijkomen of verdwijnen;</li>
 <li>elk bestand dat verandert. Klik op een tekstbestand om de regels te zien.</li>
 </ul>
-<p>De versie die je had, wordt bewaard. <b>Go Back...</b> op het tabblad <b>Installed</b> keert ernaar terug, na te tonen wat dat verandert, en de nieuwere wordt dan in haar plaats bewaard. Voor elke extensie wordt één eerdere versie bewaard, totdat je haar verwijdert.</p>
+<p>De versie die je had, wordt bewaard. <b>Teruggaan...</b> op het tabblad <b>Geïnstalleerd</b> keert ernaar terug, na te tonen wat dat verandert, en de nieuwere wordt dan in haar plaats bewaard. Voor elke extensie wordt één eerdere versie bewaard, totdat je haar verwijdert.</p>
 <p><b>Details</b> zegt wanneer en vanwaar een extensie is geïnstalleerd, geeft de SHA-256-controlesom van de download en controleert of de bestanden nog die zijn die zijn geïnstalleerd.</p>
 <p>Het register van Zed publiceert geen controlesommen, dus een versie die nieuw is op je computer kan er niet tegen worden gecontroleerd. NotepadEX onthoudt de controlesom van elke versie die het installeert. Stuurt het register later een ander bestand onder hetzelfde versienummer, dan waarschuwt het je voordat het dat installeert.</p>
 
@@ -43,12 +43,12 @@ description: Installeer Zed-extensies in NotepadEX met de Zed Extensions Manager
 
 <h2 id="menu">Het menu Zed Extensions</h2>
 <ul>
-<li><b>Zed Extensions Manager...</b>: extensies zoeken, installeren en beheren.</li>
-<li><b>Install Dev Extension...</b>: een extensie installeren uit een map met een <code>extension.toml</code>, om er een uit te proberen die je zelf schrijft.</li>
-<li><b>Open Extensions Folder</b> en <b>Reload Extensions</b>.</li>
-<li><b>Extension Settings</b>: opent <code>extension-settings.json</code>, waar de language servers en context servers van extensies hun instellingen krijgen, in de vorm van Zed.</li>
-<li><b>Extension Permissions...</b>: wat extensies <a href="#permissions">mogen downloaden, versturen en uitvoeren</a>.</li>
-<li><b>Slash Commands...</b>, <b>Context Servers...</b>, <b>Theme</b>, <b>Icon Theme</b> en het submenu <b>Debug</b>.</li>
+<li><b>Zed-extensiebeheer...</b>: extensies zoeken, installeren en beheren.</li>
+<li><b>Ontwikkelextensie installeren...</b>: een extensie installeren uit een map met een <code>extension.toml</code>, om er een uit te proberen die je zelf schrijft.</li>
+<li><b>Extensiemap openen</b> en <b>Extensies herladen</b>.</li>
+<li><b>Extensie-instellingen</b>: opent <code>extension-settings.json</code>, waar de language servers en context servers van extensies hun instellingen krijgen, in de vorm van Zed.</li>
+<li><b>Machtigingen van extensies...</b>: wat extensies <a href="#permissions">mogen downloaden, versturen en uitvoeren</a>.</li>
+<li><b>Slash-opdrachten...</b>, <b>Contextservers...</b>, <b>Thema</b>, <b>Pictogramthema</b> en het submenu <b>Foutopsporing</b>.</li>
 </ul>
 <div class="os">
 <div data-os="windows" data-label="Windows"><p>Extensies worden geïnstalleerd in <code>%APPDATA%\NotepadEX\extensions</code>.</p></div><!-- /panel -->
@@ -58,15 +58,15 @@ description: Installeer Zed-extensies in NotepadEX met de Zed Extensions Manager
 </div><!-- /os -->
 
 <h2 id="permissions">Wat een extensie mag doen</h2>
-<p>NotepadEX, ook de web-app, vraagt <b>Allow this Zed extension?</b> in de hoek van het venster voordat een extensie:</p>
+<p>NotepadEX, ook de web-app, vraagt <b>Deze Zed-extensie toestaan?</b> in de hoek van het venster voordat een extensie:</p>
 <ul>
 <li>iets <b>downloadt</b>. De vraag noemt de site, de repository op GitHub, GitLab of Codeberg, of het npm-pakket;</li>
 <li><b>gegevens naar een site verstuurt</b>;</li>
 <li><b>een programma uitvoert</b>, ook taalservers, contextservers en debuggers. De vraag toont de hele opdrachtregel.</li>
 </ul>
-<p><b>Allow</b> en <b>Don't Allow</b> worden onthouden voor wat de vraag noemt: die site, dat pakket of dat programma. Bij een shell geldt het antwoord alleen voor die opdracht. <b>Allow Everything</b> stopt de vragen voor die extensie. Sluit je de vraag, dan is het antwoord nee totdat NotepadEX opnieuw start.</p>
-<p><b>Zed Extensions &gt; Extension Permissions...</b> toont je antwoorden en wijzigt ze. Ze blijven op deze computer, in de web-app in deze browser, worden niet gesynchroniseerd en verdwijnen als je de extensie verwijdert.</p>
+<p><b>Toestaan</b> en <b>Niet toestaan</b> worden onthouden voor wat de vraag noemt: die site, dat pakket of dat programma. Bij een shell geldt het antwoord alleen voor die opdracht. <b>Alles toestaan</b> stopt de vragen voor die extensie. Sluit je de vraag, dan is het antwoord nee totdat NotepadEX opnieuw start.</p>
+<p><b>Zed-extensies &gt; Machtigingen van extensies...</b> toont je antwoorden en wijzigt ze. Ze blijven op deze computer, in de web-app in deze browser, worden niet gesynchroniseerd en verdwijnen als je de extensie verwijdert.</p>
 <p>NotepadEX zoekt voor een extensie release- en versienummers op GitHub en npm op zonder te vragen. Contextservers die je zelf aan <code>extension-settings.json</code> toevoegt, starten zonder vraag.</p>
-<p>Een extensie die langer dan 10 seconden aaneen rekent, of meer dan 512 MB geheugen nodig heeft, wordt gestopt. Na drie keer blijft ze uit totdat je <b>Zed Extensions &gt; Reload Extensions</b> kiest. De programma's die ze start, hebben zulke limieten niet. In de web-app wordt een extensie die 30 seconden niet antwoordt gestopt, en start ze weer wanneer ze nodig is.</p>
+<p>Een extensie die langer dan 10 seconden aaneen rekent, of meer dan 512 MB geheugen nodig heeft, wordt gestopt. Na drie keer blijft ze uit totdat je <b>Zed-extensies &gt; Extensies herladen</b> kiest. De programma's die ze start, hebben zulke limieten niet. In de web-app wordt een extensie die 30 seconden niet antwoordt gestopt, en start ze weer wanneer ze nodig is.</p>
 <div class="callout warn"><p>De code van een extensie draait in een WebAssembly-sandbox, maar de language servers, context servers en debuggers die ze start, zijn gewone programma's op je computer. Installeer extensies van makers die je vertrouwt, zoals je in Zed ook zou doen.</p></div>
 <p>In de web-app draaien beide in een sandbox van de browser. Ze hebben geen toegang tot de rest van de app, tot wat de browser bewaart of tot het netwerk, behalve via deze vragen. Ze kunnen de tekstbestanden van de geopende map lezen en niet wijzigen.</p>

@@ -5,7 +5,7 @@ description: 以文本方式设置 NotepadEX 的一切：用 Zed 格式的 setti
 -->
 <p><b>设置 &gt; 首选项</b> 包含 Notepad++ 的设置。在此之上，NotepadEX 还读取 Zed 格式的 <code>settings.json</code>。它可以设置首选项和“视图”菜单能设置的一切、它们没有位置安放的设置，以及单一语言的设置。</p>
 <figure><img src="/docs-img/settings-json.webp" alt="一个新的 settings.json：说明文件用途的注释，以及可开启的设置（适用于所有文件和单一语言）"><figcaption>NotepadEX 为你创建的 settings.json 列出了可开启的设置。</figcaption></figure>
-<p>用首选项窗口底部的 <b>Edit settings.json...</b> 打开它。首次打开时，会根据带注释的模板创建。项目可以在其根文件夹中拥有自己的 <code>.zed/settings.json</code>。</p>
+<p>用首选项窗口底部的 <b>编辑 settings.json...</b> 打开它。首次打开时，会根据带注释的模板创建。项目可以在其根文件夹中拥有自己的 <code>.zed/settings.json</code>。</p>
 <pre><code>{
   "tab_size": 4,
   "show_whitespaces": "none",
@@ -51,7 +51,7 @@ description: 以文本方式设置 NotepadEX 的一切：用 Zed 格式的 setti
   "dark_mode": { "mode": "system", "tone": "blue" },
   "view": { "minimap": true, "zoom": 2 }
 }</code></pre>
-<p>点击首选项窗口底部的 <b>All settings</b>，在新标签页中列出全部设置，说明每项的作用、可设的值和当前值。将需要的内容复制到你的 <code>settings.json</code> 中。</p>
+<p>点击首选项窗口底部的 <b>所有设置</b>，在新标签页中列出全部设置，说明每项的作用、可设的值和当前值。将需要的内容复制到你的 <code>settings.json</code> 中。</p>
 <ul>
 <li>文件中的内容优先于首选项。当你在首选项或菜单中更改此类设置时，NotepadEX 会将新值写入文件，并保留你的注释。</li>
 <li>从文件中删去某项设置，之前的值重新生效。</li>

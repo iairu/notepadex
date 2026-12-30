@@ -9,21 +9,21 @@ description: Lua-Skripte, die Dokumente bearbeiten, Menübefehle ausführen und 
 
 <h2>Ein Skript schreiben und ausführen</h2>
 <ol class="steps" data-howto="Ein Lua-Skript in NotepadEX schreiben">
-<li>Wählen Sie <b>Plugins &gt; Lua Scripts &gt; New Script...</b> und geben Sie ihm einen Namen. Es öffnet sich mit einem kleinen Skript, das den markierten Text in Großbuchstaben umwandelt.</li>
-<li>Ändern Sie es und wählen Sie im selben Menü <b>Run Current Document as Script</b>, um es auszuprobieren. Jedes geöffnete Dokument lässt sich so ausführen, gespeichert oder nicht.</li>
-<li>Speichern Sie es. Es steht nun unter <b>Plugins &gt; Lua Scripts</b> und in der <a href="/docs/customize/title-bar-and-palette/">Befehlspalette</a> (<kbd>Ctrl+Shift+P</kbd>).</li>
+<li>Wählen Sie <b>Plugins &gt; Lua-Skripte &gt; Neues Skript...</b> und geben Sie ihm einen Namen. Es öffnet sich mit einem kleinen Skript, das den markierten Text in Großbuchstaben umwandelt.</li>
+<li>Ändern Sie es und wählen Sie im selben Menü <b>Aktuelles Dokument als Skript ausführen</b>, um es auszuprobieren. Jedes geöffnete Dokument lässt sich so ausführen, gespeichert oder nicht.</li>
+<li>Speichern Sie es. Es steht nun unter <b>Plugins &gt; Lua-Skripte</b> und in der <a href="/docs/customize/title-bar-and-palette/">Befehlspalette</a> (<kbd>Ctrl+Shift+P</kbd>).</li>
 </ol>
-<p>Alles, was ein Skript in einem Dokument ändert, ist ein Schritt: <kbd>Ctrl+Z</kbd> nimmt alles zurück. <b>Add Example Scripts</b> legt ein paar Skripte zum Lernen ins Menü.</p>
-<p>Skripte sind <code>.lua</code>-Dateien im Ordner <code>scripts</code> des Einstellungsordners; <b>Open Scripts Folder</b> öffnet ihn. Ein Ordner darin wird zum Untermenü. Dateien in <code>scripts/lib</code> werden nicht aufgelistet: Sie sind Module, die Skripte mit <code>require</code> laden.</p>
+<p>Alles, was ein Skript in einem Dokument ändert, ist ein Schritt: <kbd>Ctrl+Z</kbd> nimmt alles zurück. <b>Beispielskripte hinzufügen</b> legt ein paar Skripte zum Lernen ins Menü.</p>
+<p>Skripte sind <code>.lua</code>-Dateien im Ordner <code>scripts</code> des Einstellungsordners; <b>Skriptordner öffnen</b> öffnet ihn. Ein Ordner darin wird zum Untermenü. Dateien in <code>scripts/lib</code> werden nicht aufgelistet: Sie sind Module, die Skripte mit <code>require</code> laden.</p>
 
 <h2>Ein Skript auf ein Kürzel legen</h2>
-<p>Wählen Sie <b>Plugins &gt; Lua Scripts &gt; Modify Shortcut...</b> oder den Reiter <b>Plugin-Befehle</b> von <b>Einstellungen &gt; Tastenkombinationen verwalten</b> und doppelklicken Sie auf das Skript. Mehr unter <a href="/docs/customize/keyboard-shortcuts/">Tastenkürzel</a>.</p>
+<p>Wählen Sie <b>Plugins &gt; Lua-Skripte &gt; Tastenkombination ändern...</b> oder den Reiter <b>Plugin-Befehle</b> von <b>Einstellungen &gt; Tastenkombinationen verwalten</b> und doppelklicken Sie auf das Skript. Mehr unter <a href="/docs/customize/keyboard-shortcuts/">Tastenkürzel</a>.</p>
 
 <h2>Die Skriptkonsole</h2>
-<p><b>Plugins &gt; Lua Scripts &gt; Show Script Console</b> zeigt, was Skripte mit <code>print</code> ausgeben, und ihre Fehler: Ein Klick auf einen Fehler führt zu seiner Zeile. Tippen Sie Lua in die Zeile unten und drücken Sie <kbd>Enter</kbd>, um es auszuführen; der Wert eines Ausdrucks wird ausgegeben, und <kbd>Up</kbd> holt die zuvor getippten Zeilen zurück. <b>Stop</b> beendet ein Skript, das zu lange dauert.</p>
+<p><b>Plugins &gt; Lua-Skripte &gt; Skriptkonsole anzeigen</b> zeigt, was Skripte mit <code>print</code> ausgeben, und ihre Fehler: Ein Klick auf einen Fehler führt zu seiner Zeile. Tippen Sie Lua in die Zeile unten und drücken Sie <kbd>Enter</kbd>, um es auszuführen; der Wert eines Ausdrucks wird ausgegeben, und <kbd>Up</kbd> holt die zuvor getippten Zeilen zurück. <b>Stopp</b> beendet ein Skript, das zu lange dauert.</p>
 
 <h2>Ein Makro in ein Skript umwandeln</h2>
-<p><b>Makros &gt; Convert Macro to Script</b> listet das aufgezeichnete und die gespeicherten Makros auf und öffnet das gewählte als Skript. Aus seinen Schritten werden Zeilen wie diese, die Sie beliebig ändern können:</p>
+<p><b>Makros &gt; Makro in Skript umwandeln</b> listet das aufgezeichnete und die gespeicherten Makros auf und öffnet das gewählte als Skript. Aus seinen Schritten werden Zeilen wie diese, die Sie beliebig ändern können:</p>
 <pre><code>local function macro()
   editor:type("- ")
   editor:key("Down")
@@ -33,13 +33,13 @@ end
 npp.until_end(macro)</code></pre>
 
 <h2>Auf Ereignisse reagieren</h2>
-<p>Das Skript <code>startup.lua</code> läuft beim Start von NotepadEX: Wählen Sie <b>Edit Startup Script</b>, um es zu erstellen. Dort gehören Funktionen hin, die bei einem Ereignis laufen. Diese entfernt bei jedem Speichern einer Python-Datei die Leerzeichen am Zeilenende:</p>
+<p>Das Skript <code>startup.lua</code> läuft beim Start von NotepadEX: Wählen Sie <b>Startskript bearbeiten</b>, um es zu erstellen. Dort gehören Funktionen hin, die bei einem Ereignis laufen. Diese entfernt bei jedem Speichern einer Python-Datei die Leerzeichen am Zeilenende:</p>
 <pre><code>npp.on("beforesave", function(doc)
   if doc:name():match("%.py$") then
     doc:replace("[ \\t]+$", "", { regex = true })
   end
 end)</code></pre>
-<p>Funktionen bleiben nach dem Ende des Skripts registriert. Erneutes Ausführen ersetzt sie, <b>Remove Event Handlers and Timers</b> entfernt alle, und eine, die fehlschlägt, wird entfernt und ihr Fehler in der Konsole angezeigt. Wird NotepadEX mit <code>-noPlugin</code> gestartet, wird <code>startup.lua</code> übersprungen.</p>
+<p>Funktionen bleiben nach dem Ende des Skripts registriert. Erneutes Ausführen ersetzt sie, <b>Ereignishandler und Timer entfernen</b> entfernt alle, und eine, die fehlschlägt, wird entfernt und ihr Fehler in der Konsole angezeigt. Wird NotepadEX mit <code>-noPlugin</code> gestartet, wird <code>startup.lua</code> übersprungen.</p>
 <table>
 <thead><tr><th>Ereignis</th><th>Wann</th><th>Die Funktion erhält</th></tr></thead>
 <tbody>

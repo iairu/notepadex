@@ -9,21 +9,21 @@ description: Fă un site din notițele Markdown în NotepadEX, cu linkuri funcț
 
 <h2>Creează site-ul</h2>
 <ol>
-<li>Alege <b>Fișier &gt; Publish Notes as Website...</b></li>
+<li>Alege <b>Fișier &gt; Publică notele ca site web...</b></li>
 <li>Verifică folderul de notițe și folderul site-ului. Fără schimbare, site-ul lui <code>Field notes</code> ajunge în <code>Field notes website</code> alături.</li>
-<li>Clic pe <b>Publish</b>, apoi <b>Open Website</b> ca să îl vezi.</li>
+<li>Clic pe <b>Publică</b>, apoi <b>Deschide site-ul web</b> ca să îl vezi.</li>
 </ol>
 <figure><img src="/docs-img/publish-notes.webp" alt="Fereastra Publish Notes as Website cu folderul de notițe, folderul site-ului, titlul, pagina de început și butonul Publish"><figcaption>File &gt; Publish Notes as Website.</figcaption></figure>
 <p>Nu se trimite nimic nicăieri. Ca să pui site-ul online, încarcă folderul pe o găzduire web, de exemplu GitHub Pages, Netlify sau propriul server.</p>
 <p>După ce modifici notițe, publică din nou în același folder. NotepadEX actualizează paginile și elimină pe cele ale notițelor dispărute. Nu modifică și nu șterge niciodată fișiere pe care nu le-a creat.</p>
-<p>În aplicația web, <b>Download</b> salvează site-ul ca arhivă zip.</p>
+<p>În aplicația web, <b>Descarcă</b> salvează site-ul ca arhivă zip.</p>
 
 <h2 id="choose">Alege ce se publică</h2>
 <p>Se publică toate notițele folderului, în afară de cele cu această <a href="/docs/files/note-properties-and-queries/">proprietate</a>:</p>
 <pre><code>---
 publish: false
 ---</code></pre>
-<p>Ca să publici doar unele notițe, activează <b>Only notes with the property publish: true</b> și adaugă-le acea proprietate.</p>
+<p>Ca să publici doar unele notițe, activează <b>Numai notele cu proprietatea publish: true</b> și adaugă-le acea proprietate.</p>
 <p>Acestea rămân la tine:</p>
 <ul>
 <li>imagini și alte fișiere, dacă o notiță publicată nu trimite la ele</li>
@@ -37,10 +37,10 @@ publish: false
 <ul>
 <li><b>Linkuri</b>: <code>[[wiki links]]</code>, linkurile spre titluri și notițele încorporate funcționează, iar fiecare pagină listează notițele care trimit la ea.</li>
 <li><b>Căutare</b> în textul tuturor notițelor, în timp ce scrii.</li>
-<li><b>Graph</b>: toate notițele și linkurile lor. Clic pe o notiță ca să o deschizi.</li>
-<li><b>Tags</b> și o listă cu toate notițele.</li>
+<li><b>Graf</b>: toate notițele și linkurile lor. Clic pe o notiță ca să o deschizi.</li>
+<li><b>Etichete</b> și o listă cu toate notițele.</li>
 <li><b>Diagrame</b>: Mermaid în notițe și fișiere <a href="/docs/files/excalidraw-and-drawio/">Excalidraw, draw.io</a> și <a href="/docs/files/umlet-diagrams/">UMLet</a>. <a href="/docs/notes/canvas/">Tablele canvas</a> devin pagini cu linkuri funcționale.</li>
 </ul>
 <figure><img src="/docs-img/published-graph.webp" alt="Pagina Graph a site-ului: puncte colorate pentru notițe, unite prin linii pentru linkuri"><figcaption>Graful site-ului.</figcaption></figure>
 <p>Paginile sunt luminoase sau întunecate după sistemul cititorului și se potrivesc pe telefoane. Site-ul nu încarcă nimic din alte locuri, în afară de imaginile web pe care le arată notițele.</p>
-<p>Pagina de început este notița aleasă la <b>Front page</b>. <b>Automatic</b> ia o notiță numită <code>index</code>, <code>Home</code> sau <code>README</code> ori, în lipsă, arată lista tuturor notițelor.</p>
+<p>Pagina de început este notița aleasă la <b>Prima pagină</b>. <b>Automat</b> ia o notiță numită <code>index</code>, <code>Home</code> sau <code>README</code> ori, în lipsă, arată lista tuturor notițelor.</p>

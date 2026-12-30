@@ -21,7 +21,7 @@
 
 use crate::app::App;
 use crate::wrap_bar::Bar;
-use egui::{pos2, vec2, Color32, FontId, Rect, Sense, Stroke, Ui};
+use egui::{pos2, vec2, FontId, Rect, Sense, Stroke, Ui};
 use nex_core::{Document, Encoding};
 use std::collections::{HashMap, HashSet};
 use std::ops::Range;
@@ -817,7 +817,7 @@ fn compare(app: &mut App, ctx: &egui::Context, index: usize) {
         .find_map(|v| crate::views::shown_in(app, v))
         .map(|i| crate::views::document_index(app, i))
         .filter(|&i| i != index)
-        .or_else(|| (app.tabs.len() == 2).then_some(1 - index));
+        .or_else(|| (app.tabs.len() == 2).then(|| 1 - index));
     let Some(other) = other else {
         app.notify(
             ctx,
@@ -963,7 +963,7 @@ fn find_again(view: &mut View, forward: bool) -> Option<String> {
             view.reveal = true;
             None
         }
-        None => Some("Find: not found".into()),
+        None => Some(crate::native_lang::ui("Find: not found").into_owned()),
     }
 }
 
@@ -1077,7 +1077,7 @@ pub fn show(app: &mut App, ui: &mut Ui, index: usize) {
         bar.left(ui, |ui| {
             let sel = view.selection();
             let at = view.caret;
-            let mut info = format!("Offset 0x{at:X} ({at})");
+            let mut info = crate::said!("Offset 0x{at:X} ({at})");
             if !sel.is_empty() {
                 info.push_str(&format!("  ·  {} selected", sel.len()));
             } else if !crate::conceal::in_bytes(&view.bytes, at..at + 1).is_empty() {
@@ -1108,9 +1108,9 @@ pub fn show(app: &mut App, ui: &mut Ui, index: usize) {
             }
             ui.separator();
             let shown = if opts.binary {
-                "Binary".to_string()
+                crate::native_lang::ui("Binary").into_owned()
             } else {
-                format!("{}-Bit", opts.group * 8)
+                crate::said!("{}-Bit", opts.group * 8)
             };
             egui::ComboBox::from_id_salt(("hex_bits", tab_id))
                 .selected_text(shown)
@@ -1340,7 +1340,7 @@ pub fn show(app: &mut App, ui: &mut Ui, index: usize) {
         let k = diffs.partition_point(|r| r.end <= i);
         diffs.get(k).is_some_and(|r| r.contains(&i))
     };
-    let diff_bg = Color32::from_rgba_unmultiplied(230, 60, 60, 90);
+    let diff_bg = crate::roles::roles().removed_word;
     let addr_bg = colors.margin_bg;
     let out = scroll_area.show_viewport(&mut sui, |ui, viewport| {
         let content = vec2(width.max(area.width()), rows as f32 * rh + rh);

@@ -24,6 +24,8 @@
 //! - `copilot` signs in to a stand-in for GitHub Copilot and takes completions.
 //! - `collab` shares a folder between two of them.
 //! - `compare` types in both sides of a comparison.
+//! - `contrast` lists every text that is hard to read, in the window, its
+//!   panels, menus and dialogs, and turns high contrast on and off.
 //! - `deceptive` opens files with hidden and look-alike characters.
 //! - `diagram` draws in Excalidraw and draw.io files.
 //! - `dialogs` opens every dialog and every page of Preferences, in light
@@ -44,9 +46,12 @@
 //! - `idle_disk` lets the window draw while nothing it does by itself may ask
 //!   a disk or work for long.
 //! - `install_offer` answers whether to install a language server.
+//! - `languages` looks for English texts that have a translation.
 //! - `leaks` does things again and again, and looks at what is left behind.
 //! - `live_markdown` types, formats and clicks in a note shown rendered.
 //! - `long_lines` compares a very long line with a shorter one.
+//! - `lost_drive` saves, stores and starts while a drive is broken, gone or
+//!   full, and looks for damaged and lost text.
 //! - `macros` records searches in the Find dialog and plays them.
 //! - `many` opens many files: git marks, followed and changed files of tabs
 //!   out of sight.
@@ -56,6 +61,8 @@
 //! - `motion` turns the animations off, and looks for any left.
 //! - `notes_media` writes by hand and records audio in a note.
 //! - `next_edit` takes the edits predicted by a stand-in for Ollama.
+//! - `no_memory` types and saves until the memory runs out, and looks for
+//!   damaged and lost text.
 //! - `note_links` renames notes, and their links follow.
 //! - `panel_keys` goes round the panels and moves them with the keyboard.
 //! - `offline` looks that no built-in AI model is downloaded unasked, and
@@ -99,6 +106,8 @@
 //!   underlines off.
 //! - `tabs` drags tabs along the tab bar, into views and out of the window.
 //! - `terminals` ends NotepadEX and starts it again while a shell runs.
+//! - `waits` is part of every test: the window's thread waits for no disk,
+//!   network or program in a place that is not known.
 //! - `toolbar` puts commands on the toolbar and takes them off.
 //! - `toolbars_wrap` makes the window narrower, and looks for each button of
 //!   the toolbars above PDF files, pictures and other views.
@@ -141,6 +150,7 @@ mod conceal;
 #[cfg(target_os = "linux")]
 mod connections;
 mod context_menu;
+mod contrast;
 mod copilot;
 mod crash_count;
 mod cropping;
@@ -181,12 +191,16 @@ mod install_offer;
 mod integrations;
 mod interface_zoom;
 mod kanban;
+mod languages;
 mod large;
 #[cfg(all(target_os = "linux", target_env = "gnu"))]
 mod leaks;
+mod line_notes;
 mod live_markdown;
 mod live_page;
 mod long_lines;
+#[cfg(all(target_os = "linux", target_env = "gnu"))]
+mod lost_drive;
 mod mac_keys;
 mod macros;
 mod many;
@@ -196,6 +210,8 @@ mod menu_bar;
 mod menus;
 mod motion;
 mod next_edit;
+#[cfg(all(target_os = "linux", target_env = "gnu"))]
+mod no_memory;
 mod note_links;
 mod notes_media;
 mod offline;
@@ -231,8 +247,11 @@ mod saving;
 mod screen_reader;
 mod scrolling;
 mod search;
+#[cfg(all(target_os = "linux", target_env = "gnu"))]
+mod server_files;
 mod session;
 mod settings_json;
+mod shared;
 mod shortcut_keys;
 mod sleep;
 mod slow_files;
@@ -243,6 +262,7 @@ mod styles;
 mod submenus;
 mod synced_media;
 mod syntax_errors;
+mod tab_order;
 mod tabs;
 #[cfg(unix)]
 mod terminals;
@@ -252,6 +272,8 @@ mod toolchains;
 mod umlet;
 mod undo_history;
 mod update;
+#[cfg(all(target_os = "linux", target_env = "gnu"))]
+mod waits;
 mod word_wrap;
 mod zen;
 
@@ -319,6 +341,8 @@ const CHILD: &str = "NOTEPADEX_UITEST";
 pub fn isolated(name: &str, body: impl FnOnce()) {
     if std::env::var(CHILD).is_ok_and(|n| n == name) {
         body();
+        #[cfg(all(target_os = "linux", target_env = "gnu"))]
+        waits::finish(name);
         return;
     }
     let home = std::env::temp_dir().join(format!(

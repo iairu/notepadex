@@ -5,14 +5,14 @@ nav: Pull requests
 description: Liste, revise, crie, mescle, feche e rotule pull requests do GitHub e merge requests do GitLab, e trabalhe com issues, no NotepadEX.
 -->
 <p>O painel Pull Requests mostra os pull requests e issues do repositório em que você está trabalhando, ao lado do código. Você pode ler um pull request, comentar nas linhas, enviar uma revisão, fazer checkout, mesclá-lo e abrir um novo sem ir ao navegador. No GitLab, ele mostra merge requests no lugar.</p>
-<p>Abra-o com <b>Visualizar &gt; Git &gt; Pull Requests and Issues</b>. Ele funciona no aplicativo para desktop, para repositórios com um remoto em github.com ou gitlab.com, ou em um servidor próprio cujo endereço contenha “github” ou “gitlab”.</p>
+<p>Abra-o com <b>Visualizar &gt; Git &gt; Pull Requests e Issues</b>. Ele funciona no aplicativo para desktop, para repositórios com um remoto em github.com ou gitlab.com, ou em um servidor próprio cujo endereço contenha “github” ou “gitlab”.</p>
 <figure><img src="/docs-img/github-panel.webp" alt="O painel do GitHub à direita com a aba Files de um pull request: as linhas alteradas de um arquivo em verde, um comentário de um revisor abaixo de uma linha e um novo comentário sendo escrito"><figcaption>Um comentário em uma linha de um pull request.</figcaption></figure>
 
 <h2 id="sign-in">Entrar na conta</h2>
-<p>Repositórios públicos podem ser lidos sem conta, até o limite de requisições do site. O GitLab só mostra comentários e rótulos quando você está conectado. Para comentar, revisar, criar, mesclar ou ver repositórios privados, clique em <b>Sign In…</b> e escolha uma opção:</p>
+<p>Repositórios públicos podem ser lidos sem conta, até o limite de requisições do site. O GitLab só mostra comentários e rótulos quando você está conectado. Para comentar, revisar, criar, mesclar ou ver repositórios privados, clique em <b>Entrar…</b> e escolha uma opção:</p>
 <ul>
 <li><b>Use the GitHub CLI's Sign-In</b> (ou o da GitLab CLI), quando o <code>gh</code> ou o <code>glab</code> está instalado e conectado. O NotepadEX pede o token a ele a cada vez e não o copia.</li>
-<li>Um <b>token de acesso pessoal</b>. <b>Create Token…</b> abre a página certa. No GitHub, um token clássico precisa do escopo <code>repo</code>, e um token de permissões detalhadas precisa de Pull requests, Issues e Contents (leitura e gravação), além de Checks e Commit statuses (leitura). Contents pode ficar em leitura se você não mescla pelo NotepadEX. No GitLab, o token precisa do escopo <code>api</code>.</li>
+<li>Um <b>token de acesso pessoal</b>. <b>Criar token…</b> abre a página certa. No GitHub, um token clássico precisa do escopo <code>repo</code>, e um token de permissões detalhadas precisa de Pull requests, Issues e Contents (leitura e gravação), além de Checks e Commit statuses (leitura). Contents pode ficar em leitura se você não mescla pelo NotepadEX. No GitLab, o token precisa do escopo <code>api</code>.</li>
 </ul>
 <p>O token fica guardado no Gerenciador de Credenciais do Windows, no Keychain do macOS ou no Secret Service no Linux. Em um sistema Linux sem um deles, fica em um arquivo na pasta de configurações que só você pode ler. Ele é enviado apenas ao servidor em que você entrou. Clique no seu nome no topo do painel para sair.</p>
 
@@ -21,38 +21,38 @@ description: Liste, revise, crie, mescle, feche e rotule pull requests do GitHub
 <li>Alterne entre <b>Pull Requests</b> e <b>Issues</b>, entre abertos, fechados, mesclados e todos, e entre os de todo mundo, os seus, os atribuídos a você e os que aguardam sua revisão.</li>
 <li>Digite no campo de pesquisa e pressione Enter. Os termos do próprio GitHub também funcionam, como <code>label:bug</code> ou <code>author:ada</code>. No GitLab, funcionam <code>label:</code>, <code>author:</code>, <code>assignee:</code>, <code>reviewer:</code> e <code>milestone:</code>.</li>
 <li>Com vários remotos, ou em um fork, escolha o repositório no topo. Um remoto chamado <code>upstream</code> vem primeiro.</li>
-<li><b>Visualizar &gt; Git &gt; Pull Request of This Branch</b> vai para o pull request do branch em uso.</li>
+<li><b>Visualizar &gt; Git &gt; Pull Request deste branch</b> vai para o pull request do branch em uso.</li>
 </ul>
 
 <h2>Ler e fazer checkout</h2>
 <ul>
-<li><b>Conversation</b> tem a descrição, os comentários e as revisões, e um campo para adicionar um comentário.</li>
-<li><b>Files</b> tem as alterações de cada arquivo. Marque a caixa de um arquivo quando já o tiver visto. Shift com a roda do mouse rola linhas longas para os lados. Dê um clique duplo em uma linha para abri-la no editor, e <b>Open Diff in a Tab</b> mostra tudo como um único documento.</li>
-<li><b>Checks</b> tem o estado de cada verificação, as que falharam primeiro, e acompanha as que ainda estão rodando. Clique em uma para abri-la no navegador.</li>
-<li><b>Check Out</b> baixa as alterações e muda para elas. Um branch do próprio repositório é usado em checkout pelo nome, para você poder fazer push nele. Um pull request de um fork vira o branch <code>pr/123</code> (no GitLab, <code>mr/123</code>), que <b>Pull</b> no painel Git mantém atualizado. Se você tem alterações que seriam sobrescritas, o git se recusa e o painel mostra o motivo.</li>
+<li><b>Conversa</b> tem a descrição, os comentários e as revisões, e um campo para adicionar um comentário.</li>
+<li><b>Arquivos</b> tem as alterações de cada arquivo. Marque a caixa de um arquivo quando já o tiver visto. Shift com a roda do mouse rola linhas longas para os lados. Dê um clique duplo em uma linha para abri-la no editor, e <b>Abrir diff em uma aba</b> mostra tudo como um único documento.</li>
+<li><b>Verificações</b> tem o estado de cada verificação, as que falharam primeiro, e acompanha as que ainda estão rodando. Clique em uma para abri-la no navegador.</li>
+<li><b>Fazer checkout</b> baixa as alterações e muda para elas. Um branch do próprio repositório é usado em checkout pelo nome, para você poder fazer push nele. Um pull request de um fork vira o branch <code>pr/123</code> (no GitLab, <code>mr/123</code>), que <b>Pull</b> no painel Git mantém atualizado. Se você tem alterações que seriam sobrescritas, o git se recusa e o painel mostra o motivo.</li>
 </ul>
 
 <h2>Revisar</h2>
 <ol>
-<li>Em <b>Files</b>, clique no <b>+</b> antes de uma linha. Shift+clique no <b>+</b> de outra linha para comentar em todas as linhas entre elas.</li>
-<li>Escreva o comentário e clique em <b>Add to Review</b>. Ninguém o vê ainda. <b>Comment Now</b> o publica sozinho na hora.</li>
-<li>Abra <b>Review</b> no topo, escreva o que você acha do conjunto e clique em <b>Comentário</b>, <b>Approve</b> ou <b>Request Changes</b>.</li>
+<li>Em <b>Arquivos</b>, clique no <b>+</b> antes de uma linha. Shift+clique no <b>+</b> de outra linha para comentar em todas as linhas entre elas.</li>
+<li>Escreva o comentário e clique em <b>Adicionar à revisão</b>. Ninguém o vê ainda. <b>Comentar agora</b> o publica sozinho na hora.</li>
+<li>Abra <b>Revisão</b> no topo, escreva o que você acha do conjunto e clique em <b>Comentário</b>, <b>Aprovar</b> ou <b>Solicitar alterações</b>.</li>
 </ol>
 <p>Uma revisão que você não enviou é mantida quando você fecha o NotepadEX. Se o pull request mudar sob um dos seus comentários, o painel avisa antes de você enviar. O GitHub não permite que você aprove o seu próprio pull request.</p>
 <p>No GitLab anterior à versão 19.7, enviar uma revisão também publica os comentários que você deixou pendentes no site do GitLab para o mesmo merge request. Se o GitLab não registrar que você pediu alterações, o painel avisa.</p>
-<p>Os comentários de outras pessoas aparecem abaixo das linhas, com <b>Reply</b>. Os de linhas que mudaram desde então ficam no fim do arquivo.</p>
+<p>Os comentários de outras pessoas aparecem abaixo das linhas, com <b>Responder</b>. Os de linhas que mudaram desde então ficam no fim do arquivo.</p>
 
 <h2>Criar</h2>
-<p><b>New Pull Request</b> (também em <b>Visualizar &gt; Git</b>) preenche o título e o texto a partir dos commits do branch ou do modelo de pull request do repositório. Escolha o branch de destino, marque <b>Draft</b> se ainda não estiver pronto e clique em <b>Push and Create Pull Request</b>: o branch é enviado antes, se ainda não está no servidor, nunca à força. <b>New Issue</b> fica ao lado da lista de issues.</p>
+<p><b>Novo Pull Request</b> (também em <b>Visualizar &gt; Git</b>) preenche o título e o texto a partir dos commits do branch ou do modelo de pull request do repositório. Escolha o branch de destino, marque <b>Rascunho</b> se ainda não estiver pronto e clique em <b>Push and Create Pull Request</b>: o branch é enviado antes, se ainda não está no servidor, nunca à força. <b>Nova issue</b> fica ao lado da lista de issues.</p>
 
 <h2>Mesclar, fechar e rotular</h2>
 <p>Abra um pull request ou issue com a conta conectada. Os botões abaixo do título são os que a sua conta pode usar.</p>
 <ul>
-<li><b>Merge…</b> primeiro pergunta como: <b>Merge</b>, <b>Squash and Merge</b> ou <b>Rebase and Merge</b>, conforme o repositório permitir. Escreva uma mensagem de commit ou deixe em branco para a habitual. No GitHub, a primeira linha dela é o título do commit. Marque <b>Delete branch</b> para remover o branch depois. Nada é mesclado até você clicar no botão que nomeia o branch base.</li>
+<li><b>Mesclar…</b> primeiro pergunta como: <b>Mesclar</b>, <b>Squash e merge</b> ou <b>Rebase e merge</b>, conforme o repositório permitir. Escreva uma mensagem de commit ou deixe em branco para a habitual. No GitHub, a primeira linha dela é o título do commit. Marque <b>Delete branch</b> para remover o branch depois. Nada é mesclado até você clicar no botão que nomeia o branch base.</li>
 <li>Apenas os commits que você vê são mesclados. Se alguém enviou novos desde então, a mesclagem para, e você pode olhá-los primeiro.</li>
 <li>Uma linha abaixo do título diz o que está impedindo, como conflitos, uma aprovação que falta ou uma verificação que falhou. Com conflitos, faça checkout do pull request e resolva-os no <a href="/docs/code/git/">painel Git</a>.</li>
-<li><b>Ready for Review</b> aparece em um rascunho, que não pode ser mesclado antes.</li>
-<li><b>Close Pull Request</b> e <b>Close Issue</b> fecham, e <b>Reopen</b> desfaz isso. No GitHub, <b>Close as Not Planned</b> fecha uma issue que não será feita.</li>
-<li><b>Labels…</b> lista os rótulos do repositório. Marque os que ele deve ter e clique em <b>Save Labels</b>.</li>
+<li><b>Pronto para revisão</b> aparece em um rascunho, que não pode ser mesclado antes.</li>
+<li><b>Close Pull Request</b> e <b>Close Issue</b> fecham, e <b>Reopen</b> desfaz isso. No GitHub, <b>Fechar como não planejado</b> fecha uma issue que não será feita.</li>
+<li><b>Etiquetas…</b> lista os rótulos do repositório. Marque os que ele deve ter e clique em <b>Salvar etiquetas</b>.</li>
 </ul>
-<p>No GitLab, as configurações do projeto decidem se <b>Merge</b> adiciona um commit de merge. Resolver discussões, atribuir pessoas e escolher revisores é feito no site: <b>Open on GitHub</b> ou <b>Open on GitLab</b> leva até lá.</p>
+<p>No GitLab, as configurações do projeto decidem se <b>Mesclar</b> adiciona um commit de merge. Resolver discussões, atribuir pessoas e escolher revisores é feito no site: <b>Open on GitHub</b> ou <b>Open on GitLab</b> leva até lá.</p>

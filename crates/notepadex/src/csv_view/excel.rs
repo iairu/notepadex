@@ -603,7 +603,7 @@ pub fn export(
             return;
         };
         match nex_core::safe_write::write(&path, bytes) {
-            Ok(()) => app.notify(ctx, format!("Saved to {}", path.display())),
+            Ok(()) => app.notify(ctx, crate::said!("Saved to {}", path.display())),
             Err(e) => app
                 .dialogs
                 .message("Save failed", format!("{}: {e}", path.display())),
@@ -614,7 +614,7 @@ pub fn export(
         // the browser asks for no type
         let _ = kind;
         crate::platform::download(&name, bytes);
-        app.notify(ctx, format!("Downloaded {name}"));
+        app.notify(ctx, crate::said!("Downloaded {name}"));
     }
 }
 

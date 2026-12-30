@@ -3,7 +3,7 @@ title: Editor hexadecimal
 seo: Edite arquivos como bytes hexadecimais
 description: Veja e altere os bytes de um arquivo em hexadecimal ou binário no NotepadEX, localize bytes, compare dois arquivos byte a byte e preencha padrões.
 -->
-<p>O NotepadEX tem embutido o plugin HEX-Editor do Notepad++. <b>Plugins &gt; HEX-Editor &gt; View in HEX</b> (<kbd>Ctrl+Alt+Shift+H</kbd>) mostra os bytes de um documento no lugar do texto, e o mesmo comando volta.</p>
+<p>O NotepadEX tem embutido o plugin HEX-Editor do Notepad++. <b>Plugins &gt; HEX-Editor &gt; Visualizar em HEX</b> (<kbd>Ctrl+Alt+Shift+H</kbd>) mostra os bytes de um documento no lugar do texto, e o mesmo comando volta.</p>
 <figure><img src="/docs-img/hex-editor.webp" alt="Um arquivo PNG no editor hexadecimal: os deslocamentos à esquerda, os bytes no meio e os caracteres à direita"><figcaption>Os bytes de um arquivo PNG.</figcaption></figure>
 <p>Cada linha tem o endereço, os bytes em hexadecimal e os bytes como caracteres.</p>
 
@@ -16,15 +16,15 @@ description: Veja e altere os bytes de um arquivo em hexadecimal ou binário no 
 <p>Os bytes são aqueles com que o documento é salvo, na codificação dele. Se uma alteração deixar bytes que essa codificação não comporta, o documento passa a ser ANSI, que comporta todos os bytes.</p>
 
 <h2>Localizar e ir para</h2>
-<p><kbd>Ctrl+F</kbd> localiza bytes, como <code>4D 5A</code>, ou texto. <kbd>F3</kbd> e <kbd>Shift+F3</kbd> continuam. <b>Go to Offset...</b> aceita um número como <code>26</code>, <code>0x1A</code> ou <code>1Ah</code>.</p>
+<p><kbd>Ctrl+F</kbd> localiza bytes, como <code>4D 5A</code>, ou texto. <kbd>F3</kbd> e <kbd>Shift+F3</kbd> continuam. <b>Ir para o deslocamento...</b> aceita um número como <code>26</code>, <code>0x1A</code> ou <code>1Ah</code>.</p>
 
 <h2>Mais comandos</h2>
 <table>
 <thead><tr><th>Comando</th><th>O que faz</th></tr></thead>
 <tbody>
-<tr><td><b>Compare HEX</b></td><td>Marca os bytes que diferem do arquivo na outra visão</td></tr>
-<tr><td><b>Insert Columns...</b></td><td>Insere um padrão de bytes no cursor, repetido</td></tr>
-<tr><td><b>Pattern Replace</b></td><td>Preenche os bytes selecionados com um padrão repetido</td></tr>
-<tr><td><b>Options</b></td><td>As colunas, grupos de 8 a 64 bits, binário, little ou big endian, letras maiúsculas e os tipos de arquivo que abrem em hex</td></tr>
+<tr><td><b>Comparar HEX</b></td><td>Marca os bytes que diferem do arquivo na outra visão</td></tr>
+<tr><td><b>Inserir colunas...</b></td><td>Insere um padrão de bytes no cursor, repetido</td></tr>
+<tr><td><b>Substituir por padrão</b></td><td>Preenche os bytes selecionados com um padrão repetido</td></tr>
+<tr><td><b>Opções</b></td><td>As colunas, grupos de 8 a 64 bits, binário, little ou big endian, letras maiúsculas e os tipos de arquivo que abrem em hex</td></tr>
 </tbody>
 </table>

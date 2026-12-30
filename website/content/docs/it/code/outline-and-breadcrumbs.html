@@ -11,11 +11,11 @@ description: Naviga nel codice con il pannello Elenco funzioni, i breadcrumb sop
 <figure><img src="/docs-img/function-list-lsp.webp" alt="Il pannello Elenco funzioni a destra di un file Rust, che elenca la struct Point, i suoi campi e le funzioni add e main"><figcaption>L'Elenco funzioni di un file Rust.</figcaption></figure>
 
 <h2>Breadcrumb</h2>
-<p>La barra sopra ogni vista mostra dove si trova il cursore: il percorso del file, a partire dalla cartella dell'area di lavoro se ne fa parte, seguito dagli elementi intorno al cursore, come <code>impl Display for Point › fn fmt</code>. Fai clic su un elemento per andarci, oppure sul percorso per aprire la struttura del file nella palette dei comandi. <b>Visualizza &gt; Breadcrumbs</b> mostra o nasconde la barra.</p>
+<p>La barra sopra ogni vista mostra dove si trova il cursore: il percorso del file, a partire dalla cartella dell'area di lavoro se ne fa parte, seguito dagli elementi intorno al cursore, come <code>impl Display for Point › fn fmt</code>. Fai clic su un elemento per andarci, oppure sul percorso per aprire la struttura del file nella palette dei comandi. <b>Visualizza &gt; Percorso di navigazione</b> mostra o nasconde la barra.</p>
 <figure><img src="/docs-img/breadcrumbs.webp" alt="La barra dei breadcrumb sopra un file Rust che mostra il percorso del file, impl fmt::Display for Point e il metodo fmt, con un tooltip su un elemento"><figcaption>I breadcrumb sopra l'editor.</figcaption></figure>
 
 <h2>Intestazioni fisse durante lo scorrimento</h2>
-<p>Mentre scorri una funzione lunga, le righe che aprono i blocchi in cui ti trovi, come <code>impl</code>, la funzione e il ciclo, restano fissate in cima all'editor, fino a cinque. Fai clic su una riga fissata per andarci. Funziona in tutti i linguaggi che supportano il raggruppamento. All'inizio è disattivato: <b>Visualizza &gt; Sticky Scroll</b> lo attiva o disattiva, e <b>Preferenze &gt; Modifica 1 &gt; Enable sticky scroll by default for each document</b> lo attiva per ogni nuova scheda.</p>
+<p>Mentre scorri una funzione lunga, le righe che aprono i blocchi in cui ti trovi, come <code>impl</code>, la funzione e il ciclo, restano fissate in cima all'editor, fino a cinque. Fai clic su una riga fissata per andarci. Funziona in tutti i linguaggi che supportano il raggruppamento. All'inizio è disattivato: <b>Visualizza &gt; Scorrimento permanente</b> lo attiva o disattiva, e <b>Preferenze &gt; Modifica 1 &gt; Abilita lo scorrimento permanente per ogni documento</b> lo attiva per ogni nuova scheda.</p>
 
 <h2>Minimappa e segni sulla barra di scorrimento</h2>
 <p>La minimappa a destra dell'editor mostra il documento in miniatura, con i colori del testo. Fai clic per andare in quel punto, o trascina la parte ombreggiata per scorrere. Si nasconde in un editor stretto e mentre la Mappa documento è aperta.</p>
@@ -25,7 +25,7 @@ description: Naviga nel codice con il pannello Elenco funzioni, i breadcrumb sop
 <li><b>Centro:</b> risultati di ricerca: le corrispondenze della finestra Trova mentre è aperta o mentre una è selezionata, le altre posizioni della parola selezionata e il testo evidenziato.</li>
 <li><b>Destra:</b> errori, avvisi e note del <a href="/docs/code/language-servers/">language server</a>.</li>
 </ul>
-<p><b>Visualizza &gt; Minimap</b> e <b>Visualizza &gt; Scroll Bar Marks</b> li attivano o disattivano, e lo fa anche un clic destro nella minimappa.</p>
+<p><b>Visualizza &gt; Minimappa</b> e <b>Visualizza &gt; Contrassegni sulla barra di scorrimento</b> li attivano o disattivano, e lo fa anche un clic destro nella minimappa.</p>
 
 <h2>La struttura nella palette</h2>
 <p>Premi <kbd>Ctrl+Shift+P</kbd> e digita <code>@</code> per elencare i simboli del documento; continua a scrivere per filtrare, e premi <kbd>Enter</kbd> per andarci. Digita invece <code>#</code> per cercare tra i simboli dell'intero progetto, cosa che richiede un <a href="/docs/code/language-servers/">language server</a>.</p>

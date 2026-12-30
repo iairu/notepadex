@@ -575,6 +575,35 @@ fn active_index(app: &App) -> Option<usize> {
         .then(|| crate::views::document_index(app, app.active.min(app.tabs.len() - 1)))
 }
 
+/// How tab `index` shows its diagram, for a screen reader.
+pub fn surface(app: &App, index: usize) -> Option<crate::a11y_board::Surface> {
+    let view = app.diagram.views.get(&app.tabs[index].id)?;
+    Some(crate::a11y_board::Surface {
+        area: view.area,
+        origin: view.at().origin,
+        zoom: view.zoom,
+        chosen: view
+            .selected
+            .iter()
+            .map(|i| (i.to_string(), None))
+            .collect(),
+    })
+}
+
+/// Selects the first of `ids` that there is, and moves the diagram by `by`.
+pub fn choose(app: &mut App, index: usize, ids: &[String], by: egui::Vec2) {
+    let Some(view) = app.diagram.views.get_mut(&app.tabs[index].id) else {
+        return;
+    };
+    let known = |m: &dyn Model| {
+        let mut ids = ids.iter().map(|id| Id::from(id.as_str()));
+        ids.find(|id| m.index(id).is_some())
+    };
+    let found = view.model().and_then(known);
+    view.select(found.into_iter().collect());
+    view.pan += by;
+}
+
 /// Whether the active tab shows a diagram.
 pub fn active(app: &App) -> bool {
     active_index(app).is_some_and(|i| shows(app, i))
@@ -1017,7 +1046,7 @@ fn act(app: &mut App, ctx: &egui::Context, index: usize, view: &mut View, id: i3
                     let what = m.copy(&ids);
                     let side = &mut app.diagram.side;
                     match side.add_own(view.drawio, what, &fonts) {
-                        Ok(()) => format!("Added to {}", shelf::OWN),
+                        Ok(()) => crate::said!("Added to {}", shelf::OWN),
                         Err(e) => e,
                     }
                 }

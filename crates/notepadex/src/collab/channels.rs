@@ -210,6 +210,11 @@ pub fn set_aside_forgotten() {
 /// Changes the list and keeps it. Another window may have changed it, too:
 /// what is there now is what is changed.
 fn change(app: &mut App, change: impl FnOnce(&mut Vec<Kept>)) {
+    #[cfg(not(target_arch = "wasm32"))]
+    if crate::vault::is_away() {
+        // the list cannot be read now: see `lock_changed`
+        return;
+    }
     let mut list = match read() {
         Ok(list) => list,
         Err(e) => {
@@ -231,6 +236,21 @@ fn keep(app: &mut App, channel: Channel) {
             k.channel = channel;
         }
     });
+}
+
+/// While NotepadEX is locked, only the channel that one is in has its keys in
+/// memory. What it became is kept when NotepadEX is unlocked.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn lock_changed(app: &mut App, locked: bool) {
+    if locked {
+        app.collab.channels.list = Vec::new();
+    } else if app.collab.channels.loaded {
+        match read() {
+            Ok(list) => app.collab.channels.list = list,
+            Err(e) => app.collab.channels.problem = e,
+        }
+        keep_live(app);
+    }
 }
 
 /// The same for the one that one is in.
@@ -468,11 +488,11 @@ fn meet(app: &mut App, ctx: &egui::Context) {
     for n in news {
         match n {
             News::Joined(name) => {
-                let text = format!("{name} is in {}", title(app));
+                let text = crate::said!("{name} is in {}", title(app));
                 app.notify(ctx, text);
             }
             News::Left(name) => {
-                let text = format!("{name} left {}", title(app));
+                let text = crate::said!("{name} left {}", title(app));
                 app.notify(ctx, text);
             }
             News::Called(who, on) => call::called(app, ctx, Place::Channel, who, on),
@@ -483,7 +503,7 @@ fn meet(app: &mut App, ctx: &egui::Context) {
                 let person = people.and_then(|s| s.people.get(&who));
                 let shown = person.and_then(|p| Some((&p.info.name, p.posting.as_ref()?)));
                 if let Some((name, p)) = shown {
-                    let text = format!("{name} shares {} in {}", p.about, title(app));
+                    let text = crate::said!("{name} shares {} in {}", p.about, title(app));
                     app.notify(ctx, text);
                 }
             }
@@ -548,7 +568,7 @@ fn post(app: &mut App) {
     let first: String = first.chars().take(28).collect();
     let about = match more {
         0 => first,
-        n => format!("{first} and {n} more"),
+        n => crate::said!("{first} and {n} more"),
     };
     // what the channel shows is always one that works
     if s.invitation_expired() {
@@ -605,7 +625,7 @@ pub fn status_text(app: &App) -> Option<(String, String)> {
     let text = match n {
         _ if live.code().is_some() => format!("{name}: waiting to be let in…"),
         _ if !live.is_in() => format!("{name}: looking for the others…"),
-        0 => format!("{name}: only you"),
+        0 => crate::said!("{name}: only you"),
         n => format!("{name}: {} people", n + 1),
     };
     Some((text, format!("#+{n}")))
@@ -1159,7 +1179,7 @@ fn inside(app: &App, ui: &mut egui::Ui, live: &Live, action: &mut Option<Action>
             if let Some(posting) = &p.posting {
                 ui.horizontal(|ui| {
                     ui.add_space(18.0);
-                    ui.label(format!("shares {}", posting.about));
+                    ui.label(crate::said!("shares {}", posting.about));
                     let free = app.collab.session.is_none();
                     let b = ui.add_enabled(free, egui::Button::new("Join"));
                     let b = b.on_disabled_hover_text("Leave the session you are in first");
@@ -1196,7 +1216,7 @@ fn inside(app: &App, ui: &mut egui::Ui, live: &Live, action: &mut Option<Action>
                 let doc = app.tabs[app.active.min(app.tabs.len() - 1)].name();
                 let doc: String = doc.chars().take(30).collect();
                 let notes = is_notes(app, app.active);
-                let b = egui::Button::new(format!("Share \"{doc}\" Here"));
+                let b = egui::Button::new(crate::said!("Share \"{doc}\" Here"));
                 if ui.add_enabled(!notes, b).clicked() {
                     *action = Some(Action::Share);
                 }

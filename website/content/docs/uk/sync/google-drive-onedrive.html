@@ -9,8 +9,8 @@ description: Тримайте відкриті в NotepadEX документи �
 
 <h2 id="turn-on">Під’єднання Google Drive чи OneDrive</h2>
 <ol class="steps" data-howto="Синхронізація NotepadEX із Google Drive чи OneDrive">
-<li>Виберіть <b>Налаштування &gt; Cloud Sync...</b>. Якщо сервіс під’єднаний, спершу натисніть <b>Unlink</b>: сервіс можна змінити, лише коли нічого не під’єднано.</li>
-<li>Виберіть <b>Google Drive</b> чи <b>OneDrive</b> в полі <b>Service</b>.</li>
+<li>Виберіть <b>Налаштування &gt; Хмарна синхронізація...</b>. Якщо сервіс під’єднаний, спершу натисніть <b>Відключити</b>: сервіс можна змінити, лише коли нічого не під’єднано.</li>
+<li>Виберіть <b>Google Drive</b> чи <b>OneDrive</b> в полі <b>Служба</b>.</li>
 <li>Якщо вікно каже, що ця збірка не має застосунку для сервісу, зареєструйте власний, як описано нижче.</li>
 <li>Натисніть <b>Link Google Drive...</b> чи <b>Link OneDrive...</b> і дозвольте NotepadEX на сторінці, що відкриється в браузері.</li>
 <li>Зробіть те саме на інших пристроях з тим самим обліковим записом і тим самим застосунком.</li>
@@ -28,7 +28,7 @@ description: Тримайте відкриті в NotepadEX документи �
 <li>У <a href="https://console.cloud.google.com/apis/library/drive.googleapis.com" rel="noopener">консолі Google Cloud</a> створіть проєкт і увімкніть <b>Google Drive API</b>.</li>
 <li>У <a href="https://console.cloud.google.com/auth/overview" rel="noopener">Google Auth Platform</a> налаштуйте для користувачів <b>External</b>, додайте область <code>.../auth/drive.appdata</code> в розділі <b>Data Access</b> і свій обліковий запис Google в <b>Audience &gt; Test users</b>.</li>
 <li>У розділі <b>Clients</b> створіть клієнт. Для настільної програми виберіть <b>Desktop app</b>: тоді Google повертає браузер на <code>http://127.0.0.1:48735/</code> без налаштувань. Для вебзастосунку виберіть <b>Web application</b>, з <code>https://www.notepadex.com</code> як дозволеним джерелом JavaScript і <code>https://www.notepadex.com/app/</code> як дозволеною URI перенаправлення.</li>
-<li>Вставте <b>client ID</b> та <b>client secret</b> у <b>Your own Google app</b> і натисніть <b>Use this app</b>. (Google дає настільним клієнтам «секрет», який сам не вважає секретом; NotepadEX надсилає його лише Google.)</li>
+<li>Вставте <b>client ID</b> та <b>client secret</b> у <b>Ваша власна програма Google</b> і натисніть <b>Використати цю програму</b>. (Google дає настільним клієнтам «секрет», який сам не вважає секретом; NotepadEX надсилає його лише Google.)</li>
 </ol>
 
 <h2 id="onedrive">Власний застосунок Microsoft</h2>
@@ -36,7 +36,7 @@ description: Тримайте відкриті в NotepadEX документи �
 <li>Відкрийте <a href="https://entra.microsoft.com/#view/Microsoft_AAD_RegisteredApps/ApplicationsListBlade" rel="noopener">App registrations</a> в Microsoft Entra й натисніть <b>New registration</b>. У типах облікових записів виберіть <b>Accounts in any organizational directory and personal Microsoft accounts</b>.</li>
 <li>У <b>Authentication</b> додайте платформу: <b>Mobile and desktop applications</b> з URI перенаправлення <code>http://127.0.0.1:48735/</code> для настільної програми та <b>Single-page application</b> з <code>https://www.notepadex.com/app/</code> для вебзастосунку.</li>
 <li>У <b>API permissions</b> додайте делеговані дозволи Microsoft Graph <code>Files.ReadWrite.AppFolder</code> та <code>offline_access</code>. Секрет клієнта не потрібен.</li>
-<li>Вставте <b>Application (client) ID</b> у <b>Your own Microsoft app</b> і натисніть <b>Use this app</b>.</li>
+<li>Вставте <b>Ідентифікатор програми (клієнта)</b> у <b>Ваша власна програма Microsoft</b> і натисніть <b>Використати цю програму</b>.</li>
 </ol>
 <p>Microsoft обмежує зв’язок, створений у браузері, одним днем без використання: якщо вебзастосунок не відкривали довше, під’єднайте OneDrive знову. Настільна програма лишається під’єднаною.</p>
 

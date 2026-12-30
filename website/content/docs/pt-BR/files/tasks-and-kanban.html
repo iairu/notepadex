@@ -3,28 +3,28 @@ title: Tarefas e quadros Kanban
 seo: Lista de tarefas e quadros Kanban em Markdown
 description: Guarde tarefas em Markdown no NotepadEX: quadros Kanban com cartões que você arrasta e um painel com prazos, lembretes, prioridades e calendário.
 -->
-<p>As tarefas no NotepadEX são linhas de Markdown simples. Um <b>quadro Kanban</b> mostra um arquivo Markdown como colunas de cartões, e o painel <b>To-Do</b> reúne as tarefas de todas as suas notas e os comentários <code>TODO</code> do seu projeto em uma lista ou um calendário. Os arquivos continuam legíveis em qualquer outro editor e usam as mesmas marcas dos plugins Kanban e Tasks do Obsidian.</p>
+<p>As tarefas no NotepadEX são linhas de Markdown simples. Um <b>quadro Kanban</b> mostra um arquivo Markdown como colunas de cartões, e o painel <b>A fazer</b> reúne as tarefas de todas as suas notas e os comentários <code>TODO</code> do seu projeto em uma lista ou um calendário. Os arquivos continuam legíveis em qualquer outro editor e usam as mesmas marcas dos plugins Kanban e Tasks do Obsidian.</p>
 <figure><img src="/docs-img/kanban-board.webp" alt="Um quadro Kanban no NotepadEX com as colunas Backlog, In progress, Review e Done"><figcaption>Um arquivo Markdown mostrado como quadro Kanban.</figcaption></figure>
 
 <h2 id="kanban">Criar um quadro Kanban</h2>
 <ol class="steps" data-howto="Criar um quadro Kanban no NotepadEX">
-<li>Escolha <b>Arquivo &gt; New Kanban Board</b>.</li>
+<li>Escolha <b>Arquivo &gt; Novo quadro Kanban</b>.</li>
 <li>Clique em <b>Add a card</b> abaixo de uma coluna e digite. <kbd>Enter</kbd> adiciona o cartão e começa o próximo.</li>
 <li>Arraste cartões entre as colunas e arraste uma coluna pelo título para movê-la.</li>
 <li>Salve o quadro como um arquivo <code>.md</code>. Daí em diante, ele abre como quadro.</li>
 </ol>
-<p>O menu <b>⋮</b> de uma coluna a renomeia, define um limite de cartões, ordena os cartões e marca a coluna como concluída, para que um cartão solto ali seja marcado. Clique com o botão direito em um cartão para mudar a prioridade, o prazo ou o status, ou para arquivá-lo. <b>Archive Done</b> move todos os cartões concluídos para o arquivo morto no fim do arquivo.</p>
-<p>Toda mudança é uma edição do documento, então você pode desfazê-la. <b>Open as Text</b> mostra o Markdown por trás do quadro: cada coluna é um título <code>##</code>, e cada cartão uma linha <code>- [ ]</code>.</p>
+<p>O menu <b>⋮</b> de uma coluna a renomeia, define um limite de cartões, ordena os cartões e marca a coluna como concluída, para que um cartão solto ali seja marcado. Clique com o botão direito em um cartão para mudar a prioridade, o prazo ou o status, ou para arquivá-lo. <b>Arquivar concluídos</b> move todos os cartões concluídos para o arquivo morto no fim do arquivo.</p>
+<p>Toda mudança é uma edição do documento, então você pode desfazê-la. <b>Abrir como texto</b> mostra o Markdown por trás do quadro: cada coluna é um título <code>##</code>, e cada cartão uma linha <code>- [ ]</code>.</p>
 
 <h2 id="to-do">Ver todas as suas tarefas</h2>
-<p><b>Visualizar &gt; To-Do</b> abre um painel com as tarefas da sua pasta de notas, do espaço de trabalho aberto e dos arquivos abertos. Ele também encontra comentários como <code>TODO</code> e <code>FIXME</code> no código-fonte. Marque uma tarefa no painel e o arquivo dela é alterado, aberto ou não. Clique em uma tarefa para ir à linha dela.</p>
+<p><b>Visualizar &gt; A fazer</b> abre um painel com as tarefas da sua pasta de notas, do espaço de trabalho aberto e dos arquivos abertos. Ele também encontra comentários como <code>TODO</code> e <code>FIXME</code> no código-fonte. Marque uma tarefa no painel e o arquivo dela é alterado, aberto ou não. Clique em uma tarefa para ir à linha dela.</p>
 <figure><img src="/docs-img/todo-calendar.webp" alt="O painel To-Do do NotepadEX mostrando tarefas em um calendário mensal"><figcaption>O calendário do painel To-Do.</figcaption></figure>
-<p><b>Calendar</b> mostra as tarefas pelo prazo. Arraste uma tarefa para um dia para movê-la para lá. Círculos vazios são as próximas datas das tarefas que se repetem.</p>
+<p><b>Calendário</b> mostra as tarefas pelo prazo. Arraste uma tarefa para um dia para movê-la para lá. Círculos vazios são as próximas datas das tarefas que se repetem.</p>
 <p>Digite na caixa no topo para adicionar uma tarefa. O NotepadEX lê a data, a prioridade e a repetição das palavras: <code>Send invoices friday !high every month #money</code> ou <code>Call Mia tomorrow 15:00</code>. As novas tarefas vão para <code>Documents/NotepadEX/Tasks.md</code>, a menos que você escolha outro arquivo nas configurações do painel (menu <b>☰</b>).</p>
 
 <h2 id="reminders">Ser lembrado</h2>
-<p>Uma tarefa com horário além de data gera uma notificação do sistema quando vence. <b>Done</b> na notificação marca a tarefa, <b>Snooze</b> a traz de volta 10 minutos depois, e um clique na notificação vai até a tarefa. Se você perder a notificação, ou seu sistema não mostrar nenhuma, o lembrete espera em uma pequena janela dentro do NotepadEX.</p>
-<p>Quando o NotepadEX inicia, e quando começa um novo dia, ele lista o que vence hoje e, recolhido, o que está atrasado. Marque uma tarefa ali, clique nela para ir até ela ou adie para depois. <b>Hide Until Tomorrow</b> mantém a lista afastada pelo resto do dia. <b>Due Today</b> na <a href="/docs/customize/title-bar-and-palette/">paleta de comandos</a> a mostra a qualquer momento.</p>
+<p>Uma tarefa com horário além de data gera uma notificação do sistema quando vence. <b>Concluído</b> na notificação marca a tarefa, <b>Adiar</b> a traz de volta 10 minutos depois, e um clique na notificação vai até a tarefa. Se você perder a notificação, ou seu sistema não mostrar nenhuma, o lembrete espera em uma pequena janela dentro do NotepadEX.</p>
+<p>Quando o NotepadEX inicia, e quando começa um novo dia, ele lista o que vence hoje e, recolhido, o que está atrasado. Marque uma tarefa ali, clique nela para ir até ela ou adie para depois. <b>Ocultar até amanhã</b> mantém a lista afastada pelo resto do dia. <b>Para hoje</b> na <a href="/docs/customize/title-bar-and-palette/">paleta de comandos</a> a mostra a qualquer momento.</p>
 <p>O NotepadEX precisa estar em execução para lembrar você. Para mantê-lo rodando quando você fecha a janela, escolha <b>Configurações &gt; Preferências &gt; Diversos &gt; bandeja</b>. Um lembrete que venceu com o NotepadEX fechado chega na próxima inicialização. O menu <b>☰</b> do painel To-Do, em <b>Configurações</b>, desativa a lista e as notificações e muda quanto tempo o adiamento espera.</p>
 
 <h2 id="marks">Datas, prioridades e repetições</h2>

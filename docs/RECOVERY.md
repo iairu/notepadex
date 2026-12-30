@@ -15,6 +15,12 @@ Windows network drives can't be replaced that way. They are written in place, an
 content is kept in `saves` in the settings folder until the write is done. If the write is cut
 short, the next start opens that content as an unsaved document.
 
+If the drive fails while a file is saved (a loose cable, a stick that is pulled out, a drive the system
+makes read-only), NotepadEX says so, and the document stays open and unsaved. It counts as saved only once the
+drive has confirmed the new content and its name. Your file is not written in place then, so it has its old
+content or the new one. Save again when the drive is back. The same goes for the backups of Preferences > Backup
+and for a file or folder moved to another drive: the original goes once the drive has the copy.
+
 Files on the Windows desktop are written in place as well, because Windows moves the icon of a
 file that was replaced. If their new content can't be kept in `saves` first, they are replaced
 and the icon may move. [Huge files](#huge-files) are always replaced.
@@ -35,6 +41,7 @@ not affected, and NotepadEX says which text it couldn't read. If the session's o
 
 - If the session can't be stored, for example because the disk is full, the status bar says so
   and NotepadEX tries again every few seconds.
+- If the drive with the settings folder comes and goes, the session is written again until all of it is there.
 - If another program changed a file while its unsaved text was only in the session, NotepadEX
   asks about it after the restart.
 - Saving never undoes another program's change without a question, also after a restart: NotepadEX
@@ -194,10 +201,33 @@ With a master password that was entered, all windows lock after 10 minutes witho
 - Quick Note does not open, reminders come without the text of the task, the Live Preview pauses, and the MCP
   server refuses. Files with Automatic Saving are saved as it locks.
 - Quitting stores unsaved text in the session, encrypted. Where the session cannot keep it, NotepadEX stays open.
-- The keys and the text stay in the memory of the program. The lock keeps people who come by from reading, not
-  programs that run as the same user.
 
-`crates/notepadex/src/away.rs` has the details, `crates/notepadex/src/master_password.rs` and `crates/nex-core/src/master.rs` have the details.
+**In memory.** While it is locked, the keys are not in the memory of NotepadEX, and the documents are encrypted
+there. A program that reads that memory, or the swap file, does not find them.
+
+- Each document is encrypted with a key of its own, as soon as the session has stored it. Its undo steps and
+  its password are encrypted with it. The master password brings all of it back.
+- What is stored while NotepadEX is locked is encrypted with one key made for that. It opens nothing that was
+  stored before, and is itself kept behind the master password.
+- What goes on has only what it needs: agents the key of their provider, sync the key of the cloud folder, a
+  shared document or channel the key of its session.
+- Memory that is freed during the lock is overwritten. Keys are overwritten after use at any time, and kept out
+  of the swap file where the system allows it.
+
+These stay readable during the lock:
+
+- Shared documents, documents in the project of an agent at work, notebooks with a running kernel, and documents
+  that are being saved or sent to the cloud. They are encrypted once that is over.
+- Unsaved text that the session does not store (**Preferences > Backup**, or `-nosession`). There is no other copy
+  of it.
+- Huge files, of which only the part on screen is in memory, the lines of the log viewer, and what panels show:
+  search results, terminals, and the chat with an agent and the changes it made.
+- What other programs have, such as language servers, and what NotepadEX freed before it was locked. That may
+  also be in the swap file already.
+- API keys in the system's credential store. A program that runs as the same user can ask the store for them.
+
+`crates/notepadex/src/away.rs` and `crates/notepadex/src/vault.rs` have the details,
+`crates/notepadex/src/master_password.rs` and `crates/nex-core/src/master.rs` those of the password.
 
 ## Replace in Files
 
@@ -232,6 +262,9 @@ on, and the last five are kept.
   is no longer valid XML. The message names your version, so you can correct it and put it back.
 - **A mistake in `settings.json`** does not. NotepadEX says what is wrong and leaves the file to you. It
   restores the file only if it has bytes that are not text.
+- **A settings folder that does not answer**, because it is on a network drive that is away, holds up the
+  start for five seconds at most. NotepadEX then uses the settings of this computer until it is closed,
+  and says so. Which folder you chose stays.
 - **A file that can't be read for a moment**, because another program holds it or a network drive is
   away, is never overwritten. The newest copy applies until then, and changed preferences are written as
   soon as the file can be read again.

@@ -18,10 +18,10 @@ description: NotepadEX chạy máy chủ ngôn ngữ cho hoàn thành, di chuộ
 <li>Các lần xuất hiện khác của ký hiệu dưới con trỏ được tô sáng.</li>
 <li><a href="/docs/code/outline-and-breadcrumbs/">Danh sách hàm, breadcrumbs</a> và việc thu gọn dùng cách nhìn tệp của máy chủ.</li>
 </ul>
-<p>38 ngôn ngữ không có máy chủ nào cài được, trong đó có Batch, AutoIt, Visual Basic, Tcl, NSIS, Inno Setup, SAS, PostScript, INI và tệp registry. Với các ngôn ngữ này NotepadEX có bộ máy riêng, hiện là <b>built-in</b> trên thanh trạng thái. Nó hoàn thành và giải thích các tên của ngôn ngữ, tìm định nghĩa và nơi dùng, đổi tên, và đánh dấu khối thiếu kết thúc, chuỗi chưa đóng và lệnh nhảy đến nhãn không tồn tại. Nó cũng kiểm tra checksum của tệp HEX, số dòng của bản vá và thời gian của bảng cron. Nó không biết về kiểu. Để tắt, đặt <code>"built-in": { "enabled": false }</code> dưới <code>servers</code> trong <code>lsp.json</code>.</p>
+<p>38 ngôn ngữ không có máy chủ nào cài được, trong đó có Batch, AutoIt, Visual Basic, Tcl, NSIS, Inno Setup, SAS, PostScript, INI và tệp registry. Với các ngôn ngữ này NotepadEX có bộ máy riêng, hiện là <b>tích hợp sẵn</b> trên thanh trạng thái. Nó hoàn thành và giải thích các tên của ngôn ngữ, tìm định nghĩa và nơi dùng, đổi tên, và đánh dấu khối thiếu kết thúc, chuỗi chưa đóng và lệnh nhảy đến nhãn không tồn tại. Nó cũng kiểm tra checksum của tệp HEX, số dòng của bản vá và thời gian của bảng cron. Nó không biết về kiểu. Để tắt, đặt <code>"built-in": { "enabled": false }</code> dưới <code>servers</code> trong <code>lsp.json</code>.</p>
 
 <h2>Các lệnh</h2>
-<p>Phần còn lại ở <b>Trình cắm &gt; Language Server</b>, nơi Notepad++ giữ những gì plugin thêm vào, và trong bảng lệnh dưới dạng <b>Language Server: …</b>.</p>
+<p>Phần còn lại ở <b>Trình cắm &gt; Máy chủ ngôn ngữ</b>, nơi Notepad++ giữ những gì plugin thêm vào, và trong bảng lệnh dưới dạng <b>Language Server: …</b>.</p>
 <table>
 <thead><tr><th>Lệnh</th><th>Chức năng</th></tr></thead>
 <tbody>
@@ -47,8 +47,8 @@ description: NotepadEX chạy máy chủ ngôn ngữ cho hoàn thành, di chuộ
 <p>Khi bạn mở tệp mà máy chủ của nó chưa có trên máy, NotepadEX hỏi trước khi cài. Thanh trạng thái hiển thị, ví dụ, <b>Install taplo?</b> Nhấp vào để xem máy chủ, phiên bản và nguồn gốc, rồi chọn:</p>
 <ul>
 <li><b>Cài đặt</b> cài ngầm và khởi chạy khi sẵn sàng. Thanh trạng thái hiển thị tiến độ.</li>
-<li><b>Not Now</b> hỏi lại sau khi bạn khởi động lại NotepadEX.</li>
-<li><b>Don't Ask Again</b> bỏ qua máy chủ này, cho đến khi bạn chọn <b>Language Server: Install for This Language</b> trong bảng lệnh.</li>
+<li><b>Để sau</b> hỏi lại sau khi bạn khởi động lại NotepadEX.</li>
+<li><b>Không hỏi lại</b> bỏ qua máy chủ này, cho đến khi bạn chọn <b>Máy chủ ngôn ngữ: Cài đặt cho ngôn ngữ này</b> trong bảng lệnh.</li>
 </ul>
 <table>
 <thead><tr><th>Loại</th><th>Cách thức</th><th>Ví dụ</th></tr></thead>
@@ -60,12 +60,12 @@ description: NotepadEX chạy máy chủ ngôn ngữ cho hoàn thành, di chuộ
 </tbody>
 </table>
 <p>Trong thư mục dự án, NotepadEX trước hết hỏi bạn có <a href="/docs/files/workspace-and-projects/#trust">tin cậy thư mục</a> không, vì máy chủ chạy những gì tệp dự án bảo nó. Trên Linux và macOS, máy chủ chỉ mở được <a href="/docs/files/workspace-and-projects/#program-access">dự án và tệp của chính nó</a>, không phải phần còn lại của thư mục home.</p>
-<p>Máy chủ được giữ trong <code>lsp-servers</code> ở thư mục thiết đặt. Máy chủ đã có trên <code>PATH</code> luôn được ưu tiên hơn bản tải về, nên phiên bản bạn tự cài sẽ được dùng. Để cài máy chủ mà không cần hỏi, đặt <code>"auto_install": true</code> trong <code>lsp.json</code> (bên dưới). Với <code>false</code> bạn không bao giờ được hỏi, và <b>Language Server: Install for This Language</b> trong bảng lệnh cài một máy chủ.</p>
+<p>Máy chủ được giữ trong <code>lsp-servers</code> ở thư mục thiết đặt. Máy chủ đã có trên <code>PATH</code> luôn được ưu tiên hơn bản tải về, nên phiên bản bạn tự cài sẽ được dùng. Để cài máy chủ mà không cần hỏi, đặt <code>"auto_install": true</code> trong <code>lsp.json</code> (bên dưới). Với <code>false</code> bạn không bao giờ được hỏi, và <b>Máy chủ ngôn ngữ: Cài đặt cho ngôn ngữ này</b> trong bảng lệnh cài một máy chủ.</p>
 <p>Mỗi bản NotepadEX cài phiên bản cố định của các máy chủ, không phải bản mới nhất hôm đó. Với bản tải về, gói npm và Python, Node.js và Java, nó còn kiểm tra tệp đúng như mong đợi, và không chạy tệp đã bị sửa. Phiên bản máy chủ mới đi kèm phiên bản NotepadEX mới. Hai công cụ không cố định: máy chủ ngôn ngữ của GitHub Copilot, mà GitHub yêu cầu phải mới, và những gì tiện ích Zed tải về.</p>
 <p>Một số máy chủ chạy song song với máy chủ chính: ESLint, Tailwind CSS và Biome bên cạnh máy chủ TypeScript, Ruff bên cạnh Pyright. ESLint, Tailwind CSS và Biome chỉ khởi động trong những dự án có tệp cấu hình của chúng.</p>
 
 <h2>Thiết đặt: lsp.json</h2>
-<p><b>Trình cắm &gt; Language Server &gt; Settings (lsp.json)</b>, hoặc <b>Language Server: Settings</b> trong bảng lệnh, mở <code>lsp.json</code> trong thư mục thiết đặt. Tệp này dùng để tắt máy chủ, thay đổi dòng lệnh của chúng, truyền thiết đặt và thêm máy chủ cho các ngôn ngữ khác:</p>
+<p><b>Trình cắm &gt; Máy chủ ngôn ngữ &gt; Thiết đặt (lsp.json)</b>, hoặc <b>Máy chủ ngôn ngữ: Thiết đặt</b> trong bảng lệnh, mở <code>lsp.json</code> trong thư mục thiết đặt. Tệp này dùng để tắt máy chủ, thay đổi dòng lệnh của chúng, truyền thiết đặt và thêm máy chủ cho các ngôn ngữ khác:</p>
 <pre><code>{
   "format_on_save": true,
   "inlay_hints": true,
@@ -91,9 +91,9 @@ description: NotepadEX chạy máy chủ ngôn ngữ cho hoàn thành, di chuộ
 <p>Tiện ích Zed cũng có thể mang theo máy chủ ngôn ngữ; xem <a href="/docs/extensions/zed-extensions/">Tiện ích Zed</a>.</p>
 
 <h2 id="python">Chọn môi trường Python</h2>
-<p>Với tệp Python, thanh trạng thái hiển thị môi trường mà dự án dùng, ví dụ <b>Python 3.12 (.venv)</b>. Nhấp vào để chọn môi trường khác. Danh sách có các môi trường ảo của venv, uv, Poetry và các môi trường conda tìm thấy cho dự án, cùng <b>System Python (PATH)</b>. Lựa chọn được giữ cho từng dự án.</p>
-<p>Cho đến khi bạn chọn, nó là <b>Automatic</b>: môi trường ảo trong dự án được ưu tiên, <code>.venv</code> và <code>venv</code> trước các tên khác. Nó được tìm trong thư mục của tệp hoặc thư mục phía trên, lên đến thư mục đã mở hoặc gốc kho (hoặc tối đa ba cấp phía trên một tệp không thuộc cả hai), kể cả khi bạn tạo nó lúc dự án đang mở.</p>
-<p>Với môi trường ở nơi khác, chọn <b>Link Environment Folder...</b>, hoặc <b>Link Interpreter...</b> cho một chương trình Python. Khi đó nó có trong danh sách của mọi dự án, cho đến khi bạn nhấn <b>Unlink</b>. <b>New Environment or Packages...</b> tạo một môi trường <a href="/docs/code/notebooks-and-repl/#packages">từ mẫu</a>.</p>
+<p>Với tệp Python, thanh trạng thái hiển thị môi trường mà dự án dùng, ví dụ <b>Python 3.12 (.venv)</b>. Nhấp vào để chọn môi trường khác. Danh sách có các môi trường ảo của venv, uv, Poetry và các môi trường conda tìm thấy cho dự án, cùng <b>Python hệ thống (PATH)</b>. Lựa chọn được giữ cho từng dự án.</p>
+<p>Cho đến khi bạn chọn, nó là <b>Tự động</b>: môi trường ảo trong dự án được ưu tiên, <code>.venv</code> và <code>venv</code> trước các tên khác. Nó được tìm trong thư mục của tệp hoặc thư mục phía trên, lên đến thư mục đã mở hoặc gốc kho (hoặc tối đa ba cấp phía trên một tệp không thuộc cả hai), kể cả khi bạn tạo nó lúc dự án đang mở.</p>
+<p>Với môi trường ở nơi khác, chọn <b>Liên kết thư mục môi trường...</b>, hoặc <b>Liên kết trình thông dịch...</b> cho một chương trình Python. Khi đó nó có trong danh sách của mọi dự án, cho đến khi bạn nhấn <b>Hủy liên kết</b>. <b>Môi trường hoặc gói mới...</b> tạo một môi trường <a href="/docs/code/notebooks-and-repl/#packages">từ mẫu</a>.</p>
 <p>Máy chủ ngôn ngữ, tác vụ, kiểm thử, trình gỡ lỗi, terminal mới và <a href="/docs/code/notebooks-and-repl/#python-environment">notebook</a> dùng môi trường này.</p>
 <p>Pyright, basedpyright, pylsp và Ruff khởi động với môi trường đó, và <a href="/docs/code/tasks/">tác vụ</a> cùng <a href="/docs/code/terminal/">terminal</a> mới chạy với nó được kích hoạt. Điều này chỉ có trong ứng dụng máy tính.</p>
 
@@ -108,7 +108,7 @@ description: NotepadEX chạy máy chủ ngôn ngữ cho hoàn thành, di chuộ
 <tr><td>Java</td><td>Các JDK của SDKMAN!, IntelliJ IDEA, Gradle, asdf, mise, Homebrew, thư mục của hệ thống và <code>JAVA_HOME</code></td><td><code>.java-version</code>, <code>.sdkmanrc</code></td></tr>
 </tbody>
 </table>
-<p>Với <b>Automatic</b>, dự án nhận phiên bản mà tệp như vậy yêu cầu, cũng từ <code>.tool-versions</code> hoặc <code>mise.toml</code>, nếu không thì bản của hệ thống. Khi phiên bản đó chưa cài, danh sách cho biết; NotepadEX không cài giúp. Sau khi cài phiên bản hoặc đổi tệp như vậy, chọn <b>Refresh Versions</b> trong danh sách.</p>
+<p>Với <b>Tự động</b>, dự án nhận phiên bản mà tệp như vậy yêu cầu, cũng từ <code>.tool-versions</code> hoặc <code>mise.toml</code>, nếu không thì bản của hệ thống. Khi phiên bản đó chưa cài, danh sách cho biết; NotepadEX không cài giúp. Sau khi cài phiên bản hoặc đổi tệp như vậy, chọn <b>Làm mới các phiên bản</b> trong danh sách.</p>
 <p><a href="/docs/code/tasks/">Tác vụ</a>, <a href="/docs/code/test-explorer/">kiểm thử</a>, <a href="/docs/code/debugger/">trình gỡ lỗi</a>, trình định dạng và <a href="/docs/code/terminal/">terminal</a> mới của dự án dùng phiên bản đó. rust-analyzer và gopls cũng vậy, và Eclipse JDT LS kiểm tra mã của bạn theo JDK đó. Máy chủ JavaScript và TypeScript vẫn chạy trên Node.js riêng. Terminal đang mở giữ phiên bản của nó, và tệp khởi động shell của bạn vẫn có thể thay đổi nó.</p>
 <p>Điều này áp dụng cho tệp trên máy này, trong ứng dụng máy tính. Trong WSL, qua SSH và trong dev container, phiên bản cài ở đó được dùng.</p>
 
@@ -117,8 +117,8 @@ description: NotepadEX chạy máy chủ ngôn ngữ cho hoàn thành, di chuộ
 <p>Nó tự khởi động lại khi bạn quay lại một trong các tệp của nó, và đọc lại dự án, như khi bạn mở tệp lần đầu. Để đổi thời gian, đặt <code>"rest_after"</code> trong <code>lsp.json</code> thành số phút khác, hoặc <code>0</code> để giữ máy chủ luôn chạy.</p>
 
 <h2 id="memory">Khi máy chủ dùng quá nhiều bộ nhớ</h2>
-<p>NotepadEX dừng máy chủ dùng hơn nửa bộ nhớ máy tính, trước khi nó làm chậm mọi thứ khác, và báo cho bạn. Máy chủ tự khởi động lại một lần. Nếu việc đó xảy ra lần nữa trong vòng một giờ, nó ở trạng thái dừng cho đến khi bạn chọn <b>Language Server: Restart</b>.</p>
-<p><b>Tệp &gt; Helper Programs</b> cho biết mỗi máy chủ ngôn ngữ, tác tử và máy chủ MCP dùng bao nhiêu bộ nhớ và thời gian bộ xử lý. Bạn có thể dừng hoặc khởi động lại chúng ở đó, và chọn giới hạn khác hoặc không giới hạn. Tác tử có thể dùng quá giới hạn vì các bản build chúng chạy, nhưng khi máy gần hết bộ nhớ và <a href="/docs/files/windows-and-tabs/#sleeping-tabs">những gì NotepadEX tự giải phóng</a> không đủ, chương trình lớn nhất sẽ bị dừng, kể cả tác tử. Máy chủ trên máy khác, trong container hoặc trong WSL không được đo.</p>
+<p>NotepadEX dừng máy chủ dùng hơn nửa bộ nhớ máy tính, trước khi nó làm chậm mọi thứ khác, và báo cho bạn. Máy chủ tự khởi động lại một lần. Nếu việc đó xảy ra lần nữa trong vòng một giờ, nó ở trạng thái dừng cho đến khi bạn chọn <b>Máy chủ ngôn ngữ: Khởi động lại</b>.</p>
+<p><b>Tệp &gt; Chương trình trợ giúp</b> cho biết mỗi máy chủ ngôn ngữ, tác tử và máy chủ MCP dùng bao nhiêu bộ nhớ và thời gian bộ xử lý. Bạn có thể dừng hoặc khởi động lại chúng ở đó, và chọn giới hạn khác hoặc không giới hạn. Tác tử có thể dùng quá giới hạn vì các bản build chúng chạy, nhưng khi máy gần hết bộ nhớ và <a href="/docs/files/windows-and-tabs/#sleeping-tabs">những gì NotepadEX tự giải phóng</a> không đủ, chương trình lớn nhất sẽ bị dừng, kể cả tác tử. Máy chủ trên máy khác, trong container hoặc trong WSL không được đo.</p>
 
 <h2>Ghi chú theo nền tảng</h2>
 <div class="os">
@@ -137,7 +137,7 @@ description: NotepadEX chạy máy chủ ngôn ngữ cho hoàn thành, di chuộ
 
 <h2>Khi có gì đó không hoạt động</h2>
 <ul>
-<li>Thanh trạng thái hiển thị tên và trạng thái của máy chủ. Nếu nó báo một máy chủ chưa được cài, hãy làm theo gợi ý, hoặc chạy <b>Language Server: Install for This Language</b>.</li>
+<li>Thanh trạng thái hiển thị tên và trạng thái của máy chủ. Nếu nó báo một máy chủ chưa được cài, hãy làm theo gợi ý, hoặc chạy <b>Máy chủ ngôn ngữ: Cài đặt cho ngôn ngữ này</b>.</li>
 <li>Nhiều máy chủ cần thư mục gốc của dự án để hoạt động tốt: hãy mở thư mục dự án bằng <b>Tệp &gt; Mở thư mục như là không gian làm việc</b>, hoặc giữ tệp bên trong kho git của nó.</li>
-<li><b>Language Server: Restart</b> trong bảng lệnh khởi động lại các máy chủ của tệp.</li>
+<li><b>Máy chủ ngôn ngữ: Khởi động lại</b> trong bảng lệnh khởi động lại các máy chủ của tệp.</li>
 </ul>

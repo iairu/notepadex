@@ -190,13 +190,13 @@ impl Entry {
     /// `200 OK`, or that it failed.
     pub fn outcome(&self) -> String {
         if self.error.is_some() {
-            return "Failed".into();
+            return crate::native_lang::ui("Failed").into_owned();
         }
         if let Some(code) = self.grpc {
             return format!("{code} {}", nex_http::grpc_code(code));
         }
         if self.method == "WEBSOCKET" && self.status == 101 {
-            return "Closed".into();
+            return crate::native_lang::ui("Closed").into_owned();
         }
         let said = self
             .exchange
@@ -210,7 +210,7 @@ impl Entry {
     /// `3 of 4 tests passed`
     pub fn tests_said(&self) -> Option<String> {
         if self.script_error.is_some() {
-            return Some("a script failed".into());
+            return Some(crate::native_lang::ui("a script failed").into_owned());
         }
         match (self.passed, self.tests) {
             (_, 0) => None,
@@ -395,7 +395,7 @@ impl HttpClient {
             .collect();
         let v = json!({ "environment": self.env, "history": history });
         if let Ok(text) = serde_json::to_string_pretty(&v) {
-            let _ = crate::app::write_config(CONFIG, &text);
+            crate::app::store_config(CONFIG, &text);
         }
     }
 
@@ -799,7 +799,7 @@ fn send(
         ..Default::default()
     };
     if !r.ignored.is_empty() {
-        entry.notes = vec![format!("Left out: {}.", r.ignored.join(", "))];
+        entry.notes = vec![crate::said!("Left out: {}.", r.ignored.join(", "))];
     }
     app.http.next_id += 1;
     let id = app.http.next_id;
@@ -1101,8 +1101,8 @@ pub fn decorate(app: &App, index: usize, decor: &mut PluginDecor) {
             None => {
                 let p = app.http.pending.iter().find(|p| p.id == b.pending);
                 let text = match p.and_then(Pending::open) {
-                    Some(c) => format!("Connected · {}", messages(c.messages.len())),
-                    None => "Sending…".into(),
+                    Some(c) => crate::said!("Connected · {}", messages(c.messages.len())),
+                    None => crate::native_lang::ui("Sending…").into_owned(),
                 };
                 (text, app.theme.dim_text)
             }
@@ -1131,7 +1131,7 @@ pub fn decorate(app: &App, index: usize, decor: &mut PluginDecor) {
 pub fn messages(n: usize) -> String {
     match n {
         1 => "1 message".into(),
-        n => format!("{n} messages"),
+        n => crate::said!("{n} messages"),
     }
 }
 
@@ -1155,30 +1155,20 @@ pub fn summary(e: &Entry) -> String {
 
 /// The colour of what went well.
 pub fn pass(dark: bool) -> egui::Color32 {
-    if dark {
-        egui::Color32::from_rgb(0x6A, 0xC9, 0x6A)
-    } else {
-        egui::Color32::from_rgb(0x2E, 0x7D, 0x32)
-    }
+    crate::roles::roles_on(dark).good
 }
 
 /// The colour of what did not.
 pub fn fail(dark: bool) -> egui::Color32 {
-    if dark {
-        egui::Color32::from_rgb(0xF4, 0x6A, 0x6A)
-    } else {
-        egui::Color32::from_rgb(0xC6, 0x28, 0x28)
-    }
+    crate::roles::roles_on(dark).bad
 }
 
 /// Green when it went well, amber for a redirect, red for an error.
 pub fn colour(e: &Entry, dark: bool) -> egui::Color32 {
-    let rgb = egui::Color32::from_rgb;
-    match (e.ok(), e.status, dark) {
-        (true, 300..=399, true) => rgb(0xE5, 0xA5, 0x0A),
-        (true, 300..=399, false) => rgb(0x9A, 0x57, 0x00),
-        (true, ..) => pass(dark),
-        (false, ..) => fail(dark),
+    match (e.ok(), e.status) {
+        (true, 300..=399) => crate::roles::roles_on(dark).warn,
+        (true, _) => pass(dark),
+        (false, _) => fail(dark),
     }
 }
 
@@ -1404,6 +1394,13 @@ fn edit_environments(app: &mut App, ctx: &egui::Context, private: bool) {
         return;
     };
     let path = dir.join(name);
+    let keep_out = format!("Keep {PRIVATE} out of git: it is for secrets");
+    if crate::sftp::open_or_make(app, &path, example) {
+        if private {
+            app.notify(ctx, keep_out);
+        }
+        return;
+    }
     if !path.exists() {
         if let Err(e) = nex_core::safe_write::write(&path, example) {
             app.dialogs
@@ -1411,7 +1408,7 @@ fn edit_environments(app: &mut App, ctx: &egui::Context, private: bool) {
             return;
         }
         if private {
-            app.notify(ctx, format!("Keep {PRIVATE} out of git: it is for secrets"));
+            app.notify(ctx, keep_out);
         }
     }
     app.open_path(&path);

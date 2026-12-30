@@ -20,12 +20,12 @@ description: Ako NotepadEX zvýrazňuje kód cez tree-sitter pre každý jazyk N
 <p>Farby zvýrazňovania pochádzajú z jedného z dvoch miest:</p>
 <ul>
 <li>Z <a href="/docs/customize/dark-mode-and-styles/">Nastavenia štýlov</a> (<b>Nastavenia &gt; Nastavenie štýlov</b>) s motívmi Notepad++, ako Default, Obsidian, Monokai, Zenburn a Solarized. Štýly každého jazyka, napríklad kľúčové slová, komentáre a reťazce, môžete meniť jeden po druhom.</li>
-<li>Z motívu <a href="/docs/extensions/themes-and-icon-themes/">rozšírenia pre Zed</a>, napríklad Catppuccin, Dracula alebo One Dark, ktorý zvolíte v <b>Zed Extensions &gt; Theme</b>. Tie farbia kód podľa názvov z parsera, ako to robí Zed.</li>
+<li>Z motívu <a href="/docs/extensions/themes-and-icon-themes/">rozšírenia pre Zed</a>, napríklad Catppuccin, Dracula alebo One Dark, ktorý zvolíte v <b>Rozšírenia Zed &gt; Motív</b>. Tie farbia kód podľa názvov z parsera, ako to robí Zed.</li>
 </ul>
 <figure><img src="/docs-img/highlight-rust.webp" alt="Kód v Ruste v tmavom režime s makrami, atribútmi, životnosťami, typmi a reťazcami v odlišných farbách"><figcaption>Rust v tmavom režime.</figcaption></figure>
 
 <h2>Ďalšie jazyky z rozšírení</h2>
-<p>Okrem jazykov Notepad++ má NotepadEX vstavané Markdown, Kotlin, Zig, Elixir, Dart, Scala, Svelte, Vue, Astro, SCSS, Terraform, Dockerfile, GraphQL a ďalšie. Pre iný jazyk nainštalujte rozšírenie Zed, ktoré ho prináša, napríklad Roc alebo Racket, z <b>Zed Extensions &gt; Zed Extensions Manager</b>. Jeho gramatika sa skompiluje pri prvom otvorení súboru v tomto jazyku a jazyk sa objaví v ponuke Jazyk.</p>
+<p>Okrem jazykov Notepad++ má NotepadEX vstavané Markdown, Kotlin, Zig, Elixir, Dart, Scala, Svelte, Vue, Astro, SCSS, Terraform, Dockerfile, GraphQL a ďalšie. Pre iný jazyk nainštalujte rozšírenie Zed, ktoré ho prináša, napríklad Roc alebo Racket, z <b>Rozšírenia Zed &gt; Správca rozšírení Zed</b>. Jeho gramatika sa skompiluje pri prvom otvorení súboru v tomto jazyku a jazyk sa objaví v ponuke Jazyk.</p>
 <figure><img src="/docs-img/highlight-kotlin-extension.webp" alt="Súbor v Kotline zvýraznený gramatikou rozšírenia zedex kotlin"><figcaption>Kotlin zvýraznený gramatikou z rozšírenia.</figcaption></figure>
 
 <h2>Vlastný jazyk</h2>
@@ -33,7 +33,7 @@ description: Ako NotepadEX zvýrazňuje kód cez tree-sitter pre každý jazyk N
 
 <h2>Nesprávna syntax</h2>
 <p>NotepadEX pri písaní podčiarkuje nesprávnu syntax, napríklad neuzavretú zátvorku, červenou vlnovkou a označí ju aj na posúvači. Čo je zle, zistíte, keď na ňu prejdete myšou. Vo väčšine jazykov to funguje bez jazykového servera, okrem iných v JavaScripte, TypeScripte, Pythone, Jave, C#, PHP, Go, Ruste, Ruby, HTML, CSS, JSON, XML a YAML. V C, C++, SQL, Pascale, PowerShelli a v jazykoch z rozšírení sa označujú len zátvorky a úvodzovky bez druhej polovice, v C a C++ aj niektoré chýbajúce bodkočiarky.</p>
-<p>Vypnete to zrušením voľby <b>Predvoľby &gt; Zvýrazňovanie &gt; Underline incorrect syntax while typing</b>, alebo pre jeden jazyk pomocou <code>"syntax_errors": false</code> v súbore <a href="/docs/customize/settings-json/">settings.json</a>. Súbory nad 16 MB sa nekontrolujú.</p>
+<p>Vypnete to zrušením voľby <b>Predvoľby &gt; Zvýrazňovanie &gt; Počas písania podčiarkovať nesprávnu syntax</b>, alebo pre jeden jazyk pomocou <code>"syntax_errors": false</code> v súbore <a href="/docs/customize/settings-json/">settings.json</a>. Súbory nad 16 MB sa nekontrolujú.</p>
 
 <h2>Klamlivé znaky</h2>
 <p>Niektoré znaky spôsobia, že kód vyzerá ako niečo, čím nie je. NotepadEX ich označuje v každom dokumente a lišta v spodnej časti okna povie, koľko ich je:</p>
@@ -42,8 +42,8 @@ description: Ako NotepadEX zvýrazňuje kód cez tree-sitter pre každý jazyk N
 <li>Aj <b>neviditeľné znaky</b> majú červený pruh. Keď skrývajú text, ukáže ho bublina s popisom.</li>
 <li><b>Písmená, ktoré len vyzerajú ako latinské</b>, napríklad cyrilické „а“ v názve, dostanú rámček.</li>
 </ul>
-<p>Podržte myš na značke, aby ste videli, čo tam je, alebo na ňu kliknite pravým tlačidlom a znak zmažte či nahraďte latinským písmenom. V lište <b>Show Next</b> prechádza od jedného k druhému, <b>Fix All</b> opraví všetky v jednom kroku, ktorý <b>Späť</b> vráti, a <b>Not Now</b> lištu zatvorí. Bežný text v iných jazykoch a emoji sa neoznačujú.</p>
-<p>Vypnete to zrušením <b>Predvoľby &gt; Zvýrazňovanie &gt; Mark hidden and look-alike characters</b> alebo nastavením <code>"deceptive_characters": false</code> pre jeden jazyk v <a href="/docs/customize/settings-json/">settings.json</a>. Súbory väčšie, než je veľkosť v <b>Predvoľby &gt; Výkon</b> (200 MB), sa nekontrolujú, rovnako ako súbory nad 4 MB vo webovej aplikácii.</p>
+<p>Podržte myš na značke, aby ste videli, čo tam je, alebo na ňu kliknite pravým tlačidlom a znak zmažte či nahraďte latinským písmenom. V lište <b>Zobraziť ďalší</b> prechádza od jedného k druhému, <b>Opraviť všetko</b> opraví všetky v jednom kroku, ktorý <b>Späť</b> vráti, a <b>Teraz nie</b> lištu zatvorí. Bežný text v iných jazykoch a emoji sa neoznačujú.</p>
+<p>Vypnete to zrušením <b>Predvoľby &gt; Zvýrazňovanie &gt; Označiť skryté a zameniteľné znaky</b> alebo nastavením <code>"deceptive_characters": false</code> pre jeden jazyk v <a href="/docs/customize/settings-json/">settings.json</a>. Súbory väčšie, než je veľkosť v <b>Predvoľby &gt; Výkon</b> (200 MB), sa nekontrolujú, rovnako ako súbory nad 4 MB vo webovej aplikácii.</p>
 
 <h2>Vypnutie</h2>
-<p><b>Zobraziť &gt; Syntax Highlighting</b> vypína a zapína zvýrazňovanie pre všetky dokumenty. Zvýrazňujú sa aj veľké súbory: nad 16 MB sa číta iba časť okolo zobrazených riadkov, aby zostali rýchle.</p>
+<p><b>Zobraziť &gt; Zvýrazňovanie syntaxe</b> vypína a zapína zvýrazňovanie pre všetky dokumenty. Zvýrazňujú sa aj veľké súbory: nad 16 MB sa číta iba časť okolo zobrazených riadkov, aby zostali rýchle.</p>

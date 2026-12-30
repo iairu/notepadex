@@ -17,7 +17,7 @@ Content-Type: application/json
 ### The items, with the token of the response above
 GET {{host}}/items?page={{page}}
 Authorization: Bearer {{login.response.body.$.token}}</code></pre>
-<p>Cliquez sur ▶ dans la marge, ou appuyez sur <kbd>Ctrl+Shift+Enter</kbd> avec le curseur dans une requête. <b>Exécuter &gt; HTTP Client</b> contient le reste. <b>New HTTP Request</b> ouvre un exemple pour commencer.</p>
+<p>Cliquez sur ▶ dans la marge, ou appuyez sur <kbd>Ctrl+Shift+Enter</kbd> avec le curseur dans une requête. <b>Exécuter &gt; Client HTTP</b> contient le reste. <b>Nouvelle requête HTTP</b> ouvre un exemple pour commencer.</p>
 
 <h2>Requêtes</h2>
 <ul>
@@ -51,7 +51,7 @@ WEBSOCKET ws://localhost:3000/chat
 {"join": "room"}
 === wait-for-server
 {"say": "Hello"}</code></pre>
-<p><code>===</code> sur une ligne se place entre les messages, et <code>=== wait-for-server</code> attend une réponse avant le suivant. Le panneau montre les messages des deux côtés à mesure qu’ils arrivent. La connexion reste ouverte : tapez d’autres messages dans la zone en dessous, envoyez-les avec <kbd>Ctrl+Enter</kbd> et appuyez sur <b>Disconnect</b> quand vous avez fini. <b>Send All Requests in File</b> la ferme après le dernier message.</p>
+<p><code>===</code> sur une ligne se place entre les messages, et <code>=== wait-for-server</code> attend une réponse avant le suivant. Le panneau montre les messages des deux côtés à mesure qu’ils arrivent. La connexion reste ouverte : tapez d’autres messages dans la zone en dessous, envoyez-les avec <kbd>Ctrl+Enter</kbd> et appuyez sur <b>Déconnecter</b> quand vous avez fini. <b>Envoyer toutes les requêtes du fichier</b> la ferme après le dernier message.</p>
 
 <h2 id="grpc">gRPC</h2>
 <pre><code>### One item
@@ -116,13 +116,13 @@ Content-Type: application/json
 <div class="callout"><p>Les secrets vont dans <code>http-client.private.env.json</code>, qui a la même forme. Ses valeurs l’emportent sur les autres. Gardez ce fichier hors de git.</p></div>
 
 <h2>La réponse</h2>
-<p>Le panneau montre le statut, la durée et la taille, et le corps avec ses couleurs, ou l’image. JSON et XML sont indentés ; <b>Raw</b> les montre tels qu’ils sont arrivés. <b>Headers</b> contient aussi les redirections, <b>Request</b> montre ce qui a été envoyé, et <b>Enregistrer…</b> écrit le corps dans un fichier.</p>
-<p><b>History</b> contient les 200 dernières requêtes. D’une exécution à l’autre, seuls l’heure, l’adresse, le fichier et le résultat sont conservés, jamais les en-têtes, les corps ni les secrets.</p>
+<p>Le panneau montre le statut, la durée et la taille, et le corps avec ses couleurs, ou l’image. JSON et XML sont indentés ; <b>Brut</b> les montre tels qu’ils sont arrivés. <b>En-têtes</b> contient aussi les redirections, <b>Requête</b> montre ce qui a été envoyé, et <b>Enregistrer…</b> écrit le corps dans un fichier.</p>
+<p><b>Historique</b> contient les 200 dernières requêtes. D’une exécution à l’autre, seuls l’heure, l’adresse, le fichier et le résultat sont conservés, jamais les en-têtes, les corps ni les secrets.</p>
 
 <h2>cURL</h2>
 <ul>
-<li><b>Copy Request as cURL</b> copie la requête au curseur pour un shell, avec les valeurs de ses variables, secrets compris.</li>
-<li><b>Paste cURL as HTTP Request</b> transforme une commande du presse-papiers, comme celle que donne <b>Copy as cURL</b> d’un navigateur, en requête.</li>
+<li><b>Copier la requête en cURL</b> copie la requête au curseur pour un shell, avec les valeurs de ses variables, secrets compris.</li>
+<li><b>Coller le cURL en requête HTTP</b> transforme une commande du presse-papiers, comme celle que donne <b>Copy as cURL</b> d’un navigateur, en requête.</li>
 </ul>
 
 <h2>Limites</h2>

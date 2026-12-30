@@ -221,7 +221,7 @@ fn run(app: &mut App, ctx: &egui::Context, i: usize, call: Call) -> Result<Value
             let t = readable(app, document)?;
             let tab = &mut app.tabs[t];
             if tab.view.read_only {
-                return Err(format!("{} is read-only", tab.name()));
+                return Err(crate::said!("{} is read-only", tab.name()));
             }
             if revision.is_some_and(|r| r != tab.doc.revision()) {
                 return Err("the document has changed in the meantime".into());
@@ -577,7 +577,7 @@ mod files {
         Ok(match full.strip_prefix(there) {
             Ok(rest) if rest.as_os_str().is_empty() => real,
             Ok(rest) => real.join(rest),
-            Err(_) => return Err("not a path".into()),
+            Err(_) => return Err(crate::native_lang::ui("not a path").into_owned()),
         })
     }
 
@@ -627,7 +627,7 @@ mod files {
         }
         let bytes = std::fs::read(&file).map_err(|e| format!("{path}: {e}"))?;
         if nex_core::age::is_encrypted(&bytes) {
-            return Err(format!("{path} is password-protected"));
+            return Err(crate::said!("{path} is password-protected"));
         }
         Ok(Document::from_bytes(&bytes).text())
     }
@@ -646,7 +646,7 @@ mod files {
             return Err(format!("plugins cannot write to {path}"));
         }
         if file.is_dir() {
-            return Err(format!("{path} is a folder"));
+            return Err(crate::said!("{path} is a folder"));
         }
         if let Some(dir) = file.parent() {
             std::fs::create_dir_all(dir).map_err(|e| format!("{path}: {e}"))?;
@@ -742,7 +742,7 @@ fn check_url(p: &Plugin, url: &str) -> Result<url::Url> {
     if !matches!(u.scheme(), "http" | "https") {
         return Err(format!("{url}: only http and https"));
     }
-    let host = u.host_str().ok_or_else(|| format!("{url}: no host"))?;
+    let host = u.host_str().ok_or_else(|| crate::said!("{url}: no host"))?;
     let asked = |n: &&Permission| n.allows_host(host);
     match p.manifest.permissions.iter().find(asked) {
         _ if p

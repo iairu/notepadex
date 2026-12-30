@@ -9,17 +9,17 @@ description: 在 NotepadEX 中将构建命令、测试和脚本作为任务运�
 
 <h2>运行任务</h2>
 <ul>
-<li><b>运行 &gt; Run Task</b> 或在命令面板中输入 <code>!</code>，会列出所有任务，最近运行过的排在最前。选择一个并按 <kbd>Enter</kbd>。</li>
-<li><b>运行 &gt; Rerun Last Task</b> 会再次运行上一个任务。</li>
-<li><b>运行 &gt; Stop Task</b> 会停止正在运行的任务。</li>
+<li><b>运行 &gt; 运行任务</b> 或在命令面板中输入 <code>!</code>，会列出所有任务，最近运行过的排在最前。选择一个并按 <kbd>Enter</kbd>。</li>
+<li><b>运行 &gt; 重新运行上次任务</b> 会再次运行上一个任务。</li>
+<li><b>运行 &gt; 停止任务</b> 会停止正在运行的任务。</li>
 </ul>
 <p>任务的输出显示在<a href="/docs/code/terminal/">终端</a>面板中，运行时标记 ▶，成功时 ✓，失败时 ✗。名称旁的 <b>(restricted)</b> 表示它在<a href="/docs/files/workspace-and-projects/#restricted-mode">受限模式</a>中运行，在你尚未信任的文件夹中就是如此。</p>
 
 <h2>编辑器中的错误</h2>
-<p>任务输出带有文件和行号的错误时，NotepadEX 会在该文件中为其加下划线：错误为红色，警告为黄色。将指针停在上面可查看消息。<b>插件 &gt; Language Server &gt; Show Problems</b> 会列出所有文件中的错误以及语言服务器报告的问题，状态栏会显示数量。</p>
+<p>任务输出带有文件和行号的错误时，NotepadEX 会在该文件中为其加下划线：错误为红色，警告为黄色。将指针停在上面可查看消息。<b>插件 &gt; 语言服务器 &gt; 显示问题</b> 会列出所有文件中的错误以及语言服务器报告的问题，状态栏会显示数量。</p>
 <ul>
 <li>可识别常用工具的格式：cargo, rustc, gcc, clang, MSVC, MSBuild, CMake, make, tsc, ESLint, esbuild, Node, Python, pytest, Ruff, mypy, Go, javac, Maven, Kotlin, PHP 等。</li>
-<li>下划线会随文本移动。编辑所标记的内容、再次运行任务或选择 <b>运行 &gt; Clear Build Errors</b> 后，下划线就会消失。</li>
+<li>下划线会随文本移动。编辑所标记的内容、再次运行任务或选择 <b>运行 &gt; 清除生成错误</b> 后，下划线就会消失。</li>
 <li>如果语言服务器在同一行报告了同类问题，则显示服务器的消息。</li>
 </ul>
 
@@ -32,7 +32,7 @@ description: 在 NotepadEX 中将构建命令、测试和脚本作为任务运�
 </ul>
 
 <h2>可运行项：边栏中的 ▶</h2>
-<p>NotepadEX 会在代码中找到测试、<code>main</code> 函数和 <code>package.json</code> 脚本，并在它们旁边的边栏中放一个 ▶。点击它或使用<b>运行 &gt; Run Runnable at Caret</b>，即可运行那一个测试或程序。</p>
+<p>NotepadEX 会在代码中找到测试、<code>main</code> 函数和 <code>package.json</code> 脚本，并在它们旁边的边栏中放一个 ▶。点击它或使用<b>运行 &gt; 运行光标处的可运行项</b>，即可运行那一个测试或程序。</p>
 <figure><img src="/docs-img/tasks-runnable.webp" alt="一个 Rust 文件，main 和两个测试旁边的边栏中有运行标记，下方的终端显示了某个测试的 cargo test 输出"><figcaption>通过旁边的 ▶ 运行一个 Rust 测试。</figcaption></figure>
 
 <h2>内置任务</h2>
@@ -78,7 +78,7 @@ description: 在 NotepadEX 中将构建命令、测试和脚本作为任务运�
 <p>添加语言的扩展可以在 <code>languages/&lt;name&gt;/tasks.json</code> 中以 Zed 的格式为该语言提供任务。扩展启用期间，这些任务会在该语言的文档中列出。</p>
 
 <h2>Web 应用中的任务</h2>
-<p>网页版在浏览器的后台 worker 中运行 JavaScript。一次性命令按 JavaScript 运行；在打开的文档上运行 <code>node</code>、<code>deno</code>、<code>bun</code> 的任务会运行该文档。输出显示在独立标签页中，<b>运行 &gt; Stop Task</b> 可停止它。任务来自名为 <code>tasks.json</code> 的打开文档；<b>运行 &gt; Edit Project Tasks</b> 可创建一个。</p>
+<p>网页版在浏览器的后台 worker 中运行 JavaScript。一次性命令按 JavaScript 运行；在打开的文档上运行 <code>node</code>、<code>deno</code>、<code>bun</code> 的任务会运行该文档。输出显示在独立标签页中，<b>运行 &gt; 停止任务</b> 可停止它。任务来自名为 <code>tasks.json</code> 的打开文档；<b>运行 &gt; Edit Project Tasks</b> 可创建一个。</p>
 
 <h2>经典的运行菜单</h2>
 <p><b>运行 &gt; 运行</b>（<kbd>F5</kbd>）是 Notepad++ 的功能：输入一个带有 <code>$(FULL_CURRENT_PATH)</code> 等变量的命令并运行，或者将它<b>保存</b>为带名称和快捷键的命令，显示在运行菜单底部。这些命令只启动程序，不显示其输出；任务则会显示输出。</p>

@@ -4,47 +4,47 @@ nav: Databáze
 seo: Prohlížení a dotazy SQL v NotepadEX
 description: Prohlížejte a navrhujte v NotepadEX databáze SQLite, PostgreSQL, MySQL a SQL Server: měňte řádky i tabulky, zobrazte diagram, spouštějte SQL a plány.
 -->
-<p><b>Zobrazit &gt; Database</b> otevře panel pro soubory SQLite a pro PostgreSQL, MySQL, MariaDB a Microsoft SQL Server. Vypisuje jejich tabulky, ukazuje řádky a spouští SQL, které napíšete v dokumentu. Můžete také <a href="#design">vytvářet a měnit tabulky bez SQL</a> a zobrazit <a href="#diagram">jak jsou propojené</a>. Je v desktopovém programu; prohlížeč se k databázím připojit nedokáže.</p>
+<p><b>Zobrazit &gt; Databáze</b> otevře panel pro soubory SQLite a pro PostgreSQL, MySQL, MariaDB a Microsoft SQL Server. Vypisuje jejich tabulky, ukazuje řádky a spouští SQL, které napíšete v dokumentu. Můžete také <a href="#design">vytvářet a měnit tabulky bez SQL</a> a zobrazit <a href="#diagram">jak jsou propojené</a>. Je v desktopovém programu; prohlížeč se k databázím připojit nedokáže.</p>
 <figure><img src="/docs-img/database-grid.webp" alt="Panel Database s tabulkami souboru SQLite vlevo a řádky tabulky customers v mřížce, s jednou změněnou buňkou a jedním řádkem označeným ke smazání"><figcaption>Tabulka souboru SQLite se dvěma dosud nepotvrzenými změnami.</figcaption></figure>
 
 <h2>Otevření databáze</h2>
 <ul>
-<li><b>Soubor SQLite:</b> otevřete ho jako jiný soubor, nebo v panelu zvolte <b>Nový &gt; Open SQLite File</b>. <b>New SQLite File</b> vytvoří prázdný.</li>
-<li><b>Server:</b> zvolte <b>Nový &gt; New Connection</b>, vyberte PostgreSQL, MySQL nebo SQL Server a vyplňte hostitele, uživatele, heslo a název databáze.</li>
+<li><b>Soubor SQLite:</b> otevřete ho jako jiný soubor, nebo v panelu zvolte <b>Nový &gt; Otevřít soubor SQLite</b>. <b>Nový soubor SQLite</b> vytvoří prázdný.</li>
+<li><b>Server:</b> zvolte <b>Nový &gt; Nové připojení</b>, vyberte PostgreSQL, MySQL nebo SQL Server a vyplňte hostitele, uživatele, heslo a název databáze.</li>
 </ul>
-<p><b>Encryption</b> je automatické: spojení s jiným počítačem se šifrují a ověřuje se certifikát serveru, spojení s tímto počítačem se nešifrují. U serveru s certifikátem od soukromé autority vyberte soubor PEM této autority v poli <b>CA certificate</b>. Při zapnuté volbě <b>Read-only</b> příkazy, které něco mění, selžou.</p>
+<p><b>Šifrování</b> je automatické: spojení s jiným počítačem se šifrují a ověřuje se certifikát serveru, spojení s tímto počítačem se nešifrují. U serveru s certifikátem od soukromé autority vyberte soubor PEM této autority v poli <b>Certifikát CA</b>. Při zapnuté volbě <b>Jen pro čtení</b> příkazy, které něco mění, selžou.</p>
 
 <h2 id="sql-server">Připojení k SQL Server</h2>
 <ul>
-<li>Napište název serveru do pole <b>Host</b>. U pojmenované instance pište <code>server\instance</code>; NotepadEX se na port zeptá služby SQL Server Browser na serveru.</li>
-<li>Zadejte uživatele a heslo přihlášení SQL Server. Ve Windows nechte pole <b>User</b> prázdné, chcete-li se přihlásit svým účtem Windows.</li>
+<li>Napište název serveru do pole <b>Hostitel</b>. U pojmenované instance pište <code>server\instance</code>; NotepadEX se na port zeptá služby SQL Server Browser na serveru.</li>
+<li>Zadejte uživatele a heslo přihlášení SQL Server. Ve Windows nechte pole <b>Uživatel</b> prázdné, chcete-li se přihlásit svým účtem Windows.</li>
 <li>V dokumentu ukončí dávku <code>GO</code> na samostatném řádku, stejně jako v nástrojích od Microsoftu.</li>
 </ul>
 
 <h2 id="ssh">Připojení přes SSH</h2>
-<p>K databázi, ke které se dostane jen jiný server, napište tento server v okně připojení do pole <b>Through SSH</b>: <code>user@server</code>, <code>user@server:port</code> nebo název z vašeho <code>~/.ssh/config</code>. <b>Host</b> je pak adresa databáze tak, jak ji vidí server SSH; běží-li databáze na tomto serveru, nechte pole prázdné.</p>
+<p>K databázi, ke které se dostane jen jiný server, napište tento server v okně připojení do pole <b>Přes SSH</b>: <code>user@server</code>, <code>user@server:port</code> nebo název z vašeho <code>~/.ssh/config</code>. <b>Hostitel</b> je pak adresa databáze tak, jak ji vidí server SSH; běží-li databáze na tomto serveru, nechte pole prázdné.</p>
 <ul>
 <li>NotepadEX používá program <code>ssh</code> vašeho systému, takže vaše klíče, SSH agent a známí hostitelé fungují jako v terminálu.</li>
 <li>Pokud server přihlášení odmítne, NotepadEX se zeptá na heslo nebo přístupovou frázi ke klíči. Uchovává se v paměti, dokud NotepadEX nezavřete.</li>
-<li>Certifikát serveru MySQL na jiném hostiteli nelze přes SSH ověřit. Nastavte <b>Encryption</b> na <b>On, accept any certificate</b> nebo <b>Off</b>; cesta k serveru SSH je šifrovaná v obou případech.</li>
+<li>Certifikát serveru MySQL na jiném hostiteli nelze přes SSH ověřit. Nastavte <b>Šifrování</b> na <b>Zapnuto, přijmout jakýkoli certifikát</b> nebo <b>Vypnuto</b>; cesta k serveru SSH je šifrovaná v obou případech.</li>
 </ul>
 
 <h2>Hesla</h2>
-<p>Na heslo se program zeptá jednou za každé spuštění a uchová ho v paměti. Zaškrtnutím <b>Save it in the system's credential store</b> ho uložíte do Správce přihlašovacích údajů ve Windows, do Klíčenky v macOS nebo do klíčenky v Linuxu. NotepadEX ho nikdy nezapisuje do souboru a tam, kde úložiště přihlašovacích údajů není, ho uložit nelze.</p>
+<p>Na heslo se program zeptá jednou za každé spuštění a uchová ho v paměti. Zaškrtnutím <b>Uložit do systémového úložiště pověření</b> ho uložíte do Správce přihlašovacích údajů ve Windows, do Klíčenky v macOS nebo do klíčenky v Linuxu. NotepadEX ho nikdy nezapisuje do souboru a tam, kde úložiště přihlašovacích údajů není, ho uložit nelze.</p>
 
 <h2>Procházení tabulek</h2>
 <ul>
 <li>Kliknutím na šipku u tabulky zobrazíte její sloupce, indexy a cizí klíče.</li>
 <li>Dvojklikem na tabulku zobrazíte její řádky, po 200. Kliknutím na název sloupce seřadíte a zapsáním podmínky za <b>WHERE</b> filtrujete.</li>
-<li>Pravým kliknutím na hodnotu ji nebo její řádek zkopírujete, nebo ji celou zobrazíte přes <b>Show Value</b>.</li>
-<li>Pravým kliknutím na tabulku zvolte <b>Show Definition</b>, čímž se její příkaz <code>CREATE</code> otevře jako dokument.</li>
+<li>Pravým kliknutím na hodnotu ji nebo její řádek zkopírujete, nebo ji celou zobrazíte přes <b>Zobrazit hodnotu</b>.</li>
+<li>Pravým kliknutím na tabulku zvolte <b>Zobrazit definici</b>, čímž se její příkaz <code>CREATE</code> otevře jako dokument.</li>
 </ul>
 
 <h2>Změna řádků</h2>
 <ol>
 <li>Dvojklikem otevřete buňku tabulky a pište. <kbd>Enter</kbd> přijme novou hodnotu, <kbd>Tab</kbd> přejde na další buňku a <kbd>Esc</kbd> ponechá buňku, jak byla. Dlouhá nebo víceřádková hodnota se otevře v okně.</li>
-<li>Pravým kliknutím na buňku jsou k dispozici <b>Set to NULL</b>, <b>Set to Empty Text</b>, <b>Undo Change</b> a <b>Delete Row</b>. <b>Add Row</b> vytvoří nový řádek; buňky, které necháte být, dostanou výchozí hodnotu sloupce.</li>
-<li>Zvolte <b>Commit Changes</b>, abyste viděli SQL, a pak <b>Commit</b>, čímž ho spustíte.</li>
+<li>Pravým kliknutím na buňku jsou k dispozici <b>Nastavit na NULL</b>, <b>Nastavit na prázdný text</b>, <b>Vrátit změnu</b> a <b>Odstranit řádek</b>. <b>Přidat řádek</b> vytvoří nový řádek; buňky, které necháte být, dostanou výchozí hodnotu sloupce.</li>
+<li>Zvolte <b>Potvrdit změny</b>, abyste viděli SQL, a pak <b>Commit</b>, čímž ho spustíte.</li>
 </ol>
 <figure><img src="/docs-img/database-review.webp" alt="Okno Commit Changes s příkazy DELETE a UPDATE a tlačítky Commit, Copy, Open as Document a Cancel"><figcaption>SQL vidíte ještě před spuštěním.</figcaption></figure>
 <p>Dokud změny nepotvrdíte, nic se nezapíše. Provedou se všechny, nebo žádná: když některý příkaz selže nebo jeho řádek zmizel, ostatní se vrátí a vaše změny zůstanou v mřížce. Je-li otevřená transakce, změny se stanou její součástí. Nepotvrzené změny se při zavření NotepadEX ztratí.</p>
@@ -52,30 +52,30 @@ description: Prohlížejte a navrhujte v NotepadEX databáze SQLite, PostgreSQL,
 
 <h2 id="design">Vytváření a změna tabulek bez SQL</h2>
 <ol>
-<li>V panelu zvolte <b>Design &gt; New Table</b>, nebo klikněte pravým tlačítkem na tabulku a zvolte <b>Design Table</b>.</li>
+<li>V panelu zvolte <b>Design &gt; Nová tabulka</b>, nebo klikněte pravým tlačítkem na tabulku a zvolte <b>Navrhnout tabulku</b>.</li>
 <li>Vyplňte sloupce: název, typ, zda je součástí primárního klíče, zda je povinný, zda se sám čísluje a jeho výchozí hodnotu. Pod nimi přidejte cizí klíče a indexy.</li>
-<li>Zvolte <b>Review SQL</b>, abyste viděli příkazy, a pak je spusťte.</li>
+<li>Zvolte <b>Zkontrolovat SQL</b>, abyste viděli příkazy, a pak je spusťte.</li>
 </ol>
 <figure><img src="/docs-img/database-design.webp" alt="Okno Design Table tabulky orders s jejími sloupci, cizím klíčem na customers a tlačítky pro přidání sloupců, cizích klíčů a indexů"><figcaption>Sloupce, cizí klíče a indexy tabulky.</figcaption></figure>
 <p>Dokud příkazy nespustíte, nic se nezmění. Když některý selže, všechny se vrátí a okno zůstane otevřené s chybou. MySQL takové změny vrátit neumí: zpráva pak řekne, kolik příkazů už bylo provedeno.</p>
 <p>SQLite umí na místě změnit jen málo věcí. Pro ostatní NotepadEX vytvoří tabulku znovu a zkopíruje její řádky. Odmítne to, když má tabulka něco, co okno neukazuje a co by se ztratilo, například pravidlo <code>CHECK</code>.</p>
-<p><b>Drop Table</b> v nabídce po kliknutí pravým tlačítkem smaže tabulku i s řádky, poté co vám ukáže SQL. U připojení jen pro čtení nelze tabulky měnit.</p>
+<p><b>Odstranit tabulku</b> v nabídce po kliknutí pravým tlačítkem smaže tabulku i s řádky, poté co vám ukáže SQL. U připojení jen pro čtení nelze tabulky měnit.</p>
 
 <h2 id="diagram">Jak jsou tabulky propojené</h2>
-<p><b>Design &gt; Show Diagram</b> nakreslí tabulky s jejich sloupci a čáru pro každý cizí klíč. Vyplněná tečka označuje primární klíč. Konec čáry se třemi prsty je strana, která může mít mnoho řádků, a čárka je strana s jedním.</p>
+<p><b>Design &gt; Zobrazit diagram</b> nakreslí tabulky s jejich sloupci a čáru pro každý cizí klíč. Vyplněná tečka označuje primární klíč. Konec čáry se třemi prsty je strana, která může mít mnoho řádků, a čárka je strana s jedním.</p>
 <figure><img src="/docs-img/database-diagram.webp" alt="Diagram sedmi tabulek obchodu s čarami od customers k orders a addresses, od orders k order items a od suppliers k products"><figcaption>Tabulky obchodu.</figcaption></figure>
 <ul>
-<li>Tabulku přesunete tažením. Její místo se zapamatuje; <b>Arrange</b> je všechny rozmístí znovu.</li>
-<li>Tažením pozadí nebo posouváním se pohybujete a podržením <kbd>Ctrl</kbd> při posouvání měníte zvětšení. <b>Show All</b> vše přizpůsobí oknu.</li>
+<li>Tabulku přesunete tažením. Její místo se zapamatuje; <b>Uspořádat</b> je všechny rozmístí znovu.</li>
+<li>Tažením pozadí nebo posouváním se pohybujete a podržením <kbd>Ctrl</kbd> při posouvání měníte zvětšení. <b>Zobrazit vše</b> vše přizpůsobí oknu.</li>
 <li>Ukažte na tabulku a zvýrazní se její vazby, nebo na čáru a zobrazí se její sloupce a co se stane při smazání.</li>
 <li>Tažením od tečky sloupce ke sloupci jiné tabulky je propojíte. Okno tabulky se otevře s novým cizím klíčem.</li>
 <li>Dvojklikem na tabulku ji změníte, pravým kliknutím zobrazíte její řádky nebo ji odstraníte.</li>
-<li><b>Export SVG</b> uloží diagram jako obrázek pro dokumenty a weby.</li>
+<li><b>Exportovat SVG</b> uloží diagram jako obrázek pro dokumenty a weby.</li>
 </ul>
 
 <h2>Spouštění SQL z dokumentu</h2>
-<p>Zvolte připojení nahoře v panelu. V dokumentu SQL spustí <kbd>Ctrl+Shift+Enter</kbd> výběr, nebo příkaz u kurzoru. <b>Spustit &gt; SQL &gt; Run All Statements</b> spustí celý dokument a zastaví se na první chybě.</p>
-<p>Každý příkaz, který vrací řádky, má vlastní kartu. <b>Messages</b> vypisuje každý příkaz s časem a počtem změněných řádků; kliknutím na chybu přejdete na místo, kterého se týká. <b>Stop</b> ukončí příkaz, který trvá příliš dlouho. Je-li otevřená transakce, panel ukazuje <b>Commit</b> a <b>Rollback</b>.</p>
+<p>Zvolte připojení nahoře v panelu. V dokumentu SQL spustí <kbd>Ctrl+Shift+Enter</kbd> výběr, nebo příkaz u kurzoru. <b>Spustit &gt; SQL &gt; Spustit všechny příkazy</b> spustí celý dokument a zastaví se na první chybě.</p>
+<p>Každý příkaz, který vrací řádky, má vlastní kartu. <b>Zprávy</b> vypisuje každý příkaz s časem a počtem změněných řádků; kliknutím na chybu přejdete na místo, kterého se týká. <b>Zastavit</b> ukončí příkaz, který trvá příliš dlouho. Je-li otevřená transakce, panel ukazuje <b>Commit</b> a <b>Rollback</b>.</p>
 
 <h2 id="dangerous">NotepadEX se ptá před SQL, které může hodně smazat</h2>
 <p>Před spuštěním SQL z dokumentu ukáže NotepadEX příkazy, kterých lze snadno litovat, a počká na vaše <b>Spustit</b>:</p>
@@ -85,8 +85,8 @@ description: Prohlížejte a navrhujte v NotepadEX databáze SQLite, PostgreSQL,
 <li><code>DELETE</code> a <code>UPDATE</code> bez <code>WHERE</code>.</li>
 </ul>
 <p>Na skript se program zeptá jednou, před spuštěním prvního příkazu. Zvolíte-li <b>Storno</b>, nespustí se nic.</p>
-<p>Zaškrtněte <b>Production</b> v okně připojení, kde by chyby byly drahé. NotepadEX pak připojení v panelu označí a zeptá se před každým příkazem, který něco mění, například <code>INSERT</code> nebo <code>CREATE</code>.</p>
-<p>NotepadEX vychází ze slov příkazu. Nevidí, co udělá uložená procedura nebo funkce, když ji zavoláte, ani SQL, které skript sestaví za běhu. Chcete-li změny vyloučit, zaškrtněte místo toho <b>Read-only</b>.</p>
+<p>Zaškrtněte <b>Produkční</b> v okně připojení, kde by chyby byly drahé. NotepadEX pak připojení v panelu označí a zeptá se před každým příkazem, který něco mění, například <code>INSERT</code> nebo <code>CREATE</code>.</p>
+<p>NotepadEX vychází ze slov příkazu. Nevidí, co udělá uložená procedura nebo funkce, když ji zavoláte, ani SQL, které skript sestaví za běhu. Chcete-li změny vyloučit, zaškrtněte místo toho <b>Jen pro čtení</b>.</p>
 
 <h2 id="names">Názvy tabulek a sloupců při psaní</h2>
 <p>V dokumentu SQL nabízí seznam automatického dokončování názvy z databáze, ke které jste připojeni, nad klíčovými slovy:</p>
@@ -95,12 +95,17 @@ description: Prohlížejte a navrhujte v NotepadEX databáze SQLite, PostgreSQL,
 <li>V ostatních částech příkazu: sloupce tabulek, které příkaz používá. Sloupec, který mají dvě z tabulek, se zapisuje s názvem tabulky.</li>
 <li>Po <code>o.</code>: sloupce tabulky, která se v příkazu jmenuje <code>o</code>. Fungují i vnořené dotazy a dotazy <code>WITH</code>.</li>
 </ul>
-<p>Názvy, které vyžadují uvozovky, je dostanou. Seznam se otevírá při psaní nebo klávesami <kbd>Ctrl+Space</kbd>. Řídí se připojením zvoleným nahoře v panelu, a to jen dokud je připojené. Po změně tabulek někým jiným použijte <b>Refresh</b> v nabídce po kliknutí pravým tlačítkem na připojení.</p>
+<p>Názvy, které vyžadují uvozovky, je dostanou. Seznam se otevírá při psaní nebo klávesami <kbd>Ctrl+Space</kbd>. Řídí se připojením zvoleným nahoře v panelu, a to jen dokud je připojené. Po změně tabulek někým jiným použijte <b>Obnovit</b> v nabídce po kliknutí pravým tlačítkem na připojení.</p>
 
 <h2 id="plans">Proč je dotaz pomalý</h2>
-<p><b>Explain &gt; Show Plan</b> v panelu nebo <b>Spustit &gt; SQL &gt; Explain Statement</b> ukáže kroky, které databáze udělá u příkazu pod kurzorem, aniž by ho spustila. Kroky, které čtou celou tabulku, jsou označené: tam může pomoci index.</p>
-<p><b>Explain &gt; Run and Measure</b> dotaz spustí a ukáže čas a počet řádků každého kroku. Zvýrazní se řádky, u kterých databáze čekala velmi odlišný počet. Příkaz, který něco mění, je odmítnut a SQLite své kroky měřit neumí. MySQL to umí od verze 8.0.18.</p>
-<p>Každý plán zůstává ve vlastní kartě, takže ho můžete porovnat s dalším. <b>Open as Document</b> dá plán tak, jak ho databáze zapsala.</p>
+<p><b>Explain &gt; Zobrazit plán</b> v panelu nebo <b>Spustit &gt; SQL &gt; Vysvětlit příkaz</b> ukáže kroky, které databáze udělá u příkazu pod kurzorem, aniž by ho spustila. Kroky, které čtou celou tabulku, jsou označené: tam může pomoci index.</p>
+<p><b>Explain &gt; Spustit a změřit</b> dotaz spustí a ukáže čas a počet řádků každého kroku. Zvýrazní se řádky, u kterých databáze čekala velmi odlišný počet. Příkaz, který něco mění, je odmítnut a SQLite své kroky měřit neumí. MySQL to umí od verze 8.0.18.</p>
+<p>Každý plán zůstává ve vlastní kartě, takže ho můžete porovnat s dalším. <b>Otevřít jako dokument</b> dá plán tak, jak ho databáze zapsala.</p>
 
 <h2>Export výsledků</h2>
-<p><b>Export</b> zapíše řádky jako CSV, TSV, JSON, tabulku Markdown nebo příkazy SQL <code>INSERT</code> do souboru, schránky nebo nového dokumentu. U tabulky exportuje <b>All Rows to File</b> všechny řádky, které odpovídají filtru, nejen zobrazenou stránku.</p>
+<p><b>Exportovat</b> zapíše řádky jako CSV, TSV, JSON, tabulku Markdown nebo příkazy SQL <code>INSERT</code> do souboru, schránky nebo nového dokumentu. U tabulky exportuje <b>Všechny řádky do souboru</b> všechny řádky, které odpovídají filtru, nejen zobrazenou stránku.</p>
+
+<h2 id="protection">Ochrana před škodlivými databázovými soubory</h2>
+<p>Databázový soubor od cizího člověka může být upraven tak, aby napadl program, který ho otevře. Aplikace pro počítač proto čte soubory SQLite v odděleném, uzamčeném procesu, stejně jako <a href="/docs/files/image-and-pdf-viewers/#protection">obrázky a PDF</a>. Tento proces má k dispozici jen soubory databáze, kterou jste otevřeli, a nemá přístup k internetu ani k jiným programům. Pokud ho škodlivý soubor shodí, NotepadEX i vaše dokumenty běží dál.</p>
+<p>Další databáze, kterou používáte v SQL, se otevře, když příkaz uvádí její soubor, jako v <code>ATTACH 'other.db' AS other</code>. Název složený z částí se odmítne.</p>
+<p>Pokud váš systém nedovolí NotepadEXu spustit uzamčený proces, panel to oznámí a nabídne <b>Otevřít bez ochrany</b>. Do zavření NotepadEXu pak čte databázové soubory bez tohoto procesu. Použijte to jen u souborů, kterým důvěřujete.</p>

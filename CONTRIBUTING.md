@@ -24,6 +24,8 @@ The last one runs every test, whatever fails on the way, and ends with one list 
 
 A new package in `Cargo.toml`, or a new version of one, has to be reviewed or listed as not reviewed: run `cargo vet` and see [docs/PACKAGES.md](docs/PACKAGES.md). Nothing is released without that.
 
+The interface is translated: [docs/TRANSLATIONS.md](docs/TRANSLATIONS.md) says how to write a text so that it can be, and how to add the translations of new ones.
+
 Leave passwords, keys and private files out of your commits. GitHub stops a push with a key it recognizes; if one gets through anyway, make the key invalid first, then tell us [privately](SECURITY.md). A vulnerability is also reported there, and not in a pull request.
 
 ## The license of your contribution

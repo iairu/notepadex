@@ -1044,17 +1044,17 @@ pub fn status(app: &App) -> Option<(String, String)> {
         .map_or("...".into(), |l| (l + 1).to_string());
     let sel = d.sel.range();
     let end = if sel.is_empty() {
-        format!("Pos : {}", caret + 1)
+        crate::said!("Pos : {}", caret + 1)
     } else {
-        format!("Sel : {}", sel.end - sel.start)
+        crate::said!("Sel : {}", sel.end - sel.start)
     };
     let lines = match s.lines() {
         Some(n) => n.to_string(),
         None => format!("counting {:.0}%", s.counted() * 100.0),
     };
     Some((
-        format!("Ln : {line}    Col : {}    {end}", col + 1),
-        format!("length : {}    lines : {lines}", s.len()),
+        crate::said!("Ln : {line}    Col : {}    {end}", col + 1),
+        crate::said!("length : {}    lines : {lines}", s.len()),
     ))
 }
 
@@ -1186,7 +1186,7 @@ fn start_save(
             return Done::Saved(Err(changed), state, becomes, None);
         }
         let backed_up = match backup.as_ref().and_then(|b| b.place()) {
-            Some(to) => std::fs::copy(&path, to).map(|_| ()).map_err(|e| {
+            Some(to) => nex_core::safe_write::copy(&path, to).map_err(|e| {
                 std::io::Error::other(format!(
                     "The previous version could not be backed up to \"{}\": {e}",
                     to.display()
@@ -1853,6 +1853,7 @@ pub fn show(app: &mut App, ui: &mut Ui, index: usize) {
     let resp = ui.interact(text, focus_id, Sense::click_and_drag());
     crate::a11y::rename(&resp, "Text of a huge file");
     if focused {
+        crate::tab_order::keeps(ui.ctx(), focus_id);
         ui.memory_mut(|m| {
             m.set_focus_lock_filter(
                 focus_id,
@@ -2022,12 +2023,15 @@ fn info_bar(
     let Ok(d) = &v.doc else { return };
     let s = d.snapshot();
     bar.left(ui, |ui| {
-        ui.label(format!("Huge file  ·  {}", size_text(s.len())))
+        ui.label(crate::said!("Huge file  ·  {}", size_text(s.len())))
             .on_hover_text("Read from the disk as you go; only your changes are in memory");
         match s.lines() {
             Some(1) => ui.weak("·  1 line"),
             Some(n) => ui.weak(format!("·  {} lines", number(n))),
-            None => ui.weak(format!("·  counting lines, {:.0}%", s.counted() * 100.0)),
+            None => ui.weak(crate::said!(
+                "·  counting lines, {:.0}%",
+                s.counted() * 100.0
+            )),
         };
         if v.waiting.is_some() {
             ui.weak("·  going there once it is counted");
@@ -2175,7 +2179,7 @@ fn find_bar(
                             let f = c.found.lock().unwrap_or_else(|e| e.into_inner());
                             let mut text = match f.0.binary_search(&at) {
                                 Ok(i) => format!("{} of {}", number(i as u64 + 1), number(f.1)),
-                                Err(_) => format!("{} matches", number(f.1)),
+                                Err(_) => crate::said!("{} matches", number(f.1)),
                             };
                             if !finished {
                                 text.push_str(&format!(
@@ -2569,7 +2573,7 @@ fn draw(v: &mut View, ui: &Ui, colors: &crate::theme::EditorColors, look: &Look)
         None => shown.matches = None,
     }
     let matches = shown.matches.as_ref().map_or(&[][..], |(_, m)| m);
-    let match_color = Color32::from_rgba_unmultiplied(255, 200, 0, 90);
+    let match_color = crate::roles::roles().match_tint;
     let sel = d.sel.range();
     let caret = d.sel.caret;
     let margin = ui.painter_at(look.margin);

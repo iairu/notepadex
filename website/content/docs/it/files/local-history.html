@@ -3,7 +3,7 @@ title: Cronologia dei file con git
 seo: Cronologia dei file con git
 description: NotepadEX affida a git la cronologia dei file. Rendi una cartella un repository git con un comando, esegui commit e torna a versioni precedenti.
 -->
-<p>NotepadEX non conserva da sé copie dei tuoi salvataggi: <a href="/docs/code/git/">git</a> lo fa meglio. <b>Initialize Git Repository</b> prepara una cartella a questo scopo.</p>
+<p>NotepadEX non conserva da sé copie dei tuoi salvataggi: <a href="/docs/code/git/">git</a> lo fa meglio. <b>Inizializza repository Git</b> prepara una cartella a questo scopo.</p>
 
 <h2>Perché git</h2>
 <ul>
@@ -17,14 +17,14 @@ description: NotepadEX affida a git la cronologia dei file. Rendi una cartella u
 <ol class="steps">
 <li>Installa <a href="https://git-scm.com/downloads">git</a> se non l'hai.</li>
 <li>Apri un file della cartella, o la cartella stessa con <b>File &gt; Apri cartella come Area di Lavoro</b>.</li>
-<li>Scegli <b>File &gt; Initialize Git Repository...</b>. Il pulsante si trova anche nel pannello Git e sotto <b>Timeline</b> nell'Explorer.</li>
-<li>Controlla la cartella nella finestra e fai clic su <b>Initialize</b>. Viene aggiunta una cartella nascosta <code>.git</code> e nessuno dei tuoi file cambia.</li>
-<li>Nel pannello Git, digita un messaggio e fai clic su <b>Commit All</b>. È la tua prima versione.</li>
+<li>Scegli <b>File &gt; Inizializza repository Git...</b>. Il pulsante si trova anche nel pannello Git e sotto <b>Sequenza temporale</b> nell'Explorer.</li>
+<li>Controlla la cartella nella finestra e fai clic su <b>Inizializza</b>. Viene aggiunta una cartella nascosta <code>.git</code> e nessuno dei tuoi file cambia.</li>
+<li>Nel pannello Git, digita un messaggio e fai clic su <b>Commit di tutto</b>. È la tua prima versione.</li>
 </ol>
 <p>Nulla viene conservato finché non esegui un commit, quindi fanne uno ogni volta che vorresti poter tornare indietro.</p>
 
 <h2>Vedere le versioni precedenti</h2>
-<p><b>Visualizza &gt; Git &gt; History of Current File</b> elenca i commit che hanno modificato un file, e <b>Diff of Current File</b> mostra cosa hai modificato dall'ultimo. <a href="/docs/code/git/">Git</a> descrive il resto.</p>
+<p><b>Visualizza &gt; Git &gt; Cronologia del file corrente</b> elenca i commit che hanno modificato un file, e <b>Diff del file corrente</b> mostra cosa hai modificato dall'ultimo. <a href="/docs/code/git/">Git</a> descrive il resto.</p>
 
 <h2>Versioni conservate da NotepadEX più vecchi</h2>
 <p>Fino alla 0.6.7, NotepadEX conservava una copia di ogni salvataggio, chiamata Cronologia locale. Quelle copie non vengono eliminate: sono file normali nella cartella <code>history</code> della cartella delle impostazioni. In ogni cartella lì presente, <code>entries.json</code> indica di quale file sono le copie. Elimina <code>history</code> quando non ti servono.</p>

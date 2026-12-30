@@ -5,54 +5,54 @@ nav: 拉取请求
 description: 在 NotepadEX 中列出、审查、创建、合并、关闭 GitHub 拉取请求和 GitLab 合并请求并添加标签，还能处理议题。需要桌面版应用和相应的远程仓库。
 -->
 <p>Pull Requests 面板在代码旁显示你所在仓库的拉取请求和议题。无需打开浏览器，即可阅读拉取请求、评论其中的行、提交审查、检出、合并以及新建拉取请求。在 GitLab 上，它相应地显示合并请求。</p>
-<p>用 <b>视图 &gt; Git &gt; Pull Requests and Issues</b> 打开。它在桌面版应用中可用，适用于远程仓库位于 github.com 或 gitlab.com，或你自己的服务器（地址中含“github”或“gitlab”）的仓库。</p>
+<p>用 <b>视图 &gt; Git &gt; 拉取请求和议题</b> 打开。它在桌面版应用中可用，适用于远程仓库位于 github.com 或 gitlab.com，或你自己的服务器（地址中含“github”或“gitlab”）的仓库。</p>
 <figure><img src="/docs-img/github-panel.webp" alt="右侧的 GitHub 面板显示拉取请求的 Files 标签页：文件的改动行标为绿色，某行下有审查者的评论，以及一条正在撰写的新评论"><figcaption>拉取请求中某一行的评论。</figcaption></figure>
 
 <h2 id="sign-in">登录</h2>
-<p>公开仓库无需账户即可读取，但受网站请求次数限制。GitLab 仅在你登录后显示评论和标签。要评论、审查、创建、合并或查看私有仓库，请点击 <b>Sign In…</b> 并选择一种方式：</p>
+<p>公开仓库无需账户即可读取，但受网站请求次数限制。GitLab 仅在你登录后显示评论和标签。要评论、审查、创建、合并或查看私有仓库，请点击 <b>登录…</b> 并选择一种方式：</p>
 <ul>
 <li>当 <code>gh</code> 或 <code>glab</code> 已安装并登录时，<b>Use the GitHub CLI's Sign-In</b>（或 GitLab CLI 的）。NotepadEX 每次向它请求令牌，不会复制保存。</li>
-<li><b>个人访问令牌</b>。<b>Create Token…</b> 打开对应页面。在 GitHub 上，经典令牌需要 <code>repo</code> 权限范围，细粒度令牌需要 Pull requests、Issues 和 Contents（读写）以及 Checks 和 Commit statuses（读取）。如果不从 NotepadEX 合并，Contents 可保持只读。在 GitLab 上，令牌需要 <code>api</code> 权限范围。</li>
+<li><b>个人访问令牌</b>。<b>创建令牌…</b> 打开对应页面。在 GitHub 上，经典令牌需要 <code>repo</code> 权限范围，细粒度令牌需要 Pull requests、Issues 和 Contents（读写）以及 Checks 和 Commit statuses（读取）。如果不从 NotepadEX 合并，Contents 可保持只读。在 GitLab 上，令牌需要 <code>api</code> 权限范围。</li>
 </ul>
 <p>令牌保存在 Windows 凭据管理器、macOS 钥匙串或 Linux 的 Secret Service 中。没有这类服务的 Linux 系统会将它保存在设置文件夹中只有你能读取的文件里。它只会发送到你登录的服务器。点击面板顶部的用户名可退出登录。</p>
 
 <h2>查找拉取请求或议题</h2>
 <ul>
-<li>可在 <b>Pull Requests</b> 与 <b>Issues</b> 之间切换，在打开、已关闭、已合并和全部之间切换，以及在所有人的、你自己的、分配给你的和等待你审查的之间切换。</li>
+<li>可在 <b>拉取请求</b> 与 <b>议题</b> 之间切换，在打开、已关闭、已合并和全部之间切换，以及在所有人的、你自己的、分配给你的和等待你审查的之间切换。</li>
 <li>在搜索框中输入内容并按 Enter。GitHub 自己的搜索词也可以用，例如 <code>label:bug</code> 或 <code>author:ada</code>。在 GitLab 上，可使用 <code>label:</code>、<code>author:</code>、<code>assignee:</code>、<code>reviewer:</code> 和 <code>milestone:</code>。</li>
 <li>有多个远程仓库或使用复刻时，在顶部选择仓库。名为 <code>upstream</code> 的远程仓库排在最前。</li>
-<li><b>视图 &gt; Git &gt; Pull Request of This Branch</b> 跳转到当前检出分支的拉取请求。</li>
+<li><b>视图 &gt; Git &gt; 此分支的拉取请求</b> 跳转到当前检出分支的拉取请求。</li>
 </ul>
 
 <h2>阅读和检出</h2>
 <ul>
-<li><b>Conversation</b> 包含说明、评论和审查，以及添加评论的输入框。</li>
-<li><b>Files</b> 显示每个文件的更改。看过某个文件后勾选其复选框。按住 Shift 滚动鼠标滚轮可横向滚动长行。双击某行在编辑器中打开，<b>Open Diff in a Tab</b> 将全部内容显示为一个文档。</li>
-<li><b>Checks</b> 显示每项检查的状态，失败的在前，并跟踪仍在运行的检查。点击某项可在浏览器中打开。</li>
-<li><b>Check Out</b> 获取更改并切换到它。仓库自身的分支按其名称检出，因此你可以向它推送。来自复刻的拉取请求成为分支 <code>pr/123</code>（在 GitLab 上为 <code>mr/123</code>），Git 面板中的 <b>Pull</b> 使其保持最新。如果你有会被覆盖的更改，git 会拒绝，面板会说明原因。</li>
+<li><b>对话</b> 包含说明、评论和审查，以及添加评论的输入框。</li>
+<li><b>文件</b> 显示每个文件的更改。看过某个文件后勾选其复选框。按住 Shift 滚动鼠标滚轮可横向滚动长行。双击某行在编辑器中打开，<b>在标签页中打开差异</b> 将全部内容显示为一个文档。</li>
+<li><b>检查</b> 显示每项检查的状态，失败的在前，并跟踪仍在运行的检查。点击某项可在浏览器中打开。</li>
+<li><b>检出</b> 获取更改并切换到它。仓库自身的分支按其名称检出，因此你可以向它推送。来自复刻的拉取请求成为分支 <code>pr/123</code>（在 GitLab 上为 <code>mr/123</code>），Git 面板中的 <b>拉取</b> 使其保持最新。如果你有会被覆盖的更改，git 会拒绝，面板会说明原因。</li>
 </ul>
 
 <h2>审查</h2>
 <ol>
-<li>在 <b>Files</b> 中点击某行前的 <b>+</b>。按住 Shift 点击另一行的 <b>+</b>，可对两者之间的所有行评论。</li>
-<li>撰写评论并点击 <b>Add to Review</b>。此时其他人还看不到。<b>Comment Now</b> 立即单独发布该评论。</li>
-<li>打开顶部的 <b>Review</b>，写下对整体的看法，然后点击 <b>注释</b>、<b>Approve</b> 或 <b>Request Changes</b>。</li>
+<li>在 <b>文件</b> 中点击某行前的 <b>+</b>。按住 Shift 点击另一行的 <b>+</b>，可对两者之间的所有行评论。</li>
+<li>撰写评论并点击 <b>添加到审阅</b>。此时其他人还看不到。<b>立即评论</b> 立即单独发布该评论。</li>
+<li>打开顶部的 <b>审阅</b>，写下对整体的看法，然后点击 <b>注释</b>、<b>批准</b> 或 <b>请求更改</b>。</li>
 </ol>
 <p>未提交的审查在关闭 NotepadEX 时会保留。如果你某条评论所针对的拉取请求发生变化，面板会在你提交前告诉你。GitHub 不允许批准自己的拉取请求。</p>
 <p>在 19.7 版之前的 GitLab 上，提交审查还会发布你在 GitLab 网站上为同一合并请求留下的待发布评论。如果 GitLab 未记录你要求更改，面板会告诉你。</p>
-<p>他人的评论显示在相应行下方，带有 <b>Reply</b>。针对此后已改动行的评论位于文件末尾。</p>
+<p>他人的评论显示在相应行下方，带有 <b>回复</b>。针对此后已改动行的评论位于文件末尾。</p>
 
 <h2>创建</h2>
-<p><b>New Pull Request</b>（也在 <b>视图 &gt; Git</b> 中）根据分支的提交或仓库的拉取请求模板填写标题和正文。选择要合入的分支，若尚未就绪则勾选 <b>Draft</b>，然后点击 <b>Push and Create Pull Request</b>：如果分支尚未在服务器上，会先推送（绝不强制推送）。<b>New Issue</b> 位于议题列表旁。</p>
+<p><b>新建拉取请求</b>（也在 <b>视图 &gt; Git</b> 中）根据分支的提交或仓库的拉取请求模板填写标题和正文。选择要合入的分支，若尚未就绪则勾选 <b>草稿</b>，然后点击 <b>Push and Create Pull Request</b>：如果分支尚未在服务器上，会先推送（绝不强制推送）。<b>新建议题</b> 位于议题列表旁。</p>
 
 <h2>合并、关闭和标签</h2>
 <p>在登录状态下打开拉取请求或议题。标题下的按钮是你的账户可以使用的那些。</p>
 <ul>
-<li><b>Merge…</b> 会先询问方式：<b>Merge</b>、<b>Squash and Merge</b> 或 <b>Rebase and Merge</b>，视仓库允许情况而定。撰写提交消息，或留空使用默认消息。在 GitHub 上，其第一行是提交标题。勾选 <b>Delete branch</b> 可在之后删除分支。在你点击写有基准分支名称的按钮之前，不会合并任何内容。</li>
+<li><b>合并…</b> 会先询问方式：<b>合并</b>、<b>压缩并合并</b> 或 <b>变基并合并</b>，视仓库允许情况而定。撰写提交消息，或留空使用默认消息。在 GitHub 上，其第一行是提交标题。勾选 <b>Delete branch</b> 可在之后删除分支。在你点击写有基准分支名称的按钮之前，不会合并任何内容。</li>
 <li>只合并你看到的提交。如果此后有人推送了新提交，合并会停止，你可以先查看它们。</li>
 <li>标题下的一行说明阻碍因素，例如冲突、缺少批准或检查失败。若有冲突，请检出该拉取请求，并在 <a href="/docs/code/git/">Git 面板</a>中解决。</li>
-<li><b>Ready for Review</b> 用于草稿，草稿在此之前无法合并。</li>
-<li><b>Close Pull Request</b> 和 <b>Close Issue</b> 将其关闭，<b>Reopen</b> 撤回关闭。在 GitHub 上，<b>Close as Not Planned</b> 关闭不打算处理的议题。</li>
-<li><b>Labels…</b> 列出仓库的标签。勾选应添加的标签并点击 <b>Save Labels</b>。</li>
+<li><b>可以审阅</b> 用于草稿，草稿在此之前无法合并。</li>
+<li><b>Close Pull Request</b> 和 <b>Close Issue</b> 将其关闭，<b>Reopen</b> 撤回关闭。在 GitHub 上，<b>以“不计划处理”关闭</b> 关闭不打算处理的议题。</li>
+<li><b>标签…</b> 列出仓库的标签。勾选应添加的标签并点击 <b>保存标签</b>。</li>
 </ul>
-<p>在 GitLab 上，<b>Merge</b> 是否添加合并提交由项目设置决定。解决讨论串、指派人员和选择审查者需在网站上操作：<b>Open on GitHub</b> 或 <b>Open on GitLab</b> 可前往该页面。</p>
+<p>在 GitLab 上，<b>合并</b> 是否添加合并提交由项目设置决定。解决讨论串、指派人员和选择审查者需在网站上操作：<b>Open on GitHub</b> 或 <b>Open on GitLab</b> 可前往该页面。</p>

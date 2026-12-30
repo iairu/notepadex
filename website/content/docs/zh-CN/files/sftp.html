@@ -9,26 +9,26 @@ description: 通过 SSH 浏览服务器，打开其中的文件并原地保存�
 
 <h2>打开文件</h2>
 <ol>
-<li>选择 <b>文件 &gt; Open from Server (SFTP)...</b>（或命令面板中的 <b>File: Open from Server</b>）。</li>
-<li>输入服务器：<code>user@host</code>、<code>user@host:port</code>，或你的 <code>~/.ssh/config</code> 中某个 <code>Host</code> 的名称。点击 <b>Connect</b>。</li>
+<li>选择 <b>文件 &gt; 从服务器打开 (SFTP)...</b>（或命令面板中的 <b>File: Open from Server</b>）。</li>
+<li>输入服务器：<code>user@host</code>、<code>user@host:port</code>，或你的 <code>~/.ssh/config</code> 中某个 <code>Host</code> 的名称。点击 <b>连接</b>。</li>
 <li>浏览文件夹（双击进入，⬆ 返回上级，或输入路径），双击文件即可打开。</li>
 </ol>
 <p>命令行也接受 URL：<code>notepadex sftp://me@example.com/etc/nginx/nginx.conf</code>。<code>sftp://host/~/notes.txt</code> 是你主文件夹中的文件。</p>
-<p>标签页的标题栏显示文件的 <code>sftp://</code> 地址。用过的服务器以及每个服务器上次的文件夹列在 <b>Recent</b> 下。</p>
+<p>标签页的标题栏显示文件的 <code>sftp://</code> 地址。用过的服务器以及每个服务器上次的文件夹列在 <b>近期</b> 下。</p>
 
 <h2>保存</h2>
 <ul>
 <li><b>保存</b> (Ctrl+S) 将文件写回服务器。文件保留原有的所有者和权限。</li>
 <li>如果自你打开后有人在服务器上改过文件，NotepadEX 会在覆盖其版本前询问。</li>
 <li>无法连接服务器时，你会收到消息，文档保持已修改状态：再次保存即可重试。</li>
-<li><b>文件 &gt; Save to Server (SFTP)...</b> 将当前文档（新文档也可以）保存到服务器的某个文件夹中。</li>
+<li><b>文件 &gt; 保存到服务器 (SFTP)...</b> 将当前文档（新文档也可以）保存到服务器的某个文件夹中。</li>
 </ul>
 
 <h2>登录</h2>
 <p>NotepadEX 使用系统的 <code>ssh</code> 程序（OpenSSH，Windows 10 及更高版本、macOS 和 Linux 自带），因此你的密钥、SSH 代理、<code>~/.ssh/config</code>（主机别名、用户、端口、跳板机）和 <code>known_hosts</code> 都像在终端中一样生效。</p>
 <ul>
-<li>首先尝试<b>密钥和 SSH 代理</b>。如果需要密码，或代理中没有的密钥的口令，请在 <b>Password</b> 框中输入并重新连接。它只保存在内存中直到 NotepadEX 退出，绝不写入磁盘。密码登录需要 OpenSSH 8.4 或更高版本（Windows 11、当前的 macOS 和 Linux）；更旧的版本请使用密钥。</li>
-<li id="host-key"><b>NotepadEX 在信任新服务器之前会询问。</b>首次连接时，它显示服务器主机密钥的指纹。请与服务商或管理员提供的指纹核对，然后点击 <b>Trust and Connect</b>（将密钥添加到 <code>known_hosts</code>）或 <b>Don't Connect</b>。在你回答之前不会发送密码。远程文件夹、git、开发容器以及经 SSH 访问的数据库以同样方式询问，终端则在终端中询问。</li>
+<li>首先尝试<b>密钥和 SSH 代理</b>。如果需要密码，或代理中没有的密钥的口令，请在 <b>密码</b> 框中输入并重新连接。它只保存在内存中直到 NotepadEX 退出，绝不写入磁盘。密码登录需要 OpenSSH 8.4 或更高版本（Windows 11、当前的 macOS 和 Linux）；更旧的版本请使用密钥。</li>
+<li id="host-key"><b>NotepadEX 在信任新服务器之前会询问。</b>首次连接时，它显示服务器主机密钥的指纹。请与服务商或管理员提供的指纹核对，然后点击 <b>信任并连接</b>（将密钥添加到 <code>known_hosts</code>）或 <b>不连接</b>。在你回答之前不会发送密码。远程文件夹、git、开发容器以及经 SSH 访问的数据库以同样方式询问，终端则在终端中询问。</li>
 <li>如果之后服务器的密钥发生变化，NotepadEX 会像 <code>ssh</code> 一样拒绝连接。</li>
 <li>此询问需要 OpenSSH 8.4 或更高版本。更旧的版本请先在终端中用 <code>ssh</code> 连接一次以接受密钥。</li>
 <li>在 Windows 上，如果找不到 <code>ssh</code>，请在设置 &gt; 系统 &gt; 可选功能 &gt; OpenSSH 客户端中安装。</li>
@@ -38,7 +38,7 @@ description: 通过 SSH 浏览服务器，打开其中的文件并原地保存�
 <p>打开的文件是你电脑上的一份副本，位于 NotepadEX 的缓存文件夹（Windows 上为 <code>%LOCALAPPDATA%\NotepadEX\sftp</code>，macOS 上为 <code>~/Library/Caches/NotepadEX/sftp</code>，Linux 上为 <code>~/.cache/notepadex/sftp</code>）。适用于文件的一切功能对它同样适用：会话、最近的文件、语法高亮。保存时先写入副本，再发送到服务器。如果缓存已被清除，上次会话中的文件会从服务器重新获取。任何大小的文件都能打开：大文件传输时会显示进度和取消按钮，并且在服务器上发生变化之前不会重新获取。</p>
 
 <h2 id="shared-connection">在服务器上的文件夹中工作</h2>
-<p>用 <b>文件 &gt; Open Remote Folder (SSH)</b> 打开的文件夹，其 git 和文件命令共用一个连接，因此不必每次都登录服务器。服务器越远，节省的时间越多。</p>
+<p>用 <b>文件 &gt; 打开远程文件夹 (SSH)</b> 打开的文件夹，其 git 和文件命令共用一个连接，因此不必每次都登录服务器。服务器越远，节省的时间越多。</p>
 <ul>
 <li><b>服务器上的更改会自动显示。</b>当其他程序在那里新建、修改或删除文件时，资源管理器和 Git 面板会在几秒后跟进。在非常大的文件夹中耗时更长。<code>node_modules</code> 内部、挂载在该文件夹中的其他磁盘以及开发容器中的更改显示得较慢。</li>
 <li><b>断开的连接会重新建立</b>，例如笔记本电脑休眠之后。如果在服务器上进行修改（例如提交）时连接中断，NotepadEX 会告知你，并且不会重复执行：请检查是否已完成。</li>

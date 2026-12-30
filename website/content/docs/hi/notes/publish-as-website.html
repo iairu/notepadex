@@ -9,21 +9,21 @@ description: NotepadEX में अपने Markdown नोट की वे�
 
 <h2>वेबसाइट बनाएँ</h2>
 <ol>
-<li><b>फाईल &gt; Publish Notes as Website...</b> चुनें</li>
+<li><b>फाईल &gt; नोट्स को वेबसाइट के रूप में प्रकाशित करें...</b> चुनें</li>
 <li>नोट का फ़ोल्डर और वेबसाइट का फ़ोल्डर जाँचें। बिना बदलाव के, <code>Field notes</code> की वेबसाइट उसके पास <code>Field notes website</code> में जाती है।</li>
-<li><b>Publish</b> पर क्लिक करें, फिर उसे देखने के लिए <b>Open Website</b> पर।</li>
+<li><b>प्रकाशित करें</b> पर क्लिक करें, फिर उसे देखने के लिए <b>वेबसाइट खोलें</b> पर।</li>
 </ol>
 <figure><img src="/docs-img/publish-notes.webp" alt="Publish Notes as Website विंडो, जिसमें नोट का फ़ोल्डर, वेबसाइट का फ़ोल्डर, शीर्षक, पहला पेज और Publish बटन है"><figcaption>File &gt; Publish Notes as Website।</figcaption></figure>
 <p>कहीं कुछ नहीं भेजा जाता। वेबसाइट को online करने के लिए फ़ोल्डर किसी web host पर upload करें, जैसे GitHub Pages, Netlify या अपना सर्वर।</p>
 <p>नोट बदलने के बाद उसी फ़ोल्डर में फिर publish करें। NotepadEX पेज अपडेट करता है और जिनके नोट नहीं रहे उन्हें हटाता है। वह अपनी न बनाई फ़ाइलें कभी नहीं बदलता और न हटाता है।</p>
-<p>वेब ऐप में <b>Download</b> वेबसाइट को zip archive के रूप में सेव करता है।</p>
+<p>वेब ऐप में <b>डाउनलोड करें</b> वेबसाइट को zip archive के रूप में सेव करता है।</p>
 
 <h2 id="choose">चुनें कि क्या publish हो</h2>
 <p>फ़ोल्डर के सभी नोट publish होते हैं, सिवाय इस <a href="/docs/files/note-properties-and-queries/">गुण</a> वालों के:</p>
 <pre><code>---
 publish: false
 ---</code></pre>
-<p>सिर्फ़ कुछ नोट publish करने के लिए <b>Only notes with the property publish: true</b> चालू करें और उनमें वह गुण जोड़ें।</p>
+<p>सिर्फ़ कुछ नोट publish करने के लिए <b>केवल publish: true प्रॉपर्टी वाले नोट्स</b> चालू करें और उनमें वह गुण जोड़ें।</p>
 <p>ये आपके पास ही रहते हैं:</p>
 <ul>
 <li>तस्वीरें और दूसरी फ़ाइलें, जब तक कोई publish हुआ नोट उनसे लिंक न करे</li>
@@ -37,10 +37,10 @@ publish: false
 <ul>
 <li><b>लिंक</b>: <code>[[wiki links]]</code>, शीर्षकों के लिंक और embed किए नोट काम करते हैं, और हर पेज उससे लिंक करने वाले नोट सूचीबद्ध करता है।</li>
 <li>सभी नोट के टेक्स्ट में <b>सर्च</b>, टाइप करते ही।</li>
-<li><b>Graph</b>: सभी नोट और उनके लिंक। नोट खोलने के लिए उस पर क्लिक करें।</li>
-<li><b>Tags</b>, और सभी नोट की सूची।</li>
+<li><b>ग्राफ़</b>: सभी नोट और उनके लिंक। नोट खोलने के लिए उस पर क्लिक करें।</li>
+<li><b>टैग</b>, और सभी नोट की सूची।</li>
 <li><b>डायग्राम</b>: नोट में Mermaid, और <a href="/docs/files/excalidraw-and-drawio/">Excalidraw, draw.io</a> व <a href="/docs/files/umlet-diagrams/">UMLet</a> फ़ाइलें। <a href="/docs/notes/canvas/">Canvas board</a> ऐसे पेज बनते हैं जिनके लिंक काम करते हैं।</li>
 </ul>
 <figure><img src="/docs-img/published-graph.webp" alt="वेबसाइट का Graph पेज: नोट के रंगीन बिंदु, लिंक की रेखाओं से जुड़े"><figcaption>वेबसाइट का graph।</figcaption></figure>
 <p>पेज पाठक के सिस्टम के अनुसार हल्के या गहरे होते हैं, और फ़ोन पर ठीक बैठते हैं। वेबसाइट दूसरी जगहों से कुछ load नहीं करती, सिवाय उन web तस्वीरों के जो आपके नोट खुद दिखाते हैं।</p>
-<p>पहला पेज वह नोट है जो आप <b>Front page</b> के नीचे चुनते हैं। <b>Automatic</b> <code>index</code>, <code>Home</code> या <code>README</code> नाम का नोट लेता है, वरना सभी नोट की सूची दिखाता है।</p>
+<p>पहला पेज वह नोट है जो आप <b>मुख्य पेज</b> के नीचे चुनते हैं। <b>स्वचालित</b> <code>index</code>, <code>Home</code> या <code>README</code> नाम का नोट लेता है, वरना सभी नोट की सूची दिखाता है।</p>

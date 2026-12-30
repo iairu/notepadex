@@ -14,6 +14,7 @@
 //! that needs no disk: a function that must not run on the window's thread
 //! says so with `nex_core::window::slow_work`.
 
+use super::faults::{self, Step};
 use libc::{c_char, c_int, c_uint, c_void, size_t, ssize_t, AT_FDCWD};
 use std::cell::Cell;
 use std::collections::BTreeMap;
@@ -150,6 +151,11 @@ unsafe extern "C" fn statx(
     if refused("stat", dir, path) {
         return -1;
     }
+    // (without a path it is a file that is open)
+    if !path.is_null() && *path != 0 && faults::name(Step::Look, dir, path) {
+        return -1;
+    }
+    let _wait = crate::uitest::waits::on_path("stat", path);
     libc::syscall(libc::SYS_statx, dir, path, flags, mask, out) as c_int
 }
 
@@ -158,26 +164,29 @@ unsafe extern "C" fn readlink(path: *const c_char, out: *mut c_char, n: size_t) 
     if refused("readlink", AT_FDCWD, path) {
         return -1;
     }
+    let _wait = crate::uitest::waits::on_path("readlink", path);
     libc::syscall(libc::SYS_readlinkat, AT_FDCWD, path, out, n) as ssize_t
 }
 
 #[cfg_attr(not(any(miri, thread_sanitizer)), no_mangle)]
 unsafe extern "C" fn realpath(path: *const c_char, out: *mut c_char) -> *mut c_char {
-    if refused("realpath", AT_FDCWD, path) {
+    if refused("realpath", AT_FDCWD, path) || faults::name(Step::Look, AT_FDCWD, path) {
         return std::ptr::null_mut();
     }
     let own: unsafe extern "C" fn(*const c_char, *mut c_char) -> *mut c_char =
         std::mem::transmute(own(c"realpath"));
+    let _wait = crate::uitest::waits::on_path("realpath", path);
     own(path, out)
 }
 
 #[cfg_attr(not(any(miri, thread_sanitizer)), no_mangle)]
 unsafe extern "C" fn opendir(path: *const c_char) -> *mut c_void {
-    if refused("opendir", AT_FDCWD, path) {
+    if refused("opendir", AT_FDCWD, path) || faults::name(Step::Open, AT_FDCWD, path) {
         return std::ptr::null_mut();
     }
     let own: unsafe extern "C" fn(*const c_char) -> *mut c_void =
         std::mem::transmute(own(c"opendir"));
+    let _wait = crate::uitest::waits::on_path("opendir", path);
     own(path)
 }
 
@@ -186,5 +195,6 @@ unsafe extern "C" fn chmod(path: *const c_char, mode: libc::mode_t) -> c_int {
     if refused("chmod", AT_FDCWD, path) {
         return -1;
     }
+    let _wait = crate::uitest::waits::on_path("chmod", path);
     libc::syscall(libc::SYS_fchmodat, AT_FDCWD, path, mode) as c_int
 }

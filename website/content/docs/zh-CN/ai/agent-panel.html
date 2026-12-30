@@ -3,16 +3,16 @@ title: Agent Panel
 seo: Agent Panel：面向你项目的 AI 代理
 description: 在 NotepadEX 中让 AI 代理读取、写入和搜索项目文件，逐一批准每处更改并可撤消，也可以使用 Claude Code、Gemini CLI 或 Codex。它还能处理已打开的文档。
 -->
-<p><b>视图 &gt; Agent Panel</b> 打开一个与代理的聊天窗口。代理可以读取和修改项目文件：资源管理器中的文件夹；如果没有，则是已打开文件所在的文件夹。它也能处理已打开的文档，包括未保存的文档。请先设置模型，参见 <a href="/docs/ai/">AI</a>。</p>
+<p><b>视图 &gt; 智能体面板</b> 打开一个与代理的聊天窗口。代理可以读取和修改项目文件：资源管理器中的文件夹；如果没有，则是已打开文件所在的文件夹。它也能处理已打开的文档，包括未保存的文档。请先设置模型，参见 <a href="/docs/ai/">AI</a>。</p>
 <div class="callout"><p>该面板在<a href="/docs/getting-started/web-app/">网页版</a>中也能使用，支持 Ollama、Claude、OpenAI、OpenRouter 和 Gemini 模型。外部代理、MCP 服务器和项目副本需要桌面版程序。</p></div>
 <figure><img src="/docs-img/agent-panel.webp" alt="Agent Panel 中的一个会话：添加圆形的请求、代理已读取的文件、它的回答，以及一处等待 Allow 或 Deny 的修改"><figcaption>代理已读取一个文件，正在等你答复后再编辑它。</figcaption></figure>
 
 <h2>批准更改</h2>
 <p>会修改内容的工具会停在一张卡片上等待，卡片以差异形式显示更改内容：</p>
 <ul>
-<li><b>Allow</b> 执行一次。</li>
+<li><b>允许</b> 执行一次。</li>
 <li><b>Always Allow</b> 从此以后运行该工具时不再询问，但项目之外的位置和<a href="#what-it-reads">含机密的文件</a>除外。设置中列出了这些工具，并可撤消授权。</li>
-<li><b>Deny</b> 告诉模型请求被拒绝。</li>
+<li><b>拒绝</b> 告诉模型请求被拒绝。</li>
 </ul>
 <p>模型旁边的配置档决定代理总体上可以使用什么：</p>
 <table>
@@ -23,7 +23,7 @@ description: 在 NotepadEX 中让 AI 代理读取、写入和搜索项目文件�
 <tr><td>Minimal</td><td>无：纯聊天</td></tr>
 </tbody>
 </table>
-<p>不支持工具的模型仍然可以回答，每个代码块都带有 <b>New File</b>、<b>插入</b> 和 <b>复制</b>。</p>
+<p>不支持工具的模型仍然可以回答，每个代码块都带有 <b>新建文件</b>、<b>插入</b> 和 <b>复制</b>。</p>
 <p>在空白的消息框中，<kbd>↑</kbd> 和 <kbd>↓</kbd> 可翻看你之前发送过的消息。内联助手的输入框也是如此。</p>
 
 <h2 id="what-it-reads">它可以读取什么</h2>
@@ -32,9 +32,9 @@ description: 在 NotepadEX 中让 AI 代理读取、写入和搜索项目文件�
 <li><b>项目之外的文件或文件夹</b>，项目中指向项目外的链接也算在内；</li>
 <li>项目中或标签页中打开的<b>可能含有密码或密钥的文件</b>：<code>.env</code>、<code>*.pem</code>、<code>id_rsa</code>、<code>credentials.json</code>、<code>.ssh</code> 中的所有内容等。搜索时会跳过这些文件。</li>
 </ul>
-<p>卡片会显示文件的实际位置。<b>Allow</b> 仅限一次，<b>Allow in This Thread</b> 在同一会话中以后也允许。<b>Always Allow</b> 不适用于这些文件，因此修改它们时同样会询问。要让代理自由使用另一个文件夹，请将它添加到工作区。</p>
+<p>卡片会显示文件的实际位置。<b>允许</b> 仅限一次，<b>在此会话中允许</b> 在同一会话中以后也允许。<b>Always Allow</b> 不适用于这些文件，因此修改它们时同样会询问。要让代理自由使用另一个文件夹，请将它添加到工作区。</p>
 <h3 id="hidden-secrets">隐藏密码和密钥</h3>
-<p><b>普通文件中的密码和密钥会被隐藏。</b>在代理、内联助手和代码补全中，模型看到的是类似 <code>&lt;HIDDEN_SECRET_1a2b3c4d&gt;</code> 的占位符。代理编辑文件时，机密内容会被放回原处。面板设置中的 <b>Hide passwords and keys in the text that models get</b> 可关闭此功能。</p>
+<p><b>普通文件中的密码和密钥会被隐藏。</b>在代理、内联助手和代码补全中，模型看到的是类似 <code>&lt;HIDDEN_SECRET_1a2b3c4d&gt;</code> 的占位符。代理编辑文件时，机密内容会被放回原处。面板设置中的 <b>在发送给模型的文本中隐藏密码和密钥</b> 可关闭此功能。</p>
 <div class="callout"><p>并非所有机密都能被识别，所以请尽量不要把它们放进源文件。外部代理和 MCP 服务器读取前不会询问。在 Linux 和 macOS 上，它们只能打开<a href="/docs/files/workspace-and-projects/#program-access">项目和它们自己的文件</a>。对外部代理不会隐藏任何内容。</p></div>
 <p>没有工作区时，直接打开主文件夹中或某个驱动器根目录下的文件，并不会使整个文件夹成为项目。代理此时只处理打开的文件。</p>
 
@@ -43,47 +43,47 @@ description: 在 NotepadEX 中让 AI 代理读取、写入和搜索项目文件�
 <p><code>/</code> 提供命令：<code>/compact</code> 压缩对话，<code>/clear</code> 开始新会话，<code>/rules</code> 显示当前使用的规则，<code>/skills</code> 列出技能。技能是一个包含 <code>SKILL.md</code> 的文件夹，位于项目的 <code>skills</code> 文件夹中，或位于 NotepadEX 设置旁的 <code>skills</code> 文件夹中。</p>
 
 <h2>撤消代理所做的操作</h2>
-<p>代理修改文档后，文档上方的栏会显示新增和删除了多少行。<b>Accept</b> 保留更改，<b>Reject</b> 撤回更改。你一旦自己编辑该文档，该栏就会消失。</p>
-<p>在导致了更改的每条消息下方，<b>Restore Checkpoint</b> 会将所有文件和文档恢复到该消息之前的状态。它适用于 NotepadEX 启动以来发送的消息。</p>
+<p>代理修改文档后，文档上方的栏会显示新增和删除了多少行。<b>Accept</b> 保留更改，<b>拒绝</b> 撤回更改。你一旦自己编辑该文档，该栏就会消失。</p>
+<p>在导致了更改的每条消息下方，<b>还原检查点</b> 会将所有文件和文档恢复到该消息之前的状态。它适用于 NotepadEX 启动以来发送的消息。</p>
 
 <h2>长时间任务</h2>
 <ul>
-<li>在调用工具 200 轮后，或发现自己在重复时，代理会暂停，直到你按下 <b>Continue</b>。次数可在设置中修改。</li>
-<li>当对话快要占满模型的可读取量时，较早的部分会被总结。<b>Condense</b> 可立即执行总结。</li>
-<li><b>New Thread</b> 开始另一个会话，<b>History</b> 可返回最近的 100 个会话。它们只保存在本机上，可在设置中关闭此功能。</li>
+<li>在调用工具 200 轮后，或发现自己在重复时，代理会暂停，直到你按下 <b>继续</b>。次数可在设置中修改。</li>
+<li>当对话快要占满模型的可读取量时，较早的部分会被总结。<b>压缩</b> 可立即执行总结。</li>
+<li><b>新建对话</b> 开始另一个会话，<b>历史记录</b> 可返回最近的 100 个会话。它们只保存在本机上，可在设置中关闭此功能。</li>
 </ul>
 
 <h2 id="several-jobs">同时处理多个任务</h2>
 <p>当你开始或打开另一个会话时，原会话会继续执行任务。面板顶部的列表显示哪些会话正在工作、需要你答复或有待审查的更改。</p>
-<p>在另一个会话工作时开始的新会话，会获得自己的项目副本，即一个 git worktree。消息框下方的选项 <b>In the project</b> 或 <b>In its own copy</b> 决定任何新会话在哪里工作。在副本中，代理编辑时不询问，最后由你审查全部内容：</p>
+<p>在另一个会话工作时开始的新会话，会获得自己的项目副本，即一个 git worktree。消息框下方的选项 <b>在项目中</b> 或 <b>在独立副本中</b> 决定任何新会话在哪里工作。在副本中，代理编辑时不询问，最后由你审查全部内容：</p>
 <ul>
-<li><b>Apply to Project</b> 将勾选的文件与你在此期间所做的更改合并。如果双方修改了同样的行，由你在编辑器中选择。</li>
-<li><b>Discard</b> 丢弃这些更改。</li>
+<li><b>应用到项目</b> 将勾选的文件与你在此期间所做的更改合并。如果双方修改了同样的行，由你在编辑器中选择。</li>
+<li><b>丢弃</b> 丢弃这些更改。</li>
 <li><b>撤消</b> 可撤回上述任一操作。</li>
 </ul>
 <p>项目必须位于本机上的 git 仓库中。被 git 忽略的文件不在副本中。</p>
 
 <h2>设置</h2>
-<p><b>设置 &gt; 首选项 &gt; AI Agent</b> 中可设置服务商、其密钥和模型，以及面板的外观：<b>Group with panels</b> 使它成为与其他面板并列的标签页。服务商 <b>OpenAI-compatible</b> 用于你自己的服务器，例如 LM Studio。</p>
+<p><b>设置 &gt; 首选项 &gt; AI 智能体</b> 中可设置服务商、其密钥和模型，以及面板的外观：<b>Group with panels</b> 使它成为与其他面板并列的标签页。服务商 <b>OpenAI-compatible</b> 用于你自己的服务器，例如 LM Studio。</p>
 
 <h2 id="unsafe-options">不安全选项</h2>
-<p>同一页上的 <b>Unsafe Options...</b> 有四个默认关闭的选项。每个选项都说明了可能出现的问题，且只有手动输入其指定句子才能开启：</p>
+<p>同一页上的 <b>不安全选项...</b> 有四个默认关闭的选项。每个选项都说明了可能出现的问题，且只有手动输入其指定句子才能开启：</p>
 <ul>
-<li><b>Allow every request of external agents</b>：它们无需询问即可运行命令和修改文件。</li>
-<li><b>Keep API keys as plain text</b>：保存在设置文件夹的 <code>apiKeys.json</code> 中，而不是系统的凭据存储中。</li>
-<li><b>Let agents overwrite my edits</b>：代理修改的文件会替换打开的文档（包括未保存的编辑），<b>Reject</b> 还会撤回你在代理之后输入的内容。</li>
-<li><b>Let @ attach files with passwords</b>：这些文件会原样发送给模型，项目之外的文件也一样。</li>
+<li><b>允许外部智能体的所有请求</b>：它们无需询问即可运行命令和修改文件。</li>
+<li><b>以纯文本保存 API 密钥</b>：保存在设置文件夹的 <code>apiKeys.json</code> 中，而不是系统的凭据存储中。</li>
+<li><b>允许智能体覆盖我的编辑</b>：代理修改的文件会替换打开的文档（包括未保存的编辑），<b>拒绝</b> 还会撤回你在代理之后输入的内容。</li>
+<li><b>允许用 @ 附加含有密码的文件</b>：这些文件会原样发送给模型，项目之外的文件也一样。</li>
 </ul>
-<p>面板会显示开启了几项。这些选项仅对本机有效，保存在 API 密钥所在的位置，而不在 <code>settings.json</code> 或 <code>agent.json</code> 中，<b>Turn Off</b> 无需输入任何内容。</p>
+<p>面板会显示开启了几项。这些选项仅对本机有效，保存在 API 密钥所在的位置，而不在 <code>settings.json</code> 或 <code>agent.json</code> 中，<b>关闭</b> 无需输入任何内容。</p>
 
 <h2>规则</h2>
-<p>代理遵循它在项目文件夹顶层找到的第一个规则文件，例如 <code>.rules</code>、<code>.cursorrules</code>、<code>AGENTS.md</code> 或 <code>CLAUDE.md</code>。<b>设置 &gt; Rules &gt; Edit My Rules</b> 中可设置适用于所有项目的你自己的规则。</p>
+<p>代理遵循它在项目文件夹顶层找到的第一个规则文件，例如 <code>.rules</code>、<code>.cursorrules</code>、<code>AGENTS.md</code> 或 <code>CLAUDE.md</code>。<b>设置 &gt; 规则 &gt; 编辑我的规则</b> 中可设置适用于所有项目的你自己的规则。</p>
 
 <h2>模型无法使用时</h2>
-<p>当你选择模型或外部代理时，面板会检查它能否工作。如果不能，会话中会说明原因：无法连接服务器、模型未安装、API 密钥被拒绝，或缺少代理程序。修复后按 <b>Check Again</b>，或另选一个。向它发送消息时，回复中也会说明原因。</p>
+<p>当你选择模型或外部代理时，面板会检查它能否工作。如果不能，会话中会说明原因：无法连接服务器、模型未安装、API 密钥被拒绝，或缺少代理程序。修复后按 <b>重新检查</b>，或另选一个。向它发送消息时，回复中也会说明原因。</p>
 
 <h2>外部代理</h2>
-<p>模型列表顶部是 <b>External Agents</b>。它们使用自己的模型、登录和计费，并在此处显示它们的计划、回答以及每次工具调用的卡片。</p>
+<p>模型列表顶部是 <b>外部智能体</b>。它们使用自己的模型、登录和计费，并在此处显示它们的计划、回答以及每次工具调用的卡片。</p>
 <table>
 <thead><tr><th>代理</th><th>需要</th></tr></thead>
 <tbody>
@@ -94,8 +94,8 @@ description: 在 NotepadEX 中让 AI 代理读取、写入和搜索项目文件�
 <tr><td>Antigravity</td><td><code>agy</code> 程序</td></tr>
 </tbody>
 </table>
-<p><b>设置 &gt; External agents</b> 可按命令行添加任何支持 <a href="https://agentclientprotocol.com">Agent Client Protocol</a> 的其他代理。</p>
+<p><b>设置 &gt; 外部智能体</b> 可按命令行添加任何支持 <a href="https://agentclientprotocol.com">Agent Client Protocol</a> 的其他代理。</p>
 <p>代理旁的列表列出<b>该代理自身的模型</b>。你的选择从下一条消息起生效，并用于新会话。</p>
 
 <h2>来自 MCP 服务器的更多工具</h2>
-<p><b>设置 &gt; MCP servers</b> 可通过名称和命令行添加 Model Context Protocol 服务器。它们的工具会加入代理自带的工具。只读工具直接运行，其他工具会先询问。另见<a href="/docs/integrations/context-servers/">上下文服务器</a>。</p>
+<p><b>设置 &gt; MCP 服务器</b> 可通过名称和命令行添加 Model Context Protocol 服务器。它们的工具会加入代理自带的工具。只读工具直接运行，其他工具会先询问。另见<a href="/docs/integrations/context-servers/">上下文服务器</a>。</p>

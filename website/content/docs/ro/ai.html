@@ -6,18 +6,18 @@ description: Folosește AI în NotepadEX cu modele pe calculatorul tău sau cu c
 <p>NotepadEX nu are un serviciu AI propriu și nu trimite nimic nicăieri până nu configurezi unul. Tu alegi unde rulează modelele: pe calculatorul tău cu <a href="https://ollama.com">Ollama</a>, <a href="/docs/ai/inline-assist-and-completions/#built-in">în NotepadEX</a> pentru completări și căutare, sau la Anthropic, OpenAI ori OpenRouter cu cheia ta API.</p>
 <figure><img src="/docs-img/agent-panel.webp" alt="Panoul agentului lângă un fișier Rust: agentul a citit fișierul și întreabă dacă îl poate edita, cu butoanele Allow, Always Allow și Deny"><figcaption>Panoul agentului întreabă înainte să modifice un fișier.</figcaption></figure>
 <div class="cards">
-<a class="card" href="/docs/ai/agent-panel/"><b>Agent Panel</b><span>Pune întrebări despre proiect sau cere crearea și editarea fișierelor, cu aprobarea ta pentru fiecare modificare.</span></a> <a class="card" href="/docs/ai/inline-assist-and-completions/"><b>Asistent în linie și completări</b><span>Rescrie selecția așa cum o descrii și vezi completările pe măsură ce scrii.</span></a> <a class="card" href="/docs/search/search-by-meaning/"><b>Căutare după sens</b><span>Găsești pasaje după ce spun ele.</span></a> <a class="card" href="/docs/integrations/claude-mcp/"><b>Connect Claude</b><span>Permite unui asistent AI din afara NotepadEX să citească și să editeze documentele deschise.</span></a> <a class="card" href="/docs/editing/dictation/"><b>Dictation</b><span>Vorbește în loc să tastezi, cu un model de pe acest calculator.</span></a>
+<a class="card" href="/docs/ai/agent-panel/"><b>Panoul agentului</b><span>Pune întrebări despre proiect sau cere crearea și editarea fișierelor, cu aprobarea ta pentru fiecare modificare.</span></a> <a class="card" href="/docs/ai/inline-assist-and-completions/"><b>Asistent în linie și completări</b><span>Rescrie selecția așa cum o descrii și vezi completările pe măsură ce scrii.</span></a> <a class="card" href="/docs/search/search-by-meaning/"><b>Căutare după sens</b><span>Găsești pasaje după ce spun ele.</span></a> <a class="card" href="/docs/integrations/claude-mcp/"><b>Conectează Claude</b><span>Permite unui asistent AI din afara NotepadEX să citească și să editeze documentele deschise.</span></a> <a class="card" href="/docs/editing/dictation/"><b>Dictare</b><span>Vorbește în loc să tastezi, cu un model de pe acest calculator.</span></a>
 </div>
 
 <h2>Configurează Ollama</h2>
 <ol class="steps">
 <li>Instalează Ollama de la <a href="https://ollama.com/download">ollama.com/download</a> și pornește-l.</li>
 <li>Ia un model. În agent funcționează cel mai bine modelele care pot folosi unelte, de exemplu <code>ollama pull qwen3</code>.</li>
-<li>Deschide <b>Afișare &gt; Agent Panel</b>. Agentul găsește Ollama pe acest calculator și îi listează modelele. Pentru unul de pe alt calculator, setează <b>API URL</b> în setările panoului.</li>
+<li>Deschide <b>Afișare &gt; Panoul agentului</b>. Agentul găsește Ollama pe acest calculator și îi listează modelele. Pentru unul de pe alt calculator, setează <b>URL API</b> în setările panoului.</li>
 </ol>
 
 <h2>Folosește o cheie API</h2>
-<p>Deschide <b>⚙ Settings</b> din panoul agentului, lipește cheia la <b>Hosted models</b> și apasă <b>Salvare</b>. Selectorul de modele afișează apoi modelele acelui furnizor lângă cele din Ollama. Furnizorul îți facturează ce folosești.</p>
+<p>Deschide <b>⚙ Settings</b> din panoul agentului, lipește cheia la <b>Modele găzduite</b> și apasă <b>Salvare</b>. Selectorul de modele afișează apoi modelele acelui furnizor lângă cele din Ollama. Furnizorul îți facturează ce folosești.</p>
 <table>
 <thead><tr><th>Furnizor</th><th>Obține o cheie</th><th>Sau setează variabila</th></tr></thead>
 <tbody>
@@ -26,5 +26,5 @@ description: Folosește AI în NotepadEX cu modele pe calculatorul tău sau cu c
 <tr><td>OpenRouter</td><td><a href="https://openrouter.ai/settings/keys">openrouter.ai</a></td><td><code>OPENROUTER_API_KEY</code></td></tr>
 </tbody>
 </table>
-<p>Cheile sunt păstrate în depozitul de acreditări al sistemului: Windows Credential Manager, macOS Keychain sau Secret Service pe Linux. Pe un sistem Linux fără un astfel de serviciu, ajung într-un fișier din folderul de setări pe care doar tu îl poți citi. Aplicația web le păstrează criptate în browser. Criptarea are nevoie de <code>https</code>, iar unele ferestre private nu o au. Acolo, o cheie funcționează doar până închizi pagina. <b>Remove</b> șterge o cheie salvată.</p>
+<p>Cheile sunt păstrate în depozitul de acreditări al sistemului: Windows Credential Manager, macOS Keychain sau Secret Service pe Linux. Pe un sistem Linux fără un astfel de serviciu, ajung într-un fișier din folderul de setări pe care doar tu îl poți citi. Aplicația web le păstrează criptate în browser. Criptarea are nevoie de <code>https</code>, iar unele ferestre private nu o au. Acolo, o cheie funcționează doar până închizi pagina. <b>Eliminare</b> șterge o cheie salvată.</p>
 <p>În aplicația web, Ollama trebuie să permită pagina: pornește-l cu <code>OLLAMA_ORIGINS=https://www.notepadex.com ollama serve</code>.</p>

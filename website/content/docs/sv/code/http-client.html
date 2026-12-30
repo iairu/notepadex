@@ -17,7 +17,7 @@ Content-Type: application/json
 ### The items, with the token of the response above
 GET {{host}}/items?page={{page}}
 Authorization: Bearer {{login.response.body.$.token}}</code></pre>
-<p>Klicka på ▶ i marginalen, eller tryck på <kbd>Ctrl+Shift+Enter</kbd> med markören i ett anrop. <b>Kör &gt; HTTP Client</b> har resten. <b>New HTTP Request</b> öppnar ett exempel att utgå från.</p>
+<p>Klicka på ▶ i marginalen, eller tryck på <kbd>Ctrl+Shift+Enter</kbd> med markören i ett anrop. <b>Kör &gt; HTTP-klient</b> har resten. <b>Ny HTTP-begäran</b> öppnar ett exempel att utgå från.</p>
 
 <h2>Anrop</h2>
 <ul>
@@ -51,7 +51,7 @@ WEBSOCKET ws://localhost:3000/chat
 {"join": "room"}
 === wait-for-server
 {"say": "Hello"}</code></pre>
-<p><code>===</code> på en rad står mellan meddelanden, och <code>=== wait-for-server</code> väntar på ett svar före nästa. Panelen visar båda sidors meddelanden efter hand. Anslutningen förblir öppen: skriv fler meddelanden i rutan nedanför, skicka dem med <kbd>Ctrl+Enter</kbd> och tryck på <b>Disconnect</b> när du är klar. <b>Send All Requests in File</b> stänger den efter sista meddelandet.</p>
+<p><code>===</code> på en rad står mellan meddelanden, och <code>=== wait-for-server</code> väntar på ett svar före nästa. Panelen visar båda sidors meddelanden efter hand. Anslutningen förblir öppen: skriv fler meddelanden i rutan nedanför, skicka dem med <kbd>Ctrl+Enter</kbd> och tryck på <b>Koppla från</b> när du är klar. <b>Skicka alla begäranden i filen</b> stänger den efter sista meddelandet.</p>
 
 <h2 id="grpc">gRPC</h2>
 <pre><code>### One item
@@ -74,13 +74,13 @@ Content-Type: application/json
   });
   client.global.set("token", response.body.token);
 %}</code></pre>
-<p>Panelens sida <b>Tests</b> visar vilka test som gick igenom, vad skripten loggade och variablerna de angav. Antalet godkända står även efter anropsraden.</p>
+<p>Panelens sida <b>Tester</b> visar vilka test som gick igenom, vad skripten loggade och variablerna de angav. Antalet godkända står även efter anropsraden.</p>
 <table>
 <thead><tr><th>I ett skript</th><th>Vad det gör</th></tr></thead>
 <tbody>
 <tr><td><code>client.test(name, function)</code></td><td>Ett test, som misslyckas när funktionen kastar ett fel</td></tr>
 <tr><td><code>client.assert(condition, message)</code></td><td>Kastar ett fel när villkoret är falskt</td></tr>
-<tr><td><code>client.log(...)</code></td><td>Skriver till sidan <b>Tests</b></td></tr>
+<tr><td><code>client.log(...)</code></td><td>Skriver till sidan <b>Tester</b></td></tr>
 <tr><td><code>client.global.set(name, value)</code></td><td>Anger en variabel för alla senare anrop, tills NotepadEX stängs</td></tr>
 <tr><td><code>request.variables.set(name, value)</code></td><td>Anger en variabel bara för det här anropet</td></tr>
 <tr><td><code>response.status</code>, <code>response.body</code></td><td>Svaret; innehållet är ett objekt när det är JSON</td></tr>
@@ -116,13 +116,13 @@ Content-Type: application/json
 <div class="callout"><p>Hemligheter läggs i <code>http-client.private.env.json</code>, som har samma form. Dess värden går före de andra. Håll filen utanför git.</p></div>
 
 <h2>Svaret</h2>
-<p>Panelen visar status, tid och storlek, och innehållet med färger, eller bilden. JSON och XML får indrag; <b>Raw</b> visar dem som de kom. <b>Headers</b> har även omdirigeringarna, <b>Request</b> visar vad som skickades och <b>Spara…</b> skriver innehållet till en fil.</p>
-<p><b>History</b> har de senaste 200 anropen. Mellan körningarna sparas bara tid, adress, fil och hur det gick, aldrig rubriker, innehåll eller hemligheter.</p>
+<p>Panelen visar status, tid och storlek, och innehållet med färger, eller bilden. JSON och XML får indrag; <b>Rå</b> visar dem som de kom. <b>Huvuden</b> har även omdirigeringarna, <b>Begäran</b> visar vad som skickades och <b>Spara…</b> skriver innehållet till en fil.</p>
+<p><b>Historik</b> har de senaste 200 anropen. Mellan körningarna sparas bara tid, adress, fil och hur det gick, aldrig rubriker, innehåll eller hemligheter.</p>
 
 <h2>cURL</h2>
 <ul>
-<li><b>Copy Request as cURL</b> kopierar anropet vid markören för ett skal, med variablernas värden, inklusive hemligheter.</li>
-<li><b>Paste cURL as HTTP Request</b> gör om ett kommando i urklipp, till exempel det som en webbläsares <b>Copy as cURL</b> ger, till ett anrop.</li>
+<li><b>Kopiera begäran som cURL</b> kopierar anropet vid markören för ett skal, med variablernas värden, inklusive hemligheter.</li>
+<li><b>Klistra in cURL som HTTP-begäran</b> gör om ett kommando i urklipp, till exempel det som en webbläsares <b>Copy as cURL</b> ger, till ett anrop.</li>
 </ul>
 
 <h2>Begränsningar</h2>

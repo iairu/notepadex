@@ -12,16 +12,16 @@ description: Jak NotepadEX čte a zapisuje UTF-8, UTF-8 s BOM, UTF-16 a starší
 <li><b>ANSI, UTF-8, UTF-8-BOM, UTF-16 BE BOM, UTF-16 LE BOM</b> a podmenu <b>Výběr znakové sady</b> <i>znovu načtou soubor</i> v daném kódování. Použijte je, když se soubor otevřel se špatnými znaky, například <code>Ã©</code> místo <code>é</code>.</li>
 <li><b>Konvertovat do ANSI, Konvertovat do UTF-8</b> a další položky <b>Konvertovat do</b> <i>zachovají text</i> a změní kódování, ve kterém se uloží. Použijte je, když chcete soubor převést do UTF-8.</li>
 </ul>
-<p>Podnabídka <b>Character sets</b> uvádí starší kódové stránky podle oblastí, například Windows-1250 pro středoevropské jazyky, Windows-1251 pro cyrilici, Shift-JIS pro japonštinu, GB2312 a Big5 pro čínštinu a kódové stránky OEM systému DOS. Soubor se značkou pořadí bajtů (UTF-8-BOM nebo UTF-16) sám říká, v jakém je kódování, takže znaková sada na něj nemá vliv.</p>
+<p>Podnabídka <b>Znakové sady</b> uvádí starší kódové stránky podle oblastí, například Windows-1250 pro středoevropské jazyky, Windows-1251 pro cyrilici, Shift-JIS pro japonštinu, GB2312 a Big5 pro čínštinu a kódové stránky OEM systému DOS. Soubor se značkou pořadí bajtů (UTF-8-BOM nebo UTF-16) sám říká, v jakém je kódování, takže znaková sada na něj nemá vliv.</p>
 <p>Nové dokumenty používají kódování nastavené ve <b>Volby &gt; Nový dokument</b>, výchozí je UTF-8. Volba <b>Aplikovat při otevř. ANSI-souboru</b> na téže stránce zachází se soubory bez speciálních znaků jako s UTF-8.</p>
 <div class="callout"><p>NotepadEX spolehlivě rozpozná UTF-8, UTF-16 a soubory se značkou pořadí bajtů (BOM). Uhodnout, jakou starší kódovou stránku používá starý soubor, je těžší; pokud znaky vypadají špatně, vyberte správnou v <b>Formát &gt; Výběr znakové sady</b>.</p></div>
 
 <h2 id="lost-characters">Znaky, které kódování neumí pojmout</h2>
 <p>ANSI a znakové sady obsahují jen některé znaky: Windows-1252 nemá <code>ł</code>, <code>→</code> ani <code>日</code>. Má-li dokument znaky, které jeho kódování neumí pojmout, NotepadEX se před uložením zeptá:</p>
 <ul>
-<li><b>Save as UTF-8</b> změní dokument na UTF-8, které zachová všechny znaky.</li>
-<li><b>Save Anyway</b> ponechá kódování a každý z těchto znaků se v souboru stane <code>?</code>. NotepadEX se na tytéž znaky znovu neptá, dokud je dokument otevřený.</li>
-<li><b>Show First</b> neuloží a vybere první z těchto znaků.</li>
+<li><b>Uložit jako UTF-8</b> změní dokument na UTF-8, které zachová všechny znaky.</li>
+<li><b>Přesto uložit</b> ponechá kódování a každý z těchto znaků se v souboru stane <code>?</code>. NotepadEX se na tytéž znaky znovu neptá, dokud je dokument otevřený.</li>
+<li><b>Zobrazit první</b> neuloží a vybere první z těchto znaků.</li>
 </ul>
 
 <h2>Konce řádků</h2>
@@ -48,5 +48,5 @@ description: Jak NotepadEX čte a zapisuje UTF-8, UTF-8 s BOM, UTF-16 a starší
 <li><b>Úpravy a uložení:</b> pište, vkládejte, vracejte a opakujte jako obvykle. V paměti se drží jen vaše změny. Uložení zapíše nový soubor vedle starého a pak ho nahradí, takže disk potřebuje místo pro oba.</li>
 <li><b>Sledování:</b> <b>Zobrazit &gt; Monitorování změn (tail -f)</b> čte jen to, co do souboru přibylo.</li>
 </ul>
-<p>Jazyk souboru se zvýrazňuje, blok se sbalí kliknutím na jeho značku vedle čísla řádku (do 16 MB souboru) a makra lze nahrávat i přehrávat. Funkce, které potřebují celý text, jako Fold All, řazení řádků, více kurzorů a porovnávání, jsou v tomto zobrazení vypnuté. <b>Open in Editor</b> načte celý soubor do 2 GB se všemi funkcemi. Menší soubor otevřete na vyžádání volbou <b>Huge File: Open on Demand / in Editor</b> v paletě příkazů.</p>
+<p>Jazyk souboru se zvýrazňuje, blok se sbalí kliknutím na jeho značku vedle čísla řádku (do 16 MB souboru) a makra lze nahrávat i přehrávat. Funkce, které potřebují celý text, jako Fold All, řazení řádků, více kurzorů a porovnávání, jsou v tomto zobrazení vypnuté. <b>Otevřít v editoru</b> načte celý soubor do 2 GB se všemi funkcemi. Menší soubor otevřete na vyžádání volbou <b>Obrovský soubor: Otevřít podle potřeby / v editoru</b> v paletě příkazů.</p>
 <div class="callout"><p>Webová aplikace načítá každý soubor celý.</p></div>

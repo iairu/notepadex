@@ -37,7 +37,9 @@ pub const ID_LANG_FIRST: i32 = 22060;
 pub const ID_LANG_LAST: i32 = 22099;
 
 /// The colour of the underline (DSpellCheck's default: red).
-pub const SQUIGGLE: egui::Color32 = egui::Color32::from_rgb(0xE5, 0x1A, 0x1A);
+pub fn squiggle() -> egui::Color32 {
+    crate::roles::roles().mistake
+}
 
 const SETTINGS_FILE: &str = "spellcheck.json";
 const USER_FILE: &str = "spellcheck-user.dic";
@@ -260,7 +262,7 @@ impl State {
             "codeCommentsOnly": self.code_comments_only,
             "suggestions": self.suggestions,
         });
-        let _ = crate::settings_json::stores::write(
+        crate::settings_json::stores::store(
             SETTINGS_FILE,
             &serde_json::to_string_pretty(&v).unwrap_or_default(),
         );
@@ -269,7 +271,7 @@ impl State {
     fn save_user_words(&self) {
         let mut text = self.speller.user_words().join("\n");
         text.push('\n');
-        let _ = crate::app::write_config(USER_FILE, &text);
+        crate::app::store_config(USER_FILE, &text);
     }
 
     /// Something changed what counts as misspelt: the views work it out
@@ -533,7 +535,7 @@ impl State {
         for (code, _, _) in &self.session {
             add(code.clone(), Source::Session);
         }
-        found.sort_by_key(|i| nex_spell::display_name(&i.code).to_lowercase());
+        found.sort_by_key(|i| dictionary_name(&i.code).to_lowercase());
         self.installed = found;
     }
 
@@ -628,7 +630,7 @@ impl State {
         });
         #[cfg(target_arch = "wasm32")]
         crate::platform::fetch_pair(&aff_url, &dic_url, move |r| {
-            deliver(r.ok_or_else(|| "the download failed".to_string()))
+            deliver(r.ok_or_else(|| crate::native_lang::ui("the download failed").into_owned()))
         });
     }
 
@@ -667,7 +669,7 @@ impl State {
                 Arrival::Parsed(code, Err(e)) => {
                     self.status = format!(
                         "The {} dictionary could not be read: {e}",
-                        nex_spell::display_name(&code)
+                        dictionary_name(&code)
                     );
                 }
                 Arrival::Fetched(code, Ok((aff, dic))) => {
@@ -700,7 +702,7 @@ impl State {
                     self.downloading.remove(&code);
                     self.status = format!(
                         "Could not download the {} dictionary: {e}",
-                        nex_spell::display_name(&code)
+                        dictionary_name(&code)
                     );
                 }
             }
@@ -1136,13 +1138,18 @@ fn check(on: bool, title: &str) -> String {
 /// Languages in the menu, and in the command palette.
 const MENU_LANGUAGES: usize = (ID_LANG_LAST - ID_LANG_FIRST + 1) as usize;
 
+/// The name of a dictionary, in the language of the interface.
+fn dictionary_name(code: &str) -> String {
+    crate::native_lang::name(&nex_spell::display_name(code)).into_owned()
+}
+
 /// Change Current Language, for the command palette.
 pub fn palette_languages(state: &State) -> impl Iterator<Item = (String, i32)> + '_ {
     let path = "Plugins: DSpellCheck: Change Current Language";
     (ID_LANG_FIRST..=ID_LANG_LAST)
         .zip(&state.installed)
         .map(move |(id, inst)| {
-            let name = nex_spell::display_name(&inst.code);
+            let name = dictionary_name(&inst.code);
             (format!("{path}: {name}"), id)
         })
 }
@@ -1174,7 +1181,7 @@ pub fn menu(
                     ui.separator();
                     for (i, inst) in state.installed.iter().enumerate().take(MENU_LANGUAGES) {
                         let id = ID_LANG_FIRST + i as i32;
-                        let name = nex_spell::display_name(&inst.code);
+                        let name = dictionary_name(&inst.code);
                         if ui.button(check(checked(state, id), &name)).clicked() {
                             *clicked = Some(id);
                         }
@@ -1328,9 +1335,7 @@ fn dictionaries_page(s: &mut State, ui: &mut egui::Ui, ctx: &egui::Context) {
     rows.retain(|(code, _)| {
         filter.is_empty()
             || code.to_lowercase().contains(&filter)
-            || nex_spell::display_name(code)
-                .to_lowercase()
-                .contains(&filter)
+            || dictionary_name(code).to_lowercase().contains(&filter)
     });
     let mut toggle = None;
     let mut download = None;
@@ -1344,7 +1349,7 @@ fn dictionaries_page(s: &mut State, ui: &mut egui::Ui, ctx: &egui::Context) {
                 .show(ui, |ui| {
                     for (code, source) in &rows {
                         let mut on = s.languages.contains(code);
-                        let name = nex_spell::display_name(code);
+                        let name = dictionary_name(code);
                         let box_ =
                             ui.add_enabled(source.is_some(), egui::Checkbox::new(&mut on, name));
                         if box_.changed() {

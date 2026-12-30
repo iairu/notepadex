@@ -11,14 +11,14 @@ description: NotepadEX downloaden en installeren: het Windows-installatieprogram
 <div data-os="windows">
 <p>Windows 10 en Windows 11 op x64 worden ondersteund. Er zijn twee versies:</p>
 <ul>
-<li><a href="/downloads/latest/windows-msi/"><b>Installer (.msi)</b></a>: installeert in <code>C:\Program Files\NotepadEX</code>, voegt een item in het menu Start toe en voegt <b>Edit with NotepadEX</b> toe aan het snelmenu van de Verkenner.</li>
+<li><a href="/downloads/latest/windows-msi/"><b>Installer (.msi)</b></a>: installeert in <code>C:\Program Files\NotepadEX</code>, voegt een item in het menu Start toe en voegt <b>Bewerken met NotepadEX</b> toe aan het snelmenu van de Verkenner.</li>
 <li><a href="/downloads/latest/windows-zip/"><b>Draagbaar (.zip)</b></a>: pak het overal uit, bijvoorbeeld op een USB-stick, en start <code>notepadex.exe</code>. Er wordt niets in het register geschreven.</li>
 </ul>
 <ol class="steps" data-howto="NotepadEX installeren op Windows">
 <li>Download <b>NotepadEX-windows-x64.msi</b> van de downloadpagina.</li>
 <li>Start het. Het installatieprogramma is nog niet digitaal ondertekend, dus Microsoft Defender SmartScreen kan de eerste keer een waarschuwing geven: kies <b>Meer informatie</b> en daarna <b>Toch uitvoeren</b>.</li>
 <li>Volg de wizard: welkom, licentie, installatiemap, klaar om te installeren.</li>
-<li>Vink op de laatste pagina aan wat je wilt: <b>Launch NotepadEX</b>, <a href="/docs/getting-started/updating/"><b>Update NotepadEX automatically</b></a>, <b>.md</b>-bestanden met NotepadEX openen en <b>.txt</b>-bestanden met NotepadEX openen. Klik op <b>Finish</b>. De opdrachten <code>notepadex</code> en <code>nex</code> zijn optioneel: vink <b>Install the notepadex and nex commands</b> aan op de laatste pagina van het installatieprogramma, of zet ze later aan of uit in Preferences op de pagina <b>Overig</b>.</li>
+<li>Vink op de laatste pagina aan wat je wilt: <b>Launch NotepadEX</b>, <a href="/docs/getting-started/updating/"><b>Update NotepadEX automatically</b></a>, <b>.md</b>-bestanden met NotepadEX openen en <b>.txt</b>-bestanden met NotepadEX openen. Klik op <b>Voltooien</b>. De opdrachten <code>notepadex</code> en <code>nex</code> zijn optioneel: vink <b>De opdrachten notepadex en nex installeren</b> aan op de laatste pagina van het installatieprogramma, of zet ze later aan of uit in Preferences op de pagina <b>Overig</b>.</li>
 </ol>
 <figure><img src="/docs-img/installer-wizard.webp" alt="De zes pagina's van het NotepadEX-installatieprogramma voor Windows: welkom, licentie, doelmap, klaar om te installeren, een upgrademelding en de eindpagina met selectievakjes"><figcaption>De pagina's van het installatieprogramma. Een bestaande versie wordt in dezelfde stap vervangen, en je instellingen blijven bewaard.</figcaption></figure>
 <p>Windows beschermt een standaard-app die je al hebt gekozen. Als .txt- of .md-bestanden al in een ander programma openen, opent het installatieprogramma <b>Instellingen &gt; Standaard-apps</b> op de pagina van NotepadEX, waar je de wijziging met één klik bevestigt.</p>
@@ -46,7 +46,7 @@ description: NotepadEX downloaden en installeren: het Windows-installatieprogram
 <li>Voer voor de .deb <code>sudo apt install ./notepadex_*_amd64.deb</code> uit in de map waarin je hem hebt gedownload.</li>
 <li>Pak de .tar.gz uit en voer <code>./notepadex</code> uit.</li>
 <li>Voor de AppImage voer je <code>chmod +x NotepadEX-*.AppImage</code> uit (of sta je in de bestandseigenschappen toe dat ze wordt uitgevoerd) en open je haar. Zegt ze dat FUSE ontbreekt, installeer dan het pakket <code>fuse3</code> van je distributie, of start haar met <code>--appimage-extract-and-run</code>.</li>
-<li>Wil je de AppImage of het uitgepakte programma met pictogram in het toepassingenmenu, verplaats het bestand dan naar de plek waar het blijft, start het en kies <b>Instellingen &gt; Add to Applications Menu...</b>. <b>For all users</b> schrijft <code>/usr/share/applications/notepadex.desktop</code> en vraagt om een beheerderswachtwoord; <b>Only for me</b> schrijft naar <code>~/.local/share/applications</code> en vraagt niets. Met hetzelfde venster verwijder je het item weer.</li>
+<li>Wil je de AppImage of het uitgepakte programma met pictogram in het toepassingenmenu, verplaats het bestand dan naar de plek waar het blijft, start het en kies <b>Instellingen &gt; Toevoegen aan toepassingenmenu...</b>. <b>Voor alle gebruikers</b> schrijft <code>/usr/share/applications/notepadex.desktop</code> en vraagt om een beheerderswachtwoord; <b>Alleen voor mij</b> schrijft naar <code>~/.local/share/applications</code> en vraagt niets. Met hetzelfde venster verwijder je het item weer.</li>
 </ol>
 <p>Je instellingen worden bewaard in <code>~/.config/notepadex</code> (of <code>$XDG_CONFIG_HOME/notepadex</code>).</p>
 </div><!-- /panel -->

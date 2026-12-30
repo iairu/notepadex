@@ -24,7 +24,7 @@ clock = { git = "https://github.com/iairu/zedex", rev = "ee129c0d4e47897460ad08d
 # Password-protected files: the age format (age-encryption.org/v1) with a
 # passphrase (scrypt), written in nex-core so that the web app gets it too
 # and no plain text reaches the disk.
-chacha20poly1305 = { version = "0.11", default-features = false, features = ["alloc"] }
+chacha20poly1305 = { version = "0.11", default-features = false, features = ["alloc", "zeroize"] }
 scrypt = { version = "0.12", default-features = false }
 hkdf = "0.13"
 hmac = "0.13"
@@ -50,9 +50,11 @@ getrandom = { version = "0.4", features = ["wasm_js"] }
 # the one it replaces, and one on the desktop keeps its place there.
 [target.'cfg(unix)'.dependencies]
 xattr = "1"
+# Keys stay out of the swap file (nex_core::secret).
+libc = "0.2"
 
 [target.'cfg(windows)'.dependencies]
-windows-sys = { version = "0.101", features = ["Win32_Foundation", "Win32_Security", "Win32_Storage_FileSystem", "Win32_System_Com", "Win32_UI_Shell"] }
+windows-sys = { version = "0.101", features = ["Win32_Foundation", "Win32_Security", "Win32_Storage_FileSystem", "Win32_System_Com", "Win32_System_Memory", "Win32_UI_Shell"] }
 
 [dev-dependencies]
 # Checks that files written here open in age / rage and the other way round.

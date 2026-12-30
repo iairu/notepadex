@@ -9,15 +9,15 @@ description: Start de MCP-servers van Zed-extensies, of je eigen servers, vanuit
 
 <h2 id="use">Een context server gebruiken</h2>
 <ol class="steps" data-howto="Een tool van een MCP-context server aanroepen in NotepadEX">
-<li>Kies <b>Zed Extensions &gt; Context Servers...</b>. Het venster toont de servers van je ingeschakelde extensies en uit je instellingen.</li>
-<li>Klik op <b>Start</b> naast een server. Zodra die draait, worden de <b>Tools</b>, <b>Prompts</b> en <b>Resources</b> getoond, met hoeveel er van elk zijn.</li>
-<li>Kies een tool, vul de <b>Arguments (JSON):</b> in en klik op <b>Call Tool</b>. Vul voor een prompt de argumenten in en klik op <b>Get Prompt</b>; klik voor een resource op <b>Read Resource</b>.</li>
-<li>Kies <b>Insert at Caret</b> of <b>Open in New Tab</b> voor het resultaat.</li>
+<li>Kies <b>Zed-extensies &gt; Contextservers...</b>. Het venster toont de servers van je ingeschakelde extensies en uit je instellingen.</li>
+<li>Klik op <b>Begin</b> naast een server. Zodra die draait, worden de <b>Tools</b>, <b>Prompts</b> en <b>Bronnen</b> getoond, met hoeveel er van elk zijn.</li>
+<li>Kies een tool, vul de <b>Arguments (JSON):</b> in en klik op <b>Hulpprogramma aanroepen</b>. Vul voor een prompt de argumenten in en klik op <b>Prompt ophalen</b>; klik voor een resource op <b>Bron lezen</b>.</li>
+<li>Kies <b>Invoegen bij cursor</b> of <b>Openen in nieuw tabblad</b> voor het resultaat.</li>
 </ol>
-<p><b>Stop</b> beëindigt de server. Heeft een server instellingen nodig, zoals een API-sleutel, dan toont het venster die onder <b>Setting it up</b>.</p>
+<p><b>Stoppen</b> beëindigt de server. Heeft een server instellingen nodig, zoals een API-sleutel, dan toont het venster die onder <b>Instellen</b>.</p>
 
 <h2 id="settings">Instellingen en je eigen servers</h2>
-<p><b>Zed Extensions &gt; Extension Settings</b> opent <code>extension-settings.json</code>, in de vorm van de instellingen van Zed. Het onderdeel <code>context_servers</code> bevat de instellingen van de servers van extensies, en kan eigen servers toevoegen: elke MCP-server die als programma draait.</p>
+<p><b>Zed-extensies &gt; Extensie-instellingen</b> opent <code>extension-settings.json</code>, in de vorm van de instellingen van Zed. Het onderdeel <code>context_servers</code> bevat de instellingen van de servers van extensies, en kan eigen servers toevoegen: elke MCP-server die als programma draait.</p>
 <pre><code>{
   "context_servers": {
     // settings for an extension's server

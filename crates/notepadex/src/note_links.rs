@@ -133,11 +133,11 @@ impl Links {
         } else {
             let dir = to.parent().map(|d| self.rel(d)).unwrap_or_default();
             let place = if dir.is_empty() {
-                "the top folder".to_string()
+                crate::native_lang::ui("the top folder").into_owned()
             } else {
                 format!("\"{dir}\"")
             };
-            format!("\"{}\", now in {place}", name(from))
+            crate::said!("\"{}\", now in {place}", name(from))
         }
     }
 

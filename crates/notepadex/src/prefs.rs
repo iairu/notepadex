@@ -121,6 +121,14 @@ pub fn defaults(title: &str, d: &mut DialogState) {
             d.set_text(crate::scrolling::ROWS, "0");
             d.set_text(crate::scrolling::COLUMNS, "0");
             d.set_checked(crate::conceal::SETTING, true);
+            for say in [
+                crate::line_notes::ERRORS,
+                crate::line_notes::SPELLING,
+                crate::line_notes::CHANGES,
+                crate::line_notes::BREAKPOINTS,
+            ] {
+                d.set_checked(say, true);
+            }
             // nothing moves by itself until the user wants it to
             d.set_checked(crate::motion::SETTING, true);
             d.set_checked(crate::motion::NO_SMOOTH, true);
@@ -537,12 +545,64 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
 #[cfg(not(target_arch = "wasm32"))]
 const CLOUD_CHOICE: &str = "cloud/choice";
 
-/// The cloud folder chosen for the settings, when it exists.
+/// The cloud folder chosen for the settings, whether it is there or not.
 #[cfg(not(target_arch = "wasm32"))]
-pub fn cloud_dir(local: &std::path::Path) -> Option<std::path::PathBuf> {
+fn cloud_choice(local: &std::path::Path) -> Option<std::path::PathBuf> {
     let text = std::fs::read_to_string(local.join(CLOUD_CHOICE)).ok()?;
-    let dir = std::path::PathBuf::from(text.trim());
-    dir.is_dir().then_some(dir)
+    Some(text.trim())
+        .filter(|t| !t.is_empty())
+        .map(|t| t.into())
+}
+
+/// The cloud folder chosen for the settings, when it exists.
+#[cfg(windows)]
+pub fn cloud_dir(local: &std::path::Path) -> Option<std::path::PathBuf> {
+    cloud_choice(local).filter(|dir| crate::drives::is_dir(dir) == Some(true))
+}
+
+/// How long the start waits for the drive with the settings. One that wakes
+/// up needs a few seconds; one that is gone would hold it up for minutes.
+#[cfg(not(target_arch = "wasm32"))]
+const START_PATIENCE: std::time::Duration = std::time::Duration::from_secs(5);
+
+/// The settings folder that did not answer when NotepadEX started.
+#[cfg(not(target_arch = "wasm32"))]
+static SILENT: std::sync::OnceLock<std::path::PathBuf> = std::sync::OnceLock::new();
+
+/// Whether `dir`, which is to have the settings, is there. Asked once, by
+/// the start.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn answers_at_start(
+    dir: &std::path::Path,
+    look: impl FnOnce(&std::path::Path) -> bool + Send + 'static,
+) -> bool {
+    let asked = dir.to_path_buf();
+    let there = crate::drives::in_time(dir, START_PATIENCE, move || look(&asked));
+    if there.is_none() {
+        let _ = SILENT.set(dir.to_path_buf());
+    }
+    there == Some(true)
+}
+
+/// The cloud folder this start takes its settings from: the one that was
+/// chosen, if its drive answers.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn cloud_at_start(local: &std::path::Path) -> Option<std::path::PathBuf> {
+    cloud_choice(local).filter(|dir| answers_at_start(dir, |d| d.is_dir()))
+}
+
+/// Tells the user that these are not the settings they chose.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn tell_silent(app: &mut App) {
+    if let Some(dir) = SILENT.get() {
+        let text = format!(
+            "The drive with the settings folder \"{}\" does not answer.\n\n\
+             This window uses the settings on this computer. Start NotepadEX again when the \
+             drive is back to use the others.",
+            dir.display()
+        );
+        app.dialogs.message("Settings folder not available", text);
+    }
 }
 
 /// Writes or removes the cloud choice when the page changes it. The
@@ -559,11 +619,14 @@ fn store_cloud_choice(app: &mut App) {
     if app.prefs_state.cloud_stored.as_ref() == Some(&want) {
         return;
     }
+    let cloud = p.radio("IDC_NOCLOUD_RADIO") == "IDC_WITHCLOUD_RADIO";
+    let shown = std::path::PathBuf::from(p.text("IDC_CLOUDPATH_EDIT").trim());
     let first = app.prefs_state.cloud_stored.is_none();
     app.prefs_state.cloud_stored = Some(want.clone());
     let local = crate::app::local_config_dir();
     let file = local.join(CLOUD_CHOICE);
-    if first && cloud_dir(&local).map(|d| d.display().to_string()) == want {
+    // (it stays chosen while its drive is away)
+    if cloud && cloud_choice(&local) == Some(shown) {
         return;
     }
     match want {
@@ -646,7 +709,7 @@ fn huge_file_question(app: &mut App, ctx: &egui::Context) {
         return;
     };
     let mut answer = None;
-    egui::Modal::new(egui::Id::unique("huge_file")).show(ctx, |ui| {
+    crate::a11y::modal(ctx, egui::Id::unique("huge_file"), |ui| {
         ui.set_max_width(crate::narrow::width(ui.ctx(), 400.0));
         ui.strong("Opening huge file warning");
         ui.add_space(4.0);

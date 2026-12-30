@@ -3,11 +3,11 @@ title: Modos Vim y Helix
 seo: Modo Vim, modo Helix y atajos predefinidos
 description: Edita con teclas de Vim o Helix en NotepadEX, ve qué teclas siguen a un prefijo, o usa los atajos de VS Code, Zed, Sublime Text, JetBrains o Emacs.
 -->
-<p>NotepadEX empieza con las teclas de Notepad++. <b>Configuración &gt; Preferencias &gt; Keymap</b> tiene las demás: edición modal como en Vim o Helix, y los atajos de otros editores. Funcionan igual en Windows, macOS, Linux y en la aplicación web.</p>
+<p>NotepadEX empieza con las teclas de Notepad++. <b>Configuración &gt; Preferencias &gt; Mapa de teclas</b> tiene las demás: edición modal como en Vim o Helix, y los atajos de otros editores. Funcionan igual en Windows, macOS, Linux y en la aplicación web.</p>
 <figure><img src="/docs-img/vim-mode.webp" alt="El modo Vim tras la tecla g: la barra de estado dice NORMAL y un cuadro abajo lista las teclas que pueden seguir"><figcaption>Modo Vim. Tras una tecla como g, un cuadro lista lo que puede seguir.</figcaption></figure>
 
 <h2>Modo Vim</h2>
-<p>Actívalo en <b>Preferencias &gt; Keymap</b>, o con el comando Vim de la <a href="/docs/customize/title-bar-and-palette/">paleta de comandos</a>. La barra de estado muestra el modo, y <kbd>Esc</kbd> o <kbd>Ctrl+[</kbd> vuelve al modo Normal. Tiene:</p>
+<p>Actívalo en <b>Preferencias &gt; Mapa de teclas</b>, o con el comando Vim de la <a href="/docs/customize/title-bar-and-palette/">paleta de comandos</a>. La barra de estado muestra el modo, y <kbd>Esc</kbd> o <kbd>Ctrl+[</kbd> vuelve al modo Normal. Tiene:</p>
 <ul>
 <li>Los modos Normal, Insert, Replace, Visual, Visual Line y Visual Block, con contadores (<code>3dd</code>) y <code>.</code> para repetir el último cambio.</li>
 <li>Operadores con movimientos y objetos de texto: <code>dw</code>, <code>ci"</code>, <code>yap</code>, <code>gUiw</code>, <code>=</code>, <code>&lt;</code> y <code>&gt;</code>.</li>
@@ -52,9 +52,9 @@ description: Edita con teclas de Vim o Helix en NotepadEX, ve qué teclas siguen
 <h2>Otros ajustes</h2>
 <ul>
 <li><b>Let Vim and Helix use Ctrl keys</b> les da <kbd>Ctrl+D</kbd>, <kbd>Ctrl+U</kbd>, <kbd>Ctrl+F</kbd>, <kbd>Ctrl+B</kbd> y las demás. Sin ello, estas conservan su significado en NotepadEX.</li>
-<li><b>Yank and put use the system clipboard</b> hace que <code>y</code> y <code>p</code> compartan el portapapeles con otros programas.</li>
+<li><b>Copiar y pegar con el Portapapeles del sistema (yank y put)</b> hace que <code>y</code> y <code>p</code> compartan el portapapeles con otros programas.</li>
 </ul>
 
 <h2>Atajos predefinidos</h2>
-<p>En <b>Keymap Preset</b>, elige <b>VS Code</b>, <b>Zed</b>, <b>Sublime Text</b>, <b>JetBrains</b> o <b>Emacs</b> para dar a los comandos las teclas que conoces. <b>Notepad++ (default)</b> vuelve a poner las suyas. Tus macros y comandos de Ejecutar conservan sus teclas. Cada tecla se puede seguir cambiando una a una en el <a href="/docs/customize/keyboard-shortcuts/">configurador de accesos directos</a>.</p>
+<p>En <b>Mapa de teclas predefinido</b>, elige <b>VS Code</b>, <b>Zed</b>, <b>Sublime Text</b>, <b>JetBrains</b> o <b>Emacs</b> para dar a los comandos las teclas que conoces. <b>Notepad++ (predeterminado)</b> vuelve a poner las suyas. Tus macros y comandos de Ejecutar conservan sus teclas. Cada tecla se puede seguir cambiando una a una en el <a href="/docs/customize/keyboard-shortcuts/">configurador de accesos directos</a>.</p>
 <figure><img src="/docs-img/prefs-keymap.webp" alt="La página Keymap de Preferencias, con las opciones de los modos Vim y Helix y la lista de atajos predefinidos"><figcaption>Configuración &gt; Preferencias &gt; Keymap.</figcaption></figure>

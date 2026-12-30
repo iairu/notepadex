@@ -1626,17 +1626,16 @@ pub fn icon_of(c: Callout) -> char {
 }
 
 pub fn callout_colour(c: Callout, bg: Color32) -> Color32 {
-    let (light, on_dark) = match c {
-        Callout::Note => ((0x09, 0x69, 0xDA), (0x6C, 0xB6, 0xFF)),
-        Callout::Tip => ((0x1A, 0x7F, 0x37), (0x6B, 0xC4, 0x6D)),
-        Callout::Question => ((0x9A, 0x67, 0x00), (0xE3, 0xB3, 0x41)),
-        Callout::Warning => ((0xBC, 0x4C, 0x00), (0xF6, 0x9D, 0x50)),
-        Callout::Danger => ((0xCF, 0x22, 0x2E), (0xF4, 0x70, 0x67)),
-        Callout::Example => ((0x82, 0x50, 0xDF), (0xDC, 0xBD, 0xFB)),
-        Callout::Quote => ((0x65, 0x6D, 0x76), (0x9E, 0xA7, 0xB3)),
-    };
-    let (r, g, b) = if dark(bg) { on_dark } else { light };
-    Color32::from_rgb(r, g, b)
+    let r = crate::roles::roles_on(dark(bg));
+    match c {
+        Callout::Note => r.changed,
+        Callout::Tip => r.good,
+        Callout::Question => r.warn,
+        Callout::Warning => r.unsaved,
+        Callout::Danger => r.bad,
+        Callout::Example => r.special,
+        Callout::Quote => r.neutral,
+    }
 }
 
 fn render_text(chars: &[char], char_em: f32) -> Render {
@@ -2207,6 +2206,9 @@ pub fn dark(bg: Color32) -> bool {
 }
 
 pub fn link_colour(bg: Color32) -> Color32 {
+    if crate::roles::high() {
+        return crate::roles::roles_on(dark(bg)).changed;
+    }
     if dark(bg) {
         Color32::from_rgb(0x4D, 0xA3, 0xFF)
     } else {
@@ -2216,6 +2218,9 @@ pub fn link_colour(bg: Color32) -> Color32 {
 
 /// Behind `==highlighted==` text.
 pub fn mark_background(bg: Color32) -> Color32 {
+    if crate::roles::high() {
+        return crate::roles::roles_on(dark(bg)).match_tint;
+    }
     if dark(bg) {
         Color32::from_rgb(0x6B, 0x5A, 0x14)
     } else {

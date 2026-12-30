@@ -6,18 +6,18 @@ description: Pakai AI di NotepadEX dengan model di komputer sendiri atau API key
 <p>NotepadEX tidak punya layanan AI sendiri dan tidak mengirim apa pun ke mana pun sebelum Anda menyiapkannya. Anda yang memilih tempat model berjalan: di komputer Anda dengan <a href="https://ollama.com">Ollama</a>, <a href="/docs/ai/inline-assist-and-completions/#built-in">di dalam NotepadEX</a> untuk pelengkapan dan pencarian, atau di Anthropic, OpenAI, atau OpenRouter dengan API key Anda sendiri.</p>
 <figure><img src="/docs-img/agent-panel.webp" alt="Panel Agen di samping berkas Rust: agen sudah membaca berkas itu dan menanyakan apakah boleh menyuntingnya, dengan tombol Allow, Always Allow, dan Deny"><figcaption>Panel Agen bertanya dulu sebelum mengubah berkas.</figcaption></figure>
 <div class="cards">
-<a class="card" href="/docs/ai/agent-panel/"><b>Agent Panel</b><span>Bertanya tentang proyek Anda, atau meminta berkas dibuat dan disunting, dengan persetujuan Anda untuk setiap perubahan.</span></a> <a class="card" href="/docs/ai/inline-assist-and-completions/"><b>Inline Assist dan pelengkapan</b><span>Tulis ulang pilihan sesuai uraian Anda, dan lihat pelengkapan sambil mengetik.</span></a> <a class="card" href="/docs/search/search-by-meaning/"><b>Pencarian berdasarkan makna</b><span>Temukan bagian teks berdasarkan isinya.</span></a> <a class="card" href="/docs/integrations/claude-mcp/"><b>Connect Claude</b><span>Izinkan asisten AI di luar NotepadEX membaca dan menyunting dokumen yang terbuka.</span></a> <a class="card" href="/docs/editing/dictation/"><b>Dictation</b><span>Berbicara alih-alih mengetik, dengan model di komputer ini.</span></a>
+<a class="card" href="/docs/ai/agent-panel/"><b>Panel Agen</b><span>Bertanya tentang proyek Anda, atau meminta berkas dibuat dan disunting, dengan persetujuan Anda untuk setiap perubahan.</span></a> <a class="card" href="/docs/ai/inline-assist-and-completions/"><b>Inline Assist dan pelengkapan</b><span>Tulis ulang pilihan sesuai uraian Anda, dan lihat pelengkapan sambil mengetik.</span></a> <a class="card" href="/docs/search/search-by-meaning/"><b>Pencarian berdasarkan makna</b><span>Temukan bagian teks berdasarkan isinya.</span></a> <a class="card" href="/docs/integrations/claude-mcp/"><b>Hubungkan Claude</b><span>Izinkan asisten AI di luar NotepadEX membaca dan menyunting dokumen yang terbuka.</span></a> <a class="card" href="/docs/editing/dictation/"><b>Dikte</b><span>Berbicara alih-alih mengetik, dengan model di komputer ini.</span></a>
 </div>
 
 <h2>Menyiapkan Ollama</h2>
 <ol class="steps">
 <li>Pasang Ollama dari <a href="https://ollama.com/download">ollama.com/download</a> lalu jalankan.</li>
 <li>Ambil sebuah model. Di agen, model yang bisa memakai alat bekerja paling baik, misalnya <code>ollama pull qwen3</code>.</li>
-<li>Buka <b>Tampilan &gt; Agent Panel</b>. Ollama di komputer ini akan ditemukan dan model-modelnya didaftar. Untuk Ollama di komputer lain, isi <b>API URL</b> di pengaturan panel.</li>
+<li>Buka <b>Tampilan &gt; Panel Agen</b>. Ollama di komputer ini akan ditemukan dan model-modelnya didaftar. Untuk Ollama di komputer lain, isi <b>URL API</b> di pengaturan panel.</li>
 </ol>
 
 <h2>Memakai API key</h2>
-<p>Buka <b>⚙ Settings</b> di Panel Agen, tempel key di bawah <b>Hosted models</b>, lalu tekan <b>Simpan</b>. Pemilih model kemudian menampilkan model penyedia itu di samping model Ollama. Penyedia menagih Anda sesuai pemakaian.</p>
+<p>Buka <b>⚙ Settings</b> di Panel Agen, tempel key di bawah <b>Model yang dihosting</b>, lalu tekan <b>Simpan</b>. Pemilih model kemudian menampilkan model penyedia itu di samping model Ollama. Penyedia menagih Anda sesuai pemakaian.</p>
 <table>
 <thead><tr><th>Penyedia</th><th>Dapatkan key</th><th>Atau atur variabel</th></tr></thead>
 <tbody>

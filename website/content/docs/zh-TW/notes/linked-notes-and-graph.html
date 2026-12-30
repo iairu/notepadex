@@ -10,26 +10,26 @@ description: 用 [[wiki 連結]] 串接 Markdown 筆記，查看哪些筆記連�
 <ul>
 <li><code>[[Name]]</code> 連到筆記 <code>Name.md</code>，無論它位於<a href="/docs/files/workspace-and-projects/">檔案總管</a>中開啟資料夾的何處。<code>[[folder/Name]]</code> 在多個同名者中指定一個，<code>[[Name#Heading]]</code> 前往某標題，<code>[[Name|text]]</code> 顯示其他文字。</li>
 <li>指向檔案的 Markdown 連結（如 <code>[text](folder/Name.md)</code>）也算筆記間的連結。程式碼中的連結不算。</li>
-<li>按兩下 <code>[[link]]</code> 開啟其筆記。尚不存在的筆記會建立。命令選擇區中的 <b>Notes: Follow Link at Caret</b> 可用鍵盤做同樣操作。</li>
+<li>按兩下 <code>[[link]]</code> 開啟其筆記。尚不存在的筆記會建立。命令選擇區中的 <b>筆記：前往插入點處的連結</b> 可用鍵盤做同樣操作。</li>
 <li><code>[[diagram.png]]</code> 連到非筆記的檔案。</li>
-<li><b>檢視 &gt; Backlinks</b> 列出連到目前筆記的筆記及各連結所在的行，以及它連出的連結。</li>
+<li><b>檢視 &gt; 反向連結</b> 列出連到目前筆記的筆記及各連結所在的行，以及它連出的連結。</li>
 </ul>
 
 <h2 id="rename">重新命名或移動筆記</h2>
-<p>當你在檔案總管中或用 <b>檔案 &gt; 重新命名</b> 重新命名或移動檔案或資料夾時，NotepadEX 會在開啟資料夾的筆記中尋找將不再指向它的連結。若有，<b>Update Links</b> 會逐一列出前後的行。此時尚未變更任何內容。</p>
+<p>當你在檔案總管中或用 <b>檔案 &gt; 重新命名</b> 重新命名或移動檔案或資料夾時，NotepadEX 會在開啟資料夾的筆記中尋找將不再指向它的連結。若有，<b>更新連結</b> 會逐一列出前後的行。此時尚未變更任何內容。</p>
 <ul>
-<li>清除某連結的方塊即保持原樣，然後按一下 <b>更新</b>。<b>Leave Links</b> 全部不變更。</li>
+<li>清除某連結的方塊即保持原樣，然後按一下 <b>更新</b>。<b>保留連結不變</b> 全部不變更。</li>
 <li><code>[[links]]</code>、Markdown 連結、圖片和<a href="/docs/notes/canvas/">畫布</a>上的筆記會更新，被移動筆記的相對連結也一樣。標題和顯示文字保留。</li>
 <li>在頁籤中開啟的筆記在那裡變更且不儲存。其他筆記立即儲存。</li>
-<li><b>還原</b> 一併撤銷連結變更與重新命名。之後可選 <b>搜尋 &gt; Undo Rename and Its Links</b>。</li>
+<li><b>還原</b> 一併撤銷連結變更與重新命名。之後可選 <b>搜尋 &gt; 還原重新命名及其連結</b>。</li>
 </ul>
 <p>遠端資料夾中的連結不會更新。</p>
 
 <h2 id="tags">為筆記加標籤</h2>
-<p>在筆記文字中寫 <code>#tag</code>，或在前置資料中寫 <code>tags: [a, b]</code>。含斜線的標籤（如 <code>#work/ideas</code>）是巢狀的。<b>檢視 &gt; Tags</b> 列出所有標籤和屬性及各有多少筆記。按一下查看其筆記，或輸入搜尋（如 <code>#work status:open</code>）。</p>
+<p>在筆記文字中寫 <code>#tag</code>，或在前置資料中寫 <code>tags: [a, b]</code>。含斜線的標籤（如 <code>#work/ideas</code>）是巢狀的。<b>檢視 &gt; 標籤</b> 列出所有標籤和屬性及各有多少筆記。按一下查看其筆記，或輸入搜尋（如 <code>#work status:open</code>）。</p>
 
 <h2 id="graph">開啟關係圖</h2>
-<p>選 <b>檢視 &gt; Graph View</b>，或在<a href="/docs/customize/title-bar-and-palette/">命令選擇區</a>執行 <b>View: Graph View</b>。每則筆記是一個點，連結越多越大，目前筆記有外環。雙箭頭按鈕或 <b>檢視 &gt; Graph Options &gt; Large Graph</b> 將面板放大覆蓋視窗再還原。</p>
+<p>選 <b>檢視 &gt; 圖形檢視</b>，或在<a href="/docs/customize/title-bar-and-palette/">命令選擇區</a>執行 <b>檢視: 圖形檢視</b>。每則筆記是一個點，連結越多越大，目前筆記有外環。雙箭頭按鈕或 <b>檢視 &gt; 圖形選項 &gt; 大型圖形</b> 將面板放大覆蓋視窗再還原。</p>
 <table>
 <tr><th>用途</th><th>操作方式</th></tr>
 <tr><td>開啟筆記</td><td>按一下它的點。空心點是尚不存在的筆記：按一下即建立。</td></tr>
@@ -38,17 +38,17 @@ description: 用 [[wiki 連結]] 串接 Markdown 筆記，查看哪些筆記連�
 <tr><td>移動點</td><td>拖曳它。</td></tr>
 <tr><td>複製連結、開啟資料夾等</td><td>在點或背景上按右鍵。</td></tr>
 </table>
-<p><b>檢視 &gt; Local Graph</b> 只顯示目前筆記附近的筆記，並隨你在筆記間移動。在 <b>Options</b> 底下設定延伸幾層連結，以及跟隨指入、指出或兩者。</p>
+<p><b>檢視 &gt; 局部圖形</b> 只顯示目前筆記附近的筆記，並隨你在筆記間移動。在 <b>選項</b> 底下設定延伸幾層連結，以及跟隨指入、指出或兩者。</p>
 
 <h2 id="options">篩選、上色與排列</h2>
-<p>頂端欄位接受與標籤面板相同的搜尋，例如 <code>#book</code>、<code>status:draft</code>、<code>path:Travel</code> 或 <code>-#done</code>。<b>Options</b> 開啟其餘選項：</p>
+<p>頂端欄位接受與標籤面板相同的搜尋，例如 <code>#book</code>、<code>status:draft</code>、<code>path:Travel</code> 或 <code>-#done</code>。<b>選項</b> 開啟其餘選項：</p>
 <ul>
 <li><b>檔案篩選：</b> 顯示或隱藏作為獨立點的標籤、附件、尚未建立的筆記和沒有連結的筆記。</li>
-<li><b>Groups</b> 為搜尋找到的筆記指定色彩。第一個相符的群組優先；其他依第一個標籤上色。</li>
-<li><b>顯示</b> 有箭頭、名稱出現時機、點和連結的大小，以及 <b>Play timelapse</b>，依建立順序顯示筆記。</li>
-<li><b>Forces</b> 設定筆記被拉向中心、彼此推開以及由連結拉在一起的力度。</li>
+<li><b>群組</b> 為搜尋找到的筆記指定色彩。第一個相符的群組優先；其他依第一個標籤上色。</li>
+<li><b>顯示</b> 有箭頭、名稱出現時機、點和連結的大小，以及 <b>播放縮時動畫</b>，依建立順序顯示筆記。</li>
+<li><b>作用力</b> 設定筆記被拉向中心、彼此推開以及由連結拉在一起的力度。</li>
 </ul>
-<p>選項保留到下次。最常用的也在 <b>檢視 &gt; Graph Options</b> 底下和命令選擇區中的 <b>Graph: ...</b>，另有 <b>Save Graph as SVG</b>。</p>
+<p>選項保留到下次。最常用的也在 <b>檢視 &gt; 圖形選項</b> 底下和命令選擇區中的 <b>Graph: ...</b>，另有 <b>將圖形另存為 SVG</b>。</p>
 
 <h2 id="limits">值得注意</h2>
 <p>關係圖涵蓋開啟的資料夾和文件，磁碟變更約十秒內反映。最多繪製 3,000 則筆記，超過則略去連結最少的。在 <b>偏好設定 &gt; 其他</b> 停用動畫時不播放縮時。網頁版請開啟資料夾以連結其筆記；沒有資料夾時，連結在開啟文件之間有效。</p>

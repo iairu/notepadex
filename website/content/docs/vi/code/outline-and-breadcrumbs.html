@@ -11,11 +11,11 @@ description: Di chuyển trong mã bằng bảng Danh sách hàm, thanh breadcru
 <figure><img src="/docs-img/function-list-lsp.webp" alt="Bảng Danh sách hàm ở bên phải một tệp Rust, liệt kê struct Point, các trường của nó và các hàm add và main"><figcaption>Danh sách hàm của một tệp Rust.</figcaption></figure>
 
 <h2>Breadcrumbs</h2>
-<p>Thanh phía trên mỗi khung nhìn cho biết con trỏ đang ở đâu: đường dẫn của tệp, tính từ thư mục không gian làm việc nếu tệp nằm trong đó, tiếp theo là các mục bao quanh con trỏ, chẳng hạn <code>impl Display for Point › fn fmt</code>. Nhấp vào một mục để đi đến đó, hoặc nhấp vào đường dẫn để mở dàn ý của tệp trong bảng lệnh. <b>Xem &gt; Breadcrumbs</b> hiện hoặc ẩn thanh này.</p>
+<p>Thanh phía trên mỗi khung nhìn cho biết con trỏ đang ở đâu: đường dẫn của tệp, tính từ thư mục không gian làm việc nếu tệp nằm trong đó, tiếp theo là các mục bao quanh con trỏ, chẳng hạn <code>impl Display for Point › fn fmt</code>. Nhấp vào một mục để đi đến đó, hoặc nhấp vào đường dẫn để mở dàn ý của tệp trong bảng lệnh. <b>Xem &gt; Đường dẫn điều hướng</b> hiện hoặc ẩn thanh này.</p>
 <figure><img src="/docs-img/breadcrumbs.webp" alt="Thanh breadcrumbs phía trên một tệp Rust hiển thị đường dẫn tệp, impl fmt::Display for Point và phương thức fmt, với chú giải trên một mục"><figcaption>Breadcrumbs phía trên trình soạn thảo.</figcaption></figure>
 
 <h2>Cuộn dính</h2>
-<p>Khi bạn cuộn qua một hàm dài, các dòng mở những khối bạn đang ở trong, như <code>impl</code>, hàm và vòng lặp, được ghim ở đầu trình soạn thảo, tối đa năm dòng. Nhấp một dòng ghim để đến đó. Tính năng hoạt động với mọi ngôn ngữ gập được. Ban đầu nó tắt: <b>Xem &gt; Sticky Scroll</b> bật hoặc tắt, còn <b>Sở thích &gt; Chỉnh sửa 1 &gt; Enable sticky scroll by default for each document</b> bật nó cho mọi thẻ mới.</p>
+<p>Khi bạn cuộn qua một hàm dài, các dòng mở những khối bạn đang ở trong, như <code>impl</code>, hàm và vòng lặp, được ghim ở đầu trình soạn thảo, tối đa năm dòng. Nhấp một dòng ghim để đến đó. Tính năng hoạt động với mọi ngôn ngữ gập được. Ban đầu nó tắt: <b>Xem &gt; Cuộn dính</b> bật hoặc tắt, còn <b>Sở thích &gt; Chỉnh sửa 1 &gt; Bật cuộn dính theo mặc định cho mỗi tài liệu</b> bật nó cho mọi thẻ mới.</p>
 
 <h2>Bản đồ thu nhỏ và dấu trên thanh cuộn</h2>
 <p>Bản đồ thu nhỏ bên phải trình soạn thảo hiển thị tài liệu ở dạng thu nhỏ, với màu của văn bản. Nhấp vào đó để đến chỗ ấy, hoặc kéo phần tô đậm để cuộn. Nó ẩn khi trình soạn thảo hẹp và khi Document Map đang mở.</p>
@@ -25,7 +25,7 @@ description: Di chuyển trong mã bằng bảng Danh sách hàm, thanh breadcru
 <li><b>Giữa:</b> kết quả tìm kiếm: các chỗ khớp của hộp thoại Tìm khi nó mở hoặc khi một chỗ khớp đang được chọn, các vị trí khác của từ đang chọn, và văn bản được đánh dấu.</li>
 <li><b>Phải:</b> lỗi, cảnh báo và ghi chú của <a href="/docs/code/language-servers/">máy chủ ngôn ngữ</a>.</li>
 </ul>
-<p><b>Xem &gt; Minimap</b> và <b>Xem &gt; Scroll Bar Marks</b> bật hoặc tắt chúng, nhấp chuột phải vào bản đồ thu nhỏ cũng vậy.</p>
+<p><b>Xem &gt; Bản đồ thu nhỏ</b> và <b>Xem &gt; Dấu trên thanh cuộn</b> bật hoặc tắt chúng, nhấp chuột phải vào bản đồ thu nhỏ cũng vậy.</p>
 
 <h2>Dàn ý trong bảng lệnh</h2>
 <p>Nhấn <kbd>Ctrl+Shift+P</kbd> và gõ <code>@</code> để liệt kê các ký hiệu của tài liệu; gõ tiếp để lọc, và nhấn <kbd>Enter</kbd> để đi đến đó. Thay vào đó, gõ <code>#</code> để tìm ký hiệu trong cả dự án, việc này cần một <a href="/docs/code/language-servers/">máy chủ ngôn ngữ</a>.</p>

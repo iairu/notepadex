@@ -44,7 +44,7 @@ pub fn forget(conn: &str) {
 fn write(all: &Places) {
     if let Ok(text) = serde_json::to_string_pretty(all) {
         // (only the places are lost)
-        let _ = crate::app::write_config(FILE, &(text + "\n"));
+        crate::app::store_config(FILE, &(text + "\n"));
     }
 }
 
@@ -261,7 +261,7 @@ impl Diagram {
                 );
                 for (when, what) in [("delete", &l.on_delete), ("update", &l.on_update)] {
                     if !what.is_empty() {
-                        told.push_str(&format!("\nOn {when}: {}", what.to_lowercase()));
+                        told.push_str(&crate::said!("\nOn {when}: {}", what.to_lowercase()));
                     }
                 }
                 edges.push(Edge {
@@ -618,7 +618,7 @@ pub fn show(ctx: &Context, d: &mut Diagram, t: &Theme) -> Vec<Act> {
         vec2(1060.0, 720.0).min(screen - vec2(40.0, 70.0))
     };
     let title = if d.schema == "main" || d.schema == d.on {
-        format!("Diagram of {}", d.on)
+        crate::said!("Diagram of {}", d.on)
     } else {
         format!("Diagram of {} on {}", d.schema, d.on)
     };

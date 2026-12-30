@@ -3,32 +3,32 @@ title: Editează împreună
 seo: Editează un document împreună, în timp real
 description: Partajează documente din NotepadEX, editează-le cu alții simultan și vorbiți, criptat de la un capăt la altul, fără cont sau server la mijloc.
 -->
-<p>Mai multe persoane pot edita aceleași documente deodată și își văd cursoarele. Una partajează, iar celelalte se conectează direct la NotepadEX al ei. Nu există cont. Este în programul de desktop, la <b>Fișier &gt; Collaborate</b>. Aplicația web se poate alătura unei sesiuni care folosește un <a href="#who-can-connect">releu</a> și <a href="#web">poate porni una</a> ea însăși.</p>
+<p>Mai multe persoane pot edita aceleași documente deodată și își văd cursoarele. Una partajează, iar celelalte se conectează direct la NotepadEX al ei. Nu există cont. Este în programul de desktop, la <b>Fișier &gt; Colaborare</b>. Aplicația web se poate alătura unei sesiuni care folosește un <a href="#who-can-connect">releu</a> și <a href="#web">poate porni una</a> ea însăși.</p>
 <figure><img src="/docs-img/collab-share.webp" alt="Fereastra Collaborate după partajarea unui document, cu butonul Copy Invitation, persoanele din sesiune și documentele partajate"><figcaption>Un document partajat. Trimite invitația celor cu care vrei să lucrezi.</figcaption></figure>
 
 <h2>Partajează un document</h2>
 <ol class="steps">
-<li>Deschide documentul și alege <b>Fișier &gt; Collaborate &gt; Share This Document…</b>.</li>
-<li>Verifică numele pe care îl vor vedea ceilalți, dacă pot edita sau doar urmări, dacă pot intra oameni de pe internet și când expiră invitațiile. Apasă <b>Share</b>.</li>
-<li>Apasă <b>Copy Invitation</b> și trimite celorlalți linia care începe cu <code>notepadex-share:</code>.</li>
-<li>Când cineva vine cu ea, NotepadEX te întreabă. Apasă <b>Let In</b> sau <b>Decline</b>.</li>
+<li>Deschide documentul și alege <b>Fișier &gt; Colaborare &gt; Partajează acest document…</b>.</li>
+<li>Verifică numele pe care îl vor vedea ceilalți, dacă pot edita sau doar urmări, dacă pot intra oameni de pe internet și când expiră invitațiile. Apasă <b>Partajează</b>.</li>
+<li>Apasă <b>Copiază invitația</b> și trimite celorlalți linia care începe cu <code>notepadex-share:</code>.</li>
+<li>Când cineva vine cu ea, NotepadEX te întreabă. Apasă <b>Permite intrarea</b> sau <b>Refuză</b>.</li>
 </ol>
 <div class="callout"><p>Numele din întrebare este ce a tastat cealaltă persoană. Dacă nu o aștepți, refuz-o.</p></div>
 <p>Aceeași comandă pe alt document îl adaugă la sesiune. Fereastra Collaborate listează persoanele și documentele, oprește partajarea unuia, scoate pe cineva și încheie sesiunea. Documentele protejate cu parolă, imaginile, fișierele PDF și documentele peste 32 MB nu pot fi partajate.</p>
 <h3 id="secrets">Parole și chei în documente partajate</h3>
-<p>NotepadEX întreabă înainte să partajeze un document care pare să conțină o parolă sau cheie. Dacă lipești una într-un document partajat, modificările tale așteaptă până o scoți sau apeși <b>Send Anyway</b>.</p>
+<p>NotepadEX întreabă înainte să partajeze un document care pare să conțină o parolă sau cheie. Dacă lipești una într-un document partajat, modificările tale așteaptă până o scoți sau apeși <b>Trimite oricum</b>.</p>
 
 <h2 id="let-in">Alege cine intră</h2>
 <p>Nimeni nu vede nimic dintr-o sesiune până nu îl lași să intre. Cineva căruia îi cade conexiunea revine fără întrebare în trei minute.</p>
 <ul>
-<li>O invitație expiră la o oră după ultima copiere. <b>Invitations expire after</b> schimbă asta la 15 minute, 8 ore sau 1 zi.</li>
-<li>După aceea, <b>Copy Invitation</b> face una nouă.</li>
-<li><b>New Invitation</b> face una imediat, iar cele trimise înainte nu mai lasă pe nimeni să intre.</li>
+<li>O invitație expiră la o oră după ultima copiere. <b>Invitațiile expiră după</b> schimbă asta la 15 minute, 8 ore sau 1 zi.</li>
+<li>După aceea, <b>Copiază invitația</b> face una nouă.</li>
+<li><b>Invitație nouă</b> face una imediat, iar cele trimise înainte nu mai lasă pe nimeni să intre.</li>
 </ul>
 <p>Cei deja în sesiune rămân. Un <a href="#channels">canal</a> întreabă o singură dată pentru fiecare persoană.</p>
 
 <h2 id="project-folder">Partajează un folder de proiect</h2>
-<p><b>Fișier &gt; Collaborate &gt; Share Project Folder…</b> partajează un folder întreg: unul deschis în Folder as Workspace sau altul. Ceilalți primesc panoul <b>Shared Project</b>, unde pot:</p>
+<p><b>Fișier &gt; Colaborare &gt; Partajează folderul proiectului…</b> partajează un folder întreg: unul deschis în Folder as Workspace sau altul. Ceilalți primesc panoul <b>Proiect partajat</b>, unde pot:</p>
 <ul>
 <li>răsfoi fișierele, le filtra după nume și vedea cine e în care fișier,</li>
 <li>deschide un fișier cu un clic și îl edita cu toți cei care îl au deschis,</li>
@@ -45,15 +45,15 @@ description: Partajează documente din NotepadEX, editează-le cu alții simulta
 <h2 id="terminal">Partajează un terminal</h2>
 <p>Le poți arăta celorlalți un terminal și îi poți lăsa să tasteze în el. Este dezactivat până îl activezi, din nou în fiecare sesiune.</p>
 <ol class="steps">
-<li>Alege <b>Fișier &gt; Collaborate &gt; Share Terminal…</b>.</li>
-<li>Bifează <b>The others can type in it</b> dacă trebuie să facă mai mult decât să urmărească.</li>
-<li>Apasă <b>Share Terminal</b>. Un shell nou pornește în panoul tău Terminal, iar ceilalți îl văd în panoul <b>Shared Terminal</b>. Celelalte terminale rămân private.</li>
+<li>Alege <b>Fișier &gt; Colaborare &gt; Partajează terminalul…</b>.</li>
+<li>Bifează <b>Ceilalți pot tasta în el</b> dacă trebuie să facă mai mult decât să urmărească.</li>
+<li>Apasă <b>Partajează terminalul</b>. Un shell nou pornește în panoul tău Terminal, iar ceilalți îl văd în panoul <b>Terminal partajat</b>. Celelalte terminale rămân private.</li>
 </ol>
 <div class="callout"><p>Cine poate tasta poate rula orice comandă pe calculatorul tău, ca tine, și poate ajunge la toate fișierele, nu doar la folderul partajat. Permite asta doar celor pe care i-ai lăsa la tastatura ta.</p></div>
-<p><b>Stop Sharing</b> de deasupra terminalului îl retrage imediat. Shellul rămâne deschis pentru tine, iar programele pornite în el continuă până le închizi.</p>
+<p><b>Oprește partajarea</b> de deasupra terminalului îl retrage imediat. Shellul rămâne deschis pentru tine, iar programele pornite în el continuă până le închizi.</p>
 
 <h2 id="web">Partajează din aplicația web</h2>
-<p>În aplicația web, <b>Fișier &gt; Collaborate &gt; Share This Document…</b> pornește o sesiune prin <a href="#who-can-connect">releul</a> tău. Ține pagina deschisă: sesiunea se încheie când o închizi sau o reîncarci. Poți vorbi în ea și <a href="#screen">îți poți arăta ecranul</a>.</p>
+<p>În aplicația web, <b>Fișier &gt; Colaborare &gt; Partajează acest document…</b> pornește o sesiune prin <a href="#who-can-connect">releul</a> tău. Ține pagina deschisă: sesiunea se încheie când o închizi sau o reîncarci. Poți vorbi în ea și <a href="#screen">îți poți arăta ecranul</a>.</p>
 <p>Folderele de proiect pot fi partajate din browsere care deschid foldere. Chrome și Edge pot și salva în ele. Ține cont de:</p>
 <ul>
 <li>Lasă pagina vizibilă, de exemplu într-o fereastră proprie. Browserele opresc o pagină ascunsă, iar fișierele se deschid pentru ceilalți doar când revine.</li>
@@ -64,45 +64,45 @@ description: Partajează documente din NotepadEX, editează-le cu alții simulta
 <h2 id="screen">Arată-ți ecranul</h2>
 <p>Oricine dintr-o sesiune sau un canal își poate arăta ecranul, iar ceilalți aleg dacă să se uite. Cel mult patru persoane pot face asta deodată.</p>
 <ol class="steps">
-<li>Apasă <b>Share Screen…</b> în fereastra Collaborate sau Channels ori alege <b>Fișier &gt; Collaborate &gt; Share Screen…</b>.</li>
-<li>Alege ecranul și apasă <b>Share Screen</b>. În aplicația web întreabă browserul și oferă și ferestre și file individuale.</li>
-<li>Ceilalți apasă <b>Watch</b> sub numele tău. Se deschide o fereastră cu ecranul tău, la <b>Fit to Window</b> sau <b>Actual Size</b>.</li>
+<li>Apasă <b>Partajează ecranul…</b> în fereastra Collaborate sau Channels ori alege <b>Fișier &gt; Colaborare &gt; Partajează ecranul…</b>.</li>
+<li>Alege ecranul și apasă <b>Partajează ecranul</b>. În aplicația web întreabă browserul și oferă și ferestre și file individuale.</li>
+<li>Ceilalți apasă <b>Privește</b> sub numele tău. Se deschide o fereastră cu ecranul tău, la <b>Potrivește în fereastră</b> sau <b>Dimensiune reală</b>.</li>
 </ol>
 <div class="callout"><p>Cei care se uită văd tot ce e pe ecran: mesajele care apar și alte ferestre. NotepadEX <a href="/docs/files/password-protected-files/#hide">ascunde parolele și cheile</a> pe care le găsește în propriile ferestre între timp, dar poate scăpa una. Închide întâi ce nu e pentru ei.</p></div>
-<p><b>Stop Sharing Screen</b> îl încheie. Cât ecranul e arătat, bara de stare spune asta. Nu se trimite nimic când nu se uită nimeni. Textul rămâne clar, dar videoclipurile nu rulează lin, iar sunetul nu se trimite.</p>
+<p><b>Oprește partajarea ecranului</b> îl încheie. Cât ecranul e arătat, bara de stare spune asta. Nu se trimite nimic când nu se uită nimeni. Textul rămâne clar, dar videoclipurile nu rulează lin, iar sunetul nu se trimite.</p>
 <p>macOS întreabă o dată dacă NotepadEX poate înregistra ecranul. Pe Linux cu Wayland, desktopul întreabă ce ecran să arate, iar NotepadEX are nevoie de GStreamer cu pluginul PipeWire.</p>
 
 <h2>Alătură-te unei sesiuni</h2>
-<p>Alege <b>Fișier &gt; Collaborate &gt; Join Session…</b>, lipește invitația și apasă <b>Join</b>. Cel care partajează este întrebat dacă te lasă să intri. Apoi documentele partajate se deschid în file. Nu sunt într-un fișier pe calculatorul tău, deci salvează unul ca să păstrezi o copie.</p>
+<p>Alege <b>Fișier &gt; Colaborare &gt; Alătură-te sesiunii…</b>, lipește invitația și apasă <b>Join</b>. Cel care partajează este întrebat dacă te lasă să intri. Apoi documentele partajate se deschid în file. Nu sunt într-un fișier pe calculatorul tău, deci salvează unul ca să păstrezi o copie.</p>
 
 <h2>Cât lucrați împreună</h2>
 <ul>
 <li>Fiecare are o culoare, iar numele apare la un cursor după ce se mută.</li>
-<li><b>Go To</b> arată unde este cineva, iar <b>Follow</b> continuă să arate până îți muți cursorul.</li>
+<li><b>Mergi la</b> arată unde este cineva, iar <b>Urmărește</b> continuă să arate până îți muți cursorul.</li>
 <li>Anulează și Refă retrag doar modificările tale.</li>
 <li>Când cade o conexiune, ambele părți pot continua să editeze. NotepadEX încearcă să se reconecteze circa trei minute, apoi ambele primesc ce au ratat.</li>
 </ul>
 
 <h2 id="calls">Vorbiți între voi</h2>
-<p>Apasă <b>Start Call</b> în fereastra Collaborate ca să vorbiți cât lucrați. Ceilalți văd că e un apel și apasă <b>Join Call</b>. <a href="/docs/sync/voice-calls/">Apeluri vocale</a> explică cum să dai pe mut, să alegi un microfon și să rezolvi probleme.</p>
+<p>Apasă <b>Începe apelul</b> în fereastra Collaborate ca să vorbiți cât lucrați. Ceilalți văd că e un apel și apasă <b>Intră în apel</b>. <a href="/docs/sync/voice-calls/">Apeluri vocale</a> explică cum să dai pe mut, să alegi un microfon și să rezolvi probleme.</p>
 
 <h2 id="channels">Vă reîntâlniți într-un canal</h2>
 <p>O sesiune se încheie când cel care partajează se oprește. Un canal rămâne, pentru cei cu care lucrezi des. Nu are nevoie de server: cine vine primul îl deschide și continuă până pleacă ultimul.</p>
 <ol class="steps">
-<li>Alege <b>Fișier &gt; Collaborate &gt; Channels…</b>, introdu un nume și apasă <b>Create Channel</b>. Introdu un <a href="#who-can-connect">releu</a> dacă membrii nu sunt toți într-o rețea sau un VPN.</li>
-<li>Apasă <b>Copy Invitation</b> și trimite celorlalți linia care începe cu <code>notepadex-channel:</code>.</li>
-<li>O lipesc la <b>Add a channel you were invited to</b>. Toți din canal sunt întrebați: apasă <b>Let In</b> sau <b>Decline</b>.</li>
+<li>Alege <b>Fișier &gt; Colaborare &gt; Canale…</b>, introdu un nume și apasă <b>Creează canalul</b>. Introdu un <a href="#who-can-connect">releu</a> dacă membrii nu sunt toți într-o rețea sau un VPN.</li>
+<li>Apasă <b>Copiază invitația</b> și trimite celorlalți linia care începe cu <code>notepadex-channel:</code>.</li>
+<li>O lipesc la <b>Adăugați un canal la care ați fost invitat</b>. Toți din canal sunt întrebați: apasă <b>Permite intrarea</b> sau <b>Refuză</b>.</li>
 <li>După aceea sunt membri, iar <b>Enter</b> e de ajuns.</li>
 </ol>
 <ul>
-<li><b>Start Call</b> pornește un <a href="/docs/sync/voice-calls/">apel vocal</a> cu cei prezenți.</li>
-<li><b>Open Notes</b> deschide un document în care poate scrie oricine din canal. Fiecare membru păstrează o copie, iar ce s-a scris separat se îmbină când vă întâlniți.</li>
+<li><b>Începe apelul</b> pornește un <a href="/docs/sync/voice-calls/">apel vocal</a> cu cei prezenți.</li>
+<li><b>Deschide notele</b> deschide un document în care poate scrie oricine din canal. Fiecare membru păstrează o copie, iar ce s-a scris separat se îmbină când vă întâlniți.</li>
 <li><b>Share "…" Here</b> partajează documentul curent și îl arată canalului.</li>
-<li><b>More &gt; Enter When NotepadEX Starts</b> intră singur.</li>
-<li>Cine a creat canalul poate <b>Remove</b> un membru, și unul absent. Ceilalți rămân membri.</li>
+<li><b>Mai multe &gt; Intră la pornirea NotepadEX</b> intră singur.</li>
+<li>Cine a creat canalul poate <b>Eliminare</b> un membru, și unul absent. Ceilalți rămân membri.</li>
 </ul>
 <p>O invitație expiră ca una de sesiune și doar permite cuiva să ceară. Lângă numele din întrebare e un cod pe care îl vede și cealaltă persoană: cere-i-l ca să fii sigur cine e.</p>
-<div class="callout"><p>Într-un canal creat cu o versiune anterioară, oricine are invitația poate intra fără întrebare. Dacă l-ai creat tu, apasă <b>Ask Before Anybody Joins…</b> și trimite celorlalți o invitație nouă.</p></div>
+<div class="callout"><p>Într-un canal creat cu o versiune anterioară, oricine are invitația poate intra fără întrebare. Dacă l-ai creat tu, apasă <b>Întreabă înainte ca cineva să se alăture…</b> și trimite celorlalți o invitație nouă.</p></div>
 
 <h2>Cine se poate conecta</h2>
 <ul>

@@ -643,7 +643,7 @@ pub fn run(app: &mut App, ctx: &egui::Context, id: i32) -> bool {
         22003 => {
             let name = "converter.ini";
             if crate::app::read_config(name).is_none() {
-                let _ = crate::app::write_config(
+                crate::app::store_config(
                     name,
                     "[ascii2Hex]\ninsertSpace=0\nuppercase=1\nnbCharPerLine=0\n",
                 );

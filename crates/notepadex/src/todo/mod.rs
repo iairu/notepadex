@@ -316,7 +316,7 @@ impl Todo {
     fn store(&mut self) {
         let s = self.settings().clone();
         STAMP.store(s.stamp, Ordering::Relaxed);
-        let _ = crate::settings_json::stores::write(SETTINGS_FILE, &s.to_text());
+        crate::settings_json::stores::store(SETTINGS_FILE, &s.to_text());
     }
 }
 
@@ -364,7 +364,7 @@ pub fn run(app: &mut App, ctx: &egui::Context, id: i32) {
             let path = app.todo.settings().tasks_file();
             if !crate::notes::exists(&path) {
                 if let Err(e) = crate::notes::store_text(&path, "# Tasks\n\n") {
-                    app.notify(ctx, format!("Can't create {}: {e}", path.display()));
+                    app.notify(ctx, crate::said!("Can't create {}: {e}", path.display()));
                     return;
                 }
             }

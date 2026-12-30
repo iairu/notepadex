@@ -312,10 +312,10 @@ impl FindStep {
     pub fn describe(&self) -> String {
         let place = match self.button {
             Button::ReplaceInFiles => format!("{} ({})", self.folder, self.filters),
-            Button::ReplaceInProjects => "the project panels".to_string(),
-            _ => "all open documents".to_string(),
+            Button::ReplaceInProjects => crate::native_lang::ui("the project panels").into_owned(),
+            _ => crate::native_lang::ui("all open documents").into_owned(),
         };
-        format!("\"{}\" with \"{}\" in {place}", self.find, self.replace)
+        crate::said!("\"{}\" with \"{}\" in {place}", self.find, self.replace)
     }
 }
 

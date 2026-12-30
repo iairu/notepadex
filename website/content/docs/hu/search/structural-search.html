@@ -3,16 +3,16 @@ title: Strukturális keresés és csere
 seo: Strukturális keresés és csere kódban
 description: Keressen és cseréljen kódot szintaxis alapján a NotepadEX-ben: metaváltozós minták, minden módosítás előnézete, keresés dokumentumban vagy mappában.
 -->
-<p>A strukturális keresés a kódot a szövege helyett a szintaxisa alapján találja meg. Írjon egy kódrészletet, tegyen <code>$NAME</code> jelölést oda, ahol bármi állhat, és a NotepadEX minden ugyanúgy felépített helyet megtalál, bármi is a térközökkel vagy sortörésekkel, megjegyzésben vagy sztringben pedig soha. Válassza a(z) <b>Keresés &gt; Structural Search and Replace</b> parancsot. A <a href="/docs/search/find-and-replace/">Keresés párbeszédablak</a> változatlan marad.</p>
+<p>A strukturális keresés a kódot a szövege helyett a szintaxisa alapján találja meg. Írjon egy kódrészletet, tegyen <code>$NAME</code> jelölést oda, ahol bármi állhat, és a NotepadEX minden ugyanúgy felépített helyet megtalál, bármi is a térközökkel vagy sortörésekkel, megjegyzésben vagy sztringben pedig soha. Válassza a(z) <b>Keresés &gt; Szerkezeti keresés és csere</b> parancsot. A <a href="/docs/search/find-and-replace/">Keresés párbeszédablak</a> változatlan marad.</p>
 <figure><img src="/docs-img/structural-search.webp" alt="A Structural Search and Replace ablak a console.log és három pont argumentum mintával, cserével és három fájl módosításainak listájával: a régi sorok pirosak, az újak zöldek, mindegyiknél jelölőnégyzet"><figcaption>Minden módosítás előre látható.</figcaption></figure>
 
 <h2>Kód keresése</h2>
 <ol class="steps" data-howto="Kód keresése szintaxis alapján a NotepadEX-ben">
-<li>Válassza a(z) <b>Keresés &gt; Structural Search and Replace</b> parancsot. A kijelölt kód lesz a minta.</li>
-<li>A(z) <b>Find code like</b> mezőbe írja be a keresendő kódot, a változó részekre metaváltozókkal: <code>console.log($$$ARGS)</code>.</li>
-<li>A(z) <b>Search in</b> mezőben válassza az aktuális dokumentumot, a kijelölést, az összes megnyitott dokumentumot vagy egy mappát.</li>
+<li>Válassza a(z) <b>Keresés &gt; Szerkezeti keresés és csere</b> parancsot. A kijelölt kód lesz a minta.</li>
+<li>A(z) <b>Ehhez hasonló kód keresése</b> mezőbe írja be a keresendő kódot, a változó részekre metaváltozókkal: <code>console.log($$$ARGS)</code>.</li>
+<li>A(z) <b>Keresés helye</b> mezőben válassza az aktuális dokumentumot, a kijelölést, az összes megnyitott dokumentumot vagy egy mappát.</li>
 <li>A találatok gépelés közben jelennek meg. Mappánál kattintson a(z) <b>Az összes keresése</b> gombra, vagy nyomja meg a(z) <kbd>Ctrl+Enter</kbd> billentyűket.</li>
-<li>Kattintson egy találatra az odaugráshoz, vagy a(z) <b>Show in Search Results</b> gombra, hogy a(z) <kbd>F4</kbd> billentyűvel végigmenjen rajtuk a <a href="/docs/search/search-results/">keresési eredmények</a> panelen.</li>
+<li>Kattintson egy találatra az odaugráshoz, vagy a(z) <b>Megjelenítés a keresési eredmények között</b> gombra, hogy a(z) <kbd>F4</kbd> billentyűvel végigmenjen rajtuk a <a href="/docs/search/search-results/">keresési eredmények</a> panelen.</li>
 </ol>
 
 <h2>Minták</h2>
@@ -34,12 +34,12 @@ description: Keressen és cseréljen kódot szintaxis alapján a NotepadEX-ben: 
 <li>Jelölje be a(z) <b>Csere erre</b> lehetőséget, és írja be az új kódot ugyanazokkal a metaváltozókkal: <code>log.debug($$$ARGS)</code>. A kód eltávolításához hagyja üresen.</li>
 <li>Nézze át a módosításokat. A régi sorok pirosak, az újak zöldek. Vegye ki a jelölést egy módosításból vagy egy teljes fájlból a kihagyásához.</li>
 <li>Kattintson a(z) <b>Csere</b> gombra.</li>
-<li>A visszavételhez kattintson a(z) <b>Visszavonás</b> gombra, vagy később válassza a(z) <b>Keresés &gt; Undo Structural Replace</b> parancsot. Ez egyszerre állítja vissza az összes fájlt.</li>
+<li>A visszavételhez kattintson a(z) <b>Visszavonás</b> gombra, vagy később válassza a(z) <b>Keresés &gt; Szerkezeti csere visszavonása</b> parancsot. Ez egyszerre állítja vissza az összes fájlt.</li>
 </ol>
 <p>A megnyitott dokumentumok a szerkesztőben módosulnak, és még nincsenek mentve; egyikben a(z) <kbd>Ctrl+Z</kbd> visszaveszi. A nem nyitott fájlok azonnal mentődnek. A visszavonás 30 napig működik, <a href="/docs/search/find-in-files/#undo">újraindítás után is</a>. Egy fájl kimarad, ha a keresés óta változott, írásvédett, vagy a kódolása nem tudja tárolni az új szöveget, a visszavonás pedig kihagyja a csere után Ön által módosított fájlt.</p>
 
 <h2>A találatok szűkítése</h2>
-<p>Nyissa meg a(z) <b>Only where</b> részt, és írjon soronként egy feltételt:</p>
+<p>Nyissa meg a(z) <b>Csak ha</b> részt, és írjon soronként egy feltételt:</p>
 <ul>
 <li><code>$A ~ ^get</code>: a kód megfelel egy <a href="/docs/search/regular-expressions/">reguláris kifejezésnek</a>.</li>
 <li><code>$A !~ ^get</code>: nem felel meg.</li>
@@ -47,5 +47,5 @@ description: Keressen és cseréljen kódot szintaxis alapján a NotepadEX-ben: 
 </ul>
 
 <h2>Nyelvek és mappák</h2>
-<p>Minden <a href="/docs/code/syntax-highlighting/">tree-sitter nyelvtannal</a> rendelkező nyelvben működik. A mintát az aktuális dokumentum nyelvén olvassa, hacsak mást nem választ. Mappában csak az adott nyelvű fájlokban keres, a JavaScript-minta pedig a TypeScript- és TSX-fájlokban, a C-minta a C++-ban is keres. A(z) <b>Files</b> a <a href="/docs/search/find-in-files/">Keresés fájlokban</a> szűrőit fogadja. A rejtett mappák és az olyanok, mint <code>node_modules</code> és <code>target</code>, kimaradnak. Szerveren lévő mappákban nem keres, csak a belőlük megnyitott dokumentumokban. A webalkalmazásban a megnyitott dokumentumokban kereshet.</p>
+<p>Minden <a href="/docs/code/syntax-highlighting/">tree-sitter nyelvtannal</a> rendelkező nyelvben működik. A mintát az aktuális dokumentum nyelvén olvassa, hacsak mást nem választ. Mappában csak az adott nyelvű fájlokban keres, a JavaScript-minta pedig a TypeScript- és TSX-fájlokban, a C-minta a C++-ban is keres. A(z) <b>Fájlok</b> a <a href="/docs/search/find-in-files/">Keresés fájlokban</a> szűrőit fogadja. A rejtett mappák és az olyanok, mint <code>node_modules</code> és <code>target</code>, kimaradnak. Szerveren lévő mappákban nem keres, csak a belőlük megnyitott dokumentumokban. A webalkalmazásban a megnyitott dokumentumokban kereshet.</p>
 <p>Amit a nyelvtan nem olvas kódként, nem található meg: egy Rust-makró, például <code>assert!</code>, argumentumaiban lévő hívás számára csak tokenek sora.</p>

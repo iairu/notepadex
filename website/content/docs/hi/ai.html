@@ -6,18 +6,18 @@ description: NotepadEX में अपने कंप्यूटर के �
 <p>NotepadEX की अपनी कोई AI सेवा नहीं है, और जब तक आप कुछ सेट अप न करें, यह कहीं कुछ नहीं भेजता। मॉडल कहाँ चलें, यह आप तय करते हैं: अपने कंप्यूटर पर <a href="https://ollama.com">Ollama</a> से, कम्प्लीशन और खोज के लिए <a href="/docs/ai/inline-assist-and-completions/#built-in">NotepadEX के अंदर</a>, या अपनी API की से Anthropic, OpenAI या OpenRouter पर।</p>
 <figure><img src="/docs-img/agent-panel.webp" alt="एक Rust फ़ाइल के पास Agent Panel: एजेंट ने फ़ाइल पढ़ ली है और Allow, Always Allow और Deny बटनों के साथ पूछता है कि क्या वह उसे संपादित करे"><figcaption>Agent Panel किसी फ़ाइल को बदलने से पहले पूछता है।</figcaption></figure>
 <div class="cards">
-<a class="card" href="/docs/ai/agent-panel/"><b>Agent Panel</b><span>अपने प्रोजेक्ट के बारे में पूछें, या हर बदलाव पर आपकी मंज़ूरी के साथ फ़ाइलें बनवाएँ और संपादित करवाएँ।</span></a> <a class="card" href="/docs/ai/inline-assist-and-completions/"><b>Inline Assist और कम्प्लीशन</b><span>जैसा आप बताएँ, चयन को वैसे दोबारा लिखवाएँ, और टाइप करते समय कम्प्लीशन देखें।</span></a> <a class="card" href="/docs/search/search-by-meaning/"><b>अर्थ से खोज</b><span>अंशों को उनकी बात के आधार पर खोजें।</span></a> <a class="card" href="/docs/integrations/claude-mcp/"><b>Connect Claude</b><span>NotepadEX के बाहर के किसी AI सहायक को खुले दस्तावेज़ पढ़ने और संपादित करने दें।</span></a> <a class="card" href="/docs/editing/dictation/"><b>Dictation</b><span>टाइप करने के बजाय बोलें, इसी कंप्यूटर के मॉडल से।</span></a>
+<a class="card" href="/docs/ai/agent-panel/"><b>एजेंट पैनल</b><span>अपने प्रोजेक्ट के बारे में पूछें, या हर बदलाव पर आपकी मंज़ूरी के साथ फ़ाइलें बनवाएँ और संपादित करवाएँ।</span></a> <a class="card" href="/docs/ai/inline-assist-and-completions/"><b>Inline Assist और कम्प्लीशन</b><span>जैसा आप बताएँ, चयन को वैसे दोबारा लिखवाएँ, और टाइप करते समय कम्प्लीशन देखें।</span></a> <a class="card" href="/docs/search/search-by-meaning/"><b>अर्थ से खोज</b><span>अंशों को उनकी बात के आधार पर खोजें।</span></a> <a class="card" href="/docs/integrations/claude-mcp/"><b>Claude कनेक्ट करें</b><span>NotepadEX के बाहर के किसी AI सहायक को खुले दस्तावेज़ पढ़ने और संपादित करने दें।</span></a> <a class="card" href="/docs/editing/dictation/"><b>डिक्टेशन</b><span>टाइप करने के बजाय बोलें, इसी कंप्यूटर के मॉडल से।</span></a>
 </div>
 
 <h2>Ollama सेट अप करें</h2>
 <ol class="steps">
 <li><a href="https://ollama.com/download">ollama.com/download</a> से Ollama इंस्टॉल करें और उसे शुरू करें।</li>
 <li>कोई मॉडल लें। एजेंट में वे मॉडल सबसे अच्छा काम करते हैं जो टूल इस्तेमाल कर सकते हैं, उदाहरण के लिए <code>ollama pull qwen3</code>।</li>
-<li><b>व्यू &gt; Agent Panel</b> खोलें। यह इसी कंप्यूटर पर Ollama ढूँढता है और उसके मॉडल दिखाता है। किसी दूसरे कंप्यूटर वाले Ollama के लिए पैनल की सेटिंग में <b>API URL</b> सेट करें।</li>
+<li><b>व्यू &gt; एजेंट पैनल</b> खोलें। यह इसी कंप्यूटर पर Ollama ढूँढता है और उसके मॉडल दिखाता है। किसी दूसरे कंप्यूटर वाले Ollama के लिए पैनल की सेटिंग में <b>API URL</b> सेट करें।</li>
 </ol>
 
 <h2>API की इस्तेमाल करें</h2>
-<p>Agent Panel की <b>⚙ Settings</b> खोलें, की को <b>Hosted models</b> के नीचे पेस्ट करें और <b>सेव करें</b> दबाएँ। इसके बाद मॉडल पिकर Ollama के मॉडलों के साथ उस प्रदाता के मॉडल भी दिखाता है। आप जितना इस्तेमाल करते हैं, प्रदाता उसका बिल आपको भेजता है।</p>
+<p>Agent Panel की <b>⚙ Settings</b> खोलें, की को <b>होस्टेड मॉडल</b> के नीचे पेस्ट करें और <b>सेव करें</b> दबाएँ। इसके बाद मॉडल पिकर Ollama के मॉडलों के साथ उस प्रदाता के मॉडल भी दिखाता है। आप जितना इस्तेमाल करते हैं, प्रदाता उसका बिल आपको भेजता है।</p>
 <table>
 <thead><tr><th>प्रदाता</th><th>की कहाँ से लें</th><th>या यह वेरिएबल सेट करें</th></tr></thead>
 <tbody>

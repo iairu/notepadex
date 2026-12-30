@@ -17,7 +17,7 @@ Content-Type: application/json
 ### The items, with the token of the response above
 GET {{host}}/items?page={{page}}
 Authorization: Bearer {{login.response.body.$.token}}</code></pre>
-<p>Klik ▶ di margin, atau tekan <kbd>Ctrl+Shift+Enter</kbd> dengan karet di dalam permintaan. Sisanya ada di <b>Jalankan &gt; HTTP Client</b>. <b>New HTTP Request</b> membuka contoh untuk memulai.</p>
+<p>Klik ▶ di margin, atau tekan <kbd>Ctrl+Shift+Enter</kbd> dengan karet di dalam permintaan. Sisanya ada di <b>Jalankan &gt; Klien HTTP</b>. <b>Permintaan HTTP Baru</b> membuka contoh untuk memulai.</p>
 
 <h2>Permintaan</h2>
 <ul>
@@ -51,7 +51,7 @@ WEBSOCKET ws://localhost:3000/chat
 {"join": "room"}
 === wait-for-server
 {"say": "Hello"}</code></pre>
-<p><code>===</code> pada satu baris berada di antara pesan, dan <code>=== wait-for-server</code> menunggu jawaban sebelum pesan berikutnya. Panel menampilkan pesan dari kedua pihak saat datang. Koneksi tetap terbuka: ketik pesan lagi di kotak di bawah, kirim dengan <kbd>Ctrl+Enter</kbd>, dan tekan <b>Disconnect</b> bila sudah selesai. <b>Send All Requests in File</b> menutupnya setelah pesan terakhir.</p>
+<p><code>===</code> pada satu baris berada di antara pesan, dan <code>=== wait-for-server</code> menunggu jawaban sebelum pesan berikutnya. Panel menampilkan pesan dari kedua pihak saat datang. Koneksi tetap terbuka: ketik pesan lagi di kotak di bawah, kirim dengan <kbd>Ctrl+Enter</kbd>, dan tekan <b>Putuskan</b> bila sudah selesai. <b>Kirim Semua Permintaan dalam Berkas</b> menutupnya setelah pesan terakhir.</p>
 
 <h2 id="grpc">gRPC</h2>
 <pre><code>### One item
@@ -74,13 +74,13 @@ Content-Type: application/json
   });
   client.global.set("token", response.body.token);
 %}</code></pre>
-<p>Halaman <b>Tests</b> di panel menunjukkan tes mana yang lulus, apa yang dicatat skrip, dan variabel yang diaturnya. Jumlah yang lulus juga tertera setelah baris permintaan.</p>
+<p>Halaman <b>Pengujian</b> di panel menunjukkan tes mana yang lulus, apa yang dicatat skrip, dan variabel yang diaturnya. Jumlah yang lulus juga tertera setelah baris permintaan.</p>
 <table>
 <thead><tr><th>Di dalam skrip</th><th>Fungsinya</th></tr></thead>
 <tbody>
 <tr><td><code>client.test(name, function)</code></td><td>Sebuah tes, yang gagal bila fungsinya melempar galat</td></tr>
 <tr><td><code>client.assert(condition, message)</code></td><td>Melempar galat bila kondisinya salah</td></tr>
-<tr><td><code>client.log(...)</code></td><td>Menulis ke halaman <b>Tests</b></td></tr>
+<tr><td><code>client.log(...)</code></td><td>Menulis ke halaman <b>Pengujian</b></td></tr>
 <tr><td><code>client.global.set(name, value)</code></td><td>Mengatur variabel untuk semua permintaan berikutnya, sampai NotepadEX ditutup</td></tr>
 <tr><td><code>request.variables.set(name, value)</code></td><td>Mengatur variabel hanya untuk permintaan ini</td></tr>
 <tr><td><code>response.status</code>, <code>response.body</code></td><td>Jawabannya; body berupa objek bila JSON</td></tr>
@@ -116,13 +116,13 @@ Content-Type: application/json
 <div class="callout"><p>Rahasia ditaruh di <code>http-client.private.env.json</code>, yang bentuknya sama. Nilainya mengalahkan yang lain. Jangan masukkan berkas itu ke git.</p></div>
 
 <h2>Respons</h2>
-<p>Panel menampilkan status, waktu dan ukuran, serta body dengan warnanya, atau gambarnya. JSON dan XML diberi indentasi; <b>Raw</b> menampilkannya seperti saat datang. <b>Headers</b> memuat redirect juga, <b>Request</b> menunjukkan apa yang dikirim, dan <b>Simpan…</b> menulis body ke berkas.</p>
-<p><b>History</b> berisi 200 permintaan terakhir. Antar sesi hanya waktu, alamat, berkas, dan hasilnya yang disimpan, tidak pernah header, body, atau rahasia.</p>
+<p>Panel menampilkan status, waktu dan ukuran, serta body dengan warnanya, atau gambarnya. JSON dan XML diberi indentasi; <b>Mentah</b> menampilkannya seperti saat datang. <b>Header</b> memuat redirect juga, <b>Permintaan</b> menunjukkan apa yang dikirim, dan <b>Simpan…</b> menulis body ke berkas.</p>
+<p><b>Riwayat</b> berisi 200 permintaan terakhir. Antar sesi hanya waktu, alamat, berkas, dan hasilnya yang disimpan, tidak pernah header, body, atau rahasia.</p>
 
 <h2>cURL</h2>
 <ul>
-<li><b>Copy Request as cURL</b> menyalin permintaan di karet untuk shell, dengan nilai variabelnya, termasuk rahasia.</li>
-<li><b>Paste cURL as HTTP Request</b> mengubah perintah di papan klip, seperti yang diberikan <b>Copy as cURL</b> di browser, menjadi permintaan.</li>
+<li><b>Salin Permintaan sebagai cURL</b> menyalin permintaan di karet untuk shell, dengan nilai variabelnya, termasuk rahasia.</li>
+<li><b>Tempel cURL sebagai Permintaan HTTP</b> mengubah perintah di papan klip, seperti yang diberikan <b>Copy as cURL</b> di browser, menjadi permintaan.</li>
 </ul>
 
 <h2>Batasan</h2>

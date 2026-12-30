@@ -9,12 +9,11 @@ use super::rebase::{Plan, Step};
 use super::{branches, graph, Git, History, PanelActs};
 use crate::app::App;
 use crate::motion::UiExt as _;
+use crate::roles::roles;
 use crate::scroll_menu::ResponseExt as _;
-use egui::{Button, Color32, RichText, Ui};
+use egui::{Button, RichText, Ui};
 use std::path::Path;
 use std::sync::Arc;
-
-const RED: Color32 = Color32::from_rgb(0xD0, 0x30, 0x30);
 
 // ----- what opens them -----------------------------------------------------
 
@@ -60,7 +59,7 @@ pub(super) fn ask_init(app: &mut App, folder: std::path::PathBuf) {
     let home = std::env::var_os(if cfg!(windows) { "USERPROFILE" } else { "HOME" });
     let whole = folder.parent().is_none() || home.is_some_and(|h| folder == Path::new(&h));
     let confirm = Confirm {
-        title: "Initialize Git Repository".into(),
+        title: crate::native_lang::ui("Initialize Git Repository").into_owned(),
         text: format!(
             "{}\n\n{WHY_GIT}\n\nThis adds a hidden .git folder and changes none of your files. Nothing is kept until your first commit, which you make in the Git Panel.",
             folder.display()
@@ -159,7 +158,7 @@ fn replay(command: &str, list: &[&graph::Commit]) -> Vec<String> {
 /// can be done with all of them (in a horizontal layout).
 pub(super) fn chosen_bar(app: &mut App, ui: &mut Ui, history: &Arc<History>, act: &mut PanelActs) {
     let list = chosen(&app.git, history);
-    ui.strong(format!("{} commits", list.len()));
+    ui.strong(crate::said!("{} commits", list.len()));
     let merges = list.iter().any(|c| c.parents.len() > 1);
     let why = "Merge commits can only be picked or reverted one at a time";
     if ui
@@ -225,7 +224,7 @@ pub(super) fn commit_menu(
     let single = list.len() == 1 || !list.iter().any(|c| c.parents.len() > 1);
     let name = |what: &str| {
         if list.len() > 1 {
-            format!("{what} {} Commits", list.len())
+            crate::said!("{what} {} Commits", list.len())
         } else {
             what.to_string()
         }
@@ -418,7 +417,7 @@ pub(super) fn tags_ui(app: &mut App, ui: &mut Ui, root: &Path, act: &mut PanelAc
                 }
                 if delete {
                     act.dialog = Some(Dialog::Confirm(Confirm {
-                        title: "Delete Tag".into(),
+                        title: crate::native_lang::ui("Delete Tag").into_owned(),
                         text: format!(
                             "Delete the tag {}?\n\nThe commit stays. If the tag was pushed, the remote keeps it.",
                             t.name
@@ -486,6 +485,7 @@ pub(super) fn worktrees_ui(app: &mut App, ui: &mut Ui, root: &Path, act: &mut Pa
                         notes.push("folder gone");
                     }
                     if !notes.is_empty() {
+                        let notes: Vec<_> = notes.into_iter().map(crate::native_lang::ui).collect();
                         ui.label(RichText::new(notes.join(", ")).small().weak());
                     }
                 });
@@ -537,7 +537,9 @@ pub(super) fn worktrees_ui(app: &mut App, ui: &mut Ui, root: &Path, act: &mut Pa
                             let at = match &w.branch {
                                 Some(b) => format!("⎇ {b}"),
                                 None if w.bare => "bare".into(),
-                                None => format!("detached at {}", &w.oid[..w.oid.len().min(8)]),
+                                None => {
+                                    crate::said!("detached at {}", &w.oid[..w.oid.len().min(8)])
+                                }
                             };
                             ui.add(egui::Label::new(RichText::new(at).small().weak()).truncate());
                         });
@@ -580,13 +582,22 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
         .count();
     let (title, size) = match &dialog {
         Dialog::Rebase(p) => (
-            format!("Interactive Rebase: {}", p.branch),
+            crate::said!("Interactive Rebase: {}", p.branch),
             egui::vec2(720.0, 520.0),
         ),
-        Dialog::Reset(r) => (format!("Reset {}", r.branch), egui::vec2(460.0, 0.0)),
-        Dialog::Tag(_) => ("New Tag".into(), egui::vec2(420.0, 0.0)),
-        Dialog::Branch(_) => ("New Branch".into(), egui::vec2(420.0, 0.0)),
-        Dialog::Worktree(_) => ("New Worktree".into(), egui::vec2(460.0, 0.0)),
+        Dialog::Reset(r) => (crate::said!("Reset {}", r.branch), egui::vec2(460.0, 0.0)),
+        Dialog::Tag(_) => (
+            crate::native_lang::ui("New Tag").into_owned(),
+            egui::vec2(420.0, 0.0),
+        ),
+        Dialog::Branch(_) => (
+            crate::native_lang::ui("New Branch").into_owned(),
+            egui::vec2(420.0, 0.0),
+        ),
+        Dialog::Worktree(_) => (
+            crate::native_lang::ui("New Worktree").into_owned(),
+            egui::vec2(460.0, 0.0),
+        ),
         Dialog::Confirm(c) => (c.title.clone(), egui::vec2(420.0, 0.0)),
         Dialog::Undo => ("Undo Last Git Action".into(), egui::vec2(420.0, 0.0)),
     };
@@ -658,7 +669,7 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
 fn warn(ui: &mut Ui, text: Option<&str>) {
     if let Some(t) = text {
         ui.add_space(4.0);
-        ui.add(egui::Label::new(RichText::new(format!("⚠ {t}")).color(RED)).wrap());
+        ui.add(egui::Label::new(RichText::new(format!("⚠ {t}")).color(roles().bad)).wrap());
     }
 }
 
@@ -693,7 +704,7 @@ fn buttons(
                 *answer = Some(Answer::Cancel);
             }
             let button = if danger {
-                Button::new(RichText::new(label).color(Color32::WHITE)).fill(RED)
+                Button::new(RichText::new(label).color(roles().on_danger)).fill(roles().danger)
             } else {
                 Button::new(label)
             };
@@ -709,7 +720,7 @@ fn plural(n: usize, what: &str) -> String {
 }
 
 fn reset_ui(ui: &mut Ui, r: &mut ops::Reset, unsaved: usize, answer: &mut Option<Answer>) {
-    ui.label(format!("Move {} to:", r.branch));
+    ui.label(crate::said!("Move {} to:", r.branch));
     ui.add(egui::Label::new(RichText::new(&r.label).strong()).truncate());
     ui.add_space(6.0);
     for (mode, name, tip) in ResetMode::ALL {
@@ -721,14 +732,14 @@ fn reset_ui(ui: &mut Ui, r: &mut ops::Reset, unsaved: usize, answer: &mut Option
     }
     if r.leaves > 0 {
         ui.add_space(6.0);
-        let mut text = format!("{} will leave {}", plural(r.leaves, "commit"), r.branch);
+        let mut text = crate::said!("{} will leave {}", plural(r.leaves, "commit"), r.branch);
         if r.only_here > 0 {
             text.push_str(&format!(
                 ". {} on no other branch, tag or remote.",
                 if r.only_here == 1 {
                     "1 is".to_string()
                 } else {
-                    format!("{} are", r.only_here)
+                    crate::said!("{} are", r.only_here)
                 }
             ));
         } else {
@@ -782,14 +793,14 @@ fn name_problem(ui: &mut Ui, name: &str, what: &str) -> bool {
         ui.label(
             RichText::new(format!("Not a valid {what} name"))
                 .small()
-                .color(RED),
+                .color(roles().bad),
         );
     }
     valid
 }
 
 fn tag_ui(ui: &mut Ui, t: &mut ops::NewTag, fresh: bool, answer: &mut Option<Answer>) {
-    ui.add(egui::Label::new(format!("At {}", t.label)).truncate());
+    ui.add(egui::Label::new(crate::said!("At {}", t.label)).truncate());
     ui.add_space(4.0);
     let enter = field(ui, "Name:", &mut t.name, "v1.0", fresh);
     let valid = name_problem(ui, &t.name, "tag");
@@ -808,7 +819,7 @@ fn tag_ui(ui: &mut Ui, t: &mut ops::NewTag, fresh: bool, answer: &mut Option<Ans
 }
 
 fn branch_ui(ui: &mut Ui, b: &mut ops::NewBranch, fresh: bool, answer: &mut Option<Answer>) {
-    ui.add(egui::Label::new(format!("At {}", b.label)).truncate());
+    ui.add(egui::Label::new(crate::said!("At {}", b.label)).truncate());
     ui.add_space(4.0);
     let enter = field(ui, "Name:", &mut b.name, "", fresh);
     let valid = name_problem(ui, &b.name, "branch");
@@ -833,8 +844,12 @@ fn worktree_ui(
     if w.checkout == Checkout::NewBranch {
         ui.indent("new_branch", |ui| {
             ui.add(
-                egui::Label::new(RichText::new(format!("From {}", w.label)).small().weak())
-                    .truncate(),
+                egui::Label::new(
+                    RichText::new(crate::said!("From {}", w.label))
+                        .small()
+                        .weak(),
+                )
+                .truncate(),
             );
             field(ui, "Name:", &mut w.name, "", fresh);
             name_problem(ui, &w.name, "branch");
@@ -880,7 +895,7 @@ fn worktree_ui(
 /// The interactive rebase: the commits, oldest first, each with what is to
 /// become of it; drag them to reorder.
 fn rebase_ui(ui: &mut Ui, p: &mut Plan, unsaved: usize, answer: &mut Option<Answer>) {
-    ui.add(egui::Label::new(format!("On top of {}", p.onto)).truncate());
+    ui.add(egui::Label::new(crate::said!("On top of {}", p.onto)).truncate());
     ui.label(
         RichText::new("Oldest first. Drag a commit, or press Alt+Up and Alt+Down, to move it.")
             .small()
@@ -985,7 +1000,7 @@ fn rebase_row(ui: &mut Ui, p: &mut Plan, i: usize, to: &mut Option<(usize, usize
             grip,
             // the commit's own, so a drag goes on while its row moves
             egui::Id::unique(("rebase_grip", &item.oid)),
-            egui::Sense::drag(),
+            egui::Sense::DRAG,
         )
         .on_hover_cursor(egui::CursorIcon::Grab)
         .on_hover_text("Drag to move the commit");
@@ -1144,7 +1159,7 @@ fn rebase_bottom(ui: &mut Ui, p: &mut Plan, unsaved: usize, answer: &mut Option<
             .then(|| "Commit the changes first, or let them be put aside.".into())
     });
     if let Some(why) = &problem {
-        ui.label(RichText::new(why).color(RED));
+        ui.label(RichText::new(why).color(roles().bad));
     }
     let plan = p.clone();
     buttons(

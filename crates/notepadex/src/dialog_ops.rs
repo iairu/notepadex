@@ -31,7 +31,7 @@ fn kind_of(state: &DialogState) -> Kind {
 /// hash they make, as Notepad++ does.
 pub fn title(name: &str, state: &DialogState) -> Option<String> {
     match name {
-        HASH_TEXT => Some(format!("Generate {} digest", kind_of(state).name())),
+        HASH_TEXT => Some(crate::said!("Generate {} digest", kind_of(state).name())),
         HASH_FILES => Some(format!(
             "Generate {} digest from files",
             kind_of(state).name()
@@ -467,7 +467,7 @@ pub fn launch(app: &mut App, ctx: &egui::Context, command: &str) {
     let looks_like_url = program.contains("://") || program.starts_with("mailto:");
     if looks_like_url {
         if let Err(e) = crate::platform::open_url(ctx, &line) {
-            app.notify(ctx, format!("Run: {e}"));
+            app.notify(ctx, crate::said!("Run: {e}"));
         }
         return;
     }
@@ -493,7 +493,7 @@ pub fn launch(app: &mut App, ctx: &egui::Context, command: &str) {
             Err(_) => {
                 if let Err(e) = crate::platform::open_with_system(&line) {
                     app.dialogs
-                        .message("Run", format!("Cannot run \"{line}\".\n{e}"));
+                        .message("Run", crate::said!("Cannot run \"{line}\".\n{e}"));
                 }
             }
         }

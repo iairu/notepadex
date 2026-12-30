@@ -102,7 +102,7 @@ impl Copies {
             return Some(text);
         };
         let copy = self.newest(name, kind);
-        let mut said = format!("{name} was damaged ({why}).\n");
+        let mut said = crate::said!("{name} was damaged ({why}).\n");
         match &copy {
             Some((day, good)) => {
                 b.set(&key(name), good);

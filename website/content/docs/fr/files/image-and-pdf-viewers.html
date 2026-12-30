@@ -9,24 +9,24 @@ description: NotepadEX affiche images et PDF dans leur onglet au lieu d’octets
 <figure><img src="/docs-img/image-viewer.webp" alt="Une image PNG affichée dans son onglet sur un fond en damier, avec ses dimensions, son format et sa taille de fichier, et les boutons de zoom au-dessus"><figcaption>La visionneuse d’images.</figcaption></figure>
 <p>Les fichiers PNG, JPEG, GIF, WebP, BMP, ICO, TIFF, TGA et SVG s’ouvrent dans la visionneuse d’images, ajustés à l’onglet, sur un damier là où ils sont transparents, avec les dimensions, le format et la taille de fichier de l’image au-dessus.</p>
 <ul>
-<li>Zoomez avec <kbd>Ctrl</kbd> et la molette de la souris, <kbd>Ctrl+Plus</kbd> et <kbd>Ctrl+Minus</kbd>, ou les boutons. <b>Fit</b> ajuste l’image à l’onglet et <b>100%</b> l’affiche à sa taille réelle.</li>
+<li>Zoomez avec <kbd>Ctrl</kbd> et la molette de la souris, <kbd>Ctrl+Plus</kbd> et <kbd>Ctrl+Minus</kbd>, ou les boutons. <b>Ajuster</b> ajuste l’image à l’onglet et <b>100%</b> l’affiche à sa taille réelle.</li>
 <li>Faites glisser l’image pour la déplacer quand elle est plus grande que l’onglet.</li>
 <li><kbd>Ctrl+C</kbd> ou <b>Édition &gt; Copier</b> copie toute l’image en tant qu’image, à sa taille, à coller dans un autre programme.</li>
-<li><b>Crop</b> place un cadre sur l’image, voir <a href="#crop-images">Recadrer une image</a>.</li>
-<li><b>Open as Text</b>, ou <b>Affichage &gt; Show Image as Text</b>, affiche les octets du fichier dans l’éditeur.</li>
-<li><b>Copy Text</b> lit le texte de l’image et le copie dans le presse-papiers. Un clic droit propose <b>Open Text from Picture in New Tab</b>.</li>
+<li><b>Rogner</b> place un cadre sur l’image, voir <a href="#crop-images">Recadrer une image</a>.</li>
+<li><b>Ouvrir en texte</b>, ou <b>Affichage &gt; Show Image as Text</b>, affiche les octets du fichier dans l’éditeur.</li>
+<li><b>Copier le texte</b> lit le texte de l’image et le copie dans le presse-papiers. Un clic droit propose <b>Open Text from Picture in New Tab</b>.</li>
 </ul>
 <h3 id="crop-images">Recadrer une image</h3>
 <ol>
-<li>Cliquez sur <b>Crop</b> dans l’en-tête et faites glisser sur la partie à garder. Faites glisser le cadre pour le déplacer, ou ses côtés et ses coins pour le redimensionner. Les touches fléchées le déplacent d’un pixel, avec <kbd>Shift</kbd> de dix.</li>
-<li><b>Shape</b> conserve les proportions du cadre, comme 1:1 ou 16:9. Les deux nombres sont sa largeur et sa hauteur en pixels : faites-les glisser, ou cliquez sur l’un d’eux pour le saisir. <b>Fit to Content</b> écarte les bords d’une seule couleur.</li>
-<li>Appuyez sur <kbd>Enter</kbd> ou sur <b>Apply Crop</b>. <kbd>Esc</kbd> laisse l’image telle quelle.</li>
+<li>Cliquez sur <b>Rogner</b> dans l’en-tête et faites glisser sur la partie à garder. Faites glisser le cadre pour le déplacer, ou ses côtés et ses coins pour le redimensionner. Les touches fléchées le déplacent d’un pixel, avec <kbd>Shift</kbd> de dix.</li>
+<li><b>Forme</b> conserve les proportions du cadre, comme 1:1 ou 16:9. Les deux nombres sont sa largeur et sa hauteur en pixels : faites-les glisser, ou cliquez sur l’un d’eux pour le saisir. <b>Ajuster au contenu</b> écarte les bords d’une seule couleur.</li>
+<li>Appuyez sur <kbd>Enter</kbd> ou sur <b>Appliquer le rognage</b>. <kbd>Esc</kbd> laisse l’image telle quelle.</li>
 </ol>
 <p><kbd>Ctrl+Z</kbd> l’annule, et le fichier ne change que lorsque vous l’enregistrez avec <kbd>Ctrl+S</kbd>. L’image garde son format, son profil colorimétrique ainsi que la date et le lieu d’une photo. Les GIF animés gardent toutes leurs images. Tant que le cadre est ouvert, <kbd>Ctrl+C</kbd> ne copie que ce qu’il contient.</p>
 <p>Les images JPEG sont compressées à nouveau, en haute qualité. Les images WebP sont écrites sans perte, le fichier peut donc grossir. Les images PNG et WebP animées, les fichiers TIFF de plusieurs pages, les curseurs et les icônes à plusieurs tailles ne peuvent pas être recadrés.</p>
 
 <h3 id="text-in-pictures">Le texte dans les images</h3>
-<p>Les images de texte deviennent aussi du texte dans les documents. Collez une capture d’écran avec <kbd>Ctrl+V</kbd> dans un document et son texte est collé au curseur, ou utilisez <b>Édition &gt; Paste Text from Picture (OCR)</b>. Le texte est lu sur votre ordinateur par un moteur OCR intégré qui lit l’alphabet latin. Ses modèles (12 Mo) sont téléchargés à la première utilisation.</p>
+<p>Les images de texte deviennent aussi du texte dans les documents. Collez une capture d’écran avec <kbd>Ctrl+V</kbd> dans un document et son texte est collé au curseur, ou utilisez <b>Édition &gt; Coller le texte d’une image (OCR)</b>. Le texte est lu sur votre ordinateur par un moteur OCR intégré qui lit l’alphabet latin. Ses modèles (12 Mo) sont téléchargés à la première utilisation.</p>
 <div class="os">
 <div data-os="windows,mac,linux" data-label="Bureau"><p>Tous les formats ci-dessus s’ouvrent dans la visionneuse, et le texte des images peut être copié.</p></div><!-- /panel -->
 <div data-os="web" data-label="Application web"><p>L’application web affiche les fichiers PNG, BMP et ICO dans la visionneuse ; les autres images s’ouvrent en texte. La lecture du texte des images n’existe que dans l’application de bureau.</p></div><!-- /panel -->
@@ -37,10 +37,11 @@ description: NotepadEX affiche images et PDF dans leur onglet au lieu d’octets
 <p>Un fichier <code>.pdf</code> affiche ses pages les unes sous les autres, à faire défiler. La visionneuse est intégrée à NotepadEX : elle n’a besoin d’aucun programme PDF sur votre ordinateur, et elle fonctionne aussi dans l’application web.</p>
 <ul>
 <li><b>Page</b> : la page sur laquelle vous êtes. Tapez un numéro pour aller à cette page.</li>
-<li><b>Zoom</b> : <b>Automatic</b>, <b>Fit Width</b> ou <b>Fit Page</b>, ou les boutons &minus; et +. <kbd>Ctrl</kbd> avec la molette de la souris, <kbd>Ctrl+Plus</kbd>, <kbd>Ctrl+Minus</kbd> et <kbd>Ctrl+0</kbd> fonctionnent aussi.</li>
+<li><b>Zoom</b> : <b>Automatique</b>, <b>Ajuster à la largeur</b> ou <b>Ajuster à la page</b>, ou les boutons &minus; et +. <kbd>Ctrl</kbd> avec la molette de la souris, <kbd>Ctrl+Plus</kbd>, <kbd>Ctrl+Minus</kbd> et <kbd>Ctrl+0</kbd> fonctionnent aussi.</li>
 <li><b>Search</b> : appuyez sur <kbd>Ctrl+F</kbd>, tapez, puis <kbd>Enter</kbd> et <kbd>Shift+Enter</kbd> pour le résultat suivant et précédent.</li>
 <li><b>Affichage</b> une page après l’autre, deux pages côte à côte, ou deux avec une couverture. Le papier peut être d’origine, sépia ou sombre. Les images gardent leurs couleurs sur papier sombre. NotepadEX mémorise les deux choix.</li>
 <li>Faites glisser la souris sur le texte pour le sélectionner. <kbd>Ctrl+C</kbd> le copie et <kbd>Ctrl+A</kbd> le sélectionne en entier.</li>
+<li><kbd>Ctrl+F7</kbd> active et désactive un curseur de texte : les flèches parcourent le texte des pages et le sélectionnent avec <kbd>Shift</kbd>.</li>
 </ul>
 <p>Un PDF protégé par un mot de passe le demande à l’ouverture.</p>
 <figure><img src="/docs-img/pdf-search.webp" alt="Un mot trouvé dans un PDF, ses occurrences surlignées sur la page"><figcaption>Rechercher dans un PDF avec Ctrl+F.</figcaption></figure>
@@ -51,25 +52,25 @@ description: NotepadEX affiche images et PDF dans leur onglet au lieu d’octets
 <h3 id="pdf-review">Relire et remplir des PDF</h3>
 <figure><img src="/docs-img/pdf-review.webp" alt="Un PDF avec du texte surligné, la liste des commentaires à gauche et un commentaire en cours d’écriture"><figcaption>Surlignages et commentaires.</figcaption></figure>
 <ul>
-<li><b>Contents</b> ouvre un panneau à gauche avec la table des matières du PDF, <b>Comments</b>, la liste de tous les commentaires, et <b>Thumbnails</b>, de petites images des pages. Cliquez sur une entrée ou une image pour y aller. Faites glisser le bord du panneau pour mettre plus ou moins de miniatures côte à côte. NotepadEX mémorise lequel des trois vous avez utilisé en dernier.</li>
+<li><b>Sommaire</b> ouvre un panneau à gauche avec la table des matières du PDF, <b>Commentaires</b>, la liste de tous les commentaires, et <b>Vignettes</b>, de petites images des pages. Cliquez sur une entrée ou une image pour y aller. Faites glisser le bord du panneau pour mettre plus ou moins de miniatures côte à côte. NotepadEX mémorise lequel des trois vous avez utilisé en dernier.</li>
 <li><b>Liens</b> : cliquez sur l’un pour aller à sa page ou ouvrir son adresse web. ⏴ dans l’en-tête vous ramène.</li>
-<li><b>Highlight</b> sélectionnez du texte et appuyez sur <b>Highlight</b>, ou appuyez d’abord dessus et faites glisser sur le texte. Le point à côté contient les couleurs, <b>Souligné</b> et <b>Strikethrough</b>.</li>
+<li><b>Surlignage</b> sélectionnez du texte et appuyez sur <b>Surlignage</b>, ou appuyez d’abord dessus et faites glisser sur le texte. Le point à côté contient les couleurs, <b>Souligné</b> et <b>Barré</b>.</li>
 <li><b>Commentaire</b> commentez le texte sélectionné, ou l’endroit sur lequel vous cliquez ensuite. Cliquez sur un commentaire ou un surlignage pour le modifier, répondre ou le supprimer.</li>
 <li><b>Formulaires</b> : cliquez sur un champ pour taper, cocher ou choisir. <kbd>Tab</kbd> passe au champ suivant.</li>
 </ul>
 <p>Les changements font partie du PDF : les autres programmes PDF les montrent aussi. <kbd>Ctrl+S</kbd> les enregistre et <kbd>Ctrl+Z</kbd> les annule. Les PDF chiffrés peuvent être lus mais pas modifiés, et les scripts des formulaires ne s’exécutent pas.</p>
 
 <h3 id="pdf-edit">Modifier des PDF</h3>
-<p>Appuyez sur <b>Edit PDF</b> dans l’en-tête. Une barre d’outils apparaît, et les lignes de texte et les images de la page reçoivent un cadre quand vous les pointez.</p>
+<p>Appuyez sur <b>Modifier le PDF</b> dans l’en-tête. Une barre d’outils apparaît, et les lignes de texte et les images de la page reçoivent un cadre quand vous les pointez.</p>
 <ul>
 <li><b>Texte</b> cliquez sur une ligne et tapez par-dessus. <kbd>Enter</kbd> garde le changement et <kbd>Esc</kbd> l’abandonne. Faites glisser une ligne, ou utilisez les flèches, pour la déplacer (avec <kbd>Shift</kbd> par pas plus grands). La barre a sa taille et sa couleur, et <kbd>Del</kbd> la supprime. Chaque ligne est indépendante : les lignes en dessous ne bougent pas.</li>
-<li><b>Pictures</b> faites glisser une image pour la déplacer, ou ses coins pour la redimensionner. <b>Picture&hellip;</b> en place une à vous sur la page.</li>
-<li><b>Zones de texte et dessins</b> : <b>Text Box</b>, <b>Pen</b>, lignes, flèches, rectangles et ellipses, avec couleur, remplissage, épaisseur et opacité. Maintenez <kbd>Shift</kbd> pour une ligne horizontale, un carré ou un cercle.</li>
-<li><b>Pages</b> : le menu <b>Page</b> fait pivoter, recadre, duplique, supprime et extrait des pages, et insère des pages vierges ou celles d’un autre PDF. Sous <b>Thumbnails</b>, sélectionnez plusieurs pages avec <kbd>Ctrl</kbd> ou <kbd>Shift</kbd>, faites-les glisser dans un nouvel ordre ou faites un clic droit dessus.</li>
+<li><b>Images</b> faites glisser une image pour la déplacer, ou ses coins pour la redimensionner. <b>Picture&hellip;</b> en place une à vous sur la page.</li>
+<li><b>Zones de texte et dessins</b> : <b>Zone de texte</b>, <b>Stylo</b>, lignes, flèches, rectangles et ellipses, avec couleur, remplissage, épaisseur et opacité. Maintenez <kbd>Shift</kbd> pour une ligne horizontale, un carré ou un cercle.</li>
+<li><b>Pages</b> : le menu <b>Page</b> fait pivoter, recadre, duplique, supprime et extrait des pages, et insère des pages vierges ou celles d’un autre PDF. Sous <b>Vignettes</b>, sélectionnez plusieurs pages avec <kbd>Ctrl</kbd> ou <kbd>Shift</kbd>, faites-les glisser dans un nouvel ordre ou faites un clic droit dessus.</li>
 </ul>
 <h3 id="pdf-crop">Recadrer des pages</h3>
-<p>Cliquez sur <b>Crop</b> dans l’en-tête et faites glisser sur la partie de la page à montrer. <b>Fit to Content</b> écarte les bords vides. Choisissez <b>This Page</b>, ou <b>All Pages</b> pour en retirer autant à chacune, puis appuyez sur <kbd>Enter</kbd> ou <b>Apply Crop</b>. Pour recadrer quelques pages, sélectionnez-les sous <b>Thumbnails</b>, faites un clic droit dessus et choisissez <b>Crop Pages&hellip;</b></p>
-<p>Le recadrage masque ce qui est hors du cadre, il ne le supprime pas : <b>Remove Crop</b> dans le menu <b>Page</b> le réaffiche, et toute personne qui a le fichier peut le faire, même avec une copie nettoyée.</p>
+<p>Cliquez sur <b>Rogner</b> dans l’en-tête et faites glisser sur la partie de la page à montrer. <b>Ajuster au contenu</b> écarte les bords vides. Choisissez <b>Cette page</b>, ou <b>Toutes les pages</b> pour en retirer autant à chacune, puis appuyez sur <kbd>Enter</kbd> ou <b>Appliquer le rognage</b>. Pour recadrer quelques pages, sélectionnez-les sous <b>Vignettes</b>, faites un clic droit dessus et choisissez <b>Crop Pages&hellip;</b></p>
+<p>Le recadrage masque ce qui est hors du cadre, il ne le supprime pas : <b>Supprimer le rognage</b> dans le menu <b>Page</b> le réaffiche, et toute personne qui a le fichier peut le faire, même avec une copie nettoyée.</p>
 
 <h3 id="pdf-edits">Ce qu’une modification laisse dans le fichier</h3>
 <p>Une modification est ajoutée à la fin du PDF, pour être rapide et que les autres programmes montrent les mêmes pages. Le fichier contient donc encore ce que vous avez supprimé. Pour le donner sans cela, choisissez <b>Page &gt; Save Clean Copy&hellip;</b>, qui écrit un nouveau fichier avec seulement ce que les pages montrent.</p>
@@ -77,7 +78,7 @@ description: NotepadEX affiche images et PDF dans leur onglet au lieu d’octets
 <h2 id="protection">Protection contre les fichiers malveillants</h2>
 <p>Une image ou un PDF d’un inconnu peut être conçu pour attaquer le programme qui l’ouvre. Dans l’application de bureau, NotepadEX lit donc images et PDF dans un processus séparé et verrouillé, qui ne peut ni ouvrir vos fichiers, ni utiliser internet, ni lancer d’autres programmes. Si un fichier malveillant le fait planter, seul ce fichier reste fermé : NotepadEX et vos documents continuent.</p>
 <p>Les fichiers Word, EPUB et Excel et les pages web que vous importez sont aussi lus ainsi, chacun dans son propre processus.</p>
-<p>Si votre système ne laisse pas NotepadEX démarrer le processus verrouillé, NotepadEX le dit et ne lit pas le fichier. <b>Open Without Protection</b>, ou <b>Continue Without Protection</b> pour les fichiers Office, lit les fichiers sans cette protection jusqu’à la fermeture de NotepadEX. Ne l’utilisez que pour des fichiers de confiance.</p>
+<p>Si votre système ne laisse pas NotepadEX démarrer le processus verrouillé, NotepadEX le dit et ne lit pas le fichier. <b>Ouvrir sans protection</b>, ou <b>Continuer sans protection</b> pour les fichiers Office, lit les fichiers sans cette protection jusqu’à la fermeture de NotepadEX. Ne l’utilisez que pour des fichiers de confiance.</p>
 
 <h2 id="turn-off">Désactiver les visionneuses</h2>
-<p>Pour ouvrir à chaque fois les images ou les fichiers PDF en texte, comme le fait Notepad++, décochez <b>Affichage &gt; Image Viewer</b> ou <b>Affichage &gt; PDF Viewer</b>. <b>Open as Text</b> dans l’en-tête de la visionneuse le fait pour un seul fichier.</p>
+<p>Pour ouvrir à chaque fois les images ou les fichiers PDF en texte, comme le fait Notepad++, décochez <b>Affichage &gt; Visionneuse d’images</b> ou <b>Affichage &gt; Visionneuse PDF</b>. <b>Ouvrir en texte</b> dans l’en-tête de la visionneuse le fait pour un seul fichier.</p>

@@ -262,13 +262,13 @@ fn player(ui: &mut Ui, t: &Theme, id: egui::Id, uri: &str, src: &str, rect: Rect
             screen(clip, ui, t, id, size, rect);
             None
         }
-        (None, None) => Some(format!("Loading {src}…")),
+        (None, None) => Some(crate::said!("Loading {src}…")),
         (Some(e), _) => Some(format!("⚠ {src}: {e}")),
     });
     let text = match done {
         Ok(None) => return,
         Ok(Some(text)) => text,
-        Err(Not::Yet) => format!("Loading {src}…"),
+        Err(Not::Yet) => crate::said!("Loading {src}…"),
         Err(Not::Allowed(e)) => format!("⚠ {e}"),
     };
     let r = ui.interact(rect, id.with("text"), Sense::click());

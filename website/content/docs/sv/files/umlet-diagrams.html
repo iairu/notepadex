@@ -3,7 +3,7 @@ title: UMLet-diagram
 seo: UMLet-diagram: rita UML och öppna .uxf-filer
 description: Rita klass-, sekvens-, tillstånds- och andra diagram i NotepadEX, beskriv element i text, öppna och spara .uxf-filer och exportera till SVG, PDF, PNG.
 -->
-<p>NotepadEX öppnar <code>.uxf</code>-filerna från <a href="https://www.umlet.com">UMLet</a> som diagram och sparar dem så att UMLet öppnar dem igen. <b>Arkiv &gt; New UMLet Diagram</b> startar ett. Java behövs inte.</p>
+<p>NotepadEX öppnar <code>.uxf</code>-filerna från <a href="https://www.umlet.com">UMLet</a> som diagram och sparar dem så att UMLet öppnar dem igen. <b>Arkiv &gt; Nytt UMLet-diagram</b> startar ett. Java behövs inte.</p>
 <p>Det som gör UMLet snabbt finns här också: du tar element från en palett och beskriver dem i vanlig text, utan dialogrutor.</p>
 <figure><img src="/docs-img/umlet-diagram.webp" alt="Ett klassdiagram i NotepadEX med en palett av element och texten för den markerade klassen bredvid" width="1400" height="860" loading="lazy"><figcaption>Ett diagram, paletten med element och texten för den markerade klassen.</figcaption></figure>
 
@@ -43,25 +43,25 @@ description: Rita klass-, sekvens-, tillstånds- och andra diagram i NotepadEX, 
 <tr><td><code>layer=2</code></td><td>Element i högre lager ligger överst</td></tr>
 </tbody>
 </table>
-<p><b>+ Property</b> listar alla för det markerade elementet, och <kbd>Ctrl+Space</kbd> kompletterar den du skriver. Utan markering innehåller fältet diagrammets anteckningar; <code>fontsize=</code> där ändrar all dess text.</p>
+<p><b>+ Egenskap</b> listar alla för det markerade elementet, och <kbd>Ctrl+Space</kbd> kompletterar den du skriver. Utan markering innehåller fältet diagrammets anteckningar; <code>fontsize=</code> där ändrar all dess text.</p>
 
 <h2>Paletter</h2>
-<p>Listan ovanför paletten har 18 stycken: klasser, användningsfall, aktiviteter, sekvenser, tillstånd, paket, driftsättning, flödesscheman, plottar med mera. Markera element i ett diagram och välj <b>Add to My Palette</b> i högerklicksmenyn för att spara dem till andra diagram. I skrivbordsprogrammet visas <code>.uxf</code>-filer i mappen <code>umlet-palettes</code> i NotepadEX:s inställningsmapp också som paletter.</p>
+<p>Listan ovanför paletten har 18 stycken: klasser, användningsfall, aktiviteter, sekvenser, tillstånd, paket, driftsättning, flödesscheman, plottar med mera. Markera element i ett diagram och välj <b>Lägg till i min palett</b> i högerklicksmenyn för att spara dem till andra diagram. I skrivbordsprogrammet visas <code>.uxf</code>-filer i mappen <code>umlet-palettes</code> i NotepadEX:s inställningsmapp också som paletter.</p>
 
 <h2>Exportera och skriv ut</h2>
-<p><b>Exportera</b> ovanför diagrammet sparar det som SVG, PDF, PNG, JPEG, GIF, BMP eller EPS, och <b>Copy as Picture</b> lägger det i urklipp. <b>Arkiv &gt; Skriv ut</b> skriver ut diagrammet, anpassat till sidan. I Windows öppnas det som en PDF att skriva ut från.</p>
+<p><b>Exportera</b> ovanför diagrammet sparar det som SVG, PDF, PNG, JPEG, GIF, BMP eller EPS, och <b>Kopiera som bild</b> lägger det i urklipp. <b>Arkiv &gt; Skriv ut</b> skriver ut diagrammet, anpassat till sidan. I Windows öppnas det som en PDF att skriva ut från.</p>
 <p>Kommandoraden konverterar filer utan att öppna ett fönster, med UMLets växlar:</p>
 <pre><code>notepadex -action=convert -format=pdf -filename="*.uxf"
 notepadex -action=convertoverwrite -format=svg -filename=shop.uxf -output=docs/shop.svg</code></pre>
 
 <h2 id="convert">Konvertera till ett annat format</h2>
-<p><b>Convert</b> ovanför diagrammet gör en Excalidraw-teckning, ett draw.io-diagram eller en canvas av det, i en ny flik. Samma knapp i dem gör ett UMLet-diagram. Se <a href="/docs/files/excalidraw-and-drawio/#convert">vad som följer med</a>.</p>
+<p><b>Konvertera</b> ovanför diagrammet gör en Excalidraw-teckning, ett draw.io-diagram eller en canvas av det, i en ny flik. Samma knapp i dem gör ett UMLet-diagram. Se <a href="/docs/files/excalidraw-and-drawio/#convert">vad som följer med</a>.</p>
 
 <h2>Bra att veta</h2>
 <ul>
-<li>Diagrammet visas i ditt temas färger, även där ett element har en färg som <code>bg=yellow</code>. Filen behåller sin egen. <b>White</b> ovanför diagrammet visar dem på vitt, som det exporteras.</li>
-<li><b>Open as Text</b> visar filens XML. Ångra och spara fungerar som för vilken fil som helst.</li>
+<li>Diagrammet visas i ditt temas färger, även där ett element har en färg som <code>bg=yellow</code>. Filen behåller sin egen. <b>Vit</b> ovanför diagrammet visar dem på vitt, som det exporteras.</li>
+<li><b>Öppna som text</b> visar filens XML. Ångra och spara fungerar som för vilken fil som helst.</li>
 <li>Texten kan vara lite smalare eller bredare än i UMLet, som mäter den med andra teckensnitt.</li>
 <li>Element med egen Java-kod ritas när koden håller sig till UMLets ritkommandon.</li>
 </ul>
-<p>UMLet är inspirationen till den här redigeraren. Koden är NotepadEX:s egen; <b>? &gt; About UMLet</b> innehåller erkännandena.</p>
+<p>UMLet är inspirationen till den här redigeraren. Koden är NotepadEX:s egen; <b>? &gt; Om UMLet</b> innehåller erkännandena.</p>

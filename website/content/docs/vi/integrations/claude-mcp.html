@@ -9,28 +9,28 @@ description: Bật máy chủ MCP tích hợp của NotepadEX để Claude Code 
 
 <h2 id="turn-on">Bật máy chủ</h2>
 <ol class="steps" data-howto="Bật máy chủ MCP của NotepadEX">
-<li>Chọn <b>Thiết đặt &gt; Sở thích &gt; MCP Server</b>.</li>
-<li>Đánh dấu <b>Enable the MCP server for Claude and other AI assistants</b>. Trang hiển thị địa chỉ máy chủ lắng nghe, mặc định là <code>http://127.0.0.1:39217/mcp</code>.</li>
-<li>Bỏ chọn <b>Allow changes to documents (edit, save, run commands)</b> nếu trợ lý chỉ nên đọc, tìm kiếm và mở tài liệu.</li>
+<li>Chọn <b>Thiết đặt &gt; Sở thích &gt; Máy chủ MCP</b>.</li>
+<li>Đánh dấu <b>Bật máy chủ MCP cho Claude và các trợ lý AI khác</b>. Trang hiển thị địa chỉ máy chủ lắng nghe, mặc định là <code>http://127.0.0.1:39217/mcp</code>.</li>
+<li>Bỏ chọn <b>Cho phép thay đổi tài liệu (chỉnh sửa, lưu, chạy lệnh)</b> nếu trợ lý chỉ nên đọc, tìm kiếm và mở tài liệu.</li>
 </ol>
-<p>Máy chủ mặc định tắt, và không gì lắng nghe cho đến khi bạn bật. Nó chỉ lắng nghe trên máy bạn (127.0.0.1) và từ chối yêu cầu không đến từ máy này, nên máy khác và trang web không đến được. Chương trình khác trên máy cần <a href="#key">khóa</a> của máy chủ. Đổi <b>Port</b> nếu 39217 đã bị dùng. Khi mở nhiều cửa sổ NotepadEX, cửa sổ đầu trả lời.</p>
+<p>Máy chủ mặc định tắt, và không gì lắng nghe cho đến khi bạn bật. Nó chỉ lắng nghe trên máy bạn (127.0.0.1) và từ chối yêu cầu không đến từ máy này, nên máy khác và trang web không đến được. Chương trình khác trên máy cần <a href="#key">khóa</a> của máy chủ. Đổi <b>Cổng</b> nếu 39217 đã bị dùng. Khi mở nhiều cửa sổ NotepadEX, cửa sổ đầu trả lời.</p>
 
 <p>Mật khẩu và khóa NotepadEX tìm thấy trong tài liệu đến trợ lý dưới dạng chỗ giữ chỗ, và trở lại thành bí mật khi trợ lý sửa tài liệu qua NotepadEX. <a href="/docs/ai/agent-panel/#hidden-secrets">Một thiết đặt</a> tắt việc này.</p>
 
 <h2 id="key">Khóa</h2>
 <p>Chỉ chương trình gửi khóa của máy chủ mới vào được. NotepadEX tự tạo khóa, và các thiết lập bạn sao chép từ Sở thích đã có khóa trong đó, nên không phải gõ gì. NotepadEX giữ nó trong Windows Credential Manager, macOS Keychain hoặc keyring Linux; không có keyring thì trong tệp chỉ bạn đọc được.</p>
 <p>Nếu bạn đã kết nối trợ lý bằng bản 0.6.7 trở về trước, hãy sao chép lại thiết lập và thay bản cũ: NotepadEX từ chối cho đến khi nó có khóa.</p>
-<p>Trợ lý giữ khóa trong tệp thiết đặt riêng, nên đừng chia sẻ tệp đó hay đưa vào kho của dự án. <b>New Key</b> trên trang MCP Server tạo khóa khác và chặn mọi thứ có khóa cũ. Sau đó hãy sao chép lại thiết lập cho các trợ lý.</p>
+<p>Trợ lý giữ khóa trong tệp thiết đặt riêng, nên đừng chia sẻ tệp đó hay đưa vào kho của dự án. <b>Khóa mới</b> trên trang MCP Server tạo khóa khác và chặn mọi thứ có khóa cũ. Sau đó hãy sao chép lại thiết lập cho các trợ lý.</p>
 
 <h2 id="claude-code">Claude Code</h2>
-<p>Nhấp <b>Copy Claude Code Command</b> rồi chạy trong terminal. Nó trông như sau, với khóa của bạn ở chỗ <code>&lt;key&gt;</code>:</p>
+<p>Nhấp <b>Sao chép lệnh cho Claude Code</b> rồi chạy trong terminal. Nó trông như sau, với khóa của bạn ở chỗ <code>&lt;key&gt;</code>:</p>
 <pre><code>claude mcp add --transport http notepadex http://127.0.0.1:39217/mcp --header "Authorization: Bearer &lt;key&gt;"</code></pre>
 <p>Nếu NotepadEX đã được thiết lập ở đó, chạy <code>claude mcp remove notepadex</code> trước. Thêm <code>--scope user</code> để có NotepadEX trong mọi dự án. Trong Claude Code, <code>/mcp</code> cho biết đã kết nối chưa.</p>
 
 <h2 id="claude-desktop">Claude Desktop</h2>
 <p>Claude Desktop khởi động các máy chủ cục bộ của nó dưới dạng chương trình, và <code>notepadex --mcp-stdio</code> chính là chương trình đó: nó chuyển các thông điệp của Claude tới NotepadEX đang chạy, và khởi động NotepadEX khi nó chưa chạy.</p>
 <ol class="steps" data-howto="Kết nối Claude Desktop với NotepadEX">
-<li>Nhấp <b>Copy Claude Desktop Config</b>. Nó sao chép mục bên dưới với đường dẫn NotepadEX của bạn và khóa.</li>
+<li>Nhấp <b>Sao chép cấu hình cho Claude Desktop</b>. Nó sao chép mục bên dưới với đường dẫn NotepadEX của bạn và khóa.</li>
 <li>Trong Claude Desktop, chọn <b>Thiết đặt &gt; Developer &gt; Edit Config</b> để mở <code>claude_desktop_config.json</code>.</li>
 <li>Thêm mục đó vào <code>mcpServers</code>, lưu lại và khởi động lại Claude Desktop.</li>
 </ol>

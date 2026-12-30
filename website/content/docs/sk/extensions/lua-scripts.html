@@ -9,21 +9,21 @@ description: Píšte skripty Lua, ktoré upravujú dokumenty, spúšťajú prík
 
 <h2>Napísanie a spustenie skriptu</h2>
 <ol class="steps" data-howto="Napíšte skript Lua v NotepadEX">
-<li>Zvoľte <b>Doplnky &gt; Lua Scripts &gt; New Script...</b> a dajte mu názov. Otvorí sa s malým skriptom, ktorý mení vybraný text na veľké písmená.</li>
-<li>Upravte ho a v tej istej ponuke zvoľte <b>Run Current Document as Script</b>, aby ste ho vyskúšali. Takto sa dá spustiť každý otvorený dokument, uložený alebo nie.</li>
-<li>Uložte ho. Teraz je v <b>Doplnky &gt; Lua Scripts</b> a v <a href="/docs/customize/title-bar-and-palette/">palete príkazov</a> (<kbd>Ctrl+Shift+P</kbd>).</li>
+<li>Zvoľte <b>Doplnky &gt; Skripty Lua &gt; Nový skript...</b> a dajte mu názov. Otvorí sa s malým skriptom, ktorý mení vybraný text na veľké písmená.</li>
+<li>Upravte ho a v tej istej ponuke zvoľte <b>Spustiť aktuálny dokument ako skript</b>, aby ste ho vyskúšali. Takto sa dá spustiť každý otvorený dokument, uložený alebo nie.</li>
+<li>Uložte ho. Teraz je v <b>Doplnky &gt; Skripty Lua</b> a v <a href="/docs/customize/title-bar-and-palette/">palete príkazov</a> (<kbd>Ctrl+Shift+P</kbd>).</li>
 </ol>
-<p>Všetko, čo skript v dokumente zmení, je jeden krok: <kbd>Ctrl+Z</kbd> to celé vráti. <b>Add Example Scripts</b> pridá do ponuky niekoľko skriptov na učenie.</p>
-<p>Skripty sú súbory <code>.lua</code> v priečinku <code>scripts</code> v priečinku nastavení; <b>Open Scripts Folder</b> ho otvorí. Priečinok v ňom sa stane podponukou. Súbory v <code>scripts/lib</code> sa nevypisujú: sú to moduly, ktoré skripty načítavajú cez <code>require</code>.</p>
+<p>Všetko, čo skript v dokumente zmení, je jeden krok: <kbd>Ctrl+Z</kbd> to celé vráti. <b>Pridať ukážkové skripty</b> pridá do ponuky niekoľko skriptov na učenie.</p>
+<p>Skripty sú súbory <code>.lua</code> v priečinku <code>scripts</code> v priečinku nastavení; <b>Otvoriť priečinok skriptov</b> ho otvorí. Priečinok v ňom sa stane podponukou. Súbory v <code>scripts/lib</code> sa nevypisujú: sú to moduly, ktoré skripty načítavajú cez <code>require</code>.</p>
 
 <h2>Priradenie skratky skriptu</h2>
-<p>Zvoľte <b>Doplnky &gt; Lua Scripts &gt; Modify Shortcut...</b>, alebo kartu <b>Príkazy doplnkov</b> v <b>Nastavenia &gt; Nastavenie klávesových skratiek</b>, a dvakrát kliknite na skript. Viac nájdete v <a href="/docs/customize/keyboard-shortcuts/">Klávesových skratkách</a>.</p>
+<p>Zvoľte <b>Doplnky &gt; Skripty Lua &gt; Upraviť klávesovú skratku...</b>, alebo kartu <b>Príkazy doplnkov</b> v <b>Nastavenia &gt; Nastavenie klávesových skratiek</b>, a dvakrát kliknite na skript. Viac nájdete v <a href="/docs/customize/keyboard-shortcuts/">Klávesových skratkách</a>.</p>
 
 <h2>Konzola skriptov</h2>
-<p><b>Doplnky &gt; Lua Scripts &gt; Show Script Console</b> ukazuje, čo skripty vypisujú cez <code>print</code>, a ich chyby: kliknutím na chybu prejdete na jej riadok. Do riadka dole píšte Lua a stlačte <kbd>Enter</kbd>, aby sa vykonalo; hodnota výrazu sa vypíše a <kbd>Up</kbd> vráti riadky napísané predtým. <b>Stop</b> ukončí skript, ktorý trvá príliš dlho.</p>
+<p><b>Doplnky &gt; Skripty Lua &gt; Zobraziť konzolu skriptov</b> ukazuje, čo skripty vypisujú cez <code>print</code>, a ich chyby: kliknutím na chybu prejdete na jej riadok. Do riadka dole píšte Lua a stlačte <kbd>Enter</kbd>, aby sa vykonalo; hodnota výrazu sa vypíše a <kbd>Up</kbd> vráti riadky napísané predtým. <b>Zastaviť</b> ukončí skript, ktorý trvá príliš dlho.</p>
 
 <h2>Zmena makra na skript</h2>
-<p><b>Makro &gt; Convert Macro to Script</b> vypisuje nahrané makro a uložené makrá a vybrané otvorí ako skript. Jeho kroky sa stanú riadkami ako tieto, ktoré môžete ľubovoľne meniť:</p>
+<p><b>Makro &gt; Konvertovať makro na skript</b> vypisuje nahrané makro a uložené makrá a vybrané otvorí ako skript. Jeho kroky sa stanú riadkami ako tieto, ktoré môžete ľubovoľne meniť:</p>
 <pre><code>local function macro()
   editor:type("- ")
   editor:key("Down")
@@ -33,13 +33,13 @@ end
 npp.until_end(macro)</code></pre>
 
 <h2>Reakcie na udalosti</h2>
-<p>Skript <code>startup.lua</code> sa spustí pri štarte NotepadEX: vytvoríte ho cez <b>Edit Startup Script</b>. Je to miesto pre funkcie, ktoré sa spúšťajú, keď sa niečo stane. Táto odstraňuje medzery na koncoch riadkov pri každom uložení súboru Pythonu:</p>
+<p>Skript <code>startup.lua</code> sa spustí pri štarte NotepadEX: vytvoríte ho cez <b>Upraviť spúšťací skript</b>. Je to miesto pre funkcie, ktoré sa spúšťajú, keď sa niečo stane. Táto odstraňuje medzery na koncoch riadkov pri každom uložení súboru Pythonu:</p>
 <pre><code>npp.on("beforesave", function(doc)
   if doc:name():match("%.py$") then
     doc:replace("[ \\t]+$", "", { regex = true })
   end
 end)</code></pre>
-<p>Funkcie ostávajú zaregistrované aj po skončení skriptu. Opätovné spustenie skriptu ich nahradí, <b>Remove Event Handlers and Timers</b> ich všetky odstráni a tá, ktorá zlyhá, sa odstráni a jej chyba sa zobrazí v konzole. Spustenie NotepadEX s <code>-noPlugin</code> preskočí <code>startup.lua</code>.</p>
+<p>Funkcie ostávajú zaregistrované aj po skončení skriptu. Opätovné spustenie skriptu ich nahradí, <b>Odstrániť obsluhy udalostí a časovače</b> ich všetky odstráni a tá, ktorá zlyhá, sa odstráni a jej chyba sa zobrazí v konzole. Spustenie NotepadEX s <code>-noPlugin</code> preskočí <code>startup.lua</code>.</p>
 <table>
 <thead><tr><th>Udalosť</th><th>Kedy</th><th>Funkcia dostane</th></tr></thead>
 <tbody>

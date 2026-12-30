@@ -43,6 +43,10 @@ pub const MAX_DOC_BYTES: usize = 150 * 1024 * 1024;
 /// ([`SyncEngine::set_max_doc_bytes`]): pictures and PDFs open in tabs too.
 pub const DEFAULT_MAX_DOC_BYTES: usize = 20 * 1024 * 1024;
 
+/// In the place of a revision in [`SyncEngine::closed`]: the hash of the
+/// content, as the host knows it, follows.
+const SEEN: &str = "seen:";
+
 /// What the host has to do to its tabs after a sync.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Action {
@@ -135,6 +139,8 @@ pub struct Status {
     pub held: Vec<HeldFile>,
     /// The cloud keeps giving out an old record of the changes, or none.
     pub record_behind: bool,
+    /// Linked, but nothing is synced: [`SyncEngine::set_paused`].
+    pub paused: bool,
 }
 
 /// The state of a document in the cloud when this device last agreed
@@ -290,6 +296,8 @@ pub struct SyncEngine {
     max_doc_bytes: usize,
     /// The open documents are synced ([`SyncEngine::set_documents`]).
     documents: bool,
+    /// Nothing is synced for now ([`SyncEngine::set_paused`]).
+    paused: bool,
     /// The settings files the host syncs, by name.
     settings: BTreeMap<String, LocalSetting>,
     /// Settings files in the cloud, by lowercase name.
@@ -371,6 +379,7 @@ impl SyncEngine {
             settings_key: saved.settings_key,
             crypt: Crypt::default(),
             documents: true,
+            paused: false,
             settings: BTreeMap::new(),
             remote_settings: BTreeMap::new(),
             setting_scope: Vec::new(),
@@ -426,6 +435,7 @@ impl SyncEngine {
             unencrypted: self.unencrypted(),
             held: self.held_files(),
             record_behind: self.store.newest.is_behind(),
+            paused: self.is_paused(),
         }
     }
 
@@ -481,6 +491,7 @@ impl SyncEngine {
             self.pending_auth = None;
         }
         self.tokens = Some(result?);
+        self.paused = false;
         self.forget_cloud();
         self.last_error = None;
         Ok(())
@@ -558,6 +569,7 @@ impl SyncEngine {
             host.drop_index(None);
         }
         self.pending_auth = None;
+        self.paused = false;
         self.crypt = Crypt::default();
         self.unlinked();
         self.show(None);
@@ -698,8 +710,12 @@ impl SyncEngine {
         if !self.is_linked() {
             return;
         }
+        let seen = doc.as_ref().and_then(|d| d.seen.clone());
         let rev = doc.and_then(|d| d.base).map(|b| b.rev);
-        self.closed.insert(id, rev);
+        // Until syncing goes on, other devices have all the time to change
+        // it: without a revision, the content tells whether they did.
+        let seen = seen.filter(|_| self.paused).map(|s| format!("{SEEN}{s}"));
+        self.closed.insert(id, rev.or(seen));
     }
 
     /// The size limit of synced files, per file (at most [`MAX_DOC_BYTES`]).
@@ -724,6 +740,19 @@ impl SyncEngine {
 
     pub fn documents(&self) -> bool {
         self.documents
+    }
+
+    /// Stops syncing for a while, or goes on with it. The link stays, and
+    /// what the host reports meanwhile is kept: [`sync_once`](Self::sync_once)
+    /// does nothing and asks the service for nothing until then. The next
+    /// round after it brings both sides together, as after a time offline.
+    /// A new link is not paused. The host remembers it between runs.
+    pub fn set_paused(&mut self, on: bool) {
+        self.paused = on;
+    }
+
+    pub fn is_paused(&self) -> bool {
+        self.paused && self.is_linked()
     }
 
     pub fn is_tracked(&self, id: &str) -> bool {
@@ -753,7 +782,7 @@ impl SyncEngine {
     /// answer). Only Dropbox has one; for the other services, and while
     /// nothing is linked or listed yet, the host looks on a timer.
     pub fn watch_request(&self) -> Option<HttpRequest> {
-        if self.client.provider != Provider::Dropbox || !self.is_linked() {
+        if self.client.provider != Provider::Dropbox || !self.is_linked() || self.paused {
             return None;
         }
         self.cursor.as_deref().map(dropbox::watch_request)
@@ -774,6 +803,9 @@ impl SyncEngine {
     /// One round: fetch what the other devices did, send what this one did.
     pub async fn sync_once<P: Platform>(&mut self, platform: &P) -> SyncReport {
         let mut report = SyncReport::default();
+        if self.is_paused() {
+            return report;
+        }
         match self.run(platform, &mut report.actions).await {
             Ok(None) => {
                 self.last_sync_ms = Some(platform.now_ms());
@@ -1134,10 +1166,14 @@ impl SyncEngine {
                 // It is gone from the cloud, and now it should be.
                 self.store.newest.deleted(&format!("/{id}"));
             }
-            let delete = self
-                .remote
-                .get(&id)
-                .is_some_and(|remote| held || rev.as_ref().is_none_or(|rev| *rev == remote.rev));
+            let same = |remote: &Remote| match rev.as_deref() {
+                None => true,
+                Some(rev) => match rev.strip_prefix(SEEN) {
+                    Some(seen) => self.has_seen(platform, &id, seen, &remote.hash),
+                    None => rev == remote.rev,
+                },
+            };
+            let delete = self.remote.get(&id).is_some_and(|r| held || same(r));
             if delete {
                 match self.store.delete(platform, token, &format!("/{id}")).await {
                     Ok(()) => {
@@ -1230,6 +1266,16 @@ impl SyncEngine {
         let kept = doc.base_bytes.clone().filter(is_it);
         let bytes = kept.or_else(|| platform.load_base(id).filter(is_it))?;
         Some(self.cloud_hash(&bytes))
+    }
+
+    /// Whether the cloud's content with the hash `there` is the one that the
+    /// host knows as `seen`. False when that cannot be told.
+    fn has_seen<P: Platform>(&self, platform: &P, id: &str, seen: &str, there: &str) -> bool {
+        if self.store.key_id().is_none() {
+            return seen == there;
+        }
+        let kept = platform.load_base(id);
+        kept.is_some_and(|b| self.content_hash(&b) == seen && self.cloud_hash(&b) == there)
     }
 
     fn adopt_meta(&mut self, id: &str, meta: &FileMeta) {

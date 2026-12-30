@@ -8,18 +8,18 @@ description: NotepadEX では、変更内容を説明して選択テキストを
 <figure><img src="/docs-img/inline-assist.webp" alt="エディター内の関数。削除される行は赤、その下の新しい行は緑で表示され、下には指示、モデル、Accept、Reject、Regenerate のボタンがあるインラインアシストの入力欄があります"><figcaption>インラインアシストは、承認する前に変更内容を文書内に表示します。</figcaption></figure>
 <ol class="steps">
 <li>テキストを選択するか、新しいテキストを入れる位置にキャレットを置きます。</li>
-<li><kbd>Ctrl+Shift+I</kbd> を押すか、<b>編集 &gt; Inline Assist...</b> を選びます。</li>
+<li><kbd>Ctrl+Shift+I</kbd> を押すか、<b>編集 &gt; インラインアシスト...</b> を選びます。</li>
 <li>希望する内容を入力して <kbd>Enter</kbd> を押します。変更は文書内に直接表示され、削除される行は赤、新しい行は緑になります。</li>
-<li><b>Accept</b>（<kbd>Ctrl+Enter</kbd>）で変更を 1 回の元に戻す操作として適用し、<b>Reject</b>（<kbd>Esc</kbd>）でテキストをそのまま残し、<b>Regenerate</b> で生成し直します。</li>
+<li><b>Accept</b>（<kbd>Ctrl+Enter</kbd>）で変更を 1 回の元に戻す操作として適用し、<b>却下</b>（<kbd>Esc</kbd>）でテキストをそのまま残し、<b>再生成</b> で生成し直します。</li>
 </ol>
 <p>承認するまで文書は変わりません。変更がウィンドウより長い場合も入力欄は見えたままで、<b>&#9650;</b> と <b>&#9660;</b> で前後の変更箇所に移動できます。</p>
 <h3 id="inline-agents">モデルやエージェントを選ぶ</h3>
-<p>指示の横の一覧には、エージェントパネルのすべてのモデルと、デスクトップ版では Claude Code、Gemini CLI、Codex などの <b>External Agents</b> があります。エージェントを選ぶと、2 つ目の一覧にそのエージェントが提供するモデルが表示されます。ここでの選択は、エージェントパネルにも反映されます。</p>
+<p>指示の横の一覧には、エージェントパネルのすべてのモデルと、デスクトップ版では Claude Code、Gemini CLI、Codex などの <b>外部エージェント</b> があります。エージェントを選ぶと、2 つ目の一覧にそのエージェントが提供するモデルが表示されます。ここでの選択は、エージェントパネルにも反映されます。</p>
 <p>エージェントもモデルと同じく差分で回答します。プロジェクトのほかのファイルを読むことがあります。ファイルの変更など、許可を求める操作はすべて NotepadEX が拒否するため、そのような作業はエージェントパネルに任せてください。</p>
-<p>エージェントのプログラムはバックグラウンドで動き続けるため、次の Inline Assist は起動を待つ必要がありません。30 分間何も使わなければ終了し、Inline Assist を実行するたびにこの時間は数え直されます。<b>環境設定 &gt; AI Agent &gt; Keep running for</b> で別の時間を設定できます。0 にするとすぐに終了します。</p>
+<p>エージェントのプログラムはバックグラウンドで動き続けるため、次の Inline Assist は起動を待つ必要がありません。30 分間何も使わなければ終了し、Inline Assist を実行するたびにこの時間は数え直されます。<b>環境設定 &gt; AIエージェント &gt; 実行を続ける時間</b> で別の時間を設定できます。0 にするとすぐに終了します。</p>
 
 <h2>入力中の補完</h2>
-<p><b>編集 &gt; AI Completion &gt; Completions as You Type</b> をオンにすると、入力を少し止めたときに、続きのモデルによる推測がキャレット位置に灰色で表示されます。</p>
+<p><b>編集 &gt; AI補完 &gt; 入力中に補完</b> をオンにすると、入力を少し止めたときに、続きのモデルによる推測がキャレット位置に灰色で表示されます。</p>
 <figure><img src="/docs-img/ai-completion-settings.webp" alt="AI 補完の設定: 入力中に補完を表示するチェックボックス、Ollama サーバー、モデル、問い合わせ前の待ち時間、最大行数"><figcaption>AI 補完の設定。</figcaption></figure>
 <table>
 <thead><tr><th>キー</th><th>動作</th></tr></thead>
@@ -30,30 +30,30 @@ description: NotepadEX では、変更内容を説明して選択テキストを
 <tr><td><kbd>Alt+\</kbd></td><td>設定がオフでも、今すぐ補完を問い合わせる</td></tr>
 </tbody>
 </table>
-<p><b>AI Completion Settings...</b> では、サーバー、モデル、待ち時間、補完の最大行数を選びます。コードの穴埋め向けに作られた小さなモデルが最も速く応答します。例:</p>
+<p><b>AI補完の設定...</b> では、サーバー、モデル、待ち時間、補完の最大行数を選びます。コードの穴埋め向けに作られた小さなモデルが最も速く応答します。例:</p>
 <pre><code>ollama pull qwen2.5-coder:1.5b</code></pre>
 
 <h2 id="built-in">Ollama を使わない補完</h2>
 <p>デスクトップ版では、NotepadEX 自身が小さなモデルを実行できます。求めるまで何もダウンロードされず、ほかの機能はモデルがなくてもすべて使えます。</p>
 <ol class="steps">
-<li><b>編集 &gt; AI Completion &gt; AI Completion Settings...</b> を選び、<b>Built in, offline</b> を選択します。</li>
-<li>モデルの横の <b>Download</b> を押します。<b>Qwen2.5-Coder 0.5B</b>（874 MB）は高速で、行の残りを補うのに適しています。<b>Qwen2.5-Coder 1.5B</b>（1.9 GB）はより良いコードを書きますが、2～3 倍遅くなります。</li>
-<li><b>Show completions as you type</b> をオンにします。</li>
+<li><b>編集 &gt; AI補完 &gt; AI補完の設定...</b> を選び、<b>内蔵、オフライン</b> を選択します。</li>
+<li>モデルの横の <b>ダウンロード</b> を押します。<b>Qwen2.5-Coder 0.5B</b>（874 MB）は高速で、行の残りを補うのに適しています。<b>Qwen2.5-Coder 1.5B</b>（1.9 GB）はより良いコードを書きますが、2～3 倍遅くなります。</li>
+<li><b>入力中に補完を表示する</b> をオンにします。</li>
 </ol>
 <p>以後はインターネットなしで動作し、テキストはコンピューターの外に出ません。使用中、モデルは 1～2.2 GB のメモリを必要とします。次の編集は予測しません。<b>削除</b> で削除できます。</p>
 
 <h2 id="next-edit">次の編集</h2>
-<p>編集すると、ほかの場所にも変更が必要になることがよくあります。名前を変えた変数が古い名前のまま使われていたり、新しいフィールドや引数が必要な場所に足りなかったりします。<b>編集 &gt; AI Completion &gt; Predict the Next Edit</b> は、その場所で変更を提案します。古いテキストは赤、新しい行は緑の枠で表示されます。入力中の補完がオンのときに有効です。</p>
+<p>編集すると、ほかの場所にも変更が必要になることがよくあります。名前を変えた変数が古い名前のまま使われていたり、新しいフィールドや引数が必要な場所に足りなかったりします。<b>編集 &gt; AI補完 &gt; 次の編集を予測</b> は、その場所で変更を提案します。古いテキストは赤、新しい行は緑の枠で表示されます。入力中の補完がオンのときに有効です。</p>
 <table>
 <thead><tr><th>キー</th><th>動作</th></tr></thead>
 <tbody>
 <tr><td><kbd>Tab</kbd></td><td>編集箇所に移動します。キャレットがその行にあれば、1 回の元に戻す操作として編集を適用し、次の編集を提案します</td></tr>
 <tr><td><kbd>Esc</kbd></td><td>提案を消します。入力やキャレット移動でも消えます</td></tr>
-<tr><td><kbd>Alt+F9</kbd></td><td><b>Predict the Next Edit</b> がオフでも、今すぐ予測を問い合わせます。最近の編集を保持するのは入力中の補完なので、これはオンにしておく必要があります</td></tr>
+<tr><td><kbd>Alt+F9</kbd></td><td><b>次の編集を予測</b> がオフでも、今すぐ予測を問い合わせます。最近の編集を保持するのは入力中の補完なので、これはオンにしておく必要があります</td></tr>
 </tbody>
 </table>
 <p>編集箇所が画面外にある場合は、テキストの端のラベルに行番号が表示されます。あるファイルの編集が、ほかのファイルの編集につながることもあります。変更したものを使うファイルに切り替えると、そこで変更が提案されます。</p>
-<p>チャットモデルやコードモデルならどれでも使えますが、穴埋め専用のモデルは使えません。約 30 億パラメーターのモデルは、小さいモデルより明らかに多くの編集を見つけます。設定ウィンドウの <b>Model for edits</b> では、補完用とは別のモデルを指定できます。</p>
+<p>チャットモデルやコードモデルならどれでも使えますが、穴埋め専用のモデルは使えません。約 30 億パラメーターのモデルは、小さいモデルより明らかに多くの編集を見つけます。設定ウィンドウの <b>編集用のモデル</b> では、補完用とは別のモデルを指定できます。</p>
 <pre><code>ollama pull qwen2.5-coder:3b</code></pre>
 
 <h3 id="other-files">ほかのファイルから送られる内容</h3>
@@ -62,24 +62,24 @@ description: NotepadEX では、変更内容を説明して選択テキストを
 <h3 id="copilot">GitHub Copilot</h3>
 <p>デスクトップ版では、モデルの代わりに GitHub Copilot に補完させることもできます。Copilot プランのある GitHub アカウントが必要です。無料プランもあります。</p>
 <ol class="steps">
-<li><b>編集 &gt; AI Completion &gt; AI Completion Settings...</b> を選び、<b>GitHub Copilot</b> を選択します。</li>
-<li><b>Install and Sign In</b> を押します。初回は、GitHub の Copilot 言語サーバー（約 150 MB）がダウンロードされます。</li>
-<li><b>Copy Code and Open GitHub</b> を押し、開いたページにコードを貼り付けて、アクセスを許可します。</li>
-<li><b>Show completions as you type</b> をオンにします。</li>
+<li><b>編集 &gt; AI補完 &gt; AI補完の設定...</b> を選び、<b>GitHub Copilot</b> を選択します。</li>
+<li><b>インストールしてサインイン</b> を押します。初回は、GitHub の Copilot 言語サーバー（約 150 MB）がダウンロードされます。</li>
+<li><b>コードをコピーしてGitHubを開く</b> を押し、開いたページにコードを貼り付けて、アクセスを許可します。</li>
+<li><b>入力中に補完を表示する</b> をオンにします。</li>
 </ol>
-<p>キー操作は同じで、<b>Predict the Next Edit</b> も使えます。GitHub Enterprise サーバーの Copilot を使う場合は、<b>GitHub address</b> にそのアドレスを入力します。</p>
-<p>補完を行う文書は GitHub に送信されます。ただし、名前から秘密情報を含むとわかるファイル、NotepadEX がパスワードやキーを検出した文書、暗号化された文書は除きます。Copilot がほかの開いているファイルやプロジェクトのフォルダーを知るのは、<b>Let Copilot use other open files and the project's folders</b> をチェックした場合だけです。</p>
+<p>キー操作は同じで、<b>次の編集を予測</b> も使えます。GitHub Enterprise サーバーの Copilot を使う場合は、<b>GitHubのアドレス</b> にそのアドレスを入力します。</p>
+<p>補完を行う文書は GitHub に送信されます。ただし、名前から秘密情報を含むとわかるファイル、NotepadEX がパスワードやキーを検出した文書、暗号化された文書は除きます。Copilot がほかの開いているファイルやプロジェクトのフォルダーを知るのは、<b>開いているほかのファイルとプロジェクトのフォルダーの利用をCopilotに許可する</b> をチェックした場合だけです。</p>
 
 <h3 id="zeta">Zed の Zeta</h3>
 <p>Zeta 2.1 は Zed エディターの編集予測モデルです。Zed が Apache 2.0 ライセンスで公開しており、NotepadEX は自分の Ollama 上で利用できます。行の途中でも、補完と次の編集を提示します。Zed には何も送信されず、Zed アカウントも不要です。モデルは NotepadEX に同梱されていません。</p>
 <ol class="steps">
 <li><a href="https://ollama.com/download">Ollama</a> をインストールして起動します。</li>
-<li><b>編集 &gt; AI Completion &gt; AI Completion Settings...</b> を選び、<b>Zed's Zeta</b> を選択します。</li>
-<li><b>Download</b> を押します。Ollama がモデル（huggingface.co から 5.1 GB）を一度だけ取得します。<b>削除</b> で削除できます。</li>
-<li><b>Show completions as you type</b> をオンにします。</li>
+<li><b>編集 &gt; AI補完 &gt; AI補完の設定...</b> を選び、<b>ZedのZeta</b> を選択します。</li>
+<li><b>ダウンロード</b> を押します。Ollama がモデル（huggingface.co から 5.1 GB）を一度だけ取得します。<b>削除</b> で削除できます。</li>
+<li><b>入力中に補完を表示する</b> をオンにします。</li>
 </ol>
 <p>約 6 GB のメモリが必要で、グラフィックスカードがないと低速です。ダウンロードするのは、Zed が作ったものではない <a href="https://huggingface.co/mradermacher/zeta-2.1-GGUF">Ollama 向けの変換版</a>です。NotepadEX は既知のチェックサムと照合し、一致しないファイルは削除します。</p>
-<p>Ollama にすでに Zeta 2 または 2.1（別のサイズでも可）がある場合は、<b>An AI model</b> を選んで、そこで指定してください。この方法は Web アプリでも使えます。</p>
+<p>Ollama にすでに Zeta 2 または 2.1（別のサイズでも可）がある場合は、<b>AIモデル</b> を選んで、そこで指定してください。この方法は Web アプリでも使えます。</p>
 
 <h3>Web アプリの場合</h3>
 <p>ページはブラウザーから Ollama と通信するため、Ollama がこのページを許可する必要があります。設定ウィンドウに、次のような正確なコマンドが表示されます。</p>

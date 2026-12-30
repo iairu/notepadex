@@ -8,6 +8,16 @@ use nex_lsp::{
 };
 use std::time::Duration;
 
+/// `shared.rs` runs these tests too, with the servers in the process that
+/// windows share, and has a function of its own for this.
+#[allow(dead_code)]
+fn prepare() {}
+
+fn start(config: Config) -> LspManager {
+    crate::prepare();
+    LspManager::new(config, || {})
+}
+
 fn manager() -> LspManager {
     let exe = env!("CARGO_BIN_EXE_nex-fake-lsp").replace('\\', "\\\\");
     let config = Config::parse(&format!(
@@ -15,7 +25,7 @@ fn manager() -> LspManager {
              "settings": {{"fake": {{"answer": 42}}}}}}}}}}"#
     ))
     .unwrap();
-    LspManager::new(config, || {})
+    start(config)
 }
 
 fn next(m: &LspManager, want: impl Fn(&Event) -> bool) -> Event {
@@ -36,7 +46,7 @@ fn next(m: &LspManager, want: impl Fn(&Event) -> bool) -> Event {
 /// in the background, and on Windows a folder cannot be removed while a
 /// running process has it as its working directory, so this waits for the
 /// server to be gone (the manager kills it after one second).
-fn remove_dir(dir: &std::path::Path) {
+pub fn remove_dir(dir: &std::path::Path) {
     let mut tries = 0;
     while let Err(e) = std::fs::remove_dir_all(dir) {
         tries += 1;
@@ -189,6 +199,7 @@ fn diagnostics_completion_hover_definition() {
 
 #[test]
 fn missing_servers_say_how_to_install() {
+    crate::prepare();
     let m = LspManager::new(
         Config::parse(r#"{"servers": {"yaml-language-server": {"command": "no-such-yaml-ls"}}}"#)
             .unwrap(),
@@ -614,7 +625,7 @@ fn extension_servers_start_from_the_launcher() {
         },
     );
     config.launcher = Some(Launcher(fake.clone()));
-    let mut m = LspManager::new(config, || {});
+    let mut m = start(config);
     let dir = std::env::temp_dir().join(format!("nex-lsp-ext-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let path = dir.join("a.tcl");
@@ -716,7 +727,7 @@ fn misbehaving(name: &str, mode: &str) -> (LspManager, std::path::PathBuf) {
         r#"{{"servers": {{"{name}": {{"command": "{exe}", "args": ["{mode}"], "languages": ["tcl"]}}}}}}"#
     ))
     .unwrap();
-    let m = LspManager::new(config, || {});
+    let m = start(config);
     let dir = std::env::temp_dir().join(format!("nex-lsp-{name}-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let path = dir.join("a.tcl");
@@ -915,7 +926,7 @@ fn the_next_program_is_used_when_one_does_not_start() {
     let mut config =
         Config::parse(r#"{"languages": {"toml": ["tombi"]}, "auto_install": false}"#).unwrap();
     config.install_dir = Some(dir.join("lsp"));
-    let m = LspManager::new(config, || {});
+    let m = start(config);
     let path = dir.join("a.toml");
     m.send(Command::Open {
         doc: 1,
@@ -1022,7 +1033,7 @@ fn resting_after(secs: f64) -> LspManager {
     ))
     .unwrap();
     config.rest_minutes = Some(secs / 60.0);
-    LspManager::new(config, || {})
+    start(config)
 }
 
 fn status(m: &LspManager, doc: u64, want: impl Fn(&ServerState) -> bool) {

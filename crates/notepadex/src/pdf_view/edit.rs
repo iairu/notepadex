@@ -700,7 +700,7 @@ fn handles(ui: &mut Ui, v: &mut View, what: Chosen, at: &[(Pos2, Grip)], k: f32,
         let resp = ui.interact(
             Rect::from_center_size(*p, Vec2::splat(13.0)),
             id,
-            Sense::drag(),
+            Sense::DRAG,
         );
         if resp.hovered() || resp.dragged() {
             ui.ctx().set_cursor_icon(match grip {
@@ -1489,7 +1489,7 @@ pub fn save_as(app: &mut App, ctx: &egui::Context, index: usize, pages: Option<V
                 crate::platform::write_copy(&path, bytes).map_err(|e| e.to_string())
             });
             let _ = send.send(Inbox::Note(match saved {
-                Ok(()) => format!("Saved as {}", path.display()),
+                Ok(()) => crate::said!("Saved as {}", path.display()),
                 Err(e) => format!("{}: {e}", path.display()),
             }));
             ctx.request_repaint();

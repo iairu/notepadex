@@ -11,14 +11,14 @@ description: Cách tải và cài NotepadEX: trình cài đặt Windows hoặc z
 <div data-os="windows">
 <p>Hỗ trợ Windows 10 và Windows 11 trên x64. Có hai bản dựng:</p>
 <ul>
-<li><a href="/downloads/latest/windows-msi/"><b>Trình cài đặt (.msi)</b></a>: cài vào <code>C:\Program Files\NotepadEX</code>, thêm mục trong menu Start, và thêm <b>Edit with NotepadEX</b> vào menu chuột phải của Explorer.</li>
+<li><a href="/downloads/latest/windows-msi/"><b>Trình cài đặt (.msi)</b></a>: cài vào <code>C:\Program Files\NotepadEX</code>, thêm mục trong menu Start, và thêm <b>Chỉnh sửa bằng NotepadEX</b> vào menu chuột phải của Explorer.</li>
 <li><a href="/downloads/latest/windows-zip/"><b>Bản di động (.zip)</b></a>: giải nén ở bất kỳ đâu, chẳng hạn trên ổ USB, rồi chạy <code>notepadex.exe</code>. Không có gì được ghi vào registry.</li>
 </ul>
 <ol class="steps" data-howto="Cài NotepadEX trên Windows">
 <li>Tải <b>NotepadEX-windows-x64.msi</b> từ trang tải xuống.</li>
 <li>Chạy tệp đó. Bộ cài chưa được ký số, nên Microsoft Defender SmartScreen có thể cảnh báo ở lần đầu: chọn <b>More info</b>, rồi <b>Run anyway</b>.</li>
 <li>Làm theo trình hướng dẫn: chào mừng, giấy phép, thư mục cài đặt, sẵn sàng cài đặt.</li>
-<li>Ở trang cuối, đánh dấu thứ bạn muốn: <b>Launch NotepadEX</b>, <a href="/docs/getting-started/updating/"><b>Update NotepadEX automatically</b></a>, mở tệp <b>.md</b> bằng NotepadEX và mở tệp <b>.txt</b> bằng NotepadEX. Nhấp <b>Finish</b>. Các lệnh <code>notepadex</code> và <code>nex</code> là tùy chọn: đánh dấu <b>Install the notepadex and nex commands</b> ở trang cuối trình cài đặt, hoặc bật tắt sau trong Sở thích ở trang <b>KHÁC</b>.</li>
+<li>Ở trang cuối, đánh dấu thứ bạn muốn: <b>Launch NotepadEX</b>, <a href="/docs/getting-started/updating/"><b>Update NotepadEX automatically</b></a>, mở tệp <b>.md</b> bằng NotepadEX và mở tệp <b>.txt</b> bằng NotepadEX. Nhấp <b>Hoàn tất</b>. Các lệnh <code>notepadex</code> và <code>nex</code> là tùy chọn: đánh dấu <b>Cài đặt các lệnh notepadex và nex</b> ở trang cuối trình cài đặt, hoặc bật tắt sau trong Sở thích ở trang <b>KHÁC</b>.</li>
 </ol>
 <figure><img src="/docs-img/installer-wizard.webp" alt="Sáu trang của trình cài đặt NotepadEX cho Windows: chào mừng, giấy phép, thư mục đích, sẵn sàng cài, thông báo nâng cấp và trang hoàn tất với các ô đánh dấu"><figcaption>Các trang của bộ cài. Phiên bản cũ được thay thế ngay trong bước này, và các thiết đặt của bạn được giữ lại.</figcaption></figure>
 <p>Windows bảo vệ ứng dụng mặc định mà bạn đã chọn. Nếu tệp .txt hoặc .md đang được mở bằng một chương trình khác, bộ cài sẽ mở <b>Cài đặt &gt; Ứng dụng mặc định</b> tại trang của NotepadEX, nơi chỉ cần một cú nhấp để xác nhận thay đổi.</p>
@@ -46,7 +46,7 @@ description: Cách tải và cài NotepadEX: trình cài đặt Windows hoặc z
 <li>Với tệp .deb, chạy <code>sudo apt install ./notepadex_*_amd64.deb</code> trong thư mục bạn đã tải về.</li>
 <li>Với .tar.gz, giải nén rồi chạy <code>./notepadex</code>.</li>
 <li>Với AppImage, chạy <code>chmod +x NotepadEX-*.AppImage</code> (hoặc cho phép chạy trong thuộc tính tệp), rồi mở. Nếu báo thiếu FUSE, cài gói <code>fuse3</code> của bản phân phối, hoặc khởi chạy bằng <code>--appimage-extract-and-run</code>.</li>
-<li>Để AppImage hoặc chương trình đã giải nén có trong menu ứng dụng kèm biểu tượng, chuyển tệp đến nơi nó sẽ ở, khởi chạy rồi chọn <b>Thiết đặt &gt; Add to Applications Menu...</b>. <b>For all users</b> ghi <code>/usr/share/applications/notepadex.desktop</code> và hỏi mật khẩu quản trị; <b>Only for me</b> ghi vào <code>~/.local/share/applications</code> và không hỏi gì. Cùng cửa sổ đó gỡ mục này.</li>
+<li>Để AppImage hoặc chương trình đã giải nén có trong menu ứng dụng kèm biểu tượng, chuyển tệp đến nơi nó sẽ ở, khởi chạy rồi chọn <b>Thiết đặt &gt; Thêm vào bảng chọn ứng dụng...</b>. <b>Cho tất cả người dùng</b> ghi <code>/usr/share/applications/notepadex.desktop</code> và hỏi mật khẩu quản trị; <b>Chỉ cho tôi</b> ghi vào <code>~/.local/share/applications</code> và không hỏi gì. Cùng cửa sổ đó gỡ mục này.</li>
 </ol>
 <p>Các thiết đặt của bạn được lưu trong <code>~/.config/notepadex</code> (hoặc <code>$XDG_CONFIG_HOME/notepadex</code>).</p>
 </div><!-- /panel -->

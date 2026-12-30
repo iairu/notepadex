@@ -9,11 +9,11 @@ description: Start NotepadEX vanuit een terminal: open bestanden op een regel, v
 <h2>De opdracht notepadex</h2>
 <div class="os">
 <div data-os="windows">
-<p>De opdrachten <code>notepadex</code> en <code>nex</code> zijn optioneel: vink <b>Install the notepadex and nex commands</b> aan op de laatste pagina van het installatieprogramma, of zet ze later aan of uit in Preferences op de pagina <b>Overig</b>. Dit voegt <code>C:\Program Files\NotepadEX\bin</code> toe aan je <code>PATH</code>, zodat <code>notepadex</code>, en kort <code>nex</code>, werken in de Opdrachtprompt, PowerShell en Windows Terminal (open na de installatie een nieuwe terminal). Ze werken ook in WSL-shells, waar Linux-paden voor je in Windows-paden worden omgezet; zie <a href="/docs/code/wsl/">WSL</a>.</p>
+<p>De opdrachten <code>notepadex</code> en <code>nex</code> zijn optioneel: vink <b>De opdrachten notepadex en nex installeren</b> aan op de laatste pagina van het installatieprogramma, of zet ze later aan of uit in Preferences op de pagina <b>Overig</b>. Dit voegt <code>C:\Program Files\NotepadEX\bin</code> toe aan je <code>PATH</code>, zodat <code>notepadex</code>, en kort <code>nex</code>, werken in de Opdrachtprompt, PowerShell en Windows Terminal (open na de installatie een nieuwe terminal). Ze werken ook in WSL-shells, waar Linux-paden voor je in Windows-paden worden omgezet; zie <a href="/docs/code/wsl/">WSL</a>.</p>
 <p>Bij de draagbare .zip zet je de opdrachten aan in Preferences op de pagina <b>Overig</b>, of voer je <code>notepadex.exe</code> met het volledige pad uit.</p>
 </div><!-- /panel -->
 <div data-os="mac">
-<p>Verplaats NotepadEX naar de map Applications en zet dan <b>Install the notepadex and nex commands</b> aan in Preferences op de pagina <b>Overig</b>. Dit zet <code>notepadex</code>, en kort <code>nex</code>, in <code>/usr/local/bin</code>, waar Terminal ze vindt; macOS kan om een beheerderswachtwoord vragen. Met dezelfde instelling verwijder je ze weer.</p>
+<p>Verplaats NotepadEX naar de map Applications en zet dan <b>De opdrachten notepadex en nex installeren</b> aan in Preferences op de pagina <b>Overig</b>. Dit zet <code>notepadex</code>, en kort <code>nex</code>, in <code>/usr/local/bin</code>, waar Terminal ze vindt; macOS kan om een beheerderswachtwoord vragen. Met dezelfde instelling verwijder je ze weer.</p>
 <p>In 0.6.14 en eerder is de instelling op een Mac grijs. Voeg daar in plaats daarvan een korte naam toe aan je shellprofiel:</p>
 <pre><code>alias notepadex='/Applications/NotepadEX.app/Contents/MacOS/notepadex'
 alias nex=notepadex</code></pre>
@@ -21,7 +21,7 @@ alias nex=notepadex</code></pre>
 </div><!-- /panel -->
 <div data-os="linux">
 <p>De .deb installeert <code>/usr/bin/notepadex</code>, en kort <code>nex</code> tenzij een ander programma (nvi heeft er een) die naam gebruikt.</p>
-<p>Bij de AppImage of de .tar.gz zet je <b>Install the notepadex and nex commands</b> aan in Preferences op de pagina <b>Overig</b>. Dit zet beide opdrachten in <code>~/.local/bin</code> als je <code>PATH</code> die map bevat, of anders in <code>/usr/local/bin</code>, wat om een beheerderswachtwoord vraagt. Met dezelfde instelling verwijder je ze weer. Nadat je het bestand hebt verplaatst of hernoemd, zet je de instelling opnieuw aan.</p>
+<p>Bij de AppImage of de .tar.gz zet je <b>De opdrachten notepadex en nex installeren</b> aan in Preferences op de pagina <b>Overig</b>. Dit zet beide opdrachten in <code>~/.local/bin</code> als je <code>PATH</code> die map bevat, of anders in <code>/usr/local/bin</code>, wat om een beheerderswachtwoord vraagt. Met dezelfde instelling verwijder je ze weer. Nadat je het bestand hebt verplaatst of hernoemd, zet je de instelling opnieuw aan.</p>
 <p>In versies waar de instelling grijs is, koppel je het bestand in plaats daarvan in een map op je <code>PATH</code>, bijvoorbeeld <code>ln -s "$PWD/notepadex" ~/.local/bin/notepadex</code>.</p>
 <p><kbd data-fixed="">Ctrl+C</kbd> in de terminal sluit een daar gestarte NotepadEX. Je kunt de terminal meteen weer gebruiken: NotepadEX slaat zijn sessie op de achtergrond op, en het venster vraagt naar niet-opgeslagen documenten als die niet in de sessie worden bewaard. Het sluit op dezelfde manier als je de terminal sluit.</p>
 </div><!-- /panel -->

@@ -32,12 +32,12 @@ description: NotepadEX 如何在每次啟動時重新開啟你的檔案並保留
 <p>關閉快照後，NotepadEX 就會恢復成傳統編輯器的行為：關閉時會逐一詢問每份未儲存的文件。</p>
 
 <h2 id="automatic-saving">自動儲存</h2>
-<p>快照會保留你的變更，但在你儲存之前檔案維持原樣。若要讓 NotepadEX 也自動儲存檔案，請在桌面版開啟 <b>檔案 &gt; Automatic Saving...</b>。預設為關閉，需在那裡開啟。</p>
+<p>快照會保留你的變更，但在你儲存之前檔案維持原樣。若要讓 NotepadEX 也自動儲存檔案，請在桌面版開啟 <b>檔案 &gt; 自動儲存...</b>。預設為關閉，需在那裡開啟。</p>
 <ul>
-<li><b>Save files automatically in all folders</b> 對所有檔案啟用，但有自己設定的資料夾除外。</li>
-<li><b>After a pause of</b> 在你停止輸入達指定時間後儲存一次（預設 1 秒）。</li>
-<li><b>When I switch to another tab or program</b> 儲存你離開的文件；切換到其他程式時儲存全部文件。任一選項開啟時，關閉頁籤會直接儲存而不詢問。</li>
-<li><b>Folders</b> 可以有自己的設定：<b>Saves itself</b> 或 <b>Saved by hand</b>。它對資料夾內的所有內容有效，以最近的資料夾為準。</li>
+<li><b>自動儲存所有資料夾中的檔案</b> 對所有檔案啟用，但有自己設定的資料夾除外。</li>
+<li><b>停頓此時間之後</b> 在你停止輸入達指定時間後儲存一次（預設 1 秒）。</li>
+<li><b>當我切換到其他頁籤或程式時</b> 儲存你離開的文件；切換到其他程式時儲存全部文件。任一選項開啟時，關閉頁籤會直接儲存而不詢問。</li>
+<li><b>資料夾</b> 可以有自己的設定：<b>自動儲存</b> 或 <b>手動儲存</b>。它對資料夾內的所有內容有效，以最近的資料夾為準。</li>
 </ul>
 <p>需要知道的事：</p>
 <ul>
@@ -58,16 +58,16 @@ description: NotepadEX 如何在每次啟動時重新開啟你的檔案並保留
 <li>與他人共同編輯過的文件開啟時沒有復原步驟。</li>
 <li>關閉頁籤會捨棄它的復原步驟。</li>
 </ul>
-<p>若要停用此功能，請取消勾選 <b>偏好設定 &gt; 備份 &gt; Keep the undo history of open documents after a restart, encrypted</b>。已保存的內容會刪除。</p>
+<p>若要停用此功能，請取消勾選 <b>偏好設定 &gt; 備份 &gt; 重新啟動後以加密方式保留開啟中文件的還原記錄</b>。已保存的內容會刪除。</p>
 
 <h2 id="closed-without-saving">未儲存即關閉的文件</h2>
 <p>關閉文件時，若 NotepadEX 詢問是否儲存而你回答 <b>不儲存</b>，7 天內仍可取回文字：</p>
 <ul>
 <li><b>檔案 &gt; 重新開啟最近關閉的檔案</b>（<kbd>Ctrl+Shift+T</kbd>）帶回你最後關閉的內容，包括未儲存的變更。</li>
-<li><b>檔案 &gt; Closed Without Saving</b> 列出所有這類文件及關閉時間。清單末端的 <b>Delete All</b> 可永久刪除它們。</li>
+<li><b>檔案 &gt; 未儲存即關閉</b> 列出所有這類文件及關閉時間。清單末端的 <b>全部刪除</b> 可永久刪除它們。</li>
 </ul>
 <p>文字和名稱以加密方式保存在這台電腦上。當 NotepadEX 無法加密時（例如 Linux 上沒有金鑰圈且未設<a href="#master-password">主密碼</a>），不會寫入磁碟，文件只能在關閉視窗前取回。在網頁版中，可在離開頁面前取回。<a href="/docs/files/password-protected-files/">受密碼保護的文件</a>和太大無法載入的檔案不會保留。</p>
-<p>若要停用此功能，請取消勾選 <b>偏好設定 &gt; 備份 &gt; Keep documents closed without saving for 7 days, encrypted</b>。之前保存的文件會留到期限屆滿或你刪除為止。</p>
+<p>若要停用此功能，請取消勾選 <b>偏好設定 &gt; 備份 &gt; 將未儲存即關閉的文件加密保留 7 天</b>。之前保存的文件會留到期限屆滿或你刪除為止。</p>
 
 <h2 id="encryption">未儲存的文字會加密</h2>
 <p>在桌面版上，快照中的文字是加密的。金鑰存放在 Windows 認證管理員、macOS 鑰匙圈或 Linux 金鑰圈中。電腦的其他使用者、備份和掃描檔案的程式看不到任何可讀內容。以你自己帳戶執行的程式仍可像 NotepadEX 一樣要求金鑰。</p>
@@ -81,14 +81,14 @@ description: NotepadEX 如何在每次啟動時重新開啟你的檔案並保留
 <p>加密的文字只能在儲存它的電腦上開啟。若要帶到新電腦，或重新安裝系統後保留，請<a href="#move">建立備份</a>。</p>
 
 <h2 id="move">搬移到新電腦</h2>
-<p><b>設定 &gt; Back Up NotepadEX...</b> 把 NotepadEX 為你保存的一切寫入一個檔案，並以你選擇的密碼加密。你可以挑選要包含的項目：</p>
+<p><b>設定 &gt; 備份 NotepadEX...</b> 把 NotepadEX 為你保存的一切寫入一個檔案，並以你選擇的密碼加密。你可以挑選要包含的項目：</p>
 <ul>
 <li><b>設定：</b> 偏好設定、快速鍵、巨集、佈景主題、語言、設定檔、指令碼、代理對話和頻道。</li>
 <li><b>工作階段、未儲存的文字與筆記：</b> 你的視窗和頁籤、從未儲存的文字，以及設定資料夾中的筆記。</li>
-<li><b>Plugins and extensions</b>，含其設定。</li>
-<li>AI 模型、資料庫、GitHub、GitLab、Jupyter 和 MCP 伺服器的 <b>Passwords and API keys</b>。</li>
+<li><b>外掛與延伸模組</b>，含其設定。</li>
+<li>AI 模型、資料庫、GitHub、GitLab、Jupyter 和 MCP 伺服器的 <b>密碼與 API 金鑰</b>。</li>
 </ul>
-<p>在新電腦上安裝 NotepadEX，選擇 <b>設定 &gt; Restore a Backup...</b> 並重新啟動。工作階段會加到既有的工作階段中。設定會被取代，舊設定保留在設定資料夾的 <code>before-restore</code> 中。</p>
+<p>在新電腦上安裝 NotepadEX，選擇 <b>設定 &gt; 還原備份...</b> 並重新啟動。工作階段會加到既有的工作階段中。設定會被取代，舊設定保留在設定資料夾的 <code>before-restore</code> 中。</p>
 <ul>
 <li>你自己的檔案不在備份中，只記錄開啟了哪些。重新啟動前請自行將它們複製到家目錄中的相同位置。</li>
 <li>沒有密碼就沒有人能開啟備份。</li>
@@ -98,9 +98,9 @@ description: NotepadEX 如何在每次啟動時重新開啟你的檔案並保留
 <p>網頁版沒有備份功能。</p>
 
 <h2 id="automatic-backups">自動建立備份</h2>
-<p><b>設定 &gt; Automatic Backups...</b> 每天或每週在背景建立這樣的備份：</p>
+<p><b>設定 &gt; 自動備份...</b> 每天或每週在背景建立這樣的備份：</p>
 <ol>
-<li>選擇 <b>Every day</b> 或 <b>Every week</b>，以及一個資料夾。最好放在另一個磁碟機，或會同步到雲端的資料夾。</li>
+<li>選擇 <b>每天</b> 或 <b>每週</b>，以及一個資料夾。最好放在另一個磁碟機，或會同步到雲端的資料夾。</li>
 <li>選擇要保留幾份備份。較舊的會刪除，但僅限以此方式建立的備份。</li>
 <li>輸入密碼兩次後按 <b>儲存</b>。第一份備份會立即建立。</li>
 </ol>
@@ -109,16 +109,16 @@ description: NotepadEX 如何在每次啟動時重新開啟你的檔案並保留
 <h2 id="master-password">主密碼</h2>
 <p>設定主密碼後，NotepadEX 在任何電腦上都會加密它為你保存的內容，包括沒有金鑰圈的 Linux，以及放在隨身碟上的可攜式設定資料夾（<code>-settingsDir</code>）。涵蓋未儲存的文字、未儲存即關閉的文件、API 金鑰和設定中儲存的其他密碼。</p>
 <ol>
-<li>開啟 <b>偏好設定 &gt; 備份</b> 並按 <b>Master Password...</b></li>
-<li>輸入密碼兩次後按 <b>Set Password</b>。之前未加密保存的內容現在會加密。</li>
+<li>開啟 <b>偏好設定 &gt; 備份</b> 並按 <b>主密碼...</b></li>
+<li>輸入密碼兩次後按 <b>設定密碼</b>。之前未加密保存的內容現在會加密。</li>
 </ol>
-<p>此後 NotepadEX 啟動時會要求密碼。<b>Continue Without It</b> 會開啟不含上次工作階段的 NotepadEX，未儲存的文字在你於之後的啟動輸入密碼前不會保存。偏好設定中的同一按鈕可變更或移除密碼。</p>
+<p>此後 NotepadEX 啟動時會要求密碼。<b>不輸入密碼並繼續</b> 會開啟不含上次工作階段的 NotepadEX，未儲存的文字在你於之後的啟動輸入密碼前不會保存。偏好設定中的同一按鈕可變更或移除密碼。</p>
 <p><b>忘記的密碼沒有人能找回。</b><b>Forgot the password?</b> 可讓你重新開始：檔案不受影響，但用該密碼加密的未儲存文字和密碼再也無法開啟。</p>
 <p>網頁版沒有主密碼。</p>
 
 <h2 id="lock">離開時鎖定 NotepadEX</h2>
-<p>設定主密碼後，NotepadEX 在 10 分鐘沒有按鍵或滑鼠操作後鎖定，或用 <b>檔案 &gt; Lock NotepadEX</b>（<kbd>Ctrl+Shift+F12</kbd>）立即鎖定。在你輸入密碼前，它會隱藏檔案、檔名和所有視窗。所有 NotepadEX 視窗一起鎖定與解鎖。</p>
-<p>若要變更時間或關閉，請開啟 <b>偏好設定 &gt; 備份 &gt; Master Password...</b>。若尚未設定主密碼，<b>Lock NotepadEX</b> 會要求你設定。</p>
+<p>設定主密碼後，NotepadEX 在 10 分鐘沒有按鍵或滑鼠操作後鎖定，或用 <b>檔案 &gt; 鎖定 NotepadEX</b>（<kbd>Ctrl+Shift+F12</kbd>）立即鎖定。在你輸入密碼前，它會隱藏檔案、檔名和所有視窗。所有 NotepadEX 視窗一起鎖定與解鎖。</p>
+<p>若要變更時間或關閉，請開啟 <b>偏好設定 &gt; 備份 &gt; 主密碼...</b>。若尚未設定主密碼，<b>鎖定 NotepadEX</b> 會要求你設定。</p>
 <p>你輸入的內容不會遺失，工作也在鎖定畫面背後繼續：AI 代理、工作、同步和共用文件。鎖定期間：</p>
 <ul>
 <li><a href="/docs/notes/daily-notes-and-templates/#quick-note">快速筆記</a>不會開啟。你在其中輸入的內容在解鎖後仍在。</li>

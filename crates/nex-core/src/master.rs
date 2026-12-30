@@ -9,7 +9,9 @@
 
 use crate::age;
 use crate::seal::{Key, KeyId};
+use crate::secret::Wiped;
 use serde_json::{json, Value};
+use sha2::Digest;
 
 const VERSION: u64 = 1;
 
@@ -26,7 +28,20 @@ pub struct Locked {
 }
 
 pub fn hex(bytes: &[u8]) -> String {
-    bytes.iter().map(|b| format!("{b:02x}")).collect()
+    // (one allocation: `bytes` may be a key, of which no copies are to stay)
+    let mut out = String::with_capacity(2 * bytes.len());
+    push_hex(&mut out, bytes);
+    out
+}
+
+fn push_hex(out: &mut String, bytes: &[u8]) {
+    let digit = |d: u8| char::from(b"0123456789abcdef"[usize::from(d)]);
+    out.extend(bytes.iter().flat_map(|b| [digit(b >> 4), digit(b & 15)]));
+}
+
+/// A key from its [`hex`].
+pub fn key_from_hex(text: &str) -> Option<Key> {
+    from_hex(text).map(|mut bytes| Key::take(&mut bytes))
 }
 
 pub fn from_hex<const N: usize>(text: &str) -> Option<[u8; N]> {
@@ -44,16 +59,30 @@ pub fn from_hex<const N: usize>(text: &str) -> Option<[u8; N]> {
 impl Ring {
     /// One line for each key: the id and the key. Also how a window hands
     /// its keys to the windows it opens.
-    pub fn to_text(&self) -> String {
-        let line = |(id, key): &(KeyId, Key)| format!("{} {}\n", hex(id), hex(key));
-        self.0.iter().map(line).collect()
+    pub fn to_text(&self) -> Wiped {
+        const LINE: usize = 16 + 1 + 64 + 1;
+        let mut out = String::with_capacity(LINE * self.0.len());
+        for (id, key) in &self.0 {
+            push_hex(&mut out, id);
+            out.push(' ');
+            push_hex(&mut out, &**key);
+            out.push('\n');
+        }
+        Wiped::text(out)
+    }
+
+    /// What tells one who has the keys from everybody else. No key can be
+    /// found from it.
+    pub fn proof(&self) -> Key {
+        let mut digest: [u8; 32] = sha2::Sha256::digest(&*self.to_text()).into();
+        Key::take(&mut digest).derive(b"notepadex: has the keys")
     }
 
     /// None when a line is something else, or there is none.
     pub fn parse(text: &str) -> Option<Ring> {
         let key = |line: &str| {
             let (id, key) = line.split_once(' ')?;
-            Some((from_hex(id)?, from_hex(key)?))
+            Some((from_hex(id)?, key_from_hex(key)?))
         };
         let keys: Option<Vec<_>> = text.lines().map(key).collect();
         keys.filter(|k| !k.is_empty()).map(Ring)
@@ -61,7 +90,7 @@ impl Ring {
 
     /// The content of the file. Takes as long as the password protects.
     pub fn lock(&self, password: &str) -> Result<String, age::Error> {
-        let sealed = age::encrypt(self.to_text().as_bytes(), password, true)?;
+        let sealed = age::encrypt(&self.to_text(), password, true)?;
         let ids: Vec<String> = self.0.iter().map(|(id, _)| hex(id)).collect();
         let file = json!({
             "version": VERSION,
@@ -95,7 +124,7 @@ impl Locked {
 
     pub fn open(&self, password: &str) -> Result<Ring, age::Error> {
         const DAMAGED: age::Error = age::Error::Damaged("the keys are not those it names");
-        let text = age::decrypt(self.sealed.as_bytes(), password)?;
+        let text = Wiped(age::decrypt(self.sealed.as_bytes(), password)?);
         let ring = std::str::from_utf8(&text).ok().and_then(Ring::parse);
         let ring = ring.ok_or(DAMAGED)?;
         let same = ring.0.iter().map(|(id, _)| id).eq(&self.ids);
@@ -108,7 +137,11 @@ mod tests {
     use super::*;
 
     fn ring() -> Ring {
-        Ring(vec![([1; 8], [2; 32]), ([0xab; 8], [4; 32])])
+        Ring(vec![([1; 8], key(2)), ([0xab; 8], key(4))])
+    }
+
+    fn key(byte: u8) -> Key {
+        Key::take(&mut [byte; 32])
     }
 
     #[test]
@@ -145,6 +178,7 @@ mod tests {
         assert_eq!(from_hex::<1>("zz"), None);
         assert_eq!(from_hex::<1>("+1"), None);
         assert_eq!(from_hex::<1>("é"), None);
+        assert!(Ring::parse(ring().to_text().as_str()) == Some(ring()));
         assert!(Ring::parse("").is_none());
         assert!(Ring::parse("00 11").is_none());
     }

@@ -3,25 +3,25 @@ title: Schriftarten
 seo: Schriften, Ligaturen und Ersatzschriften
 description: Editorschrift in NotepadEX wählen, Ligaturen und OpenType-Features einschalten, Ersatzschriften für andere Schriftsysteme und farbige Emojis.
 -->
-<p><b>Einstellungen &gt; Optionen &gt; Fonts</b> legt die Schrift des Editors fest, mit einer Vorschau in Hell und Dunkel daneben. In der Web-App wählt der Browser die Schriften.</p>
+<p><b>Einstellungen &gt; Optionen &gt; Schriftarten</b> legt die Schrift des Editors fest, mit einer Vorschau in Hell und Dunkel daneben. In der Web-App wählt der Browser die Schriften.</p>
 <figure><img src="/docs-img/prefs-fonts.webp" alt="Die Seite Fonts der Optionen: die Schrift des Editors, Ligaturen und OpenType-Features, Ersatzschriften und wie der Text gezeichnet wird"><figcaption>Optionen &gt; Fonts.</figcaption></figure>
 
 <h2>Schrift des Editors</h2>
-<p>Ein Design hat eine eigene Schrift, die wie in Notepad++ unter <b>Einstellungen &gt; Stile konfigurieren</b> festgelegt wird; siehe <a href="/docs/customize/dark-mode-and-styles/">Dunkler Modus und Stile</a>. Die Seite zeigt diese Schrift, bis Sie hier Schrift, Größe, Fett, Kursiv oder Unterstreichung ändern: Damit wird <b>Use this font with every theme</b> angehakt. Entfernen Sie den Haken, um zur Schrift des Designs zurückzukehren. Strichstärke, Zeilenhöhe und Zeichenabstand gelten immer.</p>
+<p>Ein Design hat eine eigene Schrift, die wie in Notepad++ unter <b>Einstellungen &gt; Stile konfigurieren</b> festgelegt wird; siehe <a href="/docs/customize/dark-mode-and-styles/">Dunkler Modus und Stile</a>. Die Seite zeigt diese Schrift, bis Sie hier Schrift, Größe, Fett, Kursiv oder Unterstreichung ändern: Damit wird <b>Diese Schriftart mit jedem Design verwenden</b> angehakt. Entfernen Sie den Haken, um zur Schrift des Designs zurückzukehren. Strichstärke, Zeilenhöhe und Zeichenabstand gelten immer.</p>
 
 <h2>Eine Schrift wählen</h2>
-<p>Die Liste zeigt jede installierte Schrift in ihren eigenen Buchstaben. Tippen Sie, um nach dem Namen zu suchen, oder klicken Sie auf <b>Sans Serif</b>, <b>Serif</b>, <b>Monospace</b> oder eine andere Art, um nur diese zu sehen. Die Schrift unter dem Mauszeiger oder den Pfeiltasten wird unter der Liste in einem Text angezeigt, den Sie ändern können; Eingabetaste oder Klick wählt sie aus. Schriften, die Sie bei geöffnetem NotepadEX installieren, sind beim nächsten Öffnen der Liste dabei. Die anderen Schriftlisten, etwa <b>Allgemein &gt; Dialog Font</b> und die des Stil-Konfigurators, funktionieren genauso.</p>
+<p>Die Liste zeigt jede installierte Schrift in ihren eigenen Buchstaben. Tippen Sie, um nach dem Namen zu suchen, oder klicken Sie auf <b>Serifenlos</b>, <b>Mit Serifen</b>, <b>Nichtproportional</b> oder eine andere Art, um nur diese zu sehen. Die Schrift unter dem Mauszeiger oder den Pfeiltasten wird unter der Liste in einem Text angezeigt, den Sie ändern können; Eingabetaste oder Klick wählt sie aus. Schriften, die Sie bei geöffnetem NotepadEX installieren, sind beim nächsten Öffnen der Liste dabei. Die anderen Schriftlisten, etwa <b>Allgemein &gt; Dialog Font</b> und die des Stil-Konfigurators, funktionieren genauso.</p>
 
 <h2>Ligaturen und OpenType-Features</h2>
 <ul>
-<li><code>=&gt;</code>&nbsp;und <code>!=</code> werden durch <b>Draw ligatures</b> verbunden, wenn die Schrift sie hat, wie bei Fira Code und Cascadia Code. <b>Show the single characters while the caret is on a ligature</b> löst eine beim Bearbeiten wieder auf.</li>
-<li><b>Features</b> nimmt die Namen von OpenType-Features an, etwa <code>ss01</code>, <code>zero</code>, <code>cv05=2</code> oder <code>-calt</code>. Welche es gibt, bestimmt die Schrift.</li>
+<li><code>=&gt;</code>&nbsp;und <code>!=</code> werden durch <b>Draw ligatures</b> verbunden, wenn die Schrift sie hat, wie bei Fira Code und Cascadia Code. <b>Einzelne Zeichen anzeigen, solange der Cursor auf einer Ligatur steht</b> löst eine beim Bearbeiten wieder auf.</li>
+<li><b>Funktionen</b> nimmt die Namen von OpenType-Features an, etwa <code>ss01</code>, <code>zero</code>, <code>cv05=2</code> oder <code>-calt</code>. Welche es gibt, bestimmt die Schrift.</li>
 </ul>
 
 <h2>Ersatzschriften</h2>
-<p>Zeichen, die der Editorschrift fehlen, kommen aus der ersten Schrift dieser Liste, die sie hat. Trennen Sie die Namen durch Kommas, zum Beispiel <code>Noto Sans JP, Noto Sans Arabic</code>. <b>Installed</b> listet die Schriften auf diesem Computer auf.</p>
+<p>Zeichen, die der Editorschrift fehlen, kommen aus der ersten Schrift dieser Liste, die sie hat. Trennen Sie die Namen durch Kommas, zum Beispiel <code>Noto Sans JP, Noto Sans Arabic</code>. <b>Installiert</b> listet die Schriften auf diesem Computer auf.</p>
 
 <h2>Darstellung</h2>
 <p>Emojis lassen sich in Farbe anzeigen, und Text lässt sich schärfer zeichnen: Seine Buchstaben und Spalten liegen dann auf ganzen Bildschirmpixeln.</p>
-<p><b>Optionen &gt; Bearbeiten 1 &gt; Smooth font</b> legt fest, wie die Ränder der Buchstaben im Editor gezeichnet werden. <b>Enabled</b> verwendet Abstufungen zwischen Text und Hintergrund (Kantenglättung). <b>Disabled</b> verwendet keine: Jedes Pixel ist an oder aus. <b>Default (System)</b> folgt der Windows-Einstellung und entspricht auf anderen Systemen <b>Enabled</b>. In <code>settings.json</code> heißt es <code>smooth_font</code>: <code>system</code>, <code>disabled</code> oder <code>enabled</code>.</p>
+<p><b>Optionen &gt; Bearbeiten 1 &gt; Schriftglättung</b> legt fest, wie die Ränder der Buchstaben im Editor gezeichnet werden. <b>Aktiviert</b> verwendet Abstufungen zwischen Text und Hintergrund (Kantenglättung). <b>Deaktiviert</b> verwendet keine: Jedes Pixel ist an oder aus. <b>Standard (System)</b> folgt der Windows-Einstellung und entspricht auf anderen Systemen <b>Aktiviert</b>. In <code>settings.json</code> heißt es <code>smooth_font</code>: <code>system</code>, <code>disabled</code> oder <code>enabled</code>.</p>
 <p>Dieselben Einstellungen sind <code>buffer_font_features</code> und <code>buffer_font_fallbacks</code> in der <a href="/docs/customize/settings-json/">settings.json</a>.</p>

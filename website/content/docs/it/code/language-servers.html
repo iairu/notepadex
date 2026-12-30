@@ -18,10 +18,10 @@ description: NotepadEX esegue e installa i language server per completamento, ho
 <li>Le altre occorrenze del simbolo sotto il cursore vengono evidenziate.</li>
 <li>L'<a href="/docs/code/outline-and-breadcrumbs/">Elenco funzioni, i breadcrumb</a> e il raggruppamento usano la visione del file del server.</li>
 </ul>
-<p>38 linguaggi non hanno un server installabile, tra cui Batch, AutoIt, Visual Basic, Tcl, NSIS, Inno Setup, SAS, PostScript, INI e file di registro. Per questi NotepadEX ha un motore proprio, mostrato come <b>built-in</b> nella barra di stato. Completa e spiega i nomi del linguaggio, trova definizioni e usi, rinomina e segnala blocchi senza chiusura, stringhe aperte e salti a etichette inesistenti. Controlla anche i checksum dei file HEX, i conteggi di righe delle patch e gli orari delle tabelle cron. Non conosce i tipi. Per disattivarlo, imposta <code>"built-in": { "enabled": false }</code> sotto <code>servers</code> in <code>lsp.json</code>.</p>
+<p>38 linguaggi non hanno un server installabile, tra cui Batch, AutoIt, Visual Basic, Tcl, NSIS, Inno Setup, SAS, PostScript, INI e file di registro. Per questi NotepadEX ha un motore proprio, mostrato come <b>integrato</b> nella barra di stato. Completa e spiega i nomi del linguaggio, trova definizioni e usi, rinomina e segnala blocchi senza chiusura, stringhe aperte e salti a etichette inesistenti. Controlla anche i checksum dei file HEX, i conteggi di righe delle patch e gli orari delle tabelle cron. Non conosce i tipi. Per disattivarlo, imposta <code>"built-in": { "enabled": false }</code> sotto <code>servers</code> in <code>lsp.json</code>.</p>
 
 <h2>Comandi</h2>
-<p>Il resto è in <b>Plugin &gt; Language Server</b>, dove Notepad++ tiene ciò che aggiungono i plugin, e nella palette dei comandi come <b>Language Server: …</b>.</p>
+<p>Il resto è in <b>Plugin &gt; Server di linguaggio</b>, dove Notepad++ tiene ciò che aggiungono i plugin, e nella palette dei comandi come <b>Language Server: …</b>.</p>
 <table>
 <thead><tr><th>Comando</th><th>Cosa fa</th></tr></thead>
 <tbody>
@@ -47,8 +47,8 @@ description: NotepadEX esegue e installa i language server per completamento, ho
 <p>Quando apri un file il cui server non è sul tuo computer, NotepadEX chiede prima di installarlo. La barra di stato mostra, per esempio, <b>Install taplo?</b> Fai clic per vedere il server, la sua versione e la provenienza, e scegli:</p>
 <ul>
 <li><b>Installa</b> lo installa in background e lo avvia quando è pronto. La barra di stato mostra l'avanzamento.</li>
-<li><b>Not Now</b> chiede di nuovo dopo il riavvio di NotepadEX.</li>
-<li><b>Don't Ask Again</b> esclude questo server, finché non scegli <b>Language Server: Install for This Language</b> nella palette.</li>
+<li><b>Non ora</b> chiede di nuovo dopo il riavvio di NotepadEX.</li>
+<li><b>Non chiedere più</b> esclude questo server, finché non scegli <b>Server di linguaggio: Installa per questo linguaggio</b> nella palette.</li>
 </ul>
 <table>
 <thead><tr><th>Tipo</th><th>Come</th><th>Esempi</th></tr></thead>
@@ -60,12 +60,12 @@ description: NotepadEX esegue e installa i language server per completamento, ho
 </tbody>
 </table>
 <p>In una cartella di progetto, NotepadEX chiede prima se <a href="/docs/files/workspace-and-projects/#trust">consideri attendibile la cartella</a>, perché un server esegue ciò che i file del progetto gli dicono. Su Linux e macOS, un server apre <a href="/docs/files/workspace-and-projects/#program-access">il progetto e i propri file</a>, non il resto della cartella home.</p>
-<p>I server sono conservati in <code>lsp-servers</code> nella cartella delle impostazioni. Un server già presente nel tuo <code>PATH</code> ha sempre la precedenza su uno scaricato, quindi viene usata la versione che hai installato tu. Per installare i server senza che venga chiesto, imposta <code>"auto_install": true</code> in <code>lsp.json</code> (sotto). Con <code>false</code> non viene mai chiesto, e <b>Language Server: Install for This Language</b> nella palette ne installa uno.</p>
+<p>I server sono conservati in <code>lsp-servers</code> nella cartella delle impostazioni. Un server già presente nel tuo <code>PATH</code> ha sempre la precedenza su uno scaricato, quindi viene usata la versione che hai installato tu. Per installare i server senza che venga chiesto, imposta <code>"auto_install": true</code> in <code>lsp.json</code> (sotto). Con <code>false</code> non viene mai chiesto, e <b>Server di linguaggio: Installa per questo linguaggio</b> nella palette ne installa uno.</p>
 <p>Ogni NotepadEX installa versioni fisse dei server, non la più recente di quel giorno. Per download, pacchetti npm e Python, Node.js e Java controlla inoltre che i file siano esattamente quelli attesi e non esegue un file modificato. Versioni più nuove dei server arrivano con versioni più nuove di NotepadEX. Due strumenti non sono fissi: il language server di GitHub Copilot, che GitHub richiede sia recente, e ciò che scaricano le estensioni di Zed.</p>
 <p>Alcuni server funzionano accanto a quello principale: ESLint, Tailwind CSS e Biome accanto al server TypeScript, Ruff accanto a Pyright. ESLint, Tailwind CSS e Biome si avviano solo nei progetti che hanno il loro file di configurazione.</p>
 
 <h2>Impostazioni: lsp.json</h2>
-<p><b>Plugin &gt; Language Server &gt; Settings (lsp.json)</b>, oppure <b>Language Server: Settings</b> nella palette, apre <code>lsp.json</code> nella cartella delle impostazioni. Serve a disattivare server, cambiarne la riga di comando, passare impostazioni e aggiungere server per altri linguaggi:</p>
+<p><b>Plugin &gt; Server di linguaggio &gt; Impostazioni (lsp.json)</b>, oppure <b>Server di linguaggio: Configurazione</b> nella palette, apre <code>lsp.json</code> nella cartella delle impostazioni. Serve a disattivare server, cambiarne la riga di comando, passare impostazioni e aggiungere server per altri linguaggi:</p>
 <pre><code>{
   "format_on_save": true,
   "inlay_hints": true,
@@ -91,9 +91,9 @@ description: NotepadEX esegue e installa i language server per completamento, ho
 <p>Anche le estensioni Zed possono portare language server; vedi <a href="/docs/extensions/zed-extensions/">Estensioni Zed</a>.</p>
 
 <h2 id="python">Scegliere l'ambiente Python</h2>
-<p>Per un file Python, la barra di stato mostra l'ambiente usato dal suo progetto, per esempio <b>Python 3.12 (.venv)</b>. Fai clic per sceglierne un altro. L'elenco contiene gli ambienti virtuali di venv, uv e Poetry e gli ambienti conda trovati per il progetto, e <b>System Python (PATH)</b>. La scelta viene conservata per ogni progetto.</p>
-<p>Finché non ne scegli uno, è <b>Automatic</b>: un ambiente virtuale nel progetto viene per primo, <code>.venv</code> e <code>venv</code> prima degli altri. Viene trovato nella cartella del file o in una superiore, fino alla cartella aperta o al repository (o fino a tre cartelle sopra un file che non è in nessuno dei due), anche se lo crei mentre il progetto è aperto.</p>
-<p>Per un ambiente altrove, scegli <b>Link Environment Folder...</b>, o <b>Link Interpreter...</b> per un programma Python. Compare allora nell'elenco di ogni progetto, finché non premi <b>Unlink</b>. <b>New Environment or Packages...</b> ne crea uno <a href="/docs/code/notebooks-and-repl/#packages">da un modello</a>.</p>
+<p>Per un file Python, la barra di stato mostra l'ambiente usato dal suo progetto, per esempio <b>Python 3.12 (.venv)</b>. Fai clic per sceglierne un altro. L'elenco contiene gli ambienti virtuali di venv, uv e Poetry e gli ambienti conda trovati per il progetto, e <b>Python di sistema (PATH)</b>. La scelta viene conservata per ogni progetto.</p>
+<p>Finché non ne scegli uno, è <b>Automatico</b>: un ambiente virtuale nel progetto viene per primo, <code>.venv</code> e <code>venv</code> prima degli altri. Viene trovato nella cartella del file o in una superiore, fino alla cartella aperta o al repository (o fino a tre cartelle sopra un file che non è in nessuno dei due), anche se lo crei mentre il progetto è aperto.</p>
+<p>Per un ambiente altrove, scegli <b>Collega cartella dell'ambiente...</b>, o <b>Collega interprete...</b> per un programma Python. Compare allora nell'elenco di ogni progetto, finché non premi <b>Scollega</b>. <b>Nuovo ambiente o pacchetti...</b> ne crea uno <a href="/docs/code/notebooks-and-repl/#packages">da un modello</a>.</p>
 <p>Language server, task, test, debugger, nuovi terminali e <a href="/docs/code/notebooks-and-repl/#python-environment">notebook</a> usano l'ambiente.</p>
 <p>Pyright, basedpyright, pylsp e Ruff si avviano con quell'ambiente, e <a href="/docs/code/tasks/">task</a> e nuovi <a href="/docs/code/terminal/">terminali</a> vengono eseguiti con esso attivato. Solo nell'app desktop.</p>
 
@@ -108,7 +108,7 @@ description: NotepadEX esegue e installa i language server per completamento, ho
 <tr><td>Java</td><td>I JDK di SDKMAN!, IntelliJ IDEA, Gradle, asdf, mise, Homebrew, le cartelle di sistema e <code>JAVA_HOME</code></td><td><code>.java-version</code>, <code>.sdkmanrc</code></td></tr>
 </tbody>
 </table>
-<p>Con <b>Automatic</b>, un progetto ottiene la versione richiesta da un file di questo tipo, anche da <code>.tool-versions</code> o <code>mise.toml</code>, altrimenti quella di sistema. Quando quella versione non è installata, l'elenco lo segnala; NotepadEX non ne installa. Dopo aver installato una versione o modificato un file di questo tipo, scegli <b>Refresh Versions</b> nell'elenco.</p>
+<p>Con <b>Automatico</b>, un progetto ottiene la versione richiesta da un file di questo tipo, anche da <code>.tool-versions</code> o <code>mise.toml</code>, altrimenti quella di sistema. Quando quella versione non è installata, l'elenco lo segnala; NotepadEX non ne installa. Dopo aver installato una versione o modificato un file di questo tipo, scegli <b>Aggiorna versioni</b> nell'elenco.</p>
 <p><a href="/docs/code/tasks/">Task</a>, <a href="/docs/code/test-explorer/">test</a>, il <a href="/docs/code/debugger/">debugger</a>, i formattatori e i nuovi <a href="/docs/code/terminal/">terminali</a> del progetto usano la versione. Lo stesso fanno rust-analyzer e gopls, ed Eclipse JDT LS controlla il tuo codice rispetto a quel JDK. I server JavaScript e TypeScript continuano a girare su un proprio Node.js. Un terminale già aperto mantiene la sua versione, e i file di avvio della tua shell possono comunque cambiarla.</p>
 <p>Vale per i file su questo computer, nell'app desktop. In WSL, tramite SSH e nei dev container si usa la versione installata lì.</p>
 
@@ -117,8 +117,8 @@ description: NotepadEX esegue e installa i language server per completamento, ho
 <p>Si riavvia da solo quando torni a uno dei suoi file, e rilegge il progetto come quando hai aperto il file la prima volta. Per cambiare il tempo, imposta <code>"rest_after"</code> in <code>lsp.json</code> su un altro numero di minuti, o su <code>0</code> per tenere i server in esecuzione.</p>
 
 <h2 id="memory">Quando un server usa troppa memoria</h2>
-<p>NotepadEX arresta un server che usa più della metà della memoria del computer, prima che rallenti tutto il resto, e te lo dice. Il server si riavvia da solo una volta. Se succede di nuovo entro un'ora, resta arrestato finché non scegli <b>Language Server: Restart</b>.</p>
-<p><b>File &gt; Helper Programs</b> mostra quanta memoria e quanto tempo di processore usa ogni language server, agente e server MCP. Da lì puoi arrestarli o riavviarli, e scegliere un altro limite o nessuno. Gli agenti possono usare più del limite, per via delle build che eseguono, ma quando il computer ha quasi esaurito la memoria e <a href="/docs/files/windows-and-tabs/#sleeping-tabs">ciò che NotepadEX libera da sé</a> non basta, viene arrestato il programma più grande, agenti compresi. I server su un altro computer, in un contenitore o in WSL non vengono misurati.</p>
+<p>NotepadEX arresta un server che usa più della metà della memoria del computer, prima che rallenti tutto il resto, e te lo dice. Il server si riavvia da solo una volta. Se succede di nuovo entro un'ora, resta arrestato finché non scegli <b>Server di linguaggio: Riavvia</b>.</p>
+<p><b>File &gt; Programmi ausiliari</b> mostra quanta memoria e quanto tempo di processore usa ogni language server, agente e server MCP. Da lì puoi arrestarli o riavviarli, e scegliere un altro limite o nessuno. Gli agenti possono usare più del limite, per via delle build che eseguono, ma quando il computer ha quasi esaurito la memoria e <a href="/docs/files/windows-and-tabs/#sleeping-tabs">ciò che NotepadEX libera da sé</a> non basta, viene arrestato il programma più grande, agenti compresi. I server su un altro computer, in un contenitore o in WSL non vengono misurati.</p>
 
 <h2>Note sulle piattaforme</h2>
 <div class="os">
@@ -137,7 +137,7 @@ description: NotepadEX esegue e installa i language server per completamento, ho
 
 <h2>Quando qualcosa non funziona</h2>
 <ul>
-<li>La barra di stato mostra il nome e lo stato del server. Se dice che un server non è installato, segui il suo suggerimento, oppure esegui <b>Language Server: Install for This Language</b>.</li>
+<li>La barra di stato mostra il nome e lo stato del server. Se dice che un server non è installato, segui il suo suggerimento, oppure esegui <b>Server di linguaggio: Installa per questo linguaggio</b>.</li>
 <li>Molti server hanno bisogno della radice del progetto per funzionare bene: apri la cartella del progetto con <b>File &gt; Apri cartella come Area di Lavoro</b>, oppure tieni il file dentro il suo repository git.</li>
-<li><b>Language Server: Restart</b> nella palette riavvia i server del file.</li>
+<li><b>Server di linguaggio: Riavvia</b> nella palette riavvia i server del file.</li>
 </ul>

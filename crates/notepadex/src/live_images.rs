@@ -330,7 +330,7 @@ pub fn paint(painter: &Painter, at: egui::Pos2, pics: &LinePics, font: &FontId, 
                 painter.text(
                     r.left_center(),
                     egui::Align2::LEFT_CENTER,
-                    format!("Loading {}…", p.src),
+                    crate::said!("Loading {}…", p.src),
                     font.clone(),
                     faded,
                 );

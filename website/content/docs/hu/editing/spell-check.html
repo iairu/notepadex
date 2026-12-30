@@ -7,27 +7,27 @@ description: Ellenőrizze szövegek, megjegyzések és sztringek helyesírását
 <figure><img src="/docs-img/spell-check.webp" alt="Levél, piros hullámos aláhúzással a hibás szavak alatt"><figcaption>A hibás szavak piros hullámos aláhúzást kapnak.</figcaption></figure>
 
 <h2>Bekapcsolás</h2>
-<p>A(z) <b>Bővítmények &gt; DSpellCheck &gt; Spell check document automatically</b> be- és kikapcsolja az aláhúzásokat. Az angol (Egyesült Államok) szótár a programmal együtt érkezik.</p>
+<p>A(z) <b>Bővítmények &gt; DSpellCheck &gt; A dokumentum automatikus helyesírás-ellenőrzése</b> be- és kikapcsolja az aláhúzásokat. Az angol (Egyesült Államok) szótár a programmal együtt érkezik.</p>
 <ul>
 <li>Kattintson jobb gombbal egy aláhúzott szóra a javítások megtekintéséhez, a szó figyelmen kívül hagyásához vagy a szótárhoz adásához.</li>
 <li>Kódban csak a megjegyzéseket és sztringeket ellenőrzi. Sima szövegben, Markdownban, LaTeX-ben és HTML-ben mindent, a kódot, hivatkozásokat és címkéket kivéve. A beállításokban ez kikapcsolható.</li>
 </ul>
 
 <h2>Nyelvek</h2>
-<p>A(z) <b>Bővítmények &gt; DSpellCheck &gt; Change Current Language</b> a nyelvet választja ki, a(z) <b>More Languages...</b> pedig a letölthető szótárak listáját nyitja meg. Jelöljön be többet, hogy egyszerre mindegyikkel ellenőrizzen: egy szó helyes, ha bármelyikben megvan.</p>
+<p>A(z) <b>Bővítmények &gt; DSpellCheck &gt; Jelenlegi nyelv módosítása</b> a nyelvet választja ki, a(z) <b>További nyelvek...</b> pedig a letölthető szótárak listáját nyitja meg. Jelöljön be többet, hogy egyszerre mindegyikkel ellenőrizzen: egy szó helyes, ha bármelyikben megvan.</p>
 <p>Az asztali program a gépen már meglévő Hunspell-szótárakat is megtalálja: a Notepad++, a LibreOffice vagy a rendszer szótárait. A webalkalmazás minden látogatáskor újra letölti a szótárakat, hacsak a böngészőnek még megvannak.</p>
 
 <h2>Saját szavak</h2>
-<p>A DSpellCheck beállítási ablakának van egy <b>User Dictionary</b> oldala a hozzáadott szavaival, soronként egy. A(z) <b>Clear Ignored Words</b> elfelejti a figyelmen kívül hagyott szavakat.</p>
+<p>A DSpellCheck beállítási ablakának van egy <b>Felhasználói szótár</b> oldala a hozzáadott szavaival, soronként egy. A(z) <b>Mellőzött szavak törlése</b> elfelejti a figyelmen kívül hagyott szavakat.</p>
 
 <h2 id="grammar">Nyelvtan és stílus</h2>
-<p>A(z) <b>Bővítmények &gt; DSpellCheck &gt; Check Grammar and Style</b> az angol szövegek mondatait is ellenőrzi. A hibák, például <i>an car</i>, <i>should of</i> vagy egy kétszer leírt szó, kék hullámos aláhúzást kapnak. A stílusbeli dolgok, például <i>in order to</i>, <i>free gift</i> és a nagyon hosszú mondatok, lilát. Amíg be nem kapcsolja, ki van kapcsolva, mert a szabályok betöltése körülbelül egy másodperc, és mintegy 150 MB memóriát igényel.</p>
+<p>A(z) <b>Bővítmények &gt; DSpellCheck &gt; Nyelvhelyesség és stílus ellenőrzése</b> az angol szövegek mondatait is ellenőrzi. A hibák, például <i>an car</i>, <i>should of</i> vagy egy kétszer leírt szó, kék hullámos aláhúzást kapnak. A stílusbeli dolgok, például <i>in order to</i>, <i>free gift</i> és a nagyon hosszú mondatok, lilát. Amíg be nem kapcsolja, ki van kapcsolva, mert a szabályok betöltése körülbelül egy másodperc, és mintegy 150 MB memóriát igényel.</p>
 <p>Minden a gépén kerül ellenőrzésre. Internet nélkül is működik, és a szövege sehova nem kerül elküldésre. A webalkalmazás ugyanígy a böngészőben ellenőriz.</p>
 <figure><img src="/docs-img/grammar.webp" alt="Jegyzet kék és lila hullámos aláhúzásokkal, valamint egy tanács egy fölösleges kifejezésről"><figcaption>A hibák kékek, a stílusbeli dolgok lilák.</figcaption></figure>
 <ul>
 <li>Vigye az egeret egy aláhúzásra, hogy elolvassa, mi a baj. Jobb gombbal kattintva javítást választhat, a NotepadEX bezárásáig figyelmen kívül hagyhatja, vagy kikapcsolhatja a szabályt, amely megtalálta.</li>
-<li>Ugyanennek a menünek a(z) <b>Next Grammar or Style Issue</b> és <b>Previous Grammar or Style Issue</b> parancsa végigmegy a teljes dokumentumon, az állapotsor pedig minden megállásnál megmondja, mi a baj.</li>
+<li>Ugyanennek a menünek a(z) <b>Következő nyelvhelyességi vagy stílushiba</b> és <b>Előző nyelvhelyességi vagy stílushiba</b> parancsa végigmegy a teljes dokumentumon, az állapotsor pedig minden megállásnál megmondja, mi a baj.</li>
 <li>Markdownban, HTML-ben és LaTeX-ben a bekezdéseket a jelölésük, kód és képletek nélkül ellenőrzi. Kódban a megjegyzéseket.</li>
 <li>A más nyelvű bekezdéseket békén hagyja. A helyesírást továbbra is a fenti szótárak ellenőrzik.</li>
 </ul>
-<p>A(z) <b>Grammar and Style Settings...</b> külön kapcsolja be és ki a hibákat, a stílust és a kód megjegyzéseit, és amerikai, brit, kanadai, ausztrál vagy indiai angolt választ. Alapból a helyesírási szótárának angolja. A lenti lista minden szabályt tartalmaz, több mint 900-at. Néhány alapból ki van kapcsolva, mert ízlés dolga, például az <b>Oxford Comma</b>. A szenvedő szerkezet is ilyen. A szabályok többsége a <a href="https://writewithharper.com">Harper</a>, egy nyílt forráskódú nyelvtan-ellenőrző szabálya.</p>
+<p>A(z) <b>Nyelvhelyesség és stílus beállításai...</b> külön kapcsolja be és ki a hibákat, a stílust és a kód megjegyzéseit, és amerikai, brit, kanadai, ausztrál vagy indiai angolt választ. Alapból a helyesírási szótárának angolja. A lenti lista minden szabályt tartalmaz, több mint 900-at. Néhány alapból ki van kapcsolva, mert ízlés dolga, például az <b>Oxford Comma</b>. A szenvedő szerkezet is ilyen. A szabályok többsége a <a href="https://writewithharper.com">Harper</a>, egy nyílt forráskódú nyelvtan-ellenőrző szabálya.</p>

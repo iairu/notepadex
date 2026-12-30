@@ -13,10 +13,10 @@ description: Mở thư mục trong container Docker hoặc Podman mà devcontain
 
 <h2>Mở thư mục trong container của nó</h2>
 <ol>
-<li>Chọn <b>Tệp &gt; Dev Containers &gt; Open Folder in Dev Container</b>. Thư mục của workspace được điền sẵn; <b>Browse</b> chọn thư mục khác.</li>
+<li>Chọn <b>Tệp &gt; Dev Containers &gt; Mở thư mục trong Dev Container</b>. Thư mục của workspace được điền sẵn; <b>Duyệt</b> chọn thư mục khác.</li>
 <li>Cửa sổ hiển thị cấu hình tìm thấy: <code>.devcontainer/devcontainer.json</code>, <code>.devcontainer.json</code> hoặc <code>.devcontainer/&lt;name&gt;/devcontainer.json</code>. Nếu có nhiều, hãy chọn một. Thư mục chưa có cấu hình có thể lấy một từ danh sách image dựng sẵn cho Python, Node.js, Rust, Go và các ngôn ngữ khác.</li>
 <li>Đọc những gì nó yêu cầu: các lệnh nó chạy trên máy của bạn, thư mục nó gắn vào và quyền đặc biệt đều được liệt kê. Chỉ mở dự án bạn tin cậy.</li>
-<li>Nhấp <b>Open in Container</b>. Lần đầu, image được tải về hoặc dựng, có thể mất vài phút; nhật ký cho biết tiến độ. Sau đó chỉ cần khởi động container.</li>
+<li>Nhấp <b>Mở trong container</b>. Lần đầu, image được tải về hoặc dựng, có thể mất vài phút; nhật ký cho biết tiến độ. Sau đó chỉ cần khởi động container.</li>
 </ol>
 <p>Thư mục trong Explorer khi đó ghi <b>[Dev Container: name]</b>, và các tệp đang mở của thư mục chuyển theo. Container mà VS Code hoặc lệnh <code>devcontainer</code> đã tạo cho thư mục được dùng nguyên như vậy.</p>
 
@@ -24,10 +24,10 @@ description: Mở thư mục trong container Docker hoặc Podman mà devcontain
 <ul>
 <li><b>Tệp:</b> Explorer, Go to File và Find in Files hiển thị thư mục như container thấy. Khi một lệnh trong container thay đổi một tệp đang mở của dự án, NotepadEX nhận ra, như với tệp trên máy bạn.</li>
 <li><b>Terminal:</b> terminal mới là shell của container, ở thư mục dự án.</li>
-<li><b>Tasks</b> trong <code>.zed/tasks.json</code> và <code>.vscode/tasks.json</code> chạy trong container.</li>
+<li><b>Công việc</b> trong <code>.zed/tasks.json</code> và <code>.vscode/tasks.json</code> chạy trong container.</li>
 <li><b>Git</b> là <code>git</code> của container. Nếu image không có git, dấu thay đổi và bảng Git để trống.</li>
 <li><b>Máy chủ ngôn ngữ</b> là những máy chủ cài trong container. Khi thiếu một cái, thanh trạng thái cho biết cái nào; thêm nó vào <code>postCreateCommand</code> hoặc vào features, để nó vẫn còn sau khi dựng lại.</li>
-<li><b>Cổng</b> trong <code>forwardPorts</code> truy cập được ở <code>localhost</code> trên máy bạn. <b>Show Log and Ports</b> liệt kê chúng dưới dạng liên kết. Nếu số cổng đã bị dùng ở máy này, số trống kế tiếp được dùng.</li>
+<li><b>Cổng</b> trong <code>forwardPorts</code> truy cập được ở <code>localhost</code> trên máy bạn. <b>Hiện nhật ký và các cổng</b> liệt kê chúng dưới dạng liên kết. Nếu số cổng đã bị dùng ở máy này, số trống kế tiếp được dùng.</li>
 </ul>
 
 <h2>Gỡ lỗi và kiểm thử trong đó</h2>
@@ -36,25 +36,25 @@ description: Mở thư mục trong container Docker hoặc Podman mà devcontain
 <h2 id="ssh">Mở thư mục trên máy chủ trong container của nó</h2>
 <p>Khi dự án ở trên máy chủ SSH, container của nó cũng có thể chạy ở đó. Máy chủ cần Docker hoặc Podman mà người dùng của bạn được phép dùng; máy của bạn không cần cái nào.</p>
 <ol>
-<li>Mở thư mục bằng <b>Tệp &gt; Open Remote Folder (SSH)</b>. Khi nó có dev container, thanh trạng thái sẽ cho biết.</li>
-<li>Chọn <b>Tệp &gt; Dev Containers &gt; Open Folder in Dev Container</b>. Thư mục được điền dưới dạng <code>sftp://user@server/folder</code>; bạn cũng có thể tự gõ địa chỉ như vậy rồi nhấn <kbd>Enter</kbd>.</li>
-<li>Nhấp <b>Open in Container</b>. Image được dựng và container chạy trên máy chủ.</li>
+<li>Mở thư mục bằng <b>Tệp &gt; Mở thư mục từ xa (SSH)</b>. Khi nó có dev container, thanh trạng thái sẽ cho biết.</li>
+<li>Chọn <b>Tệp &gt; Dev Containers &gt; Mở thư mục trong Dev Container</b>. Thư mục được điền dưới dạng <code>sftp://user@server/folder</code>; bạn cũng có thể tự gõ địa chỉ như vậy rồi nhấn <kbd>Enter</kbd>.</li>
+<li>Nhấp <b>Mở trong container</b>. Image được dựng và container chạy trên máy chủ.</li>
 </ol>
 <p>Explorer khi đó ghi <b>[Dev Container: name on user@server]</b>, và mọi thứ trên trang này hoạt động y như vậy, với máy chủ thay cho máy của bạn:</p>
 <ul>
 <li><code>initializeCommand</code>, <code>mounts</code>, <code>${localWorkspaceFolder}</code> và <code>${localEnv:NAME}</code> nói về máy chủ.</li>
 <li>Cổng trong <code>forwardPorts</code> vẫn truy cập ở <code>localhost</code> trên máy bạn. Cổng trong <code>appPort</code> mở trên máy chủ.</li>
-<li><b>Reopen Folder Locally</b> mở lại thư mục trên máy chủ, bên ngoài container.</li>
-<li>Mỗi lệnh kết nối đến máy chủ một lần nữa, nên hãy dùng khóa hoặc SSH agent. Mật khẩu dùng được khi bạn đã gõ nó trong <b>Open Remote Folder (SSH)</b>, cho đến khi đóng NotepadEX.</li>
+<li><b>Mở lại thư mục trên máy này</b> mở lại thư mục trên máy chủ, bên ngoài container.</li>
+<li>Mỗi lệnh kết nối đến máy chủ một lần nữa, nên hãy dùng khóa hoặc SSH agent. Mật khẩu dùng được khi bạn đã gõ nó trong <b>Mở thư mục từ xa (SSH)</b>, cho đến khi đóng NotepadEX.</li>
 <li>Khi một lệnh trong container thay đổi tệp bạn đang mở, hãy đóng tệp rồi mở lại để thấy thay đổi.</li>
 </ul>
 <p>Máy chủ phải chạy Linux hoặc macOS; máy chủ Windows không dùng được.</p>
 
 <h2>Dừng, khởi động và dựng lại</h2>
 <ul>
-<li><b>Reopen Folder Locally</b> mở lại thư mục trên máy bạn và dừng container.</li>
-<li><b>Rebuild Dev Container</b> tạo mới container. Hãy làm vậy sau khi đổi <code>devcontainer.json</code>; NotepadEX báo cho bạn khi nó không còn khớp. Những gì cài bằng tay trong container cũ sẽ mất, còn thư mục dự án không bị đụng đến.</li>
-<li><b>Stop</b> và <b>Start Dev Container</b> làm đúng như tên gọi.</li>
+<li><b>Mở lại thư mục trên máy này</b> mở lại thư mục trên máy bạn và dừng container.</li>
+<li><b>Dựng lại Dev Container</b> tạo mới container. Hãy làm vậy sau khi đổi <code>devcontainer.json</code>; NotepadEX báo cho bạn khi nó không còn khớp. Những gì cài bằng tay trong container cũ sẽ mất, còn thư mục dự án không bị đụng đến.</li>
+<li><b>Dừng</b> và <b>Khởi động Dev Container</b> làm đúng như tên gọi.</li>
 <li>Container do NotepadEX khởi động được dừng khi nó thoát, trừ khi đặt <code>"shutdownAction": "none"</code>. Lần khởi chạy sau sẽ khởi động container của thư mục vẫn đang mở.</li>
 </ul>
 

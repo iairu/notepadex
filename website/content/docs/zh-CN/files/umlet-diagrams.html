@@ -3,7 +3,7 @@ title: UMLet 图
 seo: UMLet 图：绘制 UML 并打开 .uxf 文件
 description: 在 NotepadEX 中绘制类图、时序图、状态图等，用纯文本描述元素，打开和保存 UMLet 的 .uxf 文件，并导出为 SVG、PDF 或 PNG 等格式。无需安装 Java，也可在网页版中使用。
 -->
-<p>NotepadEX 将 <a href="https://www.umlet.com">UMLet</a> 的 <code>.uxf</code> 文件作为图打开，保存后 UMLet 也能重新打开。<b>文件 &gt; New UMLet Diagram</b> 新建一个图。无需 Java。</p>
+<p>NotepadEX 将 <a href="https://www.umlet.com">UMLet</a> 的 <code>.uxf</code> 文件作为图打开，保存后 UMLet 也能重新打开。<b>文件 &gt; 新建 UMLet 图表</b> 新建一个图。无需 Java。</p>
 <p>UMLet 之所以快捷的要素这里也有：从元素面板中取用元素，用纯文本描述它们，无需对话框。</p>
 <figure><img src="/docs-img/umlet-diagram.webp" alt="NotepadEX 中的类图，旁边是元素面板和所选类的文本" width="1400" height="860" loading="lazy"><figcaption>一张图、元素面板，以及所选类的文本。</figcaption></figure>
 
@@ -43,25 +43,25 @@ description: 在 NotepadEX 中绘制类图、时序图、状态图等，用纯�
 <tr><td><code>layer=2</code></td><td>较高图层的元素显示在上面</td></tr>
 </tbody>
 </table>
-<p><b>+ Property</b> 列出所选元素的全部属性，<kbd>Ctrl+Space</kbd> 补全正在输入的属性。未选中任何内容时，该字段保存图的注释；其中的 <code>fontsize=</code> 更改整张图的文字。</p>
+<p><b>+ 属性</b> 列出所选元素的全部属性，<kbd>Ctrl+Space</kbd> 补全正在输入的属性。未选中任何内容时，该字段保存图的注释；其中的 <code>fontsize=</code> 更改整张图的文字。</p>
 
 <h2>元素面板</h2>
-<p>元素面板上方的列表中有 18 套：类图、用例图、活动图、时序图、状态图、包图、部署图、流程图、绘图等。选中图中的元素，在右键菜单中选择 <b>Add to My Palette</b>，即可保留供其他图使用。在桌面版中，NotepadEX 设置文件夹的 <code>umlet-palettes</code> 文件夹中的 <code>.uxf</code> 文件也会作为元素面板显示。</p>
+<p>元素面板上方的列表中有 18 套：类图、用例图、活动图、时序图、状态图、包图、部署图、流程图、绘图等。选中图中的元素，在右键菜单中选择 <b>添加到我的元素面板</b>，即可保留供其他图使用。在桌面版中，NotepadEX 设置文件夹的 <code>umlet-palettes</code> 文件夹中的 <code>.uxf</code> 文件也会作为元素面板显示。</p>
 
 <h2>导出和打印</h2>
-<p>图上方的 <b>导出</b> 可将其保存为 SVG、PDF、PNG、JPEG、GIF、BMP 或 EPS，<b>Copy as Picture</b> 将其放到剪贴板。<b>文件 &gt; 打印</b> 打印该图，并适应页面。在 Windows 上它会以 PDF 打开，供你打印。</p>
+<p>图上方的 <b>导出</b> 可将其保存为 SVG、PDF、PNG、JPEG、GIF、BMP 或 EPS，<b>复制为图片</b> 将其放到剪贴板。<b>文件 &gt; 打印</b> 打印该图，并适应页面。在 Windows 上它会以 PDF 打开，供你打印。</p>
 <p>命令行使用与 UMLet 相同的开关转换文件，且不打开窗口：</p>
 <pre><code>notepadex -action=convert -format=pdf -filename="*.uxf"
 notepadex -action=convertoverwrite -format=svg -filename=shop.uxf -output=docs/shop.svg</code></pre>
 
 <h2 id="convert">转换为其他格式</h2>
-<p>图上方的 <b>Convert</b> 可在新标签页中将其转为 Excalidraw 绘图、draw.io 图或画布。那些图中的同一按钮可生成 UMLet 图。参见<a href="/docs/files/excalidraw-and-drawio/#convert">哪些内容会保留</a>。</p>
+<p>图上方的 <b>转换</b> 可在新标签页中将其转为 Excalidraw 绘图、draw.io 图或画布。那些图中的同一按钮可生成 UMLet 图。参见<a href="/docs/files/excalidraw-and-drawio/#convert">哪些内容会保留</a>。</p>
 
 <h2>须知</h2>
 <ul>
-<li>图以你的主题配色显示，即使元素带有 <code>bg=yellow</code> 之类的颜色也是如此。文件保留自己的颜色。图上方的 <b>White</b> 以白底显示，即导出时的样子。</li>
-<li><b>Open as Text</b> 显示文件的 XML。撤消和保存与其他文件相同。</li>
+<li>图以你的主题配色显示，即使元素带有 <code>bg=yellow</code> 之类的颜色也是如此。文件保留自己的颜色。图上方的 <b>白色</b> 以白底显示，即导出时的样子。</li>
+<li><b>以文本方式打开</b> 显示文件的 XML。撤消和保存与其他文件相同。</li>
 <li>文本可能比在 UMLet 中略窄或略宽，因为 UMLet 使用其他字体测量。</li>
 <li>带自定义 Java 代码的元素，只要代码仅使用 UMLet 的绘图命令，就能绘制。</li>
 </ul>
-<p>本编辑器的灵感来自 UMLet。代码是 NotepadEX 自己的；<b>? &gt; About UMLet</b> 中有致谢名单。</p>
+<p>本编辑器的灵感来自 UMLet。代码是 NotepadEX 自己的；<b>? &gt; 关于 UMLet</b> 中有致谢名单。</p>

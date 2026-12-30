@@ -317,7 +317,7 @@ pub fn reload(app: &mut App, index: usize, go_to_end: bool) -> bool {
         outcome.set(Some(ok));
         if let (false, false, Some(ctx)) = (ok, still.get(), app.opening.wake()) {
             let shown = crate::remote::shown(&path);
-            app.notify(&ctx, format!("Cannot reload \"{shown}\""));
+            app.notify(&ctx, crate::said!("Cannot reload \"{shown}\""));
         }
     };
     // typed in since: that is not lost without a question
@@ -486,6 +486,8 @@ fn look_aside(
 fn looks_at(app: &App, i: usize) -> bool {
     let tab = &app.tabs[i];
     !(tab.view.monitoring || tab.split.shadow || app.logs.is_on(tab.id))
+        // (NotepadEX is locked: the change is seen when it is unlocked)
+        && !tab.doc.is_sealed()
         && !crate::saving::of_tab(app, i)
 }
 
@@ -582,7 +584,7 @@ fn ask(app: &mut App, ctx: &egui::Context) {
         ),
     };
     let mut answer = None;
-    egui::Modal::new(egui::Id::unique("file_status_changed")).show(ctx, |ui| {
+    crate::a11y::modal(ctx, egui::Id::unique("file_status_changed"), |ui| {
         ui.set_max_width(crate::narrow::width(ui.ctx(), 420.0));
         ui.strong(title);
         ui.add_space(4.0);
@@ -609,7 +611,7 @@ fn ask(app: &mut App, ctx: &egui::Context) {
             if !reload(app, index, go_to_end) {
                 app.notify(
                     ctx,
-                    format!("Cannot reload \"{}\"", crate::remote::shown(&path)),
+                    crate::said!("Cannot reload \"{}\"", crate::remote::shown(&path)),
                 );
             }
         }

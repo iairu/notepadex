@@ -3,24 +3,24 @@ title: Settings Sync
 seo: Einstellungen und Kürzel geräteübergreifend
 description: Optionen, Tastenkürzel, Makros, Designs und benutzerdefinierte Sprachen auf jedem Gerät gleich halten, über Dropbox, Google Drive oder OneDrive.
 -->
-<p>Cloud Sync hält die offenen Dokumente auf jedem Gerät. <b>Settings Sync</b> tut dasselbe für die Einrichtung von NotepadEX: Ihre Optionen, Tastenkürzel, Designs und benutzerdefinierten Sprachen reisen über dasselbe Dropbox-, Google-Drive- oder OneDrive-Konto, und eine Änderung auf einem Gerät erreicht die anderen in Sekunden, ohne Neustart.</p>
+<p>Cloud Sync hält die offenen Dokumente auf jedem Gerät. <b>Einstellungssynchronisierung</b> tut dasselbe für die Einrichtung von NotepadEX: Ihre Optionen, Tastenkürzel, Designs und benutzerdefinierten Sprachen reisen über dasselbe Dropbox-, Google-Drive- oder OneDrive-Konto, und eine Änderung auf einem Gerät erreicht die anderen in Sekunden, ohne Neustart.</p>
 <figure><img src="/docs-img/settings-sync.webp" alt="Das Fenster Cloud Sync eines verknüpften Geräts mit Kontrollkästchen unter Settings Sync für das, was zu den anderen Geräten reist"><figcaption>Settings Sync, unten im Fenster Cloud Sync.</figcaption></figure>
 
 <h2 id="turn-on">Settings Sync einschalten</h2>
 <ol class="steps" data-howto="NotepadEX-Einstellungen geräteübergreifend synchronisieren">
-<li>Verknüpfen Sie einen Dienst in <b>Einstellungen &gt; Cloud Sync...</b>, wie in <a href="/docs/sync/dropbox-sync/">Dropbox-Synchronisation</a> oder <a href="/docs/sync/google-drive-onedrive/">Google Drive und OneDrive</a> beschrieben.</li>
-<li>Haken Sie unter <b>Settings Sync</b> im selben Fenster an, was auf jedem Gerät gleich bleiben soll.</li>
+<li>Verknüpfen Sie einen Dienst in <b>Einstellungen &gt; Cloud-Synchronisierung...</b>, wie in <a href="/docs/sync/dropbox-sync/">Dropbox-Synchronisation</a> oder <a href="/docs/sync/google-drive-onedrive/">Google Drive und OneDrive</a> beschrieben.</li>
+<li>Haken Sie unter <b>Einstellungssynchronisierung</b> im selben Fenster an, was auf jedem Gerät gleich bleiben soll.</li>
 <li>Tun Sie dasselbe auf Ihren anderen, mit demselben Konto verknüpften Geräten.</li>
 </ol>
 <p>Beim ersten Einschalten ersetzt die schon in der Cloud liegende Kopie die auf diesem Gerät. Schalten Sie es also zuerst auf dem Gerät ein, dessen Einstellungen Sie behalten möchten: Es lädt sie hoch, und jedes später einschaltende Gerät übernimmt sie. Von da an gewinnt die letzte Änderung.</p>
 
 <h2 id="what">Was synchronisiert werden kann</h2>
 <ul>
-<li><b>Preferences and View settings</b>: <code>config.xml</code>, alles, was sich der Dialog Optionen und das Menü Ansicht merken. Der unter <b>Optionen &gt; Cloud &amp; Links</b> gewählte Einstellungsordner gehört zu jedem Gerät und bleibt außen vor.</li>
-<li><b>Keyboard shortcuts, macros, Run commands and snippets</b>: <code>shortcuts.xml</code>, wie sie die Tastenkombinationen-Verwaltung schreibt, und <code>snippets.json</code>.</li>
-<li><b>Themes and Style Configurator changes</b>: <code>stylers.xml</code> und die Dateien des Ordners <code>themes</code>.</li>
-<li><b>User-defined languages</b>: <code>userDefineLang.xml</code> und der Ordner <code>userDefineLangs</code>.</li>
-<li><b>Profiles</b>: die unter <b>Einstellungen &gt; Profiles</b> erstellten Einstellungsprofile, jedes mit eigenen Einstellungen. Die Kästchen oben betreffen das Profil Default. Welches Profil ein Gerät nutzt und die daran gebundenen Ordner bleiben auf dem Gerät.</li>
-<li><b>Open documents and sessions</b>: standardmäßig an, wie Cloud Sync es immer tat. Entfernen Sie den Haken, um auf diesem Gerät nur die Einstellungen zu synchronisieren: Seine Dokumente bleiben für sich, und die der anderen Geräte öffnen sich hier nicht.</li>
+<li><b>Optionen und Einstellungen der Ansicht</b>: <code>config.xml</code>, alles, was sich der Dialog Optionen und das Menü Ansicht merken. Der unter <b>Optionen &gt; Cloud &amp; Links</b> gewählte Einstellungsordner gehört zu jedem Gerät und bleibt außen vor.</li>
+<li><b>Tastenkombinationen, Makros, Befehle unter „Ausführen“ und Snippets</b>: <code>shortcuts.xml</code>, wie sie die Tastenkombinationen-Verwaltung schreibt, und <code>snippets.json</code>.</li>
+<li><b>Designs und Änderungen im Stil-Konfigurator</b>: <code>stylers.xml</code> und die Dateien des Ordners <code>themes</code>.</li>
+<li><b>Benutzerdefinierte Sprachen</b>: <code>userDefineLang.xml</code> und der Ordner <code>userDefineLangs</code>.</li>
+<li><b>Profil</b>: die unter <b>Einstellungen &gt; Profil</b> erstellten Einstellungsprofile, jedes mit eigenen Einstellungen. Die Kästchen oben betreffen das Profil Default. Welches Profil ein Gerät nutzt und die daran gebundenen Ordner bleiben auf dem Gerät.</li>
+<li><b>Offene Dokumente und Sitzungen</b>: standardmäßig an, wie Cloud Sync es immer tat. Entfernen Sie den Haken, um auf diesem Gerät nur die Einstellungen zu synchronisieren: Seine Dokumente bleiben für sich, und die der anderen Geräte öffnen sich hier nicht.</li>
 </ul>
 <p>Die Einstellungen liegen in einem Ordner <code>settings</code> neben den Dokumenten, in dem Ordner Ihres Kontos, der NotepadEX gehört. Schalten Sie etwas aus, sendet und übernimmt dieses Gerät es nicht mehr; die Kopie in der Cloud bleibt für die anderen. Ebenso bleibt ein auf einem Gerät gelöschtes Design oder eine gelöschte Sprache auf den anderen und kommt auf das erste nur zurück, wenn ein anderes Gerät es ändert.</p>

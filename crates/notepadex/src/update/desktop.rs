@@ -116,7 +116,7 @@ impl Release {
         // it becomes part of file names
         let good = |c: char| c.is_ascii_alphanumeric() || ".-+".contains(c);
         if version.is_empty() || !version.chars().all(good) {
-            return Err("no release found".into());
+            return Err(crate::native_lang::ui("no release found").into_owned());
         }
         let packages = body["assets"].as_array().into_iter().flatten();
         Ok(Release {
@@ -267,7 +267,7 @@ impl Previous {
     pub fn name(&self) -> String {
         match &self.version {
             Some(v) => format!("v{v}"),
-            None => "the previous version".into(),
+            None => crate::native_lang::ui("the previous version").into_owned(),
         }
     }
 
@@ -1401,10 +1401,10 @@ pub fn status(app: &mut App, ui: &mut egui::Ui) {
         Stage::Offer(_) => return,
         Stage::Downloading(_, d) => {
             let (.., part) = d.progress();
-            (format!("Update {}%", percent(part)), Some(part))
+            (crate::said!("Update {}%", percent(part)), Some(part))
         }
-        Stage::Ready(_) => ("Update ready".to_string(), None),
-        Stage::Failed(_) => ("Update failed".to_string(), None),
+        Stage::Ready(_) => (crate::native_lang::ui("Update ready").into_owned(), None),
+        Stage::Failed(_) => (crate::native_lang::ui("Update failed").into_owned(), None),
     };
     let t = app.theme;
     // as wide at 5% as at 100%
@@ -1499,7 +1499,7 @@ fn contents(
             ui.label(if d.making.load(Relaxed) {
                 format!("{} MB downloaded. Preparing the update...", megabytes(size))
             } else {
-                format!(
+                crate::said!(
                     "{} of {} MB ({}%)",
                     megabytes(have),
                     megabytes(size),
@@ -1576,7 +1576,7 @@ fn act(app: &mut App, ctx: &egui::Context, action: Do) {
         }
         Do::Copy => {
             ctx.copy_text(WINGET_COMMAND.into());
-            app.notify(ctx, format!("Copied: {WINGET_COMMAND}"));
+            app.notify(ctx, crate::said!("Copied: {WINGET_COMMAND}"));
         }
         Do::Cancel => {
             if let Stage::Downloading(_, d) = &u.stage {
@@ -1757,7 +1757,7 @@ fn finish(exe: &Path, look: bool) -> Result<(), String> {
     };
     if Kind::of(exe) == Err(WINGET) {
         Stored::edit(|s| s.ready = None);
-        return Err(format!("{WINGET}. Use: {WINGET_COMMAND}"));
+        return Err(crate::said!("{WINGET}. Use: {WINGET_COMMAND}"));
     }
     let back = stored.back.as_ref() == Some(&ready.version);
     Stored::edit(|s| {
@@ -1773,6 +1773,7 @@ fn finish(exe: &Path, look: bool) -> Result<(), String> {
             exe: exe.to_path_buf(),
         });
     });
+    crate::shared::wait_until_gone();
     let r = match sha256_of(&ready.file) {
         _ if trust.withdrawn(&ready.version).is_some() => {
             Err(trust.withdrawn(&ready.version).unwrap_or_default())

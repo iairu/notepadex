@@ -295,7 +295,7 @@ impl Helix {
                 fx.message = Some(if count == 1 {
                     "yanked 1 selection".into()
                 } else {
-                    format!("yanked {count} selections")
+                    crate::said!("yanked {count} selections")
                 });
                 fx.moved = false;
             }
@@ -626,7 +626,7 @@ impl Helix {
 
     fn search(&mut self, doc: &mut Document, pat: &str, fwd: bool, ext: bool, fx: &mut Effects) {
         let Some(re) = regex(pat) else {
-            fx.message = Some(format!("invalid regex: {pat}"));
+            fx.message = Some(crate::said!("invalid regex: {pat}"));
             return;
         };
         let text = doc.text();
@@ -645,12 +645,13 @@ impl Helix {
                 .iter()
                 .find(|m| m.0 >= from && m.1 > m.0)
                 .or_else(|| {
-                    fx.message = Some("wrapped around document".into());
+                    fx.message =
+                        Some(crate::native_lang::ui("wrapped around document").into_owned());
                     matches.first()
                 })
         } else {
             matches.iter().rev().find(|m| m.0 < from).or_else(|| {
-                fx.message = Some("wrapped around document".into());
+                fx.message = Some(crate::native_lang::ui("wrapped around document").into_owned());
                 matches.last()
             })
         };
@@ -737,11 +738,12 @@ impl Helix {
                     return;
                 }
                 let Some(re) = regex(text) else {
-                    fx.message = Some(format!("invalid regex: {text}"));
+                    fx.message = Some(crate::said!("invalid regex: {text}"));
                     return;
                 };
                 if !select_regex(doc, &re, kind) {
-                    fx.message = Some("no selections remaining".into());
+                    fx.message =
+                        Some(crate::native_lang::ui("no selections remaining").into_owned());
                 }
             }
             _ => {}

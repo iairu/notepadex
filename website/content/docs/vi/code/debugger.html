@@ -3,47 +3,47 @@ title: Trình gỡ lỗi
 seo: Gỡ lỗi chương trình bằng debug adapter
 description: Gỡ lỗi chương trình trong NotepadEX bằng debug adapter của các tiện ích Zed: đặt điểm dừng, chạy từng bước, xem ngăn xếp lời gọi và các biến.
 -->
-<p>NotepadEX hỗ trợ Debug Adapter Protocol, cùng giao thức mà VS Code và Zed sử dụng, và chạy các debug adapter đi kèm tiện ích Zed, chẳng hạn cho Python (debugpy), Go (Delve), Rust và C (CodeLLDB) hoặc JavaScript. Trước tiên, hãy cài tiện ích cho ngôn ngữ của bạn từ <b>Zed Extensions &gt; Zed Extensions Manager</b>.</p>
+<p>NotepadEX hỗ trợ Debug Adapter Protocol, cùng giao thức mà VS Code và Zed sử dụng, và chạy các debug adapter đi kèm tiện ích Zed, chẳng hạn cho Python (debugpy), Go (Delve), Rust và C (CodeLLDB) hoặc JavaScript. Trước tiên, hãy cài tiện ích cho ngôn ngữ của bạn từ <b>Tiện ích Zed &gt; Trình quản lý tiện ích Zed</b>.</p>
 <figure><img src="/docs-img/debugger.webp" alt="Bảng Debugger neo ở dưới cùng với bộ chọn debug adapter, các nút Continue, Pause, Step Over, Step Into, Step Out và Stop, ngăn xếp lời gọi, biến và điểm dừng, cùng phần đầu ra"><figcaption>Bảng Debugger, neo bên dưới trình soạn thảo.</figcaption></figure>
 
 <h2>Gỡ lỗi một chương trình</h2>
 <ol class="steps" data-howto="Gỡ lỗi một chương trình trong NotepadEX">
 <li>Lưu tệp: điểm dừng được đặt trong tệp.</li>
-<li>Nhấp vào lề bên trái số dòng, hoặc dùng <b>Zed Extensions &gt; Debug &gt; Toggle Breakpoint</b>, để đặt một điểm dừng (một chấm đỏ).</li>
-<li>Mở <b>Zed Extensions &gt; Debug &gt; Debugger</b>. Chọn <b>Debug adapter</b>.</li>
-<li>Kiểm tra <b>launch configuration</b>, tức thiết đặt riêng của adapter ở dạng JSON. <b>Configuration for Current File</b> điền sẵn một cấu hình chạy tệp hiện tại.</li>
-<li>Nhấp <b>Start</b> (về sau là <b>Continue</b>). Chương trình dừng tại điểm dừng và dòng đó được tô sáng.</li>
-<li>Chạy từng bước bằng <b>Step Over</b>, <b>Step Into</b> và <b>Step Out</b>; <b>Pause</b> và <b>Stop</b> dừng lại khi bạn muốn.</li>
+<li>Nhấp vào lề bên trái số dòng, hoặc dùng <b>Tiện ích Zed &gt; Gỡ lỗi &gt; Bật/tắt điểm dừng</b>, để đặt một điểm dừng (một chấm đỏ).</li>
+<li>Mở <b>Tiện ích Zed &gt; Gỡ lỗi &gt; Trình gỡ lỗi</b>. Chọn <b>Bộ điều hợp gỡ lỗi</b>.</li>
+<li>Kiểm tra <b>launch configuration</b>, tức thiết đặt riêng của adapter ở dạng JSON. <b>Cấu hình cho tệp hiện tại</b> điền sẵn một cấu hình chạy tệp hiện tại.</li>
+<li>Nhấp <b>Đầu</b> (về sau là <b>Tiếp tục</b>). Chương trình dừng tại điểm dừng và dòng đó được tô sáng.</li>
+<li>Chạy từng bước bằng <b>Bước qua</b>, <b>Bước vào</b> và <b>Bước ra</b>; <b>Tạm dừng</b> và <b>Dừng</b> dừng lại khi bạn muốn.</li>
 </ol>
 <figure><img src="/docs-img/debugger-extension.webp" alt="Một tệp Python tạm dừng tại điểm dừng trong cửa sổ Debugger nổi, hiển thị ngăn xếp lời gọi, biến cục bộ, danh sách điểm dừng và đầu ra của chương trình"><figcaption>Một chương trình Python tạm dừng tại điểm dừng.</figcaption></figure>
 
 <h2>Bảng hiển thị những gì</h2>
 <ul>
-<li><b>Threads</b>: mọi luồng của chương trình, và nó có đang tạm dừng không. Nhấp vào một luồng để xem ngăn xếp gọi và biến của nó; khi đó các nút bước sẽ di chuyển luồng ấy.</li>
-<li><b>Call Stack</b>: các hàm dẫn đến dòng này; nhấp vào một hàm để đi đến đó.</li>
-<li><b>Variables</b>: các biến cục bộ và giá trị của chúng, có thể mở rộng thành các trường và phần tử.</li>
-<li><b>Breakpoints</b>: mọi điểm dừng, để đi đến, tắt, sửa hoặc gỡ.</li>
-<li><b>Stop on Exceptions</b>: các loại ngoại lệ làm chương trình tạm dừng.</li>
-<li><b>Output</b>: những gì chương trình và adapter in ra, cùng một ô để tính giá trị một biểu thức trong chương trình đang tạm dừng.</li>
+<li><b>Luồng</b>: mọi luồng của chương trình, và nó có đang tạm dừng không. Nhấp vào một luồng để xem ngăn xếp gọi và biến của nó; khi đó các nút bước sẽ di chuyển luồng ấy.</li>
+<li><b>Ngăn xếp lời gọi</b>: các hàm dẫn đến dòng này; nhấp vào một hàm để đi đến đó.</li>
+<li><b>Biến</b>: các biến cục bộ và giá trị của chúng, có thể mở rộng thành các trường và phần tử.</li>
+<li><b>Điểm dừng</b>: mọi điểm dừng, để đi đến, tắt, sửa hoặc gỡ.</li>
+<li><b>Dừng khi có ngoại lệ</b>: các loại ngoại lệ làm chương trình tạm dừng.</li>
+<li><b>Đầu ra</b>: những gì chương trình và adapter in ra, cùng một ô để tính giá trị một biểu thức trong chương trình đang tạm dừng.</li>
 </ul>
 
 <h2>Dừng khi có ngoại lệ</h2>
-<p>Trong <b>Stop on Exceptions</b>, đánh dấu các loại ngoại lệ cần dừng. Mỗi bộ chuyển gỡ lỗi có loại riêng: debugpy có ngoại lệ được ném, không được bắt và không được mã người dùng bắt, gdb có ngoại lệ C++ khi được ném, ném lại hoặc bắt. Một số loại nhận điều kiện. Danh sách xuất hiện sau khi bộ chuyển khởi động lần đầu, và lựa chọn của bạn được giữ cho các phiên sau.</p>
+<p>Trong <b>Dừng khi có ngoại lệ</b>, đánh dấu các loại ngoại lệ cần dừng. Mỗi bộ chuyển gỡ lỗi có loại riêng: debugpy có ngoại lệ được ném, không được bắt và không được mã người dùng bắt, gdb có ngoại lệ C++ khi được ném, ném lại hoặc bắt. Một số loại nhận điều kiện. Danh sách xuất hiện sau khi bộ chuyển khởi động lần đầu, và lựa chọn của bạn được giữ cho các phiên sau.</p>
 <p>Khi chương trình dừng, bảng hiển thị loại và thông báo của ngoại lệ phía trên các luồng, nếu bộ chuyển cung cấp.</p>
 
 <h2>Đổi một giá trị</h2>
-<p>Khi chương trình đang tạm dừng, nhấp đúp vào một giá trị trong <b>Variables</b> hoặc trong bảng <b>Watch</b>, hoặc nhấp biểu tượng bút chì của nó. Gõ giá trị mới như cách bạn viết trong ngôn ngữ của chương trình, rồi nhấn <kbd>Enter</kbd>, hoặc <kbd>Esc</kbd> để giữ nguyên. Chương trình chạy tiếp với giá trị mới. Nếu bộ chuyển từ chối, bảng cho biết lý do.</p>
+<p>Khi chương trình đang tạm dừng, nhấp đúp vào một giá trị trong <b>Biến</b> hoặc trong bảng <b>Xem</b>, hoặc nhấp biểu tượng bút chì của nó. Gõ giá trị mới như cách bạn viết trong ngôn ngữ của chương trình, rồi nhấn <kbd>Enter</kbd>, hoặc <kbd>Esc</kbd> để giữ nguyên. Chương trình chạy tiếp với giá trị mới. Nếu bộ chuyển từ chối, bảng cho biết lý do.</p>
 
 <h2>Điều kiện, logpoint và biểu thức theo dõi</h2>
-<p><b>Edit Breakpoint</b> đặt cho điểm dừng một điều kiện, số lần chạm hoặc một thông báo được ghi ra thay vì dừng. <b>Zed Extensions &gt; Debug &gt; Watch</b> mở bảng các biểu thức được tính ở mỗi lần dừng.</p>
+<p><b>Sửa điểm dừng</b> đặt cho điểm dừng một điều kiện, số lần chạm hoặc một thông báo được ghi ra thay vì dừng. <b>Tiện ích Zed &gt; Gỡ lỗi &gt; Xem</b> mở bảng các biểu thức được tính ở mỗi lần dừng.</p>
 
 <h2 id="value-changes">Dừng khi một giá trị thay đổi</h2>
-<p>Để biết cái gì làm thay đổi một giá trị, hãy để chương trình báo cho bạn. Khi nó đang tạm dừng, mở menu <b>…</b> của một biến hoặc biểu thức trong bảng <b>Watch</b> và chọn <b>Pause When It Changes</b>. Nhấn <b>Continue</b>, chương trình sẽ dừng ở chỗ thay đổi, với giá trị cũ và mới phía trên ngăn xếp gọi. Menu cũng có thể cho dừng khi giá trị được đọc.</p>
-<p>Trong trình soạn thảo, chọn một biểu thức và dùng <b>Zed Extensions &gt; Debug &gt; Pause When Selection Changes</b>. Các điểm dừng này nằm trong danh sách <b>Breakpoints</b>, nơi bạn gỡ chúng, và kết thúc cùng phiên.</p>
+<p>Để biết cái gì làm thay đổi một giá trị, hãy để chương trình báo cho bạn. Khi nó đang tạm dừng, mở menu <b>…</b> của một biến hoặc biểu thức trong bảng <b>Xem</b> và chọn <b>Tạm dừng khi thay đổi</b>. Nhấn <b>Tiếp tục</b>, chương trình sẽ dừng ở chỗ thay đổi, với giá trị cũ và mới phía trên ngăn xếp gọi. Menu cũng có thể cho dừng khi giá trị được đọc.</p>
+<p>Trong trình soạn thảo, chọn một biểu thức và dùng <b>Tiện ích Zed &gt; Gỡ lỗi &gt; Tạm dừng khi phần được chọn thay đổi</b>. Các điểm dừng này nằm trong danh sách <b>Điểm dừng</b>, nơi bạn gỡ chúng, và kết thúc cùng phiên.</p>
 <p>Bộ chuyển gỡ lỗi phải hỗ trợ việc này: CodeLLDB và GDB có, debugpy không. Bộ xử lý chỉ theo dõi được vài chỗ cùng lúc, thường là bốn. Hãy gỡ điểm dừng trên biến cục bộ khi hàm của nó đã trả về, vì giá trị khác sẽ chiếm chỗ của nó trong bộ nhớ.</p>
 
 <h2 id="memory">Xem bộ nhớ</h2>
-<p><b>Zed Extensions &gt; Debug &gt; Memory</b> hiển thị các byte của chương trình đang tạm dừng. Gõ địa chỉ hoặc biểu thức, chẳng hạn <code>0x7ffe10</code>, <code>&amp;count</code> hoặc <code>$sp</code>, hoặc chọn <b>View Memory</b> trong menu <b>…</b> của một biến. Con trỏ sẽ hiển thị thứ nó trỏ tới.</p>
+<p><b>Tiện ích Zed &gt; Gỡ lỗi &gt; Bộ nhớ</b> hiển thị các byte của chương trình đang tạm dừng. Gõ địa chỉ hoặc biểu thức, chẳng hạn <code>0x7ffe10</code>, <code>&amp;count</code> hoặc <code>$sp</code>, hoặc chọn <b>Xem bộ nhớ</b> trong menu <b>…</b> của một biến. Con trỏ sẽ hiển thị thứ nó trỏ tới.</p>
 <ul>
 <li>Di chuyển bằng con lăn chuột, các nút mũi tên hoặc bàn phím.</li>
 <li>Nhấp vào một byte để đọc nó dưới dạng số nguyên và số thực. Gõ hai chữ số hex để đổi nó, nếu bộ chuyển ghi được vào bộ nhớ.</li>
@@ -52,11 +52,11 @@ description: Gỡ lỗi chương trình trong NotepadEX bằng debug adapter c�
 </ul>
 
 <h2 id="disassembly">Xem mã máy</h2>
-<p><b>Zed Extensions &gt; Debug &gt; Disassembly</b> hiển thị các lệnh máy quanh chỗ chương trình đang dừng, cùng các dòng mã nguồn sinh ra chúng. Nó theo chương trình và khung bạn chọn trong ngăn xếp gọi. Gõ địa chỉ hoặc tên hàm để xem chỗ khác.</p>
+<p><b>Tiện ích Zed &gt; Gỡ lỗi &gt; Mã hợp ngữ</b> hiển thị các lệnh máy quanh chỗ chương trình đang dừng, cùng các dòng mã nguồn sinh ra chúng. Nó theo chương trình và khung bạn chọn trong ngăn xếp gọi. Gõ địa chỉ hoặc tên hàm để xem chỗ khác.</p>
 <ul>
 <li>Nhấp vào một lệnh để đặt hoặc gỡ điểm dừng trên đó.</li>
-<li><b>Step Over Instruction</b> và <b>Step Into Instruction</b> di chuyển theo một lệnh thay vì một dòng.</li>
-<li>Các thanh ghi nằm trong <b>Variables</b>.</li>
+<li><b>Bước qua lệnh máy</b> và <b>Bước vào lệnh máy</b> di chuyển theo một lệnh thay vì một dòng.</li>
+<li>Các thanh ghi nằm trong <b>Biến</b>.</li>
 </ul>
 <p>Bộ nhớ và mã máy cần bộ chuyển cho chương trình gốc, chẳng hạn CodeLLDB hoặc GDB.</p>
 

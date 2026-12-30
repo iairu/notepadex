@@ -9,17 +9,17 @@ description: Voer builds, tests en scripts uit als taken in NotepadEX, met tasks
 
 <h2>Een taak uitvoeren</h2>
 <ul>
-<li><b>Uitvoeren &gt; Run Task</b>, of <code>!</code> in het opdrachtenpalet, toont de taken, met de laatst uitgevoerde bovenaan. Kies er een en druk op <kbd>Enter</kbd>.</li>
-<li><b>Uitvoeren &gt; Rerun Last Task</b> voert de laatste opnieuw uit.</li>
-<li><b>Uitvoeren &gt; Stop Task</b> stopt de lopende taak.</li>
+<li><b>Uitvoeren &gt; Taak uitvoeren</b>, of <code>!</code> in het opdrachtenpalet, toont de taken, met de laatst uitgevoerde bovenaan. Kies er een en druk op <kbd>Enter</kbd>.</li>
+<li><b>Uitvoeren &gt; Laatste taak opnieuw uitvoeren</b> voert de laatste opnieuw uit.</li>
+<li><b>Uitvoeren &gt; Taak stoppen</b> stopt de lopende taak.</li>
 </ul>
 <p>De uitvoer van de taak verschijnt in het paneel <a href="/docs/code/terminal/">terminal</a>, gemarkeerd met ▶ tijdens het draaien, ✓ bij succes en ✗ bij mislukken. <b>(restricted)</b> naast de naam betekent dat ze in de <a href="/docs/files/workspace-and-projects/#restricted-mode">Beperkte modus</a> draait, zoals in een map die je niet hebt vertrouwd.</p>
 
 <h2>Fouten in de editor</h2>
-<p>Als een taak een fout met een bestand en een regel schrijft, onderstreept NotepadEX die in dat bestand: rood voor fouten, geel voor waarschuwingen. Houd de aanwijzer erop voor de melding. <b>Plugins &gt; Language Server &gt; Show Problems</b> toont ze voor alle bestanden, samen met wat de taalservers melden, en de statusbalk telt ze.</p>
+<p>Als een taak een fout met een bestand en een regel schrijft, onderstreept NotepadEX die in dat bestand: rood voor fouten, geel voor waarschuwingen. Houd de aanwijzer erop voor de melding. <b>Plugins &gt; Taalserver &gt; Problemen tonen</b> toont ze voor alle bestanden, samen met wat de taalservers melden, en de statusbalk telt ze.</p>
 <ul>
 <li>De vormen van gangbare hulpmiddelen zijn bekend: cargo, rustc, gcc, clang, MSVC, MSBuild, CMake, make, tsc, ESLint, esbuild, Node, Python, pytest, Ruff, mypy, Go, javac, Maven, Kotlin, PHP en meer.</li>
-<li>Een onderstreping beweegt mee met de tekst. Ze verdwijnt als je bewerkt wat ze markeert, als de taak opnieuw wordt uitgevoerd, of met <b>Uitvoeren &gt; Clear Build Errors</b>.</li>
+<li>Een onderstreping beweegt mee met de tekst. Ze verdwijnt als je bewerkt wat ze markeert, als de taak opnieuw wordt uitgevoerd, of met <b>Uitvoeren &gt; Buildfouten wissen</b>.</li>
 <li>Als een taalserver op een regel hetzelfde soort probleem meldt, zie je de melding van de server.</li>
 </ul>
 
@@ -32,7 +32,7 @@ description: Voer builds, tests en scripts uit als taken in NotepadEX, met tasks
 </ul>
 
 <h2>Runnables: de ▶ in de marge</h2>
-<p>NotepadEX vindt tests, <code>main</code>-functies en <code>package.json</code>-scripts in de code en zet er een ▶ naast in de marge. Klik erop, of gebruik <b>Uitvoeren &gt; Run Runnable at Caret</b>, om die ene test of dat programma uit te voeren.</p>
+<p>NotepadEX vindt tests, <code>main</code>-functies en <code>package.json</code>-scripts in de code en zet er een ▶ naast in de marge. Klik erop, of gebruik <b>Uitvoeren &gt; Uitvoerbaar onderdeel bij cursor uitvoeren</b>, om die ene test of dat programma uit te voeren.</p>
 <figure><img src="/docs-img/tasks-runnable.webp" alt="Een Rust-bestand met afspeelmarkeringen in de marge naast main en twee tests, en de terminal eronder met de uitvoer van cargo test voor één test"><figcaption>Eén Rust-test uitvoeren met de ▶ ernaast.</figcaption></figure>
 
 <h2>Ingebouwde taken</h2>
@@ -78,7 +78,7 @@ description: Voer builds, tests en scripts uit als taken in NotepadEX, met tasks
 <p>Een extensie die een taal toevoegt, kan daar taken voor meebrengen in <code>languages/&lt;name&gt;/tasks.json</code>, in de indeling van Zed. Ze worden getoond voor documenten in die taal zolang de extensie is ingeschakeld.</p>
 
 <h2>Taken in de webapp</h2>
-<p>De web-app voert JavaScript uit in de browser, in een achtergrondworker. Een eenmalige opdracht draait als JavaScript, en een taak die <code>node</code>, <code>deno</code> of <code>bun</code> op een geopend document uitvoert, voert dat document uit. De uitvoer verschijnt in een eigen tabblad, en <b>Uitvoeren &gt; Stop Task</b> stopt haar. Taken komen uit geopende documenten met de naam <code>tasks.json</code>; <b>Uitvoeren &gt; Edit Project Tasks</b> maakt er een.</p>
+<p>De web-app voert JavaScript uit in de browser, in een achtergrondworker. Een eenmalige opdracht draait als JavaScript, en een taak die <code>node</code>, <code>deno</code> of <code>bun</code> op een geopend document uitvoert, voert dat document uit. De uitvoer verschijnt in een eigen tabblad, en <b>Uitvoeren &gt; Taak stoppen</b> stopt haar. Taken komen uit geopende documenten met de naam <code>tasks.json</code>; <b>Uitvoeren &gt; Edit Project Tasks</b> maakt er een.</p>
 
 <h2>Het klassieke menu Uitvoeren</h2>
 <p><b>Uitvoeren &gt; Uitvoeren</b> (<kbd>F5</kbd>) is dat van Notepad++: typ een opdracht met variabelen zoals <code>$(FULL_CURRENT_PATH)</code> en voer die uit, of <b>Opslaan</b> hem onder een naam en sneltoets onderaan het menu Uitvoeren. Deze opdrachten starten een programma en tonen de uitvoer niet; taken doen dat wel.</p>

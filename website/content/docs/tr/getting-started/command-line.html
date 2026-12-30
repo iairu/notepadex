@@ -9,11 +9,11 @@ description: NotepadEX'i bir terminalden başlatın: dosyaları belirli bir sat�
 <h2>notepadex komutu</h2>
 <div class="os">
 <div data-os="windows">
-<p><code>notepadex</code> ve <code>nex</code> komutları isteğe bağlıdır: yükleyicinin son sayfasında <b>Install the notepadex and nex commands</b> kutusunu işaretleyin ya da sonradan <b>Çeşitli</b> sayfasındaki Tercihler'den açıp kapatın. Bu, <code>PATH</code> değişkeninize <code>C:\Program Files\NotepadEX\bin</code> ekler; böylece <code>notepadex</code> ve kısaca <code>nex</code>, Komut İstemi, PowerShell ve Windows Terminal'de çalışır (yükledikten sonra yeni terminal açın). WSL kabuklarında da çalışırlar ve Linux yolları sizin için Windows yollarına çevrilir; bkz. <a href="/docs/code/wsl/">WSL</a>.</p>
+<p><code>notepadex</code> ve <code>nex</code> komutları isteğe bağlıdır: yükleyicinin son sayfasında <b>notepadex ve nex komutlarını yükle</b> kutusunu işaretleyin ya da sonradan <b>Çeşitli</b> sayfasındaki Tercihler'den açıp kapatın. Bu, <code>PATH</code> değişkeninize <code>C:\Program Files\NotepadEX\bin</code> ekler; böylece <code>notepadex</code> ve kısaca <code>nex</code>, Komut İstemi, PowerShell ve Windows Terminal'de çalışır (yükledikten sonra yeni terminal açın). WSL kabuklarında da çalışırlar ve Linux yolları sizin için Windows yollarına çevrilir; bkz. <a href="/docs/code/wsl/">WSL</a>.</p>
 <p>Taşınabilir .zip ile komutları <b>Çeşitli</b> sayfasındaki Tercihler'den açın ya da <code>notepadex.exe</code> dosyasını tam yoluyla çalıştırın.</p>
 </div><!-- /panel -->
 <div data-os="mac">
-<p>NotepadEX'i Applications klasörüne taşıyıp <b>Çeşitli</b> sayfasındaki Tercihler'de <b>Install the notepadex and nex commands</b> seçeneğini açın. Bu, <code>notepadex</code> ve kısaca <code>nex</code> komutlarını Terminal'in bulduğu <code>/usr/local/bin</code> içine koyar; macOS yönetici parolası isteyebilir. Aynı ayar onları yeniden kaldırır.</p>
+<p>NotepadEX'i Applications klasörüne taşıyıp <b>Çeşitli</b> sayfasındaki Tercihler'de <b>notepadex ve nex komutlarını yükle</b> seçeneğini açın. Bu, <code>notepadex</code> ve kısaca <code>nex</code> komutlarını Terminal'in bulduğu <code>/usr/local/bin</code> içine koyar; macOS yönetici parolası isteyebilir. Aynı ayar onları yeniden kaldırır.</p>
 <p>0.6.14 ve öncesinde ayar Mac'te soluktur. Orada kabuk profilinize kısa bir ad ekleyin:</p>
 <pre><code>alias notepadex='/Applications/NotepadEX.app/Contents/MacOS/notepadex'
 alias nex=notepadex</code></pre>
@@ -21,7 +21,7 @@ alias nex=notepadex</code></pre>
 </div><!-- /panel -->
 <div data-os="linux">
 <p>.deb, <code>/usr/bin/notepadex</code> dosyasını ve başka bir program (nvi'de var) bu adı kullanmıyorsa kısaca <code>nex</code> komutunu kurar.</p>
-<p>AppImage ya da .tar.gz ile <b>Çeşitli</b> sayfasındaki Tercihler'de <b>Install the notepadex and nex commands</b> seçeneğini açın. Bu, <code>PATH</code> değişkeninizde <code>~/.local/bin</code> klasörü varsa iki komutu da oraya, yoksa yönetici parolası isteyen <code>/usr/local/bin</code> içine koyar. Aynı ayar onları yeniden kaldırır. Dosyayı taşır ya da yeniden adlandırırsanız ayarı yeniden açın.</p>
+<p>AppImage ya da .tar.gz ile <b>Çeşitli</b> sayfasındaki Tercihler'de <b>notepadex ve nex komutlarını yükle</b> seçeneğini açın. Bu, <code>PATH</code> değişkeninizde <code>~/.local/bin</code> klasörü varsa iki komutu da oraya, yoksa yönetici parolası isteyen <code>/usr/local/bin</code> içine koyar. Aynı ayar onları yeniden kaldırır. Dosyayı taşır ya da yeniden adlandırırsanız ayarı yeniden açın.</p>
 <p>Ayarın soluk olduğu sürümlerde dosyayı bunun yerine <code>PATH</code> üzerindeki bir klasöre bağlayın, örneğin <code>ln -s "$PWD/notepadex" ~/.local/bin/notepadex</code>.</p>
 <p>Terminalde <kbd data-fixed="">Ctrl+C</kbd>, orada başlatılan NotepadEX'i kapatır. Terminali hemen yeniden kullanabilirsiniz: NotepadEX oturumunu arka planda saklar ve oturumda tutulmayacaklarsa penceresi kaydedilmemiş belgeleri sorar. Terminali kapattığınızda da aynı şekilde kapanır.</p>
 </div><!-- /panel -->

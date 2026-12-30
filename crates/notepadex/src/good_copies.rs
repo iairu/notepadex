@@ -53,6 +53,12 @@ fn kind_of(name: &str) -> Option<Kind> {
     })
 }
 
+/// Whether copies of this file are kept.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn has_copies(name: &str) -> bool {
+    kind_of(name).is_some()
+}
+
 /// What is wrong with the text of a settings file.
 fn check_kind(kind: Kind, text: &str) -> Result<(), String> {
     if text.contains('\0') {
@@ -60,7 +66,7 @@ fn check_kind(kind: Kind, text: &str) -> Result<(), String> {
     }
     match kind {
         Kind::UserJson => Ok(()),
-        _ if text.trim().is_empty() => Err("it is empty".into()),
+        _ if text.trim().is_empty() => Err(crate::native_lang::ui("it is empty").into_owned()),
         Kind::Xml => {
             let doc = roxmltree::Document::parse(text).map_err(|e| e.to_string())?;
             if doc.root_element().has_tag_name("NotepadPlus") {
@@ -81,8 +87,9 @@ fn check_kind(kind: Kind, text: &str) -> Result<(), String> {
 /// Whether `text` can be read back as the settings file `name`.
 pub fn check(name: &str, text: &str) -> io::Result<()> {
     match kind_of(name) {
-        Some(kind) => check_kind(kind, text)
-            .map_err(|e| io::Error::new(io::ErrorKind::InvalidData, format!("not written: {e}"))),
+        Some(kind) => check_kind(kind, text).map_err(|e| {
+            io::Error::new(io::ErrorKind::InvalidData, crate::said!("not written: {e}"))
+        }),
         None => Ok(()),
     }
 }
@@ -232,9 +239,12 @@ mod imp {
 
         /// The copies of a file, newest first: day and path.
         fn copies(&self, name: &str) -> Vec<(String, PathBuf)> {
-            let mut out: Vec<(String, PathBuf)> = std::fs::read_dir(self.copies.join(name))
-                .into_iter()
-                .flatten()
+            self.find_copies(name).unwrap_or_default()
+        }
+
+        /// The same. An error when their folder cannot be read.
+        fn find_copies(&self, name: &str) -> io::Result<Vec<(String, PathBuf)>> {
+            let mut out: Vec<(String, PathBuf)> = std::fs::read_dir(self.copies.join(name))?
                 .flatten()
                 .filter_map(|e| {
                     let path = e.path();
@@ -244,7 +254,7 @@ mod imp {
                 .collect();
             out.sort();
             out.reverse();
-            out
+            Ok(out)
         }
 
         /// The newest copy that can be read: its day and text.
@@ -255,6 +265,29 @@ mod imp {
                     Found::Good(text) => Some((day, text)),
                     _ => None,
                 })
+        }
+
+        /// The same. An error when a copy may be there that cannot be read now.
+        /// `made`: their folder is there.
+        fn find_newest(
+            &self,
+            name: &str,
+            kind: Kind,
+            made: bool,
+        ) -> io::Result<Option<(String, String)>> {
+            let copies = match self.find_copies(name) {
+                Err(e) if e.kind() == io::ErrorKind::NotFound && !made => Vec::new(),
+                copies => copies?,
+            };
+            for (day, path) in copies {
+                match look(&path, kind) {
+                    Found::Good(text) => return Ok(Some((day, text))),
+                    Found::Damaged(..) => {}
+                    Found::Missing => return Err(io::ErrorKind::NotFound.into()),
+                    Found::Unreadable(e) => return Err(e),
+                }
+            }
+            Ok(None)
         }
 
         /// A copy of the good `text` of a file, as the one of today.
@@ -332,13 +365,23 @@ mod imp {
             bytes: &[u8],
             why: &str,
         ) -> io::Result<Option<String>> {
-            let copy = self.newest(name, kind);
             if ONLY_READ.load(Ordering::Relaxed) {
-                return Ok(copy.map(|(_, text)| text));
+                return Ok(self.newest(name, kind).map(|(_, text)| text));
             }
             let path = self.settings.join(name);
             let aside = self.put_aside(name, bytes)?;
-            let mut said = format!("{name} was damaged ({why}).\n");
+            // a drive that fails for a moment: not the defaults, nor an older
+            // copy, for that
+            let mut tries = TRIES;
+            let copy = loop {
+                tries -= 1;
+                match self.find_newest(name, kind, aside.is_some()) {
+                    Ok(copy) => break copy,
+                    Err(_) if tries > 0 => std::thread::sleep(WAIT),
+                    Err(_) => break self.newest(name, kind),
+                }
+            };
+            let mut said = crate::said!("{name} was damaged ({why}).\n");
             match &copy {
                 Some((day, text)) => {
                     nex_core::safe_write::write(&path, text)?;

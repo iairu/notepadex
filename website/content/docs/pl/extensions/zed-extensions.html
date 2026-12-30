@@ -8,11 +8,11 @@ description: Przeglądaj i instaluj rozszerzenia w NotepadEX w Zed Extensions Ma
 
 <h2 id="install">Instalowanie rozszerzenia</h2>
 <ol class="steps" data-howto="Instalowanie rozszerzenia Zed w NotepadEX">
-<li>Wybierz <b>Zed Extensions &gt; Zed Extensions Manager...</b>.</li>
-<li>Otwórz kartę <b>Browse</b>, wpisz nazwę w polu <b>Search Zed extensions</b> i naciśnij <kbd>Enter</kbd>. Lista rozwijana obok (<b>Everything</b>) zawęża listę do tego, co rozszerzenie dostarcza, na przykład motywów lub serwerów języków.</li>
+<li>Wybierz <b>Rozszerzenia Zed &gt; Menedżer rozszerzeń Zed...</b>.</li>
+<li>Otwórz kartę <b>Przeglądaj</b>, wpisz nazwę w polu <b>Szukaj rozszerzeń Zed</b> i naciśnij <kbd>Enter</kbd>. Lista rozwijana obok (<b>Wszystko</b>) zawęża listę do tego, co rozszerzenie dostarcza, na przykład motywów lub serwerów języków.</li>
 <li>Kliknij <b>Install</b>. Wiersz stanu poinformuje o zakończeniu instalacji.</li>
 </ol>
-<p>Karta <b>Installed</b> wyświetla twoje rozszerzenia z tym, co każde wnosi. <b>Aktualizuj</b> pojawia się pod Browse, gdy wyjdzie nowsza wersja, a <b>Wyłącz</b>, <b>Włącz</b> i <b>Uninstall</b> robią to, co mówią. Plugins Admin z menu Wtyczki zarządza tymi samymi rozszerzeniami w oknie Notepad++, oznaczonymi <b>Zed Extension</b> w kolumnie <b>Typ</b>.</p>
+<p>Karta <b>Zainstalowane</b> wyświetla twoje rozszerzenia z tym, co każde wnosi. <b>Aktualizuj</b> pojawia się pod Browse, gdy wyjdzie nowsza wersja, a <b>Wyłącz</b>, <b>Włącz</b> i <b>Odinstaluj</b> robią to, co mówią. Plugins Admin z menu Wtyczki zarządza tymi samymi rozszerzeniami w oknie Notepad++, oznaczonymi <b>Rozszerzenie Zed</b> w kolumnie <b>Typ</b>.</p>
 
 <h2 id="updates">Przegląd aktualizacji i powrót</h2>
 <p><b>Aktualizuj</b> pobiera nową wersję i najpierw pokazuje, co zmienia. Nic nie jest zastępowane, dopóki nie klikniesz w tym oknie ponownie <b>Aktualizuj</b>. Okno wymienia:</p>
@@ -21,8 +21,8 @@ description: Przeglądaj i instaluj rozszerzenia w NotepadEX w Zed Extensions Ma
 <li>serwery języków, polecenia, języki i motywy, które się pojawiają lub znikają;</li>
 <li>każdy zmieniany plik. Kliknij plik tekstowy, aby zobaczyć jego linie.</li>
 </ul>
-<p>Poprzednia wersja jest zachowywana. <b>Go Back...</b> na karcie <b>Installed</b> wraca do niej po pokazaniu, co to zmienia, a nowsza jest wtedy zachowywana w jej miejsce. Dla każdego rozszerzenia trzymana jest jedna wcześniejsza wersja, dopóki go nie odinstalujesz.</p>
-<p><b>Details</b> mówi, kiedy i skąd zainstalowano rozszerzenie, podaje sumę kontrolną SHA-256 pobranego pliku i sprawdza, czy pliki są nadal tymi, które zainstalowano.</p>
+<p>Poprzednia wersja jest zachowywana. <b>Wróć...</b> na karcie <b>Zainstalowane</b> wraca do niej po pokazaniu, co to zmienia, a nowsza jest wtedy zachowywana w jej miejsce. Dla każdego rozszerzenia trzymana jest jedna wcześniejsza wersja, dopóki go nie odinstalujesz.</p>
+<p><b>Szczegóły</b> mówi, kiedy i skąd zainstalowano rozszerzenie, podaje sumę kontrolną SHA-256 pobranego pliku i sprawdza, czy pliki są nadal tymi, które zainstalowano.</p>
 <p>Rejestr Zed nie publikuje sum kontrolnych, więc wersji nowej dla twojego komputera nie da się z żadną porównać. NotepadEX zapamiętuje sumę kontrolną każdej zainstalowanej wersji. Jeśli rejestr później wyśle inny plik pod tym samym numerem wersji, ostrzega cię przed instalacją.</p>
 
 <h2 id="provides">Co może dodać rozszerzenie</h2>
@@ -43,12 +43,12 @@ description: Przeglądaj i instaluj rozszerzenia w NotepadEX w Zed Extensions Ma
 
 <h2 id="menu">Menu Zed Extensions</h2>
 <ul>
-<li><b>Zed Extensions Manager...</b>: przeglądanie, instalowanie i zarządzanie rozszerzeniami.</li>
-<li><b>Install Dev Extension...</b>: instalacja rozszerzenia z folderu z plikiem <code>extension.toml</code>, aby wypróbować rozszerzenie, które piszesz.</li>
-<li><b>Open Extensions Folder</b> i <b>Reload Extensions</b>.</li>
-<li><b>Extension Settings</b>: otwiera <code>extension-settings.json</code>, gdzie serwery języków i serwery kontekstu z rozszerzeń dostają ustawienia, w formacie Zed.</li>
-<li><b>Extension Permissions...</b>: co rozszerzenia <a href="#permissions">mogą pobierać, wysyłać i uruchamiać</a>.</li>
-<li><b>Slash Commands...</b>, <b>Context Servers...</b>, <b>Theme</b>, <b>Icon Theme</b> i podmenu <b>Debug</b>.</li>
+<li><b>Menedżer rozszerzeń Zed...</b>: przeglądanie, instalowanie i zarządzanie rozszerzeniami.</li>
+<li><b>Zainstaluj rozszerzenie deweloperskie...</b>: instalacja rozszerzenia z folderu z plikiem <code>extension.toml</code>, aby wypróbować rozszerzenie, które piszesz.</li>
+<li><b>Otwórz folder rozszerzeń</b> i <b>Przeładuj rozszerzenia</b>.</li>
+<li><b>Ustawienia rozszerzeń</b>: otwiera <code>extension-settings.json</code>, gdzie serwery języków i serwery kontekstu z rozszerzeń dostają ustawienia, w formacie Zed.</li>
+<li><b>Uprawnienia rozszerzeń...</b>: co rozszerzenia <a href="#permissions">mogą pobierać, wysyłać i uruchamiać</a>.</li>
+<li><b>Polecenia ukośnikowe...</b>, <b>Serwery kontekstu...</b>, <b>Motyw</b>, <b>Motyw ikon</b> i podmenu <b>Debugowanie</b>.</li>
 </ul>
 <div class="os">
 <div data-os="windows" data-label="Windows"><p>Rozszerzenia są instalowane w <code>%APPDATA%\NotepadEX\extensions</code>.</p></div><!-- /panel -->
@@ -58,15 +58,15 @@ description: Przeglądaj i instaluj rozszerzenia w NotepadEX w Zed Extensions Ma
 </div><!-- /os -->
 
 <h2 id="permissions">Co rozszerzenie może robić</h2>
-<p>NotepadEX, także aplikacja webowa, pyta <b>Allow this Zed extension?</b> w rogu okna, zanim rozszerzenie:</p>
+<p>NotepadEX, także aplikacja webowa, pyta <b>Zezwolić temu rozszerzeniu Zed?</b> w rogu okna, zanim rozszerzenie:</p>
 <ul>
 <li><b>pobierze</b> coś. Pytanie podaje witrynę, repozytorium na GitHub, GitLab lub Codeberg albo pakiet npm;</li>
 <li><b>wyśle dane</b> do witryny;</li>
 <li><b>uruchomi program</b>, w tym serwery języków, serwery kontekstu i debugery. Pytanie pokazuje cały wiersz poleceń.</li>
 </ul>
-<p><b>Allow</b> i <b>Don't Allow</b> są zapamiętywane dla tego, co nazywa pytanie: tej witryny, pakietu lub programu. Dla powłoki odpowiedź dotyczy tylko tego polecenia. <b>Allow Everything</b> kończy pytania dla tego rozszerzenia. Jeśli zamkniesz pytanie, odpowiedź brzmi nie do ponownego uruchomienia NotepadEX.</p>
-<p><b>Zed Extensions &gt; Extension Permissions...</b> wyświetla twoje odpowiedzi i pozwala je zmieniać. Zostają na tym komputerze, w aplikacji webowej w tej przeglądarce, nie są synchronizowane i znikają po odinstalowaniu rozszerzenia.</p>
+<p><b>Zezwól</b> i <b>Nie zezwalaj</b> są zapamiętywane dla tego, co nazywa pytanie: tej witryny, pakietu lub programu. Dla powłoki odpowiedź dotyczy tylko tego polecenia. <b>Zezwól na wszystko</b> kończy pytania dla tego rozszerzenia. Jeśli zamkniesz pytanie, odpowiedź brzmi nie do ponownego uruchomienia NotepadEX.</p>
+<p><b>Rozszerzenia Zed &gt; Uprawnienia rozszerzeń...</b> wyświetla twoje odpowiedzi i pozwala je zmieniać. Zostają na tym komputerze, w aplikacji webowej w tej przeglądarce, nie są synchronizowane i znikają po odinstalowaniu rozszerzenia.</p>
 <p>NotepadEX sprawdza dla rozszerzenia numery wydań i wersji na GitHub i npm bez pytania. Serwery kontekstu dodane przez ciebie do <code>extension-settings.json</code> uruchamiają się bez pytania.</p>
-<p>Rozszerzenie, które oblicza dłużej niż 10 sekund naraz lub potrzebuje ponad 512 MB pamięci, jest zatrzymywane. Po trzech razach pozostaje wyłączone, dopóki nie wybierzesz <b>Zed Extensions &gt; Reload Extensions</b>. Uruchamiane przez nie programy nie mają takich ograniczeń. W aplikacji webowej rozszerzenie, które nie odpowiada przez 30 sekund, jest zatrzymywane i uruchamia się ponownie, gdy znów będzie potrzebne.</p>
+<p>Rozszerzenie, które oblicza dłużej niż 10 sekund naraz lub potrzebuje ponad 512 MB pamięci, jest zatrzymywane. Po trzech razach pozostaje wyłączone, dopóki nie wybierzesz <b>Rozszerzenia Zed &gt; Przeładuj rozszerzenia</b>. Uruchamiane przez nie programy nie mają takich ograniczeń. W aplikacji webowej rozszerzenie, które nie odpowiada przez 30 sekund, jest zatrzymywane i uruchamia się ponownie, gdy znów będzie potrzebne.</p>
 <div class="callout warn"><p>Kod rozszerzenia działa w piaskownicy WebAssembly, ale uruchamiane przez nie serwery języków, serwery kontekstu i debugery to zwykłe programy na Twoim komputerze. Instaluj rozszerzenia od autorów, którym ufasz, tak jak w Zed.</p></div>
 <p>W aplikacji webowej oba działają w piaskownicy przeglądarki. Nie mają dostępu do reszty aplikacji, do tego, co przechowuje przeglądarka, ani do sieci, inaczej niż przez te pytania. Mogą czytać pliki tekstowe otwartego folderu i nie mogą ich zmieniać.</p>

@@ -3,11 +3,11 @@ title: Режими Vim і Helix
 seo: Режим Vim, режим Helix і набори клавіш
 description: Редагуйте з клавішами Vim чи Helix у NotepadEX, дивіться, які клавіші можуть іти після префікса, або користуйтеся комбінаціями інших редакторів.
 -->
-<p>NotepadEX запускається з клавішами Notepad++. <b>Налаштування &gt; Налаштування &gt; Keymap</b> пропонує інші: модальне редагування, як у Vim чи Helix, і комбінації інших редакторів. Вони однаково працюють у Windows, macOS, Linux і вебзастосунку.</p>
+<p>NotepadEX запускається з клавішами Notepad++. <b>Налаштування &gt; Налаштування &gt; Розкладка клавіш</b> пропонує інші: модальне редагування, як у Vim чи Helix, і комбінації інших редакторів. Вони однаково працюють у Windows, macOS, Linux і вебзастосунку.</p>
 <figure><img src="/docs-img/vim-mode.webp" alt="Режим Vim після клавіші g: рядок стану показує NORMAL, а вікно внизу перелічує клавіші, які можуть іти далі"><figcaption>Режим Vim. Після клавіші на зразок g вікно перелічує, що може йти далі.</figcaption></figure>
 
 <h2>Режим Vim</h2>
-<p>Увімкніть його в <b>Налаштування &gt; Keymap</b> або командою Vim у <a href="/docs/customize/title-bar-and-palette/">палітрі команд</a>. Рядок стану показує режим, а <kbd>Esc</kbd> чи <kbd>Ctrl+[</kbd> повертає в режим Normal. Є:</p>
+<p>Увімкніть його в <b>Налаштування &gt; Розкладка клавіш</b> або командою Vim у <a href="/docs/customize/title-bar-and-palette/">палітрі команд</a>. Рядок стану показує режим, а <kbd>Esc</kbd> чи <kbd>Ctrl+[</kbd> повертає в режим Normal. Є:</p>
 <ul>
 <li>режими Normal, Insert, Replace, Visual, Visual Line і Visual Block з лічильниками (<code>3dd</code>) та <code>.</code> для повторення останньої зміни.</li>
 <li>Оператори з переміщеннями та текстовими об’єктами: <code>dw</code>, <code>ci"</code>, <code>yap</code>, <code>gUiw</code>, <code>=</code>, <code>&lt;</code> і <code>&gt;</code>.</li>
@@ -52,9 +52,9 @@ description: Редагуйте з клавішами Vim чи Helix у NotepadE
 <h2>Інші параметри</h2>
 <ul>
 <li><b>Let Vim and Helix use Ctrl keys</b> віддає їм <kbd>Ctrl+D</kbd>, <kbd>Ctrl+U</kbd>, <kbd>Ctrl+F</kbd>, <kbd>Ctrl+B</kbd> та інші. Без цього вони зберігають своє значення в NotepadEX.</li>
-<li><b>Yank and put use the system clipboard</b> змушує <code>y</code> і <code>p</code> ділити буфер обміну з іншими програмами.</li>
+<li><b>Копіювання та вставлення через системний буфер обміну</b> змушує <code>y</code> і <code>p</code> ділити буфер обміну з іншими програмами.</li>
 </ul>
 
 <h2>Набори клавіш</h2>
-<p>У розділі <b>Keymap Preset</b> виберіть <b>VS Code</b>, <b>Zed</b>, <b>Sublime Text</b>, <b>JetBrains</b> чи <b>Emacs</b>, щоб команди отримали знайомі вам клавіші. <b>Notepad++ (default)</b> повертає його клавіші. Ваші макроси та команди «Виконати» зберігають свої. Кожну клавішу однаково можна змінити окремо в <a href="/docs/customize/keyboard-shortcuts/">діалозі комбінацій клавіш</a>.</p>
+<p>У розділі <b>Набір комбінацій клавіш</b> виберіть <b>VS Code</b>, <b>Zed</b>, <b>Sublime Text</b>, <b>JetBrains</b> чи <b>Emacs</b>, щоб команди отримали знайомі вам клавіші. <b>Notepad++ (типово)</b> повертає його клавіші. Ваші макроси та команди «Виконати» зберігають свої. Кожну клавішу однаково можна змінити окремо в <a href="/docs/customize/keyboard-shortcuts/">діалозі комбінацій клавіш</a>.</p>
 <figure><img src="/docs-img/prefs-keymap.webp" alt="Сторінка Keymap налаштувань із параметрами режимів Vim і Helix та списком наборів клавіш"><figcaption>Налаштування &gt; Налаштування &gt; Keymap.</figcaption></figure>

@@ -469,5 +469,5 @@ fn msi(package: &Path, exe: &Path, log: &Path, back: bool) -> Result<(), String>
 
 #[cfg(not(windows))]
 fn msi(_: &Path, _: &Path, _: &Path, _: bool) -> Result<(), String> {
-    Err("Windows only".into())
+    Err(crate::native_lang::ui("Windows only").into_owned())
 }

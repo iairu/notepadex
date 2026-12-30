@@ -19,14 +19,28 @@ description: A NotepadEX a rendszerek akadálymentességi felületén át műkö
 <p>A képernyőolvasó a teljes dokumentumot megkapja, nem csak azt, ami a képernyőn van: tovább olvas a fájlban, és a saját billentyűivel karakterenként, szavanként, soronként vagy bekezdésenként.</p>
 <ul>
 <li>A(z) <kbd>Alt+Page Down</kbd> a következő címsorra vagy függvényre ugrik, a(z) <kbd>Alt+Page Up</kbd> az előzőre, és elhangzik a neve és a sora. Minden <a href="/docs/code/outline-and-breadcrumbs/">vázlattal</a> rendelkező dokumentumban működnek, képernyőolvasóval vagy nélküle.</li>
+<li>Ha a kurzor megáll egy soron, elhangzanak a sor hibái, helyesírási hibái, töréspontja és könyvjelzője, valamint az, hogy módosult. Lásd: <a href="#line">Hibák és módosítások</a>.</li>
 <li>A webalkalmazásban a címsorok és függvények az oldal címsorai is, a képernyőolvasó saját címsorbillentyűihez. Egy sor aktiválása oda helyezi a kurzort.</li>
 <li>Nagyon hosszú dokumentumnál (200 000 sor; a webalkalmazásban 50 000) a képernyőolvasó a kurzor körüli részt kapja, amely a kurzorral együtt mozog.</li>
 </ul>
+
+<h2 id="tables-pdfs-boards">Táblázatok, PDF-ek és táblák</h2>
+<ul>
+<li>A <a href="/docs/files/csv-tables/">táblázat</a> egy rács. Az a cella, amelyre lép, az oszlopa fejlécével és a helyével együtt hangzik el: „12.50, Price, B3”.</li>
+<li>A <a href="/docs/files/image-and-pdf-viewers/#pdf">PDF</a> egyetlen olvasható szöveg, oldalról oldalra és hasábról hasábra, minden oldalhoz egy címsorral. A(z) <kbd>Ctrl+F7</kbd> be- és kikapcsolja a szövegkurzort: a nyílbillentyűk ekkor az oldalak szövegében lépkednek, és a <kbd>Shift</kbd> billentyűvel kijelölik azt. A csak képből álló oldal jelzi, hogy nincs szövege.</li>
+<li>A <a href="/docs/notes/canvas/">tábla</a>, valamint az UMLet-, draw.io- vagy Excalidraw-diagram az alakzatainak listája, mindegyiknél azzal, hová vezet és honnan jön, majd a kapcsolatoké. A(z) <kbd>Alt+Page Down</kbd> és a(z) <kbd>Alt+Page Up</kbd> kijelöli a következő és az előző elemet, és láthatóvá teszi, képernyőolvasóval vagy anélkül.</li>
+</ul>
+
+<h2 id="line">Hibák és módosítások egy soron</h2>
+<p>Néhány dolog csak rajzolva van a soron: a hiba vagy az elgépelt szó alatti piros vonal és a margón lévő jelek. A képernyőolvasó röviddel azután mondja ki őket, hogy a kurzor a sorra ér. A több soros módosítás egyszer hangzik el, ott, ahol belép. Ha az éppen írt soron jelenik meg hiba, akkor hangzik el, amikor szünetet tart.</p>
+<p>Itt választhatja ki, mi hangozzék el: <b>Gépház &gt; Egyéb &gt; A kurzor sora</b>. A lehetőségek: <b>Hibák és figyelmeztetések</b>, <b>Helyesírás és nyelvhelyesség</b>, <b>Módosított sorok</b>, <b>Töréspontok és könyvjelzők</b>.</p>
+<p>A <b>Play a sound for them</b> minden fajtához rövid hangot ad, és képernyőolvasó nélkül is működik: a hiba lefelé, a töréspont felfelé halad, a helyesírási hiba két gyors kattanás, a módosítás egy. Bekapcsolásig ki van kapcsolva, és néma, amíg be van jelölve ez: <b>Az összes hang némítása</b>.</p>
 
 <h2 id="keyboard">Billentyűzet</h2>
 <ul>
 <li>Minden menüparancs, a Gépház minden beállítása és minden megnyitott dokumentum elérhető a <a href="/docs/customize/title-bar-and-palette/">parancspalettáról</a> (<kbd>Ctrl+Shift+P</kbd>).</li>
 <li>A <kbd>F10</kbd>, illetve a <kbd>Alt</kbd> egy menü betűjével a menüsorra viszi a billentyűzetet. Minden menü kezelhető a nyílbillentyűkkel és az aláhúzott betűkkel; lásd: <a href="/docs/customize/preferences/#menu-bar">A menüsor és a billentyűzet</a>.</li>
+<li>A(z) <kbd>Tab</kbd> és a <kbd>Shift</kbd>+<kbd>Tab</kbd> olvasási sorrendben lépked a párbeszédablak vezérlőin, és egy vonal mutatja, melyiken van a billentyűzet. Egy lista egyetlen megálló: a sorain a nyílbillentyűk lépkednek.</li>
 <li>Az <kbd>F6</kbd> a szövegből sorban a panelekre lép, és egy narancssárga vonal mutatja, melyiken van a billentyűzet. A panelek egér nélkül is dokkolhatók, átméretezhetők és bezárhatók; lásd: <a href="/docs/files/windows-and-tabs/#panels-by-keyboard">Panelek billentyűzetről</a>.</li>
 <li>Bármely billentyűparancs módosítható a <a href="/docs/customize/keyboard-shortcuts/">Billentyűparancs-összerendelések</a> ablakban.</li>
 </ul>
@@ -34,23 +48,24 @@ description: A NotepadEX a rendszerek akadálymentességi felületén át műkö
 <h2 id="seeing">A szöveg láthatósága</h2>
 <ul>
 <li>Nagyítsa a szöveget a <kbd>Ctrl</kbd> billentyűvel és az egérgörgővel, vagy a <b>Nézet &gt; Nagyítás</b> menüvel; az <b>Alapértelmezett nagyítás visszaállítása</b> visszaállítja.</li>
-<li>A menüket, füleket, paneleket és párbeszédablakokat a(z) <b>Nézet &gt; Interface Zoom</b> paranccsal (<kbd>Ctrl+Alt+PageUp</kbd>) legfeljebb 300%-ra nagyíthatja.</li>
-<li>A NotepadEX követi a rendszer szövegméretét és csökkentett mozgás beállítását, lásd <a href="#system">alább</a>.</li>
+<li>A menüket, füleket, paneleket és párbeszédablakokat a(z) <b>Nézet &gt; Felület nagyítási szintje</b> paranccsal (<kbd>Ctrl+Alt+PageUp</kbd>) legfeljebb 300%-ra nagyíthatja.</li>
+<li>A NotepadEX követi a rendszer nagy kontrasztját, szövegméretét és csökkentett mozgás beállítását, lásd <a href="#system">alább</a>.</li>
 <li>Állítson be nagyobb betűméretet a <b>Beállítások &gt; Stílusbeállítások</b> ablakban (Global Styles, Global override), és nagyobb párbeszédablak-betűtípust a Gépház <b>Általános</b> oldalán.</li>
 <li>A <b>Gépház &gt; Szerkesztés</b> oldalon szélesebbé teheti a kurzort és módosíthatja a villogását, és háttérrel vagy kerettel kiemelheti az aktuális sort.</li>
-<li>Válasszon világos vagy sötét témát, vagy saját nagy kontrasztú színeket a <a href="/docs/customize/dark-mode-and-styles/">Sötét téma</a> oldalon.</li>
+<li>Válasszon világos vagy sötét témát, vagy saját színeket a <a href="/docs/customize/dark-mode-and-styles/">Sötét téma</a> oldalon, és ugyanott a <a href="/docs/customize/dark-mode-and-styles/#high-contrast">Kontrasztos megjelenítést</a>.</li>
 </ul>
 
 <h2 id="system">A rendszer beállításai</h2>
-<p>A NotepadEX a rendszer két beállítását veszi át, akkor is, ha futás közben módosítja őket. Ha csak a NotepadEX számára szeretné megadni őket, törölje a jelölésüket a Gépház <b>Egyéb</b> lapján.</p>
+<p>A NotepadEX a rendszer három beállítását veszi át, akkor is, ha futás közben módosítja őket. Ha csak a NotepadEX számára szeretné megadni őket, kapcsolja be vagy ki a <b>Kontrasztos megjelenítés</b> beállítást a Gépház <b>Sötét téma</b> lapján, a másik kettő jelölését pedig törölje a(z) <b>Egyéb</b> lapon.</p>
 <ul>
-<li><b>Follow the system's text size</b>: a menük, panelek, párbeszédablakok és a dokumentumok szövege annyival nagyobb, amennyit a rendszer megad. A <b>Nézet &gt; Nagyítás</b> és a <b>Nézet &gt; Interface Zoom</b> ezen felül számít. Ha már nagyított, mielőtt a NotepadEX követte volna a rendszert, ez nincs bejelölve, hogy semmi ne nagyodjon kétszer.</li>
-<li><b>Follow the system's reduced motion setting</b>: ha a rendszer kevesebb mozgást kér, a NotepadEX-ben semmi sem mozog magától, akkor sem, ha a <a href="/docs/customize/preferences/#animations">Disable all animations</a> nincs bejelölve. A Power Mode Effects és a Pixel Cats továbbra is mozog, ha bekapcsolja őket.</li>
+<li><b>Kontrasztos megjelenítés</b>: ha a rendszer nagyobb kontrasztot kér, az egész ablak és a kód átveszi a <a href="/docs/customize/dark-mode-and-styles/#high-contrast">kontrasztos színeket</a>.</li>
+<li><b>A rendszer szövegméretének követése</b>: a menük, panelek, párbeszédablakok és a dokumentumok szövege annyival nagyobb, amennyit a rendszer megad. A <b>Nézet &gt; Nagyítás</b> és a <b>Nézet &gt; Felület nagyítási szintje</b> ezen felül számít. Ha már nagyított, mielőtt a NotepadEX követte volna a rendszert, ez nincs bejelölve, hogy semmi ne nagyodjon kétszer.</li>
+<li><b>A rendszer csökkentett mozgás beállításának követése</b>: ha a rendszer kevesebb mozgást kér, a NotepadEX-ben semmi sem mozog magától, akkor sem, ha a <a href="/docs/customize/preferences/#animations">Disable all animations</a> nincs bejelölve. A Power Mode Effects és a Pixel Cats továbbra is mozog, ha bekapcsolja őket.</li>
 </ul>
 <div class="os">
-<div data-os="windows" data-label="Windows"><p>A szövegméret itt található: <b>Beállítások &gt; Accessibility &gt; Text size</b>, a mozgás pedig az <b>Animation effects</b> itt: <b>Accessibility &gt; Visual effects</b>.</p></div><!-- /panel -->
-<div data-os="mac" data-label="macOS"><p>A mozgás a <b>Reduce motion</b> a Kisegítő lehetőségek beállításai között. A macOS nem közli a szövegméretét más programokkal, ezért helyette használja ezt: <b>Nézet &gt; Interface Zoom</b> és <b>Nézet &gt; Nagyítás</b>.</p></div><!-- /panel -->
-<div data-os="linux" data-label="Linux"><p>A mozgást GNOME-on, KDE Plasma alatt és más olyan asztali környezetekben követi, amelyek beállításportálja ezt biztosítja. A szövegméret a GNOME szövegnagyítása (<b>Large Text</b>).</p></div><!-- /panel -->
-<div data-os="web" data-label="Webalkalmazás"><p>A mozgás az, amit a böngésző a rendszerből továbbad. A szövegméret a böngésző beállításaiban megadott betűméret, iPhone-on és iPaden pedig a rendszer szövegmérete.</p></div><!-- /panel -->
+<div data-os="windows" data-label="Windows"><p>A kontraszt itt található: <b>Beállítások &gt; Accessibility &gt; Contrast themes</b>, a szövegméret itt: <b>Beállítások &gt; Accessibility &gt; Szövegméret</b>, a mozgás pedig az <b>Animation effects</b> itt: <b>Accessibility &gt; Visual effects</b>.</p></div><!-- /panel -->
+<div data-os="mac" data-label="macOS"><p>A kontraszt az <b>Increase contrast</b>, a mozgás a <b>Reduce motion</b> a Kisegítő lehetőségek beállításai között. A macOS nem közli a szövegméretét más programokkal, ezért helyette használja ezt: <b>Nézet &gt; Felület nagyítási szintje</b> és <b>Nézet &gt; Nagyítás</b>.</p></div><!-- /panel -->
+<div data-os="linux" data-label="Linux"><p>A kontraszt a GNOME <b>Kontrasztos megjelenítés</b> beállítása, vagy más olyan asztali környezeté, amelynek beállításportálja ezt biztosítja. A mozgást GNOME-on, KDE Plasma alatt és más olyan asztali környezetekben követi, amelyek beállításportálja ezt biztosítja. A szövegméret a GNOME szövegnagyítása (<b>Large Text</b>).</p></div><!-- /panel -->
+<div data-os="web" data-label="Webalkalmazás"><p>A kontraszt és a mozgás az, amit a böngésző a rendszerből továbbad. A szövegméret a böngésző beállításaiban megadott betűméret, iPhone-on és iPaden pedig a rendszer szövegmérete.</p></div><!-- /panel -->
 </div><!-- /os -->
 <p>Valamit nem ér el vagy nem hall? <a href="{{newissue}}">Nyisson egy issue-t</a>: az akadálymentességi problémák hibák.</p>

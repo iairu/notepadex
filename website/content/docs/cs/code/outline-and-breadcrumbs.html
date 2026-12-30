@@ -11,11 +11,11 @@ description: Procházejte kód pomocí panelu Seznam funkcí, drobečkové navig
 <figure><img src="/docs-img/function-list-lsp.webp" alt="Panel Seznam funkcí vpravo od souboru v Rustu se strukturou Point, jejími poli a funkcemi add a main"><figcaption>Seznam funkcí souboru v Rustu.</figcaption></figure>
 
 <h2>Drobečková navigace</h2>
-<p>Lišta nad každým pohledem ukazuje, kde je kurzor: cestu k souboru, od složky pracovní plochy, pokud v nějaké je, a za ní položky kolem kurzoru, například <code>impl Display for Point › fn fmt</code>. Kliknutím na položku na ni přejdete, kliknutím na cestu otevřete osnovu souboru v paletě příkazů. <b>Zobrazit &gt; Breadcrumbs</b> lištu zobrazí nebo skryje.</p>
+<p>Lišta nad každým pohledem ukazuje, kde je kurzor: cestu k souboru, od složky pracovní plochy, pokud v nějaké je, a za ní položky kolem kurzoru, například <code>impl Display for Point › fn fmt</code>. Kliknutím na položku na ni přejdete, kliknutím na cestu otevřete osnovu souboru v paletě příkazů. <b>Zobrazit &gt; Navigační cesta</b> lištu zobrazí nebo skryje.</p>
 <figure><img src="/docs-img/breadcrumbs.webp" alt="Lišta drobečkové navigace nad souborem v Rustu s cestou k souboru, impl fmt::Display for Point a metodou fmt a s bublinou u jedné položky"><figcaption>Drobečková navigace nad editorem.</figcaption></figure>
 
 <h2>Plovoucí hlavičky (sticky scroll)</h2>
-<p>Když procházíte dlouhou funkci, řádky otevírající bloky, ve kterých jste, například <code>impl</code>, funkce a cyklus, zůstávají připnuté nahoře v editoru, nejvýše pět. Kliknutím na připnutý řádek na něj přejdete. Funguje to v každém jazyce, který umí sbalování. Zpočátku je to vypnuté: <b>Zobrazit &gt; Sticky Scroll</b> to zapne nebo vypne a <b>Volby &gt; Editace 1 &gt; Enable sticky scroll by default for each document</b> to zapne pro každou novou kartu.</p>
+<p>Když procházíte dlouhou funkci, řádky otevírající bloky, ve kterých jste, například <code>impl</code>, funkce a cyklus, zůstávají připnuté nahoře v editoru, nejvýše pět. Kliknutím na připnutý řádek na něj přejdete. Funguje to v každém jazyce, který umí sbalování. Zpočátku je to vypnuté: <b>Zobrazit &gt; Přilepené řádky</b> to zapne nebo vypne a <b>Volby &gt; Editace 1 &gt; Ve výchozím stavu zapnout přilepené řádky v každém dokumentu</b> to zapne pro každou novou kartu.</p>
 
 <h2>Minimapa a značky na posuvníku</h2>
 <p>Minimapa vpravo od editoru ukazuje dokument v miniatuře v barvách textu. Kliknutím v ní na místo přejdete, nebo posouváte tažením stínované části. V úzkém editoru a při otevřené mapě dokumentu se skryje.</p>
@@ -25,7 +25,7 @@ description: Procházejte kód pomocí panelu Seznam funkcí, drobečkové navig
 <li><b>Uprostřed:</b> výsledky hledání: shody dialogu Najít, dokud je otevřený nebo je některá z nich vybraná, další výskyty vybraného slova a označený text.</li>
 <li><b>Vpravo:</b> chyby, varování a poznámky <a href="/docs/code/language-servers/">jazykového serveru</a>.</li>
 </ul>
-<p><b>Zobrazit &gt; Minimap</b> a <b>Zobrazit &gt; Scroll Bar Marks</b> je zapínají a vypínají, stejně jako kliknutí pravým tlačítkem v minimapě.</p>
+<p><b>Zobrazit &gt; Minimapa</b> a <b>Zobrazit &gt; Značky na posuvníku</b> je zapínají a vypínají, stejně jako kliknutí pravým tlačítkem v minimapě.</p>
 
 <h2>Osnova v paletě</h2>
 <p>Stiskněte <kbd>Ctrl+Shift+P</kbd> a napište <code>@</code>; zobrazí se symboly dokumentu. Dalším psaním je filtrujete a klávesou <kbd>Enter</kbd> na vybraný přejdete. Napíšete-li místo toho <code>#</code>, prohledáte symboly celého projektu, k čemuž je potřeba <a href="/docs/code/language-servers/">jazykový server</a>.</p>

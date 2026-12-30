@@ -423,12 +423,12 @@ fn summary(left: &[(String, Why)]) -> String {
     };
     let mut parts: Vec<String> = left.iter().take(NAMED).map(name).collect();
     if left.len() > NAMED {
-        parts.push(format!("{} more", left.len() - NAMED));
+        parts.push(crate::said!("{} more", left.len() - NAMED));
     }
     let last = parts.pop().unwrap_or_default();
     match parts.is_empty() {
         true => last,
-        false => format!("{} and {last}", parts.join(", ")),
+        false => crate::said!("{} and {last}", parts.join(", ")),
     }
 }
 
@@ -448,7 +448,7 @@ fn reasons(left: &[(String, Why)]) -> String {
             ),
             Why::Elsewhere => "not in the folder of the note".into(),
             Why::FullPath => "named by its full path, not from the folder of the note".into(),
-            Why::Hidden => "a hidden file".into(),
+            Why::Hidden => crate::native_lang::ui("a hidden file").into_owned(),
             Why::Name => "not every system can have a file of this name".into(),
         };
         format!("• {}: {why}", short_name(src))

@@ -476,7 +476,7 @@ impl ReplaceFiles {
     }
 
     /// Whether something is under way or about to be.
-    #[cfg(test)]
+    #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
     pub fn busy(&self) -> bool {
         self.work.is_some() || !self.moves.is_empty()
     }
@@ -621,7 +621,7 @@ fn pieces(left: &str, middle: &str, right: &str, nl: char) -> Vec<Piece> {
     for (i, line) in whole.split(nl).enumerate() {
         if i + 1 == MAX_LINES && count > MAX_LINES {
             out.push(Piece {
-                text: format!("… {} more lines", count - i),
+                text: crate::said!("… {} more lines", count - i),
                 mark: 0..0,
             });
             break;
@@ -951,7 +951,7 @@ pub(crate) fn edit_file(
         return Err("it has bytes that are no text, which would be lost".into());
     }
     if write_protected(path) {
-        return Err("it is write-protected".into());
+        return Err(crate::native_lang::ui("it is write-protected").into_owned());
     }
     let (new, undo) = rewritten(&real(path), name, &text, encoding, edits)?;
     write_logged(new, undo, log)
@@ -1280,7 +1280,10 @@ mod there {
                 Msg::Found(f)
                     if !f.open && locate(&f.path).is_some_and(|(_, p)| protected.contains(&p)) =>
                 {
-                    Msg::LeftOut(f.name, "it is write-protected".into())
+                    Msg::LeftOut(
+                        f.name,
+                        crate::native_lang::ui("it is write-protected").into_owned(),
+                    )
                 }
                 m => m,
             };
@@ -2142,7 +2145,7 @@ fn finish(app: &mut App, ctx: &egui::Context) {
             return;
         }
         Kind::Replace if links => {
-            format!("Updated {} in {}", links_text(matches), files_text(files))
+            crate::said!("Updated {} in {}", links_text(matches), files_text(files))
         }
         Kind::Undo if renamed => {
             format!("Undid the rename and its links in {}", files_text(files))
@@ -2151,7 +2154,7 @@ fn finish(app: &mut App, ctx: &egui::Context) {
             "Undid the links in {}. The new name stays until the rest is undone",
             files_text(files)
         ),
-        Kind::Replace => format!(
+        Kind::Replace => crate::said!(
             "Replaced {} in {}",
             matches_text(matches),
             files_text(files)
@@ -2383,7 +2386,7 @@ fn window(ui: &mut Ui, s: &mut ReplaceFiles, look: &Look, act: &mut Option<Act>)
         let what = match &**job {
             Job::Links(l) => format!("Update the links to {}", l.title()),
             Job::Find(f) if f.with.is_empty() => {
-                format!("Delete {} in {}", quoted(&f.query.text), s.place)
+                crate::said!("Delete {} in {}", quoted(&f.query.text), s.place)
             }
             Job::Find(f) => format!(
                 "Replace {} with {} in {}",
@@ -2408,9 +2411,9 @@ fn window(ui: &mut Ui, s: &mut ReplaceFiles, look: &Look, act: &mut Option<Act>)
             };
             ui.label(match w.kind {
                 Kind::Search if of.is_empty() => "Listing the files...".to_string(),
-                Kind::Search => format!("Searching...{of}, {found}"),
-                Kind::Replace => format!("Replacing...{of}"),
-                Kind::Undo => format!("Undoing...{of}"),
+                Kind::Search => crate::said!("Searching...{of}, {found}"),
+                Kind::Replace => crate::said!("Replacing...{of}"),
+                Kind::Undo => crate::said!("Undoing...{of}"),
             });
         } else {
             let text = match &s.done {
@@ -2483,7 +2486,7 @@ fn window(ui: &mut Ui, s: &mut ReplaceFiles, look: &Look, act: &mut Option<Act>)
         ui.add(egui::Label::new(egui::RichText::new(note.trim()).weak()).wrap());
     }
     if !s.left_out.is_empty() {
-        let title = format!("Left out ({})", s.left_out.len());
+        let title = crate::said!("Left out ({})", s.left_out.len());
         egui::CollapsingHeader::new(title)
             .id_salt("replace-files-left-out")
             .default_open(s.done.is_some())
@@ -2518,13 +2521,13 @@ fn list(ui: &mut Ui, s: &mut ReplaceFiles, look: &Look, act: &mut Option<Act>) {
     let gutter = 26.0 + char_width * (digits + 1) as f32;
     // the line, and what changes in it
     let tint = |after: bool, strong: bool| {
-        let (r, g, b, a) = match (after, look.dark) {
-            (false, true) => (0xE0, 0x50, 0x50, 0x30),
-            (false, false) => (0xE0, 0x30, 0x30, 0x1C),
-            (true, true) => (0x40, 0xC0, 0x60, 0x28),
-            (true, false) => (0x20, 0xA0, 0x40, 0x1A),
-        };
-        Color32::from_rgba_unmultiplied(r, g, b, if strong { a * 2 } else { a })
+        let r = crate::roles::roles_on(look.dark);
+        match (after, strong) {
+            (false, false) => r.removed,
+            (false, true) => r.removed_word,
+            (true, false) => r.added,
+            (true, true) => r.added_word,
+        }
     };
     let links = s.links().is_some();
     let count = if links { links_text } else { matches_text };
@@ -2614,7 +2617,7 @@ fn list(ui: &mut Ui, s: &mut ReplaceFiles, look: &Look, act: &mut Option<Act>) {
                         egui::vec2(20.0, height),
                     );
                     let r = ui.place(place, egui::Checkbox::without_text(&mut on));
-                    crate::a11y::rename(&r, &format!("{verb} in line {number}"));
+                    crate::a11y::rename(&r, &crate::said!("{verb} in line {number}"));
                     on_box = r.hovered();
                     if r.changed() {
                         if on {

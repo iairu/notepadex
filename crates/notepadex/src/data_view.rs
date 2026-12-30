@@ -396,7 +396,7 @@ fn read_now(app: &mut App) -> Result<Now, String> {
     let text = app.tabs[index].doc.text();
     let tree = nex_data::parse(&text, format).map_err(|e| {
         let line = text[..e.offset.min(text.len())].matches('\n').count() + 1;
-        format!("Line {line}: {e}")
+        crate::said!("Line {line}: {e}")
     })?;
     Ok(Now {
         index,
@@ -492,8 +492,10 @@ fn convert(app: &mut App, tree: &Tree, id: Id, to: Format) -> Result<(), String>
         .map_or(name.clone(), |s| s.to_string_lossy().to_string());
     open_new(app, &format!("{stem}.{}", to.extension()), &c.text, to);
     if !c.notes.is_empty() {
-        app.dialogs
-            .message(format!("Converted to {}", to.name()), c.notes.join("\n"));
+        app.dialogs.message(
+            crate::said!("Converted to {}", to.name()),
+            c.notes.join("\n"),
+        );
     }
     Ok(())
 }
@@ -536,7 +538,7 @@ pub fn run(app: &mut App, ctx: &egui::Context, id: i32) {
             let at = doc.char_to_offset(doc.sel.caret) - from;
             let path = now.tree.path(now.tree.node_at(at));
             ctx.copy_text(path.clone());
-            app.notify(ctx, format!("Copied {path}"));
+            app.notify(ctx, crate::said!("Copied {path}"));
         }),
         _ => Ok(()),
     };

@@ -29,7 +29,7 @@ impl RunnablesConfig {
 }
 
 /// A place a task can run.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct Runnable {
     /// The kinds of task (`rust-test`); one pattern can set several.
     pub tags: Vec<String>,

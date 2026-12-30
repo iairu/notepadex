@@ -197,18 +197,203 @@ fn with_own_fonts(mut db: usvg::fontdb::Database) -> usvg::fontdb::Database {
 pub fn no_files() -> usvg::ImageHrefResolver<'static> {
     usvg::ImageHrefResolver {
         resolve_string: Box::new(|_, _, _| None),
-        ..Default::default()
+        resolve_data: Box::new(|kind, data, options, resolvers| {
+            let is_svg = image::guess_format(&data).is_err();
+            if is_svg && !std::str::from_utf8(&data).is_ok_and(can_be_parsed) {
+                return None;
+            }
+            usvg::ImageHrefResolver::default_data_resolver()(kind, data, options, resolvers)
+        }),
     }
 }
 
 /// Parses SVG, with its text laid out in [`font_resolver`]'s fonts.
 pub fn parse_svg(bytes: &[u8]) -> Result<usvg::Tree, String> {
-    let options = usvg::Options::default();
+    let options = usvg::Options {
+        // Drawing needs stack for each level, and the threads have 2 MB.
+        max_depth: DEEPEST,
+        ..Default::default()
+    };
     let resolvers = usvg::Resolvers {
         font: font_resolver(),
         image_href: no_files(),
     };
-    usvg::Tree::from_data(bytes, &options, &resolvers).map_err(|e| e.to_string())
+    let text = std::str::from_utf8(bytes).map_err(|_| "the picture is not in UTF-8")?;
+    if !can_be_parsed(text) {
+        return Err(crate::native_lang::ui("the picture is damaged or too complex").into_owned());
+    }
+    // (it fails on some damaged files)
+    nex_core::panics::quietly(|| usvg::Tree::from_str(text, &options, &resolvers))
+        .ok_or("the picture is damaged")?
+        .map_err(|e| e.to_string())
+}
+
+/// Whether usvg gets through the SVG `text`. It does not look at how deep
+/// texts lie in each other, for which the stack may not suffice. The arcs and
+/// dashes of a path of enormous size take gigabytes or for ever.
+/// (What is no XML can be parsed: usvg says what is wrong with it.)
+fn can_be_parsed(text: &str) -> bool {
+    /// The attributes with the sizes of things.
+    const SIZES: &[&str] = &[
+        "cx",
+        "cy",
+        "d",
+        "dx",
+        "dy",
+        "height",
+        "points",
+        "r",
+        "rx",
+        "ry",
+        "width",
+        "x",
+        "x1",
+        "x2",
+        "y",
+        "y1",
+        "y2",
+        "transform",
+        "patternTransform",
+        "gradientTransform",
+        "viewBox",
+        "font-size",
+        "stroke-width",
+        "stroke-dasharray",
+        "stroke-dashoffset",
+    ];
+    let options = usvg::roxmltree::ParsingOptions {
+        allow_dtd: true,
+        ..Default::default()
+    };
+    let Ok(document) = usvg::roxmltree::Document::parse_with_options(text, options) else {
+        return true;
+    };
+    let mut depth = 0u32;
+    let mut node = document.root();
+    loop {
+        if depth > DEEPEST
+            || node
+                .attributes()
+                .any(|a| SIZES.contains(&a.name()) && has_huge_number(a.value()))
+        {
+            return false;
+        }
+        // the next one, without a function that calls itself
+        if let Some(child) = node.first_child() {
+            node = child;
+            depth += 1;
+            continue;
+        }
+        loop {
+            if let Some(next) = node.next_sibling() {
+                node = next;
+                break;
+            }
+            let Some(parent) = node.parent() else {
+                return true;
+            };
+            node = parent;
+            depth -= 1;
+        }
+    }
+}
+
+/// Whether one of the numbers in `text` has more than eight digits before
+/// its point.
+fn has_huge_number(text: &str) -> bool {
+    let bytes = text.as_bytes();
+    let digits = |from: usize| {
+        let rest = bytes[from..].iter();
+        from + rest.take_while(|b| b.is_ascii_digit()).count()
+    };
+    let mut at = 0;
+    while at < bytes.len() {
+        if !bytes[at].is_ascii_digit() && bytes[at] != b'.' {
+            at += 1;
+            continue;
+        }
+        let point = digits(at);
+        let whole = text[at..point].trim_start_matches('0').len() as i64;
+        at = point;
+        if bytes.get(at) == Some(&b'.') {
+            at = digits(at + 1);
+        }
+        let mut power = 0;
+        if matches!(bytes.get(at), Some(b'e' | b'E')) {
+            let sign = at + 1 + usize::from(matches!(bytes.get(at + 1), Some(b'+' | b'-')));
+            let end = digits(sign.min(bytes.len()));
+            if end > sign {
+                // (more digits than fit are a large number too)
+                power = text[at + 1..end].parse::<i64>().unwrap_or(i64::MAX / 2);
+                at = end;
+            }
+        }
+        if whole + power > 8 {
+            return true;
+        }
+    }
+    false
+}
+
+/// How deep the elements of an SVG may lie in each other.
+const DEEPEST: u32 = 200;
+
+/// Whether resvg can draw `tree` at `scale`. What it can't may end the
+/// program, which nothing can catch:
+///
+/// * It draws a pattern whole, however little of it shows, and memory for one
+///   that is millions of points high is not to be had.
+/// * With curves that go far beyond the picture it panics, and once more
+///   while it cleans up after that.
+/// * Patterns in patterns multiply.
+fn can_be_drawn(tree: &usvg::Tree, scale: f32) -> bool {
+    /// Pixels of a pattern: 64 MB.
+    const PATTERN: f32 = (1 << 24) as f32;
+    /// Pixels from the picture's corner.
+    const FAR: f32 = 1e6;
+    const NODES: usize = 1_000_000;
+
+    fn visit(group: &usvg::Group, scale: f32, left: &mut usize) -> bool {
+        group.children().iter().all(|node| {
+            let Some(less) = left.checked_sub(1) else {
+                return false;
+            };
+            *left = less;
+            if let usvg::Node::Path(path) = node {
+                let ts = path.abs_transform().post_scale(scale, scale);
+                let near = path.data().bounds().transform(ts).is_some_and(|b| {
+                    [b.left(), b.top(), b.right(), b.bottom()]
+                        .iter()
+                        .all(|v| v.abs() <= FAR)
+                });
+                let paints = [
+                    path.fill().map(|f| f.paint()),
+                    path.stroke().map(|s| s.paint()),
+                ];
+                let small = paints.into_iter().flatten().all(|paint| {
+                    let usvg::Paint::Pattern(pattern) = paint else {
+                        return true;
+                    };
+                    let (sx, sy) = ts.pre_concat(pattern.transform()).get_scale();
+                    let rect = pattern.rect();
+                    rect.width() * sx * rect.height() * sy <= PATTERN
+                });
+                if !near || !small {
+                    return false;
+                }
+            }
+            if let usvg::Node::Group(group) = node {
+                if !visit(group, scale, left) {
+                    return false;
+                }
+            }
+            // patterns, masks, clips and pictures
+            let mut good = true;
+            node.subroots(|root| good = good && visit(root, scale, left));
+            good
+        })
+    }
+    visit(tree.root(), scale, &mut { NODES })
 }
 
 /// Draws `tree` `scale` times its size. The image's source size is the
@@ -222,6 +407,9 @@ pub fn rasterize_svg(tree: &usvg::Tree, scale: f32) -> Result<ColorImage, String
     }
     let w = (size.width() * scale).round().max(1.0) as u32;
     let h = (size.height() * scale).round().max(1.0) as u32;
+    if !can_be_drawn(tree, scale) {
+        return Err(crate::native_lang::ui("the picture is damaged or too complex").into_owned());
+    }
     let mut pixmap =
         tiny_skia::Pixmap::new(w, h).ok_or_else(|| "the picture is too large".to_string())?;
     // (resvg fails on some damaged files)
@@ -912,5 +1100,64 @@ mod tests {
         let image = decode_svg(svg.as_bytes(), SizeHint::Scale(1.0.into())).unwrap();
         assert!(image.pixels().iter().all(|p| p.a() == 0));
         let _ = std::fs::remove_file(&file);
+    }
+
+    /// Found by the tests with damaged files (crate::damaged).
+    #[test]
+    fn damaged_svg_is_refused() {
+        let svg = |inside: &str| {
+            format!(
+                "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"40\" height=\"20\">{inside}</svg>"
+            )
+        };
+        let pattern = |height: &str| {
+            svg(&format!(
+                "<pattern id=\"p\" width=\"4\" height=\"{height}\" patternUnits=\"userSpaceOnUse\"><circle r=\"1\"/></pattern><rect width=\"9\" height=\"9\" fill=\"url(#p)\"/>"
+            ))
+        };
+        let path = |d: &str| svg(&format!("<path d=\"{d}\" stroke=\"red\"/>"));
+        let nested = |deep| {
+            let (open, close) = ("<a>".repeat(deep), "</a>".repeat(deep));
+            svg(&format!("<text y=\"9\">H{open}i{close}</text>"))
+        };
+        let draws = |svg: String| {
+            let tree = parse_svg(svg.as_bytes())?;
+            rasterize_svg(&tree, 1.0).map(|_| ())
+        };
+        let mut wrong = Vec::new();
+        for (name, svg, good) in [
+            ("a pattern", pattern("4"), true),
+            ("a pattern of 32 million rows", pattern("32000000"), false),
+            ("one of 2 billion", pattern("2147483648"), false),
+            ("a path", path("M1 1 C1 2 3 4 5 6 A3 3 0 0 1 9 9 Z"), true),
+            ("one far away", path("M1 1 C1 2 3 4 5 4294967295 Z"), false),
+            ("an enormous arc", path("M1 1 A7e70 3 0 0 1 9 9 Z"), false),
+            ("texts in each other", nested(50), true),
+            ("20,000 of them", nested(20_000), false),
+        ] {
+            let drawn = draws(svg);
+            if drawn.is_ok() != good {
+                wrong.push(format!("{name}: {drawn:?}"));
+            }
+        }
+        assert!(wrong.is_empty(), "{wrong:#?}");
+    }
+
+    #[test]
+    fn huge_numbers_are_seen() {
+        for good in [
+            "",
+            "1 2.5,-3e2",
+            "12345678",
+            "00000000001",
+            "a1 1 0 01100 5",
+            "1em",
+            ".5",
+        ] {
+            assert!(!has_huge_number(good), "{good}");
+        }
+        for huge in ["123456789", "M1 1e9", "-1.5E+30", "1e99999999999999999999"] {
+            assert!(has_huge_number(huge), "{huge}");
+        }
     }
 }

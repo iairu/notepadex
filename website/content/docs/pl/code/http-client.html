@@ -17,7 +17,7 @@ Content-Type: application/json
 ### The items, with the token of the response above
 GET {{host}}/items?page={{page}}
 Authorization: Bearer {{login.response.body.$.token}}</code></pre>
-<p>Kliknij ▶ na marginesie lub naciśnij <kbd>Ctrl+Shift+Enter</kbd>, gdy kursor jest w żądaniu. <b>Uruchom &gt; HTTP Client</b> zawiera resztę poleceń. <b>New HTTP Request</b> otwiera przykład na początek.</p>
+<p>Kliknij ▶ na marginesie lub naciśnij <kbd>Ctrl+Shift+Enter</kbd>, gdy kursor jest w żądaniu. <b>Uruchom &gt; Klient HTTP</b> zawiera resztę poleceń. <b>Nowe żądanie HTTP</b> otwiera przykład na początek.</p>
 
 <h2>Żądania</h2>
 <ul>
@@ -51,7 +51,7 @@ WEBSOCKET ws://localhost:3000/chat
 {"join": "room"}
 === wait-for-server
 {"say": "Hello"}</code></pre>
-<p><code>===</code> w linii rozdziela wiadomości, a <code>=== wait-for-server</code> czeka na odpowiedź przed następną. Panel pokazuje wiadomości obu stron w miarę napływania. Połączenie pozostaje otwarte: wpisuj kolejne wiadomości w polu poniżej, wysyłaj je przez <kbd>Ctrl+Enter</kbd> i po zakończeniu naciśnij <b>Disconnect</b>. <b>Send All Requests in File</b> zamyka połączenie po ostatniej wiadomości.</p>
+<p><code>===</code> w linii rozdziela wiadomości, a <code>=== wait-for-server</code> czeka na odpowiedź przed następną. Panel pokazuje wiadomości obu stron w miarę napływania. Połączenie pozostaje otwarte: wpisuj kolejne wiadomości w polu poniżej, wysyłaj je przez <kbd>Ctrl+Enter</kbd> i po zakończeniu naciśnij <b>Rozłącz</b>. <b>Wyślij wszystkie żądania z pliku</b> zamyka połączenie po ostatniej wiadomości.</p>
 
 <h2 id="grpc">gRPC</h2>
 <pre><code>### One item
@@ -74,13 +74,13 @@ Content-Type: application/json
   });
   client.global.set("token", response.body.token);
 %}</code></pre>
-<p>Strona <b>Tests</b> panelu pokazuje, które testy przeszły, co zapisały skrypty i jakie zmienne ustawiły. Liczba zaliczonych testów pojawia się też za linią żądania.</p>
+<p>Strona <b>Testy</b> panelu pokazuje, które testy przeszły, co zapisały skrypty i jakie zmienne ustawiły. Liczba zaliczonych testów pojawia się też za linią żądania.</p>
 <table>
 <thead><tr><th>W skrypcie</th><th>Co robi</th></tr></thead>
 <tbody>
 <tr><td><code>client.test(name, function)</code></td><td>Test, który nie przechodzi, gdy funkcja zgłosi wyjątek</td></tr>
 <tr><td><code>client.assert(condition, message)</code></td><td>Zgłasza wyjątek, gdy warunek jest fałszywy</td></tr>
-<tr><td><code>client.log(...)</code></td><td>Zapisuje na stronie <b>Tests</b></td></tr>
+<tr><td><code>client.log(...)</code></td><td>Zapisuje na stronie <b>Testy</b></td></tr>
 <tr><td><code>client.global.set(name, value)</code></td><td>Ustawia zmienną dla wszystkich późniejszych żądań, do zamknięcia NotepadEX</td></tr>
 <tr><td><code>request.variables.set(name, value)</code></td><td>Ustawia zmienną tylko dla tego żądania</td></tr>
 <tr><td><code>response.status</code>, <code>response.body</code></td><td>Odpowiedź; treść jest obiektem, gdy to JSON</td></tr>
@@ -116,13 +116,13 @@ Content-Type: application/json
 <div class="callout"><p>Sekrety trafiają do <code>http-client.private.env.json</code>, który ma tę samą postać. Jego wartości mają pierwszeństwo przed innymi. Nie dodawaj tego pliku do gita.</p></div>
 
 <h2>Odpowiedź</h2>
-<p>Panel pokazuje status, czas i rozmiar oraz treść z kolorowaniem lub obraz. JSON i XML są wcięte; <b>Raw</b> pokazuje je tak, jak przyszły. <b>Headers</b> zawiera też przekierowania, <b>Request</b> pokazuje, co wysłano, a <b>Zapisz…</b> zapisuje treść do pliku.</p>
-<p><b>History</b> zawiera 200 ostatnich żądań. Między uruchomieniami zachowywane są tylko czas, adres, plik i wynik, nigdy nagłówki, treści ani sekrety.</p>
+<p>Panel pokazuje status, czas i rozmiar oraz treść z kolorowaniem lub obraz. JSON i XML są wcięte; <b>Surowe</b> pokazuje je tak, jak przyszły. <b>Nagłówki</b> zawiera też przekierowania, <b>Żądanie</b> pokazuje, co wysłano, a <b>Zapisz…</b> zapisuje treść do pliku.</p>
+<p><b>Historia</b> zawiera 200 ostatnich żądań. Między uruchomieniami zachowywane są tylko czas, adres, plik i wynik, nigdy nagłówki, treści ani sekrety.</p>
 
 <h2>cURL</h2>
 <ul>
-<li><b>Copy Request as cURL</b> kopiuje żądanie przy kursorze dla powłoki, z wartościami zmiennych, także sekretami.</li>
-<li><b>Paste cURL as HTTP Request</b> zamienia polecenie ze schowka, takie jak daje <b>Copy as cURL</b> w przeglądarce, na żądanie.</li>
+<li><b>Kopiuj żądanie jako cURL</b> kopiuje żądanie przy kursorze dla powłoki, z wartościami zmiennych, także sekretami.</li>
+<li><b>Wklej cURL jako żądanie HTTP</b> zamienia polecenie ze schowka, takie jak daje <b>Copy as cURL</b> w przeglądarce, na żądanie.</li>
 </ul>
 
 <h2>Ograniczenia</h2>

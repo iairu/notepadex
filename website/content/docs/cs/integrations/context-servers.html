@@ -9,15 +9,15 @@ description: Spouštějte MCP servery z rozšíření Zed, nebo vlastní, z Zed 
 
 <h2 id="use">Použití kontextového serveru</h2>
 <ol class="steps" data-howto="Volání nástroje kontextového MCP serveru v NotepadEX">
-<li>Zvolte <b>Zed Extensions &gt; Context Servers...</b>. Zobrazí se servery vašich povolených rozšíření a z vašeho nastavení.</li>
-<li>Klikněte na <b>Start</b> vedle serveru. Jakmile běží, vypíšou se jeho <b>Tools</b>, <b>Prompts</b> a <b>Resources</b> i s počtem od každého druhu.</li>
-<li>Vyberte nástroj, vyplňte jeho <b>Arguments (JSON):</b> a klikněte na <b>Call Tool</b>. U promptu vyplňte jeho argumenty a klikněte na <b>Get Prompt</b>; u zdroje klikněte na <b>Read Resource</b>.</li>
-<li>Pro výsledek zvolte <b>Insert at Caret</b> nebo <b>Open in New Tab</b>.</li>
+<li>Zvolte <b>Rozšíření Zed &gt; Kontextové servery...</b>. Zobrazí se servery vašich povolených rozšíření a z vašeho nastavení.</li>
+<li>Klikněte na <b>Začátek</b> vedle serveru. Jakmile běží, vypíšou se jeho <b>Tools</b>, <b>Prompts</b> a <b>Resources</b> i s počtem od každého druhu.</li>
+<li>Vyberte nástroj, vyplňte jeho <b>Arguments (JSON):</b> a klikněte na <b>Zavolat nástroj</b>. U promptu vyplňte jeho argumenty a klikněte na <b>Získat výzvu</b>; u zdroje klikněte na <b>Přečíst prostředek</b>.</li>
+<li>Pro výsledek zvolte <b>Vložit na pozici kurzoru</b> nebo <b>Otevřít na nové kartě</b>.</li>
 </ol>
-<p><b>Stop</b> server ukončí. Pokud server potřebuje nastavení, například klíč API, okno ho ukáže v části <b>Setting it up</b>.</p>
+<p><b>Zastavit</b> server ukončí. Pokud server potřebuje nastavení, například klíč API, okno ho ukáže v části <b>Jak jej nastavit</b>.</p>
 
 <h2 id="settings">Nastavení a vlastní servery</h2>
-<p><b>Zed Extensions &gt; Extension Settings</b> otevře <code>extension-settings.json</code> ve formě nastavení Zed. Jeho sekce <code>context_servers</code> obsahuje nastavení serverů z rozšíření a může přidat vaše vlastní servery: jakýkoli MCP server, který běží jako program.</p>
+<p><b>Rozšíření Zed &gt; Nastavení rozšíření</b> otevře <code>extension-settings.json</code> ve formě nastavení Zed. Jeho sekce <code>context_servers</code> obsahuje nastavení serverů z rozšíření a může přidat vaše vlastní servery: jakýkoli MCP server, který běží jako program.</p>
 <pre><code>{
   "context_servers": {
     // settings for an extension's server

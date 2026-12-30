@@ -619,7 +619,7 @@ pub fn run(app: &mut App, ctx: &egui::Context, id: i32) {
                 _ => Preset::NotepadPlusPlus,
             };
             choose(app, p);
-            app.notify(ctx, format!("{} keys applied", p.name()));
+            app.notify(ctx, crate::said!("{} keys applied", p.name()));
         }
         CMD_DELETE_LINE | CMD_SELECT_LINE => {
             if app.tabs.is_empty() {

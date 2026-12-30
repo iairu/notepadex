@@ -286,6 +286,9 @@ fn sync_states(app: &mut App) {
             .into_owned()
     };
     let dropbox = match app.cloud.linked_provider() {
+        Some(_) if app.cloud.is_paused() => {
+            crate::native_lang::ui("Cloud Sync: linked, and paused on this device.")
+        }
         Some(nex_sync::Provider::Dropbox) => crate::native_lang::ui(
             "Dropbox Sync: linked. The open documents sync to Apps/NotepadEX.",
         ),
@@ -319,7 +322,7 @@ pub fn page_events(app: &mut App, ctx: &egui::Context, events: &DialogEvents) {
             ctx.copy_text(text);
             let name = CLIENTS.get(i).copied().unwrap_or_default();
             let note = if mcp.enabled {
-                format!("{name} setup copied")
+                crate::said!("{name} setup copied")
             } else {
                 format!("{name} setup copied. Turn on the MCP server (Preferences > MCP Server) before connecting.")
             };
@@ -500,6 +503,26 @@ pub fn read_passwords(app: &mut App) {
     }
 }
 
+/// While NotepadEX is locked the page has no passwords, but those that are
+/// stored nowhere else. The extensions' downloads go on with their token.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn lock_changed(app: &mut App, ctx: &egui::Context, locked: bool) {
+    use crate::passwords::Kept;
+    if locked {
+        store_passwords(app, ctx, true);
+    }
+    for (i, (field, name)) in PASSWORDS.into_iter().enumerate() {
+        let now = nex_core::secret::Wiped::text(page_password(app, field));
+        let other = match crate::passwords::read(name) {
+            Kept::Is(p) if locked && p == now.as_str() => String::new(),
+            Kept::Is(p) if !locked && now.is_empty() => p,
+            _ => continue,
+        };
+        app.integrations.stored[i] = other.clone();
+        app.dialogs.preference_page_mut(PAGE).set_text(field, other);
+    }
+}
+
 /// Gives the extensions' downloads the token of the page.
 fn use_token(app: &App) {
     #[cfg(not(target_arch = "wasm32"))]
@@ -613,7 +636,7 @@ pub(crate) fn send_webhook(app: &mut App, ctx: &egui::Context, name: String, tex
         return say(app, ctx, "Nothing to send: the document is empty.");
     }
     let service_name = HOOK_SERVICES.get(service).copied().unwrap_or_default();
-    say(app, ctx, &format!("Sending to {service_name}…"));
+    say(app, ctx, &crate::said!("Sending to {service_name}…"));
     let body = webhook_body(service, &name, &text);
     let service_name = service_name.to_string();
     spawn(app, ctx, move || {
@@ -718,8 +741,8 @@ fn post_webhook(url: &str, body: &serde_json::Value, service: &str) -> Outcome {
         .set("Content-Type", "application/json")
         .send_string(&body.to_string())
     {
-        Ok(_) => format!("Sent to {service}."),
-        Err(e) => format!("Not sent to {service}: {}", failure(e)),
+        Ok(_) => crate::said!("Sent to {service}."),
+        Err(e) => crate::said!("Not sent to {service}: {}", failure(e)),
     };
     Outcome {
         message,

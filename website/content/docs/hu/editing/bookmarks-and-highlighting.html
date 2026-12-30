@@ -31,7 +31,7 @@ description: Könyvjelzők, egy keresés összes találatának kiemelése, szava
 <li>A <b>Keresés &gt; Kiemeltek másolása</b> egy vagy az összes stílus szövegét másolja.</li>
 <li>A <b>Keresés &gt; Kiemelések eltávolítása</b> egy vagy az összes stílust eltávolítja.</li>
 </ul>
-<p>A szerkesztő jobb gombos menüjében ugyanezek a parancsok vannak. A színeket a <b>Beállítások &gt; Stílusbeállítások &gt; Global Styles</b> alatt találja.</p>
+<p>A szerkesztő jobb gombos menüjében ugyanezek a parancsok vannak. A színeket a <b>Beállítások &gt; Stílusbeállítások &gt; Globális stílusok</b> alatt találja.</p>
 
 <h2>Intelligens kiemelés</h2>
 <p>Ha kijelöl egy szót, vagy duplán kattint rá, a képernyőn látható összes többi előfordulása zölddel kiemelődik. A <b>Gépház &gt; Kiemelések</b> oldalon állíthatja be, hogy be legyen-e kapcsolva, csak a kis- és nagybetűknek és teljes szavaknak megfelelőket jelölje-e, vagy a Keresés párbeszédablak beállításait kövesse, és hogy a másik nézetben is kiemeljen-e. Ha nyelvi szerver fut, a kurzor alatti szimbólum előfordulásai ugyanígy kiemelődnek.</p>
@@ -41,14 +41,14 @@ description: Könyvjelzők, egy keresés összes találatának kiemelése, szava
 <p>A margó mutatja, mely sorokat módosította a fájl megnyitása óta: narancssárgával a még nem mentett, zölddel a mentett módosításokat. A <b>Keresés &gt; Módosítási előzmények</b> a következő vagy az előző módosításra ugrik, vagy törli az előzményeket. A jelölő fajtáját a <b>Gépház &gt; Margók, keretek és élek &gt; Módosítási előzmények</b> alatt állíthatja be. A githez képesti módosításokról lásd: <a href="/docs/code/git/">Git</a>.</p>
 
 <h2 id="partial-opacity">A commitolt vagy mentett szöveg halványítása</h2>
-<p>A(z) <b>Gépház &gt; Szerkesztés &gt; Show saved or committed text in partial opacity</b> a régi szöveget halványabbá teszi, hogy az azóta írt kitűnjön:</p>
+<p>A(z) <b>Gépház &gt; Szerkesztés &gt; Mentett vagy commitolt szöveg megjelenítése részleges átlátszatlansággal</b> a régi szöveget halványabbá teszi, hogy az azóta írt kitűnjön:</p>
 <ul>
-<li><b>No (default)</b>: minden szöveg egyforma.</li>
-<li><b>Committed</b>: a legutóbbi Git commit szerinti szöveg halvány. Az azóta hozzáadott nem, akár mentve van, akár nem.</li>
-<li><b>Saved</b>: a mentett szöveg halvány. Az utolsó mentés óta beírt nem.</li>
-<li><b>Committed (Markdown only)</b> és <b>Saved (Markdown only)</b>: ugyanez, de csak Markdown-dokumentumokban.</li>
+<li><b>Nem (alapértelmezett)</b>: minden szöveg egyforma.</li>
+<li><b>Commitolt</b>: a legutóbbi Git commit szerinti szöveg halvány. Az azóta hozzáadott nem, akár mentve van, akár nem.</li>
+<li><b>Mentett</b>: a mentett szöveg halvány. Az utolsó mentés óta beírt nem.</li>
+<li><b>Commitolt (csak Markdown)</b> és <b>Mentett (csak Markdown)</b>: ugyanez, de csak Markdown-dokumentumokban.</li>
 </ul>
-<p>Soron belül is működik: ha egy régi mondatba beilleszt egy szót, csak az a szó tűnik ki. A szöveg a szokásos marad, ahol a NotepadEX nem tudja megállapítani: Git-tárolón kívül, még fájl nélküli dokumentumban, és <b>Saved</b> esetén az előző munkamenetből mentetlen módosításokkal visszatért dokumentumban, amíg nem menti. A(z) <code>settings.json</code> fájlban a(z) <code>editing</code> részben a(z) <code>partial_opacity_text</code>: <code>no</code>, <code>committed</code>, <code>saved</code>, <code>committed_markdown</code> vagy <code>saved_markdown</code>.</p>
+<p>Soron belül is működik: ha egy régi mondatba beilleszt egy szót, csak az a szó tűnik ki. A szöveg a szokásos marad, ahol a NotepadEX nem tudja megállapítani: Git-tárolón kívül, még fájl nélküli dokumentumban, és <b>Mentett</b> esetén az előző munkamenetből mentetlen módosításokkal visszatért dokumentumban, amíg nem menti. A(z) <code>settings.json</code> fájlban a(z) <code>editing</code> részben a(z) <code>partial_opacity_text</code>: <code>no</code>, <code>committed</code>, <code>saved</code>, <code>committed_markdown</code> vagy <code>saved_markdown</code>.</p>
 
 <h2>Sorok elrejtése</h2>
 <p>A <b>Nézet &gt; Sorok elrejtése</b> (<kbd>Alt+H</kbd>) elrejti a kijelölt sorokat. A helyüket két nyíl jelzi a margón; kattintson rájuk, hogy a sorok ismét megjelenjenek.</p>

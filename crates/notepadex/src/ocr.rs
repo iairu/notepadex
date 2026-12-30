@@ -239,7 +239,7 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
         let lines = if lines == 1 {
             "1 line".to_string()
         } else {
-            format!("{lines} lines")
+            crate::said!("{lines} lines")
         };
         match target {
             Target::Clipboard => {

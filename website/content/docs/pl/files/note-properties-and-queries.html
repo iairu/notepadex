@@ -7,7 +7,7 @@ description: Edytuj metadane notatek Markdown jako pola w NotepadEX i pokazuj na
 <figure><img src="/docs-img/note-queries.webp" alt="Notatka z listą lektur w edytorze i jej podgląd z tabelą książek pogrupowanych według statusu"><figcaption>Zapytanie w notatce i tabela, którą pokazuje w podglądzie Markdown.</figcaption></figure>
 
 <h2 id="properties">Edycja właściwości jako pól</h2>
-<p>Wybierz <b>Widok &gt; Properties</b>. Panel pokazuje metadane bieżącej notatki, czyli blok między dwiema liniami <code>---</code> na jej początku:</p>
+<p>Wybierz <b>Widok &gt; Właściwości</b>. Panel pokazuje metadane bieżącej notatki, czyli blok między dwiema liniami <code>---</code> na jej początku:</p>
 <pre><code>---
 status: reading
 due: 2026-12-28
@@ -15,14 +15,14 @@ tags: [book, classic]
 author: "[[Jane Austen]]"
 ---</code></pre>
 <ul>
-<li>Wpisz nazwę pod <b>Add property</b> lub wybierz taką, której używają inne notatki. Notatka bez metadanych je dostaje.</li>
+<li>Wpisz nazwę pod <b>Dodaj właściwość</b> lub wybierz taką, której używają inne notatki. Notatka bez metadanych je dostaje.</li>
 <li>Przycisk przed właściwością zmienia jej rodzaj (tekst, lista, liczba, pole wyboru, data, data i godzina), przenosi ją lub usuwa.</li>
 <li>Strzałka obok pola proponuje wartości z innych notatek albo kalendarz dla daty.</li>
 <li>Każda zmiana to jeden krok, który można cofnąć, i zmieniają się tylko linie tej właściwości. Zagnieżdżony YAML jest pokazywany, ale edytowany tylko w tekście.</li>
 </ul>
 
 <h2 id="queries">Pokazywanie notatek zapytaniem</h2>
-<p>Umieść blok <code>dataview</code> w notatce Markdown lub uruchom <b>Notes: Insert Query</b> z <a href="/docs/customize/title-bar-and-palette/">palety poleceń</a> i otwórz <b>Widok &gt; Markdown Preview</b>:</p>
+<p>Umieść blok <code>dataview</code> w notatce Markdown lub uruchom <b>Notatki: Wstaw zapytanie</b> z <a href="/docs/customize/title-bar-and-palette/">palety poleceń</a> i otwórz <b>Widok &gt; Podgląd Markdown</b>:</p>
 <pre><code>```dataview
 TABLE author, pages, due AS "Due"
 FROM #book AND "Books"

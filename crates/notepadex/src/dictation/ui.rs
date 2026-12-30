@@ -3,8 +3,9 @@
 
 use super::{Punctuation, Settings};
 use crate::app::App;
+use crate::roles::roles;
 use crate::theme::Theme;
-use egui::{vec2, Color32, RichText, Sense, Ui};
+use egui::{vec2, RichText, Sense, Ui};
 use nex_speech::models::{self, ModelInfo, MODELS};
 use nex_speech::write::Format;
 use nex_speech::{languages, spoken};
@@ -59,7 +60,10 @@ pub fn bar(app: &mut App, ctx: &egui::Context) {
                                     ("Cancel", "Do not write the rest".to_string())
                                 } else {
                                     let key = key.map(|k| format!(" ({k})"));
-                                    ("Stop", format!("Stop dictation{}", key.unwrap_or_default()))
+                                    (
+                                        "Stop",
+                                        crate::said!("Stop dictation{}", key.unwrap_or_default()),
+                                    )
                                 };
                                 if ui.button(text).on_hover_text(tip).clicked() {
                                     focus = true;
@@ -78,7 +82,7 @@ pub fn bar(app: &mut App, ctx: &egui::Context) {
                         if let Some(f) = &d.file {
                             ui.horizontal(|ui| {
                                 let name = elide(&f.name, 40);
-                                ui.label(format!("Transcribing {name}"));
+                                ui.label(crate::said!("Transcribing {name}"));
                                 ui.add(
                                     egui::ProgressBar::new(f.done)
                                         .desired_width(150.0)
@@ -136,11 +140,7 @@ pub fn meter(ui: &mut Ui, t: &Theme, open: bool, level: f32) {
         egui::WidgetInfo::labeled(egui::Role::Label, true, text)
     });
     let p = ui.painter();
-    let dot = if open {
-        Color32::from_rgb(0xE0, 0x3C, 0x31)
-    } else {
-        t.disabled_text
-    };
+    let dot = if open { roles().bad } else { t.disabled_text };
     p.circle_filled(rect.left_center() + vec2(6.0, 0.0), 5.0, dot);
     let lit = if open {
         (level * BARS as f32).round() as usize
@@ -389,10 +389,10 @@ pub fn settings(app: &mut App, ctx: &egui::Context) {
 
 fn silence(seconds: u32) -> String {
     match seconds {
-        0 => "Never".into(),
-        60 => "1 minute".into(),
-        s if s >= 60 && s % 60 == 0 => format!("{} minutes", s / 60),
-        s => format!("{s} seconds"),
+        0 => crate::native_lang::ui("Never").into_owned(),
+        60 => crate::native_lang::ui("1 minute").into_owned(),
+        s if s >= 60 && s % 60 == 0 => crate::said!("{} minutes", s / 60),
+        s => crate::said!("{s} seconds"),
     }
 }
 
@@ -401,7 +401,7 @@ fn microphone_box(ui: &mut Ui, d: &mut super::Dictation) -> bool {
     let devices = d.devices.as_deref().unwrap_or_default();
     let chosen = &mut d.settings.microphone;
     let name = match chosen.as_str() {
-        "" => "The system's microphone",
+        "" => &crate::native_lang::ui("The system's microphone"),
         id => devices.iter().find(|m| m.id == id).map_or(id, |m| &m.name),
     };
     crate::narrow::combo(
@@ -460,7 +460,7 @@ fn phrases(ui: &mut Ui, t: &Theme, settings: &Settings) {
                     });
                 let (undo, stop) = spoken::commands(language);
                 ui.label(format!("Take back what was written last: {}", undo.join(", ")));
-                ui.label(format!("End dictation: {}", stop.join(", ")));
+                ui.label(crate::said!("End dictation: {}", stop.join(", ")));
             });
     });
 }

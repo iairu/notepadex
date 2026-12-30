@@ -3,7 +3,7 @@ title: Terminal
 seo: Den inbyggda terminalen i NotepadEX
 description: En riktig terminal under redigeraren i NotepadEX: PowerShell, bash, zsh eller WSL, delade rutor, sökning, klickbara sökvägar och en markör per kommando.
 -->
-<p><b>Visa &gt; Terminal &gt; Show Terminal</b> öppnar ditt skal i en panel under redigeraren, som i Zed och VS Code. Det är en riktig terminal (ConPTY i Windows, en pseudoterminal i macOS och Linux), så färger, prompter, <code>vim</code>, <code>htop</code> och andra helskärmsprogram fungerar, med rullningshistorik.</p>
+<p><b>Visa &gt; Terminal &gt; Visa terminal</b> öppnar ditt skal i en panel under redigeraren, som i Zed och VS Code. Det är en riktig terminal (ConPTY i Windows, en pseudoterminal i macOS och Linux), så färger, prompter, <code>vim</code>, <code>htop</code> och andra helskärmsprogram fungerar, med rullningshistorik.</p>
 <figure><img src="/docs-img/terminal.webp" alt="Terminalpanelen under redigeraren som kör ls med färgad utdata i en projektmapp, med Git-panelen och Markdown-förhandsvisningen bredvid redigeraren"><figcaption>Terminalpanelen, dockad längst ner.</figcaption></figure>
 
 <h2>Öppna en terminal</h2>
@@ -40,20 +40,20 @@ description: En riktig terminal under redigeraren i NotepadEX: PowerShell, bash,
 </div><!-- /os -->
 
 <h2>Ditt standardskal</h2>
-<p>När du öppnar din första terminal och det finns flera skal frågar NotepadEX vilket nya terminaler ska starta. Välj ett, eller <b>Always ask me</b> för att välja varje gång.</p>
-<p>För att ändra det senare använder du <b>Visa &gt; Terminal &gt; Choose Default Shell...</b> eller <b>Inställningar &gt; Inställningar &gt; Övrigt &gt; Terminal</b>. För en terminal med ett annat skal klickar du på ▾ bredvid <b>Nytt</b>. Mappar i WSL och på servrar öppnar den platsens skal.</p>
+<p>När du öppnar din första terminal och det finns flera skal frågar NotepadEX vilket nya terminaler ska starta. Välj ett, eller <b>Fråga mig alltid</b> för att välja varje gång.</p>
+<p>För att ändra det senare använder du <b>Visa &gt; Terminal &gt; Välj standardskal...</b> eller <b>Inställningar &gt; Inställningar &gt; Övrigt &gt; Terminal</b>. För en terminal med ett annat skal klickar du på ▾ bredvid <b>Nytt</b>. Mappar i WSL och på servrar öppnar den platsens skal.</p>
 
 <h2>När ett skal avslutas</h2>
 <p>Skriv <code>exit</code>, så stängs terminalen tillsammans med skalet. Panelen stängs med den sista terminalen i den. Ett skal som inte kan starta förblir öppet så att du kan läsa varför, liksom en avslutad <a href="/docs/code/tasks/">uppgift</a>.</p>
 
 <h2>Använda den</h2>
 <ul>
-<li>Panelens rubrik har <b>Nytt</b>, <b>Split</b>, <b>Sök</b> och <b>Kopiera</b>, och en knapp för varje flik när det finns flera. Högerklicka i terminalen för resten.</li>
+<li>Panelens rubrik har <b>Nytt</b>, <b>Dela</b>, <b>Sök</b> och <b>Kopiera</b>, och en knapp för varje flik när det finns flera. Högerklicka i terminalen för resten.</li>
 <li>Markera text med musen (dubbelklicka för ett ord eller en sökväg, trippelklicka för en rad) och kopiera den med <kbd>Ctrl+C</kbd> eller <kbd>Ctrl+Shift+C</kbd>.</li>
 <li>Tangenterna går till skalet medan terminalen har fokus, så <kbd data-fixed="">Ctrl+C</kbd> stoppar ett program där när ingen text är markerad (på Mac oavsett om text är markerad: <kbd>Cmd+C</kbd> kopierar). Klicka i redigeraren för att skriva i dokumentet igen.</li>
 <li>Panelen kan dockas vid valfri sida eller flyta fritt, som andra paneler: dra i dess rubrik, eller använd dess ▾-meny.</li>
 <li><a href="/docs/code/tasks/">Uppgifter</a> körs i egna terminaler, bredvid dina skal.</li>
-<li><b>Restricted</b> ovanför en terminal betyder att den körs i <a href="/docs/files/workspace-and-projects/#restricted-mode">begränsat läge</a>, eftersom du inte har litat på mappen eller har slagit på det. Den öppnar projektet, inte dina andra filer, och ansluter inte till någon webbplats förrän du tillåter den. Klicka på den för att ändra det.</li>
+<li><b>Begränsat</b> ovanför en terminal betyder att den körs i <a href="/docs/files/workspace-and-projects/#restricted-mode">begränsat läge</a>, eftersom du inte har litat på mappen eller har slagit på det. Den öppnar projektet, inte dina andra filer, och ansluter inte till någon webbplats förrän du tillåter den. Klicka på den för att ändra det.</li>
 </ul>
 
 <h2>Tangenter i terminalen</h2>
@@ -73,7 +73,7 @@ description: En riktig terminal under redigeraren i NotepadEX: PowerShell, bash,
 <h2 id="paste">Klistra in säkert</h2>
 <p>NotepadEX visar texten och frågar innan den klistras in i två fall:</p>
 <ul>
-<li><b>Kommandon skulle köras direkt.</b> Vissa program, till exempel PowerShell och Kommandotolken, skiljer inte inklistrad text från skriven, så varje radbrytning fungerar som <kbd>Enter</kbd>. Om bara slutet har en radbrytning lämnar <b>Paste Without Running</b> kommandot vid prompten så att du kan kontrollera det.</li>
+<li><b>Kommandon skulle köras direkt.</b> Vissa program, till exempel PowerShell och Kommandotolken, skiljer inte inklistrad text från skriven, så varje radbrytning fungerar som <kbd>Enter</kbd>. Om bara slutet har en radbrytning lämnar <b>Klistra in utan att köra</b> kommandot vid prompten så att du kan kontrollera det.</li>
 <li><b>Texten har dolda tecken</b>, som webbsidor kan använda för att kamouflera ett kommando. De markeras i texten och utelämnas när du klistrar in.</li>
 </ul>
 <p>bash, zsh och fish väntar vanligen på <kbd>Enter</kbd> efter en inklistring, så där klistras flera rader in utan fråga. Vill du aldrig bli tillfrågad anger du <code>"terminal": { "warn_before_paste": false }</code> i <code>settings.json</code>.</p>

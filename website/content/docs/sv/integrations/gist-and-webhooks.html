@@ -4,26 +4,26 @@ nav: GitHub Gist och webhooks
 seo: Dela kod som GitHub Gist eller till Slack
 description: Dela markeringen eller dokumentet som en GitHub-gist, eller posta det till Slack, Discord, Mattermost, Google Chat eller valfri JSON-webhook, från NotepadEX.
 -->
-<p>Två integrationer skickar text ut ur NotepadEX i ett enda steg: <b>Share as GitHub Gist</b> och <b>Send to Chat Webhook</b>, båda i <b>Verktyg &gt; Integrations</b> och i kommandopaletten. Var och en skickar markeringen, eller hela dokumentet när inget är markerat.</p>
-<p>Om texten verkar innehålla ett lösenord eller en nyckel frågar NotepadEX först: <b>Hide and Share</b> sätter <code>********</code> i dess ställe, <b>Share Anyway</b> skickar texten som den är.</p>
+<p>Två integrationer skickar text ut ur NotepadEX i ett enda steg: <b>Dela som GitHub Gist</b> och <b>Skicka till chattwebhook</b>, båda i <b>Verktyg &gt; Integrationer</b> och i kommandopaletten. Var och en skickar markeringen, eller hela dokumentet när inget är markerat.</p>
+<p>Om texten verkar innehålla ett lösenord eller en nyckel frågar NotepadEX först: <b>Dölj och dela</b> sätter <code>********</code> i dess ställe, <b>Dela ändå</b> skickar texten som den är.</p>
 <figure><img src="/docs-img/prefs-integrations.webp" alt="Sidan Integrations i Inställningar med en GitHub-token inskriven och en webhook-URL för Slack"><figcaption>Avsnitten GitHub Gist och Chat Webhook i Inställningar &gt; Integrations.</figcaption></figure>
 
 <h2 id="gist">Dela som GitHub Gist</h2>
 <ol class="steps" data-howto="Dela ett dokument som en GitHub-gist från NotepadEX">
-<li>Öppna <b>Inställningar &gt; Inställningar &gt; Integrations</b>.</li>
-<li>Under <b>GitHub Gist</b> klickar du på <b>Create Token...</b>. GitHub öppnas i webbläsaren med en ny token som bara kan skapa gists. Generera den och kopiera den.</li>
+<li>Öppna <b>Inställningar &gt; Inställningar &gt; Integrationer</b>.</li>
+<li>Under <b>GitHub Gist</b> klickar du på <b>Skapa token...</b>. GitHub öppnas i webbläsaren med en ny token som bara kan skapa gists. Generera den och kopiera den.</li>
 <li>Klistra in den i <b>Token:</b>. Kryssa i <b>Public gists</b> om dina gists ska listas offentligt; utan kryss är de hemliga (alla med länken kan ändå öppna dem).</li>
-<li>Markera lite text, eller inget för hela dokumentet, och välj <b>Verktyg &gt; Integrations &gt; Share as GitHub Gist</b>.</li>
+<li>Markera lite text, eller inget för hela dokumentet, och välj <b>Verktyg &gt; Integrationer &gt; Dela som GitHub Gist</b>.</li>
 </ol>
 <p>NotepadEX skapar gisten med dokumentets namn, så att GitHub färgar den enligt rätt språk, och kopierar dess adress till urklipp. NotepadEX meddelar när det är klart, eller varför det misslyckades.</p>
 
 <h2 id="webhooks">Skicka till en chattwebhook</h2>
 <ol class="steps" data-howto="Skicka text från NotepadEX till en chattwebhook">
 <li>Skapa en inkommande webhook i din chattjänst och kopiera dess URL.</li>
-<li>I <b>Inställningar &gt; Inställningar &gt; Integrations</b>, under <b>Chat Webhook</b>, väljer du <b>Service:</b> och klistrar in <b>URL:</b>.</li>
-<li>Klicka på <b>Send Test</b> för att posta ett testmeddelande.</li>
-<li>Markera lite text, eller inget för hela dokumentet, och välj <b>Verktyg &gt; Integrations &gt; Send to Chat Webhook</b>.</li>
+<li>I <b>Inställningar &gt; Inställningar &gt; Integrationer</b>, under <b>Chattwebhook</b>, väljer du <b>Service:</b> och klistrar in <b>URL:</b>.</li>
+<li>Klicka på <b>Skicka test</b> för att posta ett testmeddelande.</li>
+<li>Markera lite text, eller inget för hela dokumentet, och välj <b>Verktyg &gt; Integrationer &gt; Skicka till chattwebhook</b>.</li>
 </ol>
-<p>Slack, Discord, Mattermost och Google Chat får texten som ett kodblock under dokumentets namn, avkortad till vad ett meddelande får rymma. <b>Other (JSON)</b> postar <code>{"source": "NotepadEX", "name": ..., "text": ...}</code> till valfri URL, för din egen automatisering.</p>
+<p>Slack, Discord, Mattermost och Google Chat får texten som ett kodblock under dokumentets namn, avkortad till vad ett meddelande får rymma. <b>Annan (JSON)</b> postar <code>{"source": "NotepadEX", "name": ..., "text": ...}</code> till valfri URL, för din egen automatisering.</p>
 <div class="callout warn"><p>Token och webhook-URL:en lagras krypterade på den här datorn, med en nyckel i systemets lagring för inloggningsuppgifter, och inställningssynkroniseringen skickar dem inte till dina andra enheter. I ett system utan sådan lagring ligger de i en fil som bara du kan läsa. Den som har dem kan skapa gister i ditt namn eller skriva i din kanal, så hantera dem som lösenord.</p></div>
 <div class="callout"><p>Båda finns bara i skrivbordsprogrammet: webbläsare låter inte en webbsida posta till webhooks eller spara en GitHub-token för API:et.</p></div>

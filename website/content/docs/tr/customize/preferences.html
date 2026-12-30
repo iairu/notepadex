@@ -6,11 +6,11 @@ description: NotepadEX'in Tercihler penceresi: tüm Notepad++ sayfaları ile Tit
 <p><b>Ayarlar &gt; Tercihler...</b>, Notepad++'takiyle aynı sayfaları ve ayarları aynı sırayla içerir; buna NotepadEX'in eklediği şeyler için sayfalar da eklenir. Bir arama alanı bir ayarı adıyla bulur ve komut paleti doğrudan bir ayara atlayabilir.</p>
 <figure><img src="/docs-img/prefs-general.webp" alt="Tercihler penceresi: solda Search settings alanı ve sayfa listesi, sağda Yerelleştirme, Durum Çubuğu, Menü ve İletişim Kutusu Yazı Tipi bulunan Genel sayfası"><figcaption>Tercihler penceresi.</figcaption></figure>
 
-<p>Ayarlar takımlar halinde olabilir. <b>Ayarlar &gt; Profiles</b> içindeki bir profilin kendi tercihleri, kısayolları, teması, uzantıları ve panel düzeni vardır ya da bunlardan herhangi birini Default ile paylaşır. Menüden, durum çubuğundan ya da komut paletinden geçiş yapın, bir profili bir klasöre bağlayın, tek dosya olarak dışa aktarın ya da <b>İçe Aktar</b> ile VS Code veya yüklü bir Notepad++ ayarlarından bir tane oluşturun.</p>
+<p>Ayarlar takımlar halinde olabilir. <b>Ayarlar &gt; Profiller</b> içindeki bir profilin kendi tercihleri, kısayolları, teması, uzantıları ve panel düzeni vardır ya da bunlardan herhangi birini Default ile paylaşır. Menüden, durum çubuğundan ya da komut paletinden geçiş yapın, bir profili bir klasöre bağlayın, tek dosya olarak dışa aktarın ya da <b>İçe Aktar</b> ile VS Code veya yüklü bir Notepad++ ayarlarından bir tane oluşturun.</p>
 
 <h2 id="find">Bir ayar bulma</h2>
 <ul>
-<li>Sol üstteki <b>Search settings</b> (<kbd>Ctrl+F</kbd>) alanına yazın. Liste yalnızca etiketi yazdığınız metni içeren bir ayarı olan sayfaları tutar.</li>
+<li>Sol üstteki <b>Ayarlarda ara</b> (<kbd>Ctrl+F</kbd>) alanına yazın. Liste yalnızca etiketi yazdığınız metni içeren bir ayarı olan sayfaları tutar.</li>
 <li>Ya da <kbd>Ctrl+Shift+P</kbd> tuşlarına basıp <code>&gt;pref</code> ve bir sözcük yazın, örneğin <code>&gt;pref blink</code>. Her sayfanın her denetimi komut paletinde <b>Preferences: Sayfa: ayar</b> olarak bulunur.</li>
 </ul>
 <figure><img src="/docs-img/palette-settings.webp" alt="pref blink ile eşleşen ayarları, örneğin Preferences: Editing 1: Caret Settings: Blink rate, listeleyen komut paleti"><figcaption>Komut paletinde ayarlar.</figcaption></figure>
@@ -18,9 +18,9 @@ description: NotepadEX'in Tercihler penceresi: tüm Notepad++ sayfaları ile Tit
 <figure><img src="/docs-img/palette-setting-jump.webp" alt="Tercihler'in Düzenleme 1 sayfası; Blink rate kaydırıcısı kırmızıyla çerçevelenmiş"><figcaption>Seçtiğiniz ayar, çerçeve içinde.</figcaption></figure>
 
 <h2 id="styles">Başka bir düzenleyicideki gibi kısayollar ve Tercihler</h2>
-<p>NotepadEX ilk başladığında hangi düzenleyicinin kısayollarını, Tercihler'in hangi düzenleyicinin ayarları gibi görünmesini, <a href="#graphics">NotepadEX'in neyle çizeceğini</a> ve <a href="#frame-rate">ne sıklıkta</a> çizeceğini sorar. Siz başka birini seçene kadar Notepad++ seçilidir. Aynı pencereyi sonradan <b>Ayarlar &gt; Setup...</b> ile açın.</p>
+<p>NotepadEX ilk başladığında hangi düzenleyicinin kısayollarını, Tercihler'in hangi düzenleyicinin ayarları gibi görünmesini, <a href="#graphics">NotepadEX'in neyle çizeceğini</a> ve <a href="#frame-rate">ne sıklıkta</a> çizeceğini sorar. Siz başka birini seçene kadar Notepad++ seçilidir. Aynı pencereyi sonradan <b>Ayarlar &gt; Kurulum...</b> ile açın.</p>
 <ul>
-<li><b>Hotkeys</b>: Notepad++, Zed, VS Code, Sublime Text, JetBrains, Emacs ya da Vim. Yeni bir seçim, komutlara kendi verdiğiniz tuşların yerini alır.</li>
+<li><b>Kısayol tuşları</b>: Notepad++, Zed, VS Code, Sublime Text, JetBrains, Emacs ya da Vim. Yeni bir seçim, komutlara kendi verdiğiniz tuşların yerini alır.</li>
 <li><b>Vim</b>, düzenleyicide <a href="/docs/editing/vim-and-helix/">Vim kipini</a> açar ve menüler Notepad++ tuşlarını taşır. Başka bir seçim onu yeniden kapatır.</li>
 <li><b>Zed gibi Tercihler</b>: solda sayfalar ve bölümler, sağda her ayar açıklaması ve denetimiyle. Değiştirilmiş bir ayarın yanındaki ok varsayılanı geri getirir.</li>
 <li><b>VS Code gibi Tercihler</b>: kimliğe göre sıralanmış tek bir ayar listesi. Değiştirilen ayarların mavi bir çubuğu vardır, aramada <code>@modified</code> onları listeler ve bir ayarın yanındaki dişli onu sıfırlar ya da JSON olarak kopyalar.</li>
@@ -36,7 +36,7 @@ description: NotepadEX'in Tercihler penceresi: tüm Notepad++ sayfaları ile Tit
 <tr><td>Sekme Çubuğu</td><td>Dikey ya da çok satırlı sekmeler, kapatma ve sabitleme düğmeleri, davranış</td></tr>
 <tr><td>Title Bar</td><td>NotepadEX'in kendi başlık çubuğu ya da sistemin başlık çubuğu ve komut paleti (NotepadEX)</td></tr>
 <tr><td>Düzenleme 1, Düzenleme 2</td><td>Geçerli satır, imleç, satır kaydırma, çoklu düzenleme, kaydırma, yazdırılamayan karakterler</td></tr>
-<tr><td>Koyu Mod</td><td>Açık, koyu ya da sistemi izleme ve tonlar</td></tr>
+<tr><td>Koyu Mod</td><td>Açık, koyu ya da sisteme göre; tonlar ve yüksek karşıtlık</td></tr>
 <tr><td>Boşluk/Sınır/Köşe</td><td>Satır numaraları, yer imleri, katlama stili, dikey kenar çizgisi, iç boşluk</td></tr>
 <tr><td>Yeni Belge</td><td>Yeni belgelerin satır sonları, kodlaması ve dili</td></tr>
 <tr><td>Varsayılan Dizin</td><td>Aç ve Kaydet'in nerede başladığı ve bırakılan bir klasörün ne yapacağı</td></tr>
@@ -65,17 +65,17 @@ description: NotepadEX'in Tercihler penceresi: tüm Notepad++ sayfaları ile Tit
 <figure><img src="/docs-img/prefs-editing-1.webp" alt="Tercihler'in Düzenleme 1 sayfası: Geçerli Satır Göstergesi, İmleç Ayarları, Satır Kaydırma ve Düzenleyici seçenekleri"><figcaption>Tercihler &gt; Düzenleme 1.</figcaption></figure>
 
 <h2 id="background-image">Metnin arkasında resim</h2>
-<p><b>Tercihler &gt; Background Image</b>, düzenleyici metninin arkasında bir resim gösterir; örneğin sağ alt köşede saydam arka planlı bir PNG. <b>Browse...</b> onu seçer, <b>Temizle</b> kaldırır.</p>
+<p><b>Tercihler &gt; Arka Plan Resmi</b>, düzenleyici metninin arkasında bir resim gösterir; örneğin sağ alt köşede saydam arka planlı bir PNG. <b>Gözat...</b> onu seçer, <b>Temizle</b> kaldırır.</p>
 <ul>
-<li><b>Opacity</b>, resmin ne kadarının görüneceğidir: başlangıçta %15.</li>
-<li><b>Position</b>, metin alanının dört köşesinden biri ya da ortasıdır. Siz kaydırırken resim orada kalır.</li>
+<li><b>Opaklık</b>, resmin ne kadarının görüneceğidir: başlangıçta %15.</li>
+<li><b>Konum</b>, metin alanının dört köşesinden biri ya da ortasıdır. Siz kaydırırken resim orada kalır.</li>
 <li><b>Boyut</b>, resmin kendi boyutunun yüzdesidir. Hiçbir zaman metin alanından büyük çizilmez.</li>
 </ul>
-<p><b>Behind the Text of the Terminal</b>, terminal paneli için aynı ayarlara sahip ikinci bir resimdir. Renkli arka plandaki metin onu örter.</p>
+<p><b>Terminal Metninin Arkasında</b>, terminal paneli için aynı ayarlara sahip ikinci bir resimdir. Renkli arka plandaki metin onu örter.</p>
 <p>PNG, SVG, WebP, JPEG, GIF (ilk karesi), BMP ve ICO dosyaları çalışır. Resim seçimi bu bilgisayarda kalır: Ayar Eşitleme onu göndermez.</p>
 
 <h2 id="graphics">Ekran kartını ve çizim yöntemini seçme</h2>
-<p><b>Tercihler &gt; Graphics</b>, NotepadEX'in penceresini bilgisayarınızda çizebileceği yolları listeler. İlk açılış kurulumunda da aynı liste vardır. <b>Automatic</b> çoğu bilgisayar için doğrudur.</p>
+<p><b>Tercihler &gt; Grafik</b>, NotepadEX'in penceresini bilgisayarınızda çizebileceği yolları listeler. İlk açılış kurulumunda da aynı liste vardır. <b>Otomatik</b> çoğu bilgisayar için doğrudur.</p>
 <ul>
 <li><b>Windows:</b> OpenGL, her ekran kartınızla DirectX 12 ve ekran kartsız DirectX 12. OpenGL'de kartı Windows seçer. Harfleri neyin (GDI ya da DirectWrite) çizeceği listenin altından seçilir.</li>
 <li><b>Linux:</b> her ekran kartınızla ya da kartsız OpenGL.</li>
@@ -85,29 +85,29 @@ description: NotepadEX'in Tercihler penceresi: tüm Notepad++ sayfaları ile Tit
 <p>Çalışmayan birini seçemezsiniz:</p>
 <ul>
 <li>Her biri önce arka planda denenir: NotepadEX onunla kimsenin görmediği bir resim çizer ve doğru olanla karşılaştırır. Çöken, takılan, yanlış çizen ya da başka bir kart alan seçenek soluk gösterilir. Nedenini okumak için üzerine gelin.</li>
-<li><b>Restart and Try It</b>, NotepadEX'i yeniden başlatır ve seçimin tutulup tutulmayacağını sorar. 15 saniye içinde kimse yanıt vermezse NotepadEX Otomatik'e döner.</li>
+<li><b>Yeniden Başlat ve Dene</b>, NotepadEX'i yeniden başlatır ve seçimin tutulup tutulmayacağını sorar. 15 saniye içinde kimse yanıt vermezse NotepadEX Otomatik'e döner.</li>
 <li>NotepadEX onunla çöker ya da takılırsa sonraki açılış yine Otomatik olur ve o seçenek, sürücü ya da NotepadEX güncellenene kadar soluk kalır. Daha önce tuttuğunuz bir seçeneğin yalnızca testini yeniden geçmesi gerekir.</li>
 <li>Ekran kartı sürücüsü güncellendikten sonra seçiminiz pencere açılmadan önce yeniden denenir.</li>
 </ul>
 <p>Seçim bu bilgisayarda kalır. <code>settings.json</code> içinde yer almaz ve Ayar Eşitleme onu göndermez.</p>
 
 <h2 id="frame-rate">Kare hızını ayarlama</h2>
-<p><b>Tercihler &gt; Graphics &gt; Frame Rate</b>, NotepadEX öndeyken pencerenin ne sıklıkta çizileceğini belirler:</p>
+<p><b>Tercihler &gt; Grafik &gt; Kare Hızı</b>, NotepadEX öndeyken pencerenin ne sıklıkta çizileceğini belirler:</p>
 <ul>
-<li><b>Always variable (Power Saving)</b> (varsayılan) yalnızca bir şey değiştiğinde çizer; en az gücü kullanır.</li>
-<li><b>Automatic</b> de bir şey değiştiğinde çizer. Ancak <b>Power Mode Effects</b> ya da <b>Pixel Cats</b> açıkken saniyede 60 kez çizer, böylece düzgün hareket ederler. Beş dakika tuşa ya da fareye dokunulmazsa yine yalnızca değişenleri çizer.</li>
-<li><b>Always constant 60 (Performance)</b> saniyede 60 kez çizer.</li>
-<li><b>Always constant Unlimited (Power Drain)</b> bilgisayarın izin verdiği sıklıkta çizer.</li>
-<li><b>Always constant (Customizable)</b>, <b>Customizable rate</b> kaydırıcısının söylediği sıklıkta çizer: saniyede 5 ile 300 arasında ya da sınırsız.</li>
+<li><b>Her zaman değişken (Güç Tasarrufu)</b> (varsayılan) yalnızca bir şey değiştiğinde çizer; en az gücü kullanır.</li>
+<li><b>Otomatik</b> de bir şey değiştiğinde çizer. Ancak <b>Güç Modu Efektleri</b> ya da <b>Piksel Kediler</b> açıkken saniyede 60 kez çizer, böylece düzgün hareket ederler. Beş dakika tuşa ya da fareye dokunulmazsa yine yalnızca değişenleri çizer.</li>
+<li><b>Her zaman sabit 60 (Performans)</b> saniyede 60 kez çizer.</li>
+<li><b>Her zaman sabit Sınırsız (Yüksek Güç Tüketimi)</b> bilgisayarın izin verdiği sıklıkta çizer.</li>
+<li><b>Her zaman sabit (Özelleştirilebilir)</b>, <b>Özelleştirilebilir hız</b> kaydırıcısının söylediği sıklıkta çizer: saniyede 5 ile 300 arasında ya da sınırsız.</li>
 </ul>
 <p>İlk açılış kurulumu değişken hızı, sabit 60'ı ve özelleştirilebilir olanı, aynı iki kaydırıcıyla sunar.</p>
 <p>Yazdıklarınız bu karelerin sonrakini beklemez: her tuş hemen gösterilir. Power Mode Effects ya da Pixel Cats'i ilk açtığınızda NotepadEX daha fazla güç kullanabileceklerini söyler.</p>
-<p><b>In the background</b>, başka bir program öndeyken NotepadEX'in en fazla ne sıklıkta çizeceğidir, örneğin içindeki bir terminal çok çıktı verdiğinde. <b>Show FPS counter on editor</b> son saniyede kaç kare olduğunu metnin sağ üst köşesinde gösterir.</p>
+<p><b>Arka planda</b>, başka bir program öndeyken NotepadEX'in en fazla ne sıklıkta çizeceğidir, örneğin içindeki bir terminal çok çıktı verdiğinde. <b>Düzenleyicide FPS sayacını göster</b> son saniyede kaç kare olduğunu metnin sağ üst köşesinde gösterir.</p>
 
 <h2 id="animations">Animasyonları kapatma</h2>
-<p><b>Çeşitli</b> sayfasındaki <b>Disable all animations</b> varsayılan olarak işaretlidir. İşaretliyken NotepadEX'te hiçbir şey kendiliğinden hareket etmez: tekerlek hemen kaydırır, menüler ve iletişim kutuları solmadan açılıp kapanır, imleç yanıp sönmez (<b>Yenilenme hızı</b> ne olursa olsun) ve bekleme, dönen halka yerine üç hareketsiz nokta gösterir.</p>
+<p><b>Çeşitli</b> sayfasındaki <b>Tüm animasyonları devre dışı bırak</b> varsayılan olarak işaretlidir. İşaretliyken NotepadEX'te hiçbir şey kendiliğinden hareket etmez: tekerlek hemen kaydırır, menüler ve iletişim kutuları solmadan açılıp kapanır, imleç yanıp sönmez (<b>Yenilenme hızı</b> ne olursa olsun) ve bekleme, dönen halka yerine üç hareketsiz nokta gösterir.</p>
 <p>Windows'ta bu seçenek, NotepadEX pencereleri ile açma ve kaydetme iletişim kutuları açılırken, kapanırken, simge durumuna küçültülürken ve ekranı kaplarken görülen sistem efektlerini de kapatır. macOS ve Linux'ta bunlar sistemin ayarlarına bağlıdır.</p>
-<p>İşaretsiz olsa bile sisteminiz daha az hareket istediğinde NotepadEX hareketsiz kalır. Yine de animasyon olsun istiyorsanız altındaki <b>Follow the system's reduced motion setting</b> işaretini kaldırın. Bkz. <a href="/docs/customize/accessibility/#system">NotepadEX sisteminizden neleri devralır</a>; metin boyutu da orada anlatılır.</p>
+<p>İşaretsiz olsa bile sisteminiz daha az hareket istediğinde NotepadEX hareketsiz kalır. Yine de animasyon olsun istiyorsanız altındaki <b>Sistemin azaltılmış hareket ayarına uy</b> işaretini kaldırın. Bkz. <a href="/docs/customize/accessibility/#system">NotepadEX sisteminizden neleri devralır</a>; metin boyutu da orada anlatılır.</p>
 
 <h2 id="menu-bar">Menü çubuğu ve klavye</h2>
 <p>Bunlar <b>Genel</b> sayfasındadır:</p>
@@ -115,7 +115,7 @@ description: NotepadEX'in Tercihler penceresi: tüm Notepad++ sayfaları ile Tit
 <li><b>Auto-hide</b>: menü çubuğu, fare işaretçisi NotepadEX'in başlık çubuğunda (başlık çubuğunu sistem çiziyorsa pencerenin üst kenarında) dururken görünür ve işaretçi ayrılınca yeniden gizlenir. Araç çubuğunun üstüne biner, böylece metin kaymaz. <kbd>Alt</kbd> ya da <kbd>F10</kbd> de onu gösterir.</li>
 <li><b>Gizle</b> menü çubuğu yalnızca <kbd>Alt</kbd> ya da <kbd>F10</kbd> sonrasında görünür.</li>
 <li><b>Focus on Alt press</b>: klavyeyi menü çubuğuna taşımak için <kbd>Alt</kbd> tuşuna basıp bırakın. <kbd>←</kbd> ve <kbd>→</kbd> menüden menüye geçer; <kbd>↓</kbd>, <kbd>Enter</kbd> ya da altı çizili bir harf birini açar; <kbd>Esc</kbd> ya da <kbd>Alt</kbd> ise bulunduğunuz yere geri döndürür.</li>
-<li><b>Return to the editor when nothing is focused</b> varsayılan olarak işaretlidir: durum çubuğuna ya da bir düğmeye tıkladıktan sonra yazdıklarınız yine belgeye gider.</li>
+<li><b>Hiçbir şey odakta değilken düzenleyiciye dön</b> varsayılan olarak işaretlidir: durum çubuğuna ya da bir düğmeye tıkladıktan sonra yazdıklarınız yine belgeye gider.</li>
 </ul>
 <h3 id="menu-keys">Klavyeyle menüler</h3>
 <p>Bunlar yukarıda neyin işaretli olduğuna bakılmaksızın çalışır:</p>
@@ -128,14 +128,14 @@ description: NotepadEX'in Tercihler penceresi: tüm Notepad++ sayfaları ile Tit
 </ul>
 
 <h2 id="scrolling">Kaydırma</h2>
-<p>Metinde, bir listede veya panelde orta tuşla tıklamak oraya bir işaret koyar: fareyi işaretten uzaklaştırın, görünüm o yöne kayar; uzaklaştıkça hızlanır. Durdurmak için yeniden tıklayın, tekerleği çevirin veya <kbd>Esc</kbd> tuşuna basın. Tuşu basılı tutup durdurmak için bırakabilirsiniz de. Sekmeye orta tuşla tıklamak onu yine kapatır. Bunu kapatmak için <b>Çeşitli</b> sayfasında <b>Middle-click scrolling</b> işaretini kaldırın.</p>
-<p>Düzenleyici her zaman tam satırlar kadar kayar; böylece üstte hiçbir satır kesilmez. Fare tekerleğinin bir kademesinin ne kadar gideceği size kalmıştır: <b>Çeşitli</b> sayfasındaki <b>Scrolling</b> altında <b>Rows per wheel notch</b> ve <b>Columns per notch sideways</b> (<kbd>Shift</kbd> ya da yana yatan tekerlekle) değerlerini girin. <b>0</b> ile NotepadEX Windows'ta ayarlanmış olanı, diğer sistemlerde 3'ü alır. Daha büyük sayı dokunmatik yüzeyi de daha hızlı kaydırır.</p>
+<p>Metinde, bir listede veya panelde orta tuşla tıklamak oraya bir işaret koyar: fareyi işaretten uzaklaştırın, görünüm o yöne kayar; uzaklaştıkça hızlanır. Durdurmak için yeniden tıklayın, tekerleği çevirin veya <kbd>Esc</kbd> tuşuna basın. Tuşu basılı tutup durdurmak için bırakabilirsiniz de. Sekmeye orta tuşla tıklamak onu yine kapatır. Bunu kapatmak için <b>Çeşitli</b> sayfasında <b>Orta tuşla kaydırma</b> işaretini kaldırın.</p>
+<p>Düzenleyici her zaman tam satırlar kadar kayar; böylece üstte hiçbir satır kesilmez. Fare tekerleğinin bir kademesinin ne kadar gideceği size kalmıştır: <b>Çeşitli</b> sayfasındaki <b>Kaydırma</b> altında <b>Tekerlek adımı başına satır</b> ve <b>Yana doğru adım başına sütun</b> (<kbd>Shift</kbd> ya da yana yatan tekerlekle) değerlerini girin. <b>0</b> ile NotepadEX Windows'ta ayarlanmış olanı, diğer sistemlerde 3'ü alır. Daha büyük sayı dokunmatik yüzeyi de daha hızlı kaydırır.</p>
 <p>Beş kat uzağa kaydırmak için Windows tuşunu (Linux'ta <kbd>Super</kbd>), macOS'ta <kbd>Control</kbd> tuşunu basılı tutup tekerleği çevirin. <kbd>Shift</kbd> da basılıysa yana gider. Bu metinde, listelerde ve panellerde çalışır. Bazı Linux masaüstleri <kbd>Super</kbd> ve tekerleği kendilerine ayırır: GNOME onunla çalışma alanı değiştirir. <kbd>Ctrl</kbd> ve tekerlek, macOS'ta <kbd>Cmd</kbd> ve tekerlek metnin boyutunu değiştirir.</p>
-<p>Aynı sayfadaki <b>Disable smooth-scrolling</b>, <b>Disable all animations</b> gibi varsayılan olarak işaretlidir. Diğer animasyonlar açıkken de tekerleğin süzülmeden hemen kaydırmasını sağlar. Yumuşak kaydırma için ikisinin de işaretini kaldırın.</p>
+<p>Aynı sayfadaki <b>Yumuşak kaydırmayı devre dışı bırak</b>, <b>Tüm animasyonları devre dışı bırak</b> gibi varsayılan olarak işaretlidir. Diğer animasyonlar açıkken de tekerleğin süzülmeden hemen kaydırmasını sağlar. Yumuşak kaydırma için ikisinin de işaretini kaldırın.</p>
 <p>İkisinden biriyle <kbd>Page Up</kbd>, <kbd>Page Down</kbd> ve uzağa giden diğer tuşlar hemen oraya atlar. Sisteminiz daha az hareket istediğinde de böyle yaparlar.</p>
 
 <h2 id="foreign-code">Diğer programların kodu</h2>
-<p>Windows'ta bazı programlar açtığınız her pencereye kendi kitaplıklarını yükler. NotepadEX bunları reddeder. Pencere yöneticisi, makro kaydedici ya da sözlük gibi başka pencerelerin içinde çalışan bir program NotepadEX'te hiçbir şey yapmıyorsa <b>Çeşitli</b> sayfasındaki <b>Block code of other programs</b> işaretini kaldırıp NotepadEX'i yeniden başlatın. <b>? &gt; Derleme Bilgileri</b>, <b>Foreign Code</b> ardından durumu gösterir.</p>
+<p>Windows'ta bazı programlar açtığınız her pencereye kendi kitaplıklarını yükler. NotepadEX bunları reddeder. Pencere yöneticisi, makro kaydedici ya da sözlük gibi başka pencerelerin içinde çalışan bir program NotepadEX'te hiçbir şey yapmıyorsa <b>Çeşitli</b> sayfasındaki <b>Diğer programların kodunu engelle</b> işaretini kaldırıp NotepadEX'i yeniden başlatın. <b>? &gt; Derleme Bilgileri</b>, <b>Foreign Code</b> ardından durumu gösterir.</p>
 <ul>
 <li>Ekran okuyucu çalışırken ya da klavyelerinizden biri eski tür bir giriş yöntemiyken kendiliğinden içeri alınırlar, çünkü bunlar onlara ihtiyaç duyabilir.</li>
 <li>Neyi seçerseniz seçin, NotepadEX kendi klasöründen, belgenizin klasöründen ya da <code>PATH</code> üzerinden Windows'unkilerin yerine kitaplık almaz.</li>

@@ -68,7 +68,7 @@ fn opens_capture(rest: &[char]) -> bool {
 /// after it.
 fn escape(chars: &[char], i: usize, out: &mut String, groups: usize) -> Result<usize, String> {
     let Some(&e) = chars.get(i + 1) else {
-        return Err("Trailing backslash".into());
+        return Err(crate::native_lang::ui("Trailing backslash").into_owned());
     };
     let next = i + 2;
     match e {
@@ -221,7 +221,7 @@ fn set(chars: &[char], i: usize, out: &mut String) -> Result<usize, String> {
     }
     loop {
         let Some(&c) = chars.get(j) else {
-            return Err("Unterminated [ set".into());
+            return Err(crate::native_lang::ui("Unterminated [ set").into_owned());
         };
         match c {
             ']' => {
@@ -259,7 +259,7 @@ fn set(chars: &[char], i: usize, out: &mut String) -> Result<usize, String> {
             }
             '\\' => {
                 let Some(&e) = chars.get(j + 1) else {
-                    return Err("Trailing backslash".into());
+                    return Err(crate::native_lang::ui("Trailing backslash").into_owned());
                 };
                 match e {
                     'Q' => {

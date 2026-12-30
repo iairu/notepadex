@@ -5,6 +5,7 @@
 //! dialog font (8pt MS Shell Dlg: 4 horizontal units = 6px, 8 vertical
 //! units = 13px at 96 DPI).
 
+use crate::roles::roles;
 use crate::scroll_menu::UiExt as _;
 use egui::{
     pos2, vec2, Align, Align2, Color32, FontId, Layout, Pos2, Rect, Stroke, StrokeKind, Ui,
@@ -50,32 +51,28 @@ pub fn font() -> FontId {
 pub const RADIUS: f32 = 4.0;
 /// Corner radius of the cards that group boxes are drawn as.
 pub const CARD_RADIUS: f32 = 6.0;
-/// The accent of the default button and the selected tab.
-pub const ACCENT: Color32 = Color32::from_rgb(0x00, 0x67, 0xC0);
-const ACCENT_DARK: Color32 = Color32::from_rgb(0x4C, 0xA8, 0xF0);
-
 /// The accent for the current light or dark look.
 pub fn accent(visuals: &egui::Visuals) -> Color32 {
-    if visuals.dark_mode {
-        ACCENT_DARK
-    } else {
-        ACCENT
-    }
+    crate::roles::roles_on(visuals.dark_mode).accent
+}
+
+/// Text on [`accent`].
+pub fn on_accent(visuals: &egui::Visuals) -> Color32 {
+    crate::roles::roles_on(visuals.dark_mode).on_accent
 }
 
 /// A button in the accent, for what is most likely wanted.
 pub fn primary_button(visuals: &egui::Visuals, label: &str) -> egui::Button<'static> {
-    let text = if visuals.dark_mode {
-        Color32::BLACK
-    } else {
-        Color32::WHITE
-    };
+    let text = on_accent(visuals);
     egui::Button::new(egui::RichText::new(label).color(text)).fill(accent(visuals))
 }
 
 /// Background of a card (a group box): a step lighter than the dialog.
 pub fn card_fill(visuals: &egui::Visuals) -> Color32 {
     let panel = visuals.panel_fill;
+    if crate::roles::high() {
+        return panel;
+    }
     if visuals.dark_mode {
         panel.lerp_to_gamma(Color32::WHITE, 0.035)
     } else {
@@ -84,6 +81,9 @@ pub fn card_fill(visuals: &egui::Visuals) -> Color32 {
 }
 
 fn card_border(border: Color32, dark: bool) -> Color32 {
+    if crate::roles::high() {
+        return border;
+    }
     if dark {
         border.gamma_multiply(0.7)
     } else {
@@ -95,9 +95,6 @@ fn card_border(border: Color32, dark: bool) -> Color32 {
 fn heading_font(font: &FontId) -> FontId {
     FontId::new(font.size + 0.5, font.family.clone())
 }
-
-/// Outline of the control the command palette jumped to (brand magenta).
-const HIGHLIGHT: Color32 = Color32::from_rgb(0xFF, 0x2A, 0x6D);
 
 /// Values of a dialog's controls, keyed by control identifier name.
 #[derive(Debug, Clone, Default)]
@@ -462,7 +459,7 @@ pub fn show_controls(
             ControlKind::Text | ControlKind::Icon => {
                 // a text the program sets takes the template's place
                 let label = match state.texts.get(&k) {
-                    Some(t) => t.clone(),
+                    Some(t) => crate::native_lang::ui(t).into_owned(),
                     None => label,
                 };
                 if label.trim().is_empty() {
@@ -482,14 +479,24 @@ pub fn show_controls(
                     text_color
                 };
                 let spoken = strip_link_markup(&label);
-                let mut job = egui::text::LayoutJob::simple(
-                    label,
-                    font.clone(),
-                    text_color,
-                    r.width().max(1.0),
-                );
-                job.halign = align;
-                let galley = ui.painter().layout_job(job);
+                let layout = |ui: &Ui, scale: f32| {
+                    let font = FontId::new(font.size * scale, font.family.clone());
+                    let width = r.width().max(1.0);
+                    let mut job =
+                        egui::text::LayoutJob::simple(label.clone(), font, text_color, width);
+                    job.halign = align;
+                    ui.painter().layout_job(job)
+                };
+                let mut galley = layout(ui, 1.0);
+                // a word that is longer in another language ("Größe:") where
+                // there is room for one line
+                if galley.rows.len() > 1 && r.height() < 26.0 {
+                    galley = [0.92, 0.84, 0.76]
+                        .into_iter()
+                        .map(|scale| layout(ui, scale))
+                        .find(|g| g.rows.len() == 1)
+                        .unwrap_or(galley);
+                }
                 let x = match align {
                     Align::Min => r.left(),
                     Align::Center => r.center().x,
@@ -516,7 +523,7 @@ pub fn show_controls(
             ControlKind::PushButton | ControlKind::DefPushButton => {
                 // a label the program sets ("Undock") takes the template's place
                 let label = match state.texts.get(&format!("{k}#label")) {
-                    Some(t) => t.clone(),
+                    Some(t) => crate::native_lang::ui(t).into_owned(),
                     None => label,
                 };
                 // screen readers: a name for an arrow ("˄")
@@ -524,11 +531,7 @@ pub fn show_controls(
                 let button = if c.kind == ControlKind::DefPushButton && ui.is_enabled() {
                     // the default button: filled with the accent
                     let accent = accent(ui.visuals());
-                    let on = if ui.visuals().dark_mode {
-                        Color32::BLACK
-                    } else {
-                        Color32::WHITE
-                    };
+                    let on = on_accent(ui.visuals());
                     egui::Button::new(egui::RichText::new(label).color(on))
                         .wrap()
                         .fill(accent)
@@ -677,6 +680,9 @@ pub fn show_controls(
                 };
                 if state.focus.as_deref() == Some(k.as_str()) {
                     resp.request_focus();
+                    if !c.has_style("ES_MULTILINE") {
+                        select_text(&resp, state.text(&k));
+                    }
                     // a window's first frame only measures it: the focus is asked
                     // for again once the field is drawn
                     if ui.is_visible() && !ui.is_sizing_pass() {
@@ -787,6 +793,7 @@ pub fn show_controls(
                     };
                     if state.focus.as_deref() == Some(k.as_str()) {
                         resp.request_focus();
+                        select_text(&resp, state.text(&k));
                         // a window's first frame only measures it: the focus is asked
                         // for again once the field is drawn
                         if ui.is_visible() && !ui.is_sizing_pass() {
@@ -795,6 +802,9 @@ pub fn show_controls(
                     }
                     if resp.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter)) {
                         events.submitted = Some(k.clone());
+                        // The field keeps the keyboard, as on Windows: a screen
+                        // reader would read all of the dialog again.
+                        resp.request_focus();
                     }
                     if resp.has_focus() {
                         state.texts.insert(FIELD.to_string(), k.clone());
@@ -827,7 +837,9 @@ pub fn show_controls(
                             ui.spacing_mut().item_spacing.y = 0.0;
                             ui.with_layout(Layout::top_down_justified(Align::Min), |ui| {
                                 for (i, item) in items.iter().enumerate() {
-                                    let resp = ui.selectable_label(i == sel, item);
+                                    let shown = crate::native_lang::name(item);
+                                    let resp = ui.selectable_label(i == sel, shown.as_ref());
+                                    crate::tab_order::item(&resp, i == sel);
                                     if resp.clicked() {
                                         sel = i;
                                         events.changed = Some(k.clone());
@@ -979,7 +991,7 @@ pub fn show_controls(
             ui.painter().rect_stroke(
                 r.expand(3.0),
                 3.0,
-                Stroke::new(2.0, HIGHLIGHT.gamma_multiply(alpha)),
+                Stroke::new(2.0, roles().pointed.gamma_multiply(alpha)),
                 StrokeKind::Outside,
             );
             if still {
@@ -1138,7 +1150,7 @@ fn list_view(
             ui.painter().with_clip_rect(cell).text(
                 cell.left_center() + vec2(5.0, 0.0),
                 Align2::LEFT_CENTER,
-                title,
+                crate::native_lang::ui(title),
                 font.clone(),
                 visuals.text_color(),
             );
@@ -1181,7 +1193,7 @@ fn list_view(
                     let colour = if on {
                         visuals.selection.stroke.color
                     } else if red.contains(&i) {
-                        Color32::from_rgb(0xE0, 0x30, 0x30)
+                        roles().bad
                     } else {
                         visuals.text_color()
                     };
@@ -1226,6 +1238,16 @@ fn list_view(
     }
     state.selected.insert(k.to_string(), anchor);
     state.multi.insert(k.to_string(), chosen);
+}
+
+/// Selects the text of a field that gets the keyboard from the program, as
+/// Windows does: what is typed takes its place.
+fn select_text(field: &egui::Response, text: &str) {
+    use egui::text::{CCursor, CCursorRange};
+    let mut state = egui::TextEdit::load_state(&field.ctx, field.id).unwrap_or_default();
+    let all = CCursorRange::two(CCursor::new(0), CCursor::new(text.chars().count()));
+    state.cursor.set_char_range(Some(all));
+    state.store(&field.ctx, field.id);
 }
 
 /// Shows a dialog template in a window of its own (see `os_window`). Returns the events and

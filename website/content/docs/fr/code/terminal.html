@@ -3,7 +3,7 @@ title: Terminal
 seo: Le terminal intégré de NotepadEX
 description: Un vrai terminal sous l’éditeur : PowerShell, bash, zsh ou WSL, avec panneaux divisés, recherche, chemins cliquables et résultat de chaque commande.
 -->
-<p><b>Affichage &gt; Terminal &gt; Show Terminal</b> ouvre votre shell dans un panneau sous l’éditeur, comme dans Zed et VS Code. C’est un vrai terminal (ConPTY sous Windows, un pseudo-terminal sous macOS et Linux) : les couleurs, les invites, <code>vim</code>, <code>htop</code> et les autres programmes plein écran fonctionnent, avec l’historique de défilement.</p>
+<p><b>Affichage &gt; Terminal &gt; Afficher le terminal</b> ouvre votre shell dans un panneau sous l’éditeur, comme dans Zed et VS Code. C’est un vrai terminal (ConPTY sous Windows, un pseudo-terminal sous macOS et Linux) : les couleurs, les invites, <code>vim</code>, <code>htop</code> et les autres programmes plein écran fonctionnent, avec l’historique de défilement.</p>
 <figure><img src="/docs-img/terminal.webp" alt="Le panneau du terminal sous l’éditeur exécutant ls avec une sortie en couleur dans un dossier de projet, avec le panneau Git et l’aperçu Markdown à côté de l’éditeur"><figcaption>Le panneau du terminal, ancré en bas.</figcaption></figure>
 
 <h2>Ouvrir un terminal</h2>
@@ -40,20 +40,20 @@ description: Un vrai terminal sous l’éditeur : PowerShell, bash, zsh ou WSL, 
 </div><!-- /os -->
 
 <h2>Votre shell par défaut</h2>
-<p>Quand vous ouvrez votre premier terminal et qu’il y a plusieurs shells, NotepadEX demande lequel les nouveaux terminaux doivent lancer. Choisissez-en un, ou <b>Always ask me</b> pour choisir à chaque fois.</p>
-<p>Pour le changer plus tard, utilisez <b>Affichage &gt; Terminal &gt; Choose Default Shell...</b> ou <b>Paramètres &gt; Préférences &gt; Divers &gt; Terminal</b>. Pour un terminal avec un autre shell, cliquez sur ▾ à côté de <b>Nouveau</b>. Les dossiers dans WSL et sur des serveurs ouvrent le shell de cet endroit.</p>
+<p>Quand vous ouvrez votre premier terminal et qu’il y a plusieurs shells, NotepadEX demande lequel les nouveaux terminaux doivent lancer. Choisissez-en un, ou <b>Toujours me demander</b> pour choisir à chaque fois.</p>
+<p>Pour le changer plus tard, utilisez <b>Affichage &gt; Terminal &gt; Choisir le shell par défaut...</b> ou <b>Paramètres &gt; Préférences &gt; Divers &gt; Terminal</b>. Pour un terminal avec un autre shell, cliquez sur ▾ à côté de <b>Nouveau</b>. Les dossiers dans WSL et sur des serveurs ouvrent le shell de cet endroit.</p>
 
 <h2>Quand un shell se termine</h2>
 <p>Tapez <code>exit</code>, et le terminal se ferme avec son shell. Le panneau se ferme avec son dernier terminal. Un shell qui ne démarre pas reste ouvert, pour que vous puissiez lire pourquoi, de même qu’une <a href="/docs/code/tasks/">tâche</a> terminée.</p>
 
 <h2>L’utiliser</h2>
 <ul>
-<li>L’en-tête du panneau contient <b>Nouveau</b>, <b>Split</b>, <b>Rechercher</b> et <b>Copier</b>, et un bouton pour chaque onglet dès qu’il y en a plusieurs. Faites un clic droit sur le terminal pour le reste.</li>
+<li>L’en-tête du panneau contient <b>Nouveau</b>, <b>Fractionner</b>, <b>Rechercher</b> et <b>Copier</b>, et un bouton pour chaque onglet dès qu’il y en a plusieurs. Faites un clic droit sur le terminal pour le reste.</li>
 <li>Sélectionnez du texte à la souris (double-clic pour un mot ou un chemin, triple-clic pour une ligne) et copiez-le avec <kbd>Ctrl+C</kbd> ou <kbd>Ctrl+Shift+C</kbd>.</li>
 <li>Les touches vont au shell tant que le terminal a le focus : <kbd data-fixed="">Ctrl+C</kbd> y arrête donc un programme quand aucun texte n’est sélectionné (sur Mac, qu’un texte soit sélectionné ou non : <kbd>Cmd+C</kbd> copie). Cliquez sur l’éditeur pour taper de nouveau dans le document.</li>
 <li>Comme les autres panneaux, celui-ci peut être ancré sur n’importe quel côté ou rendu flottant : faites glisser sa barre de titre, ou utilisez son menu ▾.</li>
 <li>Les <a href="/docs/code/tasks/">tâches</a> s’exécutent dans leurs propres terminaux, à côté de vos shells.</li>
-<li><b>Restricted</b> au-dessus d’un terminal signifie qu’il s’exécute en <a href="/docs/files/workspace-and-projects/#restricted-mode">Restricted Mode</a>, parce que vous n’avez pas approuvé le dossier ou avez activé ce mode. Il ouvre le projet, pas vos autres fichiers, et ne se connecte à aucun site tant que vous ne l’autorisez pas. Cliquez dessus pour changer cela.</li>
+<li><b>Restreint</b> au-dessus d’un terminal signifie qu’il s’exécute en <a href="/docs/files/workspace-and-projects/#restricted-mode">Restricted Mode</a>, parce que vous n’avez pas approuvé le dossier ou avez activé ce mode. Il ouvre le projet, pas vos autres fichiers, et ne se connecte à aucun site tant que vous ne l’autorisez pas. Cliquez dessus pour changer cela.</li>
 </ul>
 
 <h2>Touches dans le terminal</h2>
@@ -73,7 +73,7 @@ description: Un vrai terminal sous l’éditeur : PowerShell, bash, zsh ou WSL, 
 <h2 id="paste">Coller en sécurité</h2>
 <p>NotepadEX montre le texte et demande avant de le coller dans deux cas :</p>
 <ul>
-<li><b>Des commandes s’exécuteraient aussitôt.</b> Certains programmes, comme PowerShell et l’Invite de commandes, ne distinguent pas le texte collé du texte tapé : chaque saut de ligne agit comme <kbd>Enter</kbd>. Si seule la fin comporte un saut de ligne, <b>Paste Without Running</b> laisse la commande à l’invite pour que vous la vérifiiez.</li>
+<li><b>Des commandes s’exécuteraient aussitôt.</b> Certains programmes, comme PowerShell et l’Invite de commandes, ne distinguent pas le texte collé du texte tapé : chaque saut de ligne agit comme <kbd>Enter</kbd>. Si seule la fin comporte un saut de ligne, <b>Coller sans exécuter</b> laisse la commande à l’invite pour que vous la vérifiiez.</li>
 <li><b>Le texte contient des caractères cachés</b>, que les pages web peuvent utiliser pour déguiser une commande. Ils sont signalés dans le texte, et omis au collage.</li>
 </ul>
 <p>bash, zsh et fish attendent d’ordinaire <kbd>Enter</kbd> après un collage : plusieurs lignes y sont donc collées sans question. Pour n’être jamais interrogé, mettez <code>"terminal": { "warn_before_paste": false }</code> dans <code>settings.json</code>.</p>

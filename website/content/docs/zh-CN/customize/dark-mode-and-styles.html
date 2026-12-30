@@ -23,13 +23,21 @@ description: 在浅色和深色模式之间切换 NotepadEX 或跟随系统，�
 <p>选择<b>自定义颜色</b>后，可以自己设置全部十二种颜色：内容、悬停、控件和对话框的背景色，错误色，文本色，较暗文本和禁用文本的颜色，链接色，以及三种边框颜色。<b>重置</b>会恢复为某种色调的颜色。</p>
 <figure><img src="/docs-img/dark-mode-customized.webp" alt="选择了自定义颜色的深色模式页面及其取色器，其中链接颜色为黄色"><figcaption>自定义颜色。</figcaption></figure>
 
+<h2 id="high-contrast">高对比度</h2>
+<p>同一页面上的 <b>高对比度</b> 会让所有内容使用醒目的颜色：菜单、对话框、面板、代码、标记和比较。文本的对比度至少为 7:1，这是网页无障碍指南中最严格的级别（WCAG AAA）。</p>
+<ul>
+<li><b>跟随系统</b> 是默认选项，当系统要求更高的对比度时将其打开，之后再关闭；</li>
+<li><b>开</b> 和 <b>关闭</b> 只对 NotepadEX 生效。</li>
+</ul>
+<p>根据你选择的模式，有浅色和深色两种。使用 Windows 对比度主题时，由主题的背景决定用哪一种，但不会沿用主题自己的颜色。高对比度打开期间，会取代你使用的色调或主题，关闭后即恢复。灰显的命令、图片以及文档内部的颜色，对比度可能较低。</p>
+
 <h2 id="styles">语言样式配置器</h2>
 <p><b>设置 &gt; 语言样式配置器...</b>用于设置文本的颜色和字体，与 Notepad++ 相同：</p>
 <ul>
 <li><b>选择主题</b>用于选择一个 Notepad++ 主题，例如 Monokai、Obsidian 或 Solarized。Notepad++ 的主题都已内置，<b>设置 &gt; 导入 &gt; 导入主题...</b>可以添加更多主题。</li>
-<li>用<b>语言</b>和<b>样式</b>选择要修改的内容：<b>Global Styles</b> 作用于整个编辑器（默认样式、当前行、选中内容、光标、边缘线……），也可以选择某种语言的某个样式，例如 Python 中的注释。</li>
+<li>用<b>语言</b>和<b>样式</b>选择要修改的内容：<b>全局样式</b> 作用于整个编辑器（默认样式、当前行、选中内容、光标、边缘线……），也可以选择某种语言的某个样式，例如 Python 中的注释。</li>
 <li>设置它的<b>前景色</b>、<b>背景色</b>、字体、字号、粗体、斜体和下划线。更改会立即生效。</li>
-<li><b>Global override</b> 样式可以让一种字体、字号或颜色应用于所有语言。</li>
+<li><b>全局覆盖</b> 样式可以让一种字体、字号或颜色应用于所有语言。</li>
 </ul>
 <figure><img src="/docs-img/highlight-html-monokai.webp" alt="一个内嵌 CSS 和 JavaScript 的 HTML 文件，以 Monokai 主题高亮显示"><figcaption>Monokai 主题下的 HTML 文件。</figcaption></figure>
 <p>如果想要一个为整个窗口着色、而不仅仅是文本的主题，请使用 <a href="/docs/extensions/themes-and-icon-themes/">Zed 扩展中的主题</a>。</p>

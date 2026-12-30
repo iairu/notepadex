@@ -15,34 +15,34 @@ description: Riešenia bežných problémov s NotepadEX: prvé spustenie, okno, 
 
 <h2 id="window">Okno sa nezobrazí alebo vyzerá zle</h2>
 <ul>
-<li id="graphics">NotepadEX kreslí cez OpenGL. Na Windowse bez funkčného ovládača OpenGL, napríklad na vzdialenej ploche, vo virtuálnom počítači alebo so starým ovládačom, použije namiesto neho DirectX 12, v prípade potreby bez grafickej karty. <b>? &gt; Informácie o ladení</b> ukazuje, ktorý používa, za <b>Graphics</b>.</li>
+<li id="graphics">NotepadEX kreslí cez OpenGL. Na Windowse bez funkčného ovládača OpenGL, napríklad na vzdialenej ploche, vo virtuálnom počítači alebo so starým ovládačom, použije namiesto neho DirectX 12, v prípade potreby bez grafickej karty. <b>? &gt; Informácie o ladení</b> ukazuje, ktorý používa, za <b>Grafika</b>.</li>
 <li>Ak sa okno na Windowse otvorí, ale vyzerá zle, zatvorte NotepadEX a spustite ho s <code>notepadex -graphics=directx</code>, alebo s <code>notepadex -graphics=software</code>, čím kreslíte bez grafickej karty, čo je pomalšie. Ak chcete vždy kresliť iným spôsobom alebo kartou, aj na Linuxe, zvoľte ho v <a href="/docs/customize/preferences/#graphics">Predvoľby &gt; Graphics</a>. Ak NotepadEX s vašou voľbou nefunguje, sám sa vráti.</li>
 <li id="rendering-mode">Ak sú písmená na Windowse zlé alebo príliš tenké, skúste v <b>Predvoľby &gt; Rôzne</b> iný <b>režim vykresľovania</b>: GDI, DirectWrite alebo DirectWrite kreslenie do GDI DC, ktoré sa riadi nastavením ClearType Windowsu pre kontrast. Zmení sa hneď. Režimy kreslia písmená rôzne; stĺpce a ligatúry ostávajú.</li>
 <li>Ak správa hovorí, že okno sa nedá nakresliť, aktualizujte ovládač grafickej karty alebo virtuálneho počítača. Správa vypíše, čo sa skúšalo.</li>
 <li>Ak grafický ovládač spôsobuje zatvorenie NotepadEX pri štarte, <a href="#safe-start">spustite ho bezpečne</a>: na Windowse bezpečný štart kreslí cez DirectX namiesto OpenGL.</li>
 <li>Ak sa NotepadEX po zmene monitorov otvára mimo obrazovky, spustite ho cez <code>notepadex -x0 -y0</code> a umiestni sa vľavo hore.</li>
-<li>Ak sa záhlavie nehodí k vášmu prostrediu, zaškrtnite <b>Use the system's title bar</b> v <a href="/docs/customize/title-bar-and-palette/">Predvoľby &gt; Title Bar</a>.</li>
+<li>Ak sa záhlavie nehodí k vášmu prostrediu, zaškrtnite <b>Použiť systémové záhlavie okna</b> v <a href="/docs/customize/title-bar-and-palette/">Predvoľby &gt; Title Bar</a>.</li>
 </ul>
 
 <h2 id="safe-start">NotepadEX sa hneď po spustení zatvorí alebo zamrzne</h2>
 <p>Otvorte ho znova. Ak NotepadEX spadol, alebo visel, kým ste ho neukončili, v prvých 20 sekundách, opýta sa, ako má tentoraz štartovať:</p>
 <ul>
-<li><b>Start Safely</b> vynechá pluginy, štartovacie skripty, rozšírenia Zed a poslednú reláciu. Nič sa nevymaže: relácia a jej neuložený text sa otvoria pri ďalšom normálnom štarte. Bezpečný štart nemá vlastnú reláciu, preto si uložte, čo tam napíšete. <b>Restart Normally</b> v jeho okne <b>Safe Start</b> ho ukončí.</li>
+<li><b>Spustiť bezpečne</b> vynechá pluginy, štartovacie skripty, rozšírenia Zed a poslednú reláciu. Nič sa nevymaže: relácia a jej neuložený text sa otvoria pri ďalšom normálnom štarte. Bezpečný štart nemá vlastnú reláciu, preto si uložte, čo tam napíšete. <b>Reštartovať normálne</b> v jeho okne <b>Bezpečné spustenie</b> ho ukončí.</li>
 <li><b>Return to</b> predchádzajúcu verziu sa objaví, keď sa NotepadEX aktualizoval a nová verzia sa ešte poriadne nespustila. Pozrite <a href="/docs/getting-started/updating/#return">Aktualizácie</a>.</li>
-<li><b>Start Normally</b> skúsi znova so všetkým.</li>
+<li><b>Spustiť normálne</b> skúsi znova so všetkým.</li>
 </ul>
 <p>Na Windowse sa tlačidlá volajú <b>Áno</b>, <b>Nie</b>, <b>OK</b> a <b>Zrušiť</b> a text hovorí, čo každé robí. Bezpečne ho môžete spustiť kedykoľvek cez <code>notepadex -safeStart</code>.</p>
 
 <h2 id="slow-start">NotepadEX štartuje pomaly</h2>
-<p><b>? &gt; Informácie o ladení</b> ukazuje, ako dlho trval tento štart a jeho tri najdlhšie kroky, za <b>Start</b>. Posledných 20 štartov je v <code>starts.log</code> v priečinku nastavení tohto počítača, takže pomalý si môžete pozrieť neskôr. Súbor obsahuje kroky a časy, nie názvy vašich súborov. Na Windowse je prvý riadok čas pred začiatkom vlastného kódu NotepadEX, ktorý ide na Windows a antivírusy.</p>
+<p><b>? &gt; Informácie o ladení</b> ukazuje, ako dlho trval tento štart a jeho tri najdlhšie kroky, za <b>Začiatok</b>. Posledných 20 štartov je v <code>starts.log</code> v priečinku nastavení tohto počítača, takže pomalý si môžete pozrieť neskôr. Súbor obsahuje kroky a časy, nie názvy vašich súborov. Na Windowse je prvý riadok čas pred začiatkom vlastného kódu NotepadEX, ktorý ide na Windows a antivírusy.</p>
 <p>Ak <a href="{{newissue}}">nahlasujete pomalý štart</a>, priložte tento súbor.</p>
 
 <h2 id="freeze">NotepadEX zamrzne alebo zlyhá jeho časť</h2>
-<p>Keď zlyhá časť NotepadEX alebo okno neodpovedá viac než sekundu, NotepadEX zapíše správu na vašom počítači. <b>? &gt; Crash Reports...</b> ich vypisuje:</p>
+<p>Keď zlyhá časť NotepadEX alebo okno neodpovedá viac než sekundu, NotepadEX zapíše správu na vašom počítači. <b>? &gt; Hlásenia o zlyhaní...</b> ich vypisuje:</p>
 <ul>
-<li><b>Show Report</b> jednu otvorí. Správa o zamrznutí hovorí, kde v programe NotepadEX visel, čo bežalo a ako dlho. Neobsahuje názvy ani text vašich dokumentov.</li>
-<li><b>Report on GitHub...</b> otvorí v prehliadači nové issue a priečinok so správou, aby ste ju priložili. NotepadEX sám správu nikdy neposiela.</li>
-<li><b>Count This Crash</b> oznámi vývojárovi, že sa to stalo. Jedným stlačením sa na notepadex.com odošle verzia, systém a funkcia, ktorá zlyhala, a nič iné; okno ten riadok predtým zobrazí.</li>
+<li><b>Zobraziť hlásenie</b> jednu otvorí. Správa o zamrznutí hovorí, kde v programe NotepadEX visel, čo bežalo a ako dlho. Neobsahuje názvy ani text vašich dokumentov.</li>
+<li><b>Nahlásiť na GitHube...</b> otvorí v prehliadači nové issue a priečinok so správou, aby ste ju priložili. NotepadEX sám správu nikdy neposiela.</li>
+<li><b>Započítať tento pád</b> oznámi vývojárovi, že sa to stalo. Jedným stlačením sa na notepadex.com odošle verzia, systém a funkcia, ktorá zlyhala, a nič iné; okno ten riadok predtým zobrazí.</li>
 </ul>
 <p>Ak ste museli NotepadEX ukončiť, keď visel, ďalší štart ukáže správu a vaše <a href="/docs/files/sessions-and-backup/#snapshot">neuložené dokumenty</a> sa vrátia. Webová aplikácia správy nepíše.</p>
 
@@ -55,11 +55,11 @@ description: Riešenia bežných problémov s NotepadEX: prvé spustenie, okno, 
 <ul>
 <li>Spustite <code>notepadex -noPlugin</code> a program sa spustí bez doplnkov Notepad++.</li>
 <li>Ak pluginu Notepad++ niečo chýba, nechajte ho <a href="/docs/extensions/notepad-plus-plus-plugins/#separate">bežať vnútri NotepadEX</a>.</li>
-<li>Vypínajte rozšírenia jedno po druhom v <b>Zed Extensions &gt; Zed Extensions Manager</b>.</li>
+<li>Vypínajte rozšírenia jedno po druhom v <b>Rozšírenia Zed &gt; Správca rozšírení Zed</b>.</li>
 </ul>
 
 <h2 id="lsp">Nezobrazuje sa dokončovanie ani chyby</h2>
-<p>Pre daný jazyk musí byť nainštalovaný <a href="/docs/code/language-servers/">jazykový server</a>. Stavový riadok oznámi, keď nejaký chýba: zvoľte <b>Doplnky &gt; Language Server &gt; Install for This Language</b> (aj v palete príkazov), alebo ho nainštalujte sami a zadajte jeho cestu v <code>lsp.json</code> (<b>Doplnky &gt; Language Server &gt; Settings (lsp.json)</b>).</p>
+<p>Pre daný jazyk musí byť nainštalovaný <a href="/docs/code/language-servers/">jazykový server</a>. Stavový riadok oznámi, keď nejaký chýba: zvoľte <b>Doplnky &gt; Jazykový server &gt; Nainštalovať pre tento jazyk</b> (aj v palete príkazov), alebo ho nainštalujte sami a zadajte jeho cestu v <code>lsp.json</code> (<b>Doplnky &gt; Jazykový server &gt; Nastavenia (lsp.json)</b>).</p>
 
 <h2 id="unsaved">Zatvoril som NotepadEX a môj text zmizol</h2>
 <ul>
@@ -73,7 +73,7 @@ description: Riešenia bežných problémov s NotepadEX: prvé spustenie, okno, 
 
 <h2 id="sync">Synchronizácia cez Dropbox sa zastaví</h2>
 <ul>
-<li>Otvorte <b>Nastavenia &gt; Cloud Sync...</b>: ukazuje každú chybu. <b>Sync now</b> to hneď skúsi znova.</li>
+<li>Otvorte <b>Nastavenia &gt; Synchronizácia s cloudom...</b>: ukazuje každú chybu. <b>Synchronizovať teraz</b> to hneď skúsi znova.</li>
 <li>Ak vám Dropbox nedovolí prepojenie, <a href="/docs/sync/own-dropbox-app/">použite vlastnú aplikáciu Dropbox</a>.</li>
 <li>Karta s názvom <b>(conflicted copy)</b> znamená, že dokument bol upravený na dvoch zariadeniach naraz; pozrite si <a href="/docs/sync/dropbox-sync/#conflicts">Úpravy na dvoch zariadeniach</a>.</li>
 </ul>

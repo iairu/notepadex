@@ -9,8 +9,8 @@ description: Tieni i documenti aperti in NotepadEX in Google Drive o OneDrive in
 
 <h2 id="turn-on">Collegare Google Drive o OneDrive</h2>
 <ol class="steps" data-howto="Sincronizzare NotepadEX con Google Drive o OneDrive">
-<li>Scegli <b>Configurazione &gt; Cloud Sync...</b>. Se è collegato un servizio, fai prima clic su <b>Unlink</b>: il servizio si può cambiare solo quando nulla è collegato.</li>
-<li>Scegli <b>Google Drive</b> o <b>OneDrive</b> sotto <b>Service</b>.</li>
+<li>Scegli <b>Configurazione &gt; Sincronizzazione cloud...</b>. Se è collegato un servizio, fai prima clic su <b>Scollega</b>: il servizio si può cambiare solo quando nulla è collegato.</li>
+<li>Scegli <b>Google Drive</b> o <b>OneDrive</b> sotto <b>Servizio</b>.</li>
 <li>Se la finestra dice che questa build non ha un'app per il servizio, registrane una tua come descritto sotto.</li>
 <li>Fai clic su <b>Link Google Drive...</b> o <b>Link OneDrive...</b> e autorizza NotepadEX nella pagina che si apre nel browser.</li>
 <li>Fai lo stesso sugli altri dispositivi, con lo stesso account e la stessa app.</li>
@@ -28,7 +28,7 @@ description: Tieni i documenti aperti in NotepadEX in Google Drive o OneDrive in
 <li>Nella <a href="https://console.cloud.google.com/apis/library/drive.googleapis.com" rel="noopener">console Google Cloud</a>, crea un progetto e abilita la <b>Google Drive API</b>.</li>
 <li>In <a href="https://console.cloud.google.com/auth/overview" rel="noopener">Google Auth Platform</a>, configuralo per utenti <b>External</b>, aggiungi l'ambito <code>.../auth/drive.appdata</code> sotto <b>Data Access</b> e aggiungi il tuo account Google sotto <b>Audience &gt; Test users</b>.</li>
 <li>Sotto <b>Clients</b>, crea un client. Per il programma desktop, scegli <b>Desktop app</b>: Google rimanda allora il browser a <code>http://127.0.0.1:48735/</code> senza alcuna impostazione. Per l'app web, scegli <b>Web application</b>, con <code>https://www.notepadex.com</code> come origine JavaScript autorizzata e <code>https://www.notepadex.com/app/</code> come URI di reindirizzamento autorizzato.</li>
-<li>Incolla <b>client ID</b> e <b>client secret</b> in <b>Your own Google app</b> e fai clic su <b>Use this app</b>. (Google assegna ai client desktop un “secret” che non tratta come tale; NotepadEX lo invia solo a Google.)</li>
+<li>Incolla <b>client ID</b> e <b>client secret</b> in <b>La tua app Google</b> e fai clic su <b>Usa questa app</b>. (Google assegna ai client desktop un “secret” che non tratta come tale; NotepadEX lo invia solo a Google.)</li>
 </ol>
 
 <h2 id="onedrive">La tua app Microsoft</h2>
@@ -36,7 +36,7 @@ description: Tieni i documenti aperti in NotepadEX in Google Drive o OneDrive in
 <li>Apri <a href="https://entra.microsoft.com/#view/Microsoft_AAD_RegisteredApps/ApplicationsListBlade" rel="noopener">App registrations</a> in Microsoft Entra e fai clic su <b>New registration</b>. Sotto i tipi di account supportati, scegli <b>Accounts in any organizational directory and personal Microsoft accounts</b>.</li>
 <li>Sotto <b>Authentication</b>, aggiungi una piattaforma: <b>Mobile and desktop applications</b> con l'URI di reindirizzamento <code>http://127.0.0.1:48735/</code> per il programma desktop, e <b>Single-page application</b> con <code>https://www.notepadex.com/app/</code> per l'app web.</li>
 <li>Sotto <b>API permissions</b>, aggiungi i permessi delegati di Microsoft Graph <code>Files.ReadWrite.AppFolder</code> e <code>offline_access</code>. Non serve un client secret.</li>
-<li>Incolla l'<b>Application (client) ID</b> in <b>Your own Microsoft app</b> e fai clic su <b>Use this app</b>.</li>
+<li>Incolla l'<b>ID applicazione (client)</b> in <b>La tua app Microsoft</b> e fai clic su <b>Usa questa app</b>.</li>
 </ol>
 <p>Microsoft limita un collegamento fatto nel browser a un giorno senza uso: se l'app web non viene aperta per più tempo, collega di nuovo OneDrive. Il programma desktop resta collegato.</p>
 

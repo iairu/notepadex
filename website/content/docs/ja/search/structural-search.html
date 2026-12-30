@@ -3,16 +3,16 @@ title: 構造的検索と置換
 seo: コードの構造的な検索と置換
 description: NotepadEX で、コードを構文で検索・置換できます。メタ変数を使ったパターン、すべての変更のプレビュー、文書やフォルダー全体の検索に対応します。
 -->
-<p>構造検索は、テキストではなく構文でコードを探します。コードを書き、何でもよい場所に <code>$NAME</code> を置くと、空白や改行の違いに関係なく、同じ構造の箇所をすべて見つけます。コメントや文字列内は対象外です。<b>検索 &gt; Structural Search and Replace</b> を選びます。<a href="/docs/search/find-and-replace/">検索ダイアログ</a>はそのままです。</p>
+<p>構造検索は、テキストではなく構文でコードを探します。コードを書き、何でもよい場所に <code>$NAME</code> を置くと、空白や改行の違いに関係なく、同じ構造の箇所をすべて見つけます。コメントや文字列内は対象外です。<b>検索 &gt; 構造検索と置換</b> を選びます。<a href="/docs/search/find-and-replace/">検索ダイアログ</a>はそのままです。</p>
 <figure><img src="/docs-img/structural-search.webp" alt="パターン console.log と引数の 3 点、置換内容、3 ファイルの変更一覧（古い行は赤、新しい行は緑、各行にチェックボックス）がある Structural Search and Replace ウィンドウ"><figcaption>すべての変更は、実行前に表示されます。</figcaption></figure>
 
 <h2>コードを探す</h2>
 <ol class="steps" data-howto="NotepadEX でコードを構文で探す">
-<li><b>検索 &gt; Structural Search and Replace</b> を選びます。選択していたコードがパターンになります。</li>
-<li><b>Find code like</b> に、変わる部分をメタ変数にした、探すコードを書きます: <code>console.log($$$ARGS)</code>。</li>
-<li><b>Search in</b> で、現在の文書、選択範囲、開いているすべての文書、フォルダーのいずれかを選びます。</li>
+<li><b>検索 &gt; 構造検索と置換</b> を選びます。選択していたコードがパターンになります。</li>
+<li><b>検索するコードの形</b> に、変わる部分をメタ変数にした、探すコードを書きます: <code>console.log($$$ARGS)</code>。</li>
+<li><b>検索対象</b> で、現在の文書、選択範囲、開いているすべての文書、フォルダーのいずれかを選びます。</li>
 <li>入力に合わせて一致が一覧表示されます。フォルダーの場合は <b>すべて検索</b> をクリックするか <kbd>Ctrl+Enter</kbd> を押します。</li>
-<li>一致をクリックするとそこに移動し、<b>Show in Search Results</b> をクリックすると<a href="/docs/search/search-results/">検索結果</a>パネルで <kbd>F4</kbd> で順にたどれます。</li>
+<li>一致をクリックするとそこに移動し、<b>検索結果に表示</b> をクリックすると<a href="/docs/search/search-results/">検索結果</a>パネルで <kbd>F4</kbd> で順にたどれます。</li>
 </ol>
 
 <h2>パターン</h2>
@@ -34,12 +34,12 @@ description: NotepadEX で、コードを構文で検索・置換できます。
 <li><b>置換文字列</b> をチェックし、同じメタ変数で新しいコードを書きます: <code>log.debug($$$ARGS)</code>。空にするとコードを削除します。</li>
 <li>変更を確認します。古い行は赤、新しい行は緑です。除外する変更やファイル全体はチェックを外します。</li>
 <li><b>置換</b> をクリックします。</li>
-<li>取り消すには <b>元に戻す</b> をクリックするか、後で <b>検索 &gt; Undo Structural Replace</b> を選びます。全ファイルを一度に復元します。</li>
+<li>取り消すには <b>元に戻す</b> をクリックするか、後で <b>検索 &gt; 構造置換を元に戻す</b> を選びます。全ファイルを一度に復元します。</li>
 </ol>
 <p>開いている文書はエディター内で変更し、まだ保存しません。その文書では <kbd>Ctrl+Z</kbd> で取り消せます。開いていないファイルはすぐに保存します。取り消しは 30 日間、<a href="/docs/search/find-in-files/#undo">再起動後も</a>できます。検索後に変更されたファイル、書き込み禁止のファイル、エンコードで新しいテキストを保持できないファイルは除外し、取り消しでは置換後に自分で変更したファイルを除外します。</p>
 
 <h2>一致を絞り込む</h2>
-<p><b>Only where</b> を開き、1 行に 1 条件を書きます。</p>
+<p><b>条件</b> を開き、1 行に 1 条件を書きます。</p>
 <ul>
 <li><code>$A ~ ^get</code>: コードが<a href="/docs/search/regular-expressions/">正規表現</a>に一致する。</li>
 <li><code>$A !~ ^get</code>: 一致しない。</li>
@@ -47,5 +47,5 @@ description: NotepadEX で、コードを構文で検索・置換できます。
 </ul>
 
 <h2>言語とフォルダー</h2>
-<p><a href="/docs/code/syntax-highlighting/">tree-sitter 文法</a>があるすべての言語で使えます。別の言語を選ばない限り、パターンは現在の文書の言語として読みます。フォルダーではその言語のファイルだけを検索し、JavaScript のパターンは TypeScript と TSX も、C のパターンは C++ も検索します。<b>Files</b> には<a href="/docs/search/find-in-files/">複数ファイル内を検索</a>のフィルターを指定します。隠しフォルダーと <code>node_modules</code> や <code>target</code> などは除外します。サーバー上のフォルダーは検索せず、そこから開いた文書だけを検索します。Web アプリでは開いている文書を検索できます。</p>
+<p><a href="/docs/code/syntax-highlighting/">tree-sitter 文法</a>があるすべての言語で使えます。別の言語を選ばない限り、パターンは現在の文書の言語として読みます。フォルダーではその言語のファイルだけを検索し、JavaScript のパターンは TypeScript と TSX も、C のパターンは C++ も検索します。<b>ファイル</b> には<a href="/docs/search/find-in-files/">複数ファイル内を検索</a>のフィルターを指定します。隠しフォルダーと <code>node_modules</code> や <code>target</code> などは除外します。サーバー上のフォルダーは検索せず、そこから開いた文書だけを検索します。Web アプリでは開いている文書を検索できます。</p>
 <p>文法がコードとして読まないものは見つかりません。<code>assert!</code> などの Rust マクロの引数内の呼び出しは、文法にとってはトークンの列にすぎません。</p>

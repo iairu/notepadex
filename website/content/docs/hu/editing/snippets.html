@@ -8,10 +8,10 @@ description: Írjon egy rövid szót, nyomjon Tabot, és kap egy kitölthető sz
 
 <h2>Kódrészlet készítése</h2>
 <ol>
-<li>Nyissa meg a(z) <b>Beállítások &gt; Snippets...</b> pontot, és nyomja meg a(z) <b>Új</b> gombot. Ha a dokumentumban van kijelölt szöveg, a kódrészlet azzal indul.</li>
-<li>Írjon be egy rövid szót a(z) <b>Short word</b> mezőbe, vagy vesszővel elválasztva többet.</li>
-<li>Válasszon nyelvet (<b>Nyelv</b>) vagy a(z) <b>All languages</b> lehetőséget. Az új kódrészlet a dokumentum nyelvéhez tartozik.</li>
-<li>Írja meg a szöveget a(z) <b>Szöveg</b> mezőbe. Jelöljön ki belőle egy részt, és nyomja meg a(z) <b>Add Place</b> gombot, hogy kitöltendő hely legyen, a(z) <b>Add End</b> gombot pedig ott, ahol a kurzor a végén legyen.</li>
+<li>Nyissa meg a(z) <b>Beállítások &gt; Kódrészletek...</b> pontot, és nyomja meg a(z) <b>Új</b> gombot. Ha a dokumentumban van kijelölt szöveg, a kódrészlet azzal indul.</li>
+<li>Írjon be egy rövid szót a(z) <b>Rövid szó</b> mezőbe, vagy vesszővel elválasztva többet.</li>
+<li>Válasszon nyelvet (<b>Nyelv</b>) vagy a(z) <b>Minden nyelv</b> lehetőséget. Az új kódrészlet a dokumentum nyelvéhez tartozik.</li>
+<li>Írja meg a szöveget a(z) <b>Szöveg</b> mezőbe. Jelöljön ki belőle egy részt, és nyomja meg a(z) <b>Hely hozzáadása</b> gombot, hogy kitöltendő hely legyen, a(z) <b>Végpont hozzáadása</b> gombot pedig ott, ahol a kurzor a végén legyen.</li>
 </ol>
 <p>A változtatások azonnal mentődnek. A(z) <b>Importálás...</b> egy VS Code- vagy Zed-kódrészletfájl kódrészleteit adja hozzá; a webalkalmazásban nincs.</p>
 
@@ -49,7 +49,7 @@ description: Írjon egy rövid szót, nyomjon Tabot, és kap egy kitölthető sz
 <p>A dollárjel utáni más nevek, például <code>$this</code>, változatlanok maradnak. Az értékek módosításai, például a VS Code <code>${TM_FILENAME/(.*)/${1:/upcase}/}</code> szintaxisa, kimaradnak: magát az értéket szúrja be.</p>
 
 <h2>Bővítmények kódrészletei</h2>
-<p>A <a href="/docs/extensions/zed-extensions/">Zed-bővítmények</a> hozhatnak kódrészleteket, amelyek a bővítmény telepítése után ugyanúgy működnek. Az ablak a bővítmény neve alatt sorolja fel őket. A(z) <b>Copy to My Snippets</b> saját, módosítható példányt készít.</p>
+<p>A <a href="/docs/extensions/zed-extensions/">Zed-bővítmények</a> hozhatnak kódrészleteket, amelyek a bővítmény telepítése után ugyanúgy működnek. Az ablak a bővítmény neve alatt sorolja fel őket. A(z) <b>Másolás a saját kódrészletek közé</b> saját, módosítható példányt készít.</p>
 
 <h2>Hol tárolódnak</h2>
 <p>A beállítások mappájának <code>snippets.json</code> fájljában, a VS Code <code>.code-snippets</code> fájljainak formátumában. A <a href="/docs/sync/settings-sync/">beállításszinkronizálás</a> a billentyűparancsokkal együtt viszi őket, és a biztonsági mentés is tartalmazza. Minden profil közösen használja őket.</p>

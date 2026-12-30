@@ -9,11 +9,11 @@ description: Spouštějte NotepadEX z terminálu: otevírejte soubory na daném 
 <h2>Příkaz notepadex</h2>
 <div class="os">
 <div data-os="windows">
-<p>Příkazy <code>notepadex</code> a <code>nex</code> jsou volitelné: zaškrtněte <b>Install the notepadex and nex commands</b> na poslední stránce instalačního programu, nebo je zapněte či vypněte později ve Volbách na stránce <b>Různé</b>. Tím se do vaší <code>PATH</code> přidá <code>C:\Program Files\NotepadEX\bin</code>, takže <code>notepadex</code>, a zkráceně <code>nex</code>, fungují v Příkazovém řádku, PowerShell i Windows Terminal (po instalaci otevřete nový terminál). Fungují i v shellech WSL, kde se linuxové cesty převádějí na cesty Windows; viz <a href="/docs/code/wsl/">WSL</a>.</p>
+<p>Příkazy <code>notepadex</code> a <code>nex</code> jsou volitelné: zaškrtněte <b>Nainstalovat příkazy notepadex a nex</b> na poslední stránce instalačního programu, nebo je zapněte či vypněte později ve Volbách na stránce <b>Různé</b>. Tím se do vaší <code>PATH</code> přidá <code>C:\Program Files\NotepadEX\bin</code>, takže <code>notepadex</code>, a zkráceně <code>nex</code>, fungují v Příkazovém řádku, PowerShell i Windows Terminal (po instalaci otevřete nový terminál). Fungují i v shellech WSL, kde se linuxové cesty převádějí na cesty Windows; viz <a href="/docs/code/wsl/">WSL</a>.</p>
 <p>U přenosné verze .zip zapněte příkazy ve Volbách na stránce <b>Různé</b>, nebo spusťte <code>notepadex.exe</code> s celou cestou.</p>
 </div><!-- /panel -->
 <div data-os="mac">
-<p>Přesuňte NotepadEX do složky Aplikace a zapněte <b>Install the notepadex and nex commands</b> ve Volbách na stránce <b>Různé</b>. Tím se <code>notepadex</code>, a zkráceně <code>nex</code>, dostanou do <code>/usr/local/bin</code>, kde je Terminal najde; macOS může požádat o heslo správce. Stejné nastavení je zase odstraní.</p>
+<p>Přesuňte NotepadEX do složky Aplikace a zapněte <b>Nainstalovat příkazy notepadex a nex</b> ve Volbách na stránce <b>Různé</b>. Tím se <code>notepadex</code>, a zkráceně <code>nex</code>, dostanou do <code>/usr/local/bin</code>, kde je Terminal najde; macOS může požádat o heslo správce. Stejné nastavení je zase odstraní.</p>
 <p>Ve verzích 0.6.14 a starších je toto nastavení na Macu šedé. Tam místo toho přidejte krátký název do profilu shellu:</p>
 <pre><code>alias notepadex='/Applications/NotepadEX.app/Contents/MacOS/notepadex'
 alias nex=notepadex</code></pre>
@@ -21,7 +21,7 @@ alias nex=notepadex</code></pre>
 </div><!-- /panel -->
 <div data-os="linux">
 <p>.deb instaluje <code>/usr/bin/notepadex</code> a zkráceně <code>nex</code>, pokud tento název nepoužívá jiný program (nvi má takový).</p>
-<p>U AppImage nebo .tar.gz zapněte <b>Install the notepadex and nex commands</b> ve Volbách na stránce <b>Různé</b>. Oba příkazy se dostanou do <code>~/.local/bin</code>, pokud vaše <code>PATH</code> tuto složku obsahuje, jinak do <code>/usr/local/bin</code>, což vyžaduje heslo správce. Stejné nastavení je zase odstraní. Po přesunutí nebo přejmenování souboru nastavení znovu zapněte.</p>
+<p>U AppImage nebo .tar.gz zapněte <b>Nainstalovat příkazy notepadex a nex</b> ve Volbách na stránce <b>Různé</b>. Oba příkazy se dostanou do <code>~/.local/bin</code>, pokud vaše <code>PATH</code> tuto složku obsahuje, jinak do <code>/usr/local/bin</code>, což vyžaduje heslo správce. Stejné nastavení je zase odstraní. Po přesunutí nebo přejmenování souboru nastavení znovu zapněte.</p>
 <p>Ve verzích, kde je nastavení šedé, místo toho soubor připojte odkazem do složky ve své <code>PATH</code>, například <code>ln -s "$PWD/notepadex" ~/.local/bin/notepadex</code>.</p>
 <p><kbd data-fixed="">Ctrl+C</kbd> v terminálu zavře NotepadEX, který tam byl spuštěn. Terminál můžete hned zase používat: NotepadEX ukládá svou relaci na pozadí a jeho okno se zeptá na neuložené dokumenty, pokud nejsou uchovány v relaci. Stejně se zavře, když zavřete terminál.</p>
 </div><!-- /panel -->

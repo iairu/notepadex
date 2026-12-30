@@ -1,7 +1,8 @@
 //! What the system says about how its user wants to see things: the size of
-//! text, and whether things may move. NotepadEX follows both while it runs,
-//! unless Preferences > MISC. says otherwise (crate::interface_zoom,
-//! crate::motion).
+//! text, whether things may move, and high contrast. NotepadEX follows them
+//! while it runs, unless Preferences says otherwise: MISC. for the first two
+//! (crate::interface_zoom, crate::motion), Dark Mode for the contrast
+//! (crate::contrast).
 //!
 //! | | reduced motion | size of text |
 //! |---|---|---|
@@ -10,6 +11,10 @@
 //! | Linux | the desktop portal, or what GNOME and KDE Plasma keep | GNOME's text scaling, on Wayland |
 //! | web | `prefers-reduced-motion` | the browser's font size, Dynamic Type on iPhone and iPad |
 //!
+//! High contrast is a contrast theme on Windows, which is light or dark
+//! itself; Increase contrast on macOS; `contrast` of the desktop portal on
+//! Linux; and `prefers-contrast` or `forced-colors` on the web.
+//!
 //! Under X11 GNOME's text scaling is part of the resolution it gives all
 //! programs, so the window has it already.
 //!
@@ -17,7 +22,7 @@
 //! ([`tell`]). Windows is asked now and then too ([`look`]).
 
 use egui::Context;
-use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU8, Ordering};
 use std::sync::OnceLock;
 
 /// The sizes of text that are followed, in percent. Windows has 100 to 225.
@@ -26,6 +31,7 @@ const MOST: f64 = 225.0;
 
 static REDUCED: AtomicBool = AtomicBool::new(false);
 static TEXT: AtomicU32 = AtomicU32::new(100);
+static CONTRAST: AtomicU8 = AtomicU8::new(0);
 /// The window to wake up.
 static WINDOW: OnceLock<Context> = OnceLock::new();
 
@@ -37,6 +43,47 @@ pub fn reduced_motion() -> bool {
 /// The size of text the system asks for: 1 is the usual one.
 pub fn text_scale() -> f32 {
     TEXT.load(Ordering::Relaxed) as f32 / 100.0
+}
+
+/// The contrast the system asks for.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(not(any(windows, test)), allow(dead_code))]
+pub enum Contrast {
+    Usual,
+    /// More of it, whether light or dark.
+    High,
+    /// A contrast theme of Windows, by its background.
+    Light,
+    Dark,
+}
+
+/// Whether the system asks for high contrast.
+pub fn high_contrast() -> bool {
+    CONTRAST.load(Ordering::Relaxed) != Contrast::Usual as u8
+}
+
+/// Whether its high contrast is a dark one, where it says that.
+pub fn contrast_dark() -> Option<bool> {
+    let now = CONTRAST.load(Ordering::Relaxed);
+    if now == Contrast::Dark as u8 {
+        return Some(true);
+    }
+    (now == Contrast::Light as u8).then_some(false)
+}
+
+/// What the system says of the contrast now.
+#[cfg_attr(test, allow(dead_code))]
+fn tell_contrast(contrast: Contrast) {
+    let new = CONTRAST.swap(contrast as u8, Ordering::Relaxed) != contrast as u8;
+    if let (true, Some(ctx)) = (new, WINDOW.get()) {
+        ctx.request_repaint();
+    }
+}
+
+/// What the tests say in place of the system.
+#[cfg(test)]
+pub fn pretend_contrast(contrast: Contrast) {
+    tell_contrast(contrast);
 }
 
 /// What the system says now. `None`: it does not say.
@@ -88,7 +135,7 @@ pub fn look(ctx: &Context) {
 
 /// Waits a moment for the first answer, so that the first window has the
 /// right size. A desktop that takes longer has its answer followed later.
-#[cfg(not(target_arch = "wasm32"))]
+#[cfg_attr(target_arch = "wasm32", allow(dead_code))]
 pub fn first() {
     #[cfg(all(any(windows, target_os = "linux"), not(test)))]
     answered::wait();
@@ -145,12 +192,14 @@ mod answered {
 
 #[cfg(all(windows, not(test)))]
 mod system {
-    use super::{answered, tell};
+    use super::{answered, tell, tell_contrast, Contrast};
     use std::sync::OnceLock;
     use windows::Foundation::TypedEventHandler;
     use windows::UI::ViewManagement::UISettings;
+    use windows_sys::Win32::Graphics::Gdi::{GetSysColor, COLOR_WINDOW};
+    use windows_sys::Win32::UI::Accessibility::{HCF_HIGHCONTRASTON, HIGHCONTRASTW};
     use windows_sys::Win32::UI::WindowsAndMessaging::{
-        SystemParametersInfoW, SPI_GETCLIENTAREAANIMATION,
+        SystemParametersInfoW, SPI_GETCLIENTAREAANIMATION, SPI_GETHIGHCONTRAST,
     };
 
     /// Kept, as Windows only tells of changes while it is there.
@@ -168,7 +217,32 @@ mod system {
         known.then_some(on == 0)
     }
 
+    /// Accessibility > Contrast themes.
+    fn contrast() -> Contrast {
+        let size = size_of::<HIGHCONTRASTW>() as u32;
+        let mut is = HIGHCONTRASTW {
+            cbSize: size,
+            dwFlags: 0,
+            lpszDefaultScheme: std::ptr::null_mut(),
+        };
+        // SAFETY: gets the structure, whose size it is told
+        let known =
+            unsafe { SystemParametersInfoW(SPI_GETHIGHCONTRAST, size, (&raw mut is).cast(), 0) };
+        if known == 0 || is.dwFlags & HCF_HIGHCONTRASTON == 0 {
+            return Contrast::Usual;
+        }
+        // SAFETY: only reads a colour, 0x00BBGGRR
+        let c = unsafe { GetSysColor(COLOR_WINDOW) };
+        let sum = (c & 0xFF) + (c >> 8 & 0xFF) + (c >> 16 & 0xFF);
+        if sum < 3 * 0x80 {
+            Contrast::Dark
+        } else {
+            Contrast::Light
+        }
+    }
+
     fn ask() {
+        tell_contrast(contrast());
         let text = SETTINGS.get().and_then(|s| s.TextScaleFactor().ok());
         tell(animations_off(), text);
     }
@@ -212,12 +286,20 @@ mod system {
 
 #[cfg(all(target_os = "macos", not(test)))]
 mod system {
-    use super::tell;
+    use super::{tell, tell_contrast, Contrast};
     use objc2_app_kit::{NSWorkspace, NSWorkspaceAccessibilityDisplayOptionsDidChangeNotification};
 
     fn ask() {
-        let reduced = NSWorkspace::sharedWorkspace().accessibilityDisplayShouldReduceMotion();
-        tell(Some(reduced), None);
+        let workspace = NSWorkspace::sharedWorkspace();
+        tell(
+            Some(workspace.accessibilityDisplayShouldReduceMotion()),
+            None,
+        );
+        tell_contrast(if workspace.accessibilityDisplayShouldIncreaseContrast() {
+            Contrast::High
+        } else {
+            Contrast::Usual
+        });
     }
 
     /// Called on the main thread.
@@ -243,7 +325,7 @@ mod system {
 
 #[cfg(all(target_arch = "wasm32", not(test)))]
 mod system {
-    use super::tell;
+    use super::{tell, tell_contrast, Contrast};
     use wasm_bindgen::prelude::*;
 
     #[wasm_bindgen(module = "/src/platform/system_prefs.js")]
@@ -253,8 +335,13 @@ mod system {
     }
 
     pub fn start() {
-        let told = Closure::<dyn Fn(bool, f64)>::new(|reduced, text| {
+        let told = Closure::<dyn Fn(bool, f64, bool)>::new(|reduced, text, contrast| {
             tell(Some(reduced), Some(text));
+            tell_contrast(if contrast {
+                Contrast::High
+            } else {
+                Contrast::Usual
+            });
         });
         // calls it once at once
         watch_system(told.as_ref());
@@ -264,7 +351,7 @@ mod system {
 
 #[cfg(all(target_os = "linux", not(test)))]
 mod system {
-    use super::{answered, desktop, tell};
+    use super::{answered, desktop, tell, tell_contrast};
     use std::collections::HashMap;
     use zbus::blocking::{Connection, Proxy};
     use zbus::zvariant::OwnedValue;
@@ -297,6 +384,7 @@ mod system {
             }
         }
         tell(Some(said.reduced()), Some(said.text(wayland)));
+        tell_contrast(said.contrast());
         answered::done();
         for change in changes {
             let body = change.body();
@@ -304,6 +392,7 @@ mod system {
             if let Ok((space, key, value)) = read {
                 said.take(&space, &key, &value);
                 tell(Some(said.reduced()), Some(said.text(wayland)));
+                tell_contrast(said.contrast());
             }
         }
         Ok(())
@@ -313,13 +402,15 @@ mod system {
 /// What the desktop portal of Linux says.
 #[cfg(target_os = "linux")]
 mod desktop {
+    use super::Contrast;
     use zbus::zvariant::Value;
 
     const COMMON: &str = "org.freedesktop.appearance";
     const GNOME: &str = "org.gnome.desktop.interface";
+    const GNOME_A11Y: &str = "org.gnome.desktop.a11y.interface";
     const KDE: &str = "org.kde.kdeglobals.KDE";
     #[cfg_attr(test, allow(dead_code))]
-    pub const SPACES: [&str; 3] = [COMMON, GNOME, KDE];
+    pub const SPACES: [&str; 4] = [COMMON, GNOME, GNOME_A11Y, KDE];
 
     /// The settings that matter, as far as the desktop has them.
     #[derive(Debug, Default)]
@@ -328,6 +419,8 @@ mod desktop {
         gnome_still: bool,
         kde_still: bool,
         text: Option<f64>,
+        contrast: bool,
+        gnome_contrast: bool,
     }
 
     impl Said {
@@ -344,6 +437,8 @@ mod desktop {
                 (KDE, "AnimationDurationFactor", Value::Str(v)) => {
                     self.kde_still = v.trim().parse() == Ok(0.0);
                 }
+                (COMMON, "contrast", Value::U32(v)) => self.contrast = *v == 1,
+                (GNOME_A11Y, "high-contrast", Value::Bool(v)) => self.gnome_contrast = *v,
                 (GNOME, "text-scaling-factor", Value::F64(v)) => self.text = Some(*v),
                 _ => {}
             }
@@ -351,6 +446,14 @@ mod desktop {
 
         pub fn reduced(&self) -> bool {
             self.reduced || self.gnome_still || self.kde_still
+        }
+
+        pub fn contrast(&self) -> Contrast {
+            if self.contrast || self.gnome_contrast {
+                Contrast::High
+            } else {
+                Contrast::Usual
+            }
         }
 
         /// Without Wayland the window is scaled by it already.
@@ -386,6 +489,20 @@ mod desktop {
                 assert!(said.reduced(), "{key}");
                 said.take(space, key, &moving);
                 assert!(!said.reduced(), "{key}");
+            }
+            for (space, key, high, usual) in [
+                (COMMON, "contrast", Value::U32(1), Value::U32(0)),
+                (
+                    GNOME_A11Y,
+                    "high-contrast",
+                    Value::Bool(true),
+                    Value::Bool(false),
+                ),
+            ] {
+                said.take(space, key, &high);
+                assert_eq!(said.contrast(), Contrast::High, "{key}");
+                said.take(space, key, &usual);
+                assert_eq!(said.contrast(), Contrast::Usual, "{key}");
             }
             let larger = Value::Value(Box::new(Value::F64(1.25)));
             said.take(GNOME, "text-scaling-factor", &larger);

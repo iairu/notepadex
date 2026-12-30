@@ -3,16 +3,16 @@ title: Recherche et remplacement structurels
 seo: Recherche et remplacement structurels du code
 description: Trouvez et remplacez du code par sa syntaxe dans NotepadEX : motifs à métavariables, aperçu de chaque changement, dans un document ou tout un dossier.
 -->
-<p>La recherche structurelle trouve le code par sa syntaxe et non son texte. Écrivez un bout de code, mettez <code>$NAME</code> là où il peut y avoir n’importe quoi, et NotepadEX trouve chaque endroit construit ainsi, quels que soient les espaces ou les retours à la ligne, et jamais dans un commentaire ou une chaîne. Choisissez <b>Recherche &gt; Structural Search and Replace</b>. La <a href="/docs/search/find-and-replace/">boîte Find</a> reste telle quelle.</p>
+<p>La recherche structurelle trouve le code par sa syntaxe et non son texte. Écrivez un bout de code, mettez <code>$NAME</code> là où il peut y avoir n’importe quoi, et NotepadEX trouve chaque endroit construit ainsi, quels que soient les espaces ou les retours à la ligne, et jamais dans un commentaire ou une chaîne. Choisissez <b>Recherche &gt; Recherche et remplacement structurels</b>. La <a href="/docs/search/find-and-replace/">boîte Find</a> reste telle quelle.</p>
 <figure><img src="/docs-img/structural-search.webp" alt="La fenêtre Structural Search and Replace avec le motif console.log et trois points d’arguments, un remplacement et la liste des changements dans trois fichiers, anciennes lignes en rouge, nouvelles en vert, chacune avec une case"><figcaption>Chaque changement est montré avant d’être fait.</figcaption></figure>
 
 <h2>Trouver du code</h2>
 <ol class="steps" data-howto="Trouver du code par sa syntaxe dans NotepadEX">
-<li>Choisissez <b>Recherche &gt; Structural Search and Replace</b>. Le code sélectionné devient le motif.</li>
-<li>Dans <b>Find code like</b>, écrivez le code à trouver, avec des métavariables pour les parties qui varient : <code>console.log($$$ARGS)</code>.</li>
-<li>Dans <b>Search in</b>, choisissez le document actuel, la sélection, tous les documents ouverts ou un dossier.</li>
+<li>Choisissez <b>Recherche &gt; Recherche et remplacement structurels</b>. Le code sélectionné devient le motif.</li>
+<li>Dans <b>Trouver du code comme</b>, écrivez le code à trouver, avec des métavariables pour les parties qui varient : <code>console.log($$$ARGS)</code>.</li>
+<li>Dans <b>Rechercher dans</b>, choisissez le document actuel, la sélection, tous les documents ouverts ou un dossier.</li>
 <li>Les correspondances sont listées pendant la saisie. Pour un dossier, cliquez sur <b>Trouver tout</b> ou appuyez sur <kbd>Ctrl+Enter</kbd>.</li>
-<li>Cliquez sur une correspondance pour y aller, ou sur <b>Show in Search Results</b> pour les parcourir avec <kbd>F4</kbd> dans le panneau <a href="/docs/search/search-results/">Search results</a>.</li>
+<li>Cliquez sur une correspondance pour y aller, ou sur <b>Afficher dans les résultats de recherche</b> pour les parcourir avec <kbd>F4</kbd> dans le panneau <a href="/docs/search/search-results/">Search results</a>.</li>
 </ol>
 
 <h2>Motifs</h2>
@@ -34,12 +34,12 @@ description: Trouvez et remplacez du code par sa syntaxe dans NotepadEX : motifs
 <li>Cochez <b>Remplacer par</b> et écrivez le nouveau code avec les mêmes métavariables : <code>log.debug($$$ARGS)</code>. Laissez vide pour retirer le code.</li>
 <li>Parcourez les changements. Les anciennes lignes sont en rouge, les nouvelles en vert. Décochez un changement, ou un fichier entier, pour l’exclure.</li>
 <li>Cliquez sur <b>Remplacer</b>.</li>
-<li>Pour revenir en arrière, cliquez sur <b>Annuler</b>, ou choisissez <b>Recherche &gt; Undo Structural Replace</b> plus tard. Tous les fichiers sont restaurés d’un coup.</li>
+<li>Pour revenir en arrière, cliquez sur <b>Annuler</b>, ou choisissez <b>Recherche &gt; Annuler le remplacement structurel</b> plus tard. Tous les fichiers sont restaurés d’un coup.</li>
 </ol>
 <p>Les documents ouverts sont modifiés dans l’éditeur et pas encore enregistrés ; <kbd>Ctrl+Z</kbd> annule dans l’un d’eux. Les fichiers non ouverts sont enregistrés aussitôt. L’annulation fonctionne pendant 30 jours, <a href="/docs/search/find-in-files/#undo">même après un redémarrage</a>. Un fichier est laissé de côté s’il a changé depuis la recherche, s’il est protégé en écriture ou s’il ne peut pas contenir le nouveau texte dans son encodage, et l’annulation ignore un fichier que vous avez modifié après le remplacement.</p>
 
 <h2>Restreindre les correspondances</h2>
-<p>Ouvrez <b>Only where</b> et écrivez une condition par ligne :</p>
+<p>Ouvrez <b>Seulement où</b> et écrivez une condition par ligne :</p>
 <ul>
 <li><code>$A ~ ^get</code> : le code correspond à une <a href="/docs/search/regular-expressions/">expression régulière</a>.</li>
 <li><code>$A !~ ^get</code> : il n’y correspond pas.</li>
@@ -47,5 +47,5 @@ description: Trouvez et remplacez du code par sa syntaxe dans NotepadEX : motifs
 </ul>
 
 <h2>Langages et dossiers</h2>
-<p>Cela fonctionne dans tout langage qui a une <a href="/docs/code/syntax-highlighting/">grammaire tree-sitter</a>. Le motif est lu dans le langage du document actuel sauf si vous en choisissez un autre. Dans un dossier, seuls les fichiers de ce langage sont fouillés, et un motif JavaScript cherche aussi dans les fichiers TypeScript et TSX, un motif C en C++. <b>Files</b> accepte les filtres de <a href="/docs/search/find-in-files/">Find in Files</a>. Les dossiers cachés et des dossiers comme <code>node_modules</code> et <code>target</code> sont laissés de côté. Les dossiers sur un serveur ne sont pas fouillés, seuls les documents ouverts depuis eux. Dans l’application web, vous pouvez chercher dans les documents ouverts.</p>
+<p>Cela fonctionne dans tout langage qui a une <a href="/docs/code/syntax-highlighting/">grammaire tree-sitter</a>. Le motif est lu dans le langage du document actuel sauf si vous en choisissez un autre. Dans un dossier, seuls les fichiers de ce langage sont fouillés, et un motif JavaScript cherche aussi dans les fichiers TypeScript et TSX, un motif C en C++. <b>Fichiers</b> accepte les filtres de <a href="/docs/search/find-in-files/">Find in Files</a>. Les dossiers cachés et des dossiers comme <code>node_modules</code> et <code>target</code> sont laissés de côté. Les dossiers sur un serveur ne sont pas fouillés, seuls les documents ouverts depuis eux. Dans l’application web, vous pouvez chercher dans les documents ouverts.</p>
 <p>Ce que la grammaire ne lit pas comme du code n’est pas trouvé : un appel dans les arguments d’une macro Rust comme <code>assert!</code> n’est pour elle qu’une suite de jetons.</p>

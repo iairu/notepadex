@@ -347,12 +347,12 @@ pub fn page_events(app: &mut App, events: &DialogEvents) {
     } else if crate::platform::IS_WEB {
         "The browser chooses the fonts of the web app.".to_string()
     } else if let Err(e) = Features::parse(page.text(FEATURES)) {
-        format!("Features: {e}")
+        crate::said!("Features: {e}")
     } else if json.features.is_some() || json.fallbacks.is_some() {
         "settings.json sets buffer_font_features or buffer_font_fallbacks, which win over this page."
             .to_string()
     } else if !missing.is_empty() {
-        format!("Not installed: {missing}")
+        crate::said!("Not installed: {missing}")
     } else {
         String::new()
     };

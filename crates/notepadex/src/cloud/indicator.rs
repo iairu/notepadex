@@ -2,7 +2,7 @@
 //! beside it. It is there only while cloud sync is on.
 
 use super::icons::{self, Icon};
-use super::{ago, encryption, progress, Cloud};
+use super::{ago, encryption, pause, progress, Cloud};
 use crate::app::App;
 use egui::{pos2, vec2, Rect, Sense, Stroke};
 use nex_sync::Step;
@@ -32,6 +32,9 @@ fn state(icon: Icon, tone: Tone, text: impl Into<String>) -> State {
 /// How things are with a linked service, for the Cloud Sync window too.
 pub(super) fn linked(cloud: &Cloud) -> State {
     let status = &cloud.status;
+    if cloud.pause.on {
+        return state(Icon::Pause, Tone::Warning, pause::TEXT);
+    }
     if let Some(e) = &status.last_error {
         return state(Icon::Warning, Tone::Error, e.as_str());
     }
@@ -64,7 +67,8 @@ pub(super) fn shown(cloud: &Cloud, now: f64) -> Option<State> {
     if cloud.status.linked {
         // A look at the cloud every few seconds is no news; a round that
         // takes a while is.
-        if let Some(text) = progress::later(cloud, now) {
+        let round = progress::later(cloud, now).filter(|_| !cloud.pause.on);
+        if let Some(text) = round {
             return Some(state(Icon::Sync, Tone::Weak, text));
         }
         let mut state = linked(cloud);
@@ -83,7 +87,8 @@ pub(super) fn shown(cloud: &Cloud, now: f64) -> Option<State> {
         cloud.signed_in || !matches!(s, Step::SigningIn | Step::Credentials) && !cloud.ready
     });
     (cloud.signed_in || working.is_some()).then(|| {
-        let text = progress::now(cloud).unwrap_or_else(|| "Starting...".into());
+        let text = progress::now(cloud)
+            .unwrap_or_else(|| crate::native_lang::ui("Starting...").into_owned());
         state(Icon::Sync, Tone::Weak, text)
     })
 }
@@ -97,7 +102,7 @@ pub fn field(app: &mut App, ui: &mut egui::Ui) {
     let provider = cloud.active.unwrap_or_default();
     let t = &app.theme;
     let (rect, resp) = ui.allocate_exact_size(vec2(38.0, 18.0), Sense::click());
-    let spoken = format!("Cloud Sync, {provider}: {}", state.text);
+    let spoken = crate::said!("Cloud Sync, {provider}: {}", state.text);
     crate::a11y::button(&resp, &spoken);
     if resp.hovered() {
         ui.painter().rect_filled(rect, 2.0, t.hot_bg);
@@ -118,12 +123,15 @@ pub fn field(app: &mut App, ui: &mut egui::Ui) {
     icons::paint(ui.painter(), square(22.0, 11.0), state.icon, colour);
     let synced = cloud.status.last_sync_ms.filter(|_| cloud.status.linked);
     let resp = resp.on_hover_ui(|ui| {
-        ui.strong(format!("Cloud Sync: {provider}"));
+        ui.strong(crate::said!("Cloud Sync: {provider}"));
         ui.label(&state.text);
         if let Some(ms) = synced {
-            ui.label(format!("Last synced: {}", ago(ms)));
+            ui.label(crate::said!("Last synced: {}", ago(ms)));
         }
     });
+    if cloud.status.linked {
+        resp.context_menu(|ui| pause::menu(ui, &mut app.cloud));
+    }
     if resp.clicked() {
         app.pending_commands.push(super::CMD_CLOUD_SYNC);
     }
@@ -169,6 +177,14 @@ mod tests {
         cloud.status.last_error = Some("no connection".into());
         let wrong = Some((Icon::Warning, Tone::Error));
         assert_eq!(look(&cloud, 0.0), wrong);
+
+        // paused, whatever was before
+        cloud.pause.on = true;
+        progress::arrived(&mut cloud, Progress::new(Step::Listing, 0, 0), 20.0);
+        let paused = Some((Icon::Pause, Tone::Warning));
+        assert_eq!(look(&cloud, 30.0), paused);
+        cloud.pause.on = false;
+        cloud.working = None;
 
         // the service ended the link
         cloud.status = Default::default();

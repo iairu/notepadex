@@ -39,7 +39,7 @@ fn name_of(dir: &Path) -> String {
         .unwrap_or_else(|| dir.display().to_string())
 }
 
-fn small(text: impl Into<String>, t: &Theme) -> egui::Label {
+fn small(text: impl Into<String> + AsRef<str>, t: &Theme) -> egui::Label {
     egui::Label::new(RichText::new(text).size(11.5).color(t.dim_text)).wrap()
 }
 
@@ -245,7 +245,7 @@ fn setup(
 ) -> bool {
     if let Some(p) = &s.pull {
         ui.add_space(4.0);
-        ui.add(small(format!("Downloading {}…", p.model), t));
+        ui.add(small(crate::said!("Downloading {}…", p.model), t));
         ui.add(egui::ProgressBar::new(p.part()).show_percentage());
         if ui.button("Stop").clicked() {
             acts.push(Act::StopDownload);
@@ -289,7 +289,7 @@ fn setup(
             ui.add(
                 egui::ProgressBar::new(part)
                     .desired_height(16.0)
-                    .text(format!(
+                    .text(crate::said!(
                         "{}: {} of {} files",
                         name_of(&dir),
                         st.done,
@@ -307,7 +307,7 @@ fn setup(
     }
     if ready {
         let place = match e.leaves() {
-            None => "on this computer".to_string(),
+            None => crate::native_lang::ui("on this computer").into_owned(),
             Some(to) => format!("text goes to {to}"),
         };
         ui.add(small(
@@ -339,7 +339,7 @@ fn ask_consent(ui: &mut Ui, dir: &Path, e: &Embedder, t: &Theme, acts: &mut Vec<
                     "{model} reads its files in your Ollama. Nothing leaves this computer."
                 ),
             },
-            "Build Index".to_string(),
+            crate::native_lang::ui("Build Index").into_owned(),
         ),
         Some(to) => (
             format!(
@@ -418,7 +418,7 @@ fn no_model(ui: &mut Ui, s: &Semantic, off: &Offline, t: &Theme, acts: &mut Vec<
             ui.add_space(4.0);
             for (m, about) in SUGGESTED {
                 ui.horizontal_wrapped(|ui| {
-                    if ui.button(format!("Download {m}")).clicked() {
+                    if ui.button(crate::said!("Download {m}")).clicked() {
                         acts.push(Act::Download(m.to_string()));
                     }
                     ui.add(small(*about, t));

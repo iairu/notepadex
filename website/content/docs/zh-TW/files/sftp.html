@@ -9,26 +9,26 @@ description: 透過 SSH 連線瀏覽遠端伺服器上的資料夾，開啟其�
 
 <h2>開啟檔案</h2>
 <ol>
-<li>選擇 <b>檔案 &gt; Open from Server (SFTP)...</b>（或命令選擇區中的 <b>File: Open from Server</b>）。</li>
-<li>輸入伺服器：<code>user@host</code>、<code>user@host:port</code>，或你 <code>~/.ssh/config</code> 中某個 <code>Host</code> 的名稱。按一下 <b>Connect</b>。</li>
+<li>選擇 <b>檔案 &gt; 從伺服器開啟 (SFTP)...</b>（或命令選擇區中的 <b>File: Open from Server</b>）。</li>
+<li>輸入伺服器：<code>user@host</code>、<code>user@host:port</code>，或你 <code>~/.ssh/config</code> 中某個 <code>Host</code> 的名稱。按一下 <b>連線</b>。</li>
 <li>瀏覽資料夾（按兩下進入、⬆ 往上，或直接輸入路徑），按兩下檔案即可開啟。</li>
 </ol>
 <p>命令列也接受網址：<code>notepadex sftp://me@example.com/etc/nginx/nginx.conf</code>。<code>sftp://host/~/notes.txt</code> 是你家目錄中的檔案。</p>
-<p>頁籤的標題列顯示檔案的 <code>sftp://</code> 位址。你用過的伺服器及各自上次的資料夾列在 <b>Recent</b> 底下。</p>
+<p>頁籤的標題列顯示檔案的 <code>sftp://</code> 位址。你用過的伺服器及各自上次的資料夾列在 <b>最近</b> 底下。</p>
 
 <h2>儲存</h2>
 <ul>
 <li><b>儲存</b>（Ctrl+S）將檔案寫回伺服器。檔案保留其擁有者和權限。</li>
 <li>若你開啟後有人在伺服器上變更了檔案，NotepadEX 覆寫其版本前會詢問。</li>
 <li>無法連到伺服器時會顯示訊息，文件維持已修改：再次儲存即可重試。</li>
-<li><b>檔案 &gt; Save to Server (SFTP)...</b> 將目前文件（新文件也可以）儲存到伺服器的資料夾。</li>
+<li><b>檔案 &gt; 儲存到伺服器 (SFTP)...</b> 將目前文件（新文件也可以）儲存到伺服器的資料夾。</li>
 </ul>
 
 <h2>登入</h2>
 <p>NotepadEX 使用系統的 <code>ssh</code> 程式（OpenSSH，Windows 10 以上、macOS 和 Linux 內建），因此你的金鑰、SSH 代理程式、<code>~/.ssh/config</code>（主機別名、使用者、連接埠、跳板主機）和 <code>known_hosts</code> 都和在終端機中一樣運作。</p>
 <ul>
-<li>會先嘗試<b>金鑰和代理程式</b>。若需要密碼，或代理程式中沒有的金鑰的通行密語，請在 <b>Password</b> 方塊輸入後重新連線。它只保存在記憶體中直到 NotepadEX 結束，絕不寫入磁碟。密碼需要 OpenSSH 8.4 以上（Windows 11、目前的 macOS 和 Linux）；較舊版本請使用金鑰。</li>
-<li id="host-key"><b>NotepadEX 信任新伺服器前會先詢問。</b>第一次連線時顯示伺服器主機金鑰的指紋。請與供應商或管理員提供的比對，再按一下 <b>Trust and Connect</b>（將金鑰加入 <code>known_hosts</code>）或 <b>Don't Connect</b>。在你回答前不會傳送密碼。遠端資料夾、git、開發容器和透過 SSH 連接的資料庫以相同方式詢問，終端機則在終端機中詢問。</li>
+<li>會先嘗試<b>金鑰和代理程式</b>。若需要密碼，或代理程式中沒有的金鑰的通行密語，請在 <b>密碼</b> 方塊輸入後重新連線。它只保存在記憶體中直到 NotepadEX 結束，絕不寫入磁碟。密碼需要 OpenSSH 8.4 以上（Windows 11、目前的 macOS 和 Linux）；較舊版本請使用金鑰。</li>
+<li id="host-key"><b>NotepadEX 信任新伺服器前會先詢問。</b>第一次連線時顯示伺服器主機金鑰的指紋。請與供應商或管理員提供的比對，再按一下 <b>信任並連線</b>（將金鑰加入 <code>known_hosts</code>）或 <b>不連線</b>。在你回答前不會傳送密碼。遠端資料夾、git、開發容器和透過 SSH 連接的資料庫以相同方式詢問，終端機則在終端機中詢問。</li>
 <li>若伺服器金鑰日後改變，NotepadEX 與 <code>ssh</code> 一樣拒絕連線。</li>
 <li>此詢問需要 OpenSSH 8.4 以上。較舊版本請先在終端機用 <code>ssh</code> 連線一次以接受金鑰。</li>
 <li>在 Windows 上，若找不到 <code>ssh</code>，請在 設定 &gt; 系統 &gt; 選用功能 &gt; OpenSSH 用戶端 安裝。</li>
@@ -38,7 +38,7 @@ description: 透過 SSH 連線瀏覽遠端伺服器上的資料夾，開啟其�
 <p>開啟的檔案是電腦上 NotepadEX 快取資料夾中的副本（Windows 為 <code>%LOCALAPPDATA%\NotepadEX\sftp</code>，macOS 為 <code>~/Library/Caches/NotepadEX/sftp</code>，Linux 為 <code>~/.cache/notepadex/sftp</code>）。所有處理檔案的功能都適用於它：工作階段、最近使用的檔案、語法醒目提示。儲存時先寫入副本再傳到伺服器。若快取被清除，上次工作階段的檔案會重新從伺服器取得。任何大小的檔案都能開啟：大檔案下載時顯示進度和 Cancel 按鈕，伺服器上未變更就不會重新下載。</p>
 
 <h2 id="shared-connection">在伺服器的資料夾中工作</h2>
-<p>用 <b>檔案 &gt; Open Remote Folder (SSH)</b> 開啟的資料夾，其 git 和檔案命令共用一條連線，因此不必每次登入伺服器。伺服器越遠，省下的時間越多。</p>
+<p>用 <b>檔案 &gt; 開啟遠端資料夾 (SSH)</b> 開啟的資料夾，其 git 和檔案命令共用一條連線，因此不必每次登入伺服器。伺服器越遠，省下的時間越多。</p>
 <ul>
 <li><b>伺服器上的變更會自行顯示。</b>其他程式在那裡建立、變更或刪除檔案時，檔案總管和 Git 面板幾秒後跟著更新。非常大的資料夾需要更久。<code>node_modules</code> 內、掛載在資料夾中的其他磁碟，以及開發容器中的變更顯示較慢。</li>
 <li><b>中斷的連線會重新建立</b>，例如筆電睡眠後。若在伺服器上變更某事（如提交）時中斷，NotepadEX 會告知且不重做：請確認是否已完成。</li>

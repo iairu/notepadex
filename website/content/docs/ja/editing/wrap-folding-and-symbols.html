@@ -11,8 +11,8 @@ description: NotepadEX では、長い行の折り返し、コードブロック
 <ul>
 <li><b>環境設定 &gt; 編集画面 1 &gt; 行折り返し</b> で、折り返した行の開始位置を設定します。左端（<b>標準</b>）、テキストの開始位置にそろえる（<b>端揃え</b>）、さらに 1 段インデントする（<b>インデント</b>）のいずれかです。</li>
 <li><b>表示 &gt; 制御文字の表示 &gt; 折り返し位置を表示</b> で、行の続きである表示行に印を付けます。</li>
-<li><b>環境設定 &gt; 編集画面 1 &gt; Enable word wrap by default for each document</b> をオンにすると、新しいタブすべてで折り返しがオンになります。</li>
-<li><b>表示 &gt; Word Wrap Column</b> は、ウィンドウの端ではなく指定した列で行を折り返します。そこで <b>Center Wrapped Text</b> を使うと、テキストをウィンドウ中央に置きます。行の長さは変わらず、行番号は左に残ります。</li>
+<li><b>環境設定 &gt; 編集画面 1 &gt; 各文書で折り返しを既定で有効にする</b> をオンにすると、新しいタブすべてで折り返しがオンになります。</li>
+<li><b>表示 &gt; 折り返し桁</b> は、ウィンドウの端ではなく指定した列で行を折り返します。そこで <b>折り返したテキストを中央に配置</b> を使うと、テキストをウィンドウ中央に置きます。行の長さは変わらず、行番号は左に残ります。</li>
 </ul>
 <p>ファイル自体の行を分割するには、行を選択して <b>編集 &gt; 行の操作 &gt; 折り返し位置で分割</b>（<kbd>Ctrl+I</kbd>）を使います。</p>
 <figure><img src="/docs-img/word-wrap.webp" alt="長い段落と長い関数呼び出しがウィンドウの端で折り返され、折り返した行がインデントされている文書"><figcaption>インデント設定での折り返し。</figcaption></figure>
@@ -42,11 +42,11 @@ description: NotepadEX では、長い行の折り返し、コードブロック
 </table>
 <p>各言語は独自のブロックで折りたたみます。C 系言語と JSON の波かっこ、Pascal、Ruby、Lua、SQL、Ada、VHDL、Verilog、MATLAB、シェルスクリプト、CMake の <code>begin</code>/<code>end</code> とその類、Visual Basic、AutoIt、その他の BASIC や Fortran の <code>Sub</code>/<code>End Sub</code>、<code>If</code>/<code>End If</code> など、HTML と XML のタグ（スクリプトやスタイルの波かっこも）、INI、TOML、レジストリファイルと diff のセクション、Python、YAML、Nim のインデント、<a href="/docs/code/user-defined-languages/">ユーザー定義言語</a>の折りたたみキーワードです。言語サーバーの動作中は、その折りたたみ範囲が使われます。</p>
 <p>どの言語でも、複数行のコメント、2 行以上連続するコメント行、プリプロセッサブロック（<code>#if</code> ... <code>#endif</code>）、コメントで示した領域（<code>#region</code> ... <code>#endregion</code>、<code>// region</code> ... <code>// endregion</code>、<code>{$REGION}</code> ... <code>{$ENDREGION}</code>、<code>&lt;!-- #region --&gt;</code> ... <code>&lt;!-- #endregion --&gt;</code>）を折りたためます。</p>
-<p><b>環境設定 &gt; 余白部/枠線/ガイド線 &gt; 折り畳み表示スタイル</b> は余白部の見た目を、シンプル、矢印、丸ツリー、四角ツリーから選びます。ツリー形式は、開いた各ブロックに線を引き、終わりに角を付けます。キャレットのあるブロックの印はスタイル設定の <b>Fold active</b> の色、他は <b>Fold</b> の色になります。</p>
+<p><b>環境設定 &gt; 余白部/枠線/ガイド線 &gt; 折り畳み表示スタイル</b> は余白部の見た目を、シンプル、矢印、丸ツリー、四角ツリーから選びます。ツリー形式は、開いた各ブロックに線を引き、終わりに角を付けます。キャレットのあるブロックの印はスタイル設定の <b>アクティブな折りたたみ</b> の色、他は <b>折りたたむ</b> の色になります。</p>
 
 <h2>ズーム</h2>
 <p><kbd>Ctrl</kbd> とマウスホイール、<kbd>Ctrl+Plus</kbd>、<kbd>Ctrl+Minus</kbd> でテキストを拡大・縮小し、<kbd>Ctrl+0</kbd>（<b>表示 &gt; ズーム &gt; 標準倍率に戻す</b>）で戻します。macOS ではいずれも <kbd>Cmd</kbd> を使います。<b>ビュー間で同期する</b> は両方のビューをまとめてズームします。テキストの基本サイズは、<a href="/docs/customize/dark-mode-and-styles/">スタイル設定</a>の <b>Default Style</b> のフォントサイズです。</p>
-<p><b>表示 &gt; Interface Zoom</b> は、メニュー、ツールバー、タブ、パネル、ダイアログ、ステータスバーなど、それ以外のすべてを 50% から 300% に拡大・縮小します。テキストの大きさは変わりません。キーは <kbd>Ctrl+Alt+PageUp</kbd>、<kbd>Ctrl+Alt+PageDown</kbd>、100% に戻す <kbd>Ctrl+Alt+Home</kbd> です。両方のズームは記憶されます。</p>
+<p><b>表示 &gt; インターフェイスの拡大率</b> は、メニュー、ツールバー、タブ、パネル、ダイアログ、ステータスバーなど、それ以外のすべてを 50% から 300% に拡大・縮小します。テキストの大きさは変わりません。キーは <kbd>Ctrl+Alt+PageUp</kbd>、<kbd>Ctrl+Alt+PageDown</kbd>、100% に戻す <kbd>Ctrl+Alt+Home</kbd> です。両方のズームは記憶されます。</p>
 
 <h2 id="window-modes">ウィンドウのモード</h2>
 <table>

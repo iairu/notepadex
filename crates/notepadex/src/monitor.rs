@@ -103,7 +103,7 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
         // the log viewer follows the file itself, and a plugin may have
         // changed the text
         .filter(|t| t.view.monitoring && !t.doc.is_outside() && !logs.is_on(t.id))
-        .filter(|t| !t.doc.is_dirty())
+        .filter(|t| !t.doc.is_dirty() && !t.doc.is_sealed())
         .filter_map(|t| {
             Some(Question {
                 tab: t.id,

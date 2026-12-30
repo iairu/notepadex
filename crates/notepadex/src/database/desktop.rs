@@ -308,6 +308,8 @@ impl Database {
         };
         let repaint = ctx.clone();
         nex_core::ssh_key::ask_again();
+        #[cfg(test)]
+        start_process();
         let conn = Connection::open(s.config, password, move || repaint.request_repaint());
         conn.load_schema();
         conn.load_columns();
@@ -470,7 +472,11 @@ impl Database {
         };
         match event {
             Event::Connected(server) => {
-                self.say(Level::Good, format!("{title}: connected to {server}"), None);
+                self.say(
+                    Level::Good,
+                    crate::said!("{title}: connected to {server}"),
+                    None,
+                );
                 if let Some(o) = self.open.get_mut(id) {
                     o.server = Some(server);
                 }
@@ -724,7 +730,7 @@ impl Database {
                 let rows = match n {
                     0 => "rows".to_string(),
                     1 => "1 row".to_string(),
-                    n => format!("{n} rows"),
+                    n => crate::said!("{n} rows"),
                 };
                 let open = if open {
                     ", in the open transaction"
@@ -772,11 +778,11 @@ impl Database {
                     self.say(Level::Info, m, None);
                 }
                 let (name, what) = match d.task {
-                    Task::Create => (&d.new.name, "made"),
-                    Task::Change => (&d.table, "changed"),
-                    Task::Drop => (&d.table, "deleted"),
+                    Task::Create => (&d.new.name, "the table was made"),
+                    Task::Change => (&d.table, "the table was changed"),
+                    Task::Drop => (&d.table, "the table was deleted"),
                 };
-                let text = format!("{seconds:.3} s, the table {name} was {what}");
+                let text = format!("{name}: {} ({seconds:.3} s)", crate::native_lang::ui(what));
                 self.say(Level::Good, text, None);
                 // its rows, if they are shown
                 let gone =
@@ -1002,7 +1008,7 @@ impl Database {
         self.next_tab += 1;
         let mut t = Tab::new(
             self.next_tab,
-            format!("Plan {}", self.plans),
+            crate::said!("Plan {}", self.plans),
             id.to_string(),
             kind,
         );
@@ -1049,7 +1055,7 @@ impl Database {
                     self.next_tab += 1;
                     let mut t = Tab::new(
                         self.next_tab,
-                        format!("Result {}", scripts + 1),
+                        crate::said!("Result {}", scripts + 1),
                         id.to_string(),
                         kind,
                     );
@@ -1062,7 +1068,7 @@ impl Database {
                 }
                 let rows = affected.map_or(String::new(), |n| match n {
                     1 => ", 1 row changed".into(),
-                    n => format!(", {n} rows changed"),
+                    n => crate::said!(", {n} rows changed"),
                 });
                 self.say(
                     Level::Good,
@@ -1260,7 +1266,7 @@ fn act(app: &mut App, ctx: &Context, what: Act) {
                     }
                     Err(e) => app
                         .dialogs
-                        .message(TITLE, format!("Cannot make \"{}\".\n{e}", p.display())),
+                        .message(TITLE, crate::said!("Cannot make \"{}\".\n{e}", p.display())),
                 }
             }
         }
@@ -1665,12 +1671,12 @@ fn export(app: &mut App, ctx: &Context, tab: u64, format: Format, to: Target) {
             ),
             Err(e) => app.dialogs.message(
                 "Export",
-                format!("Cannot write \"{}\".\n{e}", path.display()),
+                crate::said!("Cannot write \"{}\".\n{e}", path.display()),
             ),
         },
         (Target::Clipboard, _) => {
             ctx.copy_text(text);
-            app.notify(ctx, format!("{} rows copied", order.len()));
+            app.notify(ctx, crate::said!("{} rows copied", order.len()));
         }
         _ => {
             app.new_document();
@@ -1756,10 +1762,12 @@ fn design_windows(app: &mut App, ctx: &Context) {
                         .save_file();
                     if let Some(path) = path {
                         match nex_core::safe_write::write(&path, svg) {
-                            Ok(()) => app.notify(ctx, format!("Written to {}", path.display())),
+                            Ok(()) => {
+                                app.notify(ctx, crate::said!("Written to {}", path.display()))
+                            }
                             Err(e) => app.dialogs.message(
                                 "Export",
-                                format!("Cannot write \"{}\".\n{e}", path.display()),
+                                crate::said!("Cannot write \"{}\".\n{e}", path.display()),
                             ),
                         }
                     }
@@ -2092,7 +2100,7 @@ pub fn panel_ui(app: &mut App, ui: &mut Ui) {
         results_ui(db, ui, &t, &mut acts);
     });
     let id = ui.scope_id().with("db_split");
-    let resp = ui.interact(line.expand(3.0), id, Sense::drag());
+    let resp = ui.interact(line.expand(3.0), id, Sense::DRAG);
     let hot = resp.hovered() || resp.dragged();
     if hot {
         ctx.set_cursor_icon(if wide {
@@ -2118,9 +2126,9 @@ pub fn panel_ui(app: &mut App, ui: &mut Ui) {
 
 fn rows_label(n: usize) -> String {
     if n >= usize::MAX / 2 {
-        "All rows".into()
+        crate::native_lang::ui("All rows").into_owned()
     } else {
-        format!("{n} rows")
+        crate::said!("{n} rows")
     }
 }
 
@@ -2290,7 +2298,13 @@ enum What {
     Extra,
     Note,
     Error,
+    /// Reads the file without the locked-down process.
+    Unprotected,
 }
+
+/// What that does.
+const UNPROTECTED: &str = "Reads database files inside NotepadEX itself until you close it. Do \
+                           this only for files you trust.";
 
 /// The rows of the tree; tables that are open have their columns asked for.
 fn tree_rows(db: &mut Database) -> Vec<Row> {
@@ -2338,6 +2352,11 @@ fn tree_rows(db: &mut Database) -> Vec<Row> {
         let Some(o) = db.open.get_mut(&id) else {
             if let Some(e) = failed {
                 out.push(line(1, one_line(&e, 200), What::Error));
+                if s.config.kind == Kind::Sqlite && nex_db::refused() {
+                    let mut row = line(1, "Open Without Protection".into(), What::Unprotected);
+                    row.key = vec![id.clone(), String::new()];
+                    out.push(row);
+                }
             }
             continue;
         };
@@ -2365,7 +2384,11 @@ fn tree_rows(db: &mut Database) -> Vec<Row> {
             }
             let depth = if flat { 1 } else { 2 };
             if n.tables.is_empty() {
-                out.push(line(depth, "No tables".into(), What::Note));
+                out.push(line(
+                    depth,
+                    crate::native_lang::ui("No tables").into_owned(),
+                    What::Note,
+                ));
             }
             for t in &n.tables {
                 if !needle.is_empty() && !t.name.to_lowercase().contains(&needle) {
@@ -2390,7 +2413,11 @@ fn tree_rows(db: &mut Database) -> Vec<Row> {
                 }
                 o.details(&n.name, &t.name);
                 match o.details.get(&(n.name.clone(), t.name.clone())) {
-                    None => out.push(line(depth + 1, "Loading…".into(), What::Note)),
+                    None => out.push(line(
+                        depth + 1,
+                        crate::native_lang::ui("Loading…").into_owned(),
+                        What::Note,
+                    )),
                     Some(Err(e)) => out.push(line(depth + 1, one_line(e, 200), What::Error)),
                     Some(Ok(d)) => {
                         for c in &d.columns {
@@ -2506,6 +2533,7 @@ fn tree_row(
         What::Error | What::Extra | What::Column { .. } => {
             resp.on_hover_text(format!("{} {}", row.text, row.note))
         }
+        What::Unprotected => resp.on_hover_text(UNPROTECTED),
         _ => resp,
     };
     if row.key.is_empty() {
@@ -2518,6 +2546,13 @@ fn tree_row(
         .is_some_and(|p| p.x < x + 13.0 && row.expanded.is_some());
     if resp.clicked() || resp.secondary_clicked() {
         db.selected = Some(row.key.clone());
+    }
+    if row.what == What::Unprotected {
+        if resp.clicked() {
+            nex_db::without_protection();
+            acts.push(Act::Connect(id.clone()));
+        }
+        return;
     }
     // a click opens a connection or schema, a double click a table
     if resp.clicked() && (on_chevron || matches!(row.what, What::Connection | What::Schema)) {
@@ -2723,7 +2758,7 @@ fn results_ui(db: &mut Database, ui: &mut Ui, t: &crate::theme::Theme, acts: &mu
                         db.active = Some(tab.id);
                     }
                     let close = ui.small_button("×");
-                    crate::a11y::button(&close, &format!("Close {}", tab.title));
+                    crate::a11y::button(&close, &crate::said!("Close {}", tab.title));
                     if close.clicked() || resp.middle_clicked() {
                         acts.push(Act::CloseTab(tab.id));
                     }
@@ -2819,7 +2854,7 @@ fn results_ui(db: &mut Database, ui: &mut Ui, t: &crate::theme::Theme, acts: &mu
         }
         if changed {
             let n = tab.changes.len();
-            let label = format!("Commit Changes ({n})...");
+            let label = crate::said!("Commit Changes ({n})...");
             if ui
                 .add_enabled(editable, egui::Button::new(label))
                 .on_hover_text("Look at the SQL of the changes, then run it")
@@ -2897,9 +2932,23 @@ fn messages(db: &Database, ui: &mut Ui, t: &crate::theme::Theme, acts: &mut Vec<
         });
 }
 
+/// Has the test below read database files.
+#[cfg(test)]
+pub fn start_process() {
+    let test = "database::desktop::tests::process";
+    nex_db::start_with(&[test, "--exact", "--ignored", "--nocapture"]);
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Not a test: this program as the process that reads database files.
+    #[test]
+    #[ignore = "the process that the others start"]
+    fn process() {
+        std::process::exit(nex_db::serve());
+    }
 
     #[test]
     fn runs_the_selection_or_the_statement_at_the_caret() {
