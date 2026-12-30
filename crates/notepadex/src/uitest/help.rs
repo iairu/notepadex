@@ -140,6 +140,44 @@ fn reads_in_dark() {
     isolated("help::reads_in_dark", || reads(true));
 }
 
+/// Code that wraps in a narrow table makes its row higher: no cell is drawn
+/// over another one.
+#[test]
+fn cells_do_not_overlap() {
+    isolated("help::cells_do_not_overlap", || {
+        let mut wrong = super::Problems::default();
+        let mut ui = Ui::sized(true, &[], egui::vec2(1360.0, 1600.0));
+        run(&mut ui, CMD_PANEL);
+        let book = ui.app().help.book_now();
+        for key in ["getting-started/command-line", "reference/shortcuts"] {
+            for zoom in [1.0, 0.83, 1.4] {
+                let view = &mut ui.app().help.panel;
+                view.zoom = zoom;
+                view.open(&book, key, None);
+                ui.settle();
+                ui.shot(&format!("help-cells-{}-{zoom}", key.replace('/', "-")));
+                let all = ui.seen();
+                let cells: Vec<&Seen> = all
+                    .iter()
+                    // (the status bar is at the bottom)
+                    .filter(|s| s.role == Role::Label && s.rect.left() > 900.0)
+                    .filter(|s| !(1575.0..1600.0).contains(&s.rect.top()))
+                    .collect();
+                wrong.check(cells.len() > 10, || format!("{key}: no table"));
+                for (i, a) in cells.iter().enumerate() {
+                    for b in &cells[i + 1..] {
+                        let both = a.rect.intersect(b.rect);
+                        wrong.check(both.width() < 1.0 || both.height() < 1.0, || {
+                            format!("{key} at {zoom}: {a:?} over {b:?}")
+                        });
+                    }
+                }
+            }
+        }
+        wrong.finish();
+    });
+}
+
 /// Every page is drawn, wide and narrow, to its end.
 #[test]
 fn draws_every_page() {
