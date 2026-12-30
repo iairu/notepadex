@@ -1,0 +1,53 @@
+title: Code-Signing-Richtlinie
+summary: Wie Versionen von NotepadEX gebaut, freigegeben und signiert werden, wer das darf und wie Sie prüfen, dass ein Download echt ist.
+seotitle: Code-Signing-Richtlinie von NotepadEX
+updated: 2026-12-25
+---
+<h1 class="title">Code-Signing-Richtlinie</h1>
+<p>Diese Seite sagt, wer NotepadEX veröffentlichen darf, wie die Pakete gebaut und signiert werden und wie Sie einen Download prüfen können.</p>
+
+<div class="notice">
+  <p class="label">Status: Antrag läuft</p>
+  <p>NotepadEX beantragt bei der SignPath Foundation die Signatur für seine Windows-Pakete. Bis zur Annahme haben diese Pakete keine Windows-Signatur, und Windows warnt vor einem unbekannten Herausgeber. Die unten beschriebene Signatur für Updates hängt nicht davon ab.</p>
+</div>
+
+<h2 class="heading" id="windows">Signatur auf den Windows-Paketen</h2>
+<p>Für signierte Pakete: Kostenlose Codesignatur bereitgestellt von <a href="https://signpath.io/">SignPath.io</a>, Zertifikat von der <a href="https://signpath.org/">SignPath Foundation</a>. Windows zeigt dann die SignPath Foundation als Herausgeber an.</p>
+<ul>
+  <li>Signiert werden der Installer (<code>.msi</code>), <code>notepadex.exe</code> im Installer und in der portablen <code>.zip</code> sowie <code>notepadex_shell.dll</code>, der Eintrag im Explorer-Menü.</li>
+  <li>Nur Dateien, die GitHub Actions aus dem Quellcode im <a href="{{repo}}">öffentlichen Repository</a> gebaut hat, werden signiert. Der <a href="{{repo}}/blob/develop/.github/workflows/release.yml">Release-Workflow</a> ist Teil dieses Repositorys.</li>
+  <li>Jede Version wird vor dem Signieren von Hand freigegeben.</li>
+  <li>NotepadEX signiert nur seine eigenen Programme, nicht die anderer Projekte.</li>
+</ul>
+
+<h2 class="heading" id="roles">Rollen im Team</h2>
+<ul>
+  <li>Committer und Reviewer: <a href="https://github.com/iairu">iairu</a>. Von anderen vorgeschlagene Änderungen werden vor dem Zusammenführen geprüft.</li>
+  <li>Freigebende: <a href="https://github.com/iairu">iairu</a></li>
+</ul>
+<p>Alle mit einer dieser Rollen müssen für GitHub und für SignPath die Multi-Faktor-Authentifizierung verwenden.</p>
+
+<h2 class="heading" id="source">Wie der Quellcode überwacht wird</h2>
+<p>Die Versionen werden aus dem öffentlichen Repository gebaut, Probleme sollten also zuerst dort gefunden werden. Dies ist eingeschaltet:</p>
+<ul>
+  <li><b>Code-Scanning.</b> CodeQL sucht bei jedem Push auf <code>main</code> nach Sicherheitsfehlern im Code des Programms, der Web-App, dieser Website und der Release-Workflows.</li>
+  <li><b>Abhängigkeitswarnungen.</b> Dependabot meldet eine bekannte Schwachstelle in einem von NotepadEX genutzten Paket. Jede Version wird außerdem gegen die Listen bekannter Schwachstellen geprüft und nicht veröffentlicht, wenn die Prüfung fehlschlägt.</li>
+  <li><b>Secret-Scanning.</b> GitHub sucht im Repository nach Passwörtern und Schlüsseln und stoppt einen Push, der einen erkannten enthält.</li>
+  <li><b>Private Meldungen.</b> Jeder kann <a href="{{repo}}/security/advisories/new">eine Schwachstelle privat melden</a>. Die <a href="{{repo}}/security/policy">Sicherheitsrichtlinie</a> sagt, was dann geschieht, und behobene Probleme werden als <a href="{{repo}}/security/advisories">Sicherheitshinweise</a> veröffentlicht.</li>
+</ul>
+
+<h2 class="heading" id="updates">Signatur auf Updates</h2>
+<p>Auch die Prüfsumme jedes Pakets wird mit einem eigenen Schlüssel signiert, für Windows, macOS und Linux. Der Schlüssel liegt auf dem eigenen Computer des Maintainers und nicht auf GitHub, wer also das GitHub-Konto übernommen hätte, könnte damit nicht signieren. Versionen nach 0.6.8 prüfen diese Signatur, bevor sie ein Update installieren.</p>
+
+<h2 class="heading" id="check">Einen Download prüfen</h2>
+<p>Neben jedem Paket liegt eine <code>.sha256</code>-Datei, und diese Datei hat eine Signatur, die auf <code>.minisig</code> endet. Prüfen Sie mit <a href="https://jedisct1.github.io/minisign/">minisign</a> zuerst die Signatur:</p>
+<pre><code>minisign -Vm NotepadEX-&lt;version&gt;-windows-x64.msi.sha256 -P RWSJJGLBWtgQ3107W/uXwVUZ1sirJ/nlj/pmID5oI1Xfp+JXYRWLt/iJ</code></pre>
+<p>Vergleichen Sie dann die Prüfsumme des Pakets mit der in der Datei. In PowerShell:</p>
+<pre><code>Get-FileHash .\NotepadEX-&lt;version&gt;-windows-x64.msi -Algorithm SHA256</code></pre>
+<p>Diese Signaturen beginnen mit Version 0.6.8.</p>
+
+<h2 class="heading" id="privacy">Datenschutz</h2>
+<p>NotepadEX hat kein Konto, keine Werbung und keine Telemetrie. Die <a href="/privacy/">Datenschutzerklärung</a> führt auf, was es wann sendet.</p>
+
+<h2 class="heading" id="report">Ein Problem melden</h2>
+<p>Gibt sich eine Datei als NotepadEX aus und ihre Signatur passt nicht, führen Sie sie nicht aus und <a href="{{repo}}/issues/new/choose">eröffnen Sie ein Issue</a>. Um den Missbrauch eines Zertifikats der SignPath Foundation zu melden, schreiben Sie an SignPath unter <a href="mailto:support@signpath.io">support@signpath.io</a>.</p>

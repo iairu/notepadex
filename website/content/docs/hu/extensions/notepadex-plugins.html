@@ -1,0 +1,41 @@
+<!--
+title: NotepadEX bővítmények
+seo: Minden platformon futó NotepadEX bővítmények
+description: Telepítsen NotepadEX bővítményeket, amelyek homokozóban futnak Windowson, macOS-en, Linuxon és a weben, döntse el a jogaikat, vagy írjon Rustban.
+-->
+<p>A NotepadEX-bővítmény egyetlen <code>.wasm</code> fájl, amely Windowson, macOS-en, Linuxon és a webalkalmazásban fut. Parancsokat, menüelemeket, paneleket, jelöléseket a szerkesztőben és beállításokat adhat hozzá. Homokozóban fut, és csak azt teheti, amit Ön engedélyez.</p>
+<figure><img src="/docs-img/notepadex-plugins.webp" alt="A NotepadEX Plugins ablak az Install Plugin, Install the Sample, Reload és Write a Plugin gombokkal"><figcaption>A NotepadEX Plugins ablak az első bővítmény előtt.</figcaption></figure>
+
+<h2>Bővítmény telepítése</h2>
+<ol class="steps">
+<li>Válassza a(z) <b>Bővítmények &gt; NotepadEX Plugins...</b> parancsot, és kattintson a(z) <b>Install Plugin...</b> gombra.</li>
+<li>Válassza ki a(z) <code>.wasm</code> fájlt. A NotepadEX megmutatja, mit kér a bővítmény.</li>
+<li>Vegye ki a jelölést abból, amit nem szeretne megadni, és kattintson a(z) <b>Allow and Turn On</b> gombra. Addig a bővítményből semmi nem fut.</li>
+</ol>
+<p>A(z) <b>Install the Sample</b> a TODO Lens bővítményt telepíti, amely kiemeli a TODO és FIXME jelöléseket, és panelen sorolja fel őket.</p>
+
+<h2>Engedélyek</h2>
+<table>
+<thead><tr><th>Engedély</th><th>Mit tehet a bővítmény</th></tr></thead>
+<tbody>
+<tr><td><code>documents:read</code></td><td>Olvashatja a megnyitott dokumentumokat, de jelszóval védetteket soha</td></tr>
+<tr><td><code>documents:write</code></td><td>Módosíthatja a megnyitott dokumentumokat, és újakat készíthet</td></tr>
+<tr><td><code>workspace:read</code></td><td>Listázhatja és olvashatja az Explorer mappáiban lévő fájlokat</td></tr>
+<tr><td><code>workspace:write</code></td><td>Fájlokat hozhat létre és írhat felül ott</td></tr>
+</tbody>
+</table>
+<p>Ezeket később ugyanabban az ablakban módosíthatja. A többet kérő frissítés újra a válaszára vár. Az ablakban vannak az egyes bővítmények beállításai és naplója is, és itt kapcsolhatja ki vagy távolíthatja el.</p>
+
+<h2>Bővítmény írása</h2>
+<p>A bővítmények Rustban, a(z) <code>nex-plugin</code> könyvtárral íródnak. A kijelölést hangosabbá tevő parancs ilyen rövid:</p>
+<pre><code>impl Plugin for Shout {
+    fn command(&amp;mut self, _id: &amp;str) -&gt; Result&lt;()&gt; {
+        let doc = Document::active()?;
+        let text = doc.selected_text()?;
+        doc.replace_selection(&amp;format!("{}!", text.to_uppercase()))
+    }
+}</code></pre>
+<p>A <a href="{{repo}}/blob/main/docs/PLUGIN_SDK.md">bővítmény-útmutató</a> lépésről lépésre végigveszi az első bővítményt, és felsorol mindent, amit egy bővítmény használhat.</p>
+
+<h2>Másfajta kiegészítők</h2>
+<p>A NotepadEX <a href="/docs/extensions/notepad-plus-plus-plugins/">Notepad++ bővítményeket</a> is fogad Windowson, és <a href="/docs/extensions/zed-extensions/">Zed-bővítményeket</a> asztali gépen.</p>

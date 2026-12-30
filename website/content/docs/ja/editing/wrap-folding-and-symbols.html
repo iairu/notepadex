@@ -2,7 +2,7 @@
 title: 折り返し、折り畳み、表示
 nav: 折り返し、折り畳み、制御文字
 seo: 折り返し、コードの折り畳み、制御文字の表示
-description: NotepadEX で長い行を折り返し、コードのブロックやレベルを折り畳み、スペース、タブ、改行を表示し、ズームし、全画面表示や集中モードなどを使えます。
+description: NotepadEX では、長い行の折り返し、コードブロックの折りたたみ、スペース・タブ・改行の表示、ズーム、全画面、Post-It、Zen、タイプライターの各モードを使えます。
 -->
 <p>ここで説明する設定は、テキストそのものではなく文書の表示方法を変えるものです。長い行の折り返し、ブロックを折り畳んで隠す、見えない文字の表示、作業に合わせたウィンドウの表示です。</p>
 
@@ -12,6 +12,7 @@ description: NotepadEX で長い行を折り返し、コードのブロックや
 <li><b>環境設定 &gt; 編集画面 1 &gt; 行折り返し</b> で、折り返した行の開始位置を設定します。左端（<b>標準</b>）、テキストの開始位置にそろえる（<b>端揃え</b>）、さらに 1 段インデントする（<b>インデント</b>）のいずれかです。</li>
 <li><b>表示 &gt; 制御文字の表示 &gt; 折り返し位置を表示</b> で、行の続きである表示行に印を付けます。</li>
 <li><b>環境設定 &gt; 編集画面 1 &gt; Enable word wrap by default for each document</b> をオンにすると、新しいタブすべてで折り返しがオンになります。</li>
+<li><b>表示 &gt; Word Wrap Column</b> は、ウィンドウの端ではなく指定した列で行を折り返します。そこで <b>Center Wrapped Text</b> を使うと、テキストをウィンドウ中央に置きます。行の長さは変わらず、行番号は左に残ります。</li>
 </ul>
 <p>ファイル自体の行を分割するには、行を選択して <b>編集 &gt; 行の操作 &gt; 折り返し位置で分割</b>（<kbd>Ctrl+I</kbd>）を使います。</p>
 <figure><img src="/docs-img/word-wrap.webp" alt="長い段落と長い関数呼び出しがウィンドウの端で折り返され、折り返した行がインデントされている文書"><figcaption>インデント設定での折り返し。</figcaption></figure>
@@ -39,22 +40,29 @@ description: NotepadEX で長い行を折り返し、コードのブロックや
 <tr><td>レベル 1～8 で展開する</td><td><kbd>Alt+Shift+1</kbd>～<kbd>Alt+Shift+8</kbd></td></tr>
 </tbody>
 </table>
-<p>折り畳みは、C 系の言語では括弧から、HTML と XML ではタグから、<a href="/docs/code/user-defined-languages/">ユーザー定義言語</a>では折り畳み用のキーワードから、Python と YAML ではインデントから、言語サーバーが動作していれば言語サーバーから決まります。<b>環境設定 &gt; 余白部/枠線/ガイド線 &gt; 折り畳み表示スタイル</b> で、ボックスの外観（シンプル、矢印、円ツリー、ボックスツリー）を選びます。</p>
+<p>各言語は独自のブロックで折りたたみます。C 系言語と JSON の波かっこ、Pascal、Ruby、Lua、SQL、Ada、VHDL、Verilog、MATLAB、シェルスクリプト、CMake の <code>begin</code>/<code>end</code> とその類、Visual Basic、AutoIt、その他の BASIC や Fortran の <code>Sub</code>/<code>End Sub</code>、<code>If</code>/<code>End If</code> など、HTML と XML のタグ（スクリプトやスタイルの波かっこも）、INI、TOML、レジストリファイルと diff のセクション、Python、YAML、Nim のインデント、<a href="/docs/code/user-defined-languages/">ユーザー定義言語</a>の折りたたみキーワードです。言語サーバーの動作中は、その折りたたみ範囲が使われます。</p>
+<p>どの言語でも、複数行のコメント、2 行以上連続するコメント行、プリプロセッサブロック（<code>#if</code> ... <code>#endif</code>）、コメントで示した領域（<code>#region</code> ... <code>#endregion</code>、<code>// region</code> ... <code>// endregion</code>、<code>{$REGION}</code> ... <code>{$ENDREGION}</code>、<code>&lt;!-- #region --&gt;</code> ... <code>&lt;!-- #endregion --&gt;</code>）を折りたためます。</p>
+<p><b>環境設定 &gt; 余白部/枠線/ガイド線 &gt; 折り畳み表示スタイル</b> は余白部の見た目を、シンプル、矢印、丸ツリー、四角ツリーから選びます。ツリー形式は、開いた各ブロックに線を引き、終わりに角を付けます。キャレットのあるブロックの印はスタイル設定の <b>Fold active</b> の色、他は <b>Fold</b> の色になります。</p>
 
 <h2>ズーム</h2>
-<p><kbd>Ctrl</kbd> とマウスホイール、<kbd>Ctrl+Plus</kbd>、<kbd>Ctrl+Minus</kbd> でテキストを拡大・縮小します。<kbd>Ctrl+0</kbd>（<b>表示 &gt; ズーム &gt; 標準倍率に戻す</b>）で元に戻ります。<b>ビュー間で同期する</b> をオンにすると、両方のビューが一緒にズームします。テキストの基本サイズは、<a href="/docs/customize/dark-mode-and-styles/">スタイル設定</a>の <b>デフォルトスタイル設定</b> のフォントサイズです。</p>
+<p><kbd>Ctrl</kbd> とマウスホイール、<kbd>Ctrl+Plus</kbd>、<kbd>Ctrl+Minus</kbd> でテキストを拡大・縮小し、<kbd>Ctrl+0</kbd>（<b>表示 &gt; ズーム &gt; 標準倍率に戻す</b>）で戻します。macOS ではいずれも <kbd>Cmd</kbd> を使います。<b>ビュー間で同期する</b> は両方のビューをまとめてズームします。テキストの基本サイズは、<a href="/docs/customize/dark-mode-and-styles/">スタイル設定</a>の <b>Default Style</b> のフォントサイズです。</p>
+<p><b>表示 &gt; Interface Zoom</b> は、メニュー、ツールバー、タブ、パネル、ダイアログ、ステータスバーなど、それ以外のすべてを 50% から 300% に拡大・縮小します。テキストの大きさは変わりません。キーは <kbd>Ctrl+Alt+PageUp</kbd>、<kbd>Ctrl+Alt+PageDown</kbd>、100% に戻す <kbd>Ctrl+Alt+Home</kbd> です。両方のズームは記憶されます。</p>
 
-<h2>ウィンドウのモード</h2>
+<h2 id="window-modes">ウィンドウのモード</h2>
 <table>
 <thead><tr><th>モード</th><th>キー</th><th>動作</th></tr></thead>
 <tbody>
 <tr><td>全画面表示</td><td><kbd>F11</kbd></td><td>画面いっぱいに表示し、タイトルバーを隠します</td></tr>
 <tr><td>テキスト領域以外を非表示</td><td><kbd>F12</kbd></td><td>タイトルバー、メニュー、ツールバー、タブバー、ステータスバーを隠し、付箋のようにテキストだけを残します</td></tr>
 <tr><td>集中モード</td><td></td><td>全画面表示で、テキストを中央の列に表示します。幅は <b>環境設定 &gt; 余白部/枠線/ガイド線 &gt; 余白</b> で設定します</td></tr>
+<tr><td>Zen モード</td><td><kbd>Shift+F11</kbd></td><td>テキストだけの全画面表示（同じ列幅）。バー、パネル、行番号、その他の余白部、スクロールバーはありません</td></tr>
+<tr><td>タイプライターモード</td><td><kbd>Ctrl+Shift+F11</kbd></td><td>入力中の行をウィンドウ中央に保ち、代わりにテキストが移動します</td></tr>
 <tr><td>常に手前に表示</td><td></td><td>NotepadEX を他のウィンドウより手前に表示し続けます</td></tr>
 </tbody>
 </table>
-<p>元に戻すには同じキーを押すか、集中モードでは <kbd>Esc</kbd> を押します。</p>
+<p>同じキーを押すと元に戻ります。<kbd>Esc</kbd> を 2 回押しても Zen モードを終了できます。ただし、Vim や Helix のキーを使う場合は、そちらがこのキーを使います。</p>
+<figure><img src="/docs-img/zen-mode.webp" alt="空のウィンドウの中央の列に短編小説があり、バー、行番号、パネルはありません"><figcaption>Zen モードとタイプライターモードの併用。</figcaption></figure>
+<p>Zen モードとタイプライターモードは、単独でも併用でも使えます。開いていたパネルは Zen モードを終了すると戻り、メニューが隠れている間は<a href="/docs/customize/title-bar-and-palette/">コマンドパレット</a>（<kbd>Ctrl+Shift+P</kbd>）ですべてのコマンドを実行できます。タイプライターモードでは、クリックした行がすぐ中央に移ります。ホイールで離れても、次のキー入力やクリックで戻ります。</p>
 
 <h2>文書マップと概要</h2>
 <p><b>表示 &gt; 文書マップ</b> は、テキストの横に文書全体の縮小表示を表示し、表示中の部分を枠で示します。その中をクリックまたはドラッグするとスクロールします。<b>表示 &gt; 概要</b> は、文書と選択範囲の文字数、単語数、行数、バイト数を数えます。</p>

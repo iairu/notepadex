@@ -10,15 +10,28 @@ description: Alege pictogramele și culorile barei de unelte, afișează filele 
 <figure><img src="/docs-img/prefs-toolbar.webp" alt="Pagina Bara de unelte din Preferințe, cu seturile de pictograme, Colorare și alegerea culorilor"><figcaption>Preferințe &gt; Bara de unelte.</figcaption></figure>
 <ul>
 <li>Folosește <b>Ascunde-o</b> ca să ascunzi bara de unelte sau alege-i pictogramele: <b>UI fluent</b> sau <b>UI fluent umplut</b>, mici sau mari, ori <b>Pictograme standard</b> din Notepad++.</li>
+<li><b>Wrap icons onto more lines when the window is too narrow</b> arată toate butoanele pe câte rânduri e nevoie. La început este dezactivată.</li>
 <li><b>Colorare</b>: <b>Complet</b> sau <b>Parțial</b>, într-o culoare la alegere: roșu, verde, albastru, violet, cyan, măsliniu, galben, cea implicită, culoarea de accent a sistemului sau una personalizată.</li>
 </ul>
+
+<h2 id="customize-toolbar">Alege butoanele barei de unelte</h2>
+<figure><img src="/docs-img/customize-toolbar.webp" alt="Fereastra Customize Toolbar cu comenzile de meniu în stânga și butoanele barei de unelte în dreapta"><figcaption>Setări &gt; Customize Toolbar.</figcaption></figure>
+<p><b>Setări &gt; Customize Toolbar</b> decide ce e pe bara de unelte. <b>Customize Buttons</b> de pe pagina Toolbar și butonul drept al mouse-ului pe bara de unelte o deschid și ele. Modificările apar imediat.</p>
+<ul>
+<li><b>Menu commands</b> listează toate comenzile meniurilor. Bifează una ca să o pui pe bara de unelte și debifează ca să o scoți, inclusiv butoanele implicite ale NotepadEX. Câmpul de căutare găsește o comandă după nume.</li>
+<li><b>On the toolbar</b> listează butoanele în ordinea lor. Trage-le sau folosește <b>Move Up</b> și <b>Move Down</b>. <b>Add Separator</b> pune o linie după butonul ales.</li>
+<li><b>Text on the button</b> arată un text lângă pictogramă. O comandă fără pictogramă arată primele litere până îi dai un text.</li>
+<li><b>Show the buttons of these plugins</b> arată sau ascunde deodată toate butoanele unui plugin. Pluginul în sine rămâne activ.</li>
+<li><b>Reset to Default</b> readuce bara de unelte cu care pornește NotepadEX.</li>
+</ul>
+<p>Macrocomenzile salvate, comenzile Executare și scripturile Lua pot fi și ele butoane. Fișierele recente și documentele deschise nu pot. Butoanele care nu încap în fereastră sunt în meniul <b>»</b> de la capătul barei de unelte, dacă nu lași pictogramele să treacă pe alt rând. Aranjamentul ține de profilul tău de setări.</p>
 
 <h2 id="tab-bar">Bara de file</h2>
 <figure><img src="/docs-img/prefs-tab-bar.webp" alt="Pagina Bara de file din Preferințe, cu opțiunile Comportament și Aspectul vizual"><figcaption>Preferințe &gt; Bara de file.</figcaption></figure>
 <p>La <b>Comportament</b>:</p>
 <ul>
 <li><b>Verticală</b>: filele stau într-o coloană în stânga editorului.</li>
-<li><b>Linii multiple</b>: filele care nu încap trec pe rânduri noi în loc să se deruleze.</li>
+<li><b>Multi-line</b>: filele care nu încap trec pe mai multe rânduri. Cu opțiunea dezactivată, la capătul barei de file apare o săgeată mică atunci când nu încap; ea listează toate filele, iar bara se deplasează la cea aleasă.</li>
 <li><b>Blocată (filele nu se pot muta)</b>, <b>Închide documentele cu dublu clic</b>, <b>Ieși la închiderea ultimei file</b> și <b>Max. tab label length</b>.</li>
 </ul>
 <p>La <b>Aspectul vizual</b>: <b>Redu-o</b> (file mai mici), <b>Pictograme alternative</b>, <b>Schimbă culoarea filei inactive</b>, <b>Desenează o linie colorată pe fila activă</b>, <b>Afișează butonul de închidere</b>, <b>Activează caracteristica de fixare a filei</b>, <b>Afișează numai butonul fixat</b> și <b>Afișează butoanele pe filele inactive</b>.</p>
@@ -33,4 +46,13 @@ description: Alege pictogramele și culorile barei de unelte, afișează filele 
 <li><b>Bara de stare: Ascunde-o</b> ascunde bara de stare.</li>
 <li><b>Dialog Font</b> setează fontul și mărimea dialogurilor; se aplică după o repornire.</li>
 </ul>
-<p>Pentru o fereastră cu nimic altceva decât text, folosește <b>Afișare &gt; Modul fără distracție</b>, <b>Afișare &gt; Comută la modul ecran complet</b> (<kbd>F11</kbd>) sau <b>Afișare &gt; Post-It</b> (<kbd>F12</kbd>).</p>
+<p>Cât documentele se sincronizează cu <a href="/docs/sync/dropbox-sync/">Dropbox, Google Drive sau OneDrive</a>, bara de stare arată un norișor. Semnul lui spune dacă totul e la zi, se trimite, așteaptă parola de criptare sau a eșuat. Indică-l pentru detalii și dă clic pe el ca să deschizi fereastra Cloud Sync.</p>
+<p>Pentru o fereastră cu nimic altceva decât text, folosește <b>Afișare &gt; Modul fără distracție</b>, <b>Afișare &gt; Comută la modul ecran complet</b> (<kbd>F11</kbd>) sau <b>Afișare &gt; Modul postează-l (post-it) (Numai pentru documentul actual vizibil)</b> (<kbd>F12</kbd>).</p>
+
+<h2 id="right-click-menus">Meniuri de clic dreapta</h2>
+<p><b>Setări &gt; Editează meniul contextual</b> deschide <code>contextMenu.xml</code>, care spune ce conține meniul de clic dreapta al editorului. Are formatul Notepad++, deci și un fișier de acolo merge.</p>
+<ul>
+<li>Intrările pot fi comenzi de meniu, comenzi ale pluginurilor, macrouri salvate și comenzi Run, cu numele și submeniurile alese de tine.</li>
+<li>Un <code>tabContextMenu.xml</code> din folderul de setări face la fel pentru meniul filelor.</li>
+<li>Modificările se aplică imediat ce salvezi fișierul. Dacă are o greșeală, bara de stare spune.</li>
+</ul>

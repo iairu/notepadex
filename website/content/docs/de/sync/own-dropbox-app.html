@@ -9,7 +9,7 @@ description: Registrieren Sie eine eigene kostenlose Dropbox-App und geben Sie N
 
 <h2>Ihre App registrieren</h2>
 <ol class="steps" data-howto="Eine eigene Dropbox-App für die Synchronisierung von NotepadEX verwenden">
-<li>Wählen Sie in NotepadEX <b>Einstellungen &gt; Dropbox Sync...</b> und öffnen Sie <b>Your own Dropbox app</b>. Ist Dropbox verknüpft, klicken Sie zuerst auf <b>Unlink</b>: Die App lässt sich nur im getrennten Zustand ändern.</li>
+<li>Wählen Sie in NotepadEX <b>Settings &gt; Cloud Sync...</b> und öffnen Sie <b>Your own Dropbox app</b>. Ist Dropbox verknüpft, klicken Sie zuerst auf <b>Unlink</b>: Die App lässt sich nur ändern, solange nichts verknüpft ist.</li>
 <li>Öffnen Sie die <a href="https://www.dropbox.com/developers/apps/create" rel="noopener">Dropbox App Console</a> und erstellen Sie eine App mit <b>Scoped access</b>, <b>App folder</b> und einem Namen, der nicht „Dropbox“ enthält, zum Beispiel <code>NotepadEX sync Alex</code>.</li>
 <li>Setzen Sie im Reiter <b>Permissions</b> Häkchen bei <code>files.metadata.read</code>, <code>files.content.read</code> und <code>files.content.write</code> und klicken Sie dann auf <b>Submit</b>.</li>
 <li>Fügen Sie im Reiter <b>Settings</b> unter <b>OAuth 2 &gt; Redirect URIs</b> beide Adressen genau so hinzu, wie NotepadEX sie anzeigt (verwenden Sie die Schaltflächen <b>Copy</b>): <code>http://127.0.0.1:48735/</code> und <code>https://www.notepadex.com/app/</code>. Lassen Sie <b>Allow public clients (Implicit Grant &amp; PKCE)</b> auf erlaubt. Ein App-Secret ist nicht nötig.</li>

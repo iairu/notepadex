@@ -1,0 +1,73 @@
+<!--
+title: settings.json
+seo: settings.json और किसी एक भाषा की सेटिंग
+description: NotepadEX में सब कुछ टेक्स्ट से सेट करें, और हर भाषा या प्रोजेक्ट की टैब चौड़ाई, wrap और फ़ॉर्मैटिंग भी, Zed के रूप वाली settings.json से।
+-->
+<p><b>सेटिंग &gt; पसंदगी (Preferences)</b> में Notepad++ की सेटिंग हैं। इनके ऊपर NotepadEX Zed के रूप वाली <code>settings.json</code> पढ़ता है। इससे Preferences और View मेनू की हर चीज़, वे सेटिंग जिनकी वहाँ जगह नहीं, और सिर्फ़ एक भाषा की सेटिंग तय की जा सकती है।</p>
+<figure><img src="/docs-img/settings-json.webp" alt="एक नई settings.json: फ़ाइल किसलिए है, यह बताने वाली टिप्पणियाँ, और सभी फ़ाइलों व अकेली भाषाओं के लिए चालू करने की सेटिंग"><figcaption>NotepadEX आपके लिए जो settings.json शुरू करता है, उसमें चालू करने की सेटिंग सूचीबद्ध होती हैं।</figcaption></figure>
+<p>इसे Preferences विंडो के नीचे <b>Edit settings.json...</b> से खोलें। पहली बार यह टिप्पणियों वाले टेम्पलेट से बनती है। किसी प्रोजेक्ट के मूल फ़ोल्डर में उसकी अपनी <code>.zed/settings.json</code> हो सकती है।</p>
+<pre><code>{
+  "tab_size": 4,
+  "show_whitespaces": "none",
+  "languages": {
+    "Python": { "tab_size": 4, "hard_tabs": false, "format_on_save": "on" },
+    "Makefile": { "hard_tabs": true },
+    "Markdown": { "soft_wrap": "preferred_line_length", "preferred_line_length": 80 }
+  }
+}</code></pre>
+<p>फ़ाइल सेव होते ही बदलाव लागू हो जाते हैं। उसमें गलती हो तो स्टेटस बार बताता है कि कहाँ, और बिना गलती के सेव होने तक पहले वाली बातें लागू रहती हैं। टिप्पणियाँ और आखिरी कॉमा चलते हैं।</p>
+
+<h2>की</h2>
+<table>
+<thead><tr><th>की</th><th>यह क्या करता है</th></tr></thead>
+<tbody>
+<tr><td><code>tab_size</code></td><td>टैब चौड़ाई और इंडेंट आकार, 1 से 64</td></tr>
+<tr><td><code>hard_tabs</code></td><td><code>true</code> टैब से इंडेंट करता है, <code>false</code> स्पेस से</td></tr>
+<tr><td><code>backspace_unindents</code></td><td><code>true</code> होने पर इंडेंट में <kbd>Backspace</kbd> पूरा एक स्तर हटाता है</td></tr>
+<tr><td><code>auto_indent</code></td><td>auto-indent चालू या बंद करता है</td></tr>
+<tr><td><code>soft_wrap</code></td><td><code>"none"</code>, <code>"editor_width"</code>, <code>"preferred_line_length"</code> या <code>"bounded"</code></td></tr>
+<tr><td><code>preferred_line_length</code></td><td>जिस कॉलम पर पंक्तियाँ wrap होती हैं, इसके बिना 80</td></tr>
+<tr><td><code>show_whitespaces</code></td><td><code>"all"</code> स्पेस और टैब दिखाता है, <code>"none"</code> उन्हें छिपाता है</td></tr>
+<tr><td><code>remove_trailing_whitespace_on_save</code></td><td>सेव करते समय पंक्तियों के सिरे साफ़ करता है</td></tr>
+<tr><td><code>ensure_final_newline_on_save</code></td><td>सेव करते समय फ़ाइल को पंक्ति विराम पर खत्म करता है</td></tr>
+<tr><td><code>use_autoclose</code></td><td><code>false</code> बंद करने वाले ब्रैकेट और कोट्स अपने-आप डालना रोकता है</td></tr>
+<tr><td><code>syntax_errors</code></td><td><code>false</code> गलत सिंटैक्स को रेखांकित करना रोकता है</td></tr>
+<tr><td><code>deceptive_characters</code></td><td><code>false</code> अदृश्य, उलटे और मिलते-जुलते कैरेक्टर को चिह्नित करना रोकता है</td></tr>
+<tr><td><code>gutter.line_numbers</code></td><td><code>false</code> पंक्ति संख्याएँ छिपाता है</td></tr>
+<tr><td><code>formatter</code>, <code>format_on_save</code>, <code>prettier</code></td><td><a href="/docs/code/formatting/">फ़ॉर्मैटिंग</a> देखें</td></tr>
+<tr><td><code>buffer_font_features</code>, <code>buffer_font_fallbacks</code></td><td><a href="/docs/customize/fonts/">फ़ॉन्ट</a> देखें</td></tr>
+<tr><td><code>sleep_tabs_after</code></td><td>कितने मिनट बाद इस्तेमाल न हुआ टैब <a href="/docs/files/windows-and-tabs/#sleeping-tabs">सो जाता है</a> (10; कभी नहीं के लिए <code>0</code>)</td></tr>
+<tr><td><code>tabs_memory_limit</code></td><td>सभी खुले टैब मिलकर लगभग कितने मेगाबाइट ले सकते हैं, उसके बाद नज़र से बाहर वाले पहले ही <a href="/docs/files/windows-and-tabs/#sleeping-tabs">सो जाते हैं</a> (256; कोई सीमा न हो तो <code>0</code>)</td></tr>
+<tr><td><code>terminal.shell_integration</code>, <code>terminal.restore</code></td><td><code>false</code> कमांड पर निशान, या पिछले सत्र के टर्मिनल लौटाना बंद करता है</td></tr>
+<tr><td><code>terminal.keep_running</code></td><td><code>false</code> शेल को NotepadEX के साथ खत्म करता है, उसके अपडेट या दोबारा शुरू होने के दौरान <a href="/docs/code/terminal/#programs-that-keep-running">चलते रहने</a> देने के बजाय</td></tr>
+<tr><td><code>terminal.warn_before_paste</code></td><td><code>false</code> टर्मिनल में <a href="/docs/code/terminal/#paste">पहले पूछे</a> बिना पेस्ट करता है</td></tr>
+</tbody>
+</table>
+
+<h2 id="all">हर सेटिंग</h2>
+<p>आपकी अपनी <code>settings.json</code> में Preferences के हर पेज, View मेनू, और Spell Check, Agent Panel व HEX-Editor जैसी विंडो का एक खंड होता है:</p>
+<pre><code>{
+  "tab_bar": { "vertical": true },
+  "dark_mode": { "mode": "system", "tone": "blue" },
+  "view": { "minimap": true, "zoom": 2 }
+}</code></pre>
+<p>उन सबको नए टैब में सूचीबद्ध करने के लिए Preferences विंडो के नीचे <b>All settings</b> पर क्लिक करें, यह बताते हुए कि हर एक क्या करती है, किस पर सेट हो सकती है और अभी उसका मान क्या है। जो चाहिए वह अपनी <code>settings.json</code> में कॉपी करें।</p>
+<ul>
+<li>फ़ाइल में लिखी बात Preferences पर भारी पड़ती है। जब आप Preferences या मेनू में ऐसी सेटिंग बदलते हैं, तो NotepadEX नया मान फ़ाइल में लिखता है और आपकी टिप्पणियाँ वैसी ही रहने देता है।</li>
+<li>सेटिंग को फ़ाइल से हटाएँ, और पहले वाला मान फिर लागू होता है।</li>
+<li>प्रोजेक्ट की <code>.zed/settings.json</code> इन्हें सेट नहीं कर सकती, इसलिए आपका खोला फ़ोल्डर प्रोग्राम को नहीं बदल सकता।</li>
+<li>पासवर्ड, टोकन और API की कभी फ़ाइल में नहीं होतीं।</li>
+<li>वेब ऐप <code>settings.json</code> नहीं पढ़ता।</li>
+</ul>
+
+<h2>कौन-सी सेटिंग भारी पड़ती है</h2>
+<p>सबसे कमज़ोर से सबसे मज़बूत तक:</p>
+<ol>
+<li>पसंदगी (Preferences)</li>
+<li>आपकी <code>settings.json</code></li>
+<li>प्रोजेक्ट की <code>.zed/settings.json</code></li>
+<li>आपकी फ़ाइल में दस्तावेज़ की भाषा वाला ब्लॉक</li>
+<li>प्रोजेक्ट की फ़ाइल में भाषा वाला ब्लॉक</li>
+<li>फ़ाइल की <code>.editorconfig</code></li>
+</ol>
+<p>भाषा का ब्लॉक Language मेनू या Zed में भाषा के नाम से मिलता है, जैसे <code>"C++"</code> या <code>"Shell Script"</code>।</p>

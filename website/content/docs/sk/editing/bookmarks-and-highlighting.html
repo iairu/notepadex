@@ -40,6 +40,16 @@ description: Záložky na riadkoch v NotepadEX, označenie každej zhody, päť 
 <h2>História zmien</h2>
 <p>Okraj ukazuje, ktoré riadky ste zmenili od otvorenia súboru: oranžovou neuložené zmeny, zelenou uložené zmeny. <b>Hľadať &gt; História zmien</b> skočí na ďalšiu alebo predchádzajúcu zmenu, alebo históriu vymaže. Druh značky sa nastavuje v <b>Predvoľby &gt; Okraje a ohraničenia &gt; História zmien</b>. Zmeny oproti gitu nájdete v časti <a href="/docs/code/git/">Git</a>.</p>
 
+<h2 id="partial-opacity">Stlmenie commitnutého alebo uloženého</h2>
+<p><b>Predvoľby &gt; Úprava 1 &gt; Show saved or committed text in partial opacity</b> robí starý text bledším, takže vynikne to, čo ste napísali odvtedy:</p>
+<ul>
+<li><b>No (default)</b> všetok text vyzerá rovnako.</li>
+<li><b>Committed</b> text, ktorý je rovnaký ako v poslednom commite gitu, je bledý. To, čo ste pridali odvtedy, uložené či nie, nie je.</li>
+<li><b>Saved</b> uložený text je bledý. To, čo ste napísali od posledného uloženia, nie je.</li>
+<li><b>Committed (Markdown only)</b> a <b>Saved (Markdown only)</b> to isté, ale len v dokumentoch Markdown.</li>
+</ul>
+<p>Funguje to aj v rámci riadka: vložte slovo do starej vety a vynikne len to slovo. Text ostáva ako zvyčajne tam, kde to NotepadEX nevie určiť: mimo repozitára git, v dokumente, ktorý ešte nemá súbor, a pri <b>Saved</b> v dokumente, ktorý sa vrátil s neuloženými zmenami z poslednej relácie, kým ho neuložíte. V <code>settings.json</code> je to <code>partial_opacity_text</code> v <code>editing</code>: <code>no</code>, <code>committed</code>, <code>saved</code>, <code>committed_markdown</code> alebo <code>saved_markdown</code>.</p>
+
 <h2>Skrytie riadkov</h2>
 <p><b>Zobraziť &gt; Skryť riadky</b> (<kbd>Alt+H</kbd>) skryje vybrané riadky. Miesto označia dve šípky na okraji; kliknutím na ne riadky znova zobrazíte.</p>
 

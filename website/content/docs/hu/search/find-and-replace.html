@@ -9,7 +9,7 @@ description: Keresés és csere: a Keresés párbeszédablak és beállításai,
 <ol class="steps" data-howto="Szöveg keresése a NotepadEX-ben">
 <li>Nyomja meg a <kbd>Ctrl+F</kbd> billentyűket.</li>
 <li>Írja be a keresett szöveget a <b>Keresendő</b> mezőbe. A korábbi keresések a listájában vannak.</li>
-<li>Kattintson a <b>Következő keresése</b> gombra, vagy nyomja meg az <kbd>Enter</kbd> billentyűt. Minden lenyomás a következő találatra ugrik.</li>
+<li>Kattintson a(z) <b>Következő keresése</b> gombra, vagy nyomja meg az <kbd>Enter</kbd> billentyűt. Minden megnyomás a következő találatra lép, a(z) <kbd>Ctrl+Enter</kbd> pedig az előzőre.</li>
 <li>Zárja be a párbeszédablakot az <kbd>Esc</kbd> billentyűvel, majd folytassa az <kbd>F3</kbd> (következő) és a <kbd>Shift+F3</kbd> (előző) billentyűkkel.</li>
 </ol>
 <p>A Keresés fül további gombjai:</p>
@@ -27,6 +27,7 @@ description: Keresés és csere: a Keresés párbeszédablak és beállításai,
 <tr><td>Kis- és nagybetűk megkülönböztetése</td><td>Különbséget tesz a nagy- és kisbetűk között</td></tr>
 <tr><td>Körkörös keresés</td><td>A dokumentum másik végéről folytatja</td></tr>
 <tr><td>A kijelölésben</td><td>Csak a kijelölésen belül keres és cserél</td></tr>
+<tr><td>Minden találat kiemelése</td><td>Gépelés közben megjelöli a szöveg minden találatát, amíg a Keresés vagy Csere lap nyitva van. Alapból be van kapcsolva</td></tr>
 <tr><td>Átlátszóság</td><td>Áttetszővé teszi a párbeszédablakot, mindig vagy amikor elveszti a fókuszt</td></tr>
 </tbody>
 </table>
@@ -47,6 +48,21 @@ description: Keresés és csere: a Keresés párbeszédablak és beállításai,
 <p>A <b>Csere a megnyitott dokumentumokban</b> ugyanezt minden fülön elvégzi. Minden összes cseréje egyetlen visszavonási lépés: a <kbd>Ctrl+Z</kbd> az egészet visszavonja.</p>
 <figure><img src="/docs-img/replace-dialog.webp" alt="A Csere párbeszédablak, amely a Hello szót keresi és cseréli, a Csere, Az összes cseréje és a Csere a megnyitott dokumentumokban gombokkal" loading="lazy"><figcaption>Csere, alul a beállításokkal és a keresési módokkal.</figcaption></figure>
 
+<h2 id="inline">Keresés és csere a sorban</h2>
+<p>Jelölje be a(z) <b>Gépház &gt; Keresés &gt; Find and Replace inline</b> lehetőséget, hogy a párbeszédablak helyett kis sáv jelenjen meg a szöveg jobb felső sarkában, mint a VS Code-ban. A(z) <kbd>Ctrl+F</kbd> kereséshez, a(z) <kbd>Ctrl+H</kbd> cseréhez nyitja meg, a bal oldali nyíl pedig megjeleníti vagy elrejti a cseremezőt. Gépelés közben az első találatra ugrik, és megmondja, melyiknél jár, például <b>2 of 17</b>. A szöveg kigördül a sáv alól, ha egy találat mögötte lenne.</p>
+<table>
+<thead><tr><th>Billentyűk a sávban</th><th>Hatásuk</th></tr></thead>
+<tbody>
+<tr><td><kbd>Enter</kbd> / <kbd>Ctrl+Enter</kbd> vagy <kbd>Shift+Enter</kbd></td><td>Következő / előző találat. A cseremezőben az <kbd>Enter</kbd> lecseréli a találatot, és a következőre lép</td></tr>
+<tr><td><kbd>Ctrl+Alt+Enter</kbd></td><td>Replace All</td></tr>
+<tr><td><kbd>Alt+Enter</kbd></td><td>Kijelöli az összes találatot, hogy együtt szerkessze őket</td></tr>
+<tr><td><kbd>Alt+C</kbd>, <kbd>Alt+W</kbd>, <kbd>Alt+R</kbd>, <kbd>Alt+X</kbd></td><td>Kis- és nagybetű egyezése, egész szó, reguláris kifejezés, bővített mód</td></tr>
+<tr><td><kbd>Alt+L</kbd></td><td>Csak a most kijelölt szövegben keres és cserél, amíg újra meg nem nyomja</td></tr>
+<tr><td><kbd>Esc</kbd></td><td>Bezárja a sávot</td></tr>
+</tbody>
+</table>
+<p>A <b>…</b> gomb a Keresés párbeszédablakot nyitja meg a Count, Find All és a többi gombhoz. A Keresés fájlokban és a megjelölés mindig a párbeszédablakot használja.</p>
+
 <h2>Gyors keresések párbeszédablak nélkül</h2>
 <table>
 <thead><tr><th>Parancs (Keresés menü)</th><th>Billentyűk</th><th>Mit csinál</th></tr></thead>
@@ -62,4 +78,4 @@ description: Keresés és csere: a Keresés párbeszédablak és beállításai,
 <p>A <a href="/docs/customize/title-bar-and-palette/">parancspalettán</a> a <code>:</code> után írt szám szintén arra a sorra ugrik.</p>
 
 <h2>Keresési beállítások</h2>
-<p>A <b>Gépház &gt; Keresés</b> oldalon állíthatja be a párbeszédablak viselkedését: kitöltse-e a <b>Keresendő</b> mezőt a kijelölésből, és legfeljebb hány karakterig, egy nagy kijelölés magától bejelölje-e <b>A kijelölésben</b> beállítást, nyitva maradjon-e a Következő keresése után, megálljon-e a Csere az utolsó találatnál, és hogyan sorolja fel a találatokat a Keresés eredményei ablak.</p>
+<p>A(z) <b>Gépház &gt; Keresés</b> állítja be a párbeszédablak viselkedését: kitölti-e a(z) <b>Keresendő</b> mezőt a kijelölésből és hány karakterig, egy nagy kijelölés magától bejelöli-e a(z) <b>A kijelölésben</b> lehetőséget, kiemeli-e az összes találatot, a keresés és csere <a href="#inline">sorban</a> nyílik-e, nyitva marad-e a Find Next után, a csere megáll-e az utolsó találat után, és hogyan sorolja fel a találatokat a keresési eredmények ablaka.</p>

@@ -24,6 +24,20 @@ description: Jak NotepadEX wykrywa pliki zmienione przez inne programy, wczytuje
 <figure><img src="/docs-img/prefs-misc.webp" alt="Strona Inne w ustawieniach z sekcją Autowykrywanie stanu pliku i jej opcjami wśród innych ustawień"><figcaption>Ustawienia &gt; Inne.</figcaption></figure>
 <p>Dokument z niezapisanymi zmianami nigdy nie jest wczytywany ponownie bez pytania, ponieważ ponowne wczytanie odrzuciłoby Twoje zmiany.</p>
 
+<h2>Gdy zapisujesz na zmieniony plik</h2>
+<p>Tuż przed zapisem program na komputer jeszcze raz sprawdza plik, także przy wyłączonym automatycznym wykrywaniu stanu pliku. Jeśli inny program zmienił plik od otwarcia lub ostatniego zapisu, nic nie jest zapisywane, dopóki nie wybierzesz:</p>
+<table>
+<thead><tr><th>Przycisk</th><th>Co robi</th></tr></thead>
+<tbody>
+<tr><td>Porównywanie</td><td>Jeszcze nie zapisuje i pokazuje twój tekst obok pliku z dysku</td></tr>
+<tr><td>Merge...</td><td>Otwiera edytor scalania z oboma zestawami zmian. Do decyzji zostają tylko linie zmienione przez obie strony. <b>Complete Merge</b> zapisuje wynik</td></tr>
+<tr><td>Overwrite</td><td>Zapisuje twój tekst. Zmiany drugiego programu przepadają</td></tr>
+<tr><td>Save As...</td><td>Zapisuje twój tekst do innego pliku</td></tr>
+<tr><td>Cancel</td><td>Nie zapisuje</td></tr>
+</tbody>
+</table>
+<p>Plik, który tylko dotknięto, z tym samym tekstem co wcześniej, jest zapisywany bez pytania. Porównywanie i scalanie nie są dostępne dla skoroszytów Excel, plików chronionych hasłem i plików powyżej 16 MB.</p>
+
 <h2>Śledzenie pliku logu</h2>
 <figure><img src="/docs-img/monitoring.webp" alt="Plik logu w trybie monitorowania, z ikoną monitorowania na karcie i najnowszymi liniami na dole"><figcaption>Plik logu śledzony dzięki Widok &gt; Monitorowanie.</figcaption></figure>
 <ol class="steps" data-howto="Śledzenie pliku logu w NotepadEX">
@@ -32,5 +46,6 @@ description: Jak NotepadEX wykrywa pliki zmienione przez inne programy, wczytuje
 <li>Dokument staje się tylko do odczytu i sam wczytuje się ponownie, gdy plik rośnie, pozostając na ostatniej linii.</li>
 <li>Wybierz polecenie ponownie, aby zakończyć.</li>
 </ol>
+<p>Aby zobaczyć poziomy w kolorze, filtrować linie lub scalać z innymi logami, użyj <a href="/docs/files/log-viewer/">przeglądarki logów</a>.</p>
 <p>Monitorowanie wymaga dokumentu zapisanego w pliku. Aby zacząć od razu ze śledzonym plikiem, uruchom <code>notepadex -monitor app.log</code>.</p>
-<div class="callout"><p>Aplikacja webowa widzi tylko kopię otwartego pliku, a nie plik na dysku, więc ani nie wykrywa zmian, ani nie monitoruje plików.</p></div>
+<div class="callout"><p>W Chrome, Edge i innych przeglądarkach Chromium aplikacja webowa w ciągu kilku sekund zauważa, gdy otwarty plik zmieni się na dysku. W innych przeglądarkach ma tylko otwartą kopię.</p></div>

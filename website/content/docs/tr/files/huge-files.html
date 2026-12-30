@@ -1,0 +1,25 @@
+<!--
+title: Dev dosyalar
+seo: Gigabaytlarca büyük dosyaları açın
+description: NotepadEX'te gigabaytlarca günlük ve döküm dosyasını hemen açın; belleğe yüklemeden arayın, düzenleyin ve kaydedin.
+-->
+<p>512 MB ya da daha büyük bir dosya hemen açılır ve diskte kalır. NotepadEX yalnızca ekrandaki satırları okur ve bellekte yalnızca değişikliklerinizi tutar. Metnin üstündeki çubukta <b>Huge file</b> yazar.</p>
+<figure><img src="/docs-img/huge-file.webp" alt="Üç milyon satırlık bir CSV dosyası; üstünde bir satıra gitme alanı ile Find ve Open in Editor düğmeleri olan Huge file çubuğu"><figcaption>Metnin üstünde çubuğuyla dev bir dosya.</figcaption></figure>
+
+<h2>Çalışanlar</h2>
+<ul>
+<li>Her yere kaydırma, satır numaraları, sözcük kaydırma, vurgulama, bir seferde bir blok katlama ve <a href="/docs/files/monitoring/">izleme</a>.</li>
+<li>Büyük/küçük harf eşleştirme, tam sözcük, düzenli ifade ve eşleşme sayısıyla <b>Bul</b> (<kbd>Ctrl+F</kbd>).</li>
+<li><b>Değiştir</b> (<kbd>Ctrl+H</kbd>) ve Tümünü Değiştir, yazma, kesme, kopyalama, yapıştırma, geri alma ve yineleme.</li>
+<li>Bir satıra, buradan <code>+n</code> ya da <code>-n</code> satır ileriye veya geriye, ya da <code>50%</code> gibi bir yere <b>Git</b>.</li>
+<li>Makro kaydetme ve oynatma.</li>
+</ul>
+<p>Arama, Tümünü Değiştir ve kaydetme arka planda çalışır ve iptal edebilirsiniz. Kaydetme yeni bir dosya yazar; bu yüzden diskte yer gerekir.</p>
+
+<h2 id="after-a-crash">Çökmeden sonra</h2>
+<p>NotepadEX kaydedilmemiş her değişikliği siz yaptıkça, diğer <a href="/docs/files/sessions-and-backup/#encryption">kaydedilmemiş metinler</a> gibi şifrelenmiş olarak kaydeder. Çökme ya da elektrik kesintisinden sonra sonraki açılış değişikliklerinizi, hâlâ kaydedilmemiş olarak geri getirir ve onları geri alabilirsiniz.</p>
+<p>Değişiklikler yalnızca yapıldıkları dosyaya uyar. Sonraki açılıştan önce başka bir program dosyayı değiştirmişse NotepadEX bunu söyler ve eklediğiniz metni yeni bir belge olarak açar. Dosyanın sonuna eklenen metin zarar vermez.</p>
+<p>NotepadEX'i kapatırken dev dosyayı kaydetmek isteyip istemediğiniz yine sorulur.</p>
+
+<h2>Dosyanın tamamını yükleme</h2>
+<p>Tümünü Katla ve eklentiler gibi tüm metni gerektirenler için <b>Open in Editor</b> gerekir. 2 GB'a kadar bir dosyayı tüm özelliklerle belleğe yükler. Komut paletindeki <b>Huge File: Open on Demand / in Editor</b> komutu, daha küçük dosyalar için de iki yöne geçiş yapar.</p>

@@ -3,18 +3,22 @@ title: Server bahasa
 seo: Server bahasa (LSP): pelengkapan, ganti nama
 description: NotepadEX menjalankan server bahasa untuk pelengkapan, hover, definisi, referensi, ganti nama, code action, inlay hint, dan diagnostik, sekaligus memasangnya.
 -->
-<p>Server bahasa adalah program yang memahami satu bahasa secara mendalam: ia tahu di mana sebuah fungsi didefinisikan, apa tipe sebuah variabel, dan baris mana yang berisi kesalahan. NotepadEX menjalankan server bahasa yang tepat untuk berkas di tab aktif, seperti Zed dan VS Code, dan memasangkannya untuk Anda pada kali pertama. NotepadEX mengenal sekitar 70 server, dari rust-analyzer dan clangd hingga Pyright, gopls, dan server TypeScript.</p>
+<p>Server bahasa adalah program yang memahami satu bahasa secara mendalam: ia tahu di mana fungsi didefinisikan, apa tipe sebuah variabel, dan baris mana yang punya kesalahan. NotepadEX menjalankan server bahasa yang tepat untuk berkas di tab aktif, seperti Zed dan VS Code, dan menawarkan memasangnya untuk Anda pada kali pertama. Ia mengenal sekitar 70 server, dari rust-analyzer dan clangd sampai Pyright, gopls, dan server TypeScript.</p>
 <figure><img src="/docs-img/lsp-completion.webp" alt="Berkas Go dengan kesalahan bergaris bawah dan pesannya di tooltip, serta daftar pelengkapan gopls yang terbuka"><figcaption>gopls di berkas Go: sebuah diagnostik, tooltip-nya, dan pelengkapan.</figcaption></figure>
 
 <h2>Yang Anda dapatkan tanpa melakukan apa pun</h2>
 <ul>
 <li><b>Diagnostik:</b> kesalahan dan peringatan digarisbawahi dengan garis bergelombang; arahkan mouse ke salah satunya untuk membacanya. Bilah status menghitungnya.</li>
 <li><b>Hover:</b> arahkan mouse ke sebuah nama untuk melihat tipe dan dokumentasinya.</li>
-<li><b>Pelengkapan</b> saat mengetik, atau dengan <kbd>Ctrl+Space</kbd>, dan <b>petunjuk parameter</b> setelah <code>(</code> dan <code>,</code>.</li>
+<li><b>Pelengkapan</b> sambil mengetik, atau dengan <kbd>Ctrl+Space</kbd>, dan <b>petunjuk parameter</b> setelah <code>(</code> dan <code>,</code>. Dokumentasi entri yang dipilih ditampilkan di samping daftar, dan entri dari berkas atau modul lain juga menambahkan import-nya.</li>
+<li><b>Tag tertaut:</b> ubah nama tag HTML atau JSX, dan tag penutupnya mengikuti.</li>
+<li><b>Warna</b> di dalam teks digarisbawahi dengan warnanya sendiri, kode yang tidak dipakai dipudarkan, dan nama yang usang dicoret.</li>
+<li><b>Import mengikuti berkas:</b> ganti nama atau pindahkan berkas di Explorer, dan berkas yang mengimpornya diperbarui. Berkas itu dibiarkan belum disimpan, sehingga Anda bisa meninjau perubahannya.</li>
 <li><b>Pergi ke definisi:</b> <kbd>Ctrl</kbd>+klik sebuah nama.</li>
 <li>Kemunculan lain dari simbol di bawah kursor disorot.</li>
 <li><a href="/docs/code/outline-and-breadcrumbs/">Daftar Fungsi, breadcrumb</a>, dan pelipatan memakai pemahaman server atas berkas tersebut.</li>
 </ul>
+<p>38 bahasa tidak memiliki server yang bisa dipasang, di antaranya Batch, AutoIt, Visual Basic, Tcl, NSIS, Inno Setup, SAS, PostScript, INI, dan berkas registry. Untuk bahasa ini NotepadEX punya mesin sendiri, ditampilkan sebagai <b>built-in</b> di bilah status. Ia melengkapi dan menjelaskan nama-nama bahasa itu, menemukan definisi dan pemakaian, mengganti nama, serta menandai blok tanpa penutup, string terbuka, dan lompatan ke label yang tidak ada. Ia juga memeriksa checksum berkas HEX, jumlah baris patch, dan waktu tabel cron. Ia tidak mengenal tipe. Untuk mematikannya, atur <code>"built-in": { "enabled": false }</code> di bawah <code>servers</code> dalam <code>lsp.json</code>.</p>
 
 <h2>Perintah</h2>
 <p>Sisanya ada di <b>Plugin &gt; Language Server</b>, tempat Notepad++ menaruh tambahan dari plugin, dan di palet perintah sebagai <b>Language Server: …</b>.</p>
@@ -22,33 +26,42 @@ description: NotepadEX menjalankan server bahasa untuk pelengkapan, hover, defin
 <thead><tr><th>Perintah</th><th>Fungsinya</th></tr></thead>
 <tbody>
 <tr><td>Go to Definition, Declaration, Type Definition, Implementation</td><td>Melompat ke sana; bila ada beberapa tempat, semuanya dicantumkan di panel Hasil pencarian</td></tr>
-<tr><td>Find All References</td><td>Mencantumkan setiap pemakaian di panel Hasil pencarian, dikelompokkan per berkas</td></tr>
+<tr><td>Find All References</td><td>Membuka setiap pemakaian sebagai cuplikan yang bisa disunting di panel Hasil pencarian, dikelompokkan per berkas</td></tr>
 <tr><td>Go to Symbol in Document / in Project</td><td>Palet dengan <code>@</code> (kerangka berkas ini) atau <code>#</code> (simbol seluruh proyek)</td></tr>
-<tr><td>Show Calls To / From, Show Supertypes / Subtypes</td><td>Hierarki panggilan dan tipe</td></tr>
+<tr><td>Show Calls To / From, Show Supertypes / Subtypes</td><td>Hierarki panggilan dan tipe, sebagai pohon di panel Hierarchy. Buka sebuah cabang untuk mengikuti panggilan lebih jauh, lalu tekan <kbd>Enter</kbd> atau klik ganda untuk ke sana</td></tr>
+<tr><td>Edit Color at Caret</td><td>Pemilih warna, dengan berbagai cara penulisan warna yang dikenal server</td></tr>
 <tr><td>Rename Symbol</td><td>Mengganti nama di seluruh proyek; berkas yang belum terbuka dibuka tanpa disimpan, sehingga Anda bisa meninjau perubahannya dan mengurungkannya</td></tr>
 <tr><td>Code Actions</td><td>Perbaikan cepat, refaktor, dan code lens baris itu</td></tr>
-<tr><td>Organize Imports, Format Document, Format Selection</td><td>Diterapkan sebagai satu langkah urungkan</td></tr>
+<tr><td>Organize Imports</td><td>Diterapkan sebagai satu langkah urungkan</td></tr>
+<tr><td>Format Document, Format Selection, Format on Save</td><td>Sama seperti di <b>Edit &gt; Format</b>: lihat <a href="/docs/code/formatting/">Format</a></td></tr>
 <tr><td>Show Parameter Info</td><td>Signature, dengan parameter saat ini dicetak tebal</td></tr>
 <tr><td>Expand Selection, Shrink Selection</td><td>Memperluas pilihan ke ekspresi, pernyataan, blok… di sekitarnya</td></tr>
 <tr><td>Open Link at Caret</td><td>Membuka tautan yang ditemukan server di dokumen</td></tr>
-<tr><td>Show Problems</td><td>Setiap kesalahan dan peringatan di proyek, di panel Hasil pencarian</td></tr>
-<tr><td>Inlay Hints, Semantic Highlighting, Code Lenses, Format on Save</td><td>Sakelar; hint dan lens digambar setelah akhir barisnya</td></tr>
+<tr><td>Show Problems</td><td>Setiap kesalahan dan peringatan proyek sebagai cuplikan yang bisa disunting di panel Hasil pencarian, setiap pesan di bawah barisnya</td></tr>
+<tr><td>Inlay Hints, Semantic Highlighting, Code Lenses, Linked Editing, Document Colors</td><td>Sakelar; hint dan lens digambar setelah akhir barisnya</td></tr>
 </tbody>
 </table>
 <figure><img src="/docs-img/lsp-symbols-inlay.webp" alt="Inlay hint setelah pemanggilan fungsi Rust yang menampilkan tipe parameter, dan palet yang mencantumkan simbol berkas setelah mengetik @"><figcaption>Inlay hint, dan <code>@</code> di palet untuk simbol-simbol berkas.</figcaption></figure>
 
 <h2>Cara server dipasang</h2>
-<p>Saat Anda membuka berkas yang servernya belum ada di komputer Anda, NotepadEX memasangnya sekali, di latar belakang, dan menjalankannya saat siap. Bilah status menampilkan kemajuannya.</p>
+<p>Saat Anda membuka berkas yang servernya belum ada di komputer, NotepadEX bertanya sebelum memasangnya. Bilah status menampilkan, misalnya, <b>Install taplo?</b> Klik untuk melihat server, versinya, dan asalnya, lalu pilih:</p>
+<ul>
+<li><b>Pasang</b> memasangnya di latar belakang dan menjalankannya setelah siap. Bilah status menampilkan kemajuannya.</li>
+<li><b>Not Now</b> bertanya lagi setelah Anda memulai ulang NotepadEX.</li>
+<li><b>Don't Ask Again</b> mengecualikan server ini, sampai Anda memilih <b>Language Server: Install for This Language</b> di palet.</li>
+</ul>
 <table>
 <thead><tr><th>Jenis</th><th>Caranya</th><th>Contoh</th></tr></thead>
 <tbody>
-<tr><td>Diunduh</td><td>Rilis terbaru untuk sistem Anda, dari rilis GitHub milik server tersebut</td><td>rust-analyzer, clangd, lua-language-server, texlab, Eclipse JDT LS</td></tr>
+<tr><td>Diunduh</td><td>Rilis untuk sistem Anda, dari rilis GitHub server itu</td><td>rust-analyzer, clangd, lua-language-server, texlab, Eclipse JDT LS</td></tr>
 <tr><td>npm</td><td>Dipasang dengan npm. Tanpa Node.js di komputer, NotepadEX terlebih dahulu mengunduh salinan Node.js LTS-nya sendiri</td><td>Pyright, server TypeScript, HTML, CSS, dan JSON, bash-language-server, ESLint, Tailwind CSS</td></tr>
 <tr><td>go, cargo, pip, gem, dotnet</td><td>Toolchain itu yang memasangnya, jika ada di komputer Anda</td><td>gopls, ruby-lsp, cmake-language-server, OmniSharp</td></tr>
 <tr><td>Manual</td><td>Bilah status memberi tahu apa yang perlu dipasang</td><td>Haskell (ghcup), OCaml (opam), Swift (disertakan dengan toolchain-nya)</td></tr>
 </tbody>
 </table>
-<p>Server disimpan di <code>lsp-servers</code> di folder pengaturan. Server yang sudah ada di <code>PATH</code> Anda selalu didahulukan daripada yang diunduh, sehingga versi yang Anda pasang sendiri yang dipakai. Untuk memasang hanya atas permintaan, atur <code>"auto_install": false</code> (lihat di bawah) dan gunakan <b>Language Server: Install for This Language</b> di palet.</p>
+<p>Di folder proyek, NotepadEX lebih dulu bertanya apakah Anda <a href="/docs/files/workspace-and-projects/#trust">memercayai folder itu</a>, karena server menjalankan apa yang disuruh berkas proyek. Di Linux dan macOS, server membuka <a href="/docs/files/workspace-and-projects/#program-access">proyek dan berkasnya sendiri</a>, bukan sisa folder beranda Anda.</p>
+<p>Server disimpan di <code>lsp-servers</code> di folder pengaturan. Server yang sudah ada di <code>PATH</code> selalu didahulukan daripada yang diunduh, sehingga versi yang Anda pasang sendiri dipakai. Untuk memasang server tanpa ditanya, atur <code>"auto_install": true</code> di <code>lsp.json</code> (di bawah). Dengan <code>false</code> Anda tidak pernah ditanya, dan <b>Language Server: Install for This Language</b> di palet memasang satu.</p>
+<p>Setiap NotepadEX memasang versi server yang tetap, bukan versi terbaru hari itu. Untuk unduhan, paket npm dan Python, Node.js, dan Java, ia juga memeriksa bahwa berkasnya persis yang diharapkan, dan tidak menjalankan berkas yang telah diubah. Versi server yang lebih baru datang bersama versi NotepadEX yang lebih baru. Dua alat tidak tetap: server bahasa GitHub Copilot, yang menurut GitHub harus versi terkini, dan apa yang diunduh ekstensi Zed.</p>
 <p>Beberapa server berjalan di samping server utama: ESLint, Tailwind CSS, dan Biome di samping server TypeScript, Ruff di samping Pyright. ESLint, Tailwind CSS, dan Biome hanya berjalan di proyek yang punya berkas konfigurasinya.</p>
 
 <h2>Pengaturan: lsp.json</h2>
@@ -58,7 +71,10 @@ description: NotepadEX menjalankan server bahasa untuk pelengkapan, hover, defin
   "inlay_hints": true,
   "semantic_tokens": false,
   "code_lens": false,
-  "auto_install": true,
+  "linked_edits": true,
+  "document_colors": true,
+  "update_imports_on_rename": true,
+  "auto_install": false,
   "servers": {
     "pyright": { "enabled": false },
     "rust-analyzer": { "settings": { "rust-analyzer": { "checkOnSave": true } } },
@@ -74,6 +90,36 @@ description: NotepadEX menjalankan server bahasa untuk pelengkapan, hover, defin
 </ul>
 <p>Ekstensi Zed juga bisa membawa server bahasa; lihat <a href="/docs/extensions/zed-extensions/">Ekstensi Zed</a>.</p>
 
+<h2 id="python">Memilih environment Python</h2>
+<p>Untuk berkas Python, bilah status menampilkan environment yang dipakai proyeknya, misalnya <b>Python 3.12 (.venv)</b>. Klik untuk memilih yang lain. Daftarnya berisi virtual environment dari venv, uv, dan Poetry serta environment conda yang ditemukan untuk proyek itu, dan <b>System Python (PATH)</b>. Pilihan disimpan per proyek.</p>
+<p>Sebelum Anda memilih, pilihannya <b>Automatic</b>: virtual environment di dalam proyek didahulukan, <code>.venv</code> dan <code>venv</code> sebelum yang lain. Ia dicari di folder berkas atau folder di atasnya, sampai folder yang dibuka atau repositori (atau sampai tiga folder di atas berkas yang tidak ada di keduanya), juga bila Anda membuatnya saat proyek terbuka.</p>
+<p>Untuk environment di tempat lain, pilih <b>Link Environment Folder...</b>, atau <b>Link Interpreter...</b> untuk program Python. Ia lalu ada di daftar setiap proyek, sampai Anda menekan <b>Unlink</b>. <b>New Environment or Packages...</b> membuat satu <a href="/docs/code/notebooks-and-repl/#packages">dari templat</a>.</p>
+<p>Server bahasa, tugas, tes, debugger, terminal baru, dan <a href="/docs/code/notebooks-and-repl/#python-environment">notebook</a> memakai environment itu.</p>
+<p>Pyright, basedpyright, pylsp, dan Ruff dijalankan dengan environment itu, dan <a href="/docs/code/tasks/">tugas</a> serta <a href="/docs/code/terminal/">terminal</a> baru berjalan dengannya dalam keadaan aktif. Ini hanya di aplikasi desktop.</p>
+
+<h2 id="toolchains">Memilih versi Node.js, Rust, Go, atau Java</h2>
+<p>Untuk berkas JavaScript, TypeScript, Rust, Go, Java, Kotlin, Groovy, atau Scala, bilah status menampilkan versi yang dipakai proyeknya, misalnya <b>Node.js 22.13</b>. Klik untuk memilih versi lain yang terpasang di komputer Anda. Pilihan disimpan per proyek; paket-paket dalam satu ruang kerja memakai yang sama.</p>
+<table>
+<thead><tr><th>Bahasa</th><th>Versi yang ditemukan</th><th>Berkas yang meminta sebuah versi</th></tr></thead>
+<tbody>
+<tr><td>Node.js</td><td>nvm, fnm, Volta, nodenv, n, asdf, mise, Homebrew, dan yang ada di <code>PATH</code></td><td><code>.nvmrc</code>, <code>.node-version</code>, milik Volta di <code>package.json</code></td></tr>
+<tr><td>Rust</td><td>Toolchain milik rustup</td><td><code>rust-toolchain.toml</code>, yang dibaca sendiri oleh rustup</td></tr>
+<tr><td>Go</td><td><code>go install golang.org/dl/...</code>, yang diunduh perintah go, goenv, gvm, asdf, mise, Homebrew, dan milik sistem</td><td><code>.go-version</code>, dan <code>go.mod</code>, yang dibaca sendiri oleh perintah go</td></tr>
+<tr><td>Java</td><td>JDK dari SDKMAN!, IntelliJ IDEA, Gradle, asdf, mise, Homebrew, folder sistem, dan <code>JAVA_HOME</code></td><td><code>.java-version</code>, <code>.sdkmanrc</code></td></tr>
+</tbody>
+</table>
+<p>Dengan <b>Automatic</b>, proyek mendapat versi yang diminta berkas semacam itu, juga dari <code>.tool-versions</code> atau <code>mise.toml</code>, dan bila tidak, versi sistem. Bila versi itu tidak terpasang, daftar memberitahukannya; NotepadEX tidak memasangnya. Setelah Anda memasang versi atau mengubah berkas semacam itu, pilih <b>Refresh Versions</b> di daftar.</p>
+<p><a href="/docs/code/tasks/">Tugas</a>, <a href="/docs/code/test-explorer/">tes</a>, <a href="/docs/code/debugger/">debugger</a>, formatter, dan <a href="/docs/code/terminal/">terminal</a> baru milik proyek memakai versi itu. Begitu juga rust-analyzer dan gopls, dan Eclipse JDT LS memeriksa kode Anda terhadap JDK itu. Server JavaScript dan TypeScript tetap berjalan pada Node.js miliknya sendiri. Terminal yang sudah terbuka mempertahankan versinya, dan berkas startup shell Anda masih bisa mengubahnya.</p>
+<p>Ini untuk berkas di komputer ini, di aplikasi desktop. Di WSL, lewat SSH, dan di dev container, versi yang terpasang di sana yang dipakai.</p>
+
+<h2 id="resting">Server yang tidak dipakai beristirahat</h2>
+<p>Server bahasa yang tidak Anda pakai selama 30 menit akan berhenti, agar tidak memakan memori. Itu terjadi bila tidak satu pun berkasnya tampil di layar, atau bila Anda tidak melakukan apa pun di NotepadEX. Bilah status lalu menampilkannya sebagai <b>resting</b>, dan kesalahan yang ditemukannya tetap di tempatnya.</p>
+<p>Ia berjalan lagi sendiri saat Anda kembali ke salah satu berkasnya, dan membaca ulang proyek Anda, seperti saat pertama kali membuka berkas itu. Untuk mengubah waktunya, atur <code>"rest_after"</code> di <code>lsp.json</code> ke jumlah menit lain, atau ke <code>0</code> agar server tetap berjalan.</p>
+
+<h2 id="memory">Bila server memakai terlalu banyak memori</h2>
+<p>NotepadEX menghentikan server yang memakai lebih dari separuh memori komputer Anda, sebelum ia memperlambat yang lain, dan memberi tahu Anda. Server berjalan lagi sendiri satu kali. Bila hal yang sama terjadi dalam satu jam, ia tetap berhenti sampai Anda memilih <b>Language Server: Restart</b>.</p>
+<p><b>Berkas &gt; Helper Programs</b> menunjukkan berapa memori dan waktu prosesor yang dipakai tiap server bahasa, agen, dan server MCP. Anda bisa menghentikan atau memulai ulang mereka di sana, dan memilih batas lain atau tanpa batas. Agen boleh memakai lebih dari batas, karena build yang dijalankannya, tetapi bila komputer hampir kehabisan memori dan <a href="/docs/files/windows-and-tabs/#sleeping-tabs">yang dibebaskan NotepadEX sendiri</a> tidak cukup, program terbesar dihentikan, termasuk agen. Server di komputer lain, di container, atau di WSL tidak diukur.</p>
+
 <h2>Catatan platform</h2>
 <div class="os">
 <div data-os="windows">
@@ -83,8 +129,9 @@ description: NotepadEX menjalankan server bahasa untuk pelengkapan, hover, defin
 <p>Server di <code>PATH</code> Anda dipakai terlebih dahulu. Aplikasi yang dijalankan dari Dock atau menu aplikasi bisa mendapat <code>PATH</code> yang lebih pendek daripada terminal Anda; jika server yang Anda pasang di <code>~/.cargo/bin</code>, <code>~/go/bin</code>, atau dengan nvm tidak ditemukan, berikan jalur lengkapnya sebagai <code>command</code> di <code>lsp.json</code>, atau jalankan NotepadEX dari terminal.</p>
 </div><!-- /panel -->
 <div data-os="web">
-<p>Aplikasi web punya server bahasa untuk <b>JSON</b>, <b>CSS</b> (SCSS, Less), <b>HTML</b>, <b>JavaScript</b> dan <b>TypeScript</b>, <b>TOML</b>, serta <b>YAML</b>. Semuanya bagian dari aplikasi dan berjalan di dalam peramban, jadi tidak ada yang perlu dipasang dan teks Anda tidak dikirim ke mana pun. Sebuah server diunduh saat Anda pertama kali membuka berkas dalam bahasanya, dan setelah itu bekerja luring. Untuk berkas seperti <code>package.json</code> dan <code>Cargo.toml</code>, server juga mengunduh skema berkas itu dari <code>schemastore.org</code>.</p>
-<p>Jika Anda membuka folder proyek sebagai ruang kerja, server juga melihat berkas lain di dalamnya: definisi, referensi, dan penggantian nama berlaku antarberkas, dan TypeScript membaca tipe paket di <code>node_modules</code>. Berkas yang dibuka sendiri berdiri sendiri. Python, skrip shell, Vue, Svelte, Astro, Markdown, XML, GraphQL, Dockerfile, Prisma, dan Elm juga punya server. C, C++, C#, Java, Go, Rust, dan sekitar 50 bahasa lain dibaca menurut nama, tanpa tipe: server aslinya memerlukan program desktop, karena peramban tidak bisa menjalankan program.</p>
+<p>Aplikasi web punya server bahasa untuk <b>JSON</b>, <b>CSS</b> (beserta SCSS dan Less), <b>HTML</b>, <b>JavaScript</b> dan <b>TypeScript</b>, <b>TOML</b> dan <b>YAML</b>, <b>Python</b> (basedpyright dan Ruff), <b>skrip shell</b>, <b>Vue</b>, <b>Svelte</b> dan <b>Astro</b>, <b>Markdown</b>, <b>XML</b>, <b>GraphQL</b>, <b>Dockerfile</b>, <b>Prisma</b>, dan <b>Elm</b>. Mesin bawaan untuk Batch, AutoIt, dan bahasa lain tanpa server juga berfungsi di sana. Semuanya bagian dari aplikasi dan berjalan di dalam browser, jadi tidak ada yang perlu dipasang dan teks Anda tidak dikirim ke mana pun. Sebuah server diambil saat pertama kali Anda membuka berkas bahasanya, dan sesudahnya berfungsi secara offline. Untuk berkas seperti <code>package.json</code> dan <code>Cargo.toml</code>, server juga mengunduh skema berkas dari <code>schemastore.org</code>, sehingga bisa melengkapi kunci dan memeriksa nilai. Untuk Elm, server mengunduh paket yang disebut <code>elm.json</code> dari GitHub.</p>
+<p>Buka proyek dengan <b>Berkas &gt; Buka Folder sebagai Ruang Kerja</b>, dan server juga melihat berkas lainnya: definisi, referensi, dan penggantian nama berjalan dari berkas ke berkas, class di HTML menuju style sheet-nya, dan TypeScript membaca tipe paket di <code>node_modules</code>. Berkas yang dibuka sendirian berdiri sendiri. <code>lsp.json</code> juga berfungsi dan disimpan di browser.</p>
+<p><b>C</b>, <b>C++</b>, <b>C#</b>, <b>Java</b>, <b>Pergi</b>, <b>Rust</b>, <b>PHP</b>, <b>Ruby</b>, <b>Kotlin</b>, <b>Swift</b>, dan sekitar 50 bahasa lain berbagi satu server, yang membaca apa didefinisikan di mana. Server ini punya kerangka, simbol proyek, definisi, referensi, hover, petunjuk parameter, dan pelengkapan. Ia berpegang pada nama dan tidak mengenal tipe, jadi bila dua hal bernama sama Anda melihat keduanya, dan hanya nama di dalam satu fungsi yang bisa diganti. PHP, Ruby, Lua, dan Go juga menampilkan kesalahan sintaks pertama, dan kode Go bisa diformat. Sebuah <a href="/docs/extensions/zed-extensions/">ekstensi Zed</a> dapat membawa server yang dibuat untuk suatu bahasa, seperti ekstensi PHP, bila hanya memerlukan Node.js; ia lalu menggantikan server bersama itu. Server yang berupa program, seperti clangd atau rust-analyzer, memerlukan program desktop, karena browser tidak bisa menjalankan program.</p>
 </div><!-- /panel -->
 </div><!-- /os -->
 

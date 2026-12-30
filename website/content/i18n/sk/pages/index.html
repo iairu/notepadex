@@ -1,8 +1,8 @@
 title: NotepadEX
 url: /
-summary: NotepadEX je Notepad prepísaný v Ruste: známe ponuky a skratky, zvýrazňovanie syntaxe, zalamovanie, paleta príkazov a motívy zo Zedu. Zadarmo, GPL-3.0.
+summary: NotepadEX je Notepad prerobený v Ruste: známe ponuky a skratky, nástroje na kód, poznámky a tímy, pre Windows, macOS, Linux aj web. Zadarmo, GPL-3.0.
 seotitle: NotepadEX: Notepad prepísaný v Ruste, zadarmo a open source
-updated: 2026-12-10
+updated: 2026-12-30
 ---
 <section class="hero">
   <p class="label">Notepad prepísaný v Ruste</p>
@@ -20,57 +20,58 @@ updated: 2026-12-10
 </figure>
 
 <h2 class="heading">Čo je NotepadEX</h2>
-<p>NotepadEX je bezplatný editor zdrojového kódu a náhrada Poznámkového bloku: napísaný v Ruste, so všetkými funkciami klasického editora. Vydáva sa pod licenciou GNU General Public License, verzia 3. Beží na Windowse, macOS, Linuxe a v prehliadači.</p>
-<p>Prvým cieľom je úplný klasický editor. Hľadať v súboroch, Mapa dokumentu, Zoznam funkcií, Makro, Relácia, Predvoľby: každá funkcia si zachováva svoj názov, miesto a správanie. EX znamená extended a extensible, teda rozšírený a rozšíriteľný. Keď bude tento základ hotový, pribudnú na ňom nové funkcie a nové platformy.</p>
+<p>NotepadEX je bezplatný editor zdrojového kódu a náhrada Notepadu, napísaný v Ruste, so všetkými funkciami klasického editora. Vydáva sa pod GNU General Public License verzie 3 alebo novšej. Beží na Windows, macOS, Linuxe a v prehliadači.</p>
+<p>Začal ako úplný port Notepad++: Find in Files, Document Map, Function List, Macro, Session a Preferences si ponechávajú názvy, miesta aj správanie. EX znamená rozšírený a rozšíriteľný a nástroje na kód, poznámky a tímy sú postavené nad ním.</p>
 
 <div class="notice">
-  <p class="label">Stav: raná fáza vývoja</p>
-  <p>Prvé verejné zostavenie, <a href="{{latest}}">v{{version}}</a>, je k dispozícii pre Windows, macOS a Linux. NotepadEX môžete spustiť aj vo <a href="/app/">webovej aplikácii</a> alebo si ho <a href="/downloads/#build-from-source">zostaviť zo zdrojového kódu</a>. Port sa práve píše a táto stránka uvádza každú časť, keď pribudne. Funkcia, ktorá ešte nie je prenesená, je označená ako „zatiaľ neprenesená“.</p>
+  <p class="label">Aktuálna verzia: {{version}}</p>
+  <p>NotepadEX je dostupný pre <a href="{{latest}}">Windows, macOS a Linux</a> a beží v prehliadači ako <a href="/app/">webová aplikácia</a>. Je mladý a nová verzia vychádza takmer každý deň: <a href="/docs/help/whats-new/">Novinky</a> vypisujú zmeny a <a href="/compare/">porovnanie</a> hovorí, kde sú iné editory stále vpredu.</p>
 </div>
 
-<h2 class="heading" id="features">Čo funguje už dnes</h2>
+<h2 class="heading" id="features">Čo robí</h2>
 <div class="features">
   <section>
     <h3 class="heading sub">Klasické rozloženie</h3>
-    <p>Úplný panel ponúk, panel nástrojov, karty a stavový riadok, s každým popisom a skratkou na svojom mieste. Všetkých 70 dialógov a Predvoľby s každým ovládacím prvkom tam, kde má byť.</p>
+    <p>Ponuky, panel nástrojov, karty, dialógy a skratky Notepad++, každé na svojom mieste. Pri prvom štarte si namiesto nich môžete zvoliť klávesy VS Code, Zed, Sublime Text, JetBrains, Emacs alebo Vim.</p>
   </section>
   <section>
     <h3 class="heading sub">Paleta príkazov</h3>
-    <p>Stred záhlavia tvorí paleta v štýle VS Code. <kbd>Ctrl+Shift+P</kbd> prehľadá každý príkaz ponuky, položku kontextovej ponuky a nastavenie Predvolieb, prepína medzi dokumentmi a <code>:</code> prejde na riadok.</p>
+    <p><kbd>Ctrl+Shift+P</kbd> prehľadáva každý príkaz ponuky, položku kontextovej ponuky a nastavenie Predvolieb. Paleta tiež prepína medzi dokumentmi a prejde na riadok či symbol.</p>
   </section>
   <section>
-    <h3 class="heading sub">Zvýrazňovanie syntaxe</h3>
-    <p>Gramatiky tree-sitter pre 54 jazykov, s jazykmi vnútri jazykov: skripty a štýly v HTML, bloky kódu v Markdowne. Farby pochádzajú z Nastavenia štýlov a jeho 22 motívov alebo z motívu rozšírenia.</p>
+    <h3 class="heading sub">Nástroje na kód</h3>
+    <p><a href="/docs/code/language-servers/">Jazykové servery</a> s dopĺňaním, chybami a premenovaním, <a href="/docs/code/debugger/">debugger</a>, <a href="/docs/code/terminal/">terminál</a>, <a href="/docs/code/git/">git</a>, testy, notebooky a databázy. Zvýrazňovanie pokrýva viac než 120 jazykov.</p>
   </section>
   <section>
-    <h3 class="heading sub">Zalamovanie riadkov</h3>
-    <p>Zobraziť &gt; Zalomiť riadky zalomí dlhé riadky na okraji okna za medzerou. Klávesy hore, dole a Page sa posúvajú po zobrazených riadkoch a čísla riadkov zostávajú na prvom riadku každého riadka.</p>
+    <h3 class="heading sub">Poznámky</h3>
+    <p><a href="/docs/notes/live-markdown/">Živá úprava Markdownu</a>, <code>[[links]]</code> medzi poznámkami s grafom, denné poznámky, canvasy, rukopis a úlohy na nástenke Kanban.</p>
   </section>
   <section>
-    <h3 class="heading sub">Motívy a rozšírenia pre Zed</h3>
-    <p>Ponuka Zed Extensions inštaluje motívy, jazyky a snippety z registra rozšírení pre Zed, napríklad Catppuccin. Motív zafarbí celé okno vrátane záhlavia. Doplnky sú samostatná vec a zatiaľ nie sú prenesené.</p>
+    <h3 class="heading sub">Tabuľky, PDF a diagramy</h3>
+    <p><a href="/docs/files/csv-tables/">Súbory CSV a Excel</a> ako tabuľkový hárok so vzorcami a grafmi, prehliadač PDF, ktorý vie upravovať, a súbory draw.io, Excalidraw a UMLet vo vlastných editoroch.</p>
   </section>
   <section>
-    <h3 class="heading sub">Viacero kurzorov a stĺpcové úpravy</h3>
-    <p><kbd>Ctrl</kbd>+kliknutie pridáva kurzory, <kbd>Alt</kbd>+ťahanie vyberá stĺpec a Viacnásobný výber Ďalší vyberie ďalšiu zhodu. Stĺpcový editor vkladá text a číselné postupnosti.</p>
+    <h3 class="heading sub">AI, ak ju chcete</h3>
+    <p><a href="/docs/ai/agent-panel/">Agent</a>, úpravy priamo v texte a dopĺňanie na lokálnych modeloch Ollama alebo s vlastným kľúčom k hostovanému modelu. Nič sa neposiela, kým nenastavíte model.</p>
   </section>
   <section>
-    <h3 class="heading sub">Jazykové servery</h3>
-    <p>Chyby podčiarknuté počas písania, pomocník pri ukázaní myšou, dokončovanie a Ctrl+kliknutie na prechod na definíciu, z jazykového servera každého jazyka. NotepadEX ponúkne nainštalovať chýbajúci server.</p>
+    <h3 class="heading sub">Pluginy a témy</h3>
+    <p><a href="/docs/extensions/notepad-plus-plus-plugins/">Pluginy Notepad++</a> vo Windows, <a href="/docs/extensions/zed-extensions/">rozšírenia Zed</a>, pluginy v sandboxe a skripty Lua. Témy zafarbia celé okno.</p>
   </section>
   <section>
-    <h3 class="heading sub">Panely</h3>
-    <p>Priečinok ako pracovný priestor, Zoznam dokumentov, Mapa dokumentu a Zoznam funkcií, ukotvené po stranách okna.</p>
+    <h3 class="heading sub">Nič sa nestratí</h3>
+    <p>Každé okno sa znova otvorí so svojimi dokumentmi vrátane neuloženého textu a Späť funguje aj po reštarte. <a href="/docs/files/sessions-and-backup/">Automatické zálohy</a> sa dajú robiť každý deň.</p>
   </section>
   <section>
-    <h3 class="heading sub">Relácie a synchronizácia cez Dropbox</h3>
-    <p>Každé okno sa znova otvorí so svojimi dokumentmi vrátane neuloženého textu. Prepojte Dropbox a súbory, ktoré máte otvorené, vás budú nasledovať na ďalšie počítače aj do webovej aplikácie. Zatvorte súbor a z cloudu zmizne.</p>
+    <h3 class="heading sub">Synchronizácia a spolupráca</h3>
+    <p>Otvorené dokumenty a celé priečinky sa synchronizujú cez váš vlastný <a href="/docs/sync/">Dropbox, Google Drive alebo OneDrive</a>, ak chcete, zašifrované. Viac ľudí môže upravovať spolu, s hlasovými hovormi a zdieľaním obrazovky.</p>
   </section>
   <section>
-    <h3 class="heading sub">Karty, okná a makrá</h3>
-    <p>Presuňte kartu do iného okna alebo ju vytiahnite do nového. Nahrávajte, ukladajte a prehrávajte makrá a spúšťajte ich viackrát. Sledovanie zmien sleduje log, ako rastie.</p>
+    <h3 class="heading sub">Veľké súbory</h3>
+    <p>Súbory do 512 MB sa otvoria na bežnú úpravu a záznamy s mnohými gigabajtmi sa otvoria hneď a čítajú sa z disku za chodu.</p>
   </section>
 </div>
+<p><a href="/docs/">Dokumentácia</a> vysvetľuje každé z nich.</p>
 
 <figure class="shot">
   <picture>
@@ -83,29 +84,29 @@ updated: 2026-12-10
 <h2 class="heading">Ciele</h2>
 <ol>
   <li><strong>Úplný klasický editor.</strong> Každá funkcia, každý dialóg a každá položka ponuky, až po umiestnenie každého ovládacieho prvku v okne Predvoľby.</li>
-  <li><strong>Rozšírený.</strong> Potom nové funkcie navrch. Doplnky, motívy a porty sú plnohodnotnou súčasťou.</li>
-  <li><strong>Všade.</strong> Najprv Windows. Ostatné platformy nasledujú.</li>
+  <li><strong>Rozšírený.</strong> Navyše nové funkcie, ktoré nepotrebujú plugin, a pluginy, témy a skripty na zvyšok.</li>
+  <li><strong>Všade.</strong> Ten istý editor na Windows, macOS, Linuxe aj v prehliadači.</li>
 </ol>
 
 <h2 class="heading" id="faq">Otázky a odpovede</h2>
 
 <h3 class="heading sub faq-q">Je NotepadEX zadarmo?</h3>
-<p>Áno. NotepadEX je slobodný softvér pod licenciou GNU General Public License, verzia 3. Môžete ho používať doma aj v práci, vrátane komerčného použitia, a môžete čítať a meniť jeho zdrojový kód.</p>
+<p>Áno. NotepadEX je slobodný softvér pod GNU General Public License verzie 3 alebo novšej. Môžete ho používať doma aj v práci, aj komerčne, a môžete čítať a meniť jeho zdrojový kód.</p>
 
 <h3 class="heading sub faq-q">Môžem si NotepadEX stiahnuť už dnes?</h3>
-<p>Áno. Verzia {{version}} má inštalátor (.msi) a prenosný zip pre 64-bitový Windows 10 alebo novší, aplikáciu pre macOS pre Apple silicon aj Intel a balík .deb a prenosný archív pre 64-bitový Linux, na <a href="/downloads/">stránke na stiahnutie</a>. Je to rané zostavenie a zatiaľ nie je digitálne podpísané.</p>
+<p>Áno. Verzia {{version}} má inštalátor (.msi) a prenosný zip pre 64-bitové Windows 10 alebo novšie, aplikáciu pre macOS pre Apple silicon aj Intel a balík .deb, AppImage a prenosný archív pre 64-bitový Linux na <a href="/downloads/">stránke sťahovania</a>. Balíky zatiaľ nie sú podpísané, takže Windows a macOS sa pred otvorením raz opýtajú.</p>
 
 <h3 class="heading sub faq-q">Beží NotepadEX v prehliadači?</h3>
-<p>Áno. <a href="/app/">Webová aplikácia</a> je ten istý program skompilovaný do WebAssembly. Má 30 najpoužívanejších gramatík namiesto 54 a dá sa pridať na plochu telefónu alebo tabletu. Jazykové servery vyžadujú desktopový program.</p>
+<p>Áno. <a href="/app/">Webová aplikácia</a> je ten istý program skompilovaný do WebAssembly a dá sa pridať na plochu telefónu či tabletu. Nemá terminál, debugger ani git, lebo prehliadač nemôže spúšťať programy. <a href="/docs/getting-started/web-app/">Dokumentácia</a> vypisuje rozdiely.</p>
 
 <h3 class="heading sub faq-q">Budú fungovať moje doplnky, motívy a nastavenia?</h3>
-<p>Motívy áno: 22 motívov Nastavenia štýlov je zabudovaných a súbor motívu v priečinku nastavení sa načíta. Doplnky, používateľom definované jazyky a preklady zatiaľ nie sú prenesené. <a href="/resources/">Stránka zdrojov</a> ukazuje stav každej z týchto vecí.</p>
+<p>Väčšinou. Pluginy Notepad++ bežia vo Windows, hoci nie každý, a témy, User Defined Languages, makrá, relácie a skratky Notepad++ sa čítajú tak, ako sú. <a href="/docs/getting-started/coming-from-notepad-plus-plus/">Prechod z Notepad++</a> hovorí, ako ich preniesť.</p>
 
 <h3 class="heading sub faq-q">Beží NotepadEX na macOS alebo Linuxe?</h3>
-<p>Áno. Windows je prvá platforma a verzia {{version}} je k dispozícii aj ako aplikácia pre macOS a ako balíky pre Linux. Webová aplikácia beží v akomkoľvek aktuálnom prehliadači.</p>
+<p>Áno. Verzia {{version}} vychádza aj ako aplikácia pre macOS a ako balíky pre Linux a webová aplikácia beží v každom aktuálnom prehliadači. Windows potrebujú len pluginy Notepad++.</p>
 
 <h3 class="heading sub faq-q">Čo znamená EX?</h3>
-<p>EX znamená extended a extensible, teda rozšírený a rozšíriteľný. NotepadEX najprv dokončí klasický editor, funkciu po funkcii, a potom pridá nové funkcie a platformy.</p>
+<p>EX znamená rozšírený a rozšíriteľný: najprv úplný klasický editor a nad ním nové funkcie a platformy.</p>
 
 <h3 class="heading sub faq-q">Prečo Rust?</h3>
 <p>Klasické editory sú často napísané v C++ nad rozhraním Win32 API, ktoré ich viaže na Windows. Jeden natívny kód v Ruste zachová rovnaké rozhranie, a predsa sa dostane na ďalšie platformy a môže rásť o nové funkcie.</p>

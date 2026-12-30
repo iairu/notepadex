@@ -1,0 +1,50 @@
+<!--
+title: Živá úprava Markdownu
+seo: Vizuálna úprava Markdownu v NotepadEX
+description: Upravujte Markdown vykreslený priamo v NotepadEX. Formátovacia lišta, skratky, tabuľky, vzorce, diagramy Mermaid a samopokračujúce zoznamy.
+-->
+<p><b>Zobraziť &gt; Live Markdown Editing</b> (<kbd>Ctrl+Shift+M</kbd>) zobrazí dokument Markdown vykreslený priamo v editore, ako to robia Obsidian a Typora. Riadok s kurzorom ukazuje svoj Markdown, ostatné ukazujú to, čo znamenajú. Súbor ostáva čistým Markdownom.</p>
+<figure><img src="/docs-img/live-markdown.webp" alt="Poznámka v NotepadEX s nadpismi, zoznamom úloh, zvýrazneným blokom, tabuľkou a vzorcom vykreslenými v editore a formátovacou lištou nad ňou"><figcaption>Poznámka upravovaná tak, ako vyzerá.</figcaption></figure>
+<p>Stále je to editor: každý riadok si drží číslo a hľadanie, viac kurzorov a ostatné príkazy fungujú ako zvyčajne. Zvolením príkazu znova uvidíte čistý zdroj. Každý dokument si pamätá, či je zapnuté, aj po reštarte, a ďalší otvorený dokument začne s vašou poslednou voľbou.</p>
+
+<h2>Čo sa zobrazuje</h2>
+<ul>
+<li>Nadpisy vo svojej veľkosti, aj kým ich upravujete, a tučné, kurzíva, preškrtnuté, <code>==highlighted==</code>, kód, odkazy, <code>[[note links]]</code> a <code>#tags</code>.</li>
+<li>Tabuľky so zarovnanými stĺpcami. Text priveľmi dlhý pre stĺpec sa v bunke zalomí.</li>
+<li>Vzorce medzi <code>$</code> alebo <code>$$</code>, diagramy <code>mermaid</code> a obrázky. Aj kresby <a href="/docs/notes/handwriting-and-recordings/">rukou</a> a nahrávky. S kurzorom vo vzorci či diagrame sa jeho zdroj zobrazí nad kresbou, ktorá sa pri písaní mení. Diagram, ktorý sa kreslí dlhšie než 20 sekúnd, sa zastaví; webová aplikácia kreslí diagramy do 100 šípok (sekvenčné diagramy akejkoľvek veľkosti).</li>
+<li>Zvýraznené bloky ako <code>&gt; [!tip]</code>, <code>&gt; [!warning]</code> a <code>&gt; [!question]</code> vo svojej farbe.</li>
+<li>Bloky kódu s farbami a tlačidlo <b>Kopírovať</b> pod ukazovateľom.</li>
+</ul>
+<p>Kliknutím na políčko úlohy ju zaškrtnete. <kbd>Ctrl</kbd>+kliknutie otvorí odkaz alebo poznámku.</p>
+<p>Riadky sa zalamujú na okraji okna podľa textu, ktorý vidíte. <b>Zobraziť &gt; Wrap Lines in Live Markdown</b> to vypne.</p>
+
+<h2>Formátovanie textu</h2>
+<p>Lišta nad dokumentom obsahuje úroveň nadpisu, tučné, kurzívu, zoznamy, odkazy, tabuľky a bloky. Tlačidlo svieti, keď je kurzor v tom, čo vytvára, a ďalším použitím formátovanie zrušíte. <b>Zobraziť &gt; Markdown Formatting Bar</b> ju skryje.</p>
+
+<h2 id="font">Písmo dokumentu</h2>
+<p>Zoznam písem vo formátovacej lište vedľa úrovne nadpisu dá celému dokumentu vlastné písmo, napríklad pätkové na dlhý text. Je to zoznam z <a href="/docs/customize/fonts/">Predvoľby &gt; Fonts</a> s hľadaním, filtrami a náhľadom a nedávno vybrané písma sú hore. Kód ostáva v neproporcionálnom písme: v písme editora, ak je také.</p>
+<p>NotepadEX si pamätá písmo každého súboru. Súbor samotný sa nemení a ostatné dokumenty si ponechajú svoje. Zvolením <b>(editor font)</b> sa vrátite. Webová aplikácia zoznam nemá, lebo prehliadače jej nedovolia čítať vaše písma.</p>
+
+<p>Každý príkaz je aj v <b>Úpravy &gt; Markdown</b>, v kontextovej ponuke a v <a href="/docs/customize/title-bar-and-palette/">palete príkazov</a>: napíšte <code>Markdown:</code>. Tam môžete vytvoriť aj poznámku pod čiarou, zvýraznený blok či obsah a prečíslovať zoznam.</p>
+<p>Kým je zapnutá živá úprava Markdownu, v dokumente Markdown fungujú tieto klávesy. V iných dokumentoch robia to, čo v Notepad++, a kláves priradený inému príkazu v nastavení klávesových skratiek ostáva jeho.</p>
+<table>
+<thead><tr><th>Kláves</th><th>Čo robí</th></tr></thead>
+<tbody>
+<tr><td><kbd>Ctrl+B</kbd></td><td>Tučné</td></tr>
+<tr><td><kbd>Ctrl+I</kbd></td><td>Kurzíva</td></tr>
+<tr><td><kbd>Ctrl+E</kbd></td><td>Kód v riadku</td></tr>
+<tr><td><kbd>Ctrl+K</kbd></td><td>Odkaz</td></tr>
+<tr><td><kbd>Ctrl+1</kbd> až <kbd>Ctrl+6</kbd></td><td>Nadpis 1 až 6</td></tr>
+</tbody>
+</table>
+
+<h2>Zoznamy, citácie a tabuľky</h2>
+<ul>
+<li><kbd>Enter</kbd> pokračuje v zozname, zozname úloh alebo citácii. Na prázdnej položke zoznam ukončí. <kbd>Shift+Enter</kbd> začne nový riadok v tej istej položke.</li>
+<li><kbd>Tab</kbd> a <kbd>Shift+Tab</kbd> posúvajú položku dovnútra a von aj s položkami pod ňou. Číslované zoznamy sa prečíslujú.</li>
+<li>V tabuľke <kbd>Tab</kbd> prejde na ďalšiu bunku a <kbd>Enter</kbd> na bunku nižšie. Po poslednom riadku pridá nový.</li>
+<li>Vložením adresy na vybraný text z neho urobíte odkaz.</li>
+<li>S vybraným textom napíšte <code>*</code>, <code>_</code>, <code>~</code>, <code>=</code>, <code>$</code> alebo <code>`</code>, aby ste text obklopili.</li>
+</ul>
+<p>Všetko okrem posledného a <kbd>Enter</kbd> v tabuľke funguje aj s vypnutou živou úpravou Markdownu.</p>
+<p>Ak chcete vykreslený dokument vedľa textu, použite <a href="/docs/files/markdown-preview/">náhľad Markdownu</a>. Príkazy na tabuľky nájdete v <a href="/docs/files/csv-tables/#markdown-tables">Tabuľky Markdown</a>.</p>

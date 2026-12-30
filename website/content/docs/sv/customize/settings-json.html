@@ -1,0 +1,73 @@
+<!--
+title: settings.json
+seo: settings.json och inställningar för ett språk
+description: Ställ in allt i NotepadEX som text, och tabbstorlek, radbrytning och formatering per språk eller projekt, med en settings.json-fil i Zeds format.
+-->
+<p><b>Inställningar &gt; Inställningar</b> innehåller Notepad++:s inställningar. Ovanpå dem läser NotepadEX en <code>settings.json</code> i Zeds format. Den kan ställa in allt som Inställningar och menyn Visa kan, inställningar som de inte har plats för och inställningar för bara ett språk.</p>
+<figure><img src="/docs-img/settings-json.webp" alt="En ny settings.json: kommentarer som säger vad filen är till för och inställningar att slå på, för alla filer och för enskilda språk"><figcaption>Den settings.json som NotepadEX startar åt dig listar inställningar att slå på.</figcaption></figure>
+<p>Öppna den med <b>Edit settings.json...</b> längst ner i fönstret Inställningar. Första gången skapas den från en mall med kommentarer. Ett projekt kan ha en egen <code>.zed/settings.json</code> i sin rotmapp.</p>
+<pre><code>{
+  "tab_size": 4,
+  "show_whitespaces": "none",
+  "languages": {
+    "Python": { "tab_size": 4, "hard_tabs": false, "format_on_save": "on" },
+    "Makefile": { "hard_tabs": true },
+    "Markdown": { "soft_wrap": "preferred_line_length", "preferred_line_length": 80 }
+  }
+}</code></pre>
+<p>Ändringar gäller så fort filen sparas. Om den innehåller ett fel anger statusfältet var, och det den sade förut gäller tills den sparas utan fel. Kommentarer och avslutande kommatecken är tillåtna.</p>
+
+<h2>Tangenter</h2>
+<table>
+<thead><tr><th>Tangent</th><th>Vad det gör</th></tr></thead>
+<tbody>
+<tr><td><code>tab_size</code></td><td>Tabbbredd och indragsstorlek, 1 till 64</td></tr>
+<tr><td><code>hard_tabs</code></td><td><code>true</code> drar in med tabbar, <code>false</code> med mellanslag</td></tr>
+<tr><td><code>backspace_unindents</code></td><td><code>true</code> gör att <kbd>Backspace</kbd> i indraget tar bort en hel nivå</td></tr>
+<tr><td><code>auto_indent</code></td><td>Slår på eller av automatiskt indrag</td></tr>
+<tr><td><code>soft_wrap</code></td><td><code>"none"</code>, <code>"editor_width"</code>, <code>"preferred_line_length"</code> eller <code>"bounded"</code></td></tr>
+<tr><td><code>preferred_line_length</code></td><td>Kolumnen där raderna bryts, 80 utan den</td></tr>
+<tr><td><code>show_whitespaces</code></td><td><code>"all"</code> visar mellanslag och tabbar, <code>"none"</code> döljer dem</td></tr>
+<tr><td><code>remove_trailing_whitespace_on_save</code></td><td>Trimmar radsluten vid sparning</td></tr>
+<tr><td><code>ensure_final_newline_on_save</code></td><td>Avslutar filen med en radbrytning vid sparning</td></tr>
+<tr><td><code>use_autoclose</code></td><td><code>false</code> slutar infoga avslutande parenteser och citattecken</td></tr>
+<tr><td><code>syntax_errors</code></td><td><code>false</code> slutar understryka felaktig syntax</td></tr>
+<tr><td><code>deceptive_characters</code></td><td><code>false</code> slutar markera osynliga, omvända och förväxlingsbara tecken</td></tr>
+<tr><td><code>gutter.line_numbers</code></td><td><code>false</code> döljer radnumren</td></tr>
+<tr><td><code>formatter</code>, <code>format_on_save</code>, <code>prettier</code></td><td>Se <a href="/docs/code/formatting/">Formatering</a></td></tr>
+<tr><td><code>buffer_font_features</code>, <code>buffer_font_fallbacks</code></td><td>Se <a href="/docs/customize/fonts/">Teckensnitt</a></td></tr>
+<tr><td><code>sleep_tabs_after</code></td><td>Antal minuter efter vilka en oanvänd flik <a href="/docs/files/windows-and-tabs/#sleeping-tabs">somnar</a> (10; <code>0</code> för aldrig)</td></tr>
+<tr><td><code>tabs_memory_limit</code></td><td>Ungefärligt antal megabyte som alla öppna flikar tillsammans får ta, innan de som inte syns <a href="/docs/files/windows-and-tabs/#sleeping-tabs">somnar</a> tidigare (256; <code>0</code> för ingen gräns)</td></tr>
+<tr><td><code>terminal.shell_integration</code>, <code>terminal.restore</code></td><td><code>false</code> stänger av markörerna vid kommandon, eller återställningen av förra sessionens terminaler</td></tr>
+<tr><td><code>terminal.keep_running</code></td><td><code>false</code> avslutar skalen tillsammans med NotepadEX, i stället för att låta dem <a href="/docs/code/terminal/#programs-that-keep-running">fortsätta köra</a> medan det uppdateras eller startas om</td></tr>
+<tr><td><code>terminal.warn_before_paste</code></td><td><code>false</code> klistrar in i terminalen utan att <a href="/docs/code/terminal/#paste">fråga först</a></td></tr>
+</tbody>
+</table>
+
+<h2 id="all">Alla inställningar</h2>
+<p>Din egen <code>settings.json</code> har ett avsnitt för varje sida i Inställningar, för menyn Visa och för fönster som Stavningskontroll, agentpanelen och HEX-Editor:</p>
+<pre><code>{
+  "tab_bar": { "vertical": true },
+  "dark_mode": { "mode": "system", "tone": "blue" },
+  "view": { "minimap": true, "zoom": 2 }
+}</code></pre>
+<p>Klicka på <b>All settings</b> längst ner i fönstret Inställningar för att lista alla i en ny flik, med vad var och en gör, vad den kan ställas in på och dess nuvarande värde. Kopiera det du vill till din <code>settings.json</code>.</p>
+<ul>
+<li>Det som står i filen går före Inställningar. När du ändrar en sådan inställning i Inställningar eller i en meny skriver NotepadEX det nya värdet i filen och lämnar dina kommentarer som de är.</li>
+<li>Ta bort en inställning ur filen så gäller det tidigare värdet igen.</li>
+<li>Ett projekts <code>.zed/settings.json</code> kan inte ange dessa, så en mapp du öppnar kan inte ändra programmet.</li>
+<li>Lösenord, token och API-nycklar finns aldrig i filen.</li>
+<li>Webbappen läser inte <code>settings.json</code>.</li>
+</ul>
+
+<h2>Vilken inställning som gäller</h2>
+<p>Från den svagaste till den starkaste:</p>
+<ol>
+<li>Inställningar</li>
+<li>Din <code>settings.json</code></li>
+<li>Projektets <code>.zed/settings.json</code></li>
+<li>Blocket för dokumentets språk i din fil</li>
+<li>Blocket för språket i projektets fil</li>
+<li>Filens <code>.editorconfig</code></li>
+</ol>
+<p>Ett språkblock hittas via språkets namn i språkmenyn eller i Zed, till exempel <code>"C++"</code> eller <code>"Shell Script"</code>.</p>

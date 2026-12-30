@@ -1,0 +1,50 @@
+<!--
+title: Markdown-redigering i realtid
+seo: Visuell Markdown-redigering i NotepadEX
+description: Redigera Markdown återgivet på plats: formateringsfält, kortkommandon, tabeller, formler, Mermaid-diagram, informationsrutor och självgående listor.
+-->
+<p><b>Visa &gt; Live Markdown Editing</b> (<kbd>Ctrl+Shift+M</kbd>) visar ett Markdown-dokument återgivet i själva redigeraren, som Obsidian och Typora gör. Raden med markören visar sin Markdown, alla andra rader visar vad den betyder. Filen förblir ren Markdown.</p>
+<figure><img src="/docs-img/live-markdown.webp" alt="En anteckning i NotepadEX med rubriker, en uppgiftslista, en informationsruta, en tabell och en formel återgivna i redigeraren, och formateringsfältet ovanför"><figcaption>En anteckning, redigerad så som den ser ut.</figcaption></figure>
+<p>Det är fortfarande redigeraren: alla rader behåller sitt nummer, och sökning, flera markörer och alla andra kommandon fungerar som vanligt. Välj kommandot igen för att se den rena källan. Varje dokument kommer ihåg om det är på, även efter en omstart, och ett dokument du öppnar härnäst börjar med ditt senaste val.</p>
+
+<h2>Vad som visas</h2>
+<ul>
+<li>Rubriker i sin storlek, även medan du redigerar dem, och fet, kursiv, överstruken, <code>==highlighted==</code>-text, kod, länkar, <code>[[note links]]</code> och <code>#tags</code>.</li>
+<li>Tabeller med justerade kolumner. Text som är för lång för en kolumn radbryts i cellen.</li>
+<li>Formler mellan <code>$</code> eller <code>$$</code>, <code>mermaid</code>-diagram och bilder. Även teckningar <a href="/docs/notes/handwriting-and-recordings/">för hand</a> och inspelningar. Med markören i en formel eller ett diagram visas källan ovanför teckningen, som följer med medan du skriver. Ett diagram som tar mer än 20 sekunder att rita stoppas; webbappen ritar diagram med upp till 100 pilar (sekvensdiagram av alla storlekar).</li>
+<li>Informationsrutor som <code>&gt; [!tip]</code>, <code>&gt; [!warning]</code> och <code>&gt; [!question]</code> i sin färg.</li>
+<li>Kodblock med sina färger och en knapp <b>Kopiera</b> under pekaren.</li>
+</ul>
+<p>Klicka i en uppgifts ruta för att bocka av den. <kbd>Ctrl</kbd>+klick öppnar en länk eller anteckning.</p>
+<p>Rader bryts vid fönstrets kant, efter texten du ser. <b>Visa &gt; Wrap Lines in Live Markdown</b> stänger av det.</p>
+
+<h2>Formatera text</h2>
+<p>Fältet ovanför dokumentet har rubriknivå, fet, kursiv, listor, länkar, tabeller och block. En knapp är tänd när markören står i det den skapar, och används den igen tar den bort formateringen. <b>Visa &gt; Markdown Formatting Bar</b> döljer det.</p>
+
+<h2 id="font">Dokumentets teckensnitt</h2>
+<p>Teckensnittslistan i formateringsfältet, bredvid rubriknivån, ger hela dokumentet ett eget teckensnitt, till exempel ett med seriffer för en lång text. Det är listan i <a href="/docs/customize/fonts/">Inställningar &gt; Fonts</a>, med sökning, filter och förhandsvisning, och de teckensnitt du nyligen valt står överst. Kod stannar i ett teckensnitt med fast bredd: redigerarens, när det är ett sådant.</p>
+<p>NotepadEX kommer ihåg varje fils teckensnitt. Själva filen ändras inte, och andra dokument behåller sina. Välj <b>(editor font)</b> för att gå tillbaka. Webbappen har ingen lista, eftersom webbläsare inte låter den läsa dina teckensnitt.</p>
+
+<p>Alla kommandon finns även i <b>Redigera &gt; Markdown</b>, i högerklicksmenyn och i <a href="/docs/customize/title-bar-and-palette/">kommandopaletten</a>: skriv <code>Markdown:</code>. Där kan du också skapa en fotnot, en informationsruta eller en innehållsförteckning och numrera om en lista.</p>
+<p>Medan Markdown-redigering i realtid är på fungerar de här tangenterna i ett Markdown-dokument. I andra dokument gör de det de gör i Notepad++, och en tangent som du gett ett annat kommando i fönstret Kortkommandon förblir det kommandots.</p>
+<table>
+<thead><tr><th>Tangent</th><th>Vad det gör</th></tr></thead>
+<tbody>
+<tr><td><kbd>Ctrl+B</kbd></td><td>Fet</td></tr>
+<tr><td><kbd>Ctrl+I</kbd></td><td>Kursiv</td></tr>
+<tr><td><kbd>Ctrl+E</kbd></td><td>Kod i löptext</td></tr>
+<tr><td><kbd>Ctrl+K</kbd></td><td>Länk</td></tr>
+<tr><td><kbd>Ctrl+1</kbd> till <kbd>Ctrl+6</kbd></td><td>Rubrik 1 till 6</td></tr>
+</tbody>
+</table>
+
+<h2>Listor, citat och tabeller</h2>
+<ul>
+<li><kbd>Enter</kbd> fortsätter en lista, uppgiftslista eller ett citat. På en tom punkt avslutar det listan. <kbd>Shift+Enter</kbd> börjar en ny rad i samma punkt.</li>
+<li><kbd>Tab</kbd> och <kbd>Shift+Tab</kbd> flyttar en punkt inåt och utåt, med punkterna under den. Numrerade listor räknar om sig.</li>
+<li>I en tabell går <kbd>Tab</kbd> till nästa cell och <kbd>Enter</kbd> till cellen under. Efter sista raden lägger det till en.</li>
+<li>Klistra in en adress över markerad text för att göra den till en länk.</li>
+<li>Med text markerad skriver du <code>*</code>, <code>_</code>, <code>~</code>, <code>=</code>, <code>$</code> eller <code>`</code> för att sätta det runt texten.</li>
+</ul>
+<p>Alla utom den sista, och tabellens <kbd>Enter</kbd>, fungerar även med Markdown-redigering i realtid avstängd.</p>
+<p>Vill du i stället se det återgivna dokumentet bredvid texten använder du <a href="/docs/files/markdown-preview/">Markdown-förhandsvisningen</a>. För tabellkommandona, se <a href="/docs/files/csv-tables/#markdown-tables">Markdown-tabeller</a>.</p>

@@ -1,7 +1,7 @@
 <!--
 title: Git
-seo: Git：變更、暫存、提交、推送、blame
-description: 在 NotepadEX 中使用 git：邊界中的變更行、狀態列中的分支、用於暫存、提交、拉取和推送的 Git 面板，以及差異和 blame。
+seo: Git：blame、提交圖表、rebase 與 worktree
+description: NotepadEX 中的 Git：行內 blame、區塊暫存、分支、提交圖表、互動式 rebase、標籤、worktree、復原、stash 與合併衝突處理。
 -->
 <p>當檔案位於 git 存放庫中時，NotepadEX 會顯示變更的內容，讓你不必離開編輯器就能提交。它會在背景執行你電腦上安裝的 <code>git</code> 程式，所以編輯器永遠不必等待它。</p>
 <figure><img src="/docs-img/git-panel.webp" alt="左側的 Git 面板顯示 main 分支、Pull、Push 和 Fetch 按鈕、提交訊息方框，以及已暫存和已變更檔案的清單，編輯器邊界中有變更標記"><figcaption>Git 面板以及邊界中的變更標記。</figcaption></figure>
@@ -11,7 +11,7 @@ description: 在 NotepadEX 中使用 git：邊界中的變更行、狀態列中�
 <li>自上次提交以來新增的行會在邊界中以綠色標示，修改的行以藍色標示，紅色標記則表示有行被刪除的位置。</li>
 <li><b>Git &gt; Next Change</b> 和 <b>Previous Change</b> 可在這些變更之間跳躍。</li>
 <li>狀態列會顯示分支。</li>
-<li><b>行內 blame</b>：在游標所在行的結尾之後，以淡色顯示最後修改該行的人、多久以前以及提交摘要（「Ada, 3 days ago • Fix the parser」）。懸停可看到提交 ID、作者電子郵件和日期。已修改但尚未提交的行會顯示「You, uncommitted changes」。可用 <b>檢視 &gt; Git &gt; Inline Blame</b> 關閉。</li>
+<li><b>行內 blame</b>：在游標所在行的末尾，以淡色顯示最後修改者、多久以前，以及提交摘要（「Ada, 3 days ago • Fix the parser」）。將游標停在上面可看到提交 id、作者電子郵件和日期。你改過但尚未提交的行會顯示「You, uncommitted changes」。可用 <b>檢視 &gt; Git &gt; Inline Blame</b> 關閉，或用 <b>偏好設定 &gt; 編輯一</b> 中的 <b>Show who last changed the current line (Git blame)</b> 關閉。</li>
 <li>在資料夾工作區面板中，檔案會依其 git 狀態上色。</li>
 </ul>
 
@@ -24,27 +24,60 @@ description: 在 NotepadEX 中使用 git：邊界中的變更行、狀態列中�
 <li>按一下檔案前的箭頭，可逐一查看其變更（區塊）。<b>+ Stage</b> 只暫存該變更，在 Staged Changes 中 <b>− Unstage</b> 可將其移出，因此一次提交可以只包含檔案的部分變更。按一下變更的行號即可跳到該處。</li>
 <li>輸入訊息後按一下 <b>Commit</b> 即可提交已暫存的變更，或按 <b>Commit All</b> 暫存所有變更（包括新檔案）並提交。</li>
 </ul>
+<p>按鈕下方的 <b>Changes</b>、<b>History</b>、<b>Stashes</b>、<b>Tags</b> 和 <b>Worktrees</b> 用於切換面板顯示的內容。</p>
+<p>面板顯示目前使用中檔案的存放庫。若該檔案不屬於任何存放庫，頂端會有一則小提示說明，並顯示檔案總管中開啟之資料夾的存放庫。若兩者都不在存放庫中，面板會提議為該資料夾初始化一個。對於資料夾以外的檔案，面板會提醒你，並提供該檔案所在資料夾的選項。</p>
 
-<h2>歷史、擱置與永久連結</h2>
-<p>Git 面板中的 <b>History</b>（<b>檢視 &gt; Git &gt; Commit Graph</b>）以圖形顯示所有分支的提交，並標出分支與標籤；按一下提交即可開啟，按右鍵可複製其雜湊或連結、簽出、揀選或還原。<b>Stashes</b> 可附訊息擱置變更（包含新檔案，或只擱置已暫存的變更），並提供 <b>Apply</b>、<b>Pop</b> 與刪除。<b>Copy Permalink to Line</b> 複製指向游標所在行或所選各行在目前提交下的 GitHub、GitLab 或 Bitbucket 連結；<b>Open Line on Remote</b> 會在瀏覽器中開啟。</p>
+<h2>歷程、stash 與永久連結</h2>
+<p><b>歷史。</b> Git 面板中的 <b>History</b>，或 <b>檢視 &gt; Git &gt; Commit Graph</b>，會列出所有分支的提交（由新到舊），並以圖表呈現分支與合併。分支和標籤以標籤形式顯示在提交摘要之前，目前簽出的提交是外圈圓點，合併提交是空心圓點。勾選 <b>Current branch only</b> 可略過其他分支。</p>
+<ul>
+<li>按一下提交，會在新頁籤中開啟其檔案和變更。將游標停在上面可看到完整 id、作者和日期。</li>
+<li>在提交上按右鍵可使用 <b>Copy Commit Hash</b>、<b>Copy Commit Permalink</b>、<b>Check Out (Detached)</b>、<b>Cherry-Pick</b> 和 <b>Revert</b>，以及下述的 rebase、reset、分支、標籤和 worktree 命令。</li>
+<li>按住 Ctrl 點選多個提交，或按住 Shift 點選一個範圍，可一次 cherry-pick 或還原多個。cherry-pick 由舊到新進行，還原由新到舊進行。</li>
+</ul>
+
+<p><b>Stashes.</b> Git 面板中的 <b>Stashes</b>，或 <b>檢視 &gt; Git &gt; Stashes</b>，可暫時擱置變更，讓你先處理別的事，之後再取回。</p>
+<ul>
+<li>想要的話可輸入訊息，然後按 <b>Stash</b>：變更會被擱置，檔案回到最後一次提交的狀態。<b>New files too</b> 會一併擱置 git 尚未追蹤的檔案。<b>Stash Staged</b> 只擱置已暫存的變更。</li>
+<li>每個 stash 顯示其訊息、建立時所在的分支和多久以前建立。按一下可在新頁籤中檢視其變更。</li>
+<li><b>套用</b> 取回變更並保留 stash，<b>Pop</b> 取回變更並刪除 stash，<b>🗑</b> 按兩下則刪除它。</li>
+<li><b>檢視 &gt; Git &gt; Stash Changes</b> 和 <b>Pop Latest Stash</b> 不開啟面板也能做同樣的事。</li>
+</ul>
+
+<p><b>永久連結。</b><b>檢視 &gt; Git &gt; Copy Permalink to Line</b> 會複製指向 GitHub、GitLab 或 Bitbucket 上游標所在行（或選取行）的連結，且固定在目前的提交，因此檔案變更後連結仍指向相同文字。<b>Open Line on Remote</b> 則改在瀏覽器中開啟。連結使用目前分支追蹤的遠端，否則使用 <code>origin</code>。自行架設的 GitHub Enterprise、GitLab 和 Bitbucket 伺服器，只要位址中有其名稱即可使用（例如 <code>gitlab.example.com</code>）。當提交尚未推送，或檔案有未提交的變更時，NotepadEX 會提醒你，因為遠端上的行可能不同。</p>
+<p>這兩個命令在命令選擇區中都以 <b>Git: …</b> 列出，可指定快速鍵，或加到編輯器的內容功能表。</p>
 
 <h2>分支</h2>
 <p>按一下 Git 面板頂端的分支名稱，或使用 <b>檢視 &gt; Git &gt; Switch Branch…</b>，即可開啟分支選擇器。它先列出本機分支（最近修改的在前），再列出遠端分支。輸入文字可篩選清單，按一下分支（或按 Enter）即可切換；遠端分支會簽出為追蹤它的本機分支。要建立分支，輸入名稱並按一下 <b>Create branch</b>：它從目前的提交開始，並立即簽出。如果切換會覆寫你的變更，git 會拒絕，面板會顯示原因。</p>
 
-<h2>改寫歷史</h2>
-<p>在 <b>History</b> 中以滑鼠右鍵按一下某個提交，選擇 <b>Interactive Rebase from Here…</b>。拖曳提交或用 <b>Alt+Up</b>/<b>Alt+Down</b> 調整順序，並為每個提交選擇 <b>Pick</b>, <b>Reword</b>, <b>Edit</b>, <b>Squash</b>, <b>Fixup</b>, <b>Drop</b>，依序表示：保留、修改訊息、在此停下、併入前一個提交（保留或不保留訊息）、移除。</p>
-<p><b>Reset … to Here…</b> 把分支移到某個提交：<b>Soft</b> 讓變更保持暫存，<b>Mixed</b> 把變更留在檔案中，<b>Hard</b> 則捨棄變更。視窗會事先說明將失去什麼。</p>
-<p>Git 面板中的 <b>Undo…</b> 復原在 NotepadEX 中進行的上一個動作，例如提交、rebase 或 reset。未提交的變更會保留。<b>Force Push…</b> 在改寫歷史後取代遠端分支。</p>
+<h2>改寫歷程</h2>
+<p><b>互動式 rebase。</b>在 <b>History</b> 中的提交上按右鍵並選擇 <b>Interactive Rebase from Here…</b>，即可修改該提交及其之後的提交。<b>檢視 &gt; Git &gt; Interactive Rebase…</b> 則取尚未推送的提交，或最近十個。提交由舊到新列出。用 <b>☰</b> 拖曳可移動，或按 <b>Alt+Up</b> 和 <b>Alt+Down</b>，並選擇每個提交的處理方式：</p>
+<table>
+<thead><tr><th>選項</th><th>按鍵</th><th>作用</th></tr></thead>
+<tbody>
+<tr><td>Pick</td><td>P</td><td>保留提交</td></tr>
+<tr><td>Reword</td><td>R</td><td>保留提交並使用新訊息，訊息在清單下方輸入</td></tr>
+<tr><td>Edit</td><td>E</td><td>在該提交之後停下。暫存要加入它的變更，然後按 <b>Continue</b></td></tr>
+<tr><td>Squash</td><td>S</td><td>與上一個提交合併，訊息也合併，且可編輯</td></tr>
+<tr><td>Fixup</td><td>F</td><td>與上一個提交合併，只保留上一個提交的訊息</td></tr>
+<tr><td>Drop</td><td>D</td><td>略過該提交</td></tr>
+</tbody>
+</table>
+<p>執行 rebase 期間，未提交的變更可以暫時擱置。當部分提交已經推送、有提交會被捨棄，或合併提交將被略過時，視窗會提醒你。提交選單中的 <b>Rebase … onto This…</b> 會將目前分支自己的提交放到該提交之上。</p>
+<p><b>Reset.</b> <b>Reset … to Here…</b> 將分支移到某個提交。<b>Soft</b> 保留變更為已暫存，<b>Mixed</b> 保留在檔案中，<b>Hard</b> 則捨棄。視窗會說明有多少提交離開該分支，以及多少檔案會遺失未提交的變更。</p>
+<p><b>復原。</b> Git 面板頂端的 <b>還原…</b>，或 <b>檢視 &gt; Git &gt; Undo Last Git Action…</b>，可撤銷在 NotepadEX 中進行的上一個操作：提交、rebase、cherry-pick、還原、reset、pull 或切換分支、建立或刪除標籤、建立分支、stash 或 worktree。它會先說明將做什麼。再按一次可撤銷更早的操作。未提交的變更會保留，hard reset 捨棄的變更會回來。若存放庫之後被其他程式變更過，它會拒絕。每次 NotepadEX 啟動時清單從空白開始，推送無法復原。</p>
+<p><b>檢視 &gt; Git</b> 中的 <b>Force Push…</b> 會在歷程改變後取代遠端分支。若有人推送了你尚未擷取的提交，git 會拒絕。</p>
 
-<h2>標籤和 worktree</h2>
-<p><b>Tags</b> 列出標籤，可以建立、推送或刪除。<b>Worktrees</b> 列出簽出此儲存庫的資料夾。<b>New Worktree…</b> 在獨立的資料夾中開啟一個分支，<b>Remove…</b> 刪除該資料夾並保留分支。</p>
+<h2>標籤與 worktree</h2>
+<p><b>Tags</b> 由新到舊列出標籤。按一下可檢視，可用 <b>Push</b> 推送到遠端，或用 <b>🗑</b> 在本機刪除。<b>New Tag…</b> 為目前簽出的提交加標籤，提交選單中的 <b>New Tag Here…</b> 為該提交加標籤。附訊息的是附註標籤。</p>
+<p><b>Worktrees</b> 列出存放庫被簽出到的資料夾，讓你可以同時處理兩個分支。<b>New Worktree…</b> 在存放庫旁的資料夾中簽出新分支、現有分支或單一提交，並以資料夾工作區開啟。<b>移除…</b> 刪除資料夾但保留分支；若其中有未提交的檔案，會先提醒你。<b>Lock</b> 防止 worktree 被移除，<b>Prune</b> 清除資料夾已不存在的項目。</p>
 
 <h2>合併衝突</h2>
-<p>當 merge、rebase、cherry-pick 或 revert 因衝突而停止時，Git 面板會告知，把檔案列在 <b>Merge Conflicts</b> 下，並提供 <b>Continue</b> 和 <b>Abort</b>。開啟檔案來解決衝突：</p>
+<p>當合併、rebase、cherry-pick 或還原因衝突而停下時，Git 面板會告訴你，將檔案列在 <b>Merge Conflicts</b> 底下，並提供 <b>Continue</b>、<b>略過…</b>（略過此提交）和 <b>Abort…</b>。開啟檔案即可解決：</p>
 <ul>
 <li>每個衝突都有顏色：你目前的變更為綠色，傳入的變更為藍色，共同基礎（使用 diff3 衝突樣式時）為灰色。</li>
 <li>在 <code>&lt;&lt;&lt;&lt;&lt;&lt;&lt;</code> 行之後，按一下 <b>Accept Current</b>、<b>Accept Incoming</b>、<b>Accept Both</b> 或 <b>Accept Neither</b>。復原會讓衝突回來。</li>
 <li><b>檢視 &gt; Git</b> 還有 <b>Next Conflict</b>、<b>Previous Conflict</b>，以及針對游標處衝突的三個 Accept 命令，可以為它們設定快速鍵。</li>
+<li>若要看包含共同基底和雙方的畫面，請按面板中檔案旁的 <b>Merge</b>，或使用 <b>Open in Merge Editor</b>；參見<a href="/docs/code/compare/#merge-three-ways">三方合併</a>。</li>
 <li>儲存檔案，然後在面板中按一下它旁邊的 <b>✓</b>（或 <b>Mark File as Resolved</b>）將其暫存。沒有剩餘衝突時，<b>Continue</b> 會完成合併。</li>
 </ul>
 
@@ -64,6 +97,7 @@ description: 在 NotepadEX 中使用 git：邊界中的變更行、狀態列中�
 <p>若要並排檢視變更，請使用 <b>檢視 &gt; Compare &gt; Compare with Last Commit</b>；請參閱<a href="/docs/code/compare/">比較</a>。</p>
 
 <h2>需要準備什麼</h2>
+<p>在你尚未<a href="/docs/files/workspace-and-projects/#trust">信任</a>的資料夾中，git 只能讀取：存放庫的掛鉤和設定可能啟動程式。</p>
 <div class="os">
 <div data-os="windows">
 <p>安裝 <a href="https://git-scm.com/download/win">Git for Windows</a>。對於 WSL 發行版中的存放庫，NotepadEX 會使用該發行版自己的 git；請參閱 <a href="/docs/code/wsl/">WSL</a>。</p>

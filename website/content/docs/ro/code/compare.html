@@ -1,8 +1,8 @@
 <!--
-title: Compararea fișierelor
+title: Compară fișiere și foldere
 nav: Compare
-seo: Compară două fișiere alăturat în NotepadEX
-description: Compară un document cu fișierul salvat, alt document, clipboardul, orice fișier sau ultimul commit git, alăturat, cu modificări la nivel de cuvânt.
+seo: Compară fișiere și foldere, îmbină trei versiuni
+description: Compară fișiere și foldere întregi alăturat în NotepadEX, copiază modificări în ambele sensuri și îmbină trei versiuni: baza, cele două și rezultatul.
 -->
 <p><b>Afișare &gt; Compare</b> afișează un document lângă alt text, cu liniile aliniate și diferențele colorate, așa cum fac vizualizările de diferențe din Zed și VS Code. Nu ai nevoie de niciun plugin.</p>
 <figure><img src="/docs-img/compare.webp" alt="Două fișiere Rust unul lângă altul: liniile eliminate cu roșu în stânga, cele adăugate cu verde în dreapta, cuvintele modificate evidențiate și o riglă a modificărilor la marginea din dreapta"><figcaption>O comparație unul lângă altul, cu modificări la nivel de cuvânt.</figcaption></figure>
@@ -19,37 +19,60 @@ description: Compară un document cu fișierul salvat, alt document, clipboardul
 <tr><td>Compare with Last Commit</td><td>Fișierul așa cum a fost salvat în ultimul commit git (desktop)</td></tr>
 </tbody>
 </table>
-<p>Dintr-un terminal, <code>notepadex --diff old.txt new.txt</code> deschide imediat o comparație, ceea ce îți permite să folosești NotepadEX și ca instrument de diferențe pentru git.</p>
+<p>Dintr-un terminal, <code>notepadex --diff old.txt new.txt</code> deschide direct o comparație; două foldere sunt comparate ca foldere.</p>
 
 <h2>Citirea și folosirea comparației</h2>
 <ul>
 <li>Celălalt text este în stânga, iar documentul tău în dreapta; <b>Swap Sides</b> le inversează.</li>
-<li>Liniile eliminate sunt roșii, cele adăugate verzi, liniile modificate apar pe ambele părți cu cuvintele schimbate evidențiate, iar spațiile hașurate apar acolo unde o parte nu are linia respectivă.</li>
+<li>Liniile eliminate sunt roșii, cele adăugate verzi, liniile modificate apar în ambele părți cu cuvintele schimbate evidențiate, iar unde o parte nu are linie rămân goluri.</li>
+<li>Un bloc care doar și-a schimbat locul este violet în ambele părți, în loc de roșu și verde, cu o etichetă precum <b>Moved to line 27</b>. Clic pe etichetă ca să mergi la celălalt loc al lui.</li>
 <li><b>Next Change</b> (<kbd>Alt+Down</kbd>) și <b>Previous Change</b> (<kbd>Alt+Up</kbd>) te duc de la o modificare la alta; rigla din dreapta le arată pe toate.</li>
-<li>Dă clic pe săgeata dintre coloane ca să copiezi o modificare din cealaltă parte în documentul tău.</li>
+<li>Clic pe o săgeată dintre coloane ca să copiezi o modificare în partea spre care indică. Când cealaltă parte este un fișier, el se deschide într-o filă cu modificarea, de salvat sau de anulat.</li>
 <li><b>Ignore Whitespace</b> și <b>Ignore Case</b> schimbă ce se consideră modificare.</li>
-<li>Apăsați <kbd>Esc</kbd> sau alegeți <b>Close Compare</b> pentru a încheia comparația.</li>
+<li>Apasă <kbd>Esc</kbd> sau alege <b>Close Compare</b> ca să închei comparația.</li>
 </ul>
 
-<h2>Editarea în comparație</h2>
-<p>Ambele părți sunt editoare: faceți clic într-una și scrieți, iar diferențele se actualizează. Anularea, clipboardul și <b>Save</b> acționează asupra părții în care vă aflați. Un fișier care nu este deschis se deschide într-o filă cu prima modificare. Fișierul salvat, ultimul commit, clipboardul și versiunile din istoricul local nu pot fi modificate, ci doar selectate și copiate.</p>
-
-<h2>Compararea dosarelor</h2>
-<p><b>Afișare &gt; Compare &gt; Compare Folders…</b> arată două dosare alăturate ca un singur arbore (desktop). Fișierele diferite sunt albastre, cele aflate doar în stânga roșii, iar cele doar în dreapta verzi; fișierele identice sunt ascunse la început.</p>
+<h2>Aspect clasic sau modern</h2>
+<p>La finalul meniului <b>Afișare &gt; Compare</b> și cu butoanele din dreapta sus ale unei comparații alegi cum arată. NotepadEX ține minte alegerea.</p>
 <ul>
-<li>Faceți dublu clic pe un fișier pentru a-i compara cele două versiuni.</li>
-<li><b>Copy to Left</b> (<kbd>Ctrl+Left</kbd>) și <b>Copy to Right</b> (<kbd>Ctrl+Right</kbd>) copiază fișierele și dosarele selectate după o confirmare; fișierele înlocuite rămân în <a href="/docs/files/local-history/">istoricul local</a>.</li>
+<li><b>Modern Look</b> are culori mai blânde, o bară de-a lungul liniilor modificate și modificările unite între coloane. Cuvintele schimbate sunt evidențiate doar acolo unde cea mai mare parte a liniei a rămas la fel.</li>
+<li><b>Classic Look</b> are culori mai puternice, goluri hașurate și fiecare cuvânt schimbat evidențiat.</li>
+<li><b>Unified View</b> (Modern Look) arată o singură coloană: liniile care au dispărut stau deasupra celor venite, cu − și + în margine. <b>Revert</b> anulează o modificare. Ca să editezi sau să copiezi din celălalt text, revino la două coloane.</li>
+<li><b>Hide Unchanged Lines</b> (Modern Look) lasă doar modificările și câte trei linii în jurul fiecăreia. Dă clic pe o bandă, de exemplu <b>40 unchanged lines</b>, ca să le arăți.</li>
 </ul>
+<p>Dacă folosești pluginul ComparePlus, <b>Modern Look</b> și <b>Classic Look</b> se aplică și culorilor și pictogramelor sale din margine.</p>
 
-<h2>Îmbinare în trei direcții</h2>
-<p>Editorul de îmbinare arată alăturat versiunea curentă, baza comună și versiunea primită, iar dedesubt rezultatul în editorul obișnuit. Deschideți-l cu <b>Afișare &gt; Compare &gt; Three-Way Merge…</b> sau cu <b>Merge</b> în <a href="/docs/code/git/">panoul Git</a>.</p>
+<h2>Editează în comparație</h2>
+<p>Ambele părți sunt editoare: dă clic într-una și scrie, iar diferențele țin pasul. Selectarea, clipboardul, Anulează și Refă funcționează ca în afara comparației, iar împreună cu comenzile meniului Editare și <b>Salvare</b> se aplică părții în care ești. O stea după un nume arată că partea respectivă are modificări de salvat.</p>
 <ul>
-<li>Modificările făcute doar de o parte sunt deja în rezultat. La un conflict bifați <b>Current</b>, <b>Incoming</b> sau <b>Base</b>; dacă bifați ambele părți, se păstrează amândouă.</li>
-<li>Puteți și scrie în rezultat. <b>Complete Merge</b> îl salvează când nu mai există conflicte și marchează fișierul git ca rezolvat.</li>
+<li>Când cealaltă parte este un document deschis, editezi acel document.</li>
+<li>Când este un fișier care nu e deschis, el se deschide într-o filă în spatele comparației la prima ta modificare.</li>
+<li>Fișierul salvat, ultimul commit și clipboardul nu pot fi modificate. Acolo poți selecta și copia text.</li>
 </ul>
 
-<h2>Utilizarea din git</h2>
-<p><b>Afișare &gt; Git &gt; Use NotepadEX as Git's Merge Tool…</b> configurează git astfel încât <code>git mergetool</code> să deschidă editorul de îmbinare, iar <code>git difftool</code> să compare fișiere și dosare.</p>
+<h2>Compară foldere</h2>
+<p><b>Afișare &gt; Compare &gt; Compare Folders…</b> afișează două foldere ca un singur arbore, alăturat (desktop). În Explorer, dă clic dreapta pe un folder sau fișier și alege <b>Select for Compare</b>, apoi clic dreapta pe altul și alege <b>Compare with Selected</b>.</p>
+<ul>
+<li>Fișierele diferite sunt albastre, cele doar din stânga roșii, iar cele doar din dreapta verzi. Butoanele de sus arată sau ascund fiecare tip; fișierele identice sunt ascunse la început.</li>
+<li>Dublu clic pe un fișier (sau apasă <kbd>Enter</kbd>) ca să compari cele două versiuni și să copiezi acolo modificări individuale în orice sens.</li>
+<li><b>Copy to Left</b> (<kbd>Ctrl+Left</kbd>) și <b>Copy to Right</b> (<kbd>Ctrl+Right</kbd>) copiază fișierele și folderele selectate. Ești întrebat mai întâi, iar fișierele înlocuite ajung în Coșul de reciclare. Fișierele care există doar în cealaltă parte rămân.</li>
+<li>Clic dreapta pentru <b>Delete Left</b> și <b>Delete Right</b>, care mută fișierele în Coșul de reciclare.</li>
+<li><b>Leave out</b> numește fișierele și folderele de omis, cu <code>*</code> și <code>?</code>, separate prin <code>;</code>. <b>Ignore Line Endings</b> tratează ca identice textele care diferă doar prin sfârșiturile de linie Windows și Unix.</li>
+</ul>
+
+<h2>Îmbinare din trei versiuni</h2>
+<p>Editorul de îmbinare arată alăturat versiunea curentă, baza comună și versiunea primită, iar dedesubt rezultatul în editorul normal. Deschide-l cu <b>Afișare &gt; Compare &gt; Three-Way Merge…</b> sau, pentru un fișier cu conflicte git, cu <b>Merge</b> în <a href="/docs/code/git/">panoul Git</a>.</p>
+<ul>
+<li>Modificările făcute de o singură parte sunt deja în rezultat; debifează una ca să o omiți.</li>
+<li>La un conflict, bifează <b>Current</b>, <b>Incoming</b> sau <b>Base</b>. Bifarea ambelor părți le păstrează pe amândouă, în ordinea bifării. <b>Combine</b> apare când cele două părți au schimbat cuvinte diferite din aceleași linii.</li>
+<li>Poți și să scrii în rezultat, iar Anulează funcționează pentru tot.</li>
+<li><kbd>Alt+Down</kbd> și <kbd>Alt+Up</kbd> merg la conflictul următor și la cel anterior. <b>More</b> ia o parte pentru toate conflictele rămase, ascunde baza sau o ia de la capăt.</li>
+<li><b>Complete Merge</b> salvează rezultatul când nu mai e niciun conflict și marchează un fișier git ca rezolvat.</li>
+</ul>
+<p>Dintr-un terminal: <code>notepadex --merge current.txt incoming.txt base.txt result.txt</code>. Baza și rezultatul pot fi omise.</p>
+
+<h2>Folosește-l din git</h2>
+<p><b>Afișare &gt; Git &gt; Use NotepadEX as Git's Merge Tool…</b> arată setările pe care le adaugă în configurația git globală și le aplică. Apoi <code>git mergetool</code> deschide fiecare fișier cu conflicte în editorul de îmbinare, <code>git difftool</code> compară fișiere, iar <code>git difftool --dir-diff</code> compară foldere. Fiecare se deschide într-o fereastră proprie; dacă o închizi fără să închei îmbinarea, git află că fișierul nu e rezolvat.</p>
 
 <h2>Compară cu o versiune mai veche</h2>
-<p><a href="/docs/files/local-history/">Istoricul local</a> păstrează salvările anterioare ale fiecărui fișier. <b>Fișier &gt; Local History &gt; Compare with Previous Version</b> compară documentul cu salvarea dinaintea ultimei.</p>
+<p>Ca să compari cu versiuni mai vechi, ține-ți fișierele <a href="/docs/files/local-history/">în git</a>.</p>

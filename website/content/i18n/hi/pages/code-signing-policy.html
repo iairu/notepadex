@@ -1,0 +1,53 @@
+title: कोड साइनिंग नीति
+summary: NotepadEX release कैसे बनते, मंज़ूर और sign होते हैं, यह कौन कर सकता है, और कैसे जाँचें कि डाउनलोड असली है।
+seotitle: NotepadEX कोड साइनिंग नीति
+updated: 2026-12-25
+---
+<h1 class="title">कोड साइनिंग नीति</h1>
+<p>यह पेज बताता है कि NotepadEX कौन release कर सकता है, package कैसे बनते और sign होते हैं, और आप डाउनलोड कैसे जाँच सकते हैं।</p>
+
+<div class="notice">
+  <p class="label">स्थिति: आवेदन जारी</p>
+  <p>NotepadEX अपने Windows package पर signature के लिए SignPath Foundation में आवेदन कर रहा है। स्वीकार होने तक उन package पर Windows signature नहीं है, और Windows अज्ञात publisher की चेतावनी देता है। नीचे बताया अपडेट का signature इस पर निर्भर नहीं।</p>
+</div>
+
+<h2 class="heading" id="windows">Windows package पर signature</h2>
+<p>signed package के लिए: मुफ़्त कोड साइनिंग <a href="https://signpath.io/">SignPath.io</a> द्वारा, certificate <a href="https://signpath.org/">SignPath Foundation</a> द्वारा। तब Windows publisher के रूप में SignPath Foundation दिखाता है।</p>
+<ul>
+  <li>installer (<code>.msi</code>), installer और portable <code>.zip</code> में <code>notepadex.exe</code>, और Explorer मेनू की प्रविष्टि <code>notepadex_shell.dll</code> sign होती हैं।</li>
+  <li>सिर्फ़ वे फ़ाइलें sign होती हैं जिन्हें GitHub Actions ने <a href="{{repo}}">सार्वजनिक रिपॉज़िटरी</a> के source code से बनाया। <a href="{{repo}}/blob/develop/.github/workflows/release.yml">release workflow</a> उसी रिपॉज़िटरी का हिस्सा है।</li>
+  <li>हर release sign होने से पहले हाथ से मंज़ूर होता है।</li>
+  <li>NotepadEX सिर्फ़ अपने प्रोग्राम sign करता है, दूसरे प्रोजेक्ट के नहीं।</li>
+</ul>
+
+<h2 class="heading" id="roles">टीम की भूमिकाएँ</h2>
+<ul>
+  <li>Committer और reviewer: <a href="https://github.com/iairu">iairu</a>। किसी और के सुझाए बदलाव मर्ज होने से पहले review होते हैं।</li>
+  <li>Approver: <a href="https://github.com/iairu">iairu</a></li>
+</ul>
+<p>इनमें से किसी भूमिका वाले हर व्यक्ति को GitHub और SignPath के लिए multi-factor authentication इस्तेमाल करनी ही होगी।</p>
+
+<h2 class="heading" id="source">source code पर नज़र कैसे रखी जाती है</h2>
+<p>release सार्वजनिक रिपॉज़िटरी से बनते हैं, इसलिए समस्याएँ पहले वहीं मिलनी चाहिए। ये चालू हैं:</p>
+<ul>
+  <li><b>Code scanning.</b> CodeQL हर <code>main</code> पर push के समय प्रोग्राम, वेब ऐप, इस वेबसाइट और release workflow के कोड में सुरक्षा गलतियाँ खोजता है।</li>
+  <li><b>Dependency alerts.</b> Dependabot NotepadEX के इस्तेमाल किसी package की ज्ञात कमज़ोरी बताता है। हर release को ज्ञात कमज़ोरियों की सूचियों से भी जाँचा जाता है, और जाँच विफल होने पर publish नहीं होता।</li>
+  <li><b>Secret scanning.</b> GitHub रिपॉज़िटरी में पासवर्ड और की खोजता है, और पहचानी किसी चीज़ वाला push रोकता है।</li>
+  <li><b>निजी रिपोर्ट।</b> कोई भी <a href="{{repo}}/security/advisories/new">कमज़ोरी की निजी रिपोर्ट</a> कर सकता है। <a href="{{repo}}/security/policy">सुरक्षा नीति</a> बताती है कि तब क्या होता है, और ठीक हुई समस्याएँ <a href="{{repo}}/security/advisories">security advisory</a> के रूप में publish होती हैं।</li>
+</ul>
+
+<h2 class="heading" id="updates">अपडेट पर signature</h2>
+<p>हर package का checksum Windows, macOS और Linux के लिए एक अलग की से भी sign होता है। की maintainer के अपने कंप्यूटर पर है, GitHub पर नहीं, इसलिए GitHub खाता कब्ज़ाने वाला उससे sign नहीं कर सकता। 0.6.8 के बाद के संस्करण अपडेट इंस्टॉल करने से पहले यह signature जाँचते हैं।</p>
+
+<h2 class="heading" id="check">डाउनलोड जाँचें</h2>
+<p>हर package के पास <code>.sha256</code> फ़ाइल होती है, और उस फ़ाइल का signature <code>.minisig</code> पर खत्म होता है। <a href="https://jedisct1.github.io/minisign/">minisign</a> से पहले signature जाँचें:</p>
+<pre><code>minisign -Vm NotepadEX-&lt;version&gt;-windows-x64.msi.sha256 -P RWSJJGLBWtgQ3107W/uXwVUZ1sirJ/nlj/pmID5oI1Xfp+JXYRWLt/iJ</code></pre>
+<p>फिर package के checksum की फ़ाइल वाले से तुलना करें। PowerShell में:</p>
+<pre><code>Get-FileHash .\NotepadEX-&lt;version&gt;-windows-x64.msi -Algorithm SHA256</code></pre>
+<p>ये signature संस्करण 0.6.8 से शुरू होते हैं।</p>
+
+<h2 class="heading" id="privacy">प्राइवेसी</h2>
+<p>NotepadEX में न खाता है, न विज्ञापन और न telemetry। <a href="/privacy/">गोपनीयता नीति</a> बताती है कि वह क्या और कब भेजता है।</p>
+
+<h2 class="heading" id="report">समस्या रिपोर्ट करें</h2>
+<p>अगर कोई फ़ाइल NotepadEX होने का दावा करे और उसका signature मेल न खाए, तो उसे न चलाएँ, और <a href="{{repo}}/issues/new/choose">issue खोलें</a>। SignPath Foundation certificate के दुरुपयोग की रिपोर्ट के लिए SignPath को <a href="mailto:support@signpath.io">support@signpath.io</a> पर लिखें।</p>

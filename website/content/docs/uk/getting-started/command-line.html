@@ -9,16 +9,21 @@ description: Запускайте NotepadEX з термінала: відкри�
 <h2>Команда notepadex</h2>
 <div class="os">
 <div data-os="windows">
-<p>Команди <code>notepadex</code> і <code>nex</code> необов’язкові: позначте <b>Install the notepadex and nex commands</b> на останній сторінці інсталятора або ввімкніть чи вимкніть їх пізніше в налаштуваннях на сторінці <b>MISC.</b> Це додає <code>C:\Program Files\NotepadEX\bin</code> до вашої змінної <code>PATH</code>, тож <code>notepadex</code> працює в командному рядку, PowerShell і Windows Terminal (після встановлення відкрийте новий термінал). Команда працює й у оболонках WSL, де шляхи Linux автоматично перетворюються на шляхи Windows; див. <a href="/docs/code/wsl/">WSL</a>.</p>
-<p>Для портативного .zip додайте його теку <code>bin</code> до <code>PATH</code> самостійно або запускайте <code>notepadex.exe</code> за повним шляхом.</p>
+<p>Команди <code>notepadex</code> і <code>nex</code> необов’язкові: позначте <b>Install the notepadex and nex commands</b> на останній сторінці інсталятора або вмикайте чи вимикайте їх пізніше в налаштуваннях на сторінці <b>РІЗНЕ</b>. Це додає <code>C:\Program Files\NotepadEX\bin</code> до вашого <code>PATH</code>, тож <code>notepadex</code> і коротко <code>nex</code> працюють у командному рядку, PowerShell і Windows Terminal (після встановлення відкрийте новий термінал). Вони працюють і в оболонках WSL, де шляхи Linux перетворюються на шляхи Windows; див. <a href="/docs/code/wsl/">WSL</a>.</p>
+<p>З портативним .zip увімкніть команди в налаштуваннях на сторінці <b>РІЗНЕ</b> або запускайте <code>notepadex.exe</code> за повним шляхом.</p>
 </div><!-- /panel -->
 <div data-os="mac">
-<p>Ключі приймає програма всередині пакета застосунку. Додайте для неї коротке ім'я у профіль своєї оболонки:</p>
-<pre><code>alias notepadex='/Applications/NotepadEX.app/Contents/MacOS/notepadex'</code></pre>
+<p>Перемістіть NotepadEX у теку Applications, потім увімкніть <b>Install the notepadex and nex commands</b> в налаштуваннях на сторінці <b>РІЗНЕ</b>. Це кладе <code>notepadex</code> і коротко <code>nex</code> в <code>/usr/local/bin</code>, де їх знаходить Terminal; macOS може просити пароль адміністратора. Той самий параметр знову їх прибирає.</p>
+<p>У 0.6.14 і раніших версіях параметр на Mac неактивний. Там натомість додайте коротку назву в профіль оболонки:</p>
+<pre><code>alias notepadex='/Applications/NotepadEX.app/Contents/MacOS/notepadex'
+alias nex=notepadex</code></pre>
 <p>Або відкривайте файли застосунком як завжди: <code>open -a NotepadEX file.txt</code>.</p>
 </div><!-- /panel -->
 <div data-os="linux">
-<p>Пакет .deb встановлює <code>/usr/bin/notepadex</code>. З .tar.gz запускайте <code>./notepadex</code> з його теки або створіть посилання на нього в теці з вашого <code>PATH</code>, наприклад <code>ln -s "$PWD/notepadex" ~/.local/bin/notepadex</code>.</p>
+<p>.deb установлює <code>/usr/bin/notepadex</code> і коротко <code>nex</code>, якщо цю назву не використовує інша програма (nvi має таку).</p>
+<p>З AppImage чи .tar.gz увімкніть <b>Install the notepadex and nex commands</b> в налаштуваннях на сторінці <b>РІЗНЕ</b>. Це кладе обидві команди в <code>~/.local/bin</code>, якщо ваш <code>PATH</code> має цю теку, інакше в <code>/usr/local/bin</code>, що просить пароль адміністратора. Той самий параметр знову їх прибирає. Після переміщення чи перейменування файлу увімкніть параметр знову.</p>
+<p>У версіях, де параметр неактивний, натомість зробіть посилання на файл у теці зі свого <code>PATH</code>, наприклад <code>ln -s "$PWD/notepadex" ~/.local/bin/notepadex</code>.</p>
+<p><kbd data-fixed="">Ctrl+C</kbd> у терміналі закриває запущений там NotepadEX. Терміналом можна користуватися знову одразу: NotepadEX зберігає сеанс у фоні, а його вікно питає про незбережені документи, якщо вони не зберігаються в сеансі. Так само він закривається, коли ви закриваєте термінал.</p>
 </div><!-- /panel -->
 <div data-os="web">
 <p>У вебзастосунку немає командного рядка. Після встановлення в ньому можна відкривати файли з меню <b>Відкрити за допомогою</b> вашого комп'ютера; див. <a href="/docs/getting-started/web-app/">Вебзастосунок</a>.</p>
@@ -31,7 +36,7 @@ description: Запускайте NotepadEX з термінала: відкри�
 <tbody>
 <tr><td><code>notepadex notes.txt todo.md</code></td><td>Відкриває файли — у запущеному NotepadEX, якщо він є</td></tr>
 <tr><td><code>nex .</code></td><td>Відкриває поточну теку як проєкт. <code>nex</code> — коротка форма <code>notepadex</code></td></tr>
-<tr><td><code>notepadex -openFoldersAsWorkspace src</code></td><td>Відкриває теку на панелі Тека як робоча область</td></tr>
+<tr><td><code>notepadex -openFoldersAsWorkspace src</code></td><td>Додає теку до тих, що на панелі Folder as Workspace</td></tr>
 <tr><td><code>notepadex -n120 -c5 main.rs</code></td><td>Відкриває <code>main.rs</code> на рядку 120, стовпці 5</td></tr>
 <tr><td><code>notepadex --diff old.json new.json</code></td><td>Порівнює два файли поруч (також <code>-compare</code>)</td></tr>
 <tr><td><code>notepadex -lpython script</code></td><td>Відкриває файл із підсвічуванням Python</td></tr>
@@ -56,6 +61,7 @@ description: Запускайте NotepadEX з термінала: відкри�
 <tr><td><code>-x&lt;left&gt;</code>, <code>-y&lt;top&gt;</code></td><td>Розміщує вікно на екрані</td></tr>
 <tr><td><code>-monitor</code></td><td>Відкриває файли з увімкненим моніторингом (tail -f)</td></tr>
 <tr><td><code>-nosession</code></td><td>Не читає і не записує сеанс</td></tr>
+<tr><td><code>-safeStart</code></td><td>Запускає <a href="/docs/help/troubleshooting/#safe-start">без плагінів, розширень і сеансу</a></td></tr>
 <tr><td><code>-notabbar</code></td><td>Приховує панель вкладок</td></tr>
 <tr><td><code>-ro</code></td><td>Відкриває файли лише для читання</td></tr>
 <tr><td><code>-fullReadOnly</code>, <code>-fullReadOnlySavingForbidden</code></td><td>Відкриває всі файли лише для читання; другий ключ також забороняє збереження</td></tr>
@@ -67,14 +73,18 @@ description: Запускайте NotepadEX з термінала: відкри�
 <tr><td><code>-qn="name"</code>, <code>-qt="text"</code>, <code>-qf="file"</code>, <code>-qSpeed1|2|3</code></td><td>Примарний друк: набирає пасхалку, текст або вміст файлу</td></tr>
 <tr><td><code>-quickPrint</code></td><td>Друкує файл і завершує роботу</td></tr>
 <tr><td><code>-settingsDir="folder"</code></td><td>Зберігає всі файли налаштувань цього запуску в зазначеній теці</td></tr>
-<tr><td><code>-openFoldersAsWorkspace</code></td><td>Відкриває теки на панелі Тека як робоча область</td></tr>
+<tr><td><code>-openFoldersAsWorkspace</code></td><td>Додає теки на панель Folder as Workspace; без нього тека заступає наявні</td></tr>
 <tr><td><code>-titleAdd="text"</code></td><td>Додає текст до рядка заголовка</td></tr>
 <tr><td><code>-pluginMessage="text"</code></td><td>Передає текст плагінам</td></tr>
 <tr><td><code>-z</code></td><td>Ігнорує наступний аргумент (для заміни Блокнота Windows)</td></tr>
 <tr><td><code>-notepadStyleCmdline</code></td><td>Читає решту рядка як одну назву файлу, як це робить Блокнот</td></tr>
-<tr><td><code>--diff old new</code>, <code>-compare old new</code></td><td>Відкриває <code>new</code> у порівнянні з <code>old</code> (NotepadEX)</td></tr>
+<tr><td><code>--diff old new</code>, <code>-compare old new</code></td><td>Відкриває <code>new</code> у порівнянні з <code>old</code>, два файли чи дві теки (NotepadEX)</td></tr>
+<tr><td><code>--merge current incoming base result</code></td><td>Відкриває редактор триплечого злиття; <code>base</code> і <code>result</code> можна не вказувати (NotepadEX)</td></tr>
+<tr><td><code>--wait</code></td><td>Працює у власному вікні, доки його не закриють, для програм, які на це чекають, як git (NotepadEX)</td></tr>
 <tr><td><code>--session id</code></td><td>Відкриває збережений сеанс із цим ідентифікатором (NotepadEX)</td></tr>
 <tr><td><code>--new-window</code></td><td>Відкриває порожнє вікно з власним сеансом (NotepadEX)</td></tr>
+<tr><td><code>-graphics=opengl|directx|software</code></td><td>Малює вікно через OpenGL, DirectX або без відеокарти й пробує наступне, якщо не вдалося; <code>directx</code> і <code>software</code> — для Windows (NotepadEX)</td></tr>
+<tr><td><code>-action=convert -format=pdf -filename=file.uxf</code></td><td>Перетворює <a href="/docs/files/umlet-diagrams/">діаграму UMLet</a> на SVG, PDF, PNG, JPG, GIF, BMP чи EPS без відкриття вікна; <code>-output=</code> називає результат, <code>-action=convertoverwrite</code> замінює його (NotepadEX)</td></tr>
 <tr><td><code>--mcp-stdio</code></td><td>Працює як міст MCP для ШІ-асистентів (NotepadEX)</td></tr>
 </tbody>
 </table>

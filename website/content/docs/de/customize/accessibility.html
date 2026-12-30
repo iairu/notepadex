@@ -15,18 +15,42 @@ description: NotepadEX arbeitet über die Schnittstelle des Systems mit Screenre
 </div><!-- /os -->
 <p>Schaltflächen, Kontrollkästchen, Eingabefelder und Menüs beschreiben sich selbst. NotepadEX beschreibt außerdem, was es selbst zeichnet: Text und Cursor des Editors, die Tabs, die Fensterschaltflächen und die Texte der Dialoge. Die Beschreibung wird erst erstellt, wenn ein Screenreader danach fragt, sie kostet also nichts, solange keiner läuft.</p>
 
+<h2 id="reading">Ein Dokument lesen</h2>
+<p>Ein Screenreader bekommt das ganze Dokument, nicht nur das, was auf dem Bildschirm ist: Er liest die Datei durch, mit eigenen Tasten auch zeichen-, wort-, zeilen- oder absatzweise.</p>
+<ul>
+<li><kbd>Alt+Page Down</kbd> springt zur nächsten Überschrift oder Funktion und <kbd>Alt+Page Up</kbd> zur vorherigen, und Name und Zeile werden angesagt. Sie funktionieren in jedem Dokument mit <a href="/docs/code/outline-and-breadcrumbs/">Gliederung</a>, mit oder ohne Screenreader.</li>
+<li>In der Web-App sind Überschriften und Funktionen auch Überschriften der Seite, für die Überschriftentasten des Screenreaders. Das Aktivieren einer Zeile setzt den Cursor dorthin.</li>
+<li>Bei einem sehr langen Dokument (200.000 Zeilen; 50.000 in der Web-App) bekommt der Screenreader den Teil um den Cursor, der mit ihm wandert.</li>
+</ul>
+
 <h2 id="keyboard">Tastatur</h2>
 <ul>
 <li>Jeder Menübefehl, jede Einstellung der Optionen und jedes geöffnete Dokument ist über die <a href="/docs/customize/title-bar-and-palette/">Befehlspalette</a> (<kbd>Ctrl+Shift+P</kbd>) erreichbar.</li>
-<li><kbd>Alt</kbd> oder <kbd>F10</kbd> öffnet die Menüleiste, und die unterstrichenen Buchstaben funktionieren wie in Notepad++.</li>
+<li><kbd>F10</kbd>, oder <kbd>Alt</kbd> mit dem Buchstaben eines Menüs, setzt die Tastatur in die Menüleiste. Jedes Menü lässt sich mit den Pfeiltasten und den unterstrichenen Buchstaben bedienen; siehe <a href="/docs/customize/preferences/#menu-bar">Die Menüleiste und die Tastatur</a>.</li>
+<li><kbd>F6</kbd> wechselt vom Text nacheinander zu den Fenstern, und eine orangefarbene Linie zeigt, welches die Tastatur hat. Fenster lassen sich ohne Maus andocken, in der Größe ändern und schließen; siehe <a href="/docs/files/windows-and-tabs/#panels-by-keyboard">Fenster per Tastatur</a>.</li>
 <li>Jedes Tastenkürzel lässt sich unter <a href="/docs/customize/keyboard-shortcuts/">Tastenkombinationen</a> ändern.</li>
 </ul>
 
 <h2 id="seeing">Den Text sehen</h2>
 <ul>
 <li>Vergrößern Sie den Text mit <kbd>Ctrl</kbd> und dem Mausrad oder über <b>Ansicht &gt; Zoom</b>; <b>Standardgröße</b> stellt ihn zurück.</li>
+<li>Menüs, Tabs, Fenster und Dialoge vergrößern Sie mit <b>Ansicht &gt; Interface Zoom</b> (<kbd>Ctrl+Alt+PageUp</kbd>), bis zu 300 %.</li>
+<li>NotepadEX folgt der Textgröße und der Einstellung für reduzierte Bewegung Ihres Systems, siehe <a href="#system">unten</a>.</li>
 <li>Stellen Sie unter <b>Einstellungen &gt; Stil-Konfigurator</b> (Global Styles, Global override) eine größere Schrift ein und auf der Seite <b>Allgemein</b> der Optionen eine größere Dialogschrift.</li>
 <li>Machen Sie den Cursor unter <b>Optionen &gt; Bearbeiten 1</b> breiter, ändern Sie seine Blinkrate und heben Sie die aktuelle Zeile mit einem Hintergrund oder einem Rahmen hervor.</li>
 <li>Wählen Sie unter <a href="/docs/customize/dark-mode-and-styles/">Dunkler Modus</a> den hellen oder dunklen Modus oder eigene kontrastreiche Farben.</li>
 </ul>
+
+<h2 id="system">Was in Ihrem System eingestellt ist</h2>
+<p>NotepadEX übernimmt zwei Einstellungen Ihres Systems, auch wenn Sie sie ändern, während es läuft. Um sie nur für NotepadEX selbst festzulegen, entfernen Sie die Häkchen auf der Seite <b>Diverses</b> in den Optionen.</p>
+<ul>
+<li><b>Follow the system's text size</b>: Menüs, Fenster, Dialoge und der Text Ihrer Dokumente sind so viel größer, wie das System vorgibt. <b>Ansicht &gt; Zoom</b> und <b>Ansicht &gt; Interface Zoom</b> kommen noch dazu. Wenn Sie schon hineingezoomt hatten, bevor NotepadEX dem System folgte, ist diese Option nicht angehakt, damit nichts doppelt vergrößert wird.</li>
+<li><b>Follow the system's reduced motion setting</b>: Verlangt das System weniger Bewegung, bewegt sich in NotepadEX nichts von selbst, auch wenn <a href="/docs/customize/preferences/#animations">Disable all animations</a> nicht angehakt ist. Power Mode Effects und Pixel Cats bewegen sich weiterhin, wenn Sie sie einschalten.</li>
+</ul>
+<div class="os">
+<div data-os="windows" data-label="Windows"><p>Die Textgröße finden Sie unter <b>Einstellungen &gt; Accessibility &gt; Text size</b>, die Bewegung ist <b>Animation effects</b> unter <b>Accessibility &gt; Visual effects</b>.</p></div><!-- /panel -->
+<div data-os="mac" data-label="macOS"><p>Die Bewegung ist <b>Reduce motion</b> in den Bedienungshilfen. macOS teilt anderen Programmen seine Textgröße nicht mit, verwenden Sie daher stattdessen <b>Ansicht &gt; Interface Zoom</b> und <b>Ansicht &gt; Zoom</b>.</p></div><!-- /panel -->
+<div data-os="linux" data-label="Linux"><p>Der Bewegungseinstellung wird unter GNOME, unter KDE Plasma und auf anderen Desktops gefolgt, deren Einstellungsportal sie bereitstellt. Die Textgröße ist die Textskalierung von GNOME (<b>Large Text</b>).</p></div><!-- /panel -->
+<div data-os="web" data-label="Web-App"><p>Die Bewegung ist das, was Ihr Browser vom System weitergibt. Die Textgröße ist die Schriftgröße in den Einstellungen des Browsers und auf iPhone und iPad die Textgröße des Systems.</p></div><!-- /panel -->
+</div><!-- /os -->
 <p>Etwas ist nicht erreichbar oder wird nicht vorgelesen? <a href="{{newissue}}">Eröffnen Sie ein Issue</a>: Probleme mit der Barrierefreiheit sind Fehler.</p>

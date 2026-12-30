@@ -1,0 +1,31 @@
+<!--
+title: 用 git 管理文件历史
+seo: 用 git 管理文件历史
+description: NotepadEX 将文件历史交给 git。用一条命令把文件夹变成 git 仓库，提交你的工作，并可回到更早的版本。版本由你决定，并记录改了什么，删除的文件也在其中。
+-->
+<p>NotepadEX 本身不保留你每次保存的副本：<a href="/docs/code/git/">git</a> 做得更好。<b>Initialize Git Repository</b> 为文件夹设置好它。</p>
+
+<h2>为什么用 git</h2>
+<ul>
+<li>一次提交是整个文件夹（包括已删除的文件）的一个版本，而不是单个文件的版本。</li>
+<li>由你决定什么算一个版本，并写下改了什么。</li>
+<li>版本不会过期，也没有 NotepadEX 设定的大小限制。</li>
+<li>你可以把历史复制到 GitHub 等服务器，其他程序也能读取。</li>
+</ul>
+
+<h2>开始记录历史</h2>
+<ol class="steps">
+<li>如果尚未安装 <a href="https://git-scm.com/downloads">git</a>，请安装。</li>
+<li>打开该文件夹中的一个文件，或用 <b>文件 &gt; 打开文件夹作为工作区</b> 打开文件夹本身。</li>
+<li>选择 <b>文件 &gt; Initialize Git Repository...</b>。该按钮也在 Git 面板中和资源管理器的 <b>Timeline</b> 下。</li>
+<li>在窗口中确认文件夹并点击 <b>Initialize</b>。这会添加一个隐藏的 <code>.git</code> 文件夹，不改动你的任何文件。</li>
+<li>在 Git 面板中输入消息并点击 <b>Commit All</b>。这就是你的第一个版本。</li>
+</ol>
+<p>提交之前不保存任何版本，因此在你希望能回到某个状态时就提交。</p>
+
+<h2>查看更早版本</h2>
+<p><b>视图 &gt; Git &gt; History of Current File</b> 列出修改过该文件的提交，<b>Diff of Current File</b> 显示自上次提交以来的改动。其余内容见 <a href="/docs/code/git/">Git</a>。</p>
+
+<h2>旧版 NotepadEX 保留的版本</h2>
+<p>0.6.7 版及之前，NotepadEX 为每次保存保留一份副本，称为本地历史。这些副本不会删除：它们是设置文件夹的 <code>history</code> 文件夹中的普通文件。其中每个文件夹里的 <code>entries.json</code> 记录副本所属的文件。不需要时删除 <code>history</code>。</p>
+<div class="callout"><p>Git 是你电脑上的程序，因此此功能在桌面版程序中提供，网页版没有。</p></div>

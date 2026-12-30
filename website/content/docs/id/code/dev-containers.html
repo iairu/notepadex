@@ -1,0 +1,76 @@
+<!--
+title: Dev container (Docker dan Podman)
+nav: Dev container
+seo: Membuka proyek di dev container-nya
+description: Buka folder di container Docker atau Podman sesuai devcontainer.json-nya, dengan berkas, terminal, tugas, git, dan server bahasa berjalan di dalamnya.
+-->
+<p>Dev container adalah container Docker atau Podman berisi semua yang diperlukan untuk mengerjakan proyek: compiler, alat, dan versinya. Proyek menjelaskannya dalam berkas <code>devcontainer.json</code>, format yang dipakai VS Code dan GitHub Codespaces. NotepadEX berjalan di komputer Anda dan membuka folder <i>di dalam</i> container: terminal, tugas, git, dan server bahasa semuanya berjalan di sana.</p>
+
+<figure><img src="/docs-img/dev-container.webp" alt="Berkas Python yang terbuka dari dev container: Explorer menyebut nama container, kesalahan tipe digarisbawahi, dan terminal di bawah menjalankan berkas di dalam container"><figcaption>Folder yang terbuka di dev container-nya. Server bahasa dan terminal berjalan di dalamnya.</figcaption></figure>
+
+<h2>Sebelum mulai</h2>
+<p>Pasang Docker (Docker Desktop di Windows dan macOS) atau Podman, lalu jalankan. NotepadEX memakai Docker bila keduanya ada dan berjalan. Tidak perlu program lain: tidak perlu VS Code, dan tidak perlu perintah <code>devcontainer</code>.</p>
+
+<h2>Membuka folder di container-nya</h2>
+<ol>
+<li>Pilih <b>Berkas &gt; Dev Containers &gt; Open Folder in Dev Container</b>. Folder ruang kerja Anda sudah terisi; <b>Browse</b> memilih yang lain.</li>
+<li>Jendela menampilkan konfigurasi yang ditemukan: <code>.devcontainer/devcontainer.json</code>, <code>.devcontainer.json</code>, atau <code>.devcontainer/&lt;name&gt;/devcontainer.json</code>. Bila ada beberapa, pilih satu. Folder yang tidak punya konfigurasi bisa mendapatkannya dari daftar image siap pakai, untuk Python, Node.js, Rust, Go, dan lainnya.</li>
+<li>Baca apa yang dimintanya: perintah yang dijalankan di komputer Anda sendiri, folder yang di-mount, dan hak khusus semuanya didaftar. Buka hanya proyek yang Anda percayai.</li>
+<li>Klik <b>Open in Container</b>. Pada kali pertama, image diunduh atau di-build, yang bisa makan waktu beberapa menit; log menunjukkan sudah sejauh mana. Setelah itu container hanya perlu dijalankan.</li>
+</ol>
+<p>Folder di Explorer lalu bertuliskan <b>[Dev Container: name]</b>, dan berkas folder yang terbuka ikut pindah. Container yang dibuat VS Code atau perintah <code>devcontainer</code> untuk folder itu dipakai apa adanya.</p>
+
+<h2>Bekerja di dalamnya</h2>
+<ul>
+<li><b>Berkas:</b> Explorer, Go to File, dan Find in Files menampilkan folder seperti yang ada di container. Bila perintah di container mengubah berkas proyek yang terbuka, NotepadEX mengetahuinya, seperti pada berkas di komputer Anda.</li>
+<li><b>Terminal:</b> terminal baru adalah shell container, di folder proyek.</li>
+<li><b>Tasks</b> dari <code>.zed/tasks.json</code> dan <code>.vscode/tasks.json</code> berjalan di container.</li>
+<li><b>Git</b> adalah <code>git</code> milik container. Bila image tidak punya git, tanda perubahan dan panel Git tetap kosong.</li>
+<li><b>Server bahasa</b> adalah yang terpasang di container. Bila ada yang tidak ada, bilah status menyebutkannya; tambahkan ke <code>postCreateCommand</code> atau ke features, agar tetap ada setelah build ulang.</li>
+<li><b>Port</b> di <code>forwardPorts</code> bisa diakses di <code>localhost</code> pada komputer Anda. <b>Show Log and Ports</b> mendaftarnya, sebagai tautan. Bila suatu nomor sudah terpakai di sini, nomor bebas berikutnya dipakai.</li>
+</ul>
+
+<h2>Debug dan tes di dalamnya</h2>
+<p><a href="/docs/code/debugger/#elsewhere">Debugger</a> dan <a href="/docs/code/test-explorer/">Test Explorer</a> menjalankan program dan tesnya di container. Tambahkan yang diperlukan, seperti <code>debugpy</code> untuk tes Python, ke <code>postCreateCommand</code>.</p>
+
+<h2 id="ssh">Membuka folder di server dalam container-nya</h2>
+<p>Bila proyek ada di server SSH, container-nya bisa berjalan di sana juga. Server memerlukan Docker atau Podman yang boleh dipakai pengguna Anda di sana; komputer Anda sendiri tidak memerlukan keduanya.</p>
+<ol>
+<li>Buka foldernya dengan <b>Berkas &gt; Open Remote Folder (SSH)</b>. Bila folder itu punya dev container, bilah status memberitahukannya.</li>
+<li>Pilih <b>Berkas &gt; Dev Containers &gt; Open Folder in Dev Container</b>. Folder terisi sebagai <code>sftp://user@server/folder</code>; Anda juga bisa mengetik sendiri alamat seperti itu lalu menekan <kbd>Enter</kbd>.</li>
+<li>Klik <b>Open in Container</b>. Image di-build dan container berjalan di server.</li>
+</ol>
+<p>Explorer lalu bertuliskan <b>[Dev Container: name on user@server]</b>, dan semua di halaman ini bekerja dengan cara yang sama, dengan server menggantikan komputer Anda:</p>
+<ul>
+<li><code>initializeCommand</code>, <code>mounts</code>, <code>${localWorkspaceFolder}</code>, dan <code>${localEnv:NAME}</code> berkaitan dengan server.</li>
+<li>Port di <code>forwardPorts</code> tetap diakses di <code>localhost</code> pada komputer Anda. Port di <code>appPort</code> terbuka di server.</li>
+<li><b>Reopen Folder Locally</b> membuka lagi folder di server, di luar container.</li>
+<li>Setiap perintah menyambung ulang ke server, jadi pakai key atau agen SSH. Kata sandi berfungsi setelah Anda mengetiknya di <b>Open Remote Folder (SSH)</b>, sampai NotepadEX ditutup.</li>
+<li>Bila perintah di container mengubah berkas yang Anda buka, tutup berkas itu lalu buka lagi untuk melihat perubahannya.</li>
+</ul>
+<p>Server harus menjalankan Linux atau macOS; server Windows tidak berfungsi.</p>
+
+<h2>Menghentikan, menjalankan, dan build ulang</h2>
+<ul>
+<li><b>Reopen Folder Locally</b> membuka lagi folder di komputer Anda dan menghentikan container.</li>
+<li><b>Rebuild Dev Container</b> membuat container dari awal lagi. Lakukan ini setelah mengubah <code>devcontainer.json</code>; NotepadEX memberi tahu Anda bila sudah tidak cocok. Yang dipasang manual di container lama akan hilang, dan folder proyek tidak disentuh.</li>
+<li><b>Stop</b> dan <b>Start Dev Container</b> hanya melakukan itu.</li>
+<li>Container yang dijalankan NotepadEX dihentikan saat program ditutup, kecuali <code>"shutdownAction": "none"</code> diatur. Pada peluncuran berikutnya, container folder yang masih terbuka dijalankan lagi.</li>
+</ul>
+
+<h2>Bagian devcontainer.json yang dipakai</h2>
+<ul>
+<li><b>Asalnya:</b> <code>image</code>, <code>build</code> (sebuah Dockerfile, dengan argumen, target, dan opsinya), serta <code>dockerComposeFile</code> dengan <code>service</code> dan <code>runServices</code>.</li>
+<li><b>Fitur:</b> dari registry publik seperti <code>ghcr.io</code>, dari alamat web, atau dari folder proyek.</li>
+<li><b>Perintah:</b> <code>initializeCommand</code> di komputer Anda; <code>onCreateCommand</code>, <code>updateContentCommand</code>, <code>postCreateCommand</code>, <code>postStartCommand</code>, dan <code>postAttachCommand</code> di container.</li>
+<li><b>Pengaturan:</b> pengguna, variabel lingkungan, <code>mounts</code>, <code>workspaceMount</code>, <code>runArgs</code>, <code>appPort</code>, <code>forwardPorts</code>, dan variabel seperti <code>${localWorkspaceFolder}</code>.</li>
+</ul>
+<p><code>customizations</code> milik editor lain, seperti ekstensi VS Code, dibiarkan.</p>
+
+<h2>Yang tidak berfungsi</h2>
+<ul>
+<li>Kredensial git dan key SSH Anda tidak diserahkan ke container. Untuk pull dan push dengannya, login di dalam container, atau lakukan dengan folder dibuka secara lokal.</li>
+<li>Image memerlukan shell (<code>/bin/sh</code>); image yang hanya berisi program tidak bisa dibuka.</li>
+<li>Features dan image dari registry privat: image berfungsi setelah <code>docker login</code>, features tidak.</li>
+<li>Aplikasi web tidak bisa menjalankan container.</li>
+</ul>

@@ -1,0 +1,55 @@
+<!--
+title: Snippety
+seo: Snippety: bloky textu z krátkeho slova
+description: Napíšte krátke slovo, stlačte Tab a máte celý blok s miestami na vyplnenie. Snippety tvorte pre všetky súbory či jazyk, alebo použite Zed.
+-->
+<p>Snippet je blok textu za krátkym slovom: funkcia, odpoveď na e-mail, tabuľka. Napíšte slovo, stlačte <kbd>Tab</kbd> a blok zaujme jeho miesto. <kbd>Tab</kbd> potom prechádza od jedného miesta na vyplnenie k ďalšiemu.</p>
+<figure><img src="/docs-img/snippets.webp" alt="Okno Snippets so zoznamom snippetov vľavo a krátkym slovom, názvom, jazykom a textom jedného vpravo"><figcaption>Nastavenia &gt; Snippets.</figcaption></figure>
+
+<h2>Vytvorenie snippetu</h2>
+<ol>
+<li>Otvorte <b>Nastavenia &gt; Snippets...</b> a stlačte <b>Nový</b>. Ak je v dokumente vybraný text, snippet ním začne.</li>
+<li>Napíšte <b>Short word</b> alebo viac slov oddelených čiarkami.</li>
+<li>Vyberte <b>Jazyk</b> alebo <b>All languages</b>. Nový snippet je pre jazyk dokumentu.</li>
+<li>Napíšte <b>Text</b>. Vyberte jeho časť a stlačte <b>Add Place</b>, čím z nej urobíte miesto na vyplnenie, a stlačte <b>Add End</b> tam, kde má skončiť kurzor.</li>
+</ol>
+<p>Zmeny sa ukladajú priebežne. <b>Import...</b> pridá snippety zo súboru snippetov VS Code alebo Zed; vo webovej aplikácii nie je.</p>
+
+<h2>Vloženie</h2>
+<table>
+<thead><tr><th>Kláves</th><th>Čo robí</th></tr></thead>
+<tbody>
+<tr><td><kbd>Tab</kbd> po krátkom slove</td><td>Vloží snippet odsadený ako riadok, na ktorom je</td></tr>
+<tr><td><kbd>Tab</kbd></td><td>Prejde na ďalšie miesto a nakoniec na koniec</td></tr>
+<tr><td><kbd>Shift+Tab</kbd></td><td>Vráti sa na predchádzajúce miesto</td></tr>
+<tr><td><kbd>Esc</kbd></td><td>Opustí snippet; to isté urobí presun kurzora mimo jeho miest</td></tr>
+</tbody>
+</table>
+<p>Jedno <b>Späť</b> vráti celý blok. Snippety sú aj v <a href="/docs/editing/auto-completion/">zozname dokončovania</a> a ako <b>Snippet: názov</b> v palete príkazov, ktorá ním vie obaliť vybraný text.</p>
+<p>Všade inde <kbd>Tab</kbd> robí to, čo predtým. Keď je otvorený zoznam dokončovania, <kbd>Tab</kbd> prijme položku, na ktorú ste prešli šípkami. Ak ste to neurobili, úplné krátke slovo sa zmení na svoj snippet. AI dokončenie zobrazené pri kurzore má prednosť.</p>
+<p>Ak má viac snippetov rovnaké slovo, váš má prednosť pred snippetom rozšírenia a snippet pre jazyk pred snippetom pre všetky.</p>
+
+<h2 id="text">Čo môže text obsahovať</h2>
+<table>
+<thead><tr><th>Write</th><th>Získate</th></tr></thead>
+<tbody>
+<tr><td><code>$1</code>, <code>$2</code></td><td>Miesta na vyplnenie v tomto poradí</td></tr>
+<tr><td><code>${1:name}</code></td><td>Miesto s textom, ktorý ponecháte alebo prepíšete</td></tr>
+<tr><td><code>$1</code> znova</td><td>To, čo napíšete do prvého, sa priebežne opakuje</td></tr>
+<tr><td><code>${1|one,two|}</code></td><td>Miesto so zoznamom na výber</td></tr>
+<tr><td><code>$0</code></td><td>Kam príde kurzor na konci; bez toho na koniec</td></tr>
+<tr><td><code>$TM_FILENAME</code>, <code>$TM_FILENAME_BASE</code>, <code>$TM_DIRECTORY</code>, <code>$TM_FILEPATH</code></td><td>Názov súboru dokumentu s príponou aj bez nej, jeho priečinok a cesta</td></tr>
+<tr><td><code>$TM_SELECTED_TEXT</code>, <code>$CLIPBOARD</code></td><td>Text, ktorý bol vybraný alebo je v schránke</td></tr>
+<tr><td><code>$TM_CURRENT_LINE</code>, <code>$TM_CURRENT_WORD</code>, <code>$TM_LINE_NUMBER</code>, <code>$TM_LINE_INDEX</code></td><td>Riadok, slovo pri kurzore a číslo riadka od 1 alebo od 0</td></tr>
+<tr><td><code>$CURRENT_YEAR</code>, <code>$CURRENT_MONTH</code>, <code>$CURRENT_DATE</code>, <code>$CURRENT_HOUR</code>, <code>$CURRENT_MINUTE</code>, <code>$CURRENT_SECOND</code></td><td>Dátum a čas číslicami; tiež <code>$CURRENT_MONTH_NAME</code>, <code>$CURRENT_DAY_NAME</code>, ich tvary <code>_SHORT</code>, <code>$CURRENT_YEAR_SHORT</code> a <code>$CURRENT_SECONDS_UNIX</code></td></tr>
+<tr><td><code>$UUID</code>, <code>$RANDOM</code>, <code>$RANDOM_HEX</code></td><td>Nový identifikátor, šesť náhodných číslic, šesť náhodných šestnástkových číslic</td></tr>
+<tr><td><code>\$</code>, <code>\}</code>, <code>\\</code></td><td>Znak dolára, zložená zátvorka alebo opačná lomka tak, ako sú</td></tr>
+</tbody>
+</table>
+<p>Iné názvy po znaku dolára, napríklad <code>$this</code>, zostanú tak, ako sú. Úpravy hodnoty, napríklad <code>${TM_FILENAME/(.*)/${1:/upcase}/}</code> vo VS Code, sa vynechávajú: vloží sa samotná hodnota.</p>
+
+<h2>Snippety rozšírení</h2>
+<p><a href="/docs/extensions/zed-extensions/">Rozšírenia Zed</a> môžu priniesť snippety, ktoré fungujú rovnako hneď po inštalácii rozšírenia. Okno ich vypisuje pod názvom rozšírenia. <b>Copy to My Snippets</b> z niektorého urobí váš vlastný, ktorý môžete meniť.</p>
+
+<h2>Kde sa uchovávajú</h2>
+<p>V <code>snippets.json</code> v priečinku nastavení vo formáte súborov <code>.code-snippets</code> z VS Code. <a href="/docs/sync/settings-sync/">Settings Sync</a> ich prenáša spolu s klávesovými skratkami a obsahuje ich aj záloha. Zdieľajú ich všetky profily.</p>

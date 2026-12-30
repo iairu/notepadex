@@ -1,7 +1,7 @@
 <!--
 title: Git
-seo: Git: módosítások, stage, commit, push, blame
-description: A git a NotepadEX-ben: módosított sorok a margón, az ág az állapotsorban, a Git panel stage-hez, commithoz, pullhoz és pushhoz, diff és blame.
+seo: Git: blame, commitgráf, rebase és worktree-k
+description: Git a NotepadEX-ben: beágyazott blame, hunkok stage-elése, ágak, commitgráf, interaktív rebase, címkék, worktree-k, visszavonás, stash, ütközések.
 -->
 <p>Ha egy fájl git-tárolóban van, a NotepadEX megmutatja, mi változott, és a szerkesztő elhagyása nélkül commitolhat. A számítógépére telepített <code>git</code> programot futtatja a háttérben, így a szerkesztőnek soha nem kell rá várnia.</p>
 <figure><img src="/docs-img/git-panel.webp" alt="A Git panel bal oldalon a main ággal, a Pull, Push és Fetch gombokkal, a commitüzenet mezőjével, valamint a stage-elt és a módosított fájlok listájával, a szerkesztő margóján módosításjelekkel"><figcaption>A Git panel és a módosításjelek a margón.</figcaption></figure>
@@ -11,7 +11,7 @@ description: A git a NotepadEX-ben: módosított sorok a margón, az ág az áll
 <li>Az utolsó commit óta hozzáadott sorokat zöld, a módosítottakat kék jel mutatja a margón, egy piros jel pedig ott látszik, ahol sorokat töröltek.</li>
 <li>A <b>Git &gt; Next Change</b> és a <b>Previous Change</b> ezek között ugrál.</li>
 <li>Az állapotsor az ágat mutatja.</li>
-<li><b>Sorközi blame</b>: a kurzor sorának vége után halvány színnel, ki módosította utoljára, mennyi ideje és a commit összefoglalója („Ada, 3 days ago • Fix the parser”). Rámutatva látszik a commit azonosítója, a szerző e-mail-címe és a dátum. A módosított, de még nem commitolt sorok mellett „You, uncommitted changes” áll. Kikapcsolás: <b>Nézet &gt; Git &gt; Inline Blame</b>.</li>
+<li><b>Beágyazott blame</b>: a kurzor sorának vége után halvány színnel látszik, ki módosította utoljára, mennyi ideje, és a commit összefoglalója („Ada, 3 days ago • Fix the parser”). Az egeret fölé vive a commit azonosítója, a szerző e-mail-címe és a dátum jelenik meg. A módosított, még nem commitolt sorokon ez áll: „You, uncommitted changes”. Kikapcsolható a(z) <b>Nézet &gt; Git &gt; Inline Blame</b> paranccsal, vagy a(z) <b>Gépház &gt; Szerkesztés</b> pontban a(z) <b>Show who last changed the current line (Git blame)</b> beállítással.</li>
 <li>A Mappa munkaterületként panelen a fájlok színe a git-állapotukat jelzi.</li>
 </ul>
 
@@ -24,27 +24,60 @@ description: A git a NotepadEX-ben: módosított sorok a margón, az ág az áll
 <li>Egy fájl előtti nyílra kattintva egyenként látszanak a módosításai (hunkok). A <b>+ Stage</b> csak azt a módosítást stage-eli, a Staged Changes alatt a <b>− Unstage</b> pedig kiveszi, így egy commit egy fájl módosításainak csak egy részét is tartalmazhatja. Egy módosítás sorszámaira kattintva oda ugrik.</li>
 <li>Írjon be egy üzenetet, és kattintson a <b>Commit</b> gombra a stage-elt módosítások commitolásához, vagy a <b>Commit All</b> gombra, hogy minden módosítást, az új fájlokat is, stage-eljen és commitoljon.</li>
 </ul>
+<p>A gombok alatt a(z) <b>Changes</b>, <b>History</b>, <b>Stashes</b>, <b>Tags</b> és <b>Worktrees</b> váltja, mit mutat a panel.</p>
+<p>A panel az aktív fájl tárolóját mutatja. Ha a fájl egyikben sincs benne, felül egy rövid megjegyzés ezt jelzi, és az Explorerben megnyitott mappa tárolója látszik. Ha egyik sincs tárolóban, a panel felajánlja, hogy inicializál egyet a mappához. A mappán kívüli fájlnál figyelmeztet, és a fájl saját mappáját is felajánlja.</p>
 
-<h2>Előzmények, félretett változások és állandó hivatkozások</h2>
-<p>A Git panel <b>History</b> lapja (<b>Nézet &gt; Git &gt; Commit Graph</b>) minden ág commitjait gráfként mutatja, ág- és címkenevekkel; kattintásra megnyílik a commit, jobb kattintással másolható a hash vagy a hivatkozás, kicsekkolható, cherry-pickelhető vagy visszavonható. A <b>Stashes</b> üzenettel félreteszi a változásokat (új fájlokkal együtt, vagy csak a stage-elteket), és <b>Apply</b>, <b>Pop</b> és törlés gombot ad. A <b>Copy Permalink to Line</b> hivatkozást másol a kurzor sorára vagy a kijelölt sorokra a GitHubon, GitLabon vagy Bitbucketen, az aktuális commitnál; az <b>Open Line on Remote</b> böngészőben nyitja meg.</p>
+<h2>Előzmények, stash és állandó hivatkozások</h2>
+<p><b>Előzmények.</b> a Git panel <b>History</b> lapja, illetve a(z) <b>Nézet &gt; Git &gt; Commit Graph</b> parancs minden ág commitjait felsorolja, a legújabbtól kezdve, az elágazásokat és egyesüléseket mutató gráffal. Az ágak és címkék címkeként látszanak a commit összefoglalója előtt, a checkoutolt commit pontja gyűrűs, az egyesítő commité üres. Jelölje be a(z) <b>Current branch only</b> lehetőséget a többi ág elhagyásához.</p>
+<ul>
+<li>Kattintson egy commitra, hogy a fájljai és módosításai új lapon nyíljanak meg. Az egeret fölé vive a teljes azonosító, a szerző és a dátum jelenik meg.</li>
+<li>Kattintson jobb gombbal egy commitra: <b>Copy Commit Hash</b>, <b>Copy Commit Permalink</b>, <b>Check Out (Detached)</b>, <b>Cherry-Pick</b> és <b>Revert</b>, valamint az alábbi rebase-, reset-, ág-, címke- és worktree-parancsok.</li>
+<li>Több commit egyszerre történő cherry-pickeléséhez vagy visszavonásához Ctrl+kattintással jelölje ki őket, vagy Shift+kattintással egy tartományt. A cherry-pick a legrégebbitől, a revert a legújabbtól halad.</li>
+</ul>
+
+<p><b>Stashes.</b> a Git panel <b>Stashes</b> lapja, illetve a(z) <b>Nézet &gt; Git &gt; Stashes</b> parancs félreteszi a módosításokat, hogy mással dolgozhasson, és később visszahozza őket.</p>
+<ul>
+<li>Ha akar, írjon üzenetet, és kattintson a(z) <b>Stash</b> gombra: a módosítások félrekerülnek, a fájlok visszaállnak az utolsó commitra. A(z) <b>New files too</b> a git által még nem követett fájlokat is elteszi. A(z) <b>Stash Staged</b> csak a stage-elt módosításokat teszi félre.</li>
+<li>Minden stash mutatja az üzenetét, az ágat, amelyen készült, és hogy mennyi ideje. Kattintson rá, hogy a módosításait új lapon lássa.</li>
+<li>A(z) <b>Alkalmaz</b> visszahozza a módosításokat, és megtartja a stasht, a(z) <b>Pop</b> visszahozza és törli, a <b>🗑</b> pedig kétszer kattintva törli.</li>
+<li>A(z) <b>Nézet &gt; Git &gt; Stash Changes</b> és a(z) <b>Pop Latest Stash</b> ugyanezt teszi a panel nélkül.</li>
+</ul>
+
+<p><b>Állandó hivatkozások.</b> A(z) <b>Nézet &gt; Git &gt; Copy Permalink to Line</b> a kurzor sorára vagy a kijelölt sorokra mutató hivatkozást másol GitHubon, GitLaben vagy Bitbucketen, az aktuális commitnál, így a hivatkozás a fájl változása után is ugyanarra a szövegre mutat. A(z) <b>Open Line on Remote</b> ehelyett a böngészőben nyitja meg. A hivatkozás az ág által követett távoli tárolót használja, ha nincs, a(z) <code>origin</code> tárolót. A saját üzemeltetésű GitHub Enterprise, GitLab és Bitbucket szerverek akkor működnek, ha a címük megnevezi őket (például <code>gitlab.example.com</code>). A NotepadEX jelzi, ha a commit még nincs pusholva, vagy a fájlban commitolatlan módosítások vannak, mert ekkor a távoli sorok eltérhetnek.</p>
+<p>Mindkét parancs megtalálható a palettán <b>Git: …</b> néven, és rendelhet hozzájuk billentyűparancsot, vagy felveheti őket a szerkesztő helyi menüjébe.</p>
 
 <h2>Ágak</h2>
 <p>Kattintson az ág nevére a Git panel tetején, vagy használja a <b>Nézet &gt; Git &gt; Switch Branch…</b> parancsot az ágválasztó megnyitásához. Felsorolja a helyi ágakat, a legutóbb módosítottakat elöl, utánuk a távoliakat. Gépeléssel szűrhet, és egy ágra kattintva (vagy Enterrel) átválthat rá; a távoli ágból helyi ág lesz, amely követi. Új ághoz írja be a nevét, és kattintson a <b>Create branch</b> gombra: az aktuális commitból indul, és rá is vált. Ha a váltás felülírná a módosításait, a git elutasítja, és a panel megmutatja az okát.</p>
 
 <h2>Az előzmények átírása</h2>
-<p>Kattintson a jobb gombbal egy commitra a <b>History</b> nézetben, és válassza ezt: <b>Interactive Rebase from Here…</b>. A commitokat húzással vagy az <b>Alt+Up</b>/<b>Alt+Down</b> billentyűkkel rendezheti át, és mindegyikhez választhat: <b>Pick</b>, <b>Reword</b>, <b>Edit</b>, <b>Squash</b>, <b>Fixup</b>, <b>Drop</b>, vagyis megtartás, új üzenet, megállás a commitnál, összevonás az előzővel (az üzenettel vagy anélkül), illetve elhagyás.</p>
-<p>A <b>Reset … to Here…</b> egy commitra helyezi az ágat: a <b>Soft</b> előkészítve hagyja a módosításokat, a <b>Mixed</b> a fájlokban hagyja őket, a <b>Hard</b> eldobja őket. Az ablak előre jelzi, mi vész el.</p>
-<p>A Git panel <b>Undo…</b> gombja visszavonja a NotepadEX-ben végzett utolsó műveletet, például egy commitot, rebase-t vagy resetet. A nem commitolt módosítások megmaradnak. A <b>Force Push…</b> átírás után lecseréli az ágat a távoli tárolóban.</p>
+<p><b>Interaktív rebase.</b> Kattintson jobb gombbal egy commitra a(z) <b>History</b> lapon, és válassza az <b>Interactive Rebase from Here…</b> parancsot, hogy azt és az utána lévőket módosítsa. A(z) <b>Nézet &gt; Git &gt; Interactive Rebase…</b> a még nem pusholt commitokat veszi, vagy az utolsó tízet. A commitok a legrégebbitől vannak felsorolva. Húzza a <b>☰</b> jelnél az áthelyezéshez, vagy nyomja meg a(z) <b>Alt+Up</b> és <b>Alt+Down</b> billentyűket, és válassza ki, mi legyen mindegyikkel:</p>
+<table>
+<thead><tr><th>Választás</th><th>Billentyű</th><th>Mit csinál</th></tr></thead>
+<tbody>
+<tr><td>Pick</td><td>P</td><td>Megtartja a commitot</td></tr>
+<tr><td>Reword</td><td>R</td><td>Megtartja új üzenettel, amelyet a lista alatt ír be</td></tr>
+<tr><td>Edit</td><td>E</td><td>Utána megáll. A kiegészítéshez stage-elje a módosításokat, majd kattintson a(z) <b>Continue</b> gombra</td></tr>
+<tr><td>Squash</td><td>S</td><td>Egyesíti a fölötte lévő commitjal, és összefűzi az üzeneteket, amelyeket szerkeszthet</td></tr>
+<tr><td>Fixup</td><td>F</td><td>Egyesíti a fölötte lévő commitjal, és csak annak üzenetét tartja meg</td></tr>
+<tr><td>Drop</td><td>D</td><td>Kihagyja a commitot</td></tr>
+</tbody>
+</table>
+<p>A commitolatlan módosítások a rebase idejére félretehetők. Az ablak figyelmeztet, ha a commitok egy része már pusholva van, ha commitok maradnak ki, és ha egyesítő commitok maradnak ki. A commit menüjének <b>Rebase … onto This…</b> parancsa az aktuális ág saját commitjait arra a commitra helyezi.</p>
+<p><b>Reset.</b> A <b>Reset … to Here…</b> az ágat egy commitra helyezi. A(z) <b>Soft</b> stage-elve tartja a módosításokat, a(z) <b>Mixed</b> a fájlokban, a(z) <b>Hard</b> eldobja őket. Az ablak megmondja, hány commit kerül le az ágról, és hány fájl veszíti el a commitolatlan módosításait.</p>
+<p><b>Visszavonás.</b> A Git panel tetején lévő <b>Visszavonás…</b>, illetve a(z) <b>Nézet &gt; Git &gt; Undo Last Git Action…</b> visszaveszi a NotepadEX-ben végzett utolsó műveletet: commit, rebase, cherry-pick, revert, reset, pull vagy ágváltás, új vagy törölt címke, új ág, stash vagy worktree. Előbb megmondja, mit fog tenni. Újabb kattintásra az azt megelőző műveletet veszi vissza. A commitolatlan módosítások megmaradnak, a hard reset által eldobottak visszatérnek. Megtagadja, ha a tárolót azóta egy másik program módosította. A lista a NotepadEX minden indításakor üres, és a push nem vonható vissza.</p>
+<p>A(z) <b>Nézet &gt; Git</b> <b>Force Push…</b> parancsa lecseréli a távoli ágat, ha az előzményei megváltoztak. A git elutasítja, ha valaki más olyan commitokat pusholt, amelyeket még nem kért le.</p>
 
 <h2>Címkék és worktree-k</h2>
-<p>A <b>Tags</b> a címkéket sorolja fel; létrehozhat, feltölthet vagy törölhet is. A <b>Worktrees</b> azokat a mappákat mutatja, amelyekben a tároló ki van csomagolva. A <b>New Worktree…</b> saját mappában nyit meg egy ágat, a <b>Remove…</b> törli a mappát, de megtartja az ágat.</p>
+<p>A(z) <b>Tags</b> a címkéket sorolja fel, a legújabbtól. Kattintson egyre a megtekintéséhez, a(z) <b>Push</b> felküldi a távoli tárolóba, a <b>🗑</b> pedig itt törli. A <b>New Tag…</b> a checkoutolt commitot címkézi meg, a commit menüjében a <b>New Tag Here…</b> azt a commitot. Üzenettel annotált címke lesz.</p>
+<p>A(z) <b>Worktrees</b> felsorolja a mappákat, amelyekbe a tároló ki van checkoutolva, így két ágon dolgozhat egyszerre. A <b>New Worktree…</b> egy új ágat, egy meglévőt vagy egyetlen commitot checkoutol a tároló melletti mappába, és megnyitja a Folder as Workspace nézetben. A <b>Eltávolítás…</b> törli a mappát, az ágat megtartja; előbb figyelmeztet, ha ott commitolatlan fájlok vannak. A(z) <b>Lock</b> megakadályozza a worktree eltávolítását, a(z) <b>Prune</b> pedig elfelejti azokat, amelyeknek a mappája eltűnt.</p>
 
 <h2>Összevonási ütközések</h2>
-<p>Ha egy merge, rebase, cherry-pick vagy revert ütközések miatt megáll, a Git panel jelzi, a fájlokat a <b>Merge Conflicts</b> alatt sorolja fel, és felajánlja a <b>Continue</b> és <b>Abort</b> gombot. Nyisson meg egy fájlt a feloldáshoz:</p>
+<p>Ha egy merge, rebase, cherry-pick vagy revert ütközés miatt megáll, a Git panel ezt jelzi, a fájlokat a <b>Merge Conflicts</b> alatt sorolja fel, és felkínálja a(z) <b>Continue</b>, a <b>A hálózati utak kihagyása mindig…</b> (a commit kihagyása) és az <b>Abort…</b> lehetőséget. A feloldáshoz nyisson meg egy fájlt:</p>
 <ul>
 <li>Minden ütközés színezett: az Ön aktuális módosítása zöld, a bejövő kék, a közös alap (diff3 ütközésstílusnál) szürke.</li>
 <li>A <code>&lt;&lt;&lt;&lt;&lt;&lt;&lt;</code> sor után kattintson az <b>Accept Current</b>, <b>Accept Incoming</b>, <b>Accept Both</b> vagy <b>Accept Neither</b> lehetőségre. A visszavonás visszahozza az ütközést.</li>
 <li>A <b>Nézet &gt; Git</b> menüben van <b>Next Conflict</b>, <b>Previous Conflict</b> és a kurzornál lévő ütközésre vonatkozó három Accept parancs is, amelyekhez billentyűparancsot rendelhet.</li>
+<li>A közös alapot és mindkét oldalt mutató nézethez kattintson a panelen a fájl melletti <b>Merge</b> gombra, vagy használja a(z) <b>Open in Merge Editor</b> parancsot; lásd: <a href="/docs/code/compare/#merge-three-ways">hármas egyesítés</a>.</li>
 <li>Mentse a fájlt, és kattintson mellette a panelen a <b>✓</b> jelre (vagy a <b>Mark File as Resolved</b> parancsra) a stage-eléshez. Ha nem maradt ütközés, a <b>Continue</b> befejezi az összevonást.</li>
 </ul>
 
@@ -64,6 +97,7 @@ description: A git a NotepadEX-ben: módosított sorok a margón, az ág az áll
 <p>A módosítások egymás melletti nézetéhez használja a <b>Nézet &gt; Compare &gt; Compare with Last Commit</b> parancsot; lásd: <a href="/docs/code/compare/">Összehasonlítás</a>.</p>
 
 <h2>Mire van szükség</h2>
+<p>Olyan mappában, amelyet nem <a href="/docs/files/workspace-and-projects/#trust">jelölt megbízhatónak</a>, a git csak olvas: a tároló hookjai és beállításai programokat indíthatnak.</p>
 <div class="os">
 <div data-os="windows">
 <p>Telepítse a <a href="https://git-scm.com/download/win">Git for Windowst</a>. A WSL-disztribúción belüli tárolókhoz a NotepadEX a disztribúció saját gitjét használja; lásd: <a href="/docs/code/wsl/">WSL</a>.</p>

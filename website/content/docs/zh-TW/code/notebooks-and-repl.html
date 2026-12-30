@@ -1,0 +1,89 @@
+<!--
+title: 筆記本與 REPL
+seo: Jupyter 筆記本與以儲存格執行程式碼
+description: 在 NotepadEX 中開啟 Jupyter 筆記本，透過 Jupyter kernel、Python 或 Node.js 逐格執行程式碼，輸出與圖表顯示在程式碼下方。
+-->
+<p>執行一段程式碼，並在編輯器中程式碼下方查看其輸出。程式碼在各次執行之間持續運作的 kernel 中執行，因此後面的儲存格能看到前面儲存格的變數。</p>
+<figure><img src="/docs-img/notebook.webp" alt="一個筆記本，含一個文字儲存格和三個程式碼儲存格，其中一個下方是列印結果，另一個下方是長條圖"><figcaption>Jupyter 筆記本，輸出顯示在每個儲存格下方。</figcaption></figure>
+
+<h2>執行程式碼</h2>
+<p><b>執行 &gt; Run Cell or Selection</b>（<kbd>Ctrl+Shift+Enter</kbd>）執行：</p>
+<ul>
+<li>有選取內容時執行選取內容，</li>
+<li>否則當指令碼以 <code># %%</code> 開頭的行分成儲存格時，執行游標所在的儲存格，</li>
+<li>否則執行游標所在行。</li>
+</ul>
+<p>接著游標移到下一個儲存格或行，因此你可以再按一次按鍵繼續。<b>Run All Cells</b> 執行整份文件。</p>
+<pre><code># %% Load
+import math
+values = [math.sin(x / 10) for x in range(100)]
+
+# %% Look
+max(values)</code></pre>
+
+<h2 id="cells" data-en>筆記本的儲存格</h2>
+<p>在筆記本（<code>.ipynb</code>）中，每個儲存格是一個有自己執行按鈕的欄位。它仍是一份文件：可在任何位置輸入，搜尋、復原和跨儲存格選取都可以。</p>
+<ul>
+<li>按儲存格旁的 <b>&#9654;</b> 執行它。執行期間，同一個按鈕會中斷 kernel。</li>
+<li>按 <kbd>Enter</kbd> 新增行：欄位會隨文字增長。</li>
+<li>將游標指向某個儲存格，按其欄位上方的 <b>+ Code</b> 或 <b>+ Text</b>，可在下方新增儲存格。文字儲存格是 Markdown。</li>
+<li>若要分割儲存格，請在單獨一行輸入 <code># %%</code>。若要合併或刪除儲存格，用方向鍵移到欄位上方的那一行：它的 <code># %%</code> 會顯示在那裡，可以編輯或刪除。</li>
+</ul>
+<p>筆記本中程式碼下方的線表示真正的問題，例如不存在的名稱或<a href="#packages">未安裝的套件</a>。儲存格中正常的寫法不會有線：<code>%matplotlib inline</code> 和 <code>!pip install</code> 等命令、最後一行的值，以及匯入的順序。文字儲存格和註解會做拼字檢查。</p>
+
+<h2>Kernel</h2>
+<p>有安裝時，NotepadEX 會使用文件語言的 Jupyter kernel：ipykernel、IJulia、IRkernel、evcxr 等。沒有 Jupyter 時，Python 和 Node.js 仍可用內建 REPL。<b>執行 &gt; Select Kernel…</b> 可改選其他 kernel，每份文件都有自己的 kernel。</p>
+<p>位於 SSH 伺服器、開發容器或 WSL 中的檔案，其 kernel 也在那裡執行；參見<a href="#servers">伺服器與容器</a>。</p>
+<p><b>Interrupt Kernel</b> 停止執行過久的程式碼，<b>Restart Kernel</b> 以空的變數重新開始，<b>Shut Down Kernel</b> 結束它。</p>
+<p>在你未信任的資料夾中，kernel 以<a href="/docs/files/workspace-and-projects/#restricted-mode">受限模式</a>執行：無法存取你的其他檔案，且在你允許某個網站之前沒有網路。</p>
+
+<h2 id="python-environment">專案的 Python 環境</h2>
+<p>筆記本和 Python 儲存格在狀態列顯示的環境中執行：專案有 <code>.venv</code> 或 <code>venv</code> 資料夾時使用它，否則使用<a href="/docs/code/language-servers/#python">你另外挑選或連結的環境</a>。該環境安裝了 ipykernel 時，它就是 Jupyter kernel。沒有時則是帶有該環境套件的內建 REPL，同樣能顯示圖表和表格。若要使用小工具和 <code>%timeit</code> 之類的 magic 命令，請用 <a href="#packages">Run &gt; Python Packages…</a> 安裝 ipykernel 並重新啟動 kernel。</p>
+<p>改選另一個環境會停止 kernel，你執行下一個儲存格時會在新環境中啟動。指定了自己 kernel（非 <code>python3</code>）的筆記本，在該 kernel 已安裝時會使用它。<b>執行 &gt; Select Kernel…</b> 會列出全部。</p>
+
+<h2 id="packages">安裝筆記本需要的套件</h2>
+<p>套件未安裝的匯入在筆記本和 Python 檔案中會加上底線，即使沒有語言伺服器也一樣。按一下它即可安裝套件：</p>
+<ul>
+<li><b>Install to .venv</b> 依環境建立的方式，用 pip、<code>uv add</code>、<code>uv pip</code> 或 <code>poetry add</code> 安裝到專案的環境。方塊會先顯示命令，命令在終端機中執行。</li>
+<li><b>Install All</b> 也會安裝檔案中 NotepadEX 認得的其他缺少套件。</li>
+<li>沒有環境時，<b>Install to a New Environment</b> 會先在專案中建立 <code>.venv</code> 資料夾；有 uv 時用 uv，否則用 Python 自己的 venv。</li>
+<li>你也可以安裝到另一個環境，之後專案就使用它。</li>
+<li><b>Never Underline This</b> 用於來自 NotepadEX 不會查找之處的模組。</li>
+</ul>
+<p>套件名稱可能與模組名稱不同：<code>cv2</code> 來自 <code>opencv-python</code>。NotepadEX 知道數百個熱門套件的名稱。其他的它會告訴你名稱是推測的；請開啟 PyPI 頁面確認，因為任何人都能用未被佔用的名稱發布套件。</p>
+<h3>從範本開始</h3>
+<p><b>執行 &gt; Python Packages…</b> 建立帶有某類工作所需套件的環境：筆記本、資料分析、圖表、統計與科學、機器學習、深度學習，或網路資料。它也可以依開啟中檔案的匯入內容，或專案的 <code>requirements.txt</code>。套件清單可隨意修改，然後按 <b>Create</b>。若要將套件加到現有環境，請在 <b>Install to</b> 底下挑選它。</p>
+<p>在你尚未<a href="/docs/files/workspace-and-projects/#trust">信任</a>的資料夾中，以及對系統自己的 Python，不會安裝任何東西。此功能適用於本機上的檔案，不適用於伺服器、容器或 WSL。</p>
+
+<h2>輸出</h2>
+<ul>
+<li><a href="https://matplotlib.org/">Matplotlib</a>、seaborn 和 pandas 的圖表以及其他圖片顯示在儲存格下方，不論有沒有 <code>plt.show()</code>。只需要<a href="#packages">安裝</a>該函式庫。<b>執行 &gt; Open Pictures of Cell</b> 在圖片檢視器中開啟它們。</li>
+<li>表格（例如 pandas DataFrame）以表格顯示。按一下欄位名稱可依它排序，<b>Open as CSV</b> 可在單獨的頁籤中處理表格。</li>
+<li>Markdown、HTML 文字和 LaTeX 公式會以排版後的樣式顯示。</li>
+<li>互動式網頁（如 Plotly 和 Bokeh 圖表）有一個在瀏覽器中開啟的按鈕。這會執行其中的指令碼，因此只用於你信任的筆記本。</li>
+<li>較長的輸出只顯示前幾列。按一下說明還有多少列的那一列可查看全部。對於不停列印的儲存格，保留前 20 MB。</li>
+<li><b>Clear Outputs</b> 清除輸出。</li>
+</ul>
+
+<h2 id="input">要求輸入的程式碼</h2>
+<p>當程式碼呼叫 <code>input()</code> 或 <code>getpass()</code> 時，儲存格下方會顯示一個欄位。輸入答案後按 <kbd>Enter</kbd>，程式碼就會繼續。在 Jupyter kernel 和內建 Python REPL 中都能運作。</p>
+
+<h2 id="widgets">互動式小工具</h2>
+<p><a href="https://ipywidgets.readthedocs.io/">ipywidgets</a> 的小工具在儲存格下方運作：滑桿、文字欄位、清單、按鈕、日期和色彩挑選器、檔案上傳、進度列（含 tqdm）、頁籤與方框，以及 <code>interact</code>。</p>
+<pre><code># %%
+from ipywidgets import interact
+interact(lambda x: x * x, x=(0, 20))</code></pre>
+<p>小工具需要安裝了 ipywidgets 的 Jupyter kernel。儲存筆記本會保留外觀；重新執行其儲存格才能使用。自帶 JavaScript 的小工具（如 ipympl 和 anywidget）需要瀏覽器中的 Jupyter。</p>
+
+<h2 id="servers">伺服器與容器</h2>
+<p>在 <a href="/docs/files/sftp/">SSH 伺服器</a>、<a href="/docs/code/dev-containers/">開發容器</a>或 <a href="/docs/code/wsl/">WSL</a> 上開啟檔案或資料夾，其程式碼就在那裡、在該檔案的資料夾中執行。專案的虛擬環境優先，其次是那裡 Jupyter 擁有的 kernel。伺服器需要 Python 3。</p>
+<p>若要使用已在執行的 Jupyter 伺服器（JupyterLab、Notebook 或 JupyterHub）：</p>
+<ol>
+<li>選擇 <b>執行 &gt; Select Kernel…</b>。</li>
+<li>在 <b>Use a running Jupyter server</b> 底下貼上 Jupyter 印出的位址（含權杖），然後按 <b>Connect</b>。</li>
+<li>挑選它的其中一個 kernel。</li>
+</ol>
+<p>程式碼隨後在該伺服器上、它的資料夾中執行，而不是文件的資料夾。NotepadEX 會記住位址，並將權杖保存在系統的認證儲存區。要求密碼且沒有權杖的伺服器不受支援。</p>
+
+<h2>Jupyter 筆記本</h2>
+<p>筆記本（<code>.ipynb</code>）會以儲存格指令碼的形式開啟，輸出顯示在下方。儲存會重新寫成筆記本，包含你執行過之儲存格的輸出。網頁版可開啟筆記本及其輸出，但不執行 kernel。</p>

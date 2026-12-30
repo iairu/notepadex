@@ -6,11 +6,31 @@ description: Wie NotepadEX eine neue Version meldet und wie Sie unter Windows, m
 -->
 <p>Ein neues NotepadEX-Release erscheint, sobald genug Arbeit zusammengekommen ist, oft mehrmals pro Woche. Jedes hat seine Versionshinweise auf der <a href="/downloads/">Download-Seite</a>, in den <a href="/news/">Neuigkeiten</a> und unter <a href="{{repo}}/releases">GitHub Releases</a>.</p>
 
-<h2>Wie Sie davon erfahren</h2>
-<p>Beim Start fragt NotepadEX bei GitHub nach dem neuesten Release. Ist es neuer als Ihres, wird es im Hintergrund heruntergeladen (die Statusleiste zeigt den Fortschritt) und installiert, nachdem Sie NotepadEX beendet haben. <b>? &gt; NotepadEX aktualisieren</b> prüft jederzeit und bietet den Download an.</p>
-<p>Die Prüfung beim Start wird unter <b>Optionen &gt; Diverses &gt; Autom. Aktualisierung</b> eingestellt. Hinter einem Proxy tragen Sie ihn unter <b>? &gt; Proxy für Updater einstellen</b> ein.</p>
+<h2>Updates installieren sich selbst</h2>
+<p>Beim Start fragt NotepadEX bei GitHub nach der neuesten Version. Ist sie neuer als Ihre, wird sie im Hintergrund heruntergeladen, während Sie arbeiten. Die Statusleiste zeigt den Fortschritt; klicken Sie dort, um abzubrechen oder die Neuerungen zu lesen.</p>
+<p>Eine neue Version erhält zuerst jeder zehnte Computer, nach einem Tag die Hälfte und nach zwei Tagen alle, damit ein Fehler gefunden wird, bevor ihn jeder hat. Ihr Computer lost seinen Platz selbst aus, für jede Version neu, und sendet ihn nirgendwohin. Bis er an der Reihe ist, erhält er die vorherige Version. Um sofort die neueste zu bekommen, wählen Sie <b>? &gt; Update NotepadEX</b>.</p>
+<p>Wird der Download unterbrochen, weil die Verbindung ausfällt oder Sie NotepadEX beenden oder den Computer herunterfahren, geht er beim nächsten Start dort weiter. Eine unterbrochene Installation wird einmal erneut versucht, ohne das Update noch einmal herunterzuladen.</p>
+<p>Das Update wird installiert, nachdem Sie NotepadEX beendet haben, wie lange das auch dauert. Ein AppImage wird an Ort und Stelle ersetzt und behält seinen Dateinamen. Es schließt NotepadEX nie und wartet auf das letzte Fenster. Um es sofort zu erhalten, klicken Sie in der Statusleiste auf <b>Update ready</b> und wählen <b>Restart Now</b>: Ihre Sitzung kommt wieder. Beim Windows-Installationsprogramm und beim .deb-Paket fragt das System um Erlaubnis, bevor es etwas installiert. Lehnen Sie ab, wird diese Version erst wieder versucht, wenn Sie darum bitten.</p>
+<p>Jedes Update ist vom Entwickler signiert, mit einem Schlüssel, der nicht bei GitHub liegt. NotepadEX prüft die Signatur vor jeder Installation und lehnt ein Update ohne Signatur ab. Bei einer gerade veröffentlichten Version kann das Signieren eine Weile dauern; NotepadEX bietet sie danach an.</p>
+<p>Die macOS-Pakete einer Version können etwas später als die anderen kommen. Die <a href="/downloads/">Download-Seite</a> und die Web-App bleiben auf der vorherigen Version, bis sie da sind.</p>
+<p><b>Optionen &gt; Diverses &gt; Autom. Aktualisierung</b> bietet drei Möglichkeiten:</p>
+<ul>
+<li><b>Enable on NotepadEX startup</b> funktioniert wie oben beschrieben.</li>
+<li><b>Enable on NotepadEX exit</b> sucht erst nach dem Beenden nach einem Update, lädt und installiert es. Ein unterbrochener Download geht beim nächsten Beenden weiter.</li>
+<li><b>Deaktivieren</b> überlässt es Ihnen: <b>? &gt; Update NotepadEX</b> prüft jederzeit.</li>
+</ul>
+<p>Das Windows-Installationsprogramm fragt das auch, mit <b>Update NotepadEX automatically</b> auf der letzten Seite. Der Haken steht so wie zuvor bei Ihnen, und ein Update, das NotepadEX selbst installiert, fragt nicht erneut.</p>
+<p>Hinter einem Proxy tragen Sie ihn unter <b>? &gt; Proxy für Updater einstellen</b> ein. Eine Kopie aus einem anderen Paketmanager als winget oder in einem Ordner ohne Schreibrecht aktualisiert sich nicht selbst; die Statusleiste informiert Sie dann nur über die neue Version.</p>
 
-<h2>Das Update installieren</h2>
+<h2 id="winget">Mit winget installiert</h2>
+<p>NotepadEX aktualisiert sich nicht selbst, wenn winget es installiert hat. Es informiert Sie nur über eine neue Version. Zum Aktualisieren beenden Sie NotepadEX und führen dies in einem Terminal aus:</p>
+<pre><code>winget upgrade iairu.notepadex</code></pre>
+<p>Eine neue Version kann eine Weile brauchen, bis sie in winget ist. Wenn Sie mit winget installiert haben, bevor NotepadEX diese Regel hatte, aktualisiert sich diese Kopie noch selbst. Um sie an winget zurückzugeben, deinstallieren Sie sie und installieren sie erneut mit winget; Ihre Einstellungen bleiben.</p>
+
+<h2 id="return">Zur vorherigen Version zurückkehren</h2>
+<p>Stürzt eine neue Version innerhalb der ersten 20 Sekunden ab oder hängt sie, öffnen Sie NotepadEX erneut: Es bietet die Rückkehr zur vorherigen Version an. Der portable Windows-Build, die macOS-App, das AppImage und das .tar.gz behalten diese Version, bis die neue gut gestartet ist, sie ist also sofort zurück. Beim Windows-Installationsprogramm und beim .deb-Paket <a href="/docs/help/troubleshooting/#safe-start">startet NotepadEX sicher</a>, lädt die vorherige Version herunter und installiert sie nach dem Beenden; das funktioniert ab der zweiten Version mit dieser Funktion. Die verlassene Version wird nicht von selbst wieder installiert.</p>
+
+<h2>Ein Update von Hand installieren</h2>
 <div class="os">
 <div data-os="windows">
 <p>Laden Sie die neue <b>.msi</b> herunter und führen Sie sie aus. Sie ersetzt die installierte Version in einem Schritt und behält Ihre Einstellungen und Sitzung. Bei der portablen Version entpacken Sie die neue Version über den alten Ordner.</p>
@@ -19,7 +39,7 @@ description: Wie NotepadEX eine neue Version meldet und wie Sie unter Windows, m
 <p>Laden Sie die neue <b>.dmg</b> herunter, ziehen Sie NotepadEX in den Ordner Programme und wählen Sie <b>Ersetzen</b>. Beenden Sie NotepadEX vorher.</p>
 </div><!-- /panel -->
 <div data-os="linux">
-<p>Beim .deb laden Sie das neue Paket herunter und führen erneut <code>sudo apt install ./notepadex_*_amd64.deb</code> aus. Beim .tar.gz entpacken Sie die neue Version über den alten Ordner.</p>
+<p>Beim .deb laden Sie das neue Paket herunter und führen erneut <code>sudo apt install ./notepadex_*_amd64.deb</code> aus. Beim .tar.gz entpacken Sie die neue Version über den alten Ordner. Beim AppImage ersetzen Sie die Datei durch die neue.</p>
 </div><!-- /panel -->
 <div data-os="web">
 <p>Die Web-App aktualisiert sich selbst: Laden Sie die Seite neu oder schließen und öffnen Sie die installierte App erneut. Die geöffneten Dokumente bleiben erhalten.</p>

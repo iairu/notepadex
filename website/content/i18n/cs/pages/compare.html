@@ -1,7 +1,7 @@
 title: Srovnání funkcí
 summary: NotepadEX porovnaný funkci po funkci s Notepad++, VS Code, Zed, Sublime Text, Poznámkovým blokem Windows, Obsidianem, OneNote, Typorou a Logseqem.
 seotitle: NotepadEX vs. VS Code, Zed, Obsidian a OneNote
-updated: 2026-12-23
+updated: 2026-12-30
 wide: yes
 ---
 <style>
@@ -112,57 +112,90 @@ wide: yes
 </style>
 <div class="cmp">
 <div class="band top"><div class="wrap">
-<h1 id="top-title">NotepadEX je první s 98 %, před VS Code a Zedem</h1>
-<p class="lede">NotepadEX má vestavěných 70 z 72 porovnávaných funkcí. Nově přibyly složky přes SSH a ve vývojových kontejnerech, spolupráce v reálném čase, úplný debugger, zobrazení grafu, značky a dotazy v poznámkách, plátna a ukládání z webu. Pozadu zůstává v tomto: nemá vlastní aplikaci pro telefon, mezi zařízeními synchronizuje jen otevřené dokumenty a čtečka obrazovky dostane jen řádky na obrazovce.</p>
+<h1 id="top-title">NotepadEX pokrývá 90 % tohoto seznamu, více než jakýkoli jiný zde uvedený produkt, ne vždy ale tak dobře jako ten nejlepší</h1>
+<p class="lede">Jako jediný zde si klade za cíl být zároveň editorem kódu i poznámkovou aplikací, takže boduje v oblastech, o které se ostatní nesnaží. Po jednotlivých oblastech často není první: Zed a VS Code vedou v nástrojích pro kód a AI, Obsidian v poznámkách, OneNote v souborech a synchronizaci a Notepad++ v přizpůsobení. Jeho agent neumí spouštět příkazy jako agent Zed, pluginů pro něj vzniká málo, celé složky se nesynchronizují na web ani do telefonu a nemá vlastní aplikaci pro telefon či tablet.</p>
+<p class="lede">Procenta počítají funkce. Neříkají, jak jsou vyzrálé: většina NotepadEX je mnohem mladší než stejná funkce ve VS Code nebo Notepad++.</p>
 <div class="figs" id="figs"></div>
 <div class="scroll"><table class="heat" id="heat" aria-label="Podíl vestavěných funkcí v každé oblasti podle produktu"></table></div>
-<div class="key"><span>Každá buňka: podíl vestavěných funkcí dané oblasti (částečně se počítá za polovinu, pluginy se nepočítají). Kliknutím na oblast na ni přejdete.</span></div>
+<div class="key"><span>Každá buňka: podíl vestavěných funkcí dané oblasti (částečná, tedy jasně za nejlepší v řádku, se počítá jako půl; pluginy nepočítají). Kliknutím na oblast na ni přejdete.</span></div>
 </div></div>
 
 <div class="band" style="padding-top:0"><div class="wrap">
 <section class="sec" id="typing">
 <h2>Rychlost psaní</h2>
-<p>Doba od stisku klávesy po změnu pixelu na obrazovce; méně je lépe. NotepadEX je na obou počítačích ve všech testech rychlejší než Zed. VS Code byl měřen jen na prvním z nich a je tam nejrychlejší.</p>
+<p>Čas od stisku klávesy po změněný pixel na obrazovce; nižší je lepší. NotepadEX je na obou počítačích nejrychlejší v každém testu, v němž byl měřen i jiný editor. VS Code se měřil jen na prvním; v souboru o 50 MB je za ním o méně než 1 ms. Nejnovější verze porovnaná s jinými editory je v0.6.11; v0.6.19 s nimi porovnána nebyla.</p>
 <h3>Počítač s Linuxem bez grafické karty</h3>
+<p><b>Tato čísla platí pro v0.6.8+.</b> Starší verze nemají rychlejší vykreslování.</p>
 <div class="scroll"><table class="spd">
-<thead><tr><th scope="col">Soubor</th><th scope="col" class="ex">NotepadEX</th><th scope="col">VS Code</th><th scope="col">Zed</th><th scope="col">Zed − NotepadEX</th></tr></thead>
+<thead><tr><th scope="col">Soubor</th><th scope="col" class="ex">NotepadEX</th><th scope="col">VS Code</th><th scope="col">Zed</th></tr></thead>
 <tbody>
-<tr><th scope="row">Rust, 227 KB<small>Automatické dokončování zapnuto</small></th><td class="ex">11,3 ms</td><td class="w">7,5 ms</td><td>14,4 ms</td><td>+3,1 ms</td></tr>
-<tr><th scope="row">Rust, 227 KB<small>Automatické dokončování vypnuto</small></th><td class="ex">11,6 ms</td><td class="w">8,3 ms</td><td>14,8 ms</td><td>+3,2 ms</td></tr>
-<tr><th scope="row">JSON, 50 MB<small>Automatické dokončování zapnuto</small></th><td class="ex">13,5 ms</td><td class="w">7,3 ms</td><td>31,1 ms</td><td>+17,6 ms</td></tr>
-<tr><th scope="row">JSON, 50 MB<small>Automatické dokončování vypnuto</small></th><td class="ex">13,4 ms</td><td class="w">7,4 ms</td><td>34,0 ms</td><td>+20,6 ms</td></tr>
+<tr><th scope="row">Rust, 227 KB<small>Automatické dokončování zapnuto</small></th><td class="ex w">4,4 ms</td><td>7,7 ms</td><td>18,6 ms</td></tr>
+<tr><th scope="row">Rust, 227 KB<small>Automatické dokončování vypnuto</small></th><td class="ex w">4,5 ms</td><td>8,1 ms</td><td>19,4 ms</td></tr>
+<tr><th scope="row">JSON, 50 MB<small>Automatické dokončování zapnuto</small></th><td class="ex w">6,5 ms</td><td>7,0 ms</td><td>nestabilní</td></tr>
+<tr><th scope="row">JSON, 50 MB<small>Automatické dokončování vypnuto</small></th><td class="ex w">6,3 ms</td><td>6,6 ms</td><td>nestabilní</td></tr>
 </tbody></table></div>
 <ul>
-<li>Mediány z 50 kláves, po jednom měření, 23. prosince 2026. Nejrychlejší v řádku je tučně.</li>
+<li>Každé číslo je prostřední ze tří běhů po 50 stiscích, měřeno 24. prosince 2026. Nejrychlejší v každém řádku je tučně.</li>
 <li>Počítač měl 4 jádra a žádnou grafickou kartu.</li>
 <li>VS Code zobrazil 50MB soubor bez barev syntaxe.</li>
-<li>NotepadEX <code>55d4bbf</code>, VS Code 1.151.1, Zed 1.33.0; Ubuntu 24.04, Intel Xeon.</li>
+<li>Zed v souboru o 50 MB nedal stabilní číslo: běhy, které doběhly, měly mediány od 293 do 473 ms, některé se stisky trvajícími déle než 3 sekundy, a jiné nedoběhly. O den dříve daly jednotlivé běhy 31 a 34 ms.</li>
+<li>NotepadEX <code>21d09a4</code>, VS Code 1.151.1, Zed 1.33.0; Ubuntu 24.04, Intel Xeon.</li>
 </ul>
 <h3>Notebook s Windows</h3>
+<p>NotepadEX v0.6.11 na obou grafických kartách téhož notebooku, s vypnutými animacemi. Čísla pro Zed jsou z 23. prosince, měřená stejně.</p>
 <div class="scroll"><table class="spd">
 <thead><tr><th scope="col">Soubor</th><th scope="col" class="ex">NotepadEX</th><th scope="col">Zed</th><th scope="col">Zed − NotepadEX</th></tr></thead>
 <tbody>
-<tr><th scope="row">Rust, 227 KB<small>Automatické dokončování zapnuto · Intel UHD</small></th><td class="ex w">21,7 ms</td><td>31,0 ms</td><td>+9,3 ms</td></tr>
-<tr><th scope="row">Rust, 227 KB<small>Automatické dokončování vypnuto · Intel UHD</small></th><td class="ex w">21,8 ms</td><td>31,5 ms</td><td>+9,7 ms</td></tr>
-<tr><th scope="row">JSON, 50 MB<small>Automatické dokončování zapnuto · Intel UHD</small></th><td class="ex w">73,2 ms</td><td>409,8 ms</td><td>+336,6 ms</td></tr>
-<tr><th scope="row">JSON, 50 MB<small>Automatické dokončování vypnuto · Intel UHD</small></th><td class="ex w">24,6 ms</td><td>549,3 ms</td><td>+524,7 ms</td></tr>
-<tr><th scope="row">Rust, 227 KB<small>Automatické dokončování zapnuto · NVIDIA T1200</small></th><td class="ex w">25,3 ms</td><td>30,2 ms</td><td>+4,9 ms</td></tr>
-<tr><th scope="row">Rust, 227 KB<small>Automatické dokončování vypnuto · NVIDIA T1200</small></th><td class="ex w">24,9 ms</td><td>31,5 ms</td><td>+6,6 ms</td></tr>
-<tr><th scope="row">JSON, 50 MB<small>Automatické dokončování zapnuto · NVIDIA T1200</small></th><td class="ex w">76,7 ms</td><td>400,9 ms</td><td>+324,2 ms</td></tr>
-<tr><th scope="row">JSON, 50 MB<small>Automatické dokončování vypnuto · NVIDIA T1200</small></th><td class="ex w">25,4 ms</td><td>536,8 ms</td><td>+511,4 ms</td></tr>
+<tr><th scope="row">Rust, 8 KB<small>Automatické dokončování zapnuto · Intel UHD</small></th><td class="ex">22,0 ms</td><td>neměřeno</td><td>–</td></tr>
+<tr><th scope="row">Rust, 227 KB<small>Automatické dokončování zapnuto · Intel UHD</small></th><td class="ex w">20,6 ms</td><td>31,0 ms</td><td>+10,4 ms</td></tr>
+<tr><th scope="row">Rust, 227 KB<small>Automatické dokončování vypnuto · Intel UHD</small></th><td class="ex w">20,2 ms</td><td>31,5 ms</td><td>+11,3 ms</td></tr>
+<tr><th scope="row">JSON, 5 MB<small>Automatické dokončování zapnuto · Intel UHD</small></th><td class="ex">27,9 ms</td><td>neměřeno</td><td>–</td></tr>
+<tr><th scope="row">JSON, 50 MB<small>Automatické dokončování zapnuto · Intel UHD</small></th><td class="ex w">24,2 ms</td><td>409,8 ms</td><td>+385,6 ms</td></tr>
+<tr><th scope="row">JSON, 50 MB<small>Automatické dokončování vypnuto · Intel UHD</small></th><td class="ex w">22,8 ms</td><td>549,3 ms</td><td>+526,5 ms</td></tr>
+<tr><th scope="row">Rust, 8 KB<small>Automatické dokončování zapnuto · NVIDIA T1200</small></th><td class="ex">27,1 ms</td><td>neměřeno</td><td>–</td></tr>
+<tr><th scope="row">Rust, 227 KB<small>Automatické dokončování zapnuto · NVIDIA T1200</small></th><td class="ex w">25,0 ms</td><td>30,2 ms</td><td>+5,2 ms</td></tr>
+<tr><th scope="row">Rust, 227 KB<small>Automatické dokončování vypnuto · NVIDIA T1200</small></th><td class="ex w">25,0 ms</td><td>31,5 ms</td><td>+6,5 ms</td></tr>
+<tr><th scope="row">JSON, 5 MB<small>Automatické dokončování zapnuto · NVIDIA T1200</small></th><td class="ex">27,6 ms</td><td>neměřeno</td><td>–</td></tr>
+<tr><th scope="row">JSON, 50 MB<small>Automatické dokončování zapnuto · NVIDIA T1200</small></th><td class="ex w">26,2 ms</td><td>400,9 ms</td><td>+374,7 ms</td></tr>
+<tr><th scope="row">JSON, 50 MB<small>Automatické dokončování vypnuto · NVIDIA T1200</small></th><td class="ex w">27,1 ms</td><td>536,8 ms</td><td>+509,7 ms</td></tr>
 </tbody></table></div>
 <ul>
-<li>Každé číslo je prostřední ze tří měření po 50 klávesách, 23. prosince 2026.</li>
-<li>Obrazovka s 60 Hz se mění jen každých 16,7 ms, takže rozdílu u souboru Rust si sotva všimnete.</li>
+<li>Každé číslo je prostřední ze tří běhů po 50 stiscích. NotepadEX se měřil 26. prosince 2026, Zed 23. prosince 2026.</li>
+<li>Obrazovka 60 Hz se mění jen každých 16,7 ms, takže rozdíly několika ms je těžké postřehnout.</li>
 <li>U 50MB souboru se jednotlivá měření Zedu hodně lišila: od 265 do 593 ms.</li>
-<li>Tento NotepadEX ještě neměl rychlejší automatické dokončování pro velké soubory; ten měřený na Linuxu už ano.</li>
-<li>NotepadEX <code>2045c49</code>, Zed 1.33.0; Windows 11, Intel Core i7-12800H.</li>
+<li>Animace jsou ve v0.6.11 ve výchozím stavu zapnuté. Se zapnutými byly mediány psaní do 1,5 ms od těchto.</li>
+<li>NotepadEX v0.6.11, Zed 1.33.0; Windows 11, Intel Core i7-12800H.</li>
+</ul>
+<h3>Spuštění, kurzor a zavření na notebooku</h3>
+<p>Jen NotepadEX v0.6.11; žádný jiný editor se zde neměřil. Spuštění je čas do zobrazení okna a potom do chvíle, kdy se jeho obraz přestane měnit.</p>
+<div class="scroll"><table class="spd">
+<thead><tr><th scope="col">Spuštění s</th><th scope="col">Intel UHD</th><th scope="col">NVIDIA T1200</th></tr></thead>
+<tbody>
+<tr><th scope="row">Bez souboru</th><td>0,20 s; 0,33 s</td><td>1,24 s; 1,66 s</td></tr>
+<tr><th scope="row">Rust, 8 KB</th><td>0,17 s; 0,34 s</td><td>0,87 s; 1,26 s</td></tr>
+<tr><th scope="row">Rust, 227 KB</th><td>0,18 s; 0,34 s</td><td>0,86 s; 1,26 s</td></tr>
+<tr><th scope="row">JSON, 5 MB</th><td>0,18 s; 0,85 s</td><td>0,80 s; 1,66 s</td></tr>
+<tr><th scope="row">JSON, 50 MB</th><td>0,18 s; 0,89 s</td><td>0,84 s; 1,73 s</td></tr>
+</tbody></table></div>
+<div class="scroll"><table class="spd">
+<thead><tr><th scope="col">Akce</th><th scope="col">Intel UHD</th><th scope="col">NVIDIA T1200</th></tr></thead>
+<tbody>
+<tr><th scope="row">Posun kurzoru<small>Vlevo a dolů, všechny soubory</small></th><td>17 až 21 ms</td><td>22 až 29 ms</td></tr>
+<tr><th scope="row">Page Down, dokud se stránka nezastaví<small>Animace vypnuté</small></th><td>asi 50 ms</td><td>asi 65 ms</td></tr>
+<tr><th scope="row">Page Down, dokud se stránka nezastaví<small>Animace zapnuté</small></th><td>asi 350 ms</td><td>asi 415 ms</td></tr>
+<tr><th scope="row">Zavření, dokud okno nezmizí<small>Všechny soubory</small></th><td>pod 25 ms</td><td>pod 25 ms</td></tr>
+</tbody></table></div>
+<ul>
+<li>Spuštění: prostřední z pěti spuštění, s novým nastavením a bez pluginů. NotepadEX byl krátce předtím spuštěný, takže první spuštění po zapnutí počítače může být pomalejší.</li>
+<li>Bez souboru se spuštění na T1200 pohybovala od 0,8 do 1,8 sekundy.</li>
+<li>Kurzor: mediány 30 stisků, tři běhy pro každý soubor. Page Down: 40 stisků pro každé číslo, v souboru o 227 KB.</li>
+<li>NotepadEX zde používá grafiku Intel, pokud mu neřeknete jinak, a je k ní připojena obrazovka notebooku.</li>
 </ul>
 </section>
 
 <section class="sec" id="matrix">
 <h2>Úplná tabulka</h2>
-<div class="key"><span><i class="g y"></i>Vestavěno</span><span><i class="g p"></i>Částečně</span><span><i class="g x"></i>Přes plugin nebo rozšíření</span><span><i class="g n"></i>Není k dispozici</span></div>
+<div class="key"><span><i class="g y"></i>Vestavěné</span><span><i class="g p"></i>Částečně: je, ale jasně za nejlepším v řádku</span><span><i class="g x"></i>Přes plugin nebo rozšíření</span><span><i class="g n"></i>Není k dispozici</span></div>
 <div class="ctl" role="group" aria-label="Filtry">
 <button data-k="grp" data-v="" aria-pressed="true">Všechny produkty</button>
 <button data-k="grp" data-v="code" aria-pressed="false">Editory kódu</button>
@@ -176,33 +209,29 @@ wide: yes
 
 <section class="sec" id="register">
 <h2>Otevřené mezery NotepadEX</h2>
-<p>Každá funkce, která NotepadEX ve srovnání s Notepad++ a Zed stále chybí nebo je hotová jen zčásti, s jejím stavem a hrubým odhadem náročnosti: S do jednoho dne, M několik dní, L jeden až tři týdny, XL měsíc a více.</p>
-<div class="cols">
-<div><div class="ctl" role="group" aria-label="Filtr seznamu">
-<button data-r="" aria-pressed="true">Obojí</button><button data-r="np" aria-pressed="false">Notepad++</button><button data-r="zed" aria-pressed="false">Zed</button></div>
-<div class="cnt" id="rcnt"></div></div>
-</div>
+<p>Co NotepadEX stále chybí nebo má jen zčásti hotové ve srovnání se Zed, se stavem a hrubým odhadem práce: S do jednoho dne, M několik dní, L jeden až tři týdny, XL měsíc a více. Stav k v0.6.19; vůči Notepad++ na tomto seznamu nic nezbývá.</p>
+<div class="cnt" id="rcnt"></div>
 <div id="reg"></div>
 </section>
 </div></div>
 
 <div class="band foot"><div class="wrap">
-<h2>Proč tyto produkty a jak bylo srovnání ověřeno</h2>
+<h2>Proč tyto produkty a jak se to ověřovalo</h2>
 <ul>
-<li><b>Notepad++ a Zed</b> jsou dva produkty, ze kterých NotepadEX přebírá; jejich sloupce a seznam otevřených mezer vycházejí z jejich zdrojového kódu a ze zdrojového kódu NotepadEX.</li>
-<li><b>VS Code</b> je editor, se kterým by NotepadEX srovnávala většina lidí; <b>Sublime Text</b> je mu duchem nejblíže: nativní, rychlý a placený. <b>Poznámkový blok Windows</b> má nyní karty, formátování Markdownu, tabulky a textové nástroje s AI.</li>
-<li><b>Obsidian</b> a <b>OneNote</b> jsou nejznámější aplikace na poznámky. <b>Typora</b> je měřítkem pro vizuální psaní Markdownu a <b>Logseq</b> je open-source nástroj pro osnovy s odkazy a grafem.</li>
-<li>Vynechány: Notion (webová databáze, ne editor souborů), Joplin (zde blízký Obsidianu), Cursor a další forky VS Code, IDE od JetBrains, Vim, Helix a Kate.</li>
-<li>Sloupec NotepadEX vychází z jeho zdrojového kódu ze dne 23. prosince 2026, na <code>develop</code> po PR 380; nejnovější změny ještě nemusí být ve vydání. Ostatní sloupce vycházejí z poznámek k vydání a dokumentace výrobců k prosinci 2026; hodnocení čteček obrazovky a několika funkcí dostupných jen přes pluginy je nejlepší odhad, ne test.</li>
-<li>Verze: VS Code 1.150, Sublime Text sestavení 4213, Zed 1.x, Poznámkový blok pro Windows 11, Obsidian 1.14, OneNote pro Microsoft 365, Typora 1.14, Logseq 0.10 a tam, kde je to uvedeno, databázová beta 2.0.</li>
-<li>Zdroje: <a href="https://zed.dev/blog/zed-1-0">Zed is 1.0</a>, <a href="https://zed.dev/docs/feedback-and-support">Zed feedback and support</a>, <a href="https://code.visualstudio.com/docs/agent-customization/model-providers">VS Code model providers and local models</a>, <a href="https://obsidian.md/help/translations">Obsidian Help translations</a>, <a href="https://code.visualstudio.com/updates/archive">VS Code release notes</a>, <a href="https://alternativeto.net/news/2026/9/sublime-text-build-4213-brings-python-3-14-support-and-syntax-highlighting-improvements/">Sublime Text build 4213</a>, <a href="https://blogs.windows.com/windows-insider/2026/01/21/notepad-and-paint-updates-begin-rolling-out-to-windows-insiders/">Notepad, January 2026</a>, <a href="https://www.windowslatest.com/2026/01/16/windows-11s-notepad-create-a-table-feature-is-now-available-along-with-ai-streaming-results">Notepad tables</a>, <a href="https://obsidian.md/changelog/2026-02-10-desktop-v1.12.0/">Obsidian 1.12</a>, <a href="https://obsidian.md/changelog/2026-09-29-desktop-v1.14.3/">Obsidian 1.14.3</a>, <a href="https://www.hubsite365.com/en-ww/crm-pages/7-new-features-in-microsoft-onenote-for-2026.htm">OneNote in 2026</a>, <a href="https://support.typora.io/What's-New-1.14/">Typora 1.14</a>, <a href="https://discuss.logseq.com/t/logseq-db-changelog/30013?page=2">Logseq DB changelog</a>.</li>
+<li><b>Notepad++ a Zed</b> jsou dva produkty, ze kterých NotepadEX portuje; jejich sloupce a seznam otevřených mezer vycházejí z jejich zdrojového kódu a z kódu NotepadEX.</li>
+<li><b>VS Code</b> je editor, se kterým by většina lidí NotepadEX porovnávala; <b>Sublime Text</b> je mu nejbližší duchem: nativní, rychlý a placený. <b>Windows Notepad</b> má nyní karty, formátování Markdown, tabulky a textové nástroje AI.</li>
+<li><b>Obsidian</b> a <b>OneNote</b> jsou nejznámější poznámkové aplikace. <b>Typora</b> je měřítkem pro vizuální psaní Markdown a <b>Logseq</b> je open-source outliner s odkazy a grafem.</li>
+<li>Vynecháno: Notion (webová databáze, ne editor souborů), Joplin (zde blízký Obsidianu), Cursor a další forky VS Code, IDE od JetBrains, Vim, Helix a Kate.</li>
+<li>Sloupec NotepadEX je 30. prosince 2026 odečten z jeho zdrojového kódu a dokumentace, pro v0.6.19. Má 65 ze 72 bodů; VS Code má 49,5 a Zed 47,5. Dřívější sčítání mu dávalo 71. 29. prosince byla tabulka obodována přísněji: funkce, která existuje, ale je jasně za nejlepším produktem v řádku, je nyní částečná, což změnilo 13 řádků pro NotepadEX a čtyři značky jiných produktů. Seznam také NotepadEX zvýhodňuje: začal tím, co má Notepad++, a rostl o to, co NotepadEX přidal, takže všechny řádky úprav jsou věci, které má. Ostatní sloupce vycházejí z poznámek k vydání a dokumentace výrobců k prosinci 2026; značky pro čtečky obrazovky a několik funkcí dostupných jen přes pluginy jsou nejlepší odhad, ne test.</li>
+<li>Verze: VS Code 1.150, Sublime Text build 4213, Zed 1.x, Notepad pro Windows 11, Obsidian 1.14, OneNote pro Microsoft 365, Typora 1.14, Logseq 0.10 a beta databáze 2.0, kde je to vyznačeno.</li>
+<li>Zdroje: <a href="https://zed.dev/blog/zed-1-0">Zed je 1.0</a>, <a href="https://zed.dev/docs/feedback-and-support">zpětná vazba a podpora Zed</a>, <a href="https://zed.dev/docs/ai/tools.html">nástroje agenta Zed</a>, <a href="https://zed.dev/docs/remote-development">vzdálený vývoj v Zed</a>, <a href="https://zed.dev/docs/debugger">debugger Zed</a>, <a href="https://code.visualstudio.com/docs/agent-customization/model-providers">poskytovatelé modelů a místní modely ve VS Code</a>, <a href="https://obsidian.md/help/translations">překlady nápovědy Obsidianu</a>, <a href="https://code.visualstudio.com/updates/archive">poznámky k vydání VS Code</a>, <a href="https://alternativeto.net/news/2026/9/sublime-text-build-4213-brings-python-3-14-support-and-syntax-highlighting-improvements/">Sublime Text build 4213</a>, <a href="https://blogs.windows.com/windows-insider/2026/01/21/notepad-and-paint-updates-begin-rolling-out-to-windows-insiders/">Notepad, leden 2026</a>, <a href="https://www.windowslatest.com/2026/01/16/windows-11s-notepad-create-a-table-feature-is-now-available-along-with-ai-streaming-results">tabulky v Notepadu</a>, <a href="https://obsidian.md/changelog/2026-02-10-desktop-v1.12.0/">Obsidian 1.12</a>, <a href="https://obsidian.md/changelog/2026-09-29-desktop-v1.14.3/">Obsidian 1.14.3</a>, <a href="https://www.hubsite365.com/en-ww/crm-pages/7-new-features-in-microsoft-onenote-for-2026.htm">OneNote v roce 2026</a>, <a href="https://support.typora.io/What's-New-1.14/">Typora 1.14</a>, <a href="https://discuss.logseq.com/t/logseq-db-changelog/30013?page=2">changelog Logseq DB</a>.</li>
 </ul>
 </div></div>
 <noscript><p class="band">Srovnávací tabulky potřebují JavaScript.</p></noscript>
 </div>
 <script>
 {
-const P=[["ex","NotepadEX","23. 12. 2026","code"],["np","Notepad++","8.9.9","code"],["zd","Zed","1.x","code"],["vs","VS Code","1.150","code"],["st","Sublime Text","sestavení 4213","code"],["nt","Notepad","Windows 11","note"],["ob","Obsidian","1.14","note"],["on","OneNote","Microsoft 365","note"],["ty","Typora","1.14","note"],["lq","Logseq","0.10 / 2.0 beta","note"]];
+const P=[["ex","NotepadEX","0.6.19","code"],["np","Notepad++","8.9.9","code"],["zd","Zed","1.x","code"],["vs","VS Code","1.150","code"],["st","Sublime Text","build 4213","code"],["nt","Notepad","Windows 11","note"],["ob","Obsidian","1.14","note"],["on","OneNote","Microsoft 365","note"],["ty","Typora","1.14","note"],["lq","Logseq","0.10 / 2.0 beta","note"]];
 const K=P.map(p=>p[0]);
 // codes in product order: ex np zd vs st nt ob on ty lq ; y built in, p partial, x plugin, n none
 const M=[
@@ -223,68 +252,68 @@ const M=[
 ["Úpravy","Sloupcový (obdélníkový) výběr","yyyyynnnnn",{}],
 ["Úpravy","Hledání a nahrazování regulárními výrazy","yyyyynpnyn",{ex:"Formát nahrazování z Boost: změny velikosti písmen \\U \\L \\E a podmínky (?1yes:no)",nt:"Prosté hledání a nahrazování",ob:"Regex při hledání, nahrazování bez regexu"}],
 ["Úpravy","Hledání v souborech nebo napříč poznámkami","yyyyynyyyy",{}],
-["Úpravy","Sbalování","yyyyynypny",{ob:"Nadpisy a seznamy",on:"Sbalování úrovní osnovy",lq:"Sbalování bloků"}],
+["Úpravy","Sbalování","yyyyynypny",{ex:"Podle vlastních bloků každého jazyka, komentářů, #region a odsazení",ob:"Nadpisy a seznamy",on:"Sbalování úrovní osnovy",lq:"Sbalování bloků"}],
 ["Úpravy","Nahrávání maker","yynxynnnnn",{st:"Nahrávání a ukládání maker"}],
-["Úpravy","Klávesy jako ve Vimu","ynyxynynnn",{st:"Vestavěný režim Vintage",ob:"Režim Vim v nastavení"}],
-["Úpravy","Kontrola pravopisu","yxxxyyyyyy",{np:"Plugin DSpellCheck, nabízený instalátorem",zd:"Rozšíření s jazykovými servery pro kontrolu pravopisu"}],
-["Úpravy","Kódování a konce řádků","yypyypnnpn",{nt:"ANSI, UTF-8 a UTF-16",ob:"Jen Markdown v UTF-8"}],
-["Úpravy","Porovnání dvou souborů","yxyypnnnnn",{np:"Plugin ComparePlus",zd:"Zobrazení rozdílů",st:"Rozdíly gitu na okraji; úplné rozdíly v Sublime Merge"}],
+["Úpravy","Klávesy jako ve Vimu","ynyxynynnn",{ex:"Režim Vim s operátory, textovými objekty, registry, makry a příkazovým řádkem :; také režim Helix",st:"Vestavěný režim Vintage",ob:"Režim Vim v nastavení"}],
+["Úpravy","Kontrola pravopisu","yxxxyyyyyy",{ex:"Vestavěné jako Plugins > DSpellCheck se slovníky Hunspell v 70 jazycích; gramatika a styl angličtiny se kontrolují offline",np:"Plugin DSpellCheck, nabízený instalátorem",zd:"Rozšíření s jazykovými servery pro kontrolu pravopisu"}],
+["Úpravy","Kódování a konce řádků","yypyypnnpn",{ex:"Úplné menu Encoding s detekcí starších kódových stránek",nt:"ANSI, UTF-8 a UTF-16",ob:"Jen Markdown v UTF-8"}],
+["Úpravy","Porovnání dvou souborů","yxyypnnnnn",{ex:"View > Compare: psaní na obou stranách, změny na úrovni slov a přesunuté bloky, proti jinému dokumentu, uloženému souboru, schránce nebo poslednímu commitu; také složky a třícestné slučování",np:"Plugin ComparePlus",zd:"Zobrazení rozdílů",st:"Rozdíly gitu na okraji; úplné rozdíly v Sublime Merge"}],
 ["Úpravy","Minimapa nebo mapa dokumentu","yyyyynnnnn",{}],
 ["Úpravy","Paleta příkazů","ynyyynynny",{ex:"Najde i každý ovládací prvek Voleb"}],
 ["Úpravy","Sledování rostoucího souboru (tail -f)","yynnnnnnnn",{}],
 
 ["Nástroje pro kód","Dokončování slov a funkcí","yyyyynnnnn",{}],
-["Nástroje pro kód","Jazykové servery: definice, odkazy, přejmenování, nápověda","yxyyxnnnnn",{np:"Komunitní plugin LSP",st:"Balíček LSP"}],
-["Nástroje pro kód","Diagnostika a rychlé opravy","yxyyxnnnnn",{ex:"Přes jazykové servery"}],
-["Nástroje pro kód","Osnova nebo seznam funkcí","yyyyynynyp",{ob:"Osnova nadpisů",ty:"Panel osnovy",lq:"Stránka je sama osnovou"}],
+["Nástroje pro kód","Jazykové servery: definice, odkazy, přejmenování, nápověda","yxyyxnnnnn",{ex:"70 známých serverů instalovaných jako v Zed a vestavěný engine pro 38 jazyků, které žádný nemají; ve webové aplikaci 18 serverů a jeden, který ostatní jazyky čte podle jmen",np:"Komunitní plugin LSP",st:"Balíček LSP"}],
+["Nástroje pro kód","Diagnostika a rychlé opravy","yxyyxnnnnn",{ex:"Přes jazykové servery a vestavěný engine"}],
+["Nástroje pro kód","Osnova nebo seznam funkcí","yyyyynynyp",{ex:"Parsery Function List z Notepad++, drobečková navigace a @ v paletě, ze syntaktického stromu nebo jazykových serverů",ob:"Osnova nadpisů",ty:"Panel osnovy",lq:"Stránka je sama osnovou"}],
 ["Nástroje pro kód","Drobečková navigace","ynyynnnnnn",{ex:"Cesta a položky osnovy kolem kurzoru nad každým pohledem"}],
 ["Nástroje pro kód","Formátování","yxyyxnnnnn",{ex:"Prettier, příkazy formátovačů ze settings.json, jazykové servery, formátování při uložení"}],
 ["Nástroje pro kód","Spouštění příkazů a úloh sestavení","ypyyynnnnn",{ex:"tasks.json, ▶ u testů a main, menu Spustit",np:"Menu Spustit",st:"Systémy sestavení"}],
-["Nástroje pro kód","Debugger","ynyynnnnnn",{}],
-["Nástroje pro kód","Integrovaný terminál","yxyyxnnnnn",{np:"Konzole NppExec",st:"Balíček Terminus"}],
-["Nástroje pro kód","Git","ynyypnxnnp",{st:"Rozdíly na okraji a stav; na zbytek Sublime Merge",ob:"Plugin Obsidian Git",lq:"Volitelný automatický commit"}],
-["Nástroje pro kód","Vzdálený vývoj (SSH, kontejnery)","ynyynnnnnn",{}],
+["Nástroje pro kód","Debugger","pnyynnnnnn",{ex:"Podmíněné breakpointy, logpointy, výjimky, watche, paměť a zastavení při změně hodnoty. Debug adapter každého jazyka se ale musí nejdřív nainstalovat jako rozšíření Zed, spuštění často znamená úpravu JSON a debugger pro Javu není"}],
+["Nástroje pro kód","Integrovaný terminál","yxyyxnnnnn",{ex:"View > Terminal: váš shell s kartami, rozdělenými panely, hledáním, klikacími cestami a obrázky; jen na desktopu",np:"Konzole NppExec",st:"Balíček Terminus"}],
+["Nástroje pro kód","Git","ynyypnxnnp",{ex:"Změněné řádky na okraji, vložené blame, panel Git pro stage souborů i jednotlivých bloků, graf commitů, stash, interaktivní rebase, worktrees, řešení konfliktů sloučení a pull requesty a issues na GitHubu a GitLabu",st:"Rozdíly na okraji a stav; na zbytek Sublime Merge",ob:"Plugin Obsidian Git",lq:"Volitelný automatický commit"}],
+["Nástroje pro kód","Vzdálený vývoj (SSH, kontejnery)","pnyynnnnnn",{ex:"Složky přes SSH, ve WSL a v dev containers, s terminálem, úlohami, gitem, jazykovými servery a debuggerem běžícími tam. Servery s Windows nejsou podporovány a profiler tam nefunguje"}],
 
-["AI","Doplňování při psaní","ynyynnxnnn",{zd:"Předpovědi úprav",vs:"GitHub Copilot",ob:"Komunitní pluginy"}],
-["AI","Chat a agenti","ynyynnxynx",{zd:"Panel agenta a externí agenti",vs:"Režim agenta v Copilotu",on:"Copilot ve OneNote"}],
-["AI","Přepsání a shrnutí textu","ynyynyxynx",{ex:"Edit > Inline Assist (Ctrl+Shift+I) přepíše výběr a ukáže změny jako diff",nt:"Write, Rewrite a Summarize",on:"Copilot"}],
-["AI","Místní modely (Ollama)","yxyyxpxnnx",{ex:"Panel agenta a Inline Assist běží na lokálních modelech Ollama",np:"Pluginy AI třetích stran",zd:"Ollama a LM Studio jako poskytovatelé modelů",vs:"Ollama přes Manage Models",st:"Balíčky třetích stran",nt:"Modely v zařízení na počítačích Copilot+; bez výběru modelu",ob:"Komunitní pluginy",lq:"Pluginy"}],
+["AI","Doplňování při psaní","ynyynnxnnn",{ex:"Doplňování AI Completion s GitHub Copilot, otevřeným Zeta 2.1 od Zed či jiným místním modelem Ollama, nebo hostovaným modelem Claude, OpenAI, Gemini či OpenRouter s vlastním klíčem",zd:"Předpovědi úprav",vs:"GitHub Copilot",ob:"Komunitní pluginy"}],
+["AI","Chat a agenti","pnyynnxpnx",{ex:"View > Agent Panel na modelech Ollama, Claude, OpenAI, Gemini či OpenRouter: čte a upravuje soubory, s kontrolními body, několika úlohami najednou a nástroji MCP. Zaostává za Zed: vlastní agent neumí spouštět příkazy, vidět chyby jazykových serverů, otevírat webové stránky ani předávat práci jiným agentům. Externí agenti jako Claude Code to na desktopu umí",zd:"Panel agenta a externí agenti",vs:"Režim agenta v Copilotu",on:"Copilot v OneNote: chat, ne agent"}],
+["AI","Přepsání a shrnutí textu","ynyynyxynx",{ex:"Edit > Inline Assist (Ctrl+Shift+I) přepíše výběr nebo píše u kurzoru, v dokumentu zobrazené jako změna k přijetí či zamítnutí",nt:"Write, Rewrite a Summarize",on:"Copilot"}],
+["AI","Místní modely (Ollama)","yxyyxpxnnx",{ex:"Panel agenta a inline assist běží na Ollama a vypisují každý místní model s velikostí, kontextovým oknem a podporou nástrojů; doplňování může také používat malý model uvnitř NotepadEX, volitelně ke stažení",np:"Pluginy AI třetích stran",zd:"Ollama a LM Studio jako poskytovatelé modelů",vs:"Ollama přes Manage Models",st:"Balíčky třetích stran",nt:"Modely v zařízení na počítačích Copilot+; bez výběru modelu",ob:"Komunitní pluginy",lq:"Pluginy"}],
 ["AI","AI vytváří nové soubory","ynyynnxnnn",{ex:"Panel agenta po vašem povolení vytváří a upravuje soubory; agenti přes MCP mají nástroj create_file",zd:"Agent vytváří a upravuje soubory",vs:"Režim agenta vytváří a upravuje soubory",ob:"Komunitní pluginy"}],
 
-["Poznámky a dokumenty","Formátovaný text nebo živý Markdown","ynnnnpyyyy",{nt:"Formátování Markdownu s panelem nástrojů",ob:"Live Preview",ty:"Plynulý WYSIWYG Markdown"}],
-["Poznámky a dokumenty","Náhled Markdownu","yxyyxyynyy",{np:"Plugin MarkdownViewer++",zd:"Karta náhledu",vs:"Karta náhledu"}],
-["Poznámky a dokumenty","Tabulky","ynnnnyyyyy",{nt:"Vložení tabulky, od ledna 2026",ob:"Úpravy tabulek v Live Preview",lq:"Tabulková zobrazení označených bloků ve 2.0"}],
-["Poznámky a dokumenty","Obrázky v dokumentu","ynpppnyyyy",{zd:"Karta prohlížeče obrázků",vs:"Karta prohlížeče obrázků",st:"Karta prohlížeče obrázků"}],
-["Poznámky a dokumenty","Matematika a diagramy","ynppnnypyp",{zd:"Mermaid v náhledu Markdownu",vs:"Matematika v náhledu; Mermaid přes rozšíření",ob:"LaTeX a Mermaid",on:"Editor rovnic a ručně psaná matematika",ty:"MathJax 4 a Mermaid 11",lq:"LaTeX; diagramy přes plugin"}],
-["Poznámky a dokumenty","Odkazy mezi poznámkami a zpětné odkazy","ynnnnnypny",{on:"Odkazy [[Page]], bez zpětných odkazů"}],
-["Poznámky a dokumenty","Zobrazení grafu","ynnnnnynny",{}],
-["Poznámky a dokumenty","Štítky, vlastnosti a dotazy","ynnnnnypny",{ob:"Properties a Bases (databázová zobrazení)",on:"Štítky poznámek a souhrn štítků",lq:"Štítky, vlastnosti a dotazy"}],
-["Poznámky a dokumenty","Denní poznámky a šablony","ynnnnnyyny",{on:"Šablony stránek",lq:"Deníky"}],
-["Poznámky a dokumenty","Plátno nebo volná stránka","ynnnnnyynp",{ob:"Canvas",on:"Každá stránka je volná",lq:"Tabule ve verzi založené na souborech"}],
-["Poznámky a dokumenty","Ruční psaní, nahrávání zvuku a OCR","pnnnnnxynn",{on:"Pero a přehrávání rukopisu, zvuk, text z obrázků"}],
-["Poznámky a dokumenty","Ukládání z webu (web clipper)","ynnnnnyynn",{}],
-["Poznámky a dokumenty","Tisk nebo export do PDF","yynxxyyyyy",{np:"Nativní tisk a NppExport",ty:"PDF, HTML, Word a další"}],
+["Poznámky a dokumenty","Formátovaný text nebo živý Markdown","ynnnnpyyyy",{ex:"View > Live Markdown Editing vykresluje každý řádek kromě toho, který se upravuje, včetně obrázků",nt:"Formátování Markdownu s panelem nástrojů",ob:"Live Preview",ty:"Plynulý WYSIWYG Markdown"}],
+["Poznámky a dokumenty","Náhled Markdownu","yxyyxyynyy",{ex:"Panel živého náhledu, na desktopu i ve webové aplikaci, s obrázky, matematikou a Mermaid; políčka úkolů lze zaškrtávat",np:"Plugin MarkdownViewer++",zd:"Karta náhledu",vs:"Karta náhledu"}],
+["Poznámky a dokumenty","Tabulky","ynnnnpyyyy",{ex:"Soubory CSV a Excel jako tabulka se vzorci, filtrem pro každý sloupec, kontingenčními tabulkami a grafy; nástroje pro tabulky Markdown s Tab mezi buňkami",nt:"Vkládá jednoduché tabulky, od ledna 2026",ob:"Úpravy tabulek v Live Preview",lq:"Tabulková zobrazení označených bloků ve 2.0"}],
+["Poznámky a dokumenty","Obrázky v dokumentu","ynpppnyyyy",{ex:"Obrázky se v poznámce zobrazují s Live Markdown Editing; vložené a přetažené se ukládají vedle ní. Také karta prohlížeče obrázků",zd:"Karta prohlížeče obrázků",vs:"Karta prohlížeče obrázků",st:"Karta prohlížeče obrázků"}],
+["Poznámky a dokumenty","Matematika a diagramy","ynppnnypyp",{ex:"Matematika LaTeX a Mermaid v náhledu Markdown",zd:"Mermaid v náhledu Markdownu",vs:"Matematika v náhledu; Mermaid přes rozšíření",ob:"LaTeX a Mermaid",on:"Editor rovnic a ručně psaná matematika",ty:"MathJax 4 a Mermaid 11",lq:"LaTeX; diagramy přes plugin"}],
+["Poznámky a dokumenty","Odkazy mezi poznámkami a zpětné odkazy","ynnnnnypny",{ex:"[[wiki odkazy]] a panel Backlinks",on:"Odkazy [[Page]], bez zpětných odkazů"}],
+["Poznámky a dokumenty","Zobrazení grafu","ynnnnnynny",{ex:"View > Graph View pro [[wiki odkazy]], celý nebo kolem jedné poznámky"}],
+["Poznámky a dokumenty","Štítky, vlastnosti a dotazy","pnnnnnypny",{ex:"Panel štítků, vlastnosti upravované jako pole, dotazy Dataview a Obsidian Bases. Chybí dotazy na úkoly a kalendář, vložená pole, dotazy JavaScript a souhrny Bases",ob:"Properties a Bases (databázová zobrazení)",on:"Štítky poznámek a souhrn štítků",lq:"Štítky, vlastnosti a dotazy"}],
+["Poznámky a dokumenty","Denní poznámky a šablony","ynnnnnyyny",{ex:"Denní poznámky, scratchpad a Nový ze šablony",on:"Šablony stránek",lq:"Deníky"}],
+["Poznámky a dokumenty","Plátno nebo volná stránka","ynnnnnyynp",{ex:"Plátna ve formátu .canvas z Obsidianu, s kartami, poznámkami, odkazy, skupinami a šipkami",ob:"Canvas",on:"Každá stránka je volná",lq:"Tabule ve verzi založené na souborech"}],
+["Poznámky a dokumenty","Ruční psaní, nahrávání zvuku a OCR","pnnnnnxynn",{ex:"Psaní rukou s tlakem pera v poznámkách Markdown, nahrávky s přepisem, na který lze klikat, text z obrázků. Bez přehrávání tahů inkoustu a nahrávání, přehrávání a text z obrázků vyžadují desktopovou aplikaci",on:"Pero a přehrávání rukopisu, zvuk, text z obrázků"}],
+["Poznámky a dokumenty","Ukládání z webu (web clipper)","pnnnnnyynn",{ex:"Rozšíření pro Chrome, Edge a Firefox, které ukládá stránky jako Markdown; musí se nainstalovat ručně, protože v obchodech prohlížečů není"}],
+["Poznámky a dokumenty","Tisk nebo export do PDF","yynxxyyyyy",{ex:"Tiskové okno s náhledem, Print Now a Export to PDF",np:"Nativní tisk a NppExport",ty:"PDF, HTML, Word a další"}],
 
 ["Soubory, synchronizace a historie","Strom složek nebo projektu","yyyyynyyyp",{ex:"Složka jako Pracovní plocha a panely projektu",on:"Poznámkové bloky a oddíly",lq:"Seznam všech stránek"}],
-["Soubory, synchronizace a historie","Vytváření, přejmenování a mazání ve stromu","ynyyynyyyy",{np:"Složka jako Pracovní plocha jen prochází"}],
+["Soubory, synchronizace a historie","Vytváření, přejmenování a mazání ve stromu","ynyyynyyyy",{ex:"Složka jako pracovní plocha: nový soubor nebo složka, přejmenování, mazání do Koše, barvy gitu; také na serverech SSH",np:"Složka jako Pracovní plocha jen prochází"}],
 ["Soubory, synchronizace a historie","Uchovává neuloženou práci mezi spuštěními","yyyyyyyypy",{ty:"Automatické ukládání je nastavení"}],
-["Soubory, synchronizace a historie","Synchronizace dokumentů mezi zařízeními","pnnnnnyynp",{vs:"Jen Settings Sync",ob:"Obsidian Sync (placený) nebo jakákoli synchronizace složek",on:"OneDrive",lq:"Synchronizace v betě 2.0"}],
-["Soubory, synchronizace a historie","Spolupráce v reálném čase","ynyxnnnynp",{zd:"Sdílené projekty a kanály",vs:"Rozšíření Live Share",on:"Sdílené poznámkové bloky",lq:"V betě 2.0"}],
-["Soubory, synchronizace a historie","Historie verzí","ynpynnyypp",{ex:"Místní historie každého uložení (porovnání, obnovení) a git: změny od posledního commitu, historie souboru a blame",zd:"Přes git",vs:"Místní historie v Timeline",ob:"Obnova souborů; Sync uchovává verze",on:"Verze stránek",ty:"Z operačního systému",lq:"Přes git nebo synchronizaci"}],
-["Soubory, synchronizace a historie","Šifrované poznámky","yxnnnnpynp",{np:"Plugin NppCrypt",ob:"Sync je šifrovaný end-to-end",on:"Oddíly chráněné heslem",lq:"Šifrovaná synchronizace ve 2.0"}],
+["Soubory, synchronizace a historie","Synchronizace dokumentů mezi zařízeními","pnnnnnyynp",{ex:"Dropbox, Google Drive nebo OneDrive: otevřené dokumenty na desktopu i webu, se sloučením úprav různých řádků. Celé složky se synchronizují jen mezi desktopy, ne do webové aplikace ani telefonu",vs:"Jen Settings Sync",ob:"Obsidian Sync (placený) nebo jakákoli synchronizace složek",on:"OneDrive",lq:"Synchronizace v betě 2.0"}],
+["Soubory, synchronizace a historie","Spolupráce v reálném čase","pnyxnnnynp",{ex:"File > Collaborate: šifrované, s kurzory všech, hlasovými hovory a sdílením obrazovky. Když není možné přímé spojení, musíte provozovat vlastní relay a webová aplikace nemá sdílený terminál ani kanály",zd:"Sdílené projekty a kanály",vs:"Rozšíření Live Share",on:"Sdílené poznámkové bloky",lq:"V betě 2.0"}],
+["Soubory, synchronizace a historie","Historie verzí","pnpynnyypp",{ex:"Přes git a v synchronizovaných složkách po dobu 30 dní: jeden příkaz udělá ze složky repozitář; změny od posledního commitu, historie souboru a blame",zd:"Přes git",vs:"Místní historie v Timeline",ob:"Obnova souborů; Sync uchovává verze",on:"Verze stránek",ty:"Z operačního systému",lq:"Přes git nebo synchronizaci"}],
+["Soubory, synchronizace a historie","Šifrované poznámky","yxnnnnpynp",{ex:"Soubory chráněné heslem ve formátu age",np:"Plugin NppCrypt",ob:"Sync je šifrovaný end-to-end",on:"Oddíly chráněné heslem",lq:"Šifrovaná synchronizace ve 2.0"}],
 
 ["Přizpůsobení a přístupnost","Motivy","yyyyypypyy",{nt:"Světlý a tmavý",on:"Světlý a tmavý"}],
-["Přizpůsobení a přístupnost","Pluginy nebo rozšíření","yyyyynyppy",{on:"Doplňky COM, jen desktop ve Windows",ty:"Jen motivy a CSS"}],
-["Přizpůsobení a přístupnost","Změna klávesových zkratek","yyyyynynpy",{ty:"Přes konfigurační soubor"}],
-["Přizpůsobení a přístupnost","Přeložené rozhraní","yynynyyyyy",{ex:"Zhruba 90 jazyků, překlady z Notepad++",zd:"Jen angličtina",st:"Jen angličtina"}],
-["Přizpůsobení a přístupnost","Čtečky obrazovky","pypynypypp",{}],
+["Přizpůsobení a přístupnost","Pluginy nebo rozšíření","pypyynyppy",{ex:"Pluginy Notepad++ ve Windows, většina rozšíření Zed, pluginy WebAssembly a skripty Lua. Žije ale z katalogů jiných editorů: pro samotný NotepadEX vzniká málo pluginů a pluginy VS Code neběží",on:"Doplňky COM, jen desktop ve Windows",ty:"Jen motivy a CSS",zd:"Jazyky, motivy, servery a debuggery; rozšíření nemohou přidávat panely"}],
+["Přizpůsobení a přístupnost","Změna klávesových zkratek","yyyyynynpy",{ex:"Asociace klávesových zkratek a mapy kláves VS Code, Sublime Text, JetBrains a Emacs",ty:"Přes konfigurační soubor"}],
+["Přizpůsobení a přístupnost","Přeložené rozhraní","pynynyyyyy",{ex:"Menu a dialogy Notepad++ asi v 90 jazycích; velká část toho, co do nich NotepadEX přidává, je v angličtině",zd:"Jen angličtina",st:"Jen angličtina"}],
+["Přizpůsobení a přístupnost","Čtečky obrazovky","pypynypypp",{ex:"Vytvořeno pro celý dokument, dialogy, menu a terminál i pro webovou aplikaci, ale zatím nikdo, kdo používá čtečku obrazovky, nepotvrdil, jak dobře to funguje"}],
 ["Přizpůsobení a přístupnost","Ikona v oznamovací oblasti","yynnnnnnnn",{}],
 ["Přizpůsobení a přístupnost","Volby příkazového řádku","yyyyynynpn",{ex:"Všechny přepínače Notepad++ a navíc --diff",ob:"CLI od verze 1.12"}],
 
-["Nápověda a integrace","Online dokumentace s vyhledáváním","yyyyppyyyy",{ex:"notepadex.com/docs: 70 stránek s vyhledáváním, výběrem platformy a snímky obrazovky; nejprve anglicky, překlady budou následovat",np:"npp-user-manual.org",st:"Referenční stránky bez vyhledávacího pole",nt:"Články podpory Microsoftu"}],
-["Nápověda a integrace","Dokumentace v mnoha jazycích","ynnnnyyypn",{ex:"Angličtina a 22 překladů",np:"Jen angličtina",zd:"Jen angličtina",vs:"Jen angličtina; rozhraní je přeložené",nt:"Podpora Microsoftu v mnoha jazycích",ob:"Nápověda přeložená komunitou",on:"Podpora Microsoftu v mnoha jazycích",ty:"Angličtina a čínština"}],
+["Nápověda a integrace","Online dokumentace s vyhledáváním","yyyyppyyyy",{ex:"notepadex.com/docs: každá funkce, s vyhledávacím polem, obsahem na každé stránce a výběrem platformy tam, kde se Windows, macOS, Linux a webová aplikace liší",np:"npp-user-manual.org",st:"Referenční stránky bez vyhledávacího pole",nt:"Články podpory Microsoftu"}],
+["Nápověda a integrace","Dokumentace v mnoha jazycích","ynnnnyyypn",{ex:"Angličtina a 22 překladů; jen referenční seznamy příkazů, zkratek a nastavení jsou pouze v angličtině",np:"Jen angličtina",zd:"Jen angličtina",vs:"Jen angličtina; rozhraní je přeložené",nt:"Podpora Microsoftu v mnoha jazycích",ob:"Nápověda přeložená komunitou",on:"Podpora Microsoftu v mnoha jazycích",ty:"Angličtina a čínština"}],
 ["Nápověda a integrace","Nahlášení problému z aplikace","ynyynynynn",{ex:"? > Submit Feedback... otevře nové issue na GitHubu s vyplněnou verzí; podporou jsou issues na GitHubu",np:"Informace k ladění ke vložení do hlášení",zd:"Help > File Bug Report",vs:"Help > Report Issue",nt:"Odeslání zpětné vazby přes Centrum Feedback",on:"Help > Feedback"}],
-["Nápověda a integrace","Propojení s jinými aplikacemi a službami","ynyynnxynx",{ex:"Volby > Integrations: Claude a sedm dalších MCP klientů, GitHub Gist, webhooky Slack, Discord, Mattermost a Google Chat, Dropbox; kontextové servery z rozšíření",zd:"Kontextové MCP servery, poskytovatelé AI a hostingy gitu",vs:"MCP servery a rozšíření",ob:"Komunitní pluginy",on:"Outlook, Teams a Power Automate",lq:"Pluginy"}],
+["Nápověda a integrace","Propojení s jinými aplikacemi a službami","pnpynnxynx",{ex:"Klienti MCP jako Claude a Cursor, GitHub Gist, webhooky pro Slack, Discord, Mattermost a Google Chat a Dropbox, Google Drive a OneDrive; mnohem méně, než kam dosahují rozšíření VS Code",zd:"Kontextové MCP servery, poskytovatelé AI a hostingy gitu",vs:"MCP servery a rozšíření",ob:"Komunitní pluginy",on:"Outlook, Teams a Power Automate",lq:"Pluginy"}],
 ];
 const R=M.map(([a,f,c,n],i)=>({i,a,f,c:[...c],n}));
 const cats=[...new Set(R.map(r=>r.a))];
@@ -298,10 +327,10 @@ const rank=[...tot].sort((a,b)=>b-a).indexOf(tot[0])+1;
 const lacks=R.filter(r=>r.c[0]!=="y"&&r.c.some((v,j)=>j&&v==="y")).length;
 const nr=R.filter(r=>r.a==="Poznámky a dokumenty"),notesOnly=nr.filter(r=>r.c[0]==="n").length;
 document.getElementById("figs").innerHTML=[
- ["hi",`${Math.round(tot[0]*100)}%`,"všech funkcí má NotepadEX vestavěno"],
+["hi",`${Math.round(tot[0]*100)}%`,"podíl NotepadEX na seznamu, částečné funkce za polovinu"],
  ["",`${rank}. z 10`,"jeho místo podle tohoto měřítka"],
  ["",R.length,"porovnaných funkcí v "+cats.length+" oblastech"],
- ["",lacks,"kde je má jiný produkt a NotepadEX ne"],
+["",lacks,"kde si jiný produkt vede lépe než NotepadEX"],
  ["",`${notesOnly} z ${nr.length}`,"funkcí pro poznámky a dokumenty, z nichž NotepadEX nemá žádnou"]
 ].map(([c,b,s])=>`<div class="fg ${c}"><b>${b}</b><span>${s}</span></div>`).join("");
 // heat grid
@@ -333,8 +362,8 @@ document.querySelectorAll("#heat button").forEach(b=>b.addEventListener("click",
  if(t)w.scrollTop=t.offsetTop-40}));
 sync();render();
 
-// gap register, updated on 23 December 2026 on develop after PR 380
-const D=[["np", "Zobrazení a panely", "Správce ukotvení", "p", "S", "Panely pluginů Notepad++ mají vlastní doky a nemohou sdílet dok s panely NotepadEX.", ""], ["np", "Pluginy", "API pluginů Notepad++", "p", "M", "Většina pluginů funguje, ale ty, které kreslí do vlastních oken Notepad++, nemusí.", ""], ["zed", "Jazykové servery", "Jazykové servery ve webové aplikaci", "p", "L", "Servery mají i Python, skripty shellu, Vue, Svelte, Astro, Markdown, XML, GraphQL, Dockerfile, Prisma a Elm. C, C++, C#, Java, Go, Rust a asi 50 dalších jazyků se čte podle názvů, bez typů: jejich vlastní servery potřebují desktopový program, protože prohlížeč nemůže spouštět programy.", ""], ["zed", "Rozšíření", "Podrobnosti rozšíření nad rámec devíti druhů", "p", "M", "Na počítači funguje vše. Ve webové aplikaci běží jazykové a kontextové servery rozšíření, kterým stačí Node.js. Programy pro jeden systém, například v Rustu nebo Go, ladicí adaptéry a gramatiky pro barvení jazyků potřebují desktopový program.", ""], ["zed", "Úpravy", "Základní klávesové mapy a editor klávesových map", "p", "M", "Jsou tu rozložení VS Code, Sublime Text, JetBrains a Emacs, ale zkratku nelze omezit na kontext.", ""], ["zed", "Úpravy", "Předpovědi úprav a Copilot", "p", "L", "Dokončování z GitHub Copilotu nebo z modelů Ollama, Claude, OpenAI či OpenRouter. Bez vlastních predikcí Zedu.", ""], ["zed", "AI a spolupráce", "Spolupráce v reálném čase", "p", "S", "Sdílejí se otevřené dokumenty, složky projektů, terminál i obrazovka. Hlasové hovory a kanály se společnými poznámkami. Webová aplikace to umí přes váš vlastní relay server, kromě sdílení terminálu a kanálů. Veřejný relay server se neplánuje.", ""], ["zed", "Pracovní plocha a rozhraní", "Soubory nastavení a rozhraní nastavení", "p", "M", "settings.json pokrývá nastavení úprav; zbytek je jen v Předvolbách.", ""], ["zed", "Pracovní plocha a rozhraní", "Vzdálený vývoj", "p", "M", "Debugger neběží na serveru ani v kontejneru.", ""]];
+// gap register, updated on 30 December 2026 for v0.6.19
+const D=[["zed", "AI a spolupráce", "Nástroje vestavěného agenta", "p", "L", "Čte, prohledává a upravuje soubory. Neumí spouštět příkazy v terminálu, číst chyby jazykových serverů, otevírat webové stránky ani spouštět další agenty pro část práce a chybí zobrazení, které by ho sledovalo napříč soubory. Externí agenti jako Claude Code si na desktopu přinášejí vlastní nástroje.", ""], ["zed", "Vzdálený vývoj", "Servery s Windows", "m", "L", "Vzdálené složky a dev containers potřebují server s Linuxem nebo macOS.", ""], ["zed", "Debugger", "Debug adaptery dodávané s programem", "p", "M", "Zed ladí C, C++, Go, JavaScript, PHP, Python a Rust bez rozšíření. V NotepadEX se adapter každého jazyka nejdřív instaluje jako rozšíření a pro Javu žádný není.", ""], ["zed", "Jazykové servery", "Jazykové servery ve webové aplikaci", "p", "L", "Skutečné jazykové servery pro JavaScript a TypeScript, Python, shell, Vue, Svelte, Astro, JSON, CSS, HTML, XML, Markdown, YAML, TOML, GraphQL, Dockerfile, Prisma a Elm, nad otevřenou složkou. C, C++, C#, Java, Go, Rust a asi 50 dalších jazyků se čtou podle jmen, bez typů: jejich vlastní servery jsou programy, které žádný prohlížeč nespustí.", ""], ["zed", "Rozšíření", "Podrobnosti o rozšířeních", "p", "M", "Na desktopu funguje vše. Ve webové aplikaci běží jazykové servery a kontextové servery rozšíření, když potřebují jen Node.js. Ty, které jsou programy pro jeden systém, například napsané v Rust nebo Go, debug adaptery a gramatiky, které obarvují jazyky rozšíření, vyžadují desktopový program.", ""], ["zed", "AI a spolupráce", "Spolupráce v reálném čase", "p", "S", "Sdílejí se otevřené dokumenty, složky projektů, terminál a obrazovka, s kurzory a sledováním. Hlasové hovory a kanály se sdílenými poznámkami. Webová aplikace to dělá přes vaše vlastní relay, s výjimkou sdílení terminálu a kanálů. Veřejné relay se neplánuje.", ""]];
 const SL={m:"Chybí",p:"Částečně",s:"Zástupné"};
 const rg=D.map(r=>({s:r[0],a:r[1],f:r[2],st:r[3],e:r[4],n:r[5],ev:r[6]}));
 let RF="";

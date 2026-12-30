@@ -12,7 +12,17 @@ description: NotepadEX में View > Markdown Preview चालू करे�
 <li><b>व्यू &gt; Markdown Preview</b> चुनें, या <a href="/docs/customize/title-bar-and-palette/">कमांड पैलेट</a> (<kbd>Ctrl+Shift+P</kbd>) से <b>View: Markdown Preview</b> चलाएँ।</li>
 <li>प्रीव्यू उस Markdown दस्तावेज़ के साथ चलता है जो सक्रिय है। इसे बंद करने के लिए कमांड फिर से चुनें।</li>
 </ol>
-<p>प्रीव्यू शीर्षक, सूचियाँ, तालिकाएँ, टास्क सूचियाँ, कोड ब्लॉक, उद्धरण और लिंक रेंडर करता है। कोई फ़ाइल अपने एक्सटेंशन से, या जब आप उसकी भाषा Markdown पर सेट करते हैं, Markdown मानी जाती है।</p>
+<p>preview शीर्षक, सूचियाँ, टेबल, task सूचियाँ, कोड ब्लॉक, उद्धरण और लिंक दिखाता है। वह भी दिखाता है जो <a href="/docs/notes/live-markdown/">Live Markdown Editing</a> करता है: <code>&gt; [!warning] Title</code> जैसे callout अपने रंग में, <code>==highlighted==</code> टेक्स्ट, <code>&lt;u&gt;</code>, <code>&lt;sup&gt;</code>, <code>&lt;sub&gt;</code> और <code>&lt;kbd&gt;</code>, <code>#tags</code>, और <code>[[note links]]</code>, जो क्लिक करने पर नोट खोलते हैं। फ़ाइल अपने एक्सटेंशन से, या भाषा Markdown रखने पर, Markdown मानी जाती है।</p>
+
+<h2 id="web-pictures">वेब और नेटवर्क सर्वर की तस्वीरें</h2>
+<p>वेब की तस्वीर अपनी साइट को बता देती है कि आपने दस्तावेज़ खोला। नेटवर्क सर्वर (<code>\\server\share</code>) वाली तस्वीर Windows से उस सर्वर को आपकी लॉगिन जानकारी भिजवा सकती है। इसलिए दोनों अपने-आप लोड नहीं होतीं। इसके बजाय विंडो के नीचे की पट्टी साइटों और सर्वरों के नाम बताती है:</p>
+<ul>
+<li><b>Show</b> NotepadEX बंद करने तक इन साइटों की वेब तस्वीरें लोड करता है।</li>
+<li><b>Always Show</b> अब से सभी वेब तस्वीरें लोड करता है। वापस बदलने के लिए <b>पसंदगी (Preferences) &gt; क्लाउड (Cloud)</b> में <b>Show web pictures without asking</b> बंद करें।</li>
+<li>नेटवर्क सर्वर के लिए <b>Show...</b> पहले <a href="/docs/files/sessions-and-backup/#network-paths">Network Path Warning</a> से पूछता है।</li>
+<li><b>Not Now</b> NotepadEX बंद करने तक इन साइटों या सर्वरों के लिए पट्टी छिपाता है।</li>
+</ul>
+<p>आपके कंप्यूटर की फ़ाइलों की तस्वीरें पहले जैसी दिखती हैं, और जिस सर्वर से आपने दस्तावेज़ खोला उसकी भी। यही <a href="/docs/notes/live-markdown/">Live Markdown Editing</a>, नोट की रिकॉर्डिंग, canvas, डायग्राम, pull request और issue, और AI के जवाबों पर लागू है। एक्सपोर्ट में अनुमति न मिली चीज़ें छूट जाती हैं और सूचीबद्ध होती हैं।</p>
 
 <h2>प्रीव्यू में टास्क सूची पर टिक करें</h2>
 <p>टास्क सूची (<code>- [ ] item</code>) के बॉक्स पर प्रीव्यू में टिक किया जा सकता है, और दस्तावेज़ भी बदल जाता है: टेक्स्ट में <code>[ ]</code> <code>[x]</code> बन जाता है, एक ऐसे स्टेप के रूप में जिसे आप undo कर सकते हैं।</p>

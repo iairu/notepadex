@@ -2,10 +2,254 @@
 title: Novedades de NotepadEX
 nav: Novedades
 seo: Novedades de NotepadEX
-description: Los últimos cambios de NotepadEX: la v0.2.9 trae esta documentación, Integrations y Submit Feedback; la v0.2.8, tareas, formateadores, historial local y PDF.
+description: Los últimos cambios de NotepadEX por versión: espacios de trabajo con nombre, edición de PDF, texto más nítido, copias automáticas y mucho más.
 -->
 <p>NotepadEX avanza rápido: sale una versión nueva casi a diario. Las notas completas de cada versión están en la <a href="{{repo}}/releases">página de versiones</a> de GitHub, y los pasos más importantes, en la <a href="/news/">página de noticias</a>.</p>
 <p>NotepadEX te avisa en la barra de estado cuando hay una versión nueva; consulta <a href="/docs/getting-started/updating/">Actualizar</a>.</p>
+
+<h2 id="v0-6-19">Versión 0.6.19</h2>
+<ul>
+<li><a href="/docs/files/workspace-and-projects/#saved-workspaces">Espacios de trabajo con nombre</a>: <b>Archivo &gt; Workspaces</b> guarda los archivos abiertos, las vistas, los paneles y las carpetas, y los recupera. No hace falta carpeta.</li>
+<li><a href="/docs/editing/bookmarks-and-highlighting/#partial-opacity">Mostrar atenuado el texto confirmado o guardado</a>, para que destaque lo que has cambiado.</li>
+<li><a href="/docs/customize/toolbar-and-tab-bar/#menu-status">Una pequeña nube en la barra de estado</a> indica cómo va la sincronización en la nube.</li>
+<li><a href="/docs/files/markdown-preview/">La vista previa de Markdown</a> y la impresión muestran callouts, resaltados, etiquetas y enlaces a notas como la edición en vivo de Markdown, y las tablas tienen líneas.</li>
+<li>El <a href="/docs/code/git/">panel Git</a> muestra el repositorio de la carpeta abierta incluso cuando el archivo de delante no está en ninguno, y propone crear uno.</li>
+<li><kbd>Ctrl+C</kbd> en el <a href="/docs/files/image-and-pdf-viewers/#images">visor de imágenes</a> copia la imagen.</li>
+<li>macOS: la barra de título tiene los botones de ventana del sistema. Linux: <b>Preferencias &gt; Varios</b> instala los comandos <code>notepadex</code> y <code>nex</code>.</li>
+</ul>
+
+<h2 id="v0-6-18">Versión 0.6.18</h2>
+<ul>
+<li>Windows: el texto y los iconos se ven nítidos a cualquier escala, y <a href="/docs/customize/fonts/">Smooth font</a> elige cómo se suavizan las letras.</li>
+<li>Barra de pestañas: una flecha lista todas las pestañas cuando no caben en una línea.</li>
+<li>Terminal: <kbd>Ctrl</kbd> y la rueda cambian el tamaño de su texto.</li>
+<li>Linux: <a href="/docs/getting-started/install/">Configuración &gt; Add to Applications Menu</a> añade el AppImage o el programa descomprimido.</li>
+<li>Cloud Sync muestra una barra de progreso al iniciar sesión y ya no se detiene antes de la primera sincronización.</li>
+<li>Una actualización que se cortó durante la descarga continúa en el siguiente arranque.</li>
+</ul>
+
+<h2 id="v0-6-17">Versión 0.6.17</h2>
+<ul>
+<li><a href="/docs/files/image-and-pdf-viewers/#pdf-edit">Editar PDF</a>: cambia texto, imágenes y páginas, y dibuja.</li>
+<li>Buscar y sustituir resalta todas las coincidencias mientras escribes, y puede ser <a href="/docs/search/find-and-replace/#inline">una pequeña barra sobre el texto</a>.</li>
+<li><a href="/docs/ai/inline-assist-and-completions/">Inline Assist</a> muestra su cambio en el documento antes de que lo aceptes, y puede usar un agente externo.</li>
+<li><a href="/docs/editing/wrap-folding-and-symbols/">Center Wrapped Text</a> pone en el centro de la ventana un documento con ajuste de línea.</li>
+<li><a href="/docs/notes/live-markdown/#font">Una fuente para cada documento Markdown</a>, y <a href="/docs/customize/preferences/#frame-rate">varias frecuencias de fotogramas a elegir</a>.</li>
+</ul>
+
+<h2 id="v0-6-16">Versión 0.6.16</h2>
+<ul>
+<li>Las imágenes, escritura a mano, grabaciones y otros archivos de una nota <a href="/docs/sync/dropbox-sync/">se sincronizan con ella</a>, hasta 50 MB cada uno.</li>
+<li>macOS: los atajos <a href="/docs/customize/keyboard-shortcuts/#mac">usan Cmd</a>.</li>
+<li>La barra de menús puede ocultarse sola, y <a href="/docs/customize/preferences/#menu-bar">Alt puede llevar el teclado a ella</a>.</li>
+<li>La ventana se abre donde estaba y con el tamaño que tenía.</li>
+</ul>
+
+<h2 id="v0-6-15">Versiones 0.6.14 y 0.6.15</h2>
+<ul>
+<li><a href="/docs/customize/accessibility/#seeing">El zoom de la interfaz</a> agranda o reduce menús, pestañas, paneles y cuadros de diálogo, del 50 % al 300 %.</li>
+<li>Los vídeos en Markdown se reproducen, en MP4 y WebM.</li>
+<li>Power Mode Effects: chispas, fuegos artificiales y más mientras escribes, desactivados de forma predeterminada.</li>
+<li>El ajuste de línea, la sincronización en la nube, los discos lentos y los plugins de Notepad++ ya no paralizan la ventana, y los archivos JSON, HTML, PHP y XML grandes ocupan mucha menos memoria.</li>
+</ul>
+
+<h2 id="v0-6-13">Versión 0.6.13</h2>
+<ul>
+<li><a href="/docs/files/printing/">Una ventana Imprimir con vista previa</a>, que además guarda cualquier tipo de archivo como PDF.</li>
+<li><a href="/docs/files/sessions-and-backup/#automatic-backups">Copias de seguridad automáticas cifradas</a> cada día o cada semana.</li>
+<li><a href="/docs/files/password-protected-files/#hide">Ocultar contraseñas y claves</a> en pantalla, y marcas en caracteres invisibles, invertidos y parecidos en el código.</li>
+<li><a href="/docs/sync/collaboration/#screen">Compartir pantalla</a>, y llamadas de voz y carpetas de proyecto compartidas en la aplicación web.</li>
+<li><a href="/docs/customize/preferences/#graphics">Elegir la tarjeta gráfica</a> y cómo se dibuja la ventana.</li>
+<li><a href="/docs/customize/keyboard-shortcuts/#condition">Atajos que funcionan con una condición</a>, como solo en un lenguaje.</li>
+<li><a href="/docs/code/notebooks-and-repl/#packages">Los paquetes de Python que faltan</a> se instalan con un clic.</li>
+<li>Las animaciones y el desplazamiento suave están desactivados de forma predeterminada.</li>
+</ul>
+
+<h2 id="v0-6-12">Versión 0.6.12</h2>
+<ul>
+<li><a href="/docs/files/sessions-and-backup/#undo-after-restart">Deshacer continúa tras un reinicio</a>. Los pasos se guardan cifrados.</li>
+<li><a href="/docs/customize/preferences/#styles">Una configuración en el primer arranque</a>: las teclas y las Preferencias del editor que conoces.</li>
+<li><a href="/docs/customize/preferences/#background-image">Una imagen detrás del texto</a> del editor.</li>
+<li>Tras un fallo grave, NotepadEX se vuelve a iniciar solo con tus archivos, y los cambios sin guardar de los archivos protegidos con contraseña se conservan.</li>
+<li>Las actualizaciones descargan solo lo que cambió, unos 19 MB en lugar de 82 MB para el instalador de Windows.</li>
+</ul>
+
+<h2 id="v0-6-11">Versión 0.6.11</h2>
+<ul>
+<li><a href="/docs/code/terminal/#programs-that-keep-running">Los programas del terminal siguen en marcha</a> mientras NotepadEX se actualiza, se reinicia o ha fallado.</li>
+<li><a href="/docs/files/sessions-and-backup/#lock">Bloquea NotepadEX</a> con <kbd>Ctrl+Shift+F12</kbd>, o solo cuando no estás.</li>
+<li>Material Icon Theme viene integrado.</li>
+<li>Escribir en archivos con líneas muy largas es unas tres veces más rápido, y la aplicación web arranca tras 5 MB en lugar de 24 MB.</li>
+</ul>
+
+<h2 id="v0-6-10">Versión 0.6.10</h2>
+<ul>
+<li><a href="/docs/editing/snippets/">Fragmentos propios</a>: escribe una palabra corta y pulsa <kbd>Tab</kbd> para insertar un bloque de texto con huecos para rellenar. Se pueden importar fragmentos de VS Code y Zed, y también funcionan los de las extensiones de Zed.</li>
+<li><a href="/docs/files/sessions-and-backup/#automatic-saving">Guardado automático</a>: los archivos se guardan solos tras una pausa y al cambiar a otra cosa, en todas las carpetas o solo en las que elijas. Está desactivado hasta que lo actives, y pregunta antes de sobrescribir el cambio de otro programa.</li>
+<li><a href="/docs/files/live-preview/">Vista previa en directo de páginas web</a>: una página HTML en tu navegador se actualiza mientras escribes, con su CSS y JavaScript, y se abre en tu móvil si lo permites.</li>
+<li><a href="/docs/files/tasks-and-kanban/#reminders">Avisos de tareas</a>: pon una hora a una tarea y recibe una notificación con <b>Done</b> y <b>Snooze</b>. Lo que vence hoy aparece al iniciar NotepadEX.</li>
+<li><a href="/docs/notes/daily-notes-and-templates/#quick-note">Quick Note</a>: <kbd data-fixed="">Ctrl+Alt+Shift+M</kbd> en cualquier programa abre una pequeña ventana, y lo que escribas va a la nota diaria de hoy, al Scratchpad o a tus tareas.</li>
+<li><a href="/docs/editing/wrap-folding-and-symbols/#window-modes">Modo Zen y modo máquina de escribir</a>: llena la pantalla solo con el texto, y mantén en el centro de la ventana la línea que escribes.</li>
+<li><a href="/docs/customize/fonts/">Elige fuentes por su aspecto</a>: cada fuente aparece con sus propias letras, con búsqueda, filtros y vista previa. La fuente del editor está ahora en <b>Preferencias &gt; Fonts</b>.</li>
+<li><a href="/docs/files/excalidraw-and-drawio/">Los diagramas tienen los colores de tu tema</a>, en archivos draw.io, Excalidraw y <a href="/docs/files/umlet-diagrams/">UMLet</a>. Los archivos conservan sus propios colores.</li>
+<li><a href="/docs/extensions/themes-and-icon-themes/">Los temas de iconos de Zed</a> colorean todos los iconos: la barra de herramientas, las pestañas, el Explorer y la Lista de funciones. Los temas que mostraban páginas en blanco para muchos tipos de archivo ahora muestran sus iconos.</li>
+<li><a href="/docs/files/csv-tables/">La vista de tabla CSV se abre en la propia pestaña del archivo</a>, en lugar del texto, con barras de desplazamiento siempre a la vista. Los libros de Excel se abren igual.</li>
+<li><a href="/docs/files/image-and-pdf-viewers/#pdf-review">Miniaturas de páginas en el visor de PDF</a>: imágenes pequeñas de las páginas en el panel de la izquierda, junto a Contents y Comments.</li>
+<li><a href="/docs/files/workspace-and-projects/#restricted-mode">El modo restringido</a> cubre también los terminales y notebooks, y el código del proyecto no se conecta a ningún sitio hasta que lo permitas.</li>
+<li><a href="/docs/extensions/notepad-plus-plus-plugins/#limits">Limita lo que puede abrir un plugin de Notepad++</a> y a qué sitios se conecta.</li>
+<li><a href="/docs/extensions/zed-extensions/#updates">Ve qué cambia una actualización de una extensión de Zed</a> antes de instalarla, y vuelve a la versión anterior.</li>
+<li><a href="/docs/files/image-and-pdf-viewers/#protection">Los archivos de Word, EPUB, HTML y Excel</a> se leen en el proceso restringido que ya lee imágenes y PDF.</li>
+<li><a href="/docs/search/find-in-files/#big-projects">Buscar en archivos</a> es unas cinco veces más rápido con palabras que están en la mayoría de los archivos, y las listas de millones de coincidencias se desplazan con fluidez.</li>
+<li><a href="/docs/files/windows-and-tabs/#sleeping-tabs">Muchas pestañas abiertas ocupan menos memoria</a>: todas comparten un límite, y las que miraste hace más tiempo dejan sitio primero.</li>
+<li>Guardar, comparar y deshacer en documentos grandes, y cambiar de pestaña, ya no detienen la ventana por un momento.</li>
+<li><a href="/docs/code/language-servers/">Los servidores de lenguaje y Prettier</a> se ofrecen en la barra de estado, no en una ventana sobre tu documento.</li>
+<li>La ventana se abre al momento, también cuando aún se está leyendo un documento largo, y desaparece al momento al cerrarla. Lo que queda por hacer, como una última sincronización en la nube, sigue en segundo plano, y entretanto puedes abrir NotepadEX otra vez.</li>
+<li><a href="/docs/help/troubleshooting/#freeze">Los informes de cuelgue</a> dicen dónde se colgó NotepadEX. Se quedan en tu equipo.</li>
+<li>Un corte de luz justo tras guardar o durante Sustituir en archivos ya no cuesta texto.</li>
+<li>Corregido: los cambios de un tema de Zed en el Configurador de estilos se guardan, los submenús ya no tapan el menú al que pertenecen y, en la edición en vivo de Markdown, una línea se queda en su sitio cuando el cursor llega a ella.</li>
+</ul>
+
+<h2 id="v0-6-9">Versión 0.6.9</h2>
+<ul>
+<li><a href="/docs/ai/inline-assist-and-completions/#built-in">Autocompletado con IA</a> y <a href="/docs/search/search-by-meaning/">búsqueda por significado</a> sin Ollama: un modelo pequeño se ejecuta dentro de NotepadEX y funciona sin conexión. Solo se descarga si lo pides.</li>
+<li><a href="/docs/search/find-in-files/#big-projects">Búsqueda más rápida en proyectos grandes</a>: Buscar en archivos abre solo los archivos que pueden contener una coincidencia, y Go to File lista hasta 500 000 archivos.</li>
+<li><a href="/docs/files/workspace-and-projects/#restricted-mode">Modo restringido</a>: las tareas, pruebas y depuraciones de una carpeta en la que no confías se ejecutan sin acceso a tus otros archivos. <b>Ejecutar &gt; Restricted Mode</b> lo activa en cualquier proyecto.</li>
+<li><a href="/docs/files/workspace-and-projects/#program-access">Los programas se limitan al proyecto</a>: los agentes de IA, los servidores MCP y los servidores de lenguaje ya no abren el resto de tus archivos. File &gt; Program Access permite más. En Windows, configúralo antes ahí.</li>
+<li><a href="/docs/files/image-and-pdf-viewers/#protection">Las imágenes y PDF dañinos quedan encerrados</a>: la aplicación de escritorio los lee en un proceso aparte que no puede abrir tus archivos ni usar internet.</li>
+<li><a href="/docs/files/workspace-and-projects/#program-sites">Elige adónde se conectan los agentes de IA</a>: limita un agente, un servidor MCP o un servidor de lenguaje a los sitios que indiques, y ve sus conexiones en <b>Archivo &gt; Program Connections</b>.</li>
+<li><a href="/docs/code/language-servers/#memory">Un servidor de lenguaje ya no puede agotar tu memoria</a>: el que se excede se detiene, y <b>Archivo &gt; Helper Programs</b> muestra cuánta usa cada uno.</li>
+<li>Las contraseñas y claves de los archivos normales se quedan contigo: los modelos de IA <a href="/docs/ai/agent-panel/#hidden-secrets">reciben marcadores</a>, y NotepadEX pregunta antes de que una vaya a <a href="/docs/integrations/gist-and-webhooks/">un gist, un chat</a> o <a href="/docs/sync/collaboration/#secrets">una sesión compartida</a>.</li>
+<li><a href="/docs/editing/encodings-and-line-endings/#lost-characters">NotepadEX pregunta antes de que un guardado pierda caracteres</a>: el texto que una codificación antigua como ANSI no admite ya no se guarda como <code>?</code> sin avisar, y un clic guarda el archivo como UTF-8.</li>
+<li><a href="/docs/code/terminal/#paste">Pegado más seguro en el terminal</a>: NotepadEX muestra el texto y pregunta antes cuando se ejecutaría al momento o tiene caracteres ocultos.</li>
+<li><a href="/docs/code/databases/#dangerous">NotepadEX pregunta antes del SQL peligroso</a>: <code>DROP</code>, <code>TRUNCATE</code>, y <code>DELETE</code> o <code>UPDATE</code> sin <code>WHERE</code>. En una conexión que marques como de producción, pregunta antes de cada cambio.</li>
+<li><a href="/docs/files/workspace-and-projects/#trust">NotepadEX pregunta antes de confiar en una carpeta</a>: hasta que digas que sí, un proyecto que hayas descargado no puede iniciar formateadores, servidores de lenguaje ni programas de sus ajustes de git.</li>
+<li><a href="/docs/help/troubleshooting/#window">Funciona sin buenos gráficos</a>: en escritorios remotos de Windows, máquinas virtuales y controladores antiguos sin OpenGL, NotepadEX dibuja con DirectX en lugar de cerrarse sin mensaje.</li>
+<li><a href="/docs/extensions/zed-extensions/#permissions">Las extensiones de Zed preguntan antes</a>: antes de que una descargue algo, envíe datos o inicie un programa, NotepadEX muestra qué es y espera tu respuesta.</li>
+<li><a href="/docs/code/profiler/">Un perfilador</a>: ejecuta un programa o una prueba y ve las líneas lentas en el editor, con un flame graph de dónde se va el tiempo.</li>
+<li>Una aplicación web más segura: las claves de IA y el inicio de sesión de Cloud Sync se <a href="/docs/ai/">cifran en el navegador</a>, los ajustes dañados se recuperan de una copia y la página no ejecuta más scripts que los suyos.</li>
+<li>Notas más seguras: las imágenes <a href="/docs/files/markdown-preview/#web-pictures">de la web y de servidores de red</a> se cargan solo cuando tú lo digas. Antes, una imagen de un documento podía decirle a un sitio que lo habías abierto, o hacer que Windows enviara a un servidor tus datos de inicio de sesión.</li>
+<li><a href="/docs/notes/publish-as-website/">Publicar notas como sitio web</a>: una carpeta de notas se convierte en un sitio web con enlaces que funcionan, búsqueda, un grafo y diagramas, como archivos sin más para cualquier alojamiento web.</li>
+<li><a href="/docs/sync/collaboration/#let-in">Se te pregunta antes de que alguien se una a tu sesión</a> o <a href="/docs/sync/collaboration/#channels">canal</a>, y las invitaciones caducan.</li>
+<li><a href="/docs/sync/encryption/">Cifrado de extremo a extremo</a> de todo lo que guarda Cloud Sync, con una contraseña que solo tú conoces. Está desactivado hasta que lo actives. NotepadEX <a href="/docs/sync/encryption/#old-files">te avisa cuando la nube devuelve archivos antiguos</a> u omite algunos.</li>
+<li>Los asistentes de IA necesitan <a href="/docs/integrations/claude-mcp/#key">una clave</a> para conectarse al servidor MCP de NotepadEX, así que otros programas no pueden leer tus documentos a través de él. Si ya hay un asistente conectado, vuelve a copiar su configuración.</li>
+<li><a href="/docs/files/sftp/#shared-connection">Trabajo más rápido en servidores</a>: git y los comandos de archivos de una carpeta remota comparten una conexión, que se restablece sola, y los archivos que otros programas cambian allí aparecen solos.</li>
+<li><a href="/docs/files/sessions-and-backup/#closed-without-saving">Los documentos cerrados sin guardar</a> se pueden recuperar durante 7 días, con <kbd>Ctrl+Shift+T</kbd> o desde el menú Archivo.</li>
+<li><a href="/docs/files/sessions-and-backup/#undo-after-restart">Deshacer continúa tras un reinicio</a> o un fallo, en documentos sin guardar y en archivos guardados.</li>
+<li><a href="/docs/files/sessions-and-backup/#encryption">El texto sin guardar se cifra</a> en el disco, igual que las claves de tus <a href="/docs/sync/collaboration/#channels">canales</a>.</li>
+<li><a href="/docs/files/sessions-and-backup/#master-password">Contraseña maestra</a>: cifra el texto sin guardar y las contraseñas guardadas en equipos sin anillo de claves y también en carpetas de ajustes portátiles.</li>
+<li><a href="/docs/search/structural-search/">Sustitución estructural</a> se puede deshacer, en todos sus archivos a la vez y también en los que no están abiertos.</li>
+<li><a href="/docs/search/find-in-files/#undo">Sustituir en archivos se puede deshacer tras un reinicio</a> o un fallo, durante 30 días.</li>
+<li><a href="/docs/files/sessions-and-backup/#move">Haz una copia de todo</a> en un archivo con contraseña y restáurala en otro equipo: ajustes, sesiones, texto sin guardar, plugins, extensiones y contraseñas.</li>
+<li><a href="/docs/help/troubleshooting/#safe-start">Arranca en modo seguro tras un arranque fallido</a>, o vuelve a la versión anterior.</li>
+</ul>
+
+<h2 id="v0-6-8">Versión 0.6.8</h2>
+<ul>
+<li>Local History ha desaparecido: las versiones anteriores de los archivos son cosa de git. <a href="/docs/files/local-history/">Initialize Git Repository</a>, en el menú Archivo, prepara una carpeta y explica por qué.</li>
+<li><a href="/docs/code/github/">Fusiona, cierra y etiqueta pull requests</a> sin salir del editor, y trabaja con las merge requests e issues de GitLab en el mismo panel.</li>
+<li><a href="/docs/code/language-servers/#toolchains">Elige la versión de Node.js, Rust, Go o Java</a> de cada proyecto en la barra de estado.</li>
+<li><a href="/docs/code/notebooks-and-repl/">Los notebooks</a> muestran tablas, ejecutan <a href="/docs/code/notebooks-and-repl/#widgets">widgets interactivos</a>, permiten que el código <a href="/docs/code/notebooks-and-repl/#input">pida datos</a> y se ejecutan <a href="/docs/code/notebooks-and-repl/#servers">en servidores, en contenedores y en un servidor Jupyter</a>.</li>
+<li><a href="/docs/code/debugger/#elsewhere">Depura en servidores, en dev containers y en WSL</a>, también pruebas sueltas. El <a href="/docs/code/test-explorer/">Test Explorer</a> funciona también en WSL.</li>
+<li>Depuración de bajo nivel: <a href="/docs/code/debugger/#value-changes">pausa cuando cambia un valor</a>, y ve y cambia la <a href="/docs/code/debugger/#memory">memoria</a> y el <a href="/docs/code/debugger/#disassembly">código máquina</a>.</li>
+<li><a href="/docs/code/dev-containers/#ssh">Dev containers en servidores SSH</a>: abre una carpeta de un servidor en su contenedor, que se construye y se ejecuta allí.</li>
+<li><a href="/docs/notes/handwriting-and-recordings/">Escritura a mano y grabaciones en notas</a>: escribe con un lápiz dentro de una nota Markdown, graba mientras escribes y haz clic en la transcripción para volver a oír un punto.</li>
+<li>El <a href="/docs/code/http-client/">cliente HTTP</a> habla <a href="/docs/code/http-client/#http2">HTTP/2</a>, <a href="/docs/code/http-client/#websocket">WebSocket</a> y <a href="/docs/code/http-client/#grpc">gRPC</a>, y <a href="/docs/code/http-client/#scripts">los scripts comprueban las respuestas</a>.</li>
+<li>El <a href="/docs/code/databases/">panel de bases de datos</a> completa <a href="/docs/code/databases/#names">nombres de tablas y columnas</a> en documentos SQL, muestra <a href="/docs/code/databases/#plans">planes de consulta</a> y se conecta <a href="/docs/code/databases/#ssh">mediante SSH</a>.</li>
+<li><a href="/docs/code/databases/#design">Diseña bases de datos</a> sin SQL: crea y cambia tablas en una ventana, ve <a href="/docs/code/databases/#diagram">un diagrama de cómo se relacionan</a> y conecta con <a href="/docs/code/databases/#sql-server">SQL Server</a>.</li>
+<li><a href="/docs/sync/collaboration/#project-folder">Comparte una carpeta de proyecto</a>: las personas con las que trabajas recorren, abren, buscan y guardan sus archivos, y los crean, renombran y borran.</li>
+<li><a href="/docs/sync/collaboration/#terminal">Comparte un terminal</a>: otros lo miran, o escriben en él mientras lo permitas.</li>
+<li><a href="/docs/sync/collaboration/#web">Comparte documentos desde la aplicación web</a> mediante tu propio relay.</li>
+<li><a href="/docs/sync/voice-calls/">Llamadas de voz</a> con las personas con las que compartes, y <a href="/docs/sync/collaboration/#channels">canales</a>: lugares donde las mismas personas vuelven a reunirse para hablar y escribir notas, sin servidor.</li>
+<li><a href="/docs/ai/inline-assist-and-completions/#next-edit">Se predice tu próxima edición</a>: tras un cambio, el modelo ofrece lo que hace falta en otra parte del archivo, y <kbd>Tab</kbd> va allí y lo aplica. El autocompletado lee también partes relacionadas de otros archivos.</li>
+<li><a href="/docs/sync/synced-folders/">Carpetas sincronizadas</a>: mantén carpetas enteras iguales en todos los equipos, abiertas o no, con fusión y versiones antiguas.</li>
+<li><a href="/docs/files/csv-tables/">La vista de tabla CSV</a> es una hoja de cálculo: selecciona y pega bloques de celdas, añade y borra filas y columnas, muévete con el teclado y usa sumas y fórmulas. Tiene <a href="/docs/files/csv-tables/#filters">filtros por columna</a>, <a href="/docs/files/csv-tables/#charts">gráficos</a> y <a href="/docs/files/csv-tables/#pivot-tables">tablas dinámicas</a>.</li>
+<li><a href="/docs/files/csv-tables/#excel">Los archivos de Excel se abren como tabla</a>: cambia las celdas de cualquier hoja y guarda, y el libro conserva su formato, gráficos y macros.</li>
+<li><a href="/docs/notes/linked-notes-and-graph/#rename">Los enlaces siguen a una nota renombrada o movida</a>: ve qué enlaces cambian en todas las notas y deshazlos junto con el cambio de nombre.</li>
+<li><a href="/docs/customize/accessibility/#reading">Los lectores de pantalla reciben el documento entero</a>, también en la aplicación web, y <kbd>Alt+Page Down</kbd> y <kbd>Alt+Page Up</kbd> van de encabezado en encabezado y de función en función.</li>
+<li><a href="/docs/customize/preferences/#scrolling">Desplazamiento con el botón central</a>, como en los navegadores web, con un ajuste para desactivarlo.</li>
+<li><a href="/docs/editing/spell-check/#grammar">Revisión de gramática y estilo</a> para textos en inglés, junto al corrector ortográfico. Funciona sin conexión y nada de lo que escribes se envía a ninguna parte.</li>
+<li><a href="/docs/customize/settings-json/#all">Todos los ajustes en <code>settings.json</code></a>: Preferencias, el menú Vista y ventanas como Spell Check, con una lista de todos.</li>
+<li><a href="/docs/customize/keyboard-shortcuts/#place">Atajos para un solo sitio</a>, como una tecla que solo funciona en el terminal.</li>
+<li><a href="/docs/customize/preferences/#scrolling">Disable smooth-scrolling</a> en Preferencias, aparte de <b>Disable all animations</b>.</li>
+<li>Los comandos <code>notepadex</code> y <code>nex</code> son <a href="/docs/getting-started/command-line/">opcionales</a>: una casilla en el instalador de Windows o un ajuste en Preferencias. Si los tienes, las actualizaciones los conservan.</li>
+<li>El visor de PDF es <a href="/docs/files/image-and-pdf-viewers/#pdf-review">bueno para revisar</a>: índice, enlaces, resaltados, comentarios y formularios, guardados en el propio PDF.</li>
+<li>Lo que escribes aparece antes: NotepadEX dibuja solo la parte de la ventana que ha cambiado. En un equipo sin tarjeta gráfica, una letra tarda menos de la mitad en aparecer.</li>
+<li>Plugins Admin marca como <b>Built In</b> los <a href="/docs/extensions/notepad-plus-plus-plugins/#built-into-notepadex">plugins de Notepad++ que NotepadEX sustituye</a>, y abre la función en lugar de instalarlos.</li>
+<li>El <a href="/docs/code/test-explorer/">Test Explorer</a> ejecuta también las pruebas de Java, C#, C++, PHP y Ruby, y puede <a href="/docs/code/test-explorer/#on-save">ejecutar las pruebas afectadas en cada guardado</a>.</li>
+<li>Los notebooks y las celdas <code># %%</code> se ejecutan en el <a href="/docs/code/notebooks-and-repl/#python-environment">entorno de Python del proyecto</a>: su carpeta <code>venv</code> de forma predeterminada, o cualquier entorno o intérprete que vincules.</li>
+<li>Los kernels de Jupyter terminan con NotepadEX, <strong>Interrupt Kernel</strong> funciona en Windows y una celda que imprime sin parar ya no llena la memoria.</li>
+<li>El autocompletado ya no enmudece después de mirar su página en <a href="/docs/customize/preferences/">Preferencias</a>. Los documentos cerrados devuelven toda su memoria.</li>
+</ul>
+
+<h2 id="v0-6-7">Versión 0.6.7</h2>
+<ul>
+<li><a href="/docs/files/excalidraw-and-drawio/">Dibujos de Excalidraw y diagramas draw.io</a>: crea, abre y edita archivos <code>.excalidraw</code> y <code>.drawio</code> en una pestaña, y expórtalos a SVG, PNG o PDF. Los diagramas draw.io tienen páginas, <a href="/docs/files/excalidraw-and-drawio/#layers">capas</a> y <a href="/docs/files/excalidraw-and-drawio/#line-jumps">saltos de línea</a>.</li>
+<li><a href="/docs/files/umlet-diagrams/">Diagramas UMLet</a>: dibuja UML con paletas y texto plano, abre y guarda archivos <code>.uxf</code> y exporta a SVG, PDF o PNG.</li>
+<li><a href="/docs/files/excalidraw-and-drawio/#convert">Convierte</a> entre dibujos de Excalidraw, diagramas draw.io, diagramas UMLet y canvas, con un botón encima de cada uno.</li>
+<li>El <a href="/docs/help/help-book/">libro de ayuda</a>: esta documentación dentro de NotepadEX (<kbd>Shift+F1</kbd>), en una ventana, un panel o una pestaña.</li>
+<li><a href="/docs/notes/live-markdown/">La edición en vivo de Markdown</a> muestra tablas, fórmulas y diagramas en su sitio, y tiene una barra de formato.</li>
+<li>El <a href="/docs/notes/linked-notes-and-graph/">grafo de notas enlazadas</a> tiene grupos, etiquetas, flechas, una cronología animada y exportación a SVG.</li>
+<li><a href="/docs/sync/collaboration/">Colabora desde cualquier lugar</a> mediante un relay cifrado, y únete desde la aplicación web.</li>
+<li>Los archivos con <a href="/docs/code/syntax-highlighting/">sintaxis incorrecta</a> se subrayan mientras escribes.</li>
+<li><a href="/docs/search/find-in-files/">Buscar en archivos</a> busca en todos los núcleos del procesador, muestra los resultados a medida que llegan y se puede detener. Sustituir en archivos tiene vista previa y deshacer, y funciona en carpetas remotas.</li>
+<li>El <a href="/docs/code/debugger/">depurador</a> se detiene en excepciones, cambia valores y lista hilos.</li>
+<li>El <a href="/docs/code/databases/">panel de bases de datos</a> cambia filas en la cuadrícula y muestra el SQL antes de confirmarlo.</li>
+<li><a href="/docs/code/notebooks-and-repl/">Los notebooks</a> muestran gráficos bajo sus celdas.</li>
+<li><a href="/docs/code/compare/">Comparar</a>: escribe en ambos lados, y los bloques movidos se muestran como movidos.</li>
+<li><a href="/docs/editing/auto-completion/">Autocompletado de funciones</a> con sugerencias de parámetros de las listas de Notepad++, para 34 lenguajes.</li>
+<li><a href="/docs/editing/macros/">Las macros</a> graban Buscar y Sustituir.</li>
+<li><a href="/docs/sync/dropbox-sync/">La sincronización en la nube</a> fusiona las ediciones de dos dispositivos y detecta los cambios al momento.</li>
+<li><code>nex</code> y <code>notepadex</code> <a href="/docs/getting-started/command-line/">abren una carpeta como proyecto</a> desde la línea de comandos.</li>
+<li>Folder as Workspace abre cualquier <a href="/docs/files/workspace-and-projects/#new-window">subcarpeta en una ventana nueva</a>, y <a href="/docs/files/workspace-and-projects/#parent-folder">se amplía a una carpeta superior</a> o <a href="/docs/files/workspace-and-projects/#narrow">se reduce a una carpeta</a>, ambas con deshacer. <a href="/docs/files/workspace-and-projects/#close">Close This Workspace</a> saca todas las carpetas y deja abiertos tus archivos.</li>
+<li>Los archivos grandes siguen siendo rápidos de editar y conservan sus funciones de código.</li>
+<li><a href="/docs/files/windows-and-tabs/#sleeping-tabs">Las pestañas sin usar se ponen a dormir</a> y liberan la mayor parte de su memoria.</li>
+<li>Los archivos de unidades lentas o de red ya no paralizan la ventana: se abren, guardan y comparan en segundo plano.</li>
+<li>Sustituir todo y Buscar son más rápidos en archivos grandes.</li>
+<li>Windows: los plugins de Notepad++ <a href="/docs/extensions/notepad-plus-plus-plugins/#separate">se ejecutan en procesos propios</a>, así que el fallo de uno no cierra NotepadEX. Los pocos que tienen que ejecutarse dentro se omiten en el siguiente arranque tras un fallo.</li>
+<li>Deshacer ya no ocupa cada vez más memoria, y su límite está <a href="/docs/customize/preferences/">en Preferencias</a>.</li>
+<li><a href="/docs/customize/toolbar-and-tab-bar/#customize-toolbar">Customize Toolbar</a>: pon cualquier comando de menú en la barra de herramientas, quita cualquier botón y muestra u oculta los botones de cada plugin.</li>
+<li><a href="/docs/customize/preferences/#animations">Disable all animations</a> en Preferencias.</li>
+</ul>
+
+<h2 id="v0-6-6">Versión 0.6.6</h2>
+<ul>
+<li><a href="/docs/sync/collaboration/">Colaboración</a>: comparte documentos y edítalos juntos.</li>
+<li>Paneles nuevos: <a href="/docs/code/test-explorer/">Test Explorer</a>, <a href="/docs/code/github/">GitHub</a>, <a href="/docs/code/databases/">bases de datos</a>, el <a href="/docs/files/data-tree/">Data Tree</a> para JSON, YAML, TOML y XML, y <a href="/docs/files/tasks-and-kanban/">listas de tareas y tableros Kanban</a>.</li>
+<li><a href="/docs/search/structural-search/">La búsqueda estructural</a> encuentra código por su sintaxis, y <a href="/docs/search/search-by-meaning/">la búsqueda por significado</a>, a partir de una pregunta.</li>
+<li>El <a href="/docs/code/http-client/">cliente HTTP</a> envía las peticiones de archivos <code>.http</code>.</li>
+<li><a href="/docs/files/huge-files/">Los archivos enormes</a> de muchos gigabytes se abren al momento, y el <a href="/docs/files/log-viewer/">visor de registros</a> colorea, filtra y fusiona registros.</li>
+<li><a href="/docs/code/git/">Git</a>: rebase interactivo, reset, etiquetas, worktrees y deshacer la última acción.</li>
+<li><a href="/docs/code/compare/">Compara carpetas</a> y fusiona tres versiones de un archivo.</li>
+<li>El <a href="/docs/code/terminal/">terminal</a> tiene paneles divididos, búsqueda y rutas clicables.</li>
+<li><a href="/docs/code/dev-containers/">Dev containers</a> de Docker y Podman.</li>
+<li><a href="/docs/editing/dictation/">Dictado</a> sin conexión a internet, y texto a partir de archivos de audio.</li>
+<li><a href="/docs/files/word-epub-and-html/">Word, EPUB y HTML</a>: exporta Markdown a ellos e impórtalos.</li>
+<li><a href="/docs/files/note-properties-and-queries/">Propiedades de notas</a> como campos, y tablas vivas de notas.</li>
+<li><a href="/docs/extensions/notepadex-plugins/">Plugins de NotepadEX</a> en un sandbox en todas las plataformas, y <a href="/docs/extensions/lua-scripts/">scripts Lua</a> que trabajan con el editor.</li>
+<li><a href="/docs/customize/settings-profiles/">Perfiles de ajustes</a>, con importación desde VS Code y Notepad++, y <a href="/docs/customize/fonts/">fuentes</a> con ligaduras y fuentes de reserva.</li>
+<li><a href="/docs/code/outline-and-breadcrumbs/">Desplazamiento fijo y un minimapa</a>.</li>
+<li>La <a href="/docs/getting-started/web-app/">aplicación web</a> abre carpetas, guarda archivos en su sitio y ejecuta servidores de lenguaje.</li>
+<li>Los archivos y el texto sin guardar siguen a salvo tras un fallo, un corte de luz o un disco lleno.</li>
+<li>Las actualizaciones se descargan en segundo plano y se instalan al salir, y Linux tiene un AppImage.</li>
+</ul>
+
+<h2 id="v0-6-1">Versiones 0.6.1 a 0.6.5</h2>
+<ul>
+<li><a href="/docs/files/sftp/">Carpetas remotas</a> por SSH, con el terminal, git y los servidores de lenguaje en el servidor.</li>
+<li><a href="/docs/code/notebooks-and-repl/">Notebooks y una REPL</a> que se ejecutan en kernels de Jupyter, y elección del <a href="/docs/code/language-servers/#python">entorno de Python</a>.</li>
+<li>El <a href="/docs/ai/agent-panel/">Agent Panel</a> funciona con modelos de Claude, OpenAI y OpenRouter, y con agentes como Claude Code, Gemini CLI y Codex.</li>
+<li>Tableros <a href="/docs/notes/canvas/">Canvas</a>, un grafo de notas y un panel Tags.</li>
+<li>El <a href="/docs/integrations/web-clipper/">Web Clipper</a> para Chrome y Firefox.</li>
+<li><a href="/docs/editing/vim-and-helix/">Modo Helix</a>, y los atajos de los IDE de JetBrains y de Emacs.</li>
+<li>Un <a href="/docs/files/hex-editor/">editor hexadecimal</a> para cualquier documento.</li>
+<li>Sincronización con <a href="/docs/sync/google-drive-onedrive/">Google Drive y OneDrive</a>, y <a href="/docs/sync/settings-sync/">Settings Sync</a>.</li>
+<li><a href="/docs/search/search-results/">Los resultados de búsqueda</a> se pueden editar en el sitio.</li>
+<li><a href="/docs/files/image-and-pdf-viewers/">Texto a partir de imágenes</a>, también de capturas de pantalla pegadas.</li>
+<li>El <a href="/docs/code/debugger/">depurador</a> tiene condiciones, logpoints, una lista Watch y varias sesiones.</li>
+<li><a href="/docs/customize/preferences/">Preferencias</a> tiene búsqueda, y <a href="/docs/customize/settings-json/">settings.json</a> define cualquier ajuste por lenguaje.</li>
+<li>Catppuccin es el <a href="/docs/customize/dark-mode-and-styles/">tema</a> predeterminado, oscuro y claro.</li>
+<li><a href="/docs/customize/accessibility/">Lectores de pantalla</a>: NVDA, Narrador y VoiceOver.</li>
+</ul>
 
 <h2 id="v0-6-0">Versión 0.6.0</h2>
 <ul>
@@ -19,12 +263,12 @@ description: Los últimos cambios de NotepadEX: la v0.2.9 trae esta documentaci�
 <li><a href="/docs/files/sftp/">Abrir y guardar archivos en un servidor</a> por SFTP/SSH.</li>
 <li>Corrector ortográfico integrado en <b>Complementos &gt; DSpellCheck</b>, como en Notepad++.</li>
 <li>Modo Vim y combinaciones de teclas de VS Code y Sublime Text en el <a href="/docs/customize/keyboard-shortcuts/">Shortcut Mapper</a>.</li>
-<li>Notas: <code>[[wiki links]]</code> entre archivos y un panel de Backlinks, notas diarias, un bloc de borrador y <b>File &gt; New from Template</b>.</li>
-<li><b>View &gt; Live Markdown Editing</b> muestra el Markdown renderizado mientras escribe, y la <a href="/docs/files/markdown-preview/">vista previa de Markdown</a> muestra imágenes, fórmulas y diagramas Mermaid.</li>
-<li><b>View &gt; CSV Table View</b> y herramientas de tablas Markdown en el menú Edit.</li>
+<li>Notas: <code>[[wiki links]]</code> entre archivos y un panel de Backlinks, notas diarias, un bloc de borrador y <b>Archivo &gt; New from Template</b>.</li>
+<li><b>Vista &gt; Live Markdown Editing</b> <a href="/docs/notes/live-markdown/">muestra el Markdown renderizado en su sitio</a> mientras escribes, con una barra de formato, y la <a href="/docs/files/markdown-preview/">vista previa de Markdown</a> muestra imágenes, fórmulas y diagramas Mermaid.</li>
+<li><b>Vista &gt; CSV Table View</b> y herramientas de tablas Markdown en el menú Edit.</li>
 <li><a href="/docs/files/printing/">Impresión</a> con el diálogo de impresión del sistema, Print Now y Export to PDF.</li>
 <li>Archivos protegidos con contraseña, cifrados con <code>age</code>.</li>
-<li><b>View &gt; Word Wrap Column</b> ajusta en la columna 72, 80, 100, 120 o cualquier otra, con una regla allí, y sigue <code>max_line_length</code> de <code>.editorconfig</code>.</li>
+<li><b>Vista &gt; Word Wrap Column</b> ajusta en la columna 72, 80, 100, 120 o cualquier otra, con una regla allí, y sigue <code>max_line_length</code> de <code>.editorconfig</code>.</li>
 <li>Corchetes arcoíris y los pares automáticos propios de cada lenguaje.</li>
 <li>El texto árabe, hebreo e índico se compone y se muestra en orden de lectura.</li>
 <li>Los juegos de caracteres antiguos se detectan al abrir un archivo, y los caracteres de control ocupan su propio ancho.</li>
@@ -35,7 +279,7 @@ description: Los últimos cambios de NotepadEX: la v0.2.9 trae esta documentaci�
 <li><a href="/docs/editing/tabs-and-views/">Vistas divididas</a> de cualquier forma: arrastre una pestaña al borde de cualquier vista para dividirla allí, en paralelo o apilada.</li>
 <li>Cada diálogo se abre en su propia ventana, modal o no modal como en Notepad++.</li>
 <li>Las sesiones guardan marcadores, plegados, el lenguaje, selecciones, el desplazamiento, vistas y clones, y Load Session / Save Session leen y escriben el <code>session.xml</code> de Notepad++.</li>
-<li>Go to File (<b>Ctrl+P</b>) sobre los archivos del espacio de trabajo, y carpetas recientes.</li>
+<li>Go to File (<b>Ctrl+P</b>) sobre los archivos del espacio de trabajo, y <b>Archivo &gt; Recent Folders</b>.</li>
 <li><a href="/docs/code/git/">Git</a>: blame en línea, selector de ramas, preparar hunks sueltos y un solucionador de conflictos de fusión.</li>
 <li>Carpeta como espacio de trabajo sigue los cambios de otros programas, y los archivos se mueven o copian arrastrando.</li>
 <li>Los archivos <code>.editorconfig</code> se aplican a los archivos que cubren.</li>
@@ -60,7 +304,6 @@ description: Los últimos cambios de NotepadEX: la v0.2.9 trae esta documentaci�
 <li><a href="/docs/sync/synced-sessions/">Sesiones sincronizadas</a>: un gestor de sesiones, también como panel acoplable, y un límite de tamaño por archivo sincronizado.</li>
 <li><a href="/docs/code/formatting/">Formateadores</a>: Prettier, tus propios comandos de formato y formatear al guardar.</li>
 <li>Todos los <a href="/docs/getting-started/command-line/">modificadores de línea de comandos</a> de Notepad++, y los formatos de sustitución de Boost.</li>
-<li><a href="/docs/files/local-history/">Historial local</a> de cada guardado.</li>
 <li><a href="/docs/sync/own-dropbox-app/">Tu propia aplicación de Dropbox</a> para la sincronización.</li>
 <li>El <a href="/docs/files/image-and-pdf-viewers/#pdf">visor de PDF</a>.</li>
 </ul>

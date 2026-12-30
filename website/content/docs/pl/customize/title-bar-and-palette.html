@@ -7,7 +7,7 @@ description: Paleta poleceń (Ctrl+Shift+P) uruchamia dowolne polecenie, otwiera
 <figure><img src="/docs-img/title-bar.webp" alt="Pasek tytułu NotepadEX z logo po lewej, polem wyszukiwania z nazwą pliku pośrodku i przyciskami okna po prawej"><figcaption>Pasek tytułu NotepadEX.</figcaption></figure>
 
 <h2 id="palette">Paleta poleceń</h2>
-<p>Naciśnij <kbd>Ctrl+Shift+P</kbd> (na Macu <kbd>Cmd+Shift+P</kbd>) lub kliknij pole wyszukiwania na pasku tytułu. Pierwszy wpisany znak określa, co robi paleta:</p>
+<p>Naciśnij <kbd data-fixed="">Ctrl+Shift+P</kbd> (<kbd>Cmd+Shift+P</kbd> na Macu) lub kliknij pole wyszukiwania na pasku tytułu. Pierwszy wpisany znak decyduje, co robi paleta:</p>
 <table>
 <thead><tr><th>Wpisz</th><th>Aby</th></tr></thead>
 <tbody>
@@ -22,6 +22,7 @@ description: Paleta poleceń (Ctrl+Shift+P) uruchamia dowolne polecenie, otwiera
 </tbody>
 </table>
 <p><kbd>Ctrl+Shift+P</kbd> otwiera paletę z już wpisanym <code>&gt;</code>. Polecenia są wyświetlane ze ścieżką w menu, więc <code>&gt;view wrap</code> znajduje <b>View: Word wrap</b>.</p>
+<p>Każda lista palety jest sortowana tak samo: najbardziej liczy się, jak dobrze wynik pasuje do wpisanego tekstu, potem to, czego używano wcześniej, najpierw ostatnie i najczęstsze, a potem jak ważny jest. Częste polecenia, takie jak <b>File: Save</b>, są przed rzadkimi, a ustawienia i pozycje menu kontekstowego na końcu. Zanim cokolwiek wpiszesz, <code>&gt;</code> pokazuje ostatnio używane polecenia, a potem częste. NotepadEX pamięta je między uruchomieniami, a w aplikacji webowej tylko do zamknięcia strony.</p>
 <figure><img src="/docs-img/system-title-bar.webp" alt="Paleta poleceń z wpisanym syn, z listą Syntax Highlighting: Toggle, View: Synchronize Vertical Scrolling i innych pasujących poleceń"><figcaption>Polecenia pasujące do <code>syn</code>.</figcaption></figure>
 <figure><img src="/docs-img/help-about-palette.webp" alt="Paleta poleceń z wpisanym help: about, z listą About NotepadEX, About Notepad++ i About Zed"><figcaption>Jest tu każda pozycja menu, aż po okna O programie.</figcaption></figure>
 <p>Ustawienia są wyświetlane jako <b>Preferences: Page: setting</b>; wybranie jednego otwiera okno ustawień na tej opcji. Zobacz <a href="/docs/customize/preferences/#find">Znajdowanie ustawienia</a>.</p>
@@ -31,5 +32,6 @@ description: Paleta poleceń (Ctrl+Shift+P) uruchamia dowolne polecenie, otwiera
 <ul>
 <li><b>Use the system's title bar</b>: tytuł, ramkę i przyciski rysuje Windows, macOS lub środowisko graficzne Linuksa zamiast NotepadEX. Paleta jest wtedy nadal dostępna pod <kbd>Ctrl+Shift+P</kbd>.</li>
 <li><b>Command Palette: Disable</b>: <kbd>Ctrl+Shift+P</kbd> i pole wyszukiwania na pasku tytułu przestają otwierać paletę, a <kbd>Ctrl+Shift+P</kbd> wraca do polecenia Notepad++ <b>Makra &gt; Odtwórz</b>. Przejście do symbolu i polecenia z ukośnikiem zachowują swoje listy, a każde polecenie pozostaje w menu.</li>
+<li><b>Command Palette: Move to an icon in the title bar</b>: lupa po lewej stronie przycisków okna otwiera paletę zamiast pola wyszukiwania, a środek paska tytułu pokazuje tylko tytuł.</li>
 </ul>
-<p>Przeciągnij pasek tytułu NotepadEX, aby przesunąć okno, i kliknij go dwukrotnie, aby je zmaksymalizować; krawędzie i narożniki okna zmieniają jego rozmiar. W aplikacji webowej miejsce paska tytułu zajmują karta i pasek adresu przeglądarki, a paleta działa tak samo.</p>
+<p>Przeciągnij pasek tytułu NotepadEX, aby przesunąć okno, i kliknij go dwukrotnie, aby je zmaksymalizować; krawędzie i rogi okna zmieniają jego rozmiar. Na Macu pasek tytułu ma po lewej systemowe przyciski okna, a logo obok pola wyszukiwania, i dwukrotne kliknięcie robi to, co ustawiono w Ustawieniach systemowych. W aplikacji webowej rolę paska tytułu pełnią karta i pasek adresu przeglądarki, a paleta działa tak samo.</p>

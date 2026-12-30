@@ -9,16 +9,21 @@ description: NotepadEX'i bir terminalden başlatın: dosyaları belirli bir sat�
 <h2>notepadex komutu</h2>
 <div class="os">
 <div data-os="windows">
-<p><code>notepadex</code> ve <code>nex</code> komutları isteğe bağlıdır: kurulum programının son sayfasında <b>Install the notepadex and nex commands</b> kutusunu işaretleyin ya da bunları daha sonra Tercihler'in <b>MISC.</b> sayfasında açıp kapatın. Bu, <code>C:\Program Files\NotepadEX\bin</code> klasörünü <code>PATH</code> değişkeninize ekler; böylece <code>notepadex</code> Komut İstemi, PowerShell ve Windows Terminal'de çalışır (kurulumdan sonra yeni bir terminal açın). WSL kabuklarında da çalışır; orada Linux yolları sizin için Windows yollarına çevrilir. Bkz. <a href="/docs/code/wsl/">WSL</a>.</p>
-<p>Taşınabilir .zip ile <code>bin</code> klasörünü <code>PATH</code> değişkenine kendiniz ekleyin ya da <code>notepadex.exe</code> dosyasını tam yoluyla çalıştırın.</p>
+<p><code>notepadex</code> ve <code>nex</code> komutları isteğe bağlıdır: yükleyicinin son sayfasında <b>Install the notepadex and nex commands</b> kutusunu işaretleyin ya da sonradan <b>Çeşitli</b> sayfasındaki Tercihler'den açıp kapatın. Bu, <code>PATH</code> değişkeninize <code>C:\Program Files\NotepadEX\bin</code> ekler; böylece <code>notepadex</code> ve kısaca <code>nex</code>, Komut İstemi, PowerShell ve Windows Terminal'de çalışır (yükledikten sonra yeni terminal açın). WSL kabuklarında da çalışırlar ve Linux yolları sizin için Windows yollarına çevrilir; bkz. <a href="/docs/code/wsl/">WSL</a>.</p>
+<p>Taşınabilir .zip ile komutları <b>Çeşitli</b> sayfasındaki Tercihler'den açın ya da <code>notepadex.exe</code> dosyasını tam yoluyla çalıştırın.</p>
 </div><!-- /panel -->
 <div data-os="mac">
-<p>Seçenekleri uygulama paketinin içindeki program alır. Kabuk profilinize onun için kısa bir ad ekleyin:</p>
-<pre><code>alias notepadex='/Applications/NotepadEX.app/Contents/MacOS/notepadex'</code></pre>
+<p>NotepadEX'i Applications klasörüne taşıyıp <b>Çeşitli</b> sayfasındaki Tercihler'de <b>Install the notepadex and nex commands</b> seçeneğini açın. Bu, <code>notepadex</code> ve kısaca <code>nex</code> komutlarını Terminal'in bulduğu <code>/usr/local/bin</code> içine koyar; macOS yönetici parolası isteyebilir. Aynı ayar onları yeniden kaldırır.</p>
+<p>0.6.14 ve öncesinde ayar Mac'te soluktur. Orada kabuk profilinize kısa bir ad ekleyin:</p>
+<pre><code>alias notepadex='/Applications/NotepadEX.app/Contents/MacOS/notepadex'
+alias nex=notepadex</code></pre>
 <p>Ya da dosyaları her zamanki gibi uygulamayla açın: <code>open -a NotepadEX file.txt</code>.</p>
 </div><!-- /panel -->
 <div data-os="linux">
-<p>.deb paketi <code>/usr/bin/notepadex</code> dosyasını kurar. .tar.gz ile <code>./notepadex</code> komutunu kendi klasöründen çalıştırın ya da <code>PATH</code> içindeki bir klasöre bağlayın, örneğin <code>ln -s "$PWD/notepadex" ~/.local/bin/notepadex</code>.</p>
+<p>.deb, <code>/usr/bin/notepadex</code> dosyasını ve başka bir program (nvi'de var) bu adı kullanmıyorsa kısaca <code>nex</code> komutunu kurar.</p>
+<p>AppImage ya da .tar.gz ile <b>Çeşitli</b> sayfasındaki Tercihler'de <b>Install the notepadex and nex commands</b> seçeneğini açın. Bu, <code>PATH</code> değişkeninizde <code>~/.local/bin</code> klasörü varsa iki komutu da oraya, yoksa yönetici parolası isteyen <code>/usr/local/bin</code> içine koyar. Aynı ayar onları yeniden kaldırır. Dosyayı taşır ya da yeniden adlandırırsanız ayarı yeniden açın.</p>
+<p>Ayarın soluk olduğu sürümlerde dosyayı bunun yerine <code>PATH</code> üzerindeki bir klasöre bağlayın, örneğin <code>ln -s "$PWD/notepadex" ~/.local/bin/notepadex</code>.</p>
+<p>Terminalde <kbd data-fixed="">Ctrl+C</kbd>, orada başlatılan NotepadEX'i kapatır. Terminali hemen yeniden kullanabilirsiniz: NotepadEX oturumunu arka planda saklar ve oturumda tutulmayacaklarsa penceresi kaydedilmemiş belgeleri sorar. Terminali kapattığınızda da aynı şekilde kapanır.</p>
 </div><!-- /panel -->
 <div data-os="web">
 <p>Web uygulamasının komut satırı yoktur. Kurulduktan sonra bilgisayarınızın <b>Birlikte aç</b> menüsünden dosyaları onunla açabilirsiniz; bkz. <a href="/docs/getting-started/web-app/">Web uygulaması</a>.</p>
@@ -31,7 +36,7 @@ description: NotepadEX'i bir terminalden başlatın: dosyaları belirli bir sat�
 <tbody>
 <tr><td><code>notepadex notes.txt todo.md</code></td><td>Dosyaları açar; çalışan bir NotepadEX varsa onda açar</td></tr>
 <tr><td><code>nex .</code></td><td>Geçerli klasörü proje olarak açar. <code>nex</code>, <code>notepadex</code> komutunun kısasıdır</td></tr>
-<tr><td><code>notepadex -openFoldersAsWorkspace src</code></td><td>Klasörü Çalışma Alanı Olarak Klasör panelinde açar</td></tr>
+<tr><td><code>notepadex -openFoldersAsWorkspace src</code></td><td>Klasörü Folder as Workspace panelindekilere ekler</td></tr>
 <tr><td><code>notepadex -n120 -c5 main.rs</code></td><td><code>main.rs</code> dosyasını 120. satır, 5. sütunda açar</td></tr>
 <tr><td><code>notepadex --diff old.json new.json</code></td><td>İki dosyayı yan yana karşılaştırır (<code>-compare</code> da olur)</td></tr>
 <tr><td><code>notepadex -lpython script</code></td><td>Bir dosyayı Python vurgulamasıyla açar</td></tr>
@@ -56,6 +61,7 @@ description: NotepadEX'i bir terminalden başlatın: dosyaları belirli bir sat�
 <tr><td><code>-x&lt;left&gt;</code>, <code>-y&lt;top&gt;</code></td><td>Pencereyi ekranda konumlandırır</td></tr>
 <tr><td><code>-monitor</code></td><td>Dosyaları izleme (tail -f) açık olarak açar</td></tr>
 <tr><td><code>-nosession</code></td><td>Oturumu ne okur ne yazar</td></tr>
+<tr><td><code>-safeStart</code></td><td><a href="/docs/help/troubleshooting/#safe-start">Eklentisiz, uzantısız ve oturumsuz</a> başlatır</td></tr>
 <tr><td><code>-notabbar</code></td><td>Sekme çubuğunu gizler</td></tr>
 <tr><td><code>-ro</code></td><td>Dosyaları salt okunur açar</td></tr>
 <tr><td><code>-fullReadOnly</code>, <code>-fullReadOnlySavingForbidden</code></td><td>Her dosyayı salt okunur açar; ikincisi kaydetmeyi de yasaklar</td></tr>
@@ -67,14 +73,18 @@ description: NotepadEX'i bir terminalden başlatın: dosyaları belirli bir sat�
 <tr><td><code>-qn="name"</code>, <code>-qt="text"</code>, <code>-qf="file"</code>, <code>-qSpeed1|2|3</code></td><td>Hayalet yazım: bir sürpriz yumurtayı, bir metni ya da bir dosyanın içeriğini yazar</td></tr>
 <tr><td><code>-quickPrint</code></td><td>Dosyayı yazdırır ve çıkar</td></tr>
 <tr><td><code>-settingsDir="folder"</code></td><td>Bu çalıştırmanın tüm ayar dosyalarını o klasörde tutar</td></tr>
-<tr><td><code>-openFoldersAsWorkspace</code></td><td>Klasörleri Çalışma Alanı Olarak Klasör panelinde açar</td></tr>
+<tr><td><code>-openFoldersAsWorkspace</code></td><td>Klasörleri Folder as Workspace paneline ekler; bu olmadan klasör oradakilerin yerini alır</td></tr>
 <tr><td><code>-titleAdd="text"</code></td><td>Başlık çubuğuna metin ekler</td></tr>
 <tr><td><code>-pluginMessage="text"</code></td><td>Metni eklentilere iletir</td></tr>
 <tr><td><code>-z</code></td><td>Sonraki argümanı yok sayar (Windows Not Defteri'nin yerine geçmek için)</td></tr>
 <tr><td><code>-notepadStyleCmdline</code></td><td>Satırın geri kalanını, Not Defteri'nin yaptığı gibi tek bir dosya adı olarak okur</td></tr>
-<tr><td><code>--diff old new</code>, <code>-compare old new</code></td><td><code>new</code> dosyasını <code>old</code> ile karşılaştırılmış olarak açar (NotepadEX)</td></tr>
+<tr><td><code>--diff old new</code>, <code>-compare old new</code></td><td><code>new</code>'i <code>old</code> ile karşılaştırılmış olarak açar; iki dosya ya da iki klasör (NotepadEX)</td></tr>
+<tr><td><code>--merge current incoming base result</code></td><td>Üç yönlü birleştirme düzenleyicisini açar; <code>base</code> ve <code>result</code> belirtilmeyebilir (NotepadEX)</td></tr>
+<tr><td><code>--wait</code></td><td>git gibi kendisini bekleyen programlar için kapatılana kadar kendi penceresinde çalışır (NotepadEX)</td></tr>
 <tr><td><code>--session id</code></td><td>Bu kimliğe sahip kayıtlı oturumu açar (NotepadEX)</td></tr>
 <tr><td><code>--new-window</code></td><td>Kendi oturumu olan boş bir pencere açar (NotepadEX)</td></tr>
+<tr><td><code>-graphics=opengl|directx|software</code></td><td>Pencereyi OpenGL, DirectX ya da ekran kartı olmadan çizer; başarısız olursa sonrakini dener; <code>directx</code> ve <code>software</code> Windows içindir (NotepadEX)</td></tr>
+<tr><td><code>-action=convert -format=pdf -filename=file.uxf</code></td><td>Bir <a href="/docs/files/umlet-diagrams/">UMLet şemasını</a> pencere açmadan SVG, PDF, PNG, JPG, GIF, BMP ya da EPS'ye dönüştürür; <code>-output=</code> sonucu adlandırır, <code>-action=convertoverwrite</code> üzerine yazar (NotepadEX)</td></tr>
 <tr><td><code>--mcp-stdio</code></td><td>Yapay zekâ asistanları için MCP köprüsü olarak çalışır (NotepadEX)</td></tr>
 </tbody>
 </table>

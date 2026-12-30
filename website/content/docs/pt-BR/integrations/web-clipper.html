@@ -1,0 +1,26 @@
+<!--
+title: Web Clipper
+seo: Web Clipper: salve páginas como notas Markdown
+description: Salve uma página web, ou a parte selecionada, do Chrome, Edge ou Firefox como nota Markdown em uma pasta do seu computador com o Web Clipper.
+-->
+<p>O NotepadEX Web Clipper é uma extensão de navegador para Chrome, Edge, Firefox e outros navegadores Chromium. Ele salva uma página web, ou a parte que você selecionou, como nota Markdown em uma pasta do seu computador.</p>
+<figure><img src="/docs-img/web-clipper.webp" alt="As configurações do Web Clipper com a porta, a pasta dos recortes e a chave de pareamento"><figcaption>As configurações do Web Clipper no NotepadEX.</figcaption></figure>
+
+<h2>Configurar</h2>
+<ol class="steps">
+<li>No NotepadEX, abra <b>Ferramentas &gt; Integrations &gt; Web Clipper...</b> e marque <b>Receive clips from the browser extension</b>.</li>
+<li>Escolha uma pasta se não quiser <code>Documents/NotepadEX/Clippings</code>. Copie a chave de pareamento e clique em <b>Salvar</b>.</li>
+<li>Pegue a <a href="{{repo}}/tree/main/clipper">pasta <code>clipper</code></a> do projeto. No Chrome ou Edge, abra <code>chrome://extensions</code>, ative o <b>modo de desenvolvedor</b>, clique em <b>Load unpacked</b> e escolha essa pasta. No Firefox, abra <code>about:debugging#/runtime/this-firefox</code>, clique em <b>Load Temporary Add-on...</b> e escolha o <code>manifest.json</code> dela.</li>
+<li>Abra as opções da extensão, cole a chave de pareamento e clique em <b>Test Connection</b>.</li>
+</ol>
+
+<h2>Recortar uma página</h2>
+<ul>
+<li>O botão da barra de ferramentas (<kbd>Alt+Shift+K</kbd>) abre um popup em que você pode mudar o título, escolher <b>Article</b>, <b>Whole page</b> ou <b>Selection</b> e adicionar tags.</li>
+<li>Clique com o botão direito em uma página ou seleção para as mesmas escolhas.</li>
+<li><kbd>Alt+Shift+J</kbd> recorta na hora: a seleção, se houver, senão o artigo. O botão mostra ✓ quando a nota foi salva.</li>
+</ul>
+<p><b>Article</b> mantém o texto principal e deixa de fora menus, barras laterais e o rodapé. Cada recorte é um novo arquivo com o nome do título, com o endereço, a data e as tags no topo. Nenhuma nota é sobrescrita.</p>
+
+<h2>É seguro?</h2>
+<p>O receptor só roda enquanto a caixa está marcada, e só no seu computador: outros na rede não o alcançam, e páginas web são recusadas. A extensão precisa enviar a chave de pareamento, e <b>New Key</b> a substitui. As notas são gravadas apenas dentro da pasta que você escolheu.</p>
