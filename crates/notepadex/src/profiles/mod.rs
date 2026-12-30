@@ -146,7 +146,7 @@ impl Part {
     pub fn hover(self) -> &'static str {
         match self {
             Part::Preferences => {
-                "The Preferences, the View menu's settings and settings.json. Cloud & Link, \
+                "The Preferences, the View menu's settings and settings.json. Settings on cloud, \
                  MCP Server and Integrations are the same in every profile."
             }
             Part::Shortcuts => "Keyboard shortcuts, macros and Run commands",
@@ -199,10 +199,22 @@ const EXTENSIONS: &str = "extensions.json";
 /// This device's choices.
 const LOCAL: &str = "profiles.json";
 
+/// Clickable Link Settings: on the page Cloud & Link, whose other settings
+/// are this device's.
+const LINKS: [&str; 4] = [
+    "Preferences/Cloud & Link/Check/IDC_CHECK_CLICKABLELINK_ENABLE",
+    "Preferences/Cloud & Link/Check/IDC_CHECK_CLICKABLELINK_NOUNDERLINE",
+    "Preferences/Cloud & Link/Check/IDC_CHECK_CLICKABLELINK_FULLBOXMODE",
+    "Preferences/Cloud & Link/Text/IDC_URISCHEMES_EDIT",
+];
+
 /// The part a value of `config.xml` belongs to; None for what all profiles
 /// share: where the settings are, the servers and accounts of this device,
 /// and the folders open in the window.
 pub fn part_of_key(key: &str) -> Option<Part> {
+    if LINKS.contains(&key) {
+        return Some(Part::Preferences);
+    }
     if key == config::EXPLORER_FOLDERS || config::device_only(key) {
         return None;
     }
@@ -423,6 +435,33 @@ pub fn all() -> Vec<Profile> {
     out.sort_by_key(|p| (p.name.to_lowercase(), p.id.clone()));
     out.insert(0, Profile::default_profile());
     out
+}
+
+/// A list has other entries than before: the setting `key`, a place in it,
+/// is put right in the profiles that are not in use.
+pub fn renumber(key: &str, moved: impl Fn(usize) -> usize) {
+    let used = active().owns_key(key).then(|| active().id.clone());
+    for p in all() {
+        let own = p.owns_key(key);
+        // the file of the window, and one for all that share Default's
+        if own.then_some(&p.id) == used.as_ref() || !(own || p.is_default()) {
+            continue;
+        }
+        let file = if own {
+            p.file(config::FILE)
+        } else {
+            config::FILE.to_string()
+        };
+        let values = config::read_file(&file);
+        let Some(at) = values.get(key).and_then(|v| v.parse().ok()) else {
+            continue;
+        };
+        let now = moved(at);
+        if now != at {
+            // (it stays as it was where it cannot be written)
+            let _ = config::write_changes(&p, vec![(key.into(), Some(now.to_string()))]);
+        }
+    }
 }
 
 fn save(p: &Profile) -> std::io::Result<()> {
@@ -853,7 +892,7 @@ fn reload(app: &mut App, ctx: &egui::Context) {
     // the Style Configurator and the Shortcut Mapper show the old ones
     app.styler = Default::default();
     app.dialogs.close_generic(crate::shortcuts::MAPPER);
-    Config::reapply(app);
+    Config::reapply(app, ctx);
     ctx.request_repaint();
 }
 
