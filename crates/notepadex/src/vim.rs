@@ -1281,7 +1281,7 @@ impl Vim {
                 doc.set_caret(p, false);
                 let lines = r.l2 - r.l1 + 1;
                 if lines > 2 {
-                    fx.message = Some(format!("{lines} lines yanked"));
+                    fx.message = Some(crate::said!("{lines} lines yanked"));
                 }
             }
             Op::Delete | Op::Change => {
@@ -1312,7 +1312,7 @@ impl Vim {
                             doc.set_caret(p, false);
                             let lines = r.l2 - r.l1 + 1;
                             if lines > 2 {
-                                fx.message = Some(format!("{lines} fewer lines"));
+                                fx.message = Some(crate::said!("{lines} fewer lines"));
                             }
                         }
                     }
@@ -3022,7 +3022,7 @@ impl Vim {
                     .collect();
                 let cmd = if cmd.is_empty() { "p" } else { cmd };
                 if cmd == "p" || cmd == "print" {
-                    fx.message = Some(format!("{} matching lines", lines.len()));
+                    fx.message = Some(crate::said!("{} matching lines", lines.len()));
                     return;
                 }
                 for &l in lines.iter().rev() {
@@ -3107,7 +3107,7 @@ impl Vim {
                     })
                     .collect();
                 fx.message = Some(if list.is_empty() {
-                    "No registers".into()
+                    crate::native_lang::ui("No registers").into_owned()
                 } else {
                     list.join("   ")
                 });
@@ -3190,7 +3190,7 @@ impl Vim {
                 let p = first_non_blank(doc, l);
                 doc.set_caret(p, false);
                 if count > 1 {
-                    fx.message = Some(format!("{count} substitutions"));
+                    fx.message = Some(crate::said!("{count} substitutions"));
                 }
             }
             None => fx.message = Some(format!("E486: Pattern not found: {pat}")),

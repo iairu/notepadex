@@ -233,7 +233,7 @@ fn value_text(tree: &Tree, id: Id, c: &Colours) -> (String, Color32) {
             let count = n.children.len();
             let mut s = match n.kind {
                 Kind::Object => format!("{{{count}}}"),
-                Kind::Stream => format!("{count} documents"),
+                Kind::Stream => crate::said!("{count} documents"),
                 _ => format!("[{count}]"),
             };
             // a glance at the scalars inside
@@ -427,8 +427,8 @@ fn header(app: &mut App, ui: &mut Ui, index: usize, acts: &mut Vec<Act>) {
             .selected_text(format.map_or("Format", Format::name))
             .show_ui(ui, |ui| {
                 let auto = match detected {
-                    Some(f) => format!("Automatic ({})", f.name()),
-                    None => "Automatic".into(),
+                    Some(f) => crate::said!("Automatic ({})", f.name()),
+                    None => crate::native_lang::ui("Automatic").into_owned(),
                 };
                 let dv = &mut app.data_view;
                 ui.selectable_value(&mut dv.pick, None, auto);
@@ -459,7 +459,7 @@ fn header(app: &mut App, ui: &mut Ui, index: usize, acts: &mut Vec<Act>) {
         }
         ui.scroll_menu_button("Convert", |ui| {
             for (i, f) in Format::ALL.into_iter().enumerate() {
-                if Some(f) != format && ui.button(format!("To {}", f.name())).clicked() {
+                if Some(f) != format && ui.button(crate::said!("To {}", f.name())).clicked() {
                     acts.push(Act::Command(CMD_TO_JSON + i as i32));
                 }
             }
@@ -505,7 +505,7 @@ fn header(app: &mut App, ui: &mut Ui, index: usize, acts: &mut Vec<Act>) {
                     _ => "JSONPath: $.items[?@.price < 10].name",
                 }),
         );
-        crate::a11y::rename(&r, &format!("{name} query"));
+        crate::a11y::rename(&r, &crate::said!("{name} query"));
         if r.has_focus() && ui.input(|i| i.key_pressed(Key::Escape)) {
             clear = true;
         }
@@ -1199,7 +1199,7 @@ fn sort_menu(ui: &mut Ui, tree: &Tree, id: Id, acts: &mut Vec<Act>) {
         }
         ui.separator();
         for f in fields {
-            ui.scroll_menu_button(format!("By {f}"), |ui| {
+            ui.scroll_menu_button(crate::said!("By {f}"), |ui| {
                 entry(ui, "Ascending", SortBy::Field(f.clone()), false);
                 entry(ui, "Descending", SortBy::Field(f.clone()), true);
             });
@@ -1283,14 +1283,14 @@ fn list_ui(app: &mut App, ui: &mut Ui, tree: &Tree, acts: &mut Vec<Act>) {
         ui.add_space(6.0);
         if !dv.query.trim().is_empty() {
             let title = if dv.query_error.is_some() || dv.value.is_some() {
-                "Result".to_string()
+                crate::native_lang::ui("Result").into_owned()
             } else {
-                format!("Results ({})", dv.results.len())
+                crate::said!("Results ({})", dv.results.len())
             };
             ui.selectable_value(&mut dv.shown, Shown::Results, title);
         }
         if dv.schema.is_some() {
-            let title = format!("Schema Problems ({})", dv.problems.len());
+            let title = crate::said!("Schema Problems ({})", dv.problems.len());
             ui.selectable_value(&mut dv.shown, Shown::Problems, title);
         }
         if dv.shown == Shown::Results {

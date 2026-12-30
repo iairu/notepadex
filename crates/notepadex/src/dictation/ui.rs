@@ -59,7 +59,10 @@ pub fn bar(app: &mut App, ctx: &egui::Context) {
                                     ("Cancel", "Do not write the rest".to_string())
                                 } else {
                                     let key = key.map(|k| format!(" ({k})"));
-                                    ("Stop", format!("Stop dictation{}", key.unwrap_or_default()))
+                                    (
+                                        "Stop",
+                                        crate::said!("Stop dictation{}", key.unwrap_or_default()),
+                                    )
                                 };
                                 if ui.button(text).on_hover_text(tip).clicked() {
                                     focus = true;
@@ -78,7 +81,7 @@ pub fn bar(app: &mut App, ctx: &egui::Context) {
                         if let Some(f) = &d.file {
                             ui.horizontal(|ui| {
                                 let name = elide(&f.name, 40);
-                                ui.label(format!("Transcribing {name}"));
+                                ui.label(crate::said!("Transcribing {name}"));
                                 ui.add(
                                     egui::ProgressBar::new(f.done)
                                         .desired_width(150.0)
@@ -389,10 +392,10 @@ pub fn settings(app: &mut App, ctx: &egui::Context) {
 
 fn silence(seconds: u32) -> String {
     match seconds {
-        0 => "Never".into(),
+        0 => crate::native_lang::ui("Never").into_owned(),
         60 => "1 minute".into(),
         s if s >= 60 && s % 60 == 0 => format!("{} minutes", s / 60),
-        s => format!("{s} seconds"),
+        s => crate::said!("{s} seconds"),
     }
 }
 
@@ -460,7 +463,7 @@ fn phrases(ui: &mut Ui, t: &Theme, settings: &Settings) {
                     });
                 let (undo, stop) = spoken::commands(language);
                 ui.label(format!("Take back what was written last: {}", undo.join(", ")));
-                ui.label(format!("End dictation: {}", stop.join(", ")));
+                ui.label(crate::said!("End dictation: {}", stop.join(", ")));
             });
     });
 }

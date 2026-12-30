@@ -261,7 +261,10 @@ pub fn panel_ui(app: &mut App, ui: &mut Ui, panel: Panel) {
     if let Some(why) = p.failed.clone() {
         let mut again = false;
         egui::Frame::new().inner_margin(8).show(ui, |ui| {
-            ui.colored_label(app.theme.error, format!("{} stopped.", p.manifest.name));
+            ui.colored_label(
+                app.theme.error,
+                crate::said!("{} stopped.", p.manifest.name),
+            );
             ui.label(why);
             again = ui.button("Start Again").clicked();
         });
@@ -271,7 +274,7 @@ pub fn panel_ui(app: &mut App, ui: &mut Ui, panel: Panel) {
         return;
     }
     let Some(content) = p.panels[n].content.clone() else {
-        ui.weak(format!("Waiting for {}...", p.manifest.name));
+        ui.weak(crate::said!("Waiting for {}...", p.manifest.name));
         return;
     };
     let mut used = Vec::new();

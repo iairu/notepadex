@@ -152,12 +152,12 @@ fn edit_on_disk(
         Ok(Some(text)) => {
             crate::wiki::note_written(app, path, &text);
             let name = path.file_name().unwrap_or_default().to_string_lossy();
-            app.notify(ctx, format!("Saved \"{name}\""));
+            app.notify(ctx, crate::said!("Saved \"{name}\""));
         }
         Ok(None) => {}
         Err(e) => app.dialogs.message(
             "Edit property failed",
-            format!("Cannot change \"{}\".\n{e}", path.display()),
+            crate::said!("Cannot change \"{}\".\n{e}", path.display()),
         ),
     }
 }
@@ -688,7 +688,7 @@ fn row(
                 if let Some(l) = to {
                     if ui
                         .small_button("➡")
-                        .on_hover_text(format!("Open {}", l.label()))
+                        .on_hover_text(crate::said!("Open {}", l.label()))
                         .clicked()
                     {
                         *change = Some(Change::Follow(l.target));
@@ -709,7 +709,7 @@ fn row(
                                 }
                             });
                     });
-                    crate::a11y::rename(&menu.response, &format!("Values of {key}"));
+                    crate::a11y::rename(&menu.response, &crate::said!("Values of {key}"));
                     menu.response.on_hover_text("Values other notes have");
                 }
             }
@@ -759,7 +759,7 @@ fn list(
                     let x = ui.add(
                         egui::Label::new(RichText::new("×").weak()).sense(egui::Sense::click()),
                     );
-                    crate::a11y::rename(&x, &format!("Remove {item}"));
+                    crate::a11y::rename(&x, &crate::said!("Remove {item}"));
                     if x.on_hover_text("Remove").clicked() {
                         let mut items = items.to_vec();
                         items.remove(i);
@@ -807,7 +807,7 @@ fn list(
                         }
                     });
             });
-            crate::a11y::rename(&menu.response, &format!("Values of {key}"));
+            crate::a11y::rename(&menu.response, &crate::said!("Values of {key}"));
             menu.response.on_hover_text("Values other notes have");
         }
     });
@@ -902,7 +902,7 @@ fn calendar_button(
             s.month = None;
         }
     }
-    crate::a11y::rename(&menu.0, &format!("Pick {key}"));
+    crate::a11y::rename(&menu.0, &crate::said!("Pick {key}"));
 }
 
 /// The field that adds a property, and the names other notes use.

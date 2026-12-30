@@ -483,7 +483,9 @@ fn folder_menu(app: &App, ui: &mut egui::Ui, action: &mut Option<Action>) {
         None => d.display().to_string(),
     };
     let now = offered(app);
-    let title = now.as_deref().map_or("Choose a folder".into(), name);
+    let title = now
+        .as_deref()
+        .map_or(crate::native_lang::ui("Choose a folder").into_owned(), name);
     let list = egui::ComboBox::from_id_salt("collab_folder").selected_text(title);
     let r = list.show_ui(ui, |ui| {
         for d in &app.panels.folders {
@@ -595,7 +597,7 @@ fn share_tab(app: &mut App, ctx: &egui::Context, index: usize) {
     }
     let name = app.tabs[index].name();
     if share_doc(app, index, None).is_some() {
-        app.notify(ctx, format!("\"{name}\" is shared"));
+        app.notify(ctx, crate::said!("\"{name}\" is shared"));
     }
 }
 
@@ -857,8 +859,8 @@ fn poll(app: &mut App, ctx: &egui::Context) {
                     );
                 }
             }
-            Event::Joined(name) => app.notify(ctx, format!("{name} joined")),
-            Event::Left(name) => app.notify(ctx, format!("{name} left")),
+            Event::Joined(name) => app.notify(ctx, crate::said!("{name} joined")),
+            Event::Left(name) => app.notify(ctx, crate::said!("{name} left")),
             Event::Knocked(name) => {
                 app.notify(ctx, format!("{name} wants to join your session"));
                 if !ctx.input(|i| i.focused) {
@@ -1279,8 +1281,8 @@ fn session_status(app: &App) -> Option<(String, String)> {
     let short = format!("+{}", s.people.len());
     let text = match &s.state {
         Link::Connecting if s.is_waiting() => "Waiting to be let in…".into(),
-        Link::Connecting => "Joining…".into(),
-        Link::Reconnecting => "Reconnecting…".into(),
+        Link::Connecting => crate::native_lang::ui("Joining…").into_owned(),
+        Link::Reconnecting => crate::native_lang::ui("Reconnecting…").into_owned(),
         _ if !s.knocks().is_empty() => match s.knocks() {
             [(_, name)] => format!("{name} wants to join"),
             all => format!("{} people want to join", all.len()),
@@ -1289,14 +1291,17 @@ fn session_status(app: &App) -> Option<(String, String)> {
             0 => "Sharing: nobody else yet".into(),
             1..=3 => {
                 let names: Vec<&str> = s.people.values().map(|p| p.info.name.as_str()).collect();
-                format!("With {}", names.join(", "))
+                crate::said!("With {}", names.join(", "))
             }
-            n => format!("With {n} people"),
+            n => crate::said!("With {n} people"),
         },
     };
     #[cfg(not(target_arch = "wasm32"))]
     if app.collab.mine.is_shared() {
-        return Some((format!("{text}, terminal shared"), format!("{short} >_")));
+        return Some((
+            crate::said!("{text}, terminal shared"),
+            format!("{short} >_"),
+        ));
     }
     Some((text, short))
 }
@@ -1502,7 +1507,7 @@ fn outside(app: &mut App, ui: &mut egui::Ui, action: &mut Option<Action>) {
         ui.radio_value(
             &mut app.collab.whole,
             false,
-            format!("This document: \"{doc}\""),
+            crate::said!("This document: \"{doc}\""),
         );
         ui.horizontal(|ui| {
             ui.radio_value(&mut app.collab.whole, true, "A project folder:");
@@ -1604,7 +1609,7 @@ fn outside(app: &mut App, ui: &mut egui::Ui, action: &mut Option<Action>) {
             let doc = if c.whole { folder } else { doc };
             let ready = !doc.is_empty() && !(web && c.relay.trim().is_empty());
             let doc = if !doc.is_empty() { doc } else { "…".into() };
-            let share = egui::Button::new(format!("Share \"{doc}\""));
+            let share = egui::Button::new(crate::said!("Share \"{doc}\""));
             if ui.add_enabled(ready, share).clicked() {
                 *action = Some(Action::Start);
             }
@@ -1642,8 +1647,8 @@ fn span(minutes: u64) -> String {
     match minutes {
         1 => "1 minute".into(),
         // (rounded up, as the minutes are)
-        n if n > 90 => format!("{} hours", n.div_ceil(60)),
-        n => format!("{n} minutes"),
+        n if n > 90 => crate::said!("{} hours", n.div_ceil(60)),
+        n => crate::said!("{n} minutes"),
     }
 }
 
@@ -1732,13 +1737,13 @@ fn knocks(app: &mut App, ctx: &egui::Context) {
             for a in &all {
                 ui.push_id((a.channel, a.id), |ui| {
                     let to = match a.channel {
-                        true => format!(" the channel \"{place}\""),
+                        true => crate::said!(" the channel \"{place}\""),
                         false => String::new(),
                     };
                     let asks = format!("\"{}\" wants to join{to}", a.name);
                     ui.add(egui::Label::new(RichText::new(asks).strong()).wrap());
                     if let Some(code) = &a.code {
-                        ui.label(format!("Their code: {code}"));
+                        ui.label(crate::said!("Their code: {code}"));
                     }
                     ui.add_enabled_ui(calm <= 0.0, |ui| {
                         ui.horizontal(|ui| {
@@ -1956,7 +1961,7 @@ fn inside(app: &App, ui: &mut egui::Ui, action: &mut Option<Action>) {
                 ui.weak(match f.len() {
                     None => "is being read…".into(),
                     Some(1) => "1 file".into(),
-                    Some(n) => format!("{n} files"),
+                    Some(n) => crate::said!("{n} files"),
                 });
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                     if ui.button("Stop Sharing Folder").clicked() {
@@ -2036,7 +2041,7 @@ fn inside(app: &App, ui: &mut egui::Ui, action: &mut Option<Action>) {
     ui.horizontal(|ui| {
         if s.is_host() && shared_id(app, app.active).is_none() {
             let doc = app.tabs[app.active.min(app.tabs.len() - 1)].name();
-            if ui.button(format!("Share \"{doc}\" Too")).clicked() {
+            if ui.button(crate::said!("Share \"{doc}\" Too")).clicked() {
                 *action = Some(Action::Share);
             }
         }

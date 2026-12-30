@@ -2552,7 +2552,7 @@ impl App {
                         ui.set_min_width(crate::narrow::width(ui.ctx(), 300.0));
                         ui.heading("Save");
                         ui.add_space(8.0);
-                        ui.label(format!("Save file \"{name}\" ?"));
+                        ui.label(crate::said!("Save file \"{name}\" ?"));
                         ui.add_space(12.0);
                         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                             if ui
@@ -4313,7 +4313,7 @@ impl App {
                         ui.scope_id().with(("tab_close", tab.id)),
                         Sense::click(),
                     );
-                    crate::a11y::button(&x_resp, &format!("Close {}", tab.name()));
+                    crate::a11y::button(&x_resp, &crate::said!("Close {}", tab.name()));
                     if buttons_shown || x_resp.hovered() {
                         let x_color = if x_resp.hovered() {
                             Color32::from_rgb(0xD0, 0x30, 0x30)
@@ -4531,7 +4531,7 @@ impl App {
         let line = doc.line_of(doc.sel.caret);
         let col =
             crate::long_line::char_col(doc, line, doc.sel.caret - doc.line_start(line), tab_width);
-        let mut position = format!(
+        let mut position = crate::said!(
             "Ln : {}    Col : {}    Pos : {}",
             line + 1,
             col + 1,
@@ -4547,19 +4547,19 @@ impl App {
                 let widest = widths.iter().copied().max().unwrap_or(0);
                 let same = widths.iter().all(|w| *w == widest);
                 let op = if same { "=" } else { "->" };
-                format!("Sel : {}x{} {op} {}", sels.len(), widest, chars)
+                crate::said!("Sel : {}x{} {op} {}", sels.len(), widest, chars)
             } else {
                 let lines: usize = sels
                     .iter()
                     .filter(|s| !s.is_empty())
                     .map(|s| doc.line_of(s.end()) - doc.line_of(s.start()) + 1)
                     .sum();
-                format!("Sel {} : {} | {}", sels.len(), chars, lines)
+                crate::said!("Sel {} : {} | {}", sels.len(), chars, lines)
             };
-            position = format!("Ln : {}    Col : {}    {sel}", line + 1, col + 1);
+            position = crate::said!("Ln : {}    Col : {}    {sel}", line + 1, col + 1);
         } else if !doc.sel.is_empty() {
             let sel_lines = doc.line_of(doc.sel.end()) - doc.line_of(doc.sel.start()) + 1;
-            position = format!(
+            position = crate::said!(
                 "Ln : {}    Col : {}    Sel : {} | {}",
                 line + 1,
                 col + 1,
@@ -4578,7 +4578,7 @@ impl App {
             (doc.eol.display_name().to_string(), 120.0),
             (position, 260.0),
             (
-                format!(
+                crate::said!(
                     "length : {}    lines : {}",
                     doc.len_bytes(),
                     doc.len_lines()
@@ -4684,7 +4684,7 @@ impl App {
                     );
                     let width = galley.size().x + 24.0;
                     let (rect, resp) = ui.allocate_exact_size(vec2(width, 18.0), Sense::click());
-                    crate::a11y::button(&resp, &format!("Profile: {}", p.name));
+                    crate::a11y::button(&resp, &crate::said!("Profile: {}", p.name));
                     if resp.hovered() {
                         ui.painter().rect_filled(rect, 2.0, self.theme.hot_bg);
                     }

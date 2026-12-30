@@ -403,7 +403,7 @@ pub fn frame(app: &mut App, ctx: &Context) {
     }
     film::rest(&mut app.note_audio);
     if let Some(t) = app.note_audio.trouble.take() {
-        app.notify(ctx, format!("Recording: {t}"));
+        app.notify(ctx, crate::said!("Recording: {t}"));
     }
     ui::bar(app, ctx);
 }
@@ -421,7 +421,9 @@ fn recording(app: &mut App, ctx: &Context) {
     let news = match r.session.news.try_recv() {
         Ok(n) => n,
         Err(TryRecvError::Empty) => return,
-        Err(TryRecvError::Disconnected) => News::Failed("the recording stopped".into()),
+        Err(TryRecvError::Disconnected) => {
+            News::Failed(crate::native_lang::ui("the recording stopped").into_owned())
+        }
     };
     // (more of it in the next frame)
     ctx.request_repaint();
@@ -463,7 +465,7 @@ fn recording(app: &mut App, ctx: &Context) {
                     return;
                 }
                 _ if ready => app.notify(ctx, format!("Recorded {clock}; now it is written down")),
-                _ => app.notify(ctx, format!("Recorded {clock}")),
+                _ => app.notify(ctx, crate::said!("Recorded {clock}")),
             }
             if ready {
                 let what = Wanted {

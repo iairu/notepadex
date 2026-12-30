@@ -111,7 +111,7 @@ pub fn missing(args: &[String], env: &[(String, String)], saved: &Saved) -> Vec<
         Some((_, i)) => {
             let i: usize = i.parse().ok()?;
             let empty = args.get(i).is_none_or(|a| a.is_empty());
-            empty.then(|| format!("argument {}", i + 1))
+            empty.then(|| crate::said!("argument {}", i + 1))
         }
         None => None,
     };

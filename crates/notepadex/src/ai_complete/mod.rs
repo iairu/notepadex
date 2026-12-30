@@ -1776,7 +1776,7 @@ fn tell(app: &mut App, ctx: &egui::Context, e: String) {
     a.error = Some(e.clone());
     if !a.error_told {
         a.error_told = true;
-        app.notify(ctx, format!("AI completion: {e}"));
+        app.notify(ctx, crate::said!("AI completion: {e}"));
     }
 }
 
@@ -2123,7 +2123,7 @@ fn window(app: &mut App, ctx: &egui::Context) {
                     ui.label("Model:");
                     crate::narrow::row(ui, |ui| {
                         let unset = match agent_model.is_empty() {
-                            true => "Choose a model".to_string(),
+                            true => crate::native_lang::ui("Choose a model").into_owned(),
                             false => format!("{agent_model} (Agent Panel)"),
                         };
                         let first = Some("The Agent Panel's model");

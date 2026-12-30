@@ -271,21 +271,21 @@ pub fn picker(app: &mut App, ui: &mut egui::Ui) {
     let t = &mut app.toolchains;
     let name = lang.label();
     let weak = |text: String| egui::RichText::new(text).weak();
-    ui.label(weak(format!("{name} version for {}", root.display())));
+    ui.label(weak(crate::said!("{name} version for {}", root.display())));
     ui.separator();
     let picked = t.picked(lang, &root);
     let key = (lang, root.clone());
     let automatic = match t.pinned(lang, &root) {
-        Some((pin, Some(found))) => format!("Automatic: {} from {}", found.label(), pin.file),
+        Some((pin, Some(found))) => crate::said!("Automatic: {} from {}", found.label(), pin.file),
         Some((pin, None)) => {
             let missing = format!(
                 "{} asks for {}, which is not installed",
                 pin.file, pin.version
             );
             ui.label(weak(missing));
-            "Automatic: the system's".to_string()
+            crate::native_lang::ui("Automatic: the system's").into_owned()
         }
-        None => "Automatic: the system's".to_string(),
+        None => crate::native_lang::ui("Automatic: the system's").into_owned(),
     };
     if ui.selectable_label(picked.is_none(), automatic).clicked() {
         t.chosen.remove(&key);

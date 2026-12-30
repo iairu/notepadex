@@ -116,7 +116,7 @@ fn parse_formatter(v: &Value) -> Result<Vec<Formatter>, String> {
             "auto" => Formatter::Auto,
             "language_server" => Formatter::LanguageServer,
             "prettier" => Formatter::Prettier,
-            other => return Err(format!("unknown formatter \"{other}\"")),
+            other => return Err(crate::said!("unknown formatter \"{other}\"")),
         }]),
         Value::Array(list) => {
             let mut out = Vec::new();
@@ -615,7 +615,7 @@ pub fn run_step(
         return Err(format!("{}: {first}", step.name));
     }
     let formatted =
-        String::from_utf8(out.stdout).map_err(|_| format!("{}: not UTF-8", step.name))?;
+        String::from_utf8(out.stdout).map_err(|_| crate::said!("{}: not UTF-8", step.name))?;
     if formatted.is_empty() && !text.trim().is_empty() {
         return Err(format!("{} gave nothing back", step.name));
     }
@@ -965,7 +965,7 @@ pub fn prettier_answer(
     };
     app.notify(ctx, "Installing Prettier");
     if let Err(e) = start(app, ctx, index, waiting.then_save, waiting.range) {
-        app.notify(ctx, format!("Not formatted: {e}"));
+        app.notify(ctx, crate::said!("Not formatted: {e}"));
     }
 }
 
@@ -1001,7 +1001,7 @@ fn start(
     if let Some(dir) = path.as_deref().and_then(Path::parent) {
         if !crate::trust::is_trusted(dir) {
             let names: Vec<&str> = p.steps.iter().map(StepKind::name).collect();
-            let what = format!("the formatter {}", names.join(" and "));
+            let what = crate::said!("the formatter {}", names.join(" and "));
             if then_save {
                 crate::trust::held(dir, &what);
                 return Ok(false);
@@ -1058,7 +1058,7 @@ pub fn format_before_save(app: &mut App, ctx: &egui::Context, index: usize) -> b
     match start(app, ctx, index, true, false) {
         Ok(started) => started,
         Err(e) => {
-            app.notify(ctx, format!("Not formatted: {e}"));
+            app.notify(ctx, crate::said!("Not formatted: {e}"));
             false
         }
     }
@@ -1102,7 +1102,7 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
                     app.tabs[i].view.reveal_caret = true;
                 }
             }
-            Some(Err(e)) => app.notify(ctx, format!("Not formatted: {e}")),
+            Some(Err(e)) => app.notify(ctx, crate::said!("Not formatted: {e}")),
             None => app.notify(ctx, "Saved without formatting: the formatter took too long"),
         }
         if then_server && crate::lsp_features::format_with_server(app, ctx, i, then_save) {
@@ -1172,7 +1172,7 @@ pub fn run(app: &mut App, ctx: &egui::Context, id: i32) {
                     };
                     app.notify(ctx, format!("No formatter for this language{hint}"));
                 }
-                Err(e) => app.notify(ctx, format!("Not formatted: {e}")),
+                Err(e) => app.notify(ctx, crate::said!("Not formatted: {e}")),
             }
         }
         CMD_FORMAT_ON_SAVE => {

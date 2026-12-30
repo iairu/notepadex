@@ -108,7 +108,7 @@ pub fn bar(ui: &mut Ui, v: &mut View) -> Option<super::edit::Asked> {
     }
     ui.separator();
     if count > 1 {
-        let several = format!("Selected Pages ({})", c.chosen.len());
+        let several = crate::said!("Selected Pages ({})", c.chosen.len());
         let mut choices = vec![(Which::This, "This Page"), (Which::All, "All Pages")];
         if !c.chosen.is_empty() {
             choices.push((Which::These(c.chosen.clone()), &several));

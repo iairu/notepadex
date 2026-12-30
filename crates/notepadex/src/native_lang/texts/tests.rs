@@ -25,18 +25,30 @@ fn texts_with_something_put_in() {
         ("The file was saved.", "Soubor byl uložen."),
     ]);
     let made = |t: &str| own.made(t);
-    assert_eq!(made("uv is not installed in x.").as_deref(), Some("V x není uv."));
+    assert_eq!(
+        made("uv is not installed in x.").as_deref(),
+        Some("V x není uv.")
+    );
     assert_eq!(made("3 files").as_deref(), Some("Soubory: 3"));
     assert_eq!(made("1 file").as_deref(), Some("Soubory: 1"));
     // somebody's file, not a command of the program
     assert_eq!(made("Open Questions.md"), None);
     assert_eq!(made("my files"), None);
-    assert_eq!(made("The file was saved. Bye").as_deref(), Some("Soubor byl uložen. Bye"));
-    assert_eq!(made("a\nThe file was saved.").as_deref(), Some("a\nSoubor byl uložen."));
+    assert_eq!(
+        made("The file was saved. Bye").as_deref(),
+        Some("Soubor byl uložen. Bye")
+    );
+    assert_eq!(
+        made("a\nThe file was saved.").as_deref(),
+        Some("a\nSoubor byl uložen.")
+    );
     // the reason, too, but not a name
     let t = Template::new("Cannot open {path}: {e}", "Nelze otevřít {path}: {e}").unwrap();
     let found = t.read("Cannot open it is damaged: it is damaged").unwrap();
-    assert_eq!(t.fill(&own, &found), "Nelze otevřít it is damaged: je poškozený");
+    assert_eq!(
+        t.fill(&own, &found),
+        "Nelze otevřít it is damaged: je poškozený"
+    );
 }
 
 #[test]
@@ -51,7 +63,10 @@ fn a_translation_with_an_unknown_place_is_not_used() {
 fn every_translation_reads() {
     let mut wrong = Vec::new();
     for (code, files) in FILES {
-        assert!(files.iter().all(|f| super::super::xml(f).is_some()), "{code}");
+        assert!(
+            files.iter().all(|f| super::super::xml(f).is_some()),
+            "{code}"
+        );
         let Some(own) = load(code) else {
             wrong.push(format!("{code}: not there"));
             continue;

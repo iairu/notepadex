@@ -12,7 +12,7 @@ fn status_error(code: u16, body: &str) -> String {
         .ok()
         .and_then(|v| v["error"].as_str().map(str::to_string))
         .unwrap_or_else(|| body.trim().to_string());
-    format!("Ollama answered {code}: {msg}")
+    crate::said!("Ollama answered {code}: {msg}")
 }
 
 #[cfg(not(target_arch = "wasm32"))]

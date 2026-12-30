@@ -77,11 +77,11 @@ fn group_of(e: &Entry, group: Group, today: Day) -> (i64, String) {
         Group::File => (0, e.source.rel.clone()),
         Group::Tag => match m.tags.first() {
             Some(t) => (0, format!("#{t}")),
-            None => (1, "No tag".into()),
+            None => (1, crate::native_lang::ui("No tag").into_owned()),
         },
         Group::Heading => match (&e.item.kind, e.item.section.as_str()) {
-            (Kind::Mark(..), "") => (2, "Comments".into()),
-            (_, "") => (1, "No heading".into()),
+            (Kind::Mark(..), "") => (2, crate::native_lang::ui("Comments").into_owned()),
+            (_, "") => (1, crate::native_lang::ui("No heading").into_owned()),
             (_, s) => (0, s.to_string()),
         },
     }
@@ -202,7 +202,7 @@ pub fn panel_ui(app: &mut App, ui: &mut Ui) {
                 state.rows_for = Some(key);
             }
             let rows = state.rows.clone();
-            let mut status = format!("{} open", rows.open);
+            let mut status = crate::said!("{} open", rows.open);
             if rows.late > 0 {
                 status.push_str(&format!(" · {} overdue", rows.late));
             }
@@ -299,7 +299,7 @@ fn add_row(app: &mut App, ui: &mut Ui, state: &mut State, today: Day, t: &Theme)
             Ok(file) => {
                 state.add.clear();
                 state.focus_add = true;
-                app.notify(&ctx, format!("Added to {file}"));
+                app.notify(&ctx, crate::said!("Added to {file}"));
             }
             Err(e) => app.notify(&ctx, format!("The task was not added: {e}")),
         }
@@ -716,7 +716,7 @@ fn calendar(
                     .filter(|e| !e.item.closed())
                     .collect();
                 if !late.is_empty() {
-                    let title = format!("Overdue ({})", late.len());
+                    let title = crate::said!("Overdue ({})", late.len());
                     section(ui, title, late, draw::due_colour(0, 1, false, t));
                     ui.add_space(6.0);
                 }
@@ -735,7 +735,7 @@ fn calendar(
                 ui.add_space(6.0);
                 section(
                     ui,
-                    format!("Repeats ({})", again.len()),
+                    crate::said!("Repeats ({})", again.len()),
                     again.iter().collect(),
                     t.dim_text,
                 );

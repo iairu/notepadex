@@ -278,7 +278,7 @@ impl Run {
             session,
             ended: false,
             stopped: false,
-            status: "Starting...".into(),
+            status: crate::native_lang::ui("Starting...").into_owned(),
             at: None,
             frames: Vec::new(),
             frame: None,
@@ -995,7 +995,7 @@ fn edit_scenarios(app: &mut App, ctx: &egui::Context) {
         let adapter = adapters(app)
             .first()
             .map(|(a, _, _)| a.clone())
-            .unwrap_or_else(|| "Debugpy".into());
+            .unwrap_or_else(|| crate::native_lang::ui("Debugpy").into_owned());
         let example = format!(
             "// Debug scenarios of this project, in Zed's format: the Debugger lists them.\n\
 // \"adapter\" names the debug adapter of an installed extension; the other\n\
@@ -1238,7 +1238,7 @@ fn start(app: &mut App, ctx: &egui::Context) {
         .unwrap_or(0);
     let tx = state.tx.clone();
     let ctx = ctx.clone();
-    state.busy = Some(format!("Starting {name}..."));
+    state.busy = Some(crate::said!("Starting {name}..."));
     state.status.clear();
     std::thread::spawn(move || {
         let result = (|| {
@@ -1259,7 +1259,7 @@ fn start(app: &mut App, ctx: &egui::Context) {
                         crate::ext_permissions::ask_run(by, shell, args, &task.env, server)?;
                     }
                 }
-                let _ = tx.send(Job::Busy(format!("Building: {}...", task.label)));
+                let _ = tx.send(Job::Busy(crate::said!("Building: {}...", task.label)));
                 ctx.request_repaint();
                 dap_ext::run_build(task, &activated, there.as_ref(), limits.as_ref())?;
                 let mut task = task.clone();
@@ -1550,7 +1550,7 @@ fn poll(app: &mut App, ctx: &egui::Context) {
             match update {
                 Update::Running => {
                     run.stopped = false;
-                    run.status = "Running".into();
+                    run.status = crate::native_lang::ui("Running").into_owned();
                     run.at = None;
                     run.exception = None;
                     run.not_set = None;
@@ -1566,7 +1566,7 @@ fn poll(app: &mut App, ctx: &egui::Context) {
                     changed,
                 } => {
                     run.stopped = true;
-                    run.status = format!("Paused ({reason})");
+                    run.status = crate::said!("Paused ({reason})");
                     run.thread = thread;
                     run.exception = exception;
                     run.changed = changed;
@@ -1616,7 +1616,7 @@ fn poll(app: &mut App, ctx: &egui::Context) {
                     run.thread = selected;
                 }
                 Update::ExceptionFilters(f) => filters.push((run.session.adapter_id.clone(), f)),
-                Update::NotSet(e) => run.not_set = Some(format!("Not changed: {e}")),
+                Update::NotSet(e) => run.not_set = Some(crate::said!("Not changed: {e}")),
                 Update::NotWatched(e) => {
                     run.not_set = Some(format!("The breakpoint on the value: {e}"));
                 }
@@ -1659,8 +1659,8 @@ fn poll(app: &mut App, ctx: &egui::Context) {
                     run.code = Default::default();
                     run.memory = Default::default();
                     run.status = match err {
-                        Some(e) => format!("Ended: {e}"),
-                        None => "Ended".into(),
+                        Some(e) => crate::said!("Ended: {e}"),
+                        None => crate::native_lang::ui("Ended").into_owned(),
                     };
                     if state.active == i {
                         if let Some(j) = state.runs.iter().position(|r| !r.ended) {
@@ -2283,7 +2283,7 @@ fn debugger_ui(
                         let state = if t.stopped { "paused" } else { "running" };
                         let r = ui
                             .selectable_label(t.id == run.thread, format!("{}  ({state})", t.name));
-                        if r.on_hover_text(format!("Thread {}", t.id)).clicked() {
+                        if r.on_hover_text(crate::said!("Thread {}", t.id)).clicked() {
                             acts.push(Act::Thread(t.id));
                         }
                     }

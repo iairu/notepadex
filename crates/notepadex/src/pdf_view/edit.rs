@@ -1489,7 +1489,7 @@ pub fn save_as(app: &mut App, ctx: &egui::Context, index: usize, pages: Option<V
                 crate::platform::write_copy(&path, bytes).map_err(|e| e.to_string())
             });
             let _ = send.send(Inbox::Note(match saved {
-                Ok(()) => format!("Saved as {}", path.display()),
+                Ok(()) => crate::said!("Saved as {}", path.display()),
                 Err(e) => format!("{}: {e}", path.display()),
             }));
             ctx.request_repaint();

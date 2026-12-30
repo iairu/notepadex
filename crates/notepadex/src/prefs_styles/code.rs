@@ -149,8 +149,8 @@ pub fn show(
     let found = st.found(app).to_vec();
     if st.searching() {
         let text = match found.len() {
-            1 => "1 Setting Found".to_string(),
-            n => format!("{n} Settings Found"),
+            1 => crate::native_lang::ui("1 Setting Found").into_owned(),
+            n => crate::said!("{n} Settings Found"),
         };
         crate::a11y::announce_change(ui.ctx(), "settings-found", &text);
         let g = ui.painter().layout_no_wrap(text, font(0.95), muted(ui));
@@ -485,7 +485,7 @@ fn gear(
     let c = pos2(r.left() + 9.0, title.center().y);
     let at = Rect::from_center_size(c, vec2(18.0, 18.0));
     let resp = ui.interact(at, ui.scope_id().with(("gear", n, twice)), Sense::click());
-    crate::a11y::button(&resp, &format!("More Actions: {name}"));
+    crate::a11y::button(&resp, &crate::said!("More Actions: {name}"));
     let open = egui::Popup::is_id_open(ui.ctx(), egui::Popup::default_response_id(&resp));
     if over || open || resp.has_focus() {
         let colour = if resp.hovered() || open || resp.has_focus() {

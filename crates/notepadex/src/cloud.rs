@@ -1520,7 +1520,7 @@ fn account_ui(ui: &mut egui::Ui, ctx: &egui::Context, cloud: &mut Cloud, ready: 
                     cloud.next_sync = 0.0;
                 }
             } else if !busy {
-                let text = format!("Link {provider}...");
+                let text = crate::said!("Link {provider}...");
                 if ui.add(icons::button(Icon::Link, &text)).clicked() {
                     cloud.link_error = None;
                     cloud.paste_code = !host.begin_link() && provider.shows_code();
@@ -1655,7 +1655,7 @@ fn documents_ui(ui: &mut egui::Ui, cloud: &mut Cloud) {
     } else {
         let count = match cloud.tracked.len() {
             _ if !linked => String::new(),
-            1 => "1 document is synced. ".into(),
+            1 => crate::native_lang::ui("1 document is synced. ").into_owned(),
             n => format!("{n} documents are synced. "),
         };
         ui.label(format!(

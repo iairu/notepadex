@@ -310,7 +310,7 @@ fn buttons(app: &App, bar: &Bar, ui: &mut Ui, todo: &mut Vec<Do>) {
             Some((_, p, text)) => {
                 let hint = match face(app, bar, p, true) {
                     Face::Initials(t) => t,
-                    _ => "None".to_string(),
+                    _ => crate::native_lang::ui("None").into_owned(),
                 };
                 (text.clone(), hint)
             }
@@ -343,7 +343,7 @@ fn place(
     let (rect, resp) = ui.allocate_exact_size(size, Sense::click_and_drag());
     let gone = p.id.is_none() && p.item != Item::Separator;
     let name = if p.item == Item::Separator {
-        "Separator".to_string()
+        crate::native_lang::ui("Separator").into_owned()
     } else if gone {
         format!("{} (not available)", p.name)
     } else if p.hidden {

@@ -437,7 +437,7 @@ pub(super) fn frame(app: &mut App, ctx: &egui::Context) {
                 says.push(if now == Status::Asks {
                     "Agent: waits for your answer".to_string()
                 } else {
-                    "Agent: done".to_string()
+                    crate::native_lang::ui("Agent: done").into_owned()
                 });
                 if !ctx.input(|i| i.focused) {
                     ctx.send_viewport_cmd(egui::ViewportCommand::RequestUserAttention(
@@ -509,7 +509,7 @@ pub(super) fn apply(app: &mut App, ctx: &egui::Context) {
         ));
     }
     if !refused.is_empty() {
-        note.push_str(&format!(" Not applied: {}.", refused.join("; ")));
+        note.push_str(&crate::said!(" Not applied: {}.", refused.join("; ")));
     }
     let t = &mut app.agent.thread;
     t.entries.push(Entry::Note(note));
@@ -645,7 +645,7 @@ pub(super) fn undo(app: &mut App, ctx: &egui::Context) {
             let r = super::put_back(app, &[checkpoint]);
             let mut note = "Took the changes out of the project again.".to_string();
             if !r.errors.is_empty() {
-                note.push_str(&format!(" Except: {}", r.errors.join("; ")));
+                note.push_str(&crate::said!(" Except: {}", r.errors.join("; ")));
             }
             let t = &mut app.agent.thread;
             t.entries.push(Entry::Note(note));

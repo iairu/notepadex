@@ -316,7 +316,7 @@ pub fn show(ui: &mut Ui, source: &str) {
         }
         Some(Err(error)) => {
             let colour = ui.visuals().error_fg_color;
-            as_text(ui, &format!("Mermaid: {error}"), colour, source);
+            as_text(ui, &crate::said!("Mermaid: {error}"), colour, source);
         }
         None => {
             let colour = ui.visuals().weak_text_color();

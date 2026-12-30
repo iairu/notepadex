@@ -506,7 +506,7 @@ fn failed(app: &mut App, ctx: &egui::Context, i: usize, why: String) {
     p.failed = Some(why.clone());
     let (id, name) = (p.id().to_string(), p.manifest.name.clone());
     forget_decorations(app, &id);
-    app.notify(ctx, format!("{name} stopped. {why}"));
+    app.notify(ctx, crate::said!("{name} stopped. {why}"));
 }
 
 /// The commands and panels of the plugins, in the command palette.
@@ -524,7 +524,7 @@ fn sync_palette(app: &mut App) {
             add(&def.title, c.cmd);
         }
         for (def, s) in p.manifest.panels.iter().zip(&p.panels) {
-            add(&format!("{} Panel", def.title), s.panel.command());
+            add(&crate::said!("{} Panel", def.title), s.panel.command());
         }
     }
     let ours = CMD_FIRST..=CMD_PANEL_LAST;
@@ -643,7 +643,7 @@ pub fn menu(app: &App, ui: &mut egui::Ui, clicked: &mut Option<i32>) {
                 } else {
                     ""
                 };
-                if ui.button(format!("{on}{} Panel", def.title)).clicked() {
+                if ui.button(crate::said!("{on}{} Panel", def.title)).clicked() {
                     *clicked = Some(s.panel.command());
                 }
             }

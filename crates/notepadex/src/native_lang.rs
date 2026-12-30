@@ -635,7 +635,9 @@ impl<T> InUse<T> {
 
     fn get(&self) -> Option<Arc<T>> {
         let (all, whose) = (self.0.read().ok()?, Self::whose());
-        all.iter().find(|(w, _)| *w == whose).map(|(_, t)| t.clone())
+        all.iter()
+            .find(|(w, _)| *w == whose)
+            .map(|(_, t)| t.clone())
     }
 
     fn set(&self, now: Option<Arc<T>>) {
@@ -901,12 +903,17 @@ pub fn panel<'a>(path: &str, english: &'a str) -> Cow<'a, str> {
     }
 }
 
+/// Exactly this text, for a list that may also have names of the user's.
+pub fn name(text: &str) -> Cow<'_, str> {
+    keys(text, own(text))
+}
+
 /// A text of NotepadEX's own. The widgets of egui look up a literal by
 /// themselves: this is for a text that is no literal any more, or that is
 /// drawn in another way.
 pub fn ui(text: &str) -> Cow<'_, str> {
     match own(text) {
-        Cow::Borrowed(_) => match texts::shown(text) {
+        Cow::Borrowed(_) => match texts::ours(text) {
             Some(t) => Cow::Owned(t.to_string()),
             None => keys(text, Cow::Borrowed(text)),
         },

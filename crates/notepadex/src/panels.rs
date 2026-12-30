@@ -883,7 +883,11 @@ impl App {
             let mut x = strip.left() + 2.0;
             for &p in here {
                 let font = FontId::proportional(11.5);
-                let g = ui.painter().layout_no_wrap(crate::native_lang::ui(p.title()).into_owned(), font, t.text);
+                let g = ui.painter().layout_no_wrap(
+                    crate::native_lang::ui(p.title()).into_owned(),
+                    font,
+                    t.text,
+                );
                 let r = Rect::from_min_size(
                     pos2(x, strip.top()),
                     vec2(g.size().x + 12.0, tabs_h - 2.0),
@@ -1125,7 +1129,10 @@ impl App {
                             Color32::TRANSPARENT
                         },
                     ));
-                    if resp.on_hover_text(format!("Line {}", s.line + 1)).clicked() {
+                    if resp
+                        .on_hover_text(crate::said!("Line {}", s.line + 1))
+                        .clicked()
+                    {
                         go = Some(s.line);
                     }
                 }

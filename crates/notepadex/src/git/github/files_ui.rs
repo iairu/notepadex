@@ -123,9 +123,13 @@ impl GitHub {
                     }
                     if !d.viewed.is_empty() {
                         ui.label(
-                            RichText::new(format!("{} of {} viewed", d.viewed.len(), files.len()))
-                                .small()
-                                .weak(),
+                            RichText::new(crate::said!(
+                                "{} of {} viewed",
+                                d.viewed.len(),
+                                files.len()
+                            ))
+                            .small()
+                            .weak(),
                         );
                     }
                 });
@@ -143,9 +147,9 @@ impl GitHub {
         let draft = self.drafts.of(key);
         let n = draft.lines.len();
         let title = match n {
-            0 => "Review".to_string(),
-            1 => "Review (1 comment)".to_string(),
-            n => format!("Review ({n} comments)"),
+            0 => crate::native_lang::ui("Review").into_owned(),
+            1 => crate::native_lang::ui("Review (1 comment)").into_owned(),
+            n => crate::said!("Review ({n} comments)"),
         };
         egui::CollapsingHeader::new(RichText::new(title).strong())
             .id_salt(("github_review", key.1))
@@ -413,7 +417,7 @@ impl GitHub {
             if !shown {
                 let on = match th[0].original_line {
                     Some(l) => format!("On line {l} of an earlier version"),
-                    None => "On the file".to_string(),
+                    None => crate::native_lang::ui("On the file").into_owned(),
                 };
                 ui.label(RichText::new(on).small().weak());
                 self.thread_ui(ui, key, th, signed_in, t, acts);
@@ -435,7 +439,7 @@ impl GitHub {
         for c in thread {
             let did = match c.start {
                 Some(s) if c.reply_to.is_none() => {
-                    format!("on lines {s} to {}", c.line.unwrap_or(s))
+                    crate::said!("on lines {s} to {}", c.line.unwrap_or(s))
                 }
                 _ => String::new(),
             };
@@ -480,8 +484,8 @@ impl GitHub {
             ui.set_width(ui.available_width());
             if c.reply_to.is_none() {
                 let on = match c.start {
-                    Some(s) => format!("Lines {s} to {}", c.line),
-                    None => format!("Line {}", c.line),
+                    Some(s) => crate::said!("Lines {s} to {}", c.line),
+                    None => crate::said!("Line {}", c.line),
                 };
                 ui.label(RichText::new(on).small().weak())
                     .on_hover_text("Shift+click the + of another line to comment on several");

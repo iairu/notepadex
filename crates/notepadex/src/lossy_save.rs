@@ -137,7 +137,7 @@ fn listed(chars: &[char]) -> String {
         })
         .collect();
     if chars.len() > SHOWN {
-        out.push(format!("and {} more", chars.len() - SHOWN));
+        out.push(crate::said!("and {} more", chars.len() - SHOWN));
     }
     out.join("  ")
 }

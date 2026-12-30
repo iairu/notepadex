@@ -286,9 +286,9 @@ pub fn overlay(app: &mut App, ui: &mut Ui, index: usize, di: usize) {
                 wanted = Some((cell.clone(), if stops { Do::Stop } else { Do::Run }));
             }
             let tip = match (stops, &shortcut) {
-                (true, _) => "Interrupt Kernel".to_string(),
-                (false, Some(k)) => format!("Run Cell ({k})"),
-                (false, None) => "Run Cell".to_string(),
+                (true, _) => crate::native_lang::ui("Interrupt Kernel").into_owned(),
+                (false, Some(k)) => crate::said!("Run Cell ({k})"),
+                (false, None) => crate::native_lang::ui("Run Cell").into_owned(),
             };
             if let Some(resp) = ui.ctx().read_response(id) {
                 resp.on_hover_text(tip);

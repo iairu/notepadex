@@ -134,15 +134,15 @@ impl Profiler {
     pub fn status(&self) -> Option<String> {
         if let Some(r) = &self.running {
             return Some(match r.stopping {
-                true => format!("Stopping {}", r.name),
-                false => format!("Recording {}", r.name),
+                true => crate::said!("Stopping {}", r.name),
+                false => crate::said!("Recording {}", r.name),
             });
         }
         if let Some((name, _)) = &self.reading {
             return Some(format!("Reading what was recorded of {name}"));
         }
         let (task, _) = self.pending.as_ref()?;
-        Some(format!("Starting {}", task.label))
+        Some(crate::said!("Starting {}", task.label))
     }
 
     pub fn show(&mut self, id: u64) {
@@ -392,7 +392,7 @@ pub fn record_tests(
 pub fn recorded_tests(app: &mut App, name: &str, found: Result<Found, String>) {
     app.panels.show(Panel::Profiler);
     match found {
-        Ok(f) => app.profiler.keep(format!("Test: {name}"), f),
+        Ok(f) => app.profiler.keep(crate::said!("Test: {name}"), f),
         Err(e) => app.profiler.problem = Some(problem(e)),
     }
 }
@@ -541,7 +541,7 @@ pub fn duration(seconds: f64) -> String {
     match seconds {
         s if s < 0.0995 => format!("{:.0} ms", s * 1000.0),
         s if s < 60.0 => format!("{s:.1} s"),
-        s => format!(
+        s => crate::said!(
             "{:.0} min {:02.0} s",
             (s / 60.0).floor(),
             (s % 60.0).floor()
@@ -565,7 +565,7 @@ fn note(time: &LineTime, seconds: f64) -> String {
     if time.own * 2.0 >= time.total {
         return of(time.total);
     }
-    format!("{} in calls", of(time.total))
+    crate::said!("{} in calls", of(time.total))
 }
 
 fn same_file(a: &Path, b: &Path) -> bool {

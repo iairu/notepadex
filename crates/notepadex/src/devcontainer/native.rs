@@ -713,7 +713,7 @@ fn poll(app: &mut App, ctx: &egui::Context) {
                 let hidden = !s.open;
                 s.say(text.clone(), step);
                 if step && hidden {
-                    app.notify(ctx, format!("Dev container: {text}"));
+                    app.notify(ctx, crate::said!("Dev container: {text}"));
                 }
             }
             Event::Ready { server, folder } => {
@@ -733,7 +733,7 @@ fn poll(app: &mut App, ctx: &egui::Context) {
                 s.running = None;
                 match result {
                     Ok(()) => {
-                        s.say("Done".into(), true);
+                        s.say(crate::native_lang::ui("Done").into_owned(), true);
                         s.open = false;
                     }
                     Err(e) => {

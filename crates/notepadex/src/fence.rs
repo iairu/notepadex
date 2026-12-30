@@ -423,7 +423,7 @@ pub fn sites(ui: &mut egui::Ui, name: &str, list: &mut Vec<String>, typed: &mut 
     }
     let wrong = |l: &&str| !l.trim().is_empty() && nex_fence::site(l).is_none();
     if let Some(l) = typed.lines().find(wrong) {
-        ui.colored_label(ui.visuals().error_fg_color, format!("Not a site: {l}"));
+        ui.colored_label(ui.visuals().error_fg_color, crate::said!("Not a site: {l}"));
     }
 }
 
@@ -586,7 +586,7 @@ fn contents(
                                         ui.selectable_value(&mut now, l, title(l));
                                     }
                                 });
-                            crate::a11y::rename(&list.response, &format!("Sites of {name}"));
+                            crate::a11y::rename(&list.response, &crate::said!("Sites of {name}"));
                         });
                         if now && !limited {
                             s.sites.insert(k.clone(), used_sites(k));
@@ -621,7 +621,7 @@ fn contents(
                 ui.horizontal(|ui| {
                     let name = f.path.display().to_string();
                     let button = ui.button("Remove");
-                    crate::a11y::rename(&button, &format!("Remove: {name}"));
+                    crate::a11y::rename(&button, &crate::said!("Remove: {name}"));
                     if button.clicked() {
                         remove = Some(i);
                     }

@@ -1044,17 +1044,17 @@ pub fn status(app: &App) -> Option<(String, String)> {
         .map_or("...".into(), |l| (l + 1).to_string());
     let sel = d.sel.range();
     let end = if sel.is_empty() {
-        format!("Pos : {}", caret + 1)
+        crate::said!("Pos : {}", caret + 1)
     } else {
-        format!("Sel : {}", sel.end - sel.start)
+        crate::said!("Sel : {}", sel.end - sel.start)
     };
     let lines = match s.lines() {
         Some(n) => n.to_string(),
         None => format!("counting {:.0}%", s.counted() * 100.0),
     };
     Some((
-        format!("Ln : {line}    Col : {}    {end}", col + 1),
-        format!("length : {}    lines : {lines}", s.len()),
+        crate::said!("Ln : {line}    Col : {}    {end}", col + 1),
+        crate::said!("length : {}    lines : {lines}", s.len()),
     ))
 }
 
@@ -2022,12 +2022,15 @@ fn info_bar(
     let Ok(d) = &v.doc else { return };
     let s = d.snapshot();
     bar.left(ui, |ui| {
-        ui.label(format!("Huge file  ·  {}", size_text(s.len())))
+        ui.label(crate::said!("Huge file  ·  {}", size_text(s.len())))
             .on_hover_text("Read from the disk as you go; only your changes are in memory");
         match s.lines() {
             Some(1) => ui.weak("·  1 line"),
             Some(n) => ui.weak(format!("·  {} lines", number(n))),
-            None => ui.weak(format!("·  counting lines, {:.0}%", s.counted() * 100.0)),
+            None => ui.weak(crate::said!(
+                "·  counting lines, {:.0}%",
+                s.counted() * 100.0
+            )),
         };
         if v.waiting.is_some() {
             ui.weak("·  going there once it is counted");
@@ -2175,7 +2178,7 @@ fn find_bar(
                             let f = c.found.lock().unwrap_or_else(|e| e.into_inner());
                             let mut text = match f.0.binary_search(&at) {
                                 Ok(i) => format!("{} of {}", number(i as u64 + 1), number(f.1)),
-                                Err(_) => format!("{} matches", number(f.1)),
+                                Err(_) => crate::said!("{} matches", number(f.1)),
                             };
                             if !finished {
                                 text.push_str(&format!(

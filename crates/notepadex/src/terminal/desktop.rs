@@ -1394,9 +1394,13 @@ fn picker_ui(app: &mut App, ui: &mut Ui, body: Rect) {
         .iter()
         .map(|s| {
             ui.fonts_mut(|f| {
-                f.layout_no_wrap(crate::native_lang::ui(&s.name).into_owned(), FontId::proportional(13.0), t.text)
-                    .size()
-                    .x
+                f.layout_no_wrap(
+                    crate::native_lang::ui(&s.name).into_owned(),
+                    FontId::proportional(13.0),
+                    t.text,
+                )
+                .size()
+                .x
             })
         })
         .fold(0.0f32, f32::max);
@@ -1563,9 +1567,11 @@ pub fn ui(app: &mut App, ui: &mut Ui) {
     let for_others =
         shell_shown && (app.terminal.active()).is_some_and(|p| p.session.is_for_others());
     let title = match app.terminal.showing.and_then(|i| app.terminal.tasks.get(i)) {
-        Some(k) if k.pane.session.is_restricted() => format!("Task: {} (restricted)", k.label),
-        Some(k) => format!("Task: {}", k.label),
-        None if app.terminal.picker.is_some() => "Choose a shell".to_string(),
+        Some(k) if k.pane.session.is_restricted() => crate::said!("Task: {} (restricted)", k.label),
+        Some(k) => crate::said!("Task: {}", k.label),
+        None if app.terminal.picker.is_some() => {
+            crate::native_lang::ui("Choose a shell").into_owned()
+        }
         None => app
             .terminal
             .active()

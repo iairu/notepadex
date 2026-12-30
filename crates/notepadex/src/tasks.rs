@@ -1391,7 +1391,13 @@ mod web {
                 crate::platform::stop_script(&run.worker);
                 if !run.finished {
                     run.finished = true;
-                    EVENTS.with(|e| e.borrow_mut().push((run.id, 2, "Stopped".into())));
+                    EVENTS.with(|e| {
+                        e.borrow_mut().push((
+                            run.id,
+                            2,
+                            crate::native_lang::ui("Stopped").into_owned(),
+                        ))
+                    });
                 }
             }
             was
@@ -1477,7 +1483,7 @@ mod web {
             };
             let line = match kind {
                 0 => format!("{text}\n"),
-                1 => "✓ Finished\n".to_string(),
+                1 => crate::native_lang::ui("✓ Finished\n").into_owned(),
                 _ => format!("{text}\n✗ Failed\n"),
             };
             if let Some(t) = app.tabs.iter_mut().find(|t| t.id == tab) {
@@ -1758,7 +1764,7 @@ fn start(app: &mut App, ctx: &egui::Context, run: u64, task: &Resolved) -> Resul
     }
     if new {
         if let Err(e) = crate::build_errors::started(app, run, id, task) {
-            app.notify(ctx, format!("Task \"{}\": {e}", task.label));
+            app.notify(ctx, crate::said!("Task \"{}\": {e}", task.label));
         }
     }
     Ok(id)

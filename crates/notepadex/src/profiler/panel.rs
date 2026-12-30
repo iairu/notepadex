@@ -491,7 +491,7 @@ fn heads(ui: &mut Ui, theme: &Theme, order: Order, what: &str, acts: &mut Vec<Ac
         let resp = ui
             .interact(c, ui.scope_id().with(("profile_head", i)), Sense::click())
             .on_hover_text(format!("{tip}. Click to sort by it."));
-        crate::a11y::button(&resp, &format!("Sort by {name}"));
+        crate::a11y::button(&resp, &crate::said!("Sort by {name}"));
         let ink = if order == by || resp.hovered() {
             theme.text
         } else {

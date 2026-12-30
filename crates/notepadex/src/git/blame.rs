@@ -139,7 +139,7 @@ pub fn inline_text(c: &Commit, now: i64) -> String {
 /// The tooltip of the inline blame: the whole of what is known.
 pub fn tooltip(c: &Commit) -> String {
     if c.uncommitted() {
-        return "Not committed yet".to_string();
+        return crate::native_lang::ui("Not committed yet").into_owned();
     }
     format!(
         "{}\n{} <{}>, {}\n\n{}",

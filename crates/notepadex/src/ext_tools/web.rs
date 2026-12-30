@@ -158,7 +158,8 @@ impl Drop for Conversation {
         // (the program holds the callbacks, which hold the talk)
         let program = self.talk.program.borrow_mut().take();
         drop(program);
-        self.talk.end("it was stopped".into());
+        self.talk
+            .end(crate::native_lang::ui("it was stopped").into_owned());
     }
 }
 

@@ -780,7 +780,7 @@ fn find_field(ui: &mut Ui, view: &mut View, id: egui::Id, t: &crate::theme::Them
     }
     if !empty {
         let c = if found == 0 { t.error } else { t.dim_text };
-        ui.colored_label(c, format!("{found} found"));
+        ui.colored_label(c, crate::said!("{found} found"));
     }
     if ui
         .small_button("✕")

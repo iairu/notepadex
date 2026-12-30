@@ -333,7 +333,10 @@ pub fn shapes(
                 }
                 none = false;
                 let searching = !needle.is_empty();
-                let head = ui.add(egui::Button::new(format!("     {}", crate::native_lang::ui(name))).frame(false));
+                let head = ui.add(
+                    egui::Button::new(format!("     {}", crate::native_lang::ui(name)))
+                        .frame(false),
+                );
                 triangle(ui, head.rect, *open || searching);
                 if head.clicked() && !searching {
                     *open = !*open;
@@ -516,7 +519,7 @@ fn layers(
                         ui.allocate_exact_size(vec2(ui.available_width(), ROW), Sense::click());
                     resp.widget_info(|| {
                         let on = i == now;
-                        let what = format!("Layer {}", layer.name);
+                        let what = crate::said!("Layer {}", layer.name);
                         egui::WidgetInfo::selected(egui::Role::Button, true, on, what)
                     });
                     if i == now {

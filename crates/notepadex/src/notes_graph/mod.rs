@@ -1667,7 +1667,7 @@ pub fn tags_ui(app: &mut App, ui: &mut Ui) {
                             .iter()
                             .filter(|n| query.matches(&n.rel, &n.meta))
                             .collect();
-                        ui.label(egui::RichText::new(format!("Notes ({})", hits.len())).strong());
+                        ui.label(egui::RichText::new(crate::said!("Notes ({})", hits.len())).strong());
                         if hits.is_empty() {
                             ui.label(
                                 egui::RichText::new("No notes match.")
@@ -1702,7 +1702,7 @@ pub fn tags_ui(app: &mut App, ui: &mut Ui) {
                         }
                         if hits.len() > MAX_LISTED {
                             ui.label(
-                                egui::RichText::new(format!("… and {} more", hits.len() - MAX_LISTED))
+                                egui::RichText::new(crate::said!("… and {} more", hits.len() - MAX_LISTED))
                                     .color(t.dim_text)
                                     .font(small.clone()),
                             );
@@ -1711,7 +1711,7 @@ pub fn tags_ui(app: &mut App, ui: &mut Ui) {
                         ui.separator();
                     }
                     let tags = tag_tree(notes.iter().map(|n| &*n.meta), s.by_count);
-                    ui.label(egui::RichText::new(format!("Tags ({})", tags.len())).strong());
+                    ui.label(egui::RichText::new(crate::said!("Tags ({})", tags.len())).strong());
                     if tags.is_empty() {
                         ui.label(
                             egui::RichText::new(
@@ -1753,7 +1753,7 @@ pub fn tags_ui(app: &mut App, ui: &mut Ui) {
                         ui.add_space(8.0);
                         ui.separator();
                         ui.label(
-                            egui::RichText::new(format!("Properties ({})", keys.len())).strong(),
+                            egui::RichText::new(crate::said!("Properties ({})", keys.len())).strong(),
                         );
                         for (k, c) in &keys {
                             let term = format!("has:{}", k.to_lowercase());

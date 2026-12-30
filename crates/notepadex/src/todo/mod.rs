@@ -364,7 +364,7 @@ pub fn run(app: &mut App, ctx: &egui::Context, id: i32) {
             let path = app.todo.settings().tasks_file();
             if !crate::notes::exists(&path) {
                 if let Err(e) = crate::notes::store_text(&path, "# Tasks\n\n") {
-                    app.notify(ctx, format!("Can't create {}: {e}", path.display()));
+                    app.notify(ctx, crate::said!("Can't create {}: {e}", path.display()));
                     return;
                 }
             }

@@ -1255,7 +1255,7 @@ fn put_marks(
     if how.tell {
         app.notify(
             ctx,
-            format!("Mark: {n} match{}", if n == 1 { "" } else { "es" }),
+            crate::said!("Mark: {n} match{}", if n == 1 { "" } else { "es" }),
         );
     }
 }
@@ -1788,7 +1788,7 @@ fn replace_where(
     // the web app lists a folder as it is asked to
     let files = if projects || crate::platform::IS_WEB {
         let place = match projects {
-            true => "the project files".to_string(),
+            true => crate::native_lang::ui("the project files").into_owned(),
             false => find.text("IDD_FINDINFILES_DIR_COMBO").to_string(),
         };
         Where::Files(target_files(app, projects), place)
@@ -2458,7 +2458,7 @@ fn save_edited(app: &mut App, ctx: &egui::Context, k: usize) {
     }
     let plural = |n: usize| if n == 1 { "" } else { "s" };
     mb.status = if failed.is_empty() {
-        format!("Saved {saved} file{}", plural(saved))
+        crate::said!("Saved {saved} file{}", plural(saved))
     } else {
         format!(
             "Saved {saved} file{}; not saved, as it changed since the search or cannot be written: {}",
@@ -2523,7 +2523,7 @@ fn multibuffer_ui(
         }
         let status = if any {
             let n = edited.len();
-            format!("{n} file{} edited", if n == 1 { "" } else { "s" })
+            crate::said!("{n} file{} edited", if n == 1 { "" } else { "s" })
         } else {
             mb.status.clone()
         };

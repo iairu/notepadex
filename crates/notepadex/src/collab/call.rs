@@ -55,7 +55,7 @@ impl Place {
     pub fn title(self, app: &App) -> String {
         #[cfg(not(target_arch = "wasm32"))]
         if let (Place::Channel, Some(l)) = (self, app.collab.channels.live()) {
-            return format!("the channel \"{}\"", l.channel.name);
+            return crate::said!("the channel \"{}\"", l.channel.name);
         }
         let _ = app;
         "the session".into()

@@ -628,7 +628,7 @@ impl State {
         });
         #[cfg(target_arch = "wasm32")]
         crate::platform::fetch_pair(&aff_url, &dic_url, move |r| {
-            deliver(r.ok_or_else(|| "the download failed".to_string()))
+            deliver(r.ok_or_else(|| crate::native_lang::ui("the download failed").into_owned()))
         });
     }
 
@@ -1138,7 +1138,7 @@ const MENU_LANGUAGES: usize = (ID_LANG_LAST - ID_LANG_FIRST + 1) as usize;
 
 /// The name of a dictionary, in the language of the interface.
 fn dictionary_name(code: &str) -> String {
-    crate::native_lang::ui(&nex_spell::display_name(code)).into_owned()
+    crate::native_lang::name(&nex_spell::display_name(code)).into_owned()
 }
 
 /// Change Current Language, for the command palette.
@@ -1333,9 +1333,7 @@ fn dictionaries_page(s: &mut State, ui: &mut egui::Ui, ctx: &egui::Context) {
     rows.retain(|(code, _)| {
         filter.is_empty()
             || code.to_lowercase().contains(&filter)
-            || dictionary_name(code)
-                .to_lowercase()
-                .contains(&filter)
+            || dictionary_name(code).to_lowercase().contains(&filter)
     });
     let mut toggle = None;
     let mut download = None;

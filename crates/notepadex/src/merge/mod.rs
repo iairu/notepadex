@@ -191,7 +191,7 @@ pub fn open_files(app: &mut App, files: &Files) -> Result<(), String> {
     };
     let mut names = [
         name(&files.ours, "Current"),
-        "Base".to_string(),
+        crate::native_lang::ui("Base").into_owned(),
         name(&files.theirs, "Incoming"),
     ];
     let index = app.active;
@@ -397,7 +397,7 @@ fn complete(app: &mut App, ctx: &egui::Context, index: usize) {
 }
 
 fn conflicts_text(n: usize) -> String {
-    format!("{n} conflict{}", if n == 1 { "" } else { "s" })
+    crate::said!("{n} conflict{}", if n == 1 { "" } else { "s" })
 }
 
 /// Goes back to the plain editor; the result stays as it is.
@@ -645,14 +645,20 @@ pub fn show(app: &mut App, ui: &mut Ui, index: usize) -> Ui {
     let name = app.tabs[index].name();
     let read_only = app.tabs[index].view.read_only;
     bar.left(ui, |ui| {
-        ui.label(egui::RichText::new(format!("Merge: {name}")).strong());
+        ui.label(egui::RichText::new(crate::said!("Merge: {name}")).strong());
         ui.add_space(8.0);
         let (text, colour) = if left > 0 {
-            (format!("{} left of {total}", conflicts_text(left)), ORANGE)
+            (
+                crate::said!("{} left of {total}", conflicts_text(left)),
+                ORANGE,
+            )
         } else if total > 0 {
             ("All conflicts are resolved".to_string(), GREEN)
         } else {
-            ("Merged without conflicts".to_string(), GREEN)
+            (
+                crate::native_lang::ui("Merged without conflicts").into_owned(),
+                GREEN,
+            )
         };
         ui.add(egui::Label::new(egui::RichText::new(text).color(colour)).truncate());
     });
@@ -930,7 +936,11 @@ pub fn show(app: &mut App, ui: &mut Ui, index: usize) -> Ui {
                         if let Some(part) = part {
                             let id = ui.scope_id().with(("merge_line", side, line));
                             let resp = ui.interact(r, id, Sense::click());
-                            crate::a11y::item(&resp, &format!("Line {}: {text}", line + 1), false);
+                            crate::a11y::item(
+                                &resp,
+                                &crate::said!("Line {}: {text}", line + 1),
+                                false,
+                            );
                             if resp.clicked() {
                                 ask = Some(Ask::Go(*part));
                             }
@@ -1188,7 +1198,7 @@ fn head_ui(
             Choice::TheirsOurs => [" (2nd)", "", " (1st)"][side],
             _ => "",
         };
-        let says = format!("Take {what}, change {}", p + 1);
+        let says = crate::said!("Take {what}, change {}", p + 1);
         if item(ui, 0, &format!("{what}{order}"), &says, Some(on)) {
             *ask = Some(Ask::Choose(p, model.toggled(p, side)));
         }

@@ -267,7 +267,11 @@ fn palette(ui: &mut Ui, side: &mut Side, view: &mut View, look: &Look<'_>) -> bo
         .height(420.0)
         .show_ui(ui, |ui| {
             for p in &side.palettes {
-                ui.selectable_value(&mut side.chosen, p.name.clone(), crate::native_lang::ui(&p.name));
+                ui.selectable_value(
+                    &mut side.chosen,
+                    p.name.clone(),
+                    crate::native_lang::ui(&p.name),
+                );
             }
         })
         .response
@@ -456,7 +460,7 @@ fn properties(ui: &mut Ui, view: &mut View, look: &Look<'_>) -> Change {
     let name = match (one, ids.len()) {
         (Some(e), _) => title(e),
         (None, 0) => "Notes of the diagram".to_string(),
-        (None, n) => format!("{n} elements"),
+        (None, n) => crate::said!("{n} elements"),
     };
     let first = ids.first().and_then(|i| d.elements.get(*i));
     let mut chosen: Option<(String, Option<String>)> = None;

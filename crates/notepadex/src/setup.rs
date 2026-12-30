@@ -210,9 +210,12 @@ fn muted(ui: &Ui) -> Color32 {
 /// A line of text over the whole width, wrapped; `gap` below it.
 fn text(ui: &mut Ui, text: &str, scale: f32, colour: Color32, gap: f32) {
     let width = ui.available_width() - 2.0 * PAD;
-    let g = ui
-        .painter()
-        .layout(crate::native_lang::ui(text).into_owned(), font(scale), colour, width);
+    let g = ui.painter().layout(
+        crate::native_lang::ui(text).into_owned(),
+        font(scale),
+        colour,
+        width,
+    );
     let size = vec2(ui.available_width(), g.size().y + gap);
     let (r, _) = ui.allocate_exact_size(size, Sense::hover());
     let at = Rect::from_min_size(r.min + vec2(PAD, 0.0), g.size());
@@ -372,7 +375,12 @@ fn rates(ui: &mut Ui, columns: usize, rate: &mut frame_rate::Chosen) {
             rate.mode = mode;
         }
         let p = ui.painter().with_clip_rect(r);
-        let g = p.layout(crate::native_lang::ui(what).into_owned(), font(0.95), soft, r.width() - 24.0);
+        let g = p.layout(
+            crate::native_lang::ui(what).into_owned(),
+            font(0.95),
+            soft,
+            r.width() - 24.0,
+        );
         p.galley(r.min + vec2(12.0, 32.0), g, soft);
     });
     if !order.iter().any(|(mode, ..)| *mode == rate.mode) {
@@ -461,7 +469,11 @@ fn card(ui: &mut Ui, r: Rect, id: (&str, usize), name: &str, on: bool, usual: bo
         v.strong_text_color(),
     );
     if usual {
-        let g = p.layout_no_wrap(crate::native_lang::ui("Default").into_owned(), font(0.9), accent);
+        let g = p.layout_no_wrap(
+            crate::native_lang::ui("Default").into_owned(),
+            font(0.9),
+            accent,
+        );
         let at = pos2(r.right() - 18.0 - g.size().x, y - g.size().y / 2.0);
         let badge = Rect::from_min_size(at, g.size()).expand2(vec2(6.0, 2.0));
         p.rect_filled(badge, 8.0, accent.gamma_multiply(0.18));

@@ -269,8 +269,8 @@ mod linux {
             .and_then(|b| in_pci_ids(&String::from_utf8_lossy(&b), maker, model));
         match known {
             Some(name) => format!("{short} {name}").trim().to_owned(),
-            None if short.is_empty() => format!("graphics card {maker:04x}:{model:04x}"),
-            None => format!("{short} graphics card"),
+            None if short.is_empty() => crate::said!("graphics card {maker:04x}:{model:04x}"),
+            None => crate::said!("{short} graphics card"),
         }
     }
 

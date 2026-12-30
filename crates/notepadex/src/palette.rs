@@ -210,7 +210,7 @@ fn in_language(label: &str) -> Option<String> {
     let parts: Vec<_> = label
         .split(": ")
         .map(|part| {
-            let shown = crate::native_lang::ui(part);
+            let shown = crate::native_lang::name(part);
             any |= shown != part;
             strip_mnemonic(&shown)
         })
@@ -971,7 +971,8 @@ impl Palette {
         };
         if self.slash.is_empty() {
             return vec![plain(
-                crate::native_lang::ui("No installed Zed extension has slash commands").into_owned(),
+                crate::native_lang::ui("No installed Zed extension has slash commands")
+                    .into_owned(),
                 String::new(),
                 None,
             )];

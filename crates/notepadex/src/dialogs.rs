@@ -1671,7 +1671,7 @@ fn show_about(app: &mut App, ctx: &egui::Context) {
         if which == About::NotepadEx {
             state.set_text(
                 "IDC_BUILD_DATETIME",
-                format!("Version {}", env!("CARGO_PKG_VERSION")),
+                crate::said!("Version {}", env!("CARGO_PKG_VERSION")),
             );
             let bits = if cfg!(target_pointer_width = "64") {
                 "(64-bit)"

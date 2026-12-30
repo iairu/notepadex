@@ -516,7 +516,7 @@ pub fn panel_ui(app: &mut App, ui: &mut Ui) {
                         [Way::Callers, Way::Callees]
                     };
                     for way in ways {
-                        let title = format!("Start Here: {}", way_title(way));
+                        let title = crate::said!("Start Here: {}", way_title(way));
                         if ui.button(title).clicked() {
                             act = Some(Act::Root(n, way));
                         }

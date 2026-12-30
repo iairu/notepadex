@@ -193,7 +193,7 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
 
 pub(super) fn size(bytes: u64) -> String {
     match bytes {
-        0..1024 => format!("{bytes} bytes"),
+        0..1024 => crate::said!("{bytes} bytes"),
         1024..1_048_576 => format!("{} KB", bytes / 1024),
         1_048_576..1_073_741_824 => format!("{:.1} MB", bytes as f64 / 1_048_576.0),
         _ => format!("{:.2} GB", bytes as f64 / 1_073_741_824.0),
@@ -298,7 +298,7 @@ fn show_back_up(app: &mut App, ctx: &egui::Context, w: &mut BackUp) -> bool {
         }
         if let Some(report) = &w.done {
             ui.strong("The backup is made.");
-            ui.label(format!(
+            ui.label(crate::said!(
                 "{} files, {}: {}",
                 report.files,
                 size(report.bytes),

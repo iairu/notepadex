@@ -387,7 +387,7 @@ impl Table {
                         "" => "the first column",
                         n => n,
                     };
-                    crate::a11y::button(&r, &format!("Sort by {name}"));
+                    crate::a11y::button(&r, &crate::said!("Sort by {name}"));
                     if r.on_hover_cursor(egui::CursorIcon::PointingHand).clicked() {
                         sort = Some(c);
                     }
@@ -439,7 +439,7 @@ impl Table {
             let n = self.rows.len();
             if n > ROWS {
                 let text = if self.all {
-                    "Show less".to_string()
+                    crate::native_lang::ui("Show less").into_owned()
                 } else {
                     format!("Show all {n} rows")
                 };

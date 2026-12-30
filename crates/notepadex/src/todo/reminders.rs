@@ -606,12 +606,12 @@ fn check(app: &mut App, ctx: &egui::Context, minute: i64, remind: bool) {
     }
     for key in rung {
         let text = match Book::find(&list, &key) {
-            Some(e) => format!("Due {} · {}", when_text(&e.item.meta, today), e.source.rel),
+            Some(e) => crate::said!("Due {} · {}", when_text(&e.item.meta, today), e.source.rel),
             None => String::new(),
         };
         let buttons = vec![
-            ("done", "Done".to_string()),
-            ("snooze", format!("Snooze {snooze} min")),
+            ("done", crate::native_lang::ui("Done").into_owned()),
+            ("snooze", crate::said!("Snooze {snooze} min")),
         ];
         tell(vec![key.clone()], draw::plain(&key.text), text, buttons);
     }
@@ -619,8 +619,8 @@ fn check(app: &mut App, ctx: &egui::Context, minute: i64, remind: bool) {
 
 fn how_many(n: usize, what: &str) -> String {
     match n {
-        1 => format!("1 task is {what}"),
-        n => format!("{n} tasks are {what}"),
+        1 => crate::said!("1 task is {what}"),
+        n => crate::said!("{n} tasks are {what}"),
     }
 }
 
@@ -648,7 +648,7 @@ fn summary(keys: &[Key], what: &str) -> (String, String) {
     let title = how_many(keys.len(), what);
     let mut names: Vec<String> = keys.iter().take(3).map(|k| draw::plain(&k.text)).collect();
     if keys.len() > names.len() {
-        names.push(format!("and {} more", keys.len() - names.len()));
+        names.push(crate::said!("and {} more", keys.len() - names.len()));
     }
     (title, names.join("\n"))
 }
@@ -1094,7 +1094,7 @@ pub fn window(app: &mut App, ctx: &egui::Context) {
                         });
                     }
                     if !late.is_empty() {
-                        egui::CollapsingHeader::new(format!("Overdue ({})", late.len()))
+                        egui::CollapsingHeader::new(crate::said!("Overdue ({})", late.len()))
                             .id_salt("todo_reminders_late")
                             .show(ui, |ui| rows(ui, &late));
                     }
@@ -1157,7 +1157,12 @@ fn task_row(
         let mut done = false;
         let tick = ui.checkbox(&mut done, "").on_hover_text("Done");
         tick.widget_info(|| {
-            egui::WidgetInfo::selected(egui::Role::CheckBox, true, false, format!("Done: {text}"))
+            egui::WidgetInfo::selected(
+                egui::Role::CheckBox,
+                true,
+                false,
+                crate::said!("Done: {text}"),
+            )
         });
         if tick.clicked() {
             click = Some(Click::Done(r.key.clone()));
@@ -1168,10 +1173,13 @@ fn task_row(
                 let tomorrow = (today + 1) * DAY + MORNING;
                 ui.menu_button("Snooze", |ui| {
                     for (name, until) in [
-                        (format!("{snooze} Minutes"), minute + snooze),
+                        (crate::said!("{snooze} Minutes"), minute + snooze),
                         ("1 Hour".into(), minute + 60),
                         ("3 Hours".into(), minute + 180),
-                        ("Until Tomorrow at 09:00".into(), tomorrow),
+                        (
+                            crate::native_lang::ui("Until Tomorrow at 09:00").into_owned(),
+                            tomorrow,
+                        ),
                     ] {
                         if ui.button(name).clicked() {
                             click = Some(Click::Snooze(r.key.clone(), until));
@@ -1186,9 +1194,9 @@ fn task_row(
                     let (d, c) = (u.div_euclid(DAY), u.rem_euclid(DAY) as date::Clock);
                     let clock = date::clock_text(c);
                     let text = if d == today {
-                        format!("again {clock}")
+                        crate::said!("again {clock}")
                     } else {
-                        format!("again {} {clock}", date::label(d, today))
+                        crate::said!("again {} {clock}", date::label(d, today))
                     };
                     (text, t.dim_text)
                 }

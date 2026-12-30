@@ -649,9 +649,11 @@ impl App {
                     painter.hline(strip.x_range(), strip.top(), Stroke::new(1.0, t.edge));
                     let button = |ui: &mut Ui, right: bool, label: &str, key: &str| {
                         let font = FontId::proportional(12.0);
-                        let text = ui
-                            .painter()
-                            .layout_no_wrap(crate::native_lang::ui(label).into_owned(), font.clone(), t.text);
+                        let text = ui.painter().layout_no_wrap(
+                            crate::native_lang::ui(label).into_owned(),
+                            font.clone(),
+                            t.text,
+                        );
                         let key = crate::shortcuts::shown(key);
                         let keys = ui.painter().layout_no_wrap(key.clone(), font, t.dim_text);
                         let w = text.size().x + keys.size().x + 22.0;
@@ -995,7 +997,7 @@ impl App {
     /// Title shown in the title bar and given to the system (taskbar).
     pub fn window_title(&self) -> String {
         if self.is_locked() {
-            return format!("Locked - {APP_NAME}");
+            return crate::said!("Locked - {APP_NAME}");
         }
         let tab = &self.tabs[self.active.min(self.tabs.len() - 1)];
         // Preferences > MISC. > "Show only filename in title bar"

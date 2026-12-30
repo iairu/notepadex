@@ -287,7 +287,10 @@ impl Chart {
             let scatter = self.kind == Kind::Scatter;
             ui.label(if scatter { "Across:" } else { "Groups:" });
             egui::ComboBox::from_id_salt("csv_chart_x")
-                .selected_text(self.x.map_or("Row numbers".to_string(), name))
+                .selected_text(
+                    self.x
+                        .map_or(crate::native_lang::ui("Row numbers").into_owned(), name),
+                )
                 .show_ui(ui, |ui| {
                     ui.selectable_value(&mut self.x, None, "Row numbers");
                     for c in 0..names.len() {
@@ -296,9 +299,9 @@ impl Chart {
                 });
             ui.label("Values:");
             let chosen = match self.series.as_slice() {
-                [] => "None".to_string(),
+                [] => crate::native_lang::ui("None").into_owned(),
                 [one] => name(*one),
-                many => format!("{} columns", many.len()),
+                many => crate::said!("{} columns", many.len()),
             };
             // stays open for several ticks
             egui::ComboBox::from_id_salt("csv_chart_series")
@@ -1114,7 +1117,7 @@ impl Artist<'_> {
         if parts.len() > SLICES {
             let rest = parts.split_off(SLICES - 1);
             let n = rest.len();
-            parts.push((format!("{n} others"), rest.iter().map(|p| p.1).sum()));
+            parts.push((crate::said!("{n} others"), rest.iter().map(|p| p.1).sum()));
         }
         let share = |v: f64| {
             let p = v / total * 100.0;

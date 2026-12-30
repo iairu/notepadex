@@ -450,7 +450,7 @@ mod desktop {
                 app.watch.wrote(id, job.path.clone(), stamp);
                 if job.told {
                     let ctx = app.saves.ctx.clone();
-                    app.notify(&ctx, format!("Saved \"{}\"", name(&job.path)));
+                    app.notify(&ctx, crate::said!("Saved \"{}\"", name(&job.path)));
                 }
                 crate::autosave::saved(app, lineage, job.by_itself);
                 crate::npp::saving(app, i, Some(true));
@@ -708,7 +708,7 @@ mod desktop {
             ctx.request_repaint_after(left);
             return;
         }
-        let text = format!("Saving \"{}\"...", name(&job.path));
+        let text = crate::said!("Saving \"{}\"...", name(&job.path));
         let mut cancel = false;
         egui::Modal::new(egui::Id::unique("closes_once_saved")).show(ctx, |ui| {
             ui.set_min_width(crate::narrow::width(ui.ctx(), 300.0));
@@ -756,7 +756,7 @@ mod desktop {
                 Some(left) => ctx.request_repaint_after(left),
                 None => {
                     j.told = true;
-                    let text = format!("Saving \"{}\"...", name(&j.path));
+                    let text = crate::said!("Saving \"{}\"...", name(&j.path));
                     app.notify(ctx, text);
                 }
             }

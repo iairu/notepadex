@@ -87,7 +87,7 @@ pub fn panel(st: &mut State, ui: &mut Ui) {
         (true, _) => "the browser draws with WebGL".to_owned(),
         (_, true) => "OpenGL, on the graphics card the system chooses".to_owned(),
         _ => match st.current_way() {
-            Some(way) if now.is_none() => format!("recommended: now {way}"),
+            Some(way) if now.is_none() => crate::said!("recommended: now {way}"),
             _ => "recommended".to_owned(),
         },
     };
@@ -178,7 +178,7 @@ fn row(
         Some(Status::Bad(_)) if live.is_some() => String::new(),
         Some(Status::Bad(_)) => crate::native_lang::ui("does not work here").into_owned(),
     };
-    let live = live.map(|l| format!("now {l}"));
+    let live = live.map(|l| crate::said!("now {l}"));
     let size = vec2(ui.available_width(), 24.0);
     let sense = if good { Sense::click() } else { Sense::hover() };
     let (r, _) = ui.allocate_exact_size(size, Sense::hover());

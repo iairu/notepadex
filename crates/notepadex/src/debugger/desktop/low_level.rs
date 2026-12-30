@@ -688,12 +688,12 @@ fn numbers(address: u64, byte: impl Fn(u64) -> Option<u8>) -> String {
     if let Some(b) = bytes.first_chunk::<4>() {
         let n = u32::from_le_bytes(*b);
         out += &format!("   32-bit: {n} / {}", n as i32);
-        out += &format!("   float: {:?}", f32::from_le_bytes(*b));
+        out += &crate::said!("   float: {:?}", f32::from_le_bytes(*b));
     }
     if let Some(b) = bytes.first_chunk::<8>() {
         let n = u64::from_le_bytes(*b);
         out += &format!("   64-bit: {n} / {}", n as i64);
-        out += &format!("   double: {:?}", f64::from_le_bytes(*b));
+        out += &crate::said!("   double: {:?}", f64::from_le_bytes(*b));
     }
     out
 }

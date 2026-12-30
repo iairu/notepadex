@@ -145,11 +145,11 @@ pub fn overlay(ui: &mut Ui, v: &mut View, i: usize, page: Rect, zoom: f32, did: 
             let resp = ui.interact(r, id, Sense::click());
             let label = match &link.goal {
                 Goal::Url(u) => u.clone(),
-                Goal::Place(p) => format!("Page {}", p.page + 1),
-                Goal::NextPage => "Next Page".into(),
-                Goal::PreviousPage => "Previous Page".into(),
-                Goal::FirstPage => "First Page".into(),
-                Goal::LastPage => "Last Page".into(),
+                Goal::Place(p) => crate::said!("Page {}", p.page + 1),
+                Goal::NextPage => crate::native_lang::ui("Next Page").into_owned(),
+                Goal::PreviousPage => crate::native_lang::ui("Previous Page").into_owned(),
+                Goal::FirstPage => crate::native_lang::ui("First Page").into_owned(),
+                Goal::LastPage => crate::native_lang::ui("Last Page").into_owned(),
             };
             resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Link, true, &label));
             if resp.hovered() || resp.has_focus() {
@@ -600,7 +600,7 @@ pub fn card(
     };
     let title = match &note {
         Some(n) => note_name(n).to_string(),
-        None => "New comment".into(),
+        None => crate::native_lang::ui("New comment").into_owned(),
     };
     let mut open = true;
     let mut keep = true;

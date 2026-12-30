@@ -40,10 +40,10 @@ impl Breakpoint {
     pub fn describe(&self) -> String {
         let mut parts = Vec::new();
         if !self.condition.trim().is_empty() {
-            parts.push(format!("when {}", self.condition.trim()));
+            parts.push(crate::said!("when {}", self.condition.trim()));
         }
         if !self.hit_condition.trim().is_empty() {
-            parts.push(format!("hit {}", self.hit_condition.trim()));
+            parts.push(crate::said!("hit {}", self.hit_condition.trim()));
         }
         if self.is_logpoint() {
             parts.push(format!("log \"{}\"", self.log_message.trim()));

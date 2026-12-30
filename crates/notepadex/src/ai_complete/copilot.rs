@@ -265,7 +265,7 @@ fn receive(app: &mut App, ctx: &egui::Context, e: Event, now: f64) {
                 ));
             }
         }
-        Event::Message(t) => app.notify(ctx, format!("GitHub Copilot: {t}")),
+        Event::Message(t) => app.notify(ctx, crate::said!("GitHub Copilot: {t}")),
         Event::Question { id, text, actions } => c.questions.push(Question { id, text, actions }),
         Event::Stopped(why) => {
             c.client = None;
@@ -722,7 +722,7 @@ fn account(ui: &mut egui::Ui, a: &mut AiComplete, ctx: &egui::Context) {
             egui::ProgressBar::new(if all == 0 { 0.0 } else { n as f32 / all as f32 })
                 .desired_width(crate::narrow::field(ui.ctx(), 260.0))
                 .text(if all == 0 {
-                    "Downloading…".to_string()
+                    crate::native_lang::ui("Downloading…").into_owned()
                 } else {
                     format!("Downloading… {} of {} MB", mb(n), mb(all))
                 }),
@@ -790,7 +790,7 @@ fn account(ui: &mut egui::Ui, a: &mut AiComplete, ctx: &egui::Context) {
         Some(State::SignedIn(user)) => {
             crate::narrow::row(ui, |ui| {
                 ui.label(if user.is_empty() {
-                    "Signed in".to_string()
+                    crate::native_lang::ui("Signed in").into_owned()
                 } else {
                     format!("Signed in as {user}")
                 });

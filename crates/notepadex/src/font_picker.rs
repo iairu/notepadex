@@ -529,7 +529,7 @@ fn preview(ui: &mut Ui, list: &List, state: &mut Open) {
     );
     edit.widget_info(|| egui::WidgetInfo::labeled(egui::Role::TextInput, true, "Preview text"));
     let (rect, resp) = ui.allocate_exact_size(vec2(WIDTH, PREVIEW_H), Sense::hover());
-    crate::a11y::text_label(&resp, &format!("Preview of {}", shown_name(&state.at)));
+    crate::a11y::text_label(&resp, &crate::said!("Preview of {}", shown_name(&state.at)));
     ui.painter()
         .rect_filled(rect, 4.0, ui.visuals().extreme_bg_color);
     let text = match state.sample.trim() {

@@ -376,7 +376,7 @@ fn about_front(app: &App, s: &Settings) -> String {
     }
     match hindrance(app, i) {
         Some(why) => format!("\"{name}\" does not save itself: {why}."),
-        None => format!("\"{name}\" saves itself."),
+        None => crate::said!("\"{name}\" saves itself."),
     }
 }
 

@@ -384,7 +384,13 @@ fn slider(ui: &mut Ui, name: &str, before: &str, value: &mut f32) {
     let y = resp.rect.center().y;
     if !above {
         let at = pos2(r.left(), y);
-        p.text(at, Align2::LEFT_CENTER, crate::native_lang::ui(name), font.clone(), colour);
+        p.text(
+            at,
+            Align2::LEFT_CENTER,
+            crate::native_lang::ui(name),
+            font.clone(),
+            colour,
+        );
     }
     let at = pos2(rail.right() + 14.0, y);
     p.text(at, Align2::LEFT_CENTER, rate, font, colour);

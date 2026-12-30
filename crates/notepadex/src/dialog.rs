@@ -827,7 +827,7 @@ pub fn show_controls(
                             ui.spacing_mut().item_spacing.y = 0.0;
                             ui.with_layout(Layout::top_down_justified(Align::Min), |ui| {
                                 for (i, item) in items.iter().enumerate() {
-                                    let shown = crate::native_lang::ui(item);
+                                    let shown = crate::native_lang::name(item);
                                     let resp = ui.selectable_label(i == sel, shown.as_ref());
                                     if resp.clicked() {
                                         sel = i;

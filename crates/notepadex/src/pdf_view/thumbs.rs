@@ -293,7 +293,7 @@ pub fn show(ui: &mut Ui, v: &mut View, t: &Theme, tab_id: u64) -> Option<Picked>
                 );
                 let here = i == current;
                 resp.widget_info(|| {
-                    let label = format!("Page {}", i + 1);
+                    let label = crate::said!("Page {}", i + 1);
                     egui::WidgetInfo::selected(egui::Role::Button, true, here, label)
                 });
                 let p = ui.painter();

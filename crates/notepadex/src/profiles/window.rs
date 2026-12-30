@@ -201,7 +201,7 @@ fn answer(app: &mut App, ctx: &egui::Context, w: &mut State, ask: Ask) -> bool {
             let b = bundle::Bundle::of(app, &p, parts);
             match save_export(&b) {
                 Ok(Some(place)) => {
-                    app.notify(ctx, format!("{} exported to {place}", p.name));
+                    app.notify(ctx, crate::said!("{} exported to {place}", p.name));
                     *w = State::on(app, &p.id);
                 }
                 Ok(None) => {}
@@ -470,7 +470,7 @@ fn folders(app: &App, ui: &mut Ui, p: &Profile, ask: &mut Option<Ask>) {
                 any = true;
                 ui.horizontal(|ui| {
                     let remove = ui.small_button("✖").on_hover_text("Remove");
-                    crate::a11y::rename(&remove, &format!("Remove {}", dir.display()));
+                    crate::a11y::rename(&remove, &crate::said!("Remove {}", dir.display()));
                     if remove.clicked() {
                         *ask = Some(Ask::Tie(dir.clone(), None));
                     }
@@ -573,7 +573,7 @@ fn export_form(app: &App, ui: &mut Ui, w: &mut State, ask: &mut Option<Ask>) {
         .iter()
         .find(|p| p.id == w.selected)
         .map_or("", |p| p.name.as_str());
-    ui.heading(format!("Export {name}"));
+    ui.heading(crate::said!("Export {name}"));
     ui.label(
         "One file with the settings of this profile, to import on another computer or give \
          to someone.",

@@ -10,9 +10,11 @@ pub const WIDTH: f32 = 340.0;
 /// How wide a field with `text` is.
 pub fn field_width(ui: &Ui, text: &str) -> f32 {
     let font = FontId::proportional(12.0);
-    let galley = ui
-        .painter()
-        .layout_no_wrap(crate::native_lang::ui(text).into_owned(), font, egui::Color32::PLACEHOLDER);
+    let galley = ui.painter().layout_no_wrap(
+        crate::native_lang::ui(text).into_owned(),
+        font,
+        egui::Color32::PLACEHOLDER,
+    );
     galley.size().x + 12.0
 }
 
@@ -27,7 +29,9 @@ pub fn field(ui: &mut Ui, t: &Theme, text: &str, width: f32, raised: f32) -> Res
     let line = Stroke::new(1.0, t.line);
     ui.painter().vline(rect.left(), rect.y_range(), line);
     let font = FontId::proportional(12.0);
-    let galley = ui.painter().layout_no_wrap(crate::native_lang::ui(text).into_owned(), font, t.text);
+    let galley =
+        ui.painter()
+            .layout_no_wrap(crate::native_lang::ui(text).into_owned(), font, t.text);
     let at = egui::pos2(
         rect.left() + 6.0,
         rect.center().y - galley.size().y / 2.0 - raised,

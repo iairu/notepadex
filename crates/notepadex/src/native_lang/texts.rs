@@ -105,7 +105,9 @@ fn places(text: &str) -> (Vec<String>, Vec<String>) {
                 let inside: String = chars.by_ref().take_while(|c| *c != '}').collect();
                 let name = inside.split(':').next().unwrap_or("").trim();
                 let closed = ahead.clone().any(|c| c == '}');
-                let plain = name.chars().all(|c| c.is_alphanumeric() || "_.".contains(c));
+                let plain = name
+                    .chars()
+                    .all(|c| c.is_alphanumeric() || "_.".contains(c));
                 if closed && plain && !last.ends_with('$') {
                     names.push(name.to_string());
                     parts.push(String::new());
@@ -122,8 +124,8 @@ fn places(text: &str) -> (Vec<String>, Vec<String>) {
 
 /// Places that hold a word or a sentence of the program, never a name.
 const WORDS: &[&str] = &[
-    "what", "title", "kind", "how", "when", "where", "why", "which", "e", "err", "error",
-    "reason", "note", "more", "state", "way", "action",
+    "what", "title", "kind", "how", "when", "where", "why", "which", "e", "err", "error", "reason",
+    "note", "more", "state", "way", "action",
 ];
 
 fn letters(text: &str) -> usize {
@@ -154,9 +156,10 @@ impl Template {
                         nameless += 1;
                         nameless - 1
                     });
-                    let of_that = names.iter().enumerate().filter(|(_, n)| {
-                        n.is_empty() || n.parse::<usize>().is_ok()
-                    });
+                    let of_that = names
+                        .iter()
+                        .enumerate()
+                        .filter(|(_, n)| n.is_empty() || n.parse::<usize>().is_ok());
                     let found = match names.iter().position(|n| n == name) {
                         Some(at) if !name.is_empty() => Some(at),
                         _ => of_that.map(|(at, _)| at).nth(nth),
@@ -187,7 +190,9 @@ impl Template {
     fn read<'t>(&self, text: &'t str) -> Option<Vec<&'t str>> {
         let (first, rest) = self.parts.split_first()?;
         let (last, middle) = rest.split_last()?;
-        let mut text = text.strip_prefix(first.as_str())?.strip_suffix(last.as_str())?;
+        let mut text = text
+            .strip_prefix(first.as_str())?
+            .strip_suffix(last.as_str())?;
         let mut found = Vec::with_capacity(rest.len());
         for part in middle {
             // two places side by side: all is in the first one
@@ -209,7 +214,10 @@ impl Template {
             out.push_str(text);
             if let Some(at) = *place {
                 let put = found[at];
-                match own.exact(put).filter(|_| self.words[at] || matches!(put, "on" | "off")) {
+                match own
+                    .exact(put)
+                    .filter(|_| self.words[at] || matches!(put, "on" | "off"))
+                {
                     Some(t) => out.push_str(t),
                     None => match own.made(put) {
                         Some(t) => out.push_str(&t),
@@ -278,6 +286,12 @@ impl Own {
     }
 
     fn sentence(&self, text: &str) -> Option<String> {
+        self.whole(text, usize::MAX)
+    }
+
+    /// The same, but a text with something put in may be a short one: of so
+    /// many letters at least.
+    fn whole(&self, text: &str, short: usize) -> Option<String> {
         let n = words(text);
         if n >= 4 || (n >= 2 && text.ends_with(['.', '…', '!', '?', ':'])) {
             if let Some(t) = self.exact(text) {
@@ -301,7 +315,7 @@ impl Own {
                 continue;
             }
             if let Some(found) = t.read(text) {
-                if t.sure || found.iter().all(|f| plain(f)) {
+                if t.sure || t.letters >= short || found.iter().all(|f| plain(f)) {
                     best = Some((t, found));
                 }
             }
@@ -400,7 +414,9 @@ pub fn is_translation(text: &str) -> bool {
     own().is_some_and(|own| {
         own.texts.values().any(|t| t.contains(text))
             || own.templates.iter().any(|t| {
-                t.out.iter().any(|(part, _)| letters(part) > 3 && text.contains(part.trim()))
+                t.out
+                    .iter()
+                    .any(|(part, _)| letters(part) > 3 && text.contains(part.trim()))
             })
     })
 }
@@ -439,6 +455,13 @@ pub fn shown(text: &str) -> Option<Arc<str>> {
         return Some(super::keys(text, found.as_ref().into()).into());
     }
     Some(found)
+}
+
+/// A text that is surely the program's, also when it is short.
+pub fn ours(text: &str) -> Option<Arc<str>> {
+    let own = own()?;
+    let made = own.whole(text, 4).or_else(|| own.made(text));
+    made.map(Arc::from).or_else(|| own.exact(text).cloned())
 }
 
 /// [`said!`]: `made` is `format!(english, ...)`.
@@ -492,9 +515,8 @@ fn image() -> (usize, usize) {
     *IMAGE.get_or_init(|| {
         let mut size = 0usize;
         // SAFETY: the header of the program itself; literals are in __TEXT.
-        let at = unsafe {
-            getsegmentdata(&raw const HEADER, c"__TEXT".as_ptr().cast(), &raw mut size)
-        };
+        let at =
+            unsafe { getsegmentdata(&raw const HEADER, c"__TEXT".as_ptr().cast(), &raw mut size) };
         (at as usize, at as usize + size)
     })
 }

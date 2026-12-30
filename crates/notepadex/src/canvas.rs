@@ -1821,7 +1821,11 @@ fn draw(app: &mut App, ui: &mut Ui, index: usize, view: &mut View, after: &mut V
                 after.push(After::Command(CMD_CANVAS_ZOOM_OUT));
             }
             if let Ok(b) = &view.board {
-                ui.weak(format!("{} nodes · {} links", b.nodes.len(), b.edges.len()));
+                ui.weak(crate::said!(
+                    "{} nodes · {} links",
+                    b.nodes.len(),
+                    b.edges.len()
+                ));
             }
         });
         bar.done(ui);

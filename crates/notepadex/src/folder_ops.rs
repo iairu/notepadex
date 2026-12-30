@@ -100,7 +100,7 @@ pub fn apply(action: &Action, text: &str) -> Result<Option<PathBuf>, String> {
             }
             let path = dir.join(text);
             if nex_core::fs::exists(&path) {
-                return Err(format!("\"{text}\" already exists."));
+                return Err(crate::said!("\"{text}\" already exists."));
             }
             if matches!(action, Action::NewFolder(_)) {
                 nex_core::fs::create_dir_all(&path).map_err(|e| e.to_string())?;
@@ -122,7 +122,7 @@ pub fn apply(action: &Action, text: &str) -> Result<Option<PathBuf>, String> {
             // a change of case alone is a rename on Windows and macOS too
             let same_but_case = file_name(from).eq_ignore_ascii_case(text);
             if nex_core::fs::exists(&to) && !same_but_case {
-                return Err(format!("\"{text}\" already exists."));
+                return Err(crate::said!("\"{text}\" already exists."));
             }
             nex_core::fs::rename(from, &to).map_err(|e| e.to_string())?;
             Ok(None)
@@ -156,7 +156,7 @@ pub fn dialog_ui(app: &mut App, ctx: &egui::Context) {
         ),
         Action::Rename(p) => (
             "Rename",
-            format!("New name of \"{}\":", file_name(p)),
+            crate::said!("New name of \"{}\":", file_name(p)),
             "Rename",
         ),
         Action::Delete(p) if nex_core::ssh::locate(p).is_some() || crate::platform::IS_WEB => (
@@ -180,7 +180,7 @@ pub fn dialog_ui(app: &mut App, ctx: &egui::Context) {
         ),
         Action::Delete(p) => (
             "Delete",
-            format!(
+            crate::said!(
                 "Move \"{}\"{} to the {}?",
                 file_name(p),
                 if crate::drives::is_dir(p) == Some(true) {
@@ -354,7 +354,7 @@ fn copy_on_disk(from: &Path, to: &Path) -> std::io::Result<()> {
         #[cfg(windows)]
         return std::os::windows::fs::symlink_dir(target, to);
         #[cfg(not(any(unix, windows)))]
-        return Err(std::io::Error::other(format!(
+        return Err(std::io::Error::other(crate::said!(
             "{}: a link",
             target.display()
         )));

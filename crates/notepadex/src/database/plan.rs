@@ -53,20 +53,20 @@ fn told(s: &Step, measured: bool) -> String {
         out.push("Reads the whole table".into());
     }
     if let Some(r) = s.rows {
-        out.push(format!("Rows expected: {}", count(r)));
+        out.push(crate::said!("Rows expected: {}", count(r)));
     }
     if let Some(r) = s.actual_rows {
-        out.push(format!("Rows given: {}", count(r)));
+        out.push(crate::said!("Rows given: {}", count(r)));
     }
     if misjudged(s) {
         out.push("The database expected a very different number of rows".into());
     }
     if let Some(l) = s.loops.filter(|l| *l > 1.0) {
-        out.push(format!("Ran {} times", count(l)));
+        out.push(crate::said!("Ran {} times", count(l)));
     }
     match (measured, s.ms, s.cost) {
-        (true, Some(ms), _) => out.push(format!("Time: {}", time(ms))),
-        (_, _, Some(c)) => out.push(format!("Cost: {c:.2}")),
+        (true, Some(ms), _) => out.push(crate::said!("Time: {}", time(ms))),
+        (_, _, Some(c)) => out.push(crate::said!("Cost: {c:.2}")),
         _ => {}
     }
     if let Some(p) = s.share {
@@ -104,7 +104,7 @@ pub fn show(ui: &mut Ui, id: u64, plan: &Plan, seconds: f32, t: &Theme) -> Optio
         let scans = plan.steps.iter().filter(|s| s.full_scan).count();
         let scans = match scans {
             0 => String::new(),
-            1 => ", 1 whole table read".into(),
+            1 => crate::native_lang::ui(", 1 whole table read").into_owned(),
             n => format!(", {n} whole tables read"),
         };
         ui.weak(if plan.measured {

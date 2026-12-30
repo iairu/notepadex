@@ -218,7 +218,7 @@ impl GitHub {
                 return;
             }
             let forge = Forge::of(host);
-            ui.strong(format!("Sign in to {host}"));
+            ui.strong(crate::said!("Sign in to {host}"));
             let busy = self.running(&format!("sign in {host}"));
             ui.add_enabled_ui(!busy, |ui| {
                 if ui
@@ -312,8 +312,11 @@ impl GitHub {
                 }
             }
             let (label, view) = match self.filter.kind {
-                Kind::Pulls => (format!("New {}", forge.pull_title()), View::NewPull),
-                Kind::Issues => ("New Issue".to_string(), View::NewIssue),
+                Kind::Pulls => (crate::said!("New {}", forge.pull_title()), View::NewPull),
+                Kind::Issues => (
+                    crate::native_lang::ui("New Issue").into_owned(),
+                    View::NewIssue,
+                ),
             };
             if ui.button(label).clicked() {
                 self.view = view;
@@ -398,7 +401,7 @@ impl GitHub {
                     more = ui.button("Load More").clicked();
                 } else if list.items.is_empty() {
                     ui.label(match filter.kind {
-                        Kind::Pulls => format!("No {}s.", forge.pull()),
+                        Kind::Pulls => crate::said!("No {}s.", forge.pull()),
                         Kind::Issues => "No issues.".to_string(),
                     });
                 }
@@ -465,7 +468,7 @@ impl GitHub {
                 }
             }
             if ui
-                .button(format!("Open on {}", forge.name()))
+                .button(crate::said!("Open on {}", forge.name()))
                 .on_hover_text(&item.web)
                 .clicked()
             {
@@ -513,7 +516,7 @@ impl GitHub {
                 None => String::new(),
             };
             ui.label(
-                RichText::new(format!("{from} into {}{commits}", pull.base_ref))
+                RichText::new(crate::said!("{from} into {}{commits}", pull.base_ref))
                     .small()
                     .weak(),
             );
@@ -532,7 +535,7 @@ impl GitHub {
             }
         });
         ui.horizontal_wrapped(|ui| {
-            let files = format!("Files ({})", pull.files);
+            let files = crate::said!("Files ({})", pull.files);
             for (which, label) in [
                 (Tab::Conversation, "Conversation"),
                 (Tab::Files, files.as_str()),
@@ -655,11 +658,11 @@ impl GitHub {
                 let count = |o| list.iter().filter(|c| c.outcome == o).count();
                 let (failed, running) = (count(Outcome::Failed), count(Outcome::Running));
                 ui.strong(if failed > 0 {
-                    format!("{failed} of {} failed", list.len())
+                    crate::said!("{failed} of {} failed", list.len())
                 } else if running > 0 {
                     format!("{running} of {} still running", list.len())
                 } else {
-                    "No check failed".to_string()
+                    crate::native_lang::ui("No check failed").into_owned()
                 });
                 for c in list {
                     let (sign, colour) = match c.outcome {
@@ -704,7 +707,7 @@ impl GitHub {
     ) {
         let ctx = ui.ctx().clone();
         let forge = repo.forge();
-        self.form_head(ui, &format!("New {}", forge.pull_title()));
+        self.form_head(ui, &crate::said!("New {}", forge.pull_title()));
         let Some(status) = app.git.repos.get(root).cloned() else {
             ui.busy();
             return;
@@ -755,7 +758,7 @@ impl GitHub {
             .show(ui, |ui| {
                 let form = &mut self.pull_form;
                 ui.horizontal_wrapped(|ui| {
-                    ui.label(format!("{} into", new.head(repo)));
+                    ui.label(crate::said!("{} into", new.head(repo)));
                     egui::ComboBox::from_id_salt("github_base")
                         .selected_text(form.base.clone())
                         .show_ui(ui, |ui| {

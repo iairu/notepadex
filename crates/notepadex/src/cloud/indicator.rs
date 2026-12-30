@@ -83,7 +83,8 @@ pub(super) fn shown(cloud: &Cloud, now: f64) -> Option<State> {
         cloud.signed_in || !matches!(s, Step::SigningIn | Step::Credentials) && !cloud.ready
     });
     (cloud.signed_in || working.is_some()).then(|| {
-        let text = progress::now(cloud).unwrap_or_else(|| "Starting...".into());
+        let text = progress::now(cloud)
+            .unwrap_or_else(|| crate::native_lang::ui("Starting...").into_owned());
         state(Icon::Sync, Tone::Weak, text)
     })
 }
@@ -97,7 +98,7 @@ pub fn field(app: &mut App, ui: &mut egui::Ui) {
     let provider = cloud.active.unwrap_or_default();
     let t = &app.theme;
     let (rect, resp) = ui.allocate_exact_size(vec2(38.0, 18.0), Sense::click());
-    let spoken = format!("Cloud Sync, {provider}: {}", state.text);
+    let spoken = crate::said!("Cloud Sync, {provider}: {}", state.text);
     crate::a11y::button(&resp, &spoken);
     if resp.hovered() {
         ui.painter().rect_filled(rect, 2.0, t.hot_bg);
@@ -118,10 +119,10 @@ pub fn field(app: &mut App, ui: &mut egui::Ui) {
     icons::paint(ui.painter(), square(22.0, 11.0), state.icon, colour);
     let synced = cloud.status.last_sync_ms.filter(|_| cloud.status.linked);
     let resp = resp.on_hover_ui(|ui| {
-        ui.strong(format!("Cloud Sync: {provider}"));
+        ui.strong(crate::said!("Cloud Sync: {provider}"));
         ui.label(&state.text);
         if let Some(ms) = synced {
-            ui.label(format!("Last synced: {}", ago(ms)));
+            ui.label(crate::said!("Last synced: {}", ago(ms)));
         }
     });
     if resp.clicked() {

@@ -470,7 +470,11 @@ impl Database {
         };
         match event {
             Event::Connected(server) => {
-                self.say(Level::Good, format!("{title}: connected to {server}"), None);
+                self.say(
+                    Level::Good,
+                    crate::said!("{title}: connected to {server}"),
+                    None,
+                );
                 if let Some(o) = self.open.get_mut(id) {
                     o.server = Some(server);
                 }
@@ -724,7 +728,7 @@ impl Database {
                 let rows = match n {
                     0 => "rows".to_string(),
                     1 => "1 row".to_string(),
-                    n => format!("{n} rows"),
+                    n => crate::said!("{n} rows"),
                 };
                 let open = if open {
                     ", in the open transaction"
@@ -776,7 +780,7 @@ impl Database {
                     Task::Change => (&d.table, "the table was changed"),
                     Task::Drop => (&d.table, "the table was deleted"),
                 };
-                let text = crate::said!("{name}: {what} ({seconds:.3} s)");
+                let text = format!("{name}: {} ({seconds:.3} s)", crate::native_lang::ui(what));
                 self.say(Level::Good, text, None);
                 // its rows, if they are shown
                 let gone =
@@ -1002,7 +1006,7 @@ impl Database {
         self.next_tab += 1;
         let mut t = Tab::new(
             self.next_tab,
-            format!("Plan {}", self.plans),
+            crate::said!("Plan {}", self.plans),
             id.to_string(),
             kind,
         );
@@ -1049,7 +1053,7 @@ impl Database {
                     self.next_tab += 1;
                     let mut t = Tab::new(
                         self.next_tab,
-                        format!("Result {}", scripts + 1),
+                        crate::said!("Result {}", scripts + 1),
                         id.to_string(),
                         kind,
                     );
@@ -1062,7 +1066,7 @@ impl Database {
                 }
                 let rows = affected.map_or(String::new(), |n| match n {
                     1 => ", 1 row changed".into(),
-                    n => format!(", {n} rows changed"),
+                    n => crate::said!(", {n} rows changed"),
                 });
                 self.say(
                     Level::Good,
@@ -1260,7 +1264,7 @@ fn act(app: &mut App, ctx: &Context, what: Act) {
                     }
                     Err(e) => app
                         .dialogs
-                        .message(TITLE, format!("Cannot make \"{}\".\n{e}", p.display())),
+                        .message(TITLE, crate::said!("Cannot make \"{}\".\n{e}", p.display())),
                 }
             }
         }
@@ -1665,12 +1669,12 @@ fn export(app: &mut App, ctx: &Context, tab: u64, format: Format, to: Target) {
             ),
             Err(e) => app.dialogs.message(
                 "Export",
-                format!("Cannot write \"{}\".\n{e}", path.display()),
+                crate::said!("Cannot write \"{}\".\n{e}", path.display()),
             ),
         },
         (Target::Clipboard, _) => {
             ctx.copy_text(text);
-            app.notify(ctx, format!("{} rows copied", order.len()));
+            app.notify(ctx, crate::said!("{} rows copied", order.len()));
         }
         _ => {
             app.new_document();
@@ -1756,10 +1760,12 @@ fn design_windows(app: &mut App, ctx: &Context) {
                         .save_file();
                     if let Some(path) = path {
                         match nex_core::safe_write::write(&path, svg) {
-                            Ok(()) => app.notify(ctx, format!("Written to {}", path.display())),
+                            Ok(()) => {
+                                app.notify(ctx, crate::said!("Written to {}", path.display()))
+                            }
                             Err(e) => app.dialogs.message(
                                 "Export",
-                                format!("Cannot write \"{}\".\n{e}", path.display()),
+                                crate::said!("Cannot write \"{}\".\n{e}", path.display()),
                             ),
                         }
                     }
@@ -2118,9 +2124,9 @@ pub fn panel_ui(app: &mut App, ui: &mut Ui) {
 
 fn rows_label(n: usize) -> String {
     if n >= usize::MAX / 2 {
-        "All rows".into()
+        crate::native_lang::ui("All rows").into_owned()
     } else {
-        format!("{n} rows")
+        crate::said!("{n} rows")
     }
 }
 
@@ -2365,7 +2371,11 @@ fn tree_rows(db: &mut Database) -> Vec<Row> {
             }
             let depth = if flat { 1 } else { 2 };
             if n.tables.is_empty() {
-                out.push(line(depth, "No tables".into(), What::Note));
+                out.push(line(
+                    depth,
+                    crate::native_lang::ui("No tables").into_owned(),
+                    What::Note,
+                ));
             }
             for t in &n.tables {
                 if !needle.is_empty() && !t.name.to_lowercase().contains(&needle) {
@@ -2390,7 +2400,11 @@ fn tree_rows(db: &mut Database) -> Vec<Row> {
                 }
                 o.details(&n.name, &t.name);
                 match o.details.get(&(n.name.clone(), t.name.clone())) {
-                    None => out.push(line(depth + 1, "Loading…".into(), What::Note)),
+                    None => out.push(line(
+                        depth + 1,
+                        crate::native_lang::ui("Loading…").into_owned(),
+                        What::Note,
+                    )),
                     Some(Err(e)) => out.push(line(depth + 1, one_line(e, 200), What::Error)),
                     Some(Ok(d)) => {
                         for c in &d.columns {
@@ -2723,7 +2737,7 @@ fn results_ui(db: &mut Database, ui: &mut Ui, t: &crate::theme::Theme, acts: &mu
                         db.active = Some(tab.id);
                     }
                     let close = ui.small_button("×");
-                    crate::a11y::button(&close, &format!("Close {}", tab.title));
+                    crate::a11y::button(&close, &crate::said!("Close {}", tab.title));
                     if close.clicked() || resp.middle_clicked() {
                         acts.push(Act::CloseTab(tab.id));
                     }
@@ -2819,7 +2833,7 @@ fn results_ui(db: &mut Database, ui: &mut Ui, t: &crate::theme::Theme, acts: &mu
         }
         if changed {
             let n = tab.changes.len();
-            let label = format!("Commit Changes ({n})...");
+            let label = crate::said!("Commit Changes ({n})...");
             if ui
                 .add_enabled(editable, egui::Button::new(label))
                 .on_hover_text("Look at the SQL of the changes, then run it")

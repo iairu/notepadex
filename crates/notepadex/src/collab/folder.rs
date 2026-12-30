@@ -235,7 +235,7 @@ fn change(app: &mut App, ctx: &egui::Context, who: PersonId, n: u32, ask: Ask) {
         return fail(app, who, n, "No folder is shared any more.");
     };
     let name = session.people.get(&who).map(|p| p.info.name.clone());
-    let name = name.unwrap_or_else(|| "Somebody".into());
+    let name = name.unwrap_or_else(|| crate::native_lang::ui("Somebody").into_owned());
     let (files, root) = (folder.files(), folder.root.clone());
     if let Ask::Delete(rel) = &ask {
         // nobody's work goes with it
@@ -272,7 +272,7 @@ fn change(app: &mut App, ctx: &egui::Context, who: PersonId, n: u32, ask: Ask) {
             app.panels.watch.invalidate();
             answer(app, who, n, Answer::Done);
             let what = match &ask {
-                Ask::Rename(from, to) => format!("{name} renamed \"{from}\" to \"{to}\""),
+                Ask::Rename(from, to) => crate::said!("{name} renamed \"{from}\" to \"{to}\""),
                 Ask::Delete(rel) => format!("{name} deleted \"{rel}\""),
                 Ask::NewFolder(rel) => format!("{name} made the folder \"{rel}\""),
                 Ask::NewFile(rel) => format!("{name} made the file \"{rel}\""),
