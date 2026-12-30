@@ -24,6 +24,7 @@
 <notepadex::multiwindow::native::Windows>::write
 <notepadex::note_audio::NoteAudio>::pause
 <notepadex::note_audio::film::Screen>::tick
+<notepadex::platform::native::SessionHost>::claim_late
 <notepadex::platform::native::Unwritten>::store
 <notepadex::print_source::Source>::of
 <notepadex::profiles::Local>::load
@@ -33,6 +34,7 @@
 <notepadex::python_env::PythonEnvs>::load
 <notepadex::python_packages::PythonPackages>::ignore
 <notepadex::python_packages::PythonPackages>::ignored
+<notepadex::search_index::Engine>::set_roots
 <notepadex::search_index::SearchIndex>::set_roots
 <notepadex::semantic::desktop::Semantic>::settings
 <notepadex::sftp::kept::Kept>::change
@@ -334,6 +336,7 @@ notepadex::vault::locked
 notepadex::vault::master
 notepadex::vault::open
 notepadex::vault::remove_master
+notepadex::vault::ring
 notepadex::vault::set_master
 notepadex::vault::unlock
 notepadex::view_ops::open_folder
