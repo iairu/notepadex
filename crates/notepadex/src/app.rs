@@ -5237,6 +5237,7 @@ impl App {
         // Post-It, Distraction Free and Zen Mode: the text alone
         let bare = self.modes.bare();
         let bar = if bare {
+            crate::menu_bar::gone(self);
             Rect::NOTHING
         } else {
             self.window_bars(ui, &mut commands, panel)
