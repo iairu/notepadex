@@ -540,8 +540,6 @@ pub struct App {
     /// Search options of the last Edit > Multi-select command (Skip
     /// Current & Go to Next Multi-select uses them again).
     pub multi_select: nex_core::SearchOptions,
-    pub(crate) editor_menu: Vec<crate::context_menu::Entry>,
-    tab_menu: Vec<crate::context_menu::Entry>,
     /// NotepadEX mark shown in the title bar.
     pub theme: Theme,
     /// Transient message shown in the status bar, with its expiry time.
@@ -1329,8 +1327,11 @@ pub fn palette_extras() -> Vec<crate::palette::Entry> {
         });
     }
     let menus = [
-        ("Editor Context Menu", crate::context_menu::editor_menu()),
-        ("Tab Context Menu", crate::context_menu::tab_menu()),
+        (
+            "Editor Context Menu",
+            crate::context_menu::editor_menu().fixed(),
+        ),
+        ("Tab Context Menu", crate::context_menu::tab_menu().fixed()),
     ];
     for (name, entries) in menus {
         for e in entries.into_iter().filter(|e| e.id != 0) {
@@ -1564,8 +1565,6 @@ impl App {
         crate::startup::mark("command titles");
         let palette =
             crate::palette::Palette::new(&resources::menu("IDR_M30_MENU").items, palette_extras());
-        let editor_menu = crate::context_menu::editor_menu();
-        let tab_menu = crate::context_menu::tab_menu();
         crate::startup::mark("command palette and context menus");
         let cloud = crate::cloud::Cloud::new(ctx);
         crate::startup::mark("Cloud sync");
@@ -1705,8 +1704,6 @@ impl App {
             panels: Default::default(),
             sync_scroll: (false, false),
             multi_select: Default::default(),
-            editor_menu,
-            tab_menu,
             theme,
             status_message: None,
             close_queue: VecDeque::new(),
@@ -2720,6 +2717,10 @@ impl App {
         // a copy of a remote file goes to its server
         crate::sftp::saved(self, index);
         crate::scripts::saved(self, index);
+        #[cfg(not(target_arch = "wasm32"))]
+        if let Some(path) = self.tabs[index].doc.path.clone() {
+            crate::context_menu::saved(self, &path);
+        }
         crate::collab::saved(self, index);
         crate::test_explorer::saved(self, index);
     }
@@ -4340,8 +4341,8 @@ impl App {
                     activate = Some(i);
                 }
                 resp.scroll_context_menu(|ui| {
-                    let enabled = |id: i32| self.command_enabled(id);
-                    if let Some(id) = crate::context_menu::show(ui, &self.tab_menu, &enabled) {
+                    let entries = crate::context_menu::tab_menu().entries(self);
+                    if let Some(id) = crate::context_menu::show(ui, &entries) {
                         command = Some(id);
                     }
                 });
@@ -5885,11 +5886,16 @@ impl App {
         let faded = settings.prefs.faded_text;
         let faded = crate::faded_text::rule(self, ui.ctx(), index, doc_index, faded);
         self.tabs[index].view.faded = faded;
-        // enabled state of the context menu's commands, taken
-        // before the document is borrowed for editing
-        let plugin_entries = crate::nexplugins::context_menu(self);
-        let entries = &self.editor_menu;
-        let enabled: Vec<bool> = entries.iter().map(|e| self.command_enabled(e.id)).collect();
+        // the context menu and the state of its commands, taken before the
+        // document is borrowed for editing
+        let (entries, plugin_entries) = if crate::context_menu::opening(ui.ctx()) {
+            (
+                crate::context_menu::editor_menu().entries(self),
+                crate::nexplugins::context_menu(self),
+            )
+        } else {
+            Default::default()
+        };
         if focused {
             extra_marks.extend(crate::lang_prefs::tag_marks(
                 self,
@@ -5987,12 +5993,6 @@ impl App {
             if let Some(issue) = under.issue {
                 grammar_action = crate::grammar::context_items(ui, issue);
             }
-            let enabled = |id: i32| {
-                entries
-                    .iter()
-                    .position(|e| e.id == id)
-                    .is_none_or(|i| enabled[i])
-            };
             if let Some(keys) = live_keys {
                 let key = |id| {
                     keys.get(&id)
@@ -6002,7 +6002,7 @@ impl App {
                 commands.extend(crate::md_format::submenus(ui, &key));
                 ui.separator();
             }
-            commands.extend(crate::context_menu::show(ui, entries, &enabled));
+            commands.extend(crate::context_menu::show(ui, &entries));
             if !plugin_entries.is_empty() {
                 ui.separator();
                 for (id, title, on) in &plugin_entries {

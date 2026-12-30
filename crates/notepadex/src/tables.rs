@@ -467,53 +467,6 @@ pub const TAB_CONTEXT_MENU: &[(&str, &str, &str)] = &[
     ("IDM_VIEW_TAB_COLOUR_NONE", "Remove Color", "Apply Color to Tab"),
 ];
 
-/// Editor context menu: (sub-menu, command id, menu, menu item, plugin, plugin command).
-/// With id 0 and no names the entry is a separator; entries with names are
-/// looked up in the main menu, as Notepad++ does.
-#[rustfmt::skip]
-pub const EDIT_CONTEXT_MENU: &[(&str, i32, &str, &str, &str, &str)] = &[
-    ("", 0, "Edit", "Cut", "", ""),
-    ("", 0, "Edit", "Copy", "", ""),
-    ("", 0, "Edit", "Paste", "", ""),
-    ("", 0, "Edit", "Delete", "", ""),
-    ("", 0, "Edit", "Select all", "", ""),
-    ("", 0, "Edit", "Begin/End Select", "", ""),
-    ("", 0, "Edit", "Begin/End Select in Column Mode", "", ""),
-    ("", 0, "", "", "", ""),
-    ("Style all occurrences of token", 43022, "", "", "", ""),
-    ("Style all occurrences of token", 43024, "", "", "", ""),
-    ("Style all occurrences of token", 43026, "", "", "", ""),
-    ("Style all occurrences of token", 43028, "", "", "", ""),
-    ("Style all occurrences of token", 43030, "", "", "", ""),
-    ("Style one token", 43062, "", "", "", ""),
-    ("Style one token", 43063, "", "", "", ""),
-    ("Style one token", 43064, "", "", "", ""),
-    ("Style one token", 43065, "", "", "", ""),
-    ("Style one token", 43066, "", "", "", ""),
-    ("Clear style", 43023, "", "", "", ""),
-    ("Clear style", 43025, "", "", "", ""),
-    ("Clear style", 43027, "", "", "", ""),
-    ("Clear style", 43029, "", "", "", ""),
-    ("Clear style", 43031, "", "", "", ""),
-    ("Clear style", 43032, "", "", "", ""),
-    ("", 0, "", "", "", ""),
-    ("Plugin commands", 0, "", "", "MIME Tools", "Base64 Encode"),
-    ("Plugin commands", 0, "", "", "MIME Tools", "Base64 Decode"),
-    ("Plugin commands", 0, "", "", "NppExport", "Copy all formats to clipboard"),
-    ("", 0, "", "", "", ""),
-    ("", 0, "Edit", "UPPERCASE", "", ""),
-    ("", 0, "Edit", "lowercase", "", ""),
-    ("", 0, "", "", "", ""),
-    ("", 0, "Edit", "Open File", "", ""),
-    ("", 0, "Edit", "Search on Internet", "", ""),
-    ("", 0, "", "", "", ""),
-    ("", 0, "Edit", "Toggle Single Line Comment", "", ""),
-    ("", 0, "Edit", "Block Comment", "", ""),
-    ("", 0, "Edit", "Block Uncomment", "", ""),
-    ("", 0, "", "", "", ""),
-    ("", 0, "View", "Hide lines", "", ""),
-];
-
 /// Toolbar buttons of "Standard icons: small" (`toolBarIcons` of
 /// Notepad_plus.cpp): command and bitmap.
 #[rustfmt::skip]

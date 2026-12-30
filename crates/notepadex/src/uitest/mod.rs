@@ -137,6 +137,7 @@ mod completion;
 mod conceal;
 #[cfg(target_os = "linux")]
 mod connections;
+mod context_menu;
 mod copilot;
 mod csv_table;
 mod database;

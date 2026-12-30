@@ -1652,8 +1652,11 @@ fn pane(app: &mut App, ui: &mut Ui, index: usize, side: Side, commands: &mut Vec
     if let Some(steps) = zoom {
         app.zoom_wheel = crate::app::wheel_zoom_steps(app.zoom_wheel + steps, commands);
     }
-    let entries = app.editor_menu.clone();
-    let enabled: Vec<bool> = entries.iter().map(|e| app.command_enabled(e.id)).collect();
+    let entries = if crate::context_menu::opening(ui.ctx()) {
+        crate::context_menu::editor_menu().entries(app)
+    } else {
+        Vec::new()
+    };
     // its view, out of the program while it is drawn
     let Some((_, view)) = side_mut(app, index, side) else {
         return;
@@ -1700,13 +1703,7 @@ fn pane(app: &mut App, ui: &mut Ui, index: usize, side: Side, commands: &mut Vec
         };
         let id = editor_id(tab_id, side);
         crate::editor::show(ui, doc, &mut view, &s, id, &mut highlight, |ui, _| {
-            let on = |id: i32| {
-                entries
-                    .iter()
-                    .position(|e| e.id == id)
-                    .is_none_or(|i| enabled[i])
-            };
-            commands.extend(crate::context_menu::show(ui, &entries, &on));
+            commands.extend(crate::context_menu::show(ui, &entries));
         });
     }
     if let Some((_, v)) = side_mut(app, index, side) {

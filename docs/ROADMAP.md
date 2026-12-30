@@ -208,7 +208,7 @@ Principles:
   fill in `{{date}}`, `{{time}}`, `{{datetime}}`, `{{date:dddd d MMMM yyyy}}`,
   `{{yesterday}}`, `{{tomorrow}}`, `{{title}}`, `{{filename}}` and put the caret at
   `{{cursor}}`. The web app keeps notes, templates and the scratchpad in the browser.
-- Right-click menus of the editor (default `contextMenu.xml`) and of the tabs.
+- Right-click menus of the editor (`contextMenu.xml`, Settings > Edit Popup ContextMenu) and of the tabs (`tabContextMenu.xml`), applied when saved.
 - Themes: the light mode and the dark mode tones of Notepad++ (Preferences > Dark Mode)
   colour the whole window, the custom title bar included. NotepadEX starts in dark mode
   with the black tone. The title bar's logo is yellow on the black tone, white on the

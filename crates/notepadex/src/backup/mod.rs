@@ -284,6 +284,7 @@ const KNOWN: &[&str] = &[
     "startup.lua",
     "stylers.xml",
     "stylersDark.xml",
+    "tabContextMenu.xml",
     "tasks.json",
     "templates",
     "themes",
