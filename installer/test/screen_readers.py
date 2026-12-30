@@ -98,6 +98,9 @@ class Orca:
     def to_front(self, _app: App) -> None:
         pass
 
+    def again(self) -> None:
+        pass
+
     def picture(self, to: Path) -> None:
         with contextlib.suppress(OSError, subprocess.SubprocessError):
             subprocess.run(["import", "-window", "root", str(to)], timeout=20, **APART)
@@ -232,6 +235,16 @@ class Nvda:
             mouse.click_text()
         print(mouse.focus())
 
+    def again(self) -> None:
+        """To another program and back. NVDA waits half a second for a
+        program that gets the keyboard, and then says nothing at all until
+        the keyboard moves. GitHub's machines have no graphics card, so
+        drawing a window for the first time can take longer."""
+        print("(NVDA gave up waiting for the window: to another one and back)")
+        self.press("alt+tab")
+        time.sleep(1.5)
+        self.press("alt+tab")
+
     def picture(self, to: Path) -> None:
         with contextlib.suppress(Exception):
             real_app.photo(to)
@@ -249,10 +262,17 @@ class Test:
         self.heard = len(reader.said())
         self.rows: list[tuple[str, str, str]] = []
 
-    def step(self, what: str, does, *expected: str, never: tuple[str, ...] = (), rest: float = 0.7) -> None:
+    def step(self, what: str, does, *expected: str, never: tuple[str, ...] = (), rest: float = 0.7, again: bool = False) -> None:
         """Does `does`, and looks whether the reader then says each of
-        `expected` and nothing of `never` (patterns; capitals do not matter)."""
+        `expected` and nothing of `never` (patterns; capitals do not matter).
+        `again`: the window gets the keyboard, which NVDA can miss."""
         does()
+        if again:
+            said = lambda: all(self.found(e, self.reader.said()[self.heard :]) for e in expected)
+            with contextlib.suppress(Failed):
+                wait_for(what, 5, said)
+            if not said():
+                self.reader.again()
         end = time.monotonic() + 6
         quiet, count = time.monotonic(), self.heard
         while True:
@@ -307,7 +327,7 @@ def use(t: Test, files: dict[str, Path]) -> None:
         return re.escape(file).replace(r"\.", r"( dot |\.)")
 
     # opening
-    t.step("Start with a file", lambda: started(t, files["notes"]), name("notes.txt"), "first line of notes")
+    t.step("Start with a file", lambda: started(t, files["notes"]), name("notes.txt"), "first line of notes", again=True)
     # (Orca says nothing when the caret is there already)
     nvda = t.reader.name == "NVDA"
     t.press("To the start", "ctrl+home", *["first line of notes"] * nvda)
@@ -351,7 +371,7 @@ def use(t: Test, files: dict[str, Path]) -> None:
     if WINDOWS:
         t.press("Open a file", "ctrl+o", "Open", "File name")
         t.type("Its path", str(files["other"]))
-        t.press("Open it", "enter", name("other.txt"), "other file text")
+        t.press("Open it", "enter", name("other.txt"), "other file text", again=True)
     else:
         t.step("Open a file", lambda: app.launch(files["other"]), name("other.txt"), "other file text")
     t.press("Next line", "down", "and more of it")
