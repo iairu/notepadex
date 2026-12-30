@@ -221,7 +221,8 @@ fn without_thumbnail(notes: Vec<u8>) -> Option<Vec<u8>> {
             return Some(notes);
         }
         let count = t.short(second)?;
-        let mut clear = vec![second..second.checked_add(2 + 12 * count + 4)?];
+        let mut clear = Vec::new();
+        clear.push((second, second.checked_add(2 + 12 * count + 4)?));
         let entries = |tag: usize| {
             let t = &t;
             (0..count).filter_map(move |n| {
@@ -244,15 +245,15 @@ fn without_thumbnail(notes: Vec<u8>) -> Option<Vec<u8>> {
                 _ => t.long(long + 8)?,
             };
             let from = t.long(place + 8)?;
-            clear.push(from..from.checked_add(size)?);
+            clear.push((from, from.checked_add(size)?));
         }
         (link, clear)
     };
     let mut notes = notes;
     notes.get_mut(link..link + 4)?.fill(0);
-    for part in clear {
-        let end = part.end.min(notes.len());
-        notes.get_mut(part.start..end)?.fill(0);
+    for (from, to) in clear {
+        let end = to.min(notes.len());
+        notes.get_mut(from..end)?.fill(0);
     }
     Some(notes)
 }
