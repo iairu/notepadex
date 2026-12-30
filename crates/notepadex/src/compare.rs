@@ -42,6 +42,7 @@ use crate::editor::ViewState;
 use crate::wrap_bar::Bar;
 use egui::{pos2, vec2, Color32, FontId, Rect, Sense, Stroke, Ui, Vec2};
 use nex_core::{Change, Document, FrozenText, TextState};
+use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, HashMap};
 use std::ops::Range;
 use std::path::PathBuf;
@@ -149,13 +150,13 @@ pub fn available(id: i32) -> bool {
 // ---- the diff --------------------------------------------------------------
 
 /// What counts as a change.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Options {
     pub ignore_whitespace: bool,
     pub ignore_case: bool,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Kind {
     Same,
     /// Only on the left.
@@ -167,7 +168,7 @@ pub enum Kind {
 }
 
 /// A row of the view: a line of each side, or a gap.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Row {
     pub left: Option<usize>,
     pub right: Option<usize>,
@@ -184,7 +185,7 @@ pub struct Row {
 }
 
 /// A run of changed rows.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Hunk {
     pub rows: Range<usize>,
     /// The lines of each side it spans (empty where that side has none;
@@ -193,7 +194,7 @@ pub struct Hunk {
     pub right: Range<usize>,
 }
 
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Diff {
     pub rows: Vec<Row>,
     pub hunks: Vec<Hunk>,
@@ -831,13 +832,38 @@ struct Shown {
     exact: bool,
 }
 
-/// Two texts being compared on another thread.
+/// Two texts being compared on another thread, or in a worker in the web app.
 struct Job {
     of: Of,
     done: std::sync::mpsc::Receiver<Decorated>,
+    #[cfg(target_arch = "wasm32")]
+    _ticket: crate::platform::web_work::Ticket,
 }
 
 impl Job {
+    #[cfg(target_arch = "wasm32")]
+    fn start(of: Of, docs: [&Document; 2], style: Style, wake: egui::Context) -> Job {
+        use crate::platform::web_work::{behind, COMPARE};
+        let lens = docs.map(Document::len_lines);
+        let options = of.options;
+        let texts = docs.map(Document::frozen_text);
+        let [left, right] = texts.clone().map(FrozenText::into_text);
+        let (ticket, done) = behind(
+            COMPARE,
+            &(left, right, options),
+            None,
+            move || diff_of(texts, options).as_ref().clone(),
+            move |d| decorated(Arc::new(d), lens, style),
+            move || wake.request_repaint(),
+        );
+        Job {
+            of,
+            done,
+            _ticket: ticket,
+        }
+    }
+
+    #[cfg(not(target_arch = "wasm32"))]
     fn start(of: Of, docs: [&Document; 2], style: Style, wake: egui::Context) -> Job {
         let (send, done) = std::sync::mpsc::channel();
         let texts = docs.map(Document::frozen_text);
@@ -858,6 +884,15 @@ impl Job {
 fn diff_of(texts: [FrozenText; 2], o: Options) -> Arc<Diff> {
     let [left, right] = texts.map(FrozenText::into_text);
     Arc::new(diff(&left, &right, o))
+}
+
+/// In a worker of the web app: compares two texts for the page.
+#[cfg_attr(not(target_arch = "wasm32"), allow(dead_code))]
+pub fn serve(head: &[u8]) -> Vec<u8> {
+    let Ok((left, right, options)) = postcard::from_bytes::<(String, String, Options)>(head) else {
+        return Vec::new();
+    };
+    postcard::to_stdvec(&diff(&left, &right, options)).unwrap_or_default()
 }
 
 /// What the decoration of the sides depends on, besides the diff.
@@ -1015,8 +1050,8 @@ pub fn of(app: &App, index: usize) -> Option<&Compare> {
 }
 
 /// The diff of tab `index`'s comparison. When a text or the options changed
-/// it is made again: at once for short texts, on another thread for long
-/// ones. That one starts with `wake`, to draw the window again after it;
+/// it is made again: at once for short texts, on another thread (in a worker
+/// in the web app) for long ones. That one starts with `wake`, to draw the window again after it;
 /// meanwhile this is the last one, for the lines there are now.
 fn current_diff(app: &mut App, index: usize, wake: Option<&egui::Context>) -> Option<Arc<Diff>> {
     let _doing = crate::freeze::doing("comparing");
@@ -1081,7 +1116,7 @@ fn current_diff(app: &mut App, index: usize, wake: Option<&egui::Context>) -> Op
                 options,
             };
             let size: usize = docs.iter().map(|d| d.len_bytes()).sum();
-            if size <= AT_ONCE || cfg!(target_arch = "wasm32") {
+            if size <= AT_ONCE || !crate::quick_find::can_wait() {
                 shown = Some(Shown {
                     of,
                     diff: diff_of(docs.map(Document::frozen_text), options),
@@ -3388,6 +3423,20 @@ mod tests {
         assert_eq!(lines("a\r\nb"), ["a", "b"]);
         assert_eq!(lines(""), [""]);
         assert_eq!(lines("\n"), [""]);
+    }
+
+    /// A worker of the web app gives the diff the page would make.
+    #[test]
+    fn a_worker_compares_the_same() {
+        let (a, b) = ("a\nb é\nc\nd\n", "A\nb e\nc\nx\nd\na\n");
+        for ignore_case in [false, true] {
+            let o = Options {
+                ignore_case,
+                ..Default::default()
+            };
+            let head = postcard::to_stdvec(&(a, b, o)).unwrap();
+            assert_eq!(postcard::from_bytes(&serve(&head)), Ok(diff(a, b, o)));
+        }
     }
 
     #[test]
