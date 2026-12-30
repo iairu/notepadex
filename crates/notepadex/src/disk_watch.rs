@@ -7,9 +7,15 @@
 //! time instead: folders of WSL, and on Linux those on network drives, where
 //! the system does not tell what others change, and trees too big for
 //! inotify.
+//!
+//! The windows of NotepadEX watch together too: the process they share (crate
+//! nex-share) does it for them ([`serve`]). Without it, or when it is gone,
+//! each does it itself.
 
 use notify::event::{EventKindMask, Flag};
 use notify::{Event, EventKind, RecursiveMode, Watcher};
+use serde_json::Value;
+use std::net::{Shutdown, TcpStream};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, AtomicU8, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, OnceLock, Weak};
@@ -44,6 +50,16 @@ struct Tree {
     state: Arc<AtomicU8>,
     listeners: Arc<Listeners>,
     watcher: Mutex<Option<notify::RecommendedWatcher>>,
+    /// The shared process that watches it instead.
+    far: Mutex<Option<TcpStream>>,
+}
+
+impl Drop for Tree {
+    fn drop(&mut self) {
+        if let Some(s) = lock(&self.far).take() {
+            let _ = s.shutdown(Shutdown::Both);
+        }
+    }
 }
 
 /// Where a subscription's tree goes once it is known.
@@ -145,7 +161,9 @@ fn listen(root: &Path, by_real_path: bool, hear: Arc<Hear>) -> Subscription {
             lock(&tree.listeners).retain(|l| l.id != id);
         }
         if new {
-            start(&tree);
+            if !start_far(&tree) {
+                start(&tree);
+            }
         } else if tree.state() != State::Starting {
             hear(&rescan());
         }
@@ -169,9 +187,82 @@ fn tree_of(real: &Path) -> (Arc<Tree>, bool) {
         state: Arc::default(),
         listeners: Arc::default(),
         watcher: Mutex::new(None),
+        far: Mutex::new(None),
     });
     trees.push(Arc::downgrade(&tree));
     (tree, true)
+}
+
+/// The name of the service in the shared process.
+pub const SERVICE: &str = "folder";
+
+/// Has the shared process watch the tree; false without one.
+fn start_far(tree: &Arc<Tree>) -> bool {
+    if crate::shared::is_host() {
+        return false;
+    }
+    let Ok(mut stream) = nex_share::connect(SERVICE, &tree.root) else {
+        return false;
+    };
+    *lock(&tree.far) = stream.try_clone().ok();
+    let (root, state) = (tree.root.clone(), tree.state.clone());
+    let (listeners, tree) = (tree.listeners.clone(), Arc::downgrade(tree));
+    std::thread::spawn(move || {
+        while let Ok(v) = nex_share::get(&mut stream) {
+            let Ok((now, event)) = serde_json::from_value::<(u8, Event)>(v) else {
+                continue;
+            };
+            state.store(now, Ordering::Release);
+            tell(&listeners, &root, &event);
+        }
+        // nobody wants to know any more, or it crashed
+        if let Some(tree) = tree.upgrade() {
+            nex_share::failed();
+            state.store(0, Ordering::Release);
+            start(&tree);
+        }
+    });
+    true
+}
+
+/// In the shared process: watches a folder for one window until that hangs
+/// up ([`nex_share::Service`]).
+pub fn serve(mut stream: TcpStream, hello: Value) {
+    let Ok(root) = serde_json::from_value::<PathBuf>(hello) else {
+        return;
+    };
+    let Ok(mut to) = stream.try_clone() else {
+        return;
+    };
+    if nex_share::put(&mut to, &Value::Null).is_err() {
+        return;
+    }
+    let (tx, events) = std::sync::mpsc::channel::<Event>();
+    let subscription = Arc::new(subscribe(&root, move |e| drop(tx.send(e.clone()))));
+    let watched = subscription.clone();
+    let writes = std::thread::spawn(move || {
+        for event in events {
+            let state = match watched.state() {
+                State::Starting => 0u8,
+                State::On => 1,
+                State::Failed => 2,
+            };
+            // (a name that is no text cannot be told)
+            let sent = nex_share::put(&mut to, &(state, &event)).or_else(|e| match e.kind() {
+                std::io::ErrorKind::InvalidData | std::io::ErrorKind::Other => {
+                    nex_share::put(&mut to, &(state, &rescan()))
+                }
+                _ => Err(e),
+            });
+            if sent.is_err() {
+                return;
+            }
+        }
+    });
+    // (it says nothing: this is the end)
+    let _ = nex_share::get(&mut stream);
+    drop(subscription);
+    drop(writes);
 }
 
 fn start(tree: &Tree) {

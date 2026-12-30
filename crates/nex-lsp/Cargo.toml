@@ -23,6 +23,9 @@ lz4_flex = { version = "0.14", default-features = false, features = ["std", "saf
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
 # Stopping servers that use too much memory.
 nex-helpers = { path = "../nex-helpers" }
+# The process in which the servers of all windows run.
+nex-share = { path = "../nex-share" }
+serde = { version = "1", features = ["derive"] }
 # Downloading servers and Node.js (as zedex does), and unpacking them.
 ureq = { version = "2.12", features = ["native-certs", "proxy-from-env"] }
 flate2 = "1"

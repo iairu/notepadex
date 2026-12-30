@@ -302,6 +302,8 @@ mod session;
 mod settings_json;
 mod setup;
 mod sftp;
+#[cfg(not(target_arch = "wasm32"))]
+mod shared;
 #[cfg(any(windows, test))]
 #[cfg_attr(not(windows), allow(dead_code))]
 mod sharpness;
@@ -409,6 +411,10 @@ fn main() -> eframe::Result {
     if let Some(code) = nex_terminal::host::run_if_asked() {
         std::process::exit(code);
     }
+    // the process that does for all windows what each would do again
+    if let Some(code) = shared::run_if_asked() {
+        std::process::exit(code);
+    }
     // a Notepad++ plugin in a process of its own
     #[cfg(windows)]
     npp::apart::run_if_asked();
@@ -505,6 +511,7 @@ fn main() -> eframe::Result {
     #[cfg(unix)]
     login_path::start();
     fence::start();
+    shared::start();
     #[cfg(windows)]
     shell_menu::ensure_registered();
     // The Notepad++ resources (menus, dialogs, strings) are parsed while

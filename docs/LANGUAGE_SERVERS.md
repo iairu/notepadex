@@ -66,6 +66,17 @@ A server also stops when nobody has used it for 30 minutes: none of its files wa
 
 Language servers that enabled zedex extensions declare are started too, by running a program of the server's name.
 
+### Several windows
+
+Windows that have the same project open use the same servers: rust-analyzer loads a project once, however many windows show it. The servers run in a background process that all windows share (another `notepadex`, started with `--shared-host`), which also keeps the index of Find in Files and watches the folders. It starts when a window first needs it and ends a moment after the last one.
+
+- When a file has different unsaved text in two windows, the server works with the text of the window you type or ask in. The other window keeps the diagnostics of its own text until you go on there. A rename or quick fix that would change a file with unsaved changes in another window is refused: save it there first.
+- Restarting a server, or stopping it in Helper Programs, does so for all windows.
+- When a server crashes, all its windows get a new one. When the shared process crashes, the windows start another one, and after three crashes in five minutes each window runs its servers itself.
+- A window uses a server of its own when its settings for that server differ, or its `PATH` and other variables for tools, as when it was started from a terminal. Servers in WSL, on other computers and in containers, and rust-analyzer for files outside of any folder, are not shared.
+
+`"share_between_windows": false` in `settings.json` turns this off from the next start on.
+
 ### Memory
 
 A server that uses more than half of the computer's memory, together with everything it started, is stopped, and NotepadEX says so. It starts again by itself once. If the same happens within an hour, it stays stopped until "Language Server: Restart". When the computer is almost out of memory, NotepadEX frees [what it can of its own](RECOVERY.md#when-memory-runs-out), and if that is not enough, the largest helper program is stopped.
