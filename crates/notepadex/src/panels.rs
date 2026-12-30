@@ -6,6 +6,7 @@
 use crate::app::App;
 use crate::dock::Place;
 use crate::resources::cmd;
+use crate::roles::roles;
 use egui::{pos2, vec2, Align2, Color32, FontId, Rect, Sense, Stroke, Ui};
 use std::path::{Path, PathBuf};
 
@@ -948,9 +949,9 @@ impl App {
                     let icon =
                         Rect::from_center_size(r.left_center() + vec2(11.0, 0.0), vec2(10.0, 10.0));
                     let colour = if tab.doc.is_dirty() {
-                        Color32::from_rgb(0xD0, 0x30, 0x30)
+                        roles().bad
                     } else {
-                        Color32::from_rgb(0x3A, 0x7B, 0xD5)
+                        roles().changed
                     };
                     // the file's icon of the extension icon theme, if any
                     if let Some(theme) = self.extensions.store.icon_theme() {

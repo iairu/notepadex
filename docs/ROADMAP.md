@@ -106,6 +106,11 @@ Principles:
   signs of waiting and, on Windows, the system's window effects. Disable smooth-scrolling
   next to it does only the scrolling. Both are checked by default. Where the system asks for
   less motion they are off too, unless Follow the system's reduced motion setting is unchecked.
+- Preferences > Dark Mode > High Contrast: follows the system, or is on or off
+  (`crates/notepadex/src/contrast.rs`). Two themes with a contrast of at least 7:1 take the
+  place of the chosen one, and what no theme names has its colour from
+  `crates/notepadex/src/roles.rs`. The tests in `crates/notepadex/src/uitest/contrast.rs`
+  list every text below that, and below 4.5:1 otherwise.
 - Preferences > MISC. > Follow the system's text size: the interface and the text of the
   documents, on Windows, GNOME (Wayland) and in the web app
   (`crates/notepadex/src/system_prefs.rs`).

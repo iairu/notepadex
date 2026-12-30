@@ -191,6 +191,9 @@ pub struct Store {
     /// The window is in dark mode (Preferences > Dark Mode): which of the
     /// default themes applies.
     pub dark: bool,
+    /// High contrast is on: its themes take the place of any other
+    /// ([`crate::builtin::high_contrast`]).
+    pub high_contrast: bool,
     /// The window looks dark, by its theme: which half of an icon theme
     /// applies.
     pub icons_dark: bool,
@@ -430,6 +433,14 @@ impl Store {
     /// the default theme of the mode ([`Store::dark`]); None for the
     /// colours of Preferences > Dark Mode.
     pub fn theme(&self) -> Option<&ThemeDef> {
+        if self.high_contrast {
+            return Some(crate::builtin::high_contrast(self.dark));
+        }
+        self.chosen_theme()
+    }
+
+    /// The same without high contrast, which takes its place.
+    pub fn chosen_theme(&self) -> Option<&ThemeDef> {
         if let Some(def) = self.named_theme() {
             return Some(def);
         }

@@ -52,6 +52,7 @@ mod compare;
 mod conceal;
 mod config;
 mod context_menu;
+mod contrast;
 mod convert_ui;
 mod crash;
 mod crop;
@@ -283,6 +284,7 @@ mod repl;
 mod replace_files;
 mod resources;
 mod restricted;
+mod roles;
 #[cfg(not(target_arch = "wasm32"))]
 mod safe_start;
 mod save_box;

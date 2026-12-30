@@ -302,6 +302,8 @@ impl Launch {
 pub struct SessionHost {
     store: Option<Store>,
     claim: Option<nex_session::store::Claim>,
+    /// Let go of on purpose: it is not claimed again.
+    released: bool,
     /// The files of what is stored.
     files: Arc<Mutex<Files>>,
     listener: Option<Listener>,
@@ -364,11 +366,15 @@ impl Unwritten {
         // left whole by a write that failed badly
         let mut files = files.lock().unwrap_or_else(|e| e.into_inner());
         let mut keys = Vec::new();
+        let mut relied_on = Vec::new();
         for t in texts {
             let held = files.texts.get(&t.key);
             let held = held.filter(|f| store.holds(&session.id, f));
             let tab = &mut session.tabs[t.tab];
             tab.text_file = held.cloned();
+            if held.is_some() {
+                relied_on.push(t.tab);
+            }
             tab.text = match (held, &t.encryption) {
                 (Some(_), _) => None,
                 (None, None) => Some(t.text.into_text()),
@@ -397,12 +403,15 @@ impl Unwritten {
             }
             return false;
         };
+        // a file that was there a moment ago is not (its drive comes and goes):
+        // the next try writes the text again
+        let whole = relied_on.iter().all(|i| stored[*i].is_some());
         files.history = history;
         files.texts = keys
             .into_iter()
             .filter_map(|(i, key)| Some((key, stored[i].clone()?)))
             .collect();
-        true
+        whole
     }
 }
 
@@ -467,6 +476,7 @@ impl SessionHost {
     pub fn release(&mut self) {
         self.finish_writing();
         self.claim = None;
+        self.released = true;
         self.listener = None;
     }
 
@@ -484,7 +494,16 @@ impl SessionHost {
         self.store.as_ref().filter(|_| claim.id == id)
     }
 
-    pub fn save(&self, unwritten: Unwritten) -> bool {
+    /// The session is this window's to write from now on, if it could not be
+    /// at the start: the drive with the settings was away.
+    fn claim_late(&mut self, id: &str) {
+        if let (Some(store), None, false) = (&self.store, &self.claim, self.released) {
+            self.claim = store.claim(id);
+        }
+    }
+
+    pub fn save(&mut self, unwritten: Unwritten) -> bool {
+        self.claim_late(&unwritten.session.id);
         match (&self.store, &self.claim) {
             (Some(store), Some(claim)) if claim.id == unwritten.session.id => {
                 unwritten.store(store, &self.files)
@@ -499,6 +518,7 @@ impl SessionHost {
     pub fn save_aside(&mut self, unwritten: Unwritten) -> bool {
         // two writes at once would share the temporary file
         self.finish_writing();
+        self.claim_late(&unwritten.session.id);
         let store = match (&self.store, &self.claim) {
             (Some(store), Some(claim)) if claim.id == unwritten.session.id => store.clone(),
             _ => return false,
@@ -626,16 +646,30 @@ pub fn startup(app: &mut App, ctx: &egui::Context, launch: &Launch) {
 /// Says which unsaved texts of the session could not be read.
 fn tell_unreadable(app: &mut App, store: &Store, session: &nex_session::Session) {
     let lost = session.tabs.iter().filter(|t| t.text.is_none());
+    // the session keeps those that a later start may read
+    let mut later = Vec::new();
     let lines: Vec<String> = lost
         .filter_map(|t| {
             let name = t.name.as_ref().unwrap_or(&t.untitled);
-            let kept = store.set_text_aside(&session.id, t.text_file.as_ref()?);
+            let file = t.text_file.as_ref()?;
+            let away = store.is_out_of_reach(&session.id, file);
+            let kept = match away {
+                true => None,
+                false => store.set_text_aside(&session.id, file),
+            };
             Some(match kept {
                 Some(kept) => format!("{name} (kept as \"{}\")", kept.display()),
+                None if away || store.holds(&session.id, file) => {
+                    later.push(t.clone());
+                    format!("{name} (its drive fails: the next start tries again)")
+                }
                 None => name.clone(),
             })
         })
         .collect();
+    for t in later {
+        crate::session::wait_for_text(app, t);
+    }
     if !lines.is_empty() {
         app.dialogs.message(
             "Session",

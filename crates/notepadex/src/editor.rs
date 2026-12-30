@@ -3,6 +3,7 @@
 use crate::doc_font::FlowRow;
 use crate::faded_text::Fading;
 use crate::proportional::{self, Advances, Fit, Row};
+use crate::roles::roles;
 use crate::scroll_menu::ResponseExt as _;
 use crate::wrap::Layout;
 use egui::{
@@ -13,9 +14,6 @@ use nex_core::{Document, Selection};
 use std::cell::RefCell;
 use std::collections::HashMap;
 use std::sync::Arc;
-
-// Default colours of the Notepad++ "Default (stylers.xml)" theme.
-const BOOKMARK: Color32 = Color32::from_rgb(0x40, 0x60, 0xE0);
 
 /// Per-document view state.
 /// View > Typewriter Mode: what was drawn last.
@@ -726,7 +724,7 @@ impl Default for IndicatorLook {
     fn default() -> Self {
         IndicatorLook {
             kind: IndicatorKind::Squiggle,
-            colour: Color32::from_rgb(0xFF, 0x00, 0x00),
+            colour: roles().mistake,
         }
     }
 }
@@ -2550,6 +2548,8 @@ fn show_editor(
 ) {
     use crate::editing_prefs::{CaretShape, FoldStyle, LineIndicator};
     let pf = s.prefs;
+    // selected text has one colour: chosen so, or no other could be read
+    let one_ink = pf.selected_fg || crate::roles::high();
     let k = s.colors;
     // Live Markdown Editing in the document's own font: code beside it is on
     // the grid, which takes a monospaced font
@@ -3549,6 +3549,12 @@ fn show_editor(
                 crate::brackets::paint(runs, brackets, &colours, k.bad_brace);
             }
         }
+        // the colours of others: plugins, user defined languages, servers
+        if crate::roles::high() {
+            for run in colored.iter_mut().flatten() {
+                run.paint.color = crate::roles::readable(run.paint.color, k.bg);
+            }
+        }
         if let (Some(face), Some(live)) = (&face, &view.live_md) {
             let by = Flow {
                 doc,
@@ -4241,9 +4247,9 @@ fn show_editor(
         let changed = doc.changed_lines_in(view.visible_lines.0..view.visible_lines.1);
         let history_colour = |saved: bool| {
             if saved {
-                Color32::from_rgb(0x00, 0xA0, 0x00)
+                roles().line_saved
             } else {
-                Color32::from_rgb(0xFF, 0x80, 0x00)
+                roles().line_unsaved
             }
         };
         // the rows of the caret's line, for the Frame indicator
@@ -4593,7 +4599,7 @@ fn show_editor(
                     let mut fills: Vec<Color32> = Vec::new();
                     if seg == first_seg && (live_over || matches!(live.show, Render::Line(_))) {
                         let agent = agent_lines.binary_search(&line).is_ok();
-                        fills.extend(agent.then(|| agent_tint(ui.visuals().dark_mode)));
+                        fills.extend(agent.then(|| roles().agent));
                         fills.extend(
                             conflicts
                                 .as_ref()
@@ -4679,7 +4685,7 @@ fn show_editor(
 
                 let by_agent = agent_lines.binary_search(&line).is_ok();
                 if by_agent {
-                    let c = agent_tint(ui.visuals().dark_mode);
+                    let c = roles().agent;
                     painter.rect_filled(
                         Rect::from_min_max(pos2(clip.left(), y), pos2(clip.right(), y + row_h)),
                         0.0,
@@ -4705,11 +4711,7 @@ fn show_editor(
                     match pf.current_line {
                         LineIndicator::Highlight => {
                             let bg = if by_agent {
-                                if ui.visuals().dark_mode {
-                                    Color32::from_rgba_unmultiplied(30, 96, 44, 150)
-                                } else {
-                                    Color32::from_rgba_unmultiplied(46, 160, 67, 82)
-                                }
+                                roles().agent_caret
                             } else {
                                 k.current_line
                             };
@@ -4936,7 +4938,7 @@ fn show_editor(
                     let left = origin.x + text_left + ind;
                     let top = y + if band.is_some() { lead } else { face_lead };
                     painter.galley(pos2(left, top), f.galley.clone(), k.fg);
-                    if pf.selected_fg {
+                    if one_ink {
                         for r in &selected {
                             let over = painter.with_clip_rect(r.intersect(clip));
                             over.rect_filled(*r, 0.0, k.selection);
@@ -4956,7 +4958,7 @@ fn show_editor(
                         painter.galley(pos2(left + x, y + lead), galley.clone(), k.fg);
                     }
                     // Apply custom color to selected text foreground
-                    for r in selected.iter().filter(|_| pf.selected_fg) {
+                    for r in selected.iter().filter(|_| one_ink) {
                         let over = painter.with_clip_rect(r.intersect(clip));
                         over.rect_filled(*r, 0.0, k.selection);
                         for (x, galley) in &row.text {
@@ -5055,7 +5057,7 @@ fn show_editor(
                     }
                     // Apply custom color to selected text foreground: the
                     // selected text in one colour, drawn over in its place
-                    if pf.selected_fg && !selected.is_empty() {
+                    if one_ink && !selected.is_empty() {
                         let job = grid_job(
                             &cells,
                             (w0, w1),
@@ -5268,12 +5270,12 @@ fn show_editor(
                             let box_colour = if pf.eol_custom_color {
                                 k.eol_custom
                             } else {
-                                Color32::from_rgb(0x60, 0x60, 0x60)
+                                roles().code_box
                             };
                             let ink = if pf.eol_custom_color {
                                 k.bg
                             } else {
-                                Color32::WHITE
+                                roles().on_code_box
                             };
                             let galley = painter.layout_no_wrap(label.to_string(), small, ink);
                             let r = Rect::from_min_size(
@@ -5316,7 +5318,11 @@ fn show_editor(
         {
             let lo = lay.line_of_row(first).0;
             let hi = lay.line_of_row(last.saturating_sub(1).max(first)).0;
-            let tint = Color32::from_rgba_unmultiplied(k.fg.r(), k.fg.g(), k.fg.b(), 18);
+            let tint = if crate::roles::high() {
+                roles().faint
+            } else {
+                Color32::from_rgba_unmultiplied(k.fg.r(), k.fg.g(), k.fg.b(), 18)
+            };
             let right = clip.right();
             // pieces of one row from x: returns where the row ends
             let paint_runs = |x: f32, y: f32, runs: &[AnnotationRun]| -> f32 {
@@ -5732,7 +5738,7 @@ fn show_editor(
                 doc,
                 &lay,
                 view.spell.misses.iter().copied(),
-                crate::spell::SQUIGGLE,
+                crate::spell::squiggle(),
                 tab,
                 first..last,
                 |row, col| origin.x + text_left + x_at(doc, row, col),
@@ -6135,11 +6141,7 @@ fn show_editor(
                     painter.rect_filled(flag, 1.0, peer.colour);
                     continue;
                 }
-                let ink = if peer.colour.intensity() > 0.55 {
-                    Color32::BLACK
-                } else {
-                    Color32::WHITE
-                };
+                let ink = crate::roles::black_or_white(peer.colour);
                 let name =
                     painter.layout_no_wrap(peer.name.clone(), FontId::proportional(11.0), ink);
                 let size = name.size() + vec2(8.0, 2.0);
@@ -6320,16 +6322,15 @@ fn show_editor(
         if let Some(n) = &next {
             let (from, to) = (n.edit.start, n.edit.end);
             let (from_line, to_line) = (doc.line_of(from), doc.line_of(to));
-            let red = Color32::from_rgba_unmultiplied(225, 60, 60, 70);
-            let green = Color32::from_rgb(46, 160, 87);
+            let (red, green) = (roles().removed_word, roles().good);
             let small = FontId::proportional((row_h * 0.6).clamp(9.0, 13.0));
             let chip = |at: egui::Pos2, text: String| {
-                let ink = painter.layout_no_wrap(text, small.clone(), Color32::WHITE);
+                let ink = painter.layout_no_wrap(text, small.clone(), roles().on_chip);
                 let r = Rect::from_min_size(at, ink.size() + vec2(10.0, 4.0));
                 // inside the text area, also when the line is long
                 let r = r.translate(vec2((clip.right() - 4.0 - r.right()).min(0.0), 0.0));
-                painter.rect_filled(r, 3.0, Color32::from_rgb(36, 125, 68));
-                painter.galley(r.min + vec2(5.0, 2.0), ink, Color32::WHITE);
+                painter.rect_filled(r, 3.0, roles().chip);
+                painter.galley(r.min + vec2(5.0, 2.0), ink, roles().on_chip);
             };
             let (first_row, _) = screen_locate(&lay, doc, from, tab, rtl, false);
             let (last_row, _) = screen_locate(&lay, doc, to, tab, rtl, false);
@@ -6514,26 +6515,25 @@ fn show_editor(
                         let mut job = LayoutJob::default();
                         let chars: Vec<char> = text.chars().collect();
                         let (a, b) = ((a + skip).min(chars.len()), (b + skip).min(chars.len()));
-                        let plain = TextFormat::simple(font.clone(), Color32::from_gray(0x20));
-                        let strong =
-                            TextFormat::simple(font.clone(), Color32::from_rgb(0x00, 0x40, 0xC0));
+                        let plain = TextFormat::simple(font.clone(), roles().on_tip);
+                        let strong = TextFormat::simple(font.clone(), roles().tip_strong);
                         let part = |x: usize, y: usize| chars[x..y].iter().collect::<String>();
                         job.append(&part(0, a), 0.0, plain.clone());
                         job.append(&part(a, b), 0.0, strong);
                         job.append(&part(b, chars.len()), 0.0, plain);
                         painter.layout_job(job)
                     }
-                    _ => painter.layout_no_wrap(text, font.clone(), Color32::from_gray(0x20)),
+                    _ => painter.layout_no_wrap(text, font.clone(), roles().on_tip),
                 };
                 let r = Rect::from_min_size(pos2(x, y), galley.size() + vec2(8.0, 4.0));
-                painter.rect_filled(r, 0.0, Color32::from_rgb(0xFF, 0xFF, 0xE1));
+                painter.rect_filled(r, 0.0, roles().tip);
                 painter.rect_stroke(
                     r,
                     0.0,
-                    Stroke::new(1.0, Color32::from_gray(0x60)),
+                    Stroke::new(1.0, roles().tip_edge),
                     egui::StrokeKind::Inside,
                 );
-                painter.galley(r.min + vec2(4.0, 2.0), galley, Color32::from_gray(0x20));
+                painter.galley(r.min + vec2(4.0, 2.0), galley, roles().on_tip);
             }
         }
 
@@ -6646,8 +6646,8 @@ fn show_editor(
             }
             // Git: green added, blue modified
             match git_mark(line) {
-                Some(LineMark::Added) => bar(git_x, git_w, Color32::from_rgb(0x2E, 0xA0, 0x43)),
-                Some(LineMark::Modified) => bar(git_x, git_w, Color32::from_rgb(0x3B, 0x82, 0xD6)),
+                Some(LineMark::Added) => bar(git_x, git_w, roles().line_added),
+                Some(LineMark::Modified) => bar(git_x, git_w, roles().line_changed),
                 Some(LineMark::Deleted) | None => {}
             }
             // Coverage: green ran, red did not, yellow in part
@@ -6658,7 +6658,7 @@ fn show_editor(
         for (y, line) in numbered {
             // View > Hide Lines: arrows on the lines around hidden ones
             for &(a, b) in &hidden_ranges {
-                let colour = Color32::from_rgb(0x00, 0x80, 0xFF);
+                let colour = roles().hidden_lines;
                 if a > 0 && line == a - 1 {
                     let x = gx + number_w + 2.0;
                     painter.add(egui::Shape::convex_polygon(
@@ -6692,7 +6692,7 @@ fn show_editor(
                         pos2(git_x + git_w + 1.0, y),
                         pos2(git_x, y + 3.0),
                     ],
-                    Color32::from_rgb(0xD0, 0x40, 0x40),
+                    roles().line_removed,
                     Stroke::NONE,
                 ));
             }
@@ -6716,7 +6716,7 @@ fn show_editor(
                 let h = (row_h / 2.0 - 2.0).clamp(3.0, 5.0);
                 painter.add(egui::Shape::convex_polygon(
                     vec![pos2(x, mid - h), pos2(x + h * 1.7, mid), pos2(x, mid + h)],
-                    Color32::from_rgb(0x2E, 0xA0, 0x43),
+                    roles().line_added,
                     Stroke::NONE,
                 ));
             }
@@ -6744,13 +6744,13 @@ fn show_editor(
             if mark_w > 0.0 && bookmarks.contains(&line) {
                 let c = pos2(gx + number_w + 8.0, y + row_h / 2.0);
                 let r = (row_h / 2.0 - 2.0).min(6.0);
-                painter.circle_filled(c, r, BOOKMARK);
+                painter.circle_filled(c, r, roles().bookmark);
                 painter.circle_filled(
                     c + egui::vec2(-r * 0.3, -r * 0.3),
                     r * 0.3,
-                    Color32::from_rgb(0xC8, 0xD8, 0xFF),
+                    roles().bookmark_shine,
                 );
-                painter.circle_stroke(c, r, Stroke::new(1.0, Color32::from_rgb(0x20, 0x30, 0x90)));
+                painter.circle_stroke(c, r, Stroke::new(1.0, roles().bookmark_edge));
             }
         }
         // ---- sticky scroll: the headers of the blocks around the top -----
@@ -7936,28 +7936,10 @@ pub const SCOPE_STYLE: u8 = 10;
 /// The colours of the styles (`stylers.model.xml`: Find Mark Style, Mark
 /// Style 1 to 5), see through.
 pub fn mark_colour(style: u8) -> Color32 {
-    let (r, g, b) = match style {
-        0 => (0xFF, 0x00, 0x00),
-        1 => (0x00, 0xFF, 0xFF),
-        2 => (0xFF, 0x80, 0x00),
-        3 => (0xFF, 0xFF, 0x00),
-        4 => (0x80, 0x00, 0xFF),
-        5 => (0x00, 0x80, 0x00),
-        // Tags match highlighting, Tags attribute
-        TAG_MATCH_STYLE => (0x80, 0x00, 0xFF),
-        TAG_ATTR_STYLE => (0xFF, 0xFF, 0x00),
-        // the colour of these hits beside the scroll bar
-        FOUND_STYLE => (0xF0, 0x80, 0x10),
-        SCOPE_STYLE => return Color32::from_rgba_unmultiplied(0x80, 0x80, 0x80, 75),
-        // Smart Highlighting
-        _ => (0x00, 0xFF, 0x00),
-    };
-    Color32::from_rgba_unmultiplied(r, g, b, 110)
-}
-
-/// Behind the lines an agent wrote.
-fn agent_tint(dark: bool) -> Color32 {
-    Color32::from_rgba_unmultiplied(46, 160, 67, if dark { 54 } else { 38 })
+    let marks = &roles().marks;
+    // (0 is Find Mark Style)
+    let usual = marks[usize::from(SMART_STYLE)];
+    marks.get(usize::from(style)).copied().unwrap_or(usual)
 }
 
 /// Draws a plugin's indicator over `r`, the marked text of one row.

@@ -351,6 +351,8 @@ pub struct Look {
     pub dim: Color32,
     pub line: Color32,
     pub dark: bool,
+    /// In high contrast, as the window. Paper is not.
+    pub high: bool,
     /// Decimals are written `2,5`.
     pub comma: bool,
 }
@@ -365,6 +367,7 @@ impl Look {
             dim: t.dim_text,
             line: t.line,
             dark: light < 384,
+            high: t.high_contrast,
             comma,
         }
     }
@@ -377,11 +380,16 @@ impl Look {
             dim: Color32::from_gray(102),
             line: Color32::from_gray(224),
             dark: false,
+            high: false,
             comma,
         }
     }
 
     fn colour(&self, i: usize) -> Color32 {
+        if self.high {
+            let lanes = &crate::roles::roles_on(self.dark).lanes;
+            return lanes[i % lanes.len()];
+        }
         let v = if self.dark { DARK } else { LIGHT }[i % LIGHT.len()];
         Color32::from_rgb((v >> 16) as u8, (v >> 8) as u8, v as u8)
     }

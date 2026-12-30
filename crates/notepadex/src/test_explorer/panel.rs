@@ -7,6 +7,7 @@ use super::run::Fix;
 use super::state::{start_all, Detail, Mode, Selection};
 use super::*;
 use crate::motion::UiExt as _;
+use crate::roles::roles;
 use crate::scroll_menu::ResponseExt as _;
 use egui::{pos2, vec2, Align2, FontId, Rect, RichText, Sense, Stroke, Ui};
 use std::path::{Path, PathBuf};
@@ -208,10 +209,10 @@ fn summary(app: &App, ui: &mut Ui) {
         if n.total > 0 {
             ui.weak(format!("{} tests", n.total));
             if n.passed > 0 {
-                ui.colored_label(GREEN, format!("{} passed", n.passed));
+                ui.colored_label(roles().good, format!("{} passed", n.passed));
             }
             if n.failed > 0 {
-                ui.colored_label(RED, format!("{} failed", n.failed));
+                ui.colored_label(roles().bad, format!("{} failed", n.failed));
             }
             if n.skipped > 0 {
                 ui.weak(format!("{} skipped", n.skipped));
@@ -225,7 +226,7 @@ fn problem(app: &App, ui: &mut Ui, acts: &mut Vec<Act>) {
         return;
     };
     egui::Frame::group(ui.style())
-        .fill(YELLOW.gamma_multiply(0.15))
+        .fill(roles().caution)
         .show(ui, |ui| {
             ui.set_width(ui.available_width());
             ui.label(&p.text);
@@ -253,7 +254,7 @@ fn problem(app: &App, ui: &mut Ui, acts: &mut Vec<Act>) {
 fn unread(app: &App, ui: &mut Ui) {
     for e in &app.tests.unread {
         egui::Frame::group(ui.style())
-            .fill(YELLOW.gamma_multiply(0.15))
+            .fill(roles().caution)
             .show(ui, |ui| {
                 ui.set_width(ui.available_width());
                 ui.label(format!(
@@ -566,9 +567,9 @@ fn result_ui(app: &App, ui: &mut Ui, acts: &mut Vec<Act>) {
         .show(ui, |ui| {
             let state = match node.status {
                 Status::None => RichText::new("Not run yet").weak(),
-                Status::Running => RichText::new("Running...").color(YELLOW),
-                Status::Passed => RichText::new("Passed").color(GREEN),
-                Status::Failed => RichText::new("Failed").color(RED),
+                Status::Running => RichText::new("Running...").color(roles().warn),
+                Status::Passed => RichText::new("Passed").color(roles().good),
+                Status::Failed => RichText::new("Failed").color(roles().bad),
                 Status::Skipped => RichText::new("Skipped").weak(),
             };
             ui.horizontal(|ui| {
@@ -589,7 +590,7 @@ fn result_ui(app: &App, ui: &mut Ui, acts: &mut Vec<Act>) {
                     } else {
                         framework.join(&i.path)
                     };
-                    ui.label(RichText::new(name).color(RED));
+                    ui.label(RichText::new(name).color(roles().bad));
                 }
                 if !o.message.is_empty() && !o.output.contains(o.message.as_str()) {
                     ui.label(&o.message);
@@ -659,10 +660,11 @@ fn coverage_ui(app: &App, ui: &mut Ui, acts: &mut Vec<Act>) {
                     pos2(r.right() - 96.0, r.center().y - 3.0),
                     vec2(50.0, 6.0),
                 );
-                ui.painter().rect_filled(bar, 2.0, RED.gamma_multiply(0.6));
+                ui.painter()
+                    .rect_filled(bar, 2.0, roles().bad.gamma_multiply(0.6));
                 let mut done = bar;
                 done.set_width(bar.width() * part / 100.0);
-                ui.painter().rect_filled(done, 2.0, GREEN);
+                ui.painter().rect_filled(done, 2.0, roles().good);
                 ui.painter().text(
                     pos2(r.right() - 4.0, r.center().y),
                     Align2::RIGHT_CENTER,
