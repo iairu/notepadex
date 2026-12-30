@@ -17,6 +17,17 @@ use std::time::{Duration, Instant};
 
 const LIMIT: Duration = Duration::from_secs(100);
 
+/// What does not work on Windows without the account, and why
+/// (docs/AGENT.md tells it to the users).
+const WITHOUT_ACCOUNT: &[(&str, &str)] = &[
+    ("Git Bash", "MSYS2 shares memory between its programs"),
+    ("cargo over HTTPS", "Schannel refuses restricted tokens"),
+    ("Node.js", NODE),
+    ("TypeScript server", NODE),
+    ("Gemini CLI", NODE),
+];
+const NODE: &str = "Node.js cannot open its own pipes to programs it starts";
+
 /// Outside the home folder; made on Windows only.
 const SHARED: &str = if cfg!(windows) {
     r"C:\nex-fence-shared"
@@ -849,8 +860,15 @@ const a=await fetch('https://registry.npmjs.org/itoa');console.log('fetched',a.s
             if !ok || out.contains("denied") || out.contains("NotepadEX cannot") {
                 println!("{out}");
             }
-            if fenced && plain && !ok {
-                failed += 1;
+            let known = WITHOUT_ACCOUNT.iter().find(|k| token && k.0 == *name);
+            match known {
+                Some((_, why)) if fenced && !ok => println!("(known without the account: {why})"),
+                Some(_) if fenced => {
+                    println!("WRONG: it works now; take it out of WITHOUT_ACCOUNT");
+                    failed += 1;
+                }
+                _ if fenced && plain && !ok => failed += 1,
+                _ => {}
             }
             plain = ok;
         }

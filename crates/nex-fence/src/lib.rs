@@ -292,8 +292,44 @@ pub fn support() -> Result<(), String> {
 /// The language servers that were tried on Windows without the account
 /// (`cargo run -p nex-lsp --example check -- --limits`) and do all they do
 /// without limits. The limits are on for them from the start. Others have
-/// trouble with what `windows/token.rs` says does not work.
-const WITHOUT_ACCOUNT: &[&str] = &[];
+/// trouble with what `windows/token.rs` says does not work, or passed but
+/// may miss it in a real project: gleam, serve-d, taplo, tinymist and tombi
+/// may download with the TLS of Windows, and of those on Node.js,
+/// bash-language-server starts ShellCheck, Pyright and basedpyright ask
+/// Python where its packages are, and Svelte's preprocessors start esbuild.
+pub const WITHOUT_ACCOUNT: &[&str] = &[
+    "ada_language_server",
+    "asm-lsp",
+    "autotools-language-server",
+    "clangd",
+    "coffeesense",
+    "dockerfile-language-server",
+    "elp",
+    "forth-lsp",
+    "graphql",
+    "intelephense",
+    "jdtls",
+    "kotlin-language-server",
+    "lemminx",
+    "marksman",
+    "neocmakelsp",
+    "powershell-editor-services",
+    "pylsp",
+    "ruby-lsp",
+    "ruff",
+    "sqls",
+    "tailwindcss-language-server",
+    "terraform-ls",
+    "texlab",
+    "verible",
+    "vhdl_ls",
+    "vscode-css-language-server",
+    "vscode-html-language-server",
+    "vscode-json-language-server",
+    "vue-language-server",
+    "yaml-language-server",
+    "zls",
+];
 
 /// Whether a program is known to work with the limits that Windows keeps
 /// without the account.

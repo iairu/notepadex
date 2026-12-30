@@ -11,6 +11,11 @@
 //! are is decided when one is first loaded ([`crate::npp::limit`]). A choice
 //! about one counts from the next start of NotepadEX on.
 //!
+//! Windows needs an account for all of that, which an administrator adds.
+//! Without it the programs that work with less are still kept out of the
+//! user's files ([`nex_fence::without_account`]), and the window lets others
+//! be tried.
+//!
 //! A project's own code, terminals and notebooks have a fence of their own
 //! (crate::restricted), also on servers, in WSL and in dev containers. Agents
 //! and language servers are fenced in there with the choices made here
@@ -96,12 +101,14 @@ fn parse(text: &str) -> Settings {
     let v: Value = serde_json::from_str(text).unwrap_or_default();
     let on = |k: &Kind| v[k.key()].as_bool().unwrap_or(DEFAULT);
     let folders = v["folders"].as_array().into_iter().flatten();
-    let outside = v["outside"].as_array().into_iter().flatten();
+    let list = |k: &str| {
+        let list = v[k].as_array().into_iter().flatten();
+        list.filter_map(|o| Some(o.as_str()?.to_string())).collect()
+    };
     Settings {
         fenced: Kind::ALL.into_iter().filter(on).collect(),
-        outside: outside
-            .filter_map(|o| Some(o.as_str()?.to_string()))
-            .collect(),
+        outside: list("outside"),
+        inside: list("inside"),
         folders: folders
             .filter_map(|f| {
                 Some(Folder {
@@ -126,7 +133,7 @@ fn to_text(s: &Settings) -> String {
         .map(|f| json!({ "path": f.path.to_string_lossy(), "write": f.write }))
         .collect();
     let mut v = json!({
-        "outside": s.outside, "folders": folders, "sites": s.sites, "logConnections": s.log,
+        "outside": s.outside, "inside": s.inside, "folders": folders, "sites": s.sites, "logConnections": s.log,
     });
     for k in Kind::ALL {
         v[k.key()] = s.fenced.contains(&k).into();
@@ -339,7 +346,7 @@ fn account(ui: &mut egui::Ui, access: &mut Access) {
     if there {
         ui.label("The programs run as a Windows user of their own.");
     } else {
-        ui.label("External agents, MCP servers and language servers may open all your files now. To limit them to the project, NotepadEX adds a Windows user that they run as. Windows asks for an administrator once. Notepad++ plugins that you install after that are limited too.");
+        ui.label("Only the programs ticked below are limited now. To limit all of them, also to sites, NotepadEX adds a Windows user that they run as. Windows asks for an administrator once. Notepad++ plugins that you install after that are limited too.");
     }
     ui.add_space(6.0);
     let button = if there { "Remove..." } else { "Set Up..." };
@@ -420,6 +427,34 @@ pub fn sites(ui: &mut egui::Ui, name: &str, list: &mut Vec<String>, typed: &mut 
     }
 }
 
+/// Whether program `k` is limited; `light` without the account of Windows.
+fn is_on(s: &Settings, kind: Kind, k: &str, light: bool) -> bool {
+    let id = k.strip_prefix(&key(kind, "")).unwrap_or(k);
+    match light {
+        true => s.fences_without_account(kind, id),
+        false => s.fences(kind, id),
+    }
+}
+
+/// The box of program `k` was ticked or cleared.
+fn choose(s: &mut Settings, kind: Kind, k: &str, on: bool, light: bool) {
+    if on {
+        s.outside.remove(k);
+    }
+    if light {
+        s.inside.remove(k);
+    }
+    // (what is chosen without the account says little of how it is with it)
+    if is_on(s, kind, k, light) == on {
+        return;
+    }
+    if on {
+        s.inside.insert(k.to_string());
+    } else {
+        s.outside.insert(k.to_string());
+    }
+}
+
 /// The window's contents; whether a folder is to be added.
 #[cfg(not(target_arch = "wasm32"))]
 fn contents(
@@ -429,17 +464,18 @@ fn contents(
     typed: &mut std::collections::BTreeMap<String, String>,
     connections: &mut bool,
 ) -> bool {
-    if let Err(why) = nex_fence::support() {
-        // ([`account`] says it)
-        if cfg!(windows) {
-            return false;
-        }
+    let light = nex_fence::without_account();
+    if let Err(why) = nex_fence::support().or_else(|e| if light { Ok(()) } else { Err(e) }) {
         ui.label("NotepadEX cannot limit what external agents, MCP servers and language servers open on this computer. They may open all your files.");
         ui.add_space(6.0);
         ui.label(why);
         return false;
     }
-    ui.label("These programs open the project, their own files and the tools installed on this computer. The rest of your files stays closed to them.");
+    ui.label(if light {
+        "A limited program opens the project, its own files and the tools installed on this computer. The rest of your files stays closed to it."
+    } else {
+        "These programs open the project, their own files and the tools installed on this computer. The rest of your files stays closed to them."
+    });
     ui.add_space(6.0);
     for (kind, label) in [
         (Kind::Agent, "Limit external agents to the project"),
@@ -450,7 +486,7 @@ fn contents(
             "Limit Notepad++ plugins to the workspace and their own files",
         ),
     ] {
-        if kind == Kind::Plugin && !cfg!(windows) && plugins.is_empty() {
+        if kind == Kind::Plugin && (light || !cfg!(windows) && plugins.is_empty()) {
             continue;
         }
         let mut on = s.fenced.contains(&kind);
@@ -486,6 +522,7 @@ fn contents(
         }
     }
     // plugins are listed when they are installed
+    let plugins = if light { &[] } else { plugins };
     programs.extend(plugins.iter().map(|p| {
         let k = key(Kind::Plugin, &p.name);
         (k, p.name.clone(), Kind::Plugin)
@@ -496,6 +533,8 @@ fn contents(
     };
     if programs.is_empty() {
         ui.weak("Programs are listed here once they have run.");
+    } else if light {
+        ui.weak("Those that are known to work with it are ticked. Others can be tried: agents that run on Node.js, for example, cannot start commands then. They work after Set Up.");
     } else {
         ui.weak("Clear the box of a program that needs all your files. It may connect to any site then, too.");
     }
@@ -503,7 +542,8 @@ fn contents(
         ui.weak("What you choose for a plugin counts when NotepadEX starts again.");
     }
     let can_limit = nex_fence::sites_support();
-    if let Err(why) = &can_limit {
+    if let Err(why) = can_limit.as_ref().map_err(|e| e.as_str()) {
+        let why = if light { "it needs Set Up." } else { why };
         ui.weak(format!("Sites cannot be limited on this computer: {why}"));
     }
     egui::ScrollArea::vertical()
@@ -520,7 +560,7 @@ fn contents(
                     Kind::Code => "project",
                 };
                 let can = s.fenced.contains(kind) && !inside(k);
-                let mut on = can && !s.outside.contains(k);
+                let mut on = can && is_on(s, *kind, k, light);
                 let was_on = on;
                 ui.horizontal(|ui| {
                     let tick = ui
@@ -531,11 +571,7 @@ fn contents(
                         tick
                     };
                     if tick.changed() {
-                        if on {
-                            s.outside.remove(k);
-                        } else {
-                            s.outside.insert(k.clone());
-                        }
+                        choose(s, *kind, k, on, light);
                     }
                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                         let limited = was_on && s.sites.contains_key(k);
@@ -613,6 +649,7 @@ mod tests {
         assert_eq!(s.fenced.len(), if DEFAULT { 4 } else { 0 });
         s.fenced.remove(&Kind::Mcp);
         s.outside.insert(key(Kind::Agent, "claude-code"));
+        s.inside.insert(key(Kind::Agent, "codex"));
         s.folders.push(Folder {
             path: "/data".into(),
             write: true,
@@ -621,6 +658,31 @@ mod tests {
             .insert(key(Kind::Mcp, "docs"), vec!["*.example.com".into()]);
         s.log = false;
         assert_eq!(parse(&to_text(&s)), s);
+    }
+
+    #[test]
+    fn programs_are_chosen_with_and_without_the_account() {
+        let mut s = Settings {
+            fenced: Kind::ALL.into(),
+            ..Settings::default()
+        };
+        // one that is not known to work without it, and one that is
+        for (kind, id, known) in [(Kind::Agent, "a", false), (Kind::Server, "clangd", true)] {
+            let k = key(kind, id);
+            assert!(is_on(&s, kind, &k, false));
+            assert_eq!(is_on(&s, kind, &k, true), known);
+            for light in [true, false] {
+                for on in [false, true, false, true] {
+                    choose(&mut s, kind, &k, on, light);
+                    assert_eq!(is_on(&s, kind, &k, light), on, "{k} {light}");
+                }
+            }
+        }
+        // trying a program and giving up leaves it limited with the account
+        let k = key(Kind::Mcp, "m");
+        choose(&mut s, Kind::Mcp, &k, true, true);
+        choose(&mut s, Kind::Mcp, &k, false, true);
+        assert!(is_on(&s, Kind::Mcp, &k, false));
     }
 
     #[test]
