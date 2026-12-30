@@ -128,7 +128,17 @@ impl Headings {
 }
 
 /// What a line's place depends on.
-type Spot = [u32; 7];
+pub type Spot = [u32; 7];
+
+/// Where the lines of a text are on screen: in rows of the editor, or
+/// anywhere on the pages of a PDF.
+pub trait Places {
+    /// Whether the line is drawn at all.
+    fn shows(&self, line: usize) -> bool;
+    /// Another value when the line is at another place.
+    fn spot(&self, line: usize) -> Spot;
+    fn place(&self, line: usize, text: &str) -> Placed;
+}
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 struct Line {
@@ -256,14 +266,18 @@ fn runs_of(given: usize) -> u16 {
 }
 
 /// The left edge and width of each character of a line, and its top and
-/// bottom, in points.
-struct Placed {
-    x: Vec<(f32, f32)>,
-    top: f32,
-    bottom: f32,
+/// bottom, in points. The line's break is one of the characters.
+pub struct Placed {
+    pub x: Vec<(f32, f32)>,
+    pub top: f32,
+    pub bottom: f32,
 }
 
-impl Place<'_> {
+impl Places for Place<'_> {
+    fn shows(&self, line: usize) -> bool {
+        self.lay.row_count(line) > 0
+    }
+
     fn spot(&self, line: usize) -> Spot {
         let rows = self.lay.row_count(line);
         // where the second row starts tells one way to wrap from another
@@ -623,7 +637,7 @@ impl Model {
         &mut self,
         doc: &Document,
         visible: (usize, usize),
-        place: &Place,
+        place: &dyn Places,
         headings: Option<&Headings>,
     ) {
         let caret = doc.line_of(doc.sel.caret);
@@ -673,12 +687,12 @@ impl Model {
 
     /// Says where the lines on screen are, and of those that were that they
     /// are not.
-    fn place(&mut self, doc: &Document, visible: (usize, usize), place: &Place) {
+    fn place(&mut self, doc: &Document, visible: (usize, usize), place: &dyn Places) {
         let breaks = |line: usize| line + 1 < doc.len_lines();
         let mut before = std::mem::take(&mut self.placed);
         let mut now = HashMap::new();
         let (a, b) = (visible.0.max(self.first), visible.1.min(doc.len_lines()));
-        for number in (a..b).filter(|l| place.lay.row_count(*l) > 0) {
+        for number in (a..b).filter(|l| place.shows(*l)) {
             if now.len() == MAX_VISIBLE {
                 break;
             }
@@ -752,7 +766,7 @@ pub fn describe(
     id: Id,
     doc: &Document,
     visible: (usize, usize),
-    place: &Place,
+    place: &dyn Places,
     headings: Option<&Headings>,
 ) {
     // a screen reader gets the main window only (docs/ACCESSIBILITY.md)

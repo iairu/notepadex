@@ -3,6 +3,8 @@
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 
 mod a11y;
+mod a11y_board;
+mod a11y_items;
 mod a11y_text;
 #[cfg(any(test, target_arch = "wasm32"))]
 mod a11y_web;

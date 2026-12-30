@@ -425,6 +425,8 @@ pub struct App {
     pub logs: crate::log_viewer::Logs,
     /// Canvas boards, `.canvas` files (crate::canvas).
     pub canvas: crate::canvas::Boards,
+    /// What a screen reader is told of the boards and diagrams.
+    pub board_items: crate::a11y_board::Boards,
     /// UMLet diagrams, `.uxf` files (crate::umlet).
     pub umlet: crate::umlet::Boards,
     /// Excalidraw drawings and draw.io diagrams (crate::diagram).
@@ -1661,6 +1663,7 @@ impl App {
             open_many: Default::default(),
             logs: Default::default(),
             canvas: Default::default(),
+            board_items: Default::default(),
             umlet: Default::default(),
             diagram: Default::default(),
             help: Default::default(),
@@ -5786,16 +5789,19 @@ impl App {
         // a .canvas file: the board
         if crate::canvas::shows(self, shown_doc) {
             crate::canvas::show(self, ui, shown_doc);
+            crate::a11y_board::describe(self, ui.ctx(), shown_doc);
             return;
         }
         // a .uxf file: the UMLet diagram
         if crate::umlet::shows(self, shown_doc) {
             crate::umlet::show(self, ui, shown_doc);
+            crate::a11y_board::describe(self, ui.ctx(), shown_doc);
             return;
         }
         // an Excalidraw drawing or a draw.io diagram
         if crate::diagram::shows(self, shown_doc) {
             crate::diagram::show(self, ui, shown_doc);
+            crate::a11y_board::describe(self, ui.ctx(), shown_doc);
             return;
         }
         // a Markdown file that is a Kanban board: its columns

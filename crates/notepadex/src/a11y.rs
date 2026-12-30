@@ -274,7 +274,7 @@ pub fn editor(
     resp: &Response,
     doc: &Document,
     lines: (usize, usize),
-    place: &crate::a11y_text::Place,
+    place: &dyn crate::a11y_text::Places,
     headings: Option<&crate::a11y_text::Headings>,
     read_only: bool,
 ) {
@@ -631,6 +631,11 @@ impl egui::Plugin for Outputs {
         if let Some(update) = &mut output.platform_output.accesskit_update {
             name_fields(&mut update.nodes);
         }
+        crate::a11y_items::deliver(
+            ctx,
+            self.viewport,
+            output.platform_output.accesskit_update.as_mut(),
+        );
         let _given = crate::a11y_text::deliver(ctx, self.viewport, output);
         #[cfg(target_arch = "wasm32")]
         if let (true, Some(update)) = (_given, &output.platform_output.accesskit_update) {

@@ -1298,6 +1298,13 @@ const VIEW: &[ViewRow] = &[
     ),
     (
         "view",
+        "pdf_text_cursor",
+        "NotepadEXView/pdfTextCursor",
+        Bool,
+        "The arrow keys move a cursor through the text of a PDF",
+    ),
+    (
+        "view",
         "pdf_paper",
         "NotepadEXView/pdfPaper",
         Choice(&["original", "sepia", "dark"]),
