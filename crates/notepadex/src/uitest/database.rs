@@ -13,6 +13,7 @@ fn sql(path: &Path, statements: &[&str]) -> Vec<Vec<Value>> {
         path: path.display().to_string(),
         ..Default::default()
     };
+    crate::database::start_process();
     let mut c = Connection::open(config, || Ok(String::new()), || {});
     let list = statements.iter().map(|s| s.to_string()).collect();
     c.run(list, Limit::rows(100));
@@ -291,5 +292,27 @@ fn names_and_plans_in_a_document() {
             ui.settle();
         }
         assert_eq!(ui.text(), query);
+    });
+}
+
+/// Where the system refuses the locked-down process, a database is read only
+/// once the user says so.
+#[test]
+fn without_the_process() {
+    super::isolated("database::without_the_process", || {
+        // a program that never shuts itself in
+        nex_db::start_with(&["--list"]);
+        let path = std::env::temp_dir().join(format!("nex-ui-refused-{}.db", std::process::id()));
+        let _ = std::fs::remove_file(&path);
+        nex_db::create_sqlite(&path).unwrap();
+        let files = [path.clone()];
+        let mut ui = Ui::sized(false, &files, egui::vec2(1300.0, 800.0));
+        let at = wait(&mut ui, "Open Without Protection").rect.center();
+        assert!(find(&ui, "No tables").is_none());
+        ui.shot("refused");
+        ui.click_at(at);
+        wait(&mut ui, "No tables");
+        assert!(find(&ui, "Open Without Protection").is_none());
+        let _ = std::fs::remove_file(&path);
     });
 }
