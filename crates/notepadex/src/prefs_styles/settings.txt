@@ -65,6 +65,7 @@ date_time.reverse_order|General/Date And Time|Reverse Date And Time|Text Editor|
 date_time.custom_format|General/Date And Time|Custom Format|Text Editor|editor.insertDateTime.format|What the customized Date Time command inserts, such as yyyy-MM-dd HH:mm:ss.
 
 dark_mode.mode|Appearance/Theme|Theme Mode|Workbench/Appearance|workbench.colorTheme|Whether to use the light or the dark theme, or follow the system.
+dark_mode.high_contrast|Appearance/Theme|High Contrast|Workbench/Appearance|window.autoDetectHighContrast|Whether the window is drawn in high contrast: as the system says, always or never.
 dark_mode.tone|Appearance/Theme|Dark Tone|Workbench/Appearance|workbench.darkTone|The tone of the dark theme. The colors below are those of the custom one.
 menu:style_configurator|Appearance/Theme|Style Configurator|Workbench/Appearance|workbench.colorTheme.customize|The theme of the editor, and the color and font of each style in each language.
 menu:import_themes|Appearance/Theme|Import Style Themes|Workbench/Appearance|workbench.colorTheme.import|Adds themes for the editor from Notepad++ theme files.

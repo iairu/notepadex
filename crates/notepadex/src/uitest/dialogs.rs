@@ -2,12 +2,13 @@
 //! and are inside it, its text can be read in light and in dark, its check
 //! boxes answer, and Escape or a button closes it.
 
+use super::contrast::hard_to_read;
 use super::driver::{Seen, Ui};
 use super::menus::{entries_of, open_entry, open_entry_sized};
 use super::{isolated, Problems};
+use crate::contrast::HIGH;
 use egui::accesskit::Role;
-use egui::epaint::{ClippedShape, Shape, TextShape};
-use egui::{Color32, Key, Modifiers, Rect};
+use egui::{Key, Modifiers, Rect};
 use std::collections::BTreeSet;
 
 fn control(role: Role) -> bool {
@@ -25,123 +26,6 @@ fn control(role: Role) -> bool {
             | Role::Tab
             | Role::ColorWell
     )
-}
-
-fn luminance(c: [u8; 3]) -> f32 {
-    let f = |v: u8| {
-        let v = f32::from(v) / 255.0;
-        if v <= 0.04045 {
-            v / 12.92
-        } else {
-            ((v + 0.055) / 1.055).powf(2.4)
-        }
-    };
-    0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2])
-}
-
-/// WCAG's contrast ratio, 1 to 21.
-fn contrast(a: [u8; 3], b: [u8; 3]) -> f32 {
-    let (a, b) = (luminance(a), luminance(b));
-    (a.max(b) + 0.05) / (a.min(b) + 0.05)
-}
-
-fn texts(shape: &Shape, out: &mut Vec<TextShape>) {
-    match shape {
-        Shape::Text(t) => out.push(t.clone()),
-        Shape::Vec(all) => all.iter().for_each(|s| texts(s, out)),
-        _ => {}
-    }
-}
-
-fn without_text(shape: Shape) -> Shape {
-    match shape {
-        Shape::Text(_) => Shape::Noop,
-        Shape::Vec(all) => Shape::Vec(all.into_iter().map(without_text).collect()),
-        s => s,
-    }
-}
-
-/// The texts that can hardly be read against what is behind them. Greyed
-/// out ones are meant to be faint.
-pub fn faint(ui: &Ui, within: Rect) -> Vec<String> {
-    let shapes = ui.h.output().shapes.clone();
-    let bare: Vec<ClippedShape> = shapes
-        .iter()
-        .cloned()
-        .map(|mut s| {
-            s.shape = without_text(s.shape);
-            s
-        })
-        .collect();
-    let picture = ui.draw(bare);
-    let ppp = ui.h.output().pixels_per_point;
-    let off: Vec<Rect> = ui
-        .seen()
-        .into_iter()
-        .filter(|s| !s.enabled)
-        .map(|s| s.rect.expand(2.0))
-        .collect();
-    // what lies under a dialog is not its own
-    let own: Vec<(Rect, String)> = ui
-        .seen()
-        .into_iter()
-        .filter(|s| s.dialog.is_some())
-        .map(|s| (s.rect.expand(2.0), format!("{}\n{}", s.label, s.value)))
-        .collect();
-    let mut out = BTreeSet::new();
-    for s in &shapes {
-        let mut all = Vec::new();
-        texts(&s.shape, &mut all);
-        for t in all {
-            let rect = t.visual_bounding_rect().intersect(s.clip_rect);
-            let text = t.galley.text().trim();
-            if text.is_empty()
-                || !rect.is_positive()
-                || !within.contains_rect(rect)
-                || !own.iter().any(|(o, says)| {
-                    o.contains(rect.center())
-                        && (says.lines().any(|l| l.trim() == text)
-                            || text.len() > 3 && says.contains(text))
-                })
-                || off.iter().any(|o| o.contains(rect.center()))
-            {
-                continue;
-            }
-            let job = &t.galley.job.sections;
-            let Some(mut color) = t
-                .override_text_color
-                .or_else(|| job.first().map(|s| s.format.color))
-            else {
-                continue;
-            };
-            if color == Color32::PLACEHOLDER {
-                color = t.fallback_color;
-            }
-            let behind = {
-                let x = (rect.center().x * ppp) as usize;
-                let y = ((rect.top() + 1.0) * ppp) as usize;
-                let i = y.min(picture.size[1] - 1) * picture.size[0] + x.min(picture.size[0] - 1);
-                picture.px[i]
-            };
-            let behind = [behind[0], behind[1], behind[2]];
-            // the colour that is seen, where it is see-through
-            let a = f32::from(color.a()) / 255.0 * t.opacity_factor;
-            let mix = |c: u8, b: u8| {
-                (f32::from(c) * t.opacity_factor + f32::from(b) * (1.0 - a)).min(255.0) as u8
-            };
-            let seen = [
-                mix(color.r(), behind[0]),
-                mix(color.g(), behind[1]),
-                mix(color.b(), behind[2]),
-            ];
-            let ratio = contrast(seen, behind);
-            if ratio < 2.5 {
-                let text: String = text.chars().take(40).collect();
-                out.insert(format!("{text:?} {ratio:.1}:1 {seen:?} on {behind:?}"));
-            }
-        }
-    }
-    out.into_iter().collect()
 }
 
 /// The controls of the open dialogs.
@@ -170,8 +54,10 @@ pub fn check_look(ui: &Ui, what: &str, problems: &mut Problems) {
         .filter(|s| s.dialog.is_some())
         .map(|s| s.rect)
         .reduce(|a, b| a.union(b));
+    // (greyed out and secondary text is fainter than all else here)
+    let least = if crate::roles::high() { HIGH } else { 2.5 };
     if let Some(frame) = frame {
-        for t in faint(ui, frame) {
+        for t in hard_to_read(ui, frame, least, true, &[]) {
             problems.add(format!("{what}: hard to read: {t}"));
         }
         problems.check(

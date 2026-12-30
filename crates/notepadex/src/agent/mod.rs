@@ -63,6 +63,7 @@ mod wsl;
 use crate::app::App;
 use crate::motion::UiExt as _;
 use crate::panels::Panel;
+use crate::roles::roles;
 use crate::scroll_menu::UiExt as _;
 use egui::{Color32, RichText, Ui};
 use nex_core::fs;
@@ -2424,15 +2425,7 @@ pub fn diff_ui(
     lines: &[DiffLine],
     max_height: f32,
 ) {
-    let dark = ui.visuals().dark_mode;
-    let (red, green) = if dark {
-        (Color32::from_rgb(90, 30, 30), Color32::from_rgb(28, 70, 36))
-    } else {
-        (
-            Color32::from_rgb(255, 220, 220),
-            Color32::from_rgb(214, 245, 214),
-        )
-    };
+    let (red, green) = (roles().removed_line, roles().added_line);
     egui::Frame::new()
         .fill(ui.visuals().extreme_bg_color)
         .corner_radius(3.0)

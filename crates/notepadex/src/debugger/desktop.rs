@@ -8,6 +8,7 @@ use super::dap_ext::{self, Build};
 use super::*;
 use crate::ext_host;
 use crate::motion::UiExt as _;
+use crate::roles::roles;
 use egui::RichText;
 use nex_core::ssh::Server;
 use nex_ext_host::dap::{
@@ -1752,7 +1753,7 @@ fn schema_ui(ui: &mut egui::Ui, schema: &Value, config: &str, acts: &mut Vec<Act
     };
     if let Some(v) = parsed.as_ref().filter(|_| !config.trim().is_empty()) {
         for p in dap_ext::check(schema, v) {
-            ui.colored_label(egui::Color32::from_rgb(0xC0, 0x80, 0x20), p);
+            ui.colored_label(roles().warn, p);
         }
     }
     let Some(parsed) = parsed.filter(Value::is_object) else {
@@ -1948,8 +1949,6 @@ fn children(
         }
     }
 }
-
-const RED: egui::Color32 = egui::Color32::from_rgb(0xD0, 0x40, 0x40);
 
 /// The kinds of exceptions `adapter` can stop on, to choose from.
 fn exceptions_ui(
@@ -2147,7 +2146,7 @@ fn debugger_ui(
         }
     });
     for e in &state.scenario_errors {
-        ui.colored_label(egui::Color32::from_rgb(0xD0, 0x40, 0x40), e);
+        ui.colored_label(roles().bad, e);
     }
     egui::CollapsingHeader::new("Launch configuration")
         .id_salt("dap_config_header")
@@ -2263,7 +2262,7 @@ fn debugger_ui(
             (true, true) => "Stopped on an exception".into(),
             _ => format!("{}{}", e.name, e.message),
         };
-        let r = ui.add(egui::Label::new(RichText::new(what).color(RED).strong()).wrap());
+        let r = ui.add(egui::Label::new(RichText::new(what).color(roles().bad).strong()).wrap());
         if !e.trace.is_empty() {
             r.on_hover_text(RichText::new(&e.trace).monospace());
         }
@@ -2399,7 +2398,7 @@ fn debugger_ui(
             .show(ui, |ui| {
                 if let Some(run) = run {
                     if let Some(e) = &run.not_set {
-                        ui.colored_label(RED, e);
+                        ui.colored_label(roles().bad, e);
                     }
                     for (scope, vars) in &run.scopes {
                         let place = low_level::Place::scope(&scope.name);
@@ -2457,7 +2456,7 @@ fn watch_ui(app: &mut App, ui: &mut egui::Ui, acts: &mut Vec<Act>) {
         watch: true,
     };
     if let Some(e) = run.and_then(|r| r.not_set.as_ref()) {
-        ui.colored_label(RED, e);
+        ui.colored_label(roles().bad, e);
     }
     egui::ScrollArea::vertical()
         .id_salt("dap_watch")
@@ -2482,7 +2481,7 @@ fn watch_ui(app: &mut App, ui: &mut egui::Ui, acts: &mut Vec<Act>) {
                         (Some(Watch { result: Err(e), .. }), _) => {
                             ui.add_space(18.0);
                             ui.label(RichText::new(w).strong());
-                            ui.label(RichText::new(e).small().color(egui::Color32::from_rgb(0xD0, 0x40, 0x40)));
+                            ui.label(RichText::new(e).small().color(roles().bad));
                         }
                         _ => {
                             ui.add_space(18.0);

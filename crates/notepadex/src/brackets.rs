@@ -581,19 +581,7 @@ impl Rainbow {
 pub fn palette(background: Color32) -> [Color32; 3] {
     let [r, g, b, _] = background.to_array();
     let light = (r as u32 * 299 + g as u32 * 587 + b as u32 * 114) / 1000 > 128;
-    if light {
-        [
-            Color32::from_rgb(0x04, 0x31, 0xFA),
-            Color32::from_rgb(0x31, 0x93, 0x31),
-            Color32::from_rgb(0x7B, 0x38, 0x14),
-        ]
-    } else {
-        [
-            Color32::from_rgb(0xFF, 0xD7, 0x00),
-            Color32::from_rgb(0xDA, 0x70, 0xD6),
-            Color32::from_rgb(0x17, 0x9F, 0xFF),
-        ]
-    }
+    crate::roles::roles_on(!light).brackets
 }
 
 /// Puts the colours of `brackets` over a line's `runs`: each bracket

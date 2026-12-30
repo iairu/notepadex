@@ -1920,6 +1920,11 @@ impl CommonMarkViewerInternal {
             {
                 func(ui, block.content);
             } else {
+                // NotepadEX: code without colours
+                let mut block = block;
+                if self.extras.is_some_and(|e| e.plain_code) {
+                    block.lang = None;
+                }
                 let (scrolled, match_ys) = block.end(
                     ui,
                     cache,

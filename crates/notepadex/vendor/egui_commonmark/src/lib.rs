@@ -191,6 +191,8 @@ pub struct Extras {
     pub link: egui::Color32,
     /// The line under a heading.
     pub rule: egui::Color32,
+    /// Code in the colour of text.
+    pub plain_code: bool,
 }
 
 #[derive(Debug, Default)]

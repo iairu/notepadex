@@ -222,7 +222,9 @@ pub fn show(
         );
         if with_list {
             // ----- sidebar
-            let side_fill = if visuals.dark_mode {
+            let side_fill = if crate::roles::high() {
+                visuals.panel_fill
+            } else if visuals.dark_mode {
                 visuals.panel_fill.lerp_to_gamma(Color32::BLACK, 0.18)
             } else {
                 visuals.panel_fill.lerp_to_gamma(Color32::BLACK, 0.025)

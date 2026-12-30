@@ -7,6 +7,7 @@ use super::model::{self, CaseId, Framework, Outcome, Project, Tree};
 use super::run::{self, Event, Problem, Tools};
 use super::*;
 use crate::panels::Panel;
+use crate::roles::roles;
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -1161,7 +1162,7 @@ pub fn decorate(app: &App, index: usize, decor: &mut crate::editor::PluginDecor)
             .or_insert_with(|| crate::editor::AnnotationLook {
                 rows: vec![vec![crate::editor::AnnotationRun {
                     text,
-                    fore: RED,
+                    fore: roles().bad,
                     back: None,
                 }]]
                 .into(),
