@@ -230,3 +230,96 @@ fn a_centered_document_keeps_its_lines() {
         wrong.finish();
     });
 }
+
+/// The bars of Change History and of Git in the margin run along all rows of
+/// a wrapped line, also when its first row is scrolled away.
+#[test]
+fn the_margins_bars_are_as_tall_as_the_line() {
+    use crate::git::LineMark;
+    use egui::{Color32, Shape};
+    super::isolated(
+        "word_wrap::the_margins_bars_are_as_tall_as_the_line",
+        || {
+            let dir = super::work_dir().join("repo");
+            std::fs::create_dir_all(&dir).unwrap();
+            let git = |args: &[&str]| {
+                let mut run = std::process::Command::new("git");
+                run.arg("-C").arg(&dir);
+                run.args(["-c", "user.name=a", "-c", "user.email=a@b"]);
+                run.args(args).output().is_ok_and(|o| o.status.success())
+            };
+            let long = "the quick brown fox jumps over the lazy dog ".repeat(20);
+            let below = "below\n".repeat(200);
+            let files = ["note.txt", "note.md"].map(|n| dir.join(n));
+            for f in &files {
+                std::fs::write(f, format!("short\n# {long}\nlast\n{below}")).unwrap();
+            }
+            if !(git(&["init", "-q"]) && git(&["add", "."])) {
+                return; // no git here
+            }
+            assert!(git(&["commit", "-qm", "x"]));
+
+            let mut wrong = super::Problems::default();
+            // (a large heading of Live Markdown Editing takes rows of its own)
+            for (file, live) in [(&files[0], false), (&files[1], false), (&files[1], true)] {
+                let mut ui = Ui::sized(false, std::slice::from_ref(file), vec2(700.0, 500.0));
+                ui.app().settings.word_wrap = true;
+                ui.app().live_markdown.set_all(live);
+                ui.app().doc().set_caret(8, false);
+                ui.type_text("new ");
+                let began = std::time::Instant::now();
+                let marked = |ui: &mut Ui| {
+                    let marks = ui.app().tab().view.git.clone();
+                    marks.is_some_and(|m| m.get(&1) == Some(&LineMark::Modified))
+                };
+                while !marked(&mut ui) {
+                    assert!(began.elapsed().as_secs() < 20, "Git's marks do not come");
+                    std::thread::sleep(std::time::Duration::from_millis(10));
+                    ui.frame();
+                }
+                let blue = Color32::from_rgb(0x3B, 0x82, 0xD6);
+                let orange = Color32::from_rgb(0xFF, 0x80, 0x00);
+                let green = Color32::from_rgb(0x00, 0xA0, 0x00);
+                for (state, history) in [("typed", orange), ("saved", green), ("scrolled", green)] {
+                    match state {
+                        "saved" => ui.app().doc().mark_clean(),
+                        "scrolled" => {
+                            let from = ui.app().tab().view.scroll_top;
+                            ui.hover(pos2(400.0, 300.0));
+                            ui.wheel(-60.0);
+                            ui.settle();
+                            assert!(ui.app().tab().view.scroll_top > from);
+                        }
+                        _ => {}
+                    }
+                    ui.settle();
+                    ui.shot(&format!("margin-bars-{live}-{state}"));
+                    let view = &ui.app().tab().view;
+                    let (lay, row_h) = (&view.layout.as_ref().unwrap().1, view.note_room.row_h);
+                    let rows = lay.row_count(1);
+                    let scrolled = view.visible_lines.0 == 1;
+                    wrong.check(rows > 3, || format!("live {live}: {rows} rows"));
+                    wrong.check(scrolled == (state == "scrolled"), || {
+                        format!("live {live}, {state}: the first line is in sight or not")
+                    });
+                    let least = rows as f32 * row_h;
+                    for (what, colour) in [("history", history), ("Git", blue)] {
+                        let bars = ui.h.output().shapes.iter().filter_map(|s| match &s.shape {
+                            Shape::Rect(r) if r.fill == colour && r.rect.width() <= 4.0 => {
+                                Some(r.rect.height())
+                            }
+                            _ => None,
+                        });
+                        let bars: Vec<f32> = bars.collect();
+                        let ok =
+                            matches!(bars[..], [h] if h > least - 0.5 && h < least + row_h + 0.5);
+                        wrong.check(ok, || {
+                            format!("live {live}, {state}, {what}: {bars:?}, not {least}")
+                        });
+                    }
+                }
+            }
+            wrong.finish();
+        },
+    );
+}
