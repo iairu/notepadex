@@ -106,16 +106,18 @@ fn typewriter() {
             assert!((caret(&mut ui).top() - at).abs() < 1.0);
         }
         ui.shot("typewriter");
-        // a click puts the caret where it is, and the text stays
+        // a click puts the caret in the line under it, which goes to the
+        // middle at once
+        for y in [250.0, 650.0] {
+            let line = line_under(&mut ui, y);
+            assert_ne!(line, caret_line(&mut ui));
+            ui.click_at(pos2(300.0, y));
+            rest(&mut ui);
+            assert_eq!(caret_line(&mut ui), line);
+            assert!(ui.app().doc().sel.is_empty());
+            assert!(in_middle(&mut ui), "clicked at {y}");
+        }
         let top = ui.app().tab().view.scroll_top;
-        ui.click_at(pos2(300.0, 250.0));
-        rest(&mut ui);
-        assert_eq!(ui.app().tab().view.scroll_top, top);
-        assert!(off_middle(&mut ui) > 100.0);
-        // until something is typed there
-        ui.type_text("x");
-        rest(&mut ui);
-        assert!(in_middle(&mut ui));
         // the wheel scrolls as always
         ui.wheel(-300.0);
         assert!(ui.app().tab().view.scroll_top > top);
@@ -132,6 +134,107 @@ fn typewriter() {
         run(&mut ui, CMD_TYPEWRITER);
         go(&mut ui, 0);
         assert_eq!(ui.app().tab().view.scroll_top, 0.0);
+    });
+}
+
+fn caret_line(ui: &mut Ui) -> usize {
+    let doc = ui.app().doc();
+    doc.line_of(doc.sel.caret)
+}
+
+fn line_under(ui: &mut Ui, y: f32) -> usize {
+    let (row_h, caret) = (ui.app().tab().view.note_room.row_h, caret(ui));
+    let rows = ((y - caret.center().y) / row_h).round();
+    (caret_line(ui) as f32 + rows) as usize
+}
+
+fn button(ui: &mut Ui, pos: egui::Pos2, pressed: bool) {
+    ui.h.event(egui::Event::PointerButton {
+        pos,
+        button: egui::PointerButton::Primary,
+        pressed,
+        modifiers: Modifiers::NONE,
+    });
+    ui.frame();
+}
+
+/// The text goes to the middle after the first click: the next ones, and a
+/// drag, are about the text that was clicked and not what is there by then.
+#[test]
+fn typewriter_double_click_and_drag() {
+    super::isolated("zen::typewriter_double_click_and_drag", || {
+        let text = "Some words in a long letter to a friend.\n".repeat(300);
+        let file = super::work_dir().join("letter.txt");
+        std::fs::write(&file, text).unwrap();
+        let mut ui = Ui::paced(false, &[file], vec2(1100.0, 800.0), 1.0 / 60.0);
+        run(&mut ui, CMD_TYPEWRITER);
+        let wait = |ui: &mut Ui| (0..60).for_each(|_| ui.frame());
+        let selected = |ui: &mut Ui| {
+            let doc = ui.app().doc();
+            let (a, b) = (doc.sel.start(), doc.sel.end());
+            (doc.line_of(a), doc.slice(a, b))
+        };
+        // frames between the clicks: the text is on its way, or there
+        for between in [0, 1, 3, 8, 14] {
+            for y in [220.0, 620.0] {
+                go(&mut ui, 100);
+                wait(&mut ui);
+                let at = pos2(300.0, y);
+                let line = line_under(&mut ui, y);
+                ui.hover(at);
+                button(&mut ui, at, true);
+                button(&mut ui, at, false);
+                let first = ui.app().doc().sel.caret;
+                let (a, b) = ui.app().doc().word_at(first);
+                let word = ui.app().doc().slice(a, b);
+                (0..between).for_each(|_| ui.frame());
+                button(&mut ui, at, true);
+                let what = format!("{between} frames, {y}");
+                assert_eq!(selected(&mut ui), (line, word.clone()), "{what}");
+                // held for a while without moving
+                (0..40).for_each(|_| ui.frame());
+                assert_eq!(selected(&mut ui), (line, word), "{what}, held");
+                // two rows down, by words
+                let row = ui.app().tab().view.note_room.row_h;
+                let to = at + vec2(0.0, 2.0 * row);
+                ui.h.event(egui::Event::PointerMoved(to));
+                (0..3).for_each(|_| ui.frame());
+                assert_eq!(selected(&mut ui).0, line, "{what}, dragged");
+                assert_eq!(caret_line(&mut ui), line + 2, "{what}, dragged");
+                button(&mut ui, to, false);
+                wait(&mut ui);
+                assert!(in_middle(&mut ui), "{what}");
+            }
+        }
+        // a third click takes the line of the first
+        go(&mut ui, 100);
+        wait(&mut ui);
+        let at = pos2(300.0, 620.0);
+        let line = line_under(&mut ui, at.y);
+        ui.hover(at);
+        for _ in 0..3 {
+            button(&mut ui, at, true);
+            button(&mut ui, at, false);
+            (0..4).for_each(|_| ui.frame());
+        }
+        let row = "Some words in a long letter to a friend.\n".to_string();
+        assert_eq!(selected(&mut ui), (line, row));
+        // the text stays while the pointer selects, and goes to the middle
+        // when the button comes up
+        go(&mut ui, 100);
+        wait(&mut ui);
+        let top = ui.app().tab().view.scroll_top;
+        let (from, to) = (pos2(300.0, 220.0), pos2(420.0, 300.0));
+        let lines = (line_under(&mut ui, from.y), line_under(&mut ui, to.y));
+        ui.hover(from);
+        button(&mut ui, from, true);
+        ui.h.event(egui::Event::PointerMoved(to));
+        wait(&mut ui);
+        assert_eq!(ui.app().tab().view.scroll_top, top);
+        button(&mut ui, to, false);
+        wait(&mut ui);
+        assert_eq!((selected(&mut ui).0, caret_line(&mut ui)), lines);
+        assert!(in_middle(&mut ui));
     });
 }
 

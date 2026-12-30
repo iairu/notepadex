@@ -2,7 +2,7 @@
 //! moved and named, and the plugins' buttons.
 
 use super::driver::{Seen, Ui};
-use super::{isolated, take_ran};
+use super::{isolated, take_ran, Problems};
 use crate::npp::ToolbarButton;
 use crate::resources::cmd;
 use egui::accesskit::Role;
@@ -295,4 +295,129 @@ fn dark_themes_keep_buttons_dark_behind_their_icons() {
             }
         },
     );
+}
+
+/// How many pixels of the toolbar have, about, this hue: the way of the
+/// brightest two channels.
+fn hues(ui: &Ui) -> (usize, usize) {
+    let bar = bar(ui);
+    let ppp = ui.h.ctx.pixels_per_point();
+    let p = ui.picture();
+    let (mut red, mut blue) = (0, 0);
+    for b in &bar {
+        let r = b.rect * ppp;
+        for y in r.top() as usize..r.bottom() as usize {
+            for x in r.left() as usize..r.right() as usize {
+                let [r, _, b, _] = p.px[y * p.size[0] + x].map(i32::from);
+                red += usize::from(r - b > 50);
+                blue += usize::from(b - r > 50);
+            }
+        }
+    }
+    (red, blue)
+}
+
+/// Preferences > Toolbar > Color choice, at the scales a screen or the
+/// Interface Zoom can have: the icons have no picture of most of them.
+#[test]
+fn the_chosen_colour_is_on_the_icons() {
+    isolated("toolbar::the_chosen_colour_is_on_the_icons", || {
+        let mut wrong = Problems::default();
+        for dark in [false, true] {
+            let mut ui = Ui::sized(dark, &[], SIZE);
+            for zoom in [100, 110, 175] {
+                ui.app().interface_zoom = zoom;
+                ui.settle();
+                for (colour, id) in [("Red", "IDC_RADIO_RED"), ("Yellow", "IDC_RADIO_YELLOW")] {
+                    let page = |ui: &mut Ui| {
+                        let d = &mut ui.app().dialogs;
+                        let i = d.preference_page(crate::window_prefs::TOOLBAR);
+                        i.radio("IDC_RADIO_RED")
+                    };
+                    if zoom == 100 {
+                        ui.app().dialogs.open_preference(1, None, 0.0);
+                        ui.settle();
+                        ui.in_window(colour);
+                        ui.app().dialogs.preferences_open = false;
+                    } else {
+                        // (the window is too small for the dialog here)
+                        ui.app()
+                            .dialogs
+                            .preference_page_mut(crate::window_prefs::TOOLBAR)
+                            .texts
+                            .insert("radio:IDC_RADIO_RED".into(), id.into());
+                    }
+                    ui.settle();
+                    assert_eq!(page(&mut ui), id);
+                    ui.shot(&format!("toolbar-{colour}-{dark}-{zoom}"));
+                    let (red, blue) = hues(&ui);
+                    let what = format!("dark {dark}, {zoom}%, {colour}: {red} red, {blue} blue");
+                    wrong.check(red > 500 && blue == 0, || what);
+                }
+            }
+        }
+        wrong.finish();
+    });
+}
+
+/// Preferences > Toolbar > Wrap icons onto more lines: off at first.
+#[test]
+fn icons_wrap_onto_more_lines() {
+    isolated("toolbar::icons_wrap_onto_more_lines", || {
+        let mut wrong = Problems::default();
+        let mut ui = Ui::sized(false, &[], SIZE);
+        let all = names(&ui);
+        ui.resize(vec2(420.0, 700.0));
+        let few = names(&ui);
+        assert_eq!(few.last().unwrap(), "More toolbar buttons");
+        ui.resize(SIZE);
+        ui.app().dialogs.open_preference(1, None, 0.0);
+        ui.settle();
+        ui.in_window("Wrap icons onto more lines when the window is too narrow");
+        ui.shot("toolbar-wrap-preferences");
+        ui.app().dialogs.preferences_open = false;
+        ui.settle();
+        // there is room: one line as before
+        assert_eq!(names(&ui), all);
+        for width in [700.0, 420.0, 200.0] {
+            ui.resize(vec2(width, 700.0));
+            ui.shot(&format!("toolbar-wrap-{width}"));
+            let seen = ui.seen();
+            let mut last = egui::Rect::NOTHING;
+            for name in &all {
+                let Some(b) = seen
+                    .iter()
+                    .filter(|s| s.role == Role::Button && s.label == *name)
+                    // (the title bar and the tab bar have a New too)
+                    .find(|s| s.rect.height() > 20.0)
+                else {
+                    wrong.add(format!("{width}: no {name}"));
+                    continue;
+                };
+                let r = b.rect;
+                wrong.check(r.left() >= 0.0 && r.right() <= width, || {
+                    format!("{width}: {name} sticks out, {r}")
+                });
+                let after = r.top() >= last.bottom() - 1.0 || r.left() >= last.right() - 1.0;
+                wrong.check(after || last == egui::Rect::NOTHING, || {
+                    format!("{width}: {name} at {r} is not after {last}")
+                });
+                last = r;
+            }
+            let more = seen.iter().any(|s| s.label == "More toolbar buttons");
+            wrong.check(!more, || format!("{width}: still a menu at the end"));
+            // the first tab and the text are below the last line
+            let caret = ui.app().tab().view.caret_rect.expect("a caret");
+            wrong.check(caret.top() >= last.bottom(), || {
+                format!("{width}: the text is under the toolbar")
+            });
+        }
+        // a button of the last line works, as does its menu
+        take_ran();
+        let at = ui.find("Print...").or_else(|| ui.find("Print"));
+        let at = at.expect("Print").rect.center();
+        ui.press_at(at, PointerButton::Secondary);
+        assert!(ui.find("Remove from Toolbar").is_some());
+        wrong.finish();
+    });
 }

@@ -124,6 +124,12 @@ impl State {
 /// known.
 static USER_LANGUAGES: std::sync::Mutex<Option<Vec<String>>> = std::sync::Mutex::new(None);
 
+/// The program is started again within a test.
+#[cfg(test)]
+pub fn forget_user_languages() {
+    *USER_LANGUAGES.lock().unwrap_or_else(|e| e.into_inner()) = None;
+}
+
 /// The entries of "Default language" now.
 pub fn default_languages() -> Vec<String> {
     let user = USER_LANGUAGES.lock().unwrap_or_else(|e| e.into_inner());
@@ -132,7 +138,7 @@ pub fn default_languages() -> Vec<String> {
 
 /// Puts the user-defined languages into "Default language" when there are
 /// others than before.
-fn fill_default_languages(app: &mut App) {
+pub fn fill_default_languages(app: &mut App) {
     let user = || app.udl.langs.iter().skip(1).map(|l| l.name.as_str());
     let first = {
         let mut held = USER_LANGUAGES.lock().unwrap_or_else(|e| e.into_inner());
@@ -152,9 +158,16 @@ fn fill_default_languages(app: &mut App) {
     let at = p.selected.get(LIST).copied().unwrap_or(0);
     // config.xml counts in the list that has them
     if !first {
-        let old = p.items.get(LIST).and_then(|items| items.get(at));
-        let now = old.and_then(|o| names.iter().position(|n| n == o));
-        p.selected.insert(LIST.into(), now.unwrap_or(0));
+        let old = p.items.get(LIST).cloned().unwrap_or_default();
+        let moved = |at: usize| {
+            let name = old.get(at);
+            name.and_then(|o| names.iter().position(|n| n == o))
+                .unwrap_or(0)
+        };
+        if moved(at) != at {
+            p.selected.insert(LIST.into(), moved(at));
+        }
+        crate::profiles::renumber(&format!("Preferences/{NEW_DOCUMENT}/Select/{LIST}"), moved);
     }
     let names: Vec<&str> = names.iter().map(String::as_str).collect();
     p.set_items(LIST, &names);
@@ -782,7 +795,7 @@ pub fn parse_history(text: &str, s: &mut State) {
     }
 }
 
-/// Reads the history once, dropping files that are gone unless "Don't
+/// Reads the history once. Files that are gone leave it, unless "Don't
 /// check at launch time" is on.
 pub fn load(app: &mut App) {
     if app.file_prefs.loaded {
@@ -794,16 +807,46 @@ pub fn load(app: &mut App) {
     }
     let check = !page(app, RECENT_FILES).checked("IDC_CHECK_DONTCHECKHISTORY");
     let max = max_recent(app);
-    let s = &mut app.file_prefs;
+    app.file_prefs.recent.truncate(max);
     if check {
-        s.recent.retain(|p| p.exists());
+        drop_gone(app);
     }
-    s.recent.truncate(max);
     #[cfg(windows)]
     {
-        crate::platform::update_association_icons(s.registered.clone());
+        crate::platform::update_association_icons(app.file_prefs.registered.clone());
         crate::platform::leave_scripts_to_windows();
     }
+}
+
+/// Takes the files that are gone out of the recent files. One can be on a
+/// network drive whose server does not answer for minutes: another thread
+/// looks, and all are listed until it knows.
+fn drop_gone(app: &mut App) {
+    let s = &app.file_prefs;
+    if s.recent.is_empty() {
+        return;
+    }
+    let listed: Vec<_> = (s.recent.iter())
+        .map(|p| (p.clone(), s.closed_at.get(p).copied()))
+        .collect();
+    let look = move || -> HashMap<PathBuf, Option<u64>> {
+        listed.into_iter().filter(|(p, _)| !there(p)).collect()
+    };
+    crate::opening::aside(app, look, |app, gone| {
+        let s = &mut app.file_prefs;
+        let closed_at = &s.closed_at;
+        // (one that was closed meanwhile is there again)
+        s.recent.retain(|p| {
+            gone.get(p)
+                .is_none_or(|at| *at != closed_at.get(p).copied())
+        });
+    });
+}
+
+fn there(path: &Path) -> bool {
+    #[cfg(all(test, not(target_arch = "wasm32")))]
+    crate::opening::tests::be_slow(path);
+    path.exists()
 }
 
 pub fn store(app: &App) {

@@ -11,7 +11,6 @@ use super::Part;
 use crate::keymap::parse_key;
 use crate::shortcuts::places::Place;
 use crate::shortcuts::when::{Scope, When};
-use crate::styler::Model;
 use egui::KeyboardShortcut;
 use serde_json::{Map, Value};
 use std::collections::BTreeMap;
@@ -306,6 +305,10 @@ impl Converter {
                 self.done(plain(key));
                 continue;
             }
+            if auto_save(key, value, &mut json) {
+                self.done(plain(key));
+                continue;
+            }
             if self.preference(key, value) {
                 self.done(plain(key));
             } else {
@@ -321,7 +324,7 @@ impl Converter {
             let text = serde_json::to_string_pretty(&Value::Object(json)).unwrap_or_default();
             self.bundle.files.insert(SETTINGS.into(), text + "\n");
         }
-        self.theme(theme, &font);
+        self.theme(theme);
         self.font(&font);
     }
 
@@ -460,6 +463,16 @@ impl Converter {
                 ),
                 yes(b),
             ),
+            ("window.zoomLevel", _) => {
+                // each level is a fifth more
+                let Some(level) = v.as_f64() else {
+                    return false;
+                };
+                let percent = (100.0 * 1.2_f64.powf(level)).round() as i32;
+                let percent =
+                    percent.clamp(crate::interface_zoom::LEAST, crate::interface_zoom::MOST);
+                self.set(&view("interfaceZoom"), percent.to_string());
+            }
             ("window.titleBarStyle", _) => self.set(
                 &format!(
                     "Preferences/{}/Check/{}",
@@ -535,7 +548,7 @@ impl Converter {
         true
     }
 
-    fn theme(&mut self, t: Theme, font: &Font) {
+    fn theme(&mut self, t: Theme) {
         let mode = if t.follow {
             "IDC_RADIO_DARKMODE_FOLLOWWINDOWS"
         } else if t.is_dark() {
@@ -548,8 +561,6 @@ impl Converter {
             mode,
         );
         let Some(name) = t.name.filter(|_| !t.follow) else {
-            // a font of its own needs the colours that have one
-            self.bundle.extensions.built_in = !font.is_empty();
             return;
         };
         self.done(if t.dark == Some(false) {
@@ -573,51 +584,45 @@ impl Converter {
             .into_iter()
             .find(|d| fold(&d.name) == fold(&name));
         match same {
-            Some(d) if font.is_empty() => {
+            Some(d) => {
                 self.done(format!("The theme {}", d.name));
                 self.bundle.extensions.theme = Some(d.name);
             }
-            _ => {
-                self.bundle.extensions.built_in = !font.is_empty();
-                self.left.push(format!("workbench.colorTheme: {name}"));
-            }
+            None => self.left.push(format!("workbench.colorTheme: {name}")),
         }
     }
 
-    /// The editor's font goes in the light and the dark style sheets.
+    /// The editor's font is that of Preferences > Fonts, whatever the theme.
     fn font(&mut self, font: &Font) {
+        use crate::font_prefs as page;
+        let key = |kind: &str, id: &str| format!("Preferences/{}/{kind}/{id}", page::PAGE);
+        if let Some(on) = font.ligatures {
+            let on = if on { "yes" } else { "no" };
+            self.set(&key("Check", page::LIGATURES), on);
+            self.done("Font ligatures");
+        }
+        if let Some(weight) = font.weight {
+            self.set(&key("Select", page::WEIGHT), weight.to_string());
+            self.done(format!("The font weight {}", page::WEIGHTS[weight]));
+        }
         if font.is_empty() {
             return;
         }
-        // a picked theme has the font of its own file
-        let picked = self.bundle.files.get(crate::syntax::CHOICE_FILE).cloned();
-        if let Some(name) = picked {
-            let xml = crate::syntax::themes()
-                .iter()
-                .find(|t| t.name == name)
-                .and_then(|t| t.xml().ok());
-            if let Some(xml) = xml.and_then(|x| font.give(&x)) {
-                // a theme of its own: Monokai stays as it is for the others
-                let own = format!("{name} (VS Code)");
-                self.bundle.themes.insert(format!("{own}.xml"), xml);
-                self.bundle
-                    .files
-                    .insert(crate::syntax::CHOICE_FILE.into(), own);
+        self.set(&key("Check", page::OWN), "yes");
+        if let Some((first, others)) = font.families.split_first() {
+            self.set(&key("Text", page::CHOSEN), first.as_str());
+            if !others.is_empty() {
+                self.set(&key("Text", page::FALLBACKS), others.join(", "));
             }
         }
-        for (file, xml) in [
-            ("stylers.xml", nex_syntax::npp_style::DEFAULT_THEME),
-            ("stylersDark.xml", nex_syntax::npp_style::DARK_THEME),
-        ] {
-            if let Some(xml) = font.give(xml) {
-                self.bundle.files.insert(file.into(), xml);
-            }
+        let size = font.points();
+        if let Some(size) = size {
+            self.set(&key("Text", page::SIZE), size.to_string());
         }
-        let size = font.points().map(|p| format!(", {p} pt"));
         self.done(format!(
             "The font {}{}",
-            font.family.as_deref().unwrap_or("size"),
-            size.unwrap_or_default()
+            font.families.first().map_or("size", String::as_str),
+            size.map(|p| format!(", {p} pt")).unwrap_or_default()
         ));
     }
 
@@ -732,6 +737,28 @@ fn editor_setting(key: &str, v: &Value) -> Option<(&'static str, Value)> {
     })
 }
 
+/// `files.autoSave` and its delay, as Automatic Saving's settings; false
+/// when it is another setting.
+fn auto_save(key: &str, v: &Value, json: &mut Map<String, Value>) -> bool {
+    match (key, v.as_str(), v.as_u64()) {
+        ("files.autoSave", Some(when), _) => {
+            put(json, "automatic_saving.enabled", (when != "off").into());
+            if when != "off" {
+                let pause = when == "afterDelay";
+                put(json, "automatic_saving.after_pause", pause.into());
+                put(json, "automatic_saving.when_switching", (!pause).into());
+            }
+        }
+        ("files.autoSaveDelay", _, Some(ms)) => {
+            // whole seconds here, an hour at most
+            let seconds = ms.div_ceil(1000).clamp(1, 3600);
+            put(json, "automatic_saving.pause_seconds", seconds.into());
+        }
+        _ => return false,
+    }
+    true
+}
+
 /// "editor.tabSize" as people read it: "Tab size".
 fn plain(key: &str) -> String {
     let last = match key.strip_suffix(".enabled") {
@@ -777,9 +804,13 @@ impl Theme {
             "workbench.colorTheme" => {
                 self.name = v.as_str().map(str::to_string);
                 let n = self.name.as_deref().unwrap_or_default().to_lowercase();
-                let light = ["light", "latte", "dawn", "day", "quiet"]
+                // the light in these is of the night
+                let n = ["moonlight", "twilight", "starlight", "highlight"]
                     .iter()
-                    .any(|w| n.contains(w));
+                    .fold(n, |n, night| n.replace(night, ""));
+                let light = n.contains("light")
+                    || n.split(|c: char| !c.is_alphanumeric())
+                        .any(|w| ["latte", "dawn", "day", "quiet"].contains(&w));
                 self.dark = Some(!light);
             }
             "window.autoDetectColorScheme" => self.follow = v.as_bool() == Some(true),
@@ -796,48 +827,57 @@ impl Theme {
 
 #[derive(Default)]
 struct Font {
-    family: Option<String>,
+    /// The first one, and those for what it does not have.
+    families: Vec<String>,
     pixels: Option<f64>,
+    ligatures: Option<bool>,
+    /// The place in [`crate::font_prefs::WEIGHTS`].
+    weight: Option<usize>,
 }
 
 impl Font {
+    /// False for a setting that is not the font's, or cannot be read.
     fn take(&mut self, key: &str, v: &Value) -> bool {
         match key {
             "editor.fontFamily" => {
-                // the first of the list that is a font
-                self.family = v
+                self.families = v
                     .as_str()
                     .into_iter()
                     .flat_map(|s| s.split(','))
                     .map(|s| s.trim().trim_matches(['\'', '"']).to_string())
-                    .find(|s| !s.is_empty() && s != "monospace");
+                    .filter(|s| !s.is_empty() && s != "monospace")
+                    .collect();
             }
-            "editor.fontSize" => self.pixels = v.as_f64().filter(|p| (4.0..=100.0).contains(p)),
+            "editor.fontSize" => self.pixels = v.as_f64().filter(|p| (6.0..=96.0).contains(p)),
+            "editor.fontLigatures" => {
+                // or the features that are wanted
+                let named = v.as_str().map(|s| !s.trim().is_empty());
+                self.ligatures = v.as_bool().or(named);
+            }
+            "editor.fontWeight" => {
+                let number = match v.as_str() {
+                    Some("normal") => Some(400),
+                    Some("bold") => Some(700),
+                    Some(n) => n.parse::<u64>().ok(),
+                    None => v.as_u64(),
+                };
+                let Some(n) = number else {
+                    return false;
+                };
+                self.weight = Some((n.clamp(100, 900) / 100 - 1) as usize);
+            }
             _ => return false,
         }
         true
     }
 
     fn is_empty(&self) -> bool {
-        self.family.is_none() && self.pixels.is_none()
+        self.families.is_empty() && self.pixels.is_none()
     }
 
     /// CSS pixels as points.
-    fn points(&self) -> Option<i64> {
-        self.pixels.map(|p| (p * 0.75).round() as i64)
-    }
-
-    /// A theme with this font as its Default Style.
-    fn give(&self, xml: &str) -> Option<String> {
-        let mut m = Model::parse(xml).ok()?;
-        let style = m.globals.iter_mut().find(|s| s.name() == "Default Style")?;
-        if let Some(f) = &self.family {
-            style.set("fontName", f.clone());
-        }
-        if let Some(p) = self.points() {
-            style.set("fontSize", p.to_string());
-        }
-        Some(m.write())
+    fn points(&self) -> Option<f64> {
+        self.pixels.map(|p| p * 0.75)
     }
 }
 
@@ -1006,7 +1046,15 @@ const MENU: [(&str, &str); 59] = [
 ];
 
 /// VS Code's commands: NotepadEX's own.
-const OWN: [(&str, i32); 37] = [
+const OWN: [(&str, i32); 39] = [
+    (
+        "workbench.action.focusNextPart",
+        crate::panel_keys::CMD_NEXT,
+    ),
+    (
+        "workbench.action.focusPreviousPart",
+        crate::panel_keys::CMD_PREVIOUS,
+    ),
     ("workbench.action.toggleZenMode", crate::zen::CMD_ZEN),
     ("editor.action.deleteLines", crate::keymap::CMD_DELETE_LINE),
     ("expandLineSelection", crate::keymap::CMD_SELECT_LINE),
@@ -1185,6 +1233,7 @@ mod tests {
             "workbench.editor.wrapTabs": true, "editor.quickSuggestions": { "other": "off" },
             "editor.parameterHints.enabled": false, "editor.acceptSuggestionOnEnter": "off",
             "vim.useSystemClipboard": true, "vim.useCtrlKeys": false, "vim.smartcase": false,
+            "editor.fontLigatures": false, "editor.fontWeight": "bold", "window.zoomLevel": 1,
             "window.autoDetectColorScheme": true
         }"#;
         let i = convert("x", &files(&[(SETTINGS, all)])).unwrap();
@@ -1198,6 +1247,8 @@ mod tests {
             "80 100"
         );
         assert_eq!(get("GUIConfig/NotepadEXView/minimap"), "no");
+        assert_eq!(get("GUIConfig/NotepadEXView/interfaceZoom"), "120");
+        assert_eq!(get("Preferences/Fonts/Select/IDC_FONTS_WEIGHT_COMBO"), "6");
     }
 
     #[test]
@@ -1207,6 +1258,7 @@ mod tests {
             "editor.tabSize": 2, "editor.insertSpaces": true,
             "editor.wordWrap": "wordWrapColumn", "editor.wordWrapColumn": 100,
             "editor.lineNumbers": "off", "editor.formatOnSave": true,
+            "files.autoSave": "onFocusChange", "files.autoSaveDelay": 1500,
             "[python][go]": { "editor.tabSize": 8, "editor.insertSpaces": false },
             "[plaintext]": { "editor.wordWrap": "on" },
             "terminal.integrated.fontSize": 13,
@@ -1219,6 +1271,10 @@ mod tests {
                 "tab_size": 2, "hard_tabs": false,
                 "soft_wrap": "preferred_line_length", "preferred_line_length": 100,
                 "gutter": { "line_numbers": false }, "format_on_save": "on",
+                "automatic_saving": {
+                    "enabled": true, "after_pause": false, "when_switching": true,
+                    "pause_seconds": 2
+                },
                 "languages": {
                     "Go": { "tab_size": 8, "hard_tabs": true },
                     "Python": { "tab_size": 8, "hard_tabs": true }
@@ -1241,23 +1297,24 @@ mod tests {
             b.config["Preferences/Dark Mode/Text/radio:IDC_RADIO_DARKMODE_LIGHTMODE"],
             "IDC_RADIO_DARKMODE_LIGHTMODE"
         );
-        assert_eq!(
-            b.files[crate::syntax::CHOICE_FILE],
-            "Solarized-light (VS Code)"
-        );
-        for xml in [
-            &b.files["stylers.xml"],
-            &b.files["stylersDark.xml"],
-            &b.themes["Solarized-light (VS Code).xml"],
+        assert_eq!(b.files[crate::syntax::CHOICE_FILE], "Solarized-light");
+        for (id, value) in [
+            ("Check/IDC_CHECK_FONTS_OWN", "yes"),
+            ("Text/IDC_FONTS_EDITOR_COMBO#chosen", "Fira Code"),
+            ("Text/IDC_FONTS_FALLBACK_EDIT", "Consolas"),
+            ("Text/IDC_FONTS_SIZE_COMBO", "12"),
         ] {
-            let m = Model::parse(xml).unwrap();
-            let s = m
-                .globals
-                .iter()
-                .find(|s| s.name() == "Default Style")
-                .unwrap();
-            assert_eq!(s.get("fontName"), Some("Fira Code"));
-            assert_eq!(s.get("fontSize"), Some("12"));
+            assert_eq!(b.config[&format!("Preferences/Fonts/{id}")], value, "{id}");
+        }
+        for (name, dark) in [
+            ("GitHub Light Default", false),
+            ("Rosé Pine Dawn", false),
+            ("Moonlight II", true),
+            ("One Monokai", true),
+        ] {
+            let mut t = Theme::default();
+            t.take("workbench.colorTheme", &name.into());
+            assert_eq!(t.is_dark(), dark, "{name}");
         }
         // no theme named: VS Code is dark
         let i = convert("x", &files(&[(SETTINGS, "{}")])).unwrap();

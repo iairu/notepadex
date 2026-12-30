@@ -9,6 +9,7 @@ The desktop program runs an extension's `extension.wasm` with wasmtime (`../src`
 | `src/host-worker.mjs`, `host.mjs`, `wasi.mjs`, `bindgen.mjs` | Run `extension.wasm`, turned into core WebAssembly and JavaScript by [jco](https://github.com/bytecodealliance/jco) |
 | `src/npm.mjs`, `archive.mjs` | `npm install`, without install scripts |
 | `src/node-worker.mjs`, `src/node/` | A stand-in for Node.js, for language servers and context servers |
+| `src/evaluate.mjs` | The one place that makes functions of the text of an extension or a package |
 | `src/disk.mjs`, `units.mjs` | The extension's files, in memory and kept in IndexedDB |
 
 On the Rust side are `crates/notepadex/src/ext_host_web.rs` and `ext_tools/web.rs`, and `crates/nex-lsp/src/web.rs` for the language servers.

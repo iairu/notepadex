@@ -57,6 +57,7 @@
 //! - `notes_media` writes by hand and records audio in a note.
 //! - `next_edit` takes the edits predicted by a stand-in for Ollama.
 //! - `note_links` renames notes, and their links follow.
+//! - `panel_keys` goes round the panels and moves them with the keyboard.
 //! - `offline` looks that no built-in AI model is downloaded unasked, and
 //!   completes and searches with the real ones.
 //! - `panes` scrolls two views together, and to a line and the caret at once.
@@ -68,6 +69,8 @@
 //! - `power_mode` types with the effects on, one by one and all of them.
 //! - `prefs_styles` sets things up on the first start, and changes settings in
 //!   Preferences as Zed and VS Code show them.
+//! - `profiles` imports from VS Code and Notepad++, and switches between
+//!   profiles.
 //! - `project` opens folders and files as the command line and a second
 //!   launch do.
 //! - `proportional` clicks, scrolls and wraps in fonts that are not
@@ -137,7 +140,10 @@ mod completion;
 mod conceal;
 #[cfg(target_os = "linux")]
 mod connections;
+mod context_menu;
 mod copilot;
+mod crash_count;
+mod cropping;
 mod csv_table;
 mod database;
 #[cfg(all(target_os = "linux", target_env = "gnu"))]
@@ -185,6 +191,7 @@ mod mac_keys;
 mod macros;
 mod many;
 mod master_password;
+mod mcp;
 mod menu_bar;
 mod menus;
 mod motion;
@@ -192,6 +199,7 @@ mod next_edit;
 mod note_links;
 mod notes_media;
 mod offline;
+mod panel_keys;
 mod panes;
 mod pdf;
 mod phone;
@@ -206,6 +214,7 @@ mod power_mode;
 mod prefs_styles;
 mod printing;
 mod profiler;
+mod profiles;
 mod project;
 mod proportional;
 mod python_env;

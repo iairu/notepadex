@@ -130,7 +130,7 @@ Their tools join the built-in agent's own, named `mcp__server__tool`. A tool the
 
 ## What programs may open
 
-External agents, MCP servers and [language servers](LANGUAGE_SERVERS.md) run in a fence that the operating system keeps, for them and for everything they start. On Linux and macOS it is on from the start. On Windows, press **Set Up** in File > Program Access first, which needs an administrator once. They open:
+External agents, MCP servers and [language servers](LANGUAGE_SERVERS.md) run in a fence that the operating system keeps, for them and for everything they start. On Linux and macOS it is on from the start. On Windows it is on from the start for the language servers that are known to work with it; the others and all agents and MCP servers follow after **Set Up** in File > Program Access, which needs an administrator once ([more below](#windows-without-an-administrator)). They open:
 
 - the project: its folders, the repository around them (read only, except `.git` for agents) and the agent's copies of it
 - their own files, such as `~/.claude` for Claude Code, and for other programs the folders named like them (`~/.goose`, `~/.config/goose`)
@@ -146,21 +146,38 @@ How the system keeps the fence:
 
 - **Linux:** Landlock, from Linux 5.13 on. Without it programs run as before, and the window says so.
 - **macOS:** a sandbox profile for `sandbox-exec`.
-- **Windows:** a Windows user that the programs run as, `NotepadEX-` and eight letters or digits. **Set Up** adds the user (hidden on the sign-in screen, with a random password that is kept encrypted for you) and 41 groups for the folders it may open, of which each program gets only its own (and one more, with a rule of the Windows Firewall, for [sites](#where-programs-may-connect)). **Remove** deletes them. Until then the programs open everything your account can, and the window says so. Each folder that is opened gets entries in its permissions. For a large folder that takes a while the first time, and Remove takes them out again. Differences to the other systems:
+- **Windows:** a Windows user that the programs run as, `NotepadEX-` and eight letters or digits. **Set Up** adds the user (hidden on the sign-in screen, with a random password that is kept encrypted for you) and 41 groups for the folders it may open, of which each program gets only its own (and one more, with a rule of the Windows Firewall, for [sites](#where-programs-may-connect)). **Remove** deletes them. Each folder that is opened gets entries in its permissions. For a large folder that takes a while the first time, and Remove takes them out again. Differences to the other systems:
   - Folders outside your user folder that every user of the computer may read, such as most on a second drive, can still be read. They cannot be changed.
   - Programs from the Microsoft Store (Python, for one) cannot run as another user. Install them from their own website, or let the program that needs them out.
   - Passwords in the Windows Credential Manager are yours alone, so a sign-in that is kept there does not work.
   - A repository that an agent creates belongs to the other user, and git asks you to trust it (`safe.directory`).
   - Files that you move into the project from elsewhere keep their old permissions. Copy them instead if a program cannot open them.
 
-What it does not do:
+#### Windows without an administrator
+
+Without **Set Up**, a limited program runs as your own Windows user with a restricted token: it opens a file only when the file's permissions name the program too, or everybody. NotepadEX adds that entry to the project and to the program's own folders the first time, and **Set Up** takes it out again. Windows keeps the limit for everything the program starts.
+
+It is on for the language servers in `WITHOUT_ACCOUNT` of `crates/nex-fence/src/lib.rs`, which passed the checks of `cargo run -p nex-lsp --example check -- --limits` inside it. These are 31, among them clangd, jdtls, Ruff, pylsp, Intelephense and those for HTML, CSS, JSON and YAML, but not Pyright, rust-analyzer, gopls and the TypeScript server. Any other program can be ticked in File > Program Access to try it. What does not work there:
+
+- A Node.js program that starts another program and reads what it writes: agents that run commands, Gemini CLI, the TypeScript server, and Pyright when it asks Python where its packages are. The pipes that Node.js makes are open only to your whole account.
+- Git Bash and other MSYS2 or Cygwin programs. Git itself, PowerShell and the Command Prompt work.
+- Programs that use the encryption of Windows for HTTPS (Schannel), such as cargo when it downloads crates, and .NET. Git is told to use OpenSSL.
+- [Limits to sites](#where-programs-may-connect), limits for Notepad++ plugins, and [Restricted Mode](TESTS.md#restricted-mode). They need **Set Up**.
+
+This closes files. A program that means harm still runs on your desktop as you, and may find a way around it, such as reading what other programs hold in memory. Open code that you do not trust in [Restricted Mode](TESTS.md#restricted-mode), after **Set Up**.
+
+#### On servers
+
+Agents and language servers that run on an SSH server, in WSL or in a dev container are limited there too, with the same choices, from the start. This needs Linux 5.13 or later on an x64 or ARM64 processor: the small program that keeps the limits for [Restricted Mode](TESTS.md#restricted-mode) is copied to `~/.local/share/notepadex/fence` on the server. On another server they run without limits, unless you limited the program to some sites; then it does not start. An agent or MCP server you added with a command line that starts with `wsl` is limited in the distro.
+
+#### What it does not do
 
 - It is about files. The programs connect to any site unless you [limit them to some](#where-programs-may-connect).
 - What a program writes into the project can run later, outside the fence: a script, a git hook, a task.
 - An agent cannot use your SSH keys, so `git push` over SSH fails inside it. Push from NotepadEX or a terminal.
 - Codex has a sandbox of its own for the commands it runs, which may not start inside another one. If its commands fail, let Codex out in File > Program Access; its own sandbox then still applies.
 - An agent's sign-in in a terminal runs outside the fence. If another sign-in cannot open the browser, sign in with the agent's own command in a terminal.
-- Terminals, notebooks, tasks, tests, formatters and the debugger have a fence of their own, [Restricted Mode](TESTS.md#restricted-mode). It also holds on servers, in WSL and in dev containers, where language servers and agents are not fenced in.
+- Terminals, notebooks, tasks, tests, formatters and the debugger have a fence of their own, [Restricted Mode](TESTS.md#restricted-mode). It also holds on servers, in WSL and in dev containers.
 
 ### Notepad++ plugins
 
@@ -233,6 +250,8 @@ Select text, or put the caret where new text should go, then press **Ctrl+Shift+
 The prompt stays under the change, or at the edge of the window when the change is longer than that. **▲** and **▼** go from one changed place to the next. You can scroll and type elsewhere in the meantime; if you edit the selected text itself, the rewrite no longer fits and can't be accepted. In View > Compare and in right-to-left text, the diff is in the prompt's box instead.
 
 The lists beside the prompt are those of the Agent Panel: every model, the external agents (desktop only), and the models of the agent picked. The choice is one for both, so changing it here changes it in the panel too. An external agent answers in a session of its own, which is not in History. It may read the project's files, but NotepadEX refuses what it asks permission for, does not write files for it, and has it use its read-only or asking mode when it has one. When it wants you to sign in, its sign-in methods are buttons under the prompt.
+
+The program of an external agent (`npx`, `opencode` and so on) goes on running in the background after an answer, with a session opened ahead for the next one, also when you pick another agent or model in between. It ends once nothing has used it for 30 minutes. Each use of Inline Assist starts that time again, and a thread of the panel with an open session keeps its agent running. **Preferences > AI Agent > Keep running for** sets another time in minutes (`agent.keep_agent_minutes` in `settings.json`); 0 ends the program as soon as nothing uses it. An agent still starts again when you open a folder that the one running may not open (see File > Program Access).
 
 The Shortcut Mapper can give Inline Assist another key; Zed's Ctrl+Enter is Notepad++'s word completion.
 

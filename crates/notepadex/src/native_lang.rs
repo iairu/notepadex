@@ -358,6 +358,8 @@ pub struct NativeLang {
     commands: HashMap<i32, String>,
     /// Dialogs by tag path (`Preference/Global`).
     dialogs: HashMap<String, DialogLang>,
+    /// The other texts, by their tags (`contextMenu-clearStyle`).
+    misc: HashMap<String, String>,
     /// The texts of the docked panels (`FunctionList/SortTip`).
     panels: HashMap<String, String>,
 }
@@ -467,6 +469,15 @@ impl NativeLang {
         }
         if let Some(d) = child(root, "Dialog") {
             dialogs(d, "", &mut lang.dialogs);
+        }
+        for c in child(root, "MiscStrings")
+            .into_iter()
+            .flat_map(|m| m.children())
+        {
+            if let Some(value) = c.attribute("value").filter(|v| !v.is_empty()) {
+                lang.misc
+                    .insert(c.tag_name().name().to_string(), rebrand_text(value));
+            }
         }
         for panel in root
             .descendants()
@@ -747,6 +758,11 @@ pub fn popup(text: &str) -> Cow<'_, str> {
     }
 }
 
+/// One of the other texts by its tag; None for English.
+pub fn misc(tag: &str) -> Option<String> {
+    current()?.misc.get(tag).cloned()
+}
+
 /// A menu command.
 pub fn command(id: i32, text: &str) -> Cow<'_, str> {
     let named = match current().and_then(|l| l.commands.get(&id).cloned()) {
@@ -930,6 +946,9 @@ fn ui_text(file: &str, text: &str) -> Option<&'static str> {
             "Browse..." => Some("Przeglądaj..."),
             "Name:" => Some("Nazwa:"),
             "Add" => Some("Dodaj"),
+            "External Agents in the Background" => Some("Zewnętrzni agenci w tle"),
+            "Keep running for" => Some("Zostaw włączone przez"),
+            "minutes after the last use, such as Inline Assist" => Some("min od ostatniego użycia, np. asystenta w linii"),
             "Accept" => Some("Zaakceptuj"),
             "Reject" => Some("Odrzuć"),
             // Title Bar page

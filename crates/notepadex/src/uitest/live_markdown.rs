@@ -1,6 +1,7 @@
 //! View > Live Markdown Editing: a note typed, formatted and clicked in.
 
 use super::driver::Ui;
+use egui::accesskit::Role;
 use egui::{pos2, vec2, Key, Modifiers, Pos2};
 
 const NOTE: &str = include_str!("live_markdown.md");
@@ -352,6 +353,45 @@ fn tasks_are_ticked_and_do_not_fold() {
             let want = text.replace("[ ] Water", "[x] Water");
             assert_eq!(ui.text().replace("\r\n", "\n"), want);
         }
+    });
+}
+
+/// Long code in the cells of a narrow preview is not drawn over other cells.
+#[test]
+fn cells_of_the_preview_do_not_overlap() {
+    super::isolated("live_markdown::cells_of_the_preview_do_not_overlap", || {
+        let mut text = String::from("| Command | What it does |\n|---|---|\n");
+        for i in 0..8 {
+            text += &format!(
+                "| `cell{i} -openFoldersAsWorkspace src --diff old.json new.json --monitor` \
+                 | cell{i} compares the two files side by side, also with `cell{i} -compare -n120 -c5` \
+                 and **cell{i} in bold**<br>and [`cell{i} --as-a-link-that-is-long-too`](https://example.com) after it |\n"
+            );
+        }
+        let f = super::work_dir().join("cells.md");
+        std::fs::write(&f, &text).unwrap();
+        let mut wrong = super::Problems::default();
+        let mut ui = Ui::sized(true, &[f], vec2(1100.0, 900.0));
+        let ctx = ui.h.ctx.clone();
+        ui.app()
+            .run_command(&ctx, crate::markdown::CMD_MARKDOWN_PREVIEW);
+        ui.settle();
+        ui.shot("preview-cells");
+        let all = ui.seen();
+        let cells: Vec<_> = all
+            .iter()
+            .filter(|s| s.role == Role::Label && format!("{}{}", s.label, s.value).contains("cell"))
+            .collect();
+        wrong.check(cells.len() >= 16, || format!("only {} cells", cells.len()));
+        for (i, a) in cells.iter().enumerate() {
+            for b in &cells[i + 1..] {
+                let both = a.rect.intersect(b.rect);
+                wrong.check(both.width() < 1.0 || both.height() < 1.0, || {
+                    format!("{a:?} over {b:?}")
+                });
+            }
+        }
+        wrong.finish();
     });
 }
 

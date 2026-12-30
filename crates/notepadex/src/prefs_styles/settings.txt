@@ -188,6 +188,9 @@ margins.fold_style|Editor/Gutter|Show Folds|Text Editor|editor.showFoldingContro
 editing.fold_commands_toggle|Editor/Gutter|Fold Commands Toggle|Text Editor|editor.foldingCommandsToggle|Whether Fold Current Level unfolds what is folded already.
 margins.change_history_margin|Editor/Gutter|Change History In Gutter|Text Editor|editor.changeHistory.gutter|Whether changed lines are marked in the gutter.
 margins.change_history_in_text|Editor/Gutter|Change History In Text|Text Editor|editor.changeHistory.text|Whether changed text is marked in the text.
+view.compare_modern_look|Editor/Diff|Modern Look|Text Editor/Diff Editor|diffEditor.modernLook|Whether comparisons, also those of the ComparePlus plugin, have softer colours and a bar along changed lines. Off is the classic look.|=true
+view.compare_unified|Editor/Diff|Unified View|Text Editor/Diff Editor|diffEditor.unified|Whether a comparison in the modern look is one column, with the lines that went above those that came.
+view.compare_hide_unchanged|Editor/Diff|Hide Unchanged Lines|Text Editor/Diff Editor|diffEditor.hideUnchangedRegions.enabled|Whether a comparison in the modern look leaves out the lines far from a change.
 view.scroll_bar_marks|Editor/Scrollbar|Scroll Bar Marks|Text Editor|editor.overviewRulerMarks|Whether the scroll bar shows changes, matches, bookmarks and errors.
 view.minimap|Editor/Minimap|Show|Text Editor/Minimap|editor.minimap.enabled|Whether to show the whole document small beside the text.
 view.breadcrumbs|Editor/Toolbar|Breadcrumbs|Workbench/Breadcrumbs|breadcrumbs.enabled|Whether to show the path of the file and of the place in it above the text.
@@ -345,6 +348,7 @@ general.refocus_editor|Window & Layout/Title Bar|Refocus Editor|Window|window.re
 !title_bar.disable_command_palette|Window & Layout/Title Bar|Command Palette|Window|window.commandCenter|Whether there is a command palette, with Ctrl+Shift+P and in the title bar.
 title_bar.command_palette_icon|Window & Layout/Title Bar|Command Palette As Icon|Window|window.commandCenterIcon|Whether the title bar has an icon for the command palette instead of the search box.
 !toolbar.hide|Window & Layout/Toolbar|Show Toolbar|Workbench/Appearance|workbench.toolbar.visible|Whether to show the toolbar.
+toolbar.wrap|Window & Layout/Toolbar|Wrap Icons|Workbench/Appearance|workbench.toolbar.wrap|Whether icons that do not fit in the window go onto more lines.
 toolbar.icons|Window & Layout/Toolbar|Icons|Workbench/Appearance|workbench.iconTheme|Which icons the toolbar has.
 toolbar.colorization|Window & Layout/Toolbar|Icon Colorization|Workbench/Appearance|workbench.toolbar.colorization|Whether the color fills the whole icon or parts of it.
 toolbar.color|Window & Layout/Toolbar|Icon Color|Workbench/Appearance|workbench.toolbar.color|The color of the toolbar's icons.
@@ -372,7 +376,7 @@ misc.document_switcher|Window & Layout/Tab Switcher|Tab Switcher|Workbench/Edito
 misc.switcher_most_recent_first|Window & Layout/Tab Switcher|Most Recent First|Workbench/Editor Management|workbench.editor.openInMRU|Whether Ctrl+Tab goes to the document used last, not to the next tab.
 misc.peek_on_tab|Window & Layout/Tab Switcher|Preview On Hover|Workbench/Editor Management|workbench.hover.previewTab|Whether resting on a tab shows a small picture of its document.
 misc.peek_on_document_map|Window & Layout/Tab Switcher|Preview On The Document Map|Workbench/Editor Management|workbench.hover.previewDocumentMap|Whether that picture shows on the Document Map.
-menu:context_menu|Window & Layout/Context Menu|Edit Context Menu|Workbench/Appearance|workbench.contextMenu|Opens contextMenu.xml, which says what is in the menu of the right mouse button in the editor. A change shows after a restart.
+menu:context_menu|Window & Layout/Context Menu|Edit Context Menu|Workbench/Appearance|workbench.contextMenu|Opens contextMenu.xml, which says what is in the menu of the right mouse button in the editor. A change shows as soon as the file is saved.
 margins.distraction_free|Window & Layout/Layout|Centered Layout Padding|Workbench/Zen Mode|zenMode.centerLayoutWidth|How narrow the text is in Distraction Free Mode, from 3 for the narrowest to 9.
 margins.border_width|Window & Layout/Pane Modifiers|Border Size|Workbench/Appearance|workbench.editor.borderWidth|The gap around the editor, in pixels.
 !margins.no_edge|Window & Layout/Pane Modifiers|Edge Around The Editor|Workbench/Appearance|workbench.editor.border|Whether there is a line around the editor.
@@ -407,6 +411,7 @@ agent.custom_url|AI/General|Custom Provider Address|Chat/Models|chat.customUrl|T
 agent.external_agent|AI/General|External Agent|Chat/Models|chat.externalAgent|The external agent used in place of a model. Empty for none.|=""
 agent.external_agents|AI/General|External Agents|Chat/Models|chat.externalAgents|Your own external agents.|=[]
 agent.external_agent_models|AI/General|External Agent Models|Chat/Models|chat.externalAgentModels|The model picked for each external agent.|={}
+agent.keep_agent_minutes|AI/General|Keep External Agents Running (minutes)|Chat/Models|chat.keepAgentMinutes|How long an external agent goes on running after Inline Assist or a thread used it last. 0 ends it at once.|=30
 agent.context_servers|AI/General|MCP Servers|Chat/Tools|chat.mcp.servers|The MCP servers whose tools the agent has.|=[]
 >AI Agent|AI/General|API Keys|Chat/Models|chat.apiKeys|The page with the keys of the providers and the state of the connection.
 agent.profile|AI/Agent Configuration|Default Profile|Chat/Tools|chat.profile|The set of tools the agent has.|="Write"

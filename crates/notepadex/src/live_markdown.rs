@@ -2195,6 +2195,9 @@ pub struct Look<'a> {
     /// Highlights in the line (Mark, Smart Highlighting): source char
     /// ranges and colours.
     pub marks: &'a [(usize, usize, Color32)],
+    /// The colours of the whole line (a plugin's comparison), from one side
+    /// of the text area to the other.
+    pub fills: &'a [Color32],
     /// The pointer is on the block of code the line opens.
     pub hovered: bool,
 }
@@ -2265,6 +2268,10 @@ pub fn paint(
         paint_band(look, look.rows);
     } else if let Some(a) = accent {
         fill_rows(look, look.rows, mix(look.bg, a, 0.09));
+    }
+    let whole = Rect::from_x_y_ranges(p.clip_rect().x_range(), area.y_range());
+    for &colour in look.fills {
+        p.rect_filled(whole, 0.0, colour);
     }
     if let Some(t) = &line.table {
         let x = |c: usize| (look.x + (c as f32 + 0.5) * look.char_w).round() + 0.5;
@@ -2987,6 +2994,7 @@ mod tests {
                 bg: Color32::WHITE,
                 right: 600.0,
                 marks: &[(8, 12, Color32::YELLOW)],
+                fills: &[],
                 hovered: false,
             };
             let len = doc.line_text(1).chars().count();

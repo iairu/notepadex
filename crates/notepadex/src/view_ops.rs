@@ -182,7 +182,7 @@ pub fn run(app: &mut App, ctx: &egui::Context, id: i32) -> bool {
         }
         _ if character_set(id).is_some() => {
             let cp = character_set(id).unwrap();
-            reinterpret(app, cp);
+            read_as(app, ctx, Encoding::CodePage(cp));
         }
 
         // ----- Window ----------------------------------------------------
@@ -240,20 +240,7 @@ pub fn run(app: &mut App, ctx: &egui::Context, id: i32) -> bool {
         ),
         IDM_SETTING_EDITCONTEXTMENU => {
             #[cfg(not(target_arch = "wasm32"))]
-            {
-                let path = crate::context_menu::user_file();
-                if !path.exists() {
-                    if let Some(dir) = path.parent() {
-                        let _ = std::fs::create_dir_all(dir);
-                    }
-                    let _ = nex_core::safe_write::write(&path, crate::context_menu::default_xml());
-                }
-                app.dialogs.message(
-                    "Editing contextMenu",
-                    "Editing contextMenu.xml allows you to modify your NotepadEX popup context menu on edit zone.\nYou have to restart your NotepadEX to take effect after modifying contextMenu.xml.",
-                );
-                app.open_path(&path);
-            }
+            crate::context_menu::edit(app);
             #[cfg(target_arch = "wasm32")]
             app.notify(ctx, "The web app keeps the default context menu");
         }
@@ -338,10 +325,12 @@ fn raw_bytes(doc: &nex_core::Document) -> Vec<u8> {
     .unwrap_or_else(|| doc.to_bytes())
 }
 
-/// Encoding > ANSI, UTF-8, UTF-16: from or to ANSI or a character set the
-/// bytes are read again, as Notepad++ does; between the Unicode encodings
-/// only the file changes. Notepad++ keeps bytes that are no text in the new
-/// encoding. A document here cannot, so it stays as it is then.
+/// Encoding > ANSI, UTF-8, UTF-16, Character sets: from or to ANSI or a
+/// character set the bytes are read again, as Notepad++ does; between the
+/// Unicode encodings only the file changes. Notepad++ keeps bytes that are
+/// no text in the new encoding. A document here cannot, so it stays as it is
+/// then, but for a character set and a file without changes: its bytes are
+/// still on the disk, and saving asks (crate::lossy_save).
 pub fn read_as(app: &mut App, ctx: &egui::Context, to: Encoding) {
     const UTF8_BOM: &[u8] = &[0xEF, 0xBB, 0xBF];
     let page = |e| match e {
@@ -354,6 +343,19 @@ pub fn read_as(app: &mut App, ctx: &egui::Context, to: Encoding) {
     }
     if app.tab().view.read_only {
         app.notify(ctx, "The document is read-only");
+        return;
+    }
+    // a byte order mark decides, whatever character set is chosen
+    let marked = matches!(
+        app.doc().encoding,
+        Encoding::Utf8Bom | Encoding::Utf16LeBom | Encoding::Utf16BeBom
+    );
+    if marked && matches!(to, Encoding::CodePage(_)) {
+        app.notify(
+            ctx,
+            "This file says which encoding it is in (byte order mark). \
+             Convert it to UTF-8 or ANSI first.",
+        );
         return;
     }
     // the web app: once the browser has read the file
@@ -401,7 +403,8 @@ pub fn read_as(app: &mut App, ctx: &egui::Context, to: Encoding) {
                 .any(|mark| bytes.starts_with(mark));
         let text = if let Some(cp) = page(to) {
             let text = nex_core::decode_code_page(&bytes, cp);
-            (nex_core::encode_code_page(&text, cp) == bytes).then_some(text)
+            let on_disk = clean && doc.path.is_some() && matches!(to, Encoding::CodePage(_));
+            (on_disk || nex_core::encode_code_page(&text, cp) == bytes).then_some(text)
         } else if marked {
             let (text, encoding) = nex_core::decode(&bytes);
             (nex_core::encode(&text, encoding) == bytes).then_some(text)
@@ -413,8 +416,12 @@ pub fn read_as(app: &mut App, ctx: &egui::Context, to: Encoding) {
             app.dialogs.message(
                 "Encoding",
                 format!(
-                    "Reading this text as {name} would lose characters, so nothing was changed.\n\n\
-                     To save it as {name}, use Encoding > Convert to {name}."
+                    "Reading this text as {name} would lose characters, so nothing was changed.{}",
+                    match to {
+                        // (there is no "Convert to" for the character sets)
+                        Encoding::CodePage(_) => String::new(),
+                        _ => format!("\n\nTo save it as {name}, use Encoding > Convert to {name}."),
+                    }
                 ),
             );
             return;
@@ -422,23 +429,11 @@ pub fn read_as(app: &mut App, ctx: &egui::Context, to: Encoding) {
         doc.set_text(&text);
     }
     doc.encoding = to;
-    if clean && doc.to_bytes() == old {
+    let on_disk = read_again && doc.path.is_some() && matches!(to, Encoding::CodePage(_));
+    if clean && (on_disk || doc.to_bytes() == old) {
         doc.mark_clean();
     } else {
         doc.mark_dirty();
-    }
-}
-
-/// Encoding > Character sets: reads the document again in that character
-/// set (from the file when it is unchanged, otherwise from its bytes).
-fn reinterpret(app: &mut App, cp: u16) {
-    let doc = app.doc();
-    let text = nex_core::decode_code_page(&raw_bytes(doc), cp);
-    let clean = !doc.is_dirty();
-    doc.set_text(&text);
-    doc.encoding = Encoding::CodePage(cp);
-    if clean {
-        doc.mark_clean();
     }
 }
 

@@ -743,6 +743,9 @@ pub struct LineLook {
     /// The picture of that marker, when it is `SC_MARK_PIXMAP` or
     /// `SC_MARK_RGBAIMAGE`: a key of [`PluginDecor::images`].
     pub image: Option<u64>,
+    /// View > Compare > Modern Look: a bar in the margin in place of the
+    /// symbol, along all rows of the line (crate::compare::modernise).
+    pub bar: Option<Color32>,
 }
 
 /// A marker's symbol in the bookmark margin.
@@ -805,6 +808,12 @@ pub struct Press {
     pub waits: bool,
     /// The word or line it selected, which a drag extends.
     pub unit: (usize, usize),
+    /// Where the text began on screen at the first click of the row.
+    pub origin: egui::Pos2,
+    /// Typewriter Mode: how far the text went to the middle since then. The
+    /// next clicks of the row, and a drag from them, are about the text the
+    /// first one was on, and not about what came under the pointer.
+    pub moved: egui::Vec2,
 }
 
 impl Press {
@@ -878,7 +887,7 @@ impl ViewState {
             use std::hash::{Hash, Hasher};
             let mut h = std::collections::hash_map::DefaultHasher::new();
             notes.hash(&mut h);
-            self.compare.is_some().hash(&mut h);
+            self.compare.as_ref().map(|c| &c.decor.hidden).hash(&mut h);
             raw.hash(&mut h);
             self.live_md.as_ref().map(|l| l.figures_laid).hash(&mut h);
             let face = self.live_md.as_ref().and_then(|l| l.face.as_ref());
@@ -1068,9 +1077,10 @@ impl ViewState {
 
     /// The lines folds and View > Hide Lines leave out.
     pub fn hidden_lines(&self, doc: &Document) -> Vec<bool> {
-        // a comparison lines up every line
-        if self.compare.is_some() {
-            return Vec::new();
+        // a comparison lines up every line, or leaves out the same ones on
+        // both sides
+        if let Some(c) = &self.compare {
+            return c.decor.hidden.clone();
         }
         let lines = doc.len_lines();
         let folded = doc.folded_lines();
@@ -1465,7 +1475,7 @@ fn ghost_cols(doc: &Document, caret: usize, text: &str, tab: usize) -> usize {
 }
 
 /// `text` as it shows from column `col` on: its tabs as spaces.
-fn expand_tabs(col: usize, text: &str, tab: usize) -> String {
+pub(crate) fn expand_tabs(col: usize, text: &str, tab: usize) -> String {
     let mut out = String::new();
     for (c, col, next) in columns(text.chars(), col, tab) {
         if c == '\t' {
@@ -3397,7 +3407,9 @@ fn show_editor(
         ));
         // on its way to a row with smooth scrolling, unless a finger or the
         // scroll bar takes it elsewhere
+        let mut to_glide = 0.0;
         if let Some(there) = view.glide {
+            to_glide = viewport.top() - there;
             let held = ui.input(|i| i.pointer.any_down()) && glide.is_none();
             // (it cannot get there when the text became shorter)
             let stuck = glide.is_none() && viewport.top() == view.scroll_top;
@@ -3800,6 +3812,7 @@ fn show_editor(
                 _ if resp.double_clicked() => 2,
                 _ => u8::from(resp.clicked()),
             };
+            let text_origin = origin;
             let link = |doc: &Document, view: &ViewState, pos: usize| {
                 (view.wiki_links && crate::wiki::link_at(doc, pos).is_some())
                     || link_at(doc, pos, pf.links).is_some()
@@ -3817,7 +3830,12 @@ fn show_editor(
                     (o.max_double_click_delay, o.max_click_dist)
                 });
                 let count = Press::count(view.press, at, time, delay, dist).max(clicks);
-                let pos = hit(at, doc);
+                let origin = match view.press {
+                    Some(first) if s.typewriter && count > 1 => first.origin,
+                    _ => text_origin,
+                };
+                let moved = text_origin - origin;
+                let pos = hit(at + moved, doc);
                 // a press in the selection may drag its text (unless
                 // Preferences > Editing 1 disables it), one on a caret may
                 // take it away and a double click on a link opens it
@@ -3837,6 +3855,12 @@ fn show_editor(
                     down: true,
                     waits,
                     unit: (pos, pos),
+                    origin,
+                    // (where the text is once it has come to rest)
+                    moved: match count {
+                        1 => egui::Vec2::ZERO,
+                        _ => moved + vec2(0.0, to_glide),
+                    },
                 });
                 if !waits || !resp.is_pointer_button_down_on() {
                     act = Some((at, count));
@@ -3847,6 +3871,23 @@ fn show_editor(
                     Some(_) => None,
                     None => Some((p, clicks)),
                 };
+                if view.touch {
+                    // (a tap is told here for the first time)
+                    let first = view.press.filter(|_| s.typewriter && clicks > 1);
+                    let origin = first.map_or(text_origin, |f| f.origin);
+                    let moved = text_origin - origin;
+                    let pos = hit(p + moved, doc);
+                    view.press = Some(Press {
+                        time: ui.input(|i| i.time),
+                        at: p,
+                        count: clicks,
+                        down: false,
+                        waits: false,
+                        unit: (pos, pos),
+                        origin,
+                        moved,
+                    });
+                }
             } else if resp.drag_started() && held.is_none_or(|h| h.waits) {
                 // a drag starts where the button went down
                 let at = ui.input(|i| i.pointer.press_origin()).map(flip);
@@ -3857,7 +3898,11 @@ fn show_editor(
                 doc.select(a, b);
                 view.rect = None;
             } else if let Some((at, count)) = act {
-                let pos = hit(at, doc);
+                let pos = match view.press {
+                    // (the text may still be on its way to the middle)
+                    Some(press) if s.typewriter && count > 1 => press.unit.0,
+                    _ => hit(at, doc),
+                };
                 view.desired_col = None;
                 view.lsp.close_completion();
                 let mut unit = (pos, pos);
@@ -3978,12 +4023,13 @@ fn show_editor(
             }
             // a button held down without moving selects nothing
             if resp.dragged() && view.press.is_none_or(|h| !h.down || h.at != p) {
-                let pos = hit(p, doc);
+                let at = p + view.press.map_or(egui::Vec2::ZERO, |h| h.moved);
+                let pos = hit(at, doc);
                 let unit = view.press.map_or((pos, pos), |h| h.unit);
                 let before = doc.sel.caret;
                 match (view.drag, view.rect) {
                     (Some(DragMode::Column), Some(mut r)) => {
-                        r.caret = cell(p, doc);
+                        r.caret = cell(at, doc);
                         view.rect = Some(r);
                         apply_rect(doc, &r, tab);
                     }
@@ -4028,7 +4074,13 @@ fn show_editor(
             }
         }
         if ended && !resp.is_pointer_button_down_on() {
-            view.drag = None;
+            // Typewriter Mode: where the caret was put goes to the middle as
+            // the button comes up (while it is down, the text would run away
+            // under a pointer that selects)
+            if view.drag.take().is_some() && s.typewriter {
+                view.reveal_caret = true;
+                ui.ctx().request_repaint();
+            }
             if let Some(press) = &mut view.press {
                 press.down = false;
             }
@@ -4084,6 +4136,7 @@ fn show_editor(
                 crate::a11y::EditorRequest::Select { anchor, caret } => {
                     view.rect = None;
                     doc.select(anchor, caret);
+                    view.reveal_caret |= s.typewriter;
                     ui.memory_mut(|m| m.request_focus(id));
                 }
                 crate::a11y::EditorRequest::Replace(text) if !view.read_only => {
@@ -4176,6 +4229,9 @@ fn show_editor(
         let ws = Stroke::new(1.0, k.whitespace);
         // rows that start a line: they get its number and bookmark
         let mut numbered: Vec<(f32, usize)> = Vec::new();
+        // the lines on screen, each with where its rows are: the margin's
+        // bars run along all of them, also when the first is scrolled away
+        let mut barred: Vec<(egui::Rangef, usize)> = Vec::new();
         // Change History: changed lines, true once saved
         let changed = doc.changed_lines_in(view.visible_lines.0..view.visible_lines.1);
         let history_colour = |saved: bool| {
@@ -4206,7 +4262,9 @@ fn show_editor(
                 pos2(clip.left(), origin.y - put_in),
                 pos2(clip.right(), origin.y),
             );
-            crate::compare::hatch(&painter, gap, row_h, k.margin_fg.gamma_multiply(0.3));
+            if let Some(c) = &compared {
+                c.paint_gap(&painter, gap, row_h, k.margin_fg);
+            }
         }
         // a notebook's cells: the boxes on screen, under their text
         view.cell_spots.clear();
@@ -4320,6 +4378,10 @@ fn show_editor(
             let (line, first_seg) = lay.line_of_row(row);
             let line_row = lay.row_of_line(line);
             let segs = lay.row_count(line);
+            // (a large heading takes a row more)
+            let tall = live_blocks.as_ref().is_some_and(|b| b.is_tall(line)) as usize;
+            let bar = [line_row, line_row + segs + tall].map(|r| origin.y + r as f32 * row_h);
+            barred.push((egui::Rangef::new(bar[0], bar[1]), line));
             let start = doc.line_start(line);
             // Of a very long line only the piece that is drawn is read, for
             // each row (`piece` below); `text` and `chars` stay empty.
@@ -4521,15 +4583,48 @@ fn show_editor(
                 }
                 if let Some(live) = &live {
                     use crate::live_markdown::{Look, Render};
+                    // what colours the whole line, along all of its rows, as
+                    // below where the lines show their source
+                    let mut fills: Vec<Color32> = Vec::new();
+                    if seg == first_seg && (live_over || matches!(live.show, Render::Line(_))) {
+                        let agent = agent_lines.binary_search(&line).is_ok();
+                        fills.extend(agent.then(|| agent_tint(ui.visuals().dark_mode)));
+                        fills.extend(
+                            conflicts
+                                .as_ref()
+                                .and_then(|c| crate::git::conflict_colour(c, line)),
+                        );
+                        fills.extend(plugin_line(line).and_then(|l| l.background));
+                    }
                     if live_over {
+                        let top = origin.y + line_row as f32 * row_h;
+                        let rows =
+                            Rect::from_x_y_ranges(clip.x_range(), top..=top + segs as f32 * row_h);
+                        for c in fills {
+                            painter.rect_filled(rows, 0.0, c);
+                        }
                         continue;
                     }
                     let live = &live.show;
                     let line_marks: Vec<(usize, usize, Color32)> = match live {
                         Render::Line(_) if seg == first_seg => marks
                             .iter()
-                            .filter(|m| m.0 < PLUGIN_STYLE && m.2 > start && m.1 < start + len)
-                            .map(|m| (m.1.saturating_sub(start), m.2 - start, mark_colour(m.0)))
+                            .filter(|m| m.2 > start && m.1 < start + len)
+                            .filter_map(|m| {
+                                let colour = match m.0 < PLUGIN_STYLE {
+                                    true => mark_colour(m.0),
+                                    // the indicators that are behind the text,
+                                    // as the changed words of a comparison
+                                    false => {
+                                        plugin
+                                            .as_ref()
+                                            .and_then(|p| p.indicators.get(&m.0))
+                                            .filter(|i| i.kind == IndicatorKind::Fill)?
+                                            .colour
+                                    }
+                                };
+                                Some((m.1.saturating_sub(start), m.2 - start, colour))
+                            })
                             .collect(),
                         _ => Vec::new(),
                     };
@@ -4538,7 +4633,7 @@ fn show_editor(
                         origin,
                         x: origin.x + text_left,
                         y: origin.y + line_row as f32 * row_h,
-                        rows: segs + live_blocks.as_ref().is_some_and(|b| b.is_tall(line)) as usize,
+                        rows: segs + tall,
                         row: line_row,
                         row_h,
                         lead: match (live, &face) {
@@ -4553,6 +4648,7 @@ fn show_editor(
                         bg: k.bg,
                         right: clip.right() - center,
                         marks: &line_marks,
+                        fills: &fills,
                         hovered: live_code == Some(line),
                     };
                     match live {
@@ -4578,11 +4674,7 @@ fn show_editor(
 
                 let by_agent = agent_lines.binary_search(&line).is_ok();
                 if by_agent {
-                    let c = if ui.visuals().dark_mode {
-                        Color32::from_rgba_unmultiplied(46, 160, 67, 54)
-                    } else {
-                        Color32::from_rgba_unmultiplied(46, 160, 67, 38)
-                    };
+                    let c = agent_tint(ui.visuals().dark_mode);
                     painter.rect_filled(
                         Rect::from_min_max(pos2(clip.left(), y), pos2(clip.right(), y + row_h)),
                         0.0,
@@ -4645,19 +4737,14 @@ fn show_editor(
                                     pos2(x0, y),
                                     pos2(x1.max(x0 + 2.0), y + row_h),
                                 );
-                                painter.rect_filled(r, 1.0, strong);
+                                painter.rect_filled(r, c.rounding(), strong);
                             }
                         }
                     }
                     if let Some(&n) = c.gaps.get(&line) {
                         let gap = row.translate(vec2(0.0, row_h));
                         let gap = gap.with_max_y(gap.top() + n as f32 * row_h);
-                        crate::compare::hatch(
-                            &painter,
-                            gap,
-                            row_h,
-                            k.margin_fg.gamma_multiply(0.3),
-                        );
+                        c.paint_gap(&painter, gap, row_h, k.margin_fg);
                     }
                 }
                 // a change that is offered takes this line away
@@ -4714,18 +4801,10 @@ fn show_editor(
                 // foreground
                 let mut selected: Vec<Rect> = Vec::new();
                 // styled text: the Mark tab of Find and the token styles
-                if seg == first_seg {
-                    if let Some(c) = plugin_line(line).and_then(|l| l.background) {
-                        let rows = (segs - seg) as f32;
-                        painter.rect_filled(
-                            Rect::from_min_max(
-                                pos2(clip.left(), y),
-                                pos2(clip.right(), y + row_h * rows),
-                            ),
-                            0.0,
-                            c,
-                        );
-                    }
+                // (each row by itself, over the band of the caret's line there)
+                if let Some(c) = plugin_line(line).and_then(|l| l.background) {
+                    let row = Rect::from_x_y_ranges(clip.x_range(), row_top..=row_top + full_h);
+                    painter.rect_filled(row, 0.0, c);
                 }
                 for &(style, m_a, m_b) in marks
                     .iter()
@@ -5460,6 +5539,7 @@ fn show_editor(
                     bg: k.bg,
                     right: clip.right() - center,
                     marks: &[],
+                    fills: &[],
                     hovered: false,
                 };
                 let room = view.note_room.width;
@@ -6524,6 +6604,52 @@ fn show_editor(
                 }
             }
         }
+        // View > Compare > Modern Look: a plugin's changed lines, along all
+        // rows of a wrapped one
+        if let Some(p) = plugin
+            .as_ref()
+            .filter(|p| p.lines.values().any(|l| l.bar.is_some()))
+        {
+            let seen = lay.line_of_row(first).0..=lay.line_of_row(last.max(1) - 1).0;
+            for (&line, look) in p.lines.range(seen) {
+                let Some(bar) = look.bar.filter(|_| lay.row_count(line) > 0) else {
+                    continue;
+                };
+                let y = origin.y + lay.row_of_line(line) as f32 * row_h;
+                // (a heading of a rendered note has a row more)
+                let tall = live_blocks.as_ref().is_some_and(|b| b.is_tall(line));
+                let rows = y..=y + (lay.row_count(line) + tall as usize) as f32 * row_h;
+                if let Some(tint) = look.background {
+                    painter.rect_filled(Rect::from_x_y_ranges(new_margin, rows.clone()), 0.0, tint);
+                }
+                let x = gx + number_w + 2.0;
+                painter.rect_filled(Rect::from_x_y_ranges(x..=x + 3.0, rows), 0.0, bar);
+            }
+        }
+        // the bars, along all rows of a wrapped line
+        use crate::git::LineMark;
+        let git_x = gx + number_w + mark_w + history_w;
+        let git_mark = |line: usize| git_marks.as_ref().and_then(|m| m.get(&line)).copied();
+        for (rows, line) in barred {
+            let bar = |x: f32, w: f32, colour: Color32| {
+                let r = Rect::from_x_y_ranges(x..=x + w - 1.0, rows);
+                painter.rect_filled(r, 0.0, colour);
+            };
+            // Change History: orange until saved, then green
+            if let Some(saved) = changed.get(&line).filter(|_| history_w > 0.0) {
+                bar(gx + number_w + mark_w, history_w, history_colour(*saved));
+            }
+            // Git: green added, blue modified
+            match git_mark(line) {
+                Some(LineMark::Added) => bar(git_x, git_w, Color32::from_rgb(0x2E, 0xA0, 0x43)),
+                Some(LineMark::Modified) => bar(git_x, git_w, Color32::from_rgb(0x3B, 0x82, 0xD6)),
+                Some(LineMark::Deleted) | None => {}
+            }
+            // Coverage: green ran, red did not, yellow in part
+            if let Some(c) = coverage.as_ref().and_then(|m| m.get(&line)) {
+                bar(gx + cover_left, cover_w, c.colour());
+            }
+        }
         for (y, line) in numbered {
             // View > Hide Lines: arrows on the lines around hidden ones
             for &(a, b) in &hidden_ranges {
@@ -6553,51 +6679,17 @@ fn show_editor(
                     ));
                 }
             }
-            // Change History: orange until saved, then green
-            if history_w > 0.0 {
-                if let Some(saved) = changed.get(&line) {
-                    painter.rect_filled(
-                        Rect::from_min_size(
-                            pos2(gx + number_w + mark_w, y),
-                            vec2(history_w - 1.0, row_h),
-                        ),
-                        0.0,
-                        history_colour(*saved),
-                    );
-                }
-            }
-            // Git: green added, blue modified, a red wedge where lines went
-            if let Some(mark) = git_marks.as_ref().and_then(|m| m.get(&line)) {
-                let x = gx + number_w + mark_w + history_w;
-                match mark {
-                    crate::git::LineMark::Added | crate::git::LineMark::Modified => {
-                        let colour = if *mark == crate::git::LineMark::Added {
-                            Color32::from_rgb(0x2E, 0xA0, 0x43)
-                        } else {
-                            Color32::from_rgb(0x3B, 0x82, 0xD6)
-                        };
-                        painter.rect_filled(
-                            Rect::from_min_size(pos2(x, y), vec2(git_w - 1.0, row_h)),
-                            0.0,
-                            colour,
-                        );
-                    }
-                    crate::git::LineMark::Deleted => {
-                        painter.add(egui::Shape::convex_polygon(
-                            vec![pos2(x, y - 3.0), pos2(x + git_w + 1.0, y), pos2(x, y + 3.0)],
-                            Color32::from_rgb(0xD0, 0x40, 0x40),
-                            Stroke::NONE,
-                        ));
-                    }
-                }
-            }
-            // Coverage: green ran, red did not, yellow in part
-            if let Some(c) = coverage.as_ref().and_then(|m| m.get(&line)) {
-                painter.rect_filled(
-                    Rect::from_min_size(pos2(gx + cover_left, y), vec2(cover_w - 1.0, row_h)),
-                    0.0,
-                    c.colour(),
-                );
+            // Git: a red wedge where lines went
+            if git_mark(line) == Some(LineMark::Deleted) {
+                painter.add(egui::Shape::convex_polygon(
+                    vec![
+                        pos2(git_x, y - 3.0),
+                        pos2(git_x + git_w + 1.0, y),
+                        pos2(git_x, y + 3.0),
+                    ],
+                    Color32::from_rgb(0xD0, 0x40, 0x40),
+                    Stroke::NONE,
+                ));
             }
             let test = test_marks
                 .as_ref()
@@ -7856,6 +7948,11 @@ pub fn mark_colour(style: u8) -> Color32 {
         _ => (0x00, 0xFF, 0x00),
     };
     Color32::from_rgba_unmultiplied(r, g, b, 110)
+}
+
+/// Behind the lines an agent wrote.
+fn agent_tint(dark: bool) -> Color32 {
+    Color32::from_rgba_unmultiplied(46, 160, 67, if dark { 54 } else { 38 })
 }
 
 /// Draws a plugin's indicator over `r`, the marked text of one row.

@@ -398,6 +398,8 @@ pub struct App {
     /// View > Compare: the comparisons shown in place of tabs' editors,
     /// by tab id (crate::compare).
     pub compares: std::collections::HashMap<u64, crate::compare::Compare>,
+    /// Classic or modern, one column or two (crate::compare).
+    pub compare_look: crate::compare::Look,
     /// Folders compared in tabs (crate::folder_compare).
     pub folder_compare: crate::folder_compare::State,
     /// The three-way merge editor (crate::merge).
@@ -540,8 +542,6 @@ pub struct App {
     /// Search options of the last Edit > Multi-select command (Skip
     /// Current & Go to Next Multi-select uses them again).
     pub multi_select: nex_core::SearchOptions,
-    pub(crate) editor_menu: Vec<crate::context_menu::Entry>,
-    tab_menu: Vec<crate::context_menu::Entry>,
     /// NotepadEX mark shown in the title bar.
     pub theme: Theme,
     /// Transient message shown in the status bar, with its expiry time.
@@ -1305,6 +1305,12 @@ pub fn palette_extras() -> Vec<crate::palette::Entry> {
             action: Action::Command(id),
         });
     }
+    for (label, id) in crate::panel_keys::palette_entries() {
+        out.push(Entry {
+            label,
+            action: Action::Command(id),
+        });
+    }
     #[cfg(not(target_arch = "wasm32"))]
     for (label, id) in crate::dictation::palette_entries() {
         out.push(Entry {
@@ -1329,8 +1335,11 @@ pub fn palette_extras() -> Vec<crate::palette::Entry> {
         });
     }
     let menus = [
-        ("Editor Context Menu", crate::context_menu::editor_menu()),
-        ("Tab Context Menu", crate::context_menu::tab_menu()),
+        (
+            "Editor Context Menu",
+            crate::context_menu::editor_menu().fixed(),
+        ),
+        ("Tab Context Menu", crate::context_menu::tab_menu().fixed()),
     ];
     for (name, entries) in menus {
         for e in entries.into_iter().filter(|e| e.id != 0) {
@@ -1564,8 +1573,6 @@ impl App {
         crate::startup::mark("command titles");
         let palette =
             crate::palette::Palette::new(&resources::menu("IDR_M30_MENU").items, palette_extras());
-        let editor_menu = crate::context_menu::editor_menu();
-        let tab_menu = crate::context_menu::tab_menu();
         crate::startup::mark("command palette and context menus");
         let cloud = crate::cloud::Cloud::new(ctx);
         crate::startup::mark("Cloud sync");
@@ -1640,6 +1647,7 @@ impl App {
             prefs_style: Default::default(),
             setup: Default::default(),
             compares: Default::default(),
+            compare_look: Default::default(),
             folder_compare: Default::default(),
             merge: Default::default(),
             images: Default::default(),
@@ -1705,8 +1713,6 @@ impl App {
             panels: Default::default(),
             sync_scroll: (false, false),
             multi_select: Default::default(),
-            editor_menu,
-            tab_menu,
             theme,
             status_message: None,
             close_queue: VecDeque::new(),
@@ -1850,7 +1856,10 @@ impl App {
         let workspace = false;
         // a folder in a new window leaves the folders of the others alone
         #[cfg(not(target_arch = "wasm32"))]
-        if launch.new_window && launch.files.iter().any(|f| nex_core::fs::is_dir(f)) {
+        // (also one whose drive does not say what it is)
+        if launch.new_window
+            && (launch.files.iter()).any(|f| crate::drives::is_dir(f) != Some(false))
+        {
             crate::session::keep_own_folders(&mut app);
         }
         crate::cmdline::startup(&mut app, ctx, &launch.cmdline, &launch.files, workspace);
@@ -2720,6 +2729,10 @@ impl App {
         // a copy of a remote file goes to its server
         crate::sftp::saved(self, index);
         crate::scripts::saved(self, index);
+        #[cfg(not(target_arch = "wasm32"))]
+        if let Some(path) = self.tabs[index].doc.path.clone() {
+            crate::context_menu::saved(self, &path);
+        }
         crate::collab::saved(self, index);
         crate::test_explorer::saved(self, index);
     }
@@ -2772,6 +2785,7 @@ impl App {
                     }
                     let grayed = flags.iter().any(|f| f == "GRAYED");
                     let text = crate::native_lang::command(*id, text);
+                    crate::menu_bar::entry(&text);
                     let mut button = if self.command_checked(*id) {
                         egui::Button::new(format!("✔ {}", strip_mnemonic(&text)))
                     } else {
@@ -2976,6 +2990,7 @@ impl App {
                     let search_menu = text == "&Search";
                     let label = crate::native_lang::popup(text);
                     crate::menu_bar::name_next(&label);
+                    crate::menu_bar::entry(&label);
                     ui.scroll_menu_button(strip_mnemonic(&label), |ui| {
                         if plugins_menu {
                             // the plugins first, then Plugins Admin and the
@@ -3548,6 +3563,24 @@ impl App {
                 t.to_string()
             }
         };
+        // the panels by keyboard
+        ui.scroll_menu_button(crate::native_lang::ui(crate::panel_keys::TITLE), |ui| {
+            for (id, title) in crate::panel_keys::MENU {
+                if id == 0 {
+                    ui.separator();
+                    continue;
+                }
+                let title = crate::native_lang::ui(title);
+                let mut button = egui::Button::new(check(self.command_checked(id), &title));
+                if let Some(s) = self.shortcut_text(id) {
+                    button = button.shortcut_text(s);
+                }
+                let enabled = crate::panel_keys::enabled(self, id);
+                if ui.add_enabled(enabled, button).clicked() {
+                    *clicked = Some(id);
+                }
+            }
+        });
         let md = crate::markdown::CMD_MARKDOWN_PREVIEW;
         if ui
             .button(check(self.command_checked(md), crate::markdown::TITLE))
@@ -3857,6 +3890,7 @@ impl App {
             id if crate::ink::handles(id) => self.ink.sheet.is_some(),
             #[cfg(not(target_arch = "wasm32"))]
             id if crate::note_audio::handles(id) => crate::note_audio::checked(self, id),
+            id if crate::panel_keys::handles(id) => crate::panel_keys::checked(self, id),
             id if crate::zen::handles(id) => crate::zen::checked(self, id),
             id if crate::minimap::handles(id) => crate::minimap::checked(self, id),
             id if crate::conceal::handles(id) => crate::conceal::checked(self, id),
@@ -4040,6 +4074,12 @@ impl App {
         let peek = crate::switcher::options(self);
         let mut peeked = None;
         let dark = t.is_dark();
+        // whether the keyboard is in this view, and not in a panel
+        let has_keys = !self.panels.dock.focus.any()
+            && self
+                .tabs
+                .get(self.active)
+                .is_none_or(|t| t.split.view == view);
         // tabs beyond the window are not drawn: of a thousand open files a
         // few have their tab on screen (a screen reader reads them all)
         let all = crate::a11y::enabled(ui.ctx());
@@ -4208,7 +4248,15 @@ impl App {
                     } else {
                         Rect::from_min_size(rect.min, vec2(rect.width(), 3.0))
                     };
-                    p.rect_filled(bar_rect, 0.0, Color32::from_rgb(0xFA, 0xAA, 0x3C));
+                    // pale, as Notepad++'s of the other view, while a panel
+                    // or the other view has the keyboard
+                    let orange = crate::panel_keys::ORANGE;
+                    let line = if has_keys {
+                        orange
+                    } else {
+                        fill.lerp_to_gamma(orange, 0.4)
+                    };
+                    p.rect_filled(bar_rect, 0.0, line);
                 }
                 // document state icon (saved, unsaved, read-only, monitored)
                 let icon = crate::window_prefs::tab_icon(
@@ -4340,8 +4388,8 @@ impl App {
                     activate = Some(i);
                 }
                 resp.scroll_context_menu(|ui| {
-                    let enabled = |id: i32| self.command_enabled(id);
-                    if let Some(id) = crate::context_menu::show(ui, &self.tab_menu, &enabled) {
+                    let entries = crate::context_menu::tab_menu().entries(self);
+                    if let Some(id) = crate::context_menu::show(ui, &entries) {
                         command = Some(id);
                     }
                 });
@@ -5039,6 +5087,8 @@ impl App {
         // the Shortcut Mapper, Macro > Playback as in Notepad++).
         crate::menu_bar::take_keys(self, &ctx);
         let menu_keys = crate::menu_bar::has_keys(self);
+        let free = !modal_open && !self.palette.open && !menu_keys;
+        crate::panel_keys::take_keys(self, &ctx, free, &mut commands);
         if !modal_open && !self.palette.open && !menu_keys {
             // the keys given to a command in one place, such as the terminal
             commands.extend(crate::shortcuts::places::frame(self, &ctx));
@@ -5253,6 +5303,7 @@ impl App {
         // where it is dropped
         let theme = self.theme;
         self.panels.dock.frame_end(&ctx, &theme);
+        crate::panel_keys::frame(self, &ctx);
         self.after_frame(&ctx, commands, bar);
         part("plugin panels", || crate::npp::frame_end(self, &ctx));
         // config.xml: Preferences and View toggles that changed
@@ -5463,7 +5514,7 @@ impl App {
             egui::Panel::top("tool_bar")
                 .frame(panel.inner_margin(egui::Margin::symmetric(0, 2)))
                 .show(ui, |ui| {
-                    commands.extend(crate::toolbar::show(self, ui, toolbar.set.size() as f32));
+                    commands.extend(crate::toolbar::show(self, ui, &toolbar));
                 });
         }
         if !general.hide_status {
@@ -5885,11 +5936,16 @@ impl App {
         let faded = settings.prefs.faded_text;
         let faded = crate::faded_text::rule(self, ui.ctx(), index, doc_index, faded);
         self.tabs[index].view.faded = faded;
-        // enabled state of the context menu's commands, taken
-        // before the document is borrowed for editing
-        let plugin_entries = crate::nexplugins::context_menu(self);
-        let entries = &self.editor_menu;
-        let enabled: Vec<bool> = entries.iter().map(|e| self.command_enabled(e.id)).collect();
+        // the context menu and the state of its commands, taken before the
+        // document is borrowed for editing
+        let (entries, plugin_entries) = if crate::context_menu::opening(ui.ctx()) {
+            (
+                crate::context_menu::editor_menu().entries(self),
+                crate::nexplugins::context_menu(self),
+            )
+        } else {
+            Default::default()
+        };
         if focused {
             extra_marks.extend(crate::lang_prefs::tag_marks(
                 self,
@@ -5987,12 +6043,6 @@ impl App {
             if let Some(issue) = under.issue {
                 grammar_action = crate::grammar::context_items(ui, issue);
             }
-            let enabled = |id: i32| {
-                entries
-                    .iter()
-                    .position(|e| e.id == id)
-                    .is_none_or(|i| enabled[i])
-            };
             if let Some(keys) = live_keys {
                 let key = |id| {
                     keys.get(&id)
@@ -6002,7 +6052,7 @@ impl App {
                 commands.extend(crate::md_format::submenus(ui, &key));
                 ui.separator();
             }
-            commands.extend(crate::context_menu::show(ui, entries, &enabled));
+            commands.extend(crate::context_menu::show(ui, &entries));
             if !plugin_entries.is_empty() {
                 ui.separator();
                 for (id, title, on) in &plugin_entries {
@@ -6296,7 +6346,7 @@ pub fn consume_shortcut(i: &mut egui::InputState, s: &KeyboardShortcut) -> bool 
 
 /// The same, only with just the shortcut's modifiers: Ctrl+Shift+T is the
 /// shell's when Ctrl+T is the shortcut. What it would type goes too.
-fn consume_exactly(i: &mut egui::InputState, s: &KeyboardShortcut) -> bool {
+pub fn consume_exactly(i: &mut egui::InputState, s: &KeyboardShortcut) -> bool {
     let (m, want) = (i.modifiers, s.modifiers);
     // (on a Mac Control is the shell's)
     let ctrl = crate::shortcuts::mac::held(m, s, true);

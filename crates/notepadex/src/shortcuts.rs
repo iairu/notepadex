@@ -769,7 +769,9 @@ pub fn menu_commands() -> Vec<(i32, Option<KeyboardShortcut>, String)> {
         let Some(id) = resources::command_id(command) else {
             continue;
         };
+        // its key is the command palette's here (App::new)
         let key = crate::app::vk_name_to_key(vk)
+            .filter(|_| *command != "IDM_MACRO_PLAYBACKRECORDEDMACRO")
             .map(|k| KeyboardShortcut::new(modifiers(*ctrl, *alt, *shift), k));
         let name = name
             .map(str::to_string)
@@ -818,6 +820,7 @@ pub fn extra_commands() -> Vec<(i32, Option<KeyboardShortcut>, String, String)> 
                 .or_else(|| crate::repl::default_key(id))
                 .or_else(|| crate::hex_view::default_key(id))
                 .or_else(|| crate::zen::default_key(id))
+                .or_else(|| crate::panel_keys::default_key(id))
                 .or_else(|| crate::interface_zoom::default_key(id)),
             name.to_string(),
             category.to_string(),

@@ -5,10 +5,10 @@ Usage: tools/gen_tables.py <path-to-notepad-plus-plus>/PowerEditor/src
 
 Ports two data tables that live in C++ code rather than in resource scripts:
 the default keyboard shortcuts (`winKeyDefs` in Parameters.cpp) and the
-toolbar layout (`toolBarIcons` in Notepad_plus.cpp), plus the two default context
-menus: the tab bar's (built in NppNotification.cpp) and the editor's (the
-default contextMenu.xml embedded in NppConstants.h). The toolbar icons the
-table refers to are copied into resources/npp/icons.
+toolbar layout (`toolBarIcons` in Notepad_plus.cpp), plus the default context
+menu of the tab bar (built in NppNotification.cpp). (The editor's is
+crates/notepadex/src/context_menu.xml.) The toolbar icons the table refers to
+are copied into resources/npp/icons.
 """
 import os, re, shutil, sys
 
@@ -69,22 +69,6 @@ for line in text[start:].splitlines():
         continue
     cmd = "" if m.group(1) == "0" else m.group(1)
     out.append("    (%s, %s, %s)," % (rs(cmd), rs(m.group(2) or ""), rs(m.group(3) or "")))
-out.append("];")
-
-# Editor context menu: the default contextMenu.xml.
-text = open(os.path.join(src, "MISC", "Common", "NppConstants.h"), encoding="utf-8").read()
-xml = text[text.index("<ScintillaContextMenu>"):text.index("</ScintillaContextMenu>")].replace('\\"', '"')
-xml = re.sub(r"<!--.*?-->", "", xml, flags=re.S)
-out.append("\n/// Editor context menu: (sub-menu, command id, menu, menu item, plugin, plugin command).")
-out.append("/// With id 0 and no names the entry is a separator; entries with names are")
-out.append("/// looked up in the main menu, as Notepad++ does.")
-out.append("#[rustfmt::skip]")
-out.append("pub const EDIT_CONTEXT_MENU: &[(&str, i32, &str, &str, &str, &str)] = &[")
-for item in re.findall(r"<Item\b([^>]*)>", xml):
-    a = dict(re.findall(r'(\w+)\s*=\s*"([^"]*)"', item))
-    out.append("    (%s, %s, %s, %s, %s, %s)," % (
-        rs(a.get("FolderName", "")), a.get("id", "0"), rs(a.get("MenuEntryName", "")),
-        rs(a.get("MenuItemName", "")), rs(a.get("PluginEntryName", "")), rs(a.get("PluginCommandItemName", ""))))
 out.append("];")
 
 open(os.path.join(root, "crates", "notepadex", "src", "tables.rs"), "w").write("\n".join(out) + "\n")
