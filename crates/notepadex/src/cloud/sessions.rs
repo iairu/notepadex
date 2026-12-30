@@ -484,7 +484,7 @@ pub(super) fn show_manager_window(app: &mut App, ctx: &egui::Context) {
         return;
     }
     let mut intents = Vec::new();
-    egui::Modal::new(egui::Id::unique("session_manager_pick")).show(ctx, |ui| {
+    crate::a11y::modal(ctx, egui::Id::unique("session_manager_pick"), |ui| {
         ui.set_width(560.0_f32.min(ctx.content_rect().width() - 40.0));
         ui.heading("Pick a session");
         let height = (ctx.content_rect().height() * 0.55).max(160.0);

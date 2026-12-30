@@ -646,7 +646,7 @@ fn huge_file_question(app: &mut App, ctx: &egui::Context) {
         return;
     };
     let mut answer = None;
-    egui::Modal::new(egui::Id::unique("huge_file")).show(ctx, |ui| {
+    crate::a11y::modal(ctx, egui::Id::unique("huge_file"), |ui| {
         ui.set_max_width(crate::narrow::width(ui.ctx(), 400.0));
         ui.strong("Opening huge file warning");
         ui.add_space(4.0);

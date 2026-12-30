@@ -1221,7 +1221,7 @@ fn question_ui(app: &mut App, ctx: &egui::Context, id: u64) {
         }
     };
     let (mut yes, mut no) = (false, false);
-    let modal = egui::Modal::new(egui::Id::unique("folder_compare_ask")).show(ctx, |ui| {
+    let modal = crate::a11y::modal(ctx, egui::Id::unique("folder_compare_ask"), |ui| {
         ui.set_width(crate::narrow::width(ui.ctx(), 420.0));
         ui.heading(title);
         ui.add_space(8.0);
