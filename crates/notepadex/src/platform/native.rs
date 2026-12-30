@@ -302,6 +302,8 @@ impl Launch {
 pub struct SessionHost {
     store: Option<Store>,
     claim: Option<nex_session::store::Claim>,
+    /// Let go of on purpose: it is not claimed again.
+    released: bool,
     /// The files of what is stored.
     files: Arc<Mutex<Files>>,
     listener: Option<Listener>,
@@ -474,6 +476,7 @@ impl SessionHost {
     pub fn release(&mut self) {
         self.finish_writing();
         self.claim = None;
+        self.released = true;
         self.listener = None;
     }
 
@@ -494,7 +497,7 @@ impl SessionHost {
     /// The session is this window's to write from now on, if it could not be
     /// at the start: the drive with the settings was away.
     fn claim_late(&mut self, id: &str) {
-        if let (Some(store), None) = (&self.store, &self.claim) {
+        if let (Some(store), None, false) = (&self.store, &self.claim, self.released) {
             self.claim = store.claim(id);
         }
     }
