@@ -1,0 +1,4 @@
+# Releases that may be clearly slower than the one before them, with the
+# reason, a line each (docs/RELEASING.md). For example:
+#
+#   0.7.0: opening a file also checks it for hidden characters

@@ -527,6 +527,15 @@ def against(old: Path, new: Path, cases: dict, count: int, folder: Path, args) -
     return *numbers, slow
 
 
+def accepted(release: str | None) -> str | None:
+    """Why this release may be slower: its line in slower-releases.txt."""
+    for line in (ROOT / "bench" / "slower-releases.txt").read_text(encoding="utf-8").splitlines():
+        version, _, reason = line.partition(":")
+        if release and version.strip() == release:
+            return reason.strip() or "no reason given"
+    return None
+
+
 def size_of(exe: Path) -> dict[str, float]:
     data = exe.read_bytes()
     mb = 1024 * 1024
@@ -564,6 +573,9 @@ def main() -> None:
         type=Path,
         metavar="OLD",
         help="run this program and --exe by turns; fail if --exe is clearly slower",
+    )
+    parser.add_argument(
+        "--release", help="with --against: the version of --exe, for bench/slower-releases.txt"
     )
     args = parser.parse_args()
     exe = args.exe.resolve()
@@ -607,7 +619,11 @@ def main() -> None:
         args.save.write_text(json.dumps(result, indent=2) + "\n")
     if slow:
         if args.against:
-            sys.exit("\nClearly slower than before:\n  " + "\n  ".join(slow))
+            found = "\nClearly slower than before:\n  " + "\n  ".join(slow)
+            if reason := accepted(args.release):
+                print(f"{found}\n\nAccepted for {args.release}: {reason}")
+                return
+            sys.exit(found)
         sys.exit("\nToo slow:\n  " + "\n  ".join(slow))
 
 

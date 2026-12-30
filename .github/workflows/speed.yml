@@ -4,7 +4,8 @@ name: Editing speed
 # replaces, saves and compares, on Linux and Windows. Fails when a frame takes
 # too long (bench/README.md). It is optional and runs only when started
 # by hand (Actions > Editing speed > Run workflow): neither the CI (ci.yml)
-# nor a release waits for it, which saves Actions minutes.
+# nor a release waits for it, which saves Actions minutes. A release is
+# compared with the one before it instead (release.yml).
 
 on:
   workflow_dispatch:
@@ -23,17 +24,9 @@ env:
   RUST_BACKTRACE: 1
 
 jobs:
-  speed:
-    name: Editing speed (${{ matrix.name }})
-    runs-on: ${{ matrix.os }}
-    # a Windows build with a cold cache alone takes about 37 minutes
+  plain:
+    runs-on: windows-latest
     timeout-minutes: 300
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - name: Windows
-            os: windows-latest
     defaults:
       run:
         shell: bash
@@ -45,53 +38,64 @@ jobs:
           components: llvm-tools
       - uses: ./.github/actions/cargo-cache
         with:
-          name: ${{ runner.os == 'Windows' && 'windows-release' || 'linux-release' }}
-      - name: Install a display to run on
-        if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install -y xvfb libxkbcommon-x11-0 libgl1-mesa-dri
-      - name: Build
-        # the same commands as in build-caches.json, to use what is cached
-        run: |
-          if [ "$RUNNER_OS" = Windows ]; then
-            target=x86_64-pc-windows-msvc
-            cargo build --workspace --release --locked --target "$target"
-            mkdir -p target/release
-            cp "target/$target/release/"*.{exe,dll} target/release/
-          else
-            cargo build --release --locked -p notepadex -p nex-profile
-          fi
-      # The server has no graphics card, and Windows itself draws only OpenGL
-      # 1.1 without one: Mesa's OpenGL, used because it lies beside the
-      # program.
-      - name: Get OpenGL without a graphics card
-        if: runner.os == 'Windows'
-        env:
-          MESA: 26.2.5
-          MESA_SHA256: 997123ef4ce8896204ab912d5b54f19372c487ff9835bcefafa2fca23b8953c2
-        run: |
-          curl -fsSL --retry 5 -o mesa.7z "https://github.com/pal1000/mesa-dist-win/releases/download/$MESA/mesa3d-$MESA-release-msvc.7z"
-          echo "$MESA_SHA256 *mesa.7z" | sha256sum -c
-          7z e -y -otarget/release mesa.7z x64/opengl32.dll x64/libgallium_wgl.dll
-      - name: Train
-        env:
-          GALLIUM_DRIVER: llvmpipe
-        run: |
-          cp -r target/release target/plain
-          python bench/train.py profile --target x86_64-pc-windows-msvc
-      - name: Build with the profile
-        run: |
-          python bench/train.py build --target x86_64-pc-windows-msvc --workspace
-          mkdir -p target/trained
-          cp target/x86_64-pc-windows-msvc/release/*.{exe,dll} target/trained/
-          cp target/plain/{opengl32,libgallium_wgl}.dll target/trained/
-      - name: Compare
-        env:
-          GALLIUM_DRIVER: llvmpipe
-        run: python bench/run.py --exe target/trained/notepadex.exe --against target/plain/notepadex.exe --save trained.json
+          name: windows-release
+      - run: python bench/train.py build
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: ${{ !cancelled() }}
+        with:
+          name: plain
+          path: |
+            target/x86_64-pc-windows-msvc/release/notepadex.exe
+            target/profile/*.profdata
+  trained:
+    runs-on: windows-latest
+    timeout-minutes: 300
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # v1
+        with:
+          toolchain: stable
+          components: llvm-tools
+      - uses: ./.github/actions/cargo-cache
+        with:
+          name: windows-release
+      - uses: ./.github/actions/bench-display
+        with:
+          folders: target/profile/counting/x86_64-pc-windows-msvc/release
+      - run: python bench/train.py profile
+      - run: python bench/train.py build
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: trained
           path: |
-            trained.json
+            target/x86_64-pc-windows-msvc/release/notepadex.exe
             target/profile/*.profdata
+  compare:
+    needs: [plain, trained]
+    runs-on: windows-latest
+    timeout-minutes: 300
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          path: built
+      - run: |
+          for n in plain trained; do mkdir -p "exe/$n"; find "built/$n" -name notepadex.exe -exec cp {} "exe/$n/" \;; done
+          cp -r exe/plain exe/same
+      - uses: ./.github/actions/bench-display
+        with:
+          folders: |
+            exe/plain
+            exe/trained
+            exe/same
+      - name: Two equal programs
+        if: ${{ !cancelled() }}
+        run: python bench/run.py --exe exe/same/notepadex.exe --against exe/plain/notepadex.exe
+      - name: With the profile
+        if: ${{ !cancelled() }}
+        run: python bench/run.py --exe exe/trained/notepadex.exe --against exe/plain/notepadex.exe

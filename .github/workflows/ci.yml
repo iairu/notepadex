@@ -317,7 +317,7 @@ jobs:
           targets: ${{ matrix.target }}
       - uses: ./.github/actions/cargo-cache
         with:
-          name: windows-release
+          name: windows-trained
       # With the version in Cargo.toml the auto-updater would replace this
       # build by the newest release, which is older. The packages are named
       # after it too, because release.yml publishes them as they are.
@@ -330,7 +330,8 @@ jobs:
       - name: Build the fence for servers
         run: .github/scripts/build-fence.sh
       - name: Build
-        run: cargo build --workspace --release ${{ needs.detect.outputs.lockfile }} --target ${{ matrix.target }}
+        # with the profile in the build cache (bench/train.py)
+        run: python bench/train.py build --target ${{ matrix.target }} --workspace
       - name: Collect the program files
         run: .github/scripts/package.sh "${{ matrix.target }}" "$version"
       - name: Build the installer

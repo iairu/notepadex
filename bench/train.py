@@ -19,6 +19,7 @@ import os
 import shutil
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -35,55 +36,87 @@ def host() -> str:
     return next(line.split()[1] for line in lines if line.startswith("host:"))
 
 
-def cargo(target: str, flag: str, arguments: list[str], folder: Path | None = None) -> None:
-    """A release build with one more flag. It is given in a way that adds it to
+def with_flags(target: str, *flags: str) -> list[str]:
+    """More flags for the compiler. They are given in a way that adds them to
     those of .cargo/config.toml (RUSTFLAGS would replace them), and for a
     target, so that build scripts and macros are built without it."""
-    command = ["cargo", "build", "--release", "--locked", "--target", target]
-    command += ["--config", f"target.{target}.rustflags=[{json.dumps(flag)}]"]
-    if folder:
-        command += ["--target-dir", str(folder)]
-    subprocess.run([*command, *arguments], cwd=ROOT, check=True)
+    return ["--config", f"target.{target}.rustflags={json.dumps(flags)}"]
+
+
+def made(target: str) -> Path:
+    return FOLDER / f"{target}.profdata"
+
+
+def flags(target: str) -> list[str]:
+    """What cargo is given to use the profile for `target`: nothing when there
+    is none. .github/scripts/cargo-cache.py uses it too."""
+    file = made(target)
+    if not file.is_file():
+        return []
+    return with_flags(target, f"-Cprofile-use={file.as_posix()}")
+
+
+def cargo(target: str, arguments: list[str]) -> None:
+    command = ["cargo", "build", "--release", "--locked", "--target", target, *arguments]
+    subprocess.run(command, cwd=ROOT, check=True)
 
 
 def profile(target: str, runs: list[str]) -> None:
-    raw = FOLDER / "raw"
-    shutil.rmtree(raw, ignore_errors=True)
-    raw.mkdir(parents=True)
-    built = FOLDER / "counting"
-    cargo(target, f"-Cprofile-generate={raw.as_posix()}", ["-p", "notepadex"], built)
-    exe = built / target / "release" / EXE
-    # beside it, for a computer without a graphics card (speed.yml)
-    for library in (ROOT / "target" / "release").glob("*.dll"):
-        if library.name in ("opengl32.dll", "libgallium_wgl.dll"):
-            shutil.copy(library, exe.parent)
-    subprocess.run(
-        [sys.executable, "bench/run.py", "--exe", str(exe), "--runs", "1", *runs],
-        cwd=ROOT,
-        check=True,
-    )
-    tools = Path(output("rustc", "--print", "sysroot").strip()) / "lib/rustlib" / host() / "bin"
-    merge = tools / ("llvm-profdata.exe" if os.name == "nt" else "llvm-profdata")
+    merge = Path(output("rustc", "--print", "sysroot").strip()) / "lib/rustlib" / host() / "bin"
+    merge /= "llvm-profdata.exe" if os.name == "nt" else "llvm-profdata"
     if not merge.is_file():
         sys.exit("no llvm-profdata: rustup component add llvm-tools")
-    out = FOLDER / f"{target}.profdata"
-    subprocess.run([str(merge), "merge", "-o", str(out), str(raw)], check=True)
-    print(f"{out}: {out.stat().st_size / 1024 / 1024:.1f} MB")
+    raw, counting = FOLDER / "raw", FOLDER / "counting"
+    shutil.rmtree(raw, ignore_errors=True)
+    raw.mkdir(parents=True)
+    # nex-syntax compiles the C of some grammars again, and counting keeps the
+    # copies in their crates too: the same functions twice, either will do
+    twice = "/FORCE:MULTIPLE" if "msvc" in target else "-Wl,--allow-multiple-definition"
+    counts = with_flags(target, f"-Cprofile-generate={raw.as_posix()}", f"-Clink-arg={twice}")
+    cargo(target, [*counts, "-p", "notepadex", "--target-dir", str(counting)])
+    exe = counting / target / "release" / EXE
+    command = [sys.executable, "bench/run.py", "--exe", str(exe), "--runs", "1", *runs]
+    subprocess.run(command, cwd=ROOT, check=True)
+    new = FOLDER / "new.profdata"
+    subprocess.run([str(merge), "merge", "-o", str(new), str(raw)], check=True)
+    new.replace(made(target))
+    print(f"{made(target)}: {made(target).stat().st_size / 1024 / 1024:.1f} MB")
+    # it is as big as another release build
+    shutil.rmtree(counting, ignore_errors=True)
+    shutil.rmtree(raw, ignore_errors=True)
+    # cargo sees the name of the profile, not that there is another in it
+    shutil.rmtree(ROOT / "target" / target / "release", ignore_errors=True)
 
 
 def build(target: str, arguments: list[str]) -> None:
-    made = FOLDER / f"{target}.profdata"
-    if not made.is_file():
-        sys.exit(f"{made} not found: run python3 bench/train.py profile first")
-    cargo(target, f"-Cprofile-use={made.as_posix()}", arguments or ["-p", "notepadex"])
+    if not made(target).is_file():
+        # a release does not wait for one
+        print("::warning::No profile for this build: it is made without one (bench/train.py).")
+    cargo(target, [*flags(target), *(arguments or ["-p", "notepadex"])])
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Builds NotepadEX with a profile of real use.")
     parser.add_argument("what", choices=["profile", "build"])
     parser.add_argument("--target", default=host())
+    parser.add_argument(
+        "--older-than",
+        type=float,
+        metavar="DAYS",
+        help="profile: only when there is none, or one that is older",
+    )
+    # what is left is for bench/run.py, or for cargo
     args, others = parser.parse_known_args()
-    (profile if args.what == "profile" else build)(args.target, others)
+    if args.what == "build":
+        build(args.target, others)
+        return
+    file = made(args.target)
+    if args.older_than is not None and file.is_file():
+        days = (time.time() - file.stat().st_mtime) / 86_400
+        if days < args.older_than:
+            print(f"The profile is {days:.0f} days old: it stays.")
+            return
+    profile(args.target, others)
 
 
 if __name__ == "__main__":

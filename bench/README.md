@@ -62,3 +62,26 @@ nothing else running.
 GitHub it runs only when started by hand (Actions > Editing speed > Run
 workflow). When it fails, make the slow part faster, or move it off the frame.
 Do not raise a limit to get it to pass.
+
+`python3 bench/run.py --against OLD` runs the program `OLD` and `--exe` by
+turns, and fails when `--exe` is clearly slower (`SLOWER` and `SLOWER_MS`) in
+one of the cases `AGAINST`. What looks slower is measured again before it
+counts. It takes about a quarter of an hour. Every release is compared with the
+one before it like this, and is not published when it is slower
+([RELEASING.md](../docs/RELEASING.md)).
+
+## Builds with a profile
+
+`train.py` builds NotepadEX for how it is used: a first build counts what it
+runs in all the cases of `run.py`, and the compiler optimizes a second one for
+that.
+
+```
+rustup component add llvm-tools
+python3 bench/train.py profile    # target/profile/<target>.profdata
+python3 bench/train.py build      # target/<target>/release/notepadex
+```
+
+The Windows and Linux releases are built like this, with a profile from the
+build cache that is up to 30 days old. Code that changed since is compiled as
+without one. The macOS packages and the web app are built without a profile.

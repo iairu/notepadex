@@ -18,6 +18,11 @@ name: Build caches
 #   each kind, and only with what is needed (.github/scripts/cargo-cache.py).
 #   The sources of the packages are not in them: cargo downloads all in ten
 #   seconds, and in eight caches they would take 2 GB.
+# The two caches with "profile" in build-caches.json also hold the profile that
+# the releases for Windows and Linux are built with, so that a release does not
+# wait for it (bench/train.py). A new one is made when it is 30 days old: a
+# build that counts what it runs, and the benchmark. When that fails, the old
+# one stays, and without one the releases are built as before.
 # The Macs have two caches, because the build scripts and macros in them are
 # programs of the Mac that compiled them. All eight take about 9 GB, so the
 # one of the Intel Macs has only what takes long: the release builds.
@@ -101,7 +106,7 @@ jobs:
         with:
           toolchain: stable
           targets: ${{ matrix.cache.targets }}
-          components: clippy
+          components: clippy,llvm-tools
       - name: Install the build libraries
         if: matrix.cache.apt
         env:
@@ -114,6 +119,20 @@ jobs:
         uses: ./.github/actions/cargo-cache
         with:
           name: ${{ matrix.cache.name }}
+      - uses: ./.github/actions/bench-display
+        if: matrix.cache.profile
+        continue-on-error: true
+        with:
+          folders: target/profile/counting/${{ matrix.cache.profile }}/release
+      - name: Make the profile for the releases
+        if: matrix.cache.profile
+        continue-on-error: true
+        timeout-minutes: 120
+        env:
+          TARGET: ${{ matrix.cache.profile }}
+        run: |
+          if [ "$RUNNER_OS" = Windows ]; then python=python; else python=python3; fi
+          "$python" bench/train.py profile --target "$TARGET" --older-than 30
       - name: Compile the packages of others
         env:
           NAME: ${{ matrix.cache.name }}
