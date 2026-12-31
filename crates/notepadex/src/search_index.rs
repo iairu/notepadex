@@ -448,6 +448,9 @@ struct Waiting {
     /// Files changed a moment ago: looked at once more.
     fresh: HashSet<PathBuf>,
     rescan: bool,
+    /// Not gone through since it was opened: that does not wait until
+    /// nothing changes in it.
+    new: bool,
     /// When the last change was told.
     at: Instant,
     /// The files indexed or forgotten since the index was written.
@@ -519,10 +522,8 @@ impl Worker {
                 changed: HashSet::new(),
                 fresh: HashSet::new(),
                 rescan: false,
-                // (a folder just opened is indexed at once)
-                at: Instant::now()
-                    .checked_sub(QUIET)
-                    .unwrap_or_else(Instant::now),
+                new: true,
+                at: Instant::now(),
                 unsaved: 0,
                 saved: Instant::now(),
             });
@@ -602,9 +603,9 @@ fn work(shared: &Shared, store: &Path, w: &mut Waiting) {
         *folder.write() = (now, Folder::default());
         w.rescan = true;
     }
-    if w.at.elapsed() >= QUIET {
+    if w.at.elapsed() >= QUIET || (w.new && w.rescan) {
         if w.rescan {
-            w.rescan = false;
+            (w.rescan, w.new) = (false, false);
             // (it leaves out hidden folders: what a search found there is
             // looked at after it)
             w.changed.retain(|rel| is_hidden(rel));
@@ -1065,6 +1066,37 @@ mod tests {
         let folder = Arc::downgrade(&index.own().0.shared.folders()[0]);
         drop(index);
         wait("ended", || folder.upgrade().is_none());
+    }
+
+    /// Files that are searched or change all the time do not put off the
+    /// first look at their folder.
+    #[test]
+    fn a_new_folder_does_not_wait_for_quiet() {
+        let p = Place::new("restless");
+        p.write("a.txt", "a needle");
+        // (a file changed a moment ago is not trusted)
+        std::thread::sleep(Duration::from_millis(2500));
+        let (tell, told) = channel();
+        let shared = Arc::new(Shared::default());
+        let engine = Engine(Arc::new(Inner {
+            shared: shared.clone(),
+            tell: Mutex::new(tell),
+            roots: Mutex::default(),
+            times: Mutex::default(),
+        }));
+        engine.set_roots(&[p.root()]);
+        let change = || {
+            let folder = engine.0.shared.folders()[0].clone();
+            engine.tell(Message::Changed(folder, vec!["b.txt".into()]));
+        };
+        // told before the thread takes the folder, as on a busy computer
+        change();
+        let store = p.store();
+        std::thread::spawn(move || Worker::new(shared, store).run(&told));
+        wait("indexed", || {
+            change();
+            engine.files() == 1
+        });
     }
 
     #[test]
