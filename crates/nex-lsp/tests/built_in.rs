@@ -5,10 +5,10 @@ use std::path::Path;
 use std::time::Duration;
 
 fn next(m: &LspManager, want: impl Fn(&Event) -> bool) -> Event {
+    // (Miri is a few hundred times slower)
+    let patience = Duration::from_secs(if cfg!(miri) { 600 } else { 20 });
     loop {
-        let e = m
-            .wait(Duration::from_secs(20))
-            .expect("the engine answers within 20 s");
+        let e = m.wait(patience).expect("the engine answers in time");
         if want(&e) {
             return e;
         }

@@ -232,7 +232,8 @@ mod native {
     use std::time::Duration;
 
     /// How long the handshake may take.
-    const HANDSHAKE: Duration = Duration::from_secs(10);
+    // (Miri is a few hundred times slower)
+    const HANDSHAKE: Duration = Duration::from_secs(if cfg!(miri) { 600 } else { 10 });
 
     /// A way to the other side.
     pub enum Wire {
