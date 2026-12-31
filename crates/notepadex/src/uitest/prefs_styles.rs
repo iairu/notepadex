@@ -101,6 +101,96 @@ fn setup_on_a_small_screen() {
     });
 }
 
+/// The setup is as large as its corner is pulled to: its cards are arranged in
+/// the new width, and the button stays at its bottom.
+#[test]
+fn setup_in_every_size() {
+    isolated("prefs_styles::setup_in_every_size", || {
+        use egui::{pos2, vec2, Event, PointerButton, Pos2, Rect};
+        fn window(ui: &Ui) -> Rect {
+            let id = crate::os_window::embedded_id("NotepadEX setup");
+            ui.h.ctx.memory(|m| m.area_rect(id)).unwrap()
+        }
+        fn pull(ui: &mut Ui, from: Pos2, to: Pos2) {
+            let button = |pos, pressed| Event::PointerButton {
+                pos,
+                button: PointerButton::Primary,
+                pressed,
+                modifiers: Modifiers::NONE,
+            };
+            ui.hover(from);
+            ui.h.event(button(from, true));
+            ui.frame();
+            for k in 1..=4 {
+                ui.hover(from + (to - from) * (k as f32 / 4.0));
+            }
+            ui.h.event(button(to, false));
+            ui.settle();
+        }
+        let mut wrong = super::Problems::default();
+        let mut ui = Ui::sized(true, &[], vec2(1700.0, 1000.0));
+        let ctx = ui.h.ctx.clone();
+        crate::setup::run(ui.app(), &ctx, crate::setup::CMD_SETUP);
+        ui.settle();
+        // to a corner first, so that there is room to pull the other one
+        let at = window(&ui);
+        pull(
+            &mut ui,
+            at.center_top() + vec2(0.0, 14.0),
+            pos2(440.0, 18.0),
+        );
+        // (how large, and the cards of the hotkeys in a row)
+        for (size, row) in [
+            (vec2(1600.0, 940.0), 7),
+            (vec2(1000.0, 500.0), 4),
+            (vec2(700.0, 900.0), 3),
+            (vec2(500.0, 420.0), 2),
+            (vec2(320.0, 700.0), 1),
+            // smaller than it can be
+            (vec2(90.0, 60.0), 1),
+            (vec2(860.0, 640.0), 4),
+        ] {
+            let old = window(&ui);
+            pull(&mut ui, old.max - vec2(1.0, 1.0), old.min + size);
+            let now = window(&ui);
+            ui.shot(&format!("setup-pulled-{}x{}", size.x, size.y));
+            let least = size.max(vec2(280.0, 240.0));
+            let off = (now.size() - least).abs();
+            // (the smallest is without the title bar)
+            let fits = off.x < 6.0 && off.y < if least == size { 6.0 } else { 50.0 };
+            wrong.check(fits, || format!("{size}: is {}", now.size()));
+            let done = find(&ui, Role::Button, "Done").rect;
+            let below = now.bottom() - done.bottom();
+            wrong.check(now.contains_rect(done) && below < 24.0, || {
+                format!("{size}: the button is at {done} in {now}")
+            });
+            let cards: Vec<_> = ui
+                .seen()
+                .into_iter()
+                .filter(|s| s.role == Role::RadioButton)
+                .collect();
+            let first = cards.iter().find(|s| s.label == "Notepad++ (default)");
+            let top = first.unwrap().rect.top();
+            let beside = cards.iter().filter(|s| s.rect.top() == top).count();
+            wrong.check(beside == row, || format!("{size}: {beside} in a row"));
+            for s in &cards {
+                let inside = s.rect.left() >= now.left() && s.rect.right() <= now.right();
+                wrong.check(inside, || format!("{size}: {} at {}", s.label, s.rect));
+            }
+        }
+        // the main window gets smaller than it: the button stays in sight
+        let screen = vec2(600.0, 420.0);
+        ui.resize(screen);
+        ui.shot("setup-pulled-screen");
+        let done = find(&ui, Role::Button, "Done").rect;
+        let all = Rect::from_min_size(Pos2::ZERO, screen);
+        wrong.check(all.contains_rect(done), || format!("{screen}: {done}"));
+        click(&mut ui, Role::Button, "Done");
+        wrong.check(ui.app().setup.done, || "not done".into());
+        wrong.finish();
+    });
+}
+
 /// Vim is one of the hotkeys: it turns Vim mode on, and another choice turns
 /// it off again.
 #[test]

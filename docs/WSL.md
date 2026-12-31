@@ -35,6 +35,12 @@ and the status bar's branch run the distro's own `git`
 the Linux file modes and line endings, uses the distro's credentials and
 config, and does not call the repository "dubious ownership".
 
+In a distro whose default user is root, git runs as the user who owns the
+repository (`wsl.exe -u <owner>`). Root's git would refuse it, and what root
+commits could not be changed by its owner. In a distro with another default
+user, git always runs as that user. When git refuses a repository there, the
+Git Panel shows what it said and offers to trust the repository.
+
 ## Language servers
 
 A file inside a distro gets the language servers installed **in that
