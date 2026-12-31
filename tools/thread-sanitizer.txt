@@ -1,12 +1,16 @@
 # Data races in packages of others that do no harm, which tools/sanitize.py
 # leaves out. Each names one function, and says why. Nothing of our own.
 #
-# tree-sitter counts who holds a part of a tree with atomic operations, but
+# tree-sitter counts who holds a part of a tree (or a language) with atomic operations, but
 # only looks at the count with ordinary ones, in an assert or to see whether
 # it is the only holder (then nobody else can change it).
 race_top:ts_subtree_release
 race_top:ts_subtree_retain
 race_top:ts_subtree_make_mut
+race_top:ts_subtree_compress
+race_top:ts_parser__balance_subtree
+race_top:ts_wasm_language_retain
+race_top:ts_wasm_language_release
 # tokio hands a file descriptor's state to the thread that waits, through the
 # kernel (epoll). The sanitizer knows that way, but not that mio has the
 # descriptor of epoll twice, one to add to and one to wait on.
@@ -18,3 +22,6 @@ race:sqlite3Initialize
 # of its own, which the sanitizer does not see, because it is not built in there.
 race:register_unwind_info
 race:UnwindRegistration
+# wasmtime asks the kernel for memory without the C library, so the sanitizer
+# does not see that it got an address where a file was mapped before.
+race:memmap2::os::MmapInner

@@ -35,6 +35,12 @@ KINDS = ("address", "thread")
 # times faster. Ours are not: that would take more than 10 GB of memory, and a
 # report names every function.
 OPTIMIZED = ["--config", "profile.dev.package.\"*\".opt-level=1"]
+# These use the helper programs that lock themselves down (nex-cell), in which
+# no sanitizer starts.
+LOCKED_DOWN_TESTS = [
+    "apart::tests::", "uitest::database::", "database::desktop::tests::a_file_is_browsed_and_queried",
+    "convert_ui::tests::exports_and_imports_with_pictures_and_diagrams",
+]
 # Tests that a sanitizer cannot run, with why. They run without one.
 SKIPPED = {
     "address": [
@@ -46,21 +52,25 @@ SKIPPED = {
         # looks for a key in the whole memory, and the sanitizer keeps what was
         # freed for a while
         "no_key_is_found_in_memory",
-        # use the locked-down program of nex-cell, in which no sanitizer starts
-        "uitest::database::",
+        *LOCKED_DOWN_TESTS,
         # its picture differs by 8 of 60000 pixels, and it is not known why
         "a_preview_stays_when_memory_is_short",
     ],
     "thread": [
         "caret_timing", "do_not_hold_up_a_deep_tree", "uitest::contrast::",
-        "uitest::no_memory::", "no_key_is_found_in_memory", "uitest::database::",
+        "uitest::no_memory::", "no_key_is_found_in_memory", *LOCKED_DOWN_TESTS,
+        # start a second process as a copy with threads (fork), which the
+        # sanitizer does not support
+        "interrupt::tests::",
+        # limits the memory of a script, which takes too long there
+        "scripts::tests::memory_is_limited",
         # reads the stack of another thread, while the sanitizer holds signals back
         "stack::tests::says_where_another_thread_is",
         # crates/notepadex/src/uitest/robot/disk.rs
         "uitest::robot::", "uitest::power_cuts::",
     ],
 }
-# Its test is one program that locks itself down, in which no sanitizer starts.
+# The test of that package itself is one program without names to skip.
 LOCKED_DOWN = "nex-cell"
 # Not the targets that have a sanitizer in them (x86_64-unknown-linux-gnuasan):
 # some packages know the targets by their names, and refuse those.

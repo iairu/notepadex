@@ -583,7 +583,7 @@ mod tests {
             .write_to(&mut bytes, image::ImageFormat::WebP)
             .unwrap();
         let bytes = bytes.into_inner();
-        assert_eq!(decode(&bytes, 300).unwrap().size, [300, 150]);
-        assert_eq!(decode(&bytes, 200).unwrap().size, [200, 100]);
+        assert_eq!(decode(&bytes, 300).unwrap().resolution(), [300, 150]);
+        assert_eq!(decode(&bytes, 200).unwrap().resolution(), [200, 100]);
     }
 }
