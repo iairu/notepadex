@@ -3813,6 +3813,7 @@
 "Installed {}. Restart NotepadEX to load {}.": "Встановлено {}. Перезапустіть NotepadEX, щоб завантажити {}.",
 "Installed:": "Встановлено:",
 "Installing Prettier": "Встановлення Prettier",
+"Installing {} agent…": "Встановлення агента {}…",
 "Installing {} features": "Встановлення компонентів: {}",
 "Installing...": "Встановлення...",
 "Installs {}": "Встановлює {}",

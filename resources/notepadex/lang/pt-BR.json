@@ -3813,6 +3813,7 @@
 "Installed {}. Restart NotepadEX to load {}.": "{} instalado. Reinicie o NotepadEX para carregar {}.",
 "Installed:": "Instaladas:",
 "Installing Prettier": "Instalando o Prettier",
+"Installing {} agent…": "Instalando o agente {}…",
 "Installing {} features": "Instalando {} features",
 "Installing...": "Instalando...",
 "Installs {}": "Instala {}",

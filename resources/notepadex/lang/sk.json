@@ -3813,6 +3813,7 @@
 "Installed {}. Restart NotepadEX to load {}.": "Nainštalované: {}. Reštartujte NotepadEX a načíta sa: {}.",
 "Installed:": "Nainštalované:",
 "Installing Prettier": "Inštaluje sa Prettier",
+"Installing {} agent…": "Inštaluje sa agent {}…",
 "Installing {} features": "Inštalujú sa súčasti: {}",
 "Installing...": "Inštaluje sa...",
 "Installs {}": "Nainštaluje {}",

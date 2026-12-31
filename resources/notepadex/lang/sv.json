@@ -3813,6 +3813,7 @@
 "Installed {}. Restart NotepadEX to load {}.": "Installerade {}. Starta om NotepadEX för att läsa in {}.",
 "Installed:": "Installerade:",
 "Installing Prettier": "Installerar Prettier",
+"Installing {} agent…": "Installerar agenten {}…",
 "Installing {} features": "Installerar {} features",
 "Installing...": "Installerar...",
 "Installs {}": "Installerar {}",

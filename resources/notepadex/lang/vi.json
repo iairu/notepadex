@@ -3813,6 +3813,7 @@
 "Installed {}. Restart NotepadEX to load {}.": "Đã cài đặt {}. Hãy khởi động lại NotepadEX để nạp {}.",
 "Installed:": "Đã cài đặt:",
 "Installing Prettier": "Đang cài đặt Prettier",
+"Installing {} agent…": "Đang cài đặt agent {}…",
 "Installing {} features": "Đang cài đặt {} feature",
 "Installing...": "Đang cài đặt...",
 "Installs {}": "Cài đặt {}",

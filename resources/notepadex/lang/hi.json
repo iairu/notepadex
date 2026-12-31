@@ -3813,6 +3813,7 @@
 "Installed {}. Restart NotepadEX to load {}.": "{} इंस्टॉल हो गया। {} लोड करने के लिए NotepadEX पुनः आरंभ करें।",
 "Installed:": "इंस्टॉल किए गए:",
 "Installing Prettier": "Prettier इंस्टॉल हो रहा है",
+"Installing {} agent…": "{} एजेंट इंस्टॉल हो रहा है…",
 "Installing {} features": "{} फ़ीचर इंस्टॉल हो रहे हैं",
 "Installing...": "इंस्टॉल हो रहा है...",
 "Installs {}": "{} इंस्टॉल करता है",

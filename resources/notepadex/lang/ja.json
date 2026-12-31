@@ -3813,6 +3813,7 @@
 "Installed {}. Restart NotepadEX to load {}.": "{} をインストールしました。{} を読み込むには、NotepadEXを再起動してください。",
 "Installed:": "インストール済み:",
 "Installing Prettier": "Prettierをインストールしています",
+"Installing {} agent…": "{} エージェントをインストールしています…",
 "Installing {} features": "{} 個のfeatureをインストールしています",
 "Installing...": "インストールしています...",
 "Installs {}": "{} をインストールします",

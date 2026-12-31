@@ -3813,6 +3813,7 @@
 "Installed {}. Restart NotepadEX to load {}.": "Telepítve: {}. A betöltéséhez indítsa újra a NotepadEX-et: {}.",
 "Installed:": "Telepítve:",
 "Installing Prettier": "A Prettier telepítése",
+"Installing {} agent…": "A(z) {} ügynök telepítése…",
 "Installing {} features": "{} funkció telepítése",
 "Installing...": "Telepítés...",
 "Installs {}": "Ezt telepíti: {}",
