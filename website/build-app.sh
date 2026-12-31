@@ -262,6 +262,12 @@ npm ci --prefix "$extensions" --ignore-scripts --no-audit --no-fund --loglevel=e
 rm -rf "$out/ext"
 node "$extensions/build.mjs" "$out/ext"
 
+# ----- Help Book ---------------------------------------------------------------
+# The program has the English pages; those of the other languages are in help/,
+# each fetched when the book is first read in it (crates/notepadex/src/help).
+rm -rf "$out/help"
+node "$here/tools/help-pages.mjs" "$out/help"
+
 # Smaller still when Binaryen is installed (optional).
 if command -v wasm-opt >/dev/null 2>&1; then
   wasm-opt -Os --enable-bulk-memory --enable-nontrapping-float-to-int --enable-sign-ext --enable-mutable-globals \

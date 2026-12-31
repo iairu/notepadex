@@ -775,18 +775,23 @@ pub fn npp_plugins_heading() -> String {
 
 /// `translated`, which stands for `text`, with `tag` after it.
 fn tagged(translated: &str, text: &str, tag: &str) -> String {
-    // the access key of Chinese, Japanese and Korean: "プラグイン(&P)"
-    let translated = match translated.find("(&") {
-        Some(at) if translated[at..].chars().nth(3) == Some(')') => {
-            let end = translated[at..].find(')').map_or(at, |e| at + e + 1);
-            format!("{}{}", &translated[..at], &translated[end..])
-        }
-        _ => translated.to_string(),
-    };
-    let name = nex_rc::strip_mnemonic(&translated);
+    let name = without_key(translated);
     let name = name.trim_end_matches(['.', '…']).trim_end();
     let dots = if text.ends_with("...") { "..." } else { "" };
     format!("{name} ({tag}){dots}")
+}
+
+/// A menu's or a command's name without its access key, also as Chinese,
+/// Japanese and Korean have it: "プラグイン(&P)".
+pub fn without_key(name: &str) -> String {
+    let name = match name.find("(&") {
+        Some(at) if name[at..].chars().nth(3) == Some(')') => {
+            let end = name[at..].find(')').map_or(at, |e| at + e + 1);
+            format!("{}{}", &name[..at], &name[end..])
+        }
+        _ => name.to_string(),
+    };
+    nex_rc::strip_mnemonic(&name)
 }
 
 /// A main menu or submenu, from its English name in the resources.
