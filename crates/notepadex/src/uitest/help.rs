@@ -104,6 +104,73 @@ fn reads(dark: bool) {
     assert!(!ui.app().panels.is_open(Panel::Help));
 }
 
+/// The book is in the language of the interface, and changes with it.
+#[test]
+fn speaks_other_languages() {
+    isolated("help::speaks_other_languages", || {
+        use crate::help::book::{guides, Block};
+        let mut wrong = super::Problems::default();
+        let mut ui = Ui::sized(false, &[], egui::vec2(1360.0, 860.0));
+        ui.key(Modifiers::SHIFT, Key::F1);
+        let english = ui.app().help.book_now();
+        // (the pages of all 22: help::book::tests::the_translations_are_whole)
+        let some = ["de", "hi", "ja", "ru", "zh-TW"];
+        for (code, files) in crate::native_lang::texts::FILES {
+            if !some.contains(code) {
+                continue;
+            }
+            crate::native_lang::set(Some(files[0]));
+            ui.app().help.window.open(guides(), "code/git", None);
+            ui.settle();
+            let book = ui.app().help.book_now();
+            for (own, en) in book.pages.iter().zip(&english.pages) {
+                wrong.check(own.description != en.description, || {
+                    format!("{code}: {} is in English", en.key)
+                });
+            }
+            let page = |key: &str| &book.pages[book.find(key).unwrap()];
+            let title = &page("code/git").title;
+            wrong.check(find(&ui, Role::Label, title).is_some(), || {
+                format!("{code}: {title:?} is not shown")
+            });
+            let drawn = page("code/git").blocks.iter().find_map(|b| match b {
+                Block::Text(l) => Some(crate::help::book::line_text(l)),
+                _ => None,
+            });
+            wrong.check(find(&ui, Role::Label, &drawn.unwrap()).is_some(), || {
+                format!("{code}: the page is not shown")
+            });
+            // the ids are those of the website, which links have
+            for key in ["shortcuts", "commands", "settings"] {
+                let key = format!("reference/{key}");
+                let ids = |book: &crate::help::book::Book| -> Vec<String> {
+                    let page = &book.pages[book.find(&key).unwrap()];
+                    page.headings().map(|h| h.1.to_string()).collect()
+                };
+                wrong.check(ids(&book) == ids(&english), || {
+                    format!("{code}: {key} has other headings")
+                });
+            }
+            ui.shot(&format!("help-{code}"));
+            for key in ["reference/settings", "reference/commands"] {
+                ui.app().help.window.open(&book, key, None);
+                ui.settle();
+                ui.shot(&format!("help-{code}-{}", key.replace('/', "-")));
+            }
+        }
+        // a language without the documentation, and English again
+        for file in ["danish.xml", "english.xml"] {
+            crate::native_lang::set(Some(file));
+            ui.settle();
+            let book = ui.app().help.book_now();
+            wrong.check(book.pages[1].title == english.pages[1].title, || {
+                format!("{file}: not in English")
+            });
+        }
+        wrong.finish();
+    });
+}
+
 /// The frame in which Back is clicked still draws the page that is left: its
 /// tables must not be measured as those of the other one.
 #[test]

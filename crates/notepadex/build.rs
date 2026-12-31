@@ -196,15 +196,16 @@ fn own_texts(manifest: &Path, out_dir: &Path, out: &mut String) {
     writeln!(out, "];").unwrap();
 }
 
-/// The Help Book (src/help): the English pages of the documentation, in the
-/// order of `nav.mjs`, deflated together, and their pictures. Each page is
-/// `\u{1}key\n` and its HTML. The web app gets the names and sizes of the
-/// pictures only, and loads them from the website.
+/// The Help Book (src/help): the pages of the documentation in each language,
+/// in the order of `nav.mjs`, deflated together, and their pictures. Each page
+/// is `\u{1}key\n` and its HTML. The web app gets the English pages and the
+/// names and sizes of the pictures only, and loads the rest from the website
+/// (website/tools/help-pages.mjs writes the same pages for it).
 fn help_book(manifest: &Path, out_dir: &Path, out: &mut String) {
     let docs = manifest.join("../../website/content/docs");
     let pictures = manifest.join("../../website/static/docs-img");
     let nav = docs.join("nav.mjs");
-    for p in [&nav, &docs.join("en"), &pictures] {
+    for p in [&docs, &pictures] {
         println!("cargo:rerun-if-changed={}", p.display());
     }
     let mut keys = vec!["index".to_string()];
@@ -220,16 +221,37 @@ fn help_book(manifest: &Path, out_dir: &Path, out: &mut String) {
         keys.push(section.to_string());
         keys.extend(names.map(|p| format!("{section}/{p}")));
     }
-    let mut text = String::new();
-    for key in &keys {
-        let file = docs.join(format!("en/{key}.html"));
-        let page = std::fs::read_to_string(&file)
-            .unwrap_or_else(|e| panic!("{}: {e}", file.display()))
-            .replace("\r\n", "\n");
-        text.push_str(&format!("\u{1}{key}\n{page}"));
-    }
-    let used = |name: &str| text.contains(&format!("/docs-img/{name}\""));
     let web = std::env::var("CARGO_CFG_TARGET_ARCH").as_deref() == Ok("wasm32");
+    let mut folders: Vec<PathBuf> = std::fs::read_dir(&docs)
+        .unwrap()
+        .map(|e| e.unwrap().path())
+        .filter(|p| p.join("index.html").is_file())
+        .collect();
+    folders.sort();
+    let mut languages: Vec<(String, String)> = Vec::new();
+    for folder in folders {
+        let code = folder.file_name().unwrap().to_string_lossy().to_string();
+        if web && code != "en" {
+            continue;
+        }
+        let mut text = String::new();
+        for key in &keys {
+            let file = folder.join(format!("{key}.html"));
+            // a page without a translation is shown in English
+            if code != "en" && !file.is_file() {
+                continue;
+            }
+            let page = std::fs::read_to_string(&file)
+                .unwrap_or_else(|e| panic!("{}: {e}", file.display()))
+                .replace("\r\n", "\n");
+            text.push_str(&format!("\u{1}{key}\n{page}"));
+        }
+        languages.push((code, text));
+    }
+    let used = |name: &str| {
+        let picture = format!("/docs-img/{name}\"");
+        languages.iter().any(|(_, text)| text.contains(&picture))
+    };
     writeln!(
         out,
         "/// Name, width, height and bytes (none in the web app).\n\
@@ -253,18 +275,24 @@ fn help_book(manifest: &Path, out_dir: &Path, out: &mut String) {
         writeln!(out, "    ({name:?}, {w}, {h}, {data}),").unwrap();
     }
     writeln!(out, "];").unwrap();
-    let dest = out_dir.join("help-pages.deflate");
-    std::fs::write(
-        &dest,
-        miniz_oxide::deflate::compress_to_vec(text.as_bytes(), 9),
-    )
-    .unwrap();
     writeln!(
         out,
-        "pub const HELP_PAGES: &[u8] = include_bytes!({:?});",
-        dest.display().to_string()
+        "/// The pages by language (English only in the web app).\n\
+         pub static HELP_PAGES: &[(&str, fn() -> &'static [u8])] = &["
     )
     .unwrap();
+    for (code, text) in &languages {
+        let dest = out_dir.join(format!("help-{code}.deflate"));
+        let bytes = miniz_oxide::deflate::compress_to_vec(text.as_bytes(), 9);
+        std::fs::write(&dest, bytes).unwrap();
+        writeln!(
+            out,
+            "    ({code:?}, || include_bytes!({:?})),",
+            dest.display().to_string()
+        )
+        .unwrap();
+    }
+    writeln!(out, "];").unwrap();
 }
 
 /// Width and height from the header of a WebP picture.
