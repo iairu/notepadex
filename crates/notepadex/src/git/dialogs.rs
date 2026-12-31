@@ -74,6 +74,35 @@ pub(super) fn ask_init(app: &mut App, folder: std::path::PathBuf) {
     app.git.dialog_new = true;
 }
 
+/// The title of the job that has git open another user's repository.
+pub(super) const TRUST: &str = "Trust This Repository";
+
+/// Why git does not open a repository.
+pub(super) const WHY_REFUSED: &str = "The repository belongs to another user. Git does not open it, because a repository can name programs that git runs.";
+
+/// Asks whether git may open the repository of `folder`, which is another
+/// user's. `safe` is what git wants to be told.
+#[cfg(not(target_arch = "wasm32"))]
+pub(super) fn ask_trust(app: &mut App, folder: std::path::PathBuf, safe: String) {
+    let confirm = Confirm {
+        title: crate::native_lang::ui("Trust This Repository").into_owned(),
+        text: format!(
+            "{}\n\n{WHY_REFUSED} Trust it only if you know where it comes from.\n\nThis adds the folder to safe.directory in your global git configuration, so other programs that use git open it too.",
+            folder.display()
+        ),
+        warning: None,
+        button: "Trust",
+        job: Job::Run(
+            TRUST,
+            ["config", "--global", "--add", "safe.directory", &safe]
+                .map(String::from)
+                .to_vec(),
+        ),
+    };
+    app.git.dialog = Some((folder, Dialog::Confirm(confirm)));
+    app.git.dialog_new = true;
+}
+
 /// Undo Last Git Action: asks first.
 pub fn open_undo(app: &mut App, ctx: &egui::Context, root: &Path) {
     let some = app
