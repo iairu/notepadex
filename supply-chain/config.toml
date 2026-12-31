@@ -34,6 +34,9 @@ audit-as-crates-io = true
 [policy.harper-core]
 audit-as-crates-io = true
 
+[policy.simplecss]
+audit-as-crates-io = true
+
 [policy.tiberius]
 audit-as-crates-io = true
 

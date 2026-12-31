@@ -69,19 +69,24 @@ use crate::mermaid_apart::draw as laid_out;
 fn laid_out(source: &str, dark: bool, filled: bool) -> Result<String, String> {
     /// More arrows than this can stop the page for many seconds.
     const MOST: usize = 100;
-    use mermaid_rs_renderer::DiagramKind;
-    let parsed = nex_core::panics::quietly(|| mermaid_rs_renderer::parse_mermaid(source));
-    if let Some(Ok(parsed)) = parsed {
-        // (messages are laid out in no time)
-        let graph = &parsed.graph;
-        if graph.kind != DiagramKind::Sequence && graph.edges.len() > MOST {
-            return Err(format!(
-                "the web app draws diagrams of up to {MOST} arrows, this one has {}",
-                graph.edges.len()
-            ));
-        }
+    let arrows = arrows(source);
+    if arrows > MOST {
+        return Err(format!(
+            "the web app draws diagrams of up to {MOST} arrows, this one has {arrows}"
+        ));
     }
     draw(source, dark, filled)
+}
+
+/// How many arrows of `source` have to find a way around the others, which
+/// is what takes long. Messages are laid out in no time: they count as none.
+#[cfg(any(target_arch = "wasm32", test))]
+pub fn arrows(source: &str) -> usize {
+    use mermaid_rs_renderer::{parse_mermaid, DiagramKind};
+    match nex_core::panics::quietly(|| parse_mermaid(source)) {
+        Some(Ok(parsed)) if parsed.graph.kind != DiagramKind::Sequence => parsed.graph.edges.len(),
+        _ => 0,
+    }
 }
 
 /// Lays the diagram out here and now, however long it takes.
