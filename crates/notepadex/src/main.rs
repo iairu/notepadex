@@ -471,6 +471,8 @@ fn main() -> eframe::Result {
         return Ok(());
     }
     startup::begin();
+    #[cfg(target_os = "macos")]
+    mac_window::no_question_after_a_crash();
     relaunch::begin();
     // on Windows this program also starts the limited ones (File > Program
     // Access)
