@@ -17,6 +17,8 @@ pub const CMD_SETUP: i32 = 913_141;
 const WINDOW: &str = "NotepadEX setup";
 const PAD: f32 = 28.0;
 const GAP: f32 = 12.0;
+/// How small the window can be made: a card, and the button below it.
+const SMALLEST: egui::Vec2 = vec2(280.0, 240.0);
 
 /// What the hotkeys can be like: a preset's, or Vim's: Vim mode in the
 /// editor, with Notepad++'s keys for the commands.
@@ -80,6 +82,10 @@ pub struct State {
     hotkeys: Hotkeys,
     look: Style,
     rate: frame_rate::Chosen,
+    /// How large it opened, once the screen was known: asked for as long as
+    /// it stays open, so that a change of the screen does not undo what the
+    /// user made of it.
+    opened: Option<egui::Vec2>,
     /// What the presets do with some commands.
     examples: Vec<Vec<(&'static str, String)>>,
 }
@@ -107,6 +113,7 @@ pub fn open(app: &mut App) {
     st.rate = rate;
     st.open = true;
     st.first = false;
+    st.opened = None;
     if st.examples.is_empty() {
         st.examples = (0..keymap::PRESETS.len())
             .map(|i| keymap::examples(Preset::from_index(i)))
@@ -149,8 +156,12 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
     // all of it at once where the screen has room for that; where it has
     // not, the choices scroll above the button
     let wanted = vec2(860.0, if native { 1040.0 } else { 640.0 });
-    let room = crate::os_window::room(ctx).unwrap_or(vec2(860.0, 640.0));
-    let size = wanted.min(room).max(vec2(280.0, 240.0)).floor();
+    let room = crate::os_window::room(ctx);
+    let fit = |room| wanted.min(room).max(SMALLEST).floor();
+    if app.setup.opened.is_none() {
+        app.setup.opened = room.map(fit);
+    }
+    let size = app.setup.opened.unwrap_or(fit(vec2(860.0, 640.0)));
     let mut open = true;
     let mut done = false;
     let now = Hotkeys::now(app);
@@ -161,17 +172,16 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
     } else {
         "Setup"
     };
-    let spec = crate::os_window::Spec::new(WINDOW, crate::native_lang::title(title), size);
-    let (_, shown) = crate::os_window::show(ctx, spec.modal(true), &mut open, frame, |ui| {
-        // the window is what the system made of it: the button is at the
-        // bottom of that, also where it is lower than asked for
-        let size = match native {
-            true => size.min(ui.ctx().content_rect().size()),
-            false => size,
-        };
-        ui.set_min_size(size);
+    let mut spec = crate::os_window::Spec::new(WINDOW, crate::native_lang::title(title), size);
+    spec.modal = true;
+    spec.resizable = true;
+    spec.min_size = SMALLEST;
+    let (_, shown) = crate::os_window::show(ctx, spec, &mut open, frame, |ui| {
         dialog::apply_dialog_style(ui);
-        let rect = Rect::from_min_size(ui.max_rect().min, size);
+        // what the user or the system made of the window: the button is at
+        // the bottom of that
+        let rect = ui.available_rect_before_wrap();
+        ui.allocate_rect(rect, Sense::hover());
         let (body, foot) = rect.split_top_bottom_at_y(rect.bottom() - 56.0);
         let mut inner = ui.new_child(UiBuilder::new().max_rect(body).id_salt("choices"));
         inner.set_clip_rect(body.intersect(ui.clip_rect()));
@@ -249,8 +259,11 @@ fn choices(ui: &mut Ui, st: &mut State, now: Hotkeys, preset: Preset, gpu: &mut 
         Hotkeys::Vim,
     ];
     let columns = match ui.available_width() {
+        // all of them in one row
+        w if w > 1450.0 => order.len(),
         w if w > 800.0 => 4,
         w if w > 560.0 => 3,
+        w if w > 450.0 => 2,
         _ => 1,
     };
     cards(ui, columns, order.len(), 92.0, |ui, r, k| {
@@ -297,7 +310,8 @@ fn choices(ui: &mut Ui, st: &mut State, now: Hotkeys, preset: Preset, gpu: &mut 
     text(ui, "Preferences", 1.3, strong, 3.0);
     let what = "Which editor's settings should Preferences look and be sorted like?";
     text(ui, what, 1.0, soft, 9.0);
-    let columns = columns.min(3);
+    // these are three: beside each other, or below
+    let columns = if columns < 3 { 1 } else { 3 };
     let order = [
         (Style::Npp, "Pages, with a tab for each topic"),
         (Style::Zed, "Pages and sections, controls at the side"),
