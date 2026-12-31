@@ -7,6 +7,7 @@ use crate::lsp_ui::Squiggle;
 use egui::accesskit::Role;
 use egui::vec2;
 use egui_kittest::kittest::NodeT;
+use std::time::{Duration, Instant};
 
 const TEXT: &str =
     "let a = 1;\nlet b = ;\n// a sentense here\nlet c = 3;\nlet d = 4;\nlet e = 5;\n";
@@ -23,6 +24,13 @@ fn open(name: &str) -> Ui {
     let app = ui.app();
     let lang = crate::lsp::language_of(app, 0);
     app.syntax.wait(lang, &app.tabs[0].doc);
+    // the dictionary is read on a thread
+    let began = Instant::now();
+    while ui.app().tabs[0].view.spell.misses.is_empty() {
+        assert!(began.elapsed() < Duration::from_secs(60), "no dictionary");
+        std::thread::sleep(Duration::from_millis(10));
+        ui.frame();
+    }
     rest(&mut ui);
     ui
 }
