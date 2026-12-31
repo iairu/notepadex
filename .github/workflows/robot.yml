@@ -40,7 +40,6 @@ env:
   CARGO_NET_RETRY: 5
   NEX_ROBOT_MINUTES: ${{ inputs.minutes || '60' }}
   NEX_ROBOT_SEED: ${{ inputs.seed || format('{0}00000', github.run_number) }}
-  NEX_ROBOT_KEEP: ${{ github.workspace }}/target/robot
 
 jobs:
   robot:
@@ -64,6 +63,9 @@ jobs:
         with:
           name: linux-test
       - name: Use, kill and start NotepadEX
+        env:
+          # not in the repository: all runs would share its .zed folder
+          NEX_ROBOT_KEEP: ${{ runner.temp }}/robot
         run: |
           mkdir -p target/logs
           cargo test -p notepadex --locked robot::no_text_is_lost -- --nocapture 2>&1 | tee target/logs/robot.log
@@ -72,7 +74,7 @@ jobs:
         with:
           name: robot
           if-no-files-found: ignore
-          path: target/robot
+          path: ${{ runner.temp }}/robot
           include-hidden-files: true
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
