@@ -442,6 +442,8 @@ pub struct State {
     /// Held by the window that looks for updates on its own, so that several
     /// windows do not all download the same one.
     lock: Option<std::fs::File>,
+    /// Another thread tries to get it: the disk may not answer.
+    locking: Option<std::sync::mpsc::Receiver<Option<std::fs::File>>>,
     next_try: Option<Instant>,
     next_check: Option<Instant>,
     /// The answer of the install wizard was taken over, and what the
@@ -466,6 +468,12 @@ pub struct State {
 impl State {
     pub fn leaving(&self) -> bool {
         self.restart.is_some()
+    }
+
+    /// This window is the one that looks for updates, or tries to be.
+    #[cfg(test)]
+    pub(super) fn looks(&self) -> bool {
+        self.lock.is_some() || self.locking.is_some()
     }
 }
 
@@ -1020,7 +1028,7 @@ pub fn check(app: &mut App, ctx: &egui::Context) {
 pub fn frame(app: &mut App, ctx: &egui::Context) {
     #[cfg(windows)]
     wizard(app);
-    automatic(app, ctx);
+    automatic(app, ctx, cfg!(debug_assertions));
     if let Some(quitting) = app.updater.desktop.restart {
         if app.is_exiting() {
             app.updater.desktop.restart = Some(true);
@@ -1085,19 +1093,35 @@ pub fn answered(mode: usize, on: bool) -> usize {
 
 /// The part of one window: it looks for updates when it starts and then
 /// from time to time.
-fn automatic(app: &mut App, ctx: &egui::Context) {
-    // a build being worked on does not replace itself
-    if cfg!(debug_assertions) {
+pub(super) fn automatic(app: &mut App, ctx: &egui::Context, development: bool) {
+    // a build being worked on does not replace itself, and a measurement or
+    // a screenshot downloads nothing: each has an empty settings folder, and
+    // would do so every time
+    if development || crate::safe_start::scripted() {
         return;
     }
     let now = Instant::now();
     let s = &mut app.updater.desktop;
     if s.lock.is_none() {
-        if s.next_try.is_some_and(|t| t > now) {
+        let Some(locking) = &s.locking else {
+            if s.next_try.is_none_or(|t| t <= now) {
+                s.next_try = Some(now + TAKE_OVER);
+                let (send, receive) = std::sync::mpsc::channel();
+                s.locking = Some(receive);
+                let ctx = ctx.clone();
+                std::thread::spawn(move || {
+                    let _ = send.send(take_lock());
+                    ctx.request_repaint();
+                });
+            }
+            return;
+        };
+        let lock = locking.try_recv();
+        if matches!(lock, Err(std::sync::mpsc::TryRecvError::Empty)) {
             return;
         }
-        s.next_try = Some(now + TAKE_OVER);
-        s.lock = take_lock();
+        s.locking = None;
+        s.lock = lock.ok().flatten();
         if s.lock.is_none() {
             return;
         }

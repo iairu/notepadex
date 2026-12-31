@@ -101,3 +101,12 @@ pub fn is_ready() -> bool {
 pub fn is_skipped() -> bool {
     Stored::read().skipped.as_deref() == Some(VERSION)
 }
+
+/// Whether the window of a release would look for updates on its own. The
+/// setting is off, so that it asks nobody.
+pub fn looks_on_its_own(app: &mut App, ctx: &egui::Context) -> bool {
+    let page = app.dialogs.preference_page_mut("MISC.");
+    page.selected.insert("IDC_COMBO_AUTOUPDATE".into(), 0);
+    desktop::automatic(app, ctx, false);
+    app.updater.desktop.looks()
+}
