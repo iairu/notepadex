@@ -7,6 +7,8 @@
 race_top:ts_subtree_release
 race_top:ts_subtree_retain
 race_top:ts_subtree_make_mut
+# (copies the count with the rest, and then sets that of the copy to 1)
+race:ts_subtree_clone
 race_top:ts_subtree_compress
 race_top:ts_parser__balance_subtree
 race_top:ts_wasm_language_retain
@@ -25,3 +27,8 @@ race:UnwindRegistration
 # wasmtime asks the kernel for memory without the C library, so the sanitizer
 # does not see that it got an address where a file was mapped before.
 race:memmap2::os::MmapInner
+# The same with the memory in which it puts what it compiled.
+race:MmapVecWrapper
+# fontconfig, a library of the system, has no sanitizer in it, so nobody sees
+# how it keeps the threads apart that ask it for fonts for the first time.
+race:fontique::collection::System

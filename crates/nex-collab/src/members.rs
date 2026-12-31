@@ -663,7 +663,10 @@ mod tests {
         // a shorter one is another one, and copied again it is the same
         let hour = ann.ticket(HOUR);
         assert_ne!(day.secret, hour.secret);
-        assert_eq!(ann.ticket(HOUR).secret, hour.secret);
+        // (which lasts an hour from then on)
+        let again = ann.ticket(HOUR);
+        assert_eq!(again.secret, hour.secret);
+        let hour = again;
         let mut bob = let_in(&mut ann, "Bob");
         assert!(bob
             .passes()

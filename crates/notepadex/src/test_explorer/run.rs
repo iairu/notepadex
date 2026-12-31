@@ -2651,6 +2651,8 @@ fn it() {
         // what builds it is not in there
         assert!(!names.iter().any(|n| n.contains("rustc")), "{names:?}");
         let slow = found.profile.funcs.iter().find(|f| f.name.contains("slow"));
-        assert!(slow.unwrap().time.total > found.profile.seconds * 0.8);
+        let (total, all) = (slow.unwrap().time.total, found.profile.seconds);
+        // (0.9 of it, and less with the AddressSanitizer)
+        assert!(total > all * 0.6, "{total} of {all}: {names:?}");
     }
 }

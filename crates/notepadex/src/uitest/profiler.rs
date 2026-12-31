@@ -205,6 +205,36 @@ int main(void) {
     });
 }
 
+/// The grammar of a file just opened is not there yet: what can be run in it
+/// is found later, and not taken for nothing.
+#[test]
+fn before_the_grammar_is_there() {
+    super::isolated("profiler::before_the_grammar_is_there", || {
+        let (mut ui, path) = open("slow.py", TEXT, false);
+        let c = path.with_file_name("late.c");
+        std::fs::write(&c, "int main(void) {\n    return 0;\n}\n").unwrap();
+        let ctx = ui.h.ctx.clone();
+        ui.app().open_path_then(&c, move |app| {
+            let early = crate::tasks::at_caret(app);
+            assert!(early.is_none(), "the grammar was there: {early:?}");
+            p::run(app, &ctx, p::CMD_AT_CARET);
+            let status = app.profiler.status();
+            assert_eq!(status.as_deref(), Some("Starting late.c"));
+        });
+        // (it runs, or `perf` is missing)
+        let began = Instant::now();
+        while ui.app().profiler.last_label().is_none() {
+            assert!(began.elapsed() < Duration::from_secs(90), "not started");
+            std::thread::sleep(Duration::from_millis(20));
+            ui.frame();
+        }
+        let label = ui.app().profiler.last_label();
+        assert_eq!(label.as_deref(), Some("Build and run 'late.c'"));
+        let i = ui.app().active;
+        assert!(ui.app().tabs[i].view.runnables.is_some());
+    });
+}
+
 /// What runs in Restricted Mode is not recorded, and does not run without.
 #[test]
 fn not_in_restricted_mode() {

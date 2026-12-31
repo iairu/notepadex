@@ -821,6 +821,12 @@ impl Syntax {
         self.registry.loading()
     }
 
+    /// Whether the grammar of `doc` is still being compiled: what is in it
+    /// is not known yet.
+    pub fn grammar_pending(&mut self, lang: &Language, doc: &Document) -> bool {
+        self.enabled && matches!(self.config_for(lang, doc), Loading::Pending)
+    }
+
     /// See [`Registry::loaded`].
     pub fn loaded(&self) -> usize {
         self.registry.loaded()

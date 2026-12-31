@@ -79,6 +79,9 @@ type Marks = Rc<Vec<(usize, LineTime)>>;
 pub struct Profiler {
     /// The next task chosen in the palette is profiled.
     armed: bool,
+    /// The tab, with its name, whose program at the caret is profiled once
+    /// its grammar is there.
+    soon: Option<(u64, String)>,
     /// A task that is about to start.
     pending: Option<(Resolved, Recording)>,
     running: Option<Running>,
@@ -106,6 +109,7 @@ impl Default for Profiler {
     fn default() -> Self {
         Profiler {
             armed: false,
+            soon: None,
             pending: None,
             running: None,
             reading: None,
@@ -130,6 +134,12 @@ impl Profiler {
         self.kept.iter().find(|k| k.id == self.shown)
     }
 
+    /// The task profiled last.
+    #[cfg(test)]
+    pub fn last_label(&self) -> Option<String> {
+        self.last.as_ref().map(|t| t.label.clone())
+    }
+
     /// What is under way, in words.
     pub fn status(&self) -> Option<String> {
         if let Some(r) = &self.running {
@@ -140,6 +150,9 @@ impl Profiler {
         }
         if let Some((name, _)) = &self.reading {
             return Some(format!("Reading what was recorded of {name}"));
+        }
+        if let Some((_, name)) = &self.soon {
+            return Some(crate::said!("Starting {}", name));
         }
         let (task, _) = self.pending.as_ref()?;
         Some(crate::said!("Starting {}", task.label))
@@ -422,6 +435,13 @@ pub fn enabled(app: &App, id: i32) -> bool {
 pub fn run(app: &mut App, ctx: &egui::Context, id: i32) {
     match id {
         CMD_PANEL => app.panels.toggle(Panel::Profiler),
+        // (right after the start or the opening of a file)
+        CMD_AT_CARET if crate::tasks::not_yet_known(app) => {
+            if let Some(tab) = app.tabs.get(app.active) {
+                app.profiler.soon = Some((tab.id, tab.doc.display_name(&tab.untitled)));
+                app.panels.show(Panel::Profiler);
+            }
+        }
         CMD_AT_CARET => match crate::tasks::at_caret(app) {
             Some(task) => profile(app, ctx, task),
             None => app.notify(
@@ -495,6 +515,15 @@ pub fn open(app: &mut App, ctx: &egui::Context, path: &Path) {
 pub fn frame(app: &mut App, ctx: &egui::Context) {
     if app.profiler.armed && !app.palette.open {
         app.profiler.armed = false;
+    }
+    if let Some((tab, _)) = &app.profiler.soon {
+        let shown = app.tabs.get(app.active).is_some_and(|t| t.id == *tab);
+        if !shown || !crate::tasks::not_yet_known(app) {
+            app.profiler.soon = None;
+            if shown {
+                run(app, ctx, CMD_AT_CARET);
+            }
+        }
     }
     // what it depends on failed, or it did not start
     if app.profiler.pending.is_some() && !crate::tasks::busy(app) {
