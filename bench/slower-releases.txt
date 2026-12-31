@@ -2,3 +2,4 @@
 # reason, a line each (docs/RELEASING.md). For example:
 #
 #   0.7.0: opening a file also checks it for hidden characters
+0.6.21: on Windows only what changed is drawn (#939): work is done 2 to 4 times sooner, but without a graphics card its heaviest frame takes twice as long
