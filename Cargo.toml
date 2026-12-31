@@ -204,3 +204,5 @@ egui = { path = "crates/notepadex/vendor/egui" }
 epaint = { path = "crates/nex-letters/vendor/epaint" }
 # 0.27.0 that shows tasks without a bullet (its NOTEPADEX.md)
 egui_commonmark = { path = "crates/notepadex/vendor/egui_commonmark" }
+# 0.2.2 that reads large style sheets quickly (its NOTEPADEX.md)
+simplecss = { path = "crates/notepadex/vendor/simplecss" }
