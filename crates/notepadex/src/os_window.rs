@@ -38,6 +38,8 @@ pub struct Spec<'a> {
     pub auto_height: bool,
     /// The user can resize the window (`size` is where it starts).
     pub resizable: bool,
+    /// How small the user can make it (zero: as the system has it).
+    pub min_size: Vec2,
 }
 
 impl<'a> Spec<'a> {
@@ -51,6 +53,7 @@ impl<'a> Spec<'a> {
             embedded: false,
             auto_height: false,
             resizable: false,
+            min_size: Vec2::ZERO,
         }
     }
 
@@ -587,6 +590,9 @@ pub fn show<R>(
         // winit resizes it only after it is on the screen.
         .with_visible(hidden.is_none())
         .with_window_type(egui::X11WindowType::Dialog);
+    if spec.min_size != Vec2::ZERO {
+        builder = builder.with_min_inner_size(spec.min_size.min(size));
+    }
     if let Some(pos) = pos {
         builder = builder.with_position(pos);
     }
@@ -759,7 +765,11 @@ fn embedded<R>(
         .resizable(spec.resizable)
         .frame(frame);
     if spec.resizable {
-        window = window.default_size(crate::narrow::size(ctx, spec.size));
+        let size = crate::narrow::size(ctx, spec.size);
+        window = window.default_size(size);
+        if spec.min_size != Vec2::ZERO {
+            window = window.min_size(spec.min_size.min(size));
+        }
     }
     window = if spec.embedded {
         // docked: kept at the right edge, as Notepad++ docks the UDL panel
