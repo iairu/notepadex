@@ -10587,7 +10587,7 @@
 "the version that is there could not be kept": "không thể giữ lại phiên bản đang có ở đó",
 "the watermark could not be added": "không thể thêm hình mờ",
 "the web app can't fetch what a schema refers to": "ứng dụng web không thể tải những gì lược đồ tham chiếu đến",
-"the web app draws diagrams of up to {MOST} arrows, this one has {}": "ứng dụng web vẽ sơ đồ có tối đa {MOST} mũi tên, sơ đồ này có {}",
+"the web app draws diagrams of up to {MOST} arrows, this one has {arrows}": "ứng dụng web vẽ sơ đồ có tối đa {MOST} mũi tên, sơ đồ này có {arrows}",
 "the web app has no workspace folders": "ứng dụng web không có thư mục không gian làm việc",
 "the web app runs JavaScript only: a one-off command, or node with an open document": "ứng dụng web chỉ chạy JavaScript: một lệnh dùng một lần, hoặc node với một tài liệu đang mở",
 "the window was made twice": "cửa sổ đã được tạo hai lần",

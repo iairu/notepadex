@@ -10587,7 +10587,7 @@
 "the version that is there could not be kept": "versiunea existentă acolo nu a putut fi păstrată",
 "the watermark could not be added": "filigranul nu a putut fi adăugat",
 "the web app can't fetch what a schema refers to": "aplicația web nu poate prelua elementele la care face referire o schemă",
-"the web app draws diagrams of up to {MOST} arrows, this one has {}": "aplicația web desenează diagrame de până la {MOST} săgeți, aceasta are {}",
+"the web app draws diagrams of up to {MOST} arrows, this one has {arrows}": "aplicația web desenează diagrame de până la {MOST} săgeți, aceasta are {arrows}",
 "the web app has no workspace folders": "aplicația web nu are foldere în spațiul de lucru",
 "the web app runs JavaScript only: a one-off command, or node with an open document": "aplicația web execută numai JavaScript: o comandă unică sau node cu un document deschis",
 "the window was made twice": "fereastra a fost creată de două ori",

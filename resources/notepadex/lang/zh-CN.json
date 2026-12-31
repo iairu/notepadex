@@ -10587,7 +10587,7 @@
 "the version that is there could not be kept": "无法保留现有的版本",
 "the watermark could not be added": "无法添加水印",
 "the web app can't fetch what a schema refers to": "网页版应用无法获取架构所引用的内容",
-"the web app draws diagrams of up to {MOST} arrows, this one has {}": "网页版应用最多可绘制包含 {MOST} 个箭头的图表，此图表有 {} 个",
+"the web app draws diagrams of up to {MOST} arrows, this one has {arrows}": "网页版应用最多可绘制包含 {MOST} 个箭头的图表，此图表有 {arrows} 个",
 "the web app has no workspace folders": "网页版应用没有工作区文件夹",
 "the web app runs JavaScript only: a one-off command, or node with an open document": "网页版应用只能运行 JavaScript：一次性命令，或对打开的文档使用 node",
 "the window was made twice": "窗口被创建了两次",

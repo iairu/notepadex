@@ -10587,7 +10587,7 @@
 "the version that is there could not be kept": "oradaki sürüm saklanamadı",
 "the watermark could not be added": "filigran eklenemedi",
 "the web app can't fetch what a schema refers to": "web uygulaması bir şemanın başvurduklarını getiremez",
-"the web app draws diagrams of up to {MOST} arrows, this one has {}": "web uygulaması en çok {MOST} oklu diyagramları çizer, bunda {} ok var",
+"the web app draws diagrams of up to {MOST} arrows, this one has {arrows}": "web uygulaması en çok {MOST} oklu diyagramları çizer, bunda {arrows} ok var",
 "the web app has no workspace folders": "web uygulamasında çalışma alanı klasörü yok",
 "the web app runs JavaScript only: a one-off command, or node with an open document": "web uygulaması yalnızca JavaScript çalıştırır: tek seferlik bir komut veya açık bir belgeyle node",
 "the window was made twice": "pencere iki kez oluşturuldu",

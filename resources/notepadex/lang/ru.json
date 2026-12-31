@@ -10587,7 +10587,7 @@
 "the version that is there could not be kept": "не удалось сохранить имеющуюся там версию",
 "the watermark could not be added": "не удалось добавить водяной знак",
 "the web app can't fetch what a schema refers to": "веб-приложение не может загрузить то, на что ссылается схема",
-"the web app draws diagrams of up to {MOST} arrows, this one has {}": "веб-приложение рисует диаграммы, где стрелок не больше {MOST}, а в этой их {}",
+"the web app draws diagrams of up to {MOST} arrows, this one has {arrows}": "веб-приложение рисует диаграммы, где стрелок не больше {MOST}, а в этой их {arrows}",
 "the web app has no workspace folders": "в веб-приложении нет папок рабочей области",
 "the web app runs JavaScript only: a one-off command, or node with an open document": "веб-приложение выполняет только JavaScript: разовую команду или node с открытым документом",
 "the window was made twice": "окно создано дважды",

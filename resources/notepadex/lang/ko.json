@@ -10587,7 +10587,7 @@
 "the version that is there could not be kept": "그곳에 있는 버전을 보관할 수 없습니다",
 "the watermark could not be added": "워터마크를 추가할 수 없습니다",
 "the web app can't fetch what a schema refers to": "웹 앱은 스키마가 참조하는 내용을 가져올 수 없습니다",
-"the web app draws diagrams of up to {MOST} arrows, this one has {}": "웹 앱은 화살표가 {MOST}개 이하인 다이어그램만 그립니다. 이 다이어그램에는 {}개가 있습니다",
+"the web app draws diagrams of up to {MOST} arrows, this one has {arrows}": "웹 앱은 화살표가 {MOST}개 이하인 다이어그램만 그립니다. 이 다이어그램에는 {arrows}개가 있습니다",
 "the web app has no workspace folders": "웹 앱에는 작업 영역 폴더가 없습니다",
 "the web app runs JavaScript only: a one-off command, or node with an open document": "웹 앱은 JavaScript만 실행합니다. 일회성 명령이나 열린 문서를 사용하는 node만 가능합니다",
 "the window was made twice": "창이 두 번 만들어졌습니다",

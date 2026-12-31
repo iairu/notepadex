@@ -10587,7 +10587,7 @@
 "the version that is there could not be kept": "वहाँ मौजूद संस्करण रखा नहीं जा सका",
 "the watermark could not be added": "वॉटरमार्क नहीं जोड़ा जा सका",
 "the web app can't fetch what a schema refers to": "स्कीमा जिनका उल्लेख करता है, वेब ऐप उन्हें नहीं ला सकता",
-"the web app draws diagrams of up to {MOST} arrows, this one has {}": "वेब ऐप {MOST} तीरों तक के डायग्राम बनाता है, इसमें {} हैं",
+"the web app draws diagrams of up to {MOST} arrows, this one has {arrows}": "वेब ऐप {MOST} तीरों तक के डायग्राम बनाता है, इसमें {arrows} हैं",
 "the web app has no workspace folders": "वेब ऐप में वर्कस्पेस फ़ोल्डर नहीं होते",
 "the web app runs JavaScript only: a one-off command, or node with an open document": "वेब ऐप केवल JavaScript चलाता है: एक बार का कमांड, या खुले दस्तावेज़ के साथ node",
 "the window was made twice": "विंडो दो बार बनाई गई",
