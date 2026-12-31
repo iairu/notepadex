@@ -1,0 +1,124 @@
+name: Unsafe code
+
+# Looks for what the compiler cannot rule out in `unsafe` code: memory used
+# after it was freed or beyond its end, and data races.
+#
+# - Miri interprets the tests of the crates without a window, and those of the
+#   messages of Notepad++ plugins (tools/miri.py)
+# - the AddressSanitizer watches the interface tests and all others of the
+#   program (tools/sanitize.py address)
+# - the ThreadSanitizer watches the threads in the same tests
+#   (tools/sanitize.py thread)
+#
+# Runs every night on develop, and when someone starts it (Actions > Unsafe
+# code > Run workflow). Nothing waits for it. A night that fails opens an
+# issue (report-failure.yml).
+
+on:
+  schedule:
+    # in UTC
+    - cron: '13 2 * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: unsafe-code-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: 0
+  CARGO_NET_RETRY: 5
+
+jobs:
+  miri:
+    name: Miri
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    defaults:
+      run:
+        # (with pipefail, so that tee does not hide a failure)
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install the build libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libgtk-3-dev libxkbcommon-dev libwayland-dev libxcb-render0-dev libxcb-shape0-dev libxcb-xfixes0-dev libssl-dev
+      - name: Miri
+        run: |
+          mkdir -p target/logs
+          python3 tools/miri.py --seconds 90 2>&1 | tee target/logs/miri.log
+      - name: Miri on the messages of Notepad++ plugins
+        if: ${{ !cancelled() }}
+        run: |
+          mkdir -p target/logs
+          # (this run starts with an empty folder of its own)
+          mv target/miri-reports target/logs/reports-crates || true
+          python3 tools/miri.py -p notepadex --seconds 90 -- npp:: 2>&1 | tee target/logs/miri-npp.log
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: log-miri
+          if-no-files-found: ignore
+          path: |
+            target/logs
+            target/miri-reports
+
+  sanitizer:
+    name: ${{ matrix.kind }} sanitizer
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    strategy:
+      fail-fast: false
+      matrix:
+        kind: [address, thread]
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Make room on the disk
+        run: sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc
+      - name: Install the build libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang libgtk-3-dev libxkbcommon-dev libwayland-dev libxcb-render0-dev libxcb-shape0-dev libxcb-xfixes0-dev libssl-dev
+      - name: Tests
+        env:
+          KIND: ${{ matrix.kind }}
+        run: |
+          mkdir -p target/logs
+          python3 tools/sanitize.py "$KIND" 2>&1 | tee "target/logs/$KIND.log"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: log-${{ matrix.kind }}
+          if-no-files-found: ignore
+          path: |
+            target/logs
+            target/sanitizer-reports
+
+  report:
+    name: Say that it failed
+    needs: [miri, sanitizer]
+    # (also when GitHub stopped it for taking too long; not for a try on a
+    # branch)
+    if: ${{ !cancelled() && (needs.miri.result != 'success' || needs.sanitizer.result != 'success') && github.ref == 'refs/heads/develop' }}
+    permissions:
+      contents: read
+      issues: write
+    uses: ./.github/workflows/report-failure.yml
+    with:
+      name: Unsafe code
+      repeat: >-
+        Run `python3 tools/miri.py -p <package> -- <test>`, or
+        `python3 tools/sanitize.py address -p <package> -- <test>` (`thread` for a
+        data race). The whole reports are in the artifacts of the run whose names
+        begin with log.

@@ -284,8 +284,9 @@ pub fn finish(name: &str) {
 
 // SAFETY, of all below: they do what the C library's functions of the same
 // names do, with the same arguments. `syscall` sets errno.
+// (Not for Miri and the ThreadSanitizer: see robot/disk.rs.)
 
-#[no_mangle]
+#[cfg_attr(not(any(miri, thread_sanitizer)), no_mangle)]
 unsafe extern "C" fn waitpid(pid: c_int, status: *mut c_int, options: c_int) -> c_int {
     let _wait = waiting("a program", || {
         (options & libc::WNOHANG == 0).then(|| "ends".into())
@@ -293,7 +294,7 @@ unsafe extern "C" fn waitpid(pid: c_int, status: *mut c_int, options: c_int) -> 
     libc::syscall(libc::SYS_wait4, pid, status, options, 0) as c_int
 }
 
-#[no_mangle]
+#[cfg_attr(not(any(miri, thread_sanitizer)), no_mangle)]
 unsafe extern "C" fn waitid(
     kind: libc::idtype_t,
     id: libc::id_t,
@@ -306,7 +307,7 @@ unsafe extern "C" fn waitid(
     libc::syscall(libc::SYS_waitid, kind, id, info, options, 0) as c_int
 }
 
-#[no_mangle]
+#[cfg_attr(not(any(miri, thread_sanitizer)), no_mangle)]
 unsafe extern "C" fn connect(
     socket: c_int,
     to: *const libc::sockaddr,
@@ -317,7 +318,7 @@ unsafe extern "C" fn connect(
     libc::syscall(libc::SYS_connect, socket, to, len) as c_int
 }
 
-#[no_mangle]
+#[cfg_attr(not(any(miri, thread_sanitizer)), no_mangle)]
 unsafe extern "C" fn getaddrinfo(
     node: *const c_char,
     service: *const c_char,

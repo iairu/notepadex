@@ -140,7 +140,7 @@ unsafe fn own(name: &CStr) -> *mut c_void {
     own
 }
 
-#[no_mangle]
+#[cfg_attr(not(any(miri, thread_sanitizer)), no_mangle)]
 unsafe extern "C" fn statx(
     dir: c_int,
     path: *const c_char,
@@ -159,7 +159,7 @@ unsafe extern "C" fn statx(
     libc::syscall(libc::SYS_statx, dir, path, flags, mask, out) as c_int
 }
 
-#[no_mangle]
+#[cfg_attr(not(any(miri, thread_sanitizer)), no_mangle)]
 unsafe extern "C" fn readlink(path: *const c_char, out: *mut c_char, n: size_t) -> ssize_t {
     if refused("readlink", AT_FDCWD, path) {
         return -1;
@@ -168,7 +168,7 @@ unsafe extern "C" fn readlink(path: *const c_char, out: *mut c_char, n: size_t) 
     libc::syscall(libc::SYS_readlinkat, AT_FDCWD, path, out, n) as ssize_t
 }
 
-#[no_mangle]
+#[cfg_attr(not(any(miri, thread_sanitizer)), no_mangle)]
 unsafe extern "C" fn realpath(path: *const c_char, out: *mut c_char) -> *mut c_char {
     if refused("realpath", AT_FDCWD, path) || faults::name(Step::Look, AT_FDCWD, path) {
         return std::ptr::null_mut();
@@ -179,7 +179,7 @@ unsafe extern "C" fn realpath(path: *const c_char, out: *mut c_char) -> *mut c_c
     own(path, out)
 }
 
-#[no_mangle]
+#[cfg_attr(not(any(miri, thread_sanitizer)), no_mangle)]
 unsafe extern "C" fn opendir(path: *const c_char) -> *mut c_void {
     if refused("opendir", AT_FDCWD, path) || faults::name(Step::Open, AT_FDCWD, path) {
         return std::ptr::null_mut();
@@ -190,7 +190,7 @@ unsafe extern "C" fn opendir(path: *const c_char) -> *mut c_void {
     own(path)
 }
 
-#[no_mangle]
+#[cfg_attr(not(any(miri, thread_sanitizer)), no_mangle)]
 unsafe extern "C" fn chmod(path: *const c_char, mode: libc::mode_t) -> c_int {
     if refused("chmod", AT_FDCWD, path) {
         return -1;
