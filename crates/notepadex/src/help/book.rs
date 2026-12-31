@@ -1,9 +1,10 @@
-//! The text of the Help Book: the English pages of the documentation
-//! (`website/content/docs/en`), the same ones as on notepadex.com/docs, put
-//! into the program by build.rs. They are HTML, of which only a small set
-//! of tags is used; [`parse`] turns a page into [`Block`]s that
-//! [`super::view`] draws.
+//! The text of the Help Book: the pages of the documentation in English and
+//! its translations (`website/content/docs/<language>`), the same ones as on
+//! notepadex.com/docs, put into the program by build.rs. They are HTML, of
+//! which only a small set of tags is used; [`parse`] turns a page into
+//! [`Block`]s that [`super::view`] draws.
 
+use std::collections::HashMap;
 use std::sync::OnceLock;
 
 /// Where a page of the website is, for links that leave the book.
@@ -109,6 +110,8 @@ pub struct Section {
 
 #[derive(Debug, Clone, Default)]
 pub struct Book {
+    /// Another one for each book made (super::the_book).
+    pub serial: u64,
     pub sections: Vec<Section>,
     pub pages: Vec<Page>,
 }
@@ -129,29 +132,18 @@ impl Book {
     }
 }
 
-/// The documentation, without the reference section.
+/// The documentation in English, without the reference section.
 pub fn guides() -> &'static Book {
     static BOOK: OnceLock<Book> = OnceLock::new();
     BOOK.get_or_init(|| {
-        let bytes = miniz_oxide::inflate::decompress_to_vec(crate::resources::HELP_PAGES)
-            .unwrap_or_default();
-        let text = String::from_utf8_lossy(&bytes);
         let mut book = Book::default();
-        for part in text.split('\u{1}').filter(|p| !p.is_empty()) {
-            let Some((key, html)) = part.split_once('\n') else {
-                continue;
-            };
-            let page = parse_page(key, html);
-            if key == HOME {
-                book.pages.push(page);
-                continue;
-            }
+        for page in read(&packed("en").unwrap_or_default()) {
             let at = book.pages.len();
-            if key.contains('/') {
+            if page.key.contains('/') {
                 if let Some(s) = book.sections.last_mut() {
                     s.pages.push(at);
                 }
-            } else {
+            } else if page.key != HOME {
                 book.sections.push(Section {
                     title: page.nav.clone(),
                     pages: vec![at],
@@ -161,6 +153,112 @@ pub fn guides() -> &'static Book {
         }
         book
     })
+}
+
+/// The pages of a language as build.rs packed them; None when the program
+/// does not have them.
+pub fn packed(code: &str) -> Option<String> {
+    let bytes = crate::resources::HELP_PAGES
+        .iter()
+        .find(|(c, _)| *c == code)?
+        .1();
+    let text = miniz_oxide::inflate::decompress_to_vec(bytes).ok()?;
+    Some(String::from_utf8_lossy(&text).into_owned())
+}
+
+/// The pages of `text`: each is `\u{1}key\n` and its HTML.
+fn read(text: &str) -> impl Iterator<Item = Page> + '_ {
+    text.split('\u{1}')
+        .filter_map(|part| part.split_once('\n'))
+        .map(|(key, html)| parse_page(key, html))
+}
+
+/// The guides with the translated pages of `text`. What is not translated
+/// yet is in English, as on the website: a page, or a section of one.
+pub fn translated(text: &str) -> Book {
+    let mut book = guides().clone();
+    for page in read(text) {
+        let Some(at) = book.find(&page.key) else {
+            continue;
+        };
+        if let Some(whole) = with_english(page, &book.pages[at]) {
+            book.pages[at] = whole;
+        }
+    }
+    for s in &mut book.sections {
+        s.title.clone_from(&book.pages[s.pages[0]].nav);
+    }
+    book
+}
+
+/// The headings (by id) that the translations of each page have, in their
+/// order: `website/content/docs/translated.json`.
+fn translated_headings(page: &str) -> Option<&'static Vec<String>> {
+    static LISTS: OnceLock<HashMap<String, Vec<String>>> = OnceLock::new();
+    let lists = LISTS.get_or_init(|| {
+        let text = include_str!("../../../../website/content/docs/translated.json");
+        serde_json::from_str(text).unwrap_or_default()
+    });
+    lists.get(page)
+}
+
+/// What is before the first heading of a page, and each heading with what
+/// follows it.
+fn sections_of(blocks: Vec<Block>) -> (Vec<Block>, Vec<Vec<Block>>) {
+    let (mut intro, mut sections) = (Vec::new(), Vec::<Vec<Block>>::new());
+    for b in blocks {
+        if matches!(b, Block::Heading { level: 2 | 3, .. }) {
+            sections.push(vec![b]);
+        } else {
+            sections.last_mut().unwrap_or(&mut intro).push(b);
+        }
+    }
+    (intro, sections)
+}
+
+/// A translated page with the sections of the English one, `fitTranslation`
+/// of docs.mjs: its own ones, and in English those it does not have. Its
+/// headings get the English ids, which the links have. None when it fits
+/// neither translated.json nor the English page.
+fn with_english(own: Page, english: &Page) -> Option<Page> {
+    let (mut blocks, mut own_sections) = sections_of(own.blocks);
+    let (_, sections) = sections_of(english.blocks.clone());
+    let list = translated_headings(&own.key).filter(|l| l.len() == own_sections.len());
+    if list.is_none() && own_sections.len() != sections.len() {
+        return None;
+    }
+    for (i, section) in sections.into_iter().enumerate() {
+        let Some(Block::Heading { id, text, .. }) = section.first() else {
+            continue;
+        };
+        let at = match list {
+            // the id of a heading comes from its text until it is given another
+            Some(l) => l
+                .iter()
+                .position(|x| x == id)
+                .or_else(|| l.iter().position(|x| *x == slug(&line_text(text)))),
+            None => Some(i),
+        };
+        let translated = at
+            .map(|at| std::mem::take(&mut own_sections[at]))
+            .filter(|s| !s.is_empty());
+        let id_in_english = id.clone();
+        let mut section = translated.unwrap_or(section);
+        if let Some(Block::Heading { id, .. }) = section.first_mut() {
+            *id = id_in_english;
+        }
+        blocks.extend(section);
+    }
+    // a name the documentation keeps in English ("Integrations") is called
+    // here as in the menus and in Preferences
+    let name = |own: &str, english: &str| match own == english {
+        true => crate::native_lang::ui(own).into_owned(),
+        false => own.to_string(),
+    };
+    let title = name(&own.title, &english.title);
+    let mut page = Page::new(&own.key, &title, &own.description, blocks);
+    page.nav = name(&own.nav, &english.nav);
+    Some(page)
 }
 
 /// The guides with the shortcuts of a Mac. Vim's and Helix's keys are
@@ -607,12 +705,15 @@ fn block(n: &Node, name: &str, children: &[Node], out: &mut Vec<Block>) {
     }
 }
 
+/// The one name of a platform that is translated, where it is drawn.
+pub const WEB_APP: &str = "Web app";
+
 fn platform_name(key: &str) -> &'static str {
     match key {
         "windows" => "Windows",
         "mac" => "macOS",
         "linux" => "Linux",
-        _ => "Web app",
+        _ => WEB_APP,
     }
 }
 
@@ -898,31 +999,26 @@ mod tests {
 
     /// Every page is there, holds text, and every link and picture in it
     /// leads somewhere.
-    #[test]
-    fn the_book_is_whole() {
-        let book = guides();
-        assert!(book.sections.len() >= 10, "{}", book.sections.len());
-        assert!(book.pages.len() >= 80, "{}", book.pages.len());
-        assert_eq!(book.pages[0].key, HOME);
-        let mut wrong = Vec::new();
+    fn whole(code: &str, book: &Book, wrong: &mut Vec<String>) {
         for p in &book.pages {
+            let mut say = |what: String| wrong.push(format!("{code}/{}: {what}", p.key));
             if p.title.is_empty() || p.description.is_empty() || p.blocks.is_empty() {
-                wrong.push(format!("{}: empty", p.key));
+                say("empty".into());
             }
             each_line(&p.blocks, &mut |s| {
                 if s.text.contains("</") && !s.code || s.text.contains("{{") && !s.code {
-                    wrong.push(format!("{}: {:?}", p.key, s.text));
+                    say(format!("{:?}", s.text));
                 }
                 let Some(href) = &s.link else { return };
                 if let Target::Page(key, anchor) = target(href, &p.key) {
                     match book.find(&key) {
                         // made by the program (reference.rs)
                         None if key.starts_with(REFERENCE) => {}
-                        None => wrong.push(format!("{}: no page {key}", p.key)),
+                        None => say(format!("no page {key}")),
                         Some(i) => {
                             if let Some(a) = anchor {
                                 if !book.pages[i].headings().any(|h| h.1 == a) {
-                                    wrong.push(format!("{}: no heading {key}#{a}", p.key));
+                                    say(format!("no heading {key}#{a}"));
                                 }
                             }
                         }
@@ -932,12 +1028,79 @@ mod tests {
             for b in &p.blocks {
                 if let Block::Picture { name, .. } = b {
                     if !crate::resources::HELP_PICTURES.iter().any(|x| x.0 == name) {
-                        wrong.push(format!("{}: no picture {name}", p.key));
+                        say(format!("no picture {name}"));
                     }
                 }
             }
         }
+    }
+
+    #[test]
+    fn the_book_is_whole() {
+        let book = guides();
+        assert!(book.sections.len() >= 10, "{}", book.sections.len());
+        assert!(book.pages.len() >= 80, "{}", book.pages.len());
+        assert_eq!(book.pages[0].key, HOME);
+        let mut wrong = Vec::new();
+        whole("en", book, &mut wrong);
         assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+    }
+
+    /// Every language of the interface has the book, and shows each page
+    /// that is translated.
+    #[test]
+    fn the_translations_are_whole() {
+        let english = guides();
+        let mut wrong = Vec::new();
+        for (code, _) in crate::native_lang::texts::FILES {
+            let Some(text) = packed(code) else {
+                wrong.push(format!("{code}: no book"));
+                continue;
+            };
+            let book = translated(&text);
+            whole(code, &book, &mut wrong);
+            for (own, en) in book.pages.iter().zip(&english.pages) {
+                if own.key != en.key || own.description == en.description {
+                    wrong.push(format!("{code}/{}: in English", en.key));
+                }
+                let ids = |p: &Page| -> Vec<String> {
+                    p.headings()
+                        .filter(|h| h.0 < 4)
+                        .map(|h| h.1.into())
+                        .collect()
+                };
+                if ids(own) != ids(en) {
+                    wrong.push(format!("{code}/{}: other headings", en.key));
+                }
+            }
+        }
+        assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+    }
+
+    /// A section that is not translated yet is in English, in its place.
+    #[test]
+    fn a_new_section_is_in_english() {
+        let page = |html: &str| parse_page("no/such", html);
+        let english = page("<p>a</p><h2 id=\"x\">X</h2><p>b</p>");
+        let own = with_english(page("<p>á</p><h2>Ý</h2><p>č</p>"), &english).unwrap();
+        assert_eq!(own.plain, ["á", "ý", "č"]);
+        assert_eq!(own.headings().next().unwrap().1, "x");
+        // neither the English page's headings nor those of translated.json
+        assert!(with_english(page("<p>á</p>"), &english).is_none());
+        let en = guides();
+        let key = "ai/agent-panel";
+        let english = &en.pages[en.find(key).unwrap()];
+        let list = translated_headings(key).unwrap();
+        let html: String = list.iter().map(|_| "<h2>Ý</h2><p>č</p>").collect();
+        let mut more = english.clone();
+        more.blocks.push(Block::Heading {
+            level: 2,
+            id: "new".into(),
+            text: Vec::new(),
+        });
+        let own = with_english(parse_page(key, &html), &more).unwrap();
+        assert_eq!(own.headings().last().unwrap().1, "new");
+        assert_eq!(own.plain[..2], ["ý", "č"]);
     }
 
     #[test]

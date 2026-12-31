@@ -66,7 +66,7 @@ pub const PREFERENCE_PAGES: &[(&str, &str)] = &[
 ];
 
 /// One line of text for a control's caption.
-fn caption(text: &str) -> String {
+pub fn caption(text: &str) -> String {
     let text = nex_rc::strip_mnemonic(text);
     let text = text.split_whitespace().collect::<Vec<_>>().join(" ");
     text.trim_matches(':').trim().to_string()

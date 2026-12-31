@@ -109,6 +109,15 @@ pub struct Item {
     pub link: bool,
     /// Neither a file nor a folder: a pipe, a socket, a device.
     pub special: bool,
+    /// Its name begins with a dot ([`dot_name`]), or it has the hidden
+    /// attribute of Windows.
+    pub hidden: bool,
+}
+
+/// Whether a file is hidden by its name, as on Linux and macOS. It counts
+/// on Windows too: the folder may be one of WSL, a server or a repository.
+pub fn dot_name(name: &str) -> bool {
+    name.starts_with('.')
 }
 
 /// Whether `e` says "not here yet": try again on a later frame.
@@ -189,6 +198,20 @@ mod host {
         })
     }
 
+    /// The hidden attribute of Windows, which came with the listing.
+    #[cfg(windows)]
+    fn hidden_attribute(e: &std::fs::DirEntry) -> bool {
+        use std::os::windows::fs::MetadataExt;
+        const FILE_ATTRIBUTE_HIDDEN: u32 = 2;
+        e.metadata()
+            .is_ok_and(|m| m.file_attributes() & FILE_ATTRIBUTE_HIDDEN != 0)
+    }
+
+    #[cfg(not(windows))]
+    fn hidden_attribute(_: &std::fs::DirEntry) -> bool {
+        false
+    }
+
     /// The files and folders of `dir`, in no order.
     pub fn list(dir: &Path) -> io::Result<Vec<Item>> {
         Ok(std::fs::read_dir(dir)?
@@ -197,8 +220,10 @@ mod host {
                 let kind = e.file_type().ok();
                 let link = kind.is_some_and(|t| t.is_symlink());
                 let path = e.path();
+                let name = e.file_name().to_string_lossy().into_owned();
                 Item {
-                    name: e.file_name().to_string_lossy().into_owned(),
+                    hidden: dot_name(&name) || hidden_attribute(&e),
+                    name,
                     dir: if link {
                         path.is_dir()
                     } else {
