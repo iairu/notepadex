@@ -410,6 +410,7 @@ mod imp {
     }
 
     /// Why a file was not replaced.
+    #[cfg_attr(test, derive(Debug))]
     enum Failure {
         /// The drive does not take the content: writing in place would only
         /// damage what is there.
@@ -946,7 +947,9 @@ mod imp {
             let safe = dir.join("safe");
             let desktop = dir.join("Desktop");
             std::fs::create_dir_all(desktop.join("folder")).unwrap();
-            let desktops = [std::fs::canonicalize(&desktop).unwrap()];
+            // (`write` gives the names in this spelling, `\\?\C:\` on Windows)
+            let desktop = std::fs::canonicalize(&desktop).unwrap();
+            let desktops = [desktop.clone()];
             // the recovery folder cannot be made where a file is
             let no_safe = dir.join("file");
             std::fs::write(&no_safe, "").unwrap();
