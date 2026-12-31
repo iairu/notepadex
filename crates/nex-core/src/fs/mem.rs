@@ -426,6 +426,7 @@ impl MemFs {
                 dir: *is_dir,
                 link: false,
                 special: false,
+                hidden: super::dot_name(name),
             })
             .collect()
     }

@@ -89,6 +89,9 @@ pub struct Explorer {
     pub hidden: [bool; 4],
     /// The active file is selected (and its folders opened) as it changes.
     pub auto_reveal: bool,
+    /// Hidden files and folders are in the tree too: those with a dot in
+    /// front of their name and those with the hidden attribute of Windows.
+    pub show_hidden: bool,
     /// Expanded folders below the roots.
     expanded: HashSet<PathBuf>,
     /// Roots folded up (with several roots).
@@ -134,6 +137,7 @@ impl Default for Explorer {
             collapsed: [false, false, true, true],
             hidden: [false; 4],
             auto_reveal: true,
+            show_hidden: false,
             expanded: HashSet::new(),
             closed_roots: HashSet::new(),
             selected: None,
@@ -219,8 +223,8 @@ impl Explorer {
         self.collapsed[s.index()]
     }
 
-    /// config.xml: `editors=c,folders=,outline=ch,timeline=c;reveal=1`
-    /// (c collapsed, h hidden).
+    /// config.xml: `editors=c,folders=,outline=ch,timeline=c;reveal=1;dot=0`
+    /// (c collapsed, h hidden; dot: hidden files are shown).
     pub fn value(&self) -> String {
         let sections: Vec<String> = Section::ALL
             .iter()
@@ -236,9 +240,10 @@ impl Explorer {
             })
             .collect();
         format!(
-            "{};reveal={}",
+            "{};reveal={};dot={}",
             sections.join(","),
-            if self.auto_reveal { 1 } else { 0 }
+            u8::from(self.auto_reveal),
+            u8::from(self.show_hidden)
         )
     }
 
@@ -249,6 +254,8 @@ impl Explorer {
             };
             if k == "reveal" {
                 self.auto_reveal = v != "0";
+            } else if k == "dot" {
+                self.show_hidden = v == "1";
             } else if let Some(s) = Section::ALL.iter().find(|s| s.key() == k) {
                 self.collapsed[s.index()] = v.contains('c');
                 self.hidden[s.index()] = v.contains('h');
@@ -475,13 +482,17 @@ fn push_dir(
         return;
     }
     let entries: Vec<crate::folder_watch::Entry> = match watch.list(ctx, dir) {
-        Ok(e) => e.iter().filter(|e| links || !e.link).cloned().collect(),
+        Ok(e) => e
+            .iter()
+            .filter(|e| (links || !e.link) && (ex.show_hidden || !e.hidden))
+            .cloned()
+            .collect(),
         Err(_) => return,
     };
     for e in entries {
         let heavy = matches!(
             e.name.as_str(),
-            "node_modules" | "target" | "build" | "dist"
+            ".git" | "node_modules" | "target" | "build" | "dist"
         );
         let expanded = e.dir && (ex.is_expanded(&e.path, false) || (deep && !heavy));
         out.push(Row {
@@ -585,6 +596,8 @@ enum Glyph {
     Refresh,
     CollapseAll,
     Filter,
+    /// An eye: hidden files are shown, or (struck through) not.
+    Hidden(bool),
     More,
     Close,
     SaveAll,
@@ -701,6 +714,22 @@ fn glyph(p: &Painter, g: Glyph, r: Rect, c: Color32) {
                 vec![at(-6.0, 4.0), at(-6.0, -6.0), at(4.0, -6.0)],
                 s,
             ));
+        }
+        Glyph::Hidden(shown) => {
+            // two lids and the pupil
+            let lid = |up: f32| {
+                let half = |i: i32| {
+                    let x = i as f32 / 4.0;
+                    at(6.5 * x, up * 4.0 * (1.0 - x * x))
+                };
+                egui::Shape::line((-4..=4).map(half).collect(), s)
+            };
+            p.add(lid(1.0));
+            p.add(lid(-1.0));
+            p.circle_filled(r.center(), 1.8, c);
+            if !shown {
+                p.line_segment([at(-5.0, 5.0), at(5.0, -5.0)], s);
+            }
         }
         Glyph::CloseAll => {
             p.rect_stroke(
@@ -848,6 +877,8 @@ enum Act {
     Refresh,
     CollapseAll,
     ToggleFilter,
+    /// Shows or leaves out the hidden files.
+    ToggleHidden,
     Focus,
     /// A name typed in the tree: make the file or folder, or rename.
     Commit(Action, String),
@@ -1042,6 +1073,10 @@ fn apply(app: &mut App, ctx: &egui::Context, act: Act) {
                 ex.filter.clear();
             }
         }
+        Act::ToggleHidden => {
+            let ex = &mut app.panels.explorer;
+            ex.show_hidden = !ex.show_hidden;
+        }
         Act::Leave => crate::menu_bar::to_document(app, ctx),
         Act::Focus => ctx.memory_mut(|m| m.request_focus(tree_id())),
         Act::Commit(action, text) => match crate::folder_ops::apply(&action, &text) {
@@ -1103,6 +1138,7 @@ pub fn caption_menu(app: &mut App, ui: &mut Ui, bar: Rect) {
                 &mut app.panels.explorer.auto_reveal,
                 "Auto Reveal Active File",
             );
+            hidden_entry(ui, &mut app.panels.explorer);
             ui.separator();
             if crate::platform::has_folders() && ui.button("Open Folder...").clicked() {
                 acts.push(Act::Command(cmd::IDM_FILE_OPENFOLDERASWORKSPACE));
@@ -1211,6 +1247,11 @@ fn widen_submenu(ui: &mut Ui, root: &Path, acts: &mut Vec<Act>) {
             }
         }
     });
+}
+
+/// The check box that shows hidden files in the tree.
+fn hidden_entry(ui: &mut Ui, ex: &mut Explorer) {
+    ui.checkbox(&mut ex.show_hidden, "Show Hidden Files");
 }
 
 /// Check boxes showing or hiding each section.
@@ -1332,7 +1373,7 @@ impl App {
         // a long name ("app [Dev Container: ...]") ends before the buttons
         let buttons = match s {
             _ if !hovered => 0.0,
-            Section::Folders => 104.0,
+            Section::Folders => 124.0,
             _ => 44.0,
         };
         let mut job = egui::text::LayoutJob::simple_singleline(
@@ -1407,6 +1448,16 @@ impl App {
                         acts.push(Act::Refresh);
                         handled = true;
                     }
+                    let shown = self.panels.explorer.show_hidden;
+                    let tip = if shown {
+                        "Hide Hidden Files"
+                    } else {
+                        "Show Hidden Files"
+                    };
+                    if button(ui, Glyph::Hidden(shown), tip) {
+                        acts.push(Act::ToggleHidden);
+                        handled = true;
+                    }
                     if button(
                         ui,
                         Glyph::Filter,
@@ -1445,6 +1496,8 @@ impl App {
                     close_entry(ui, acts);
                 }
                 widen_menu(ui, &self.panels.explorer, &self.panels.folders, acts);
+                ui.separator();
+                hidden_entry(ui, &mut self.panels.explorer);
                 ui.separator();
             }
             sections_menu(ui, &mut self.panels.explorer)
@@ -1790,6 +1843,8 @@ impl App {
                 );
                 ui.separator();
                 widen_menu(ui, ex, &roots, acts);
+                ui.separator();
+                hidden_entry(ui, ex);
             }
         });
         if focused && ex.inline.is_none() {
@@ -2599,6 +2654,7 @@ mod tests {
             collapsed: [true, false, false, true],
             hidden: [false, false, true, false],
             auto_reveal: false,
+            show_hidden: true,
             ..Default::default()
         };
         let mut back = Explorer::default();
@@ -2606,6 +2662,11 @@ mod tests {
         assert_eq!(back.collapsed, ex.collapsed);
         assert_eq!(back.hidden, ex.hidden);
         assert!(!back.auto_reveal);
+        assert!(back.show_hidden);
+        // kept by a version that did not know hidden files
+        let mut old = Explorer::default();
+        old.restore("editors=c,folders=,outline=ch,timeline=c;reveal=1");
+        assert!(!old.show_hidden);
     }
 
     #[test]

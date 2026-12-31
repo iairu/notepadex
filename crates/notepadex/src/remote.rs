@@ -188,6 +188,7 @@ fn worker(
                         .map(|(name, is_dir, link)| Entry {
                             dir: is_dir,
                             link,
+                            hidden: nex_core::fs::dot_name(&name),
                             path: dir.join(nex_core::ssh::encode_segment(&name)),
                             name,
                         })
@@ -229,9 +230,8 @@ fn worker(
 }
 
 /// As the Explorer lists local folders: folders first, then files, each
-/// by name, dot files left out.
-pub fn sort(entries: &mut Vec<Entry>) {
-    entries.retain(|e| !e.name.starts_with('.'));
+/// by name.
+pub fn sort(entries: &mut [Entry]) {
     entries.sort_by(|a, b| {
         b.dir
             .cmp(&a.dir)
@@ -1167,6 +1167,7 @@ mod tests {
         let e = |name: &str, dir| Entry {
             dir,
             link: false,
+            hidden: nex_core::fs::dot_name(name),
             name: name.into(),
             path: PathBuf::from(name),
         };
@@ -1178,7 +1179,7 @@ mod tests {
         ];
         sort(&mut v);
         let names: Vec<&str> = v.iter().map(|e| e.name.as_str()).collect();
-        assert_eq!(names, ["Src", "a.rs", "b.txt"]);
+        assert_eq!(names, [".git", "Src", "a.rs", "b.txt"]);
     }
 
     /// Remote folders end to end against a local sshd that lets this user
