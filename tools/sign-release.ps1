@@ -209,7 +209,7 @@ if ($WithoutProof) {
     $before = $all | Where-Object { $_.tag_name -cmatch '^v[0-9]' -and ($_.names -clike '*.minisig') -and [datetime]$_.published_at -lt [datetime]$release.published_at } | Sort-Object { [datetime]$_.published_at } | Select-Object -Last 1
     $old = if ($before) { Get-Commit "refs/tags/$($before.tag_name)" }
     if ($old) {
-        $changed = @(Get-Changes $old $commit @('.github', '.cargo', 'installer', 'packaging', 'supply-chain', 'Cargo.lock', ':(glob)**/build.rs', 'website/build-app.sh', 'tools/rebuild*', 'tools/*.ps1', 'crates/notepadex/src/update'))
+        $changed = @(Get-Changes $old $commit @('.github', '.cargo', 'installer', 'packaging', 'supply-chain', 'Cargo.lock', 'bench/train.py', ':(glob)**/build.rs', 'website/build-app.sh', 'tools/rebuild*', 'tools/*.ps1', 'crates/notepadex/src/update'))
         if ($changed) {
             Write-Host "Since $($before.tag_name), these changed in how it is built:"
             foreach ($f in $changed) { Write-Host "  $f" }
@@ -231,6 +231,11 @@ if ($Rebuild) {
         $file = Join-Path $again "packages/$name"
         Invoke-WebRequest $assets[$name].browser_download_url -OutFile $file -UseBasicParsing
         if ((Get-FileHash $file -Algorithm SHA256).Hash -ne $digests[$name]) { Stop-With "$name is not the file that was built." }
+    }
+    # What the program was optimized with (bench/train.py). rebuild.py checks
+    # that it is the one that GitHub's statement names.
+    foreach ($name in @($assets.Keys | Where-Object { $_ -cmatch '^[A-Za-z0-9._+-]+-linux-x64\.profile\.xz$' })) {
+        Invoke-WebRequest $assets[$name].browser_download_url -OutFile (Join-Path $again $name) -UseBasicParsing
     }
     # The scripts are those of this clone, and not of the release.
     foreach ($script in 'rebuild.py', 'rebuild-linux.sh') {

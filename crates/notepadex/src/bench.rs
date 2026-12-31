@@ -477,6 +477,21 @@ fn edit_everywhere(app: &mut App) {
     doc.end_undo_group();
 }
 
+/// Quits. On Windows `std::process::exit` leaves out what C runs at the end,
+/// and that is what writes the counts of bench/train.py.
+fn leave(code: i32) -> ! {
+    #[cfg(windows)]
+    {
+        extern "C" {
+            fn exit(code: i32) -> !;
+        }
+        // SAFETY: `exit` of the C library, as when `main` returns
+        unsafe { exit(code) }
+    }
+    #[cfg(not(windows))]
+    std::process::exit(code)
+}
+
 impl Bench {
     /// Writes the result and quits.
     fn end(&mut self) -> ! {
@@ -485,7 +500,7 @@ impl Bench {
         }
         let text = serde_json::Value::Object(std::mem::take(&mut self.result)).to_string();
         let saved = std::fs::write(&self.out, text);
-        std::process::exit(if saved.is_ok() { 0 } else { 1 });
+        leave(if saved.is_ok() { 0 } else { 1 });
     }
 
     fn next(&mut self, step: Step) {
