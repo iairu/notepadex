@@ -1143,6 +1143,27 @@ mod tests {
         assert!(wrong.is_empty(), "{wrong:#?}");
     }
 
+    /// Its numbers without a unit once took time for all the text before them.
+    #[test]
+    fn large_style_sheets_are_read_quickly() {
+        let rules: String = (0..8000)
+            .map(|i| {
+                format!(".c{i}{{fill:#231f20;stroke-width:1;opacity:.5;stroke-miterlimit:10}}\n")
+            })
+            .collect();
+        let svg = format!(
+            "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"40\" height=\"20\"><style>{rules}</style><rect class=\"c7\" width=\"9\" height=\"9\"/></svg>"
+        );
+        let start = std::time::Instant::now();
+        let tree = parse_svg(svg.as_bytes()).unwrap();
+        let took = start.elapsed();
+        assert!(took.as_secs() < 5, "{took:?}");
+        // and the rules are followed
+        let image = rasterize_svg(&tree, 1.0).unwrap();
+        let alpha = image.pixels()[image.width() * 2 + 2].a();
+        assert!((100..160).contains(&alpha), "{alpha}");
+    }
+
     #[test]
     fn huge_numbers_are_seen() {
         for good in [

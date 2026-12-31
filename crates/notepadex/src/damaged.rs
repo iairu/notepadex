@@ -97,9 +97,11 @@ fn readers() -> Vec<Reader> {
         }),
         Reader::new("mermaid", samples(&[MERMAID, SEQUENCE]), |b| {
             let source = text(b);
-            // Not solved yet: mermaid-rs-renderer 0.3 takes 17 seconds for a
-            // hundred arrows between the same two boxes.
-            if source.lines().count() > 25 {
+            // Not solved yet: mermaid-rs-renderer 0.3 takes seconds for a
+            // hundred arrows, and many times that in the fuzzer's build. (A
+            // line can have hundreds.) The program stops it after a while:
+            // crate::mermaid_apart.
+            if source.lines().count() > 25 || crate::md_mermaid::arrows(&source) > 25 {
                 return false;
             }
             crate::md_mermaid::draw(&source, false, true).is_ok()
