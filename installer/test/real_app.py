@@ -553,6 +553,10 @@ def crash(app: App, before: dict) -> None:
     """A fault that ends the process: it is started again, once."""
     print("== crashing it ==")
     folder = app.system.settings / "crashes"
+    # (a failure of its own already, which is not to fail all of this too)
+    earlier = set(folder.glob("*.txt"))
+    for report in sorted(earlier):
+        print(f"{report.name}:\n{report.read_text(encoding='utf-8', errors='replace')}")
     wait_for("no NotepadEX is left", 30, lambda: not processes(app))
     app.start(NOTEPADEX_FAULT=f"access*@{CRASH_AFTER}")
     app.tool("new_document", text=CRASHED)
@@ -563,7 +567,7 @@ def crash(app: App, before: dict) -> None:
     wait_for("it is started again by itself", 60, app.answers)
     now = app.texts()
     check(now == before, "with every document")
-    reports = lambda: sorted(folder.glob("*.txt"))
+    reports = lambda: sorted(set(folder.glob("*.txt")) - earlier)
     check(len(reports()) == 1, "there is a report")
     text = reports()[0].read_text(encoding="utf-8")
     print(text)
