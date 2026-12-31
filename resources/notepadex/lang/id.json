@@ -3813,6 +3813,7 @@
 "Installed {}. Restart NotepadEX to load {}.": "{} dipasang. Mulai ulang NotepadEX untuk memuat {}.",
 "Installed:": "Terpasang:",
 "Installing Prettier": "Memasang Prettier",
+"Installing {} agent…": "Memasang agen {}…",
 "Installing {} features": "Memasang {} feature",
 "Installing...": "Memasang...",
 "Installs {}": "Memasang {}",

@@ -3813,6 +3813,7 @@
 "Installed {}. Restart NotepadEX to load {}.": "已安裝 {}。請重新啟動 NotepadEX 以載入 {}。",
 "Installed:": "已安裝：",
 "Installing Prettier": "正在安裝 Prettier",
+"Installing {} agent…": "正在安裝 {} 代理程式…",
 "Installing {} features": "正在安裝 {} 個 feature",
 "Installing...": "正在安裝...",
 "Installs {}": "安裝 {}",

@@ -3813,6 +3813,7 @@
 "Installed {}. Restart NotepadEX to load {}.": "S-a instalat {}. Reporniți NotepadEX pentru a încărca {}.",
 "Installed:": "Instalate:",
 "Installing Prettier": "Se instalează Prettier",
+"Installing {} agent…": "Se instalează agentul {}…",
 "Installing {} features": "Se instalează funcționalități: {}",
 "Installing...": "Se instalează...",
 "Installs {}": "Instalează {}",

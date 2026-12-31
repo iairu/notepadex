@@ -45,6 +45,8 @@ mod jobs;
 mod keep;
 mod mentions;
 mod models;
+#[cfg(not(target_arch = "wasm32"))]
+mod npx;
 pub mod ollama;
 mod prefs_page;
 pub mod providers;
@@ -4150,17 +4152,21 @@ fn contents(app: &mut App, ui: &mut Ui) -> Vec<Action> {
                         || a.busy()
                             && !matches!(a.thread.entries.last(), Some(Entry::Assistant { .. }))
                     {
+                        let external = a.thread.external.as_deref();
+                        let installing = external.and_then(|id| a.installing(id));
                         let label = if condensing {
-                            "Condensing the conversation…"
+                            "Condensing the conversation…".into()
                         } else if a.thread.preparing.is_some() {
-                            "Copying the project…"
+                            "Copying the project…".into()
+                        } else if let Some(text) = installing {
+                            text
                         } else {
-                            "Generating…"
+                            "Generating…".into()
                         };
                         ui.horizontal(|ui| {
                             ui.busy();
                             ui.label(
-                                RichText::new(crate::native_lang::ui(label).as_ref())
+                                RichText::new(crate::native_lang::ui(&label).as_ref())
                                     .color(t.dim_text),
                             );
                         });

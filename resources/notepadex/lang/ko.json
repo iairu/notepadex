@@ -3813,6 +3813,7 @@
 "Installed {}. Restart NotepadEX to load {}.": "{}을(를) 설치했습니다. {}을(를) 불러오려면 NotepadEX를 다시 시작하세요.",
 "Installed:": "설치됨:",
 "Installing Prettier": "Prettier 설치 중",
+"Installing {} agent…": "{} 에이전트 설치 중…",
 "Installing {} features": "기능 {}개 설치 중",
 "Installing...": "설치하는 중...",
 "Installs {}": "{}을(를) 설치합니다",

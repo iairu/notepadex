@@ -3813,6 +3813,7 @@
 "Installed {}. Restart NotepadEX to load {}.": "Yüklendi: {}. Belleğe alınması için NotepadEX'i yeniden başlatın ({}).",
 "Installed:": "Yüklü:",
 "Installing Prettier": "Prettier yükleniyor",
+"Installing {} agent…": "{} ajanı yükleniyor…",
 "Installing {} features": "{} özellik yükleniyor",
 "Installing...": "Yükleniyor...",
 "Installs {}": "Yükler: {}",
