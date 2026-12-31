@@ -92,6 +92,9 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y clang libgtk-3-dev libxkbcommon-dev libwayland-dev libxcb-render0-dev libxcb-shape0-dev libxcb-xfixes0-dev libssl-dev
+      - name: Let perf look at our own programs
+        # (the tests of the profiler need it)
+        run: sudo sysctl kernel.perf_event_paranoid=2
       - name: Tests
         env:
           KIND: ${{ matrix.kind }}

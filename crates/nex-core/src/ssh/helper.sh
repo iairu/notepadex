@@ -45,16 +45,26 @@ look() {
     find "$r" -xdev \( -name node_modules -o -path '*/.git/objects' -o -path "$d" \) -prune -o "$@" 2>/dev/null
   done <"$w.dirs"
 }
+# (one -exec for both kinds: with two, the find of BusyBox runs neither)
+kinds='for f; do
+  if [ -d "$f" ] && [ ! -L "$f" ]; then printf "d%s\n" "$f"; else printf "f%s\n" "$f"; fi
+done'
+# The find of BusyBox does not look at parts of a second: what changes in the
+# second of a look, but after it, is found by the next look.
+stamp() { : >"$1"; }
+if find --help 2>&1 | grep -q BusyBox; then
+  stamp() { : >"$1" && touch -d "@$(($(date +%s) - 1))" "$1"; }
+fi
 watch() {
   w=$d/$1
-  : >"$w.old"
+  stamp "$w.old"
   n=$(look -print | wc -l)
   t=0
   while sleep $((2 + n / 20000 + t * 20)) && [ -f "$w.dirs" ]; do
     [ -f "$w.news" ] && continue
-    : >"$w.new"
+    stamp "$w.new"
     t=$(date +%s)
-    look -newer "$w.old" \( -type d -exec printf 'd%s\n' {} + -o -exec printf 'f%s\n' {} + \) | head -n 2000 >"$w.found"
+    look -newer "$w.old" -exec sh -c "$kinds" sh {} + | head -n 2000 >"$w.found"
     t=$(($(date +%s) - t))
     mv -f "$w.new" "$w.old"
     if [ -s "$w.found" ]; then

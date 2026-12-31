@@ -726,7 +726,7 @@ fn through_ssh(config: &Config, password: &str) {
 }
 
 #[test]
-fn sqlite() {
+fn sqlite_itself() {
     let path = temp("common");
     create_sqlite(path.as_ref()).unwrap();
     assert!(is_sqlite(path.as_ref()));
