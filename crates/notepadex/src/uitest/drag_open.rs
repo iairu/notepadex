@@ -1,4 +1,5 @@
-//! Files and folders dragged from the Explorer's tree onto the editor.
+//! The Explorer's tree: files and folders dragged from it onto the editor,
+//! and its hidden files.
 
 use super::driver::Ui;
 use egui::{pos2, vec2, Event, Modifiers, PointerButton, Pos2};
@@ -138,5 +139,32 @@ fn many_files_are_asked_about() {
             ui.settle();
         }
         assert_eq!(ui.app().tabs.len(), files.len());
+    });
+}
+
+#[test]
+fn hidden_files_are_shown_when_asked() {
+    super::isolated("drag_open::hidden_files_are_shown_when_asked", || {
+        let (mut ui, _dir) = project(&["one.txt", ".gitignore", ".git/config"]);
+        let shown = |ui: &Ui| {
+            let seen = ui.seen();
+            [".git", ".gitignore", "one.txt"].map(|n| seen.iter().any(|s| s.label == n))
+        };
+        assert_eq!(shown(&ui), [false, false, true]);
+        // the buttons are there while the pointer is over the Explorer
+        let at = row(&ui, "one.txt");
+        ui.hover(at);
+        ui.settle();
+        ui.shot("hidden_files_left_out");
+        let eye = row(&ui, "Show Hidden Files");
+        ui.click_at(eye);
+        ui.settle();
+        assert_eq!(shown(&ui), [true, true, true]);
+        assert!(ui.app().panels.explorer.value().ends_with(";dot=1"));
+        ui.shot("hidden_files_shown");
+        let eye = row(&ui, "Hide Hidden Files");
+        ui.click_at(eye);
+        ui.settle();
+        assert_eq!(shown(&ui), [false, false, true]);
     });
 }
