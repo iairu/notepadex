@@ -498,6 +498,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(miri, ignore = "it paints longer there than a plugin that rests")]
     fn paintings_are_taken_and_changed() {
         let ctx = egui::Context::default();
         let mut ink = Ink::default();

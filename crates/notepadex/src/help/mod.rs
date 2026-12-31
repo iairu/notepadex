@@ -509,10 +509,15 @@ impl Pictures {
     }
 }
 
-fn decode(bytes: &[u8]) -> Option<egui::ColorImage> {
-    let image = image::load_from_memory_with_format(bytes, image::ImageFormat::WebP)
-        .ok()?
-        .to_rgba8();
+/// The picture, smaller when it has more pixels on a side than `most`, which
+/// the graphics card takes.
+fn decode(bytes: &[u8], most: usize) -> Option<egui::ColorImage> {
+    let mut image = image::load_from_memory_with_format(bytes, image::ImageFormat::WebP).ok()?;
+    let most = u32::try_from(most).unwrap_or(u32::MAX);
+    if image.width().max(image.height()) > most {
+        image = image.resize(most, most, image::imageops::FilterType::Triangle);
+    }
+    let image = image.to_rgba8();
     let size = [image.width() as usize, image.height() as usize];
     Some(egui::ColorImage::from_rgba_unmultiplied(
         size,
@@ -527,9 +532,10 @@ fn load(
     bytes: &'static [u8],
 ) -> std::sync::mpsc::Receiver<Option<egui::ColorImage>> {
     let (tx, rx) = std::sync::mpsc::channel();
+    let most = ctx.input(|i| i.max_texture_side);
     let ctx = ctx.clone();
     std::thread::spawn(move || {
-        let _ = tx.send(decode(bytes));
+        let _ = tx.send(decode(bytes, most));
         ctx.request_repaint();
     });
     rx
@@ -555,11 +561,29 @@ fn load(
         Some(js_sys::Uint8Array::new(&bytes).to_vec())
     }
     let (tx, rx) = std::sync::mpsc::channel();
+    let most = ctx.input(|i| i.max_texture_side);
     let ctx = ctx.clone();
     wasm_bindgen_futures::spawn_local(async move {
-        let image = fetch(name).await.and_then(|b| decode(&b));
+        let image = fetch(name).await.and_then(|b| decode(&b, most));
         let _ = tx.send(image);
         ctx.request_repaint();
     });
     rx
+}
+
+#[cfg(all(test, not(target_arch = "wasm32")))]
+mod tests {
+    use super::decode;
+
+    /// Some graphics cards take no more than 2048 pixels on a side.
+    #[test]
+    fn a_large_picture_is_made_smaller() {
+        let mut bytes = std::io::Cursor::new(Vec::new());
+        image::RgbaImage::new(300, 150)
+            .write_to(&mut bytes, image::ImageFormat::WebP)
+            .unwrap();
+        let bytes = bytes.into_inner();
+        assert_eq!(decode(&bytes, 300).unwrap().size, [300, 150]);
+        assert_eq!(decode(&bytes, 200).unwrap().size, [200, 100]);
+    }
 }

@@ -50,7 +50,7 @@ CRATES = [
 # Tree Borrows: the older rules (Stacked Borrows) refuse crossbeam-epoch,
 # which rayon and so the text buffer use, for a pattern that is allowed now.
 # Leaks: the threads of rayon live as long as the program.
-FLAGS = "-Zmiri-disable-isolation -Zmiri-tree-borrows -Zmiri-ignore-leaks"
+FLAGS = "-Zmiri-disable-isolation -Zmiri-env-forward=RUST_BACKTRACE -Zmiri-tree-borrows -Zmiri-ignore-leaks"
 
 BEYOND = re.compile(r"^(?:test .* )?error: unsupported operation: (.*)", re.MULTILINE)
 WRONG = re.compile(r"^(?:test .* )?error: (?!aborting|test failed)(.*)|^(thread .* panicked at .*)", re.MULTILINE)

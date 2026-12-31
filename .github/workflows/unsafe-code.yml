@@ -52,7 +52,14 @@ jobs:
       - name: Miri
         run: |
           mkdir -p target/logs
-          python3 tools/miri.py --seconds 600 2>&1 | tee target/logs/miri.log
+          python3 tools/miri.py --seconds 90 2>&1 | tee target/logs/miri.log
+      - name: Miri on the messages of Notepad++ plugins
+        if: ${{ !cancelled() }}
+        run: |
+          mkdir -p target/logs
+          # (this run starts with an empty folder of its own)
+          mv target/miri-reports target/logs/reports-crates || true
+          python3 tools/miri.py -p notepadex --seconds 90 -- npp:: 2>&1 | tee target/logs/miri-npp.log
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:

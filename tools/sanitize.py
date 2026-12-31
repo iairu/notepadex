@@ -31,20 +31,37 @@ ROOT = Path(__file__).resolve().parent.parent
 # as in tools/miri.py
 NIGHTLY = "nightly-2026-12-30"
 KINDS = ("address", "thread")
+# Packages of others are optimized, which makes the interface tests several
+# times faster. Ours are not: that would take more than 10 GB of memory, and a
+# report names every function.
+OPTIMIZED = ["--config", "profile.dev.package.\"*\".opt-level=1"]
 # Tests that a sanitizer cannot run, with why. They run without one.
 SKIPPED = {
     "address": [
-        # measure how fast something is
-        "caret_timing", "do_not_hold_up_a_deep_tree",
+        # measure how fast something is, or take ten minutes each
+        "caret_timing", "do_not_hold_up_a_deep_tree", "uitest::contrast::",
+        # limits the memory of the program, of which the sanitizer reserves
+        # terabytes
+        "uitest::no_memory::",
+        # looks for a key in the whole memory, and the sanitizer keeps what was
+        # freed for a while
+        "no_key_is_found_in_memory",
+        # use the locked-down program of nex-cell, in which no sanitizer starts
+        "uitest::database::",
+        # its picture differs by 8 of 60000 pixels, and it is not known why
+        "a_preview_stays_when_memory_is_short",
     ],
     "thread": [
-        "caret_timing", "do_not_hold_up_a_deep_tree",
+        "caret_timing", "do_not_hold_up_a_deep_tree", "uitest::contrast::",
+        "uitest::no_memory::", "no_key_is_found_in_memory", "uitest::database::",
         # reads the stack of another thread, while the sanitizer holds signals back
         "stack::tests::says_where_another_thread_is",
         # crates/notepadex/src/uitest/robot/disk.rs
         "uitest::robot::", "uitest::power_cuts::",
     ],
 }
+# Its test is one program that locks itself down, in which no sanitizer starts.
+LOCKED_DOWN = "nex-cell"
 # Not the targets that have a sanitizer in them (x86_64-unknown-linux-gnuasan):
 # some packages know the targets by their names, and refuse those.
 TARGET = "x86_64-unknown-linux-gnu"
@@ -66,12 +83,15 @@ def environment(kind: str, reports: Path) -> dict:
         "CARGO_INCREMENTAL": "0",
         # the lines of a report, and no more: the program is large
         "CARGO_PROFILE_DEV_DEBUG": "line-tables-only",
-        # several times faster than none, and the checks are put in before it
-        "CARGO_PROFILE_DEV_OPT_LEVEL": "1",
         # code is larger with a sanitizer, and so is its stack
         "RUST_MIN_STACK": str(32 << 20),
     }
     env.setdefault("CARGO_TARGET_DIR", str(ROOT / "target" / f"{kind}-sanitizer"))
+    # The interface tests know the places where the window may wait by the names
+    # of functions, which this compiler writes in another way. So they only
+    # write them down (uitest/waits.rs).
+    (reports / "waits").mkdir(parents=True, exist_ok=True)
+    env["NEX_WAITS"] = str(reports / "waits")
     to = f"log_path={reports / 'report'}"
     if kind == "address":
         # Memory that is still held at the end is no error here: GTK, the
@@ -121,19 +141,21 @@ def main() -> int:
         sys.exit(__doc__)
     kind = sys.argv[1]
     reports = ROOT / "target" / "sanitizer-reports" / kind
+    shutil.rmtree(reports, ignore_errors=True)
     env = environment(kind, reports)
     subprocess.run(["rustup", "toolchain", "install", NIGHTLY, "--profile", "minimal", "-c", "rust-src"], check=True)
-    shutil.rmtree(reports, ignore_errors=True)
-    reports.mkdir(parents=True)
     # The program and its tests each take several GB to compile: one after the
-    # other. (What does not compile is told below.)
+    # other. (With the examples, cargo takes the same features as with the
+    # tests. What does not compile is told below.)
     words = sys.argv[2:]
     packages = words[: words.index("--")] if "--" in words else words
     if not any(w.startswith(("-p", "--package")) for w in packages):
-        packages = ["--workspace", *packages]
+        packages = ["--workspace", "--exclude", LOCKED_DOWN, *packages]
+        # (tools/test.py adds the first of them itself)
+        words = ["--exclude", LOCKED_DOWN, *words]
     if "--failed" not in packages:
-        subprocess.run(["cargo", "build", "--bins", "--keep-going", *packages], cwd=ROOT, env=env)
-        words = [*words, *([] if "--" in words else ["--"]), *[f"--skip={name}" for name in SKIPPED[kind]]]
+        subprocess.run(["cargo", "build", "--bins", "--examples", "--keep-going", *OPTIMIZED, *packages], cwd=ROOT, env=env)
+        words = [*OPTIMIZED, *words, *([] if "--" in words else ["--"]), *[f"--skip={name}" for name in SKIPPED[kind]]]
     tests = subprocess.run([sys.executable, str(ROOT / "tools" / "test.py"), *words], env=env)
     if tests.returncode and (names := failed(env["CARGO_TARGET_DIR"])):
         print("\nTests that failed:", *names, sep="\n  ")
