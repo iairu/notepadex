@@ -2,3 +2,4 @@
 # the last line of its .pub file. It stays unused on a medium that is not
 # connected to a computer, for the day when the key of the updates is lost or
 # stolen. When it is replaced, the line of the old one stays. Only versions that were built with it here can be helped by it.
+RWTQ6MQjxLjzkEdvXun3gm+Cd0UG+nF0hxkPSR7EL12QI1bPqRz7Hv5Q
