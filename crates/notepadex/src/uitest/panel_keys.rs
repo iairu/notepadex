@@ -252,3 +252,136 @@ fn commands() {
         wrong.finish();
     });
 }
+
+/// A command as the user picks it, from a menu or the toolbar.
+fn pick(ui: &mut Ui, id: i32) {
+    ui.app().pending_commands.push(id);
+    rest(ui);
+    rest(ui);
+}
+
+/// What the user opens has the keyboard, and the text has it again when it
+/// is closed.
+#[test]
+fn an_opened_panel_has_the_keyboard() {
+    super::isolated("panel_keys::an_opened_panel_has_the_keyboard", || {
+        use crate::debugger as debug;
+        let mut wrong = super::Problems::default();
+        let mut ui = open(&[]);
+        let text = ui.text();
+        pick(&mut ui, crate::keymap::CMD_KEYMAP_VSCODE);
+        // the Explorer by its key, empty and with a folder, whatever had the
+        // keyboard in it before
+        for folder in [false, true, true] {
+            if folder {
+                let dir = super::work_dir();
+                ui.app().panels.folders = vec![dir];
+            }
+            press(&mut ui, Modifiers::CTRL, Key::B);
+            let now = has(&mut ui);
+            wrong.check(now.as_deref() == Some("folderasworkspace"), || {
+                format!("Ctrl+B, {folder}: {now:?}")
+            });
+            let tree = ui.h.ctx.memory(|m| m.has_focus(crate::explorer::tree_id()));
+            wrong.check(!folder || tree, || "not in the tree".into());
+            ui.shot(&format!("explorer-{folder}"));
+            press(&mut ui, NONE, Key::ArrowDown);
+            press(&mut ui, Modifiers::CTRL, Key::B);
+            wrong.check(has(&mut ui).is_none() && in_editor(&mut ui), || {
+                format!("closed, {folder}")
+            });
+        }
+        // the shared project is only there with others
+        let own = Panel::OWN.into_iter();
+        for p in own.filter(|p| *p != Panel::SharedProject) {
+            pick(&mut ui, p.command());
+            // (the agent's own dock)
+            let key = if p == Panel::Agent && !ui.app().panels.is_open(p) {
+                "agent_panel".to_string()
+            } else {
+                p.key()
+            };
+            let now = has(&mut ui);
+            wrong.check(now.as_ref() == Some(&key), || format!("{p:?}: {now:?}"));
+            if ui.app().panels.is_open(p) {
+                ui.app().panels.close(p);
+            } else {
+                pick(&mut ui, p.command());
+            }
+            rest(&mut ui);
+            wrong.check(in_editor(&mut ui), || format!("{p:?} closed"));
+        }
+        for (key, id) in [
+            ("debugger", debug::CMD_DEBUGGER),
+            ("debug_watch", debug::CMD_WATCH),
+            ("debug_memory", debug::CMD_MEMORY),
+            ("debug_code", debug::CMD_DISASSEMBLY),
+            ("terminal", crate::terminal::CMD_TERMINAL),
+        ] {
+            pick(&mut ui, id);
+            let now = has(&mut ui);
+            wrong.check(now.as_deref() == Some(key), || format!("{key}: {now:?}"));
+            let ctx = ui.h.ctx.clone();
+            crate::menu_bar::to_document(ui.app(), &ctx);
+            rest(&mut ui);
+        }
+        // the results of a search, open already
+        ui.app().find_results.open = true;
+        rest(&mut ui);
+        wrong.check(in_editor(&mut ui), || "results by themselves".into());
+        pick(&mut ui, crate::resources::cmd::IDM_FOCUS_ON_FOUND_RESULTS);
+        let now = has(&mut ui);
+        wrong.check(now.as_deref() == Some("search_results"), || {
+            format!("found results: {now:?}")
+        });
+        wrong.check(ui.text() == text, || "the text changed".into());
+        wrong.finish();
+    });
+}
+
+/// From the command palette, which gives the keyboard back to the text; and
+/// what the user did not open leaves it there.
+#[test]
+fn only_what_the_user_opens_has_the_keyboard() {
+    super::isolated(
+        "panel_keys::only_what_the_user_opens_has_the_keyboard",
+        || {
+            let mut wrong = super::Problems::default();
+            let mut ui = open(&[]);
+            press(&mut ui, Modifiers::CTRL | Modifiers::SHIFT, Key::P);
+            ui.type_text("Document List");
+            press(&mut ui, NONE, Key::Enter);
+            rest(&mut ui);
+            let now = has(&mut ui);
+            wrong.check(now.as_deref() == Some("documentlist"), || {
+                format!("palette: {now:?}")
+            });
+            press(&mut ui, NONE, Key::Escape);
+            // by itself, over the other
+            ui.app().panels.show(Panel::FolderAsWorkspace);
+            rest(&mut ui);
+            wrong.check(in_editor(&mut ui), || "by itself".into());
+            // closed: the one behind it is not opened
+            pick(&mut ui, Panel::FolderAsWorkspace.command());
+            wrong.check(ui.app().panels.visible(Panel::DocumentList), || {
+                "not behind it".into()
+            });
+            wrong.check(in_editor(&mut ui), || "the one behind".into());
+            // brought to the front
+            ui.app().panels.show(Panel::FolderAsWorkspace);
+            rest(&mut ui);
+            pick(&mut ui, Panel::DocumentList.command());
+            let now = has(&mut ui);
+            wrong.check(now.as_deref() == Some("documentlist"), || {
+                format!("to the front: {now:?}")
+            });
+            // Distraction Free Mode puts them away and brings them back
+            press(&mut ui, NONE, Key::Escape);
+            for _ in 0..2 {
+                pick(&mut ui, crate::resources::cmd::IDM_VIEW_DISTRACTIONFREE);
+                wrong.check(in_editor(&mut ui), || "Distraction Free".into());
+            }
+            wrong.finish();
+        },
+    );
+}
