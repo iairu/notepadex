@@ -88,7 +88,7 @@ fn settle(events: &mut Vec<Event>, press: &mut Press) {
 }
 
 #[cfg(target_os = "macos")]
-pub use native::{frame, input, minimized, title_bar};
+pub use native::{frame, input, minimized, no_question_after_a_crash, title_bar};
 
 #[cfg(target_os = "macos")]
 mod native {
@@ -102,7 +102,7 @@ mod native {
         NSEvent, NSEventMask, NSView, NSWindow, NSWindowButton, NSWindowStyleMask,
         NSWindowTitleVisibility,
     };
-    use objc2_foundation::{ns_string, NSRect, NSUserDefaults};
+    use objc2_foundation::{ns_string, NSDictionary, NSNumber, NSRect, NSUserDefaults};
     use raw_window_handle::{HasWindowHandle, RawWindowHandle};
     use std::cell::RefCell;
     use std::ptr::NonNull;
@@ -327,6 +327,21 @@ mod native {
             2 => double_click(&window),
             _ => {}
         }
+    }
+
+    /// After a few crashes the system asks at the start whether to open the
+    /// windows of the last time again, and the program stands still behind
+    /// that question. NotepadEX brings its session back itself, and has a
+    /// question of its own when it cannot start (`safe_start`). This holds
+    /// for this run only, nothing is written to the settings of the system.
+    pub fn no_question_after_a_crash() {
+        let ignore = ns_string!("ApplePersistenceIgnoreState");
+        let yes = NSNumber::new_bool(true);
+        let yes: &AnyObject = &yes;
+        let all = NSDictionary::from_slices(&[ignore], &[yes]);
+        // SAFETY: a dictionary of strings with a number, which is what a
+        // setting may be
+        unsafe { NSUserDefaults::standardUserDefaults().registerDefaults(&all) };
     }
 
     /// System Settings > Desktop & Dock > "Double-click a window's title bar
