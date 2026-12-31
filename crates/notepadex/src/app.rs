@@ -6141,6 +6141,7 @@ impl App {
                     | IDM_SEARCH_SETANDFINDNEXT
                     | IDM_SEARCH_SETANDFINDPREV
             );
+            crate::panel_keys::before_command(self, id);
             self.run_command(&ctx, id);
             self.find_results.patient = false;
         }

@@ -143,7 +143,7 @@ impl Panel {
     }
 
     /// Those of NotepadEX itself.
-    const OWN: [Panel; 28] = [
+    pub(crate) const OWN: [Panel; 28] = [
         Panel::FolderAsWorkspace,
         Panel::DocumentList,
         Panel::DocumentMap,
@@ -288,6 +288,13 @@ impl Panels {
         let place = self.place(p);
         self.is_open(p)
             && (place == Place::Float || self.shown_on(place, self.second(p)) == Some(p))
+    }
+
+    /// Whether an open panel is in front because it was picked, and not
+    /// because the one before it was closed.
+    pub(crate) fn picked(&self, p: Panel) -> bool {
+        let place = self.place(p);
+        place == Place::Float || self.shown[place.index()][self.second(p) as usize] == Some(p)
     }
 
     /// Whether the panel is in the second half of its dock.

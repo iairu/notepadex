@@ -1149,6 +1149,7 @@ impl App {
             }
             IDM_FILE_OPENFOLDERASWORKSPACE => {
                 crate::platform::pick_folder_then(self, ctx, |app, _, dir| {
+                    crate::panel_keys::opening(app);
                     crate::file_finder::add_folder(app, dir);
                 });
                 edited = false;
