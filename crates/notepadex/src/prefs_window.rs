@@ -586,14 +586,19 @@ pub fn page_row(
     } else {
         visuals.text_color()
     };
-    ui.painter().with_clip_rect(row).text(
-        row.left_center() + vec2(12.0 + indent, 0.0),
-        Align2::LEFT_CENTER,
-        name,
-        font.clone(),
-        colour,
-    );
-    resp
+    // a name that is too long ends in "…", and is whole under the mouse
+    let mut job = egui::text::LayoutJob::simple_singleline(name.into(), font.clone(), colour);
+    let left = 12.0 + indent;
+    job.wrap = egui::text::TextWrapping::truncate_at_width((row.width() - left - 4.0).max(20.0));
+    let galley = ui.painter().layout_job(job);
+    let elided = galley.elided;
+    let at = row.left_center() + vec2(left, -galley.size().y / 2.0);
+    ui.painter().with_clip_rect(row).galley(at, galley, colour);
+    if elided {
+        resp.on_hover_text(name)
+    } else {
+        resp
+    }
 }
 
 /// One indented row of the search results; true when clicked.

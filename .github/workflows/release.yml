@@ -417,7 +417,13 @@ jobs:
       - name: Get what compiles the grammars
         # (a release made before there was one)
         if: hashFiles('.github/scripts/grammar-tools.sh') != ''
-        run: .github/scripts/grammar-tools.sh
+        # The code of 0.6.21 takes the `clang` of this Ubuntu, which is too old,
+        # and not the newer one beside it. Later ones look for themselves.
+        run: |
+          .github/scripts/grammar-tools.sh
+          if command -v clang-20; then
+            echo "CC_wasm32_unknown_unknown=clang-20" >> "$GITHUB_ENV"
+          fi
       - name: Write the release version into Cargo.toml
         if: needs.plan.outputs.stamp == 'true'
         shell: bash

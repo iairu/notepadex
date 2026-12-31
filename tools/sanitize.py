@@ -58,14 +58,20 @@ SKIPPED = {
         # asks the system to keep memory out of the swap file, which the
         # sanitizer does not let through
         "secret::tests::they_are_locked",
-        # takes more than the ten minutes that a test has
-        "uitest::idle_disk::long_documents",
+        # take more than the ten minutes that a test has
+        "uitest::idle_disk::long_documents", "uitest::long_lines::text",
         *LOCKED_DOWN_TESTS,
         *DIFFERS,
     ],
     "thread": [
         "caret_timing", "do_not_hold_up_a_deep_tree", "uitest::contrast::",
         "uitest::no_memory::", "no_key_is_found_in_memory", *LOCKED_DOWN_TESTS,
+        # asks the system to keep memory out of the swap file, which the
+        # sanitizer does not let through
+        "secret::tests::they_are_locked",
+        # starts a program that may write nowhere, also not what the sanitizer
+        # has to say
+        "within_limits",
         # start a second process as a copy with threads (fork), which the
         # sanitizer does not support
         "interrupt::tests::",
@@ -88,6 +94,20 @@ LOCKED_DOWN = "nex-cell"
 # Not the targets that have a sanitizer in them (x86_64-unknown-linux-gnuasan):
 # some packages know the targets by their names, and refuse those.
 TARGET = "x86_64-unknown-linux-gnu"
+
+
+def symbolizer() -> str:
+    """The program of LLVM that says which line of the source an address is.
+
+    Without it the sanitizers take addr2line, which needs minutes and much
+    memory for a program as large as ours, for each test again. The
+    ThreadSanitizer asks for lines often, also when it reports nothing in the
+    end. Some systems have it only in a folder with the version."""
+    if there := shutil.which("llvm-symbolizer"):
+        return there
+    versions = Path("/usr/lib").glob("llvm-*/bin/llvm-symbolizer")
+    newest = max(versions, key=lambda p: int(re.sub(r"\D", "", p.parts[3]) or 0), default=None)
+    return str(newest) if newest else sys.exit("llvm-symbolizer is missing: install the package llvm.")
 
 
 def environment(kind: str, reports: Path) -> dict:
@@ -115,7 +135,7 @@ def environment(kind: str, reports: Path) -> dict:
     # write them down (uitest/waits.rs).
     (reports / "waits").mkdir(parents=True, exist_ok=True)
     env["NEX_WAITS"] = str(reports / "waits")
-    to = f"log_path={reports / 'report'}"
+    to = f"log_path={reports / 'report'}:external_symbolizer_path={symbolizer()}"
     if kind == "address":
         # Memory that is still held at the end is no error here: GTK, the
         # graphics driver and what lives as long as the program hold some.

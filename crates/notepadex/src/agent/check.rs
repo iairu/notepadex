@@ -62,6 +62,14 @@ impl Agent {
         })
     }
 
+    /// Says that agent `id` is being installed, while it is.
+    pub(super) fn installing(&self, id: &str) -> Option<String> {
+        let conn = self.connections.get(id)?;
+        let text = || crate::native_lang::ui("Installing {} agent…");
+        conn.installing()
+            .then(|| text().replacen("{}", &conn.spec.name, 1))
+    }
+
     /// Says that what is picked cannot be used.
     pub(super) fn say_trouble(&mut self, why: String) {
         self.check = Some(Check {
@@ -150,7 +158,9 @@ pub(super) fn ui(ui: &mut Ui, a: &Agent, t: &crate::theme::Theme, actions: &mut 
     let State::Failed(why) = &c.state else {
         ui.horizontal(|ui| {
             ui.busy();
-            let text = crate::native_lang::ui("Checking {}…").replacen("{}", &a.panel_label(), 1);
+            let text = a.installing(&a.settings.external).unwrap_or_else(|| {
+                crate::native_lang::ui("Checking {}…").replacen("{}", &a.panel_label(), 1)
+            });
             ui.label(RichText::new(text).color(t.dim_text));
         });
         return;

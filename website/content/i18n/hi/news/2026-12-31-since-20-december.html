@@ -1,0 +1,62 @@
+title: 20 दिसंबर से NotepadEX: 12 दिनों में 21 रिलीज़
+summary: 0.6.1 से 0.6.21 तक: ज़्यादा सुरक्षित फ़ाइलें, साथ मिलकर काम, डेटाबेस, PDF संपादन, नोट्स के लिए और सुविधाएँ, और 22 और भाषाओं में इंटरफ़ेस।
+---
+<p>20 से 31 दिसंबर के बीच NotepadEX की 21 रिलीज़ आईं, 0.6.1 से 0.6.21 तक। विषय के अनुसार देखें कि उनमें क्या आया। हर संस्करण के नोट्स <a href="/downloads/">डाउनलोड पेज</a> पर हैं।</p>
+<h2 class="heading">आपका काम ज़्यादा सुरक्षित है</h2>
+<ul>
+  <li><strong>क्रैश के बाद।</strong> क्रैश या बिजली जाने के बाद खुली फ़ाइलें और बिना सेव किया टेक्स्ट लौट आता है, और रीस्टार्ट के बाद भी Undo चलता रहता है। बिना सेव किए बंद हुए दस्तावेज़ <a href="/docs/files/sessions-and-backup/">7 दिन तक रखे जाते हैं</a>।</li>
+  <li><strong>पहले पूछना।</strong> किसी दूसरे प्रोग्राम की बदली फ़ाइल पर सेव करने से पहले, और एन्कोडिंग बदलने से अक्षर खोने से पहले NotepadEX पूछता है। फ़ोल्डर और एक्सटेंशन को प्रोग्राम चलाने से पहले आपकी अनुमति चाहिए।</li>
+  <li><strong>एन्क्रिप्शन।</strong> बिना सेव किया टेक्स्ट, पासवर्ड और कुंजियाँ एन्क्रिप्ट करके रखी जाती हैं। Cloud Sync को <a href="/docs/sync/encryption/">end-to-end एन्क्रिप्ट</a> किया जा सकता है; जब तक आप चालू न करें, यह बंद रहता है।</li>
+  <li><strong>बैकअप।</strong> सब कुछ पासवर्ड से सुरक्षित एक फ़ाइल में आ जाता है, जो हाथ से या हर दिन या हफ़्ते अपने आप बनती है।</li>
+</ul>
+<h2 class="heading">बड़ी फ़ाइलें और गति</h2>
+<ul>
+  <li><strong>विशाल फ़ाइलें।</strong> <a href="/docs/files/huge-files/">कई गीगाबाइट</a> की फ़ाइलें तुरंत खुलती हैं और उनमें खोज और संपादन हो सकता है।</li>
+  <li><strong>कम इंतज़ार।</strong> धीमी डिस्क, जवाब न देने वाली नेटवर्क ड्राइव, वर्ड रैप और सेव करना अब विंडो को बहुत कम रोकते हैं।</li>
+  <li><strong>कम मेमोरी।</strong> Linux पर हमारे परीक्षण में 10 MB की PHP फ़ाइल संपादन के बाद 1.3 GB की जगह 483 MB लेती है।</li>
+  <li><strong>छोटे अपडेट।</strong> अपडेट सिर्फ़ बदला हुआ हिस्सा डाउनलोड करता है: 0.6.10 से 0.6.11 तक Windows इंस्टॉलर के लिए 82 MB की जगह लगभग 19 MB।</li>
+</ul>
+<h2 class="heading">कोड के लिए</h2>
+<figure class="shot">
+  <picture>
+    <img src="/docs-img/database-diagram.webp" width="1800" height="1140" alt="NotepadEX में एक दुकान के डेटाबेस का डायग्राम, जुड़ी टेबलों के बीच रेखाओं के साथ।" loading="lazy" decoding="async">
+  </picture>
+  <figcaption class="small">डेटाबेस पैनल डेटाबेस की टेबलें और उनके संबंध बनाकर दिखाता है।</figcaption>
+</figure>
+<ul>
+  <li><strong>दूसरी जगह के प्रोजेक्ट।</strong> SSH से और <a href="/docs/code/dev-containers/">डेव कंटेनर</a> में फ़ोल्डर खोलें; टर्मिनल, Git और लैंग्वेज सर्वर वहीं चलते हैं।</li>
+  <li><strong>समस्याएँ ढूँढना।</strong> पूरा <a href="/docs/code/debugger/">डीबगर</a>, <a href="/docs/code/test-explorer/">Test Explorer</a>, और <a href="/docs/code/profiler/">प्रोफ़ाइलर</a> जो एडिटर में धीमी लाइनें चिह्नित करता है।</li>
+  <li><strong>डेटाबेस।</strong> <a href="/docs/code/databases/">SQLite, PostgreSQL, MySQL और SQL Server</a>, जिनकी पंक्तियाँ आप टेबल में ही बदल सकते हैं, और संबंधों का डायग्राम।</li>
+  <li><strong>Git।</strong> इंटरैक्टिव rebase, तीन-तरफ़ा मर्ज एडिटर, <a href="/docs/code/compare/">फ़ाइलों की तुलना</a> का नया रूप, और <a href="/docs/code/github/">GitHub</a> के pull request और issue।</li>
+  <li><strong>AI।</strong> <a href="/docs/ai/agent-panel/">Agent Panel</a> में Claude Code, Gemini CLI और Codex या आपकी पसंद का मॉडल चलता है। कम्प्लीशन ऑफ़लाइन भी काम करते हैं।</li>
+  <li><strong>साथ मिलकर काम।</strong> वॉइस कॉल, साझा टर्मिनल और स्क्रीन शेयरिंग के साथ <a href="/docs/sync/collaboration/">एक दस्तावेज़ या पूरा प्रोजेक्ट फ़ोल्डर साझा करें</a>।</li>
+</ul>
+<h2 class="heading">नोट्स और दस्तावेज़ों के लिए</h2>
+<figure class="shot">
+  <picture>
+    <img src="/docs-img/csv-chart.webp" width="1800" height="1140" alt="क्षेत्र के अनुसार बिकी इकाइयों का बार चार्ट, NotepadEX में CSV फ़ाइल से बना।" loading="lazy" decoding="async">
+  </picture>
+  <figcaption class="small">CSV फ़ाइल से बना चार्ट।</figcaption>
+</figure>
+<ul>
+  <li><strong>नोट्स।</strong> जुड़े नोट्स का ग्राफ़, टैग, Kanban बोर्ड, कैनवास, हस्तलेखन और रिमाइंडर। नोट्स का फ़ोल्डर <a href="/docs/notes/publish-as-website/">वेबसाइट के रूप में प्रकाशित</a> हो सकता है।</li>
+  <li><strong>Markdown।</strong> <a href="/docs/notes/live-markdown/">लाइव Markdown संपादन</a> टेबल, सूत्र, डायग्राम और चित्र उसी जगह दिखाता है।</li>
+  <li><strong>PDF और चित्र।</strong> <a href="/docs/files/image-and-pdf-viewers/#pdf-edit">PDF का टेक्स्ट, चित्र और पेज बदलें</a>, चित्र काटें और उनमें से टेक्स्ट कॉपी करें।</li>
+  <li><strong>टेबल और ड्रॉइंग।</strong> CSV फ़ाइलें सूत्र, चार्ट और पिवट टेबल वाली <a href="/docs/files/csv-tables/">स्प्रेडशीट</a> की तरह काम करती हैं, Excel फ़ाइलें भी खुलती हैं, और Excalidraw, draw.io और UMLet डायग्राम संपादित हो सकते हैं।</li>
+</ul>
+<h2 class="heading">रूप और आराम</h2>
+<ul>
+  <li><strong>22 और भाषाएँ।</strong> <a href="/docs/customize/interface-language/">पूरा इंटरफ़ेस</a> अनुवादित है। मातृभाषी लोगों ने अभी टेक्स्ट नहीं जाँचे हैं, इसलिए आपकी भाषा में कुछ ग़लत लगे तो कृपया <a href="{{repo}}/issues/new/choose">हमें बताएँ</a>।</li>
+  <li><strong>सुलभता।</strong> <a href="/docs/customize/accessibility/">स्क्रीन रीडर</a> का समर्थन, हाई कंट्रास्ट, और कीबोर्ड से चलने वाले मेनू और पैनल।</li>
+  <li><strong>साफ़ टेक्स्ट।</strong> Windows पर धुंधले अक्षर और आइकन ठीक कर दिए गए हैं, और पूरा इंटरफ़ेस छोटा-बड़ा किया जा सकता है।</li>
+  <li><strong>आपकी आदतें।</strong> पहली बार शुरू होने पर सेटअप Notepad++, Zed, VS Code, Sublime Text, JetBrains और Emacs के शॉर्टकट देता है। खुली फ़ाइलें और पैनल <a href="/docs/files/workspace-and-projects/#saved-workspaces">नाम वाले वर्कस्पेस</a> के रूप में सेव हो सकते हैं।</li>
+  <li><strong>वेब ऐप।</strong> <a href="/app/">वेब ऐप</a> में Agent Panel और लैंग्वेज सर्वर हैं, और उसका एडिटर 24 MB की जगह लगभग 5 MB के बाद दिख जाता है।</li>
+</ul>
+<h2 class="heading">0.6.0 से अपडेट करते समय</h2>
+<ul>
+  <li>Local History हटा दी गई है और <a href="/docs/files/local-history/">उसकी जगह Git ने ली है</a>। पहले से रखे संस्करण मिटाए नहीं जाते।</li>
+  <li>MCP सर्वर से जुड़े AI सहायकों को अब कुंजी चाहिए। पसंदगी (Preferences) से <a href="/docs/integrations/claude-mcp/">उनका सेटअप फिर से कॉपी करें</a>।</li>
+  <li>ऐनिमेशन, स्मूद स्क्रॉलिंग और sticky scroll बंद हैं। इन्हें पसंदगी (Preferences) में चालू किया जा सकता है।</li>
+</ul>
+<h2 class="heading">धन्यवाद</h2>
+<p>कोड के लिए @jakubix30 और @kombiz का, और रिपोर्ट व सुझावों के लिए @Koaxz, @assemblerbot और @endmarsfr का धन्यवाद। अगर कुछ काम न करे तो कृपया <a href="{{repo}}/issues/new/choose">issue खोलें</a>।</p>

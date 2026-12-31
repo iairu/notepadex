@@ -71,6 +71,8 @@ The pages under `/docs/` are built by `docs.mjs` from `content/docs/`, in the la
 - `{{repo}}`, `{{issues}}`, `{{newissue}}` and `{{version}}` are replaced as on the other pages.
 - The words of the frame (header, search, footer) are in `content/docs/i18n/<lang>.json`. A translation goes into `content/docs/<lang>/` with the same file names, and is published under `/<lang>/docs/` with `hreflang` links between the languages; `LANGS` in `docs.mjs` lists them.
 
+The program's Help Book has the same pages, in English and every translation (`crates/notepadex/src/help`). `build.rs` puts them into the desktop program, and `tools/help-pages.mjs` writes them to `dist/app/help/` for the web app.
+
 ### The Reference section
 
 `en/reference/` is written by the program, from the same lists as the Reference chapter of its Help Book. Do not edit those pages by hand. After a change of a command, a key or a setting, the test `uitest::help::website_reference` fails on Linux; write them again with

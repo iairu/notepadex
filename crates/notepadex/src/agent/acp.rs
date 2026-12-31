@@ -20,6 +20,8 @@ use nex_fence::Kind;
 use serde_json::{json, Value};
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::Arc;
 
 /// The protocol version spoken.
 const PROTOCOL: u64 = 1;
@@ -190,6 +192,8 @@ pub struct Connection {
     /// The folders it may work in, when it is fenced in.
     may_open: Option<Vec<PathBuf>>,
     pub state: ConnState,
+    /// On while npx installs it, before it starts.
+    installing: Option<Arc<AtomicBool>>,
     /// How it can be signed in to (`authMethods`).
     pub auth_methods: Vec<Value>,
     /// It can open earlier sessions again (`loadSession`).
@@ -262,6 +266,7 @@ impl Connection {
             peer: None,
             may_open,
             state: ConnState::Starting,
+            installing: None,
             auth_methods: Vec::new(),
             loads: false,
             closes: false,
@@ -301,12 +306,22 @@ impl Connection {
                 );
                 c.pending.insert(id, Pending::Initialize);
                 c.peer = Some(peer);
+                #[cfg(not(target_arch = "wasm32"))]
+                {
+                    c.installing = super::npx::watch(&c.spec, cwd, ctx);
+                }
             }
             Err(e) => {
                 c.state = ConnState::Failed(hint(&c.spec, &e));
             }
         }
         c
+    }
+
+    /// It is not installed yet, and is being installed now.
+    pub(super) fn installing(&self) -> bool {
+        let on = |i: &Arc<AtomicBool>| i.load(Ordering::Relaxed);
+        self.state == ConnState::Starting && self.installing.as_ref().is_some_and(on)
     }
 
     /// A spare session is being opened there.
@@ -1126,6 +1141,7 @@ fn handle(app: &mut App, ctx: &egui::Context, id: &str, m: Incoming, dir: &Path)
             match (purpose, result) {
                 (Pending::Initialize, Ok(r)) => {
                     conn.state = ConnState::Ready;
+                    conn.installing = None;
                     conn.auth_methods = r["authMethods"].as_array().cloned().unwrap_or_default();
                     conn.loads = r["agentCapabilities"]["loadSession"].as_bool() == Some(true);
                     conn.closes =
@@ -1222,6 +1238,7 @@ fn handle(app: &mut App, ctx: &egui::Context, id: &str, m: Incoming, dir: &Path)
                 }
                 (Pending::Initialize, Err(e)) => {
                     conn.state = ConnState::Failed(e.message.clone());
+                    conn.installing = None;
                     app.agent.checked(id, Err(e.message.clone()));
                     fail_threads(&mut app.agent, id, &format!("{name}: {}", e.message));
                 }
@@ -1456,6 +1473,7 @@ fn handle(app: &mut App, ctx: &egui::Context, id: &str, m: Incoming, dir: &Path)
             if let Some(conn) = app.agent.connections.get_mut(id) {
                 let spec = conn.spec.clone();
                 conn.state = ConnState::Failed(why.clone());
+                conn.installing = None;
                 conn.peer = None;
                 conn.pending.clear();
                 conn.spare = None;

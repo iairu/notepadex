@@ -26,6 +26,8 @@ const KEEP: f64 = 30.0;
 pub struct Entry {
     pub dir: bool,
     pub link: bool,
+    /// By a dot in front of its name or the attribute of Windows.
+    pub hidden: bool,
     pub name: String,
     pub path: PathBuf,
 }
@@ -315,17 +317,17 @@ impl FolderWatch {
 }
 
 /// The entries of `dir`: sub-folders first, then files, each by name
-/// (dot files left out).
+/// (the tree leaves out the hidden ones, unless they are to be shown).
 pub fn read_dir(dir: &Path) -> std::io::Result<Vec<Entry>> {
     let mut entries: Vec<Entry> = nex_core::fs::list(dir)?
         .into_iter()
         .map(|e| Entry {
             dir: e.dir,
             link: e.link,
+            hidden: e.hidden,
             name: e.name,
             path: e.path,
         })
-        .filter(|e| !e.name.starts_with('.'))
         .collect();
     entries.sort_by(|a, b| {
         b.dir
@@ -377,7 +379,10 @@ fn note(event: &notify::Event, changed: &AtomicBool, files: &Changes, ctx: &egui
     if matches!(event.kind, EventKind::Modify(ModifyKind::Data(_))) {
         return;
     }
-    if event.need_rescan() || event.paths.iter().any(|p| shows(p)) {
+    // a repository made or deleted: its `.git` is a row among the hidden files
+    let made = event.kind.is_create() || event.kind.is_remove();
+    let repository = |p: &Path| made && p.ends_with(".git");
+    if event.need_rescan() || event.paths.iter().any(|p| shows(p) || repository(p)) {
         changed.store(true, Ordering::Release);
         ctx.request_repaint();
     }
@@ -420,13 +425,54 @@ mod tests {
         std::fs::write(dir.join("a.txt"), "").unwrap();
         std::fs::write(dir.join("B.txt"), "").unwrap();
         std::fs::write(dir.join(".hidden"), "").unwrap();
-        let names: Vec<_> = read_dir(&dir)
-            .unwrap()
-            .into_iter()
-            .map(|e| e.name)
-            .collect();
-        assert_eq!(names, ["Zed", "a.txt", "B.txt"]);
+        let (hidden, plain): (Vec<_>, Vec<_>) =
+            (read_dir(&dir).unwrap().into_iter()).partition(|e| e.hidden);
+        let names = |v: Vec<Entry>| v.into_iter().map(|e| e.name).collect::<Vec<_>>();
+        assert_eq!(names(plain), ["Zed", "a.txt", "B.txt"]);
+        assert_eq!(names(hidden), [".hidden"]);
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// The attribute hides a file without a dot in front of its name.
+    #[cfg(windows)]
+    #[test]
+    fn the_attribute_of_windows_hides() {
+        let dir = std::env::temp_dir().join(format!("nex_watch_attribute_{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        for name in ["plain.txt", "secret.txt"] {
+            std::fs::write(dir.join(name), "").unwrap();
+        }
+        let set = std::process::Command::new("attrib")
+            .arg("+h")
+            .arg(dir.join("secret.txt"))
+            .status();
+        assert!(set.unwrap().success());
+        let hidden: Vec<_> = (read_dir(&dir).unwrap().into_iter())
+            .map(|e| (e.name, e.hidden))
+            .collect();
+        assert_eq!(
+            hidden,
+            [("plain.txt".into(), false), ("secret.txt".into(), true)]
+        );
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_new_repository_shows() {
+        use notify::event::{CreateKind, EventKind, MetadataKind, ModifyKind};
+        let watch = FolderWatch::default();
+        let ctx = egui::Context::default();
+        let told = |kind, path: &str| {
+            let event = notify::Event::new(kind).add_path(PathBuf::from(path));
+            note(&event, &watch.changed, &watch.files, &ctx);
+            watch.changed.swap(false, Ordering::AcqRel)
+        };
+        let made = EventKind::Create(CreateKind::Folder);
+        let touched = EventKind::Modify(ModifyKind::Metadata(MetadataKind::Any));
+        assert!(told(made, "/w/.git"));
+        assert!(!told(touched, "/w/.git"));
+        assert!(!told(made, "/w/.git/objects"));
     }
 
     #[test]

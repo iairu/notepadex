@@ -1,0 +1,62 @@
+title: NotepadEX з 20 грудня: 21 випуск за 12 днів
+summary: Від 0.6.1 до 0.6.21: безпечніші файли, спільна робота, бази даних, правка PDF, нове для нотаток та інтерфейс ще 22 мовами.
+---
+<p>Від 20 до 31 грудня вийшов 21 випуск NotepadEX, від 0.6.1 до 0.6.21. Ось що в них з'явилося, за темами. Описи кожної версії є на <a href="/downloads/">сторінці завантажень</a>.</p>
+<h2 class="heading">Ваша робота в більшій безпеці</h2>
+<ul>
+  <li><strong>Після збою.</strong> Відкриті файли й незбережений текст повертаються після збою чи вимкнення струму, а скасування дій працює і після перезапуску. Документи, закриті без збереження, <a href="/docs/files/sessions-and-backup/">зберігаються 7 днів</a>.</li>
+  <li><strong>Спершу запитання.</strong> NotepadEX запитує, перш ніж записати поверх файлу, який змінила інша програма, і перш ніж через зміну кодування загубляться символи. Текам і розширенням потрібен ваш дозвіл, щоб запускати програми.</li>
+  <li><strong>Шифрування.</strong> Незбережений текст, паролі й ключі зберігаються зашифрованими. Для Cloud Sync є <a href="/docs/sync/encryption/">наскрізне шифрування</a>; воно вимкнене, доки ви його не ввімкнете.</li>
+  <li><strong>Резервні копії.</strong> Усе вміщається в один файл із паролем, створений вручну або автоматично щодня чи щотижня.</li>
+</ul>
+<h2 class="heading">Великі файли та швидкість</h2>
+<ul>
+  <li><strong>Величезні файли.</strong> Файли на <a href="/docs/files/huge-files/">кілька гігабайтів</a> відкриваються одразу, у них можна шукати і їх можна редагувати.</li>
+  <li><strong>Менше чекання.</strong> Повільні диски, мережеві диски, що не відповідають, перенесення рядків і збереження затримують вікно значно менше.</li>
+  <li><strong>Менше пам'яті.</strong> Файл PHP розміром 10 МБ після редагування займає 483 МБ замість 1,3 ГБ у нашому тесті на Linux.</li>
+  <li><strong>Менші оновлення.</strong> Оновлення завантажує лише те, що змінилося: з 0.6.10 до 0.6.11 для інсталятора Windows це близько 19 МБ замість 82 МБ.</li>
+</ul>
+<h2 class="heading">Для коду</h2>
+<figure class="shot">
+  <picture>
+    <img src="/docs-img/database-diagram.webp" width="1800" height="1140" alt="Діаграма бази даних крамниці в NotepadEX з лініями між пов&#x27;язаними таблицями." loading="lazy" decoding="async">
+  </picture>
+  <figcaption class="small">Панель баз даних малює таблиці бази та зв'язки між ними.</figcaption>
+</figure>
+<ul>
+  <li><strong>Проєкти деінде.</strong> Відкривайте теки через SSH і в <a href="/docs/code/dev-containers/">контейнерах розробки</a>; термінал, Git і мовні сервери працюють там само.</li>
+  <li><strong>Пошук проблем.</strong> Повноцінний <a href="/docs/code/debugger/">налагоджувач</a>, <a href="/docs/code/test-explorer/">Test Explorer</a> і <a href="/docs/code/profiler/">профілювальник</a>, який позначає повільні рядки в редакторі.</li>
+  <li><strong>Бази даних.</strong> <a href="/docs/code/databases/">SQLite, PostgreSQL, MySQL і SQL Server</a>: рядки можна змінювати прямо в таблиці, а зв'язки видно на діаграмі.</li>
+  <li><strong>Git.</strong> Інтерактивний rebase, редактор тристороннього злиття, новий вигляд <a href="/docs/code/compare/">порівняння файлів</a>, а також pull request та issue з <a href="/docs/code/github/">GitHub</a>.</li>
+  <li><strong>ШІ.</strong> <a href="/docs/ai/agent-panel/">Agent Panel</a> запускає Claude Code, Gemini CLI і Codex або модель на ваш вибір. Автодоповнення працює й без мережі.</li>
+  <li><strong>Спільна робота.</strong> <a href="/docs/sync/collaboration/">Діліться документом або цілою текою проєкту</a>, з голосовими дзвінками, спільним терміналом і показом екрана.</li>
+</ul>
+<h2 class="heading">Для нотаток і документів</h2>
+<figure class="shot">
+  <picture>
+    <img src="/docs-img/csv-chart.webp" width="1800" height="1140" alt="Стовпчикова діаграма продажів за регіонами, створена в NotepadEX з файлу CSV." loading="lazy" decoding="async">
+  </picture>
+  <figcaption class="small">Діаграма, створена з файлу CSV.</figcaption>
+</figure>
+<ul>
+  <li><strong>Нотатки.</strong> Граф пов'язаних нотаток, теги, дошки Kanban, полотна, рукописний ввід і нагадування. Теку нотаток можна <a href="/docs/notes/publish-as-website/">опублікувати як сайт</a>.</li>
+  <li><strong>Markdown.</strong> <a href="/docs/notes/live-markdown/">Живе редагування Markdown</a> показує таблиці, формули, діаграми й зображення на місці.</li>
+  <li><strong>PDF і зображення.</strong> <a href="/docs/files/image-and-pdf-viewers/#pdf-edit">Змінюйте текст, зображення та сторінки PDF</a>, обрізайте зображення й копіюйте з них текст.</li>
+  <li><strong>Таблиці й малюнки.</strong> Файли CSV працюють як <a href="/docs/files/csv-tables/">електронна таблиця</a> з формулами, діаграмами та зведеними таблицями, відкриваються й файли Excel, а діаграми Excalidraw, draw.io та UMLet можна редагувати.</li>
+</ul>
+<h2 class="heading">Вигляд і зручність</h2>
+<ul>
+  <li><strong>Ще 22 мови.</strong> Перекладено <a href="/docs/customize/interface-language/">весь інтерфейс</a>. Носії мов ще не перевірили тексти, тож якщо вашою мовою щось звучить неправильно, <a href="{{repo}}/issues/new/choose">повідомте нас</a>.</li>
+  <li><strong>Доступність.</strong> Підтримка <a href="/docs/customize/accessibility/">програм зчитування з екрана</a>, висока контрастність, меню й панелі, якими можна керувати з клавіатури.</li>
+  <li><strong>Чіткий текст.</strong> Розмиті літери та піктограми у Windows виправлено, а масштаб усього інтерфейсу можна змінювати.</li>
+  <li><strong>Ваші звички.</strong> Налаштування під час першого запуску пропонує сполучення клавіш із Notepad++, Zed, VS Code, Sublime Text, JetBrains та Emacs. Відкриті файли й панелі можна зберегти як <a href="/docs/files/workspace-and-projects/#saved-workspaces">іменовані робочі простори</a>.</li>
+  <li><strong>Вебзастосунок.</strong> У <a href="/app/">вебзастосунку</a> є Agent Panel і мовні сервери, а його редактор з'являється після завантаження близько 5 МБ замість 24 МБ.</li>
+</ul>
+<h2 class="heading">Якщо ви оновлюєтеся з 0.6.0</h2>
+<ul>
+  <li>Локальної історії більше немає, <a href="/docs/files/local-history/">її замінює Git</a>. Уже збережені версії не видаляються.</li>
+  <li>ШІ-помічникам, під'єднаним до сервера MCP, тепер потрібен ключ. <a href="/docs/integrations/claude-mcp/">Скопіюйте їхнє налаштування знову</a> з вікна «Налаштування».</li>
+  <li>Анімацію, плавне прокручування та закріплені рядки (sticky scroll) вимкнено. Їх можна ввімкнути у вікні «Налаштування».</li>
+</ul>
+<h2 class="heading">Дякуємо</h2>
+<p>Дякуємо @jakubix30 і @kombiz за код, а @Koaxz, @assemblerbot і @endmarsfr за повідомлення про помилки та пропозиції. Якщо у вас щось не працює, <a href="{{repo}}/issues/new/choose">відкрийте issue</a>.</p>

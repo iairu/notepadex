@@ -1,0 +1,62 @@
+title: NotepadEX sinds 20 december: 21 versies in 12 dagen
+summary: Van 0.6.1 tot 0.6.21: veiliger bestanden, samenwerken, databases, pdf's bewerken, meer voor notities en 22 extra talen.
+---
+<p>Tussen 20 en 31 december verschenen 21 versies van NotepadEX, van 0.6.1 tot 0.6.21. Dit is wat ze brachten, per onderwerp. De notities van elke versie staan op de <a href="/downloads/">downloadpagina</a>.</p>
+<h2 class="heading">Je werk is veiliger</h2>
+<ul>
+  <li><strong>Na een crash.</strong> Open bestanden en niet-opgeslagen tekst komen terug na een crash of stroomstoring, en Ongedaan maken gaat verder na een herstart. Documenten die zonder opslaan zijn gesloten, blijven <a href="/docs/files/sessions-and-backup/">7 dagen bewaard</a>.</li>
+  <li><strong>Eerst vragen.</strong> NotepadEX vraagt het voordat het een bestand overschrijft dat een ander programma heeft gewijzigd, en voordat er door een andere codering tekens verloren zouden gaan. Mappen en extensies hebben je toestemming nodig voordat ze programma's starten.</li>
+  <li><strong>Versleuteling.</strong> Niet-opgeslagen tekst, wachtwoorden en sleutels worden versleuteld bewaard. Cloud Sync kan <a href="/docs/sync/encryption/">end-to-end worden versleuteld</a>; dit staat uit tot je het aanzet.</li>
+  <li><strong>Back-ups.</strong> Alles past in één bestand met een wachtwoord, met de hand gemaakt of automatisch elke dag of week.</li>
+</ul>
+<h2 class="heading">Grote bestanden en snelheid</h2>
+<ul>
+  <li><strong>Enorme bestanden.</strong> Bestanden van <a href="/docs/files/huge-files/">meerdere gigabytes</a> openen meteen en kunnen worden doorzocht en bewerkt.</li>
+  <li><strong>Minder wachten.</strong> Trage schijven, netwerkschijven die niet antwoorden, regelterugloop en opslaan houden het venster veel minder op.</li>
+  <li><strong>Minder geheugen.</strong> Een PHP-bestand van 10 MB neemt na bewerken 483 MB in plaats van 1,3 GB, in onze test op Linux.</li>
+  <li><strong>Kleinere updates.</strong> Een update downloadt alleen wat is veranderd: van 0.6.10 naar 0.6.11 was dat ongeveer 19 MB in plaats van 82 MB voor het Windows-installatieprogramma.</li>
+</ul>
+<h2 class="heading">Voor code</h2>
+<figure class="shot">
+  <picture>
+    <img src="/docs-img/database-diagram.webp" width="1800" height="1140" alt="Diagram van een winkeldatabase in NotepadEX, met lijnen tussen de gekoppelde tabellen." loading="lazy" decoding="async">
+  </picture>
+  <figcaption class="small">Het databasepaneel tekent de tabellen van een database en hun koppelingen.</figcaption>
+</figure>
+<ul>
+  <li><strong>Projecten elders.</strong> Open mappen via SSH en in <a href="/docs/code/dev-containers/">devcontainers</a>; de terminal, Git en taalservers draaien daar.</li>
+  <li><strong>Problemen vinden.</strong> Een volledige <a href="/docs/code/debugger/">debugger</a>, een <a href="/docs/code/test-explorer/">Test Explorer</a> en een <a href="/docs/code/profiler/">profiler</a> die trage regels in de editor markeert.</li>
+  <li><strong>Databases.</strong> <a href="/docs/code/databases/">SQLite, PostgreSQL, MySQL en SQL Server</a>, met rijen die je in de tabel kunt wijzigen en een diagram van de koppelingen.</li>
+  <li><strong>Git.</strong> Interactieve rebase, een editor voor driewegsamenvoeging, een nieuw uiterlijk voor <a href="/docs/code/compare/">bestanden vergelijken</a>, en pull requests en issues van <a href="/docs/code/github/">GitHub</a>.</li>
+  <li><strong>AI.</strong> Het <a href="/docs/ai/agent-panel/">Agent Panel</a> draait Claude Code, Gemini CLI en Codex, of een model naar keuze. Aanvullingen werken ook offline.</li>
+  <li><strong>Samenwerken.</strong> <a href="/docs/sync/collaboration/">Deel een document of een hele projectmap</a>, met spraakoproepen, een gedeelde terminal en schermdeling.</li>
+</ul>
+<h2 class="heading">Voor notities en documenten</h2>
+<figure class="shot">
+  <picture>
+    <img src="/docs-img/csv-chart.webp" width="1800" height="1140" alt="Staafdiagram van verkochte aantallen per regio, in NotepadEX gemaakt van een CSV-bestand." loading="lazy" decoding="async">
+  </picture>
+  <figcaption class="small">Een grafiek gemaakt van een CSV-bestand.</figcaption>
+</figure>
+<ul>
+  <li><strong>Notities.</strong> Een graaf van gekoppelde notities, tags, kanbanborden, canvassen, handschrift en herinneringen. Een map met notities kan <a href="/docs/notes/publish-as-website/">als website worden gepubliceerd</a>.</li>
+  <li><strong>Markdown.</strong> <a href="/docs/notes/live-markdown/">Live Markdown-bewerken</a> toont tabellen, formules, diagrammen en afbeeldingen op hun plaats.</li>
+  <li><strong>Pdf's en afbeeldingen.</strong> <a href="/docs/files/image-and-pdf-viewers/#pdf-edit">Wijzig de tekst, afbeeldingen en pagina's van een pdf</a>, snijd afbeeldingen bij en kopieer de tekst eruit.</li>
+  <li><strong>Tabellen en tekeningen.</strong> CSV-bestanden werken als een <a href="/docs/files/csv-tables/">spreadsheet</a> met formules, grafieken en draaitabellen, Excel-bestanden openen ook, en diagrammen van Excalidraw, draw.io en UMLet kunnen worden bewerkt.</li>
+</ul>
+<h2 class="heading">Uiterlijk en gemak</h2>
+<ul>
+  <li><strong>22 extra talen.</strong> De <a href="/docs/customize/interface-language/">hele interface</a> is vertaald. Moedertaalsprekers hebben de teksten nog niet nagekeken, dus als iets in jouw taal verkeerd klinkt, <a href="{{repo}}/issues/new/choose">laat het ons weten</a>.</li>
+  <li><strong>Toegankelijkheid.</strong> Ondersteuning voor <a href="/docs/customize/accessibility/">schermlezers</a>, hoog contrast, en menu's en panelen die met het toetsenbord werken.</li>
+  <li><strong>Scherpe tekst.</strong> Wazige letters en pictogrammen op Windows zijn verholpen, en de hele interface kan worden in- en uitgezoomd.</li>
+  <li><strong>Jouw gewoonten.</strong> De installatie bij de eerste start biedt de sneltoetsen van Notepad++, Zed, VS Code, Sublime Text, JetBrains en Emacs aan. Open bestanden en panelen kunnen worden bewaard als <a href="/docs/files/workspace-and-projects/#saved-workspaces">werkruimten met een naam</a>.</li>
+  <li><strong>Web-app.</strong> De <a href="/app/">web-app</a> heeft het Agent Panel en taalservers, en de editor verschijnt na ongeveer 5 MB in plaats van 24 MB.</li>
+</ul>
+<h2 class="heading">Als je bijwerkt vanaf 0.6.0</h2>
+<ul>
+  <li>De lokale geschiedenis is weg en <a href="/docs/files/local-history/">Git neemt de plaats in</a>. Versies die al bewaard waren, worden niet verwijderd.</li>
+  <li>AI-assistenten die met de MCP-server zijn verbonden, hebben nu een sleutel nodig. <a href="/docs/integrations/claude-mcp/">Kopieer hun instellingen opnieuw</a> uit Voorkeuren.</li>
+  <li>Animaties, vloeiend scrollen en vastgezette regels (sticky scroll) staan uit. Je kunt ze aanzetten in Voorkeuren.</li>
+</ul>
+<h2 class="heading">Bedankt</h2>
+<p>Bedankt @jakubix30 en @kombiz voor hun code, en @Koaxz, @assemblerbot en @endmarsfr voor hun meldingen en suggesties. Werkt er iets niet bij jou, <a href="{{repo}}/issues/new/choose">open dan een issue</a>.</p>

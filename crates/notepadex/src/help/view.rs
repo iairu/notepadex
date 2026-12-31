@@ -48,7 +48,9 @@ pub struct View {
     list: bool,
     /// Ctrl+F was pressed.
     pub find: bool,
-    /// The sections unfolded and folded by hand.
+    /// The book drawn last ([`Book::serial`]): another one has other text.
+    serial: u64,
+    /// The sections unfolded and folded by hand, by their first page.
     folds: HashMap<String, bool>,
     /// The questions opened, by page and block.
     questions: HashSet<(String, String)>,
@@ -73,6 +75,7 @@ impl Default for View {
             offset: 0.0,
             list: false,
             find: false,
+            serial: 0,
             folds: HashMap::new(),
             questions: HashSet::new(),
             platform: if crate::platform::IS_WEB {
@@ -186,6 +189,11 @@ pub fn show(
     dialog::apply_dialog_style(ui);
     if book.find(&view.page).is_none() {
         view.page = book::HOME.into();
+    }
+    if view.serial != book.serial {
+        view.serial = book.serial;
+        view.hits = Default::default();
+        view.columns.clear();
     }
     view.search(book);
     if ui.rect_contains_pointer(rect) {
@@ -302,16 +310,7 @@ fn sidebar(ui: &mut Ui, side: Rect, view: &mut View, book: &Book) {
                 if searching {
                     for h in &view.hits.2 {
                         let p = &book.pages[h.page];
-                        if page_row(
-                            ui,
-                            &visuals,
-                            &font,
-                            &crate::native_lang::ui(&p.nav),
-                            h.page == here,
-                            0.0,
-                        )
-                        .clicked()
-                        {
+                        if page_row(ui, &visuals, &font, &p.nav, h.page == here, 0.0).clicked() {
                             open = Some((h.page, None));
                         }
                         for (block, words) in &h.places {
@@ -330,37 +329,22 @@ fn sidebar(ui: &mut Ui, side: Rect, view: &mut View, book: &Book) {
                     return;
                 }
                 if let Some(p) = book.pages.first() {
-                    if page_row(
-                        ui,
-                        &visuals,
-                        &font,
-                        &crate::native_lang::ui(&p.nav),
-                        here == 0,
-                        0.0,
-                    )
-                    .clicked()
-                    {
+                    if page_row(ui, &visuals, &font, &p.nav, here == 0, 0.0).clicked() {
                         open = Some((0, None));
                     }
                 }
                 for s in &book.sections {
                     let first = s.pages[0];
                     let inside = s.pages.contains(&here);
-                    let unfolded = view.folds.get(&s.title).copied().unwrap_or(inside);
-                    let resp = page_row(
-                        ui,
-                        &visuals,
-                        &font,
-                        &crate::native_lang::ui(&s.title),
-                        here == first,
-                        10.0,
-                    );
+                    let key = &book.pages[first].key;
+                    let unfolded = view.folds.get(key).copied().unwrap_or(inside);
+                    let resp = page_row(ui, &visuals, &font, &s.title, here == first, 10.0);
                     chevron(ui, resp.rect.left_center() + vec2(11.0, 0.0), unfolded);
                     if resp.clicked() {
                         if here == first {
-                            view.folds.insert(s.title.clone(), !unfolded);
+                            view.folds.insert(key.clone(), !unfolded);
                         } else {
-                            view.folds.insert(s.title.clone(), true);
+                            view.folds.insert(key.clone(), true);
                             open = Some((first, None));
                         }
                     }
@@ -369,16 +353,7 @@ fn sidebar(ui: &mut Ui, side: Rect, view: &mut View, book: &Book) {
                     }
                     for &i in &s.pages[1..] {
                         let p = &book.pages[i];
-                        if page_row(
-                            ui,
-                            &visuals,
-                            &font,
-                            &crate::native_lang::ui(&p.nav),
-                            i == here,
-                            20.0,
-                        )
-                        .clicked()
-                        {
+                        if page_row(ui, &visuals, &font, &p.nav, i == here, 20.0).clicked() {
                             open = Some((i, None));
                         }
                     }
@@ -504,7 +479,7 @@ fn header(ui: &mut Ui, content: Rect, view: &mut View, book: &Book, page: usize,
     let font = dialog::font();
     let size = font.size * if narrow { 1.25 } else { 1.55 };
     let mut job = LayoutJob::simple_singleline(
-        crate::native_lang::ui(&p.title).into_owned(),
+        p.title.clone(),
         FontId::new(size, font.family.clone()),
         ui.visuals().strong_text_color(),
     );
@@ -1072,8 +1047,13 @@ impl Draw<'_> {
         ui.horizontal_wrapped(|ui| {
             ui.spacing_mut().item_spacing = vec2(6.0, 4.0);
             for (i, (keys, label, _)) in tabs.iter().enumerate() {
-                let resp = ui.add(egui::Button::new(label).selected(i == shown));
-                crate::a11y::tab(&resp, label, i == shown);
+                let label = if label == book::WEB_APP {
+                    crate::native_lang::ui("Web app")
+                } else {
+                    label.as_str().into()
+                };
+                let resp = ui.add(egui::Button::new(label.as_ref()).selected(i == shown));
+                crate::a11y::tab(&resp, &label, i == shown);
                 if resp.clicked() {
                     self.view.platform = keys.first().cloned().unwrap_or_default();
                 }
@@ -1116,7 +1096,7 @@ impl Draw<'_> {
                         (p.layout_job(a), b.map(|b| p.layout_job(b)))
                     };
                     (
-                        line(&crate::native_lang::ui(title), true, look.colour, self.size),
+                        line(title, true, look.colour, self.size),
                         line(text, false, visuals.weak_text_color(), self.size * 0.93),
                     )
                 })

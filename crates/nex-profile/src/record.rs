@@ -65,6 +65,14 @@ fn which(name: &str) -> Option<PathBuf> {
         .find(|p| p.is_file())
 }
 
+/// Has Cargo keep frame pointers, where `perf` needs them. Since version 7 it
+/// mostly comes without libunwind, and what it has instead (libdw) looks at the
+/// wrong place in programs that LLD linked, as Rust does: it leaves out all
+/// callers without a frame pointer. (Flags that a project has for itself go
+/// before this variable.)
+const FRAME_POINTERS: &str = "perf version --build-options 2>&1 | grep -q 'libunwind: *\\[ on' || \
+     export CARGO_BUILD_RUSTFLAGS=\"$CARGO_BUILD_RUSTFLAGS -Cforce-frame-pointers=yes\"";
+
 impl Recording {
     /// `native`: compiled programs are recorded too, which needs a tool on
     /// Linux.
@@ -167,7 +175,10 @@ impl Recording {
         if let Some(build) = build_first(words) {
             let build: Vec<String> = build.iter().map(|w| quote(w)).collect();
             all.extend(["/bin/sh".into(), "-c".into()]);
-            all.push(format!("{} && exec \"$@\"", build.join(" ")));
+            all.push(format!(
+                "{FRAME_POINTERS}; {} && exec \"$@\"",
+                build.join(" ")
+            ));
             all.push("sh".into());
         }
         all.push("perf".into());

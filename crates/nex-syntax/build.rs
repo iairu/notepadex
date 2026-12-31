@@ -336,7 +336,9 @@ impl Clang {
         run(c.arg("-c").arg(file).arg("-o").arg(to))
     }
 
-    /// The first clang that compiles for WebAssembly: Apple's does not.
+    /// The first clang that compiles for WebAssembly and knows [`SKIP`]:
+    /// Apple's does not, nor does the `clang` of an older Linux, which may
+    /// have a newer one beside it.
     fn find(probe: &Path) -> Result<Clang, String> {
         let mut programs: Vec<PathBuf> = Vec::new();
         programs.extend(std::env::var_os("CC_wasm32_unknown_unknown").map(PathBuf::from));
@@ -365,7 +367,7 @@ impl Clang {
             .into();
             let clang = Clang { program, flags };
             if clang
-                .compile(&[], &[], probe, &probe.with_extension("o"))
+                .compile(&SKIP, &[], probe, &probe.with_extension("o"))
                 .is_ok()
             {
                 return Ok(clang);

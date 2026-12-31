@@ -88,6 +88,9 @@ fn is_a_window_without_the_bar() {
             .set_checked("IDC_CHECK_HIDESTATUSBAR", true);
         offer(&mut ui, TOOL, false);
         ui.shot("install-offer-window");
+        // it opened by itself: Zed's registry is not asked before a click
+        assert!(ui.seen().iter().any(|s| s.label == "Other ways to get it"));
+        assert!(button(&ui, "Browse Zed Extensions...").is_none());
         press(&mut ui, "Not Now");
         assert!(button(&ui, "Not Now").is_none());
     });

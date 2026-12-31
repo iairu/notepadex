@@ -1,0 +1,62 @@
+title: 12 月 20 日以来的 NotepadEX：12 天 21 个版本
+summary: 从 0.6.1 到 0.6.21：文件更安全，新增协作、数据库、PDF 编辑和更多笔记功能，整个界面又增加了 22 种语言。本文按主题介绍这些变化，并说明从 0.6.0 更新时需要注意的事项。
+---
+<p>12 月 20 日至 31 日，NotepadEX 发布了 21 个版本，从 0.6.1 到 0.6.21。以下按主题介绍它们带来的变化。各版本的说明见<a href="/downloads/">下载页面</a>。</p>
+<h2 class="heading">您的工作更安全</h2>
+<ul>
+  <li><strong>崩溃之后。</strong> 崩溃或断电后，打开的文件和未保存的文本会恢复，重启后仍可继续撤销。未保存就关闭的文档会<a href="/docs/files/sessions-and-backup/">保留 7 天</a>。</li>
+  <li><strong>先询问。</strong> 在覆盖被其他程序修改过的文件之前，以及更改编码会丢失字符之前，NotepadEX 都会询问。文件夹和扩展需要您的许可才能运行程序。</li>
+  <li><strong>加密。</strong> 未保存的文本、密码和密钥都加密存储。云同步可以使用<a href="/docs/sync/encryption/">端到端加密</a>；在您开启之前，它是关闭的。</li>
+  <li><strong>备份。</strong> 所有内容可以放进一个受密码保护的文件，手动创建，或每天、每周自动创建。</li>
+</ul>
+<h2 class="heading">大文件和速度</h2>
+<ul>
+  <li><strong>超大文件。</strong> <a href="/docs/files/huge-files/">数 GB</a> 的文件可以立即打开，并能搜索和编辑。</li>
+  <li><strong>更少等待。</strong> 慢速磁盘、无响应的网络驱动器、自动换行和保存对窗口的阻塞大大减少。</li>
+  <li><strong>更少内存。</strong> 在我们的 Linux 测试中，一个 10 MB 的 PHP 文件编辑后占用 483 MB，而不是 1.3 GB。</li>
+  <li><strong>更小的更新。</strong> 更新只下载有变化的部分：从 0.6.10 到 0.6.11，Windows 安装程序约为 19 MB，而不是 82 MB。</li>
+</ul>
+<h2 class="heading">写代码</h2>
+<figure class="shot">
+  <picture>
+    <img src="/docs-img/database-diagram.webp" width="1800" height="1140" alt="NotepadEX 中一个商店数据库的关系图，相关联的表之间有连线。" loading="lazy" decoding="async">
+  </picture>
+  <figcaption class="small">数据库面板会画出数据库的表及其关联。</figcaption>
+</figure>
+<ul>
+  <li><strong>别处的项目。</strong> 通过 SSH 或在<a href="/docs/code/dev-containers/">开发容器</a>中打开文件夹，终端、Git 和语言服务器都在那里运行。</li>
+  <li><strong>查找问题。</strong> 完整的<a href="/docs/code/debugger/">调试器</a>、<a href="/docs/code/test-explorer/">测试资源管理器</a>，以及在编辑器中标出慢行的<a href="/docs/code/profiler/">性能分析器</a>。</li>
+  <li><strong>数据库。</strong> 支持 <a href="/docs/code/databases/">SQLite、PostgreSQL、MySQL 和 SQL Server</a>，可直接在表格中修改行，并以图形显示关联。</li>
+  <li><strong>Git。</strong> 交互式变基、三方合并编辑器、<a href="/docs/code/compare/">文件比较</a>的新外观，以及 <a href="/docs/code/github/">GitHub</a> 的拉取请求和 issue。</li>
+  <li><strong>AI。</strong> <a href="/docs/ai/agent-panel/">Agent Panel</a> 可运行 Claude Code、Gemini CLI 和 Codex，或您选择的模型。补全也可离线使用。</li>
+  <li><strong>协作。</strong> <a href="/docs/sync/collaboration/">共享一个文档或整个项目文件夹</a>，并支持语音通话、共享终端和屏幕共享。</li>
+</ul>
+<h2 class="heading">笔记和文档</h2>
+<figure class="shot">
+  <picture>
+    <img src="/docs-img/csv-chart.webp" width="1800" height="1140" alt="在 NotepadEX 中由 CSV 文件生成的各地区销量柱状图。" loading="lazy" decoding="async">
+  </picture>
+  <figcaption class="small">由 CSV 文件生成的图表。</figcaption>
+</figure>
+<ul>
+  <li><strong>笔记。</strong> 笔记关系图谱、标签、看板、画布、手写和提醒。笔记文件夹可以<a href="/docs/notes/publish-as-website/">发布为网站</a>。</li>
+  <li><strong>Markdown。</strong> <a href="/docs/notes/live-markdown/">实时 Markdown 编辑</a>会就地显示表格、公式、图表和图片。</li>
+  <li><strong>PDF 和图片。</strong> <a href="/docs/files/image-and-pdf-viewers/#pdf-edit">修改 PDF 的文字、图片和页面</a>，裁剪图片，并复制图片中的文字。</li>
+  <li><strong>表格和绘图。</strong> CSV 文件可以当作<a href="/docs/files/csv-tables/">电子表格</a>使用，带有公式、图表和数据透视表；也能打开 Excel 文件，并可编辑 Excalidraw、draw.io 和 UMLet 图。</li>
+</ul>
+<h2 class="heading">外观和舒适度</h2>
+<ul>
+  <li><strong>新增 22 种语言。</strong> <a href="/docs/customize/interface-language/">整个界面</a>都已翻译。母语者尚未检查这些文本，如果您的语言中有不妥之处，请<a href="{{repo}}/issues/new/choose">告诉我们</a>。</li>
+  <li><strong>无障碍。</strong> 支持<a href="/docs/customize/accessibility/">屏幕阅读器</a>和高对比度，菜单和面板可用键盘操作。</li>
+  <li><strong>清晰的文字。</strong> 修复了 Windows 上文字和图标模糊的问题，整个界面也可以缩放。</li>
+  <li><strong>您的习惯。</strong> 首次启动时的设置提供 Notepad++、Zed、VS Code、Sublime Text、JetBrains 和 Emacs 的快捷键。打开的文件和面板可以保存为<a href="/docs/files/workspace-and-projects/#saved-workspaces">命名工作区</a>。</li>
+  <li><strong>网页版。</strong> <a href="/app/">网页版</a>有 Agent Panel 和语言服务器，编辑器在下载约 5 MB 后即可出现，而不是 24 MB。</li>
+</ul>
+<h2 class="heading">从 0.6.0 更新时</h2>
+<ul>
+  <li>本地历史记录已移除，<a href="/docs/files/local-history/">由 Git 取代</a>。已保留的版本不会被删除。</li>
+  <li>连接到 MCP 服务器的 AI 助手现在需要密钥。请从首选项中<a href="/docs/integrations/claude-mcp/">重新复制其设置</a>。</li>
+  <li>动画、平滑滚动和粘性滚动（sticky scroll）已关闭，可在首选项中开启。</li>
+</ul>
+<h2 class="heading">致谢</h2>
+<p>感谢 @jakubix30 和 @kombiz 贡献代码，感谢 @Koaxz、@assemblerbot 和 @endmarsfr 的反馈和建议。如果有什么不能正常使用，请<a href="{{repo}}/issues/new/choose">提交 issue</a>。</p>

@@ -4,7 +4,8 @@
 //! (crate::panels), or in a tab beside the documents, and moves from one to
 //! another at the page it is on.
 //!
-//! - [`book`]: the pages, the English documentation of the website.
+//! - [`book`]: the pages, the documentation of the website in the language of
+//!   the interface, or in English where it has none.
 //! - [`reference`]: the pages made from the running program: its keys,
 //!   menus and settings as they are now.
 //! - [`view`]: draws the book.
@@ -52,8 +53,11 @@ pub struct Help {
     /// The tabs that show the book, by id.
     pub tabs: HashMap<u64, View>,
     pictures: Pictures,
+    guides: Guides,
     /// The guides and the reference, and the keys it was made for.
     book: Option<(u64, Rc<Book>)>,
+    /// How many books were made.
+    made: u64,
     checked_at: f64,
     /// The book moves there, and out of this tab, once the frame is drawn.
     opening: Option<(Host, View)>,
@@ -389,9 +393,68 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
     app.help.pictures.forget(ctx);
 }
 
-/// The guides and the reference, made again when the keys changed.
+/// The guides in the language of the interface.
+#[derive(Default)]
+struct Guides {
+    /// The nativeLang file they were made for.
+    language: Option<String>,
+    book: Option<Rc<Book>>,
+    /// The web app loads a translation when it is first read.
+    #[cfg(target_arch = "wasm32")]
+    loading: Option<std::sync::mpsc::Receiver<Option<Vec<u8>>>>,
+}
+
+impl Guides {
+    /// Looks whether the language is another one, or its pages arrived; true
+    /// when the book has to be made again.
+    fn changed(&mut self, _ctx: &egui::Context) -> bool {
+        let language = crate::native_lang::current_file();
+        if self.language.as_ref() != Some(&language) {
+            let code = crate::native_lang::texts::code(&language);
+            self.language = Some(language);
+            #[cfg(not(target_arch = "wasm32"))]
+            {
+                let text = code.and_then(book::packed);
+                self.book = text.map(|t| Rc::new(book::translated(&t)));
+            }
+            // in English until they are there
+            #[cfg(target_arch = "wasm32")]
+            {
+                self.book = None;
+                self.loading = code.map(|c| fetch(_ctx, format!("help/{c}.txt")));
+            }
+            return true;
+        }
+        #[cfg(target_arch = "wasm32")]
+        if let Some(rx) = &self.loading {
+            use std::sync::mpsc::TryRecvError;
+            let bytes = match rx.try_recv() {
+                Err(TryRecvError::Empty) => return false,
+                other => other.ok().flatten(),
+            };
+            self.loading = None;
+            let text = bytes.and_then(|b| String::from_utf8(b).ok());
+            self.book = text.map(|t| Rc::new(book::translated(&t)));
+            return self.book.is_some();
+        }
+        false
+    }
+
+    fn book(&self) -> Book {
+        self.book
+            .as_deref()
+            .unwrap_or_else(|| book::guides())
+            .clone()
+    }
+}
+
+/// The guides and the reference, made again when the keys or the language
+/// changed.
 fn the_book(app: &mut App, ctx: &egui::Context) -> Rc<Book> {
     let now = ctx.input(|i| i.time);
+    if app.help.guides.changed(ctx) {
+        app.help.book = None;
+    }
     if let Some((_, book)) = &app.help.book {
         // (looked at once a second, not in every frame)
         if (now - app.help.checked_at).abs() < 1.0 {
@@ -405,11 +468,13 @@ fn the_book(app: &mut App, ctx: &egui::Context) -> Rc<Book> {
             return book.clone();
         }
     }
-    let mut book = book::guides().clone();
+    let mut book = app.help.guides.book();
     if crate::shortcuts::mac::on() {
         book::for_mac(&mut book);
     }
     reference::add(app, &mut book);
+    app.help.made += 1;
+    book.serial = app.help.made;
     let book = Rc::new(book);
     app.help.book = Some((keys, book.clone()));
     book
@@ -541,6 +606,32 @@ fn load(
     rx
 }
 
+#[cfg(target_arch = "wasm32")]
+async fn fetched(url: &str) -> Option<Vec<u8>> {
+    use wasm_bindgen::JsCast;
+    use wasm_bindgen_futures::JsFuture;
+    let window = web_sys::window()?;
+    let resp = JsFuture::from(window.fetch_with_str(url));
+    let resp: web_sys::Response = resp.await.ok()?.dyn_into().ok()?;
+    if !resp.ok() {
+        return None;
+    }
+    let bytes = JsFuture::from(resp.array_buffer().ok()?).await.ok()?;
+    Some(js_sys::Uint8Array::new(&bytes).to_vec())
+}
+
+/// A file beside the web app (website/build-app.sh).
+#[cfg(target_arch = "wasm32")]
+fn fetch(ctx: &egui::Context, url: String) -> std::sync::mpsc::Receiver<Option<Vec<u8>>> {
+    let (tx, rx) = std::sync::mpsc::channel();
+    let ctx = ctx.clone();
+    wasm_bindgen_futures::spawn_local(async move {
+        let _ = tx.send(fetched(&url).await);
+        ctx.request_repaint();
+    });
+    rx
+}
+
 /// The web app has them on its own site, beside the documentation.
 #[cfg(target_arch = "wasm32")]
 fn load(
@@ -548,23 +639,12 @@ fn load(
     name: &'static str,
     _bytes: &'static [u8],
 ) -> std::sync::mpsc::Receiver<Option<egui::ColorImage>> {
-    async fn fetch(name: &str) -> Option<Vec<u8>> {
-        use wasm_bindgen::JsCast;
-        use wasm_bindgen_futures::JsFuture;
-        let window = web_sys::window()?;
-        let resp = JsFuture::from(window.fetch_with_str(&format!("/docs-img/{name}")));
-        let resp: web_sys::Response = resp.await.ok()?.dyn_into().ok()?;
-        if !resp.ok() {
-            return None;
-        }
-        let bytes = JsFuture::from(resp.array_buffer().ok()?).await.ok()?;
-        Some(js_sys::Uint8Array::new(&bytes).to_vec())
-    }
     let (tx, rx) = std::sync::mpsc::channel();
     let most = ctx.input(|i| i.max_texture_side);
     let ctx = ctx.clone();
     wasm_bindgen_futures::spawn_local(async move {
-        let image = fetch(name).await.and_then(|b| decode(&b, most));
+        let bytes = fetched(&format!("/docs-img/{name}")).await;
+        let image = bytes.and_then(|b| decode(&b, most));
         let _ = tx.send(image);
         ctx.request_repaint();
     });

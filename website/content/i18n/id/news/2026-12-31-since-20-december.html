@@ -1,0 +1,62 @@
+title: NotepadEX sejak 20 Desember: 21 rilis dalam 12 hari
+summary: Dari 0.6.1 ke 0.6.21: berkas lebih aman, kolaborasi, basis data, penyuntingan PDF, lebih banyak untuk catatan, dan 22 bahasa lagi.
+---
+<p>NotepadEX mendapat 21 rilis antara 20 dan 31 Desember, dari 0.6.1 sampai 0.6.21. Inilah yang dibawanya, menurut topik. Catatan setiap versi ada di <a href="/downloads/">halaman unduhan</a>.</p>
+<h2 class="heading">Pekerjaan Anda lebih aman</h2>
+<ul>
+  <li><strong>Setelah crash.</strong> Berkas yang terbuka dan teks yang belum disimpan kembali setelah crash atau listrik padam, dan Urungkan tetap berlanjut setelah dimulai ulang. Dokumen yang ditutup tanpa disimpan <a href="/docs/files/sessions-and-backup/">dijaga selama 7 hari</a>.</li>
+  <li><strong>Bertanya dulu.</strong> NotepadEX bertanya sebelum menimpa berkas yang diubah program lain, dan sebelum perubahan pengodean menghilangkan karakter. Folder dan ekstensi memerlukan izin Anda sebelum menjalankan program.</li>
+  <li><strong>Enkripsi.</strong> Teks yang belum disimpan, kata sandi, dan kunci disimpan terenkripsi. Cloud Sync dapat <a href="/docs/sync/encryption/">dienkripsi ujung ke ujung</a>; ini nonaktif sampai Anda menyalakannya.</li>
+  <li><strong>Cadangan.</strong> Semuanya muat dalam satu berkas berkata sandi, dibuat sendiri atau otomatis setiap hari atau minggu.</li>
+</ul>
+<h2 class="heading">Berkas besar dan kecepatan</h2>
+<ul>
+  <li><strong>Berkas raksasa.</strong> Berkas sebesar <a href="/docs/files/huge-files/">beberapa gigabita</a> langsung terbuka serta dapat dicari dan disunting.</li>
+  <li><strong>Lebih sedikit menunggu.</strong> Disk lambat, drive jaringan yang tidak menjawab, pelipatan baris, dan penyimpanan jauh lebih jarang menahan jendela.</li>
+  <li><strong>Lebih sedikit memori.</strong> Setelah disunting, berkas PHP 10 MB memakai 483 MB, bukan 1,3 GB, dalam pengujian kami di Linux.</li>
+  <li><strong>Pembaruan lebih kecil.</strong> Pembaruan hanya mengunduh yang berubah: dari 0.6.10 ke 0.6.11 sekitar 19 MB, bukan 82 MB, untuk penginstal Windows.</li>
+</ul>
+<h2 class="heading">Untuk kode</h2>
+<figure class="shot">
+  <picture>
+    <img src="/docs-img/database-diagram.webp" width="1800" height="1140" alt="Diagram basis data toko di NotepadEX, dengan garis di antara tabel yang terhubung." loading="lazy" decoding="async">
+  </picture>
+  <figcaption class="small">Panel basis data menggambar tabel sebuah basis data dan hubungannya.</figcaption>
+</figure>
+<ul>
+  <li><strong>Proyek di tempat lain.</strong> Buka folder lewat SSH dan di dalam <a href="/docs/code/dev-containers/">dev container</a>; terminal, Git, dan server bahasa berjalan di sana.</li>
+  <li><strong>Menemukan masalah.</strong> <a href="/docs/code/debugger/">Debugger</a> lengkap, <a href="/docs/code/test-explorer/">Test Explorer</a>, dan <a href="/docs/code/profiler/">profiler</a> yang menandai baris lambat di editor.</li>
+  <li><strong>Basis data.</strong> <a href="/docs/code/databases/">SQLite, PostgreSQL, MySQL, dan SQL Server</a>, dengan baris yang dapat diubah di tabel dan diagram hubungannya.</li>
+  <li><strong>Git.</strong> Rebase interaktif, editor penggabungan tiga arah, tampilan baru untuk <a href="/docs/code/compare/">membandingkan berkas</a>, serta pull request dan issue dari <a href="/docs/code/github/">GitHub</a>.</li>
+  <li><strong>AI.</strong> <a href="/docs/ai/agent-panel/">Panel Agen</a> menjalankan Claude Code, Gemini CLI, dan Codex, atau model pilihan Anda. Pelengkapan juga bekerja luring.</li>
+  <li><strong>Bekerja bersama.</strong> <a href="/docs/sync/collaboration/">Bagikan dokumen atau seluruh folder proyek</a>, dengan panggilan suara, terminal bersama, dan berbagi layar.</li>
+</ul>
+<h2 class="heading">Untuk catatan dan dokumen</h2>
+<figure class="shot">
+  <picture>
+    <img src="/docs-img/csv-chart.webp" width="1800" height="1140" alt="Diagram batang unit terjual menurut wilayah, dibuat dari berkas CSV di NotepadEX." loading="lazy" decoding="async">
+  </picture>
+  <figcaption class="small">Diagram yang dibuat dari berkas CSV.</figcaption>
+</figure>
+<ul>
+  <li><strong>Catatan.</strong> Graf catatan yang bertaut, tag, papan Kanban, kanvas, tulisan tangan, dan pengingat. Folder catatan dapat <a href="/docs/notes/publish-as-website/">diterbitkan sebagai situs web</a>.</li>
+  <li><strong>Markdown.</strong> <a href="/docs/notes/live-markdown/">Penyuntingan Markdown langsung</a> menampilkan tabel, rumus, diagram, dan gambar di tempatnya.</li>
+  <li><strong>PDF dan gambar.</strong> <a href="/docs/files/image-and-pdf-viewers/#pdf-edit">Ubah teks, gambar, dan halaman PDF</a>, pangkas gambar, dan salin teks di dalamnya.</li>
+  <li><strong>Tabel dan gambar rancangan.</strong> Berkas CSV bekerja sebagai <a href="/docs/files/csv-tables/">lembar kerja</a> dengan rumus, diagram, dan tabel pivot, berkas Excel juga terbuka, dan diagram Excalidraw, draw.io, serta UMLet dapat disunting.</li>
+</ul>
+<h2 class="heading">Tampilan dan kenyamanan</h2>
+<ul>
+  <li><strong>22 bahasa lagi.</strong> <a href="/docs/customize/interface-language/">Seluruh antarmuka</a> diterjemahkan. Penutur asli belum memeriksa teksnya, jadi jika ada yang janggal dalam bahasa Anda, <a href="{{repo}}/issues/new/choose">beri tahu kami</a>.</li>
+  <li><strong>Aksesibilitas.</strong> Dukungan <a href="/docs/customize/accessibility/">pembaca layar</a>, kontras tinggi, serta menu dan panel yang dapat dipakai dari papan ketik.</li>
+  <li><strong>Teks tajam.</strong> Huruf dan ikon buram di Windows sudah diperbaiki, dan seluruh antarmuka dapat diperbesar atau diperkecil.</li>
+  <li><strong>Kebiasaan Anda.</strong> Penyiapan saat pertama kali dijalankan menawarkan pintasan Notepad++, Zed, VS Code, Sublime Text, JetBrains, dan Emacs. Berkas dan panel yang terbuka dapat disimpan sebagai <a href="/docs/files/workspace-and-projects/#saved-workspaces">ruang kerja bernama</a>.</li>
+  <li><strong>Aplikasi web.</strong> <a href="/app/">Aplikasi web</a> memiliki Panel Agen dan server bahasa, dan editornya muncul setelah sekitar 5 MB, bukan 24 MB.</li>
+</ul>
+<h2 class="heading">Saat memperbarui dari 0.6.0</h2>
+<ul>
+  <li>Riwayat Lokal sudah tidak ada, dan <a href="/docs/files/local-history/">Git menggantikannya</a>. Versi yang sudah disimpannya tidak dihapus.</li>
+  <li>Asisten AI yang terhubung ke server MCP kini memerlukan kunci. <a href="/docs/integrations/claude-mcp/">Salin lagi penyiapannya</a> dari Preferensi.</li>
+  <li>Animasi, gulir halus, dan baris lengket (sticky scroll) nonaktif. Anda dapat menyalakannya di Preferensi.</li>
+</ul>
+<h2 class="heading">Terima kasih</h2>
+<p>Terima kasih kepada @jakubix30 dan @kombiz atas kode mereka, serta @Koaxz, @assemblerbot, dan @endmarsfr atas laporan dan saran mereka. Jika ada yang tidak berfungsi, silakan <a href="{{repo}}/issues/new/choose">buka issue</a>.</p>

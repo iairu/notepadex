@@ -307,6 +307,11 @@ pub fn by_zed_name(name: &str) -> Option<&'static Language> {
         "proto" | "protobuf" => "proto",
         "hcl" | "terraform vars" => "terraform",
         "docker" | "containerfile" => "dockerfile",
+        "shell script" => "bash",
+        "csharp" => "cs",
+        "ocaml" | "ocaml interface" => "caml",
+        "rest" => "rst",
+        "wgsl/wesl" => "wgsl",
         _ => name,
     };
     LANGUAGES

@@ -45,6 +45,7 @@ impl Kept {
             if out.last().is_none_or(|i| i.name != name) {
                 out.push(Item {
                     path: dir.join(&name),
+                    hidden: super::dot_name(&name),
                     name,
                     dir: parts.next().is_some(),
                     link: false,

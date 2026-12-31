@@ -837,12 +837,35 @@ pub fn uninstall(store: &mut Store, id: &str) -> Result<(), String> {
 }
 
 /// What came of the installs under way, once they are done.
-#[cfg(any(target_arch = "wasm32", feature = "registry"))]
 pub fn finished(app: &mut App) -> Option<String> {
-    poll(&mut app.extensions);
-    match &app.extensions.job {
-        Some(_) => None,
-        None => Some(app.extensions.message.clone().unwrap_or_default().0),
+    #[cfg(any(target_arch = "wasm32", feature = "registry"))]
+    {
+        poll(&mut app.extensions);
+        if app.extensions.job.is_some() {
+            return None;
+        }
+    }
+    Some(app.extensions.message.clone().unwrap_or_default().0)
+}
+
+/// What is being searched or downloaded.
+pub fn busy(ext: &Extensions) -> Option<String> {
+    ext.busy.clone()
+}
+
+/// Opens the manager with the extensions that have a language server and
+/// match `text`.
+pub fn browse(app: &mut App, text: &str) {
+    let ext = &mut app.extensions;
+    ext.window_open = true;
+    ext.page = Page::Browse;
+    ext.search = text.into();
+    ext.filter = Some(Provides::LanguageServers);
+    // (it searches when it has neither)
+    ext.message = None;
+    #[cfg(any(target_arch = "wasm32", feature = "registry"))]
+    {
+        ext.results = None;
     }
 }
 
