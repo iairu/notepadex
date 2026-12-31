@@ -319,6 +319,8 @@ pub struct State {
     offers: VecDeque<Offer>,
     /// The status bar has no room for them.
     offers_squeezed: bool,
+    /// Where servers that are not installed come from.
+    pub zed: crate::zed_servers::State,
     /// The colours last shown, by tab, as the server gave them.
     colors: HashMap<u64, (u64, Vec<ColorInfo>)>,
     auto: HashMap<u64, Auto>,
@@ -2175,6 +2177,7 @@ fn popups(app: &mut App, ctx: &egui::Context) {
     color_box(app, ctx);
     question_box(app, ctx);
     offer_box(app, ctx);
+    crate::zed_servers::frame(app, ctx);
 }
 
 fn color32(c: [f32; 4]) -> egui::Color32 {
@@ -2291,6 +2294,18 @@ pub fn drop_offer(app: &mut App, ctx: &egui::Context, name: &str) {
 
 /// The first offer in the status bar: a click opens it.
 pub fn install_field(app: &mut App, ui: &mut egui::Ui) {
+    let asked = |app: &App| {
+        let offers = &app.lsp.native.as_ref()?.features.offers;
+        offers.front().map(|o| o.of.name().to_string())
+    };
+    let asked = asked(app);
+    offer_field(app, ui);
+    // what the document lacks, though its offer was declined or there is
+    // none
+    crate::zed_servers::field(app, ui, asked.as_deref());
+}
+
+fn offer_field(app: &mut App, ui: &mut egui::Ui) {
     let t = app.theme;
     let Some(s) = app.lsp.native.as_mut().map(|n| &mut n.features) else {
         return;
@@ -2308,26 +2323,71 @@ pub fn install_field(app: &mut App, ui: &mut egui::Ui) {
     if std::mem::take(&mut offer.open) {
         egui::Popup::open_id(ui.ctx(), egui::Popup::default_response_id(&resp));
     }
-    let mut answer = None;
+    if resp.clicked() {
+        crate::zed_servers::opened(app);
+    }
+    let mut pressed = Pressed::default();
     status_popup::show(&resp, |ui| {
         status_popup::heading(ui, &text);
-        answer = offer_ui(ui, offer);
-        answer.is_some()
+        pressed = offer_ui(app, ui, true);
+        pressed.closes()
     });
-    if let Some(answer) = answer {
-        let ctx = ui.ctx().clone();
-        answer_offer(app, &ctx, answer);
+    let ctx = ui.ctx().clone();
+    pressed.take_effect(app, &ctx);
+}
+
+/// What was pressed in an offer: an answer, or another way to get the
+/// server.
+#[derive(Default)]
+struct Pressed {
+    answer: Option<Consent>,
+    other: Option<(crate::zed_servers::Missing, crate::zed_servers::Action)>,
+}
+
+impl Pressed {
+    fn closes(&self) -> bool {
+        use crate::zed_servers::Action;
+        let other = self.other.as_ref();
+        self.answer.is_some() || other.is_some_and(|(_, a)| !matches!(a, Action::Extension(..)))
+    }
+
+    fn take_effect(self, app: &mut App, ctx: &egui::Context) {
+        if let Some(answer) = self.answer {
+            answer_offer(app, ctx, answer);
+        }
+        if let Some((missing, action)) = self.other {
+            crate::zed_servers::act(app, ctx, &missing, action);
+        }
     }
 }
 
-fn offer_ui(ui: &mut egui::Ui, offer: &Offer) -> Option<Consent> {
-    ui.label(&offer.text);
+/// The first offer; `asked`: the user opened it.
+fn offer_ui(app: &mut App, ui: &mut egui::Ui, asked: bool) -> Pressed {
+    let mut pressed = Pressed::default();
+    let first = |app: &App| {
+        let offer = app.lsp.native.as_ref()?.features.offers.front()?;
+        let server = match &offer.of {
+            Offered::Server(server) => Some(server.clone()),
+            Offered::Prettier(_) => None,
+        };
+        Some((offer.text.clone(), server))
+    };
+    let Some((text, server)) = first(app) else {
+        return pressed;
+    };
+    ui.label(&text);
     let buttons = vec![
         ("Install", Consent::Install, true),
         ("Not Now", Consent::NotNow, true),
         ("Don't Ask Again", Consent::Never, true),
     ];
-    status_popup::buttons(ui, buttons)
+    pressed.answer = status_popup::buttons(ui, buttons);
+    if let Some(server) = server {
+        let missing = crate::zed_servers::Missing::offered(app, &server);
+        let action = crate::zed_servers::ways(app, ui, &missing, !asked);
+        pressed.other = action.map(|a| (missing, a));
+    }
+    pressed
 }
 
 fn answer_offer(app: &mut App, ctx: &egui::Context, answer: Consent) {
@@ -2357,9 +2417,10 @@ fn offer_box(app: &mut App, ctx: &egui::Context) {
         return;
     };
     let id = egui::Id::unique("install_offer");
+    let title = crate::said!("Install {}?", offer.of.name());
     let mut open = !crate::os_window::escaped(ctx, id);
-    let mut answer = None;
-    egui::Window::new(crate::said!("Install {}?", offer.of.name()))
+    let mut pressed = Pressed::default();
+    egui::Window::new(title)
         .id(id)
         .collapsible(false)
         .resizable(false)
@@ -2367,14 +2428,12 @@ fn offer_box(app: &mut App, ctx: &egui::Context) {
         .anchor(egui::Align2::RIGHT_BOTTOM, egui::vec2(-16.0, -40.0))
         .show(ctx, |ui| {
             ui.set_width(crate::narrow::width(ui.ctx(), status_popup::WIDTH));
-            answer = offer_ui(ui, offer);
+            pressed = offer_ui(app, ui, false);
         });
     if !open {
-        answer = Some(Consent::NotNow);
+        pressed.answer = Some(Consent::NotNow);
     }
-    if let Some(answer) = answer {
-        answer_offer(app, ctx, answer);
-    }
+    pressed.take_effect(app, ctx);
 }
 
 fn question_box(app: &mut App, ctx: &egui::Context) {

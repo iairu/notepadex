@@ -49,7 +49,9 @@ pub const CMD_LSP_TOGGLE_LINKED: i32 = 900_129;
 pub const CMD_LSP_TOGGLE_COLORS: i32 = 900_130;
 /// Shows or hides the Hierarchy panel.
 pub const CMD_LSP_HIERARCHY: i32 = 900_131;
-pub const CMD_LSP_LAST: i32 = 900_131;
+/// Opens the Zed Extensions Manager with those for the language.
+pub const CMD_LSP_FIND_EXTENSION: i32 = 900_132;
+pub const CMD_LSP_LAST: i32 = 900_132;
 
 /// The Plugins > Language Server menu, in order; `0` is a separator. The
 /// command palette lists the same entries as "Language Server: ...".
@@ -88,6 +90,7 @@ pub const MENU: &[(&str, i32)] = &[
     ("Document Colors", CMD_LSP_TOGGLE_COLORS),
     ("-", 0),
     ("Install for This Language", CMD_LSP_INSTALL),
+    ("Find in Zed Extensions...", CMD_LSP_FIND_EXTENSION),
     ("Restart", CMD_LSP_RESTART),
     ("Settings (lsp.json)", CMD_LSP_CONFIG),
 ];
@@ -282,8 +285,13 @@ pub fn status_text(app: &App) -> String {
     let index = app.active.min(app.tabs.len() - 1);
     let language = language_of(app, index);
     let server = app.lsp.native.as_ref().and_then(|n| {
-        let state = n.states.get(&app.tabs[index].id)?;
-        describe(state, &n.progress)
+        match n.states.get(&app.tabs[index].id)? {
+            // the field beside it says where to get it
+            ServerState::Missing { server, .. } if crate::zed_servers::field_shown(app) => {
+                Some(crate::said!("{server} is not installed"))
+            }
+            state => describe(state, &n.progress),
+        }
     });
     #[cfg(not(target_arch = "wasm32"))]
     let built = crate::build_errors::any(app);
@@ -412,7 +420,7 @@ pub(crate) struct Native {
     /// The folders of Folder as Workspace the servers know of.
     folders: Vec<PathBuf>,
     synced: HashMap<u64, Synced>,
-    states: HashMap<u64, ServerState>,
+    pub(crate) states: HashMap<u64, ServerState>,
     /// Tabs whose server rests, or starts after that. What it said last is
     /// still shown.
     resting: HashSet<u64>,
@@ -708,6 +716,7 @@ fn native_command(app: &mut App, ctx: &egui::Context, id: i32, name: Option<&str
         }
     }
     match id {
+        CMD_LSP_FIND_EXTENSION => crate::zed_servers::find_for_document(app),
         CMD_LSP_INSTALL => {
             native(app, ctx).install_asked = true;
             native(app, ctx).manager.send(Command::Install { doc: tab });
