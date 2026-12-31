@@ -4,8 +4,9 @@ name: Editing speed
 # replaces, saves and compares, on Linux and Windows. Fails when a frame takes
 # too long (bench/README.md). It runs every night on develop, and when started
 # by hand (Actions > Editing speed > Run workflow): neither the CI (ci.yml)
-# nor a release waits for it. A night that fails opens an issue
-# (report-failure.yml). The numbers of each run are kept as an artifact.
+# nor a release waits for it: a release is compared with the one before it
+# (release.yml). A night that fails opens an issue (report-failure.yml). The
+# numbers of each run are kept as an artifact.
 
 on:
   schedule:
@@ -50,37 +51,23 @@ jobs:
           toolchain: stable
       - uses: ./.github/actions/cargo-cache
         with:
-          name: ${{ runner.os == 'Windows' && 'windows-release' || 'linux-release' }}
-      - name: Install a display to run on
-        if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install -y xvfb libxkbcommon-x11-0 libgl1-mesa-dri
+          name: ${{ runner.os == 'Windows' && 'windows-trained' || 'linux-trained' }}
+      - uses: ./.github/actions/bench-display
       - name: Build
         id: build
-        # the same commands as in build-caches.json, to use what is cached
+        # as the releases are built, to use what is cached
         run: |
           if [ "$RUNNER_OS" = Windows ]; then
             target=x86_64-pc-windows-msvc
-            cargo build --workspace --release --locked --target "$target"
-            mkdir -p target/release
-            cp "target/$target/release/"*.{exe,dll} target/release/
+            python bench/train.py build --target "$target" --workspace
           else
-            cargo build --release --locked -p notepadex -p nex-profile
+            target=x86_64-unknown-linux-gnu
+            python3 bench/train.py build -p notepadex -p nex-profile
           fi
-      # The server has no graphics card, and Windows itself draws only OpenGL
-      # 1.1 without one: Mesa's OpenGL, used because it lies beside the
-      # program.
-      - name: Get OpenGL without a graphics card
-        if: runner.os == 'Windows'
-        env:
-          MESA: 26.2.5
-          MESA_SHA256: 997123ef4ce8896204ab912d5b54f19372c487ff9835bcefafa2fca23b8953c2
-        run: |
-          curl -fsSL --retry 5 -o mesa.7z "https://github.com/pal1000/mesa-dist-win/releases/download/$MESA/mesa3d-$MESA-release-msvc.7z"
-          echo "$MESA_SHA256 *mesa.7z" | sha256sum -c
-          7z e -y -otarget/release mesa.7z x64/opengl32.dll x64/libgallium_wgl.dll
+          mkdir -p target/release
+          find "target/$target/release" -maxdepth 1 -type f \( -name notepadex -o -name '*.exe' -o -name '*.dll' \) \
+            -exec cp {} target/release/ \;
       - name: Measure
-        env:
-          GALLIUM_DRIVER: llvmpipe
         run: |
           mkdir -p target/logs
           python bench/run.py --check --save "target/speed-$RUNNER_OS.json" 2>&1 | tee "target/logs/$RUNNER_OS.log"

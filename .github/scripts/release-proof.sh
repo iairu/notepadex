@@ -5,7 +5,7 @@
 #
 #   .github/scripts/release-proof.sh <tag> <system> <git tree of the tag> <folder>
 #
-# Writes <folder>/packages/ and <folder>/build.json. Needs gh with GH_TOKEN.
+# Writes <folder>/packages/, <folder>/build.json and the profile, if there is one. Needs gh with GH_TOKEN.
 set -euo pipefail
 
 tag="${1:?}" system="${2:?}" tree="${3:?}" folder="${4:?}"
@@ -23,6 +23,8 @@ if ! gh release download "$tag" --repo "$repo" --dir "$folder" --pattern "$sbom"
   exit 1
 fi
 gh release download "$tag" --repo "$repo" --dir "$folder/packages" "${patterns[@]}"
+# what the program was optimized with (bench/train.py), if it was
+gh release download "$tag" --repo "$repo" --dir "$folder" --pattern "*-$system.profile.xz" || true
 gh attestation verify "$folder/$sbom" --repo "$repo" --limit 100 --deny-self-hosted-runners \
   --predicate-type https://www.notepadex.com/attestation/build/v1 --format json > "$folder/proofs.json"
 # the statement about this code and exactly these packages

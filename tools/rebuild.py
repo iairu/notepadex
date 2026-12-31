@@ -6,6 +6,9 @@
       Prints what the release was compiled with besides its code, as lines for
       a shell: the settings of the repository are read in the program and
       known by their checksums in build.json.
+  rebuild.py profile <build.json> <system> <folder with the .profile.xz> <to>
+      Unpacks the profile that the release was optimized with (bench/train.py)
+      and checks that it is the one in build.json. Does nothing without one.
   rebuild.py compare <released packages> <built packages>
       Compares every file in every package that is in both folders, and says
       which differ. It ends with 0 when all are the same and 1 when not.
@@ -16,6 +19,7 @@ which it was made.
 """
 import hashlib
 import json
+import lzma
 import re
 import shlex
 import shutil
@@ -157,10 +161,25 @@ def values(statement, system, packages):
         print(f'export {name}={shlex.quote(value)}')
 
 
+def profile(statement, system, folder, to):
+    wanted = json.loads(Path(statement).read_text(encoding='utf-8'))['systems'][system].get('profile')
+    if not wanted:
+        return
+    for file in Path(folder).glob(f'*-{system}.profile.xz'):
+        content = lzma.decompress(file.read_bytes())
+        if hashlib.sha256(content).hexdigest() == wanted:
+            Path(to).parent.mkdir(parents=True, exist_ok=True)
+            Path(to).write_bytes(content)
+            return
+    sys.exit('error: the release does not have the profile that it says it was optimized with')
+
+
 if __name__ == '__main__':
     arguments = sys.argv[1:]
     if len(arguments) == 4 and arguments[0] == 'values':
         values(*arguments[1:])
+    elif len(arguments) == 5 and arguments[0] == 'profile':
+        profile(*arguments[1:])
     elif len(arguments) == 3 and arguments[0] == 'compare':
         sys.exit(compare(*arguments[1:]))
     else:

@@ -6,7 +6,9 @@ release was built from").
       Run by the job that built the packages of <system>, after the build.
       Writes dist/NotepadEX-<version>-<system>.sbom.json, the list of the
       packages of others in them (CycloneDX), and build-info/<system>.json,
-      with what they were compiled with.
+      with what they were compiled with. The profile of bench/train.py that
+      they were optimized with goes to dist/NotepadEX-<version>-<system>.profile.xz:
+      who builds them again needs it.
   provenance.py statement <folder with those .json files>
       Prints the two together with the commit, for .github/actions/attest.
 
@@ -15,6 +17,7 @@ release was built from").
 import base64
 import hashlib
 import json
+import lzma
 import os
 import platform
 import re
@@ -165,6 +168,11 @@ def compiler():
         return ''
 
 
+def profile(system):
+    """What the program was optimized with, if it was (bench/train.py)"""
+    return ROOT / f'target/profile/{SYSTEMS[system][0][1]}.profdata'
+
+
 def info(system):
     rust = dict(line.split(': ', 1) for line in output('rustc', '-Vv').splitlines() if ': ' in line)
     values = {}
@@ -178,6 +186,7 @@ def info(system):
         'rust': rust['release'], 'rustCommit': rust['commit-hash'], 'compiler': compiler(),
         'machine': f'{os.environ.get("ImageOS", platform.system())} {os.environ.get("ImageVersion", "")}'.strip(),
         'folder': str(ROOT), 'values': values,
+        'profile': hashlib.sha256(profile(system).read_bytes()).hexdigest() if profile(system).is_file() else '',
     }
 
 
@@ -194,6 +203,9 @@ def main(arguments):
         content = sbom(version, system)
         write(ROOT / f'dist/NotepadEX-{version}-{system}.sbom.json', content)
         write(ROOT / f'build-info/{system}.json', info(system))
+        if profile(system).is_file():
+            packed = lzma.compress(profile(system).read_bytes(), preset=6)
+            Path(ROOT, f'dist/NotepadEX-{version}-{system}.profile.xz').write_bytes(packed)
         print(f'{len(content["components"])} packages')
     elif len(arguments) == 2 and arguments[0] == 'statement':
         systems = {f.stem: json.loads(f.read_text(encoding='utf-8')) for f in sorted(Path(arguments[1]).rglob('*.json'))}

@@ -8,7 +8,8 @@
 # It changes the system it runs on, so run it only in a container. The folder
 # has this script, rebuild.py, source.tar (git archive of the release),
 # build.json (what the release says it was compiled with) and packages/, with
-# the packages of the release. It takes nothing else from the release, and runs
+# the packages of the release, and the .profile.xz it was optimized with, if it
+# was. It takes nothing else from the release, and runs
 # nothing of it. Everything else comes from Ubuntu, from rust-lang.org and from
 # where Cargo.lock says, with the checksums there.
 #
@@ -60,7 +61,16 @@ if [ -f .github/scripts/grammar-tools.sh ]; then
 fi
 .github/scripts/build-fence.sh > /dev/null
 export NOTEPADEX_FENCE="$PWD/target/fence"
-cargo build --release --locked -p notepadex -p nex-profile
+if [ -f bench/train.py ]; then
+  # with the same profile as the release, which has it as a file
+  target=x86_64-unknown-linux-gnu
+  python3 -I "$here/rebuild.py" profile "$here/build.json" linux-x64 "$here" "target/profile/$target.profdata"
+  python3 bench/train.py build -p notepadex -p nex-profile
+  mkdir -p target/release
+  cp "target/$target/release/"{notepadex,nex-names} target/release/
+else
+  cargo build --release --locked -p notepadex -p nex-profile
+fi
 .github/scripts/package-linux.sh "$version" >/dev/null
 
 echo "== Comparing"

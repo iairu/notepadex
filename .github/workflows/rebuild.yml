@@ -86,7 +86,14 @@ jobs:
           .github/scripts/build-fence.sh
           NOTEPADEX_FENCE=$(cygpath -m "$PWD/target/fence")
           export NOTEPADEX_FENCE
-          cargo build --workspace --release --locked --target x86_64-pc-windows-msvc
+          target=x86_64-pc-windows-msvc
+          if [ -f bench/train.py ]; then
+            # with the same profile as the release, which has it as a file
+            python -I "$work/rebuild.py" profile "$work/build.json" windows-x64 "$work" "target/profile/$target.profdata"
+            python bench/train.py build --target "$target" --workspace
+          else
+            cargo build --workspace --release --locked --target "$target"
+          fi
           .github/scripts/package.sh x86_64-pc-windows-msvc "${TAG#v}"
           # The installer cannot be the same: it has a certificate of its own
           # in it. The programs in it can.

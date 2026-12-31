@@ -348,7 +348,7 @@ jobs:
           targets: ${{ matrix.target }}
       - uses: ./.github/actions/cargo-cache
         with:
-          name: windows-release
+          name: windows-trained
       - name: Get what compiles the grammars
         run: .github/scripts/grammar-tools.sh
       # With the version in Cargo.toml the auto-updater would replace this
@@ -363,7 +363,8 @@ jobs:
       - name: Build the fence for servers
         run: .github/scripts/build-fence.sh
       - name: Build
-        run: cargo build --workspace --release ${{ needs.detect.outputs.lockfile }} --target ${{ matrix.target }}
+        # with the profile in the build cache (bench/train.py)
+        run: python bench/train.py build --target ${{ matrix.target }} --workspace
       - name: Collect the program files
         run: .github/scripts/package.sh "${{ matrix.target }}" "$version"
       # Which packages of others are in it, and what it was compiled with.
@@ -376,6 +377,7 @@ jobs:
           path: |
             build-info
             dist/*.sbom.json
+            dist/*.profile.xz
       - name: Build the installer
         id: installer
         timeout-minutes: 5

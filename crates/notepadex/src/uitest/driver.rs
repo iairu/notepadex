@@ -4,7 +4,7 @@ use crate::app::App;
 use crate::raster::{self, Textures};
 use egui::accesskit::Role;
 use egui::{Event, Key, Modifiers, PointerButton, Pos2, Rect, ViewportCommand};
-use egui_kittest::kittest::NodeT;
+use egui_kittest::kittest::{NodeT, Queryable};
 use egui_kittest::Harness;
 use std::path::PathBuf;
 
@@ -228,6 +228,17 @@ impl Ui {
 
     pub fn type_text(&mut self, text: &str) {
         self.h.event(Event::Text(text.to_string()));
+        self.settle();
+    }
+
+    /// Scrolls to a control, as a screen reader does.
+    pub fn reveal(&mut self, s: &Seen) {
+        let by = egui_kittest::kittest::By::new().role(s.role);
+        for n in self.h.query_all(by) {
+            if n.rect() == s.rect && n.accesskit_node().label().unwrap_or_default() == s.label {
+                n.scroll_to_me();
+            }
+        }
         self.settle();
     }
 

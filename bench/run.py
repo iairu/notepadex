@@ -7,6 +7,7 @@
     python3 bench/run.py --compare before.json
 
     python3 bench/run.py --check    # fails when editing is slow, or the window hangs
+    python3 bench/run.py --against OLD    # fails when it is clearly slower than the program OLD
 
 Every run starts with an empty settings folder and the documents made here,
 so two builds are measured on the same work. Compare numbers of one computer
@@ -400,6 +401,54 @@ WORK_LIMITS = {
 # been busy with something else.
 RETRIES = 2
 
+# --against: what a release is compared in with the one before. Long enough
+# documents that most of a time is work, not the clock, and few enough that a
+# release does not wait an hour.
+AGAINST = ["small.rs", "big.rs", "text.txt", "live.md", "page.html", "prose.txt", "200 files",
+           "work", "large"]
+# Clearly slower is both: by this share, and by these milliseconds. Two runs of
+# one build on GitHub's computers differ by less.
+SLOWER = 1.3
+# Or all the steps of a case together, by this share: a step of 2 ms can get
+# much slower and stay below those milliseconds. Equal programs differ by up to
+# an eighth.
+SLOWER_ALL = 1.25
+# The slow frames of a step count from this on: a screen shows one each 16.7 ms.
+# With 20 frames that number is the second slowest, which is 4 ms in one run
+# and 18 in the next.
+FRAME_MS = 16.7
+SLOWER_MS = {"startup_ms": 150.0, "_done_ms": 100.0, "_p95_ms": 4.0, "_ms": 1.5}
+
+
+def clearly_slower(old: list[dict[str, float]], new: list[dict[str, float]]) -> list[str]:
+    """What takes clearly longer in the runs `new` than in `old`, a line each.
+    Both the middle run and the best one have to say so: something else that
+    the computer did makes single runs slower, never faster."""
+    found = []
+    # how many times longer each step takes, by the middle and the best run
+    longer = {statistics.median: [], min: []}
+    for name in new[0]:
+        if name.endswith("_max_ms"):
+            # one frame of many: chance
+            continue
+        least = next((ms for end, ms in SLOWER_MS.items() if name.endswith(end)), None)
+        a = [run[name] for run in old if name in run]
+        b = [run[name] for run in new if name in run]
+        if least is None or not a or not b:
+            continue
+        if least == SLOWER_MS["_ms"] and min(a) > 0 and min(b) > 0:
+            for of, shares in longer.items():
+                shares.append(of(b) / of(a))
+        if all(
+            of(b) > of(a) * SLOWER and of(b) > of(a) + least for of in (min, statistics.median)
+        ) and not (name.endswith("_p95_ms") and statistics.median(b) < FRAME_MS):
+            found.append(f"{name}: {statistics.median(a):.1f} -> {statistics.median(b):.1f}")
+    if longer[min]:
+        whole = [statistics.geometric_mean(shares) for shares in longer.values()]
+        if min(whole) > SLOWER_ALL:
+            found.append(f"all steps together: {(whole[0] - 1) * 100:.0f}% longer")
+    return found
+
 
 def too_slow(case: str, values: dict[str, float]) -> list[str]:
     """What took longer than LIMITS or WORK_LIMITS, a line each."""
@@ -456,6 +505,54 @@ def run_once(
     return json.loads(out.read_text())
 
 
+def middle(runs: list[dict[str, float]]) -> dict[str, float]:
+    """The middle of each number."""
+    names = dict.fromkeys(name for run in runs for name in run)
+    return {name: statistics.median(r[name] for r in runs if name in r) for name in names}
+
+
+def against(old: Path, new: Path, cases: dict, count: int, folder: Path, args) -> tuple:
+    """Runs both programs by turns, so that a computer that gets slower or
+    faster meanwhile does so for both. A case that looks slower is run as
+    often again before that counts. Returns the numbers of both and the lines
+    of what is clearly slower."""
+    numbers, slow = ({}, {}), []
+    for case, files in cases.items():
+        print(f"{case}...", file=sys.stderr)
+        runs = ([], [])
+        for again in range(2):
+            for n in range(count):
+                # not always the same one first
+                for which in (0, 1) if n % 2 == 0 else (1, 0):
+                    exe = (old, new)[which]
+                    try:
+                        runs[which].append(run_once(exe, case, files, folder, args.settings))
+                    except (OSError, ValueError, subprocess.SubprocessError) as error:
+                        if which:
+                            raise
+                        # it need not know how to do what is newer than it
+                        print(f"  the old one: {error}", file=sys.stderr)
+            found = clearly_slower(*runs)
+            if not found:
+                break
+            if not again:
+                print("  looks slower, measuring again", file=sys.stderr)
+        slow += [f"{case}: {line}" for line in found]
+        for which in (0, 1):
+            if runs[which]:
+                numbers[which][case] = middle(runs[which])
+    return *numbers, slow
+
+
+def accepted(release: str | None) -> str | None:
+    """Why this release may be slower: its line in slower-releases.txt."""
+    for line in (ROOT / "bench" / "slower-releases.txt").read_text(encoding="utf-8").splitlines():
+        version, _, reason = line.partition(":")
+        if release and version.strip() == release:
+            return reason.strip() or "no reason given"
+    return None
+
+
 def size_of(exe: Path) -> dict[str, float]:
     data = exe.read_bytes()
     mb = 1024 * 1024
@@ -488,10 +585,24 @@ def main() -> None:
     parser.add_argument(
         "--check", action="store_true", help="one run of each case; fail if one is too slow"
     )
+    parser.add_argument(
+        "--against",
+        type=Path,
+        metavar="OLD",
+        help="run this program and --exe by turns; fail if --exe is clearly slower",
+    )
+    parser.add_argument(
+        "--release", help="with --against: the version of --exe, for bench/slower-releases.txt"
+    )
+    parser.add_argument(
+        "--part", default="1/1", help="with --against: 1/2 is every second case, 2/2 the others"
+    )
     args = parser.parse_args()
     exe = args.exe.resolve()
     if not exe.is_file():
         sys.exit(f"{exe} not found: run cargo build --release -p notepadex first")
+    if args.against and not args.against.is_file():
+        sys.exit(f"{args.against} not found")
     result = {"size": size_of(exe)}
     slow = []
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
@@ -500,6 +611,14 @@ def main() -> None:
         for name in args.case or []:
             if name not in cases:
                 sys.exit(f"no case {name}: there are {', '.join(cases)}")
+        if args.against:
+            old = args.against.resolve()
+            part, parts = map(int, args.part.split("/"))
+            chosen = {case: cases[case] for case in args.case or AGAINST[part - 1 :: parts]}
+            before, after, slow = against(old, exe, chosen, args.runs, folder, args)
+            result |= after
+            show(result, {"size": size_of(old)} | before)
+            cases = {}
         for case, files in cases.items():
             if args.case and case not in args.case:
                 continue
@@ -514,13 +633,18 @@ def main() -> None:
                 slow += [f"{case}: {line}" for line in found]
                 continue
             runs = [run_once(exe, case, files, folder, args.settings) for _ in range(args.runs)]
-            result[case] = {
-                name: statistics.median(r[name] for r in runs if name in r) for name in runs[0]
-            }
-    show(result, json.loads(args.compare.read_text()) if args.compare else None)
+            result[case] = middle(runs)
+    if not args.against:
+        show(result, json.loads(args.compare.read_text()) if args.compare else None)
     if args.save:
         args.save.write_text(json.dumps(result, indent=2) + "\n")
     if slow:
+        if args.against:
+            found = "\nClearly slower than before:\n  " + "\n  ".join(slow)
+            if reason := accepted(args.release):
+                print(f"{found}\n\nAccepted for {args.release}: {reason}")
+                return
+            sys.exit(found)
         sys.exit("\nToo slow:\n  " + "\n  ".join(slow))
 
 

@@ -1,0 +1,36 @@
+name: A display for the benchmark
+description: >-
+  Gives bench/run.py a display on GitHub's computers, which have no graphics
+  card. On Windows, Mesa's OpenGL is put into the given folders, beside the
+  program: Windows itself draws only OpenGL 1.1 there.
+
+inputs:
+  folders:
+    description: Where notepadex.exe is or will be, a folder a line (Windows)
+    required: false
+    default: target/release
+
+runs:
+  using: composite
+  steps:
+    - name: Install a display to run on
+      if: runner.os == 'Linux'
+      shell: bash
+      run: sudo apt-get update && sudo apt-get install -y xvfb libxkbcommon-x11-0 libgl1-mesa-dri
+    - name: Get OpenGL without a graphics card
+      if: runner.os == 'Windows'
+      shell: bash
+      env:
+        FOLDERS: ${{ inputs.folders }}
+        MESA: 26.2.5
+        MESA_SHA256: 997123ef4ce8896204ab912d5b54f19372c487ff9835bcefafa2fca23b8953c2
+      run: |
+        curl -fsSL --retry 5 -o mesa.7z "https://github.com/pal1000/mesa-dist-win/releases/download/$MESA/mesa3d-$MESA-release-msvc.7z"
+        echo "$MESA_SHA256 *mesa.7z" | sha256sum -c
+        while read -r folder; do
+          if [ -n "$folder" ]; then
+            7z e -y "-o$folder" mesa.7z x64/opengl32.dll x64/libgallium_wgl.dll
+          fi
+        done <<<"$FOLDERS"
+        rm mesa.7z
+        echo "GALLIUM_DRIVER=llvmpipe" >> "$GITHUB_ENV"
