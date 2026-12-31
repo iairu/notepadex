@@ -43,7 +43,14 @@ fn programs_are_listed_and_stopped() {
         let mut ui = Ui::sized(true, &[], egui::vec2(1100.0, 700.0));
         ui.app().pending_commands.push(crate::helpers::CMD_SHOW);
         ui.settle();
-        until(&mut ui, |ui| shows(ui, "1 MB") && shows(ui, "Stop github"));
+        // (how much a small program uses differs between systems)
+        let measured = |ui: &Ui| {
+            ui.seen()
+                .iter()
+                .filter(|s| s.label.ends_with(" MB"))
+                .count()
+        };
+        until(&mut ui, |ui| measured(ui) == 2 && shows(ui, "Stop github"));
         ui.shot("helper-programs");
         click(&mut ui, "Stop github");
         until(&mut ui, |_| mcp.ending().get().is_some());

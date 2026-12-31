@@ -17,6 +17,9 @@ pub const RECORD: &[&str] = &[
     "cpu-clock:u",
     "--call-graph",
     "dwarf,16384",
+    // without the kernel's part of the stack, which newer versions ask for and
+    // the system refuses (kernel.perf_event_paranoid=2)
+    "--user-callchains",
     "-o",
 ];
 

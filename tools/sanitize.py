@@ -58,8 +58,8 @@ SKIPPED = {
         # asks the system to keep memory out of the swap file, which the
         # sanitizer does not let through
         "secret::tests::they_are_locked",
-        # takes more than the ten minutes that a test has
-        "uitest::idle_disk::long_documents",
+        # take more than the ten minutes that a test has
+        "uitest::idle_disk::long_documents", "uitest::long_lines::text",
         *LOCKED_DOWN_TESTS,
         *DIFFERS,
     ],
