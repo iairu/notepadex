@@ -40,6 +40,7 @@ OPTIMIZED = ["--config", "profile.dev.package.\"*\".opt-level=1"]
 LOCKED_DOWN_TESTS = [
     "apart::tests::", "uitest::database::", "database::desktop::tests::a_file_is_browsed_and_queried",
     "convert_ui::tests::exports_and_imports_with_pictures_and_diagrams",
+    "sqlite_itself", "sqlite_files_and_values",
 ]
 # Its picture differs by 8 of 60000 pixels with both, and it is not known why.
 DIFFERS = ["a_preview_stays_when_memory_is_short"]
@@ -54,6 +55,11 @@ SKIPPED = {
         # looks for a key in the whole memory, and the sanitizer keeps what was
         # freed for a while
         "no_key_is_found_in_memory",
+        # asks the system to keep memory out of the swap file, which the
+        # sanitizer does not let through
+        "secret::tests::they_are_locked",
+        # takes more than the ten minutes that a test has
+        "uitest::idle_disk::long_documents",
         *LOCKED_DOWN_TESTS,
         *DIFFERS,
     ],

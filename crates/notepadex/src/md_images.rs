@@ -162,7 +162,6 @@ fn font_resolver() -> &'static usvg::FontdbResolver {
 }
 
 fn with_own_fonts(mut db: usvg::fontdb::Database) -> usvg::fontdb::Database {
-    let system = !db.is_empty();
     let egui_fonts = egui::FontDefinitions::default();
     for data in egui_fonts.font_data.values() {
         db.load_font_data((*data.font).as_ref().to_vec());
@@ -181,12 +180,37 @@ fn with_own_fonts(mut db: usvg::fontdb::Database) -> usvg::fontdb::Database {
             db.load_font_data(bytes.into_owned());
         }
     }
-    if !system {
-        db.set_sans_serif_family("KaTeX_SansSerif");
-        db.set_serif_family("KaTeX_Main");
-        db.set_monospace_family("Hack");
-        db.set_cursive_family("KaTeX_SansSerif");
-        db.set_fantasy_family("KaTeX_SansSerif");
+    // The system may have fonts, and none under the name that stands for one of
+    // these: the text would not be drawn at all.
+    use usvg::fontdb::{Database, Family, Query};
+    type Set = fn(&mut Database, String);
+    let own: [(Family, Set, &str); 5] = [
+        (
+            Family::SansSerif,
+            Database::set_sans_serif_family,
+            "KaTeX_SansSerif",
+        ),
+        (Family::Serif, Database::set_serif_family, "KaTeX_Main"),
+        (Family::Monospace, Database::set_monospace_family, "Hack"),
+        (
+            Family::Cursive,
+            Database::set_cursive_family,
+            "KaTeX_SansSerif",
+        ),
+        (
+            Family::Fantasy,
+            Database::set_fantasy_family,
+            "KaTeX_SansSerif",
+        ),
+    ];
+    for (family, set, name) in own {
+        let query = Query {
+            families: &[family],
+            ..Query::default()
+        };
+        if db.query(&query).is_none() {
+            set(&mut db, name.into());
+        }
     }
     db
 }
@@ -956,6 +980,29 @@ pub fn resolve(src: &str, base: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A system that has some fonts, and none that stands for `sans-serif`:
+    /// the text of a drawing is still drawn.
+    #[test]
+    fn text_is_drawn_whatever_fonts_the_system_has() {
+        use usvg::fontdb::{Database, Family, Query};
+        let mut some = Database::new();
+        some.load_font_data(nex_diagram::HAND.to_vec());
+        let db = with_own_fonts(some);
+        for family in [
+            Family::SansSerif,
+            Family::Serif,
+            Family::Monospace,
+            Family::Cursive,
+            Family::Fantasy,
+        ] {
+            let query = Query {
+                families: &[family],
+                ..Query::default()
+            };
+            assert!(db.query(&query).is_some(), "{family:?}");
+        }
+    }
 
     #[test]
     fn local_paths() {
