@@ -1,0 +1,62 @@
+title: NotepadEX december 20. óta: 21 kiadás 12 nap alatt
+summary: A 0.6.1-től a 0.6.21-ig: biztonságosabb fájlok, közös munka, adatbázisok, PDF-szerkesztés, több jegyzetfunkció és 22 új nyelv.
+---
+<p>December 20. és 31. között a NotepadEX 21 kiadást kapott, a 0.6.1-től a 0.6.21-ig. Témák szerint ezt hozták. Az egyes verziók leírása a <a href="/downloads/">letöltések oldalán</a> található.</p>
+<h2 class="heading">Nagyobb biztonságban a munkája</h2>
+<ul>
+  <li><strong>Összeomlás után.</strong> A megnyitott fájlok és a mentetlen szöveg visszatérnek összeomlás vagy áramszünet után, és a Visszavonás újraindítás után is folytatódik. A mentés nélkül bezárt dokumentumok <a href="/docs/files/sessions-and-backup/">7 napig megmaradnak</a>.</li>
+  <li><strong>Előbb kérdez.</strong> A NotepadEX kérdez, mielőtt felülírna egy másik program által módosított fájlt, és mielőtt a kódolás váltása miatt karakterek vesznének el. A mappáknak és bővítményeknek az Ön engedélye kell, mielőtt programokat futtatnának.</li>
+  <li><strong>Titkosítás.</strong> A mentetlen szöveg, a jelszavak és a kulcsok titkosítva tárolódnak. A Cloud Sync <a href="/docs/sync/encryption/">végpontok között titkosítható</a>; ez ki van kapcsolva, amíg be nem kapcsolja.</li>
+  <li><strong>Biztonsági mentések.</strong> Minden elfér egyetlen jelszóval védett fájlban, amely kézzel vagy naponta, illetve hetente automatikusan készül.</li>
+</ul>
+<h2 class="heading">Nagy fájlok és sebesség</h2>
+<ul>
+  <li><strong>Óriási fájlok.</strong> A <a href="/docs/files/huge-files/">több gigabájtos</a> fájlok azonnal megnyílnak, kereshetők és szerkeszthetők.</li>
+  <li><strong>Kevesebb várakozás.</strong> A lassú lemezek, a nem válaszoló hálózati meghajtók, a sortörés és a mentés jóval kevésbé tartják fel az ablakot.</li>
+  <li><strong>Kevesebb memória.</strong> Egy 10 MB-os PHP-fájl szerkesztés után 483 MB-ot foglal 1,3 GB helyett, a mi linuxos tesztünkben.</li>
+  <li><strong>Kisebb frissítések.</strong> A frissítés csak azt tölti le, ami változott: a 0.6.10 és a 0.6.11 között ez a Windows-telepítőnél körülbelül 19 MB volt 82 MB helyett.</li>
+</ul>
+<h2 class="heading">Kódhoz</h2>
+<figure class="shot">
+  <picture>
+    <img src="/docs-img/database-diagram.webp" width="1800" height="1140" alt="Egy bolt adatbázisának diagramja a NotepadEX-ben, vonalakkal az összekapcsolt táblák között." loading="lazy" decoding="async">
+  </picture>
+  <figcaption class="small">Az adatbázispanel kirajzolja az adatbázis tábláit és kapcsolataikat.</figcaption>
+</figure>
+<ul>
+  <li><strong>Projektek máshol.</strong> Nyisson meg mappákat SSH-n és <a href="/docs/code/dev-containers/">fejlesztői konténerekben</a>; a terminál, a Git és a nyelvi kiszolgálók ott futnak.</li>
+  <li><strong>Hibakeresés.</strong> Teljes értékű <a href="/docs/code/debugger/">hibakereső</a>, <a href="/docs/code/test-explorer/">Test Explorer</a> és <a href="/docs/code/profiler/">profilozó</a>, amely megjelöli a lassú sorokat a szerkesztőben.</li>
+  <li><strong>Adatbázisok.</strong> <a href="/docs/code/databases/">SQLite, PostgreSQL, MySQL és SQL Server</a>, a táblázatban módosítható sorokkal és a kapcsolatok diagramjával.</li>
+  <li><strong>Git.</strong> Interaktív rebase, háromutas összefésülő szerkesztő, új megjelenés a <a href="/docs/code/compare/">fájlok összehasonlításához</a>, valamint pull requestek és issue-k a <a href="/docs/code/github/">GitHubról</a>.</li>
+  <li><strong>MI.</strong> Az <a href="/docs/ai/agent-panel/">Agent Panel</a> a Claude Code-ot, a Gemini CLI-t és a Codexet futtatja, vagy egy Ön által választott modellt. A kiegészítés offline is működik.</li>
+  <li><strong>Közös munka.</strong> <a href="/docs/sync/collaboration/">Osszon meg egy dokumentumot vagy egy egész projektmappát</a>, hanghívással, közös terminállal és képernyőmegosztással.</li>
+</ul>
+<h2 class="heading">Jegyzetekhez és dokumentumokhoz</h2>
+<figure class="shot">
+  <picture>
+    <img src="/docs-img/csv-chart.webp" width="1800" height="1140" alt="Oszlopdiagram az eladott darabszámokról régiónként, a NotepadEX-ben egy CSV-fájlból készítve." loading="lazy" decoding="async">
+  </picture>
+  <figcaption class="small">CSV-fájlból készült diagram.</figcaption>
+</figure>
+<ul>
+  <li><strong>Jegyzetek.</strong> Az összekapcsolt jegyzetek gráfja, címkék, Kanban-táblák, vásznak, kézírás és emlékeztetők. Egy jegyzetmappa <a href="/docs/notes/publish-as-website/">weboldalként közzétehető</a>.</li>
+  <li><strong>Markdown.</strong> Az <a href="/docs/notes/live-markdown/">élő Markdown-szerkesztés</a> helyben mutatja a táblázatokat, képleteket, diagramokat és képeket.</li>
+  <li><strong>PDF-ek és képek.</strong> <a href="/docs/files/image-and-pdf-viewers/#pdf-edit">Módosítsa egy PDF szövegét, képeit és oldalait</a>, vágja körbe a képeket, és másolja ki belőlük a szöveget.</li>
+  <li><strong>Táblázatok és rajzok.</strong> A CSV-fájlok <a href="/docs/files/csv-tables/">táblázatkezelőként</a> működnek képletekkel, diagramokkal és kimutatásokkal, az Excel-fájlok is megnyílnak, az Excalidraw-, draw.io- és UMLet-diagramok pedig szerkeszthetők.</li>
+</ul>
+<h2 class="heading">Megjelenés és kényelem</h2>
+<ul>
+  <li><strong>22 új nyelv.</strong> A <a href="/docs/customize/interface-language/">teljes felület</a> le van fordítva. Anyanyelvi beszélők még nem ellenőrizték a szövegeket, ezért ha az Ön nyelvén valami rosszul hangzik, kérjük, <a href="{{repo}}/issues/new/choose">szóljon nekünk</a>.</li>
+  <li><strong>Akadálymentesség.</strong> <a href="/docs/customize/accessibility/">Képernyőolvasók</a> támogatása, nagy kontraszt, valamint billentyűzetről kezelhető menük és panelek.</li>
+  <li><strong>Éles szöveg.</strong> A homályos betűk és ikonok Windowson ki vannak javítva, és a teljes felület nagyítható, kicsinyíthető.</li>
+  <li><strong>Az Ön szokásai.</strong> Az első indítás beállítója a Notepad++, a Zed, a VS Code, a Sublime Text, a JetBrains és az Emacs gyorsbillentyűit kínálja. A megnyitott fájlok és panelek <a href="/docs/files/workspace-and-projects/#saved-workspaces">névvel ellátott munkaterületként</a> menthetők.</li>
+  <li><strong>Webalkalmazás.</strong> A <a href="/app/">webalkalmazásban</a> van Agent Panel és vannak nyelvi kiszolgálók, a szerkesztője pedig körülbelül 5 MB után megjelenik 24 MB helyett.</li>
+</ul>
+<h2 class="heading">Ha a 0.6.0-ról frissít</h2>
+<ul>
+  <li>A helyi előzmények megszűntek, <a href="/docs/files/local-history/">a helyüket a Git veszi át</a>. A már megőrzött verziók nem törlődnek.</li>
+  <li>Az MCP-kiszolgálóhoz csatlakozó MI-asszisztenseknek most már kulcs kell. <a href="/docs/integrations/claude-mcp/">Másolja ki újra a beállításukat</a> a Gépházból.</li>
+  <li>Az animációk, a sima görgetés és a rögzített sorok (sticky scroll) ki vannak kapcsolva. A Gépházban bekapcsolhatók.</li>
+</ul>
+<h2 class="heading">Köszönet</h2>
+<p>Köszönjük @jakubix30 és @kombiz kódját, valamint @Koaxz, @assemblerbot és @endmarsfr bejelentéseit és javaslatait. Ha Önnél valami nem működik, kérjük, <a href="{{repo}}/issues/new/choose">nyisson egy issue-t</a>.</p>

@@ -1,0 +1,62 @@
+title: NotepadEX sedan 20 december: 21 versioner på 12 dagar
+summary: Från 0.6.1 till 0.6.21: säkrare filer, samarbete, databaser, PDF-redigering, mer för anteckningar och ett gränssnitt på 22 språk till.
+---
+<p>Mellan den 20 och 31 december kom 21 versioner av NotepadEX, från 0.6.1 till 0.6.21. Här är vad de förde med sig, ämne för ämne. Noterna till varje version finns på <a href="/downloads/">nedladdningssidan</a>.</p>
+<h2 class="heading">Ditt arbete är säkrare</h2>
+<ul>
+  <li><strong>Efter en krasch.</strong> Öppna filer och osparad text kommer tillbaka efter en krasch eller ett strömavbrott, och Ångra fortsätter efter en omstart. Dokument som stängts utan att sparas <a href="/docs/files/sessions-and-backup/">behålls i 7 dagar</a>.</li>
+  <li><strong>Frågar först.</strong> NotepadEX frågar innan det sparar över en fil som ett annat program har ändrat, och innan tecken skulle gå förlorade vid byte av kodning. Mappar och tillägg behöver ditt tillstånd innan de kör program.</li>
+  <li><strong>Kryptering.</strong> Osparad text, lösenord och nycklar lagras krypterade. Cloud Sync kan <a href="/docs/sync/encryption/">totalsträckskrypteras</a>; det är avstängt tills du slår på det.</li>
+  <li><strong>Säkerhetskopior.</strong> Allt ryms i en lösenordsskyddad fil, skapad för hand eller automatiskt varje dag eller vecka.</li>
+</ul>
+<h2 class="heading">Stora filer och fart</h2>
+<ul>
+  <li><strong>Enorma filer.</strong> Filer på <a href="/docs/files/huge-files/">flera gigabyte</a> öppnas direkt och kan genomsökas och redigeras.</li>
+  <li><strong>Mindre väntan.</strong> Långsamma diskar, nätverksenheter som inte svarar, radbrytning och sparande håller upp fönstret mycket mindre.</li>
+  <li><strong>Mindre minne.</strong> Efter redigering tar en PHP-fil på 10 MB 483 MB i stället för 1,3 GB i vårt test på Linux.</li>
+  <li><strong>Mindre uppdateringar.</strong> En uppdatering hämtar bara det som ändrats: från 0.6.10 till 0.6.11 var det cirka 19 MB i stället för 82 MB för Windows-installationsprogrammet.</li>
+</ul>
+<h2 class="heading">För kod</h2>
+<figure class="shot">
+  <picture>
+    <img src="/docs-img/database-diagram.webp" width="1800" height="1140" alt="Diagram över en butiksdatabas i NotepadEX, med linjer mellan de länkade tabellerna." loading="lazy" decoding="async">
+  </picture>
+  <figcaption class="small">Databaspanelen ritar tabellerna i en databas och deras kopplingar.</figcaption>
+</figure>
+<ul>
+  <li><strong>Projekt på annat håll.</strong> Öppna mappar via SSH och i <a href="/docs/code/dev-containers/">utvecklingscontainrar</a>; terminalen, Git och språkservrar körs där.</li>
+  <li><strong>Hitta problem.</strong> En fullständig <a href="/docs/code/debugger/">felsökare</a>, en <a href="/docs/code/test-explorer/">testutforskare</a> och en <a href="/docs/code/profiler/">profilerare</a> som markerar långsamma rader i editorn.</li>
+  <li><strong>Databaser.</strong> <a href="/docs/code/databases/">SQLite, PostgreSQL, MySQL och SQL Server</a>, med rader du kan ändra i tabellen och ett diagram över kopplingarna.</li>
+  <li><strong>Git.</strong> Interaktiv rebase, en editor för trevägssammanslagning, ett nytt utseende för <a href="/docs/code/compare/">filjämförelse</a> samt pull requests och ärenden från <a href="/docs/code/github/">GitHub</a>.</li>
+  <li><strong>AI.</strong> <a href="/docs/ai/agent-panel/">Agentpanelen</a> kör Claude Code, Gemini CLI och Codex, eller en modell du själv väljer. Kompletteringar fungerar också offline.</li>
+  <li><strong>Arbeta tillsammans.</strong> <a href="/docs/sync/collaboration/">Dela ett dokument eller en hel projektmapp</a>, med röstsamtal, delad terminal och skärmdelning.</li>
+</ul>
+<h2 class="heading">För anteckningar och dokument</h2>
+<figure class="shot">
+  <picture>
+    <img src="/docs-img/csv-chart.webp" width="1800" height="1140" alt="Stapeldiagram över sålda enheter per region, gjort från en CSV-fil i NotepadEX." loading="lazy" decoding="async">
+  </picture>
+  <figcaption class="small">Ett diagram gjort från en CSV-fil.</figcaption>
+</figure>
+<ul>
+  <li><strong>Anteckningar.</strong> En graf över länkade anteckningar, taggar, Kanban-tavlor, arbetsytor, handskrift och påminnelser. En mapp med anteckningar kan <a href="/docs/notes/publish-as-website/">publiceras som en webbplats</a>.</li>
+  <li><strong>Markdown.</strong> <a href="/docs/notes/live-markdown/">Markdown-redigering i realtid</a> visar tabeller, formler, diagram och bilder på plats.</li>
+  <li><strong>PDF:er och bilder.</strong> <a href="/docs/files/image-and-pdf-viewers/#pdf-edit">Ändra text, bilder och sidor i en PDF</a>, beskär bilder och kopiera texten ur dem.</li>
+  <li><strong>Tabeller och ritningar.</strong> CSV-filer fungerar som ett <a href="/docs/files/csv-tables/">kalkylark</a> med formler, diagram och pivottabeller, Excel-filer går också att öppna, och diagram från Excalidraw, draw.io och UMLet kan redigeras.</li>
+</ul>
+<h2 class="heading">Utseende och bekvämlighet</h2>
+<ul>
+  <li><strong>22 språk till.</strong> <a href="/docs/customize/interface-language/">Hela gränssnittet</a> är översatt. Personer med språken som modersmål har inte granskat texterna än, så om något låter fel på ditt språk, <a href="{{repo}}/issues/new/choose">säg gärna till</a>.</li>
+  <li><strong>Tillgänglighet.</strong> Stöd för <a href="/docs/customize/accessibility/">skärmläsare</a>, hög kontrast samt menyer och paneler som fungerar från tangentbordet.</li>
+  <li><strong>Skarp text.</strong> Suddiga bokstäver och ikoner i Windows är åtgärdade, och hela gränssnittet kan zoomas.</li>
+  <li><strong>Dina vanor.</strong> Inställningen vid första starten erbjuder kortkommandona från Notepad++, Zed, VS Code, Sublime Text, JetBrains och Emacs. Öppna filer och paneler kan sparas som <a href="/docs/files/workspace-and-projects/#saved-workspaces">namngivna arbetsytor</a>.</li>
+  <li><strong>Webbapp.</strong> <a href="/app/">Webbappen</a> har agentpanelen och språkservrar, och dess editor visas efter cirka 5 MB i stället för 24 MB.</li>
+</ul>
+<h2 class="heading">När du uppdaterar från 0.6.0</h2>
+<ul>
+  <li>Den lokala historiken är borta och <a href="/docs/files/local-history/">Git tar dess plats</a>. Versioner som redan sparats tas inte bort.</li>
+  <li>AI-assistenter som är anslutna till MCP-servern behöver nu en nyckel. <a href="/docs/integrations/claude-mcp/">Kopiera deras konfiguration igen</a> från Inställningar.</li>
+  <li>Animationer, mjuk rullning och fästa rader (sticky scroll) är avstängda. Du kan slå på dem i Inställningar.</li>
+</ul>
+<h2 class="heading">Tack</h2>
+<p>Tack till @jakubix30 och @kombiz för deras kod, och till @Koaxz, @assemblerbot och @endmarsfr för deras rapporter och förslag. Om något inte fungerar för dig, <a href="{{repo}}/issues/new/choose">öppna gärna ett ärende</a>.</p>

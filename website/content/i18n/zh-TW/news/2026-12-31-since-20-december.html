@@ -1,0 +1,62 @@
+title: 12 月 20 日以來的 NotepadEX：12 天 21 個版本
+summary: 從 0.6.1 到 0.6.21：檔案更安全，新增協作、資料庫、PDF 編輯和更多筆記功能，整個介面又增加了 22 種語言。本文依主題介紹這些變化，並說明從 0.6.0 更新時需要注意的事項。
+---
+<p>12 月 20 日至 31 日，NotepadEX 發布了 21 個版本，從 0.6.1 到 0.6.21。以下依主題介紹它們帶來的變化。各版本的說明請見<a href="/downloads/">下載頁面</a>。</p>
+<h2 class="heading">您的工作更安全</h2>
+<ul>
+  <li><strong>當機之後。</strong> 當機或停電後，開啟的檔案和未儲存的文字會恢復，重新啟動後仍可繼續復原。未儲存就關閉的文件會<a href="/docs/files/sessions-and-backup/">保留 7 天</a>。</li>
+  <li><strong>先詢問。</strong> 在覆寫被其他程式修改過的檔案之前，以及變更編碼會遺失字元之前，NotepadEX 都會詢問。資料夾和擴充功能需要您的許可才能執行程式。</li>
+  <li><strong>加密。</strong> 未儲存的文字、密碼和金鑰都會加密儲存。雲端同步可以使用<a href="/docs/sync/encryption/">端對端加密</a>；在您開啟之前，它是關閉的。</li>
+  <li><strong>備份。</strong> 所有內容可以放進一個受密碼保護的檔案，手動建立，或每天、每週自動建立。</li>
+</ul>
+<h2 class="heading">大型檔案和速度</h2>
+<ul>
+  <li><strong>超大檔案。</strong> <a href="/docs/files/huge-files/">數 GB</a> 的檔案可以立即開啟，並能搜尋和編輯。</li>
+  <li><strong>更少等待。</strong> 慢速磁碟、沒有回應的網路磁碟機、自動換行和儲存，讓視窗停頓的情況大幅減少。</li>
+  <li><strong>更少記憶體。</strong> 在我們的 Linux 測試中，一個 10 MB 的 PHP 檔案編輯後占用 483 MB，而不是 1.3 GB。</li>
+  <li><strong>更小的更新。</strong> 更新只下載有變動的部分：從 0.6.10 到 0.6.11，Windows 安裝程式約為 19 MB，而不是 82 MB。</li>
+</ul>
+<h2 class="heading">寫程式</h2>
+<figure class="shot">
+  <picture>
+    <img src="/docs-img/database-diagram.webp" width="1800" height="1140" alt="NotepadEX 中一個商店資料庫的關聯圖，相關聯的資料表之間有連線。" loading="lazy" decoding="async">
+  </picture>
+  <figcaption class="small">資料庫面板會畫出資料庫的資料表及其關聯。</figcaption>
+</figure>
+<ul>
+  <li><strong>別處的專案。</strong> 透過 SSH 或在<a href="/docs/code/dev-containers/">開發容器</a>中開啟資料夾，終端機、Git 和語言伺服器都在那裡執行。</li>
+  <li><strong>找出問題。</strong> 完整的<a href="/docs/code/debugger/">偵錯工具</a>、<a href="/docs/code/test-explorer/">測試總管</a>，以及在編輯器中標出緩慢行的<a href="/docs/code/profiler/">效能分析工具</a>。</li>
+  <li><strong>資料庫。</strong> 支援 <a href="/docs/code/databases/">SQLite、PostgreSQL、MySQL 和 SQL Server</a>，可直接在表格中修改資料列，並以圖形顯示關聯。</li>
+  <li><strong>Git。</strong> 互動式 rebase、三方合併編輯器、<a href="/docs/code/compare/">檔案比較</a>的新外觀，以及 <a href="/docs/code/github/">GitHub</a> 的 pull request 和 issue。</li>
+  <li><strong>AI。</strong> <a href="/docs/ai/agent-panel/">代理面板</a>可執行 Claude Code、Gemini CLI 和 Codex，或您選擇的模型。自動完成也可離線使用。</li>
+  <li><strong>協作。</strong> <a href="/docs/sync/collaboration/">分享一份文件或整個專案資料夾</a>，並支援語音通話、共用終端機和螢幕分享。</li>
+</ul>
+<h2 class="heading">筆記和文件</h2>
+<figure class="shot">
+  <picture>
+    <img src="/docs-img/csv-chart.webp" width="1800" height="1140" alt="在 NotepadEX 中由 CSV 檔案製作的各地區銷量長條圖。" loading="lazy" decoding="async">
+  </picture>
+  <figcaption class="small">由 CSV 檔案製作的圖表。</figcaption>
+</figure>
+<ul>
+  <li><strong>筆記。</strong> 筆記關聯圖、標籤、看板、畫布、手寫和提醒。筆記資料夾可以<a href="/docs/notes/publish-as-website/">發布為網站</a>。</li>
+  <li><strong>Markdown。</strong> <a href="/docs/notes/live-markdown/">即時 Markdown 編輯</a>會就地顯示表格、公式、圖表和圖片。</li>
+  <li><strong>PDF 和圖片。</strong> <a href="/docs/files/image-and-pdf-viewers/#pdf-edit">修改 PDF 的文字、圖片和頁面</a>，裁切圖片，並複製圖片中的文字。</li>
+  <li><strong>表格和繪圖。</strong> CSV 檔案可以當作<a href="/docs/files/csv-tables/">試算表</a>使用，具備公式、圖表和樞紐分析表；也能開啟 Excel 檔案，並可編輯 Excalidraw、draw.io 和 UMLet 圖。</li>
+</ul>
+<h2 class="heading">外觀和舒適度</h2>
+<ul>
+  <li><strong>新增 22 種語言。</strong> <a href="/docs/customize/interface-language/">整個介面</a>都已翻譯。母語人士尚未檢查這些文字，如果您的語言中有不妥之處，請<a href="{{repo}}/issues/new/choose">告訴我們</a>。</li>
+  <li><strong>無障礙功能。</strong> 支援<a href="/docs/customize/accessibility/">螢幕閱讀器</a>和高對比，選單和面板可用鍵盤操作。</li>
+  <li><strong>清晰的文字。</strong> 修正了 Windows 上文字和圖示模糊的問題，整個介面也可以縮放。</li>
+  <li><strong>您的習慣。</strong> 首次啟動時的設定提供 Notepad++、Zed、VS Code、Sublime Text、JetBrains 和 Emacs 的快速鍵。開啟的檔案和面板可以儲存為<a href="/docs/files/workspace-and-projects/#saved-workspaces">具名工作區</a>。</li>
+  <li><strong>網頁版。</strong> <a href="/app/">網頁版</a>有代理面板和語言伺服器，編輯器在下載約 5 MB 後即可出現，而不是 24 MB。</li>
+</ul>
+<h2 class="heading">從 0.6.0 更新時</h2>
+<ul>
+  <li>本機歷程記錄已移除，<a href="/docs/files/local-history/">由 Git 取代</a>。已保留的版本不會被刪除。</li>
+  <li>連線到 MCP 伺服器的 AI 助理現在需要金鑰。請從偏好設定中<a href="/docs/integrations/claude-mcp/">重新複製其設定</a>。</li>
+  <li>動畫、平滑捲動和黏性捲動（sticky scroll）已關閉，可在偏好設定中開啟。</li>
+</ul>
+<h2 class="heading">致謝</h2>
+<p>感謝 @jakubix30 和 @kombiz 貢獻程式碼，感謝 @Koaxz、@assemblerbot 和 @endmarsfr 的回報和建議。如果有什麼不能正常使用，請<a href="{{repo}}/issues/new/choose">提交 issue</a>。</p>

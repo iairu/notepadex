@@ -1,0 +1,62 @@
+title: NotepadEX since 20 December: 21 releases in 12 days
+summary: From 0.6.1 to 0.6.21: safer files, collaboration, databases, PDF editing, more for notes, and an interface in 22 more languages.
+---
+<p>NotepadEX had 21 releases between 20 and 31 December, from 0.6.1 to 0.6.21. This is what they brought, by subject. The notes of each version are on the <a href="/downloads/">downloads page</a>.</p>
+<h2 class="heading">Your work is safer</h2>
+<ul>
+  <li><strong>After a crash.</strong> Open files and unsaved text come back after a crash or a power cut, and Undo goes on after a restart. Documents closed without saving are <a href="/docs/files/sessions-and-backup/">kept for 7 days</a>.</li>
+  <li><strong>Questions first.</strong> NotepadEX asks before it saves over a file that another program changed, and before a change of encoding would lose characters. Folders and extensions need your permission before they run programs.</li>
+  <li><strong>Encryption.</strong> Unsaved text, passwords and keys are stored encrypted. Cloud Sync can be <a href="/docs/sync/encryption/">encrypted end to end</a>; this is off until you turn it on.</li>
+  <li><strong>Backups.</strong> Everything fits into one password-protected file, made by hand or automatically every day or week.</li>
+</ul>
+<h2 class="heading">Large files and speed</h2>
+<ul>
+  <li><strong>Huge files.</strong> Files of <a href="/docs/files/huge-files/">several gigabytes</a> open at once and can be searched and edited.</li>
+  <li><strong>Less waiting.</strong> Slow disks, network drives that do not answer, word wrap and saving hold up the window far less.</li>
+  <li><strong>Less memory.</strong> After editing, a 10 MB PHP file takes 483 MB instead of 1.3 GB in our test on Linux.</li>
+  <li><strong>Smaller updates.</strong> An update downloads only what changed: from 0.6.10 to 0.6.11 that was about 19 MB instead of 82 MB for the Windows installer.</li>
+</ul>
+<h2 class="heading">For code</h2>
+<figure class="shot">
+  <picture>
+    <img src="/docs-img/database-diagram.webp" width="1800" height="1140" alt="Diagram of a shop database in NotepadEX, with lines between the linked tables." loading="lazy" decoding="async">
+  </picture>
+  <figcaption class="small">The database panel draws the tables of a database and their links.</figcaption>
+</figure>
+<ul>
+  <li><strong>Projects elsewhere.</strong> Open folders over SSH and in <a href="/docs/code/dev-containers/">dev containers</a>, with the terminal, Git and language servers running there.</li>
+  <li><strong>Finding problems.</strong> A full <a href="/docs/code/debugger/">debugger</a>, a <a href="/docs/code/test-explorer/">Test Explorer</a>, and a <a href="/docs/code/profiler/">profiler</a> that marks slow lines in the editor.</li>
+  <li><strong>Databases.</strong> <a href="/docs/code/databases/">SQLite, PostgreSQL, MySQL and SQL Server</a>, with rows you can change in the table and a diagram of the links.</li>
+  <li><strong>Git.</strong> Interactive rebase, a three-way merge editor, a new look for <a href="/docs/code/compare/">comparing files</a>, and pull requests and issues from <a href="/docs/code/github/">GitHub</a>.</li>
+  <li><strong>AI.</strong> The <a href="/docs/ai/agent-panel/">Agent Panel</a> runs Claude Code, Gemini CLI and Codex, or a model of your choice. Completions also work offline.</li>
+  <li><strong>Working together.</strong> <a href="/docs/sync/collaboration/">Share a document or a whole project folder</a>, with voice calls, a shared terminal and screen sharing.</li>
+</ul>
+<h2 class="heading">For notes and documents</h2>
+<figure class="shot">
+  <picture>
+    <img src="/docs-img/csv-chart.webp" width="1800" height="1140" alt="Bar chart of units sold by region, made from a CSV file in NotepadEX." loading="lazy" decoding="async">
+  </picture>
+  <figcaption class="small">A chart made from a CSV file.</figcaption>
+</figure>
+<ul>
+  <li><strong>Notes.</strong> A graph of linked notes, tags, Kanban boards, canvases, handwriting and reminders. A folder of notes can be <a href="/docs/notes/publish-as-website/">published as a website</a>.</li>
+  <li><strong>Markdown.</strong> <a href="/docs/notes/live-markdown/">Live Markdown Editing</a> shows tables, formulas, diagrams and pictures in place.</li>
+  <li><strong>PDFs and pictures.</strong> <a href="/docs/files/image-and-pdf-viewers/#pdf-edit">Change the text, pictures and pages of a PDF</a>, crop pictures, and copy the text out of them.</li>
+  <li><strong>Tables and drawings.</strong> CSV files work as a <a href="/docs/files/csv-tables/">spreadsheet</a> with formulas, charts and pivot tables, Excel files open too, and Excalidraw, draw.io and UMLet diagrams can be edited.</li>
+</ul>
+<h2 class="heading">Look and comfort</h2>
+<ul>
+  <li><strong>22 more languages.</strong> The <a href="/docs/customize/interface-language/">whole interface</a> is translated. Native speakers have not checked the texts yet, so if something reads wrong in your language, please <a href="{{repo}}/issues/new/choose">tell us</a>.</li>
+  <li><strong>Accessibility.</strong> Support for <a href="/docs/customize/accessibility/">screen readers</a>, high contrast, and menus and panels that work from the keyboard.</li>
+  <li><strong>Sharp text.</strong> Blurry letters and icons on Windows are fixed, and the whole interface can be zoomed.</li>
+  <li><strong>Your habits.</strong> The setup on the first start offers the shortcuts of Notepad++, Zed, VS Code, Sublime Text, JetBrains and Emacs. Open files and panels can be saved as <a href="/docs/files/workspace-and-projects/#saved-workspaces">named workspaces</a>.</li>
+  <li><strong>Web app.</strong> The <a href="/app/">web app</a> has the Agent Panel and language servers, and its editor appears after about 5 MB instead of 24 MB.</li>
+</ul>
+<h2 class="heading">When you update from 0.6.0</h2>
+<ul>
+  <li>Local History is gone, and <a href="/docs/files/local-history/">Git takes its place</a>. Versions it already kept are not deleted.</li>
+  <li>AI assistants connected to the MCP server now need a key. <a href="/docs/integrations/claude-mcp/">Copy their setup again</a> from Preferences.</li>
+  <li>Animations, smooth scrolling and sticky scroll are off. You can turn them on in Preferences.</li>
+</ul>
+<h2 class="heading">Thank you</h2>
+<p>Thank you to @jakubix30 and @kombiz for their code, and to @Koaxz, @assemblerbot and @endmarsfr for their reports and suggestions. If something does not work for you, please <a href="{{repo}}/issues/new/choose">open an issue</a>.</p>

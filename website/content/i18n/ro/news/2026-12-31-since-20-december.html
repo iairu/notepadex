@@ -1,0 +1,62 @@
+title: NotepadEX din 20 decembrie: 21 de versiuni în 12 zile
+summary: De la 0.6.1 la 0.6.21: fișiere mai sigure, colaborare, baze de date, editare PDF, mai mult pentru note și încă 22 de limbi.
+---
+<p>Între 20 și 31 decembrie au apărut 21 de versiuni NotepadEX, de la 0.6.1 la 0.6.21. Iată ce au adus, pe subiecte. Notele fiecărei versiuni sunt pe <a href="/downloads/">pagina de descărcări</a>.</p>
+<h2 class="heading">Munca ta e mai în siguranță</h2>
+<ul>
+  <li><strong>După o cădere.</strong> Fișierele deschise și textul nesalvat revin după o cădere a programului sau o pană de curent, iar Anulare continuă după repornire. Documentele închise fără salvare sunt <a href="/docs/files/sessions-and-backup/">păstrate 7 zile</a>.</li>
+  <li><strong>Întâi întreabă.</strong> NotepadEX întreabă înainte să salveze peste un fișier modificat de alt program și înainte ca o schimbare de codificare să piardă caractere. Dosarele și extensiile au nevoie de permisiunea ta înainte să ruleze programe.</li>
+  <li><strong>Criptare.</strong> Textul nesalvat, parolele și cheile sunt stocate criptat. Cloud Sync poate fi <a href="/docs/sync/encryption/">criptat de la un capăt la altul</a>; opțiunea e oprită până o pornești.</li>
+  <li><strong>Copii de siguranță.</strong> Totul încape într-un singur fișier protejat cu parolă, făcut manual sau automat în fiecare zi ori săptămână.</li>
+</ul>
+<h2 class="heading">Fișiere mari și viteză</h2>
+<ul>
+  <li><strong>Fișiere uriașe.</strong> Fișierele de <a href="/docs/files/huge-files/">câțiva gigaocteți</a> se deschid imediat și pot fi căutate și editate.</li>
+  <li><strong>Mai puțină așteptare.</strong> Discurile lente, unitățile de rețea care nu răspund, încadrarea rândurilor și salvarea țin fereastra în loc mult mai puțin.</li>
+  <li><strong>Mai puțină memorie.</strong> După editare, un fișier PHP de 10 MB ocupă 483 MB în loc de 1,3 GB în testul nostru pe Linux.</li>
+  <li><strong>Actualizări mai mici.</strong> O actualizare descarcă doar ce s-a schimbat: de la 0.6.10 la 0.6.11 au fost circa 19 MB în loc de 82 MB pentru programul de instalare Windows.</li>
+</ul>
+<h2 class="heading">Pentru cod</h2>
+<figure class="shot">
+  <picture>
+    <img src="/docs-img/database-diagram.webp" width="1800" height="1140" alt="Diagrama bazei de date a unui magazin în NotepadEX, cu linii între tabelele legate." loading="lazy" decoding="async">
+  </picture>
+  <figcaption class="small">Panoul de baze de date desenează tabelele unei baze și legăturile lor.</figcaption>
+</figure>
+<ul>
+  <li><strong>Proiecte în altă parte.</strong> Deschide dosare prin SSH și în <a href="/docs/code/dev-containers/">containere de dezvoltare</a>; terminalul, Git și serverele de limbaj rulează acolo.</li>
+  <li><strong>Găsirea problemelor.</strong> Un <a href="/docs/code/debugger/">depanator</a> complet, un <a href="/docs/code/test-explorer/">Test Explorer</a> și un <a href="/docs/code/profiler/">profiler</a> care marchează rândurile lente în editor.</li>
+  <li><strong>Baze de date.</strong> <a href="/docs/code/databases/">SQLite, PostgreSQL, MySQL și SQL Server</a>, cu rânduri pe care le poți modifica în tabel și o diagramă a legăturilor.</li>
+  <li><strong>Git.</strong> Rebase interactiv, un editor de îmbinare în trei direcții, un aspect nou pentru <a href="/docs/code/compare/">compararea fișierelor</a>, plus pull requesturi și issue-uri de pe <a href="/docs/code/github/">GitHub</a>.</li>
+  <li><strong>AI.</strong> <a href="/docs/ai/agent-panel/">Panoul agentului</a> rulează Claude Code, Gemini CLI și Codex sau un model ales de tine. Completările merg și offline.</li>
+  <li><strong>Lucrul împreună.</strong> <a href="/docs/sync/collaboration/">Partajează un document sau un dosar întreg de proiect</a>, cu apeluri vocale, terminal comun și partajarea ecranului.</li>
+</ul>
+<h2 class="heading">Pentru note și documente</h2>
+<figure class="shot">
+  <picture>
+    <img src="/docs-img/csv-chart.webp" width="1800" height="1140" alt="Grafic cu bare al unităților vândute pe regiuni, făcut în NotepadEX dintr-un fișier CSV." loading="lazy" decoding="async">
+  </picture>
+  <figcaption class="small">Un grafic făcut dintr-un fișier CSV.</figcaption>
+</figure>
+<ul>
+  <li><strong>Note.</strong> Un graf al notelor legate, etichete, table Kanban, planșe, scris de mână și mementouri. Un dosar de note poate fi <a href="/docs/notes/publish-as-website/">publicat ca site web</a>.</li>
+  <li><strong>Markdown.</strong> <a href="/docs/notes/live-markdown/">Editarea Markdown live</a> arată tabelele, formulele, diagramele și imaginile pe loc.</li>
+  <li><strong>PDF-uri și imagini.</strong> <a href="/docs/files/image-and-pdf-viewers/#pdf-edit">Modifică textul, imaginile și paginile unui PDF</a>, decupează imagini și copiază textul din ele.</li>
+  <li><strong>Tabele și desene.</strong> Fișierele CSV funcționează ca o <a href="/docs/files/csv-tables/">foaie de calcul</a> cu formule, grafice și tabele pivot, se deschid și fișiere Excel, iar diagramele Excalidraw, draw.io și UMLet pot fi editate.</li>
+</ul>
+<h2 class="heading">Aspect și confort</h2>
+<ul>
+  <li><strong>Încă 22 de limbi.</strong> <a href="/docs/customize/interface-language/">Toată interfața</a> este tradusă. Vorbitorii nativi nu au verificat încă textele, așa că, dacă ceva sună greșit în limba ta, te rugăm să <a href="{{repo}}/issues/new/choose">ne spui</a>.</li>
+  <li><strong>Accesibilitate.</strong> Suport pentru <a href="/docs/customize/accessibility/">cititoare de ecran</a>, contrast ridicat, meniuri și panouri care merg de la tastatură.</li>
+  <li><strong>Text clar.</strong> Literele și pictogramele neclare din Windows sunt reparate, iar toată interfața poate fi mărită sau micșorată.</li>
+  <li><strong>Obiceiurile tale.</strong> Configurarea de la prima pornire oferă scurtăturile din Notepad++, Zed, VS Code, Sublime Text, JetBrains și Emacs. Fișierele și panourile deschise pot fi salvate ca <a href="/docs/files/workspace-and-projects/#saved-workspaces">spații de lucru cu nume</a>.</li>
+  <li><strong>Aplicația web.</strong> <a href="/app/">Aplicația web</a> are Panoul agentului și servere de limbaj, iar editorul ei apare după circa 5 MB în loc de 24 MB.</li>
+</ul>
+<h2 class="heading">Când actualizezi de la 0.6.0</h2>
+<ul>
+  <li>Istoricul local nu mai există, iar <a href="/docs/files/local-history/">Git îi ia locul</a>. Versiunile deja păstrate nu sunt șterse.</li>
+  <li>Asistenții AI conectați la serverul MCP au acum nevoie de o cheie. <a href="/docs/integrations/claude-mcp/">Copiază din nou configurarea lor</a> din Preferințe.</li>
+  <li>Animațiile, derularea lină și rândurile fixate (sticky scroll) sunt oprite. Le poți porni din Preferințe.</li>
+</ul>
+<h2 class="heading">Mulțumiri</h2>
+<p>Mulțumim lui @jakubix30 și @kombiz pentru cod, și lui @Koaxz, @assemblerbot și @endmarsfr pentru semnalări și sugestii. Dacă ceva nu îți merge, te rugăm să <a href="{{repo}}/issues/new/choose">deschizi un issue</a>.</p>

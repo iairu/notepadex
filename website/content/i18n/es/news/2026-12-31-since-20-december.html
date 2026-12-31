@@ -1,0 +1,62 @@
+title: NotepadEX desde el 20 de diciembre: 21 versiones
+summary: De 0.6.1 a 0.6.21: archivos más seguros, colaboración, bases de datos, edición de PDF, más para notas y la interfaz en 22 idiomas más.
+---
+<p>NotepadEX tuvo 21 versiones entre el 20 y el 31 de diciembre, de la 0.6.1 a la 0.6.21. Esto es lo que trajeron, por temas. Las notas de cada versión están en la <a href="/downloads/">página de descargas</a>.</p>
+<h2 class="heading">Tu trabajo está más seguro</h2>
+<ul>
+  <li><strong>Tras un fallo.</strong> Los archivos abiertos y el texto sin guardar vuelven tras un fallo o un corte de luz, y Deshacer continúa después de reiniciar. Los documentos cerrados sin guardar se <a href="/docs/files/sessions-and-backup/">conservan 7 días</a>.</li>
+  <li><strong>Primero pregunta.</strong> NotepadEX pregunta antes de sobrescribir un archivo que otro programa ha cambiado, y antes de que un cambio de codificación haga perder caracteres. Las carpetas y las extensiones necesitan tu permiso antes de ejecutar programas.</li>
+  <li><strong>Cifrado.</strong> El texto sin guardar, las contraseñas y las claves se guardan cifrados. Cloud Sync se puede <a href="/docs/sync/encryption/">cifrar de extremo a extremo</a>; está desactivado hasta que lo actives.</li>
+  <li><strong>Copias de seguridad.</strong> Todo cabe en un solo archivo protegido con contraseña, hecho a mano o automáticamente cada día o cada semana.</li>
+</ul>
+<h2 class="heading">Archivos grandes y velocidad</h2>
+<ul>
+  <li><strong>Archivos enormes.</strong> Los archivos de <a href="/docs/files/huge-files/">varios gigabytes</a> se abren al instante y se puede buscar en ellos y editarlos.</li>
+  <li><strong>Menos esperas.</strong> Los discos lentos, las unidades de red que no responden, el ajuste de línea y el guardado retienen mucho menos la ventana.</li>
+  <li><strong>Menos memoria.</strong> Tras editarlo, un archivo PHP de 10 MB ocupa 483 MB en lugar de 1,3 GB en nuestra prueba en Linux.</li>
+  <li><strong>Actualizaciones más pequeñas.</strong> Una actualización descarga solo lo que cambió: de la 0.6.10 a la 0.6.11 fueron unos 19 MB en lugar de 82 MB en el instalador de Windows.</li>
+</ul>
+<h2 class="heading">Para el código</h2>
+<figure class="shot">
+  <picture>
+    <img src="/docs-img/database-diagram.webp" width="1800" height="1140" alt="Diagrama de la base de datos de una tienda en NotepadEX, con líneas entre las tablas enlazadas." loading="lazy" decoding="async">
+  </picture>
+  <figcaption class="small">El panel de bases de datos dibuja las tablas de una base y sus enlaces.</figcaption>
+</figure>
+<ul>
+  <li><strong>Proyectos en otro lugar.</strong> Abre carpetas por SSH y en <a href="/docs/code/dev-containers/">dev containers</a>; el terminal, Git y los servidores de lenguaje se ejecutan allí.</li>
+  <li><strong>Encontrar problemas.</strong> Un <a href="/docs/code/debugger/">depurador</a> completo, un <a href="/docs/code/test-explorer/">Test Explorer</a> y un <a href="/docs/code/profiler/">perfilador</a> que marca las líneas lentas en el editor.</li>
+  <li><strong>Bases de datos.</strong> <a href="/docs/code/databases/">SQLite, PostgreSQL, MySQL y SQL Server</a>, con filas que puedes cambiar en la tabla y un diagrama de los enlaces.</li>
+  <li><strong>Git.</strong> Rebase interactivo, un editor de fusión a tres bandas, un nuevo aspecto para <a href="/docs/code/compare/">comparar archivos</a>, y pull requests e issues de <a href="/docs/code/github/">GitHub</a>.</li>
+  <li><strong>IA.</strong> El <a href="/docs/ai/agent-panel/">Agent Panel</a> ejecuta Claude Code, Gemini CLI y Codex, o un modelo que elijas. El autocompletado también funciona sin conexión.</li>
+  <li><strong>Trabajar juntos.</strong> <a href="/docs/sync/collaboration/">Comparte un documento o toda una carpeta de proyecto</a>, con llamadas de voz, terminal compartido y pantalla compartida.</li>
+</ul>
+<h2 class="heading">Para notas y documentos</h2>
+<figure class="shot">
+  <picture>
+    <img src="/docs-img/csv-chart.webp" width="1800" height="1140" alt="Gráfico de barras de unidades vendidas por región, hecho a partir de un archivo CSV en NotepadEX." loading="lazy" decoding="async">
+  </picture>
+  <figcaption class="small">Un gráfico hecho a partir de un archivo CSV.</figcaption>
+</figure>
+<ul>
+  <li><strong>Notas.</strong> Un grafo de notas enlazadas, etiquetas, tableros Kanban, lienzos, escritura a mano y recordatorios. Una carpeta de notas se puede <a href="/docs/notes/publish-as-website/">publicar como sitio web</a>.</li>
+  <li><strong>Markdown.</strong> La <a href="/docs/notes/live-markdown/">edición en vivo de Markdown</a> muestra tablas, fórmulas, diagramas e imágenes en su sitio.</li>
+  <li><strong>PDF e imágenes.</strong> <a href="/docs/files/image-and-pdf-viewers/#pdf-edit">Cambia el texto, las imágenes y las páginas de un PDF</a>, recorta imágenes y copia el texto que contienen.</li>
+  <li><strong>Tablas y dibujos.</strong> Los archivos CSV funcionan como una <a href="/docs/files/csv-tables/">hoja de cálculo</a> con fórmulas, gráficos y tablas dinámicas, también se abren archivos de Excel, y se pueden editar diagramas de Excalidraw, draw.io y UMLet.</li>
+</ul>
+<h2 class="heading">Aspecto y comodidad</h2>
+<ul>
+  <li><strong>22 idiomas más.</strong> <a href="/docs/customize/interface-language/">Toda la interfaz</a> está traducida. Ningún hablante nativo ha revisado aún los textos, así que si algo suena mal en tu idioma, <a href="{{repo}}/issues/new/choose">dínoslo</a>.</li>
+  <li><strong>Accesibilidad.</strong> Compatibilidad con <a href="/docs/customize/accessibility/">lectores de pantalla</a>, alto contraste, y menús y paneles que funcionan con el teclado.</li>
+  <li><strong>Texto nítido.</strong> Se han corregido las letras y los iconos borrosos en Windows, y se puede ampliar o reducir toda la interfaz.</li>
+  <li><strong>Tus costumbres.</strong> La configuración del primer inicio ofrece los atajos de Notepad++, Zed, VS Code, Sublime Text, JetBrains y Emacs. Los archivos y paneles abiertos se pueden guardar como <a href="/docs/files/workspace-and-projects/#saved-workspaces">espacios de trabajo con nombre</a>.</li>
+  <li><strong>Aplicación web.</strong> La <a href="/app/">aplicación web</a> tiene el Agent Panel y servidores de lenguaje, y su editor aparece tras unos 5 MB en lugar de 24 MB.</li>
+</ul>
+<h2 class="heading">Si actualizas desde la 0.6.0</h2>
+<ul>
+  <li>El historial local ha desaparecido y <a href="/docs/files/local-history/">Git ocupa su lugar</a>. Las versiones que ya guardó no se borran.</li>
+  <li>Los asistentes de IA conectados al servidor MCP necesitan ahora una clave. <a href="/docs/integrations/claude-mcp/">Copia de nuevo su configuración</a> desde Preferencias.</li>
+  <li>Las animaciones, el desplazamiento suave y las líneas fijas (sticky scroll) están desactivados. Puedes activarlos en Preferencias.</li>
+</ul>
+<h2 class="heading">Gracias</h2>
+<p>Gracias a @jakubix30 y @kombiz por su código, y a @Koaxz, @assemblerbot y @endmarsfr por sus avisos y sugerencias. Si algo no te funciona, <a href="{{repo}}/issues/new/choose">abre un issue</a>.</p>
