@@ -157,6 +157,53 @@ fn whose_repository_it_shows() {
     });
 }
 
+/// A repository of another user, one made while the panel is open, and a
+/// git that fails.
+#[test]
+fn what_git_says_of_a_folder() {
+    isolated("git_panel::what_git_says_of_a_folder", || {
+        let mut all = Problems::default();
+        // one made in a terminal
+        let (late, file) = folder("late", "a.txt");
+        // (a quarter of a second a frame: the panel looks again by itself
+        // every 10 seconds)
+        let size = egui::vec2(1100.0, 760.0);
+        let mut ui = Ui::paced(false, &[file.clone()], size, 0.25);
+        ui.app().panels.folders = vec![late.clone()];
+        ui.settle();
+        ui.app().panels.show(Panel::Git);
+        wait(&mut ui, &mut all, "Initialize Git in late...");
+        git(&late, &["init", "-q", "-b", "trunk"]);
+        wait(&mut ui, &mut all, "⎇ trunk ⏷");
+        drop(ui);
+
+        // git takes every repository for another user's
+        // SAFETY: this process runs this test alone, and no thread of a
+        // window is left.
+        unsafe { std::env::set_var("GIT_TEST_ASSUME_DIFFERENT_OWNER", "1") };
+        let mut ui = open(&[&late], &file, true);
+        wait(&mut ui, &mut all, "Git cannot open the folder late:");
+        wait(&mut ui, &mut all, "detected dubious ownership");
+        all.check(find(&ui, "Initialize ").is_none(), || {
+            "offers to initialize a repository git refuses".into()
+        });
+        ui.shot("git-panel-refused");
+        let trust = wait(&mut ui, &mut all, "Trust This Repository...");
+        ui.click_at(trust.center());
+        wait(&mut ui, &mut all, "safe.directory in your global");
+        ui.shot("git-panel-trust");
+        let yes = (ui.seen().into_iter())
+            .find(|s| s.role == Role::Button && s.label == "Trust")
+            .map(|s| s.rect.center());
+        match yes {
+            Some(at) => ui.click_at(at),
+            None => all.add("no Trust button in the question"),
+        }
+        wait(&mut ui, &mut all, "⎇ trunk ⏷");
+        all.finish();
+    });
+}
+
 #[test]
 fn inline_blame_in_preferences() {
     isolated("git_panel::inline_blame_in_preferences", || {

@@ -367,8 +367,8 @@ fn parse_all(out: &str) -> (Status, Vec<String>) {
 
 /// What a job running `git` found.
 enum Reply {
-    /// The repository a folder is in (None: none).
-    Root(PathBuf, Option<PathBuf>),
+    /// The repository a folder is in (None: none), or why git did not say.
+    Root(PathBuf, Result<Option<PathBuf>, String>),
     /// The committed texts of files.
     Bases(Vec<(PathBuf, Base)>),
     /// The status of a repository, and how long git took.
@@ -504,6 +504,12 @@ pub struct Git {
     last_root: Option<PathBuf>,
     /// The repository of each folder asked about.
     roots: HashMap<PathBuf, Option<PathBuf>>,
+    /// Why git did not say which repository a folder is in: it is not
+    /// installed, or refuses the repository.
+    failed: HashMap<PathBuf, String>,
+    /// The folders with no repository: when git was asked last, and how
+    /// often. They are asked about again ([`Git::due`]).
+    none_at: HashMap<PathBuf, (f64, u32)>,
     /// The committed text of each file.
     bases: HashMap<PathBuf, Base>,
     /// The status of each repository.
@@ -674,7 +680,66 @@ pub fn status_text(app: &App) -> Option<String> {
     Some(t)
 }
 
+/// Why there is no repository to work with: what git said about the active
+/// document's folder or those of Folder as Workspace, or that there is none.
+#[cfg(not(target_arch = "wasm32"))]
+fn why_none(app: &App) -> String {
+    let tab = &app.tabs[app.active.min(app.tabs.len() - 1)];
+    let mut dirs = (tab.doc.path.as_deref().and_then(Path::parent))
+        .into_iter()
+        .chain(app.panels.folders.iter().map(PathBuf::as_path));
+    match dirs.find_map(|d| app.git.failed.get(d)) {
+        Some(e) => format!("Git: {}", e.lines().next().unwrap_or_default()),
+        None => "Git: the document is not in a git repository".into(),
+    }
+}
+
 // ----- running git ---------------------------------------------------------
+
+/// The repository `dir` is in, none, or why git did not say.
+#[cfg(not(target_arch = "wasm32"))]
+fn find_root(dir: &Path) -> Result<Option<PathBuf>, String> {
+    let root = match git(dir, &["rev-parse", "--show-toplevel"]) {
+        Ok(root) => root,
+        Err(e) if is_none(&e) => return Ok(None),
+        Err(e) => return Err(e),
+    };
+    let root = root.trim();
+    if root.is_empty() {
+        return Ok(None);
+    }
+    Ok(Some(match nex_core::wsl::locate(dir) {
+        // the distro's git answers with a Linux path
+        Some((distro, _)) => distro.windows_path(root),
+        None => match nex_core::ssh::locate(dir) {
+            // the server's, with a path there
+            Some((server, _)) => nex_core::ssh::local_of(&server, root),
+            None => nex_core::fs::canonicalize(Path::new(root)).unwrap_or_else(|_| root.into()),
+        },
+    }))
+}
+
+/// Whether git's error (in English) says that a folder has no files in a
+/// repository, and not that something is wrong. The second is the inside of
+/// `.git`, or a bare repository.
+#[cfg(not(target_arch = "wasm32"))]
+fn is_none(error: &str) -> bool {
+    error.contains("not a git repository") || error.contains("must be run in a work tree")
+}
+
+/// The folder git refuses as it belongs to another user, from its error:
+/// what git wants as `safe.directory`.
+#[cfg(not(target_arch = "wasm32"))]
+fn refused(error: &str) -> Option<String> {
+    const ADD: &str = "git config --global --add safe.directory ";
+    let dir = error.lines().find_map(|l| l.trim().strip_prefix(ADD))?;
+    // quoted for a shell where it has to be
+    let bare = dir.strip_prefix('\'').and_then(|d| d.strip_suffix('\''));
+    let dir = bare.map_or(dir.to_string(), |d| {
+        d.replace("'\\''", "'").replace("'\\!'", "!")
+    });
+    (!dir.is_empty() && dir != "*").then_some(dir)
+}
 
 #[cfg(not(target_arch = "wasm32"))]
 fn git(dir: &Path, args: &[&str]) -> Result<String, String> {
@@ -704,10 +769,15 @@ fn git_bytes(dir: &Path, args: &[&str], input: Option<&[u8]>) -> Result<Vec<u8>,
 
 #[cfg(not(target_arch = "wasm32"))]
 fn git_unguarded(dir: &Path, args: &[&str], input: Option<&[u8]>) -> Result<Vec<u8>, String> {
+    // what [`is_none`] reads is not translated
+    let english = args.contains(&"--show-toplevel");
     // A remote folder: the server's git, over ssh (crate::remote).
     if let Some((server, remote)) = nex_core::ssh::locate(dir) {
         let mut line =
             String::from("GIT_TERMINAL_PROMPT=0 GIT_OPTIONAL_LOCKS=0 GIT_EDITOR=true git -C ");
+        if english {
+            line.insert_str(0, "LC_ALL=C ");
+        }
         line.push_str(&nex_core::ssh::quote(&remote));
         for a in args {
             line.push(' ');
@@ -728,14 +798,26 @@ fn git_unguarded(dir: &Path, args: &[&str], input: Option<&[u8]>) -> Result<Vec<
             args.insert(0, "GIT_OPTIONAL_LOCKS=0".into());
             args.insert(0, "GIT_TERMINAL_PROMPT=0".into());
             args.insert(3, "git".into());
+            if english {
+                args.insert(0, "LC_ALL=C".into());
+            }
             let mut c = nex_core::wsl::wsl_exe();
-            c.args(["-d", &distro.name, "--cd", &linux, "-e", "env"])
-                .args(args);
+            c.args(["-d", &distro.name]);
+            // in a distro that starts as root: as who owns the files
+            if let Some(user) = nex_core::wsl::owner(&distro.name, &linux) {
+                c.args(["-u", &user]);
+            }
+            c.args(["--cd", &linux, "-e", "env"]).args(args);
+            // its own errors, which are UTF-16 otherwise
+            c.env("WSL_UTF8", "1");
             c
         }
         None => {
             let mut c = std::process::Command::new("git");
             c.arg("-C").arg(dir).args(args);
+            if english {
+                c.env("LC_ALL", "C");
+            }
             c
         }
     };
@@ -1095,6 +1177,9 @@ impl Git {
     pub fn ask_again(&mut self) {
         self.bases.clear();
         self.roots.clear();
+        self.failed.clear();
+        self.none_at.clear();
+        nex_core::wsl::forget_owners();
         self.polled.clear();
         self.made.clear();
         // those that could not be watched may be now
@@ -1167,26 +1252,32 @@ impl Git {
         }
     }
 
+    /// In how many seconds git is asked about `dir` again, where it found no
+    /// repository: while the Git Panel shows that (`shown`), as one may be
+    /// made in a terminal, and a few times after an error, as a distro or a
+    /// server may only be starting.
+    fn due(&self, dir: &Path, shown: bool, now: f64) -> Option<f64> {
+        let (at, tries) = *self.none_at.get(dir)?;
+        if self.asked.contains(&format!("root {}", dir.display())) {
+            return None;
+        }
+        let wait = if self.failed.contains_key(dir) && tries <= 4 {
+            5.0 * f64::from(tries)
+        } else if shown {
+            10.0
+        } else {
+            return None;
+        };
+        Some(at + wait - now)
+    }
+
     fn ask_root(&mut self, ctx: &egui::Context, dir: &Path, now: bool) {
-        if self.roots.contains_key(dir) || !self.asked.insert(format!("root {}", dir.display())) {
+        if !self.asked.insert(format!("root {}", dir.display())) {
             return;
         }
         let dir = dir.to_path_buf();
         self.share(ctx, &dir.clone(), now, move || {
-            let root = git(&dir, &["rev-parse", "--show-toplevel"])
-                .ok()
-                .map(|r| r.trim().to_string())
-                .filter(|r| !r.is_empty())
-                .map(|r| match nex_core::wsl::locate(&dir) {
-                    // the distro's git answers with a Linux path
-                    Some((distro, _)) => distro.windows_path(&r),
-                    None => match nex_core::ssh::locate(&dir) {
-                        // the server's, with a path there
-                        Some((server, _)) => nex_core::ssh::local_of(&server, &r),
-                        None => nex_core::fs::canonicalize(Path::new(&r))
-                            .unwrap_or_else(|_| PathBuf::from(r)),
-                    },
-                });
+            let root = find_root(&dir);
             Reply::Root(dir, root)
         });
     }
@@ -1552,6 +1643,29 @@ impl Git {
     }
 }
 
+/// Asks again about the folders of the workspace and of the active document
+/// where no repository was found.
+#[cfg(not(target_arch = "wasm32"))]
+fn look_again(app: &mut App, ctx: &egui::Context, now: f64) {
+    let shown = app.panels.is_open(crate::panels::Panel::Git) && current_root(app).is_none();
+    let tab = &app.tabs[app.active.min(app.tabs.len() - 1)];
+    let dir = tab.doc.path.as_deref().and_then(Path::parent);
+    let dirs: Vec<PathBuf> = (dir.into_iter())
+        .chain(app.panels.folders.iter().map(PathBuf::as_path))
+        .map(Path::to_path_buf)
+        .collect();
+    for d in dirs {
+        let Some(wait) = app.git.due(&d, shown, now) else {
+            continue;
+        };
+        if wait <= 0.0 {
+            app.git.ask_root(ctx, &d, true);
+        } else {
+            ctx.request_repaint_after(std::time::Duration::from_secs_f64(wait));
+        }
+    }
+}
+
 /// Every frame: takes in what the jobs found, asks about the documents'
 /// repositories and remakes the margin marks of documents that changed.
 pub fn frame(app: &mut App, ctx: &egui::Context) {
@@ -1581,6 +1695,7 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
         for (n, d) in dirs.iter().enumerate() {
             app.git.ask_root(ctx, d, n == 0);
         }
+        look_again(app, ctx, now);
         let active = &app.tabs[app.active.min(app.tabs.len() - 1)];
         if let Some(path) = &active.doc.path {
             app.git.last_root = app.git.root_of(path).map(Path::to_path_buf);
@@ -1933,7 +2048,25 @@ fn take_reply(app: &mut App, ctx: &egui::Context, reply: Reply) {
     match reply {
         Reply::Root(dir, root) => {
             app.git.asked.remove(&format!("root {}", dir.display()));
-            app.git.roots.insert(dir, root);
+            let git = &mut app.git;
+            if let Ok(Some(_)) = root {
+                git.none_at.remove(&dir);
+            } else {
+                let tries = git.none_at.get(&dir).map_or(0, |(_, n)| *n);
+                let now = ctx.input(|i| i.time);
+                git.none_at
+                    .insert(dir.clone(), (now, tries.saturating_add(1)));
+            }
+            match root {
+                Ok(root) => {
+                    git.failed.remove(&dir);
+                    git.roots.insert(dir, root);
+                }
+                Err(e) => {
+                    git.failed.insert(dir.clone(), e);
+                    git.roots.insert(dir, None);
+                }
+            }
         }
         Reply::Bases(bases) => {
             for (file, base) in bases {
@@ -2067,10 +2200,14 @@ fn take_reply(app: &mut App, ctx: &egui::Context, reply: Reply) {
                 // the files with conflicts are listed there
                 app.git.view = PanelView::Changes;
             }
-            if let (true, Err(e)) = (title == dialogs::INIT, &result) {
+            let trusted = title == dialogs::TRUST;
+            if let (true, Err(e)) = (trusted || title == dialogs::INIT, &result) {
                 // (no panel shows the output outside a repository)
                 app.notify(ctx, crate::said!("{title} failed: {}", e.trim()));
                 return;
+            }
+            if trusted {
+                app.git.ask_again();
             }
             if title == dialogs::INIT {
                 // a repository now: its first commit is made in the panel
@@ -2309,14 +2446,14 @@ fn run_repo_command(app: &mut App, ctx: &egui::Context, id: i32) {
         return;
     }
     let path = app.tab().doc.path.clone();
-    let Some(root) = current_root(app) else {
-        app.notify(ctx, "Git: the document is not in a git repository");
-        return;
-    };
     if id == CMD_GIT_REFRESH {
         app.git.ask_again();
         return;
     }
+    let Some(root) = current_root(app) else {
+        app.notify(ctx, why_none(app));
+        return;
+    };
     let ask = match id {
         CMD_GIT_REBASE => Some(ops::Ask::Rebase(ops::From::Local)),
         CMD_GIT_RESET => Some(ops::Ask::Reset("HEAD~1".into())),
@@ -2353,7 +2490,7 @@ fn run_repo_command(app: &mut App, ctx: &egui::Context, id: i32) {
         return;
     }
     let Some(path) = path.filter(|p| p.starts_with(&root)) else {
-        app.notify(ctx, "Git: the document is not in a git repository");
+        app.notify(ctx, why_none(app));
         return;
     };
     let rel = path
@@ -2530,11 +2667,72 @@ fn name_of(path: &Path) -> String {
         .unwrap_or_else(|| path.display().to_string())
 }
 
+/// The Git Panel where git did not say whether the folders are in a
+/// repository: what it said, and what can be done. Whether there was one.
+#[cfg(not(target_arch = "wasm32"))]
+fn failed_ui(app: &mut App, ui: &mut egui::Ui) -> bool {
+    let tab = &app.tabs[app.active.min(app.tabs.len() - 1)];
+    let dir = tab.doc.path.as_deref().and_then(Path::parent);
+    let dirs = app.panels.folders.iter().map(PathBuf::as_path).chain(dir);
+    let mut failed: Vec<(PathBuf, String)> = Vec::new();
+    for d in dirs {
+        // (without git, all of them say the same)
+        let Some(e) = app.git.failed.get(d) else {
+            continue;
+        };
+        if !failed.iter().any(|(_, other)| other == e) {
+            failed.push((d.to_path_buf(), e.clone()));
+        }
+    }
+    let (mut again, mut trust) = (false, None);
+    for (d, e) in &failed {
+        let said = crate::said!("Git cannot open the folder {}:", name_of(d));
+        ui.add(egui::Label::new(said).wrap())
+            .on_hover_text(d.display().to_string());
+        ui.add_space(4.0);
+        let safe = refused(e);
+        let shown = match safe {
+            Some(_) => e.lines().next().unwrap_or_default(),
+            None => e.as_str(),
+        };
+        egui::Frame::group(ui.style())
+            .fill(roles().caution)
+            .show(ui, |ui| {
+                ui.set_width(ui.available_width());
+                ui.add(egui::Label::new(egui::RichText::as_is(shown)).wrap());
+            });
+        ui.add_space(4.0);
+        if safe.is_some() {
+            ui.add(egui::Label::new(dialogs::WHY_REFUSED).wrap());
+            ui.add_space(4.0);
+        }
+        ui.horizontal_wrapped(|ui| {
+            if let Some(safe) = safe {
+                if ui.button("Trust This Repository...").clicked() {
+                    trust = Some((d.clone(), safe));
+                }
+            }
+            again |= ui.button("Try Again").clicked();
+        });
+        ui.add_space(8.0);
+    }
+    if again {
+        app.git.ask_again();
+    }
+    if let Some((folder, safe)) = trust {
+        dialogs::ask_trust(app, folder, safe);
+    }
+    !failed.is_empty()
+}
+
 /// The Git Panel where neither the active document nor a folder of Folder
 /// as Workspace is in a repository: says so, and offers to make one of the
 /// folder, then of the document's own folder where that is another.
 #[cfg(not(target_arch = "wasm32"))]
 fn no_repository_ui(app: &mut App, ui: &mut egui::Ui) {
+    if failed_ui(app, ui) {
+        return;
+    }
     let file = app.tab().doc.path.clone();
     let folders = &app.panels.folders;
     ui.add_space(6.0);
@@ -2634,7 +2832,11 @@ pub fn panel_ui(app: &mut App, ui: &mut egui::Ui) {
         (tab.doc.path.as_deref()).filter(|f| app.git.root_known(f) && app.git.root_of(f).is_none());
     if let Some(file) = file {
         ui.add_space(2.0);
-        let note = format!("{} is not in a git repository.", name_of(file));
+        let failed = file.parent().and_then(|d| app.git.failed.get(d));
+        let note = match failed.and_then(|e| e.lines().next()) {
+            Some(e) => format!("{}: {e}", name_of(file)),
+            None => format!("{} is not in a git repository.", name_of(file)),
+        };
         ui.add(egui::Label::new(egui::RichText::new(note).small().weak()).wrap())
             .on_hover_text(file.display().to_string());
     }
@@ -3961,6 +4163,28 @@ pub(crate) mod tests {
     }
 
     #[cfg(not(target_arch = "wasm32"))]
+    #[test]
+    fn why_git_refuses() {
+        let said = |dir: &str| {
+            format!(
+                "fatal: detected dubious ownership in repository at '/w/x'\nTo add an exception for this directory, call:\n\n\tgit config --global --add safe.directory {dir}"
+            )
+        };
+        for (dir, plain) in [
+            ("/home/me/x", "/home/me/x"),
+            ("'/w/a b'", "/w/a b"),
+            ("'/w/it'\\''s'", "/w/it's"),
+            ("'%(prefix)///nas/x'", "%(prefix)///nas/x"),
+        ] {
+            assert_eq!(refused(&said(dir)).as_deref(), Some(plain));
+            assert!(!is_none(&said(dir)));
+        }
+        assert_eq!(refused("git: program not found"), None);
+        assert!(is_none(
+            "fatal: not a git repository (or any of the parent directories): .git"
+        ));
+    }
+
     #[test]
     fn a_batch_cut_short_is_not_read() {
         assert!(parse_batch(b"abc blob 10\nshort\n", 1).is_none());

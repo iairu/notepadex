@@ -325,6 +325,58 @@ mod process {
         c
     }
 
+    /// Says who git has to run as in the current folder: the owner of the
+    /// repository it is in, of the folder itself where there is none. Says
+    /// nothing unless started by root, for a folder that is not root's:
+    /// only root may become another user, and that takes rights away.
+    pub(super) const OWNER: &str = r#"[ "$(id -u)" = 0 ] || exit 0
+here=$(pwd -P); top=$here; d=$here
+while :; do
+if [ -e "$d/.git" ]; then top=$d; break; fi
+[ -n "$d" ] || break
+d=${d%/*}
+done
+u=$(stat -c %U "${top:-/}") || exit 1
+case $u in root|UNKNOWN) ;; *) echo "$u" ;; esac"#;
+
+    /// (distro, folder) -> the user git runs as there.
+    type Owners = HashMap<(String, String), Option<String>>;
+
+    fn owners() -> std::sync::MutexGuard<'static, Owners> {
+        static CACHE: OnceLock<Mutex<Owners>> = OnceLock::new();
+        let cache = CACHE.get_or_init(Default::default);
+        cache.lock().unwrap_or_else(|e| e.into_inner())
+    }
+
+    /// The user to run git as in `dir` (a Linux path) of `distro`, where
+    /// that is not the distro's default one. Many distros start as root, and
+    /// git refuses a repository that belongs to someone else ("dubious
+    /// ownership"); what root commits, the owner could not change later.
+    /// Asked once a folder, until [`forget_owners`].
+    pub fn owner(distro: &str, dir: &str) -> Option<String> {
+        let key = (distro.to_string(), dir.to_string());
+        if let Some(u) = owners().get(&key) {
+            return u.clone();
+        }
+        let out = wsl_exe()
+            .args(["-d", distro, "--cd", dir, "-e", "sh", "-c", OWNER])
+            .stdin(Stdio::null())
+            .stderr(Stdio::null())
+            .output()
+            .ok()
+            .filter(|o| o.status.success())?;
+        let user = String::from_utf8_lossy(&out.stdout).trim().to_string();
+        let user = Some(user).filter(|u| !u.is_empty());
+        owners().insert(key, user.clone());
+        user
+    }
+
+    /// Forgets what [`owner`] found: a folder may have been given to
+    /// another user.
+    pub fn forget_owners() {
+        owners().clear();
+    }
+
     /// (distro, program) -> where it is.
     type Found = HashMap<(String, String), Option<String>>;
 
@@ -369,6 +421,36 @@ pub fn which(_distro: &str, _name: &str) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The script [`owner`] runs in a distro, run here.
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn the_owner_of_a_repository() {
+        use std::process::Command;
+        let dir = std::env::temp_dir().join(format!("nex-wsl-owner-{}", std::process::id()));
+        let (repo, plain) = (dir.join("a repo"), dir.join("plain"));
+        std::fs::create_dir_all(repo.join(".git")).unwrap();
+        std::fs::create_dir_all(repo.join("LaTeX")).unwrap();
+        std::fs::create_dir_all(&plain).unwrap();
+        let ask = |d: &Path| {
+            let mut c = Command::new("sh");
+            let out = c.args(["-c", OWNER]).current_dir(d).output().unwrap();
+            assert!(out.status.success(), "{out:?}");
+            String::from_utf8(out.stdout).unwrap().trim().to_string()
+        };
+        assert_eq!(ask(&plain), "");
+        assert_eq!(ask(Path::new("/")), "");
+        // (only root can give a folder away)
+        let mut chown = Command::new("chown");
+        chown.arg("daemon").arg(&repo).arg(repo.join(".git"));
+        if chown.output().is_ok_and(|o| o.status.success()) {
+            assert_eq!(ask(&repo), "daemon");
+            // a folder of root's inside it
+            assert_eq!(ask(&repo.join("LaTeX")), "daemon");
+            assert_eq!(ask(&plain), "");
+        }
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
 
     #[test]
     fn splits_wsl_paths() {
