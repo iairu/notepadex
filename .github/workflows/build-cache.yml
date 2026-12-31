@@ -4,8 +4,9 @@ name: Build caches
 # workflow: they get them with .github/actions/cargo-cache and then compile
 # only NotepadEX's own crates. .github/build-caches.json lists the caches.
 #
-# It runs after each run of ci.yml that passed, so nobody waits for it, and
-# can be started by hand on develop. It looks which caches are out of date
+# It runs after each run of ci.yml that passed on main, so nobody waits for it,
+# and can be started by hand on develop. (After the run of a pull request,
+# GitHub lets it read caches, but not save any.) It looks which caches are out of date
 # (another Rust, other packages in Cargo.lock or other options for the linker) and makes only those again,
 # from the old ones. When all are up to date it takes half a minute.
 #
@@ -32,7 +33,7 @@ on:
     # the name of ci.yml, and the one it had until 0.6.14
     workflows: ['Test and build the app', NotepadEX]
     types: [completed]
-    branches: [main, develop]
+    branches: [main]
   workflow_dispatch:
 
 concurrency:
@@ -52,7 +53,7 @@ env:
 jobs:
   plan:
     name: Look which are out of date
-    if: github.ref == 'refs/heads/develop' && (github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_repository.full_name == github.repository))
+    if: github.ref == 'refs/heads/develop' && (github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' && github.event.workflow_run.head_repository.full_name == github.repository))
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
