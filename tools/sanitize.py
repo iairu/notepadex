@@ -66,6 +66,12 @@ SKIPPED = {
     "thread": [
         "caret_timing", "do_not_hold_up_a_deep_tree", "uitest::contrast::",
         "uitest::no_memory::", "no_key_is_found_in_memory", *LOCKED_DOWN_TESTS,
+        # asks the system to keep memory out of the swap file, which the
+        # sanitizer does not let through
+        "secret::tests::they_are_locked",
+        # starts a program that may write nowhere, also not what the sanitizer
+        # has to say
+        "within_limits",
         # start a second process as a copy with threads (fork), which the
         # sanitizer does not support
         "interrupt::tests::",

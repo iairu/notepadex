@@ -1542,7 +1542,11 @@ fn runnables_of(app: &mut App, index: usize) -> Runnables {
     let ask = crate::syntax::Ask::drawing(busy);
     let found = app.syntax.runnables(tab.id, lang, &tab.doc, ask);
     // those of the text before are asked for again
-    let done = busy || found.as_ref().is_none_or(|(_, new)| *new);
+    let done = match &found {
+        Some((_, new)) => busy || *new,
+        // (and when its grammar is there)
+        None => !app.syntax.grammar_pending(lang, &tab.doc),
+    };
     let list: Vec<(usize, nex_syntax::Runnable)> = found
         .map(|(items, _)| {
             items
@@ -1890,6 +1894,19 @@ pub fn enabled(app: &App, id: i32) -> bool {
 #[cfg(not(target_arch = "wasm32"))]
 pub fn busy(app: &App) -> bool {
     app.tasks.runs.busy()
+}
+
+/// Whether what can be run in the active document is not known yet, as its
+/// grammar is still being compiled.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn not_yet_known(app: &mut App) -> bool {
+    if app.tabs.is_empty() {
+        return false;
+    }
+    let index = app.active.min(app.tabs.len() - 1);
+    let di = crate::views::document_index(app, index);
+    let lang = crate::lsp::language_of(app, di);
+    app.syntax.grammar_pending(lang, &app.tabs[di].doc)
 }
 
 /// The task of the runnable at the caret or above it, else the first one
